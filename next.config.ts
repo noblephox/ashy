@@ -68,10 +68,19 @@ const nextConfig: NextConfig = {
         source: "/((?!icon|apple-icon).*)",
         headers: securityHeaders,
       },
-      // The /api proxy's JSON skips proxy.ts (no nonce to carry): a fixed
-      // policy that lets it run nothing and frame nothing.
+      // The /api proxy's JSON and /docs-index.json skip proxy.ts (no nonce to carry):
+      // a fixed policy that lets them run nothing and frame nothing.
       {
         source: "/api/:path*",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: "default-src 'none'; frame-ancestors 'none'",
+          },
+        ],
+      },
+      {
+        source: "/docs-index.json",
         headers: [
           {
             key: "Content-Security-Policy",

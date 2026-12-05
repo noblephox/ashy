@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import {
   columnFilteringFeature,
@@ -68,6 +68,7 @@ const virtualTableKit = tableFeatures({
     className?: string
     label?: string
     hideable?: boolean
+    cellKind?: "menu" | "text"
   }>(),
 })
 
@@ -146,6 +147,10 @@ export function VirtualTable<TData extends RowData>({
     [visibility.hidden]
   )
   const [sorting, setSorting] = useState<SortingState>(initialSorting)
+  const stableGetRowId = useCallback(
+    (row: TData) => getRowId(row),
+    [getRowId]
+  )
   const table = useTable({
     features: virtualTableKit,
     data,
@@ -154,7 +159,7 @@ export function VirtualTable<TData extends RowData>({
     columns: columns as unknown as VirtualColumns<TData>,
     state: { sorting, globalFilter, columnVisibility },
     onSortingChange: setSorting,
-    getRowId: (row) => getRowId(row),
+    getRowId: stableGetRowId,
     globalFilterFn: "includesString",
   })
   const rows = table.getRowModel().rows
@@ -344,10 +349,11 @@ export function VirtualTable<TData extends RowData>({
                       <TableCell
                         key={cell.id}
                         data-cell={
-                          typeof content === "string" ||
+                          meta?.cellKind ??
+                          (typeof content === "string" ||
                           typeof content === "number"
                             ? "text"
-                            : undefined
+                            : undefined)
                         }
                         className={cn(
                           "whitespace-nowrap",

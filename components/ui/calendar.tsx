@@ -29,6 +29,27 @@ import {
 const DEFAULT_START_MONTH = new Date(1970, 0, 1)
 const DEFAULT_END_MONTH = new Date(2050, 11, 31)
 
+function formatLocalDay(date: Date): string {
+  const y = String(date.getFullYear()).padStart(4, "0")
+  const m = String(date.getMonth() + 1).padStart(2, "0")
+  const d = String(date.getDate()).padStart(2, "0")
+  return `${y}-${m}-${d}`
+}
+
+function selectedAnchorDate(selected: unknown): Date | undefined {
+  if (selected instanceof Date) return selected
+  if (Array.isArray(selected) && selected[0] instanceof Date) return selected[0]
+  if (
+    selected &&
+    typeof selected === "object" &&
+    "from" in selected &&
+    (selected as { from?: unknown }).from instanceof Date
+  ) {
+    return (selected as { from: Date }).from
+  }
+  return undefined
+}
+
 // Hoisted to module scope so DayPicker keeps stable component identities across
 // renders and never remounts the calendar subtree mid-transition.
 function CalendarRoot({ className, rootRef, ...props }: RootProps) {
@@ -150,6 +171,15 @@ function Calendar({
     [components]
   )
 
+  const anchor = selectedAnchorDate("selected" in props ? props.selected : undefined)
+  const baseStart = startMonth ?? (usesDropdown ? DEFAULT_START_MONTH : undefined)
+  const baseEnd = endMonth ?? (usesDropdown ? DEFAULT_END_MONTH : undefined)
+  // Never clamp out a pre-existing selected date that falls outside default or tightened bounds.
+  const resolvedStartMonth =
+    baseStart && anchor && anchor < baseStart ? anchor : baseStart
+  const resolvedEndMonth =
+    baseEnd && anchor && anchor > baseEnd ? anchor : baseEnd
+
   return (
     <DayPicker
       showOutsideDays={showOutsideDays}
@@ -160,8 +190,8 @@ function Calendar({
         className
       )}
       captionLayout={captionLayout}
-      startMonth={startMonth ?? (usesDropdown ? DEFAULT_START_MONTH : undefined)}
-      endMonth={endMonth ?? (usesDropdown ? DEFAULT_END_MONTH : undefined)}
+      startMonth={resolvedStartMonth}
+      endMonth={resolvedEndMonth}
       locale={locale}
       formatters={{
         // Local edit: deterministic Intl.DateTimeFormat instead of Date.toLocaleString().
@@ -281,7 +311,7 @@ function CalendarDayButton({
       ref={ref}
       variant="ghost"
       size="icon"
-      data-day={day.date.toISOString().slice(0, 10)}
+      data-day={formatLocalDay(day.date)}
       data-selected-single={
         modifiers.selected &&
         !modifiers.range_start &&

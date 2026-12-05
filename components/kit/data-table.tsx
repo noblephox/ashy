@@ -79,6 +79,8 @@ export const tableKit = tableFeatures({
     label?: string
     /** false: always shown (the name column). Same as `enableHiding: false`. */
     hideable?: boolean
+    /** Explicit cell kind for CSS alignment without :has() selectors (e.g. "menu"). */
+    cellKind?: "menu" | "text"
   }>(),
 })
 
@@ -408,10 +410,11 @@ export function DataTable<TData extends RowData>({
                         <TableCell
                           key={cell.id}
                           data-cell={
-                            typeof content === "string" ||
+                            meta?.cellKind ??
+                            (typeof content === "string" ||
                             typeof content === "number"
                               ? "text"
-                              : undefined
+                              : undefined)
                           }
                           className={cn(
                             meta?.align === "end" && "text-right tabular-nums",

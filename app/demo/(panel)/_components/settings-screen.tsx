@@ -159,7 +159,7 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
       >
         <MainAside
           aside={
-            <Card className="lg:sticky lg:top-6">
+            <Card>
               <CardHeader>
                 <CardTitle>Pending changes</CardTitle>
               </CardHeader>

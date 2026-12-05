@@ -57,10 +57,14 @@ function loadIndexUrl(url: string): Promise<readonly PaletteEntry[]> {
   let hit = indexUrlCache.get(url)
   if (!hit) {
     hit = fetch(url)
-      .then((res) => (res.ok ? (res.json() as Promise<PaletteEntry[]>) : []))
-      .catch(() => {
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        return res.json() as Promise<PaletteEntry[]>
+      })
+      .catch((error) => {
+        // Evict failed requests so the next ⌘K open retries cleanly.
         indexUrlCache.delete(url)
-        return []
+        throw error
       })
     indexUrlCache.set(url, hit)
   }
@@ -94,9 +98,13 @@ export function CommandPalette({
     if (!open || !indexUrl || index !== undefined || fetchedIndex !== undefined)
       return
     let cancelled = false
-    void loadIndexUrl(indexUrl).then((entries) => {
-      if (!cancelled) setFetchedIndex(entries)
-    })
+    loadIndexUrl(indexUrl)
+      .then((entries) => {
+        if (!cancelled) setFetchedIndex(entries)
+      })
+      .catch(() => {
+        // Leave fetchedIndex undefined so opening again retries.
+      })
     return () => {
       cancelled = true
     }

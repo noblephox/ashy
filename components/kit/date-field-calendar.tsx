@@ -19,6 +19,7 @@ export default function DateFieldCalendar({
   today,
   todayDate,
   todayDisabled,
+  clearable = true,
   onSelect,
   onClear,
 }: {
@@ -31,6 +32,7 @@ export default function DateFieldCalendar({
   today: Date | undefined
   todayDate: Date
   todayDisabled?: boolean
+  clearable?: boolean
   onSelect: (date: Date | undefined) => void
   onClear: () => void
 }) {
@@ -52,6 +54,7 @@ export default function DateFieldCalendar({
       <Calendar
         mode="single"
         captionLayout="dropdown"
+        fixedWeeks
         selected={selected}
         defaultMonth={defaultMonth}
         startMonth={startMonth}
@@ -71,15 +74,17 @@ export default function DateFieldCalendar({
         >
           Today
         </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="xs"
-          disabled={!selected}
-          onClick={onClear}
-        >
-          Clear
-        </Button>
+        {clearable ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            disabled={!selected}
+            onClick={onClear}
+          >
+            Clear
+          </Button>
+        ) : null}
       </div>
     </div>
   )

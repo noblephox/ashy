@@ -48,6 +48,16 @@ const OWNER_OPTIONS = ITEM_OWNERS.map((o) => ({ value: o, label: o }))
 
 const TAG_OPTIONS = ITEM_TAGS.map((t) => ({ value: t, label: t }))
 
+function categoryLabel(value: ItemCategory): string {
+  return value[0].toUpperCase() + value.slice(1)
+}
+
+function summarizeText(value: string): string {
+  const trimmed = value.trim()
+  if (!trimmed) return "None"
+  return trimmed.length > 28 ? `${trimmed.slice(0, 27)}…` : trimmed
+}
+
 export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
   const router = useRouter()
   const isEdit = Boolean(initial)
@@ -69,7 +79,11 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
       changes.push({ label: "Name", from: initial.name, to: name || "—" })
     }
     if (category !== initial.category) {
-      changes.push({ label: "Category", from: initial.category, to: category })
+      changes.push({
+        label: "Category",
+        from: categoryLabel(initial.category),
+        to: categoryLabel(category),
+      })
     }
     if (owner !== initial.owner) {
       changes.push({ label: "Owner", from: initial.owner, to: owner })
@@ -77,15 +91,15 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
     if (tags.join(",") !== initial.tags.join(",")) {
       changes.push({
         label: "Tags",
-        from: initial.tags.length ? initial.tags.join(", ") : "none",
-        to: tags.length ? tags.join(", ") : "none",
+        from: initial.tags.length ? initial.tags.join(", ") : "None",
+        to: tags.length ? tags.join(", ") : "None",
       })
     }
     if (description !== initial.description) {
       changes.push({
         label: "Description",
-        from: initial.description ? "updated" : "empty",
-        to: description ? "edited" : "empty",
+        from: summarizeText(initial.description),
+        to: summarizeText(description),
       })
     }
   }
@@ -128,7 +142,7 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
 
   const aside =
     isEdit && initial ? (
-      <Card className="lg:sticky lg:top-6">
+      <Card>
         <CardHeader>
           <CardTitle>Record &amp; changes</CardTitle>
         </CardHeader>
@@ -177,7 +191,7 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
         </CardContent>
       </Card>
     ) : (
-      <Card className="lg:sticky lg:top-6">
+      <Card>
         <CardHeader>
           <CardTitle>Summary</CardTitle>
         </CardHeader>

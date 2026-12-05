@@ -135,15 +135,17 @@ export function FormBar({
   const [band, setBand] = useState<HTMLElement | null>(null)
   const [formId, setFormId] = useState<string | undefined>()
 
-  // Toggle body[data-has-form-bar] directly instead of expensive body:has() selectors.
+  // Toggle body[data-has-form-bar] only for shell-band FormBars (never inline
+  // docs <Example> blocks) so body:has() is unnecessary and toasts clear the band.
   useIsomorphicLayoutEffect(() => {
+    if (!band) return
     mountedFormBars += 1
     document.body.dataset.hasFormBar = "true"
     return () => {
       mountedFormBars = Math.max(0, mountedFormBars - 1)
       if (mountedFormBars === 0) delete document.body.dataset.hasFormBar
     }
-  }, [])
+  }, [band])
 
   // Move to the shell's footer band once mounted (before paint, so the
   // server's in-place bar is replaced without a visible jump).

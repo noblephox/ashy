@@ -25,19 +25,21 @@ function CalendarSkeleton() {
   return (
     <div
       aria-busy="true"
-      className="flex h-[348px] w-[276px] flex-col justify-between p-3"
+      className="flex h-[369px] w-[276px] flex-col justify-between"
     >
-      <div className="flex items-center justify-between gap-2">
-        <Skeleton className="size-8 rounded-md" />
-        <Skeleton className="h-7 w-32 rounded-md" />
-        <Skeleton className="size-8 rounded-md" />
+      <div className="flex flex-col gap-3 p-3">
+        <div className="flex h-9 items-center justify-between gap-2">
+          <Skeleton className="size-8 rounded-md" />
+          <Skeleton className="h-7 w-32 rounded-md" />
+          <Skeleton className="size-8 rounded-md" />
+        </div>
+        <div className="grid grid-cols-7 gap-x-0 gap-y-1">
+          {Array.from({ length: 42 }, (_, i) => (
+            <Skeleton key={i} className="size-9 rounded-md" />
+          ))}
+        </div>
       </div>
-      <div className="grid grid-cols-7 gap-1">
-        {Array.from({ length: 35 }, (_, i) => (
-          <Skeleton key={i} className="size-9 rounded-md" />
-        ))}
-      </div>
-      <div className="flex items-center justify-between border-t border-border/60 pt-2">
+      <div className="flex items-center justify-between border-t border-border/60 px-3 py-2">
         <Skeleton className="h-6 w-12 rounded-md" />
         <Skeleton className="h-6 w-12 rounded-md" />
       </div>
@@ -83,6 +85,8 @@ export function DateField({
   max,
   placeholder = "Pick a day",
   today,
+  clearable = true,
+  required = false,
   size = "default",
   "aria-label": ariaLabel,
   labelledBy,
@@ -97,8 +101,11 @@ export function DateField({
   min?: string
   max?: string
   placeholder?: string
-  /** The day marked as today, `"YYYY-MM-DD"` (the server's `now`, never the browser's guess); default the picked day. */
+  /** The day marked as today, `"YYYY-MM-DD"` (the server's `now`, never the browser's guess); default browser local today. */
   today?: string
+  /** Show the Clear footer action (default true; hidden when false or `required`). */
+  clearable?: boolean
+  required?: boolean
   size?: "default" | "sm"
   "aria-label"?: string
   labelledBy?: string
@@ -193,9 +200,10 @@ export function DateField({
           startMonth={from}
           endMonth={to}
           disabled={disabled}
-          today={todayParsed ?? selected ?? from}
+          today={todayDate}
           todayDate={todayDate}
           todayDisabled={todayDisabled}
+          clearable={clearable && !required}
           onSelect={(date: Date | undefined) => {
             if (!date) return
             onChange(formatDay(date))
@@ -318,7 +326,7 @@ export function DateTimeField({
             else if (day) setDraft(null)
           }}
           className={cn(
-            "w-18 shrink-0 tabular-nums md:w-16",
+            "w-20 shrink-0 px-2 tabular-nums",
             size === "sm" ? "h-7" : "h-8"
           )}
         />

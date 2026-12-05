@@ -452,6 +452,28 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
         (createAsideBox!.x + createAsideBox!.width)
     )
   ).toBeLessThanOrEqual(1.5)
+
+  // 4b. Edit form (/demo/items/item-010/edit) also pairs with sticky Record & changes
+  // aside aligned to FormBar and displays clear description diffs (never "updated → edited").
+  await page.goto("/demo/items/item-010/edit")
+  await page.waitForLoadState("networkidle")
+  const [editAsideBox, editSaveBox] = await Promise.all([
+    page.locator('aside [data-slot="card"]').first().boundingBox(),
+    page.getByRole("button", { name: "Save changes" }).boundingBox(),
+  ])
+  expect(editAsideBox).not.toBeNull()
+  expect(editSaveBox).not.toBeNull()
+  expect(
+    Math.abs(
+      editSaveBox!.x +
+        editSaveBox!.width -
+        (editAsideBox!.x + editAsideBox!.width)
+    )
+  ).toBeLessThanOrEqual(1.5)
+  await page.getByLabel("Description").fill("Updated operational summary")
+  const editAsideText = await page.locator("aside").first().innerText()
+  expect(editAsideText).toContain("Updated operational summary")
+  expect(editAsideText).not.toContain("updated → edited")
 })
 
 test("Calendar popover has roomy cells, Base UI month/year pickers, and Today/Clear footer", async ({

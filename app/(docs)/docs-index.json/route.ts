@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 
-import { docsIndex } from "@/lib/docs-index"
+import { docsIndex } from "@/components/docs/docs-index"
 
 export async function GET() {
   try {
