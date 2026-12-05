@@ -14,6 +14,8 @@ when editing one, copy the exact change to the other two in the same commit.
   12-theme color matrix, and adding custom themes.
 - **[docs/BUILDING_WITH_PANEL.md](./docs/BUILDING_WITH_PANEL.md)** — Quick-start checklist,
   Next.js 16 / Base UI / TanStack Table v9 gotchas, and snippet index.
+- **[docs/AGENT_SETUP.md](./docs/AGENT_SETUP.md)** & **[.agents/skills/panel/SKILL.md](./.agents/skills/panel/SKILL.md)** —
+  Local coding-agent setup (shadcn CLI v4, pinned `shadcn` & TanStack Table v9 skills, optional MCP) and kit-first routing skill.
 - **Next.js 16 docs**: `node_modules/next/dist/docs/` (`params`, `searchParams`, `cookies()`,
   and `headers()` are async; middleware is `proxy.ts`; there is no `next lint`).
 
