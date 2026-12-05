@@ -104,7 +104,8 @@ describe("/api proxy request forwarding", () => {
         "x-nonce": "csp-nonce-123",
         authorization: "Bearer forged-client-token",
         "x-proxy-secret": "edge-secret",
-        "x-client-identity": "alice",
+        "x-auth-username": "alice",
+        "x-mtls-auth-username": "alice",
       },
     })
     await GET(req, params(["items"]))
@@ -114,7 +115,8 @@ describe("/api proxy request forwarding", () => {
     expect(forwarded.get("x-nonce")).toBeNull()
     expect(forwarded.get("authorization")).toBeNull()
     expect(forwarded.get("x-proxy-secret")).toBeNull()
-    expect(forwarded.get("x-client-identity")).toBe("alice")
+    expect(forwarded.get("x-auth-username")).toBe("alice")
+    expect(forwarded.get("x-mtls-auth-username")).toBe("alice")
   })
 
   it("sets authorization only from BACKEND_TOKEN when configured", async () => {

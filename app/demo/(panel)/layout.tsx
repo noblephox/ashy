@@ -15,6 +15,7 @@ import { OperatorBadge } from "@/components/kit/operator"
 import { PanelProvider } from "@/components/kit/panel-context"
 import { serverDemoApi } from "@/lib/demo-server-api"
 import { DEMO_NOW } from "@/lib/demo-store"
+import { getOperatorName } from "@/lib/operator"
 
 const DEMO_NAV: NavGroup[] = [
   {
@@ -65,9 +66,10 @@ export default async function DemoLayout({
   const cookieStore = await cookies()
   const sidebarState = cookieStore.get("sidebar_state")?.value
   const defaultOpen = sidebarState === undefined ? true : sidebarState === "true"
-  const [notifications, overview] = await Promise.all([
+  const [notifications, overview, operator] = await Promise.all([
     serverDemoApi.notifications(),
     serverDemoApi.overview(),
+    getOperatorName(),
   ])
 
   const nav: NavGroup[] = DEMO_NAV.map((group) => ({
@@ -91,7 +93,7 @@ export default async function DemoLayout({
         crumbs={CRUMBS}
         breadcrumb={<PanelBreadcrumb groups={nav} home="/demo" labels={CRUMBS} />}
         actions={<DemoBell initial={notifications} />}
-        footer={<OperatorBadge name="operator@workspace.local" />}
+        footer={<OperatorBadge name={operator} />}
       >
         <ItemSearch />
         {children}

@@ -20,6 +20,7 @@ import { Pager } from "@/components/kit/pager"
 import { BulkBar } from "@/components/kit/bulk-bar"
 import { Freshness } from "@/components/kit/freshness"
 import { Meter } from "@/components/kit/meter"
+import { OperatorBadge } from "@/components/kit/operator"
 import { PageHeader } from "@/components/kit/page-header"
 import { ErrorState, LoadingState, NoMatches } from "@/components/kit/states"
 import { Spinner } from "@/components/ui/spinner"
@@ -340,5 +341,13 @@ describe("web interface guidelines (review fixes)", () => {
       "translate",
       "no"
     )
+  })
+
+  it("OperatorBadge falls back to Anonymous when no username is provided", () => {
+    render(<OperatorBadge name={null} />)
+    expect(screen.getByText("Anonymous")).toBeInTheDocument()
+    cleanup()
+    render(<OperatorBadge name="alice" />)
+    expect(screen.getByText("alice")).toBeInTheDocument()
   })
 })

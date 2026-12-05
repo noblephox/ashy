@@ -118,7 +118,7 @@ export default function OverviewPage() {
           items={[
             {
               rule: "Auth-agnostic by default.",
-              why: "No bundled login screen or session store. Deploy behind your access proxy (mTLS, OIDC, SSO, reverse proxy) and read the verified user from panelMeta.operatorHeader with fail-closed PROXY_SECRET verification.",
+              why: "No bundled login screen, session store, or assumed auth protocol. Expect identity from upstream headers matching X-(*-)Auth-Username (defaulting to Anonymous when absent); group checks are opt-in only.",
             },
             {
               rule: "Dynamic shadcn OKLCH themes with orthogonal dark mode.",

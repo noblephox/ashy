@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { fromProxy, operatorFrom, sameOriginWrite } from "@/lib/proxy-trust"
+import {
+  DEFAULT_OPERATOR_NAME,
+  fromProxy,
+  operatorFrom,
+  operatorName,
+  sameOriginWrite,
+} from "@/lib/proxy-trust"
 
 const h = (init: Record<string, string>) => new Headers(init)
 
@@ -154,9 +160,7 @@ describe("fromProxy and operatorFrom (S3)", () => {
     vi.stubEnv("PROXY_SECRET", "")
     vi.stubEnv("ALLOW_UNAUTHENTICATED_PROXY", "")
     expect(fromProxy(h({}))).toBe(false)
-    expect(
-      operatorFrom(h({ "x-client-identity": "alice" }), "x-client-identity")
-    ).toBeNull()
+    expect(operatorFrom(h({ "x-auth-username": "alice" }))).toBeNull()
     expect(err).toHaveBeenCalledTimes(1)
   })
 
@@ -166,9 +170,10 @@ describe("fromProxy and operatorFrom (S3)", () => {
     vi.stubEnv("PROXY_SECRET", "")
     vi.stubEnv("ALLOW_UNAUTHENTICATED_PROXY", "1")
     expect(fromProxy(h({}))).toBe(true)
+    expect(operatorFrom(h({ "x-auth-username": "alice" }))).toBe("alice")
     expect(
-      operatorFrom(h({ "x-client-identity": "alice" }), "x-client-identity")
-    ).toBe("alice")
+      operatorFrom(h({ "x-custom-identity": "bob" }), "x-custom-identity")
+    ).toBe("bob")
     expect(warn).toHaveBeenCalledTimes(1)
   })
 
@@ -182,15 +187,61 @@ describe("fromProxy and operatorFrom (S3)", () => {
 
   it("ignores the identity header without the secret, and refuses a joined value", () => {
     vi.stubEnv("PROXY_SECRET", "s3cret-value")
-    const id = { "x-client-identity": "alice" }
-    expect(operatorFrom(h(id), "x-client-identity")).toBeNull()
+    const id = { "x-auth-username": "alice" }
+    expect(operatorFrom(h(id))).toBeNull()
     const ok = { ...id, "x-proxy-secret": "s3cret-value" }
-    expect(operatorFrom(h(ok), "x-client-identity")).toBe("alice")
+    expect(operatorFrom(h(ok))).toBe("alice")
+    expect(
+      operatorFrom(h({ ...ok, "x-auth-username": "evil, alice" }))
+    ).toBeNull()
+  })
+
+  it("matches generic X-(*-)Auth-Username wildcard headers and ignores unrelated/group headers", () => {
+    vi.stubEnv("PROXY_SECRET", "s3cret-value")
+    const sec = { "x-proxy-secret": "s3cret-value" }
+
+    // No wildcard prefix: X-Auth-Username
+    expect(operatorFrom(h({ ...sec, "X-Auth-Username": "alice" }))).toBe("alice")
+    // Prefixed variants: X-mTLS-Auth-Username, X-stuff-Auth-Username, multi-segment
+    expect(operatorFrom(h({ ...sec, "X-mTLS-Auth-Username": "bob" }))).toBe("bob")
+    expect(operatorFrom(h({ ...sec, "X-stuff-Auth-Username": "carol" }))).toBe(
+      "carol"
+    )
+    expect(
+      operatorFrom(h({ ...sec, "X-OAuth2-Proxy-Auth-Username": "dave" }))
+    ).toBe("dave")
+
+    // Unrelated or group headers are ignored by default
+    expect(operatorFrom(h({ ...sec, "X-Auth-Groups": "admin,ops" }))).toBeNull()
+    expect(operatorFrom(h({ ...sec, "Auth-Username": "eve" }))).toBeNull()
+    expect(operatorFrom(h({ ...sec, "X-User": "eve" }))).toBeNull()
+
+    // Conflicting multiple matching headers are refused; matching duplicates agree
     expect(
       operatorFrom(
-        h({ ...ok, "x-client-identity": "evil, alice" }),
-        "x-client-identity"
+        h({
+          ...sec,
+          "X-Auth-Username": "alice",
+          "X-mTLS-Auth-Username": "bob",
+        })
       )
     ).toBeNull()
+    expect(
+      operatorFrom(
+        h({
+          ...sec,
+          "X-Auth-Username": "alice",
+          "X-mTLS-Auth-Username": "alice",
+        })
+      )
+    ).toBe("alice")
+  })
+
+  it("falls back to Anonymous when no username header is provided", () => {
+    expect(DEFAULT_OPERATOR_NAME).toBe("Anonymous")
+    expect(operatorName(null)).toBe("Anonymous")
+    expect(operatorName(undefined)).toBe("Anonymous")
+    expect(operatorName("   ")).toBe("Anonymous")
+    expect(operatorName("  alice  ")).toBe("alice")
   })
 })

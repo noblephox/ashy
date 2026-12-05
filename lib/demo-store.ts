@@ -3,6 +3,8 @@
  * Fixed reference clock (`DEMO_NOW`) guarantees SSR and client hydration agree.
  */
 
+import { DEFAULT_OPERATOR_NAME } from "@/lib/panel-meta"
+
 export const DEMO_NOW = "2026-12-05T12:00:00.000Z"
 const NOW_MS = Date.parse(DEMO_NOW)
 
@@ -581,7 +583,8 @@ export function updateItem(
 
 export function transitionItem(
   id: string,
-  action: "pause" | "resume" | "delete" | "restore"
+  action: "pause" | "resume" | "delete" | "restore",
+  actor: string = DEFAULT_OPERATOR_NAME
 ): { ok: true; item: WorkspaceItem } | { ok: false; status: number; message: string } {
   const store = getStore()
   if (action === "restore") {
@@ -618,9 +621,9 @@ export function transitionItem(
         kind: nextStatus === "active" ? "ok" : "info",
         summary:
           nextStatus === "paused"
-            ? "Paused by operator."
+            ? `Paused by ${actor}.`
             : "Resumed and serving traffic.",
-        actor: "operator",
+        actor,
       },
       ...item.events,
     ],
@@ -631,7 +634,8 @@ export function transitionItem(
 
 export function bulkActionItems(
   ids: string[],
-  action: "pause" | "resume" | "delete"
+  action: "pause" | "resume" | "delete",
+  actor: string = DEFAULT_OPERATOR_NAME
 ): {
   succeeded: string[]
   failed: Array<{ id: string; reason: string }>
@@ -648,7 +652,7 @@ export function bulkActionItems(
       failed.push({ id, reason: "Already paused." })
       continue
     }
-    const res = transitionItem(id, action)
+    const res = transitionItem(id, action, actor)
     if (res.ok) succeeded.push(id)
     else failed.push({ id, reason: res.message })
   }

@@ -36,8 +36,11 @@ when editing one, copy the exact change to the other two in the same commit.
   Use `LinkButton`, `RowLink`, `EntityChip`, `Button render={<Link />}`, `SelectField`, `DateField`.
 - **Keep pure server config separated**: edit `lib/panel-meta.ts` for runtime metadata so server
   routes and `lib/utils.ts` (`cn`) never import React or `lucide-react`.
-- **Security**: `PROXY_SECRET` fails closed in production (`lib/proxy-trust.ts`); sanitize
-  data-supplied URLs with `safeHref()`; keep CSP nonces wired through `proxy.ts` and `app/layout.tsx`.
+- **Auth & Security**: no built-in auth and no assumed auth protocol — expect identity from
+  upstream headers matching `X-(*-)Auth-Username` (defaulting to `"Anonymous"` when absent;
+  group checks are opt-in only). `PROXY_SECRET` fails closed in production (`lib/proxy-trust.ts`);
+  sanitize data-supplied URLs with `safeHref()`; keep CSP nonces wired through `proxy.ts` and
+  `app/layout.tsx`.
 - **Hydration & formatting**: never call `Date.now()` or `.toLocaleString()` during render; use
   `PanelProvider` / `useNow()` and `lib/format.ts`.
 - **Lean copyable examples**: `components/examples/*` holds short (≤ 120 LOC), self-contained

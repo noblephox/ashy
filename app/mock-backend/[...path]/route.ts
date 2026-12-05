@@ -14,6 +14,17 @@ import {
   updateSettings,
   type ValidationIssue,
 } from "@/lib/demo-store"
+import { AUTH_USERNAME_HEADER_RE, DEFAULT_OPERATOR_NAME } from "@/lib/panel-meta"
+
+function actorFromRequest(request: NextRequest): string {
+  for (const [key, value] of request.headers.entries()) {
+    if (AUTH_USERNAME_HEADER_RE.test(key)) {
+      const trimmed = value.trim()
+      if (trimmed) return trimmed
+    }
+  }
+  return DEFAULT_OPERATOR_NAME
+}
 
 const ENABLED =
   process.env.NODE_ENV !== "production" || process.env.SHOWCASE_MOCK === "1"
@@ -113,7 +124,9 @@ async function handle(
           { status: 400 }
         )
       }
-      return NextResponse.json(bulkActionItems(ids, action))
+      return NextResponse.json(
+        bulkActionItems(ids, action, actorFromRequest(request))
+      )
     }
     if (id && !sub) {
       if (method === "GET") {
@@ -141,7 +154,7 @@ async function handle(
         return NextResponse.json(result.item)
       }
       if (method === "DELETE") {
-        const result = transitionItem(id, "delete")
+        const result = transitionItem(id, "delete", actorFromRequest(request))
         if (!result.ok) {
           return NextResponse.json(
             { detail: result.message },
@@ -156,7 +169,7 @@ async function handle(
       method === "POST" &&
       (sub === "pause" || sub === "resume" || sub === "restore")
     ) {
-      const result = transitionItem(id, sub)
+      const result = transitionItem(id, sub, actorFromRequest(request))
       if (!result.ok) {
         return NextResponse.json(
           { detail: result.message },

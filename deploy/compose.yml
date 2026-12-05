@@ -1,6 +1,6 @@
 # Configuration is written here literally (no .env); secrets come from an
 # env_file outside the repo. The port is published on 127.0.0.1 only: the
-# access proxy (mTLS) is the one way in, and it sets the identity header.
+# upstream proxy is the one way in, and injects X-(*-)Auth-Username if used.
 # Nothing else on the host may reach this port (firewall it to the proxy).
 name: "<name>"
 services:
@@ -25,8 +25,8 @@ services:
       # own container, not the host.
       BACKEND_URL: "http://api:8000"
     # Secrets, outside the repo (secrets/ is git- and docker-ignored):
-    #   PROXY_SECRET=<random, also in Caddy>   required: the panel trusts the
-    #     identity header only from requests carrying it (lib/proxy-trust.ts)
+    #   PROXY_SECRET=<random, shared with proxy>  required in production: the
+    #     panel trusts auth headers only from requests carrying it (lib/proxy-trust.ts)
     #   BACKEND_TOKEN=<token>                  if the backend wants one
     env_file: [secrets/panel.env]
     # Start modest; resize from the container metrics after real use.

@@ -28,7 +28,7 @@ export const panelMeta: PanelMeta = {
   productName: "Ops Console",
   description: "Internal operations panel.",
   numbers: { locale: "en-US", groupSeparator: null },
-  operatorHeader: "X-Client-Identity",
+  operatorHeader: "X-Auth-Username",
   defaultTheme: "slate",
   stripTrailingSlash: false,
 }

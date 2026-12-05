@@ -4,24 +4,40 @@
 import { headers } from "next/headers"
 
 import { panelMeta } from "@/lib/panel-meta"
-import { operatorFrom } from "@/lib/proxy-trust"
+import {
+  AUTH_USERNAME_HEADER_RE,
+  DEFAULT_OPERATOR_NAME,
+  operatorFrom,
+  operatorName,
+} from "@/lib/proxy-trust"
 
 /**
- * Optional: who is using the panel, for displaying their identity or recording
- * audit trails. Only for panels that need it.
+ * The panel does no authentication itself; it expects an upstream auth layer
+ * to pass the username via a request header matching `X-(*-)Auth-Username`
+ * (e.g. `X-Auth-Username`, `X-mTLS-Auth-Username`, `X-stuff-Auth-Username`),
+ * or the explicit `panelMeta.operatorHeader` name.
  *
- * The panel does no auth itself. The access proxy or auth layer in front of it
- * verifies the user (mTLS, OIDC, SSO, etc.) and puts the verified identity in
- * `panelMeta.operatorHeader` (default `X-Client-Identity`), replacing any copy
- * the client sent.
+ * Groups are NOT checked by default — add group header parsing on demand when
+ * a specific panel requires role checks.
  *
- * The header counts only when the request also carries the proxy's
- * `PROXY_SECRET` (lib/proxy-trust.ts), so a process that reaches the panel's
- * port directly can't name itself. A value with a comma (a client copy the
- * proxy appended to) is refused. Reading it makes the route dynamic.
+ * Headers are trusted only when `fromProxy()` succeeds (`lib/proxy-trust.ts`).
+ * When no username header is provided, UI labels fall back to `"Anonymous"`
+ * via `getOperatorName()` / `operatorName()`.
  */
 export const OPERATOR_HEADER = panelMeta.operatorHeader.toLowerCase()
 
+export { AUTH_USERNAME_HEADER_RE, DEFAULT_OPERATOR_NAME, operatorName }
+
+/** Returns the verified username from headers, or `null` when absent. */
 export async function getOperator(): Promise<string | null> {
-  return operatorFrom(await headers(), OPERATOR_HEADER)
+  const incoming = await headers()
+  return (
+    operatorFrom(incoming, AUTH_USERNAME_HEADER_RE) ??
+    operatorFrom(incoming, OPERATOR_HEADER)
+  )
+}
+
+/** Returns the verified username, or `"Anonymous"` when no header is present. */
+export async function getOperatorName(): Promise<string> {
+  return operatorName(await getOperator())
 }

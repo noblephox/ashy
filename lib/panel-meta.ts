@@ -1,4 +1,14 @@
 /**
+ * Matches generic username headers injected by an upstream auth layer:
+ * `X-Auth-Username`, `X-mTLS-Auth-Username`, `X-stuff-Auth-Username`, etc.
+ * Groups are intentionally NOT checked by default (opt-in per project).
+ */
+export const AUTH_USERNAME_HEADER_RE = /^x-(?:[a-z0-9-]+-)?auth-username$/i
+
+/** Fallback display label when no username header is provided. */
+export const DEFAULT_OPERATOR_NAME = "Anonymous"
+
+/**
  * Pure, server-safe panel metadata: zero React or icon imports so server route
  * handlers, formatters, and utilities never pull UI packages into their graph.
  *
@@ -19,9 +29,11 @@ export type PanelMeta = {
     groupSeparator: string | null
   }
   /**
-   * The request header the access proxy puts the verified user identity in.
-   * The proxy must set it on every request and drop any copy the client sent;
-   * only the proxy may reach the panel's port. Header names are case-insensitive.
+   * Canonical request header for the authenticated username (default
+   * `X-Auth-Username`). At runtime `lib/operator.ts` accepts any header
+   * matching `X-(*-)Auth-Username` (`X-Auth-Username`, `X-mTLS-Auth-Username`,
+   * `X-stuff-Auth-Username`, …) as well as this configured name, falling back
+   * to `"Anonymous"` when absent. Group headers are opt-in only.
    */
   operatorHeader: string
   /**
@@ -48,7 +60,7 @@ export const panelMeta: PanelMeta = {
   productName: "Panel",
   description: "Internal operations and administration panel.",
   numbers: { locale: "en-US", groupSeparator: null },
-  operatorHeader: "X-Client-Identity",
+  operatorHeader: "X-Auth-Username",
   defaultTheme: "neutral",
   stripTrailingSlash: false,
 }

@@ -21,7 +21,8 @@ This repository is a **self-contained GitHub template**. Start a new admin panel
 4. **Configure runtime environment**:
    - `BACKEND_URL` — upstream API origin reachable from the Next.js container (e.g. `http://api:8000`).
    - `BACKEND_TOKEN` *(optional)* — server-only Bearer token attached by `/api/*` and `lib/server-api.ts`.
-   - `PROXY_SECRET` — **required in production** (fails closed if unset unless `ALLOW_UNAUTHENTICATED_PROXY=1` is explicitly set for local previews). Verifies requests came through your reverse proxy and trusts `operatorHeader`.
+   - `PROXY_SECRET` — **required in production** (fails closed if unset unless `ALLOW_UNAUTHENTICATED_PROXY=1` is explicitly set for local previews). Verifies requests came through your upstream proxy before trusting `X-(*-)Auth-Username` headers.
+   - **Identity headers**: `panel` does no auth itself and makes no assumption about what auth layer sits in front of it. By default `getOperator()` reads any header matching `X-(*-)Auth-Username` (e.g. `X-Auth-Username`, `X-mTLS-Auth-Username`, `X-stuff-Auth-Username`) and falls back to `"Anonymous"` via `getOperatorName()` / `<OperatorBadge />` when absent. Group headers are not checked by default (opt-in per project).
 5. **Define your typed API client**:
    - Follow `lib/demo-api.ts`: write `createApi(fetcher: Fetcher)` once over `request` (browser → `/api/*`) and `backend` (`lib/server-api.ts`, RSC → `BACKEND_URL`).
    - Define domain status badges once with `defineStatuses()` (see `lib/demo-filters.ts`).

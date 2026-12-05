@@ -2,6 +2,13 @@
 // and the checks stay unit-testable.
 import { createHash, timingSafeEqual } from "node:crypto"
 
+import {
+  AUTH_USERNAME_HEADER_RE,
+  DEFAULT_OPERATOR_NAME,
+} from "@/lib/panel-meta"
+
+export { AUTH_USERNAME_HEADER_RE, DEFAULT_OPERATOR_NAME }
+
 /**
  * What the panel checks before it trusts a request (DESIGN.md §15).
  *
@@ -141,13 +148,43 @@ export function sameOriginWrite(
 }
 
 /**
- * The operator's name from the identity header, or null. Refuses a value with
- * a comma: Node joins repeated headers with ", ", so a comma means the client
- * sent its own copy and the proxy appended instead of replacing.
+ * Normalizes a username for UI display, falling back to `"Anonymous"` when
+ * no auth header was provided.
  */
-export function operatorFrom(headers: Headers, name: string): string | null {
+export function operatorName(value: string | null | undefined): string {
+  const trimmed = value?.trim()
+  return trimmed ? trimmed : DEFAULT_OPERATOR_NAME
+}
+
+/**
+ * Reads the username from a verified auth header, or returns `null`.
+ *
+ * By default matches any header shaped `X-(*-)Auth-Username`
+ * (`X-Auth-Username`, `X-mTLS-Auth-Username`, `X-stuff-Auth-Username`, …).
+ * Pass a literal header name to match only that specific header.
+ *
+ * Refuses values containing a comma (Node joins repeated headers with ", ",
+ * indicating a client-supplied header was appended instead of replaced) and
+ * refuses conflicting values across multiple matching headers.
+ */
+export function operatorFrom(
+  headers: Headers,
+  matcher: string | RegExp = AUTH_USERNAME_HEADER_RE
+): string | null {
   if (!fromProxy(headers)) return null
-  const value = headers.get(name)?.trim()
-  if (!value || value.includes(",")) return null
-  return value
+  if (typeof matcher === "string") {
+    const value = headers.get(matcher)?.trim()
+    if (!value || value.includes(",")) return null
+    return value
+  }
+
+  let matched: string | null = null
+  for (const [key, raw] of headers.entries()) {
+    if (!matcher.test(key)) continue
+    const value = raw.trim()
+    if (!value || value.includes(",")) return null
+    if (matched !== null && matched !== value) return null
+    matched = value
+  }
+  return matched
 }

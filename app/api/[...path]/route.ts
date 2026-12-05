@@ -17,8 +17,8 @@ import {
  * needs a public route, CORS or a second hostname. Set `BACKEND_TOKEN` when
  * the backend wants a bearer token; the browser never sees it, and any
  * browser-supplied `Authorization`, `Cookie`, or `X-Nonce` header is stripped
- * before forwarding. The proxy's identity header (`panelMeta.operatorHeader`)
- * is passed on like any other verified header.
+ * before forwarding. Upstream auth headers (e.g. `X-(*-)Auth-Username`)
+ * are passed on like any other verified header.
  *
  * Redirects are never followed (`redirect: "manual"`), and a backend redirect
  * must not leak `BACKEND_URL` to the browser: any 3xx `Location` that points
