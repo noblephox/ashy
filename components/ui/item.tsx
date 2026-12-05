@@ -30,7 +30,6 @@ function ItemSeparator({
       orientation="horizontal"
       // Local edit: decorative inside ItemGroup role="list" so axe aria-required-children passes.
       role="none"
-      aria-hidden
       className={cn("my-2", className)}
       {...props}
     />
