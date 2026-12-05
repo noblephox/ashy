@@ -42,12 +42,12 @@ export default function ThemesPage() {
   return (
     <DocPage
       title="Themes"
-      lead="16 curated shadcn v4 OKLCH themes with whisper-thin surface undertones, harmonized chart palettes, orthogonal Light/Dark mode, and zero-FOUC SSR cookies."
+      lead="12 distinct shadcn v4 OKLCH themes with whisper-thin surface undertones, harmonized chart palettes, orthogonal Light/Dark mode, and zero-FOUC SSR cookies."
     >
       <DocSection
         id="switcher"
         title="Live switcher"
-        description="Color mode (Light / Dark / System via next-themes) and 16 curated themes (data-theme on <html>) switch independently from the top bar or the command palette (⌘K)."
+        description="Color mode (Light / Dark / System via next-themes) and 12 distinct themes (data-theme on <html>) switch independently from the top bar or the command palette (⌘K)."
       >
         <Example file="components/examples/theme-switcher.tsx">
           <ThemeSwitcherExample />
@@ -57,7 +57,7 @@ export default function ThemesPage() {
       <DocSection
         id="matrix"
         title="Theme matrix (light & dark)"
-        description="All 16 built-in themes rendered side-by-side in Light and Dark mode, showing their restrained tinted surfaces, primary buttons, switch contrast, 5-stop chart palettes, and semantic status tones. Click Apply to switch the workspace."
+        description="All 12 built-in themes rendered side-by-side in Light and Dark mode, showing their subtle tinted surfaces, primary buttons, switch contrast, 5-stop chart palettes, and semantic status tones. Click Apply to switch the workspace."
       >
         <ThemeMatrix />
       </DocSection>
@@ -79,7 +79,7 @@ export default function ThemesPage() {
             },
             {
               rule: "Contrast-safe semantic tones",
-              why: "Status tones (ok, warn, info, danger) stay semantic across every theme; warm themes like stone shift --warn so warnings never collide with the brand accent.",
+              why: "Status tones (ok, warn, info, danger) stay semantic across every theme; warm themes like orange shift --warn so warnings never collide with the brand accent.",
             },
             {
               rule: "Charts and code follow automatically",

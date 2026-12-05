@@ -1,6 +1,6 @@
 # Theme Guidelines (Dynamic Shadcn OKLCH Themes)
 
-`panel` ships with first-class dynamic shadcn v4 theming: **16 curated OKLCH themes** with whisper-thin shadcn-grade surface undertones (`C ≈ 0.002` light / `0.0035` dark) — orthogonal to **Light / Dark / System** color mode, persisted with zero flash of unstyled content (FOUC) and full per-request CSP nonce compliance.
+`panel` ships with first-class dynamic shadcn v4 theming: **12 distinct OKLCH themes** with whisper-thin shadcn-grade surface undertones (`C ≈ 0.002` light / `0.0035` dark) — orthogonal to **Light / Dark / System** color mode, persisted with zero flash of unstyled content (FOUC) and full per-request CSP nonce compliance.
 
 ---
 
@@ -62,26 +62,22 @@ app/globals.css   → Tailwind v4 + tw-animate-css + Base UI state variants + @t
 
 ## 4. Built-in Theme Matrix
 
-All **16 ready-to-use themes** are live-previewable side-by-side in both Light and Dark mode at **`/foundations/themes`**. Every non-neutral theme applies a whisper-thin shadcn-grade surface undertone (`C ≈ 0.002` light / `0.0035` dark) across `--background`, `--sidebar`, `--muted`, and `--border` so each palette has character without recoloring the whole UI.
+All **12 ready-to-use themes** are live-previewable side-by-side in both Light and Dark mode at **`/foundations/themes`**. Every non-neutral theme applies a whisper-thin shadcn-grade surface undertone (`C ≈ 0.002` light / `0.0035` dark) across `--background`, `--sidebar`, `--muted`, and `--border`, with primary accents evenly spaced around the 360° color wheel so no two themes overlap.
 
 | Theme | Undertone Hue | Primary Accent | Chart Palette |
 |---|---|---|---|
 | **`neutral`** *(default)* | Pure monochrome (`C=0`) | Charcoal / Off-white | Multi-hue spectrum |
-| **`zinc`** | Cool metallic zinc (`H=285`) | Graphite | Cool steel |
-| **`slate`** | Steel blue (`H=254–260`) | Indigo / Sky | Steel blue |
-| **`stone`** | Warm limestone (`H=54–66`) | Terracotta *(gold `--warn`)* | Warm clay & ochre |
-| **`taupe`** | Warm earthy taupe (`H=46–50`) | Espresso / Bronze | Warm umber |
-| **`mist`** | Airy cool mist (`H=232–234`) | Cerulean / Glacier | Glacier & cyan |
-| **`mauve`** | Soft plum-gray (`H=312–314`) | Plum / Orchid | Iris & plum |
-| **`olive`** | Sage botanical (`H=120–124`) | Forest moss / Olive | Botanical olive |
-| **`amber`** | Warm sand (`H=62–84`) | Golden amber | Honey & ochre |
-| **`orange`** | Warm apricot (`H=44–52`) | Burnt orange *(gold `--warn`)* | Tangerine & amber |
-| **`rose`** | Soft blush (`H=12–14`) | Crimson rose | Rose & coral |
-| **`violet`** | Soft lavender (`H=296`) | Electric violet | Violet & orchid |
-| **`indigo`** | Cool iris (`H=274–276`) | Deep indigo | Indigo & periwinkle |
-| **`blue`** | Cool blue (`H=250–258`) | Cobalt / Sky-cobalt | Cobalt & azure |
-| **`teal`** | Cool aqua (`H=198–202`) | Ocean teal | Lagoon & cyan |
-| **`emerald`** | Soft mint (`H=158–160`) | Fresh emerald | Emerald & jade |
+| **`taupe`** | Warm earthy taupe (`H=46–50`) | Espresso / Sand-bronze | Warm umber |
+| **`amber`** | Warm sand (`H=62–84`) | Golden amber (`H=84`) | Honey & ochre |
+| **`orange`** | Warm apricot (`H=44–52`) | Burnt orange (`H=42`, gold `--warn`) | Tangerine & amber |
+| **`rose`** | Soft blush (`H=12–14`) | Crimson rose (`H=16`) | Rose & coral |
+| **`pink`** | Soft petal (`H=336`) | Vivid magenta-pink (`H=338`) | Pink & berry |
+| **`violet`** | Soft lavender (`H=296`) | Electric violet (`H=294`) | Violet & orchid |
+| **`blue`** | Cool blue (`H=254–258`) | Cobalt (`H=260`) | Cobalt & azure |
+| **`sky`** | Airy cool sky (`H=226–228`) | Glacier sky (`H=226`) | Sky & cerulean |
+| **`teal`** | Cool aqua (`H=194–196`) | Ocean teal (`H=192`) | Lagoon & cyan |
+| **`emerald`** | Soft mint (`H=158–160`) | Fresh emerald (`H=158`) | Emerald & jade |
+| **`olive`** | Botanical sage (`H=120–124`) | Forest moss / Olive (`H=124`) | Botanical olive |
 
 ---
 

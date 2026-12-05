@@ -1,20 +1,16 @@
 export const THEME_IDS = [
   "neutral",
-  "zinc",
-  "slate",
-  "stone",
   "taupe",
-  "mist",
-  "mauve",
-  "olive",
   "amber",
   "orange",
   "rose",
+  "pink",
   "violet",
-  "indigo",
   "blue",
+  "sky",
   "teal",
   "emerald",
+  "olive",
 ] as const
 
 export type ThemeId = (typeof THEME_IDS)[number]
@@ -52,94 +48,16 @@ export const THEMES: readonly ThemeMeta[] = [
     },
   },
   {
-    id: "zinc",
-    label: "Zinc",
-    description:
-      "Cool-metallic zinc undertone with graphite primary and clean steel charts.",
-    surface: "cool",
-    swatch: {
-      light: "oklch(0.235 0.012 285)",
-      dark: "oklch(0.91 0.008 285)",
-      surfaceLight: "oklch(0.994 0.002 285)",
-      surfaceDark: "oklch(0.145 0.0025 285)",
-    },
-  },
-  {
-    id: "slate",
-    label: "Slate",
-    description:
-      "Cool slate-blue undertone paired with crisp indigo and sky accents.",
-    surface: "cool",
-    swatch: {
-      light: "oklch(0.475 0.215 264)",
-      dark: "oklch(0.7 0.165 236)",
-      surfaceLight: "oklch(0.994 0.002 254)",
-      surfaceDark: "oklch(0.145 0.0035 260)",
-    },
-  },
-  {
-    id: "stone",
-    label: "Stone",
-    description:
-      "Warm limestone undertone with terracotta primary and golden-yellow warnings.",
-    surface: "warm",
-    swatch: {
-      light: "oklch(0.535 0.19 36)",
-      dark: "oklch(0.715 0.182 46)",
-      surfaceLight: "oklch(0.994 0.002 66)",
-      surfaceDark: "oklch(0.145 0.0035 54)",
-    },
-  },
-  {
     id: "taupe",
     label: "Taupe",
     description:
-      "Warm earthy taupe undertone with espresso and bronze accents.",
+      "Warm earthy taupe undertone with espresso and sand-bronze accents.",
     surface: "warm",
     swatch: {
       light: "oklch(0.34 0.045 48)",
-      dark: "oklch(0.8 0.055 62)",
+      dark: "oklch(0.8 0.058 62)",
       surfaceLight: "oklch(0.994 0.002 50)",
       surfaceDark: "oklch(0.145 0.0035 46)",
-    },
-  },
-  {
-    id: "mist",
-    label: "Mist",
-    description:
-      "Airy cool mist undertone paired with crisp cerulean and glacier charts.",
-    surface: "cool",
-    swatch: {
-      light: "oklch(0.485 0.16 232)",
-      dark: "oklch(0.735 0.145 224)",
-      surfaceLight: "oklch(0.994 0.002 232)",
-      surfaceDark: "oklch(0.145 0.0035 234)",
-    },
-  },
-  {
-    id: "mauve",
-    label: "Mauve",
-    description:
-      "Soft plum-gray mauve undertone paired with muted orchid accents.",
-    surface: "cool",
-    swatch: {
-      light: "oklch(0.475 0.155 316)",
-      dark: "oklch(0.74 0.145 316)",
-      surfaceLight: "oklch(0.994 0.002 314)",
-      surfaceDark: "oklch(0.145 0.0035 312)",
-    },
-  },
-  {
-    id: "olive",
-    label: "Olive",
-    description:
-      "Botanical olive undertone paired with moss-green accents and charts.",
-    surface: "warm",
-    swatch: {
-      light: "oklch(0.47 0.132 128)",
-      dark: "oklch(0.755 0.165 124)",
-      surfaceLight: "oklch(0.994 0.002 120)",
-      surfaceDark: "oklch(0.145 0.0035 124)",
     },
   },
   {
@@ -182,6 +100,19 @@ export const THEMES: readonly ThemeMeta[] = [
     },
   },
   {
+    id: "pink",
+    label: "Pink",
+    description:
+      "Subtle rose-petal undertone paired with vivid magenta-pink primary and berry charts.",
+    surface: "warm",
+    swatch: {
+      light: "oklch(0.52 0.225 338)",
+      dark: "oklch(0.725 0.195 338)",
+      surfaceLight: "oklch(0.994 0.002 336)",
+      surfaceDark: "oklch(0.145 0.0035 336)",
+    },
+  },
+  {
     id: "violet",
     label: "Violet",
     description:
@@ -195,29 +126,29 @@ export const THEMES: readonly ThemeMeta[] = [
     },
   },
   {
-    id: "indigo",
-    label: "Indigo",
-    description:
-      "Cool iris undertone paired with deep indigo primary and periwinkle charts.",
-    surface: "cool",
-    swatch: {
-      light: "oklch(0.485 0.23 274)",
-      dark: "oklch(0.695 0.185 272)",
-      surfaceLight: "oklch(0.994 0.002 274)",
-      surfaceDark: "oklch(0.145 0.0035 276)",
-    },
-  },
-  {
     id: "blue",
     label: "Blue",
     description:
       "Cool undertone paired with classic cobalt primary and azure chart scales.",
     surface: "cool",
     swatch: {
-      light: "oklch(0.52 0.235 262)",
-      dark: "oklch(0.705 0.17 254)",
-      surfaceLight: "oklch(0.994 0.002 250)",
+      light: "oklch(0.51 0.238 263)",
+      dark: "oklch(0.695 0.18 258)",
+      surfaceLight: "oklch(0.994 0.002 254)",
       surfaceDark: "oklch(0.145 0.0035 258)",
+    },
+  },
+  {
+    id: "sky",
+    label: "Sky",
+    description:
+      "Airy cool undertone paired with crisp glacier-sky primary and cerulean charts.",
+    surface: "cool",
+    swatch: {
+      light: "oklch(0.49 0.165 228)",
+      dark: "oklch(0.755 0.145 222)",
+      surfaceLight: "oklch(0.994 0.002 226)",
+      surfaceDark: "oklch(0.145 0.0035 228)",
     },
   },
   {
@@ -227,10 +158,10 @@ export const THEMES: readonly ThemeMeta[] = [
       "Cool aqua undertone paired with ocean-teal primary and lagoon charts.",
     surface: "cool",
     swatch: {
-      light: "oklch(0.49 0.135 196)",
-      dark: "oklch(0.72 0.142 194)",
-      surfaceLight: "oklch(0.994 0.002 198)",
-      surfaceDark: "oklch(0.145 0.0035 202)",
+      light: "oklch(0.49 0.135 192)",
+      dark: "oklch(0.725 0.142 190)",
+      surfaceLight: "oklch(0.994 0.002 194)",
+      surfaceDark: "oklch(0.145 0.0035 196)",
     },
   },
   {
@@ -241,9 +172,22 @@ export const THEMES: readonly ThemeMeta[] = [
     surface: "cool",
     swatch: {
       light: "oklch(0.495 0.15 154)",
-      dark: "oklch(0.705 0.168 162)",
+      dark: "oklch(0.705 0.168 158)",
       surfaceLight: "oklch(0.994 0.002 158)",
       surfaceDark: "oklch(0.145 0.0035 160)",
+    },
+  },
+  {
+    id: "olive",
+    label: "Olive",
+    description:
+      "Botanical olive undertone paired with moss-green accents and charts.",
+    surface: "warm",
+    swatch: {
+      light: "oklch(0.47 0.132 126)",
+      dark: "oklch(0.755 0.165 124)",
+      surfaceLight: "oklch(0.994 0.002 120)",
+      surfaceDark: "oklch(0.145 0.0035 124)",
     },
   },
 ] as const

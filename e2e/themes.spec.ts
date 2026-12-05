@@ -9,16 +9,16 @@ test("switches themes via ThemeSwitcher, persists zero-FOUC via SSR cookie, and 
 
   await page.getByRole("button", { name: /^Appearance/ }).click()
   await page.getByRole("radio", { name: "Dark" }).click()
-  await page.getByRole("radio", { name: "Slate" }).click()
+  await page.getByRole("radio", { name: "Teal" }).click()
 
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "slate")
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "teal")
   await expect(page.locator("html")).toHaveClass(/\bdark\b/)
 
-  // Reload and assert SSR HTML already carries data-theme="slate" (zero FOUC).
+  // Reload and assert SSR HTML already carries data-theme="teal" (zero FOUC).
   const response = await page.goto("/demo")
   const html = await response!.text()
-  expect(html).toContain('data-theme="slate"')
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "slate")
+  expect(html).toContain('data-theme="teal"')
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "teal")
 
   if (!isMobile) {
     // D hotkey toggles dark -> light.

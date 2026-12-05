@@ -109,7 +109,7 @@ export function ThemeSwitcher({ className }: { className?: string }) {
                   aria-checked={selected}
                   onClick={() => setMode(id)}
                   className={cn(
-                    "inline-flex h-7 items-center justify-center gap-1.5 rounded-md text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "inline-flex h-8 items-center justify-center gap-1.5 rounded-md text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     selected
                       ? "bg-background text-foreground shadow-xs"
                       : "text-muted-foreground hover:text-foreground"
@@ -135,7 +135,7 @@ export function ThemeSwitcher({ className }: { className?: string }) {
           <div
             role="radiogroup"
             aria-label="Color theme"
-            className="grid grid-cols-2 gap-1"
+            className="grid grid-cols-2 gap-1.5"
           >
             {themes.map((item) => {
               const selected = colorTheme === item.id
@@ -151,7 +151,7 @@ export function ThemeSwitcher({ className }: { className?: string }) {
                   aria-checked={selected}
                   onClick={() => setColorTheme(item.id)}
                   className={cn(
-                    "flex h-7 items-center gap-2 rounded-md border px-2 text-left text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "flex h-9 items-center gap-2.5 rounded-lg border px-2.5 text-left text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     selected
                       ? "border-primary bg-accent text-accent-foreground"
                       : "border-border bg-card text-foreground hover:bg-muted/60"
@@ -159,7 +159,7 @@ export function ThemeSwitcher({ className }: { className?: string }) {
                 >
                   <span
                     aria-hidden="true"
-                    className="relative flex size-4 shrink-0 items-center justify-center rounded-sm ring-1 ring-foreground/15"
+                    className="relative flex size-4.5 shrink-0 items-center justify-center rounded-md ring-1 ring-foreground/15"
                     style={{ backgroundColor: surfaceColor }}
                   >
                     <span
@@ -170,7 +170,7 @@ export function ThemeSwitcher({ className }: { className?: string }) {
                   <span className="min-w-0 flex-1 truncate">{item.label}</span>
                   {selected ? (
                     <CheckIcon
-                      className="size-3 shrink-0 text-primary"
+                      className="size-3.5 shrink-0 text-primary"
                       aria-hidden="true"
                     />
                   ) : null}

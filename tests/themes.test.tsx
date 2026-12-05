@@ -37,11 +37,11 @@ afterEach(() => {
 })
 
 describe("theme registry and CSS coverage", () => {
-  it("validates all 16 theme ids and falls back safely", () => {
-    expect(THEME_IDS).toHaveLength(16)
+  it("validates all 12 distinct theme ids and falls back safely", () => {
+    expect(THEME_IDS).toHaveLength(12)
     expect(isThemeId("neutral")).toBe(true)
     expect(isThemeId("taupe")).toBe(true)
-    expect(isThemeId("mauve")).toBe(true)
+    expect(isThemeId("sky")).toBe(true)
     expect(isThemeId("olive")).toBe(true)
     expect(isThemeId("unknown")).toBe(false)
     expect(isThemeId(null)).toBe(false)

@@ -1,9 +1,9 @@
 /*
  * Dynamic shadcn v4 OKLCH themes.
  *
- * 16 ready-to-use themes, each pairing a whisper-thin shadcn-grade surface
- * undertone (`C ≈ 0.002–0.005` light / `0.0035–0.006` dark) with a harmonized
- * primary accent and 5-stop `--chart-1..5` + `--chart-value` scale.
+ * 12 curated, visually distinct themes around the color wheel, each pairing a
+ * whisper-thin shadcn-grade surface undertone (`C ≈ 0.002` light / `0.0035` dark)
+ * with a harmonized primary accent and 5-stop `--chart-1..5` + `--chart-value` scale.
  *
  * Pure CSS custom properties — zero runtime style injection, strict CSP-safe.
  * Adding a custom theme (from https://ui.shadcn.com/create or tweakcn):
@@ -121,127 +121,7 @@
   --sidebar-ring: var(--ring);
 }
 
-/* ── 2. Zinc (cool metallic neutral) ───────────────────────────────────── */
-.light[data-theme="zinc"],
-[data-theme="zinc"] {
-  --theme-h-light: 285;
-  --theme-h-dark: 285;
-  --theme-c: 0.7;
-  --primary: oklch(0.22 0.012 285);
-  --primary-foreground: oklch(0.985 0.002 285);
-  --ring: oklch(0.58 0.02 285);
-  --chart-1: oklch(0.48 0.04 260);
-  --chart-2: oklch(0.58 0.09 240);
-  --chart-3: oklch(0.55 0.02 285);
-  --chart-4: oklch(0.65 0.06 220);
-  --chart-5: oklch(0.42 0.03 275);
-  --chart-value: oklch(0.38 0.03 270);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-ring: var(--ring);
-}
-
-.dark[data-theme="zinc"] {
-  --theme-h-light: 285;
-  --theme-h-dark: 285;
-  --theme-c: 0.7;
-  --primary: oklch(0.92 0.008 285);
-  --primary-foreground: oklch(0.2 0.01 285);
-  --ring: oklch(0.6 0.02 285);
-  --chart-1: oklch(0.74 0.05 260);
-  --chart-2: oklch(0.76 0.09 235);
-  --chart-3: oklch(0.68 0.025 285);
-  --chart-4: oklch(0.8 0.06 215);
-  --chart-5: oklch(0.62 0.035 275);
-  --chart-value: oklch(0.82 0.03 265);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-ring: var(--ring);
-}
-
-/* ── 3. Slate (architectural steel-blue) ───────────────────────────────── */
-.light[data-theme="slate"],
-[data-theme="slate"] {
-  --theme-h-light: 254;
-  --theme-h-dark: 260;
-  --theme-c: 1;
-  --primary: oklch(0.475 0.215 264);
-  --primary-foreground: oklch(0.985 0.008 248);
-  --ring: oklch(0.58 0.19 264);
-  --chart-1: oklch(0.5 0.225 264);
-  --chart-2: oklch(0.58 0.16 240);
-  --chart-3: oklch(0.6 0.13 220);
-  --chart-4: oklch(0.53 0.05 256);
-  --chart-5: oklch(0.66 0.18 278);
-  --chart-value: oklch(0.5 0.225 264);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-ring: var(--ring);
-}
-
-.dark[data-theme="slate"] {
-  --theme-h-light: 254;
-  --theme-h-dark: 260;
-  --theme-c: 1;
-  --primary: oklch(0.7 0.165 236);
-  --primary-foreground: oklch(0.155 0.036 262);
-  --ring: oklch(0.63 0.175 244);
-  --chart-1: oklch(0.72 0.155 236);
-  --chart-2: oklch(0.68 0.18 264);
-  --chart-3: oklch(0.79 0.15 210);
-  --chart-4: oklch(0.7 0.045 256);
-  --chart-5: oklch(0.74 0.17 280);
-  --chart-value: oklch(0.72 0.155 236);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-ring: var(--ring);
-}
-
-/* ── 4. Stone (warm limestone + terracotta) ────────────────────────────── */
-.light[data-theme="stone"],
-[data-theme="stone"] {
-  --theme-h-light: 66;
-  --theme-h-dark: 54;
-  --theme-c: 0.95;
-  --primary: oklch(0.535 0.19 36);
-  --primary-foreground: oklch(0.985 0.01 56);
-  --ring: oklch(0.63 0.18 40);
-  --chart-1: oklch(0.56 0.195 36);
-  --chart-2: oklch(0.67 0.165 65);
-  --chart-3: oklch(0.54 0.125 145);
-  --chart-4: oklch(0.52 0.028 58);
-  --chart-5: oklch(0.63 0.18 24);
-  --chart-value: oklch(0.535 0.19 36);
-  --warn: oklch(0.72 0.165 88);
-  --warn-fg: oklch(0.45 0.125 82);
-  --warn-bg: oklch(0.72 0.165 88 / 0.15);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-ring: var(--ring);
-}
-
-.dark[data-theme="stone"] {
-  --theme-h-light: 66;
-  --theme-h-dark: 54;
-  --theme-c: 0.95;
-  --primary: oklch(0.715 0.182 46);
-  --primary-foreground: oklch(0.185 0.032 45);
-  --ring: oklch(0.69 0.175 46);
-  --chart-1: oklch(0.725 0.18 46);
-  --chart-2: oklch(0.79 0.155 78);
-  --chart-3: oklch(0.7 0.135 152);
-  --chart-4: oklch(0.72 0.028 60);
-  --chart-5: oklch(0.71 0.175 24);
-  --chart-value: oklch(0.725 0.18 46);
-  --warn: oklch(0.82 0.16 92);
-  --warn-fg: oklch(0.88 0.13 94);
-  --warn-bg: oklch(0.82 0.16 92 / 0.16);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-ring: var(--ring);
-}
-
-/* ── 5. Taupe (shadcn Taupe — warm earthy neutral + espresso/bronze) ───── */
+/* ── 2. Taupe (warm earthy neutral + espresso / sand-bronze) ───────────── */
 .light[data-theme="taupe"],
 [data-theme="taupe"] {
   --theme-h-light: 50;
@@ -279,121 +159,7 @@
   --sidebar-ring: var(--ring);
 }
 
-/* ── 6. Mist (shadcn Mist — airy cool cyan-slate + cerulean) ───────────── */
-.light[data-theme="mist"],
-[data-theme="mist"] {
-  --theme-h-light: 232;
-  --theme-h-dark: 234;
-  --theme-c: 1;
-  --primary: oklch(0.485 0.16 232);
-  --primary-foreground: oklch(0.985 0.008 232);
-  --ring: oklch(0.6 0.15 232);
-  --chart-1: oklch(0.5 0.16 232);
-  --chart-2: oklch(0.61 0.14 212);
-  --chart-3: oklch(0.56 0.145 252);
-  --chart-4: oklch(0.68 0.115 198);
-  --chart-5: oklch(0.46 0.11 242);
-  --chart-value: oklch(0.485 0.16 232);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-ring: var(--ring);
-}
-
-.dark[data-theme="mist"] {
-  --theme-h-light: 232;
-  --theme-h-dark: 234;
-  --theme-c: 1;
-  --primary: oklch(0.735 0.145 224);
-  --primary-foreground: oklch(0.16 0.036 234);
-  --ring: oklch(0.65 0.14 226);
-  --chart-1: oklch(0.74 0.145 224);
-  --chart-2: oklch(0.78 0.13 202);
-  --chart-3: oklch(0.7 0.15 250);
-  --chart-4: oklch(0.82 0.105 212);
-  --chart-5: oklch(0.66 0.12 240);
-  --chart-value: oklch(0.75 0.145 224);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-ring: var(--ring);
-}
-
-/* ── 7. Mauve (shadcn Mauve — soft plum-gray + muted orchid) ───────────── */
-.light[data-theme="mauve"],
-[data-theme="mauve"] {
-  --theme-h-light: 314;
-  --theme-h-dark: 312;
-  --theme-c: 1;
-  --primary: oklch(0.475 0.155 316);
-  --primary-foreground: oklch(0.985 0.01 316);
-  --ring: oklch(0.59 0.15 316);
-  --chart-1: oklch(0.5 0.16 316);
-  --chart-2: oklch(0.59 0.165 338);
-  --chart-3: oklch(0.54 0.155 292);
-  --chart-4: oklch(0.66 0.125 326);
-  --chart-5: oklch(0.46 0.11 304);
-  --chart-value: oklch(0.475 0.155 316);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-ring: var(--ring);
-}
-
-.dark[data-theme="mauve"] {
-  --theme-h-light: 314;
-  --theme-h-dark: 312;
-  --theme-c: 1;
-  --primary: oklch(0.74 0.145 316);
-  --primary-foreground: oklch(0.165 0.038 314);
-  --ring: oklch(0.65 0.145 316);
-  --chart-1: oklch(0.745 0.15 316);
-  --chart-2: oklch(0.76 0.155 340);
-  --chart-3: oklch(0.7 0.16 292);
-  --chart-4: oklch(0.81 0.115 326);
-  --chart-5: oklch(0.67 0.115 304);
-  --chart-value: oklch(0.75 0.145 316);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-ring: var(--ring);
-}
-
-/* ── 8. Olive (shadcn Olive — sage botanical + forest moss) ────────────── */
-.light[data-theme="olive"],
-[data-theme="olive"] {
-  --theme-h-light: 120;
-  --theme-h-dark: 124;
-  --theme-c: 1;
-  --primary: oklch(0.47 0.132 128);
-  --primary-foreground: oklch(0.985 0.014 120);
-  --ring: oklch(0.58 0.145 128);
-  --chart-1: oklch(0.5 0.138 128);
-  --chart-2: oklch(0.62 0.155 112);
-  --chart-3: oklch(0.55 0.135 152);
-  --chart-4: oklch(0.66 0.145 86);
-  --chart-5: oklch(0.46 0.095 138);
-  --chart-value: oklch(0.47 0.132 128);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-ring: var(--ring);
-}
-
-.dark[data-theme="olive"] {
-  --theme-h-light: 120;
-  --theme-h-dark: 124;
-  --theme-c: 1;
-  --primary: oklch(0.755 0.165 124);
-  --primary-foreground: oklch(0.175 0.044 126);
-  --ring: oklch(0.66 0.155 124);
-  --chart-1: oklch(0.765 0.168 124);
-  --chart-2: oklch(0.81 0.155 104);
-  --chart-3: oklch(0.71 0.145 152);
-  --chart-4: oklch(0.77 0.15 82);
-  --chart-5: oklch(0.68 0.11 138);
-  --chart-value: oklch(0.765 0.168 124);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-ring: var(--ring);
-}
-
-/* ── 9. Amber (warm sand undertone + golden amber) ─────────────────────── */
+/* ── 3. Amber (golden yellow-amber · H=84) ─────────────────────────────── */
 .light[data-theme="amber"],
 [data-theme="amber"] {
   --theme-h-light: 84;
@@ -431,7 +197,7 @@
   --sidebar-ring: var(--ring);
 }
 
-/* ── 10. Orange (warm apricot undertone + crisp burnt orange) ──────────── */
+/* ── 4. Orange (burnt / tangerine orange · H=42) ───────────────────────── */
 .light[data-theme="orange"],
 [data-theme="orange"] {
   --theme-h-light: 52;
@@ -475,7 +241,7 @@
   --sidebar-ring: var(--ring);
 }
 
-/* ── 11. Rose (soft blush undertone + crimson rose) ────────────────────── */
+/* ── 5. Rose (crimson red-rose · H=16) ─────────────────────────────────── */
 .light[data-theme="rose"],
 [data-theme="rose"] {
   --theme-h-light: 14;
@@ -513,7 +279,45 @@
   --sidebar-ring: var(--ring);
 }
 
-/* ── 12. Violet (soft lavender undertone + electric violet) ────────────── */
+/* ── 6. Pink (vivid magenta-pink · H=336) ──────────────────────────────── */
+.light[data-theme="pink"],
+[data-theme="pink"] {
+  --theme-h-light: 336;
+  --theme-h-dark: 336;
+  --theme-c: 1;
+  --primary: oklch(0.52 0.225 338);
+  --primary-foreground: oklch(0.985 0.012 338);
+  --ring: oklch(0.62 0.22 338);
+  --chart-1: oklch(0.54 0.23 338);
+  --chart-2: oklch(0.62 0.22 358);
+  --chart-3: oklch(0.57 0.21 312);
+  --chart-4: oklch(0.68 0.185 344);
+  --chart-5: oklch(0.47 0.195 332);
+  --chart-value: oklch(0.52 0.225 338);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-ring: var(--ring);
+}
+
+.dark[data-theme="pink"] {
+  --theme-h-light: 336;
+  --theme-h-dark: 336;
+  --theme-c: 1;
+  --primary: oklch(0.725 0.195 338);
+  --primary-foreground: oklch(0.165 0.046 336);
+  --ring: oklch(0.64 0.2 338);
+  --chart-1: oklch(0.735 0.2 338);
+  --chart-2: oklch(0.74 0.195 358);
+  --chart-3: oklch(0.71 0.19 312);
+  --chart-4: oklch(0.81 0.145 344);
+  --chart-5: oklch(0.66 0.19 330);
+  --chart-value: oklch(0.74 0.195 338);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-ring: var(--ring);
+}
+
+/* ── 7. Violet (electric violet · H=294) ───────────────────────────────── */
 .light[data-theme="violet"],
 [data-theme="violet"] {
   --theme-h-light: 296;
@@ -551,121 +355,121 @@
   --sidebar-ring: var(--ring);
 }
 
-/* ── 13. Indigo (cool iris undertone + deep indigo) ────────────────────── */
-.light[data-theme="indigo"],
-[data-theme="indigo"] {
-  --theme-h-light: 274;
-  --theme-h-dark: 276;
-  --theme-c: 1;
-  --primary: oklch(0.485 0.23 274);
-  --primary-foreground: oklch(0.985 0.01 274);
-  --ring: oklch(0.585 0.21 274);
-  --chart-1: oklch(0.495 0.23 274);
-  --chart-2: oklch(0.58 0.215 258);
-  --chart-3: oklch(0.56 0.22 292);
-  --chart-4: oklch(0.65 0.165 244);
-  --chart-5: oklch(0.45 0.2 276);
-  --chart-value: oklch(0.485 0.23 274);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-ring: var(--ring);
-}
-
-.dark[data-theme="indigo"] {
-  --theme-h-light: 274;
-  --theme-h-dark: 276;
-  --theme-c: 1;
-  --primary: oklch(0.695 0.185 272);
-  --primary-foreground: oklch(0.16 0.048 276);
-  --ring: oklch(0.62 0.19 272);
-  --chart-1: oklch(0.705 0.185 272);
-  --chart-2: oklch(0.73 0.165 252);
-  --chart-3: oklch(0.72 0.195 294);
-  --chart-4: oklch(0.79 0.135 236);
-  --chart-5: oklch(0.65 0.195 278);
-  --chart-value: oklch(0.715 0.185 272);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-ring: var(--ring);
-}
-
-/* ── 14. Blue (cool blue undertone + classic cobalt) ───────────────────── */
+/* ── 8. Blue (classic cobalt blue · H=260) ─────────────────────────────── */
 .light[data-theme="blue"],
 [data-theme="blue"] {
-  --theme-h-light: 250;
+  --theme-h-light: 254;
   --theme-h-dark: 258;
   --theme-c: 1;
-  --primary: oklch(0.52 0.235 262);
+  --primary: oklch(0.51 0.238 263);
   --primary-foreground: oklch(0.985 0.01 255);
   --ring: oklch(0.6 0.21 260);
-  --chart-1: oklch(0.52 0.235 262);
+  --chart-1: oklch(0.51 0.238 263);
   --chart-2: oklch(0.61 0.19 242);
   --chart-3: oklch(0.66 0.155 218);
   --chart-4: oklch(0.47 0.22 276);
   --chart-5: oklch(0.71 0.145 198);
-  --chart-value: oklch(0.52 0.235 262);
+  --chart-value: oklch(0.51 0.238 263);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
   --sidebar-ring: var(--ring);
 }
 
 .dark[data-theme="blue"] {
-  --theme-h-light: 250;
+  --theme-h-light: 254;
   --theme-h-dark: 258;
   --theme-c: 1;
-  --primary: oklch(0.705 0.17 254);
+  --primary: oklch(0.695 0.18 258);
   --primary-foreground: oklch(0.15 0.045 260);
-  --ring: oklch(0.64 0.18 254);
-  --chart-1: oklch(0.71 0.175 254);
-  --chart-2: oklch(0.75 0.155 228);
-  --chart-3: oklch(0.64 0.205 268);
-  --chart-4: oklch(0.79 0.145 204);
+  --ring: oklch(0.63 0.185 258);
+  --chart-1: oklch(0.7 0.18 258);
+  --chart-2: oklch(0.75 0.155 232);
+  --chart-3: oklch(0.64 0.205 270);
+  --chart-4: oklch(0.79 0.145 208);
   --chart-5: oklch(0.62 0.21 286);
-  --chart-value: oklch(0.72 0.17 254);
+  --chart-value: oklch(0.715 0.175 258);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
   --sidebar-ring: var(--ring);
 }
 
-/* ── 15. Teal (cool aqua undertone + ocean teal) ───────────────────────── */
+/* ── 9. Sky (glacier sky blue · H=226) ─────────────────────────────────── */
+.light[data-theme="sky"],
+[data-theme="sky"] {
+  --theme-h-light: 226;
+  --theme-h-dark: 228;
+  --theme-c: 1;
+  --primary: oklch(0.49 0.165 228);
+  --primary-foreground: oklch(0.985 0.008 226);
+  --ring: oklch(0.61 0.155 226);
+  --chart-1: oklch(0.51 0.165 228);
+  --chart-2: oklch(0.62 0.145 210);
+  --chart-3: oklch(0.56 0.15 248);
+  --chart-4: oklch(0.69 0.125 198);
+  --chart-5: oklch(0.46 0.12 238);
+  --chart-value: oklch(0.49 0.165 228);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-ring: var(--ring);
+}
+
+.dark[data-theme="sky"] {
+  --theme-h-light: 226;
+  --theme-h-dark: 228;
+  --theme-c: 1;
+  --primary: oklch(0.755 0.145 222);
+  --primary-foreground: oklch(0.16 0.036 228);
+  --ring: oklch(0.66 0.14 224);
+  --chart-1: oklch(0.76 0.145 222);
+  --chart-2: oklch(0.79 0.13 200);
+  --chart-3: oklch(0.7 0.155 248);
+  --chart-4: oklch(0.83 0.105 212);
+  --chart-5: oklch(0.66 0.125 238);
+  --chart-value: oklch(0.765 0.145 222);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-ring: var(--ring);
+}
+
+/* ── 10. Teal (ocean lagoon teal · H=192) ──────────────────────────────── */
 .light[data-theme="teal"],
 [data-theme="teal"] {
-  --theme-h-light: 198;
-  --theme-h-dark: 202;
+  --theme-h-light: 194;
+  --theme-h-dark: 196;
   --theme-c: 1;
-  --primary: oklch(0.49 0.135 196);
-  --primary-foreground: oklch(0.985 0.01 196);
-  --ring: oklch(0.6 0.14 196);
-  --chart-1: oklch(0.5 0.14 196);
-  --chart-2: oklch(0.6 0.145 178);
-  --chart-3: oklch(0.56 0.15 224);
-  --chart-4: oklch(0.67 0.13 190);
-  --chart-5: oklch(0.46 0.125 242);
-  --chart-value: oklch(0.49 0.135 196);
+  --primary: oklch(0.49 0.135 192);
+  --primary-foreground: oklch(0.985 0.01 192);
+  --ring: oklch(0.6 0.14 192);
+  --chart-1: oklch(0.5 0.14 192);
+  --chart-2: oklch(0.6 0.145 174);
+  --chart-3: oklch(0.56 0.15 220);
+  --chart-4: oklch(0.67 0.13 186);
+  --chart-5: oklch(0.46 0.125 238);
+  --chart-value: oklch(0.49 0.135 192);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
   --sidebar-ring: var(--ring);
 }
 
 .dark[data-theme="teal"] {
-  --theme-h-light: 198;
-  --theme-h-dark: 202;
+  --theme-h-light: 194;
+  --theme-h-dark: 196;
   --theme-c: 1;
-  --primary: oklch(0.72 0.142 194);
-  --primary-foreground: oklch(0.16 0.038 204);
-  --ring: oklch(0.64 0.14 194);
-  --chart-1: oklch(0.73 0.145 194);
-  --chart-2: oklch(0.76 0.145 174);
-  --chart-3: oklch(0.71 0.15 224);
-  --chart-4: oklch(0.82 0.12 190);
-  --chart-5: oklch(0.66 0.155 248);
-  --chart-value: oklch(0.74 0.145 194);
+  --primary: oklch(0.725 0.142 190);
+  --primary-foreground: oklch(0.16 0.038 198);
+  --ring: oklch(0.64 0.14 190);
+  --chart-1: oklch(0.735 0.145 190);
+  --chart-2: oklch(0.76 0.145 170);
+  --chart-3: oklch(0.71 0.15 220);
+  --chart-4: oklch(0.82 0.12 186);
+  --chart-5: oklch(0.66 0.155 244);
+  --chart-value: oklch(0.74 0.145 190);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
   --sidebar-ring: var(--ring);
 }
 
-/* ── 16. Emerald (soft mint undertone + fresh emerald) ─────────────────── */
+/* ── 11. Emerald (fresh emerald green · H=158) ─────────────────────────── */
 .light[data-theme="emerald"],
 [data-theme="emerald"] {
   --theme-h-light: 158;
@@ -689,15 +493,53 @@
   --theme-h-light: 158;
   --theme-h-dark: 160;
   --theme-c: 1;
-  --primary: oklch(0.705 0.168 162);
-  --primary-foreground: oklch(0.165 0.044 162);
-  --ring: oklch(0.62 0.15 162);
-  --chart-1: oklch(0.72 0.17 162);
-  --chart-2: oklch(0.77 0.15 182);
+  --primary: oklch(0.705 0.168 158);
+  --primary-foreground: oklch(0.165 0.044 160);
+  --ring: oklch(0.62 0.15 158);
+  --chart-1: oklch(0.72 0.17 158);
+  --chart-2: oklch(0.77 0.15 180);
   --chart-3: oklch(0.65 0.17 146);
-  --chart-4: oklch(0.84 0.14 166);
-  --chart-5: oklch(0.69 0.14 198);
-  --chart-value: oklch(0.74 0.165 162);
+  --chart-4: oklch(0.84 0.14 164);
+  --chart-5: oklch(0.69 0.14 196);
+  --chart-value: oklch(0.74 0.165 158);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-ring: var(--ring);
+}
+
+/* ── 12. Olive (botanical olive-moss · H=124) ──────────────────────────── */
+.light[data-theme="olive"],
+[data-theme="olive"] {
+  --theme-h-light: 120;
+  --theme-h-dark: 124;
+  --theme-c: 1;
+  --primary: oklch(0.47 0.132 126);
+  --primary-foreground: oklch(0.985 0.014 120);
+  --ring: oklch(0.58 0.145 126);
+  --chart-1: oklch(0.5 0.138 126);
+  --chart-2: oklch(0.62 0.155 112);
+  --chart-3: oklch(0.55 0.135 150);
+  --chart-4: oklch(0.66 0.145 86);
+  --chart-5: oklch(0.46 0.095 138);
+  --chart-value: oklch(0.47 0.132 126);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-ring: var(--ring);
+}
+
+.dark[data-theme="olive"] {
+  --theme-h-light: 120;
+  --theme-h-dark: 124;
+  --theme-c: 1;
+  --primary: oklch(0.755 0.165 124);
+  --primary-foreground: oklch(0.175 0.044 126);
+  --ring: oklch(0.66 0.155 124);
+  --chart-1: oklch(0.765 0.168 124);
+  --chart-2: oklch(0.81 0.155 104);
+  --chart-3: oklch(0.71 0.145 150);
+  --chart-4: oklch(0.77 0.15 82);
+  --chart-5: oklch(0.68 0.11 138);
+  --chart-value: oklch(0.765 0.168 124);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
   --sidebar-ring: var(--ring);
