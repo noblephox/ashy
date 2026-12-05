@@ -42,12 +42,12 @@ export default function ThemesPage() {
   return (
     <DocPage
       title="Themes"
-      lead="16 curated shadcn v4 OKLCH themes (8 Base + 8 Color) with per-theme Background Tint, Surface Contrast, and Radius controls — orthogonal to Light/Dark mode with zero-FOUC SSR cookies."
+      lead="16 curated shadcn v4 OKLCH themes (8 Base + 8 Color) with restrained surface undertones, harmonized chart palettes, orthogonal Light/Dark mode, and zero-FOUC SSR cookies."
     >
       <DocSection
         id="switcher"
         title="Live switcher"
-        description="Color mode (Light / Dark / System via next-themes), 16 curated themes (8 Base + 8 Color), and per-theme Background tint (None / Subtle / Medium / Vivid), Surface contrast (Flat / Default / High), and Radius (Sharp / Default / Round) switch live from the top bar or ⌘K."
+        description="Color mode (Light / Dark / System via next-themes) and 16 curated themes (8 Base + 8 Color via data-theme on <html>) switch independently from the top bar or the command palette (⌘K)."
       >
         <Example file="components/examples/theme-switcher.tsx">
           <ThemeSwitcherExample />
@@ -57,7 +57,7 @@ export default function ThemesPage() {
       <DocSection
         id="matrix"
         title="Theme matrix (light & dark)"
-        description="All 16 built-in themes rendered side-by-side in Light and Dark mode. Use the preview bar to compare Bg tint (None / Subtle / Medium / Vivid), Contrast (Flat / Default / High), and Radius (Sharp / Default / Round) live across every palette."
+        description="All 16 built-in themes rendered side-by-side in Light and Dark mode, showing their restrained tinted surfaces, primary buttons, switch contrast, 5-stop chart palettes, and semantic status tones. Click Apply to switch the workspace."
       >
         <ThemeMatrix />
       </DocSection>
@@ -70,8 +70,8 @@ export default function ThemesPage() {
         <Rules
           items={[
             {
-              rule: "Per-theme tint, contrast, and radius",
-              why: "Default Subtle tint adds only a restrained shadcn-grade undertone (C ≈ 0.005–0.007). Each theme independently remembers its own None/Subtle/Medium/Vivid tint, Flat/Default/High contrast, and Sharp/Default/Round radius via cookie.",
+              rule: "Zero-FOUC SSR via cookie",
+              why: "app/layout.tsx reads the panel_theme cookie on the server and stamps data-theme onto <html> before first paint — restrained OKLCH undertones (C ≈ 0.005 light / 0.007 dark) add character without recoloring the canvas.",
             },
             {
               rule: "Orthogonal light/dark mode",

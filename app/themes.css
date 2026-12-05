@@ -1,142 +1,53 @@
 /*
- * Dynamic shadcn v4 OKLCH themes with per-theme Surface Tint, Elevation, and
- * Radius controls.
+ * Dynamic shadcn v4 OKLCH themes.
  *
- * How it works (100% pure CSS custom properties, zero runtime style injection,
- * strict CSP-nonce safe):
- *   1. `:root` sets default control knobs (`--tint-l/d`, `--bg-l-*`, `--radius`).
- *   2. `[data-tint]`, `[data-elevation]`, and `[data-radius]` adjust those knobs
- *      globally on `<html>` or locally on any preview container.
- *   3. Every theme defines its base undertone hue (`--theme-h-light`,
- *      `--theme-h-dark`, `--theme-c`), primary accent, sidebar accent, and
- *      5-stop `--chart-1..5` + `--chart-value` palette.
- *   4. At default `data-tint="subtle"`, base chroma matches shadcn's refined
- *      base-color undertone (`C ≈ 0.005` light / `0.007` dark) — a subtle touch
- *      that never recolors the entire canvas. Dial `none` for zero tint, or
- *      `medium` / `vivid` for stronger atmosphere per theme.
+ * 16 ready-to-use themes (8 Base + 8 Color), each pairing a restrained
+ * shadcn-grade surface undertone (`C ≈ 0.005` light / `0.007` dark) with a
+ * harmonized primary accent and 5-stop `--chart-1..5` + `--chart-value` scale.
+ *
+ * Pure CSS custom properties — zero runtime style injection, strict CSP-safe.
+ * Adding a custom theme (from https://ui.shadcn.com/create or tweakcn):
+ *   1. Add `[data-theme="my-theme"]` / `.light[data-theme="my-theme"]` and
+ *      `.dark[data-theme="my-theme"]` blocks below.
+ *   2. Register its id and metadata in `lib/themes.ts`.
  */
 
-/* ── Control defaults & per-theme knob levels ──────────────────────────── */
 :root {
   --theme-h-light: 0;
   --theme-h-dark: 0;
   --theme-c: 0;
-  --tint-l: 1;
-  --tint-d: 1;
-  --bg-l-light: 0.986;
-  --card-l-light: 1;
-  --sidebar-l-light: 0.968;
-  --bg-l-dark: 0.145;
-  --card-l-dark: 0.195;
-  --sidebar-l-dark: 0.172;
   --radius: 0.625rem;
 }
 
-/* Background & surface tint intensity (per theme) */
-[data-tint="none"] {
-  --tint-l: 0;
-  --tint-d: 0;
-}
-[data-tint="subtle"] {
-  --tint-l: 1;
-  --tint-d: 1;
-}
-[data-tint="medium"] {
-  --tint-l: 2;
-  --tint-d: 2;
-}
-[data-tint="vivid"] {
-  --tint-l: 3.1;
-  --tint-d: 3.2;
-}
-
-/* Surface elevation / canvas-vs-card contrast (per theme) */
-[data-elevation="flat"] {
-  --bg-l-light: 0.997;
-  --card-l-light: 0.997;
-  --sidebar-l-light: 0.984;
-  --bg-l-dark: 0.155;
-  --card-l-dark: 0.174;
-  --sidebar-l-dark: 0.163;
-}
-[data-elevation="default"] {
-  --bg-l-light: 0.986;
-  --card-l-light: 1;
-  --sidebar-l-light: 0.968;
-  --bg-l-dark: 0.145;
-  --card-l-dark: 0.195;
-  --sidebar-l-dark: 0.172;
-}
-[data-elevation="high"] {
-  --bg-l-light: 0.962;
-  --card-l-light: 1;
-  --sidebar-l-light: 0.942;
-  --bg-l-dark: 0.118;
-  --card-l-dark: 0.208;
-  --sidebar-l-dark: 0.154;
-}
-
-/* Corner radius scale (per theme) */
-[data-radius="sharp"] {
-  --radius: 0.3rem;
-}
-[data-radius="default"] {
-  --radius: 0.625rem;
-}
-[data-radius="round"] {
-  --radius: 0.95rem;
-}
-
-/* ── Shared OKLCH surface formulas (computed per theme + per control knob) ─ */
+/* ── Shared OKLCH surface formulas (subtle undertone per theme) ────────── */
 :root,
 .light,
 [data-theme] {
-  --background: oklch(
-    var(--bg-l-light) calc(0.005 * var(--theme-c) * var(--tint-l))
-      var(--theme-h-light)
-  );
-  --foreground: oklch(
-    0.165 calc(0.011 * var(--theme-c) * var(--tint-l)) var(--theme-h-light)
-  );
-  --card: oklch(
-    var(--card-l-light) calc(0.002 * var(--theme-c) * var(--tint-l))
-      var(--theme-h-light)
-  );
+  --background: oklch(0.986 calc(0.005 * var(--theme-c)) var(--theme-h-light));
+  --foreground: oklch(0.165 calc(0.011 * var(--theme-c)) var(--theme-h-light));
+  --card: oklch(1 calc(0.002 * var(--theme-c)) var(--theme-h-light));
   --card-foreground: var(--foreground);
   --popover: var(--card);
   --popover-foreground: var(--foreground);
-  --secondary: oklch(
-    0.952 calc(0.008 * var(--theme-c) * var(--tint-l)) var(--theme-h-light)
-  );
+  --secondary: oklch(0.952 calc(0.008 * var(--theme-c)) var(--theme-h-light));
   --secondary-foreground: oklch(
-    0.215 calc(0.014 * var(--theme-c) * var(--tint-l)) var(--theme-h-light)
+    0.215 calc(0.014 * var(--theme-c)) var(--theme-h-light)
   );
-  --muted: oklch(
-    0.954 calc(0.008 * var(--theme-c) * var(--tint-l)) var(--theme-h-light)
-  );
+  --muted: oklch(0.954 calc(0.008 * var(--theme-c)) var(--theme-h-light));
   --muted-foreground: oklch(
-    0.465 calc(0.015 * var(--theme-c) * var(--tint-l)) var(--theme-h-light)
+    0.465 calc(0.015 * var(--theme-c)) var(--theme-h-light)
   );
-  --accent: oklch(
-    0.944 calc(0.011 * var(--theme-c) * var(--tint-l)) var(--theme-h-light)
-  );
+  --accent: oklch(0.944 calc(0.011 * var(--theme-c)) var(--theme-h-light));
   --accent-foreground: oklch(
-    0.205 calc(0.016 * var(--theme-c) * var(--tint-l)) var(--theme-h-light)
+    0.205 calc(0.016 * var(--theme-c)) var(--theme-h-light)
   );
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(
-    0.896 calc(0.009 * var(--theme-c) * var(--tint-l)) var(--theme-h-light)
-  );
-  --input: oklch(
-    0.886 calc(0.01 * var(--theme-c) * var(--tint-l)) var(--theme-h-light)
-  );
-  --sidebar: oklch(
-    var(--sidebar-l-light) calc(0.007 * var(--theme-c) * var(--tint-l))
-      var(--theme-h-light)
-  );
+  --border: oklch(0.896 calc(0.009 * var(--theme-c)) var(--theme-h-light));
+  --input: oklch(0.886 calc(0.01 * var(--theme-c)) var(--theme-h-light));
+  --sidebar: oklch(0.968 calc(0.007 * var(--theme-c)) var(--theme-h-light));
   --sidebar-foreground: var(--foreground);
   --sidebar-accent: oklch(
-    0.936 calc(0.011 * var(--theme-c) * var(--tint-l)) var(--theme-h-light)
+    0.936 calc(0.011 * var(--theme-c)) var(--theme-h-light)
   );
   --sidebar-accent-foreground: var(--accent-foreground);
   --sidebar-border: var(--border);
@@ -144,48 +55,27 @@
 
 .dark,
 .dark[data-theme] {
-  --background: oklch(
-    var(--bg-l-dark) calc(0.007 * var(--theme-c) * var(--tint-d))
-      var(--theme-h-dark)
-  );
-  --foreground: oklch(
-    0.978 calc(0.004 * var(--theme-c) * var(--tint-d)) var(--theme-h-dark)
-  );
-  --card: oklch(
-    var(--card-l-dark) calc(0.009 * var(--theme-c) * var(--tint-d))
-      var(--theme-h-dark)
-  );
+  --background: oklch(0.145 calc(0.007 * var(--theme-c)) var(--theme-h-dark));
+  --foreground: oklch(0.978 calc(0.004 * var(--theme-c)) var(--theme-h-dark));
+  --card: oklch(0.195 calc(0.009 * var(--theme-c)) var(--theme-h-dark));
   --card-foreground: var(--foreground);
   --popover: var(--card);
   --popover-foreground: var(--foreground);
-  --secondary: oklch(
-    0.262 calc(0.012 * var(--theme-c) * var(--tint-d)) var(--theme-h-dark)
-  );
+  --secondary: oklch(0.262 calc(0.012 * var(--theme-c)) var(--theme-h-dark));
   --secondary-foreground: var(--foreground);
-  --muted: oklch(
-    0.256 calc(0.011 * var(--theme-c) * var(--tint-d)) var(--theme-h-dark)
-  );
+  --muted: oklch(0.256 calc(0.011 * var(--theme-c)) var(--theme-h-dark));
   --muted-foreground: oklch(
-    0.728 calc(0.013 * var(--theme-c) * var(--tint-d)) var(--theme-h-dark)
+    0.728 calc(0.013 * var(--theme-c)) var(--theme-h-dark)
   );
-  --accent: oklch(
-    0.264 calc(0.014 * var(--theme-c) * var(--tint-d)) var(--theme-h-dark)
-  );
+  --accent: oklch(0.264 calc(0.014 * var(--theme-c)) var(--theme-h-dark));
   --accent-foreground: var(--foreground);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(
-    0.9 calc(0.015 * var(--theme-c) * var(--tint-d)) var(--theme-h-dark) / 13%
-  );
-  --input: oklch(
-    0.9 calc(0.015 * var(--theme-c) * var(--tint-d)) var(--theme-h-dark) / 18%
-  );
-  --sidebar: oklch(
-    var(--sidebar-l-dark) calc(0.008 * var(--theme-c) * var(--tint-d))
-      var(--theme-h-dark)
-  );
+  --border: oklch(0.9 calc(0.015 * var(--theme-c)) var(--theme-h-dark) / 13%);
+  --input: oklch(0.9 calc(0.015 * var(--theme-c)) var(--theme-h-dark) / 18%);
+  --sidebar: oklch(0.172 calc(0.008 * var(--theme-c)) var(--theme-h-dark));
   --sidebar-foreground: var(--foreground);
   --sidebar-accent: oklch(
-    0.248 calc(0.012 * var(--theme-c) * var(--tint-d)) var(--theme-h-dark)
+    0.248 calc(0.012 * var(--theme-c)) var(--theme-h-dark)
   );
   --sidebar-accent-foreground: var(--foreground);
   --sidebar-border: var(--border);

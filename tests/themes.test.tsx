@@ -24,22 +24,15 @@ import {
   DEFAULT_THEME,
   THEME_COOKIE,
   THEME_IDS,
-  THEME_PREFS_COOKIE,
-  THEME_PREFS_STORAGE_KEY,
   THEME_STORAGE_KEY,
   THEMES,
   getThemeMeta,
   isThemeId,
-  parseThemePrefs,
-  serializeThemePrefs,
 } from "@/lib/themes"
 
 afterEach(() => {
   cleanup()
   delete document.documentElement.dataset.theme
-  delete document.documentElement.dataset.tint
-  delete document.documentElement.dataset.elevation
-  delete document.documentElement.dataset.radius
   window.localStorage.clear()
 })
 
@@ -73,73 +66,16 @@ describe("theme registry and CSS coverage", () => {
       expect(lightBlock).toContain("--theme-c:")
       expect(lightBlock).toContain("--primary:")
     }
-    for (const tint of ["none", "subtle", "medium", "vivid"]) {
-      expect(css).toContain(`[data-tint="${tint}"]`)
-    }
-    for (const elev of ["flat", "default", "high"]) {
-      expect(css).toContain(`[data-elevation="${elev}"]`)
-    }
-    for (const radius of ["sharp", "default", "round"]) {
-      expect(css).toContain(`[data-radius="${radius}"]`)
-    }
   })
 
-  it("serializes and parses per-theme control overrides cleanly", () => {
-    const encoded = serializeThemePrefs({
-      violet: { tint: "none", elevation: "high", radius: "sharp" },
-      olive: { tint: "medium" },
-      neutral: { tint: "subtle", elevation: "default", radius: "default" },
-    })
-    expect(encoded).toBe(
-      "olive:medium,default,default|violet:none,high,sharp"
-    )
-    const parsed = parseThemePrefs(encoded)
-    expect(parsed.violet).toEqual({
-      tint: "none",
-      elevation: "high",
-      radius: "sharp",
-    })
-    expect(parsed.olive).toEqual({
-      tint: "medium",
-      elevation: "default",
-      radius: "default",
-    })
-    expect(parsed.neutral).toBeUndefined()
-  })
-
-  it("stores tint, elevation, and radius independently per theme", () => {
+  it("updates data-theme, cookie, and localStorage through useColorTheme", () => {
     function Probe() {
-      const {
-        colorTheme,
-        setColorTheme,
-        controls,
-        setThemeControls,
-        resetThemeControls,
-        isCustomized,
-      } = useColorTheme()
+      const { colorTheme, setColorTheme } = useColorTheme()
       return (
         <div>
           <span data-testid="active">{colorTheme}</span>
-          <span data-testid="controls">
-            {`${controls.tint}:${controls.elevation}:${controls.radius}`}
-          </span>
-          <span data-testid="customized">{String(isCustomized)}</span>
-          <button type="button" onClick={() => setColorTheme("violet")}>
-            Switch violet
-          </button>
           <button type="button" onClick={() => setColorTheme("emerald")}>
-            Switch emerald
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              setThemeControls({ tint: "none", radius: "sharp" })
-            }
-          >
-            Customize
-          </button>
-          <button type="button" onClick={resetThemeControls}>
-            Reset
+            Switch to emerald
           </button>
         </div>
       )
@@ -152,44 +88,11 @@ describe("theme registry and CSS coverage", () => {
     )
 
     expect(screen.getByTestId("active")).toHaveTextContent("neutral")
-    expect(screen.getByTestId("controls")).toHaveTextContent(
-      "subtle:default:default"
-    )
+    fireEvent.click(screen.getByRole("button", { name: "Switch to emerald" }))
 
-    fireEvent.click(screen.getByRole("button", { name: "Switch violet" }))
-    fireEvent.click(screen.getByRole("button", { name: "Customize" }))
-
-    expect(document.documentElement.dataset.theme).toBe("violet")
-    expect(document.documentElement.dataset.tint).toBe("none")
-    expect(document.documentElement.dataset.radius).toBe("sharp")
-    expect(screen.getByTestId("customized")).toHaveTextContent("true")
-    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("violet")
-    expect(window.localStorage.getItem(THEME_PREFS_STORAGE_KEY)).toContain(
-      "violet:none,default,sharp"
-    )
-    expect(document.cookie).toContain(`${THEME_COOKIE}=violet`)
-    expect(document.cookie).toContain(`${THEME_PREFS_COOKIE}=`)
-
-    // Switching to emerald uses emerald's defaults without affecting violet
-    fireEvent.click(screen.getByRole("button", { name: "Switch emerald" }))
-    expect(screen.getByTestId("controls")).toHaveTextContent(
-      "subtle:default:default"
-    )
-    expect(document.documentElement.dataset.tint).toBe("subtle")
-    expect(screen.getByTestId("customized")).toHaveTextContent("false")
-
-    // Returning to violet restores violet's saved overrides
-    fireEvent.click(screen.getByRole("button", { name: "Switch violet" }))
-    expect(screen.getByTestId("controls")).toHaveTextContent(
-      "none:default:sharp"
-    )
-    expect(document.documentElement.dataset.tint).toBe("none")
-
-    // Resetting restores defaults for violet
-    fireEvent.click(screen.getByRole("button", { name: "Reset" }))
-    expect(screen.getByTestId("controls")).toHaveTextContent(
-      "subtle:default:default"
-    )
-    expect(screen.getByTestId("customized")).toHaveTextContent("false")
+    expect(screen.getByTestId("active")).toHaveTextContent("emerald")
+    expect(document.documentElement.dataset.theme).toBe("emerald")
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("emerald")
+    expect(document.cookie).toContain(`${THEME_COOKIE}=emerald`)
   })
 })

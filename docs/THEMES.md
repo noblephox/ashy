@@ -1,6 +1,6 @@
 # Theme Guidelines (Dynamic Shadcn OKLCH Themes)
 
-`panel` ships with first-class dynamic shadcn v4 theming: **16 curated OKLCH themes (8 Base + 8 Color)** with **per-theme Background Tint, Surface Contrast, and Radius controls** — orthogonal to **Light / Dark / System** color mode, persisted with zero flash of unstyled content (FOUC) and full per-request CSP nonce compliance.
+`panel` ships with first-class dynamic shadcn v4 theming: **16 curated OKLCH themes (8 Base + 8 Color)** with restrained shadcn-grade surface undertones (`C ≈ 0.005` light / `0.007` dark) — orthogonal to **Light / Dark / System** color mode, persisted with zero flash of unstyled content (FOUC) and full per-request CSP nonce compliance.
 
 ---
 
@@ -12,7 +12,6 @@ Theming is split into **two independent axes** on `<html>`:
 |---|---|---|---|---|
 | **Color mode** | `class="dark"` (or absent) | `next-themes` (`components/theme-provider.tsx`) | `localStorage` (`theme`) | `D` (toggles light ↔ dark) |
 | **Color theme** | `data-theme="<id>"` | `useColorTheme()` (`components/theme-provider.tsx`) | Cookie (`panel_theme`) + `localStorage` (`panel:theme`) | Top bar `ThemeSwitcher` & `⌘K` |
-| **Per-theme controls** | `data-tint`, `data-elevation`, `data-radius` | `setThemeControls()` (`components/theme-provider.tsx`) | Cookie (`panel_theme_prefs`) + `localStorage` (`panel:theme-prefs`) | Top bar `ThemeSwitcher` & `/foundations/themes` |
 
 ### Why Zero-FOUC Works Under Strict CSP
 1. `proxy.ts` generates a per-request CSP nonce (`lib/csp.ts`), making `app/layout.tsx` dynamic on every request.
@@ -61,19 +60,9 @@ app/globals.css   → Tailwind v4 + tw-animate-css + Base UI state variants + @t
 
 ---
 
-## 4. Built-in Theme Matrix & Per-Theme Controls
+## 4. Built-in Theme Matrix
 
-All **16 ready-to-use themes** (8 Base + 8 Color) are live-previewable side-by-side in both Light and Dark mode at **`/foundations/themes`**.
-
-### Per-Theme Controls (`data-tint`, `data-elevation`, `data-radius`)
-Each theme remembers its own settings independently:
-- **Background tint** (`data-tint`):
-  - `none` (`0×`) — pure zero-chroma neutral surfaces (accent + charts only)
-  - `subtle` *(default, `1×`)* — restrained shadcn-grade undertone (`C ≈ 0.005` light / `0.007` dark); adds a refined touch without recoloring the whole canvas
-  - `medium` (`2×`) — clearly tinted canvas, sidebar, and cards
-  - `vivid` (`3.1×`–`3.2×`) — rich atmospheric tinted surfaces
-- **Surface contrast** (`data-elevation`): `flat` (minimal canvas/card delta), `default` (balanced), `high` (stronger card elevation against deeper canvas).
-- **Radius** (`data-radius`): `sharp` (`0.3rem`), `default` (`0.625rem`), `round` (`0.95rem`).
+All **16 ready-to-use themes** (8 Base + 8 Color) are live-previewable side-by-side in both Light and Dark mode at **`/foundations/themes`**. Every non-neutral theme applies a subtle shadcn-grade surface undertone (`C ≈ 0.005` light / `0.007` dark) across `--background`, `--sidebar`, `--card`, `--muted`, and `--border` so each palette has character without recoloring the whole UI.
 
 ### 8 Base Themes (Shadcn Base Foundations)
 | Theme | Base Undertone | Primary Accent | Chart Palette |
