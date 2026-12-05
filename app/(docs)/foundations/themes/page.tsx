@@ -42,12 +42,12 @@ export default function ThemesPage() {
   return (
     <DocPage
       title="Themes"
-      lead="16 curated shadcn v4 OKLCH themes (8 Base + 8 Color) with restrained surface undertones, harmonized chart palettes, orthogonal Light/Dark mode, and zero-FOUC SSR cookies."
+      lead="16 curated shadcn v4 OKLCH themes with whisper-thin surface undertones, harmonized chart palettes, orthogonal Light/Dark mode, and zero-FOUC SSR cookies."
     >
       <DocSection
         id="switcher"
         title="Live switcher"
-        description="Color mode (Light / Dark / System via next-themes) and 16 curated themes (8 Base + 8 Color via data-theme on <html>) switch independently from the top bar or the command palette (⌘K)."
+        description="Color mode (Light / Dark / System via next-themes) and 16 curated themes (data-theme on <html>) switch independently from the top bar or the command palette (⌘K)."
       >
         <Example file="components/examples/theme-switcher.tsx">
           <ThemeSwitcherExample />
@@ -71,7 +71,7 @@ export default function ThemesPage() {
           items={[
             {
               rule: "Zero-FOUC SSR via cookie",
-              why: "app/layout.tsx reads the panel_theme cookie on the server and stamps data-theme onto <html> before first paint — restrained OKLCH undertones (C ≈ 0.005 light / 0.007 dark) add character without recoloring the canvas.",
+              why: "app/layout.tsx reads the panel_theme cookie on the server and stamps data-theme onto <html> before first paint — subtle shadcn-grade OKLCH undertones (C ≈ 0.002–0.005) add character without recoloring the canvas.",
             },
             {
               rule: "Orthogonal light/dark mode",

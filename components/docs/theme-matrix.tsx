@@ -1,6 +1,5 @@
 "use client"
 
-import * as React from "react"
 import { CheckIcon } from "lucide-react"
 
 import {
@@ -105,124 +104,59 @@ function ThemePreviewStrip({
   )
 }
 
-function ThemeCardGrid({
-  title,
-  subtitle,
-  items,
-  activeId,
-  onApply,
-}: {
-  title: string
-  subtitle: string
-  items: readonly ThemeMeta[]
-  activeId: string
-  onApply: (id: ThemeMeta["id"]) => void
-}) {
-  return (
-    <div className="space-y-3">
-      <div className="space-y-0.5">
-        <h3 className="font-heading text-sm font-semibold">{title}</h3>
-        <p className="text-xs text-muted-foreground">{subtitle}</p>
-      </div>
-      <div className="grid gap-4 lg:grid-cols-2">
-        {items.map((theme) => {
-          const active = activeId === theme.id
-          return (
-            <div
-              key={theme.id}
-              className={cn(
-                "surface flex flex-col gap-3 p-4 transition-colors",
-                active && "ring-2 ring-primary"
-              )}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 space-y-0.5">
-                  <div className="flex items-center gap-2">
-                    <h4 className="font-heading text-sm font-semibold">
-                      {theme.label}
-                    </h4>
-                    <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
-                      data-theme=&quot;{theme.id}&quot;
-                    </span>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    {theme.description}
-                  </p>
-                  <p className="text-[11px] text-muted-foreground">
-                    Base:{" "}
-                    <span className="font-medium text-foreground">
-                      {theme.palette.base}
-                    </span>
-                    {" · "}
-                    Accent:{" "}
-                    <span className="font-medium text-foreground">
-                      {theme.palette.accent}
-                    </span>
-                    {" · "}
-                    Charts:{" "}
-                    <span className="font-medium text-foreground">
-                      {theme.palette.charts}
-                    </span>
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  size="xs"
-                  variant={active ? "secondary" : "outline"}
-                  onClick={() => onApply(theme.id)}
-                >
-                  {active ? (
-                    <>
-                      <CheckIcon aria-hidden />
-                      Active
-                    </>
-                  ) : (
-                    "Apply"
-                  )}
-                </Button>
-              </div>
-
-              <div className="grid gap-2">
-                <ThemePreviewStrip theme={theme} mode="light" />
-                <ThemePreviewStrip theme={theme} mode="dark" />
-              </div>
-            </div>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
-
 export function ThemeMatrix() {
   const { colorTheme, setColorTheme } = useColorTheme()
 
-  const baseThemes = React.useMemo(
-    () => THEMES.filter((t) => t.group === "base"),
-    []
-  )
-  const colorThemes = React.useMemo(
-    () => THEMES.filter((t) => t.group === "color"),
-    []
-  )
-
   return (
-    <div className="space-y-6">
-      <ThemeCardGrid
-        title="Base themes (8)"
-        subtitle="Shadcn-inspired neutral & tinted foundations (Neutral, Zinc, Slate, Stone, Taupe, Mist, Mauve, Olive) with a subtle undertone."
-        items={baseThemes}
-        activeId={colorTheme}
-        onApply={setColorTheme}
-      />
+    <div className="grid gap-4 lg:grid-cols-2">
+      {THEMES.map((theme) => {
+        const active = colorTheme === theme.id
+        return (
+          <div
+            key={theme.id}
+            className={cn(
+              "surface flex flex-col gap-3 p-4 transition-colors",
+              active && "ring-2 ring-primary"
+            )}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex items-center gap-2">
+                  <h3 className="font-heading text-sm font-semibold">
+                    {theme.label}
+                  </h3>
+                  <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+                    data-theme=&quot;{theme.id}&quot;
+                  </span>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {theme.description}
+                </p>
+              </div>
+              <Button
+                type="button"
+                size="xs"
+                variant={active ? "secondary" : "outline"}
+                onClick={() => setColorTheme(theme.id)}
+              >
+                {active ? (
+                  <>
+                    <CheckIcon aria-hidden />
+                    Active
+                  </>
+                ) : (
+                  "Apply"
+                )}
+              </Button>
+            </div>
 
-      <ThemeCardGrid
-        title="Color themes (8)"
-        subtitle="Expressive brand accents (Amber, Orange, Rose, Violet, Indigo, Blue, Teal, Emerald) paired with a matching subtle undertone and chart scale."
-        items={colorThemes}
-        activeId={colorTheme}
-        onApply={setColorTheme}
-      />
+            <div className="grid gap-2">
+              <ThemePreviewStrip theme={theme} mode="light" />
+              <ThemePreviewStrip theme={theme} mode="dark" />
+            </div>
+          </div>
+        )
+      })}
     </div>
   )
 }

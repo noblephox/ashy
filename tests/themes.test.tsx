@@ -37,10 +37,8 @@ afterEach(() => {
 })
 
 describe("theme registry and CSS coverage", () => {
-  it("validates all 16 theme ids (8 base + 8 color) and falls back safely", () => {
+  it("validates all 16 theme ids and falls back safely", () => {
     expect(THEME_IDS).toHaveLength(16)
-    expect(THEMES.filter((t) => t.group === "base")).toHaveLength(8)
-    expect(THEMES.filter((t) => t.group === "color")).toHaveLength(8)
     expect(isThemeId("neutral")).toBe(true)
     expect(isThemeId("taupe")).toBe(true)
     expect(isThemeId("mauve")).toBe(true)

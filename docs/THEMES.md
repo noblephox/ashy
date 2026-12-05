@@ -1,6 +1,6 @@
 # Theme Guidelines (Dynamic Shadcn OKLCH Themes)
 
-`panel` ships with first-class dynamic shadcn v4 theming: **16 curated OKLCH themes (8 Base + 8 Color)** with restrained shadcn-grade surface undertones (`C ≈ 0.005` light / `0.007` dark) — orthogonal to **Light / Dark / System** color mode, persisted with zero flash of unstyled content (FOUC) and full per-request CSP nonce compliance.
+`panel` ships with first-class dynamic shadcn v4 theming: **16 curated OKLCH themes** with whisper-thin shadcn-grade surface undertones (`C ≈ 0.002` light / `0.0035` dark) — orthogonal to **Light / Dark / System** color mode, persisted with zero flash of unstyled content (FOUC) and full per-request CSP nonce compliance.
 
 ---
 
@@ -62,10 +62,9 @@ app/globals.css   → Tailwind v4 + tw-animate-css + Base UI state variants + @t
 
 ## 4. Built-in Theme Matrix
 
-All **16 ready-to-use themes** (8 Base + 8 Color) are live-previewable side-by-side in both Light and Dark mode at **`/foundations/themes`**. Every non-neutral theme applies a subtle shadcn-grade surface undertone (`C ≈ 0.005` light / `0.007` dark) across `--background`, `--sidebar`, `--card`, `--muted`, and `--border` so each palette has character without recoloring the whole UI.
+All **16 ready-to-use themes** are live-previewable side-by-side in both Light and Dark mode at **`/foundations/themes`**. Every non-neutral theme applies a whisper-thin shadcn-grade surface undertone (`C ≈ 0.002` light / `0.0035` dark) across `--background`, `--sidebar`, `--muted`, and `--border` so each palette has character without recoloring the whole UI.
 
-### 8 Base Themes (Shadcn Base Foundations)
-| Theme | Base Undertone | Primary Accent | Chart Palette |
+| Theme | Undertone Hue | Primary Accent | Chart Palette |
 |---|---|---|---|
 | **`neutral`** *(default)* | Pure monochrome (`C=0`) | Charcoal / Off-white | Multi-hue spectrum |
 | **`zinc`** | Cool metallic zinc (`H=285`) | Graphite | Cool steel |
@@ -75,10 +74,6 @@ All **16 ready-to-use themes** (8 Base + 8 Color) are live-previewable side-by-s
 | **`mist`** | Airy cool mist (`H=232–234`) | Cerulean / Glacier | Glacier & cyan |
 | **`mauve`** | Soft plum-gray (`H=312–314`) | Plum / Orchid | Iris & plum |
 | **`olive`** | Sage botanical (`H=120–124`) | Forest moss / Olive | Botanical olive |
-
-### 8 Color Themes (Brand Accents + Matching Subtle Undertone)
-| Theme | Base Undertone | Primary Accent | Chart Palette |
-|---|---|---|---|
 | **`amber`** | Warm sand (`H=62–84`) | Golden amber | Honey & ochre |
 | **`orange`** | Warm apricot (`H=44–52`) | Burnt orange *(gold `--warn`)* | Tangerine & amber |
 | **`rose`** | Soft blush (`H=12–14`) | Crimson rose | Rose & coral |

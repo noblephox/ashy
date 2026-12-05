@@ -1,9 +1,9 @@
 /*
  * Dynamic shadcn v4 OKLCH themes.
  *
- * 16 ready-to-use themes (8 Base + 8 Color), each pairing a restrained
- * shadcn-grade surface undertone (`C ≈ 0.005` light / `0.007` dark) with a
- * harmonized primary accent and 5-stop `--chart-1..5` + `--chart-value` scale.
+ * 16 ready-to-use themes, each pairing a whisper-thin shadcn-grade surface
+ * undertone (`C ≈ 0.002–0.005` light / `0.0035–0.006` dark) with a harmonized
+ * primary accent and 5-stop `--chart-1..5` + `--chart-value` scale.
  *
  * Pure CSS custom properties — zero runtime style injection, strict CSP-safe.
  * Adding a custom theme (from https://ui.shadcn.com/create or tweakcn):
@@ -19,35 +19,35 @@
   --radius: 0.625rem;
 }
 
-/* ── Shared OKLCH surface formulas (subtle undertone per theme) ────────── */
+/* ── Shared OKLCH surface formulas (shadcn-grade subtle undertone) ─────── */
 :root,
 .light,
 [data-theme] {
-  --background: oklch(0.986 calc(0.005 * var(--theme-c)) var(--theme-h-light));
-  --foreground: oklch(0.165 calc(0.011 * var(--theme-c)) var(--theme-h-light));
-  --card: oklch(1 calc(0.002 * var(--theme-c)) var(--theme-h-light));
+  --background: oklch(0.994 calc(0.002 * var(--theme-c)) var(--theme-h-light));
+  --foreground: oklch(0.155 calc(0.005 * var(--theme-c)) var(--theme-h-light));
+  --card: oklch(1 0 0);
   --card-foreground: var(--foreground);
   --popover: var(--card);
   --popover-foreground: var(--foreground);
-  --secondary: oklch(0.952 calc(0.008 * var(--theme-c)) var(--theme-h-light));
+  --secondary: oklch(0.962 calc(0.004 * var(--theme-c)) var(--theme-h-light));
   --secondary-foreground: oklch(
-    0.215 calc(0.014 * var(--theme-c)) var(--theme-h-light)
+    0.21 calc(0.006 * var(--theme-c)) var(--theme-h-light)
   );
-  --muted: oklch(0.954 calc(0.008 * var(--theme-c)) var(--theme-h-light));
+  --muted: oklch(0.964 calc(0.004 * var(--theme-c)) var(--theme-h-light));
   --muted-foreground: oklch(
-    0.465 calc(0.015 * var(--theme-c)) var(--theme-h-light)
+    0.49 calc(0.008 * var(--theme-c)) var(--theme-h-light)
   );
-  --accent: oklch(0.944 calc(0.011 * var(--theme-c)) var(--theme-h-light));
+  --accent: oklch(0.955 calc(0.005 * var(--theme-c)) var(--theme-h-light));
   --accent-foreground: oklch(
-    0.205 calc(0.016 * var(--theme-c)) var(--theme-h-light)
+    0.205 calc(0.007 * var(--theme-c)) var(--theme-h-light)
   );
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.896 calc(0.009 * var(--theme-c)) var(--theme-h-light));
-  --input: oklch(0.886 calc(0.01 * var(--theme-c)) var(--theme-h-light));
-  --sidebar: oklch(0.968 calc(0.007 * var(--theme-c)) var(--theme-h-light));
+  --border: oklch(0.91 calc(0.005 * var(--theme-c)) var(--theme-h-light));
+  --input: oklch(0.9 calc(0.005 * var(--theme-c)) var(--theme-h-light));
+  --sidebar: oklch(0.98 calc(0.0035 * var(--theme-c)) var(--theme-h-light));
   --sidebar-foreground: var(--foreground);
   --sidebar-accent: oklch(
-    0.936 calc(0.011 * var(--theme-c)) var(--theme-h-light)
+    0.948 calc(0.005 * var(--theme-c)) var(--theme-h-light)
   );
   --sidebar-accent-foreground: var(--accent-foreground);
   --sidebar-border: var(--border);
@@ -55,27 +55,27 @@
 
 .dark,
 .dark[data-theme] {
-  --background: oklch(0.145 calc(0.007 * var(--theme-c)) var(--theme-h-dark));
-  --foreground: oklch(0.978 calc(0.004 * var(--theme-c)) var(--theme-h-dark));
-  --card: oklch(0.195 calc(0.009 * var(--theme-c)) var(--theme-h-dark));
+  --background: oklch(0.145 calc(0.0035 * var(--theme-c)) var(--theme-h-dark));
+  --foreground: oklch(0.982 calc(0.002 * var(--theme-c)) var(--theme-h-dark));
+  --card: oklch(0.198 calc(0.005 * var(--theme-c)) var(--theme-h-dark));
   --card-foreground: var(--foreground);
   --popover: var(--card);
   --popover-foreground: var(--foreground);
-  --secondary: oklch(0.262 calc(0.012 * var(--theme-c)) var(--theme-h-dark));
+  --secondary: oklch(0.262 calc(0.006 * var(--theme-c)) var(--theme-h-dark));
   --secondary-foreground: var(--foreground);
-  --muted: oklch(0.256 calc(0.011 * var(--theme-c)) var(--theme-h-dark));
+  --muted: oklch(0.258 calc(0.006 * var(--theme-c)) var(--theme-h-dark));
   --muted-foreground: oklch(
-    0.728 calc(0.013 * var(--theme-c)) var(--theme-h-dark)
+    0.72 calc(0.007 * var(--theme-c)) var(--theme-h-dark)
   );
-  --accent: oklch(0.264 calc(0.014 * var(--theme-c)) var(--theme-h-dark));
+  --accent: oklch(0.266 calc(0.007 * var(--theme-c)) var(--theme-h-dark));
   --accent-foreground: var(--foreground);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(0.9 calc(0.015 * var(--theme-c)) var(--theme-h-dark) / 13%);
-  --input: oklch(0.9 calc(0.015 * var(--theme-c)) var(--theme-h-dark) / 18%);
-  --sidebar: oklch(0.172 calc(0.008 * var(--theme-c)) var(--theme-h-dark));
+  --border: oklch(0.95 calc(0.006 * var(--theme-c)) var(--theme-h-dark) / 12%);
+  --input: oklch(0.95 calc(0.006 * var(--theme-c)) var(--theme-h-dark) / 17%);
+  --sidebar: oklch(0.176 calc(0.0045 * var(--theme-c)) var(--theme-h-dark));
   --sidebar-foreground: var(--foreground);
   --sidebar-accent: oklch(
-    0.248 calc(0.012 * var(--theme-c)) var(--theme-h-dark)
+    0.25 calc(0.006 * var(--theme-c)) var(--theme-h-dark)
   );
   --sidebar-accent-foreground: var(--foreground);
   --sidebar-border: var(--border);

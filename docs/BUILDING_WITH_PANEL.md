@@ -17,7 +17,7 @@ This repository is a **self-contained GitHub template**. Start a new admin panel
    - Edit `kit.config.ts` to pick your `icon` from `lucide-react` (or a custom SVG component matching `ProductIcon`).
    - Keep pure metadata in `lib/panel-meta.ts` so server routes and `lib/utils.ts` (`cn`) never import React or `lucide-react`.
 3. **Choose default theme (`lib/panel-meta.ts`, `app/themes.css`)**:
-   - Set `defaultTheme` to any of the 16 built-in themes (Base: `neutral`, `zinc`, `slate`, `stone`, `taupe`, `mist`, `mauve`, `olive`; Color: `amber`, `orange`, `rose`, `violet`, `indigo`, `blue`, `teal`, `emerald`), or paste a preset from `https://ui.shadcn.com/create` into `app/themes.css` + `lib/themes.ts` (see [docs/THEMES.md](./THEMES.md)).
+   - Set `defaultTheme` to any of the 16 built-in themes (`neutral`, `zinc`, `slate`, `stone`, `taupe`, `mist`, `mauve`, `olive`, `amber`, `orange`, `rose`, `violet`, `indigo`, `blue`, `teal`, `emerald`), or paste a preset from `https://ui.shadcn.com/create` into `app/themes.css` + `lib/themes.ts` (see [docs/THEMES.md](./THEMES.md)).
 4. **Configure runtime environment**:
    - `BACKEND_URL` — upstream API origin reachable from the Next.js container (e.g. `http://api:8000`).
    - `BACKEND_TOKEN` *(optional)* — server-only Bearer token attached by `/api/*` and `lib/server-api.ts`.

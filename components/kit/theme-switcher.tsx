@@ -23,7 +23,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import { getThemeMeta, type ThemeMeta } from "@/lib/themes"
+import { getThemeMeta } from "@/lib/themes"
 import { cn } from "@/lib/utils"
 
 const MODES = [
@@ -33,70 +33,6 @@ const MODES = [
 ] as const
 
 const noopSubscribe = () => () => {}
-
-function ThemeGroupGrid({
-  title,
-  items,
-  activeId,
-  isDark,
-  onSelect,
-}: {
-  title: string
-  items: readonly ThemeMeta[]
-  activeId: string
-  isDark: boolean
-  onSelect: (id: ThemeMeta["id"]) => void
-}) {
-  return (
-    <div className="space-y-1">
-      <span className="block text-[11px] font-medium text-muted-foreground">
-        {title}
-      </span>
-      <div className="grid grid-cols-2 gap-1">
-        {items.map((item) => {
-          const selected = activeId === item.id
-          const dotColor = isDark ? item.swatch.dark : item.swatch.light
-          const surfaceColor = isDark
-            ? item.swatch.surfaceDark
-            : item.swatch.surfaceLight
-          return (
-            <button
-              key={item.id}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              onClick={() => onSelect(item.id)}
-              className={cn(
-                "flex h-7 items-center gap-2 rounded-md border px-2 text-left text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                selected
-                  ? "border-primary bg-accent text-accent-foreground"
-                  : "border-border bg-card text-foreground hover:bg-muted/60"
-              )}
-            >
-              <span
-                aria-hidden="true"
-                className="relative flex size-4 shrink-0 items-center justify-center rounded-sm ring-1 ring-foreground/15"
-                style={{ backgroundColor: surfaceColor }}
-              >
-                <span
-                  className="size-2.5 rounded-full ring-1 ring-black/10"
-                  style={{ backgroundColor: dotColor }}
-                />
-              </span>
-              <span className="min-w-0 flex-1 truncate">{item.label}</span>
-              {selected ? (
-                <CheckIcon
-                  className="size-3 shrink-0 text-primary"
-                  aria-hidden="true"
-                />
-              ) : null}
-            </button>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
 
 /**
  * Appearance switcher for the shell top bar: light/dark/system mode plus 16
@@ -115,14 +51,6 @@ export function ThemeSwitcher({ className }: { className?: string }) {
   const isDark = mounted && resolvedTheme === "dark"
   const activeMode = mounted ? (mode ?? "system") : "system"
   const activeMeta = getThemeMeta(colorTheme)
-  const baseThemes = React.useMemo(
-    () => themes.filter((t) => t.group === "base"),
-    [themes]
-  )
-  const colorThemes = React.useMemo(
-    () => themes.filter((t) => t.group === "color"),
-    [themes]
-  )
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -195,33 +123,61 @@ export function ThemeSwitcher({ className }: { className?: string }) {
           </div>
         </div>
 
-        <div
-          role="radiogroup"
-          aria-label="Color theme"
-          className="space-y-2.5 border-t border-border pt-2.5"
-        >
+        <div className="space-y-1.5 border-t border-border pt-2.5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">
               Theme
             </span>
             <span className="text-[11px] text-muted-foreground">
-              {activeMeta.label} · {activeMeta.palette.base}
+              {activeMeta.label}
             </span>
           </div>
-          <ThemeGroupGrid
-            title="Base"
-            items={baseThemes}
-            activeId={colorTheme}
-            isDark={isDark}
-            onSelect={setColorTheme}
-          />
-          <ThemeGroupGrid
-            title="Color"
-            items={colorThemes}
-            activeId={colorTheme}
-            isDark={isDark}
-            onSelect={setColorTheme}
-          />
+          <div
+            role="radiogroup"
+            aria-label="Color theme"
+            className="grid grid-cols-2 gap-1"
+          >
+            {themes.map((item) => {
+              const selected = colorTheme === item.id
+              const dotColor = isDark ? item.swatch.dark : item.swatch.light
+              const surfaceColor = isDark
+                ? item.swatch.surfaceDark
+                : item.swatch.surfaceLight
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => setColorTheme(item.id)}
+                  className={cn(
+                    "flex h-7 items-center gap-2 rounded-md border px-2 text-left text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    selected
+                      ? "border-primary bg-accent text-accent-foreground"
+                      : "border-border bg-card text-foreground hover:bg-muted/60"
+                  )}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="relative flex size-4 shrink-0 items-center justify-center rounded-sm ring-1 ring-foreground/15"
+                    style={{ backgroundColor: surfaceColor }}
+                  >
+                    <span
+                      className="size-2.5 rounded-full ring-1 ring-black/10"
+                      style={{ backgroundColor: dotColor }}
+                    />
+                  </span>
+                  <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                  {selected ? (
+                    <CheckIcon
+                      className="size-3 shrink-0 text-primary"
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                </button>
+              )
+            })}
+          </div>
         </div>
       </PopoverContent>
     </Popover>

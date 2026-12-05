@@ -4,7 +4,7 @@ A generic, self-contained Next.js 16 + Tailwind CSS v4 + Base UI admin panel tem
 
 ## Highlights
 
-- **16 dynamic shadcn v4 OKLCH themes** (8 Base: `neutral`, `zinc`, `slate`, `stone`, `taupe`, `mist`, `mauve`, `olive` + 8 Color: `amber`, `orange`, `rose`, `violet`, `indigo`, `blue`, `teal`, `emerald`) with subtle surface undertones and harmonized chart palettes, orthogonal to **Light / Dark / System** mode and persisted via zero-FOUC SSR cookie (`panel_theme`) with strict CSP nonces.
+- **16 dynamic shadcn v4 OKLCH themes** (`neutral`, `zinc`, `slate`, `stone`, `taupe`, `mist`, `mauve`, `olive`, `amber`, `orange`, `rose`, `violet`, `indigo`, `blue`, `teal`, `emerald`) with subtle shadcn-grade surface undertones and harmonized chart palettes, orthogonal to **Light / Dark / System** mode and persisted via zero-FOUC SSR cookie (`panel_theme`) with strict CSP nonces.
 - **Hardened server & API boundary**: per-request CSP nonces (`proxy.ts`), fail-closed `PROXY_SECRET` trust (`lib/proxy-trust.ts`), streaming 10 MiB body cap, same-origin `/api/*` proxy, multi-backend error parser, and standalone `nobody` Docker template.
 - **Curated, accessible kit**: `AppShell`, `ListTable`, `DataTable`, `VirtualTable`, `FilterBar`, `BulkBar`, `FormBar`, `ConfirmDialog`, `CommandPalette` (`⌘K`), `ThemeSwitcher`, `NotificationsBell`, `TimeSeries`, `CodeEditor`, and WCAG AA semantic status tones.
 - **Live showcase & generic demo**: interactive docs at `/`, live light/dark theme matrix at `/foundations/themes`, and a full CRUD Workspace demo at `/demo`.
