@@ -54,6 +54,14 @@ describe("theme registry and CSS coverage", () => {
     for (const id of THEME_IDS) {
       expect(css).toContain(`[data-theme="${id}"]`)
       expect(css).toContain(`.dark[data-theme="${id}"]`)
+      // Every theme defines full surface tokens (background, card, sidebar) in both modes
+      const lightBlock = css.slice(
+        css.indexOf(`[data-theme="${id}"]`),
+        css.indexOf(`.dark[data-theme="${id}"]`)
+      )
+      expect(lightBlock).toContain("--background:")
+      expect(lightBlock).toContain("--card:")
+      expect(lightBlock).toContain("--sidebar:")
     }
   })
 

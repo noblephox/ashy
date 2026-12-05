@@ -22,9 +22,9 @@ const SAMPLE_STATUS = defineStatuses({
 
 const TOKEN_SWATCHES = [
   { label: "Bg", bg: "var(--background)", fg: "var(--foreground)" },
+  { label: "Sidebar", bg: "var(--sidebar)", fg: "var(--sidebar-foreground)" },
   { label: "Card", bg: "var(--card)", fg: "var(--card-foreground)" },
   { label: "Primary", bg: "var(--primary)", fg: "var(--primary-foreground)" },
-  { label: "Secondary", bg: "var(--secondary)", fg: "var(--secondary-foreground)" },
   { label: "Muted", bg: "var(--muted)", fg: "var(--muted-foreground)" },
   { label: "Danger", bg: "var(--danger-bg)", fg: "var(--danger-fg)" },
 ] as const
@@ -125,6 +125,13 @@ export function ThemeMatrix() {
                 </div>
                 <p className="text-xs text-muted-foreground">
                   {theme.description}
+                </p>
+                <p className="text-[11px] text-muted-foreground">
+                  Base: <span className="font-medium text-foreground">{theme.palette.base}</span>
+                  {" · "}
+                  Accent: <span className="font-medium text-foreground">{theme.palette.accent}</span>
+                  {" · "}
+                  Charts: <span className="font-medium text-foreground">{theme.palette.charts}</span>
                 </p>
               </div>
               <Button

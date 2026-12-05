@@ -127,7 +127,7 @@ export function ThemeSwitcher({ className }: { className?: string }) {
               Theme
             </span>
             <span className="text-[11px] text-muted-foreground">
-              {activeMeta.label}
+              {activeMeta.label} · {activeMeta.palette.base}
             </span>
           </div>
           <div
@@ -157,11 +157,11 @@ export function ThemeSwitcher({ className }: { className?: string }) {
                 >
                   <span
                     aria-hidden="true"
-                    className="relative flex size-4 shrink-0 items-center justify-center rounded-full ring-1 ring-foreground/15"
+                    className="relative flex size-4.5 shrink-0 items-center justify-center rounded-md ring-1 ring-foreground/15"
                     style={{ backgroundColor: surfaceColor }}
                   >
                     <span
-                      className="size-2.5 rounded-full"
+                      className="size-2.5 rounded-full ring-1 ring-black/10"
                       style={{ backgroundColor: dotColor }}
                     />
                   </span>

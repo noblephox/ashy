@@ -5,18 +5,32 @@ import { ThemeSwitcherExample } from "@/components/examples/theme-switcher"
 
 export const metadata = { title: "Themes" }
 
-const CUSTOM_THEME_SNIPPET = `/* 1. Add light + dark OKLCH blocks in app/themes.css */
+const CUSTOM_THEME_SNIPPET = `/* 1. Paste a preset from https://ui.shadcn.com/create (Base Color + Theme + Chart Color)
+   into app/themes.css under [data-theme="<id>"] / .light[data-theme="<id>"] and .dark[data-theme="<id>"]. */
+.light[data-theme="ocean"],
 [data-theme="ocean"] {
-  --primary: oklch(0.52 0.16 215);
+  --background: oklch(0.976 0.014 218);
+  --foreground: oklch(0.175 0.032 222);
+  --card: oklch(0.996 0.004 218);
+  --sidebar: oklch(0.956 0.02 218);
+  --muted: oklch(0.938 0.022 218);
+  --border: oklch(0.88 0.026 218);
+  --primary: oklch(0.5 0.16 215);
   --primary-foreground: oklch(0.985 0.01 215);
-  --ring: oklch(0.62 0.14 215);
-  --chart-1: oklch(0.52 0.16 215);
-  --chart-value: oklch(0.52 0.16 215);
+  --ring: oklch(0.6 0.15 215);
+  --chart-1: oklch(0.5 0.16 215);
+  --chart-value: oklch(0.5 0.16 215);
 }
 
 .dark[data-theme="ocean"] {
+  --background: oklch(0.142 0.028 222);
+  --foreground: oklch(0.972 0.01 218);
+  --card: oklch(0.196 0.036 222);
+  --sidebar: oklch(0.168 0.032 222);
+  --muted: oklch(0.255 0.04 222);
+  --border: oklch(0.86 0.045 218 / 14%);
   --primary: oklch(0.72 0.15 210);
-  --primary-foreground: oklch(0.16 0.03 215);
+  --primary-foreground: oklch(0.16 0.035 218);
   --ring: oklch(0.62 0.14 210);
   --chart-1: oklch(0.72 0.15 210);
   --chart-value: oklch(0.72 0.15 210);
@@ -28,7 +42,7 @@ export default function ThemesPage() {
   return (
     <DocPage
       title="Themes"
-      lead="Dynamic shadcn v4 OKLCH themes with orthogonal light/dark mode, zero-FOUC SSR cookies, and harmonized chart and status palettes."
+      lead="10 curated shadcn v4 OKLCH themes — each pairing tinted base surfaces (canvas, sidebar, card, borders), a primary accent, and a harmonized 5-stop chart scale — orthogonal to Light/Dark mode with zero-FOUC SSR cookies."
     >
       <DocSection
         id="switcher"
@@ -43,7 +57,7 @@ export default function ThemesPage() {
       <DocSection
         id="matrix"
         title="Theme matrix (light & dark)"
-        description="Every built-in theme rendered side-by-side in both light and dark mode, showing core surfaces, primary buttons, switch contrast, 5-stop chart palettes, and semantic status tones. Click Apply to switch the entire workspace."
+        description="Every built-in theme rendered side-by-side in both light and dark mode, showing its tinted background, sidebar, elevated card, primary button, muted fill, 5-stop chart palette, and semantic status tones. Click Apply to switch the entire workspace."
       >
         <ThemeMatrix />
       </DocSection>
