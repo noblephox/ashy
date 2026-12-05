@@ -29,7 +29,7 @@ export function NumberFieldExample() {
           id="ex-retention"
           value={retention}
           onValueChange={setRetention}
-          min={1}
+          min={7}
           max={365}
           step={1}
           unit="days"

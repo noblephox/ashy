@@ -39,7 +39,7 @@ export function OperatorBadge({
           )}
         </AvatarFallback>
       </Avatar>
-      <span className="grid min-w-0 leading-tight group-data-[collapsible=icon]:hidden">
+      <span className="grid min-w-0 leading-tight transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:w-0 group-data-[collapsible=icon]:overflow-hidden group-data-[collapsible=icon]:opacity-0">
         <span className="truncate text-sm font-medium">{displayName}</span>
         {detail ? (
           <span className="truncate text-xs text-muted-foreground">

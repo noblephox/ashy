@@ -11,7 +11,7 @@ type Fade = "none" | "top" | "bottom" | "both"
 
 /**
  * The scrolling body of a docs code block: a named, focusable region that
- * fades its top or bottom edge while more code is hidden there (DESIGN.md §5
+ * fades its top or bottom edge while more code is hidden there (docs/DESIGN_GUIDELINES.md §5
  * Scale). The fade stops above a horizontal scrollbar, so the bar stays
  * visible, and the cap grows by the bar's height, so the last visible line
  * still ends on a line boundary.

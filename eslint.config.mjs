@@ -36,9 +36,9 @@ const eslintConfig = defineConfig([
         },
         {
           selector:
-            "JSXAttribute[name.name=/^(className)$/] Literal[value=/(^|\\s)(hover:)?underline(\\s|$)/]",
+            "JSXAttribute[name.name=/^(className)$/] Literal[value=/(^|\\s|\\S:)(hover:)?underline(\\s|$)/]",
           message:
-            "No underlined text: links are LinkButtons or Buttons (docs/DESIGN_GUIDELINES.md).",
+            "No underlined text: links are LinkButtons or Buttons (docs/DESIGN_GUIDELINES.md §3).",
         },
         {
           selector:
@@ -69,6 +69,22 @@ const eslintConfig = defineConfig([
             "JSXAttribute[name.name='type'][value.value='search']",
           message:
             "Use SearchInput from components/kit/search-input instead of a raw type=\"search\" input (docs/DESIGN_GUIDELINES.md §5).",
+        },
+      ],
+    },
+  },
+  // Stock primitives under components/ui/** may wrap bare <a> or primitive elements,
+  // but must still obey the no-underlined-text rule (catches stock hover:underline / [&_a]:underline).
+  {
+    files: ["components/ui/**/*.tsx"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "Literal[value=/(^|\\s|\\S:)(hover:)?underline(\\s|$)/]",
+          message:
+            "No underlined text in UI primitives (docs/DESIGN_GUIDELINES.md §3).",
         },
       ],
     },

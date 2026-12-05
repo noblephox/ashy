@@ -3,7 +3,7 @@ import { Fragment } from "react"
 import { cn } from "@/lib/utils"
 
 /*
- * Label → value pairs (DESIGN.md §7 Data display): ONE shape for every
+ * Label → value pairs (docs/DESIGN_GUIDELINES.md §7 Data display): ONE shape for every
  * field and definition list (Facts, Meta, detail panels, sheets).
  *   label: `text-xs leading-4 text-muted-foreground`, one 16px line
  *   gap:   4px (`gap-1`)

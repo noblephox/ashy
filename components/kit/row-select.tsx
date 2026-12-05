@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
 
 /**
  * The selection checkboxes DataTable and ListTable draw when given
- * `selection` (DESIGN.md §7 Tables). Use them directly only in a
+ * `selection` (docs/DESIGN_GUIDELINES.md §7 Tables). Use them directly only in a
  * hand-built table.
  *
  * A row checkbox sits on a hit layer that covers its cell above the row's

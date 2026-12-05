@@ -16,7 +16,7 @@ import { describeError } from "@/lib/api"
 import { cn } from "@/lib/utils"
 
 /*
- * The states, one component per role (DESIGN.md › States):
+ * The states, one component per role (docs/DESIGN_GUIDELINES.md › States):
  *
  *   first load of a page      PageSkeleton (or DataTable/ListTable `loading`)
  *   a pane loading later      LoadingState

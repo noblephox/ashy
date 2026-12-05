@@ -31,7 +31,7 @@ const MIN_SQUEEZE = 96
 const PROBE_PER_LINE = 16
 
 /**
- * THE chip / badge list (DESIGN.md §7 Lists): items wrap to at most
+ * THE chip / badge list (docs/DESIGN_GUIDELINES.md §7 Lists): items wrap to at most
  * `lines` lines (default 2), then one outline `xs` "+N more" button whose
  * popover lists **all** of them (searchable past `searchAt`, default 20).
  * 100 chips never grow a row or a field past two lines.
@@ -150,9 +150,16 @@ export function OverflowList({
     }
     measure()
     if (typeof ResizeObserver === "undefined") return
-    const observer = new ResizeObserver(measure)
+    let raf = 0
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(measure)
+    })
     observer.observe(host)
-    return () => observer.disconnect()
+    return () => {
+      cancelAnimationFrame(raf)
+      observer.disconnect()
+    }
   }, [signature, lines, cap, n])
 
   if (!n) return empty ? <>{empty}</> : null

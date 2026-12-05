@@ -3,6 +3,7 @@
 import { NumberField as NumberFieldPrimitive } from "@base-ui/react/number-field"
 import { MinusIcon, PlusIcon } from "lucide-react"
 
+import { panelMeta } from "@/lib/panel-meta"
 import { cn } from "@/lib/utils"
 
 export interface NumberFieldProps {
@@ -75,7 +76,7 @@ export function NumberField({
       disabled={disabled}
       readOnly={readOnly}
       required={required}
-      locale="en-US"
+      locale={panelMeta.numbers.locale}
       format={format}
       data-slot="number-field"
       className={cn("w-full min-w-0", className)}
@@ -104,7 +105,7 @@ export function NumberField({
           aria-label={ariaLabel}
           aria-labelledby={ariaLabelledBy}
           aria-describedby={ariaDescribedBy}
-          className="h-full min-w-0 flex-1 bg-transparent px-2.5 text-sm text-foreground tabular-nums outline-none placeholder:text-muted-foreground"
+          className="h-full min-w-0 flex-1 bg-transparent px-2.5 text-base text-foreground tabular-nums outline-none placeholder:text-muted-foreground md:text-sm"
         />
 
         {unit ? (

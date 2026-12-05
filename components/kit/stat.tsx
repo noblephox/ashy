@@ -16,7 +16,7 @@ export function Stat({
   /** One short line under the value: a delta, a unit, a comparison. */
   hint?: React.ReactNode
   /** Opens the filtered list behind the number: the whole cell is the link
-   *  (hover fill, pointer, inset focus ring; no chevron, DESIGN.md › Rows
+   *  (hover fill, pointer, inset focus ring; no chevron, docs/DESIGN_GUIDELINES.md › Rows
    *  that open). Same-origin paths only (`safeHref`); anything else
    *  renders the stat without a link. */
   href?: string
@@ -30,7 +30,7 @@ export function Stat({
     <div
       data-badge-size="regular"
       className={cn(
-        // gap-1: the one label → value gap (DESIGN.md §7 Data display). min-w-0: a
+        // gap-1: the one label → value gap (docs/DESIGN_GUIDELINES.md §7 Data display). min-w-0: a
         // long value never widens its column past the strip's share.
         "grid min-w-0 content-start gap-1",
         // Opaque fill (the strip's hairlines show through a translucent one).

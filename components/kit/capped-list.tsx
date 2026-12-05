@@ -9,7 +9,7 @@ import { num } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 /*
- * Scale rules (DESIGN.md §5 Scale): no list or panel grows unbounded.
+ * Scale rules (docs/DESIGN_GUIDELINES.md §5 Scale): no list or panel grows unbounded.
  * Pick one per list:
  *   - a server-paged table: `ListTable` + `Pager`;
  *   - a short list on a detail page or card: `CappedList` (first `cap`
@@ -134,7 +134,7 @@ export function CappedList<T>({
  * the edge where more is hidden (bottom, top, or both), so a cut-off list
  * reads as "more". Focusable and named, so keyboard users can scroll it.
  *
- * It never swallows the wheel (DESIGN.md › One scroller per
+ * It never swallows the wheel (docs/DESIGN_GUIDELINES.md › One scroller per
  * band): no `overscroll-behavior` on the page, so a box that doesn't overflow
  * (its `max-h` not reached) passes the wheel to the page, and one that does
  * hands it on at either end. `contain` (popovers and sheets only) stops the
@@ -172,7 +172,12 @@ export function FadeScroll({
     el.addEventListener("scroll", update, { passive: true })
     if (typeof ResizeObserver === "undefined")
       return () => el.removeEventListener("scroll", update)
-    const observer = new ResizeObserver(update)
+    let raf = 0
+    const schedule = () => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(update)
+    }
+    const observer = new ResizeObserver(schedule)
     const watch = () => {
       observer.disconnect()
       observer.observe(el)
@@ -185,10 +190,11 @@ export function FadeScroll({
         ? null
         : new MutationObserver(() => {
             watch()
-            update()
+            schedule()
           })
     mutations?.observe(el, { childList: true })
     return () => {
+      cancelAnimationFrame(raf)
       el.removeEventListener("scroll", update)
       observer.disconnect()
       mutations?.disconnect()

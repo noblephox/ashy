@@ -38,7 +38,7 @@ export function ColumnsMenu({
       <DropdownMenuTrigger
         render={
           // h-8 (default): it shares the toolbar row with the h-8 search
-          // and filters (DESIGN.md §6, one control height per density).
+          // and filters (docs/DESIGN_GUIDELINES.md §6, one control height per density).
           <Button
             variant="outline"
             className={cn("shrink-0", className)}

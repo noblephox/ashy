@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils"
 
 /*
- * Layout primitives (DESIGN.md §5 One scroller per band,
+ * Layout primitives (docs/DESIGN_GUIDELINES.md §5 One scroller per band,
  * Side by side).
  *
  * - The PAGE scrolls (`#main`), nothing else in the same horizontal band.

@@ -19,8 +19,8 @@ const ALLOWED = [
   },
   {
     what: "Menus, popovers, selects",
-    how: "Base UI data-open / data-closed: fade + zoom-in-95, ~100ms",
-    why: "Shows where the popup came from.",
+    how: "Base UI data-starting-style / data-ending-style: opacity + scale-95 + 4px slide, 150ms cubic-bezier(0.22,1,0.36,1)",
+    why: "Shows where the popup came from and animates smoothly on both open and close.",
   },
   {
     what: "Dialogs and sheets",
@@ -85,7 +85,7 @@ export default function MotionPage() {
           lang="css"
           code={`/* app/kit.css */
 @media (prefers-reduced-motion: reduce) {
-  *:not([data-slot="spinner"]),
+  *:not([data-slot="spinner"]):not(.animate-spin),
   ::before,
   ::after {
     animation-duration: 0.01ms !important;

@@ -23,7 +23,7 @@ export function DocPage({
   children: React.ReactNode
 }) {
   return (
-    <article className="mx-auto grid w-full max-w-4xl animate-page-in grid-cols-[minmax(0,1fr)] gap-12 px-4 pt-8 pb-24 sm:px-8">
+    <article className="mx-auto grid w-full max-w-4xl grid-cols-[minmax(0,1fr)] gap-12 px-4 pt-8 pb-24 sm:px-8">
       <header className="grid gap-3">
         <h1 className="font-heading text-3xl font-semibold tracking-tight text-balance">
           {title}

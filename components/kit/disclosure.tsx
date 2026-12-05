@@ -1,5 +1,12 @@
+"use client"
+
 import { ChevronRightIcon } from "lucide-react"
 
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible"
 import { cn } from "@/lib/utils"
 
 /**
@@ -11,10 +18,8 @@ export const DISCLOSURE_ROW =
   "group flex min-h-8 w-full items-center gap-1.5 rounded-lg border px-2.5 py-1 text-left text-sm text-foreground transition-colors outline-none select-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30 dark:hover:bg-input/50"
 
 /**
- * A disclosure row (DESIGN.md §2): a full-width `h-8` bordered row with
- * a leading chevron that turns when open, so it reads as a control, never
- * as a line of text. Native details/summary: works without JS, keyboard and
- * screen readers get the expanded state for free.
+ * A disclosure row: a full-width `h-8` bordered row with a leading chevron
+ * that rotates 90° as the panel animates open/closed via Base UI Collapsible.
  *
  *   <Disclosure summary="15 healthy checks">{list}</Disclosure>
  */
@@ -35,13 +40,13 @@ export function Disclosure({
   contentClassName?: string
 }) {
   return (
-    <details
-      open={defaultOpen}
+    <Collapsible
+      defaultOpen={defaultOpen}
       className={cn("group/disclosure min-w-0", className)}
     >
-      <summary className="flex min-h-8 w-full cursor-pointer list-none items-center gap-x-2 gap-y-1 rounded-lg border px-2.5 py-1 text-sm transition-colors outline-none select-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30 dark:hover:bg-input/50 [&::-webkit-details-marker]:hidden">
+      <CollapsibleTrigger className="group/trigger flex min-h-8 w-full cursor-pointer items-center gap-x-2 gap-y-1 rounded-lg border px-2.5 py-1 text-left text-sm transition-colors outline-none select-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30 dark:hover:bg-input/50">
         <ChevronRightIcon
-          className="size-4 shrink-0 text-muted-foreground transition-transform duration-150 group-open/disclosure:rotate-90 motion-reduce:transition-none"
+          className="size-4 shrink-0 text-muted-foreground transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-panel-open/trigger:rotate-90 motion-reduce:transition-none"
           aria-hidden
         />
         <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5">
@@ -52,8 +57,10 @@ export function Disclosure({
             </span>
           ) : null}
         </span>
-      </summary>
-      <div className={cn("mt-2 min-w-0", contentClassName)}>{children}</div>
-    </details>
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <div className={cn("pt-2 min-w-0", contentClassName)}>{children}</div>
+      </CollapsibleContent>
+    </Collapsible>
   )
 }

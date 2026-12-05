@@ -45,7 +45,7 @@ export function PageHeader({
   const liveLine = freshness ?? status
   return (
     // Off-row badges (status, region, tags by the title) take the regular
-    // size (DESIGN.md §6 Badges).
+    // size (docs/DESIGN_GUIDELINES.md §6 Badges).
     <header
       data-badge-size="regular"
       className={cn("grid grid-cols-[minmax(0,1fr)] gap-3", className)}

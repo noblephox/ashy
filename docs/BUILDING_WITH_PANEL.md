@@ -39,13 +39,13 @@ This repository is a **self-contained GitHub template**. Start a new admin panel
 | Pitfall | How `panel` handles it / what to do |
 |---|---|
 | **Next.js 16 breaking changes** | `params`, `searchParams`, `cookies()`, and `headers()` are **async** (`await` them). Middleware is **`proxy.ts`**, not `middleware.ts`. There is no `next lint` — run `npm run lint` (`eslint`). Read `node_modules/next/dist/docs/` before using new Next APIs. |
-| **Base UI 1.9, NOT Radix** | There is **no `asChild`**. Compose links/elements with `render={<Link href="/items" />}` (and add `nativeButton={false}` on `<Button>`). Portals already wrap `<ViewTransition default="none">`. |
+| **Base UI 1.9, NOT Radix** | There is **no `asChild`**. Compose links/elements with `render={<Link href="/items" />}` (and add `nativeButton={false}` on `<Button>`). Portals already wrap `<ViewTransition default="none">`. Note for Playwright/Testing Library: Base UI `Tooltip` popups render without `role="tooltip"` (target `[data-slot="tooltip-content"]`), and `RadioGroup`/`Checkbox`/`Switch` pair a styled role element with a visually hidden native `<input>` (prefer `getByRole("radio"|"checkbox"|"switch", { name })`). |
 | **TanStack Table v9 (`9.2.8`)** | Uses `useTable({ features, ... })`, `table.state`, and `<table.FlexRender />` — v8 snippets from memory will not compile. Prefer `<ListTable>` for server-paged lists and `<DataTable>` for client lists. |
 | **`PROXY_SECRET` fails closed in prod** | In `NODE_ENV=production`, `lib/proxy-trust.ts` rejects `/api/*` requests if `PROXY_SECRET` is missing. Set `PROXY_SECRET` in `secrets/panel.env` (or `ALLOW_UNAUTHENTICATED_PROXY=1` only for isolated preview builds). |
 | **Trailing slashes on upstream APIs** | `panelMeta.stripTrailingSlash` defaults to `false` (preserving Django/DRF URLs). Set it to `true` only if your FastAPI backend returns 307 redirects on trailing slashes. |
 | **SSR / hydration clock mismatches** | Never call `Date.now()` during render. Pass a server timestamp into `<PanelProvider now={...}>`; `useNow()` hydrates with that timestamp and then ticks live every minute on the client. |
 | **Strict CSP nonces** | `proxy.ts` emits a per-request `'strict-dynamic'` script nonce. Never add raw `<script>` tags or `dangerouslySetInnerHTML` scripts; `next-themes` and Base UI receive the nonce automatically in `app/layout.tsx`. |
-| **ESLint design rules** | `eslint.config.mjs` blocks raw `<a href>`, clickable `<div>`/`<span>`, native `<select>`, and native date/time pickers. Use `LinkButton`, `RowLink`, `EntityChip`, `SelectField`, `DateField`. |
+| **ESLint design rules** | `eslint.config.mjs` blocks raw `<a href>`, clickable `<div>`/`<span>`, underlined text (including inside `components/ui/**`), native `<select>`, native date/time/color/range pickers, and raw `type="search"` inputs. Use `LinkButton`, `RowLink`, `EntityChip`, `SelectField`, `DateField`, `NumberField`, `Slider`, and `SearchInput`. |
 | **Contrast on destructive text** | Use `text-danger-fg` (not `text-destructive`) for text on light/card/tinted backgrounds so destructive labels pass WCAG AA 4.5:1. |
 | **Untrusted URLs from backend data** | Always sanitize data-driven `href`s through `safeHref()` (`lib/safe-href.ts`) — already built into `LinkButton`, `RowLink`, `EntityChip`, `Stat`, `RowMenu`, and `NotificationsBell`. |
 | **Non-destructive builds while dev server runs** | Run `NEXT_DIST_DIR=.next-check npx next build` so type/build checks never clobber a running `.next` dev server. |
@@ -60,16 +60,17 @@ Every kit pattern has both a **short, copyable snippet** (`components/examples/*
 | Need | File | Live Docs Route |
 |---|---|---|
 | Dynamic theme & mode switcher | `components/examples/theme-switcher.tsx` | `/foundations/themes` |
-| Buttons & link buttons | `components/examples/buttons.tsx` | `/components/buttons` |
+| Buttons, link buttons & toggles | `components/examples/buttons.tsx`, `toggle-group.tsx` | `/components/buttons` |
 | Status badges, dots & tags | `components/examples/status-badges.tsx`, `tag.tsx`, `vocabulary.tsx` | `/components/badges` |
-| Inputs, secrets & code editor | `components/examples/form-controls.tsx`, `access-token.tsx`, `code-editor.tsx`, `date-field.tsx` | `/components/inputs` |
-| Single, searchable & multi selects | `components/examples/select-field.tsx`, `search-select.tsx`, `multi-select.tsx`, `filter-bar.tsx` | `/components/selects` |
+| Inputs, number stepper, radio & editor | `components/examples/form-controls.tsx`, `search-input.tsx`, `number-field.tsx`, `radio-group.tsx`, `access-token.tsx`, `code-editor.tsx` | `/components/inputs` |
+| Single, searchable, multi selects & dates | `components/examples/select-field.tsx`, `search-select.tsx`, `multi-select.tsx`, `date-field.tsx`, `filter-bar.tsx` | `/components/selects` |
+| Lists, framed items & disclosures | `components/examples/overflow-list.tsx`, `capped-list.tsx`, `item-list.tsx`, `disclosure.tsx` | `/components/lists` |
 | Server-paged & client tables | `components/examples/list-table.tsx`, `data-table.tsx`, `virtual-table.tsx`, `bulk-actions.tsx`, `column-visibility.tsx` | `/components/tables` |
-| Dialogs, confirm & menus | `components/examples/dialogs.tsx`, `menus.tsx`, `row-menu.tsx` | `/components/overlays` |
+| Dialogs, drawer, menus & context menu | `components/examples/dialogs.tsx`, `drawer.tsx`, `menus.tsx`, `row-menu.tsx`, `context-menu.tsx`, `command-palette.tsx` | `/components/overlays` |
 | Toasts, undo, alerts, bell & states | `components/examples/toasts.tsx`, `undo-toast.tsx`, `alerts.tsx`, `notifications-bell.tsx`, `freshness.tsx`, `states.tsx` | `/components/feedback` |
-| Stats, facts, definitions & KV | `components/examples/stats.tsx`, `facts.tsx`, `definition.tsx`, `key-value-grid.tsx`, `time.tsx` | `/components/data-display` |
+| Stats, facts, avatars, accordion, code & panes | `components/examples/stats.tsx`, `facts.tsx`, `definition.tsx`, `key-value-grid.tsx`, `time.tsx`, `avatar.tsx`, `accordion.tsx`, `code-block.tsx`, `resizable-scroll.tsx` | `/components/data-display` |
 | Charts, bar lists & meters | `components/examples/time-series.tsx`, `bar-list.tsx`, `meters.tsx` | `/components/charts` |
-| Navigation, tabs, crumbs & ⌘K | `components/examples/command-palette.tsx`, `crumbs.tsx`, `tabs.tsx`, `entity-chip.tsx`, `layout.tsx` | `/components/navigation` |
+| Navigation, tabs, crumbs & operator badge | `components/examples/crumbs.tsx`, `tabs.tsx`, `entity-chip.tsx`, `operator-badge.tsx`, `layout.tsx` | `/components/navigation` |
 | Form bar & settings card | `components/examples/form-bar.tsx`, `settings-card.tsx` | `/patterns/create-edit` |
 
 ### Complete End-to-End Screen Templates (`app/demo/(panel)/`)

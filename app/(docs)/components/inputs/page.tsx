@@ -28,8 +28,9 @@ export default function InputsPage() {
           Every control sits in a shadcn{" "}
           <code className="font-mono text-sm">Field</code> with a visible{" "}
           <code className="font-mono text-sm">FieldLabel</code> above it. The
-          kit adds three: <code className="font-mono text-sm">SearchInput</code>
-          , <code className="font-mono text-sm">SecretField</code> and{" "}
+          kit adds <code className="font-mono text-sm">SearchInput</code>,{" "}
+          <code className="font-mono text-sm">NumberField</code>,{" "}
+          <code className="font-mono text-sm">SecretField</code> and{" "}
           <code className="font-mono text-sm">CodeEditor</code>.
         </p>
       }

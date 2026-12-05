@@ -8,7 +8,7 @@ const useIsomorphicLayoutEffect =
 
 function Table({ className, ...props }: React.ComponentProps<"table">) {
   // Local edit: a table wider than its frame scrolls inside it
-  // (DESIGN.md §5): then the frame is focusable and named (arrow keys
+  // (docs/DESIGN_GUIDELINES.md §5): then the frame is focusable and named (arrow keys
   // scroll it) and its right edge fades while more columns are hidden.
   const ref = React.useRef<HTMLDivElement>(null)
   const [scroll, setScroll] = React.useState<"none" | "more" | "end">("none")
@@ -110,7 +110,7 @@ function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
 /**
  * No hover by default (≠ shadcn): only a row that opens something lights up,
  * and it says so with `row-host` + a RowLink (components/kit/row-link.tsx,
- * DESIGN.md › Rows that open). A plain row is not a target.
+ * docs/DESIGN_GUIDELINES.md › Rows that open). A plain row is not a target.
  */
 function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
   return (
@@ -139,7 +139,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
 }
 
 /**
- * Regular rows are 44px including the row's 1px border-b (DESIGN.md §6, §10
+ * Regular rows are 44px including the row's 1px border-b (docs/DESIGN_GUIDELINES.md §6, §10
  * Anchors): the 1px border takes one pixel of the row, and the 24px line
  * (the chip line) sits in the middle of the other 43 (`--row-pad-y`, derived
  * in kit.css, the same above and below), so in a middle-aligned row

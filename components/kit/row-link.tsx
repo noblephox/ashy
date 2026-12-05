@@ -41,7 +41,7 @@ export function IntentLink({
 }
 
 /**
- * A row that opens something is clickable as a whole (DESIGN.md › Rows that
+ * A row that opens something is clickable as a whole (docs/DESIGN_GUIDELINES.md › Rows that
  * open). No chevron, no arrow: the row gets `row-host` (kit.css: hover
  * background, pointer, `position: relative`) and one `RowLink` inside, a real
  * link stretched over the whole row. Because it is a real <a>:

@@ -98,8 +98,8 @@ export default async function DemoLayout({
         breadcrumb={<PanelBreadcrumb groups={nav} home="/demo" labels={CRUMBS} />}
         actions={<DemoBell initial={notifications} />}
         footer={<OperatorBadge name={operator} />}
+        effects={<ItemSearch />}
       >
-        <ItemSearch />
         {children}
       </AppShell>
     </PanelProvider>

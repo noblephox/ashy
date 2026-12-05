@@ -73,11 +73,12 @@ export function AppShell({
   commandPalette = false,
   paletteIndex,
   paletteCommandGroups,
+  effects,
   children,
 }: {
   /** The project's name, as it is spelled everywhere else. One line, no subtitle. */
   product: string
-  /** Every project has one (DESIGN.md › Icons). */
+  /** Every project has one (docs/DESIGN_GUIDELINES.md › Icons). */
   icon: ProductIcon
   home?: string
   nav: NavGroup[]
@@ -109,6 +110,8 @@ export function AppShell({
   paletteCommandGroups?: readonly string[]
   /** Wrap children in PAGE_CONTAINER. Off for pages with their own column. */
   contained?: boolean
+  /** Persistent layout-level helpers (e.g. command palette providers) rendered outside PageFrame. */
+  effects?: React.ReactNode
   children: React.ReactNode
 }) {
   return (
@@ -163,6 +166,7 @@ export function AppShell({
           </div>
         </header>
         <ShellScrollReset />
+        {effects}
         {/* The "Back to …" trail and toasts closing on page change; it reads
             the search params, so it waits in its own Suspense boundary. */}
         <Suspense fallback={null}>
@@ -208,7 +212,7 @@ export function ProductMark({
       <span
         // The product's name, never machine-translated.
         translate="no"
-        className="min-w-0 truncate text-base font-semibold tracking-tight group-data-[collapsible=icon]:hidden"
+        className="min-w-0 truncate text-base font-semibold tracking-tight transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:w-0 group-data-[collapsible=icon]:overflow-hidden group-data-[collapsible=icon]:opacity-0"
       >
         {product}
       </span>

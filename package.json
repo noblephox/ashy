@@ -12,7 +12,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "e2e": "playwright test",
-    "serve": "NEXT_DIST_DIR=.next-serve next build && cp -R .next-serve/static .next-serve/standalone/.next-serve/ && cp -R public .next-serve/standalone/ && cd .next-serve/standalone && SHOWCASE_MOCK=1 ALLOW_UNAUTHENTICATED_PROXY=1 BACKEND_URL=http://127.0.0.1:3000/mock-backend PORT=3000 HOSTNAME=127.0.0.1 node server.js"
+    "serve": "sh -c 'PORT=${PORT:-3000}; NEXT_DIST_DIR=.next-serve next build && cp -R .next-serve/static .next-serve/standalone/.next-serve/ && cp -R public .next-serve/standalone/ && cd .next-serve/standalone && SHOWCASE_MOCK=1 ALLOW_UNAUTHENTICATED_PROXY=1 BACKEND_URL=http://127.0.0.1:${PORT}/mock-backend PORT=${PORT} HOSTNAME=127.0.0.1 exec node server.js'"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",

@@ -122,7 +122,7 @@ function Toast({ className, ...props }: ToastPrimitive.Root.Props) {
         // as empty, darker slabs over whatever sat under the stack (a table's
         // edge read as "the table goes dark"). Hover expands the stack.
         "[opacity:calc(1-min(var(--toast-index),1))] data-expanded:opacity-100",
-        "data-limited:opacity-0 data-starting-style:opacity-0 data-starting-style:[transform:translateY(150%)] data-ending-style:pointer-events-none data-ending-style:opacity-0",
+        "data-limited:opacity-0 data-starting-style:opacity-0 data-starting-style:[transform:translateY(150%)] data-ending-style:pointer-events-none data-ending-style:opacity-0 data-expanded:data-ending-style:opacity-0",
         "[&[data-ending-style]:not([data-limited]):not([data-swipe-direction])]:[transform:translateY(100%)]",
         "data-ending-style:data-[swipe-direction=down]:[transform:translateY(calc(var(--toast-swipe-movement-y)+150%))]",
         "data-ending-style:data-[swipe-direction=left]:[transform:translateX(calc(var(--toast-swipe-movement-x)-150%))_translateY(var(--offset-y))]",

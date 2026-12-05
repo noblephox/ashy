@@ -53,7 +53,7 @@ export type RowMenuItem = {
    *
    * `"dialog"`: destructive, but a ConfirmDialog follows; placed and styled
    * the same, no toast here: the dialog's confirm raises the Undo toast.
-   * Labels never end in "…" (DESIGN.md §13).
+   * Labels never end in "…" (docs/DESIGN_GUIDELINES.md §13).
    */
   destructive?: { title: string; onUndo: () => void } | "dialog"
   /** Start a new group above this item. */
@@ -136,7 +136,7 @@ export function RowMenu({
   align?: "start" | "center" | "end"
   /**
    * `icon-sm`/ghost in a table row. In a page header next to other buttons,
-   * match them: `size="icon"` and `variant="outline"` (DESIGN.md §7 RowMenu).
+   * match them: `size="icon"` and `variant="outline"` (docs/DESIGN_GUIDELINES.md §7 RowMenu).
    */
   size?: "icon-xs" | "icon-sm" | "icon"
   variant?: "ghost" | "outline"

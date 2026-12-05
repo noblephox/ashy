@@ -28,7 +28,7 @@ export function formBarPadding(): {
 }
 
 /**
- * Focus rule (DESIGN.md §12): an action that removes or disables its own
+ * Focus rule (docs/DESIGN_GUIDELINES.md §12): an action that removes or disables its own
  * trigger (Save, Discard, a 422 with nothing to point at) moves focus
  * somewhere defined. In an editor that is the first invalid field, else the
  * save bar's status line, which says what just happened. `within` is the
@@ -87,7 +87,7 @@ function targetBar(from: EventTarget | null): HTMLElement | null {
 }
 
 /**
- * The editors' save bar (DESIGN.md §7): in the shell's footer band, under
+ * The editors' save bar (docs/DESIGN_GUIDELINES.md §7): in the shell's footer band, under
  * the scrolling page (AppShell's `#shell-foot`), so the primary action and
  * the reason it is disabled stay in view, the page bounces under it and its
  * scrollbar ends above it. Its buttons still belong to the form (`form`

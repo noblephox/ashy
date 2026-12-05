@@ -42,8 +42,11 @@ function Calendar({
       captionLayout={captionLayout}
       locale={locale}
       formatters={{
+        // Local edit: deterministic Intl.DateTimeFormat instead of Date.toLocaleString().
         formatMonthDropdown: (date) =>
-          date.toLocaleString(locale?.code, { month: "short" }),
+          new Intl.DateTimeFormat(locale?.code ?? "en-US", {
+            month: "short",
+          }).format(date),
         ...formatters,
       }}
       classNames={{

@@ -64,7 +64,7 @@ function renderTable(rowHref?: (r: Row) => string) {
 
 beforeEach(() => navigate.mockClear())
 
-describe("rows that open (DESIGN.md › Rows that open)", () => {
+describe("rows that open (docs/DESIGN_GUIDELINES.md › Rows that open)", () => {
   it("the whole row is one named link stretched over it", () => {
     renderTable((r) => `/items/${r.name}`)
     const link = screen.getByRole("link", { name: "Open alpha" })

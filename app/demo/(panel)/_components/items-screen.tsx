@@ -12,7 +12,7 @@ import {
 
 import { BulkButton, useBulkRunner } from "@/components/kit/bulk-bar"
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
-import { FilterBar } from "@/components/kit/filter-bar"
+import { FilterBar, FilterField } from "@/components/kit/filter-bar"
 import { FilterChips } from "@/components/kit/filter-chips"
 import { LinkButton } from "@/components/kit/link-button"
 import { ListTable, type ListColumn } from "@/components/kit/list-table"
@@ -389,43 +389,51 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
           />
         }
       >
-        <SearchInput
-          id="demo-items-search"
-          value={params.q}
-          onChange={(q) => setParams({ q, page: "1" })}
-          placeholder="Filter by name, owner, or tag"
-        />
-        <SelectField
-          value={params.category || ALL_VALUE}
-          onValueChange={(next) =>
-            setParams({
-              category: next === ALL_VALUE ? "" : next,
-              page: "1",
-            })
-          }
-          aria-label="Category"
-          options={[
-            { value: ALL_VALUE, label: "All categories" },
-            ...ITEM_CATEGORIES.map((c) => ({
-              value: c,
-              label: `${c[0].toUpperCase() + c.slice(1)} (${data.facets.category[c]})`,
-            })),
-          ]}
-        />
-        <SelectField
-          value={params.owner || ALL_VALUE}
-          onValueChange={(next) =>
-            setParams({
-              owner: next === ALL_VALUE ? "" : next,
-              page: "1",
-            })
-          }
-          aria-label="Owner"
-          options={[
-            { value: ALL_VALUE, label: "All owners" },
-            ...ITEM_OWNERS.map((owner) => ({ value: owner, label: owner })),
-          ]}
-        />
+        <FilterField id="demo-items-search" label="Search">
+          <SearchInput
+            id="demo-items-search"
+            value={params.q}
+            onChange={(q) => setParams({ q, page: "1" })}
+            placeholder="Filter by name, owner, or tag"
+          />
+        </FilterField>
+        <FilterField id="demo-items-category" label="Category">
+          <SelectField
+            id="demo-items-category"
+            aria-labelledby="demo-items-category-label"
+            value={params.category || ALL_VALUE}
+            onValueChange={(next) =>
+              setParams({
+                category: next === ALL_VALUE ? "" : next,
+                page: "1",
+              })
+            }
+            options={[
+              { value: ALL_VALUE, label: "All categories" },
+              ...ITEM_CATEGORIES.map((c) => ({
+                value: c,
+                label: `${c[0].toUpperCase() + c.slice(1)} (${data.facets.category[c]})`,
+              })),
+            ]}
+          />
+        </FilterField>
+        <FilterField id="demo-items-owner" label="Owner">
+          <SelectField
+            id="demo-items-owner"
+            aria-labelledby="demo-items-owner-label"
+            value={params.owner || ALL_VALUE}
+            onValueChange={(next) =>
+              setParams({
+                owner: next === ALL_VALUE ? "" : next,
+                page: "1",
+              })
+            }
+            options={[
+              { value: ALL_VALUE, label: "All owners" },
+              ...ITEM_OWNERS.map((owner) => ({ value: owner, label: owner })),
+            ]}
+          />
+        </FilterField>
       </FilterBar>
 
       {error ? (

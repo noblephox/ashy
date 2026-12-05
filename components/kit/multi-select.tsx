@@ -49,7 +49,7 @@ function optionText(option: SelectOption): string {
  *     options={RUN_STATES.map((s) => ({ value: s, label: RUN_STATE[s].label, count: facets.state?.[s] }))}
  *     value={states} onChange={setStates} />
  *
- * Past `searchAt` options (15) it becomes a searchable picker (DESIGN.md §5:
+ * Past `searchAt` options (15) it becomes a searchable picker (docs/DESIGN_GUIDELINES.md §5:
  * a pick from many is never a long plain list): the same h-8 trigger, a
  * search box on top, the options in a bounded FadeScroll. Options before
  * the first `separator` (the "any / none" facets) stay pinned at the top.
@@ -406,14 +406,24 @@ function SearchablePicker({
           className
         )}
       >
-        <span
-          className={cn(
-            "min-w-0 truncate",
-            value.length === 0 && "text-muted-foreground"
-          )}
-        >
-          {shown}
-        </span>
+        {value.length === 0 ? (
+          <span className="min-w-0 truncate text-muted-foreground">
+            {placeholder}
+          </span>
+        ) : multiple ? (
+          <span className="flex min-w-0 items-center gap-1">
+            <span className="inline-flex max-w-full truncate rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-foreground">
+              {textOf(value[0])}
+            </span>
+            {value.length > 1 ? (
+              <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                +{value.length - 1}
+              </span>
+            ) : null}
+          </span>
+        ) : (
+          <span className="min-w-0 truncate">{shown}</span>
+        )}
         <ChevronDownIcon
           className="pointer-events-none size-4 shrink-0 text-muted-foreground"
           aria-hidden
@@ -421,7 +431,7 @@ function SearchablePicker({
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="w-[min(24rem,calc(100vw-2rem))] gap-2 p-2"
+        className="w-[min(24rem,calc(100vw-2rem))] min-w-(--anchor-width) gap-2 p-2"
         onKeyDown={onKeyDown}
       >
         <Input

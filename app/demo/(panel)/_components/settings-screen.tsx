@@ -39,9 +39,14 @@ const FIELDS = [
   "alertWebhook",
 ] as const
 
+type SettingsDraft = Omit<DemoSettings, "refreshIntervalSec" | "retentionDays"> & {
+  refreshIntervalSec: number | null
+  retentionDays: number | null
+}
+
 export function SettingsScreen({ initial }: { initial: DemoSettings }) {
   const [saved, setSaved] = useState(initial)
-  const [draft, setDraft] = useState(initial)
+  const [draft, setDraft] = useState<SettingsDraft>(initial)
   const [saving, setSaving] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -62,7 +67,7 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
     changes.push({
       label: "Refresh interval",
       from: `${saved.refreshIntervalSec}s`,
-      to: `${draft.refreshIntervalSec}s`,
+      to: draft.refreshIntervalSec === null ? "—" : `${draft.refreshIntervalSec}s`,
     })
   }
   if (draft.defaultCategory !== saved.defaultCategory) {
@@ -76,7 +81,7 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
     changes.push({
       label: "Audit retention",
       from: `${saved.retentionDays}d`,
-      to: `${draft.retentionDays}d`,
+      to: draft.retentionDays === null ? "—" : `${draft.retentionDays}d`,
     })
   }
   if (draft.alertWebhook !== saved.alertWebhook) {
@@ -102,11 +107,27 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
   }
 
   async function save() {
+    const clientErrors: Record<string, string> = {}
+    if (draft.refreshIntervalSec === null) {
+      clientErrors.refreshIntervalSec = "Enter a refresh interval."
+    }
+    if (draft.retentionDays === null) {
+      clientErrors.retentionDays = "Enter a retention window between 7 and 365 days."
+    }
+    if (Object.keys(clientErrors).length > 0) {
+      setConfirmOpen(false)
+      setErrors(clientErrors)
+      return
+    }
     setSaving(true)
     setErrors({})
     setFormErrors([])
     try {
-      const next = await demoApi.updateSettings(draft)
+      const next = await demoApi.updateSettings({
+        ...draft,
+        refreshIntervalSec: draft.refreshIntervalSec!,
+        retentionDays: draft.retentionDays!,
+      })
       setSaved(next)
       setDraft(next)
       setConfirmOpen(false)
@@ -213,7 +234,7 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
                         onValueChange={(next) =>
                           setDraft({
                             ...draft,
-                            refreshIntervalSec: next ?? 0,
+                            refreshIntervalSec: next,
                           })
                         }
                         min={5}
@@ -281,10 +302,10 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
                         onValueChange={(next) =>
                           setDraft({
                             ...draft,
-                            retentionDays: next ?? 0,
+                            retentionDays: next,
                           })
                         }
-                        min={1}
+                        min={7}
                         max={365}
                         step={1}
                         unit="days"

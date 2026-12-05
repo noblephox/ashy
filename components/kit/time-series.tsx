@@ -67,9 +67,16 @@ export function useTickBudget(
   useEffect(() => {
     const el = ref.current
     if (!el || typeof ResizeObserver === "undefined") return
-    const observer = new ResizeObserver(() => setWidth(el.clientWidth))
+    let raf = 0
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(() => setWidth(el.clientWidth))
+    })
     observer.observe(el)
-    return () => observer.disconnect()
+    return () => {
+      cancelAnimationFrame(raf)
+      observer.disconnect()
+    }
   }, [ref])
   return width === null ? 6 : Math.max(2, Math.floor(width / space))
 }

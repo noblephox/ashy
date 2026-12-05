@@ -4,8 +4,6 @@ import { useRender } from "@base-ui/react/use-render"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
-import { Separator } from "@/components/ui/separator"
-
 function ItemGroup({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -23,14 +21,13 @@ function ItemGroup({ className, ...props }: React.ComponentProps<"div">) {
 function ItemSeparator({
   className,
   ...props
-}: React.ComponentProps<typeof Separator>) {
+}: React.ComponentProps<"div">) {
   return (
-    <Separator
+    <div
       data-slot="item-separator"
-      orientation="horizontal"
-      // Local edit: decorative inside ItemGroup role="list" so axe aria-required-children passes.
+      // Local edit: plain decorative divider (no aria-orientation) so ItemGroup role="list" stays ARIA-valid.
       role="none"
-      className={cn("my-2", className)}
+      className={cn("my-2 h-px w-full shrink-0 bg-border", className)}
       {...props}
     />
   )
@@ -144,8 +141,9 @@ function ItemDescription({ className, ...props }: React.ComponentProps<"p">) {
   return (
     <p
       data-slot="item-description"
+      // Local edit: no underlined link text (docs/DESIGN_GUIDELINES.md §3).
       className={cn(
-        "line-clamp-2 text-left text-sm leading-normal font-normal text-muted-foreground group-data-[size=xs]/item:text-xs [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
+        "line-clamp-2 text-left text-sm leading-normal font-normal text-muted-foreground group-data-[size=xs]/item:text-xs",
         className
       )}
       {...props}

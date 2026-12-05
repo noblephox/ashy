@@ -211,14 +211,21 @@ function useScrollMemory(url: string, pathname: string) {
       observer = new MutationObserver(attempt)
       observer.observe(main, { childList: true, subtree: true })
     }
+    let resizeRaf = 0
     if (typeof ResizeObserver !== "undefined") {
-      resizeObserver = new ResizeObserver(attempt)
+      resizeObserver = new ResizeObserver(() => {
+        cancelAnimationFrame(resizeRaf)
+        resizeRaf = requestAnimationFrame(attempt)
+      })
       resizeObserver.observe(main)
     }
     deadline = window.setTimeout(finish, 10_000)
     attempt()
 
-    return finish
+    return () => {
+      cancelAnimationFrame(resizeRaf)
+      finish()
+    }
   }, [url, pathname])
 }
 
@@ -309,7 +316,7 @@ export function BackButton({
       ? { href: prev.url, label: fallback.label }
       : { href: prev.url, label: trailLabel(prev) }
   return (
-    // A quiet way back (DESIGN.md §7): plain muted text with a chevron, the
+    // A quiet way back (docs/DESIGN_GUIDELINES.md §7): plain muted text with a chevron, the
     // one text link in the kit; it darkens on hover.
     // eslint-disable-next-line no-restricted-syntax -- the back link is the documented exception to "no clickable text"
     <Link

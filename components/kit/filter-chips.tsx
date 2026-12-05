@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 /**
  * The filter chip's look (`h-7 rounded-4xl text-xs`), for any toggle chip:
  * FilterChips, preset rows (expiry, days back). Selected = the amber
- * selection tint (DESIGN.md: primary marks selection).
+ * selection tint (docs/DESIGN_GUIDELINES.md: primary marks selection).
  */
 export const FILTER_CHIP =
   "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-4xl border px-2.5 text-xs font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-40"

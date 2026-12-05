@@ -133,7 +133,7 @@ export function hiddenByWidth(className: string | undefined) {
  * filter and pagination, rows that open a detail page as a whole, and an
  * empty row that says what to do.
  *
- * - `rowHref` makes each row one target (DESIGN.md › Rows that
+ * - `rowHref` makes each row one target (docs/DESIGN_GUIDELINES.md › Rows that
  *   open): `row-host` (hover, pointer) plus a `RowLink` stretched over the
  *   row, named by `rowLabel`. Tab / Enter / ⌘-click / middle-click behave as
  *   on any link; chips and buttons in the cells keep their own click.

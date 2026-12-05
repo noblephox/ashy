@@ -184,7 +184,7 @@ export default function LayoutPage() {
         {/* The real Table, so the geometry is the kit's: 44px regular rows
             under an h-9 head, 36px dense rows under an h-8 head, each row's
             1px border inside its height. Stacked, not side by side: the two
-            frames have different heights by design (DESIGN.md §5 Side by
+            frames have different heights by design (docs/DESIGN_GUIDELINES.md §5 Side by
             side). */}
         <div className="grid gap-4">
           {[

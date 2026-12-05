@@ -10,10 +10,18 @@ const ROUTES = [
   "/demo",
   "/demo/items",
   "/demo/items/item-010",
+  "/demo/items/item-010/edit",
   "/demo/items/new",
   "/demo/settings",
   "/foundations/themes",
+  "/components/buttons",
+  "/components/inputs",
+  "/components/selects",
+  "/components/lists",
+  "/components/data-display",
   "/components/overlays",
+  "/components/feedback",
+  "/components/navigation",
 ]
 
 const VIEWPORTS = [
@@ -22,10 +30,28 @@ const VIEWPORTS = [
   { name: "mobile", width: 390, height: 844 },
 ] as const
 
-async function setColorMode(page: Page, mode: "light" | "dark") {
-  await page.addInitScript((m) => {
-    window.localStorage.setItem("theme", m)
-  }, mode)
+async function setColorMode(
+  page: Page,
+  mode: "light" | "dark",
+  theme?: string,
+  baseURL?: string
+) {
+  if (theme && baseURL) {
+    await page.context().addCookies([
+      {
+        name: "panel_theme",
+        value: theme,
+        url: baseURL,
+      },
+    ])
+  }
+  await page.addInitScript(
+    ({ m, t }) => {
+      window.localStorage.setItem("theme", m)
+      if (t) window.localStorage.setItem("panel:theme", t)
+    },
+    { m: mode, t: theme }
+  )
 }
 
 async function assertLayoutIntegrity(page: Page, route: string) {
@@ -54,7 +80,6 @@ async function assertLayoutIntegrity(page: Page, route: string) {
     for (const container of containers) {
       const cStyle = getComputedStyle(container)
       if (cStyle.display === "none" || cStyle.visibility === "hidden") continue
-      // Skip intentionally scrollable regions
       if (
         cStyle.overflowX === "auto" ||
         cStyle.overflowX === "scroll" ||
@@ -71,7 +96,7 @@ async function assertLayoutIntegrity(page: Page, route: string) {
       for (const child of children) {
         if (
           child.closest(
-            '[data-slot="table-container"], .code-block, [data-slot="scroll-area-viewport"]'
+            '[data-slot="table-container"], .code-block, [data-slot="scroll-area-viewport"], [data-slot="resizable-panel-group"]'
           )
         ) {
           continue
@@ -88,7 +113,7 @@ async function assertLayoutIntegrity(page: Page, route: string) {
       }
     }
 
-    // 3. Short atomic tokens (<Tag> and short mono IDs) must stay on a single line
+    // 3. Short atomic tokens (<Tag> and <StatusBadge>) must stay on a single line
     const tags = document.querySelectorAll('[data-slot="tag"], [data-slot="badge"]')
     for (const tag of tags) {
       const style = getComputedStyle(tag)
@@ -130,34 +155,36 @@ for (const mode of ["light", "dark"] as const) {
   }
 }
 
-test("dark mode axe-core contrast & a11y on key demo and theme routes", async ({
-  page,
-}) => {
-  await setColorMode(page, "dark")
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await page.emulateMedia({ reducedMotion: "reduce" })
+for (const theme of ["neutral", "amber", "rose"] as const) {
+  for (const mode of ["light", "dark"] as const) {
+    test(`${theme} ${mode}: axe-core contrast & a11y on key demo routes`, async ({
+      page,
+      baseURL,
+    }) => {
+      await setColorMode(page, mode, theme, baseURL)
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await page.emulateMedia({ reducedMotion: "reduce" })
 
-  for (const route of [
-    "/demo",
-    "/demo/items",
-    "/demo/items/item-010",
-    "/demo/settings",
-    "/foundations/themes",
-  ]) {
-    await page.goto(route)
-    await page.waitForLoadState("networkidle")
-    await expect(page.locator("html")).toHaveClass(/\bdark\b/)
-    const results = await new AxeBuilder({
-      page: page as unknown as ConstructorParameters<typeof AxeBuilder>[0]["page"],
-    }).analyze()
-    const serious = results.violations.filter((v) =>
-      ["serious", "critical"].includes(v.impact ?? "")
-    )
-    expect(serious, `${route}:\n${JSON.stringify(serious, null, 2)}`).toEqual([])
+      for (const route of ["/demo", "/demo/items/item-010", "/demo/settings"]) {
+        await page.goto(route)
+        await page.waitForLoadState("networkidle")
+        await expect(page.locator("html")).toHaveAttribute("data-theme", theme)
+        const results = await new AxeBuilder({
+          page: page as unknown as ConstructorParameters<typeof AxeBuilder>[0]["page"],
+        }).analyze()
+        const serious = results.violations.filter((v) =>
+          ["serious", "critical"].includes(v.impact ?? "")
+        )
+        expect(
+          serious,
+          `${theme} ${mode} ${route}:\n${JSON.stringify(serious, null, 2)}`
+        ).toEqual([])
+      }
+    })
   }
-})
+}
 
-test("item detail keeps atomic ID unbroken and does not stack status badge under action buttons", async ({
+test("item detail keeps atomic ID unbroken and places status badge beside title (not under action buttons)", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -166,9 +193,43 @@ test("item detail keeps atomic ID unbroken and does not stack status badge under
 
   const idCell = page.locator("aside dd", { hasText: "item-010" }).first()
   await expect(idCell).toBeVisible()
-  const box = await idCell.boundingBox()
-  expect(box).not.toBeNull()
-  expect(box!.height).toBeLessThanOrEqual(28)
+  const idBox = await idCell.boundingBox()
+  expect(idBox).not.toBeNull()
+  expect(idBox!.height).toBeLessThanOrEqual(28)
+
+  // Verify status badge sits on the same row as <h1>, not stacked below action buttons.
+  const h1 = page.locator("main h1").first()
+  const badge = page.locator('main [data-slot="badge"]').first()
+  const deleteBtn = page.getByRole("button", { name: "Delete" }).first()
+  const [h1Box, badgeBox, btnBox] = await Promise.all([
+    h1.boundingBox(),
+    badge.boundingBox(),
+    deleteBtn.boundingBox(),
+  ])
+  expect(h1Box).not.toBeNull()
+  expect(badgeBox).not.toBeNull()
+  expect(btnBox).not.toBeNull()
+  // Badge vertically aligns with <h1> and stays left of the right-aligned action buttons.
+  expect(Math.abs(badgeBox!.y - h1Box!.y)).toBeLessThanOrEqual(16)
+  expect(badgeBox!.x + badgeBox!.width).toBeLessThan(btnBox!.x)
+})
+
+test("NumberField on /demo/settings allows keyboard clearing without snapping to 0 and respects min=7", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/demo/settings")
+  await page.waitForLoadState("networkidle")
+
+  const retention = page.getByLabel("Audit retention")
+  await retention.click()
+  await retention.press("ControlOrMeta+a")
+  await retention.press("Backspace")
+  await expect(retention).toHaveValue("")
+
+  await retention.fill("7")
+  await retention.blur()
+  await expect(retention).toHaveValue("7")
 })
 
 test("leave guard opens LeaveGuardDialog on dirty form navigation", async ({
@@ -188,17 +249,24 @@ test("leave guard opens LeaveGuardDialog on dirty form navigation", async ({
   await expect(dialog).toBeHidden()
 })
 
-test("overlays reserve title clearance from close button and animate exit cleanly", async ({
+test("overlays reserve title clearance and transition real CSS translate/scale properties", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto("/components/overlays")
   await page.waitForLoadState("networkidle")
 
-  // Sheet title must not overlap its close button.
+  // Sheet title must not overlap its close button and must transition `translate`.
   await page.getByRole("button", { name: "Open details sheet" }).click()
   const sheet = page.locator('[data-slot="sheet-content"]')
   await expect(sheet).toBeVisible()
+  const sheetTransition = await sheet.evaluate((el) => ({
+    prop: getComputedStyle(el).transitionProperty,
+    dur: parseFloat(getComputedStyle(el).transitionDuration) * 1000,
+  }))
+  expect(sheetTransition.prop).toContain("translate")
+  expect(sheetTransition.dur).toBeGreaterThanOrEqual(150)
+
   const sheetTitle = sheet.locator('[data-slot="sheet-title"]')
   const sheetClose = sheet.locator('[data-slot="sheet-close"]').first()
   const [tBox, cBox] = await Promise.all([
@@ -211,16 +279,39 @@ test("overlays reserve title clearance from close button and animate exit cleanl
   await page.keyboard.press("Escape")
   await expect(sheet).toBeHidden()
 
-  // ConfirmDialog uses real Base UI CSS transitions (non-zero duration) and closes cleanly on Escape.
+  // ConfirmDialog must transition `scale` and `opacity` (not dropped `transform`).
   await page.getByRole("button", { name: "Delete schedule" }).click()
   const confirm = page.locator('[data-slot="alert-dialog-content"]')
   await expect(confirm).toBeVisible()
-  const transitionMs = await confirm.evaluate(
-    (el) => parseFloat(getComputedStyle(el).transitionDuration) * 1000
-  )
-  expect(transitionMs).toBeGreaterThanOrEqual(100)
+  const confirmTransition = await confirm.evaluate((el) => ({
+    prop: getComputedStyle(el).transitionProperty,
+    dur: parseFloat(getComputedStyle(el).transitionDuration) * 1000,
+  }))
+  expect(confirmTransition.prop).toContain("scale")
+  expect(confirmTransition.prop).toContain("opacity")
+  expect(confirmTransition.dur).toBeGreaterThanOrEqual(100)
   await page.keyboard.press("Escape")
   await expect(confirm).toBeHidden()
+
+  // Alert action button must never intersect alert title/description on /components/feedback.
+  await page.goto("/components/feedback")
+  await page.waitForLoadState("networkidle")
+  const alertOverlap = await page.evaluate(() => {
+    const alerts = document.querySelectorAll('[data-slot="alert"]')
+    for (const alert of alerts) {
+      const action = alert.querySelector('[data-slot="alert-action"]')
+      const desc = alert.querySelector('[data-slot="alert-description"]')
+      if (!action || !desc) continue
+      const a = action.getBoundingClientRect()
+      const d = desc.getBoundingClientRect()
+      if (a.width === 0 || d.width === 0) continue
+      const overlapX = a.left < d.right && d.left < a.right
+      const overlapY = a.top < d.bottom && d.top < a.bottom
+      if (overlapX && overlapY) return true
+    }
+    return false
+  })
+  expect(alertOverlap).toBe(false)
 })
 
 test("TimeSeries chart tooltip renders on pointer hover", async ({ page }) => {

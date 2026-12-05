@@ -26,7 +26,7 @@ export type SelectFieldOption<V extends string = string> = {
 }
 
 /**
- * THE single-value dropdown (DESIGN.md §6 Dropdowns): a Base UI Select, never
+ * THE single-value dropdown (docs/DESIGN_GUIDELINES.md §6 Dropdowns): a Base UI Select, never
  * a native `<select>` (its menu is the OS's and differs per browser). Same
  * trigger as every control of its density (`size` default `h-8`, `sm` `h-7`),
  * the shared popup surface (`rounded-lg` popover, `p-1`, `min-h-8` items,

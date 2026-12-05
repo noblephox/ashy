@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 
 /**
  * THE way to navigate to another entity or section from inside a page.
- * Nothing that looks like plain text is ever clickable (DESIGN.md, "No
+ * Nothing that looks like plain text is ever clickable (docs/DESIGN_GUIDELINES.md, "No
  * clickable text"): a link is a Button, a LinkButton, an EntityChip, a whole
  * row (RowLink), a sidebar item or a tab. ESLint forbids a bare `next/link`
  * anywhere else (eslint.config.mjs).

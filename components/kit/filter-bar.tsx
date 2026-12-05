@@ -25,7 +25,7 @@ export const FilterSheetContext = createContext(false)
 /**
  * A list's filter row. `primary` (the status chips) always shows; `children`
  * (selects, search, time) sit in one wrapping row from md up, and below md
- * collapse into a "Filters (n)" button that opens them in a bottom Sheet.
+ * collapse into a "Filters (n)" button that opens them in a bottom Drawer.
  * A bar with a single field (just a search) keeps it inline at every width,
  * full width on phones: no sheet for one field.
  * "Clear filters" always ends the field row (and sits next to the phone
@@ -60,11 +60,14 @@ export function FilterBar({
   className?: string
 }) {
   const [open, setOpen] = useState(false)
+  // Stay true through the drawer's 200ms exit transition so desktop filter-row
+  // does not remount duplicate DOM IDs while the portal is still animating out.
+  const [drawerMounted, setDrawerMounted] = useState(false)
   const title = useRef<HTMLHeadingElement>(null)
   const single = Children.toArray(children).length === 1
   const clear = (className?: string) =>
     onClear ? (
-      // One control height per row (DESIGN.md §6): h-8 like the selects,
+      // One control height per row (docs/DESIGN_GUIDELINES.md §6): h-8 like the selects,
       // search and segmented track beside it.
       <Button
         variant="outline"
@@ -123,7 +126,7 @@ export function FilterBar({
               control is h-8 and the row is bottom-aligned, so labels share a
               top and controls a baseline; a field's hint hangs below without
               moving it. */}
-          {open ? null : (
+          {drawerMounted ? null : (
             <div
               data-slot="filter-row"
               className={cn(
@@ -140,23 +143,39 @@ export function FilterBar({
               ) : null}
             </div>
           )}
-          {/* Below md: a "Filters (n)" button and a bottom sheet. CSS picks
+          {/* Below md: a "Filters (n)" button and a bottom drawer. CSS picks
               the branch, so the first paint is already right. */}
           {single ? null : (
             <div className="flex items-center gap-2 md:hidden">
-              <Button variant="outline" onClick={() => setOpen(true)}>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setDrawerMounted(true)
+                  setOpen(true)
+                }}
+              >
                 <ListFilterIcon data-icon="inline-start" aria-hidden />
                 Filters{fieldsActive > 0 ? ` (${fieldsActive})` : ""}
               </Button>
               {clear()}
             </div>
           )}
-          <Drawer open={open} onOpenChange={setOpen} showSwipeHandle>
+          <Drawer
+            open={open}
+            onOpenChange={(next) => {
+              if (next) setDrawerMounted(true)
+              setOpen(next)
+            }}
+            onOpenChangeComplete={(next) => {
+              if (!next) setDrawerMounted(false)
+            }}
+            showSwipeHandle
+          >
             <DrawerContent
               initialFocus={title}
               className="max-h-[85dvh]"
             >
-              <DrawerHeader className="text-left">
+              <DrawerHeader className="text-left!">
                 <DrawerTitle ref={title} tabIndex={-1} className="outline-none">
                   Filters
                 </DrawerTitle>
@@ -166,7 +185,7 @@ export function FilterBar({
               </DrawerHeader>
               {/* Above the fields: a select's list opens downwards and would
                   cover a footer (and the keyboard pushes it off screen). */}
-              <DrawerFooter className="mt-0 flex-row pt-3">
+              <DrawerFooter className="mt-0 flex-row pt-3 pointer-coarse:[&_[data-slot=button]]:h-10">
                 {active > 0 ? clear("flex-1") : null}
                 {/* Outline: it only closes the drawer (filters apply as they
                     change); primary is for a screen's main action. */}
@@ -178,8 +197,8 @@ export function FilterBar({
                   Done
                 </Button>
               </DrawerFooter>
-              {/* Every control full width, segmented items share it. */}
-              <div className="grid gap-4 overflow-y-auto px-4 pb-4 [&_[data-slot=search-input]]:w-full [&_[data-slot=segmented]]:w-full [&_[data-slot=segmented]>button]:flex-1 [&_[data-slot=select-trigger]]:w-full">
+              {/* Every control full width, segmented items share it, touch targets >= 40px. */}
+              <div className="grid gap-4 overflow-y-auto px-4 pb-4 [&_[data-slot=search-input]]:w-full [&_[data-slot=segmented]]:w-full [&_[data-slot=segmented]>button]:flex-1 [&_[data-slot=select-trigger]]:w-full pointer-coarse:[&_[data-slot=input]]:h-10 pointer-coarse:[&_[data-slot=select-trigger]]:h-10">
                 <FilterSheetContext value={true}>{children}</FilterSheetContext>
               </div>
             </DrawerContent>

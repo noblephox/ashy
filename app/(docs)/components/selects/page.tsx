@@ -83,7 +83,7 @@ export default function SelectsPage() {
       <DocSection
         id="search-select"
         title="SearchSelect"
-        description="Same trigger; the popup has a search box on top and the options in a bounded scroller. Options can carry a muted detail line."
+        description="Inline searchable combobox trigger backed by Base UI Combobox, with filtered options in a bounded scroller. Options can carry a muted detail line."
       >
         <Example file="components/examples/search-select.tsx">
           <SearchSelectExample />

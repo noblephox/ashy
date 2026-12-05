@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils"
 const EXIT_MS = 150
 
 /**
- * The bulk-action bar (DESIGN.md §7 Tables): "N selected", the
+ * The bulk-action bar (docs/DESIGN_GUIDELINES.md §7 Tables): "N selected", the
  * actions, Clear. DataTable and ListTable render it under the table while
  * rows are selected (`bulkActions`); it is sticky, so it stays at the bottom
  * of the scroller while the selected table is on screen.
@@ -128,11 +128,11 @@ export function BulkBar({
               hadFocus.current = false
           }}
           className={cn(
-            "sticky bottom-3 z-20 flex min-h-12 flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border bg-popover px-3 py-2 text-sm text-popover-foreground shadow-popup duration-150 motion-reduce:animate-none motion-reduce:transition-none",
+            "sticky bottom-3 z-20 flex min-h-12 flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border bg-popover px-3 py-2 text-sm text-popover-foreground shadow-popup duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none motion-reduce:transition-none",
             open
               ? "animate-in fade-in-0 slide-in-from-bottom-2"
               : "pointer-events-none animate-out fill-mode-forwards fade-out-0 slide-out-to-bottom-2",
-            // Touch: 44px targets (DESIGN.md §12).
+            // Touch: 44px targets (docs/DESIGN_GUIDELINES.md §12).
             "pointer-coarse:[&_[data-slot=button]]:h-11",
             className
           )}

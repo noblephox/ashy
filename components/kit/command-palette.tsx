@@ -33,7 +33,7 @@ const isMac = () =>
   /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 
 /**
- * ⌘K / Ctrl+K (DESIGN.md §7 Shell and navigation): a search over the panel's
+ * ⌘K / Ctrl+K (docs/DESIGN_GUIDELINES.md §7 Shell and navigation): a search over the panel's
  * pages, the panel's entities (`usePaletteSearch`), the current page's own
  * commands (`useCommands`), the pages visited lately in this tab, an
  * optional static index (`index`: docs sections), and the theme. Mounted by

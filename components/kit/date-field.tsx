@@ -40,7 +40,7 @@ function longDay(value: string): string {
 }
 
 /**
- * THE date picker (DESIGN.md §6 Dropdowns): an `h-8` outline trigger with the
+ * THE date picker (docs/DESIGN_GUIDELINES.md §6 Dropdowns): an `h-8` outline trigger with the
  * day ("5 Dec 2026") that opens the shared Calendar in a popover. Never an
  * `<input type="date">` (its picker is the OS's). Values are UTC calendar
  * days, `"YYYY-MM-DD"` (the same string the old date input used), `""` = none.

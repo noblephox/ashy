@@ -21,7 +21,7 @@ export type SearchSelectOption = {
 }
 
 /**
- * A pick from many (DESIGN.md §5): a searchable Combobox, `h-8`, never a
+ * A pick from many (docs/DESIGN_GUIDELINES.md §5): a searchable Combobox, `h-8`, never a
  * long plain Select. The input shows the picked item while closed and is
  * the search box while open; items truncate with the full text as title.
  * The input never grows wider than its column (a 95-character option can't
@@ -70,7 +70,7 @@ export function SearchSelect({
       `${o.label} ${o.detail ?? ""}`.toLowerCase().includes(q)
     )
   }, [options, query])
-  // One item height per list (DESIGN.md §6): two-line rows when any option
+  // One item height per list (docs/DESIGN_GUIDELINES.md §6): two-line rows when any option
   // carries a detail, so a list never mixes 32px and 48px rows.
   const twoLine = options.some((o) => o.detail)
   // The popup lines up with the whole field (input + chevron), as Select's

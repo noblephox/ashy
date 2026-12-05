@@ -29,7 +29,7 @@ function Tabs({
 }
 
 /*
- * ONE tab style app-wide (DESIGN.md §7 Shell and navigation): the segmented look, a muted
+ * ONE tab style app-wide (docs/DESIGN_GUIDELINES.md §7 Shell and navigation): the segmented look, a muted
  * `h-8` track with `h-7` items, the active one raised on `bg-background`
  * (the same as `Segmented` next to it). `variant="line"` is kept only so old
  * call sites compile; it renders the same track. The track scrolls sideways
@@ -58,15 +58,23 @@ const tabsListVariants = cva(
 function TabsList({
   className,
   variant = "default",
+  children,
   ...props
 }: TabsPrimitive.List.Props & VariantProps<typeof tabsListVariants>) {
   return (
     <TabsPrimitive.List
       data-slot="tabs-list"
       data-variant={variant}
-      className={cn(tabsListVariants({ variant }), className)}
+      className={cn("relative", tabsListVariants({ variant }), className)}
       {...props}
-    />
+    >
+      {children}
+      {/* Local edit: Base UI sliding indicator pill synced to active tab geometry. */}
+      <TabsPrimitive.Indicator
+        data-slot="tabs-indicator"
+        className="pointer-events-none absolute top-(--active-tab-top) left-(--active-tab-left) z-0 h-(--active-tab-height) w-(--active-tab-width) rounded-md bg-background transition-[left,top,width,height] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] dark:bg-input/40"
+      />
+    </TabsPrimitive.List>
   )
 }
 
@@ -77,9 +85,8 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
       className={cn(
         SEGMENTED_ITEM,
         SEGMENTED_IDLE,
-        "group-data-vertical/tabs:w-full group-data-vertical/tabs:justify-start has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-disabled:pointer-events-none aria-disabled:opacity-50",
-        // = SEGMENTED_SELECTED on the active tab (literal, so Tailwind sees it).
-        "data-active:bg-background data-active:text-foreground dark:data-active:bg-input/40",
+        "z-10 group-data-vertical/tabs:w-full group-data-vertical/tabs:justify-start has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-disabled:pointer-events-none aria-disabled:opacity-50",
+        "data-active:text-foreground",
         className
       )}
       {...props}

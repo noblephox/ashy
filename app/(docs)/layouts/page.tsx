@@ -228,7 +228,7 @@ export default function LayoutsPage() {
             },
             {
               rule: "Every page starts with a PageHeader.",
-              why: "Title, one line of context, and actions on the right. A detail page adds Back and a mono identifier title.",
+              why: "Title, optional live context (only when non-obvious), and actions on the right. A detail page adds Back, a mono identifier title, and status metadata beside the heading.",
             },
             {
               rule: "Every route group has loading, error, and not-found.",

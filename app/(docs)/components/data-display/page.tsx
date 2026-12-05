@@ -83,9 +83,8 @@ export default function DataDisplayPage() {
         title="Stat and StatGrid"
         description={
           <>
-            Figures in a hairline grid. The hint line holds a unit, a comparison,
-            or a <code>Delta</code> against the median; a Delta is never
-            colored, because whether more is better depends on the figure.{" "}
+            Figures in a hairline grid. The hint line holds a unit or comparison
+            baseline without forcing arbitrary red/green coloring.{" "}
             <code>href</code> makes the whole cell a link to the filtered list
             behind the number.
           </>
@@ -111,9 +110,10 @@ export default function DataDisplayPage() {
         title="Definition and DefinitionList"
         description={
           <>
-            Label over value, 2 columns on phones and up to 4 from sm (
-            <code>columns</code>). <code>hint</code> explains the label on
-            hover; <code>span</code> takes a full row for chip lists.
+            Label over value in a container-aware grid (1 column in narrow
+            asides/cards, expanding up to <code>columns</code> as container
+            width permits). <code>hint</code> explains the label on hover;{" "}
+            <code>span</code> takes a full row for chip lists.
           </>
         }
       >

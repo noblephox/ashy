@@ -80,7 +80,7 @@ function nextSort(
  * DataTable pages and sorts in the browser; this one renders the page it is
  * given and reports sort changes, so the server sorts and pages with cursors.
  *
- * - Rows with `rowHref` open as a whole (DESIGN.md › Rows that open): the
+ * - Rows with `rowHref` open as a whole (docs/DESIGN_GUIDELINES.md › Rows that open): the
  *   row is `row-host` (hover background, pointer) and holds a `RowLink`, a
  *   real link stretched over it named by `rowLabel` ("Open invoice 2041"). Tab
  *   stops on each row (ring inset), Enter opens, ↑/↓ move between rows,
@@ -168,7 +168,7 @@ export function ListTable<T>({
   loading?: boolean
   empty: React.ReactNode
   mobileRow?: (row: T) => React.ReactNode
-  /** Rows run over several lines: top-align every cell (DESIGN.md › Alignment). */
+  /** Rows run over several lines: top-align every cell (docs/DESIGN_GUIDELINES.md › Alignment). */
   multiline?: boolean
   /** Under the table: a Pager. */
   footer?: React.ReactNode
@@ -246,7 +246,8 @@ export function ListTable<T>({
         selection.clear()
       }}
     >
-      {toolbar || columnsKey || (mobileRow && sortOptions && onSortChange) ? (
+      {(rows.length > 0 || loading) &&
+      (toolbar || columnsKey || (mobileRow && sortOptions && onSortChange)) ? (
         <TableToolbar
           visibility={columnsKey ? visibility : undefined}
           menuClassName={mobileRow ? "max-sm:hidden" : undefined}
@@ -268,7 +269,7 @@ export function ListTable<T>({
           // page, scrollIntoView) can scroll the rows inside the frame.
           // min-w-0: a grid item otherwise grows to the table's
           // min-content and pushes the page sideways; the table scrolls in
-          // its own named region instead (DESIGN.md §5 Scale).
+          // its own named region instead (docs/DESIGN_GUIDELINES.md §5 Scale).
           "min-w-0 overflow-clip surface",
           mobileRow && "max-sm:hidden"
         )}

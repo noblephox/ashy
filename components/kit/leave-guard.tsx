@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation"
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
 
 /**
- * Asks before an editor with unsaved edits is left (DESIGN.md §7 Inputs and forms).
+ * Asks before an editor with unsaved edits is left (docs/DESIGN_GUIDELINES.md §7 Inputs and forms).
  *
  * - Closing the tab or reloading: the browser's own "Leave site?" prompt.
  * - A plain click on any in-app link to another page (Back to …, the
