@@ -12,13 +12,14 @@ import { LinkButton } from "@/components/kit/link-button"
 import { PageHeader, Section } from "@/components/kit/page-header"
 import { RowLink } from "@/components/kit/row-link"
 import { Stat, StatGrid } from "@/components/kit/stat"
-import { EmptyState } from "@/components/kit/states"
+import { EmptyState, ErrorState } from "@/components/kit/states"
 import { StatusBadge, statusOf } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
 import { TimeSeries } from "@/components/kit/time-series"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { describeError } from "@/lib/api"
 import { demoApi } from "@/lib/demo-api"
 import { ITEM_STATUS } from "@/lib/demo-filters"
 import type { OverviewPayload, WorkspaceItem } from "@/lib/demo-store"
@@ -32,13 +33,13 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
 
   const refresh = useCallback(async () => {
     setLoading(true)
-    setError(null)
     try {
       const next = await demoApi.overview()
       setData(next)
       setUpdatedAt(Date.now())
-    } catch {
-      setError("Refresh failed")
+      setError(null)
+    } catch (err) {
+      setError(describeError(err))
     } finally {
       setLoading(false)
     }
@@ -66,6 +67,15 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
           </LinkButton>
         }
       />
+
+      {error ? (
+        <ErrorState
+          title="Could not refresh overview"
+          message={error}
+          retrying={loading}
+          onRetry={() => void refresh()}
+        />
+      ) : null}
 
       <StatGrid>
         <Stat

@@ -55,14 +55,34 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
 
   const page = Math.max(1, Number(params.page) || 1)
   const sortField = params.sort || "name"
-  const sortToken = params.dir === "desc" ? `-${sortField}` : sortField
+  const sortDir: "asc" | "desc" = params.dir === "desc" ? "desc" : "asc"
+  const sortToken = sortDir === "desc" ? `-${sortField}` : sortField
+  const queryKey = `${params.q}|${params.status}|${params.category}|${params.owner}|${params.attention}|${sortField}|${sortDir}|${page}`
 
   const resetParams = useCallback(() => {
     setParams({ ...ITEM_FILTER_DEFAULTS })
   }, [setParams])
 
+  // Tracks the query key currently reflected in `data` (seeded from SSR `initial`).
+  // Comparing against this key prevents React StrictMode's double-mount from
+  // firing a redundant client fetch on initial load.
+  const loadedKey = useRef(queryKey)
+
   const loadList = useCallback(
-    async (signal?: AbortSignal) => {
+    async ({
+      signal,
+      immediate = false,
+    }: { signal?: AbortSignal; immediate?: boolean } = {}) => {
+      let slowTimer: number | null = null
+      if (immediate) {
+        setLoading(true)
+      } else {
+        // Match usePoll's 150ms threshold so fast local filter/sort answers
+        // never flash a 1-frame dimmed state.
+        slowTimer = window.setTimeout(() => {
+          if (!signal?.aborted) setLoading(true)
+        }, 150)
+      }
       try {
         const res = await demoApi.items(
           {
@@ -72,19 +92,21 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
             owner: params.owner || undefined,
             attention: params.attention === "1",
             sort: sortField,
-            dir: params.dir === "desc" ? "desc" : "asc",
+            dir: sortDir,
             page,
             pageSize: initial.pageSize,
           },
           signal
         )
         if (!signal?.aborted) {
+          loadedKey.current = queryKey
           setData(res)
           setError(null)
         }
       } catch (err) {
         if (!signal?.aborted) setError(describeError(err))
       } finally {
+        if (slowTimer !== null) window.clearTimeout(slowTimer)
         if (!signal?.aborted) setLoading(false)
       }
     },
@@ -95,28 +117,21 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
       params.owner,
       params.attention,
       sortField,
-      params.dir,
+      sortDir,
       page,
       initial.pageSize,
+      queryKey,
     ]
   )
 
-  const didMount = useRef(false)
   useEffect(() => {
-    if (!didMount.current) {
-      didMount.current = true
-      return
-    }
+    if (queryKey === loadedKey.current) return
     const controller = new AbortController()
-    const timer = window.setTimeout(() => {
-      setLoading(true)
-      void loadList(controller.signal)
-    }, 0)
+    void loadList({ signal: controller.signal })
     return () => {
-      window.clearTimeout(timer)
       controller.abort()
     }
-  }, [loadList])
+  }, [loadList, queryKey])
 
   const filterKey = `${params.q}|${params.status}|${params.category}|${params.owner}|${params.attention}`
   const rowIds = useMemo(() => data.items.map((r) => r.id), [data.items])
@@ -397,12 +412,14 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
         <ErrorState
           title="Could not load items"
           message={error}
+          retrying={loading}
           onRetry={() => {
-            setLoading(true)
-            void loadList()
+            void loadList({ immediate: true })
           }}
         />
-      ) : (
+      ) : null}
+
+      {!error || data.items.length > 0 ? (
         <ListTable<WorkspaceItem>
           id="workspace-items-table"
           label="Workspace items"
@@ -481,7 +498,7 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
           toolbar={pager(true)}
           footer={pager(false)}
         />
-      )}
+      ) : null}
 
       <ConfirmDialog
         open={confirmDelete !== null}

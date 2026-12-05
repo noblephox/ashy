@@ -100,9 +100,11 @@ export function Freshness({
             : seconds === null
               ? "update failed"
               : `update failed · ${age(seconds)} old`
-          : seconds === null
+          : updatedAt === null
             ? "loading…"
-            : `updated ${age(seconds)} ago`}
+            : seconds === null
+              ? "\u00A0"
+              : `updated ${age(seconds)} ago`}
       </span>
       {/* Announce arrivals and failures, not the per-second tick. */}
       <span className="sr-only" aria-live="polite">

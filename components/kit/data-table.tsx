@@ -345,7 +345,12 @@ export function DataTable<TData extends RowData>({
               </TableRow>
             ))}
           </TableHeader>
-          <TableBody>
+          <TableBody
+            className={cn(
+              "transition-opacity",
+              loading && rows.length > 0 && "opacity-50"
+            )}
+          >
             {loading && rows.length === 0 ? (
               Array.from({ length: Math.min(safePageSize, 6) }, (_, index) => (
                 <TableRow key={index}>

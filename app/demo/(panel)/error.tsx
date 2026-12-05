@@ -1,6 +1,6 @@
 "use client"
 
-import { startTransition } from "react"
+import { useTransition } from "react"
 import { useRouter } from "next/navigation"
 
 import { ErrorState } from "@/components/kit/states"
@@ -14,10 +14,13 @@ export default function DemoError({
   reset: () => void
 }) {
   const router = useRouter()
+  const [retrying, startTransition] = useTransition()
   return (
     <ErrorState
       title="Could not load workspace view"
       message={describeError(error)}
+      reference={error.digest}
+      retrying={retrying}
       onRetry={() => {
         startTransition(() => {
           router.refresh()
