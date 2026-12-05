@@ -76,7 +76,7 @@ export default function NavigationPage() {
           <>
             The sidebar (product icon and name on one line, grouped nav, an
             optional footer such as <code>OperatorBadge</code>) and a sticky
-            h-12 top bar with the toggle, the breadcrumb, page actions, and{" "}
+            h-14 top bar with the toggle, the breadcrumb, page actions, and{" "}
             <code>ThemeSwitcher</code>. It folds to an icon rail on desktop
             (⌘B) and on tablets, and becomes a sheet below md. Props worth
             knowing: <code>crumbs</code> renames path segments,{" "}
@@ -148,7 +148,7 @@ export default function NavigationPage() {
       >
         <Example file="components/examples/crumbs.tsx" bleed>
           {/* The top bar as /projects/1042 shows it, then the page. */}
-          <div className="flex h-12 items-center border-b px-4 sm:px-6">
+          <div className="flex h-14 items-center border-b px-4 sm:px-6">
             <ProjectCrumbs />
           </div>
           <div className="p-4 sm:p-6">

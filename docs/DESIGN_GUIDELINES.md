@@ -38,7 +38,7 @@ Loaded in `app/layout.tsx` via `next/font/google` with both `latin` and `cyrilli
 
 ### Shell Structure (`AppShell`)
 - Full viewport height (`h-dvh overflow-clip`) with a single vertical scroller (`#main`, `data-slot="main-scroll"`, `scrollbar-gutter: stable`).
-- Top header bar: `h-12` (`48px`), `border-b border-shell-line`, containing `SidebarTrigger`, vertical `Separator`, `ShellBreadcrumb`/`PanelBreadcrumb`, `CommandPalette` trigger (`⌘K`), optional page `actions`, and `ThemeSwitcher`.
+- Top header bar: `h-14` (`56px`), `border-b border-shell-line`, containing `SidebarTrigger`, vertical `Separator`, `ShellBreadcrumb`/`PanelBreadcrumb`, `CommandPalette` trigger (`⌘K`), optional page `actions`, and `ThemeSwitcher`.
 - Content column: `PAGE_CONTAINER` (`mx-auto grid w-full max-w-[96rem] gap-8 px-4 pt-6 pb-6 sm:px-6 lg:px-8 [&>*]:min-w-0`).
 - Pinned footer band (`#shell-foot`): hosts `FormBar` portaled out of forms so submit buttons stay visible while scrolling.
 - Responsive sidebar:

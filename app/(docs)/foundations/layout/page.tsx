@@ -61,7 +61,7 @@ export default function LayoutPage() {
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex h-9 items-center border-b px-4 text-xs text-muted-foreground">
-              top bar · h-12 · toggle, section, actions
+              top bar · h-14 · toggle, section, actions
             </div>
             <div className="mx-auto grid max-w-md gap-2 px-4 py-6">
               <div className="h-6 w-40 rounded bg-foreground/15" />
@@ -256,7 +256,7 @@ export default function LayoutPage() {
         description={
           <>
             The page itself never scrolls. The shell is one screen tall and only{" "}
-            <code>#main</code>, the content under the 48px top bar, scrolls. The
+            <code>#main</code>, the content under the 56px top bar, scrolls. The
             shell boxes around it use <code>overflow-clip</code>, not{" "}
             <code>overflow-hidden</code>: a hidden box is still a scroll
             container, so a <code>#hash</code> jump used to scroll it too and

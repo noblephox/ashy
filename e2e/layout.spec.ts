@@ -339,7 +339,7 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
 
-  // 1. SidebarHeader height matches top <header> height (48px).
+  // 1. SidebarHeader height matches top <header> height (56px).
   await page.goto("/demo")
   await page.waitForLoadState("networkidle")
   const [sidebarHeaderBox, topHeaderBox] = await Promise.all([

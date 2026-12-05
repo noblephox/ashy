@@ -131,7 +131,7 @@ export function AppShell({
         {/* No lines around header and footer; shadcn's p-2 around the
             product mark and the operator, so both sit 16px in (8px in the
             icon rail, the padding animated with the fold). */}
-        <SidebarHeader>
+        <SidebarHeader className="h-14 justify-center px-2 py-0">
           <ProductMark product={product} icon={Icon} />
         </SidebarHeader>
         <SidebarContent>
@@ -143,7 +143,7 @@ export function AppShell({
       </Sidebar>
       {/* min-w-0: a flex item, or wide code and tables would widen the page. */}
       <SidebarInset className="h-dvh min-w-0 overflow-clip">
-        <header className="flex h-12 shrink-0 items-center gap-2 border-b border-shell-line bg-background px-3">
+        <header className="flex h-14 shrink-0 items-center gap-2 border-b border-shell-line bg-background px-3">
           {/* 32px like every other top-bar control (theme toggle, actions). */}
           <SidebarTrigger className="size-8" />
           <Separator
