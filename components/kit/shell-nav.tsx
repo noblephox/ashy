@@ -340,6 +340,29 @@ export function ShellScrollReset() {
       window.clearTimeout(giveUp)
     }
   }, [pathname])
+  useEffect(() => {
+    const main = document.getElementById("main")
+    const foot = document.getElementById("shell-foot")
+    if (!main || !foot) return
+    const syncGutter = () => {
+      const gutter = Math.max(0, main.offsetWidth - main.clientWidth)
+      foot.style.setProperty("--main-scrollbar-w", `${gutter}px`)
+    }
+    syncGutter()
+    if (typeof ResizeObserver === "undefined") return
+    let raf = 0
+    const schedule = () => {
+      window.cancelAnimationFrame(raf)
+      raf = window.requestAnimationFrame(syncGutter)
+    }
+    const observer = new ResizeObserver(schedule)
+    observer.observe(main)
+    if (main.firstElementChild) observer.observe(main.firstElementChild)
+    return () => {
+      window.cancelAnimationFrame(raf)
+      observer.disconnect()
+    }
+  }, [pathname])
   return null
 }
 

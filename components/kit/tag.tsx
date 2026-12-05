@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils"
 
 /** The tag shape (Tag, and any tenant/region badge a panel adds) (sized by `--tag-*`, docs/DESIGN_GUIDELINES.md §6). */
 export const TAG_CLASS =
-  "inline-flex h-(--tag-h) shrink-0 items-center gap-0.5 rounded-sm px-(--tag-px) text-(length:--tag-text) leading-none font-medium whitespace-nowrap [&_svg]:size-(--tag-icon) [&_svg]:shrink-0"
+  "inline-flex h-(--tag-h) shrink-0 items-center gap-0.5 rounded-sm px-(--tag-px) text-(length:--tag-text) leading-normal font-medium whitespace-nowrap [&_svg]:size-(--tag-icon) [&_svg]:shrink-0"
 
 /**
  * The one small tag (docs/DESIGN_GUIDELINES.md §6). Compact in rows

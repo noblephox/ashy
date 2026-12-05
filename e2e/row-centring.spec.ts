@@ -16,8 +16,10 @@ test("row text and boxes sit on the row's centre", async ({
   const offsets = await table.evaluate((t: HTMLTableElement) => {
     const ctx = document.createElement("canvas").getContext("2d")!
     const row = t.tBodies[0].rows[0]
-    const r = row.getBoundingClientRect()
-    const mid = r.top + (r.height - 1) / 2
+    const firstCell = row.cells[0]
+    const r = firstCell.getBoundingClientRect()
+    const borderBottom = parseFloat(getComputedStyle(firstCell).borderBottomWidth) || 0
+    const mid = r.top + (r.height - borderBottom) / 2
     const text: number[] = []
     const boxes: number[] = []
     for (const cell of Array.from(row.cells)) {
@@ -29,7 +31,7 @@ test("row text and boxes sit on the row's centre", async ({
         if (el.closest(".inline-flex")) continue
         const cs = getComputedStyle(el)
         ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`
-        const m = ctx.measureText("x")
+        const m = ctx.measureText("H")
         const range = document.createRange()
         range.selectNodeContents(n)
         const rect = range.getClientRects()[0]

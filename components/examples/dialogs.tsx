@@ -5,6 +5,15 @@ import { useState } from "react"
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
 import { Button } from "@/components/ui/button"
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
+import {
   Sheet,
   SheetContent,
   SheetDescription,
@@ -50,6 +59,21 @@ export function DialogsExample() {
           toast.add({ title: "Item deleted", type: "success" })
         }}
       />
+
+      <Dialog>
+        <DialogTrigger render={<Button variant="outline" />}>
+          Open dialog
+        </DialogTrigger>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Webhook signing secret rotation</DialogTitle>
+            <DialogDescription>
+              Old signatures remain valid for 24 hours while consumers update.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter showCloseButton />
+        </DialogContent>
+      </Dialog>
 
       <Sheet>
         <SheetTrigger render={<Button variant="outline" />}>

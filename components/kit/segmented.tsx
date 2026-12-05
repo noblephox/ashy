@@ -56,11 +56,15 @@ export function Segmented<T extends string>({
     width: number
     animate: boolean
   } | null>(null)
+  const prevValue = useRef<T>(value)
 
   useIsomorphicLayoutEffect(() => {
     const track = trackRef.current
     if (!track) return
-    const measure = () => {
+    const valueChanged = prevValue.current !== value
+    prevValue.current = value
+
+    const measure = (shouldAnimate: boolean) => {
       const active = track.querySelector<HTMLElement>(
         '[role="radio"][aria-checked="true"]'
       )
@@ -68,34 +72,64 @@ export function Segmented<T extends string>({
         setPill(null)
         return
       }
+      const trackRect = track.getBoundingClientRect()
+      const activeRect = active.getBoundingClientRect()
+      const left = activeRect.left - trackRect.left + track.scrollLeft
+      const width = activeRect.width
       setPill((prev) => {
         if (
           prev &&
-          prev.left === active.offsetLeft &&
-          prev.width === active.offsetWidth
+          Math.abs(prev.left - left) < 0.05 &&
+          Math.abs(prev.width - width) < 0.05 &&
+          prev.animate === (shouldAnimate && prev !== null)
         ) {
           return prev
         }
         return {
-          left: active.offsetLeft,
-          width: active.offsetWidth,
-          animate: prev !== null,
+          left,
+          width,
+          animate: shouldAnimate && prev !== null,
         }
       })
     }
-    measure()
+
+    measure(valueChanged)
+
     if (typeof ResizeObserver === "undefined") return
     let raf = 0
-    const observer = new ResizeObserver(() => {
+    const schedule = () => {
       cancelAnimationFrame(raf)
-      raf = requestAnimationFrame(measure)
+      raf = requestAnimationFrame(() => measure(false))
+    }
+    const observer = new ResizeObserver(schedule)
+    const observeAll = () => {
+      observer.disconnect()
+      observer.observe(track)
+      for (const btn of Array.from(
+        track.querySelectorAll<HTMLElement>('[role="radio"]')
+      )) {
+        observer.observe(btn)
+      }
+    }
+    observeAll()
+    const mutations =
+      typeof MutationObserver === "undefined"
+        ? null
+        : new MutationObserver(() => {
+            observeAll()
+            schedule()
+          })
+    mutations?.observe(track, {
+      childList: true,
+      subtree: true,
+      characterData: true,
     })
-    observer.observe(track)
     return () => {
       cancelAnimationFrame(raf)
       observer.disconnect()
+      mutations?.disconnect()
     }
-  }, [value, options.length])
+  }, [value, options])
 
   const enabled = options.filter((o) => !o.disabled)
   const focusable = options.some((o) => o.value === value && !o.disabled)
@@ -111,8 +145,12 @@ export function Segmented<T extends string>({
           : 0
     const at = enabled.findIndex((o) => o.value === value)
     let next: (typeof options)[number] | undefined
-    if (step) next = enabled[(at + step + enabled.length) % enabled.length]
-    else if (event.key === "Home") next = enabled[0]
+    if (step) {
+      next =
+        at === -1
+          ? enabled[step > 0 ? 0 : enabled.length - 1]
+          : enabled[(at + step + enabled.length) % enabled.length]
+    } else if (event.key === "Home") next = enabled[0]
     else if (event.key === "End") next = enabled[enabled.length - 1]
     if (!next) return
     event.preventDefault()
@@ -139,11 +177,14 @@ export function Segmented<T extends string>({
         <span
           aria-hidden
           data-slot="segmented-indicator"
-          style={{ left: pill.left, width: pill.width }}
+          style={{
+            transform: `translate3d(${pill.left}px, 0, 0)`,
+            width: `${pill.width}px`,
+          }}
           className={cn(
-            "pointer-events-none absolute top-0.5 bottom-0.5 z-0 rounded-md bg-background dark:bg-input/40",
+            "pointer-events-none absolute top-0.5 bottom-0.5 left-0 z-0 rounded-md bg-background dark:bg-input/40",
             pill.animate &&
-              "transition-[left,width] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              "transition-[transform,width] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
           )}
         />
       ) : null}

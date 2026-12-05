@@ -257,7 +257,7 @@ export function DateTimeField({
             else if (day) setDraft(null)
           }}
           className={cn(
-            "w-18 tabular-nums md:w-16",
+            "w-18 shrink-0 tabular-nums md:w-16",
             size === "sm" ? "h-7" : "h-8"
           )}
         />

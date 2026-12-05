@@ -198,7 +198,7 @@ export function FilterBar({
                 </Button>
               </DrawerFooter>
               {/* Every control full width and 40px touch-friendly height inside the mobile drawer. */}
-              <div className="grid gap-4 overflow-y-auto px-4 pb-4 [&_[data-slot=button]]:h-10 [&_[data-slot=button]]:w-full [&_[data-slot=filter-toggle]]:h-10 [&_[data-slot=input]]:h-10 [&_[data-slot=popover-trigger]]:h-10 [&_[data-slot=popover-trigger]]:w-full [&_[data-slot=search-input]]:w-full [&_[data-slot=segmented]]:h-10 [&_[data-slot=segmented]]:w-full [&_[data-slot=segmented]>button]:h-9 [&_[data-slot=segmented]>button]:flex-1 [&_[data-slot=select-trigger]]:h-10 [&_[data-slot=select-trigger]]:w-full">
+              <div className="grid gap-4 overflow-y-auto px-4 pb-4 [&_[data-slot=filter-toggle]]:h-10 [&_[data-slot=input]]:h-10 [&_[data-slot=popover-trigger]]:h-10 [&_[data-slot=popover-trigger]]:w-full [&_[data-slot=search-input]]:w-full [&_[data-slot=segmented]]:h-10 [&_[data-slot=segmented]]:w-full [&_[data-slot=segmented]>button]:h-9 [&_[data-slot=segmented]>button]:flex-1 [&_[data-slot=select-trigger]]:h-10 [&_[data-slot=select-trigger]]:w-full">
                 <FilterSheetContext value={true}>{children}</FilterSheetContext>
               </div>
             </DrawerContent>

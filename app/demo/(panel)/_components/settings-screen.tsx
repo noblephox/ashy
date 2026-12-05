@@ -338,7 +338,7 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
                       ) : null}
                     </Field>
 
-                    <Field orientation="horizontal" className="items-center">
+                    <Field orientation="horizontal" className="items-center!">
                       <FieldContent>
                         <FieldLabel htmlFor="digest-enabled">
                           Daily summary digest
@@ -356,7 +356,7 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
                       />
                     </Field>
 
-                    <Field orientation="horizontal" className="items-center">
+                    <Field orientation="horizontal" className="items-center!">
                       <FieldContent>
                         <FieldLabel htmlFor="strict-validation">
                           Strict slug validation

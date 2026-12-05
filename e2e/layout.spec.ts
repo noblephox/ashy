@@ -283,19 +283,25 @@ test("overlays reserve title clearance and transition real CSS translate/scale p
   await page.keyboard.press("Escape")
   await expect(sheet).toBeHidden()
 
-  // Dialog (CommandPalette) close button never overlaps dialog header/input.
-  await page.keyboard.press("Control+k")
+  // Real Dialog with visible close button: title never overlaps close button and aligns vertically.
+  await page.getByRole("button", { name: "Open dialog" }).click()
   const dialog = page.locator('[data-slot="dialog-content"]')
   await expect(dialog).toBeVisible()
-  const dialogInput = dialog.locator("input").first()
+  const dialogTitle = dialog.locator('[data-slot="dialog-title"]')
   const dialogClose = dialog.locator('[data-slot="dialog-close"]').first()
-  if ((await dialogClose.count()) > 0 && (await dialogClose.isVisible())) {
-    const [inBox, dCloseBox] = await Promise.all([
-      dialogInput.boundingBox(),
-      dialogClose.boundingBox(),
-    ])
-    expect(inBox!.x + inBox!.width).toBeLessThanOrEqual(dCloseBox!.x + 1)
-  }
+  await expect(dialogClose).toBeVisible()
+  const [dTitleBox, dCloseBox] = await Promise.all([
+    dialogTitle.boundingBox(),
+    dialogClose.boundingBox(),
+  ])
+  expect(dTitleBox).not.toBeNull()
+  expect(dCloseBox).not.toBeNull()
+  expect(dTitleBox!.x + dTitleBox!.width).toBeLessThanOrEqual(dCloseBox!.x + 1)
+  expect(
+    Math.abs(
+      dTitleBox!.y + dTitleBox!.height / 2 - (dCloseBox!.y + dCloseBox!.height / 2)
+    )
+  ).toBeLessThanOrEqual(2)
   await page.keyboard.press("Escape")
   await expect(dialog).toBeHidden()
 
@@ -350,6 +356,20 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
   expect(topHeaderBox).not.toBeNull()
   expect(Math.abs(sidebarHeaderBox!.height - topHeaderBox!.height)).toBeLessThanOrEqual(1)
 
+  // 1b. Collapsed icon rail must not crop the 32px ProductMark tile or OperatorBadge avatar.
+  await page.getByRole("button", { name: "Toggle Sidebar" }).click()
+  await page.waitForTimeout(250)
+  const [collapsedLogoBox, collapsedAvatarBox] = await Promise.all([
+    page.locator('[data-slot="sidebar-header"] span').first().boundingBox(),
+    page.locator('[data-slot="sidebar-footer"] [data-slot="avatar"]').first().boundingBox(),
+  ])
+  expect(collapsedLogoBox).not.toBeNull()
+  expect(collapsedAvatarBox).not.toBeNull()
+  expect(collapsedLogoBox!.width).toBeGreaterThanOrEqual(31.9)
+  expect(collapsedAvatarBox!.width).toBeGreaterThanOrEqual(31.9)
+  await page.getByRole("button", { name: "Toggle Sidebar" }).click()
+  await page.waitForTimeout(250)
+
   // 2. Table header checkbox centerX matches first row checkbox centerX.
   await page.goto("/demo/items")
   await page.waitForLoadState("networkidle")
@@ -375,6 +395,19 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
   const asideRight = asideCardBox!.x + asideCardBox!.width
   const saveRight = saveBtnBox!.x + saveBtnBox!.width
   expect(Math.abs(saveRight - asideRight)).toBeLessThanOrEqual(1.5)
+
+  // 3b. Two-line Switch rows on /demo/settings vertically center the Switch.
+  const switchRow = page.locator('[data-slot="field"]', { hasText: "Daily summary digest" }).first()
+  const switchControl = switchRow.locator('[data-slot="switch"]').first()
+  const [rowBox, swBox] = await Promise.all([
+    switchRow.boundingBox(),
+    switchControl.boundingBox(),
+  ])
+  expect(rowBox).not.toBeNull()
+  expect(swBox).not.toBeNull()
+  expect(
+    Math.abs(rowBox!.y + rowBox!.height / 2 - (swBox!.y + swBox!.height / 2))
+  ).toBeLessThanOrEqual(1.5)
 
   // 4. FormBar Cancel and Create item buttons have equal heights on /demo/items/new.
   await page.goto("/demo/items/new")

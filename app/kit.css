@@ -205,28 +205,14 @@
   scroll-padding-top: 1rem;
 }
 
-/* Match #main's reserved scrollbar gutter inside portaled FormBar so Save
-   lines up flush with the content/aside cards above it while keeping the
-   bar's top border full-bleed. */
-[data-slot="shell-foot"] [data-slot="form-bar"] {
-  overflow-y: auto;
-  scrollbar-gutter: stable;
-}
-
 @supports selector(::-webkit-scrollbar) {
   [data-slot="main-scroll"],
-  [data-slot="main-scroll"]:hover,
-  [data-slot="shell-foot"] [data-slot="form-bar"],
-  [data-slot="shell-foot"] [data-slot="form-bar"]:hover {
+  [data-slot="main-scroll"]:hover {
     scrollbar-width: auto;
     scrollbar-color: auto;
   }
-  [data-slot="main-scroll"]::-webkit-scrollbar,
-  [data-slot="shell-foot"] [data-slot="form-bar"]::-webkit-scrollbar {
+  [data-slot="main-scroll"]::-webkit-scrollbar {
     width: 10px;
-  }
-  [data-slot="shell-foot"] [data-slot="form-bar"]::-webkit-scrollbar-track {
-    background: transparent;
   }
   [data-slot="main-scroll"]::-webkit-scrollbar-track {
     background: transparent;
@@ -359,8 +345,8 @@
 }
 [data-slot="table-cell"] {
   --row-pad-y: calc((var(--row-h) - 1px - var(--row-line)) / 2);
-  --row-pad-top: calc(var(--row-pad-y) - 0.5px);
-  --row-pad-bottom: calc(var(--row-pad-y) + 0.5px);
+  --row-pad-top: var(--row-pad-y);
+  --row-pad-bottom: var(--row-pad-y);
 }
 [data-slot="table-cell"]:has([data-slot="row-menu"]) {
   --row-line: 1.75rem;
@@ -369,13 +355,19 @@
   [data-slot="table-cell"] > :is(.inline-flex, .inline-block, .inline-grid) {
     vertical-align: top;
   }
-  @supports (text-box: trim-both ex alphabetic) {
-    [data-slot="table-row"]:not([data-multiline]) > [data-slot="table-cell"],
+  @supports (text-box: trim-both cap alphabetic) {
+    [data-slot="table-row"]:not([data-multiline])
+      > [data-slot="table-cell"]:not(
+        :has(> :is(.inline-flex, .inline-block, .inline-grid))
+      ),
     [data-slot="table-row"]:not([data-multiline])
       > [data-slot="table-cell"]
       .cell-line
       > :not(.inline-flex, .inline-block, .inline-grid, [data-slot="badge"], [data-slot="tag"]) {
-      text-box: trim-both ex alphabetic;
+      text-box: trim-both cap alphabetic;
+    }
+    [data-slot="tag"] {
+      text-box: trim-both cap alphabetic;
     }
     /* Expand the overflow:hidden clip box of truncated flex items inside
        .cell-line so ascenders and descenders are never sliced by text-box trim. */
@@ -385,11 +377,6 @@
       > .truncate {
       padding-block: 0.25rem;
       margin-block: -0.25rem;
-    }
-    [data-slot="table-row"]:not([data-multiline])
-      > [data-slot="table-cell"]
-      > :is(.inline-flex, .inline-block, .inline-grid) {
-      vertical-align: middle;
     }
   }
 }
@@ -431,7 +418,7 @@ body:has([data-slot="form-bar"], [data-slot="bulk-bar"])
 }
 [data-select-hit] {
   position: absolute;
-  inset: 0 0 1px;
+  inset: 0;
   z-index: 1;
   display: flex;
   align-items: center;

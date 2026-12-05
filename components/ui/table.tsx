@@ -61,7 +61,12 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
     >
       <table
         data-slot="table"
-        className={cn("w-full caption-bottom text-sm", className)}
+        // Local edit: border-separate border-spacing-0 puts each row's 1px border-b
+        // strictly in [height-1, height] identically across Chromium, WebKit, and Firefox.
+        className={cn(
+          "w-full border-separate border-spacing-0 caption-bottom text-sm",
+          className
+        )}
         {...props}
       />
     </div>
@@ -72,13 +77,7 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
   return (
     <thead
       data-slot="table-header"
-      // In the collapsed-border model each cell owns half of its borders,
-      // so the header row's 1px bottom rule takes 0.5px off the bottom of
-      // its 36px: half a pixel of top padding puts the labels back on the
-      // centre line. (A transparent top border did that before, but half of
-      // it lay outside the table, leaving a 0.5px unfilled strip between the
-      // surface's top edge and the header fill.)
-      className={cn("bg-table-tint [&_th]:pt-[0.5px]", className)}
+      className={cn("bg-table-tint [&_th]:border-b", className)}
       {...props}
     />
   )
@@ -88,7 +87,7 @@ function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
   return (
     <tbody
       data-slot="table-body"
-      className={cn("[&_tr:last-child]:border-0", className)}
+      className={cn("[&_td]:border-b [&_tr:last-child_td]:border-b-0", className)}
       {...props}
     />
   )
@@ -99,7 +98,7 @@ function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
     <tfoot
       data-slot="table-footer"
       className={cn(
-        "border-t bg-table-tint font-medium [&>tr]:last:border-b-0",
+        "bg-table-tint font-medium [&_td]:border-t [&_tr:last-child_td]:border-b-0",
         className
       )}
       {...props}
@@ -117,7 +116,7 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
     <tr
       data-slot="table-row"
       className={cn(
-        "border-b transition-colors has-[[aria-expanded=true]]:bg-table-tint data-[state=selected]:bg-muted",
+        "transition-colors has-[[aria-expanded=true]]:bg-table-tint data-[state=selected]:bg-muted",
         className
       )}
       {...props}

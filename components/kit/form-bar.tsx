@@ -192,7 +192,7 @@ export function FormBar({
       className={cn(
         "flex min-h-(--shell-foot-h) flex-col justify-center border-t border-shell-line bg-background py-3",
         band
-          ? "px-4 sm:px-6 lg:px-8"
+          ? "pl-4 pr-[calc(1rem+var(--main-scrollbar-w,0px))] sm:pl-6 sm:pr-[calc(1.5rem+var(--main-scrollbar-w,0px))] lg:pl-8 lg:pr-[calc(2rem+var(--main-scrollbar-w,0px))]"
           : "sticky bottom-0 z-10 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8",
         className
       )}
