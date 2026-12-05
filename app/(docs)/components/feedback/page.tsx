@@ -261,7 +261,7 @@ export default function FeedbackPage() {
             },
           ]}
         />
-        <DesignRef section="Components › Feedback, States, Voice and copy" />
+        <DesignRef section="§7 Required Screen States & Motion · §8 Copy Restraint & Operator Density" />
       </DocSection>
     </DocPage>
   )

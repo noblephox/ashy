@@ -400,7 +400,8 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
         <FilterField id="demo-items-category" label="Category">
           <SelectField
             id="demo-items-category"
-            aria-labelledby="demo-items-category-label"
+            labelledBy="demo-items-category-label"
+            className="w-44"
             value={params.category || ALL_VALUE}
             onValueChange={(next) =>
               setParams({
@@ -420,7 +421,8 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
         <FilterField id="demo-items-owner" label="Owner">
           <SelectField
             id="demo-items-owner"
-            aria-labelledby="demo-items-owner-label"
+            labelledBy="demo-items-owner-label"
+            className="w-44"
             value={params.owner || ALL_VALUE}
             onValueChange={(next) =>
               setParams({

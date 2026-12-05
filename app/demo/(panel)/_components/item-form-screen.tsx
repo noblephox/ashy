@@ -192,6 +192,7 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
           <LinkButton
             href={isEdit && initial ? `/demo/items/${initial.id}` : "/demo/items"}
             variant="outline"
+            size="default"
           >
             Cancel
           </LinkButton>

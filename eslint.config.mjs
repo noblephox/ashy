@@ -70,11 +70,23 @@ const eslintConfig = defineConfig([
           message:
             "Use SearchInput from components/kit/search-input instead of a raw type=\"search\" input (docs/DESIGN_GUIDELINES.md §5).",
         },
+        {
+          selector:
+            "Literal[value=/(^|\\s|\\S:)(bg|text|border)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]|(^|\\s|\\S:)bg-black\\//]",
+          message:
+            "Semantic tokens only: never use raw Tailwind palette colors or bg-black/*; use theme/status tokens (docs/DESIGN_GUIDELINES.md §4).",
+        },
+        {
+          selector:
+            "Literal[value=/(^|\\s|\\S:)text-destructive(\\s|$)/]",
+          message:
+            "Use WCAG AA text-danger-fg instead of text-destructive for text/icons (docs/DESIGN_GUIDELINES.md §4).",
+        },
       ],
     },
   },
   // Stock primitives under components/ui/** may wrap bare <a> or primitive elements,
-  // but must still obey the no-underlined-text rule (catches stock hover:underline / [&_a]:underline).
+  // but must still obey the no-underlined-text, semantic-color, and native-control rules.
   {
     files: ["components/ui/**/*.tsx"],
     rules: {
@@ -85,6 +97,29 @@ const eslintConfig = defineConfig([
             "Literal[value=/(^|\\s|\\S:)(hover:)?underline(\\s|$)/]",
           message:
             "No underlined text in UI primitives (docs/DESIGN_GUIDELINES.md §3).",
+        },
+        {
+          selector:
+            "Literal[value=/(^|\\s|\\S:)(bg|text|border)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]|(^|\\s|\\S:)bg-black\\//]",
+          message:
+            "Semantic tokens only in UI primitives: never use raw Tailwind palette colors or bg-black/* (docs/DESIGN_GUIDELINES.md §4).",
+        },
+        {
+          selector:
+            "Literal[value=/(^|\\s|\\S:)text-destructive(\\s|$)/]",
+          message:
+            "Use WCAG AA text-danger-fg instead of text-destructive in UI primitives (docs/DESIGN_GUIDELINES.md §4).",
+        },
+        {
+          selector: "JSXOpeningElement[name.name=/^(select|datalist)$/]",
+          message:
+            "No native <select>/<datalist> in UI primitives (docs/DESIGN_GUIDELINES.md §5).",
+        },
+        {
+          selector:
+            "JSXAttribute[name.name='type'][value.value=/^(date|time|datetime-local|month|week|color|range)$/]",
+          message:
+            "No OS picker/range inputs in UI primitives (docs/DESIGN_GUIDELINES.md §5).",
         },
       ],
     },

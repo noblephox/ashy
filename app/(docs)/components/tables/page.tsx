@@ -320,7 +320,7 @@ export default function TablesPage() {
             },
           ]}
         />
-        <DesignRef section="Components › Tables" />
+        <DesignRef section="§6 Tables & Lists" />
       </DocSection>
     </DocPage>
   )

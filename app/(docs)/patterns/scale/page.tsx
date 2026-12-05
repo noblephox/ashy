@@ -126,7 +126,7 @@ export default function ScalePage() {
             },
           ]}
         />
-        <DesignRef section="Spacing and layout › Scale, Components › Tables" />
+        <DesignRef section="§2 Layout, Surfaces & Spacing · §6 Tables & Lists" />
       </DocSection>
     </DocPage>
   )

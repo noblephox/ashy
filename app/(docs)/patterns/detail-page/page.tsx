@@ -115,7 +115,7 @@ export default function DetailPagePattern() {
             },
           ]}
         />
-        <DesignRef section="Spacing and layout › Side by side, Components › Shell and navigation" />
+        <DesignRef section="§2 Layout, Surfaces & Spacing · §4 Status Badge Placement" />
       </DocSection>
     </DocPage>
   )

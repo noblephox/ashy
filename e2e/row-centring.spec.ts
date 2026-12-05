@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test"
 
 /**
- * Optical centring in table rows (kit 3.0.5, DESIGN.md §10): letters and
+ * Optical centring in table rows (docs/DESIGN_GUIDELINES.md §6): letters and
  * inline boxes sit on the visible row's centre (the 43px above the rule).
  * Measured in the browser, since only a real layout has font metrics.
  */

@@ -114,7 +114,7 @@ export default function DashboardPattern() {
             },
           ]}
         />
-        <DesignRef section="Tokens, Components › Charts" />
+        <DesignRef section="§2 Layout, Surfaces & Spacing · §4 Badges, Tags & Semantic Status Tones" />
       </DocSection>
     </DocPage>
   )

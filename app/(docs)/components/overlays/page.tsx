@@ -243,7 +243,7 @@ export default function OverlaysPage() {
             },
           ]}
         />
-        <DesignRef section="Components › Overlays, Components › Shell and navigation, Voice and copy" />
+        <DesignRef section="§2 Surfaces & Elevation · §7 Motion Budget" />
       </DocSection>
     </DocPage>
   )

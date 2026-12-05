@@ -218,7 +218,7 @@ export default function DataPage() {
             },
           ]}
         />
-        <DesignRef section="Components › Data and logic" />
+        <DesignRef section="§1 Numbers & Formatting · §7 Required Screen States & Motion" />
       </DocSection>
     </DocPage>
   )

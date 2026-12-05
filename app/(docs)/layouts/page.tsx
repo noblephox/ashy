@@ -236,7 +236,7 @@ export default function LayoutsPage() {
             },
           ]}
         />
-        <DesignRef section="Spacing and layout" />
+        <DesignRef section="§2 Layout, Surfaces & Spacing" />
       </DocSection>
     </DocPage>
   )

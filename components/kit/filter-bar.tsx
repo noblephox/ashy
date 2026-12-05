@@ -185,7 +185,7 @@ export function FilterBar({
               </DrawerHeader>
               {/* Above the fields: a select's list opens downwards and would
                   cover a footer (and the keyboard pushes it off screen). */}
-              <DrawerFooter className="mt-0 flex-row pt-3 pointer-coarse:[&_[data-slot=button]]:h-10">
+              <DrawerFooter className="mt-0 flex-row pt-3 [&_[data-slot=button]]:h-10">
                 {active > 0 ? clear("flex-1") : null}
                 {/* Outline: it only closes the drawer (filters apply as they
                     change); primary is for a screen's main action. */}
@@ -197,8 +197,8 @@ export function FilterBar({
                   Done
                 </Button>
               </DrawerFooter>
-              {/* Every control full width, segmented items share it, touch targets >= 40px. */}
-              <div className="grid gap-4 overflow-y-auto px-4 pb-4 [&_[data-slot=search-input]]:w-full [&_[data-slot=segmented]]:w-full [&_[data-slot=segmented]>button]:flex-1 [&_[data-slot=select-trigger]]:w-full pointer-coarse:[&_[data-slot=input]]:h-10 pointer-coarse:[&_[data-slot=select-trigger]]:h-10">
+              {/* Every control full width and 40px touch-friendly height inside the mobile drawer. */}
+              <div className="grid gap-4 overflow-y-auto px-4 pb-4 [&_[data-slot=button]]:h-10 [&_[data-slot=button]]:w-full [&_[data-slot=filter-toggle]]:h-10 [&_[data-slot=input]]:h-10 [&_[data-slot=popover-trigger]]:h-10 [&_[data-slot=popover-trigger]]:w-full [&_[data-slot=search-input]]:w-full [&_[data-slot=segmented]]:h-10 [&_[data-slot=segmented]]:w-full [&_[data-slot=segmented]>button]:h-9 [&_[data-slot=segmented]>button]:flex-1 [&_[data-slot=select-trigger]]:h-10 [&_[data-slot=select-trigger]]:w-full">
                 <FilterSheetContext value={true}>{children}</FilterSheetContext>
               </div>
             </DrawerContent>
@@ -305,6 +305,7 @@ export function FilterToggle({
       <FilterLabel id={`${box}-label`}>{label}</FilterLabel>
       <label
         htmlFor={box}
+        data-slot="filter-toggle"
         className="flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-input px-2.5 text-sm transition-colors hover:bg-muted has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 dark:bg-input/30 dark:hover:bg-input/50"
       >
         <Checkbox

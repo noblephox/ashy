@@ -86,7 +86,9 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
         SEGMENTED_ITEM,
         SEGMENTED_IDLE,
         "z-10 group-data-vertical/tabs:w-full group-data-vertical/tabs:justify-start has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-disabled:pointer-events-none aria-disabled:opacity-50",
-        "data-active:text-foreground",
+        // Fallback pill on SSR / pre-hydration while Base UI Indicator is [hidden],
+        // seamlessly handed off to the gliding indicator once hydrated.
+        "data-active:text-foreground group-has-[[data-slot=tabs-indicator][hidden]]/tabs-list:data-active:bg-background dark:group-has-[[data-slot=tabs-indicator][hidden]]/tabs-list:data-active:bg-input/40",
         className
       )}
       {...props}

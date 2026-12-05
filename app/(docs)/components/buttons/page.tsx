@@ -186,7 +186,7 @@ export default function ButtonsPage() {
             },
           ]}
         />
-        <DesignRef section="Controls and rows, Components › Buttons and links, Voice and copy" />
+        <DesignRef section="§3 Buttons & Navigation Links · §8 Copy Restraint & Operator Density" />
       </DocSection>
     </DocPage>
   )

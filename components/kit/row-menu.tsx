@@ -255,7 +255,7 @@ export function RowMenu({
             // opens the menu, not the row link under it.
             className={cn(
               variant === "ghost" && "text-muted-foreground",
-              "max-sm:relative max-sm:after:absolute max-sm:after:-inset-2 max-sm:after:content-['']",
+              "in-data-[slot=table-cell]:-mr-1.5 max-sm:relative max-sm:after:absolute max-sm:after:-inset-2 max-sm:after:content-['']",
               className
             )}
           />

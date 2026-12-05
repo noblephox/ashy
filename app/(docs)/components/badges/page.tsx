@@ -180,7 +180,7 @@ export default function BadgesPage() {
             },
           ]}
         />
-        <DesignRef section="Tokens, Controls and rows › Badges, Components › Badges and tags" />
+        <DesignRef section="§4 Badges, Tags & Semantic Status Tones" />
       </DocSection>
     </DocPage>
   )

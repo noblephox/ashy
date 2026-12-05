@@ -251,7 +251,7 @@ export default function StatesPage() {
             },
           ]}
         />
-        <DesignRef section="States" />
+        <DesignRef section="§7 Required Screen States & Motion" />
       </DocSection>
     </DocPage>
   )

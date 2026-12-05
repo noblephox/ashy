@@ -324,7 +324,7 @@ export default function DataDisplayPage() {
             },
           ]}
         />
-        <DesignRef section="Type, Components › Data display" />
+        <DesignRef section="§1 Typography & Fonts · §2 Layout Density & Container Wrapping" />
       </DocSection>
     </DocPage>
   )

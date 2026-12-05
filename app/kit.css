@@ -205,14 +205,28 @@
   scroll-padding-top: 1rem;
 }
 
+/* Match #main's reserved scrollbar gutter inside portaled FormBar so Save
+   lines up flush with the content/aside cards above it while keeping the
+   bar's top border full-bleed. */
+[data-slot="shell-foot"] [data-slot="form-bar"] {
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
 @supports selector(::-webkit-scrollbar) {
   [data-slot="main-scroll"],
-  [data-slot="main-scroll"]:hover {
+  [data-slot="main-scroll"]:hover,
+  [data-slot="shell-foot"] [data-slot="form-bar"],
+  [data-slot="shell-foot"] [data-slot="form-bar"]:hover {
     scrollbar-width: auto;
     scrollbar-color: auto;
   }
-  [data-slot="main-scroll"]::-webkit-scrollbar {
+  [data-slot="main-scroll"]::-webkit-scrollbar,
+  [data-slot="shell-foot"] [data-slot="form-bar"]::-webkit-scrollbar {
     width: 10px;
+  }
+  [data-slot="shell-foot"] [data-slot="form-bar"]::-webkit-scrollbar-track {
+    background: transparent;
   }
   [data-slot="main-scroll"]::-webkit-scrollbar-track {
     background: transparent;
@@ -421,7 +435,8 @@ body:has([data-slot="form-bar"], [data-slot="bulk-bar"])
   z-index: 1;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
+  padding-inline-start: 1rem;
   cursor: default;
 }
 

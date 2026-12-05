@@ -370,16 +370,16 @@ function SearchablePicker({
           onClick={() => pick(option.value)}
           className="flex min-h-8 w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-accent focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50"
         >
-          <CheckIcon
-            className={cn("size-4 shrink-0", !selected && "invisible")}
-            aria-hidden
-          />
           <span className="min-w-0 flex-1 truncate">{option.label}</span>
           {option.count !== undefined ? (
             <span className="text-xs text-muted-foreground tabular-nums">
               {num(option.count)}
             </span>
           ) : null}
+          <CheckIcon
+            className={cn("size-4 shrink-0", !selected && "invisible")}
+            aria-hidden
+          />
         </button>
       </li>
     )
@@ -467,6 +467,7 @@ function SearchablePicker({
                   onClick={() => pick("")}
                   className="flex min-h-8 w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-muted-foreground outline-none hover:bg-accent focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                 >
+                  <span className="min-w-0 flex-1 truncate">{placeholder}</span>
                   <CheckIcon
                     className={cn(
                       "size-4 shrink-0",
@@ -474,7 +475,6 @@ function SearchablePicker({
                     )}
                     aria-hidden
                   />
-                  {placeholder}
                 </button>
               </li>
             )}

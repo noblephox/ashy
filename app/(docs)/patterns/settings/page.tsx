@@ -92,7 +92,7 @@ export default function SettingsPattern() {
         <Example file="components/examples/settings-card.tsx">
           <SettingsCardExample />
         </Example>
-        <DesignRef section="Components › Inputs and forms, Spacing and layout" />
+        <DesignRef section="§5 Forms, Labels & Selects · §2 Layout, Surfaces & Spacing" />
       </DocSection>
     </DocPage>
   )

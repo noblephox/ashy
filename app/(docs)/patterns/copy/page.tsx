@@ -118,7 +118,7 @@ export default function CopyPage() {
             },
           ]}
         />
-        <DesignRef section="Voice and copy" />
+        <DesignRef section="§8 Copy Restraint & Operator Density" />
       </DocSection>
     </DocPage>
   )

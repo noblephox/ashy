@@ -260,7 +260,7 @@ export default function NavigationPage() {
             },
           ]}
         />
-        <DesignRef section="Spacing and layout › Shell, Components › Shell and navigation" />
+        <DesignRef section="§2 Shell Structure · §3 Buttons & Navigation Links" />
       </DocSection>
     </DocPage>
   )

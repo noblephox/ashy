@@ -41,7 +41,7 @@ export function RadioGroupExample() {
           <FieldLabel
             key={opt.value}
             htmlFor={`delivery-${opt.value}`}
-            className="cursor-pointer rounded-lg border border-input px-3 py-2.5 font-normal transition-colors hover:bg-muted/50 has-data-checked:border-primary/40 has-data-checked:bg-primary/5"
+            className="cursor-pointer rounded-lg border border-input font-normal transition-colors hover:bg-muted/50 has-data-checked:border-primary/40 has-data-checked:bg-primary/5"
           >
             <Field orientation="horizontal">
               <RadioGroupItem id={`delivery-${opt.value}`} value={opt.value} />

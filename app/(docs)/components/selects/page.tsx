@@ -198,7 +198,7 @@ export default function SelectsPage() {
             },
           ]}
         />
-        <DesignRef section="Controls and rows › Dropdowns, Components › Selects and pickers" />
+        <DesignRef section="§5 Forms, Labels & Selects" />
       </DocSection>
     </DocPage>
   )

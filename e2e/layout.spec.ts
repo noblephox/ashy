@@ -276,8 +276,28 @@ test("overlays reserve title clearance and transition real CSS translate/scale p
   expect(tBox).not.toBeNull()
   expect(cBox).not.toBeNull()
   expect(tBox!.x + tBox!.width).toBeLessThanOrEqual(cBox!.x + 1)
+  // SheetTitle and SheetClose share the same vertical center line.
+  const tCenterY = tBox!.y + tBox!.height / 2
+  const cCenterY = cBox!.y + cBox!.height / 2
+  expect(Math.abs(tCenterY - cCenterY)).toBeLessThanOrEqual(1.5)
   await page.keyboard.press("Escape")
   await expect(sheet).toBeHidden()
+
+  // Dialog (CommandPalette) close button never overlaps dialog header/input.
+  await page.keyboard.press("Control+k")
+  const dialog = page.locator('[data-slot="dialog-content"]')
+  await expect(dialog).toBeVisible()
+  const dialogInput = dialog.locator("input").first()
+  const dialogClose = dialog.locator('[data-slot="dialog-close"]').first()
+  if ((await dialogClose.count()) > 0 && (await dialogClose.isVisible())) {
+    const [inBox, dCloseBox] = await Promise.all([
+      dialogInput.boundingBox(),
+      dialogClose.boundingBox(),
+    ])
+    expect(inBox!.x + inBox!.width).toBeLessThanOrEqual(dCloseBox!.x + 1)
+  }
+  await page.keyboard.press("Escape")
+  await expect(dialog).toBeHidden()
 
   // ConfirmDialog must transition `scale` and `opacity` (not dropped `transform`).
   await page.getByRole("button", { name: "Delete schedule" }).click()
@@ -312,6 +332,60 @@ test("overlays reserve title clearance and transition real CSS translate/scale p
     return false
   })
   expect(alertOverlap).toBe(false)
+})
+
+test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader height, FormBar buttons", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+
+  // 1. SidebarHeader height matches top <header> height (48px).
+  await page.goto("/demo")
+  await page.waitForLoadState("networkidle")
+  const [sidebarHeaderBox, topHeaderBox] = await Promise.all([
+    page.locator('[data-slot="sidebar-header"]').boundingBox(),
+    page.locator("header").first().boundingBox(),
+  ])
+  expect(sidebarHeaderBox).not.toBeNull()
+  expect(topHeaderBox).not.toBeNull()
+  expect(Math.abs(sidebarHeaderBox!.height - topHeaderBox!.height)).toBeLessThanOrEqual(1)
+
+  // 2. Table header checkbox centerX matches first row checkbox centerX.
+  await page.goto("/demo/items")
+  await page.waitForLoadState("networkidle")
+  const [headCb, rowCb] = await Promise.all([
+    page.locator('thead [role="checkbox"]').first().boundingBox(),
+    page.locator('tbody [role="checkbox"]').first().boundingBox(),
+  ])
+  expect(headCb).not.toBeNull()
+  expect(rowCb).not.toBeNull()
+  const headCenterX = headCb!.x + headCb!.width / 2
+  const rowCenterX = rowCb!.x + rowCb!.width / 2
+  expect(Math.abs(headCenterX - rowCenterX)).toBeLessThanOrEqual(1)
+
+  // 3. FormBar inner right edge aligns with aside card right edge on /demo/settings.
+  await page.goto("/demo/settings")
+  await page.waitForLoadState("networkidle")
+  const [asideCardBox, saveBtnBox] = await Promise.all([
+    page.locator('aside [data-slot="card"]').first().boundingBox(),
+    page.getByRole("button", { name: "Save settings" }).boundingBox(),
+  ])
+  expect(asideCardBox).not.toBeNull()
+  expect(saveBtnBox).not.toBeNull()
+  const asideRight = asideCardBox!.x + asideCardBox!.width
+  const saveRight = saveBtnBox!.x + saveBtnBox!.width
+  expect(Math.abs(saveRight - asideRight)).toBeLessThanOrEqual(1.5)
+
+  // 4. FormBar Cancel and Create item buttons have equal heights on /demo/items/new.
+  await page.goto("/demo/items/new")
+  await page.waitForLoadState("networkidle")
+  const [cancelBox, createBox] = await Promise.all([
+    page.getByRole("link", { name: "Cancel" }).boundingBox(),
+    page.getByRole("button", { name: "Create item" }).boundingBox(),
+  ])
+  expect(cancelBox).not.toBeNull()
+  expect(createBox).not.toBeNull()
+  expect(Math.abs(cancelBox!.height - createBox!.height)).toBeLessThanOrEqual(0.5)
 })
 
 test("TimeSeries chart tooltip renders on pointer hover", async ({ page }) => {

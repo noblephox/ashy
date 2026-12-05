@@ -263,7 +263,8 @@ function SidebarTrigger({
       data-sidebar="trigger"
       data-slot="sidebar-trigger"
       variant="ghost"
-      size="icon-sm"
+      // Local edit: size="icon" (rounded-lg, 32px) matches sibling top-bar buttons.
+      size="icon"
       className={cn(className)}
       onClick={(event) => {
         onClick?.(event)

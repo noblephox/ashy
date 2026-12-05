@@ -161,7 +161,7 @@ export default function CreateEditPattern() {
             },
           ]}
         />
-        <DesignRef section="Components › Inputs and forms, Voice and copy" />
+        <DesignRef section="§5 Forms, Labels & Selects · §8 Copy Restraint & Operator Density" />
       </DocSection>
     </DocPage>
   )

@@ -130,7 +130,7 @@ export default function MotionPage() {
             },
           ]}
         />
-        <DesignRef section="Motion" />
+        <DesignRef section="§7 Required Screen States & Motion" />
       </DocSection>
     </DocPage>
   )

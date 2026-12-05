@@ -238,7 +238,7 @@ export function VirtualTable<TData extends RowData>({
 
   return (
     <div className={cn("grid min-w-0 gap-3", className)}>
-      {toolbar || columnsKey ? (
+      {rows.length > 0 && (toolbar || columnsKey) ? (
         <TableToolbar visibility={columnsKey ? visibility : undefined}>
           {toolbar}
         </TableToolbar>

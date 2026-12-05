@@ -303,7 +303,7 @@ export function DataTable<TData extends RowData>({
         selection.clear()
       }}
     >
-      {toolbar || columnsKey ? (
+      {(rows.length > 0 || loading) && (toolbar || columnsKey) ? (
         <TableToolbar visibility={columnsKey ? visibility : undefined}>
           {toolbar}
         </TableToolbar>

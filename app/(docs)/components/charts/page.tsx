@@ -167,7 +167,7 @@ export default function ChartsPage() {
           ]}
         />
         <NextLink href="/demo" label="See charts in the Workspace demo" />
-        <DesignRef section="Tokens, Components › Charts" />
+        <DesignRef section="§1 Numbers & Formatting · §4 Badges, Tags & Semantic Status Tones" />
       </DocSection>
     </DocPage>
   )

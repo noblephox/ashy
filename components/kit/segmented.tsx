@@ -1,6 +1,11 @@
 "use client"
 
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
+
 import { cn } from "@/lib/utils"
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect
 
 /**
  * The segmented track: a muted rail with the selected item raised out of it.
@@ -45,6 +50,53 @@ export function Segmented<T extends string>({
   labelledBy?: string
   className?: string
 }) {
+  const trackRef = useRef<HTMLDivElement>(null)
+  const [pill, setPill] = useState<{
+    left: number
+    width: number
+    animate: boolean
+  } | null>(null)
+
+  useIsomorphicLayoutEffect(() => {
+    const track = trackRef.current
+    if (!track) return
+    const measure = () => {
+      const active = track.querySelector<HTMLElement>(
+        '[role="radio"][aria-checked="true"]'
+      )
+      if (!active) {
+        setPill(null)
+        return
+      }
+      setPill((prev) => {
+        if (
+          prev &&
+          prev.left === active.offsetLeft &&
+          prev.width === active.offsetWidth
+        ) {
+          return prev
+        }
+        return {
+          left: active.offsetLeft,
+          width: active.offsetWidth,
+          animate: prev !== null,
+        }
+      })
+    }
+    measure()
+    if (typeof ResizeObserver === "undefined") return
+    let raf = 0
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(measure)
+    })
+    observer.observe(track)
+    return () => {
+      cancelAnimationFrame(raf)
+      observer.disconnect()
+    }
+  }, [value, options.length])
+
   const enabled = options.filter((o) => !o.disabled)
   const focusable = options.some((o) => o.value === value && !o.disabled)
     ? value
@@ -75,13 +127,26 @@ export function Segmented<T extends string>({
 
   return (
     <div
+      ref={trackRef}
       role="radiogroup"
       aria-label={labelledBy ? undefined : label}
       aria-labelledby={labelledBy}
       data-slot="segmented"
       onKeyDown={onKeyDown}
-      className={cn(SEGMENTED_TRACK, className)}
+      className={cn("relative", SEGMENTED_TRACK, className)}
     >
+      {pill ? (
+        <span
+          aria-hidden
+          data-slot="segmented-indicator"
+          style={{ left: pill.left, width: pill.width }}
+          className={cn(
+            "pointer-events-none absolute top-0.5 bottom-0.5 z-0 rounded-md bg-background dark:bg-input/40",
+            pill.animate &&
+              "transition-[left,width] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          )}
+        />
+      ) : null}
       {options.map((option) => {
         const selected = option.value === value
         return (
@@ -96,7 +161,12 @@ export function Segmented<T extends string>({
             onClick={() => onChange(option.value)}
             className={cn(
               SEGMENTED_ITEM,
-              selected ? SEGMENTED_SELECTED : SEGMENTED_IDLE
+              "z-10",
+              selected
+                ? pill
+                  ? "text-foreground"
+                  : SEGMENTED_SELECTED
+                : SEGMENTED_IDLE
             )}
           >
             {option.label}

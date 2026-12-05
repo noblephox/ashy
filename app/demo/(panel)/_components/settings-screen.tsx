@@ -159,7 +159,7 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
       >
         <MainAside
           aside={
-            <Card className="lg:sticky lg:top-20">
+            <Card className="lg:sticky lg:top-6">
               <CardHeader>
                 <CardTitle>Pending changes</CardTitle>
               </CardHeader>
@@ -265,7 +265,7 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
                           <FieldLabel
                             key={category}
                             htmlFor={`default-cat-${category}`}
-                            className="cursor-pointer rounded-lg border border-input px-3 py-2 font-normal transition-colors hover:bg-muted/50 has-data-checked:border-primary/40 has-data-checked:bg-primary/5"
+                            className="cursor-pointer rounded-lg border border-input font-normal transition-colors hover:bg-muted/50 has-data-checked:border-primary/40 has-data-checked:bg-primary/5"
                           >
                             <Field orientation="horizontal">
                               <RadioGroupItem
@@ -338,7 +338,7 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
                       ) : null}
                     </Field>
 
-                    <Field orientation="horizontal">
+                    <Field orientation="horizontal" className="items-center">
                       <FieldContent>
                         <FieldLabel htmlFor="digest-enabled">
                           Daily summary digest
@@ -356,7 +356,7 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
                       />
                     </Field>
 
-                    <Field orientation="horizontal">
+                    <Field orientation="horizontal" className="items-center">
                       <FieldContent>
                         <FieldLabel htmlFor="strict-validation">
                           Strict slug validation

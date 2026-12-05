@@ -208,7 +208,7 @@ const selection = useRowSelection({ resetKey: \`\${params.q}|\${params.status}\`
             },
           ]}
         />
-        <DesignRef section="Components › Tables, Components › Filters" />
+        <DesignRef section="§6 Tables & Lists · §5 Forms, Labels & Selects" />
       </DocSection>
     </DocPage>
   )

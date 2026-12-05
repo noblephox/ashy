@@ -193,7 +193,7 @@ export default function ListsPage() {
             },
           ]}
         />
-        <DesignRef section="Components › Lists, Spacing and layout › Scale" />
+        <DesignRef section="§6 Standalone Lists & Activity Feeds · §2 Layout Density & Container Wrapping" />
       </DocSection>
     </DocPage>
   )
