@@ -50,6 +50,9 @@ const nextConfig: NextConfig = {
   // a control (the tile, the theme toggle, the operator, Save). Off; compile and
   // runtime errors still show.
   devIndicators: false,
+  // Keep AGENTS.md in sync with CLAUDE.md and GEMINI.md without Next.js
+  // appending its own boilerplate block on `next dev`.
+  agentRules: false,
   poweredByHeader: false,
   async headers() {
     return [
