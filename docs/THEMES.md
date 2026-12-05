@@ -1,6 +1,6 @@
 # Theme Guidelines (Dynamic Shadcn OKLCH Themes)
 
-`panel` ships with first-class dynamic shadcn v4 theming: **10 curated OKLCH themes** — each combining a **Base Color** surface tint (canvas, sidebar, elevated card, muted fills, borders, ink), a **Primary Accent**, and a **5-stop Chart Palette** (matching shadcn's `ui.shadcn.com/create` three-axis model) — orthogonal to **Light / Dark / System** color mode, persisted with zero flash of unstyled content (FOUC) and full per-request CSP nonce compliance.
+`panel` ships with first-class dynamic shadcn v4 theming: **16 curated OKLCH themes (8 Base + 8 Color)** with **per-theme Background Tint, Surface Contrast, and Radius controls** — orthogonal to **Light / Dark / System** color mode, persisted with zero flash of unstyled content (FOUC) and full per-request CSP nonce compliance.
 
 ---
 
@@ -12,6 +12,7 @@ Theming is split into **two independent axes** on `<html>`:
 |---|---|---|---|---|
 | **Color mode** | `class="dark"` (or absent) | `next-themes` (`components/theme-provider.tsx`) | `localStorage` (`theme`) | `D` (toggles light ↔ dark) |
 | **Color theme** | `data-theme="<id>"` | `useColorTheme()` (`components/theme-provider.tsx`) | Cookie (`panel_theme`) + `localStorage` (`panel:theme`) | Top bar `ThemeSwitcher` & `⌘K` |
+| **Per-theme controls** | `data-tint`, `data-elevation`, `data-radius` | `setThemeControls()` (`components/theme-provider.tsx`) | Cookie (`panel_theme_prefs`) + `localStorage` (`panel:theme-prefs`) | Top bar `ThemeSwitcher` & `/foundations/themes` |
 
 ### Why Zero-FOUC Works Under Strict CSP
 1. `proxy.ts` generates a per-request CSP nonce (`lib/csp.ts`), making `app/layout.tsx` dynamic on every request.
@@ -60,22 +61,43 @@ app/globals.css   → Tailwind v4 + tw-animate-css + Base UI state variants + @t
 
 ---
 
-## 4. Built-in Theme Matrix
+## 4. Built-in Theme Matrix & Per-Theme Controls
 
-All 10 ready-to-use themes are live-previewable side-by-side in both Light and Dark mode at **`/foundations/themes`**. Every non-neutral theme tints the full surface stack (`--background`, `--card`, `--sidebar`, `--secondary`, `--muted`, `--accent`, `--border`, `--foreground`, `--muted-foreground`) alongside its primary accent and chart ramp.
+All **16 ready-to-use themes** (8 Base + 8 Color) are live-previewable side-by-side in both Light and Dark mode at **`/foundations/themes`**.
 
-| Theme (`data-theme`) | Base Surface (Light / Dark) | Light Primary (`--primary`) | Dark Primary (`--primary`) | Chart Palette (`--chart-1..5`) | Special Harmonization |
-|---|---|---|---|---|---|
-| **`neutral`** *(default)* | Pure neutral (`C=0`) | Charcoal `0.205` · white fg | Off-white `0.922` · dark fg | Multi-hue editorial spectrum | Pure zero-chroma shadcn baseline |
-| **`amber`** | Sand parchment (`H=86`) / Espresso (`H=58`) | Golden amber `0.815` · espresso fg `0.24` | Luminous gold `0.80` · espresso fg `0.22` | Honey, marigold, sienna, ochre | `--chart-value` darkened to `L=0.58` in light |
-| **`blue`** | Mist (`H=248`) / Midnight Navy (`H=258`) | Cobalt `0.52` · white fg | Sky-cobalt `0.705` · deep navy fg `0.15` | Cobalt, azure, sky, sapphire, cyan | Cool Mist base inspired by shadcn `mist` |
-| **`emerald`** | Mint paper (`H=158`) / Deep Pine (`H=160`) | Emerald `0.495` · white fg | Mint emerald `0.705` · forest fg `0.165` | Emerald, teal, jade, seafoam | Fresh operational / telemetry atmosphere |
-| **`violet`** | Mauve (`H=298`) / Aubergine (`H=296`) | Electric violet `0.525` · white fg | Lavender-violet `0.695` · dark plum fg `0.16` | Violet, orchid, indigo, fuchsia | Soft Mauve surfaces inspired by shadcn `mauve` |
-| **`rose`** | Blush linen (`H=14`) / Velvet Wine (`H=12`) | Crimson rose `0.54` · white fg | Coral rose `0.68` · dark wine fg `0.165` | Rose, berry, coral, terracotta | Expressive warm editorial contrast |
-| **`slate`** | Steel slate (`H=252`) / Midnight Slate (`H=262`) | Indigo `0.475` · white fg | Sky cyan `0.70` · slate fg `0.155` | Indigo, steel blue, cyan, periwinkle | Classic cool architectural slate |
-| **`stone`** | Warm Taupe (`H=72`) / Umber (`H=54`) | Terracotta `0.535` · white fg | Warm orange `0.715` · umber fg `0.185` | Terracotta, ochre, sage, clay | Shifts `--warn` to golden yellow (`H=88–92`) |
-| **`olive`** | Sage linen (`H=118`) / Dark Moss (`H=124`) | Forest moss `0.47` · white fg | Luminous olive `0.755` · moss fg `0.175` | Olive, moss, chartreuse, forest | Botanical Olive base inspired by shadcn `olive` |
-| **`teal`** | Aqua mist (`H=198`) / Abyssal Teal (`H=204`) | Deep teal `0.49` · white fg | Luminous aqua `0.72` · abyss fg `0.16` | Teal, cyan, turquoise, marine | High-clarity maritime / analytics palette |
+### Per-Theme Controls (`data-tint`, `data-elevation`, `data-radius`)
+Each theme remembers its own settings independently:
+- **Background tint** (`data-tint`):
+  - `none` (`0×`) — pure zero-chroma neutral surfaces (accent + charts only)
+  - `subtle` *(default, `1×`)* — restrained shadcn-grade undertone (`C ≈ 0.005` light / `0.007` dark); adds a refined touch without recoloring the whole canvas
+  - `medium` (`2×`) — clearly tinted canvas, sidebar, and cards
+  - `vivid` (`3.1×`–`3.2×`) — rich atmospheric tinted surfaces
+- **Surface contrast** (`data-elevation`): `flat` (minimal canvas/card delta), `default` (balanced), `high` (stronger card elevation against deeper canvas).
+- **Radius** (`data-radius`): `sharp` (`0.3rem`), `default` (`0.625rem`), `round` (`0.95rem`).
+
+### 8 Base Themes (Shadcn Base Foundations)
+| Theme | Base Undertone | Primary Accent | Chart Palette |
+|---|---|---|---|
+| **`neutral`** *(default)* | Pure monochrome (`C=0`) | Charcoal / Off-white | Multi-hue spectrum |
+| **`zinc`** | Cool metallic zinc (`H=285`) | Graphite | Cool steel |
+| **`slate`** | Steel blue (`H=254–260`) | Indigo / Sky | Steel blue |
+| **`stone`** | Warm limestone (`H=54–66`) | Terracotta *(gold `--warn`)* | Warm clay & ochre |
+| **`taupe`** | Warm earthy taupe (`H=46–50`) | Espresso / Bronze | Warm umber |
+| **`mist`** | Airy cool mist (`H=232–234`) | Cerulean / Glacier | Glacier & cyan |
+| **`mauve`** | Soft plum-gray (`H=312–314`) | Plum / Orchid | Iris & plum |
+| **`olive`** | Sage botanical (`H=120–124`) | Forest moss / Olive | Botanical olive |
+
+### 8 Color Themes (Brand Accents + Matching Subtle Undertone)
+| Theme | Base Undertone | Primary Accent | Chart Palette |
+|---|---|---|---|
+| **`amber`** | Warm sand (`H=62–84`) | Golden amber | Honey & ochre |
+| **`orange`** | Warm apricot (`H=44–52`) | Burnt orange *(gold `--warn`)* | Tangerine & amber |
+| **`rose`** | Soft blush (`H=12–14`) | Crimson rose | Rose & coral |
+| **`violet`** | Soft lavender (`H=296`) | Electric violet | Violet & orchid |
+| **`indigo`** | Cool iris (`H=274–276`) | Deep indigo | Indigo & periwinkle |
+| **`blue`** | Cool blue (`H=250–258`) | Cobalt / Sky-cobalt | Cobalt & azure |
+| **`teal`** | Cool aqua (`H=198–202`) | Ocean teal | Lagoon & cyan |
+| **`emerald`** | Soft mint (`H=158–160`) | Fresh emerald | Emerald & jade |
 
 ---
 

@@ -9,7 +9,14 @@ import { Toaster } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { NONCE_HEADER } from "@/lib/csp"
 import { panelMeta } from "@/lib/panel-meta"
-import { DEFAULT_THEME, THEME_COOKIE, isThemeId } from "@/lib/themes"
+import {
+  DEFAULT_THEME,
+  THEME_COOKIE,
+  THEME_PREFS_COOKIE,
+  isThemeId,
+  parseThemePrefs,
+  resolveThemeControls,
+} from "@/lib/themes"
 import { cn } from "@/lib/utils"
 
 // Cyrillic is loaded alongside Latin for international names, logs, and notes.
@@ -51,11 +58,18 @@ export default async function RootLayout({
     ? panelMeta.defaultTheme
     : DEFAULT_THEME
   const initialTheme = isThemeId(cookieTheme) ? cookieTheme : fallbackTheme
+  const initialPrefs = parseThemePrefs(
+    cookieStore.get(THEME_PREFS_COOKIE)?.value
+  )
+  const initialControls = resolveThemeControls(initialPrefs, initialTheme)
 
   return (
     <html
       lang="en"
       data-theme={initialTheme}
+      data-tint={initialControls.tint}
+      data-elevation={initialControls.elevation}
+      data-radius={initialControls.radius}
       suppressHydrationWarning
       className={cn(
         "antialiased",
@@ -66,7 +80,11 @@ export default async function RootLayout({
     >
       <body>
         <CSPProvider nonce={nonce}>
-          <ThemeProvider nonce={nonce} initialTheme={initialTheme}>
+          <ThemeProvider
+            nonce={nonce}
+            initialTheme={initialTheme}
+            initialPrefs={initialPrefs}
+          >
             <TooltipProvider>
               <Toaster>{children}</Toaster>
             </TooltipProvider>

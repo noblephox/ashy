@@ -47,7 +47,7 @@ export const kitConfig: KitConfig = {
     id: "theme",
     title: "3. Pick or add your default theme",
     description:
-      "Ten full-surface OKLCH themes ship in app/themes.css and lib/themes.ts (neutral, amber, blue, emerald, violet, rose, slate, stone, olive, teal), each pairing tinted base surfaces, primary accent, and harmonized charts. Set defaultTheme in lib/panel-meta.ts, or paste a preset from ui.shadcn.com/create into app/themes.css and register its id in lib/themes.ts.",
+      "Sixteen OKLCH themes ship in app/themes.css and lib/themes.ts (8 Base: neutral, zinc, slate, stone, taupe, mist, mauve, olive + 8 Color: amber, orange, rose, violet, indigo, blue, teal, emerald), with per-theme Background Tint, Surface Contrast, and Radius controls. Set defaultTheme in lib/panel-meta.ts, or paste a preset from ui.shadcn.com/create into app/themes.css and register its id in lib/themes.ts.",
     code: `/* app/themes.css */
 [data-theme="ocean"] {
   --primary: oklch(0.52 0.16 215);
