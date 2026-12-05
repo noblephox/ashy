@@ -11,6 +11,7 @@ export default function DemoNotFound() {
       <EmptyState
         icon={SearchXIcon}
         title="Item not found"
+        titleAs="h1"
         description="The requested workspace item does not exist or has been removed."
         action={
           <LinkButton href="/demo/items" variant="outline" size="sm">

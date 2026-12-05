@@ -296,6 +296,7 @@ function AllPopover({
         </p>
         {searchable ? (
           <Input
+            // eslint-disable-next-line no-restricted-syntax -- OverflowList internal filter
             type="search"
             autoComplete="off"
             spellCheck={false}

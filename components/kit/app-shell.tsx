@@ -2,6 +2,7 @@ import { Suspense, type ComponentType } from "react"
 
 import { CommandPalette } from "@/components/kit/command-palette"
 import { NavTrailRecorder } from "@/components/kit/nav-trail"
+import { PageFrame } from "@/components/kit/page-frame"
 
 import {
   ShellBreadcrumb,
@@ -175,11 +176,9 @@ export function AppShell({
           tabIndex={-1}
           className="min-h-0 flex-1 overflow-y-auto outline-none"
         >
-          <div
-            className={cn(contained && cn(PAGE_CONTAINER, "animate-page-in"))}
-          >
+          <PageFrame className={cn(contained && PAGE_CONTAINER)}>
             {children}
-          </div>
+          </PageFrame>
         </div>
         {/* The footer band under the scroller: a page's FormBar moves here,
             so it never scrolls or bounces, and the scrollbar ends above it. */}
@@ -202,7 +201,7 @@ export function ProductMark({
   icon: ProductIcon
 }) {
   return (
-    <div className="flex h-12 min-w-0 items-center gap-2 overflow-hidden px-2 transition-[padding] duration-200 ease-linear group-data-[collapsible=icon]:overflow-visible group-data-[collapsible=icon]:px-0">
+    <div className="flex h-12 min-w-0 items-center gap-2 overflow-hidden px-2 transition-[padding] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:overflow-visible group-data-[collapsible=icon]:px-0">
       <span className="flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
         <Icon className="size-4.5" aria-hidden />
       </span>

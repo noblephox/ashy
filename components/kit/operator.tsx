@@ -17,7 +17,7 @@ export function OperatorBadge({
 }) {
   const displayName = name?.trim() || DEFAULT_OPERATOR_NAME
   return (
-    <div className="flex min-w-0 items-center gap-2 overflow-hidden rounded-md p-2 transition-[padding] duration-200 ease-linear group-data-[collapsible=icon]:overflow-visible group-data-[collapsible=icon]:p-0">
+    <div className="flex min-w-0 items-center gap-2 overflow-hidden rounded-md p-2 transition-[padding] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:overflow-visible group-data-[collapsible=icon]:p-0">
       <span
         className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted"
         title={displayName}

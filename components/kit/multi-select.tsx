@@ -66,7 +66,7 @@ export function MultiSelect({
   value,
   onChange,
   placeholder = "Any",
-  multiple = false,
+  multiple = true,
   searchAt = 15,
   noun = "options",
   className,
@@ -180,14 +180,22 @@ export function MultiSelect({
       title={value.length ? value.map(textOf).join(", ") : undefined}
     >
       <SelectValue>
-        <span
-          className={cn(
-            "truncate",
-            value.length === 0 && "text-muted-foreground"
-          )}
-        >
-          {shown}
-        </span>
+        {value.length === 0 ? (
+          <span className="truncate text-muted-foreground">{placeholder}</span>
+        ) : multiple ? (
+          <span className="flex min-w-0 items-center gap-1">
+            <span className="inline-flex max-w-full truncate rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-foreground">
+              {textOf(value[0])}
+            </span>
+            {value.length > 1 ? (
+              <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                +{value.length - 1}
+              </span>
+            ) : null}
+          </span>
+        ) : (
+          <span className="truncate">{shown}</span>
+        )}
       </SelectValue>
     </SelectTrigger>
   )
@@ -417,6 +425,7 @@ function SearchablePicker({
         onKeyDown={onKeyDown}
       >
         <Input
+          // eslint-disable-next-line no-restricted-syntax -- MultiSelect internal filter
           type="search"
           // The popover's one input: focus lands where typing filters.
           autoFocus

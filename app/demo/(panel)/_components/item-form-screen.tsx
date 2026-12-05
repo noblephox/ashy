@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { toast } from "@/components/ui/toast"
 
 import { FormBar } from "@/components/kit/form-bar"
-import { useLeaveGuard } from "@/components/kit/leave-guard"
+import { LeaveGuardDialog, useLeaveGuard } from "@/components/kit/leave-guard"
 import { LinkButton } from "@/components/kit/link-button"
 import { MultiSelect } from "@/components/kit/multi-select"
 import { PageHeader } from "@/components/kit/page-header"
@@ -56,7 +56,7 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
       tags.join(",") !== (initial?.tags ?? []).join(",")
     : Boolean(name.trim() || description.trim() || tags.length)
 
-  useLeaveGuard(dirty && !saving)
+  const guard = useLeaveGuard(dirty && !saving)
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -91,11 +91,6 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
     <div className="grid max-w-3xl gap-6">
       <PageHeader
         title={isEdit ? `Edit ${initial?.name}` : "New item"}
-        description={
-          isEdit
-            ? "Update item metadata, ownership, and tags."
-            : "Register a new item in the workspace catalog."
-        }
         back={{
           href: isEdit && initial ? `/demo/items/${initial.id}` : "/demo/items",
           label: isEdit && initial ? initial.name : "Items",
@@ -104,7 +99,7 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
 
       <form onSubmit={onSubmit} noValidate>
         <Card>
-          <CardContent className="pt-6">
+          <CardContent>
             <FieldGroup>
               <Field data-invalid={Boolean(errors.name) || undefined}>
                 <FieldLabel htmlFor="item-name">Name</FieldLabel>
@@ -113,14 +108,17 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
                   name="name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Lowercase slug, e.g. catalog-sync"
+                  placeholder="lowercase-slug"
                   aria-invalid={Boolean(errors.name) || undefined}
                   className="font-mono"
                 />
-                <FieldDescription>
-                  3–50 lowercase letters, digits, or hyphens.
-                </FieldDescription>
-                {errors.name ? <FieldError>{errors.name}</FieldError> : null}
+                {errors.name ? (
+                  <FieldError>{errors.name}</FieldError>
+                ) : (
+                  <FieldDescription>
+                    3–50 lowercase letters, digits, or hyphens.
+                  </FieldDescription>
+                )}
               </Field>
 
               <div className="grid gap-5 sm:grid-cols-2">
@@ -163,6 +161,7 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
               <Field>
                 <FieldLabel id="item-tags-label">Tags</FieldLabel>
                 <MultiSelect
+                  multiple
                   labelledBy="item-tags-label"
                   value={tags}
                   onChange={setTags}
@@ -201,6 +200,7 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
           </Button>
         </FormBar>
       </form>
+      <LeaveGuardDialog guard={guard} />
     </div>
   )
 }

@@ -6,6 +6,7 @@ import { PauseIcon, PencilIcon, PlayIcon, Trash2Icon } from "lucide-react"
 
 import { CappedList } from "@/components/kit/capped-list"
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
+import { CopyButton } from "@/components/kit/copy-button"
 import { SetCrumb } from "@/components/kit/crumbs"
 import { Definition, DefinitionList } from "@/components/kit/definition"
 import { Facts } from "@/components/kit/facts"
@@ -24,6 +25,14 @@ import { demoApi } from "@/lib/demo-api"
 import { ITEM_STATUS } from "@/lib/demo-filters"
 import type { ItemEvent, WorkspaceItem } from "@/lib/demo-store"
 import { formatNumber } from "@/lib/format"
+import { cn } from "@/lib/utils"
+
+const EVENT_DOT: Record<ItemEvent["kind"], string> = {
+  ok: "bg-ok",
+  info: "bg-info",
+  warn: "bg-warn",
+  danger: "bg-destructive",
+}
 
 export function ItemDetailScreen({ initial }: { initial: WorkspaceItem }) {
   const router = useRouter()
@@ -81,17 +90,24 @@ export function ItemDetailScreen({ initial }: { initial: WorkspaceItem }) {
     }
   }
 
+  const eventCount = item.events.length
+
   return (
     <div className="grid gap-8">
       <SetCrumb segment={item.id} label={item.name} />
       <PageHeader
         title={item.name}
         mono
-        description={item.description}
         back={{ href: "/demo/items", label: "Items" }}
-        status={<StatusBadge look={statusOf(ITEM_STATUS, item.status)} />}
+        meta={
+          <>
+            <CopyButton value={item.name} label="name" size="icon-xs" />
+            <StatusBadge look={statusOf(ITEM_STATUS, item.status)} />
+            <Tag>{item.category}</Tag>
+          </>
+        }
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          <>
             <Button
               variant="outline"
               size="sm"
@@ -127,16 +143,12 @@ export function ItemDetailScreen({ initial }: { initial: WorkspaceItem }) {
               <Trash2Icon aria-hidden />
               Delete
             </Button>
-          </div>
+          </>
         }
       />
 
       <Facts
         items={[
-          {
-            label: "Status",
-            value: <StatusBadge look={statusOf(ITEM_STATUS, item.status)} />,
-          },
           {
             label: "Throughput",
             value: `${formatNumber(item.throughput)}/min`,
@@ -154,7 +166,7 @@ export function ItemDetailScreen({ initial }: { initial: WorkspaceItem }) {
               <CardTitle>Metadata</CardTitle>
             </CardHeader>
             <CardContent>
-              <DefinitionList>
+              <DefinitionList columns={1}>
                 <Definition label="ID" valueClassName="font-mono">
                   {item.id}
                 </Definition>
@@ -162,7 +174,7 @@ export function ItemDetailScreen({ initial }: { initial: WorkspaceItem }) {
                   <Tag>{item.category}</Tag>
                 </Definition>
                 <Definition label="Owner">{item.owner}</Definition>
-                <Definition label="Tags">
+                <Definition label="Tags" span>
                   {item.tags.length ? (
                     <div className="flex flex-wrap gap-1.5">
                       {item.tags.map((tag) => (
@@ -183,7 +195,7 @@ export function ItemDetailScreen({ initial }: { initial: WorkspaceItem }) {
       >
         <Section
           title="Recent activity"
-          description={`${item.events.length} events`}
+          description={`${formatNumber(eventCount)} ${eventCount === 1 ? "event" : "events"}`}
         >
           <CappedList<ItemEvent>
             items={item.events}
@@ -193,9 +205,20 @@ export function ItemDetailScreen({ initial }: { initial: WorkspaceItem }) {
             aria-label="Recent events"
             renderItem={(ev) => (
               <div className="flex items-start justify-between gap-4 px-4 py-3">
-                <div className="min-w-0 space-y-0.5">
-                  <p className="text-sm">{ev.summary}</p>
-                  <p className="text-xs text-muted-foreground">by {ev.actor}</p>
+                <div className="flex min-w-0 items-start gap-2.5">
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "mt-1.5 size-2 shrink-0 rounded-full",
+                      EVENT_DOT[ev.kind]
+                    )}
+                  />
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="text-sm">{ev.summary}</p>
+                    <p className="text-xs text-muted-foreground">
+                      by {ev.actor}
+                    </p>
+                  </div>
                 </div>
                 <Time
                   iso={ev.at}

@@ -5,11 +5,14 @@ import { useState } from "react"
 import { SearchSelect } from "@/components/kit/search-select"
 
 // More than 15 options: a search, never a long plain list.
-const OWNERS = Array.from({ length: 24 }, (_, i) => ({
-  value: `team-${i + 1}`,
-  label: `Team ${i + 1}`,
-  detail: `${(i * 7) % 13} projects`,
-}))
+const OWNERS = Array.from({ length: 24 }, (_, i) => {
+  const count = (i * 7) % 13
+  return {
+    value: `team-${i + 1}`,
+    label: `Team ${i + 1}`,
+    detail: `${count} ${count === 1 ? "project" : "projects"}`,
+  }
+})
 
 export function SearchSelectExample() {
   const [owner, setOwner] = useState("team-3")

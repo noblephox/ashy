@@ -260,12 +260,12 @@ export function VirtualTable<TData extends RowData>({
           aria-rowcount={rows.length + 1}
           className="w-full caption-bottom text-sm"
         >
-          <TableHeader className="sticky top-0 z-10 bg-background shadow-[inset_0_-1px_0_var(--border)]">
+          <TableHeader className="sticky top-0 z-10 bg-table-tint shadow-[inset_0_-1px_0_var(--border)]">
             {table.getHeaderGroups().map((group) => (
               <TableRow
                 key={group.id}
                 aria-rowindex={1}
-                className="border-b-0 bg-muted/50 hover:bg-muted/50"
+                className="border-b-0 bg-table-tint hover:bg-table-tint"
               >
                 {group.headers.map((header) => {
                   const meta = header.column.columnDef.meta

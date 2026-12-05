@@ -108,7 +108,7 @@ export function BulkBar({
       {rendered ? (
         <div
           ref={barRef}
-          data-slot={open ? "bulk-bar" : undefined}
+          data-slot="bulk-bar"
           data-state={open ? "open" : "closed"}
           role={open ? "region" : undefined}
           aria-label={open ? "Bulk actions" : undefined}
@@ -128,7 +128,7 @@ export function BulkBar({
               hadFocus.current = false
           }}
           className={cn(
-            "sticky bottom-[calc(0.75rem+var(--form-bar-clearance))] z-20 flex min-h-12 flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border bg-popover px-3 py-2 text-sm text-popover-foreground shadow-popup duration-150 motion-reduce:animate-none motion-reduce:transition-none",
+            "sticky bottom-3 z-20 flex min-h-12 flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border bg-popover px-3 py-2 text-sm text-popover-foreground shadow-popup duration-150 motion-reduce:animate-none motion-reduce:transition-none",
             open
               ? "animate-in fade-in-0 slide-in-from-bottom-2"
               : "pointer-events-none animate-out fill-mode-forwards fade-out-0 slide-out-to-bottom-2",

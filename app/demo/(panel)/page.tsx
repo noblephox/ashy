@@ -4,6 +4,9 @@ import { serverDemoApi } from "@/lib/demo-server-api"
 export const metadata = { title: "Overview" }
 
 export default async function DemoOverviewPage() {
-  const initial = await serverDemoApi.overview()
-  return <OverviewScreen initial={initial} />
+  const [initial, fetchedAt] = await Promise.all([
+    serverDemoApi.overview(),
+    serverDemoApi.now(),
+  ])
+  return <OverviewScreen initial={initial} fetchedAt={fetchedAt} />
 }

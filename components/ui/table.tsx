@@ -3,13 +3,16 @@
 import * as React from "react"
 import { cn } from "cn"
 
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? React.useLayoutEffect : React.useEffect
+
 function Table({ className, ...props }: React.ComponentProps<"table">) {
   // Local edit: a table wider than its frame scrolls inside it
   // (DESIGN.md §5): then the frame is focusable and named (arrow keys
   // scroll it) and its right edge fades while more columns are hidden.
   const ref = React.useRef<HTMLDivElement>(null)
   const [scroll, setScroll] = React.useState<"none" | "more" | "end">("none")
-  React.useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const el = ref.current
     if (!el) return
     const update = () => {
@@ -26,10 +29,15 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
     el.addEventListener("scroll", update, { passive: true })
     if (typeof ResizeObserver === "undefined")
       return () => el.removeEventListener("scroll", update)
-    const observer = new ResizeObserver(update)
+    let raf = 0
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(update)
+    })
     observer.observe(el)
     if (el.firstElementChild) observer.observe(el.firstElementChild)
     return () => {
+      cancelAnimationFrame(raf)
       el.removeEventListener("scroll", update)
       observer.disconnect()
     }

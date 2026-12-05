@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Motion" }
 const ALLOWED = [
   {
     what: "Page entrance",
-    how: "animate-page-in on <main>: 160ms, opacity only",
+    how: "animate-page-in on PageFrame: 150ms, opacity only",
     why: "Nothing moves, so a skeleton → content swap never shifts the layout.",
   },
   {

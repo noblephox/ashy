@@ -76,7 +76,11 @@ export default async function DemoLayout({
     ...group,
     items: group.items.map((item) =>
       item.href === "/demo/items" && overview.totals.attention > 0
-        ? { ...item, badge: overview.totals.attention }
+        ? {
+            ...item,
+            badge: overview.totals.attention,
+            badgeLabel: `${overview.totals.attention} need attention`,
+          }
         : item
     ),
   }))

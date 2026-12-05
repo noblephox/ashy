@@ -63,10 +63,10 @@ export function createDemoApi(fetcher: Fetcher) {
       }>("/items/bulk", jsonInit({ ids, action }, "POST")),
     notifications: (signal?: AbortSignal) =>
       fetcher<DemoNotification[]>("/notifications", { signal }),
-    markRead: (id?: string) =>
+    markRead: (id?: string, read = true) =>
       fetcher<DemoNotification[]>(
         "/notifications/read",
-        jsonInit(id ? { id } : {}, "POST")
+        jsonInit(id ? { id, read } : { read }, "POST")
       ),
     settings: (signal?: AbortSignal) =>
       fetcher<DemoSettings>("/settings", { signal }),

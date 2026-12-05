@@ -48,19 +48,21 @@ export function NotificationsBellExample() {
   const [items, setItems] = useState(SAMPLE)
   const unread = items.filter((item) => !item.read).length
   return (
-    <NotificationsBell
-      label="Workspace alerts"
-      items={items}
-      unread={unread}
-      now={NOW}
-      onMarkRead={(item, read) =>
-        setItems((all) =>
-          all.map((one) => (one.id === item.id ? { ...one, read } : one))
-        )
-      }
-      onMarkAllRead={() =>
-        setItems((all) => all.map((one) => ({ ...one, read: true })))
-      }
-    />
+    <div className="flex justify-end">
+      <NotificationsBell
+        label="Workspace alerts"
+        items={items}
+        unread={unread}
+        now={NOW}
+        onMarkRead={(item, read) =>
+          setItems((all) =>
+            all.map((one) => (one.id === item.id ? { ...one, read } : one))
+          )
+        }
+        onMarkAllRead={() =>
+          setItems((all) => all.map((one) => ({ ...one, read: true })))
+        }
+      />
+    </div>
   )
 }

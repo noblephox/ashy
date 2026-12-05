@@ -35,33 +35,37 @@ export function DefinitionList({
   className,
   children,
 }: {
-  /** Columns from sm (phones: 2; `1`: one column at every width). */
+  /** Maximum columns in wide containers (automatically collapses in narrow cards/asides). */
   columns?: 1 | 2 | 3 | 4
   className?: string
   children: React.ReactNode
 }) {
   return (
-    <dl
-      data-badge-size="regular"
-      className={cn(
-        "grid gap-x-6 gap-y-4",
-        columns === 1 ? "grid-cols-1" : "grid-cols-2",
-        columns === 3 && "sm:grid-cols-3",
-        columns === 4 && "sm:grid-cols-4",
-        className
-      )}
-    >
-      {children}
-    </dl>
+    <div className="@container min-w-0">
+      <dl
+        data-badge-size="regular"
+        className={cn(
+          "grid grid-cols-1 gap-x-6 gap-y-4",
+          columns >= 2 && "@[22rem]:grid-cols-2",
+          columns >= 3 && "@[34rem]:grid-cols-3",
+          columns >= 4 && "@[46rem]:grid-cols-4",
+          className
+        )}
+      >
+        {children}
+      </dl>
+    </div>
   )
 }
 
 /**
  * A plain-text value wraps after `@ . _ -` first, never mid-word;
- * `break-words` is only the last resort for one unbroken run. An email
- * keeps its domain whole: "billing@" / "example.com".
+ * `break-words` is only the last resort for one unbroken run. Short atomic
+ * tokens (IDs, slugs, versions <= 20 chars with no whitespace) stay intact.
+ * An email keeps its domain whole: "billing@" / "example.com".
  */
 function withBreaks(text: string) {
+  if (text.length <= 20 && !/\s/.test(text)) return text
   const at = text.lastIndexOf("@")
   const local = at > 0 ? text.slice(0, at + 1) : text
   const parts = [

@@ -17,7 +17,7 @@ import { FilterChips } from "@/components/kit/filter-chips"
 import { LinkButton } from "@/components/kit/link-button"
 import { ListTable, type ListColumn } from "@/components/kit/list-table"
 import { PageHeader } from "@/components/kit/page-header"
-import { Pager } from "@/components/kit/pager"
+import { Pager, afterPageChange } from "@/components/kit/pager"
 import { RowMenu } from "@/components/kit/row-menu"
 import { SearchInput } from "@/components/kit/search-input"
 import { SelectField } from "@/components/kit/select-field"
@@ -26,6 +26,7 @@ import { StatusBadge, statusOf } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
 import { toastUndo } from "@/components/kit/undo-toast"
+import { Button } from "@/components/ui/button"
 import { toast } from "@/components/ui/toast"
 import { useRowSelection } from "@/hooks/use-row-selection"
 import { useSearchState } from "@/hooks/use-search-state"
@@ -306,6 +307,9 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
     params.owner,
     params.attention,
   ].filter(Boolean).length
+  const fieldsActive = [params.q, params.category, params.owner].filter(
+    Boolean
+  ).length
 
   const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize))
   const offset = (page - 1) * data.pageSize
@@ -319,8 +323,16 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
       count={data.items.length}
       hasPrev={page > 1}
       hasNext={page < totalPages}
-      onPrev={() => setParams({ page: String(Math.max(1, page - 1)) })}
-      onNext={() => setParams({ page: String(Math.min(totalPages, page + 1)) })}
+      prevLabel="Previous"
+      nextLabel="Next"
+      onPrev={() => {
+        setParams({ page: String(Math.max(1, page - 1)) })
+        afterPageChange(document.getElementById("workspace-items-table"))
+      }}
+      onNext={() => {
+        setParams({ page: String(Math.min(totalPages, page + 1)) })
+        afterPageChange(document.getElementById("workspace-items-table"))
+      }}
     />
   )
 
@@ -328,7 +340,6 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
     <div className="grid gap-6">
       <PageHeader
         title="Items"
-        description="Manage workspace items, filter by status or owner, and run bulk updates."
         actions={
           <LinkButton href="/demo/items/new" variant="default" size="sm">
             <PlusIcon aria-hidden />
@@ -339,41 +350,50 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
 
       <FilterBar
         active={activeFilters}
+        fieldsActive={fieldsActive}
         onClear={resetParams}
         primary={
-          <SearchInput
-            id="demo-items-search"
-            value={params.q}
-            onChange={(q) => setParams({ q, page: "1" })}
-            placeholder="Filter by name, owner, or tag"
+          <FilterChips
+            multiple
+            label="Status"
+            value={selectedStatuses}
+            onChange={(next) =>
+              setParams({ status: next.join(","), attention: "", page: "1" })
+            }
+            chips={[
+              {
+                value: "active",
+                label: "Active",
+                count: data.facets.status.active,
+                tone: "ok",
+              },
+              {
+                value: "degraded",
+                label: "Degraded",
+                count: data.facets.status.degraded,
+                tone: "warn",
+              },
+              {
+                value: "failed",
+                label: "Failed",
+                count: data.facets.status.failed,
+                tone: "danger",
+              },
+              {
+                value: "paused",
+                label: "Paused",
+                count: data.facets.status.paused,
+                tone: "neutral",
+              },
+            ]}
           />
         }
       >
-        <FilterChips
-          multiple
-          label="Status"
-          value={selectedStatuses}
-          onChange={(next) =>
-            setParams({ status: next.join(","), attention: "", page: "1" })
-          }
-          chips={[
-            {
-              value: "active",
-              label: `Active (${data.facets.status.active})`,
-            },
-            {
-              value: "degraded",
-              label: `Degraded (${data.facets.status.degraded})`,
-            },
-            {
-              value: "failed",
-              label: `Failed (${data.facets.status.failed})`,
-            },
-            {
-              value: "paused",
-              label: `Paused (${data.facets.status.paused})`,
-            },
-          ]}
+        <SearchInput
+          id="demo-items-search"
+          value={params.q}
+          onChange={(q) => setParams({ q, page: "1" })}
+          placeholder="Filter by name, owner, or tag"
         />
         <SelectField
           value={params.category || ALL_VALUE}
@@ -434,7 +454,36 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
                 <span className="truncate font-mono text-sm font-medium">
                   {row.name}
                 </span>
-                <StatusBadge look={statusOf(ITEM_STATUS, row.status)} />
+                <div className="flex shrink-0 items-center gap-1">
+                  <StatusBadge look={statusOf(ITEM_STATUS, row.status)} />
+                  <RowMenu
+                    label={`Actions for ${row.name}`}
+                    items={[
+                      {
+                        label: "Edit",
+                        icon: PencilIcon,
+                        href: `/demo/items/${row.id}/edit`,
+                      },
+                      row.status === "paused"
+                        ? {
+                            label: "Resume",
+                            icon: PlayIcon,
+                            onSelect: () => void runTransition(row, "resume"),
+                          }
+                        : {
+                            label: "Pause",
+                            icon: PauseIcon,
+                            onSelect: () => void runTransition(row, "pause"),
+                          },
+                      {
+                        label: "Delete",
+                        icon: Trash2Icon,
+                        destructive: "dialog",
+                        onSelect: () => setConfirmDelete(row),
+                      },
+                    ]}
+                  />
+                </div>
               </div>
               <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                 <span className="truncate">
@@ -447,6 +496,12 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
             </div>
           )}
           sort={sortToken}
+          sortOptions={[
+            { value: "name", label: "Name (A–Z)" },
+            { value: "-name", label: "Name (Z–A)" },
+            { value: "-throughput", label: "Throughput (high)" },
+            { value: "-updatedAt", label: "Recently updated" },
+          ]}
           onSortChange={(next) => {
             const desc = next.startsWith("-")
             setParams({
@@ -458,6 +513,7 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
           loading={loading}
           columnsKey="demo-items"
           selection={selection}
+          selectionNoun={{ one: "item", other: "items" }}
           bulkBusy={bulk.busy !== null}
           bulkActions={(ids) => (
             <>
@@ -490,7 +546,12 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
           )}
           empty={
             activeFilters > 0 ? (
-              <NoMatches what="items" />
+              <div className="flex flex-col items-center gap-2">
+                <NoMatches what="items" />
+                <Button variant="outline" size="xs" onClick={resetParams}>
+                  Clear filters
+                </Button>
+              </div>
             ) : (
               "No workspace items yet."
             )

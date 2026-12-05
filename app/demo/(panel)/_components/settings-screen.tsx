@@ -6,17 +6,11 @@ import { toast } from "@/components/ui/toast"
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
 import { FormBar } from "@/components/kit/form-bar"
 import { MainAside } from "@/components/kit/layout"
-import { useLeaveGuard } from "@/components/kit/leave-guard"
+import { LeaveGuardDialog, useLeaveGuard } from "@/components/kit/leave-guard"
 import { PageHeader } from "@/components/kit/page-header"
 import { SelectField } from "@/components/kit/select-field"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Field,
   FieldContent,
@@ -51,7 +45,58 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
   const [formErrors, setFormErrors] = useState<string[]>([])
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved)
-  useLeaveGuard(dirty && !saving)
+  const guard = useLeaveGuard(dirty && !saving)
+
+  const changes: Array<{ label: string; from: string; to: string }> = []
+  if (draft.workspaceName !== saved.workspaceName) {
+    changes.push({
+      label: "Workspace name",
+      from: saved.workspaceName,
+      to: draft.workspaceName || "—",
+    })
+  }
+  if (draft.refreshIntervalSec !== saved.refreshIntervalSec) {
+    changes.push({
+      label: "Refresh interval",
+      from: `${saved.refreshIntervalSec}s`,
+      to: `${draft.refreshIntervalSec}s`,
+    })
+  }
+  if (draft.defaultCategory !== saved.defaultCategory) {
+    changes.push({
+      label: "Default category",
+      from: saved.defaultCategory,
+      to: draft.defaultCategory,
+    })
+  }
+  if (draft.retentionDays !== saved.retentionDays) {
+    changes.push({
+      label: "Audit retention",
+      from: `${saved.retentionDays}d`,
+      to: `${draft.retentionDays}d`,
+    })
+  }
+  if (draft.alertWebhook !== saved.alertWebhook) {
+    changes.push({
+      label: "Alert webhook",
+      from: saved.alertWebhook || "none",
+      to: draft.alertWebhook || "none",
+    })
+  }
+  if (draft.digestEnabled !== saved.digestEnabled) {
+    changes.push({
+      label: "Daily summary digest",
+      from: saved.digestEnabled ? "On" : "Off",
+      to: draft.digestEnabled ? "On" : "Off",
+    })
+  }
+  if (draft.strictValidation !== saved.strictValidation) {
+    changes.push({
+      label: "Strict slug validation",
+      from: saved.strictValidation ? "On" : "Off",
+      to: draft.strictValidation ? "On" : "Off",
+    })
+  }
 
   async function save() {
     setSaving(true)
@@ -79,10 +124,7 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
 
   return (
     <div className="grid gap-6">
-      <PageHeader
-        title="Settings"
-        description="Configure polling cadence, retention windows, and alert delivery."
-      />
+      <PageHeader title="Settings" />
 
       <form
         onSubmit={(e) => {
@@ -93,19 +135,35 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
       >
         <MainAside
           aside={
-            <Card>
+            <Card className="lg:sticky lg:top-20">
               <CardHeader>
-                <CardTitle>About changes</CardTitle>
+                <CardTitle>Pending changes</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-2 text-sm text-muted-foreground">
-                <p>
-                  Settings apply immediately to the in-memory demo store for
-                  this server session.
-                </p>
-                <p>
-                  Try entering an invalid webhook URL or a retention window
-                  below 7 days to inspect inline 422 validation errors.
-                </p>
+              <CardContent className="text-sm">
+                {changes.length === 0 ? (
+                  <p className="text-muted-foreground">
+                    No unsaved edits. Changes appear here before you apply them.
+                  </p>
+                ) : (
+                  <dl className="grid gap-3">
+                    {changes.map((c) => (
+                      <div key={c.label} className="grid gap-0.5">
+                        <dt className="text-xs text-muted-foreground">
+                          {c.label}
+                        </dt>
+                        <dd className="min-w-0 font-mono text-xs break-words">
+                          <span className="text-muted-foreground line-through">
+                            {c.from}
+                          </span>{" "}
+                          <span aria-hidden>→</span>{" "}
+                          <span className="font-medium text-foreground">
+                            {c.to}
+                          </span>
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
               </CardContent>
             </Card>
           }
@@ -114,9 +172,6 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
               <Card>
                 <CardHeader>
                   <CardTitle>General</CardTitle>
-                  <CardDescription>
-                    Default labels and polling intervals for workspace screens.
-                  </CardDescription>
                 </CardHeader>
                 <CardContent>
                   <FieldGroup>
@@ -198,9 +253,6 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
               <Card>
                 <CardHeader>
                   <CardTitle>Retention & alerts</CardTitle>
-                  <CardDescription>
-                    Audit history window and outbound webhook destination.
-                  </CardDescription>
                 </CardHeader>
                 <CardContent>
                   <FieldGroup>
@@ -322,6 +374,7 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
         destructive={false}
         onConfirm={save}
       />
+      <LeaveGuardDialog guard={guard} />
     </div>
   )
 }

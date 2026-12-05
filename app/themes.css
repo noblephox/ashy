@@ -544,9 +544,3 @@
   --sidebar-primary-foreground: var(--primary-foreground);
   --sidebar-ring: var(--ring);
 }
-
-/* Disable transitions for 1 frame while switching themes to avoid muddy crossfades. */
-[data-theme-switching],
-[data-theme-switching] * {
-  transition: none !important;
-}

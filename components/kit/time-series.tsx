@@ -199,6 +199,7 @@ export function TimeSeries<T extends { at: string }>({
               fill={`var(--color-${item.key})`}
               fillOpacity={0.12}
               strokeWidth={1.5}
+              activeDot={{ r: 3.5 }}
               isAnimationActive={false}
             />
           ))}

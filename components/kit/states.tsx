@@ -288,7 +288,7 @@ export function PageSkeleton({
               <Skeleton className="h-8 w-36" />
             </div>
           ) : null}
-          <div className="overflow-hidden surface">
+          <div className="overflow-clip surface">
             <div className="h-9 border-b bg-table-tint" />
             {Array.from({ length: rows }, (_, index) => (
               <div

@@ -87,6 +87,7 @@ export function CappedList<T>({
   getKey,
   renderItem,
   id,
+  variant = "framed",
   className,
   itemClassName,
   "aria-label": ariaLabel,
@@ -97,6 +98,8 @@ export function CappedList<T>({
   getKey: (item: T, index: number) => React.Key
   renderItem: (item: T, index: number) => React.ReactNode
   id?: string
+  /** `"framed"` (default) wraps the list in a surface with row dividers; `"plain"` renders an unstyled `<ul>`. */
+  variant?: "framed" | "plain"
   /** On the `<ul>`. */
   className?: string
   /** On each `<li>`. */
@@ -106,7 +109,15 @@ export function CappedList<T>({
   const capped = useCapped(items, cap)
   return (
     <div className="grid min-w-0 gap-2">
-      <ul id={id} aria-label={ariaLabel} className={cn("min-w-0", className)}>
+      <ul
+        id={id}
+        aria-label={ariaLabel}
+        className={cn(
+          "min-w-0",
+          variant === "framed" && "overflow-clip divide-y divide-border surface",
+          className
+        )}
+      >
         {capped.shown.map((item, i) => (
           <li key={getKey(item, i)} className={itemClassName}>
             {renderItem(item, i)}

@@ -133,24 +133,6 @@
   --radius-2xl: max(0px, calc(var(--radius) * 1.8));
   --radius-3xl: max(0px, calc(var(--radius) * 2.2));
   --radius-4xl: max(0px, calc(var(--radius) * 2.6));
-
-  @keyframes accordion-down {
-    from {
-      height: 0;
-    }
-    to {
-      height: var(--accordion-panel-height, auto);
-    }
-  }
-
-  @keyframes accordion-up {
-    from {
-      height: var(--accordion-panel-height, auto);
-    }
-    to {
-      height: 0;
-    }
-  }
 }
 
 @layer base {

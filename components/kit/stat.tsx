@@ -35,7 +35,7 @@ export function Stat({
         "grid min-w-0 content-start gap-1",
         // Opaque fill (the strip's hairlines show through a translucent one).
         href &&
-          "relative cursor-pointer transition-colors hover:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))] has-[[data-row-link]:focus-visible]:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))]",
+          "relative cursor-pointer transition-colors hover:bg-table-tint has-[[data-row-link]:focus-visible]:bg-table-tint",
         className
       )}
     >

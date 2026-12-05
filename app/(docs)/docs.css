@@ -1,6 +1,8 @@
 /* Showcase-only CSS (code blocks and token-driven Shiki highlighting). */
 
 .code-block {
+  min-width: 0;
+  max-width: 100%;
   max-height: calc(31rem + var(--code-bar, 0px));
   overflow: auto;
   padding: 1rem;

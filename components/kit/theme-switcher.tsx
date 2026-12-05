@@ -35,8 +35,8 @@ const MODES = [
 const noopSubscribe = () => () => {}
 
 /**
- * Appearance switcher for the shell top bar: light/dark/system mode plus 16
- * curated shadcn OKLCH themes with zero-FOUC cookie persistence.
+ * Appearance switcher for the shell top bar: light/dark/system mode plus 12
+ * distinct shadcn OKLCH themes with zero-FOUC cookie persistence.
  */
 export function ThemeSwitcher({ className }: { className?: string }) {
   const { theme: mode, resolvedTheme, setTheme: setMode } = useTheme()
@@ -62,9 +62,9 @@ export function ThemeSwitcher({ className }: { className?: string }) {
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
+                  size="default"
                   aria-label={`Appearance (${activeMeta.label}, ${activeMode})`}
-                  className={cn("gap-2 px-2", className)}
+                  className={cn("h-8 gap-2 px-2", className)}
                 >
                   <span
                     aria-hidden="true"
@@ -84,7 +84,11 @@ export function ThemeSwitcher({ className }: { className?: string }) {
         </TooltipContent>
       </Tooltip>
 
-      <PopoverContent align="end" sideOffset={8} className="w-80 gap-3 p-3">
+      <PopoverContent
+        align="end"
+        sideOffset={8}
+        className="w-80 max-w-[calc(100vw-2rem)] gap-3 p-3"
+      >
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">
@@ -111,7 +115,7 @@ export function ThemeSwitcher({ className }: { className?: string }) {
                   className={cn(
                     "inline-flex h-8 items-center justify-center gap-1.5 rounded-md text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     selected
-                      ? "bg-background text-foreground shadow-xs"
+                      ? "bg-background text-foreground shadow-xs dark:border dark:border-input dark:bg-input/40"
                       : "text-muted-foreground hover:text-foreground"
                   )}
                 >
@@ -163,14 +167,14 @@ export function ThemeSwitcher({ className }: { className?: string }) {
                     style={{ backgroundColor: surfaceColor }}
                   >
                     <span
-                      className="size-2.5 rounded-full ring-1 ring-black/10"
+                      className="size-2.5 rounded-full ring-1 ring-foreground/15"
                       style={{ backgroundColor: dotColor }}
                     />
                   </span>
                   <span className="min-w-0 flex-1 truncate">{item.label}</span>
                   {selected ? (
                     <CheckIcon
-                      className="size-3.5 shrink-0 text-primary"
+                      className="size-3.5 shrink-0 text-foreground"
                       aria-hidden="true"
                     />
                   ) : null}

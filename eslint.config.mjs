@@ -5,7 +5,7 @@ import nextTs from "eslint-config-next/typescript"
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
-  // Design rules as code (DESIGN.md › No clickable text, › Dropdowns).
+  // Design rules as code (docs/DESIGN_GUIDELINES.md › Buttons & Navigation Links, › Forms).
   //
   // No clickable text: a bare <Link> renders words that navigate. A link is a
   // Button (`render={<Link … />}`), a LinkButton (components/kit/link-button.tsx), an EntityChip,
@@ -26,37 +26,49 @@ const eslintConfig = defineConfig([
           selector:
             "JSXElement[openingElement.name.name=/^(Link|IntentLink)$/]:not(JSXAttribute[name.name='render'] JSXElement)",
           message:
-            "No clickable text: use RowLink (a whole row), LinkButton or a Button with render={<Link … />} (DESIGN.md).",
+            "No clickable text: use RowLink (a whole row), LinkButton or a Button with render={<Link … />} (docs/DESIGN_GUIDELINES.md).",
         },
         {
           selector:
             "JSXOpeningElement[name.name='a']:not(JSXAttribute[name.name='render'] JSXOpeningElement) > JSXAttribute[name.name='href']",
           message:
-            "No clickable text: an <a href> needs to be a Button (render={<a … />}) or a LinkButton (DESIGN.md).",
+            "No clickable text: an <a href> needs to be a Button (render={<a … />}) or a LinkButton (docs/DESIGN_GUIDELINES.md).",
         },
         {
           selector:
             "JSXAttribute[name.name=/^(className)$/] Literal[value=/(^|\\s)(hover:)?underline(\\s|$)/]",
           message:
-            "No underlined text: links are LinkButtons or Buttons (DESIGN.md).",
+            "No underlined text: links are LinkButtons or Buttons (docs/DESIGN_GUIDELINES.md).",
         },
         {
           selector:
             "JSXOpeningElement[name.name=/^(span|div|td|p|li)$/] > JSXAttribute[name.name=/^onClick(Capture)?$/]",
           message:
-            "No clickable text: put the action on a Button, not a span/div/td/p/li (DESIGN.md).",
+            "No clickable text: put the action on a Button, not a span/div/td/p/li (docs/DESIGN_GUIDELINES.md).",
         },
-        // One dropdown family: no OS menus or pickers.
+        // One dropdown / control family: no OS menus, pickers, or raw range sliders.
         {
           selector: "JSXOpeningElement[name.name=/^(select|datalist)$/]",
           message:
-            "No native <select>/<datalist> (OS menu): use SelectField, SearchSelect or MultiSelect from components/kit (DESIGN.md › Dropdowns).",
+            "No native <select>/<datalist> (OS menu): use SelectField, SearchSelect or MultiSelect from components/kit (docs/DESIGN_GUIDELINES.md §5).",
         },
         {
           selector:
             "JSXAttribute[name.name='type'][value.value=/^(date|time|datetime-local|month|week|color)$/]",
           message:
-            "No OS picker inputs: use DateField or DateTimeField from components/kit (DESIGN.md › Dropdowns).",
+            "No OS picker inputs: use DateField or DateTimeField from components/kit (docs/DESIGN_GUIDELINES.md §5).",
+        },
+        {
+          selector:
+            "JSXAttribute[name.name='type'][value.value='range']",
+          message:
+            "No raw range input: use Slider from components/ui/slider (docs/DESIGN_GUIDELINES.md §5).",
+        },
+        {
+          selector:
+            "JSXAttribute[name.name='type'][value.value='search']",
+          message:
+            "Use SearchInput from components/kit/search-input instead of a raw type=\"search\" input (docs/DESIGN_GUIDELINES.md §5).",
         },
       ],
     },

@@ -18,6 +18,7 @@ import {
  * mutations flow through `/api/*` → `/mock-backend/*`.
  */
 export const serverDemoApi = {
+  now: cache(async () => Date.now()),
   overview: cache(async () => getOverview()),
   items: cache(async (query: ListItemsQuery = {}) => listItems(query)),
   item: cache(async (id: string) => getItem(id) ?? null),

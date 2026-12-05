@@ -41,7 +41,9 @@ function applyThemeAttribute(theme: ThemeId) {
   // Flush styles while transitions are suppressed to avoid partial-frame flashes.
   void window.getComputedStyle(root).color
   requestAnimationFrame(() => {
-    delete root.dataset.themeSwitching
+    requestAnimationFrame(() => {
+      delete root.dataset.themeSwitching
+    })
   })
 }
 

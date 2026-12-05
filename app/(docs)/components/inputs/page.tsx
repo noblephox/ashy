@@ -41,7 +41,7 @@ export default function InputsPage() {
             </>,
             <>
               On/off that applies on save: <code>Switch</code>; one of a few
-              visible options: <code>RadioGroup</code>.
+              visible options: <code>Segmented</code>.
             </>,
             <>
               Filtering a list by text: <code>SearchInput</code>.

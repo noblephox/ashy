@@ -663,10 +663,13 @@ export function listNotifications(): DemoNotification[] {
   return [...getStore().notifications]
 }
 
-export function markNotificationsRead(id?: string): DemoNotification[] {
+export function markNotificationsRead(
+  id?: string,
+  read = true
+): DemoNotification[] {
   const store = getStore()
   store.notifications = store.notifications.map((n) =>
-    !id || n.id === id ? { ...n, read: true } : n
+    !id || n.id === id ? { ...n, read } : n
   )
   return [...store.notifications]
 }

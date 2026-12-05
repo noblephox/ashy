@@ -1,8 +1,11 @@
 "use client"
 
-import { useLayoutEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 
 import { cn } from "@/lib/utils"
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect
 
 type Fade = "none" | "top" | "bottom" | "both"
 
@@ -26,7 +29,7 @@ export function CodeScroll({
   const ref = useRef<HTMLDivElement>(null)
   const [fade, setFade] = useState<Fade>("none")
   const [bar, setBar] = useState(0)
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const el = ref.current
     if (!el) return
     const update = () => {
@@ -42,9 +45,14 @@ export function CodeScroll({
     el.addEventListener("scroll", update, { passive: true })
     if (typeof ResizeObserver === "undefined")
       return () => el.removeEventListener("scroll", update)
-    const observer = new ResizeObserver(update)
+    let raf = 0
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(update)
+    })
     observer.observe(el)
     return () => {
+      cancelAnimationFrame(raf)
       el.removeEventListener("scroll", update)
       observer.disconnect()
     }

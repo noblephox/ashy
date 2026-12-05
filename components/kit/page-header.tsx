@@ -8,13 +8,15 @@ import { cn } from "@/lib/utils"
 /**
  * The top of every screen: an optional "← Back to <parent>" button (it
  * retraces the tab's journey; the breadcrumb's ancestors jump to a
- * section), a title, one muted line under it, and actions on the right. Identifiers (project, pool, job names) set
- * `mono` so they read as the exact string the backend uses.
+ * section), a title, optional `meta` badges next to the title, an optional
+ * `description` (omit by default unless communicating a non-obvious constraint
+ * or live count), and actions on the right. Identifiers (project, pool, job
+ * names) set `mono` so they read as the exact string the backend uses.
  *
- * `status` (Freshness, a live line) sits under the actions, right-aligned
- * beside the description: its text changes width every second, and inside
- * the actions row it would push the buttons around. On phones it takes its
- * own line under everything else.
+ * `status` / `freshness` (a live `Freshness` line) sits under the actions,
+ * right-aligned: its text changes width every second, and inside the actions
+ * row it would push buttons around. Never pass a `StatusBadge` to `status` —
+ * status badges belong in `meta` beside the title or in a `Facts` / table cell.
  */
 export function PageHeader({
   title,
@@ -22,6 +24,7 @@ export function PageHeader({
   back,
   actions,
   status,
+  freshness,
   meta,
   mono = false,
   className,
@@ -30,13 +33,16 @@ export function PageHeader({
   description?: React.ReactNode
   back?: { href: string; label: string }
   actions?: React.ReactNode
-  /** A live line under the actions, such as Freshness. */
+  /** A live line under the actions, such as Freshness (alias: `freshness`). */
   status?: React.ReactNode
-  /** Badges next to the title: status, region, mode. */
+  /** Preferred name for the live Freshness slot under actions. */
+  freshness?: React.ReactNode
+  /** Badges next to the title: status, category, copy button. */
   meta?: React.ReactNode
   mono?: boolean
   className?: string
 }) {
+  const liveLine = freshness ?? status
   return (
     // Off-row badges (status, region, tags by the title) take the regular
     // size (DESIGN.md §6 Badges).
@@ -60,7 +66,7 @@ export function PageHeader({
       <div
         className={cn(
           "grid gap-x-3 gap-y-1 sm:gap-x-6",
-          actions || status
+          actions || liveLine
             ? "grid-cols-[minmax(0,1fr)_auto]"
             : "grid-cols-[minmax(0,1fr)]"
         )}
@@ -91,7 +97,8 @@ export function PageHeader({
             data-slot="page-actions"
             className={cn(
               "col-start-2 row-start-1 flex min-h-8 max-w-full flex-wrap items-center justify-end gap-2 self-start",
-              "max-lg:has-[>:nth-child(2)]:col-span-2 max-lg:has-[>:nth-child(2)]:col-start-1 max-lg:has-[>:nth-child(2)]:row-start-3 max-lg:has-[>:nth-child(2)]:mt-2 max-lg:has-[>:nth-child(2)]:justify-start"
+              "max-lg:has-[>:nth-child(2)]:col-span-2 max-lg:has-[>:nth-child(2)]:col-start-1 max-lg:has-[>:nth-child(2)]:row-start-3 max-lg:has-[>:nth-child(2)]:mt-2 max-lg:has-[>:nth-child(2)]:justify-start",
+              "max-lg:has-[>div>:nth-child(2)]:col-span-2 max-lg:has-[>div>:nth-child(2)]:col-start-1 max-lg:has-[>div>:nth-child(2)]:row-start-3 max-lg:has-[>div>:nth-child(2)]:mt-2 max-lg:has-[>div>:nth-child(2)]:justify-start"
             )}
           >
             {actions}
@@ -101,18 +108,18 @@ export function PageHeader({
           <p
             className={cn(
               "row-start-2 max-w-3xl text-sm text-muted-foreground",
-              status ? "col-start-1 max-sm:col-span-2" : "col-span-full"
+              liveLine ? "col-start-1 max-sm:col-span-2" : "col-span-full"
             )}
           >
             {description}
           </p>
         ) : null}
-        {status ? (
+        {liveLine ? (
           <div
             data-slot="page-status"
             className="col-start-2 row-start-2 flex min-h-6 items-center justify-end self-start text-sm max-sm:col-span-2 max-sm:col-start-1 max-sm:row-start-4 max-sm:justify-start"
           >
-            {status}
+            {liveLine}
           </div>
         ) : null}
       </div>

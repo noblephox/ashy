@@ -50,7 +50,7 @@ Loaded in `app/layout.tsx` via `next/font/google` with both `latin` and `cyrilli
 | Utility / Token | Definition | When to use |
 |---|---|---|
 | `surface` | `rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10` | Standalone framed panels, tables, lists |
-| `surface-divided` | `grid gap-px overflow-hidden rounded-xl bg-foreground/10 ring-1 ring-foreground/10` | Hairline-divided strips (`StatGrid`, `Facts`, `DefinitionList`) |
+| `surface-divided` | `grid gap-px overflow-clip rounded-xl bg-foreground/10 ring-1 ring-foreground/10` | Hairline-divided strips (`StatGrid`, `Facts`, `DefinitionList`) |
 | `shadow-popup` | Deeper in dark mode (`--popup-shadow`) | All floating overlays: dialogs, sheets, popovers, menus, tooltips, bulk bar, chart tooltips |
 | `shadow-toast` | Tight low-spread shadow (`--toast-shadow`) | Toasts floating over tables |
 | `bg-backdrop` | `oklch(0 0 0 / 0.22)` light, `0.58` dark | Dialog, AlertDialog, and Sheet backdrops |
@@ -58,6 +58,12 @@ Loaded in `app/layout.tsx` via `next/font/google` with both `latin` and `cyrilli
 ### Radii
 Derived dynamically from `--radius` (`0.625rem` default) and clamped with `max(0px, ...)` so sharp (`0rem`) themes never produce negative radii:
 - `rounded-sm` (`0.6×`), `rounded-md` (`0.8×`), `rounded-lg` (`1.0×`, controls & inputs), `rounded-xl` (`1.4×`, cards & surfaces).
+
+### Layout Density & Container Wrapping
+- **Never use viewport breakpoints (`sm:grid-cols-*`, `lg:grid-cols-*`) for dense grids inside narrow containers** (`MainAside` asides, `CardGrid` cells, `Sheet`s, `Dialog`s). Use container queries (`@container`) or explicit `columns={1}` / `columns={2}` on `DefinitionList`.
+- Use `span` on `Definition` items that hold tag lists, chips, or long notes so they occupy the full row instead of squeezing beside narrow key-value cells.
+- **Keep short atomic tokens unbroken**: IDs (`item-010`), slugs, dates, `<Tag>`, and `<StatusBadge>` must not wrap mid-token (`DefinitionList` only injects `<wbr />` into long unbroken identifiers > 20 chars).
+- Prefer `overflow-clip` over `overflow-hidden` on cards and framed surfaces so shadows/rings clip cleanly without creating accidental scroll containers.
 
 ---
 
@@ -112,19 +118,27 @@ Badges and `<Tag>` size automatically by container context (no manual prop guess
 - **Compact** (default & inside `[data-slot="table"]`): pill `20px` high (`12px` text), tag `20px` high (`11px` text).
 - **Regular** (inside `[data-badge-size="regular"]`: `PageHeader`, `CardHeader`, `DialogHeader`, `SheetHeader`, `Facts`, `Stat`): pill `24px` high (`13px` text), tag `24px` high (`13px` text).
 
+### Status Badge Placement
+- **Never place status badges beneath or inside action button rows.**
+- Status badges belong beside the entity `<h1>` title (`PageHeader` `meta` slot) or inside a structured table/facts cell.
+- **Never duplicate** the same status indicator in both `PageHeader` and the immediately adjacent `Facts` strip.
+
 ---
 
 ## 5. Forms, Labels & Selects
 
-- **No native `<select>` or native `<input type="date|time|datetime-local">`** (enforced by ESLint). Use:
+- **No native `<select>`, `<datalist>`, or OS picker/slider inputs (`date|time|datetime-local|month|week|color|range`)** (enforced by ESLint). Use:
   - `SelectField` — single select over small lists.
   - `SearchSelect` — searchable single select (Base UI `Combobox`).
   - `MultiSelect` — searchable multi-select with token chips and keyboard arrow navigation.
   - `DateField` / `DateTimeField` — locale-aware strict calendar input + popover picker.
-- **Field structure (`components/ui/field.tsx`)**: wrap every input in `<Field data-invalid={Boolean(err) || undefined}>` with `<FieldLabel>`, control (`aria-invalid`), optional `<FieldDescription>`, and `<FieldError>` (styled with WCAG AA `text-danger-fg`).
+  - `Slider` (`components/ui/slider.tsx`) — continuous or stepped range selection.
+  - `SearchInput` (`components/kit/search-input.tsx`) — search boxes (never raw `<Input type="search">`).
+  - Native number spinners, WebKit search cancel buttons, and browser autofill fills are normalized globally in `app/kit.css`.
+- **Field structure (`components/ui/field.tsx`)**: wrap every input in `<Field data-invalid={Boolean(err) || undefined}>` with `<FieldLabel>`, control (`aria-invalid`), optional `<FieldDescription>`, and `<FieldError>` (styled with WCAG AA `text-danger-fg`). When a field has a validation error, replace its hint with `<FieldError>` instead of showing both.
 - **Form submission & dirty state**:
   - End every create/edit/settings form with `<FormBar>` (portals into `#shell-foot`, binds `⌘S`, shows dirty status and form-level errors).
-  - Guard unsaved edits with `useLeaveGuard(dirty && !saving)`.
+  - Guard unsaved edits with `const guard = useLeaveGuard(dirty && !saving)` **and** render `<LeaveGuardDialog guard={guard} />` so in-app navigation shows the confirmation dialog instead of silently trapping the user.
   - Map server `422` responses with `fieldErrors(err, FIELD_LIST)` from `lib/api.ts`.
 
 ---
@@ -144,6 +158,10 @@ Badges and `<Tag>` size automatically by container context (no manual prop guess
 - Destructive row deletes use `ConfirmDialog` (when high risk) or immediate delete + `toastUndo()` (with `F6` keyboard jump to Undo).
 - Bulk actions use `useRowSelection` + `useBulkRunner` + `BulkBar` (rendered automatically by `ListTable`/`DataTable`).
 
+### Standalone Lists & Activity Feeds (`CappedList`)
+- Standalone lists and activity feeds must be visually bounded (`surface divide-y divide-border`, the default `variant="framed"` on `CappedList`) and aligned to their section heading — never bare floating paragraphs with orphan left padding.
+- Distinguish event severity with semantic tone dots (`bg-ok`, `bg-info`, `bg-warn`, `bg-destructive`) rather than raw text colors or unframed borders.
+
 ---
 
 ## 7. Required Screen States & Motion
@@ -156,7 +174,18 @@ Every data-driven screen must handle all 5 states (`components/kit/states.tsx`):
 5. **Failure**: `ErrorState` with `describeError(err)` and `onRetry` (using `startTransition(() => { router.refresh(); reset() })` in `error.tsx`).
 
 ### Motion Budget
-- Page mount: `animate-page-in` (`150ms ease-out`, opacity-only, zero layout shift).
-- Popups, menus, dialogs, tooltips: `100ms` fade + subtle zoom (`duration-100`).
-- Sheets: `150ms` backdrop / `200ms` slide (`data-starting-style` / `data-ending-style`).
-- Reduced motion (`prefers-reduced-motion: reduce`): collapses all transitions/animations except `[data-slot="spinner"]` so loading states remain legible.
+- Unified easing: `cubic-bezier(0.22, 1, 0.36, 1)` across overlays, drawers, sidebars, and toasts.
+- Page transitions: `PageFrame` runs `animate-page-in` (`150ms ease-out`, opacity-only, zero layout shift) on pathname change.
+- Popups, menus, selects, comboboxes, dialogs, alert dialogs, tooltips: Base UI `transition-[opacity,transform]` (`120ms`–`150ms`) with symmetric `data-starting-style` / `data-ending-style` and `data-ending-style:pointer-events-none`. `TooltipProvider` defaults to a `300ms` hover-intent delay.
+- Sheets & Sidebar: `200ms` off-edge slide / rail collapse (`ease-[cubic-bezier(0.22,1,0.36,1)]`).
+- Reduced motion (`prefers-reduced-motion: reduce`): collapses all transitions/animations except `[data-slot="spinner"]` / `.animate-spin` so loading indicators remain legible.
+
+---
+
+## 8. Copy Restraint & Operator Density
+
+Admin panels are built for **repeat operators**, not first-time onboarding tours:
+- **Omit `description`, `CardDescription`, and `FieldDescription` by default.** Only include one when it communicates a non-obvious constraint, side effect, unit/format rule, or live count — never to restate the heading or summarize fields already visible on screen.
+- **Never repeat metadata in prose subtitles.** If owner, category, status, or timestamps already appear in `PageHeader` `meta`, `Facts`, or `DefinitionList`, do not paraphrase them into a header subtitle.
+- **No `"e.g. ..."` sample-data placeholders** inside inputs; use short structural labels or omit the placeholder.
+- **No duplicate error + hint**: when a field is invalid, render `<FieldError>` in place of `<FieldDescription>`.

@@ -25,7 +25,7 @@ export function DocPage({
   return (
     <article className="mx-auto grid w-full max-w-4xl animate-page-in grid-cols-[minmax(0,1fr)] gap-12 px-4 pt-8 pb-24 sm:px-8">
       <header className="grid gap-3">
-        <h1 className="text-3xl font-semibold tracking-tight text-balance">
+        <h1 className="font-heading text-3xl font-semibold tracking-tight text-balance">
           {title}
         </h1>
         <div className="max-w-[68ch] text-base text-pretty text-muted-foreground">
@@ -52,13 +52,13 @@ export function DocSection({
   return (
     <section
       id={id}
-      className="grid scroll-mt-4 grid-cols-[minmax(0,1fr)] gap-5"
+      className="grid scroll-mt-4 grid-cols-[minmax(0,1fr)] gap-5 [&>*]:min-w-0"
     >
       <div className="grid gap-0.5">
         {/* The anchor is an icon button beside the title, never the title
             itself (no clickable text). */}
         <div className="group/anchor flex items-center gap-1">
-          <h2 className="text-base leading-8 font-semibold text-balance">
+          <h2 className="font-heading text-base leading-8 font-semibold text-balance">
             {title}
           </h2>
           <Button
@@ -266,13 +266,13 @@ export function StateList({
   )
 }
 
-/** Where a rule set lives in DESIGN.md, under a Rules list. */
+/** Where a rule set lives in docs/DESIGN_GUIDELINES.md, under a Rules list. */
 export function DesignRef({ section }: { section: string }) {
   return (
     <p className="text-xs text-muted-foreground">
       The source of these rules is{" "}
       <span className="font-mono text-foreground/80">
-        DESIGN.md › {section}
+        docs/DESIGN_GUIDELINES.md › {section}
       </span>
       . When this page and that file disagree, fix one of them.
     </p>

@@ -50,7 +50,7 @@ app/globals.css   → Tailwind v4 + tw-animate-css + Base UI state variants + @t
 
 | Visual Property | Light Mode (`:root`) | Dark Mode (`.dark`) |
 |---|---|---|
-| Canvas vs. Card | Tinted canvas (`L=0.974`–`0.978`, `C=0.011`–`0.015`, or `L=1.0` for `neutral`) with crisp elevated cards (`L≈0.996`) and deeper tinted sidebar (`L≈0.955`) | Deep hue-tinted canvas (`L=0.142`–`0.150`, `C=0.016`–`0.032`), elevated tinted cards (`L=0.195`–`0.204`), harmonized sidebar (`L≈0.172`) |
+| Canvas vs. Card | Whisper-thin tinted canvas (`L=0.985`–`0.990`, `C≈0.002`, or `L=1.0` for `neutral`) with crisp elevated cards (`L=1.0`) and subtly tinted sidebar (`L≈0.978`) | Deep near-neutral canvas (`L=0.145`, `C≈0.0035`), elevated cards (`L≈0.195`), harmonized sidebar (`L≈0.175`) |
 | Borders & Inputs | Solid light neutral/tinted borders (`L≈0.90`–`0.915`) | Translucent luminance borders (`11%`–`12%` border, `16%`–`17%` input) |
 | Primary Button | Dark or saturated mid-tone (`L≈0.20`–`0.55`) with light text (except `amber`, which uses `L=0.82` with dark brown `L=0.28` text) | Brighter luminous accent (`L≈0.62`–`0.92`) with dark foreground where `L > 0.65` |
 | Switch Thumb | `data-checked:bg-primary-foreground` (guarantees ≥ 4.5:1 contrast even on light `amber` primary!) | Same token (`data-checked:bg-primary-foreground`), unchecked thumb uses `bg-foreground` |
@@ -123,4 +123,4 @@ All **12 ready-to-use themes** are live-previewable side-by-side in both Light a
 - `--primary-foreground` on `--primary`: **≥ 4.5:1** in both Light and Dark (also powers `Switch` thumb!).
 - `--muted-foreground` on `--muted` and `--card`: **≥ 4.5:1** (keep light `L ≤ 0.54`, dark `L ≥ 0.70`).
 - `--chart-value` on `--card`: clearly legible as a 2px line (avoid light `L > 0.72` on white cards).
-- If `--primary` sits in the orange range (`H ≈ 30–55`), override `--warn` / `--warn-fg` / `--warn-bg` to a distinct yellow (`H ≈ 88–92`), as `stone` does.
+- If `--primary` sits in the orange range (`H ≈ 30–55`), override `--warn` / `--warn-fg` / `--warn-bg` to a distinct yellow (`H ≈ 88–92`), as `orange` does.

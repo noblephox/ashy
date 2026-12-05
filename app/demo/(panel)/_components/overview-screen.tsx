@@ -25,10 +25,16 @@ import { ITEM_STATUS } from "@/lib/demo-filters"
 import type { OverviewPayload, WorkspaceItem } from "@/lib/demo-store"
 import { formatNumber } from "@/lib/format"
 
-export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
+export function OverviewScreen({
+  initial,
+  fetchedAt,
+}: {
+  initial: OverviewPayload
+  fetchedAt: number
+}) {
   const [data, setData] = useState(initial)
   const [loading, setLoading] = useState(false)
-  const [updatedAt, setUpdatedAt] = useState<number>(Date.parse(initial.now))
+  const [updatedAt, setUpdatedAt] = useState<number>(fetchedAt)
   const [error, setError] = useState<string | null>(null)
 
   const refresh = useCallback(async () => {
@@ -51,8 +57,7 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
     <div className="grid gap-8">
       <PageHeader
         title="Overview"
-        description="Workspace health, throughput, and items needing attention."
-        meta={
+        freshness={
           <Freshness
             updatedAt={updatedAt}
             loading={loading}

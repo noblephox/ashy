@@ -75,7 +75,8 @@ async function handle(
     if (method === "POST" && id === "read") {
       const body = await readJson(request)
       const targetId = typeof body.id === "string" ? body.id : undefined
-      return NextResponse.json(markNotificationsRead(targetId))
+      const read = typeof body.read === "boolean" ? body.read : true
+      return NextResponse.json(markNotificationsRead(targetId, read))
     }
   }
 

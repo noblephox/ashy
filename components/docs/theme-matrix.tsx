@@ -52,14 +52,17 @@ function ThemePreviewStrip({
         "rounded-lg border border-border bg-background p-3 text-foreground"
       )}
     >
-      <div className="mb-2 flex items-center justify-between">
-        <span className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-          {mode}
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <span className="text-xs font-medium text-muted-foreground">
+          {mode === "light" ? "Light" : "Dark"}
         </span>
         <div className="flex items-center gap-1.5">
-          <Button size="xs" type="button" tabIndex={-1}>
+          <span
+            aria-hidden="true"
+            className="inline-flex h-6 items-center rounded-md bg-primary px-2 text-xs font-medium text-primary-foreground"
+          >
             Primary
-          </Button>
+          </span>
           <Switch
             checked
             readOnly
@@ -70,20 +73,20 @@ function ThemePreviewStrip({
         </div>
       </div>
 
-      <div className="grid grid-cols-6 gap-1">
+      <div className="grid grid-cols-3 gap-1 sm:grid-cols-6">
         {TOKEN_SWATCHES.map((swatch) => (
           <div
             key={swatch.label}
-            className="flex h-8 flex-col items-center justify-center rounded border border-border/80 px-1 text-[10px] font-medium"
+            className="flex h-8 min-w-0 flex-col items-center justify-center rounded border border-border/80 px-1 text-[10px] font-medium"
             style={{ backgroundColor: swatch.bg, color: swatch.fg }}
             title={`${theme.label} ${mode} ${swatch.label}`}
           >
-            {swatch.label}
+            <span className="truncate">{swatch.label}</span>
           </div>
         ))}
       </div>
 
-      <div className="mt-2 flex items-center justify-between gap-2">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1" aria-label="Chart palette">
           {CHART_SWATCHES.map((token) => (
             <span

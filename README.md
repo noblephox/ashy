@@ -12,7 +12,7 @@ A generic, self-contained Next.js 16 + Tailwind CSS v4 + Base UI admin panel tem
 ## Guidelines
 
 - **[docs/DESIGN_GUIDELINES.md](./docs/DESIGN_GUIDELINES.md)** — Typography, fonts, sizes, buttons, labels, badges, tables, forms, states, motion, and accessibility rules.
-- **[docs/THEMES.md](./docs/THEMES.md)** — Dynamic theme architecture, light vs. dark behavior, full 8-theme color matrix, and adding custom shadcn/tweakcn themes.
+- **[docs/THEMES.md](./docs/THEMES.md)** — Dynamic theme architecture, light vs. dark behavior, full 12-theme color matrix, and adding custom shadcn/tweakcn themes.
 - **[docs/BUILDING_WITH_PANEL.md](./docs/BUILDING_WITH_PANEL.md)** — Quick-start checklist, Next.js 16 / Base UI / TanStack Table v9 gotchas, and snippet index.
 
 ## Commands

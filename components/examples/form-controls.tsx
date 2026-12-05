@@ -1,7 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import { SearchIcon } from "lucide-react"
 
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -39,17 +38,17 @@ export function FormControlsExample() {
   return (
     <FieldGroup className="max-w-md">
       <Field>
-        <FieldLabel htmlFor="ex-search">Search</FieldLabel>
+        <FieldLabel htmlFor="ex-timeout">Request timeout</FieldLabel>
         <InputGroup>
-          <InputGroupAddon>
-            <SearchIcon aria-hidden />
-          </InputGroupAddon>
           <InputGroupInput
-            id="ex-search"
-            type="search"
-            placeholder="Part of a name"
-            autoComplete="off"
+            id="ex-timeout"
+            type="number"
+            inputMode="numeric"
+            defaultValue={5000}
+            min={500}
+            max={60000}
           />
+          <InputGroupAddon align="inline-end">ms</InputGroupAddon>
         </InputGroup>
       </Field>
       <Field>

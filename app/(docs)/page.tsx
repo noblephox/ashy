@@ -122,7 +122,7 @@ export default function OverviewPage() {
             },
             {
               rule: "Dynamic shadcn OKLCH themes with orthogonal dark mode.",
-              why: "Eight built-in CSS-variable presets (app/themes.css, lib/themes.ts) switch at runtime with zero FOUC and zero runtime style injection, while keeping strict CSP compliance.",
+              why: "Twelve built-in CSS-variable presets (app/themes.css, lib/themes.ts) switch at runtime with zero FOUC and zero runtime style injection, while keeping strict CSP compliance.",
             },
             {
               rule: "Status colors come from five semantic tones, never raw Tailwind palettes.",
@@ -143,7 +143,7 @@ export default function OverviewPage() {
             },
             {
               rule: "Unknown is not zero.",
-              why: "Formatters in lib/format.ts return “—” for missing values, and Delta says “no median yet” instead of 0%.",
+              why: "Formatters in lib/format.ts return “—” for missing values instead of inventing 0 or 0%.",
             },
           ]}
         />

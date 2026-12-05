@@ -92,6 +92,7 @@ export function SearchInput({
       <Input
         ref={ref}
         id={id}
+        // eslint-disable-next-line no-restricted-syntax -- SearchInput primitive
         type="search"
         value={text}
         placeholder={placeholder}

@@ -11,7 +11,7 @@ when editing one, copy the exact change to the other two in the same commit.
 - **[docs/DESIGN_GUIDELINES.md](./docs/DESIGN_GUIDELINES.md)** — Typography, fonts, sizes,
   buttons, labels, badges, tables, forms, states, motion, and accessibility rules.
 - **[docs/THEMES.md](./docs/THEMES.md)** — Dynamic shadcn v4 OKLCH themes, light vs. dark mode,
-  8-theme color matrix, and adding custom themes.
+  12-theme color matrix, and adding custom themes.
 - **[docs/BUILDING_WITH_PANEL.md](./docs/BUILDING_WITH_PANEL.md)** — Quick-start checklist,
   Next.js 16 / Base UI / TanStack Table v9 gotchas, and snippet index.
 - **Next.js 16 docs**: `node_modules/next/dist/docs/` (`params`, `searchParams`, `cookies()`,
@@ -32,8 +32,10 @@ when editing one, copy the exact change to the other two in the same commit.
 
 - **Semantic tokens only**: use theme tokens (`bg-card`, `text-danger-fg`, `bg-ok-bg text-ok-fg`,
   `bg-backdrop`, `shadow-popup`), never raw Tailwind palette colors or hardcoded hex.
-- **No clickable text, no native `<select>` or date pickers**: enforced by `eslint.config.mjs`.
-  Use `LinkButton`, `RowLink`, `EntityChip`, `Button render={<Link />}`, `SelectField`, `DateField`.
+- **No clickable text, no native `<select>`, date pickers, or range inputs**: enforced by
+  `eslint.config.mjs`. Use `LinkButton`, `RowLink`, `EntityChip`, `Button render={<Link />}`,
+  `SelectField`, `DateField`, `Slider`, and `SearchInput`. Always pair `useLeaveGuard` with
+  `<LeaveGuardDialog guard={guard} />`.
 - **Keep pure server config separated**: edit `lib/panel-meta.ts` for runtime metadata so server
   routes and `lib/utils.ts` (`cn`) never import React or `lucide-react`.
 - **Auth & Security**: no built-in auth and no assumed auth protocol — expect identity from

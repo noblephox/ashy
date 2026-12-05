@@ -10,7 +10,6 @@ import {
   CornerDownRightIcon,
   FileTextIcon,
   HistoryIcon,
-  LoaderCircleIcon,
   MonitorIcon,
   MoonIcon,
   SearchIcon,
@@ -21,6 +20,7 @@ import { useTheme } from "next-themes"
 import { useColorTheme } from "@/components/theme-provider"
 import { trailLabel, useTrailEntries } from "@/components/kit/nav-trail"
 import type { NavGroup } from "@/components/kit/shell-nav"
+import { Spinner } from "@/components/ui/spinner"
 import {
   Command,
   CommandEmpty,
@@ -458,7 +458,7 @@ function SearchState({
         data-slot="command-shortcut"
         className="ml-auto flex items-center gap-1 text-xs text-muted-foreground"
       >
-        <LoaderCircleIcon className="animate-spin" aria-hidden />
+        <Spinner className="size-3.5" aria-hidden />
         Searching…
       </span>
     )
