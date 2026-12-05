@@ -9,6 +9,10 @@ import { dayToFocus } from "@/components/kit/date-field-days"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 
+function addDays(date: Date, delta: number): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + delta)
+}
+
 export default function DateFieldCalendar({
   popup,
   selected,
@@ -18,10 +22,9 @@ export default function DateFieldCalendar({
   disabled,
   today,
   todayDate,
-  todayDisabled,
-  clearable = true,
+  minDate,
+  maxDate,
   onSelect,
-  onClear,
 }: {
   popup: RefObject<HTMLDivElement | null>
   selected: Date | undefined
@@ -31,10 +34,9 @@ export default function DateFieldCalendar({
   disabled: Matcher[]
   today: Date | undefined
   todayDate: Date
-  todayDisabled?: boolean
-  clearable?: boolean
+  minDate?: Date
+  maxDate?: Date
   onSelect: (date: Date | undefined) => void
-  onClear: () => void
 }) {
   // Arrived after the popover opened (no idle moment yet): the popover's
   // initialFocus found no day, so focus the day it would have picked without
@@ -49,11 +51,24 @@ export default function DateFieldCalendar({
       dayToFocus(root)?.focus({ preventScroll: true })
   }, [popup])
 
+  const anchor = selected ?? todayDate
+  const quickActions: Array<{ label: string; target: Date }> = [
+    { label: "-7d", target: addDays(anchor, -7) },
+    { label: "-1d", target: addDays(anchor, -1) },
+    { label: "Today", target: todayDate },
+    { label: "+1d", target: addDays(anchor, 1) },
+    { label: "+7d", target: addDays(anchor, 7) },
+  ]
+
+  const isOutOfBounds = (date: Date) =>
+    Boolean((minDate && date < minDate) || (maxDate && date > maxDate))
+
   return (
-    <div className="w-[276px]">
+    <div className="w-[294px]">
       <Calendar
         mode="single"
-        captionLayout="dropdown"
+        captionLayout="label"
+        navStyle="double"
         fixedWeeks
         selected={selected}
         defaultMonth={defaultMonth}
@@ -64,27 +79,20 @@ export default function DateFieldCalendar({
         today={today}
         onSelect={onSelect}
       />
-      <div className="flex items-center justify-between border-t border-border/60 px-3 py-2">
-        <Button
-          type="button"
-          variant="ghost"
-          size="xs"
-          disabled={todayDisabled}
-          onClick={() => onSelect(todayDate)}
-        >
-          Today
-        </Button>
-        {clearable ? (
+      <div className="flex items-center justify-between gap-1 border-t border-border px-3 py-2">
+        {quickActions.map((action) => (
           <Button
+            key={action.label}
             type="button"
             variant="ghost"
             size="xs"
-            disabled={!selected}
-            onClick={onClear}
+            className="px-2 tabular-nums text-muted-foreground hover:text-foreground"
+            disabled={isOutOfBounds(action.target)}
+            onClick={() => onSelect(action.target)}
           >
-            Clear
+            {action.label}
           </Button>
-        ) : null}
+        ))}
       </div>
     </div>
   )

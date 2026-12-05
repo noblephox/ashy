@@ -27,6 +27,7 @@ export function DateFieldExample() {
           label="From (UTC)"
           value={from}
           onChange={setFrom}
+          today="2026-11-18"
         />
       </Field>
     </div>

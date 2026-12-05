@@ -5,9 +5,11 @@ import { cn } from "cn"
 import {
   DayPicker,
   getDefaultClassNames,
+  useDayPicker,
   type ChevronProps,
   type DayButton,
   type DropdownProps,
+  type MonthCaptionProps,
   type RootProps,
   type WeekNumberProps,
 } from "react-day-picker"
@@ -15,6 +17,8 @@ import {
   ChevronDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  ChevronsLeftIcon,
+  ChevronsRightIcon,
 } from "lucide-react"
 
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -50,6 +54,10 @@ function selectedAnchorDate(selected: unknown): Date | undefined {
   return undefined
 }
 
+function monthIndex(date: Date): number {
+  return date.getFullYear() * 12 + date.getMonth()
+}
+
 // Hoisted to module scope so DayPicker keeps stable component identities across
 // renders and never remounts the calendar subtree mid-transition.
 function CalendarRoot({ className, rootRef, ...props }: RootProps) {
@@ -80,6 +88,115 @@ function CalendarWeekNumber({ children, ...props }: WeekNumberProps) {
         {children}
       </div>
     </td>
+  )
+}
+
+function EmptyNav() {
+  return null
+}
+
+/**
+ * Centered double-arrow header (`« ‹  November 2026  › »`) stepping by year or
+ * month cleanly without absolute-positioned nav overlays.
+ */
+function CalendarDoubleCaption({
+  calendarMonth,
+  className,
+}: MonthCaptionProps) {
+  const { goToMonth, previousMonth, nextMonth, dayPickerProps } = useDayPicker()
+  const monthDate = calendarMonth.date
+  const localeCode = dayPickerProps.locale?.code ?? "en-US"
+  const label = new Intl.DateTimeFormat(localeCode, {
+    month: "long",
+    year: "numeric",
+  }).format(monthDate)
+
+  const start = dayPickerProps.startMonth
+  const end = dayPickerProps.endMonth
+
+  const prevYearRaw = new Date(
+    monthDate.getFullYear() - 1,
+    monthDate.getMonth(),
+    1
+  )
+  const nextYearRaw = new Date(
+    monthDate.getFullYear() + 1,
+    monthDate.getMonth(),
+    1
+  )
+  const canPrevYear = !start || monthIndex(monthDate) > monthIndex(start)
+  const canNextYear = !end || monthIndex(monthDate) < monthIndex(end)
+  const prevYearTarget =
+    start && monthIndex(prevYearRaw) < monthIndex(start)
+      ? new Date(start.getFullYear(), start.getMonth(), 1)
+      : prevYearRaw
+  const nextYearTarget =
+    end && monthIndex(nextYearRaw) > monthIndex(end)
+      ? new Date(end.getFullYear(), end.getMonth(), 1)
+      : nextYearRaw
+
+  return (
+    <div
+      data-slot="calendar-header"
+      className={cn(
+        "flex h-8 w-full items-center justify-between gap-1",
+        className
+      )}
+    >
+      <div className="inline-flex items-center gap-0.5">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          className="size-7 text-muted-foreground hover:text-foreground"
+          aria-label="Previous year"
+          disabled={!canPrevYear}
+          onClick={() => goToMonth(prevYearTarget)}
+        >
+          <ChevronsLeftIcon className="size-3.5" aria-hidden />
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          className="size-7 text-muted-foreground hover:text-foreground"
+          aria-label="Previous month"
+          disabled={!previousMonth}
+          onClick={() => previousMonth && goToMonth(previousMonth)}
+        >
+          <ChevronLeftIcon className="size-3.5" aria-hidden />
+        </Button>
+      </div>
+
+      <span className="truncate px-1 text-sm font-medium tabular-nums select-none">
+        {label}
+      </span>
+
+      <div className="inline-flex items-center gap-0.5">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          className="size-7 text-muted-foreground hover:text-foreground"
+          aria-label="Next month"
+          disabled={!nextMonth}
+          onClick={() => nextMonth && goToMonth(nextMonth)}
+        >
+          <ChevronRightIcon className="size-3.5" aria-hidden />
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          className="size-7 text-muted-foreground hover:text-foreground"
+          aria-label="Next year"
+          disabled={!canNextYear}
+          onClick={() => goToMonth(nextYearTarget)}
+        >
+          <ChevronsRightIcon className="size-3.5" aria-hidden />
+        </Button>
+      </div>
+    </div>
   )
 }
 
@@ -141,7 +258,17 @@ function CalendarDropdown({
   )
 }
 
-const CALENDAR_COMPONENTS = {
+const DOUBLE_NAV_COMPONENTS = {
+  Root: CalendarRoot,
+  Chevron: CalendarChevron,
+  DayButton: CalendarDayButton,
+  WeekNumber: CalendarWeekNumber,
+  MonthCaption: CalendarDoubleCaption,
+  Nav: EmptyNav,
+  Dropdown: CalendarDropdown,
+}
+
+const STANDARD_COMPONENTS = {
   Root: CalendarRoot,
   Chevron: CalendarChevron,
   DayButton: CalendarDayButton,
@@ -153,7 +280,10 @@ function Calendar({
   className,
   classNames,
   showOutsideDays = true,
-  captionLayout = "dropdown",
+  fixedWeeks = true,
+  weekStartsOn = 1,
+  captionLayout = "label",
+  navStyle = "double",
   buttonVariant = "ghost",
   locale,
   formatters,
@@ -163,28 +293,38 @@ function Calendar({
   ...props
 }: React.ComponentProps<typeof DayPicker> & {
   buttonVariant?: React.ComponentProps<typeof Button>["variant"]
+  /** "double" renders `« ‹  Month YYYY  › »` (default when captionLayout="label"). */
+  navStyle?: "double" | "arrows"
 }) {
   const defaultClassNames = getDefaultClassNames()
-  const usesDropdown = captionLayout !== "label"
+  const useDoubleNav = captionLayout === "label" && navStyle === "double"
+  const baseComponents = useDoubleNav
+    ? DOUBLE_NAV_COMPONENTS
+    : STANDARD_COMPONENTS
   const mergedComponents = React.useMemo(
-    () => (components ? { ...CALENDAR_COMPONENTS, ...components } : CALENDAR_COMPONENTS),
-    [components]
+    () => (components ? { ...baseComponents, ...components } : baseComponents),
+    [baseComponents, components]
   )
 
-  const anchor = selectedAnchorDate("selected" in props ? props.selected : undefined)
-  const baseStart = startMonth ?? (usesDropdown ? DEFAULT_START_MONTH : undefined)
-  const baseEnd = endMonth ?? (usesDropdown ? DEFAULT_END_MONTH : undefined)
+  const anchor = selectedAnchorDate(
+    "selected" in props ? props.selected : undefined
+  )
+  const baseStart = startMonth ?? DEFAULT_START_MONTH
+  const baseEnd = endMonth ?? DEFAULT_END_MONTH
   // Never clamp out a pre-existing selected date that falls outside default or tightened bounds.
   const resolvedStartMonth =
     baseStart && anchor && anchor < baseStart ? anchor : baseStart
   const resolvedEndMonth =
     baseEnd && anchor && anchor > baseEnd ? anchor : baseEnd
+  const localeCode = locale?.code ?? "en-US"
 
   return (
     <DayPicker
       showOutsideDays={showOutsideDays}
+      fixedWeeks={fixedWeeks}
+      weekStartsOn={weekStartsOn}
       className={cn(
-        "group/calendar bg-background p-3 [--cell-radius:var(--radius-md)] [--cell-size:--spacing(9)] in-data-[slot=card-content]:bg-transparent in-data-[slot=popover-content]:bg-transparent",
+        "group/calendar bg-background p-3 [--cell-radius:0.5rem] [--cell-size:--spacing(9)] in-data-[slot=card-content]:bg-transparent in-data-[slot=popover-content]:bg-transparent",
         String.raw`rtl:**:[.rdp-button\_next>svg]:rotate-180`,
         String.raw`rtl:**:[.rdp-button\_previous>svg]:rotate-180`,
         className
@@ -196,8 +336,12 @@ function Calendar({
       formatters={{
         // Local edit: deterministic Intl.DateTimeFormat instead of Date.toLocaleString().
         formatMonthDropdown: (date) =>
-          new Intl.DateTimeFormat(locale?.code ?? "en-US", {
+          new Intl.DateTimeFormat(localeCode, {
             month: "short",
+          }).format(date),
+        formatWeekdayName: (date) =>
+          new Intl.DateTimeFormat(localeCode, {
+            weekday: "short",
           }).format(date),
         ...formatters,
       }}
@@ -209,25 +353,27 @@ function Calendar({
         ),
         month: cn("flex w-full flex-col gap-3", defaultClassNames.month),
         nav: cn(
-          "pointer-events-none absolute inset-x-0 top-0 flex h-(--cell-size) w-full items-center justify-between gap-1",
+          "pointer-events-none absolute inset-x-0 top-0 flex h-8 w-full items-center justify-between gap-1",
           defaultClassNames.nav
         ),
         button_previous: cn(
           buttonVariants({ variant: buttonVariant }),
-          "pointer-events-auto size-8 p-0 select-none aria-disabled:opacity-50",
+          "pointer-events-auto size-7 p-0 select-none aria-disabled:opacity-50",
           defaultClassNames.button_previous
         ),
         button_next: cn(
           buttonVariants({ variant: buttonVariant }),
-          "pointer-events-auto size-8 p-0 select-none aria-disabled:opacity-50",
+          "pointer-events-auto size-7 p-0 select-none aria-disabled:opacity-50",
           defaultClassNames.button_next
         ),
         month_caption: cn(
-          "flex h-(--cell-size) w-full items-center justify-center px-(--cell-size)",
+          useDoubleNav
+            ? "flex h-8 w-full items-center justify-between"
+            : "flex h-8 w-full items-center justify-center px-8",
           defaultClassNames.month_caption
         ),
         dropdowns: cn(
-          "flex h-(--cell-size) items-center justify-center gap-1.5 text-sm font-medium",
+          "flex h-8 items-center justify-center gap-1.5 text-sm font-medium",
           defaultClassNames.dropdowns
         ),
         dropdown_root: cn(
@@ -242,12 +388,15 @@ function Calendar({
           defaultClassNames.caption_label
         ),
         month_grid: cn("w-full border-collapse", defaultClassNames.month_grid),
-        weekdays: cn("flex", defaultClassNames.weekdays),
+        weekdays: cn(
+          "mb-1.5 flex gap-x-[3px] border-b border-border pb-1.5",
+          defaultClassNames.weekdays
+        ),
         weekday: cn(
-          "w-(--cell-size) rounded-(--cell-radius) text-center text-xs font-normal text-muted-foreground select-none",
+          "w-(--cell-size) text-center text-[11.5px] font-medium text-muted-foreground select-none",
           defaultClassNames.weekday
         ),
-        week: cn("mt-1 flex w-full", defaultClassNames.week),
+        week: cn("mt-1 flex w-full gap-x-[3px] first:mt-0", defaultClassNames.week),
         week_number_header: cn(
           "w-(--cell-size) select-none",
           defaultClassNames.week_number_header
@@ -272,12 +421,9 @@ function Calendar({
           "relative isolate z-0 rounded-r-(--cell-radius) bg-muted after:absolute after:inset-y-0 after:left-0 after:w-4 after:bg-muted",
           defaultClassNames.range_end
         ),
-        today: cn(
-          "rounded-(--cell-radius) bg-muted text-foreground data-[selected=true]:rounded-none",
-          defaultClassNames.today
-        ),
+        today: cn("rounded-(--cell-radius)", defaultClassNames.today),
         outside: cn(
-          "text-muted-foreground aria-selected:text-muted-foreground",
+          "text-muted-foreground/35 aria-selected:text-muted-foreground/35",
           defaultClassNames.outside
         ),
         disabled: cn(
@@ -312,6 +458,7 @@ function CalendarDayButton({
       variant="ghost"
       size="icon"
       data-day={formatLocalDay(day.date)}
+      data-today={modifiers.today || undefined}
       data-selected-single={
         modifiers.selected &&
         !modifiers.range_start &&
@@ -322,7 +469,7 @@ function CalendarDayButton({
       data-range-end={modifiers.range_end}
       data-range-middle={modifiers.range_middle}
       className={cn(
-        "relative isolate z-10 flex size-(--cell-size) flex-col gap-1 border-0 leading-none font-normal tabular-nums group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-ring/50 data-[range-end=true]:rounded-(--cell-radius) data-[range-end=true]:rounded-r-(--cell-radius) data-[range-end=true]:bg-primary data-[range-end=true]:text-primary-foreground data-[range-end=true]:hover:bg-primary/90 data-[range-end=true]:hover:text-primary-foreground data-[range-middle=true]:rounded-none data-[range-middle=true]:bg-muted data-[range-middle=true]:text-foreground data-[range-start=true]:rounded-(--cell-radius) data-[range-start=true]:rounded-l-(--cell-radius) data-[range-start=true]:bg-primary data-[range-start=true]:text-primary-foreground data-[range-start=true]:hover:bg-primary/90 data-[range-start=true]:hover:text-primary-foreground data-[selected-single=true]:bg-primary data-[selected-single=true]:text-primary-foreground data-[selected-single=true]:hover:bg-primary/90 data-[selected-single=true]:hover:text-primary-foreground [&>span]:text-xs [&>span]:opacity-70",
+        "relative isolate z-10 flex size-(--cell-size) flex-col gap-1 rounded-(--cell-radius) border border-transparent text-[13px] leading-none font-normal tabular-nums group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-ring/50 data-[today=true]:border-primary data-[today=true]:font-semibold data-[range-end=true]:rounded-(--cell-radius) data-[range-end=true]:rounded-r-(--cell-radius) data-[range-end=true]:bg-primary data-[range-end=true]:text-primary-foreground data-[range-end=true]:hover:bg-primary/90 data-[range-end=true]:hover:text-primary-foreground data-[range-middle=true]:rounded-none data-[range-middle=true]:bg-muted data-[range-middle=true]:text-foreground data-[range-start=true]:rounded-(--cell-radius) data-[range-start=true]:rounded-l-(--cell-radius) data-[range-start=true]:bg-primary data-[range-start=true]:text-primary-foreground data-[range-start=true]:hover:bg-primary/90 data-[range-start=true]:hover:text-primary-foreground data-[selected-single=true]:border-transparent data-[selected-single=true]:bg-primary data-[selected-single=true]:font-medium data-[selected-single=true]:text-primary-foreground data-[selected-single=true]:hover:bg-primary/90 data-[selected-single=true]:hover:text-primary-foreground [&>span]:text-xs [&>span]:opacity-70",
         defaultClassNames.day,
         className
       )}

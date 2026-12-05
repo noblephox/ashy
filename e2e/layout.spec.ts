@@ -499,7 +499,7 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
   expect(loadingMotion.skeletonFill).toBe("both")
 })
 
-test("Calendar popover has roomy cells, Base UI month/year pickers, and Today/Clear footer", async ({
+test("Calendar popover has fixed trigger width, double-arrow header, and quick jump footer", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -508,34 +508,43 @@ test("Calendar popover has roomy cells, Base UI month/year pickers, and Today/Cl
 
   const trigger = page.getByRole("button", { name: "Due" })
   await expect(trigger).toBeVisible()
+  const initialTrigBox = await trigger.boundingBox()
+  expect(initialTrigBox).not.toBeNull()
+  expect(Math.round(initialTrigBox!.width)).toBe(144)
+
   await trigger.click()
 
   const calendar = page.locator('[data-slot="calendar"]').first()
   await expect(calendar).toBeVisible()
   const calBox = await calendar.boundingBox()
   expect(calBox).not.toBeNull()
-  expect(calBox!.width).toBeGreaterThanOrEqual(260)
+  expect(Math.round(calBox!.width)).toBe(294)
 
-  // Must use custom Base UI Select dropdowns, never native <select>.
+  // Double-arrow header (`« ‹  November 2026  › »`) with zero native <select>.
   await expect(calendar.locator("select")).toHaveCount(0)
-  const dropdowns = calendar.locator('[data-slot="select-trigger"]')
-  await expect(dropdowns).toHaveCount(2)
+  const header = calendar.locator('[data-slot="calendar-header"]')
+  await expect(header).toContainText("November 2026")
+  await header.getByRole("button", { name: "Next year" }).click()
+  await expect(header).toContainText("November 2027")
+  await header.getByRole("button", { name: "Previous year" }).click()
+  await expect(header).toContainText("November 2026")
 
-  // Footer Today + Clear buttons are present.
+  // Footer shows -7d, -1d, Today, +1d, +7d (no Clear button).
   const popover = page.locator('[data-slot="popover-content"]').first()
-  await expect(
-    popover.getByRole("button", { name: "Today", exact: true })
-  ).toBeVisible()
+  for (const label of ["-7d", "-1d", "Today", "+1d", "+7d"]) {
+    await expect(
+      popover.getByRole("button", { name: label, exact: true })
+    ).toBeVisible()
+  }
   await expect(
     popover.getByRole("button", { name: "Clear", exact: true })
-  ).toBeVisible()
+  ).toHaveCount(0)
 
-  // Selecting a different month via the Base UI Select keeps the calendar open.
-  await dropdowns.first().click()
-  const option = page.getByRole("option", { name: "Jan" })
-  await expect(option).toBeVisible()
-  await option.click()
-  await expect(calendar).toBeVisible()
+  // Picking +7d updates date without changing trigger button width.
+  await popover.getByRole("button", { name: "+7d", exact: true }).click()
+  await expect(trigger).toContainText("Nov 25, 2026")
+  const nextTrigBox = await trigger.boundingBox()
+  expect(Math.round(nextTrigBox!.width)).toBe(144)
 })
 
 test("Segmented indicator retains 150ms slide transition on value change", async ({

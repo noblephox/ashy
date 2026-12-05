@@ -1,6 +1,13 @@
 "use client"
 
-import { useEffect, useId, useMemo, useRef, useState } from "react"
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react"
 import dynamic from "next/dynamic"
 import { CalendarIcon } from "lucide-react"
 
@@ -15,6 +22,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { kitConfig } from "@/kit.config"
 import { cn } from "@/lib/utils"
 import { formBarPadding } from "@/components/kit/form-bar"
+import { useNow } from "@/components/kit/panel-context"
 import {
   dayToFocus,
   formatDay,
@@ -25,23 +33,37 @@ function CalendarSkeleton() {
   return (
     <div
       aria-busy="true"
-      className="flex h-[369px] w-[276px] flex-col justify-between"
+      className="flex h-[374px] w-[294px] flex-col justify-between"
     >
       <div className="flex flex-col gap-3 p-3">
-        <div className="flex h-9 items-center justify-between gap-2">
-          <Skeleton className="size-8 rounded-md" />
-          <Skeleton className="h-7 w-32 rounded-md" />
-          <Skeleton className="size-8 rounded-md" />
+        <div className="flex h-8 items-center justify-between gap-2">
+          <div className="flex gap-0.5">
+            <Skeleton className="size-7 rounded-md" />
+            <Skeleton className="size-7 rounded-md" />
+          </div>
+          <Skeleton className="h-5 w-28 rounded-md" />
+          <div className="flex gap-0.5">
+            <Skeleton className="size-7 rounded-md" />
+            <Skeleton className="size-7 rounded-md" />
+          </div>
         </div>
-        <div className="grid grid-cols-7 gap-x-0 gap-y-1">
-          {Array.from({ length: 42 }, (_, i) => (
-            <Skeleton key={i} className="size-9 rounded-md" />
-          ))}
+        <div className="flex flex-col">
+          <div className="mb-1.5 grid grid-cols-7 gap-x-[3px] border-b border-border pb-1.5">
+            {Array.from({ length: 7 }, (_, i) => (
+              <Skeleton key={i} className="mx-auto h-4 w-7 rounded-sm" />
+            ))}
+          </div>
+          <div className="grid grid-cols-7 gap-x-[3px] gap-y-1">
+            {Array.from({ length: 42 }, (_, i) => (
+              <Skeleton key={i} className="size-9 rounded-lg" />
+            ))}
+          </div>
         </div>
       </div>
-      <div className="flex items-center justify-between border-t border-border/60 px-3 py-2">
-        <Skeleton className="h-6 w-12 rounded-md" />
-        <Skeleton className="h-6 w-12 rounded-md" />
+      <div className="flex items-center justify-between gap-1 border-t border-border px-3 py-2">
+        {Array.from({ length: 5 }, (_, i) => (
+          <Skeleton key={i} className="h-6 w-10 rounded-md" />
+        ))}
       </div>
     </div>
   )
@@ -51,13 +73,19 @@ const loadCalendar = () => import("./date-field-calendar")
 /**
  * react-day-picker (~30 kB gzipped) loads on demand: when the browser is
  * idle after a DateField mounts, or on hover / focus of its trigger.
- * Fixed-size loading fallback prevents the popover from mounting at 0×0 and
- * jumping/flipping mid-entrance.
+ * Fixed-size loading fallback matches the mounted calendar dimensions so the
+ * popover never jumps or flips mid-entrance.
  */
 const DayCalendar = dynamic(loadCalendar, {
   ssr: false,
   loading: CalendarSkeleton,
 })
+
+const noop = () => () => {}
+function localTodayIso(): string {
+  const now = new Date()
+  return formatDay(new Date(now.getFullYear(), now.getMonth(), now.getDate()))
+}
 
 /** "Dec 5, 2026" (in the panel's locale): never the ambiguous 05/12 an OS date input shows. */
 function longDay(value: string): string {
@@ -72,10 +100,11 @@ function longDay(value: string): string {
 }
 
 /**
- * THE date picker (docs/DESIGN_GUIDELINES.md §6 Dropdowns): an `h-8` outline trigger with the
- * day ("5 Dec 2026") that opens the shared Calendar in a popover. Never an
- * `<input type="date">` (its picker is the OS's). Values are UTC calendar
- * days, `"YYYY-MM-DD"` (the same string the old date input used), `""` = none.
+ * THE date picker (docs/DESIGN_GUIDELINES.md §5): a fixed-width `h-8` outline
+ * trigger with the calendar icon on the left and the right-aligned date
+ * ("Nov 18, 2026") that opens the shared Calendar in a popover. Defaults to
+ * today (or the `today` prop override) when `value` is empty — no Clear/Set
+ * buttons, only quick relative jumps (`-7d`, `-1d`, `Today`, `+1d`, `+7d`).
  */
 export function DateField({
   id,
@@ -83,10 +112,7 @@ export function DateField({
   onChange,
   min,
   max,
-  placeholder = "Pick a day",
   today,
-  clearable = true,
-  required = false,
   size = "default",
   "aria-label": ariaLabel,
   labelledBy,
@@ -100,12 +126,8 @@ export function DateField({
   /** Earliest pickable day, `"YYYY-MM-DD"`. */
   min?: string
   max?: string
-  placeholder?: string
-  /** The day marked as today, `"YYYY-MM-DD"` (the server's `now`, never the browser's guess); default browser local today. */
+  /** The day marked as today (and default when `value` is empty), `"YYYY-MM-DD"`. */
   today?: string
-  /** Show the Clear footer action (default true; hidden when false or `required`). */
-  clearable?: boolean
-  required?: boolean
   size?: "default" | "sm"
   "aria-label"?: string
   labelledBy?: string
@@ -114,10 +136,16 @@ export function DateField({
   className?: string
 }) {
   const [open, setOpen] = useState(false)
-  const [collisionPadding, setCollisionPadding] = useState<
-    number | { top: number; right: number; bottom: number; left: number }
-  >(8)
+  const [collisionPadding, setCollisionPadding] = useState<{
+    top: number
+    right: number
+    bottom: number
+    left: number
+  }>({ top: 8, right: 8, bottom: 8, left: 8 })
   const popup = useRef<HTMLDivElement>(null)
+  const panelNow = useNow()
+  const clientToday = useSyncExternalStore(noop, localTodayIso, () => "")
+
   useEffect(() => {
     const idle =
       window.requestIdleCallback ??
@@ -125,18 +153,21 @@ export function DateField({
     const handle = idle(() => void loadCalendar())
     return () => (window.cancelIdleCallback ?? window.clearTimeout)(handle)
   }, [])
-  const selected = useMemo(() => parseDay(value), [value])
+
+  const todayIso =
+    today ?? (panelNow ? panelNow.slice(0, 10) : clientToday)
+  const effectiveValue = value || todayIso
+
+  const selected = useMemo(() => parseDay(effectiveValue), [effectiveValue])
   const from = useMemo(() => parseDay(min), [min])
   const to = useMemo(() => parseDay(max), [max])
-  const todayParsed = useMemo(() => parseDay(today), [today])
   const todayDate = useMemo(() => {
-    if (todayParsed) return todayParsed
+    const parsed = parseDay(todayIso)
+    if (parsed) return parsed
     const now = new Date()
     return new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  }, [todayParsed])
-  const todayDisabled = Boolean(
-    (from && todayDate < from) || (to && todayDate > to)
-  )
+  }, [todayIso])
+
   const disabled = useMemo(
     () => [
       ...(from ? [{ before: from }] : []),
@@ -144,6 +175,9 @@ export function DateField({
     ],
     [from, to]
   )
+
+  const display = effectiveValue ? longDay(effectiveValue) : ""
+
   return (
     <Popover
       open={open}
@@ -151,7 +185,7 @@ export function DateField({
         if (next) {
           const pad = formBarPadding()
           setCollisionPadding((prev) =>
-            typeof prev === "object" && prev.bottom === pad.bottom ? prev : pad
+            prev.bottom === pad.bottom ? prev : pad
           )
         }
         setOpen(next)
@@ -164,9 +198,7 @@ export function DateField({
             variant="outline"
             size={size}
             aria-label={
-              ariaLabel
-                ? `${ariaLabel}: ${value ? longDay(value) : "none"}`
-                : undefined
+              ariaLabel ? `${ariaLabel}: ${display || "today"}` : undefined
             }
             aria-labelledby={labelledBy}
             aria-describedby={describedBy}
@@ -174,23 +206,25 @@ export function DateField({
             onPointerEnter={() => void loadCalendar()}
             onFocus={() => void loadCalendar()}
             className={cn(
-              "justify-start text-base font-normal tabular-nums md:text-sm",
-              !value && "text-muted-foreground",
+              "w-36 min-w-36 justify-between text-base font-normal tabular-nums md:text-sm",
               className
             )}
           />
         }
       >
         <CalendarIcon data-icon="inline-start" aria-hidden="true" />
-        <span className="truncate">{value ? longDay(value) : placeholder}</span>
+        <span className="truncate text-right">{display}</span>
       </PopoverTrigger>
       <PopoverContent
         align="start"
         // Never under the sticky save bar (it flips above the field).
         collisionPadding={collisionPadding}
-        className="w-auto p-0"
+        // Keep the 42-cell calendar grid at 1:1 pixel scale (opacity + 4px glide
+        // only, no scale-95) so tabular digits and 1px hairlines never shimmer
+        // or snap on the final frame of the entrance transition.
+        className="w-auto rounded-[10px] p-0 transition-[opacity,translate] will-change-[opacity,translate] data-starting-style:scale-100 data-ending-style:scale-100"
         ref={popup}
-        // Opens on the picked day (or today), not on "Previous month".
+        // Opens on the picked day (or today), not on navigation arrows.
         initialFocus={() => dayToFocus(popup.current)}
       >
         <DayCalendar
@@ -202,15 +236,11 @@ export function DateField({
           disabled={disabled}
           today={todayDate}
           todayDate={todayDate}
-          todayDisabled={todayDisabled}
-          clearable={clearable && !required}
+          minDate={from}
+          maxDate={to}
           onSelect={(date: Date | undefined) => {
             if (!date) return
             onChange(formatDay(date))
-            setOpen(false)
-          }}
-          onClear={() => {
-            onChange("")
             setOpen(false)
           }}
         />
@@ -234,6 +264,7 @@ export function DateTimeField({
   value,
   onChange,
   label,
+  today,
   defaultTime = "00:00",
   size = "default",
   "aria-describedby": describedBy,
@@ -246,6 +277,8 @@ export function DateTimeField({
   onChange: (value: string) => void
   /** Accessible name of the pair ("From (UTC)"). */
   label: string
+  /** Optional today override (`"YYYY-MM-DD"`). */
+  today?: string
   /** The time a freshly picked day gets. */
   defaultTime?: string
   size?: "default" | "sm"
@@ -274,18 +307,12 @@ export function DateTimeField({
         <DateField
           id={id}
           value={day}
+          today={today}
           size={size}
           aria-label={`${label} day`}
           aria-describedby={describedBy}
           aria-invalid={invalid}
-          placeholder="Day"
           onChange={(next) => {
-            if (!next) {
-              setDraft(null)
-              setTimeError(false)
-              onChange("")
-              return
-            }
             const pickedTime =
               draft !== null && TIME.test(draft) ? draft : time || defaultTime
             if (draft !== null && TIME.test(draft)) {
@@ -294,7 +321,6 @@ export function DateTimeField({
             }
             onChange(`${next}T${pickedTime}`)
           }}
-          className="w-36"
         />
         <Input
           aria-label={`${label} time, HH:MM`}
