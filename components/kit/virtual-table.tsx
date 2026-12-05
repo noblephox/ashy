@@ -8,6 +8,7 @@ import {
   createFilteredRowModel,
   createSortedRowModel,
   filterFn_includesString,
+  flexRender,
   globalFilteringFeature,
   metaHelper,
   rowSortingFeature,
@@ -245,6 +246,7 @@ export function VirtualTable<TData extends RowData>({
       ) : null}
       <div
         ref={scroller}
+        data-slot="virtual-table-scroll"
         onKeyDown={onKeyDown}
         role="region"
         aria-label={`${label}, ${num(rows.length)} rows, scrolls`}
@@ -258,9 +260,9 @@ export function VirtualTable<TData extends RowData>({
           data-slot="table"
           aria-label={label}
           aria-rowcount={rows.length + 1}
-          className="w-full caption-bottom text-sm"
+          className="w-full border-separate border-spacing-0 caption-bottom text-sm"
         >
-          <TableHeader className="sticky top-0 z-10 bg-table-tint shadow-[inset_0_-1px_0_var(--border)]">
+          <TableHeader className="sticky top-0 z-10 bg-table-tint shadow-[inset_0_-1px_0_var(--border)] [&>tr>th]:border-b-0">
             {table.getHeaderGroups().map((group) => (
               <TableRow
                 key={group.id}
@@ -305,7 +307,11 @@ export function VirtualTable<TData extends RowData>({
                 not row-hosts, so ↑/↓ skip them. */}
             {before > 0 ? (
               <tr aria-hidden>
-                <td colSpan={span} style={{ height: before }} />
+                <td
+                  colSpan={span}
+                  className="border-b-0!"
+                  style={{ height: before }}
+                />
               </tr>
             ) : null}
             {items.map((item) => {
@@ -330,9 +336,19 @@ export function VirtualTable<TData extends RowData>({
                 >
                   {cells.map((cell, at) => {
                     const meta = cell.column.columnDef.meta
+                    const content = flexRender(
+                      cell.column.columnDef.cell,
+                      cell.getContext()
+                    )
                     return (
                       <TableCell
                         key={cell.id}
+                        data-cell={
+                          typeof content === "string" ||
+                          typeof content === "number"
+                            ? "text"
+                            : undefined
+                        }
                         className={cn(
                           "whitespace-nowrap",
                           meta?.align === "end" && "text-right tabular-nums",
@@ -345,7 +361,7 @@ export function VirtualTable<TData extends RowData>({
                             label={rowLabel?.(row.original) ?? "Open row"}
                           />
                         ) : null}
-                        <table.FlexRender cell={cell} />
+                        {content}
                       </TableCell>
                     )
                   })}
@@ -354,7 +370,11 @@ export function VirtualTable<TData extends RowData>({
             })}
             {after > 0 ? (
               <tr aria-hidden>
-                <td colSpan={span} style={{ height: after }} />
+                <td
+                  colSpan={span}
+                  className="border-b-0!"
+                  style={{ height: after }}
+                />
               </tr>
             ) : null}
           </TableBody>

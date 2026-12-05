@@ -2,47 +2,41 @@
 
 // DateField's calendar, loaded on demand by date-field.tsx (react-day-picker
 // stays out of the field's bundle). Keep the files together.
-import { useEffect, useRef, type RefObject } from "react"
+import { useEffect, type RefObject } from "react"
 import type { Matcher } from "react-day-picker"
 
 import { dayToFocus } from "@/components/kit/date-field-days"
-import { Calendar, CalendarDayButton } from "@/components/ui/calendar"
-
-/**
- * The calendar's day button with DOM focus following the grid's focused
- * day, so ←/→/↑/↓ move the focus (not only the ring) and Enter picks the
- * day under it. (The ui CalendarDayButton keeps a ref it never attaches.)
- */
-function FocusingDayButton(
-  props: React.ComponentProps<typeof CalendarDayButton>
-) {
-  const ref = useRef<HTMLButtonElement>(null)
-  const focused = props.modifiers.focused
-  useEffect(() => {
-    if (focused) ref.current?.focus()
-  }, [focused])
-  // CalendarDayButton passes its rest props, `ref` included, to the button.
-  const withRef = { ...props, ref } as typeof props
-  return <CalendarDayButton {...withRef} />
-}
+import { Button } from "@/components/ui/button"
+import { Calendar } from "@/components/ui/calendar"
 
 export default function DateFieldCalendar({
   popup,
   selected,
   defaultMonth,
+  startMonth,
+  endMonth,
   disabled,
   today,
+  todayDate,
+  todayDisabled,
   onSelect,
+  onClear,
 }: {
   popup: RefObject<HTMLDivElement | null>
   selected: Date | undefined
   defaultMonth: Date | undefined
+  startMonth?: Date
+  endMonth?: Date
   disabled: Matcher[]
   today: Date | undefined
+  todayDate: Date
+  todayDisabled?: boolean
   onSelect: (date: Date | undefined) => void
+  onClear: () => void
 }) {
   // Arrived after the popover opened (no idle moment yet): the popover's
-  // initialFocus found no day, so focus the day it would have picked.
+  // initialFocus found no day, so focus the day it would have picked without
+  // scrolling the page mid-entrance.
   useEffect(() => {
     const root = popup.current
     if (
@@ -50,18 +44,43 @@ export default function DateFieldCalendar({
       (!root.contains(document.activeElement) ||
         document.activeElement === root)
     )
-      dayToFocus(root)?.focus()
+      dayToFocus(root)?.focus({ preventScroll: true })
   }, [popup])
+
   return (
-    <Calendar
-      components={{ DayButton: FocusingDayButton }}
-      mode="single"
-      selected={selected}
-      defaultMonth={defaultMonth}
-      disabled={disabled}
-      weekStartsOn={1}
-      today={today}
-      onSelect={onSelect}
-    />
+    <div className="w-[276px]">
+      <Calendar
+        mode="single"
+        captionLayout="dropdown"
+        selected={selected}
+        defaultMonth={defaultMonth}
+        startMonth={startMonth}
+        endMonth={endMonth}
+        disabled={disabled}
+        weekStartsOn={1}
+        today={today}
+        onSelect={onSelect}
+      />
+      <div className="flex items-center justify-between border-t border-border/60 px-3 py-2">
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
+          disabled={todayDisabled}
+          onClick={() => onSelect(todayDate)}
+        >
+          Today
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
+          disabled={!selected}
+          onClick={onClear}
+        >
+          Clear
+        </Button>
+      </div>
+    </div>
   )
 }

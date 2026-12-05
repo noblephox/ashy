@@ -63,22 +63,27 @@ export function useTickBudget(
   ref: React.RefObject<HTMLElement | null>,
   space: number
 ) {
-  const [width, setWidth] = useState<number | null>(null)
+  const [budget, setBudget] = useState(6)
   useEffect(() => {
     const el = ref.current
     if (!el || typeof ResizeObserver === "undefined") return
+    const update = () => {
+      const next = Math.max(2, Math.floor(el.clientWidth / space))
+      setBudget((prev) => (prev === next ? prev : next))
+    }
+    update()
     let raf = 0
     const observer = new ResizeObserver(() => {
       cancelAnimationFrame(raf)
-      raf = requestAnimationFrame(() => setWidth(el.clientWidth))
+      raf = requestAnimationFrame(update)
     })
     observer.observe(el)
     return () => {
       cancelAnimationFrame(raf)
       observer.disconnect()
     }
-  }, [ref])
-  return width === null ? 6 : Math.max(2, Math.floor(width / space))
+  }, [ref, space])
+  return budget
 }
 
 /**
@@ -119,11 +124,31 @@ export function TimeSeries<T extends { at: string }>({
         .filter((point) => Number.isFinite(point._t)),
     [data]
   )
-  const config = Object.fromEntries(
-    series.map((item) => [item.key, { label: item.label, color: item.color }])
-  ) satisfies ChartConfig
+  const config = useMemo(
+    () =>
+      Object.fromEntries(
+        series.map((item) => [
+          item.key,
+          { label: item.label, color: item.color },
+        ])
+      ) satisfies ChartConfig,
+    [series]
+  )
 
-  if (chartData.length === 0) {
+  const axis = useMemo(() => {
+    if (chartData.length === 0) return null
+    let first = chartData[0]._t
+    let last = chartData[0]._t
+    for (let i = 1; i < chartData.length; i++) {
+      const t = chartData[i]._t
+      if (t < first) first = t
+      if (t > last) last = t
+    }
+    // The newest point stands in for "now": the year shows only when it differs.
+    return timeTicks(first, last, last, most)
+  }, [chartData, most])
+
+  if (!axis) {
     return (
       <figure ref={box}>
         <figcaption className="sr-only">{summary}</figcaption>
@@ -137,12 +162,6 @@ export function TimeSeries<T extends { at: string }>({
       </figure>
     )
   }
-
-  const times = chartData.map((point) => point._t)
-  const first = Math.min(...times)
-  const last = Math.max(...times)
-  // The newest point stands in for "now": the year shows only when it differs.
-  const axis = timeTicks(first, last, last, most)
 
   return (
     <figure ref={box}>

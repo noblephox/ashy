@@ -52,14 +52,32 @@ const isMac = () =>
  *   command runs, so a command that opens a dialog gets the focus.
  * - Esc closes it and focus goes back where it was.
  */
+const indexUrlCache = new Map<string, Promise<readonly PaletteEntry[]>>()
+function loadIndexUrl(url: string): Promise<readonly PaletteEntry[]> {
+  let hit = indexUrlCache.get(url)
+  if (!hit) {
+    hit = fetch(url)
+      .then((res) => (res.ok ? (res.json() as Promise<PaletteEntry[]>) : []))
+      .catch(() => {
+        indexUrlCache.delete(url)
+        return []
+      })
+    indexUrlCache.set(url, hit)
+  }
+  return hit
+}
+
 export function CommandPalette({
   nav,
   index,
+  indexUrl,
   commandGroups,
 }: {
   nav: NavGroup[]
   /** Extra static rows (docs sections, reference pages), grouped by `group`. */
   index?: readonly PaletteEntry[]
+  /** Optional JSON URL lazily fetched on first open instead of inlining into SSR HTML. */
+  indexUrl?: string
   /**
    * Only page commands in these groups are listed; default all. A docs site
    * whose live examples register demo commands lists just its "Example" group.
@@ -67,7 +85,22 @@ export function CommandPalette({
   commandGroups?: readonly string[]
 }) {
   const [open, setOpen] = useState(false)
+  const [fetchedIndex, setFetchedIndex] = useState<
+    readonly PaletteEntry[] | undefined
+  >(undefined)
   const mac = useSyncExternalStore(noop, isMac, () => true)
+
+  useEffect(() => {
+    if (!open || !indexUrl || index !== undefined || fetchedIndex !== undefined)
+      return
+    let cancelled = false
+    void loadIndexUrl(indexUrl).then((entries) => {
+      if (!cancelled) setFetchedIndex(entries)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [open, indexUrl, index, fetchedIndex])
   useEffect(() => {
     // Off the first load, ready before the reader reaches for ⌘K.
     const idle =
@@ -137,7 +170,7 @@ export function CommandPalette({
           </DialogDescription>
           <Body
             nav={nav}
-            index={index}
+            index={index ?? fetchedIndex}
             commandGroups={commandGroups}
             open={open}
             onClose={() => setOpen(false)}

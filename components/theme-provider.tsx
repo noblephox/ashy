@@ -85,15 +85,14 @@ function ThemeProvider({
     } catch {
       // Ignore storage errors in private browsing.
     }
-    requestAnimationFrame(syncBrowserThemeColor)
   }, [])
 
-  // Keep DOM attribute and browser chrome theme-color synced on mount.
+  // Keep DOM attribute synced on mount / state changes; ThemeEffects handles
+  // browser chrome theme-color in a single rAF pass.
   React.useEffect(() => {
     if (document.documentElement.dataset.theme !== colorTheme) {
       document.documentElement.dataset.theme = colorTheme
     }
-    syncBrowserThemeColor()
   }, [colorTheme])
 
   React.useEffect(() => {
@@ -103,7 +102,6 @@ function ThemeProvider({
         setColorThemeState(event.newValue)
         applyThemeAttribute(event.newValue)
         writeThemeCookie(event.newValue)
-        requestAnimationFrame(syncBrowserThemeColor)
       }
     }
     window.addEventListener("storage", onStorage)

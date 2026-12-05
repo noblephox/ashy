@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useId, useRef, useState } from "react"
+import { useEffect, useId, useMemo, useRef, useState } from "react"
 import dynamic from "next/dynamic"
 import { CalendarIcon } from "lucide-react"
 
@@ -11,6 +11,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
+import { Skeleton } from "@/components/ui/skeleton"
 import { kitConfig } from "@/kit.config"
 import { cn } from "@/lib/utils"
 import { formBarPadding } from "@/components/kit/form-bar"
@@ -20,12 +21,41 @@ import {
   parseDay,
 } from "@/components/kit/date-field-days"
 
+function CalendarSkeleton() {
+  return (
+    <div
+      aria-busy="true"
+      className="flex h-[348px] w-[276px] flex-col justify-between p-3"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <Skeleton className="size-8 rounded-md" />
+        <Skeleton className="h-7 w-32 rounded-md" />
+        <Skeleton className="size-8 rounded-md" />
+      </div>
+      <div className="grid grid-cols-7 gap-1">
+        {Array.from({ length: 35 }, (_, i) => (
+          <Skeleton key={i} className="size-9 rounded-md" />
+        ))}
+      </div>
+      <div className="flex items-center justify-between border-t border-border/60 pt-2">
+        <Skeleton className="h-6 w-12 rounded-md" />
+        <Skeleton className="h-6 w-12 rounded-md" />
+      </div>
+    </div>
+  )
+}
+
 const loadCalendar = () => import("./date-field-calendar")
 /**
  * react-day-picker (~30 kB gzipped) loads on demand: when the browser is
  * idle after a DateField mounts, or on hover / focus of its trigger.
+ * Fixed-size loading fallback prevents the popover from mounting at 0×0 and
+ * jumping/flipping mid-entrance.
  */
-const DayCalendar = dynamic(loadCalendar, { ssr: false })
+const DayCalendar = dynamic(loadCalendar, {
+  ssr: false,
+  loading: CalendarSkeleton,
+})
 
 /** "Dec 5, 2026" (in the panel's locale): never the ambiguous 05/12 an OS date input shows. */
 function longDay(value: string): string {
@@ -88,18 +118,35 @@ export function DateField({
     const handle = idle(() => void loadCalendar())
     return () => (window.cancelIdleCallback ?? window.clearTimeout)(handle)
   }, [])
-  const selected = parseDay(value)
-  const from = parseDay(min)
-  const to = parseDay(max)
-  const disabled = [
-    ...(from ? [{ before: from }] : []),
-    ...(to ? [{ after: to }] : []),
-  ]
+  const selected = useMemo(() => parseDay(value), [value])
+  const from = useMemo(() => parseDay(min), [min])
+  const to = useMemo(() => parseDay(max), [max])
+  const todayParsed = useMemo(() => parseDay(today), [today])
+  const todayDate = useMemo(() => {
+    if (todayParsed) return todayParsed
+    const now = new Date()
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  }, [todayParsed])
+  const todayDisabled = Boolean(
+    (from && todayDate < from) || (to && todayDate > to)
+  )
+  const disabled = useMemo(
+    () => [
+      ...(from ? [{ before: from }] : []),
+      ...(to ? [{ after: to }] : []),
+    ],
+    [from, to]
+  )
   return (
     <Popover
       open={open}
       onOpenChange={(next) => {
-        if (next) setCollisionPadding(formBarPadding())
+        if (next) {
+          const pad = formBarPadding()
+          setCollisionPadding((prev) =>
+            typeof prev === "object" && prev.bottom === pad.bottom ? prev : pad
+          )
+        }
         setOpen(next)
       }}
     >
@@ -142,12 +189,20 @@ export function DateField({
         <DayCalendar
           popup={popup}
           selected={selected}
-          defaultMonth={selected ?? from}
+          defaultMonth={selected ?? from ?? todayDate}
+          startMonth={from}
+          endMonth={to}
           disabled={disabled}
-          today={parseDay(today) ?? selected ?? from}
+          today={todayParsed ?? selected ?? from}
+          todayDate={todayDate}
+          todayDisabled={todayDisabled}
           onSelect={(date: Date | undefined) => {
             if (!date) return
             onChange(formatDay(date))
+            setOpen(false)
+          }}
+          onClear={() => {
+            onChange("")
             setOpen(false)
           }}
         />
@@ -217,6 +272,12 @@ export function DateTimeField({
           aria-invalid={invalid}
           placeholder="Day"
           onChange={(next) => {
+            if (!next) {
+              setDraft(null)
+              setTimeError(false)
+              onChange("")
+              return
+            }
             const pickedTime =
               draft !== null && TIME.test(draft) ? draft : time || defaultTime
             if (draft !== null && TIME.test(draft)) {

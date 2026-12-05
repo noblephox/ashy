@@ -23,6 +23,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
+import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { cn } from "@/lib/utils"
 
 export type NavItem = {
@@ -340,7 +341,7 @@ export function ShellScrollReset() {
       window.clearTimeout(giveUp)
     }
   }, [pathname])
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const main = document.getElementById("main")
     const foot = document.getElementById("shell-foot")
     if (!main || !foot) return

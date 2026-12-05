@@ -121,7 +121,10 @@ export function SelectHead({
   className?: string
 }) {
   return (
-    <TableHead className={cn("w-10 pr-0 [&>*]:align-middle", className)}>
+    <TableHead
+      data-cell="select"
+      className={cn("w-10 pr-0 [&>*]:align-middle", className)}
+    >
       <SelectAllCheckbox selection={selection} pageIds={pageIds} />
     </TableHead>
   )
@@ -135,7 +138,7 @@ export function SelectCell(props: {
   label: string
 }) {
   return (
-    <TableCell className="w-10 pr-0">
+    <TableCell data-cell="select" className="w-10 pr-0">
       <span data-select-hit="">
         <SelectRowCheckbox {...props} />
       </span>

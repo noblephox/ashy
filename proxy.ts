@@ -11,5 +11,6 @@ export function proxy(request: NextRequest) {
 export const config = {
   // Every rendered page; not static files or the /api proxy's JSON, which
   // need no policy (add /api back here if the panel's own logic needs it).
-  matcher: "/((?!_next/static|_next/image|icon|apple-icon|api/).*)",
+  matcher:
+    "/((?!_next/static|_next/image|icon|apple-icon|docs-index\\.json|api/).*)",
 }

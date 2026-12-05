@@ -43,6 +43,10 @@ import { formatNumber } from "@/lib/format"
 
 const ALL_VALUE = "__all__"
 
+const itemRowId = (row: WorkspaceItem) => row.id
+const itemRowHref = (row: WorkspaceItem) => `/demo/items/${row.id}`
+const itemRowLabel = (row: WorkspaceItem) => `Open ${row.name}`
+
 export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
   const router = useRouter()
   const [params, setParams] = useSearchState(ITEM_FILTER_DEFAULTS)
@@ -139,6 +143,11 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
   const selection = useRowSelection({ rowIds, resetKey: filterKey })
   const bulk = useBulkRunner()
 
+  const loadListRef = useRef(loadList)
+  useEffect(() => {
+    loadListRef.current = loadList
+  }, [loadList])
+
   const runTransition = useCallback(
     async (item: WorkspaceItem, action: "pause" | "resume" | "delete") => {
       try {
@@ -154,11 +163,11 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
             title: `Deleted ${item.name}`,
             onUndo: async () => {
               await demoApi.restoreItem(item.id)
-              await loadList()
+              await loadListRef.current()
             },
           })
         }
-        await loadList()
+        await loadListRef.current()
       } catch (err) {
         toast.add({
           title: "Action failed",
@@ -167,7 +176,7 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
         })
       }
     },
-    [loadList]
+    []
   )
 
   const runBulk = useCallback(
@@ -266,6 +275,7 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
         header: "",
         align: "end",
         hideable: false,
+        cellKind: "menu",
         cell: (row) => (
           <RowMenu
             label={`Actions for ${row.name}`}
@@ -455,9 +465,9 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
           label="Workspace items"
           columns={columns}
           rows={data.items}
-          getRowId={(row) => row.id}
-          rowHref={(row) => `/demo/items/${row.id}`}
-          rowLabel={(row) => `Open ${row.name}`}
+          getRowId={itemRowId}
+          rowHref={itemRowHref}
+          rowLabel={itemRowLabel}
           mobileRow={(row) => (
             <div className="min-w-0 space-y-1">
               <div className="flex items-center justify-between gap-2">

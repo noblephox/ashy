@@ -357,16 +357,39 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
   expect(Math.abs(sidebarHeaderBox!.height - topHeaderBox!.height)).toBeLessThanOrEqual(1)
 
   // 1b. Collapsed icon rail must not crop the 32px ProductMark tile or OperatorBadge avatar.
+  // Check the overflow-hidden parent container as well as child right edge so clipping is caught.
   await page.getByRole("button", { name: "Toggle Sidebar" }).click()
   await page.waitForTimeout(250)
-  const [collapsedLogoBox, collapsedAvatarBox] = await Promise.all([
-    page.locator('[data-slot="sidebar-header"] span').first().boundingBox(),
-    page.locator('[data-slot="sidebar-footer"] [data-slot="avatar"]').first().boundingBox(),
-  ])
-  expect(collapsedLogoBox).not.toBeNull()
-  expect(collapsedAvatarBox).not.toBeNull()
-  expect(collapsedLogoBox!.width).toBeGreaterThanOrEqual(31.9)
-  expect(collapsedAvatarBox!.width).toBeGreaterThanOrEqual(31.9)
+  const railMetrics = await page.evaluate(() => {
+    const logoChild = document.querySelector<HTMLElement>(
+      '[data-slot="sidebar-header"] .size-8'
+    )
+    const logoParent = logoChild?.parentElement ?? null
+    const avatarChild = document.querySelector<HTMLElement>(
+      '[data-slot="sidebar-footer"] [data-slot="avatar"]'
+    )
+    const avatarParent = avatarChild?.parentElement ?? null
+    if (!logoChild || !logoParent || !avatarChild || !avatarParent) return null
+    const lc = logoChild.getBoundingClientRect()
+    const lp = logoParent.getBoundingClientRect()
+    const ac = avatarChild.getBoundingClientRect()
+    const ap = avatarParent.getBoundingClientRect()
+    return {
+      logoParentWidth: lp.width,
+      logoChildWidth: lc.width,
+      logoRightOverflow: lc.right - lp.right,
+      avatarParentWidth: ap.width,
+      avatarChildWidth: ac.width,
+      avatarRightOverflow: ac.right - ap.right,
+    }
+  })
+  expect(railMetrics).not.toBeNull()
+  expect(railMetrics!.logoParentWidth).toBeGreaterThanOrEqual(31.9)
+  expect(railMetrics!.logoChildWidth).toBeGreaterThanOrEqual(31.9)
+  expect(railMetrics!.logoRightOverflow).toBeLessThanOrEqual(0.1)
+  expect(railMetrics!.avatarParentWidth).toBeGreaterThanOrEqual(31.9)
+  expect(railMetrics!.avatarChildWidth).toBeGreaterThanOrEqual(31.9)
+  expect(railMetrics!.avatarRightOverflow).toBeLessThanOrEqual(0.1)
   await page.getByRole("button", { name: "Toggle Sidebar" }).click()
   await page.waitForTimeout(250)
 
@@ -409,16 +432,92 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
     Math.abs(rowBox!.y + rowBox!.height / 2 - (swBox!.y + swBox!.height / 2))
   ).toBeLessThanOrEqual(1.5)
 
-  // 4. FormBar Cancel and Create item buttons have equal heights on /demo/items/new.
+  // 4. FormBar Cancel and Create item buttons have equal heights on /demo/items/new,
+  // and the Create form pairs with a visible sticky aside (no right-hand void).
   await page.goto("/demo/items/new")
   await page.waitForLoadState("networkidle")
-  const [cancelBox, createBox] = await Promise.all([
+  const [cancelBox, createBox, createAsideBox] = await Promise.all([
     page.getByRole("link", { name: "Cancel" }).boundingBox(),
     page.getByRole("button", { name: "Create item" }).boundingBox(),
+    page.locator('aside [data-slot="card"]').first().boundingBox(),
   ])
   expect(cancelBox).not.toBeNull()
   expect(createBox).not.toBeNull()
+  expect(createAsideBox).not.toBeNull()
   expect(Math.abs(cancelBox!.height - createBox!.height)).toBeLessThanOrEqual(0.5)
+  expect(
+    Math.abs(
+      createBox!.x +
+        createBox!.width -
+        (createAsideBox!.x + createAsideBox!.width)
+    )
+  ).toBeLessThanOrEqual(1.5)
+})
+
+test("Calendar popover has roomy cells, Base UI month/year pickers, and Today/Clear footer", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/components/selects")
+  await page.waitForLoadState("networkidle")
+
+  const trigger = page.getByRole("button", { name: "Due" })
+  await expect(trigger).toBeVisible()
+  await trigger.click()
+
+  const calendar = page.locator('[data-slot="calendar"]').first()
+  await expect(calendar).toBeVisible()
+  const calBox = await calendar.boundingBox()
+  expect(calBox).not.toBeNull()
+  expect(calBox!.width).toBeGreaterThanOrEqual(260)
+
+  // Must use custom Base UI Select dropdowns, never native <select>.
+  await expect(calendar.locator("select")).toHaveCount(0)
+  const dropdowns = calendar.locator('[data-slot="select-trigger"]')
+  await expect(dropdowns).toHaveCount(2)
+
+  // Footer Today + Clear buttons are present.
+  const popover = page.locator('[data-slot="popover-content"]').first()
+  await expect(
+    popover.getByRole("button", { name: "Today", exact: true })
+  ).toBeVisible()
+  await expect(
+    popover.getByRole("button", { name: "Clear", exact: true })
+  ).toBeVisible()
+
+  // Selecting a different month via the Base UI Select keeps the calendar open.
+  await dropdowns.first().click()
+  const option = page.getByRole("option", { name: "Jan" })
+  await expect(option).toBeVisible()
+  await option.click()
+  await expect(calendar).toBeVisible()
+})
+
+test("Segmented indicator retains 150ms slide transition on value change", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/components/navigation")
+  await page.waitForLoadState("networkidle")
+
+  const seg = page.locator('[data-slot="segmented"]').first()
+  const unselected = seg.locator('[role="radio"][aria-checked="false"]').first()
+  await expect(unselected).toBeVisible()
+  await unselected.click()
+
+  // Wait > 2 frames so any spurious ResizeObserver callback would have fired.
+  await page.waitForTimeout(40)
+  const transition = await seg
+    .locator('[data-slot="segmented-indicator"]')
+    .evaluate((el) => {
+      const cs = getComputedStyle(el)
+      return {
+        prop: cs.transitionProperty,
+        dur: parseFloat(cs.transitionDuration) * 1000,
+      }
+    })
+  expect(transition.prop).toContain("transform")
+  expect(transition.dur).toBeGreaterThanOrEqual(100)
 })
 
 test("TimeSeries chart tooltip renders on pointer hover", async ({ page }) => {

@@ -77,7 +77,7 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
   return (
     <thead
       data-slot="table-header"
-      className={cn("bg-table-tint [&_th]:border-b", className)}
+      className={cn("bg-table-tint [&>tr>th]:border-b", className)}
       {...props}
     />
   )
@@ -87,7 +87,10 @@ function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
   return (
     <tbody
       data-slot="table-body"
-      className={cn("[&_td]:border-b [&_tr:last-child_td]:border-b-0", className)}
+      className={cn(
+        "[&>tr>td]:border-b [&>tr:last-child>td]:border-b-0",
+        className
+      )}
       {...props}
     />
   )
@@ -98,7 +101,7 @@ function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
     <tfoot
       data-slot="table-footer"
       className={cn(
-        "bg-table-tint font-medium [&_td]:border-t [&_tr:last-child_td]:border-b-0",
+        "bg-table-tint font-medium [&>tr>td]:border-t [&>tr:last-child>td]:border-b-0",
         className
       )}
       {...props}
@@ -129,7 +132,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
     <th
       data-slot="table-head"
       className={cn(
-        "h-9 px-3 text-left align-middle text-xs font-medium whitespace-nowrap text-muted-foreground first:pl-4 last:pr-4 [&:has([role=checkbox])]:pr-0",
+        "h-9 px-3 text-left align-middle text-xs font-medium whitespace-nowrap text-muted-foreground first:pl-4 last:pr-4 data-[cell=select]:pr-0",
         className
       )}
       {...props}
@@ -147,16 +150,28 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
  * line is that 24px line and shares one centre line, whatever is on it.
  * A cell holding a RowMenu (⋯) is always middle-aligned.
  */
-function TableCell({ className, ...props }: React.ComponentProps<"td">) {
+function TableCell({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<"td"> & { "data-cell"?: string }) {
+  const autoCell =
+    props["data-cell"] === undefined &&
+    (typeof children === "string" || typeof children === "number")
+      ? "text"
+      : undefined
   return (
     <td
       data-slot="table-cell"
+      data-cell={autoCell}
       className={cn(
-        "h-(--row-h) px-3 pt-(--row-pad-top) pb-(--row-pad-bottom) align-middle whitespace-nowrap first:pl-4 last:pr-4 has-[[data-slot=row-menu]]:align-middle! [&:has([role=checkbox])]:pr-0",
+        "h-(--row-h) px-3 pt-(--row-pad-top) pb-(--row-pad-bottom) align-middle whitespace-nowrap first:pl-4 last:pr-4 data-[cell=menu]:align-middle! data-[cell=select]:pr-0",
         className
       )}
       {...props}
-    />
+    >
+      {children}
+    </td>
   )
 }
 

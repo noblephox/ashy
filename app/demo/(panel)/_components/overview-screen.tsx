@@ -25,6 +25,14 @@ import { ITEM_STATUS } from "@/lib/demo-filters"
 import type { OverviewPayload, WorkspaceItem } from "@/lib/demo-store"
 import { formatNumber } from "@/lib/format"
 
+const THROUGHPUT_SERIES = [
+  {
+    key: "value" as const,
+    label: "Requests / min",
+    color: "var(--chart-1)",
+  },
+]
+
 export function OverviewScreen({
   initial,
   fetchedAt,
@@ -121,13 +129,7 @@ export function OverviewScreen({
           <CardContent>
             <TimeSeries
               data={data.throughputSeries}
-              series={[
-                {
-                  key: "value",
-                  label: "Requests / min",
-                  color: "var(--chart-1)",
-                },
-              ]}
+              series={THROUGHPUT_SERIES}
               summary="Hourly workspace request volume over the last 24 hours."
             />
           </CardContent>

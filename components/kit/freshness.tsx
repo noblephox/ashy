@@ -6,15 +6,35 @@ import { RefreshCwIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
-// A hidden tab doesn't tick; showing it again brings the label up to date.
+// One shared module-level ticker across all mounted <Freshness> instances.
+// Hidden tabs pause ticking; returning to visible immediately refreshes.
+const secondListeners = new Set<() => void>()
+let secondTimer: ReturnType<typeof setInterval> | null = null
+const onVisibilityChange = () => {
+  if (document.visibilityState === "visible") {
+    for (const listener of secondListeners) listener()
+  }
+}
+
 function subscribeToSeconds(onChange: () => void) {
-  const timer = setInterval(() => {
-    if (document.visibilityState === "visible") onChange()
-  }, 1000)
-  document.addEventListener("visibilitychange", onChange)
+  if (!secondListeners.size) {
+    secondTimer = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        for (const listener of secondListeners) listener()
+      }
+    }, 1000)
+    document.addEventListener("visibilitychange", onVisibilityChange)
+  }
+  secondListeners.add(onChange)
   return () => {
-    clearInterval(timer)
-    document.removeEventListener("visibilitychange", onChange)
+    secondListeners.delete(onChange)
+    if (!secondListeners.size) {
+      if (secondTimer) {
+        clearInterval(secondTimer)
+        secondTimer = null
+      }
+      document.removeEventListener("visibilitychange", onVisibilityChange)
+    }
   }
 }
 const readServerSeconds = () => 0

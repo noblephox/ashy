@@ -1,8 +1,19 @@
 import "server-only"
 
-import { readFile } from "node:fs/promises"
+import { readFile, stat } from "node:fs/promises"
 import path from "node:path"
-import { codeToHtml, createCssVariablesTheme } from "shiki"
+import {
+  createCssVariablesTheme,
+  createHighlighterCore,
+  type HighlighterCore,
+} from "shiki/core"
+import { createJavaScriptRegexEngine } from "shiki/engine/javascript"
+import bash from "shiki/langs/bash.mjs"
+import css from "shiki/langs/css.mjs"
+import json from "shiki/langs/json.mjs"
+import python from "shiki/langs/python.mjs"
+import tsx from "shiki/langs/tsx.mjs"
+import typescript from "shiki/langs/typescript.mjs"
 
 import { CodeScroll } from "@/components/docs/code-scroll"
 import { CopyButton } from "@/components/kit/copy-button"
@@ -15,21 +26,62 @@ const cssVarsTheme = createCssVariablesTheme({
   fontStyle: true,
 })
 
+const LANG_ALIASES: Record<string, string> = {
+  tsx: "tsx",
+  jsx: "tsx",
+  ts: "typescript",
+  typescript: "typescript",
+  js: "typescript",
+  mjs: "typescript",
+  bash: "bash",
+  sh: "bash",
+  shell: "bash",
+  css: "css",
+  json: "json",
+  py: "python",
+  python: "python",
+}
+
+const MAX_CACHE_ENTRIES = 256
 const PROD = process.env.NODE_ENV === "production"
-const cached = <T,>(
+
+let highlighterPromise: Promise<HighlighterCore> | null = null
+function getHighlighter(): Promise<HighlighterCore> {
+  if (!highlighterPromise) {
+    highlighterPromise = createHighlighterCore({
+      themes: [cssVarsTheme],
+      langs: [tsx, typescript, bash, css, json, python],
+      engine: createJavaScriptRegexEngine(),
+    }).catch((error) => {
+      highlighterPromise = null
+      throw error
+    })
+  }
+  return highlighterPromise
+}
+
+function lruGetOrSet<T>(
   store: Map<string, Promise<T>>,
   key: string,
   make: () => Promise<T>
-) => {
-  if (!PROD) return make()
-  let hit = store.get(key)
-  if (!hit) {
-    hit = make()
-    store.set(key, hit)
-    hit.catch(() => store.delete(key))
+): Promise<T> {
+  const existing = store.get(key)
+  if (existing) {
+    // Refresh recency for LRU eviction.
+    store.delete(key)
+    store.set(key, existing)
+    return existing
   }
-  return hit
+  const created = make()
+  store.set(key, created)
+  if (store.size > MAX_CACHE_ENTRIES) {
+    const oldest = store.keys().next().value
+    if (oldest !== undefined) store.delete(oldest)
+  }
+  created.catch(() => store.delete(key))
+  return created
 }
+
 const highlighted = new Map<string, Promise<string>>()
 const sources = new Map<string, Promise<string>>()
 
@@ -49,11 +101,18 @@ export async function Code({
   caption?: string
   className?: string
 }) {
-  const html = await cached(highlighted, `${lang}\0${code}`, () =>
-    codeToHtml(code.trimEnd(), {
-      lang,
-      theme: cssVarsTheme,
-    })
+  const resolvedLang = LANG_ALIASES[lang.toLowerCase()] ?? "text"
+  const trimmed = code.trimEnd()
+  const html = await lruGetOrSet(
+    highlighted,
+    `${resolvedLang}\0${trimmed}`,
+    async () => {
+      const highlighter = await getHighlighter()
+      return highlighter.codeToHtml(trimmed, {
+        lang: resolvedLang,
+        theme: "panel-css-vars",
+      })
+    }
   )
   return (
     <div
@@ -76,6 +135,21 @@ export async function Code({
   )
 }
 
+async function readSourceFile(file: string): Promise<string> {
+  const fullPath = path.join(/*turbopackIgnore: true*/ process.cwd(), file)
+  if (PROD) {
+    return lruGetOrSet(sources, file, () => readFile(fullPath, "utf8"))
+  }
+  try {
+    const info = await stat(fullPath)
+    return await lruGetOrSet(sources, `${file}\0${info.mtimeMs}`, () =>
+      readFile(fullPath, "utf8")
+    )
+  } catch {
+    return readFile(fullPath, "utf8")
+  }
+}
+
 /** Shows a file from this repository, so the docs stay synced with the code. */
 export async function Source({
   file,
@@ -90,12 +164,7 @@ export async function Source({
   caption?: string
   className?: string
 }) {
-  const code = await cached(sources, file, () =>
-    readFile(
-      path.join(/*turbopackIgnore: true*/ process.cwd(), file),
-      "utf8"
-    )
-  )
+  const code = await readSourceFile(file)
   return (
     <Code
       code={code}

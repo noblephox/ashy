@@ -5,11 +5,13 @@ import { XIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
+import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { num } from "@/lib/format"
 import { offPageCount } from "@/lib/selection"
 import { cn } from "@/lib/utils"
 
 const EXIT_MS = 150
+let mountedBulkBars = 0
 
 /**
  * The bulk-action bar (docs/DESIGN_GUIDELINES.md §7 Tables): "N selected", the
@@ -82,6 +84,17 @@ export function BulkBar({
     const timer = window.setTimeout(() => setRendered(false), EXIT_MS)
     return () => window.clearTimeout(timer)
   }, [open])
+
+  // Toggle body[data-has-bulk-bar] directly instead of expensive body:has() selectors.
+  useIsomorphicLayoutEffect(() => {
+    if (!rendered) return
+    mountedBulkBars += 1
+    document.body.dataset.hasBulkBar = "true"
+    return () => {
+      mountedBulkBars = Math.max(0, mountedBulkBars - 1)
+      if (mountedBulkBars === 0) delete document.body.dataset.hasBulkBar
+    }
+  }, [rendered])
 
   // The bar closes with its buttons: if focus was in it, hand it to the
   // table instead of dropping it to <body>.

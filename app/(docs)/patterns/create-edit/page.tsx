@@ -19,7 +19,7 @@ export default function CreateEditPattern() {
   return (
     <DocPage
       title="Create and edit"
-      lead="A form gets a page of its own, never a modal: one column of fieldsets, errors under their fields, a sticky save bar that explains why Save is disabled, and a guard that asks before unsaved edits are lost."
+      lead="A form gets a page of its own, never a modal: paired with a sticky right-hand summary or diff aside (never stranded flush-left with an empty void), errors under their fields, a sticky save bar that explains why Save is disabled, and a guard that asks before unsaved edits are lost."
     >
       <DocSection
         id="screen"
@@ -139,6 +139,10 @@ export default function CreateEditPattern() {
         />
         <Rules
           items={[
+            {
+              rule: "Never strand a narrow form flush-left inside PAGE_CONTAINER.",
+              why: "Pair Create/Edit forms with a sticky <MainAside> summary or diff card and a full-width FormBar; for minimal 2–4 field forms, center both the form and FormBar with mx-auto max-w-3xl.",
+            },
             {
               rule: "Labels above inputs, always visible.",
               why: "A placeholder is not a label. A switch is the one control whose label sits beside it.",

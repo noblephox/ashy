@@ -2,8 +2,14 @@
 
 import * as React from "react"
 import { cn } from "cn"
-import * as RechartsPrimitive from "recharts"
-import type { TooltipValueType } from "recharts"
+import {
+  Legend,
+  ResponsiveContainer,
+  Tooltip,
+  type DefaultLegendContentProps,
+  type DefaultTooltipContentProps,
+  type TooltipValueType,
+} from "recharts"
 
 import { formatNumber } from "@/lib/format"
 
@@ -49,9 +55,7 @@ function ChartContainer({
   ...props
 }: React.ComponentProps<"div"> & {
   config: ChartConfig
-  children: React.ComponentProps<
-    typeof RechartsPrimitive.ResponsiveContainer
-  >["children"]
+  children: React.ComponentProps<typeof ResponsiveContainer>["children"]
   initialDimension?: {
     width: number
     height: number
@@ -60,9 +64,10 @@ function ChartContainer({
   const uniqueId = React.useId()
   // Only selector-safe characters, so the attribute and ChartStyle agree.
   const chartId = `chart-${id ?? uniqueId}`.replace(/[^A-Za-z0-9_-]/g, "")
+  const contextValue = React.useMemo(() => ({ config }), [config])
 
   return (
-    <ChartContext.Provider value={{ config }}>
+    <ChartContext.Provider value={contextValue}>
       <div
         data-slot="chart"
         data-chart={chartId}
@@ -73,11 +78,9 @@ function ChartContainer({
         {...props}
       >
         <ChartStyle id={chartId} config={config} />
-        <RechartsPrimitive.ResponsiveContainer
-          initialDimension={initialDimension}
-        >
+        <ResponsiveContainer initialDimension={initialDimension}>
           {children}
-        </RechartsPrimitive.ResponsiveContainer>
+        </ResponsiveContainer>
       </div>
     </ChartContext.Provider>
   )
@@ -88,7 +91,13 @@ function ChartContainer({
 const SAFE_KEY = /^[A-Za-z0-9_-]+$/
 const SAFE_COLOR = /^[#(),.%/\s\w-]+$/
 
-const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
+const ChartStyle = React.memo(function ChartStyle({
+  id,
+  config,
+}: {
+  id: string
+  config: ChartConfig
+}) {
   const safeId = id.replace(/[^A-Za-z0-9_-]/g, "")
   const colorConfig = Object.entries(config).filter(
     ([key, config]) => SAFE_KEY.test(key) && (config.theme ?? config.color)
@@ -122,9 +131,9 @@ ${colorConfig
       }}
     />
   )
-}
+})
 
-const ChartTooltip = RechartsPrimitive.Tooltip
+const ChartTooltip = Tooltip
 
 function ChartTooltipContent({
   active,
@@ -140,7 +149,7 @@ function ChartTooltipContent({
   color,
   nameKey,
   labelKey,
-}: React.ComponentProps<typeof RechartsPrimitive.Tooltip> &
+}: React.ComponentProps<typeof Tooltip> &
   React.ComponentProps<"div"> & {
     hideLabel?: boolean
     hideIndicator?: boolean
@@ -148,10 +157,7 @@ function ChartTooltipContent({
     nameKey?: string
     labelKey?: string
   } & Omit<
-    RechartsPrimitive.DefaultTooltipContentProps<
-      TooltipValueType,
-      TooltipNameType
-    >,
+    DefaultTooltipContentProps<TooltipValueType, TooltipNameType>,
     "accessibilityLayer"
   >) {
   const { config } = useChart()
@@ -280,7 +286,7 @@ function ChartTooltipContent({
   )
 }
 
-const ChartLegend = RechartsPrimitive.Legend
+const ChartLegend = Legend
 
 function ChartLegendContent({
   className,
@@ -291,7 +297,7 @@ function ChartLegendContent({
 }: React.ComponentProps<"div"> & {
   hideIcon?: boolean
   nameKey?: string
-} & RechartsPrimitive.DefaultLegendContentProps) {
+} & DefaultLegendContentProps) {
   const { config } = useChart()
 
   if (!payload?.length) {

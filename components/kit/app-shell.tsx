@@ -72,6 +72,7 @@ export function AppShell({
   autoCollapse,
   commandPalette = false,
   paletteIndex,
+  paletteIndexUrl,
   paletteCommandGroups,
   effects,
   children,
@@ -106,6 +107,8 @@ export function AppShell({
   commandPalette?: boolean
   /** Extra static palette rows: a docs site's section headings (`PaletteEntry`). */
   paletteIndex?: readonly PaletteEntry[]
+  /** Optional JSON endpoint lazily fetched the first time ⌘K opens. */
+  paletteIndexUrl?: string
   /** Only page commands in these groups show in the palette; default all. */
   paletteCommandGroups?: readonly string[]
   /** Wrap children in PAGE_CONTAINER. Off for pages with their own column. */
@@ -158,6 +161,7 @@ export function AppShell({
               <CommandPalette
                 nav={nav}
                 index={paletteIndex}
+                indexUrl={paletteIndexUrl}
                 commandGroups={paletteCommandGroups}
               />
             ) : null}

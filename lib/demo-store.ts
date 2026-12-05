@@ -319,6 +319,10 @@ type DemoStoreState = {
   seq: number
 }
 
+const MAX_ITEMS = 200
+const MAX_DELETED = 50
+const MAX_EVENTS = 50
+
 const STORE_KEY = Symbol.for("noblephox.panel.demo-store")
 
 function getStore(): DemoStoreState {
@@ -540,6 +544,7 @@ export function createItem(
     ],
   }
   store.items.unshift(item)
+  if (store.items.length > MAX_ITEMS) store.items.length = MAX_ITEMS
   return { ok: true, item }
 }
 
@@ -570,12 +575,12 @@ export function updateItem(
       {
         id: `ev-${id}-${Date.now()}`,
         at: now,
-        kind: "info",
+        kind: "info" as const,
         summary: "Configuration updated.",
         actor: merged.owner.trim(),
       },
       ...existing.events,
-    ],
+    ].slice(0, MAX_EVENTS),
   }
   store.items[idx] = updated
   return { ok: true, item: updated }
@@ -594,6 +599,7 @@ export function transitionItem(
     }
     store.deleted.delete(id)
     store.items.unshift(restored)
+    if (store.items.length > MAX_ITEMS) store.items.length = MAX_ITEMS
     return { ok: true, item: restored }
   }
 
@@ -603,7 +609,12 @@ export function transitionItem(
 
   if (action === "delete") {
     store.items.splice(idx, 1)
+    store.deleted.delete(item.id)
     store.deleted.set(item.id, item)
+    if (store.deleted.size > MAX_DELETED) {
+      const oldest = store.deleted.keys().next().value
+      if (oldest !== undefined) store.deleted.delete(oldest)
+    }
     return { ok: true, item }
   }
 
@@ -618,7 +629,7 @@ export function transitionItem(
       {
         id: `ev-${id}-${Date.now()}`,
         at: now,
-        kind: nextStatus === "active" ? "ok" : "info",
+        kind: (nextStatus === "active" ? "ok" : "info") as ItemEvent["kind"],
         summary:
           nextStatus === "paused"
             ? `Paused by ${actor}.`
@@ -626,7 +637,7 @@ export function transitionItem(
         actor,
       },
       ...item.events,
-    ],
+    ].slice(0, MAX_EVENTS),
   }
   store.items[idx] = updated
   return { ok: true, item: updated }

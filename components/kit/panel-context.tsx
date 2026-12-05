@@ -9,7 +9,13 @@ import {
   useSyncExternalStore,
 } from "react"
 
-type PanelContextValue = {
+type CrumbContextValue = {
+  /** Breadcrumb names for path segments, set by pages (SetCrumb). */
+  crumbs: Record<string, string>
+  setCrumb: (segment: string, label: string | null) => void
+}
+
+type PanelContextValue = CrumbContextValue & {
   /**
    * The server's `now` (ISO), fetched once by the panel layout. "Today",
    * relative ages and slot times are measured against it on SSR and initial
@@ -18,13 +24,12 @@ type PanelContextValue = {
    * clock once hydrated (never during the server render).
    */
   now: string | null
-  /** Breadcrumb names for path segments, set by pages (SetCrumb). */
-  crumbs: Record<string, string>
-  setCrumb: (segment: string, label: string | null) => void
 }
 
-const PanelContext = createContext<PanelContextValue>({
-  now: null,
+// Split NowContext from CrumbContext so <SetCrumb> updates never re-render
+// every <Time> leaf on the page.
+const NowContext = createContext<string | null>(null)
+const CrumbContext = createContext<CrumbContextValue>({
   crumbs: {},
   setCrumb: () => {},
 })
@@ -57,11 +62,15 @@ export function PanelProvider({
         : { ...current, [segment]: label }
     })
   }, [])
-  const value = useMemo<PanelContextValue>(
-    () => ({ now, crumbs, setCrumb }),
-    [now, crumbs, setCrumb]
+  const crumbValue = useMemo<CrumbContextValue>(
+    () => ({ crumbs, setCrumb }),
+    [crumbs, setCrumb]
   )
-  return <PanelContext value={value}>{children}</PanelContext>
+  return (
+    <NowContext value={now}>
+      <CrumbContext value={crumbValue}>{children}</CrumbContext>
+    </NowContext>
+  )
 }
 
 // One shared browser minute clock. Read through useSyncExternalStore, whose
@@ -98,7 +107,7 @@ const serverClockMs = () => null
  * server `now`, returns null during SSR/hydration and the browser clock after.
  */
 export function useNow(): string | null {
-  const { now } = useContext(PanelContext)
+  const now = useContext(NowContext)
   const clockMs = useSyncExternalStore(
     subscribeClock,
     readClockMs,
@@ -118,4 +127,8 @@ export function useNow(): string | null {
   return new Date(base + elapsed).toISOString()
 }
 
-export const usePanel = () => useContext(PanelContext)
+export function usePanel(): PanelContextValue {
+  const now = useContext(NowContext)
+  const { crumbs, setCrumb } = useContext(CrumbContext)
+  return useMemo(() => ({ now, crumbs, setCrumb }), [now, crumbs, setCrumb])
+}

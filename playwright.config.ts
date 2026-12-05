@@ -14,5 +14,11 @@ export default defineConfig({
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
     { name: "phone", use: { ...devices["Pixel 7"] } },
+    {
+      name: "webkit",
+      use: { ...devices["Desktop Safari"] },
+      testMatch: /(layout|row-centring)\.spec\.ts/,
+      grep: /structural alignment|row text and boxes|Calendar popover|Segmented indicator/,
+    },
   ],
 })

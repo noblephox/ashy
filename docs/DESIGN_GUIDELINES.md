@@ -60,6 +60,9 @@ Derived dynamically from `--radius` (`0.625rem` default) and clamped with `max(0
 - `rounded-sm` (`0.6×`), `rounded-md` (`0.8×`), `rounded-lg` (`1.0×`, controls & inputs), `rounded-xl` (`1.4×`, cards & surfaces).
 
 ### Layout Density & Container Wrapping
+- **Never leave a left-aligned `max-w-*` form stranded inside `PAGE_CONTAINER` (`96rem`)** with a dead right-hand void. Use one of two layouts:
+  - **Form + Sticky Aside (`<MainAside width="sm|md">`, preferred):** Pair the form column with a useful sticky right-hand summary/diff card (matching `/demo/items/new`, `/demo/items/[id]/edit`, and `/demo/settings`) and a full-width `<FormBar>`.
+  - **Centered Single Column (minimal 2–4 field forms only):** Apply `mx-auto w-full max-w-3xl` to **both** the form wrapper and `<FormBar contentClassName="mx-auto w-full max-w-3xl">`.
 - **Never use viewport breakpoints (`sm:grid-cols-*`, `lg:grid-cols-*`) for dense grids inside narrow containers** (`MainAside` asides, `CardGrid` cells, `Sheet`s, `Dialog`s). Use container queries (`@container`) or explicit `columns={1}` / `columns={2}` on `DefinitionList`.
 - Use `span` on `Definition` items that hold tag lists, chips, or long notes so they occupy the full row instead of squeezing beside narrow key-value cells.
 - **Keep short atomic tokens unbroken**: IDs (`item-010`), slugs, dates, `<Tag>`, and `<StatusBadge>` must not wrap mid-token (`DefinitionList` only injects `<wbr />` into long unbroken identifiers > 20 chars).

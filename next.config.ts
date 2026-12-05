@@ -45,6 +45,12 @@ const nextConfig: NextConfig = {
   // always sees past its limit and answers 413, never forwarding a truncated body.
   experimental: {
     proxyClientMaxBodySize: "11mb",
+    optimizePackageImports: [
+      "recharts",
+      "@base-ui/react",
+      "@tanstack/react-table",
+      "lucide-react",
+    ],
   },
   // Next's dev indicator sits in a corner, and every corner of the shell holds
   // a control (the tile, the theme toggle, the operator, Save). Off; compile and

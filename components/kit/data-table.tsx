@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 
 import {
   columnFilteringFeature,
@@ -9,6 +9,7 @@ import {
   createPaginatedRowModel,
   createSortedRowModel,
   filterFn_includesString,
+  flexRender,
   globalFilteringFeature,
   metaHelper,
   rowPaginationFeature,
@@ -251,6 +252,11 @@ export function DataTable<TData extends RowData>({
     setPagination((current) => ({ ...current, pageIndex: 0 }))
   }
 
+  const stableGetRowId = useCallback(
+    (row: TData) => (getRowId ? getRowId(row) : ""),
+    [getRowId]
+  )
+
   const table = useTable({
     features: tableKit,
     data,
@@ -263,7 +269,7 @@ export function DataTable<TData extends RowData>({
     },
     onSortingChange: setSorting,
     onPaginationChange: setPagination,
-    getRowId: getRowId ? (row) => getRowId(row) : undefined,
+    getRowId: getRowId ? stableGetRowId : undefined,
     globalFilterFn: "includesString",
     // Polls hand in a new array every time; that must not reset the page.
     autoResetPageIndex: false,
@@ -277,7 +283,7 @@ export function DataTable<TData extends RowData>({
   if (pageIndex > lastPage) {
     setPagination((current) => ({ ...current, pageIndex: lastPage }))
   }
-  const pageIds = rows.map((row) => row.id)
+  const pageIds = useMemo(() => rows.map((row) => row.id), [rows])
   // Selected rows out of sight (other pages): counted in the BulkBar and
   // handed to bulkActions, so the confirm can say the action reaches them.
   const offPageIds = selection ? offPage(selection.ids, pageIds) : []
@@ -394,9 +400,19 @@ export function DataTable<TData extends RowData>({
                     ) : null}
                     {cells.map((cell, at) => {
                       const meta = cell.column.columnDef.meta
+                      const content = flexRender(
+                        cell.column.columnDef.cell,
+                        cell.getContext()
+                      )
                       return (
                         <TableCell
                           key={cell.id}
+                          data-cell={
+                            typeof content === "string" ||
+                            typeof content === "number"
+                              ? "text"
+                              : undefined
+                          }
                           className={cn(
                             meta?.align === "end" && "text-right tabular-nums",
                             meta?.className
@@ -408,7 +424,7 @@ export function DataTable<TData extends RowData>({
                               label={rowLabel?.(row.original) ?? "Open row"}
                             />
                           ) : null}
-                          <table.FlexRender cell={cell} />
+                          {content}
                         </TableCell>
                       )
                     })}

@@ -1,5 +1,6 @@
 "use client"
 
+import { memo } from "react"
 import { CheckIcon } from "lucide-react"
 
 import {
@@ -37,7 +38,7 @@ const CHART_SWATCHES = [
   "--chart-5",
 ] as const
 
-function ThemePreviewStrip({
+const ThemePreviewStrip = memo(function ThemePreviewStrip({
   theme,
   mode,
 }: {
@@ -105,61 +106,74 @@ function ThemePreviewStrip({
       </div>
     </div>
   )
-}
+})
+
+const ThemeCard = memo(function ThemeCard({
+  theme,
+  active,
+  onApply,
+}: {
+  theme: ThemeMeta
+  active: boolean
+  onApply: (id: ThemeMeta["id"]) => void
+}) {
+  return (
+    <div
+      className={cn(
+        "surface flex flex-col gap-3 p-4 transition-colors [content-visibility:auto] [contain-intrinsic-size:auto_260px]",
+        active && "ring-2 ring-primary"
+      )}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 space-y-0.5">
+          <div className="flex items-center gap-2">
+            <h3 className="font-heading text-sm font-semibold">
+              {theme.label}
+            </h3>
+            <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+              data-theme=&quot;{theme.id}&quot;
+            </span>
+          </div>
+          <p className="text-xs text-muted-foreground">{theme.description}</p>
+        </div>
+        <Button
+          type="button"
+          size="xs"
+          variant={active ? "secondary" : "outline"}
+          onClick={() => onApply(theme.id)}
+        >
+          {active ? (
+            <>
+              <CheckIcon aria-hidden />
+              Active
+            </>
+          ) : (
+            "Apply"
+          )}
+        </Button>
+      </div>
+
+      <div className="grid gap-2">
+        <ThemePreviewStrip theme={theme} mode="light" />
+        <ThemePreviewStrip theme={theme} mode="dark" />
+      </div>
+    </div>
+  )
+})
 
 export function ThemeMatrix() {
   const { colorTheme, setColorTheme } = useColorTheme()
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      {THEMES.map((theme) => {
-        const active = colorTheme === theme.id
-        return (
-          <div
-            key={theme.id}
-            className={cn(
-              "surface flex flex-col gap-3 p-4 transition-colors",
-              active && "ring-2 ring-primary"
-            )}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0 space-y-0.5">
-                <div className="flex items-center gap-2">
-                  <h3 className="font-heading text-sm font-semibold">
-                    {theme.label}
-                  </h3>
-                  <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
-                    data-theme=&quot;{theme.id}&quot;
-                  </span>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {theme.description}
-                </p>
-              </div>
-              <Button
-                type="button"
-                size="xs"
-                variant={active ? "secondary" : "outline"}
-                onClick={() => setColorTheme(theme.id)}
-              >
-                {active ? (
-                  <>
-                    <CheckIcon aria-hidden />
-                    Active
-                  </>
-                ) : (
-                  "Apply"
-                )}
-              </Button>
-            </div>
-
-            <div className="grid gap-2">
-              <ThemePreviewStrip theme={theme} mode="light" />
-              <ThemePreviewStrip theme={theme} mode="dark" />
-            </div>
-          </div>
-        )
-      })}
+      {THEMES.map((theme) => (
+        <ThemeCard
+          key={theme.id}
+          theme={theme}
+          active={colorTheme === theme.id}
+          onApply={setColorTheme}
+        />
+      ))}
     </div>
   )
 }

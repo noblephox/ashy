@@ -57,49 +57,51 @@ export function Segmented<T extends string>({
     animate: boolean
   } | null>(null)
   const prevValue = useRef<T>(value)
+  const optionKey = options.map((o) => o.value).join("\0")
+
+  const measureRef = useRef((shouldAnimate: boolean) => {
+    const track = trackRef.current
+    if (!track) return
+    const active = track.querySelector<HTMLElement>(
+      '[role="radio"][aria-checked="true"]'
+    )
+    if (!active) {
+      setPill(null)
+      return
+    }
+    const trackRect = track.getBoundingClientRect()
+    const activeRect = active.getBoundingClientRect()
+    const left = activeRect.left - trackRect.left + track.scrollLeft
+    const width = activeRect.width
+    setPill((prev) => {
+      if (
+        prev &&
+        Math.abs(prev.left - left) < 0.05 &&
+        Math.abs(prev.width - width) < 0.05
+      ) {
+        return prev
+      }
+      return {
+        left,
+        width,
+        animate: shouldAnimate && prev !== null,
+      }
+    })
+  })
+
+  useIsomorphicLayoutEffect(() => {
+    const valueChanged = prevValue.current !== value
+    prevValue.current = value
+    measureRef.current(valueChanged)
+  }, [value, optionKey])
 
   useIsomorphicLayoutEffect(() => {
     const track = trackRef.current
-    if (!track) return
-    const valueChanged = prevValue.current !== value
-    prevValue.current = value
-
-    const measure = (shouldAnimate: boolean) => {
-      const active = track.querySelector<HTMLElement>(
-        '[role="radio"][aria-checked="true"]'
-      )
-      if (!active) {
-        setPill(null)
-        return
-      }
-      const trackRect = track.getBoundingClientRect()
-      const activeRect = active.getBoundingClientRect()
-      const left = activeRect.left - trackRect.left + track.scrollLeft
-      const width = activeRect.width
-      setPill((prev) => {
-        if (
-          prev &&
-          Math.abs(prev.left - left) < 0.05 &&
-          Math.abs(prev.width - width) < 0.05 &&
-          prev.animate === (shouldAnimate && prev !== null)
-        ) {
-          return prev
-        }
-        return {
-          left,
-          width,
-          animate: shouldAnimate && prev !== null,
-        }
-      })
-    }
-
-    measure(valueChanged)
-
-    if (typeof ResizeObserver === "undefined") return
+    if (!track || typeof ResizeObserver === "undefined") return
     let raf = 0
     const schedule = () => {
       cancelAnimationFrame(raf)
-      raf = requestAnimationFrame(() => measure(false))
+      raf = requestAnimationFrame(() => measureRef.current(false))
     }
     const observer = new ResizeObserver(schedule)
     const observeAll = () => {
@@ -129,7 +131,7 @@ export function Segmented<T extends string>({
       observer.disconnect()
       mutations?.disconnect()
     }
-  }, [value, options])
+  }, [])
 
   const enabled = options.filter((o) => !o.disabled)
   const focusable = options.some((o) => o.value === value && !o.disabled)

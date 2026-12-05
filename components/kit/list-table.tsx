@@ -51,6 +51,8 @@ export type ListColumn<T> = {
   label?: string
   /** false: always shown, the menu can't hide it (the name column). */
   hideable?: boolean
+  /** Explicit cell kind for CSS alignment without :has() selectors (e.g. "menu"). */
+  cellKind?: "menu" | "text"
 }
 
 /** The Columns menu's entries: columns with a name (`label` or a string header). */
@@ -354,23 +356,33 @@ export function ListTable<T>({
                       label={selectLabel?.(row) ?? "Select row"}
                     />
                   ) : null}
-                  {shown.map((column, at) => (
-                    <TableCell
-                      key={column.id}
-                      className={cn(
-                        column.align === "end" && "text-right tabular-nums",
-                        column.className
-                      )}
-                    >
-                      {hrefs[index] && at === linkColumn ? (
-                        <RowLink
-                          href={hrefs[index]}
-                          label={rowLabel?.(row) ?? "Open row"}
-                        />
-                      ) : null}
-                      {column.cell(row, { index })}
-                    </TableCell>
-                  ))}
+                  {shown.map((column, at) => {
+                    const content = column.cell(row, { index })
+                    const cellKind =
+                      column.cellKind ??
+                      (typeof content === "string" ||
+                      typeof content === "number"
+                        ? "text"
+                        : undefined)
+                    return (
+                      <TableCell
+                        key={column.id}
+                        data-cell={cellKind}
+                        className={cn(
+                          column.align === "end" && "text-right tabular-nums",
+                          column.className
+                        )}
+                      >
+                        {hrefs[index] && at === linkColumn ? (
+                          <RowLink
+                            href={hrefs[index]}
+                            label={rowLabel?.(row) ?? "Open row"}
+                          />
+                        ) : null}
+                        {content}
+                      </TableCell>
+                    )
+                  })}
                 </TableRow>
               ))
             ) : (

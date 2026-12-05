@@ -110,6 +110,8 @@ function targetBar(from: EventTarget | null): HTMLElement | null {
  * - `contentClassName` caps the row to the form's column (`max-w-3xl`), so
  *   Save sits under the fields' right edge; the bar itself spans the page.
  */
+let mountedFormBars = 0
+
 export function FormBar({
   status,
   errors,
@@ -132,6 +134,16 @@ export function FormBar({
   const fallbackId = useId()
   const [band, setBand] = useState<HTMLElement | null>(null)
   const [formId, setFormId] = useState<string | undefined>()
+
+  // Toggle body[data-has-form-bar] directly instead of expensive body:has() selectors.
+  useIsomorphicLayoutEffect(() => {
+    mountedFormBars += 1
+    document.body.dataset.hasFormBar = "true"
+    return () => {
+      mountedFormBars = Math.max(0, mountedFormBars - 1)
+      if (mountedFormBars === 0) delete document.body.dataset.hasFormBar
+    }
+  }, [])
 
   // Move to the shell's footer band once mounted (before paint, so the
   // server's in-place bar is replaced without a visible jump).
@@ -192,13 +204,18 @@ export function FormBar({
       className={cn(
         "flex min-h-(--shell-foot-h) flex-col justify-center border-t border-shell-line bg-background py-3",
         band
-          ? "pl-4 pr-[calc(1rem+var(--main-scrollbar-w,0px))] sm:pl-6 sm:pr-[calc(1.5rem+var(--main-scrollbar-w,0px))] lg:pl-8 lg:pr-[calc(2rem+var(--main-scrollbar-w,0px))]"
+          ? "pr-[var(--main-scrollbar-w,0px)]"
           : "sticky bottom-0 z-10 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8",
         className
       )}
     >
-      {/* In the band: the page column's width, so Save lines up with it. */}
-      <div className={cn(band && "mx-auto w-full max-w-[96rem]")}>
+      {/* In the band: match PAGE_CONTAINER's max-width + inner padding so Save
+          lines up with page content at every viewport width including >96rem. */}
+      <div
+        className={cn(
+          band && "mx-auto w-full max-w-[96rem] px-4 sm:px-6 lg:px-8"
+        )}
+      >
         <div className={cn("grid gap-2", contentClassName)}>
           {errors?.length ? (
             <ul role="alert" className="grid gap-1 text-xs text-danger-fg">

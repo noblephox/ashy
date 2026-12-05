@@ -157,6 +157,7 @@ export function FadeScroll({
   children: React.ReactNode
 }) {
   const ref = useRef<HTMLDivElement>(null)
+  const contentRef = useRef<HTMLDivElement>(null)
   const [fade, setFade] = useState<"none" | "top" | "bottom" | "both">("none")
   useIsomorphicLayoutEffect(() => {
     const el = ref.current
@@ -178,26 +179,12 @@ export function FadeScroll({
       raf = requestAnimationFrame(update)
     }
     const observer = new ResizeObserver(schedule)
-    const watch = () => {
-      observer.disconnect()
-      observer.observe(el)
-      for (const child of Array.from(el.children)) observer.observe(child)
-    }
-    watch()
-    // Content swapped (a skeleton for the list): watch the new children.
-    const mutations =
-      typeof MutationObserver === "undefined"
-        ? null
-        : new MutationObserver(() => {
-            watch()
-            schedule()
-          })
-    mutations?.observe(el, { childList: true })
+    observer.observe(el)
+    if (contentRef.current) observer.observe(contentRef.current)
     return () => {
       cancelAnimationFrame(raf)
       el.removeEventListener("scroll", update)
       observer.disconnect()
-      mutations?.disconnect()
     }
   }, [])
   const scrolls = fade !== "none"
@@ -224,7 +211,9 @@ export function FadeScroll({
         className
       )}
     >
-      {children}
+      <div ref={contentRef} className="min-w-0">
+        {children}
+      </div>
     </div>
   )
 }
