@@ -132,6 +132,8 @@ Badges and `<Tag>` size automatically by container context (no manual prop guess
   - `SearchSelect` — searchable single select (Base UI `Combobox`).
   - `MultiSelect` — searchable multi-select with token chips and keyboard arrow navigation.
   - `DateField` / `DateTimeField` — locale-aware strict calendar input + popover picker.
+  - `NumberField` (`components/kit/number-field.tsx`) — numeric stepper over Base UI `NumberField` (replaces raw `<input type="number">` OS steppers).
+  - `RadioGroup` (`components/ui/radio-group.tsx`) — 2–5 mutually exclusive options that should stay visible.
   - `Slider` (`components/ui/slider.tsx`) — continuous or stepped range selection.
   - `SearchInput` (`components/kit/search-input.tsx`) — search boxes (never raw `<Input type="search">`).
   - Native number spinners, WebKit search cancel buttons, and browser autofill fills are normalized globally in `app/kit.css`.
@@ -158,9 +160,9 @@ Badges and `<Tag>` size automatically by container context (no manual prop guess
 - Destructive row deletes use `ConfirmDialog` (when high risk) or immediate delete + `toastUndo()` (with `F6` keyboard jump to Undo).
 - Bulk actions use `useRowSelection` + `useBulkRunner` + `BulkBar` (rendered automatically by `ListTable`/`DataTable`).
 
-### Standalone Lists & Activity Feeds (`CappedList`)
+### Standalone Lists & Activity Feeds (`CappedList`, `Item`)
 - Standalone lists and activity feeds must be visually bounded (`surface divide-y divide-border`, the default `variant="framed"` on `CappedList`) and aligned to their section heading — never bare floating paragraphs with orphan left padding.
-- Distinguish event severity with semantic tone dots (`bg-ok`, `bg-info`, `bg-warn`, `bg-destructive`) rather than raw text colors or unframed borders.
+- Compose rows with stock `Item` (`ItemMedia` + `Avatar` / `AvatarBadge`, `ItemContent`, `ItemTitle`, `ItemDescription`, `ItemActions`) and distinguish event severity with semantic tone dots (`bg-ok`, `bg-info`, `bg-warn`, `bg-destructive`).
 
 ---
 

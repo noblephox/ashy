@@ -88,7 +88,7 @@ function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="sheet-header"
-      data-badge-size="regular"
+      // Local edit: pr-12 reserves space for the top-right close button.
       className={cn("flex flex-col gap-0.5 p-4 pr-12", className)}
       {...props}
     />

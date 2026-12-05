@@ -11,7 +11,9 @@ import {
   UseWhen,
 } from "@/components/docs/doc"
 import { CommandPaletteExample } from "@/components/examples/command-palette"
+import { ContextMenuExample } from "@/components/examples/context-menu"
 import { DialogsExample } from "@/components/examples/dialogs"
+import { DrawerExample } from "@/components/examples/drawer"
 import { MenusExample } from "@/components/examples/menus"
 import { RowMenuExample } from "@/components/examples/row-menu"
 
@@ -128,6 +130,26 @@ export default function OverlaysPage() {
       >
         <Example file="components/examples/command-palette.tsx">
           <CommandPaletteExample />
+        </Example>
+      </DocSection>
+
+      <DocSection
+        id="drawer"
+        title="Drawer"
+        description="Base UI swipe-to-dismiss drawer for touch-friendly bottom sheets (used by FilterBar on mobile viewports)."
+      >
+        <Example file="components/examples/drawer.tsx">
+          <DrawerExample />
+        </Example>
+      </DocSection>
+
+      <DocSection
+        id="context-menu"
+        title="ContextMenu"
+        description="Right-click context actions for power-user rows, inspectors, or canvas surfaces."
+      >
+        <Example file="components/examples/context-menu.tsx">
+          <ContextMenuExample />
         </Example>
       </DocSection>
 

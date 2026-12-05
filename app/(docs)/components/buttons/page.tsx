@@ -11,6 +11,7 @@ import {
   UseWhen,
 } from "@/components/docs/doc"
 import { ButtonsExample } from "@/components/examples/buttons"
+import { ToggleGroupExample } from "@/components/examples/toggle-group"
 
 export const metadata: Metadata = { title: "Buttons" }
 
@@ -87,6 +88,16 @@ export default function ButtonsPage() {
       >
         <Example file="components/examples/buttons.tsx">
           <ButtonsExample />
+        </Example>
+      </DocSection>
+
+      <DocSection
+        id="toggle-group"
+        title="Toggle and ToggleGroup"
+        description="Stateful toolbar controls for layout view switchers, density toggles, or pinned states."
+      >
+        <Example file="components/examples/toggle-group.tsx">
+          <ToggleGroupExample />
         </Example>
       </DocSection>
 

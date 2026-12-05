@@ -13,6 +13,8 @@ import {
 import { AccessTokenExample } from "@/components/examples/access-token"
 import { CodeEditorExample } from "@/components/examples/code-editor"
 import { FormControlsExample } from "@/components/examples/form-controls"
+import { NumberFieldExample } from "@/components/examples/number-field"
+import { RadioGroupExample } from "@/components/examples/radio-group"
 import { SearchInputExample } from "@/components/examples/search-input"
 
 export const metadata: Metadata = { title: "Inputs" }
@@ -41,7 +43,7 @@ export default function InputsPage() {
             </>,
             <>
               On/off that applies on save: <code>Switch</code>; one of a few
-              visible options: <code>Segmented</code>.
+              visible options: <code>RadioGroup</code> or <code>Segmented</code>.
             </>,
             <>
               Filtering a list by text: <code>SearchInput</code>.
@@ -114,6 +116,33 @@ export default function InputsPage() {
       >
         <Example file="components/examples/access-token.tsx">
           <AccessTokenExample />
+        </Example>
+      </DocSection>
+
+      <DocSection
+        id="number-field"
+        title="NumberField"
+        description={
+          <>
+            Built on Base UI <code>NumberField</code> with theme-matched
+            decrement/increment buttons, min/max clamping, optional inline{" "}
+            <code>unit</code>, and Shift/Alt stepping — replacing native{" "}
+            <code>input type=&quot;number&quot;</code> steppers.
+          </>
+        }
+      >
+        <Example file="components/examples/number-field.tsx">
+          <NumberFieldExample />
+        </Example>
+      </DocSection>
+
+      <DocSection
+        id="radio-group"
+        title="RadioGroup"
+        description="Use when 2–5 mutually exclusive choices benefit from visible labels and hints instead of hiding inside a SelectField."
+      >
+        <Example file="components/examples/radio-group.tsx">
+          <RadioGroupExample />
         </Example>
       </DocSection>
 

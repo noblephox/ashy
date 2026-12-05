@@ -211,10 +211,10 @@ export function FadeScroll({
         // In a popup the fade alone says "more below": no scrollbar, which a
         // Mac's overlay scrollbars would otherwise flash as the popup opens.
         // Wheel, trackpad and keys still scroll it.
-        contain && "scrollbar-none overscroll-contain",
-        fade === "bottom" && "scroll-fade-y",
-        fade === "top" && "scroll-fade-top",
-        fade === "both" && "scroll-fade-both",
+        contain && "no-scrollbar overscroll-contain",
+        fade === "bottom" && "scroll-fade-b",
+        fade === "top" && "scroll-fade-t",
+        fade === "both" && "scroll-fade-y",
         className
       )}
     >

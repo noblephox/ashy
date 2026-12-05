@@ -12,6 +12,7 @@ import {
 } from "@/components/docs/doc"
 import { CappedListExample } from "@/components/examples/capped-list"
 import { DisclosureExample } from "@/components/examples/disclosure"
+import { ItemListExample } from "@/components/examples/item-list"
 import { OverflowListExample } from "@/components/examples/overflow-list"
 
 export const metadata: Metadata = { title: "Lists" }
@@ -97,6 +98,16 @@ export default function ListsPage() {
       >
         <Example file="components/examples/capped-list.tsx">
           <CappedListExample />
+        </Example>
+      </DocSection>
+
+      <DocSection
+        id="item"
+        title="Item and ItemGroup"
+        description="Stock structured row primitive (media, title, description, trailing actions) for framed activity feeds and non-table lists."
+      >
+        <Example file="components/examples/item-list.tsx">
+          <ItemListExample />
         </Example>
       </DocSection>
 

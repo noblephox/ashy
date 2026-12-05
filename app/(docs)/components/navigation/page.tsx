@@ -14,6 +14,7 @@ import {
 } from "@/components/docs/doc"
 import { ProjectCrumbs, ProjectPage } from "@/components/examples/crumbs"
 import { EntityChipExample } from "@/components/examples/entity-chip"
+import { OperatorBadgeExample } from "@/components/examples/operator-badge"
 import { TabsExample } from "@/components/examples/tabs"
 import { ThemeSwitcherExample } from "@/components/examples/theme-switcher"
 import { PageHeader, Section } from "@/components/kit/page-header"
@@ -207,6 +208,16 @@ export default function NavigationPage() {
       >
         <Example file="components/examples/entity-chip.tsx">
           <EntityChipExample />
+        </Example>
+      </DocSection>
+
+      <DocSection
+        id="operator-badge"
+        title="OperatorBadge"
+        description="Display-only sidebar footer identity resolved from upstream X-(*-)Auth-Username headers, falling back to Anonymous."
+      >
+        <Example file="components/examples/operator-badge.tsx">
+          <OperatorBadgeExample />
         </Example>
       </DocSection>
 

@@ -22,7 +22,7 @@ when editing one, copy the exact change to the other two in the same commit.
 | Layer | Package |
 |---|---|
 | Framework | Next.js 16.4.6 (App Router, `output: "standalone"`), React 19.3.1, TypeScript 5.9.3 strict |
-| Styling & Themes | Tailwind CSS 4.3.3, `tw-animate-css`, dynamic OKLCH themes (`app/themes.css` + `lib/themes.ts`), `next-themes` 0.4.6 |
+| Styling & Themes | Tailwind CSS 4.3.3, `shadcn/tailwind.css`, `tw-animate-css`, dynamic OKLCH themes (`app/themes.css` + `lib/themes.ts`), `next-themes` 0.4.6 |
 | UI Primitives | `@base-ui/react` 1.9.0 (`render={<Link />}` + `nativeButton={false}`; no Radix `asChild`) |
 | Tables & Virtual | `@tanstack/react-table` 9.2.8 (v9 API), `@tanstack/react-virtual` 3.14.26 |
 | Charts & Editor | Recharts 3.8.0, `@uiw/react-codemirror` 4.25.12 (lazy), `cmdk` 1.1.1, `lucide-react` 1.55.0 |
@@ -34,7 +34,7 @@ when editing one, copy the exact change to the other two in the same commit.
   `bg-backdrop`, `shadow-popup`), never raw Tailwind palette colors or hardcoded hex.
 - **No clickable text, no native `<select>`, date pickers, or range inputs**: enforced by
   `eslint.config.mjs`. Use `LinkButton`, `RowLink`, `EntityChip`, `Button render={<Link />}`,
-  `SelectField`, `DateField`, `Slider`, and `SearchInput`. Always pair `useLeaveGuard` with
+  `SelectField`, `DateField`, `NumberField`, `RadioGroup`, `Slider`, and `SearchInput`. Always pair `useLeaveGuard` with
   `<LeaveGuardDialog guard={guard} />`.
 - **Keep pure server config separated**: edit `lib/panel-meta.ts` for runtime metadata so server
   routes and `lib/utils.ts` (`cn`) never import React or `lucide-react`.

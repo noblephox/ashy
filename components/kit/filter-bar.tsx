@@ -6,13 +6,13 @@ import { ListFilterIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet"
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerTitle,
+} from "@/components/ui/drawer"
 import { cn } from "@/lib/utils"
 
 /**
@@ -74,9 +74,9 @@ export function FilterBar({
           // place). setTimeout, not rAF: rAF does not fire in a background
           // tab.
           const bar = e.currentTarget.closest("[data-slot=filter-bar]")
-          // The phone sheet is a portal, outside the bar, and its Clear
-          // unmounts itself: there the sheet's title keeps the focus.
-          const sheet = e.currentTarget.closest("[data-slot=sheet-content]")
+          // The phone drawer is a portal, outside the bar, and its Clear
+          // unmounts itself: there the drawer's title keeps the focus.
+          const sheet = e.currentTarget.closest("[data-slot=drawer-popup]")
           onClear()
           setTimeout(() => {
             const first = bar?.querySelector<HTMLElement>(
@@ -84,7 +84,7 @@ export function FilterBar({
             )
             const target =
               first ??
-              sheet?.querySelector<HTMLElement>("[data-slot=sheet-title]")
+              sheet?.querySelector<HTMLElement>("[data-slot=drawer-title]")
             target?.focus()
           }, 0)
         }}
@@ -151,26 +151,25 @@ export function FilterBar({
               {clear()}
             </div>
           )}
-          <Sheet open={open} onOpenChange={setOpen}>
-            <SheetContent
-              side="bottom"
+          <Drawer open={open} onOpenChange={setOpen} showSwipeHandle>
+            <DrawerContent
               initialFocus={title}
-              className="max-h-[85dvh] overflow-y-auto"
+              className="max-h-[85dvh]"
             >
-              <SheetHeader>
-                <SheetTitle ref={title} tabIndex={-1} className="outline-none">
+              <DrawerHeader className="text-left">
+                <DrawerTitle ref={title} tabIndex={-1} className="outline-none">
                   Filters
-                </SheetTitle>
-                <SheetDescription>
+                </DrawerTitle>
+                <DrawerDescription>
                   Changes apply as you make them.
-                </SheetDescription>
-              </SheetHeader>
+                </DrawerDescription>
+              </DrawerHeader>
               {/* Above the fields: a select's list opens downwards and would
                   cover a footer (and the keyboard pushes it off screen). */}
-              <SheetFooter className="mt-0 flex-row pt-0">
+              <DrawerFooter className="mt-0 flex-row pt-3">
                 {active > 0 ? clear("flex-1") : null}
-                {/* Outline: it only closes the sheet (filters apply as they
-                    change); amber is for a screen's main action. */}
+                {/* Outline: it only closes the drawer (filters apply as they
+                    change); primary is for a screen's main action. */}
                 <Button
                   variant="outline"
                   className="flex-1"
@@ -178,13 +177,13 @@ export function FilterBar({
                 >
                   Done
                 </Button>
-              </SheetFooter>
+              </DrawerFooter>
               {/* Every control full width, segmented items share it. */}
-              <div className="grid gap-4 px-4 pb-4 [&_[data-slot=search-input]]:w-full [&_[data-slot=segmented]]:w-full [&_[data-slot=segmented]>button]:flex-1 [&_[data-slot=select-trigger]]:w-full">
+              <div className="grid gap-4 overflow-y-auto px-4 pb-4 [&_[data-slot=search-input]]:w-full [&_[data-slot=segmented]]:w-full [&_[data-slot=segmented]>button]:flex-1 [&_[data-slot=select-trigger]]:w-full">
                 <FilterSheetContext value={true}>{children}</FilterSheetContext>
               </div>
-            </SheetContent>
-          </Sheet>
+            </DrawerContent>
+          </Drawer>
         </>
       ) : null}
     </div>

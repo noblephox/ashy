@@ -90,7 +90,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-header"
-      data-badge-size="regular"
+      // Local edit: pr-8 reserves space for the top-right close button.
       className={cn("flex flex-col gap-2 pr-8", className)}
       {...props}
     />

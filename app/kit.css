@@ -296,33 +296,32 @@
   }
 }
 
-@utility scrollbar-none {
-  scrollbar-width: none;
-  &::-webkit-scrollbar {
-    display: none;
-  }
+/* Panel overlay elevation & backdrop tokens applied by data-slot so stock
+   shadcn overlays inherit theme-aware backdrops/shadows without per-file edits. */
+:is(
+  [data-slot="dialog-overlay"],
+  [data-slot="alert-dialog-overlay"],
+  [data-slot="sheet-overlay"],
+  [data-slot="drawer-overlay"]
+) {
+  background-color: var(--backdrop);
 }
 
-@utility scroll-fade-x {
-  mask-image: linear-gradient(to right, black calc(100% - 1.5rem), transparent);
-}
-
-@utility scroll-fade-y {
-  mask-image: linear-gradient(to bottom, black calc(100% - 2rem), transparent);
-}
-
-@utility scroll-fade-top {
-  mask-image: linear-gradient(to top, black calc(100% - 2rem), transparent);
-}
-
-@utility scroll-fade-both {
-  mask-image: linear-gradient(
-    to bottom,
-    transparent,
-    black 2rem,
-    black calc(100% - 2rem),
-    transparent
-  );
+:is(
+  [data-slot="dialog-content"],
+  [data-slot="alert-dialog-content"],
+  [data-slot="sheet-content"],
+  [data-slot="drawer-popup"],
+  [data-slot="popover-content"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="dropdown-menu-sub-content"],
+  [data-slot="context-menu-content"],
+  [data-slot="context-menu-sub-content"],
+  [data-slot="select-content"],
+  [data-slot="combobox-content"],
+  [data-slot="tooltip-content"]
+) {
+  box-shadow: var(--popup-shadow);
 }
 
 /* Contextual badge sizing: compact in tables/rows, regular in headers/cards. */
@@ -339,7 +338,14 @@
   --tag-text: 0.6875rem;
   --tag-icon: 0.75rem;
 }
-[data-badge-size="regular"] {
+:is(
+  [data-badge-size="regular"],
+  [data-slot="card-header"],
+  [data-slot="dialog-header"],
+  [data-slot="alert-dialog-header"],
+  [data-slot="sheet-header"],
+  [data-slot="drawer-header"]
+) {
   --pill-h: 1.5rem;
   --pill-px: 0.625rem;
   --pill-text: 0.8125rem;

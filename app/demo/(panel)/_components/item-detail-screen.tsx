@@ -17,21 +17,36 @@ import { StatusBadge, statusOf } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
 import { toastUndo } from "@/components/kit/undo-toast"
+import { Avatar, AvatarBadge, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item"
 import { toast } from "@/components/ui/toast"
 import { describeError } from "@/lib/api"
 import { demoApi } from "@/lib/demo-api"
 import { ITEM_STATUS } from "@/lib/demo-filters"
 import type { ItemEvent, WorkspaceItem } from "@/lib/demo-store"
 import { formatNumber } from "@/lib/format"
-import { cn } from "@/lib/utils"
 
 const EVENT_DOT: Record<ItemEvent["kind"], string> = {
   ok: "bg-ok",
   info: "bg-info",
   warn: "bg-warn",
   danger: "bg-destructive",
+}
+
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return "?"
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
 }
 
 export function ItemDetailScreen({ initial }: { initial: WorkspaceItem }) {
@@ -173,7 +188,14 @@ export function ItemDetailScreen({ initial }: { initial: WorkspaceItem }) {
                 <Definition label="Category">
                   <Tag>{item.category}</Tag>
                 </Definition>
-                <Definition label="Owner">{item.owner}</Definition>
+                <Definition label="Owner">
+                  <span className="inline-flex items-center gap-2">
+                    <Avatar size="sm">
+                      <AvatarFallback>{initials(item.owner)}</AvatarFallback>
+                    </Avatar>
+                    <span>{item.owner}</span>
+                  </span>
+                </Definition>
                 <Definition label="Tags" span>
                   {item.tags.length ? (
                     <div className="flex flex-wrap gap-1.5">
@@ -204,28 +226,30 @@ export function ItemDetailScreen({ initial }: { initial: WorkspaceItem }) {
             getKey={(ev) => ev.id}
             aria-label="Recent events"
             renderItem={(ev) => (
-              <div className="flex items-start justify-between gap-4 px-4 py-3">
-                <div className="flex min-w-0 items-start gap-2.5">
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "mt-1.5 size-2 shrink-0 rounded-full",
-                      EVENT_DOT[ev.kind]
-                    )}
+              <Item size="sm" className="rounded-none border-0 px-4 py-3">
+                <ItemMedia>
+                  <Avatar size="sm">
+                    <AvatarFallback>{initials(ev.actor)}</AvatarFallback>
+                    <AvatarBadge
+                      aria-hidden
+                      className={EVENT_DOT[ev.kind]}
+                    />
+                  </Avatar>
+                </ItemMedia>
+                <ItemContent className="min-w-0">
+                  <ItemTitle className="font-normal">{ev.summary}</ItemTitle>
+                  <ItemDescription className="text-xs">
+                    by {ev.actor}
+                  </ItemDescription>
+                </ItemContent>
+                <ItemActions>
+                  <Time
+                    iso={ev.at}
+                    mode="ago"
+                    className="shrink-0 text-xs text-muted-foreground"
                   />
-                  <div className="min-w-0 space-y-0.5">
-                    <p className="text-sm">{ev.summary}</p>
-                    <p className="text-xs text-muted-foreground">
-                      by {ev.actor}
-                    </p>
-                  </div>
-                </div>
-                <Time
-                  iso={ev.at}
-                  mode="ago"
-                  className="shrink-0 text-xs text-muted-foreground"
-                />
-              </div>
+                </ItemActions>
+              </Item>
             )}
           />
         </Section>

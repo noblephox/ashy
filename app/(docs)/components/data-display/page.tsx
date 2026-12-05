@@ -11,12 +11,16 @@ import {
   UseWhen,
 } from "@/components/docs/doc"
 import { AccessTokenExample } from "@/components/examples/access-token"
+import { AccordionExample } from "@/components/examples/accordion"
+import { AvatarExample } from "@/components/examples/avatar"
+import { CodeBlockExample } from "@/components/examples/code-block"
 import { CodeEditorExample } from "@/components/examples/code-editor"
 import { DefinitionExample } from "@/components/examples/definition"
 import { ErrorOutputExample } from "@/components/examples/error-output"
 import { FactsExample } from "@/components/examples/facts"
 import { KeyValueGridExample } from "@/components/examples/key-value-grid"
 import { MetersExample } from "@/components/examples/meters"
+import { ResizableScrollExample } from "@/components/examples/resizable-scroll"
 import { StatsExample } from "@/components/examples/stats"
 import { TimeExample } from "@/components/examples/time"
 
@@ -206,6 +210,46 @@ export default function DataDisplayPage() {
         </Example>
       </DocSection>
 
+      <DocSection
+        id="avatar"
+        title="Avatar"
+        description="Compact operator and actor avatars with initials fallback, semantic status badges, and stacked AvatarGroup."
+      >
+        <Example file="components/examples/avatar.tsx">
+          <AvatarExample />
+        </Example>
+      </DocSection>
+
+      <DocSection
+        id="accordion"
+        title="Accordion"
+        description="Multi-section collapsible inspector or settings breakdown backed by Base UI Accordion."
+      >
+        <Example file="components/examples/accordion.tsx">
+          <AccordionExample />
+        </Example>
+      </DocSection>
+
+      <DocSection
+        id="code-block"
+        title="CodeBlock"
+        description="Stock shadcn code viewer with copy button, line numbers, and added/removed/highlighted diff lines."
+      >
+        <Example file="components/examples/code-block.tsx">
+          <CodeBlockExample />
+        </Example>
+      </DocSection>
+
+      <DocSection
+        id="resizable-scroll"
+        title="Resizable and ScrollArea"
+        description="Draggable split panes paired with cross-browser custom scrollbars for inspectors and log viewers."
+      >
+        <Example file="components/examples/resizable-scroll.tsx">
+          <ResizableScrollExample />
+        </Example>
+      </DocSection>
+
       <DocSection id="states" title="States">
         <StateList
           items={[
@@ -220,7 +264,7 @@ export default function DataDisplayPage() {
             },
             {
               state: "No baseline",
-              what: <>Delta says “no median yet” instead of 0%.</>,
+              what: <>Formatters print “—” instead of inventing 0%.</>,
             },
             {
               state: "Loading",

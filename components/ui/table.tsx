@@ -56,7 +56,7 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
       tabIndex={scrolls ? 0 : undefined}
       className={cn(
         "relative w-full overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-        scroll === "more" && "scroll-fade-x"
+        scroll === "more" && "scroll-fade-r"
       )}
     >
       <table

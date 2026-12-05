@@ -1,0 +1,129 @@
+"use client"
+
+import { NumberField as NumberFieldPrimitive } from "@base-ui/react/number-field"
+import { MinusIcon, PlusIcon } from "lucide-react"
+
+import { cn } from "@/lib/utils"
+
+export interface NumberFieldProps {
+  id?: string
+  name?: string
+  value?: number | null
+  defaultValue?: number
+  onValueChange?: (value: number | null) => void
+  min?: number
+  max?: number
+  step?: number
+  smallStep?: number
+  largeStep?: number
+  /** Optional unit shown inline before the increment button (e.g. "days", "ms"). */
+  unit?: string
+  placeholder?: string
+  disabled?: boolean
+  readOnly?: boolean
+  required?: boolean
+  /** Mark invalid (pairs with Field `data-invalid` and FieldError). */
+  invalid?: boolean
+  /** Accessible label when no external FieldLabel points at `id`. */
+  "aria-label"?: string
+  "aria-labelledby"?: string
+  "aria-describedby"?: string
+  format?: Intl.NumberFormatOptions
+  className?: string
+}
+
+/**
+ * Numeric input built on Base UI `NumberField` with theme-matched stepper
+ * controls, keyboard arrow stepping (Shift = largeStep, Alt = smallStep), and
+ * min/max clamping — replacing raw `<input type="number">` OS steppers.
+ */
+export function NumberField({
+  id,
+  name,
+  value,
+  defaultValue,
+  onValueChange,
+  min,
+  max,
+  step = 1,
+  smallStep,
+  largeStep,
+  unit,
+  placeholder,
+  disabled,
+  readOnly,
+  required,
+  invalid,
+  "aria-label": ariaLabel,
+  "aria-labelledby": ariaLabelledBy,
+  "aria-describedby": ariaDescribedBy,
+  format,
+  className,
+}: NumberFieldProps) {
+  return (
+    <NumberFieldPrimitive.Root
+      id={id}
+      name={name}
+      value={value}
+      defaultValue={defaultValue}
+      onValueChange={(next) => onValueChange?.(next)}
+      min={min}
+      max={max}
+      step={step}
+      smallStep={smallStep}
+      largeStep={largeStep}
+      disabled={disabled}
+      readOnly={readOnly}
+      required={required}
+      locale="en-US"
+      format={format}
+      data-slot="number-field"
+      className={cn("w-full min-w-0", className)}
+    >
+      <NumberFieldPrimitive.Group
+        data-slot="number-field-group"
+        data-invalid={invalid || undefined}
+        className={cn(
+          "flex h-8 w-full min-w-0 items-center overflow-clip rounded-lg border border-input bg-transparent transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 data-disabled:cursor-not-allowed data-disabled:bg-input/50 data-disabled:opacity-50 dark:bg-input/30 dark:data-disabled:bg-input/80",
+          invalid &&
+            "border-destructive ring-3 ring-destructive/20 focus-within:border-destructive focus-within:ring-destructive/20 dark:border-destructive/50 dark:ring-destructive/40"
+        )}
+      >
+        <NumberFieldPrimitive.Decrement
+          data-slot="number-field-decrement"
+          aria-label="Decrease"
+          className="inline-flex h-full w-8 shrink-0 items-center justify-center border-r border-input text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground active:bg-muted/80 disabled:pointer-events-none disabled:opacity-40"
+        >
+          <MinusIcon className="size-3.5" aria-hidden />
+        </NumberFieldPrimitive.Decrement>
+
+        <NumberFieldPrimitive.Input
+          data-slot="number-field-input"
+          placeholder={placeholder}
+          aria-invalid={invalid || undefined}
+          aria-label={ariaLabel}
+          aria-labelledby={ariaLabelledBy}
+          aria-describedby={ariaDescribedBy}
+          className="h-full min-w-0 flex-1 bg-transparent px-2.5 text-sm text-foreground tabular-nums outline-none placeholder:text-muted-foreground"
+        />
+
+        {unit ? (
+          <span
+            data-slot="number-field-unit"
+            className="shrink-0 pr-2.5 text-xs text-muted-foreground select-none"
+          >
+            {unit}
+          </span>
+        ) : null}
+
+        <NumberFieldPrimitive.Increment
+          data-slot="number-field-increment"
+          aria-label="Increase"
+          className="inline-flex h-full w-8 shrink-0 items-center justify-center border-l border-input text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground active:bg-muted/80 disabled:pointer-events-none disabled:opacity-40"
+        >
+          <PlusIcon className="size-3.5" aria-hidden />
+        </NumberFieldPrimitive.Increment>
+      </NumberFieldPrimitive.Group>
+    </NumberFieldPrimitive.Root>
+  )
+}

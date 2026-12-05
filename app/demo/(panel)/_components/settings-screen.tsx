@@ -7,8 +7,8 @@ import { ConfirmDialog } from "@/components/kit/confirm-dialog"
 import { FormBar } from "@/components/kit/form-bar"
 import { MainAside } from "@/components/kit/layout"
 import { LeaveGuardDialog, useLeaveGuard } from "@/components/kit/leave-guard"
+import { NumberField } from "@/components/kit/number-field"
 import { PageHeader } from "@/components/kit/page-header"
-import { SelectField } from "@/components/kit/select-field"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
@@ -18,8 +18,11 @@ import {
   FieldError,
   FieldGroup,
   FieldLabel,
+  FieldLegend,
+  FieldSet,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Switch } from "@/components/ui/switch"
 import { describeError, fieldErrors } from "@/lib/api"
 import { demoApi } from "@/lib/demo-api"
@@ -196,56 +199,66 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
                       ) : null}
                     </Field>
 
-                    <div className="grid gap-5 sm:grid-cols-2">
-                      <Field
-                        data-invalid={
-                          Boolean(errors.refreshIntervalSec) || undefined
+                    <Field
+                      data-invalid={
+                        Boolean(errors.refreshIntervalSec) || undefined
+                      }
+                    >
+                      <FieldLabel htmlFor="refresh-sec">
+                        Refresh interval
+                      </FieldLabel>
+                      <NumberField
+                        id="refresh-sec"
+                        value={draft.refreshIntervalSec}
+                        onValueChange={(next) =>
+                          setDraft({
+                            ...draft,
+                            refreshIntervalSec: next ?? 0,
+                          })
                         }
-                      >
-                        <FieldLabel htmlFor="refresh-sec">
-                          Refresh interval (seconds)
-                        </FieldLabel>
-                        <Input
-                          id="refresh-sec"
-                          type="number"
-                          value={draft.refreshIntervalSec}
-                          onChange={(e) =>
-                            setDraft({
-                              ...draft,
-                              refreshIntervalSec: Number(e.target.value),
-                            })
-                          }
-                          aria-invalid={
-                            Boolean(errors.refreshIntervalSec) || undefined
-                          }
-                        />
-                        {errors.refreshIntervalSec ? (
-                          <FieldError>{errors.refreshIntervalSec}</FieldError>
-                        ) : null}
-                      </Field>
+                        min={5}
+                        max={3600}
+                        step={5}
+                        unit="sec"
+                        invalid={Boolean(errors.refreshIntervalSec)}
+                        className="max-w-xs"
+                      />
+                      {errors.refreshIntervalSec ? (
+                        <FieldError>{errors.refreshIntervalSec}</FieldError>
+                      ) : null}
+                    </Field>
 
-                      <Field>
-                        <FieldLabel htmlFor="default-category">
-                          Default category
-                        </FieldLabel>
-                        <SelectField
-                          id="default-category"
-                          value={draft.defaultCategory}
-                          onValueChange={(next) => {
-                            if (next) {
-                              setDraft({
-                                ...draft,
-                                defaultCategory: next as ItemCategory,
-                              })
-                            }
-                          }}
-                          options={ITEM_CATEGORIES.map((c) => ({
-                            value: c,
-                            label: c[0].toUpperCase() + c.slice(1),
-                          }))}
-                        />
-                      </Field>
-                    </div>
+                    <FieldSet>
+                      <FieldLegend variant="label">Default category</FieldLegend>
+                      <RadioGroup
+                        value={draft.defaultCategory}
+                        onValueChange={(next) =>
+                          setDraft({
+                            ...draft,
+                            defaultCategory: next as ItemCategory,
+                          })
+                        }
+                        className="grid gap-2 sm:grid-cols-2"
+                      >
+                        {ITEM_CATEGORIES.map((category) => (
+                          <FieldLabel
+                            key={category}
+                            htmlFor={`default-cat-${category}`}
+                            className="cursor-pointer rounded-lg border border-input px-3 py-2 font-normal transition-colors hover:bg-muted/50 has-data-checked:border-primary/40 has-data-checked:bg-primary/5"
+                          >
+                            <Field orientation="horizontal">
+                              <RadioGroupItem
+                                id={`default-cat-${category}`}
+                                value={category}
+                              />
+                              <span className="text-sm font-medium">
+                                {category[0].toUpperCase() + category.slice(1)}
+                              </span>
+                            </Field>
+                          </FieldLabel>
+                        ))}
+                      </RadioGroup>
+                    </FieldSet>
                   </FieldGroup>
                 </CardContent>
               </Card>
@@ -260,21 +273,23 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
                       data-invalid={Boolean(errors.retentionDays) || undefined}
                     >
                       <FieldLabel htmlFor="retention-days">
-                        Audit retention (days)
+                        Audit retention
                       </FieldLabel>
-                      <Input
+                      <NumberField
                         id="retention-days"
-                        type="number"
                         value={draft.retentionDays}
-                        onChange={(e) =>
+                        onValueChange={(next) =>
                           setDraft({
                             ...draft,
-                            retentionDays: Number(e.target.value),
+                            retentionDays: next ?? 0,
                           })
                         }
-                        aria-invalid={
-                          Boolean(errors.retentionDays) || undefined
-                        }
+                        min={1}
+                        max={365}
+                        step={1}
+                        unit="days"
+                        invalid={Boolean(errors.retentionDays)}
+                        className="max-w-xs"
                       />
                       {errors.retentionDays ? (
                         <FieldError>{errors.retentionDays}</FieldError>
