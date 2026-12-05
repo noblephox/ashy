@@ -116,7 +116,10 @@ export default function StatesPage() {
         description={
           <>
             A skeleton earns its place only if the page lands where its bars
-            were. <code>PageSkeleton</code> rows are the real 44px rows;{" "}
+            were. <code>PageSkeleton</code> defaults to a 150ms CSS reveal delay
+            (<code>animate-skeleton-in</code>) so warm navigations under 150ms
+            never strobe a skeleton frame (pass <code>delay={"{0}"}</code> only
+            in static previews). Rows match real 44px heights;{" "}
             <code>rowHeight</code> is the content inside one (<code>h-6</code>{" "}
             one line, <code>h-9</code> two). Pick the variant and the parts the
             page really has: <code>actions</code>, <code>filters</code>,{" "}
@@ -130,7 +133,7 @@ export default function StatesPage() {
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
           <figure className="grid min-w-0 gap-2">
             <div className="surface p-4">
-              <PageSkeleton variant="detail" actions />
+              <PageSkeleton variant="detail" actions delay={0} />
             </div>
             <figcaption className="text-xs text-muted-foreground">
               <code className="font-mono">
@@ -141,7 +144,7 @@ export default function StatesPage() {
           </figure>
           <figure className="grid min-w-0 gap-2">
             <div className="surface p-4">
-              <PageSkeleton variant="form" rows={3} />
+              <PageSkeleton variant="form" rows={3} delay={0} />
             </div>
             <figcaption className="text-xs text-muted-foreground">
               <code className="font-mono">
@@ -152,7 +155,7 @@ export default function StatesPage() {
           </figure>
           <figure className="grid min-w-0 gap-2 lg:col-span-2">
             <div className="surface p-4">
-              <PageSkeleton actions stats filters={false} rows={3} />
+              <PageSkeleton actions stats filters={false} rows={3} delay={0} />
             </div>
             <figcaption className="text-xs text-muted-foreground">
               <code className="font-mono">

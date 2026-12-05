@@ -230,6 +230,7 @@ export function PageSkeleton({
   rows = 6,
   rowHeight = "h-6",
   variant = "list",
+  delay = 150,
 }: {
   /** A title block. Off when the page already rendered its PageHeader. */
   header?: boolean
@@ -244,14 +245,26 @@ export function PageSkeleton({
   rows?: number
   /** The content height inside each 44px row; two-line rows `h-9`. */
   rowHeight?: string
-  /** list: a table. detail: a facts strip plus a card. form: label/input pairs. */
+  /** list: a table. detail: a facts strip plus a card. form: main form card + sticky aside. */
   variant?: "list" | "detail" | "form"
+  /**
+   * CSS reveal delay in ms before fading in (default 150ms so warm/fast
+   * navigations under 150ms never flash a skeleton frame). Pass `0` for
+   * static showcase demos.
+   */
+  delay?: number
 }) {
   const showBack = back ?? variant === "detail"
   const showFilters = filters ?? variant === "list"
   return (
     <div
-      className="grid gap-8"
+      data-slot="page-skeleton"
+      className={cn("grid gap-8", delay > 0 && "animate-skeleton-in")}
+      style={
+        delay > 0 && delay !== 150
+          ? { animationDelay: `${delay}ms` }
+          : undefined
+      }
       role="status"
       aria-busy="true"
       aria-label="Loading…"
@@ -303,13 +316,23 @@ export function PageSkeleton({
       ) : variant === "detail" ? (
         <Skeleton className="h-64 rounded-xl" />
       ) : (
-        <div className="grid max-w-xl gap-5">
-          {Array.from({ length: rows }, (_, index) => (
-            <div key={index} className="grid gap-2">
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-8 w-full" />
+        <div className="@container">
+          <div className="grid gap-6 @3xl:grid-cols-[minmax(0,1fr)_20rem] @3xl:items-start">
+            <div className="grid gap-5 p-6 surface">
+              {Array.from({ length: rows }, (_, index) => (
+                <div key={index} className="grid gap-2">
+                  <Skeleton className="h-4 w-32" />
+                  <Skeleton className="h-8 w-full" />
+                </div>
+              ))}
             </div>
-          ))}
+            <div className="grid gap-4 p-6 surface">
+              <Skeleton className="h-5 w-32" />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-4/5" />
+              <Skeleton className="h-4 w-3/5" />
+            </div>
+          </div>
         </div>
       )}
     </div>

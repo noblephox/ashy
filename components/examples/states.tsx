@@ -39,7 +39,7 @@ export function ErrorExample() {
 }
 
 export function SkeletonExample() {
-  return <PageSkeleton rows={4} />
+  return <PageSkeleton rows={4} delay={0} />
 }
 
 export function LoadingExample() {

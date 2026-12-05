@@ -474,6 +474,29 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
   const editAsideText = await page.locator("aside").first().innerText()
   expect(editAsideText).toContain("Updated operational summary")
   expect(editAsideText).not.toContain("updated → edited")
+
+  // 5. Warm route navigation does not blink PageFrame with opacity-0 animation,
+  // and animate-skeleton-in enforces the 150ms CSS reveal delay (both fill-mode).
+  const loadingMotion = await page.evaluate(() => {
+    const frame = document.querySelector<HTMLElement>("#main > div")
+    const frameAnim = frame ? getComputedStyle(frame).animationName : null
+    const probe = document.createElement("div")
+    probe.className = "animate-skeleton-in"
+    document.body.appendChild(probe)
+    const cs = getComputedStyle(probe)
+    const result = {
+      frameAnim,
+      skeletonAnim: cs.animationName,
+      skeletonDelayMs: parseFloat(cs.animationDelay) * 1000,
+      skeletonFill: cs.animationFillMode,
+    }
+    probe.remove()
+    return result
+  })
+  expect(loadingMotion.frameAnim).toBe("none")
+  expect(loadingMotion.skeletonAnim).toBe("skeleton-reveal")
+  expect(loadingMotion.skeletonDelayMs).toBe(150)
+  expect(loadingMotion.skeletonFill).toBe("both")
 })
 
 test("Calendar popover has roomy cells, Base UI month/year pickers, and Today/Clear footer", async ({

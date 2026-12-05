@@ -13,9 +13,9 @@ export const metadata: Metadata = { title: "Motion" }
 
 const ALLOWED = [
   {
-    what: "Page entrance",
-    how: "animate-page-in on PageFrame: 150ms, opacity only",
-    why: "Nothing moves, so a skeleton → content swap never shifts the layout.",
+    what: "Slow route skeleton",
+    how: "animate-skeleton-in on PageSkeleton: 150ms delay, then 150ms ease-out opacity",
+    why: "Warm navigations (< 150ms) never strobe a skeleton; cold loads (>= 150ms) fade in smoothly without shifting layout.",
   },
   {
     what: "Menus, popovers, selects",
@@ -44,6 +44,24 @@ const ALLOWED = [
   },
 ]
 
+const LOADING_TIERS = [
+  {
+    tier: "Fast / warm (< 150ms)",
+    behavior: "No skeleton painted; crisp swap inside PageFrame",
+    why: "CSS animation-fill-mode: both keeps PageSkeleton at opacity 0 during the 150ms delay, eliminating 1–3 frame skeleton strobes and blank-canvas fade blinks.",
+  },
+  {
+    tier: "Cold / slow (≥ 150ms)",
+    behavior: "Shape-matched PageSkeleton fades in (150ms ease-out)",
+    why: "Each route’s loading.tsx mirrors its real layout (list, detail, form + aside, or stats) so resolved content lands cleanly in place.",
+  },
+  {
+    tier: "In-page update (filter / sort / poll)",
+    behavior: "Mounted content stays visible with aria-busy + Freshness spinner",
+    why: "Never replaces live rows with skeletons once data is already on screen.",
+  },
+]
+
 export default function MotionPage() {
   return (
     <DocPage
@@ -61,6 +79,24 @@ export default function MotionPage() {
               <dt className="text-sm font-medium">{item.what}</dt>
               <dd className="grid gap-0.5 text-sm">
                 <span className="font-mono text-xs">{item.how}</span>
+                <span className="text-muted-foreground">{item.why}</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </DocSection>
+
+      <DocSection
+        id="loading-tiers"
+        title="Route loading thresholds"
+        description="Warm navigations and cold loads need different motion: fast transitions swap crisply with zero skeleton flash, while slow loads reveal a shape-matched skeleton only after 150ms."
+      >
+        <dl className="surface-divided">
+          {LOADING_TIERS.map((item) => (
+            <div key={item.tier} className={DOC_ROW}>
+              <dt className="text-sm font-medium">{item.tier}</dt>
+              <dd className="grid gap-0.5 text-sm">
+                <span className="font-mono text-xs">{item.behavior}</span>
                 <span className="text-muted-foreground">{item.why}</span>
               </dd>
             </div>

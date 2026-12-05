@@ -178,12 +178,18 @@ Every data-driven screen must handle all 5 states (`components/kit/states.tsx`):
 4. **No filter matches**: `NoMatches` paired with clear-filters affordance.
 5. **Failure**: `ErrorState` with `describeError(err)` and `onRetry` (using `startTransition(() => { router.refresh(); reset() })` in `error.tsx`).
 
+### Route Transition & Loading Thresholds
+Split route loading into three explicit tiers so warm navigations never strobe skeletons and cold loads never jump:
+1. **Fast / Warm Route (`< 150ms`) — No skeleton, crisp swap:** `PageSkeleton` defaults to a CSS-only `150ms` reveal delay (`animate-skeleton-in`: `animation: skeleton-reveal 150ms ease-out 150ms both`), keeping `opacity: 0` during the first `150ms`. Any navigation resolving under `150ms` never paints a skeleton frame, and `PageFrame` swaps resolved content crisply without replaying an `opacity: 0 → 1` fade blink.
+2. **Cold / Slow Route (`≥ 150ms`) — Delayed, shape-matched `PageSkeleton`:** Past `150ms`, `PageSkeleton` fades in (`150ms ease-out`) without layout shift. Every route with a distinct layout must provide its own `loading.tsx` matched to the destination shape (`list` with `filters`, `detail` with `back`, `form` with form card + sticky aside, or dashboard `stats`) — never one shared mismatched skeleton across unrelated routes. Pass `delay={0}` only for static docs/showcase previews.
+3. **In-Page Updates (filter / sort / poll) — Keep mounted data:** Never swap mounted rows back to `PageSkeleton`; keep existing rows on screen with `aria-busy` and the `Freshness` spinner.
+
 ### Motion Budget
 - Unified easing: `cubic-bezier(0.22, 1, 0.36, 1)` across overlays, drawers, sidebars, and toasts.
-- Page transitions: `PageFrame` runs `animate-page-in` (`150ms ease-out`, opacity-only, zero layout shift) on pathname change.
-- Popups, menus, selects, comboboxes, dialogs, alert dialogs, tooltips: Base UI `transition-[opacity,transform]` (`120ms`–`150ms`) with symmetric `data-starting-style` / `data-ending-style` and `data-ending-style:pointer-events-none`. `TooltipProvider` defaults to a `300ms` hover-intent delay.
+- Route skeletons: `PageSkeleton` uses `animate-skeleton-in` (`150ms` delay, `150ms ease-out` opacity-only fade-in); resolved pages mount crisply inside `PageFrame` with zero layout shift.
+- Popups, menus, selects, comboboxes, dialogs, alert dialogs, tooltips: Base UI `transition-[opacity,translate,scale]` (`120ms`–`150ms`) with symmetric `data-starting-style` / `data-ending-style` and `data-ending-style:pointer-events-none`. `TooltipProvider` defaults to a `300ms` hover-intent delay.
 - Sheets & Sidebar: `200ms` off-edge slide / rail collapse (`ease-[cubic-bezier(0.22,1,0.36,1)]`).
-- Reduced motion (`prefers-reduced-motion: reduce`): collapses all transitions/animations except `[data-slot="spinner"]` / `.animate-spin` so loading indicators remain legible.
+- Reduced motion (`prefers-reduced-motion: reduce`): collapses all transitions/animations except `[data-slot="spinner"]` / `.animate-spin` so loading indicators remain legible while preserving the `150ms` skeleton reveal delay (warm routes still never flash).
 
 ---
 
