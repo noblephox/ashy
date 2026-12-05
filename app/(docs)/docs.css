@@ -1,0 +1,52 @@
+/* Showcase-only CSS (code blocks and token-driven Shiki highlighting). */
+
+.code-block {
+  max-height: calc(31rem + var(--code-bar, 0px));
+  overflow: auto;
+  padding: 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  line-height: 1.25rem;
+  outline: none;
+  --code-fade: 2rem;
+
+  /* Map Shiki CSS-variables theme onto semantic kit tokens so code blocks
+     harmonize automatically with every light/dark/tinted theme. */
+  --shiki-foreground: var(--foreground);
+  --shiki-background: transparent;
+  --shiki-token-constant: var(--info-fg);
+  --shiki-token-string: var(--ok-fg);
+  --shiki-token-comment: var(--muted-foreground);
+  --shiki-token-keyword: var(--danger-fg);
+  --shiki-token-parameter: var(--foreground);
+  --shiki-token-function: var(--chart-1);
+  --shiki-token-string-expression: var(--ok-fg);
+  --shiki-token-punctuation: var(--muted-foreground);
+  --shiki-token-link: var(--info-fg);
+}
+
+.code-block[data-fade="bottom"] {
+  mask-image: linear-gradient(
+    to bottom,
+    black calc(100% - var(--code-fade) - var(--code-bar, 0px)),
+    transparent calc(100% - var(--code-bar, 0px)),
+    black calc(100% - var(--code-bar, 0px))
+  );
+}
+.code-block[data-fade="top"] {
+  mask-image: linear-gradient(to bottom, transparent, black var(--code-fade));
+}
+.code-block[data-fade="both"] {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    black var(--code-fade),
+    black calc(100% - var(--code-fade) - var(--code-bar, 0px)),
+    transparent calc(100% - var(--code-bar, 0px)),
+    black calc(100% - var(--code-bar, 0px))
+  );
+}
+
+.code-block pre {
+  background: transparent !important;
+}

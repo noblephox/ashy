@@ -1,0 +1,209 @@
+import type { Metadata } from "next"
+
+import { Code } from "@/components/docs/code"
+import { DocPage, DocSection, NextLink, Rules } from "@/components/docs/doc"
+
+export const metadata: Metadata = { title: "Quick start" }
+
+const STEPS = [
+  {
+    id: "clone",
+    title: "1. Create from template and run locally",
+    description:
+      "Use this repository as a GitHub template (or clone it directly). Everything is self-contained: Next.js 16, Tailwind CSS v4, Base UI primitives, dynamic shadcn themes, kit components, data hooks, API proxy, and the Workspace demo.",
+    code: `git clone <your-repo-url> my-panel
+cd my-panel
+npm install
+npm run dev
+# Docs at http://localhost:3000 · Workspace demo at http://localhost:3000/demo`,
+    lang: "bash",
+  },
+  {
+    id: "identity",
+    title: "2. Set product metadata and icon",
+    description:
+      "Edit pure server-safe metadata in lib/panel-meta.ts (product name, description, number locale, operator header, default theme, and optional brand mark colors), and choose the sidebar icon in kit.config.ts.",
+    code: `// lib/panel-meta.ts
+export const panelMeta: PanelMeta = {
+  productName: "Ops Console",
+  description: "Internal operations panel.",
+  numbers: { locale: "en-US", groupSeparator: null },
+  operatorHeader: "X-Client-Identity",
+  defaultTheme: "slate",
+  stripTrailingSlash: false,
+}
+
+// kit.config.ts
+import { LayersIcon } from "lucide-react"
+import { panelMeta } from "@/lib/panel-meta"
+
+export const kitConfig: KitConfig = {
+  ...panelMeta,
+  icon: LayersIcon,
+}`,
+    lang: "tsx",
+  },
+  {
+    id: "theme",
+    title: "3. Pick or add your default theme",
+    description:
+      "Eight OKLCH presets ship in app/themes.css and lib/themes.ts (neutral, amber, blue, emerald, violet, rose, slate, stone). Set defaultTheme in lib/panel-meta.ts, or paste a custom shadcn/tweakcn Tailwind v4 OKLCH block into app/themes.css and register its id in lib/themes.ts.",
+    code: `/* app/themes.css */
+[data-theme="ocean"] {
+  --primary: oklch(0.52 0.16 215);
+  --primary-foreground: oklch(0.985 0.01 215);
+  --ring: oklch(0.62 0.14 215);
+  --chart-1: oklch(0.52 0.16 215);
+  --chart-value: oklch(0.52 0.16 215);
+}
+
+/* lib/themes.ts — add "ocean" to THEME_IDS and THEMES */`,
+    lang: "css",
+  },
+  {
+    id: "env",
+    title: "4. Configure backend proxy and trust headers",
+    description:
+      "The built-in /api/[...path] route forwards same-origin browser calls to BACKEND_URL and attaches BACKEND_TOKEN on the server. In production, requests fail closed unless PROXY_SECRET matches the X-Proxy-Secret header sent by your access proxy (or ALLOW_UNAUTHENTICATED_PROXY=1 is explicitly set).",
+    code: `# .env.local (never commit secrets; never use NEXT_PUBLIC_* for tokens)
+BACKEND_URL=http://127.0.0.1:8000
+BACKEND_TOKEN=replace-with-backend-token
+PROXY_SECRET=replace-with-shared-proxy-secret`,
+    lang: "bash",
+  },
+  {
+    id: "vocabulary",
+    title: "5. Declare your status vocabulary once",
+    description:
+      "Map every domain state your backend returns onto the five semantic tones (ok, info, warn, danger, neutral). Read backend strings with statusOf() so unexpected states render safely as neutral instead of breaking a row.",
+    code: `// lib/statuses.ts
+import { defineStatuses } from "@/components/kit/status-badge"
+
+export const ITEM_STATUS = defineStatuses({
+  active:   { tone: "ok",      label: "Active" },
+  syncing:  { tone: "info",    label: "Syncing", busy: true },
+  degraded: { tone: "warn",    label: "Degraded" },
+  failed:   { tone: "danger",  label: "Failed" },
+  paused:   { tone: "neutral", label: "Paused" },
+})
+
+// <StatusBadge look={statusOf(ITEM_STATUS, item.status)} />`,
+    lang: "tsx",
+  },
+  {
+    id: "api",
+    title: "6. Type the API once for server and browser",
+    description:
+      "Build one typed factory over Fetcher (lib/api.ts). Browser views call it with request() through same-origin /api; Server Components call it with backend() directly against BACKEND_URL.",
+    code: `// lib/items-api.ts
+import { request, type Fetcher } from "@/lib/api"
+
+export function createItemsApi(fetcher: Fetcher) {
+  return {
+    list: (q: { q?: string; status?: string }, signal?: AbortSignal) =>
+      fetcher<ItemsPage>("/items", { query: q, signal }),
+    pause: (id: string) =>
+      fetcher<void>(\`/items/\${encodeURIComponent(id)}/pause\`, { method: "POST" }),
+  }
+}
+
+export const itemsApi = createItemsApi(request)
+
+// lib/items-server-api.ts ("server-only")
+import { backend } from "@/lib/server-api"
+export const serverItemsApi = createItemsApi(backend)`,
+    lang: "tsx",
+  },
+  {
+    id: "first-screen",
+    title: "7. Build your first screen under app/(panel)/",
+    description:
+      "Create an app/(panel)/ route group with AppShell in layout.tsx, plus loading.tsx, error.tsx, and not-found.tsx. Start from the Workspace demo routes under app/demo/(panel)/ as a reference, and remove app/(docs)/ and app/demo/ once your own routes take over /.",
+    code: `app/(panel)/
+  layout.tsx             <PanelProvider> + <AppShell>
+  loading.tsx            <PageSkeleton … />
+  error.tsx              <ErrorState error={error} onRetry={refresh + reset} />
+  not-found.tsx          <EmptyState … />
+  page.tsx               Overview (Server Component)
+  items/page.tsx         List: server initial fetch → client view with useLive
+  items/new/page.tsx     Create form with FormBar + useLeaveGuard
+  items/[id]/page.tsx    Detail page + notFound() on 404
+  items/[id]/edit/page.tsx
+  settings/page.tsx      Grouped settings with review dialog`,
+    lang: "bash",
+  },
+  {
+    id: "verify",
+    title: "8. Verify and deploy behind your proxy",
+    description:
+      "Run typecheck, lint, unit tests, and a production build before deploying. The included Dockerfile and compose config expose /healthz and keep the container bound to localhost behind your proxy.",
+    code: `npm run typecheck && npm run lint && npm test && npm run build
+
+# Health check once running
+curl -fsS http://127.0.0.1:3000/healthz`,
+    lang: "bash",
+  },
+]
+
+export default function StartPage() {
+  return (
+    <DocPage
+      title="Quick start & project checklist"
+      lead="From cloning this template to shipping your first screen. Follow these steps, then run through the release checklist below."
+    >
+      {STEPS.map((step) => (
+        <DocSection
+          key={step.id}
+          id={step.id}
+          title={step.title}
+          description={step.description}
+        >
+          <Code code={step.code} lang={step.lang} />
+        </DocSection>
+      ))}
+
+      <DocSection
+        id="next"
+        title="Explore the reference screens"
+        description="Inspect the built-in themes and the live Workspace demo before writing your own routes."
+      >
+        <div className="flex flex-wrap gap-3">
+          <NextLink href="/foundations/themes" label="Themes" />
+          <NextLink href="/demo" label="Workspace demo" />
+          <NextLink href="/patterns/list-page" label="List page pattern" />
+        </div>
+      </DocSection>
+
+      <DocSection
+        id="before-done"
+        title="Before calling it done"
+        description="The baseline quality checks for every panel built from this template."
+      >
+        <Rules
+          items={[
+            {
+              rule: "Build, typecheck, lint, and tests pass.",
+              why: "Run npm run typecheck, npm run lint, npm test, and npm run build before every merge.",
+            },
+            {
+              rule: "Checked at 375px, 768px, and 1280px, in light and dark mode.",
+              why: "Below md the sidebar becomes a sheet. Tables hide secondary columns or use mobileRow; the page itself never scrolls sideways.",
+            },
+            {
+              rule: "Tabbed through with the keyboard.",
+              why: "Every control has a visible focus ring (ring-3 ring-ring/50). Menus and dialogs trap and return focus cleanly.",
+            },
+            {
+              rule: "Loading, empty, and error states designed for every screen.",
+              why: "Skeleton on first load only, Freshness on refresh, and ErrorState above stale data rather than wiping it.",
+            },
+            {
+              rule: "Secrets stay on the server; proxy trust stays fail-closed.",
+              why: "Keep BACKEND_TOKEN and PROXY_SECRET strictly server-side; never expose credentials in NEXT_PUBLIC_* variables.",
+            },
+          ]}
+        />
+      </DocSection>
+    </DocPage>
+  )
+}

@@ -1,0 +1,521 @@
+"use client"
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useRouter } from "next/navigation"
+import {
+  PauseIcon,
+  PencilIcon,
+  PlayIcon,
+  PlusIcon,
+  Trash2Icon,
+} from "lucide-react"
+
+import { BulkButton, useBulkRunner } from "@/components/kit/bulk-bar"
+import { ConfirmDialog } from "@/components/kit/confirm-dialog"
+import { FilterBar } from "@/components/kit/filter-bar"
+import { FilterChips } from "@/components/kit/filter-chips"
+import { LinkButton } from "@/components/kit/link-button"
+import { ListTable, type ListColumn } from "@/components/kit/list-table"
+import { PageHeader } from "@/components/kit/page-header"
+import { Pager } from "@/components/kit/pager"
+import { RowMenu } from "@/components/kit/row-menu"
+import { SearchInput } from "@/components/kit/search-input"
+import { SelectField } from "@/components/kit/select-field"
+import { ErrorState, NoMatches } from "@/components/kit/states"
+import { StatusBadge, statusOf } from "@/components/kit/status-badge"
+import { Tag } from "@/components/kit/tag"
+import { Time } from "@/components/kit/time"
+import { toastUndo } from "@/components/kit/undo-toast"
+import { toast } from "@/components/ui/toast"
+import { useRowSelection } from "@/hooks/use-row-selection"
+import { useSearchState } from "@/hooks/use-search-state"
+import { describeError } from "@/lib/api"
+import { demoApi } from "@/lib/demo-api"
+import { ITEM_FILTER_DEFAULTS, ITEM_STATUS } from "@/lib/demo-filters"
+import {
+  ITEM_CATEGORIES,
+  ITEM_OWNERS,
+  type ListItemsResponse,
+  type WorkspaceItem,
+} from "@/lib/demo-store"
+import { formatNumber } from "@/lib/format"
+
+const ALL_VALUE = "__all__"
+
+export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
+  const router = useRouter()
+  const [params, setParams] = useSearchState(ITEM_FILTER_DEFAULTS)
+  const [data, setData] = useState<ListItemsResponse>(initial)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState<WorkspaceItem | null>(null)
+  const [confirmBulkIds, setConfirmBulkIds] = useState<readonly string[] | null>(
+    null
+  )
+
+  const page = Math.max(1, Number(params.page) || 1)
+  const sortField = params.sort || "name"
+  const sortToken = params.dir === "desc" ? `-${sortField}` : sortField
+
+  const resetParams = useCallback(() => {
+    setParams({ ...ITEM_FILTER_DEFAULTS })
+  }, [setParams])
+
+  const loadList = useCallback(
+    async (signal?: AbortSignal) => {
+      try {
+        const res = await demoApi.items(
+          {
+            q: params.q || undefined,
+            status: params.status || undefined,
+            category: params.category || undefined,
+            owner: params.owner || undefined,
+            attention: params.attention === "1",
+            sort: sortField,
+            dir: params.dir === "desc" ? "desc" : "asc",
+            page,
+            pageSize: initial.pageSize,
+          },
+          signal
+        )
+        if (!signal?.aborted) {
+          setData(res)
+          setError(null)
+        }
+      } catch (err) {
+        if (!signal?.aborted) setError(describeError(err))
+      } finally {
+        if (!signal?.aborted) setLoading(false)
+      }
+    },
+    [
+      params.q,
+      params.status,
+      params.category,
+      params.owner,
+      params.attention,
+      sortField,
+      params.dir,
+      page,
+      initial.pageSize,
+    ]
+  )
+
+  const didMount = useRef(false)
+  useEffect(() => {
+    if (!didMount.current) {
+      didMount.current = true
+      return
+    }
+    const controller = new AbortController()
+    const timer = window.setTimeout(() => {
+      setLoading(true)
+      void loadList(controller.signal)
+    }, 0)
+    return () => {
+      window.clearTimeout(timer)
+      controller.abort()
+    }
+  }, [loadList])
+
+  const filterKey = `${params.q}|${params.status}|${params.category}|${params.owner}|${params.attention}`
+  const rowIds = useMemo(() => data.items.map((r) => r.id), [data.items])
+  const selection = useRowSelection({ rowIds, resetKey: filterKey })
+  const bulk = useBulkRunner()
+
+  const runTransition = useCallback(
+    async (item: WorkspaceItem, action: "pause" | "resume" | "delete") => {
+      try {
+        if (action === "pause") {
+          await demoApi.pauseItem(item.id)
+          toast.add({ title: `Paused ${item.name}`, type: "success" })
+        } else if (action === "resume") {
+          await demoApi.resumeItem(item.id)
+          toast.add({ title: `Resumed ${item.name}`, type: "success" })
+        } else {
+          await demoApi.deleteItem(item.id)
+          toastUndo({
+            title: `Deleted ${item.name}`,
+            onUndo: async () => {
+              await demoApi.restoreItem(item.id)
+              await loadList()
+            },
+          })
+        }
+        await loadList()
+      } catch (err) {
+        toast.add({
+          title: "Action failed",
+          description: describeError(err),
+          type: "error",
+        })
+      }
+    },
+    [loadList]
+  )
+
+  const runBulk = useCallback(
+    async (ids: readonly string[], action: "pause" | "resume" | "delete") => {
+      if (!ids.length) return
+      await bulk.run(action, async () => {
+        const res = await demoApi.bulkItems([...ids], action)
+        selection.clear()
+        await loadList()
+        if (res.failed.length > 0) {
+          toast.add({
+            title: `${res.succeeded.length} updated, ${res.failed.length} skipped`,
+            description: res.failed[0]?.reason ?? "Some items could not be updated.",
+            type: "warning",
+          })
+        } else {
+          toast.add({
+            title: `${res.succeeded.length} item${res.succeeded.length === 1 ? "" : "s"} ${action === "delete" ? "deleted" : `${action}d`}`,
+            type: "success",
+          })
+        }
+      })
+    },
+    [bulk, loadList, selection]
+  )
+
+  const columns = useMemo<ListColumn<WorkspaceItem>[]>(
+    () => [
+      {
+        id: "name",
+        header: "Name",
+        sort: "name",
+        hideable: false,
+        cell: (row) => (
+          <div className="cell-line">
+            <span className="truncate font-mono font-medium">{row.name}</span>
+            {row.tags[0] ? <Tag>{row.tags[0]}</Tag> : null}
+          </div>
+        ),
+      },
+      {
+        id: "status",
+        header: "Status",
+        sort: "status",
+        cell: (row) => <StatusBadge look={statusOf(ITEM_STATUS, row.status)} />,
+      },
+      {
+        id: "category",
+        header: "Category",
+        className: "hidden lg:table-cell",
+        cell: (row) => <Tag>{row.category}</Tag>,
+      },
+      {
+        id: "owner",
+        header: "Owner",
+        className: "hidden lg:table-cell",
+        cell: (row) => (
+          <span className="truncate text-muted-foreground">{row.owner}</span>
+        ),
+      },
+      {
+        id: "throughput",
+        header: "Throughput",
+        align: "end",
+        sort: "throughput",
+        sortFirst: "desc",
+        className: "hidden sm:table-cell",
+        cell: (row) => `${formatNumber(row.throughput)}/m`,
+      },
+      {
+        id: "latencyMs",
+        header: "p95",
+        align: "end",
+        sort: "latencyMs",
+        sortFirst: "desc",
+        className: "hidden xl:table-cell",
+        cell: (row) => `${formatNumber(row.latencyMs)} ms`,
+      },
+      {
+        id: "updatedAt",
+        header: "Updated",
+        align: "end",
+        sort: "updatedAt",
+        sortFirst: "desc",
+        className: "hidden sm:table-cell",
+        cell: (row) => (
+          <Time
+            iso={row.updatedAt}
+            mode="ago"
+            className="text-muted-foreground"
+          />
+        ),
+      },
+      {
+        id: "actions",
+        header: "",
+        align: "end",
+        hideable: false,
+        cell: (row) => (
+          <RowMenu
+            label={`Actions for ${row.name}`}
+            items={[
+              {
+                label: "Edit",
+                icon: PencilIcon,
+                href: `/demo/items/${row.id}/edit`,
+              },
+              row.status === "paused"
+                ? {
+                    label: "Resume",
+                    icon: PlayIcon,
+                    onSelect: () => void runTransition(row, "resume"),
+                  }
+                : {
+                    label: "Pause",
+                    icon: PauseIcon,
+                    onSelect: () => void runTransition(row, "pause"),
+                  },
+              {
+                label: "Delete",
+                icon: Trash2Icon,
+                destructive: "dialog",
+                onSelect: () => setConfirmDelete(row),
+              },
+            ]}
+          />
+        ),
+      },
+    ],
+    [runTransition]
+  )
+
+  const activeFilters = [
+    params.q,
+    params.status,
+    params.category,
+    params.owner,
+    params.attention,
+  ].filter(Boolean).length
+
+  const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize))
+  const offset = (page - 1) * data.pageSize
+  const selectedStatuses = params.status ? params.status.split(",") : []
+
+  const pager = (compact = false) => (
+    <Pager
+      compact={compact}
+      total={data.total}
+      offset={offset}
+      count={data.items.length}
+      hasPrev={page > 1}
+      hasNext={page < totalPages}
+      onPrev={() => setParams({ page: String(Math.max(1, page - 1)) })}
+      onNext={() => setParams({ page: String(Math.min(totalPages, page + 1)) })}
+    />
+  )
+
+  return (
+    <div className="grid gap-6">
+      <PageHeader
+        title="Items"
+        description="Manage workspace items, filter by status or owner, and run bulk updates."
+        actions={
+          <LinkButton href="/demo/items/new" variant="default" size="sm">
+            <PlusIcon aria-hidden />
+            New item
+          </LinkButton>
+        }
+      />
+
+      <FilterBar
+        active={activeFilters}
+        onClear={resetParams}
+        primary={
+          <SearchInput
+            id="demo-items-search"
+            value={params.q}
+            onChange={(q) => setParams({ q, page: "1" })}
+            placeholder="Filter by name, owner, or tag"
+          />
+        }
+      >
+        <FilterChips
+          multiple
+          label="Status"
+          value={selectedStatuses}
+          onChange={(next) =>
+            setParams({ status: next.join(","), attention: "", page: "1" })
+          }
+          chips={[
+            {
+              value: "active",
+              label: `Active (${data.facets.status.active})`,
+            },
+            {
+              value: "degraded",
+              label: `Degraded (${data.facets.status.degraded})`,
+            },
+            {
+              value: "failed",
+              label: `Failed (${data.facets.status.failed})`,
+            },
+            {
+              value: "paused",
+              label: `Paused (${data.facets.status.paused})`,
+            },
+          ]}
+        />
+        <SelectField
+          value={params.category || ALL_VALUE}
+          onValueChange={(next) =>
+            setParams({
+              category: next === ALL_VALUE ? "" : next,
+              page: "1",
+            })
+          }
+          aria-label="Category"
+          options={[
+            { value: ALL_VALUE, label: "All categories" },
+            ...ITEM_CATEGORIES.map((c) => ({
+              value: c,
+              label: `${c[0].toUpperCase() + c.slice(1)} (${data.facets.category[c]})`,
+            })),
+          ]}
+        />
+        <SelectField
+          value={params.owner || ALL_VALUE}
+          onValueChange={(next) =>
+            setParams({
+              owner: next === ALL_VALUE ? "" : next,
+              page: "1",
+            })
+          }
+          aria-label="Owner"
+          options={[
+            { value: ALL_VALUE, label: "All owners" },
+            ...ITEM_OWNERS.map((owner) => ({ value: owner, label: owner })),
+          ]}
+        />
+      </FilterBar>
+
+      {error ? (
+        <ErrorState
+          title="Could not load items"
+          message={error}
+          onRetry={() => {
+            setLoading(true)
+            void loadList()
+          }}
+        />
+      ) : (
+        <ListTable<WorkspaceItem>
+          id="workspace-items-table"
+          label="Workspace items"
+          columns={columns}
+          rows={data.items}
+          getRowId={(row) => row.id}
+          rowHref={(row) => `/demo/items/${row.id}`}
+          rowLabel={(row) => `Open ${row.name}`}
+          mobileRow={(row) => (
+            <div className="min-w-0 space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate font-mono text-sm font-medium">
+                  {row.name}
+                </span>
+                <StatusBadge look={statusOf(ITEM_STATUS, row.status)} />
+              </div>
+              <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                <span className="truncate">
+                  {row.category} · {row.owner}
+                </span>
+                <span className="shrink-0 tabular-nums">
+                  {formatNumber(row.throughput)}/m
+                </span>
+              </div>
+            </div>
+          )}
+          sort={sortToken}
+          onSortChange={(next) => {
+            const desc = next.startsWith("-")
+            setParams({
+              sort: desc ? next.slice(1) : next,
+              dir: desc ? "desc" : "asc",
+              page: "1",
+            })
+          }}
+          loading={loading}
+          columnsKey="demo-items"
+          selection={selection}
+          bulkBusy={bulk.busy !== null}
+          bulkActions={(ids) => (
+            <>
+              <BulkButton
+                icon={<PauseIcon aria-hidden />}
+                busy={bulk.busy === "pause"}
+                blocked={bulk.busy !== null && bulk.busy !== "pause"}
+                onClick={() => void runBulk(ids, "pause")}
+              >
+                Pause
+              </BulkButton>
+              <BulkButton
+                icon={<PlayIcon aria-hidden />}
+                busy={bulk.busy === "resume"}
+                blocked={bulk.busy !== null && bulk.busy !== "resume"}
+                onClick={() => void runBulk(ids, "resume")}
+              >
+                Resume
+              </BulkButton>
+              <BulkButton
+                icon={<Trash2Icon aria-hidden />}
+                destructive
+                busy={bulk.busy === "delete"}
+                blocked={bulk.busy !== null && bulk.busy !== "delete"}
+                onClick={() => setConfirmBulkIds(ids)}
+              >
+                Delete
+              </BulkButton>
+            </>
+          )}
+          empty={
+            activeFilters > 0 ? (
+              <NoMatches what="items" />
+            ) : (
+              "No workspace items yet."
+            )
+          }
+          toolbar={pager(true)}
+          footer={pager(false)}
+        />
+      )}
+
+      <ConfirmDialog
+        open={confirmDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirmDelete(null)
+        }}
+        title={confirmDelete ? `Delete ${confirmDelete.name}?` : "Delete item?"}
+        description="The item will be removed from the active workspace. You can undo from the confirmation toast."
+        action="Delete"
+        destructive
+        onConfirm={async () => {
+          if (!confirmDelete) return
+          const target = confirmDelete
+          setConfirmDelete(null)
+          await runTransition(target, "delete")
+          router.refresh()
+        }}
+      />
+
+      <ConfirmDialog
+        open={confirmBulkIds !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirmBulkIds(null)
+        }}
+        title={`Delete ${confirmBulkIds?.length ?? 0} selected item${(confirmBulkIds?.length ?? 0) === 1 ? "" : "s"}?`}
+        description="Selected items will be removed from the active workspace."
+        action="Delete selected"
+        destructive
+        onConfirm={async () => {
+          const ids = confirmBulkIds ?? []
+          setConfirmBulkIds(null)
+          await runBulk(ids, "delete")
+        }}
+      />
+    </div>
+  )
+}

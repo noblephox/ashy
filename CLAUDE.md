@@ -1,0 +1,50 @@
+# panel
+
+Generic, self-contained Next.js 16 + Tailwind CSS v4 + Base UI admin panel template and
+component kit with dynamic shadcn OKLCH themes, a live showcase, and a generic Workspace demo.
+
+`AGENTS.md`, `CLAUDE.md`, and `GEMINI.md` are three identical real files in this git repo:
+when editing one, copy the exact change to the other two in the same commit.
+
+## Read First
+
+- **[docs/DESIGN_GUIDELINES.md](./docs/DESIGN_GUIDELINES.md)** — Typography, fonts, sizes,
+  buttons, labels, badges, tables, forms, states, motion, and accessibility rules.
+- **[docs/THEMES.md](./docs/THEMES.md)** — Dynamic shadcn v4 OKLCH themes, light vs. dark mode,
+  8-theme color matrix, and adding custom themes.
+- **[docs/BUILDING_WITH_PANEL.md](./docs/BUILDING_WITH_PANEL.md)** — Quick-start checklist,
+  Next.js 16 / Base UI / TanStack Table v9 gotchas, and snippet index.
+- **Next.js 16 docs**: `node_modules/next/dist/docs/` (`params`, `searchParams`, `cookies()`,
+  and `headers()` are async; middleware is `proxy.ts`; there is no `next lint`).
+
+## Stack
+
+| Layer | Package |
+|---|---|
+| Framework | Next.js 16.4.6 (App Router, `output: "standalone"`), React 19.3.1, TypeScript 5.9.3 strict |
+| Styling & Themes | Tailwind CSS 4.3.3, `tw-animate-css`, dynamic OKLCH themes (`app/themes.css` + `lib/themes.ts`), `next-themes` 0.4.6 |
+| UI Primitives | `@base-ui/react` 1.9.0 (`render={<Link />}` + `nativeButton={false}`; no Radix `asChild`) |
+| Tables & Virtual | `@tanstack/react-table` 9.2.8 (v9 API), `@tanstack/react-virtual` 3.14.26 |
+| Charts & Editor | Recharts 3.8.0, `@uiw/react-codemirror` 4.25.12 (lazy), `cmdk` 1.1.1, `lucide-react` 1.55.0 |
+| Tests & Lint | Vitest 5.0.3, Testing Library 16.3.3, Playwright 1.64.0 + `@axe-core/playwright`, ESLint 9 |
+
+## Key Rules
+
+- **Semantic tokens only**: use theme tokens (`bg-card`, `text-danger-fg`, `bg-ok-bg text-ok-fg`,
+  `bg-backdrop`, `shadow-popup`), never raw Tailwind palette colors or hardcoded hex.
+- **No clickable text, no native `<select>` or date pickers**: enforced by `eslint.config.mjs`.
+  Use `LinkButton`, `RowLink`, `EntityChip`, `Button render={<Link />}`, `SelectField`, `DateField`.
+- **Keep pure server config separated**: edit `lib/panel-meta.ts` for runtime metadata so server
+  routes and `lib/utils.ts` (`cn`) never import React or `lucide-react`.
+- **Security**: `PROXY_SECRET` fails closed in production (`lib/proxy-trust.ts`); sanitize
+  data-supplied URLs with `safeHref()`; keep CSP nonces wired through `proxy.ts` and `app/layout.tsx`.
+- **Hydration & formatting**: never call `Date.now()` or `.toLocaleString()` during render; use
+  `PanelProvider` / `useNow()` and `lib/format.ts`.
+- **Lean copyable examples**: `components/examples/*` holds short (≤ 120 LOC), self-contained
+  snippets; full interactive demo screens live under `app/demo/(panel)/_components/`.
+
+## Definition of Done
+
+- `npm run typecheck`, `npm run lint`, `npm test`, and `NEXT_DIST_DIR=.next-check npx next build` pass with 0 errors/warnings.
+- `cmp AGENTS.md CLAUDE.md && cmp AGENTS.md GEMINI.md` passes.
+- UI changes checked in a real browser across desktop/tablet/mobile and multiple themes in light & dark mode, plus `npm run e2e`.
