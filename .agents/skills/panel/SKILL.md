@@ -3,8 +3,9 @@ name: panel
 description: >-
   Build, modify, and verify admin screens and components in the panel template
   (Next.js 16 + Tailwind v4 + Base UI + TanStack Table v9). Routes between
-  components/kit/* and components/ui/*, enforces panel visual and anti-slop
-  rules, and takes precedence over generic shadcn defaults where they overlap.
+  components/kit/* and components/ui/*, enforces panel visual, interaction,
+  and anti-slop rules, and takes precedence over generic shadcn defaults where
+  they overlap.
 ---
 
 # Panel Development Skill
@@ -20,16 +21,16 @@ Use this skill whenever adding or modifying screens, forms, tables, dialogs, or 
 | Need | Use (from `components/kit/`) | Do NOT use |
 |---|---|---|
 | Page shell & header | `AppShell`, `PageHeader`, `Section`, `MainAside`, `CardGrid` | Hand-rolled headers or fixed `grid-cols-*` inside narrow asides |
-| Navigation links | `LinkButton`, `RowLink`, `EntityChip`, `Button render={<Link />} nativeButton={false}` | Bare `<Link>` / `<a href>`, underlined text, clickable `<div>`/`<span>` |
+| Navigation links | `LinkButton`, `RowLink`, `EntityChip` (via `defineEntities()`, label in `children`), `Button render={<Link />} nativeButton={false}` | Bare `<Link>` / `<a href>`, underlined text, clickable `<div>`/`<span>` |
 | Status indicators | `StatusBadge` + `defineStatuses()` + `statusOf()`, `StatusChip` | Raw Tailwind colors (`bg-emerald-*`, `text-red-*`), plain `Badge` for domain states |
 | Tables & lists | `ListTable` (server-paged), `DataTable` (<200 client rows), `VirtualTable` (1k+ rows), `CappedList` (framed with `surface divide-y`) | Bare unframed `<ul>` activity lists, raw `<table>` |
 | Selects & filters | `SelectField`, `SearchSelect`, `MultiSelect` (pass `multiple` for multi-pick!), `FilterBar`, `FilterChips`, `SearchInput` | Native `<select>`, raw `<Input type="search">` |
-| Dates & numbers | `DateField` / `DateTimeField`, styled numeric input / `Slider` | Native `type="date|time|datetime-local|range"` |
-| Forms & unsaved edits | `Field` + `FieldLabel` + `FieldError`, `FormBar`, `useLeaveGuard` + **`<LeaveGuardDialog guard={guard} />`** | Calling `useLeaveGuard` without rendering `<LeaveGuardDialog />` |
-| Destructive actions | `ConfirmDialog` (high risk) or delete + `toastUndo()` (`F6` Undo) | `window.confirm`, inline `AlertDialog` boilerplate |
+| Dates & numbers | `DateField` / `DateTimeField`, `NumberField`, `Slider` | Native `type="date\|time\|datetime-local\|range"` |
+| Forms & unsaved edits | `Field` + `FieldLabel` + `FieldError`, `FormBar`, `useLeaveGuard(dirty)` + `guard.done(...)` + **`<LeaveGuardDialog guard={guard} />`** | Calling `useLeaveGuard` without `<LeaveGuardDialog />`, or skipping `guard.done()` on save |
+| Destructive actions | `ConfirmDialog` (let `onConfirm` throw on failure!) or delete + `toastUndo()` (`F6` Undo) | `window.confirm`, swallowing errors inside `ConfirmDialog` `onConfirm` |
 | Metadata & KPIs | `Facts`, `StatGrid`/`Stat`, `DefinitionList` (`columns={1\|2}` in asides + `span` on tag lists), `KeyValueGrid` | Default 4-column `DefinitionList` inside narrow `MainAside` / `Sheet` / `Dialog` |
 | Formatting & time | `Time`, `useNow()`, `lib/format.ts` (`formatNumber`, `compact`, `ago`, `fullStamp`, `DASH`) | `Date.now()` or `.toLocaleString()` during render |
-| Screen states | `PageSkeleton`, `EmptyState`, `NoMatches`, `ErrorState`, `Freshness` | Blank screens or custom empty `<div>`s |
+| Screen states | `PageSkeleton` (match `variant="form"\|"detail"`!), `EmptyState`, `NoMatches`, `ErrorState`, `Freshness` | Blank screens, default list skeleton on forms/details, or duplicate Clear buttons next to `<NoMatches />` |
 
 ---
 
@@ -44,15 +45,60 @@ Use this skill whenever adding or modifying screens, forms, tables, dialogs, or 
 
 ## 3. Anti-Slop Visual & UX Rules
 
-- **Copy restraint (repeat-operator density):** Omit `PageHeader` `description`, `CardDescription`, and `FieldDescription` by default. Only add prose when it conveys a non-obvious constraint, unit, side effect, or live count. Never repeat metadata already shown in `Facts`/`Metadata`, never use `"e.g. ..."` sample-data placeholders, and never show duplicate helper + error text for the same field.
+- **Copy restraint (repeat-operator density):** Omit `PageHeader` `description`, `CardDescription`, and `FieldDescription` by default. Only add prose when it conveys a non-obvious constraint, unit, side effect, or live count. Never repeat metadata already shown in `Facts`/`Metadata`, never use realistic sample-data placeholders (e.g. `"Production Edge SDK"` or `"e.g. ..."`), and never show duplicate helper + error text for the same field.
+- **No stranded create-mode layouts:** Never leave an empty right column on create forms — either use a balanced single-column layout or fill `MainAside` with a live summary/preview card.
 - **Badge placement:** Status badges belong beside the `<h1>` (`PageHeader` `meta`) or inside a `Facts`/table cell — **never** underneath action buttons and never duplicated in both `PageHeader` and `Facts`.
-- **Container-aware density:** Inside `MainAside` asides, `Sheet`s, `Dialog`s, or narrow cards, use `DefinitionList` with `columns={1}` or `columns={2}` and `span` on tag/chip rows so short IDs never split awkwardly and tags never clip.
+- **Container-aware density:** Inside `MainAside` asides, `Sheet`s, `Dialog`s, or narrow cards, use Tailwind `@container` queries (`@sm:grid-cols-2`, never viewport `sm:grid-cols-2`) and `DefinitionList` with `columns={1}` or `columns={2}` + `span` on tag/chip rows.
 - **Framed lists:** Standalone activity/event lists must have visible framing (`surface divide-y divide-border` or `ItemGroup` + `ItemSeparator`) aligned with their section heading.
 - **Spinners & reduced motion:** Any spinner icon must carry `data-slot="spinner"` (or use `<Spinner />`) so `prefers-reduced-motion: reduce` keeps loading states visible.
 
 ---
 
-## 4. Verification Loop
+## 4. Implementation Patterns & Pitfalls
+
+These rules capture recurring mistakes observed when building multi-screen apps on `panel`:
+
+1. **`ConfirmDialog` owns error & `outcomeUnknown` state:** Never catch and swallow errors or call `setOpen(false)` manually inside `onConfirm` on failure. Let `onConfirm` reject/throw so `ConfirmDialog` stays open with an inline `role="alert"` and locks retries when `ApiError.outcomeUnknown` is true (`0`/`408`/`504`).
+2. **`useLeaveGuard` post-save flow & complete dirty tracking:**
+   - Pass `useLeaveGuard(dirty)` — **not** `dirty && !saving`.
+   - On save success, navigate via `guard.done(() => router.push(...))` so the guard does not re-arm during async navigation and pops its spare history entry cleanly.
+   - Include **every** editable control in `dirty` (selects, sliders, number fields, switches, date pickers — not just text inputs), and attach `useLeaveGuard` to code/JSON editor tabs as well.
+3. **Shape-matched `loading.tsx` skeletons:** Always pass `variant="form"` on create/edit/settings `loading.tsx` routes and `variant="detail"` on detail `loading.tsx` routes (`PageSkeleton` defaults to a list-table layout).
+4. **Abort-safe refetches & mutation sync:**
+   - Track an `AbortController` or monotonic request counter across manual refreshes, retries, and post-mutation reloads so older in-flight responses can never overwrite newer filter/tab queries.
+   - Always wrap `NotificationsBell` `onMarkRead` / `onMarkAllRead` writes in `try/catch` with error toast feedback.
+   - Update local client state from mutation responses (or sync when `router.refresh()` updates initial props) instead of leaving stale `useState(initial)` snapshots.
+5. **Multi-tab form validation & contract parity:**
+   - When multiple tabs share one draft and `FormBar`, surface validation errors for fields on inactive tabs in `FormBar` `errors` (or switch/badge the offending tab) so clicking Save never fails silently.
+   - Keep client input constraints (`min`/`max`, char limits, helper copy) strictly aligned with backend validation rules.
+6. **Desktop table width budget, filters & inline controls:**
+   - Keep `ListTable` column count/widths within `1440×900` (with sidebar open) so trailing `Updated` or `RowMenu` / `Inspect` actions stay visible without horizontal scroll.
+   - Keep `FilterBar` controls compact so `Clear filters` does not wrap onto an orphaned second row, and **never** render a second `"Clear filters"` button next to `<NoMatches />` (it already renders one).
+   - Mirror inline control disabled states inside `RowMenu` items (e.g., disable Enable/Pause on archived or currently-toggling rows).
+   - Wrap inline `<Switch>` inside `<div className="flex items-center">` in table cells so it centers vertically with checkboxes and badges.
+7. **Drawer / Sheet lifecycle & effect deps:**
+   - Never conditionally return `null` around `<Sheet>` (`if (!selected) return null`) or key `<Sheet>` on `selected?.id` — keep the last-selected item mounted while `open={false}` so the 200ms exit transition finishes cleanly.
+   - Key a drawer's detail-fetch `useEffect` on `[open, selectedId]` (primitive ID), never `[open, selectedObject]`, so saving does not trigger a redundant refetch that clobbers subsequent edits.
+8. **Kit props & React 19 RSC 404 pattern:**
+   - `EntityChip` uses `children` for its label (not `label`) and pairs with `defineEntities()`.
+   - `DateField` shows `placeholder` when controlled `value === ""`; for optional dates that need clearing, add an adjacent accessible clear button (`aria-label="Clear <field>"`).
+   - React 19's `react-hooks/error-boundaries` lint rule forbids returning JSX inside `try/catch` in Server Components: fetch inside `try`, call `notFound()` on 404 in `catch`, and return JSX **after** the `try/catch` block.
+
+---
+
+## 5. Downstream App Cleanup Checklist
+
+When replacing the template showcase/demo with a real product at `/`, remove **all** template demo artifacts so tests, E2E, and scripts stay green:
+
+1. Delete showcase & demo source: `app/(docs)/`, `app/demo/`, `app/mock-backend/`, `components/docs/`, `components/examples/`, `lib/demo-*.ts`.
+2. Delete demo-coupled unit tests: `tests/demo-store.test.ts`, `tests/neutrality.test.ts`.
+3. Remove unused `shiki` from `package.json` (and lockfile) if not used outside docs.
+4. Update `package.json` `dev` and `serve` scripts away from the deleted `/mock-backend` default URL and `SHOWCASE_MOCK=1`.
+5. Update `e2e/{a11y,layout,row-centring,themes}.spec.ts` to target your real app routes instead of `/demo/*` and docs routes.
+
+---
+
+## 6. Verification Loop
 
 Before finishing any UI or code change:
 
