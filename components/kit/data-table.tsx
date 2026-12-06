@@ -339,7 +339,7 @@ export function DataTable<TData extends RowData>({
           {toolbar}
         </TableToolbar>
       ) : null}
-      <div className="min-w-0 overflow-clip surface">
+      <div className="min-w-0 overflow-clip surface @container/table">
         <Table
           aria-label={label}
           aria-busy={loading || undefined}

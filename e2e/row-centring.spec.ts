@@ -23,6 +23,7 @@ test("row text and boxes sit on the row's centre", async ({
     const text: number[] = []
     const boxes: number[] = []
     for (const cell of Array.from(row.cells)) {
+      if (cell.getBoundingClientRect().width === 0) continue
       const walk = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT)
       for (let n = walk.nextNode(); n; n = walk.nextNode()) {
         const el = n.parentElement!
@@ -35,6 +36,7 @@ test("row text and boxes sit on the row's centre", async ({
         const range = document.createRange()
         range.selectNodeContents(n)
         const rect = range.getClientRects()[0]
+        if (!rect) continue
         const content = m.fontBoundingBoxAscent + m.fontBoundingBoxDescent
         const baseline =
           rect.top + (rect.height - content) / 2 + m.fontBoundingBoxAscent
@@ -46,6 +48,7 @@ test("row text and boxes sit on the row's centre", async ({
         )
       )) {
         const b = box.getBoundingClientRect()
+        if (b.width === 0 && b.height === 0) continue
         boxes.push((b.top + b.bottom) / 2 - mid)
       }
     }

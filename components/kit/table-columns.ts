@@ -1,11 +1,13 @@
 import { cn } from "@/lib/utils"
 
 /**
- * Column visibility priority for responsive non-scrollable tables:
+ * Container-aware column visibility priority for responsive non-scrollable
+ * tables (`@container/table`, so tables inside `MainAside`, `Tabs`, or `Card`
+ * adapt to their own container width rather than the viewport):
  * - `1`: always shown (primary name/title, status, row actions)
- * - `2`: shown from `md` (`>= 768px`)
- * - `3`: shown from `lg` (`>= 1024px`)
- * - `4`: shown from `xl` (`>= 1280px`)
+ * - `2`: shown from `600px` table container width
+ * - `3`: shown from `840px` table container width
+ * - `4`: shown from `1080px` table container width
  */
 export type ColumnPriority = 1 | 2 | 3 | 4
 
@@ -19,9 +21,9 @@ export type ColumnWrap = "clamp-2" | "truncate" | "wrap"
 
 const PRIORITY_CLASS: Record<ColumnPriority, string> = {
   1: "",
-  2: "hidden md:table-cell",
-  3: "hidden lg:table-cell",
-  4: "hidden xl:table-cell",
+  2: "hidden @[600px]/table:table-cell",
+  3: "hidden @[840px]/table:table-cell",
+  4: "hidden @[1080px]/table:table-cell",
 }
 
 export function columnPriorityClass(priority?: ColumnPriority): string {

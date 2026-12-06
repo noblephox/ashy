@@ -31,8 +31,14 @@ import {
   visibilityState,
   type Columns,
 } from "@/components/kit/data-table"
-import { RowLink } from "@/components/kit/row-link"
+import { RowAction, RowLink } from "@/components/kit/row-link"
 import { SortHead } from "@/components/kit/sort-head"
+import {
+  tableColumnClass,
+  tableHeadClass,
+  type ColumnPriority,
+  type ColumnWrap,
+} from "@/components/kit/table-columns"
 import {
   TableBody,
   TableCell,
@@ -65,6 +71,9 @@ const virtualTableKit = tableFeatures({
   filterFns: { includesString: filterFn_includesString },
   columnMeta: metaHelper<{
     align?: "start" | "end"
+    priority?: ColumnPriority
+    wrap?: ColumnWrap
+    width?: string
     className?: string
     label?: string
     hideable?: boolean
@@ -111,7 +120,9 @@ export function VirtualTable<TData extends RowData>({
   globalFilter = "",
   initialSorting = [],
   rowHref,
+  onRowOpen,
   rowLabel,
+  fixedLayout,
   height = 560,
   empty,
   columnsKey,
@@ -127,7 +138,11 @@ export function VirtualTable<TData extends RowData>({
   globalFilter?: string
   initialSorting?: SortingState
   rowHref?: (row: TData) => string
+  /** Drawer/dialog row opener (accessible stretched `<button>` sibling to `rowHref`). */
+  onRowOpen?: (row: TData) => void
   rowLabel?: (row: TData) => string
+  /** Use `table-fixed` for strict non-scrollable viewport budget (auto-enabled when columns use `wrap`/`width`). */
+  fixedLayout?: boolean
   /** The scroller's height in px (it never grows past the rows). */
   height?: number
   empty: React.ReactNode
@@ -163,7 +178,14 @@ export function VirtualTable<TData extends RowData>({
     globalFilterFn: "includesString",
   })
   const rows = table.getRowModel().rows
-  const span = table.getVisibleLeafColumns().length
+  const visibleCols = table.getVisibleLeafColumns()
+  const span = visibleCols.length
+  const useFixedLayout =
+    fixedLayout ??
+    visibleCols.some((c) => {
+      const m = c.columnDef.meta
+      return Boolean(m?.wrap || m?.width)
+    })
 
   const scroller = useRef<HTMLDivElement>(null)
   const [rowHeight, setRowHeight] = useState(ROW_H)
@@ -257,7 +279,7 @@ export function VirtualTable<TData extends RowData>({
         aria-label={`${label}, ${num(rows.length)} rows, scrolls`}
         tabIndex={0}
         style={{ maxHeight: height }}
-        className="min-w-0 overflow-auto surface outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+        className="min-w-0 overflow-auto surface @container/table outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
       >
         {/* A bare <table>: ui/Table wraps it in its own sideways scroller,
             which would stop the header sticking to this one. */}
@@ -265,7 +287,10 @@ export function VirtualTable<TData extends RowData>({
           data-slot="table"
           aria-label={label}
           aria-rowcount={rows.length + 1}
-          className="w-full border-separate border-spacing-0 caption-bottom text-sm"
+          className={cn(
+            "w-full border-separate border-spacing-0 caption-bottom text-sm",
+            useFixedLayout && "table-fixed"
+          )}
         >
           <TableHeader className="sticky top-0 z-10 bg-table-tint shadow-[inset_0_-1px_0_var(--border)] [&>tr>th]:border-b-0">
             {table.getHeaderGroups().map((group) => (
@@ -281,7 +306,7 @@ export function VirtualTable<TData extends RowData>({
                       key={header.id}
                       sorted={header.column.getIsSorted()}
                       align={meta?.align}
-                      className={meta?.className}
+                      className={tableHeadClass(meta ?? {})}
                       onSort={
                         !header.isPlaceholder && header.column.getCanSort()
                           ? header.column.getToggleSortingHandler()
@@ -327,23 +352,39 @@ export function VirtualTable<TData extends RowData>({
                 0,
                 cells.findIndex(
                   (cell) =>
-                    !hiddenByWidth(cell.column.columnDef.meta?.className)
+                    !hiddenByWidth(
+                      tableColumnClass(cell.column.columnDef.meta ?? {})
+                    )
                 )
               )
               // Data-supplied: an off-site href leaves the row unlinked.
               const href = rowHref ? safeHref(rowHref(row.original)) : undefined
+              const interactive = Boolean(href || onRowOpen)
               return (
                 <TableRow
                   key={item.key.toString()}
                   aria-rowindex={item.index + 2}
                   style={{ height: rowHeight }}
-                  className={cn(href && "row-host")}
+                  className={cn(interactive && "row-host")}
                 >
                   {cells.map((cell, at) => {
                     const meta = cell.column.columnDef.meta
                     const content = flexRender(
                       cell.column.columnDef.cell,
                       cell.getContext()
+                    )
+                    // VirtualTable rows have fixed single-line height, so any
+                    // wrapped column truncates cleanly on one line.
+                    const effectiveWrap = meta?.wrap ? "truncate" : undefined
+                    const rendered = effectiveWrap ? (
+                      <div
+                        data-cell-wrap="truncate"
+                        className="block min-w-0 truncate"
+                      >
+                        {content}
+                      </div>
+                    ) : (
+                      content
                     )
                     return (
                       <TableCell
@@ -358,16 +399,28 @@ export function VirtualTable<TData extends RowData>({
                         className={cn(
                           "whitespace-nowrap",
                           meta?.align === "end" && "text-right tabular-nums",
-                          meta?.className
+                          tableColumnClass({
+                            priority: meta?.priority,
+                            width: meta?.width,
+                            wrap: effectiveWrap,
+                            className: meta?.className,
+                          })
                         )}
                       >
-                        {href && at === linkAt ? (
-                          <RowLink
-                            href={href}
-                            label={rowLabel?.(row.original) ?? "Open row"}
-                          />
+                        {at === linkAt ? (
+                          href ? (
+                            <RowLink
+                              href={href}
+                              label={rowLabel?.(row.original) ?? "Open row"}
+                            />
+                          ) : onRowOpen ? (
+                            <RowAction
+                              onClick={() => onRowOpen(row.original)}
+                              label={rowLabel?.(row.original) ?? "Open row"}
+                            />
+                          ) : null
                         ) : null}
-                        {content}
+                        {rendered}
                       </TableCell>
                     )
                   })}

@@ -415,15 +415,27 @@
     [data-slot="tag"] {
       text-box: trim-both cap alphabetic;
     }
-    /* Expand the overflow:hidden clip box of truncated items so ascenders and
-       descenders are never sliced by text-box trim. */
+    /* Expand the overflow:hidden clip box of truncated/clamped items so
+       ascenders and descenders (g, y, p, q, _) are never sliced by text-box trim. */
     [data-slot="table-row"]:not([data-multiline])
       > [data-slot="table-cell"]
       .cell-line
       > .truncate,
     [data-slot="table-row"]:not([data-multiline])
       > [data-slot="table-cell"]
-      > [data-cell-wrap="truncate"] {
+      > .truncate,
+    [data-slot="table-row"]:not([data-multiline])
+      > [data-slot="table-cell"]
+      > [data-cell-wrap="truncate"],
+    [data-slot="table-row"]:not([data-multiline])
+      > [data-slot="table-cell"]
+      > [data-cell-wrap="clamp-2"]
+      > .cell-line
+      > :not([data-slot="badge"], [data-slot="tag"], [data-slot="row-menu"]),
+    [data-select-mode="true"]
+      [data-slot="table-row"]:not([data-multiline])
+      > [data-slot="table-cell"]
+      > [data-cell-wrap] {
       padding-block: 0.25rem;
       margin-block: -0.25rem;
     }

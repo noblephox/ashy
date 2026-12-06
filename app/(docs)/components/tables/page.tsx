@@ -320,14 +320,18 @@ export default function TablesPage() {
               why: "So digits line up, and a name reads as the exact string the API takes.",
             },
             {
-              rule: "On phones, hide columns rather than squeezing them.",
-              why: "Name, state, and the main figure stay; the rest get hidden sm:table-cell or md:table-cell, or a mobileRow.",
+              rule: "On narrow containers, hide columns rather than squeezing them.",
+              why: "Name, state, and the main figure stay; set priority: 1..4 (container-query breakpoints on @container/table) and provide a mobileRow for phones.",
             },
             {
               rule: "Selection only with a bulk action worth having.",
               why: "A checkbox column costs width on every row.",
             },
           ]}
+        />
+        <NextLink
+          href="/components/tables/matrix"
+          label="Open the responsive table layout & stability matrix"
         />
         <DesignRef section="§6 Tables & Lists" />
       </DocSection>

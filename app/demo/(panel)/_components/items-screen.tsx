@@ -251,7 +251,7 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
         sort: "throughput",
         sortFirst: "desc",
         priority: 2,
-        width: "w-24",
+        width: "w-28",
         cell: (row) => `${formatNumber(row.throughput)}/m`,
       },
       {
@@ -271,7 +271,7 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
         sort: "updatedAt",
         sortFirst: "desc",
         priority: 2,
-        width: "w-20",
+        width: "w-24",
         cell: (row) => (
           <Time
             iso={row.updatedAt}

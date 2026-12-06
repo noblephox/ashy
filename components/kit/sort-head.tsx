@@ -33,25 +33,29 @@ export function SortHead({
             ? "descending"
             : undefined
       }
-      className={cn(align === "end" && "text-right", className)}
+      className={cn(
+        "overflow-hidden text-ellipsis",
+        align === "end" && "text-right",
+        className
+      )}
     >
       {onSort ? (
         <button
           type="button"
           onClick={onSort}
           className={cn(
-            "-mx-1.5 inline-flex h-6 items-center gap-1 rounded-md px-1.5 transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
+            "-mx-1.5 inline-flex h-6 max-w-[calc(100%+0.75rem)] min-w-0 items-center gap-1 rounded-md px-1.5 transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
             align === "end" && "flex-row-reverse",
             sorted && "text-foreground"
           )}
         >
-          {children}
+          <span className="truncate">{children}</span>
           {sorted === "asc" ? (
-            <ArrowUpIcon className="size-3" aria-hidden />
+            <ArrowUpIcon className="size-3 shrink-0" aria-hidden />
           ) : sorted === "desc" ? (
-            <ArrowDownIcon className="size-3" aria-hidden />
+            <ArrowDownIcon className="size-3 shrink-0" aria-hidden />
           ) : (
-            <ArrowUpDownIcon className="size-3 opacity-60" aria-hidden />
+            <ArrowUpDownIcon className="size-3 shrink-0 opacity-60" aria-hidden />
           )}
         </button>
       ) : (

@@ -17,8 +17,8 @@ export default defineConfig({
     {
       name: "webkit",
       use: { ...devices["Desktop Safari"] },
-      testMatch: /(layout|row-centring)\.spec\.ts/,
-      grep: /structural alignment|row text and boxes|Calendar popover|Segmented indicator/,
+      testMatch: /(layout|row-centring|tables-matrix)\.spec\.ts/,
+      grep: /structural alignment|row text and boxes|Calendar popover|Segmented indicator|TODO-TABLES matrix/,
     },
   ],
 })

@@ -381,7 +381,7 @@ export function ListTable<T>({
           // min-w-0: a grid item otherwise grows to the table's
           // min-content and pushes the page sideways; the table scrolls in
           // its own named region instead (docs/DESIGN_GUIDELINES.md §5 Scale).
-          "min-w-0 overflow-clip surface",
+          "min-w-0 overflow-clip surface @container/table",
           mobileRow && "max-sm:hidden"
         )}
       >
