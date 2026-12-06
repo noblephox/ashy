@@ -271,6 +271,7 @@ export function DateRangeField({
           variant="outline"
           size={size}
           disabled={isDisabled}
+          data-active={hasValue ? "true" : undefined}
           aria-label={
             ariaLabel ? `${ariaLabel}: ${display || placeholder}` : undefined
           }
@@ -280,9 +281,11 @@ export function DateRangeField({
           onPointerEnter={() => void loadUnifiedCalendar()}
           onFocus={() => void loadUnifiedCalendar()}
           className={cn(
-            "min-w-40 justify-between gap-2 text-sm font-normal tabular-nums",
+            "justify-between gap-2 text-sm font-normal tabular-nums",
             clearable ? "w-full min-w-0" : "w-auto",
             showTriggerClear && "pr-8",
+            hasValue &&
+              "border-foreground/30 bg-muted/60 font-medium text-foreground dark:border-foreground/30 dark:bg-input/55",
             !clearable && className
           )}
         />
@@ -322,10 +325,7 @@ export function DateRangeField({
       {clearable ? (
         <div
           data-slot="date-range-field"
-          className={cn(
-            "relative inline-flex min-w-44 items-center",
-            className
-          )}
+          className={cn("relative inline-flex w-auto items-center", className)}
         >
           {triggerEl}
           {showTriggerClear ? (

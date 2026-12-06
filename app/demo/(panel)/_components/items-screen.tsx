@@ -3,26 +3,34 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import {
+  CircleDotIcon,
+  LayersIcon,
   PauseIcon,
   PencilIcon,
   PlayIcon,
   PlusIcon,
   Trash2Icon,
+  UserIcon,
 } from "lucide-react"
 
 import { BulkButton, useBulkRunner } from "@/components/kit/bulk-bar"
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
-import { FilterBar, FilterField } from "@/components/kit/filter-bar"
-import { FilterChips } from "@/components/kit/filter-chips"
+import {
+  FilterBar,
+  FilterField,
+  FilterToggle,
+  type ActiveFilterChip,
+} from "@/components/kit/filter-bar"
 import { LinkButton } from "@/components/kit/link-button"
 import { ListTable, type ListColumn } from "@/components/kit/list-table"
+import { MultiSelect } from "@/components/kit/multi-select"
 import { PageHeader } from "@/components/kit/page-header"
 import { Pager, afterPageChange } from "@/components/kit/pager"
 import { RowMenu } from "@/components/kit/row-menu"
 import { SearchInput } from "@/components/kit/search-input"
 import { SelectField } from "@/components/kit/select-field"
 import { ErrorState, NoMatches } from "@/components/kit/states"
-import { StatusBadge, statusOf } from "@/components/kit/status-badge"
+import { StatusBadge, TONE_DOT, statusOf } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
 import { toastUndo } from "@/components/kit/undo-toast"
@@ -329,20 +337,74 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
     params.owner,
     params.attention,
   ].filter(Boolean).length
-  const fieldsActive = [params.q, params.category, params.owner].filter(
-    Boolean
-  ).length
 
   const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize))
   const offset = (page - 1) * data.pageSize
   const selectedStatuses = params.status ? params.status.split(",") : []
 
-  const pager = (compact = false) => (
+  const activeFilterChips: ActiveFilterChip[] = [
+    ...(params.q
+      ? [
+          {
+            key: "q",
+            label: "Search",
+            value: `"${params.q}"`,
+            onRemove: () => setParams({ q: "", page: "1" }),
+          },
+        ]
+      : []),
+    ...(selectedStatuses.length > 0
+      ? [
+          {
+            key: "status",
+            label: "Status",
+            value: selectedStatuses
+              .map((s) => s[0].toUpperCase() + s.slice(1))
+              .join(", "),
+            onRemove: () => setParams({ status: "", page: "1" }),
+          },
+        ]
+      : []),
+    ...(params.category
+      ? [
+          {
+            key: "category",
+            label: "Category",
+            value: params.category[0].toUpperCase() + params.category.slice(1),
+            onRemove: () => setParams({ category: "", page: "1" }),
+          },
+        ]
+      : []),
+    ...(params.owner
+      ? [
+          {
+            key: "owner",
+            label: "Owner",
+            value: params.owner,
+            onRemove: () => setParams({ owner: "", page: "1" }),
+          },
+        ]
+      : []),
+    ...(params.attention === "1"
+      ? [
+          {
+            key: "attention",
+            label: "Health",
+            value: "Needs attention",
+            onRemove: () => setParams({ attention: "", page: "1" }),
+          },
+        ]
+      : []),
+  ]
+
+  const topPager = (
     <Pager
-      compact={compact}
       total={data.total}
       offset={offset}
       count={data.items.length}
+      page={page}
+      pageSize={data.pageSize}
+      totalPages={totalPages}
       hasPrev={page > 1}
       hasNext={page < totalPages}
       prevLabel="Previous"
@@ -355,7 +417,21 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
         setParams({ page: String(Math.min(totalPages, page + 1)) })
         afterPageChange(document.getElementById("workspace-items-table"))
       }}
+      onPageChange={(nextPage) => {
+        setParams({ page: String(nextPage) })
+        afterPageChange(document.getElementById("workspace-items-table"))
+      }}
     />
+  )
+
+  const summary = (
+    <>
+      <span className="font-medium text-foreground">
+        {formatNumber(data.total)}
+      </span>{" "}
+      {data.total === 1 ? "item" : "items"}
+      {activeFilters > 0 ? " (filtered)" : ""}
+    </>
   )
 
   return (
@@ -372,44 +448,9 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
 
       <FilterBar
         active={activeFilters}
-        fieldsActive={fieldsActive}
+        fieldsActive={activeFilters}
+        activeFilters={activeFilterChips}
         onClear={resetParams}
-        primary={
-          <FilterChips
-            multiple
-            label="Status"
-            value={selectedStatuses}
-            onChange={(next) =>
-              setParams({ status: next.join(","), attention: "", page: "1" })
-            }
-            chips={[
-              {
-                value: "active",
-                label: "Active",
-                count: data.facets.status.active,
-                tone: "ok",
-              },
-              {
-                value: "degraded",
-                label: "Degraded",
-                count: data.facets.status.degraded,
-                tone: "warn",
-              },
-              {
-                value: "failed",
-                label: "Failed",
-                count: data.facets.status.failed,
-                tone: "danger",
-              },
-              {
-                value: "paused",
-                label: "Paused",
-                count: data.facets.status.paused,
-                tone: "neutral",
-              },
-            ]}
-          />
-        }
       >
         <FilterField id="demo-items-search" label="Search">
           <SearchInput
@@ -419,11 +460,71 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
             placeholder="Filter by name, owner, or tag"
           />
         </FilterField>
+        <FilterField id="demo-items-status" label="Status">
+          <MultiSelect
+            id="demo-items-status"
+            labelledBy="demo-items-status-label"
+            placeholder="All statuses"
+            icon={<CircleDotIcon aria-hidden />}
+            value={selectedStatuses}
+            onChange={(next) =>
+              setParams({ status: next.join(","), attention: "", page: "1" })
+            }
+            options={[
+              {
+                value: "active",
+                text: "Active",
+                label: (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className={`size-1.5 rounded-full ${TONE_DOT.ok}`} aria-hidden />
+                    Active
+                  </span>
+                ),
+                count: data.facets.status.active,
+              },
+              {
+                value: "degraded",
+                text: "Degraded",
+                label: (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className={`size-1.5 rounded-full ${TONE_DOT.warn}`} aria-hidden />
+                    Degraded
+                  </span>
+                ),
+                count: data.facets.status.degraded,
+              },
+              {
+                value: "failed",
+                text: "Failed",
+                label: (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className={`size-1.5 rounded-full ${TONE_DOT.danger}`} aria-hidden />
+                    Failed
+                  </span>
+                ),
+                count: data.facets.status.failed,
+              },
+              {
+                value: "paused",
+                text: "Paused",
+                label: (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className={`size-1.5 rounded-full ${TONE_DOT.neutral}`} aria-hidden />
+                    Paused
+                  </span>
+                ),
+                count: data.facets.status.paused,
+              },
+            ]}
+          />
+        </FilterField>
         <FilterField id="demo-items-category" label="Category">
           <SelectField
             id="demo-items-category"
             labelledBy="demo-items-category-label"
             className="w-44"
+            icon={<LayersIcon aria-hidden />}
+            active={Boolean(params.category)}
             value={params.category || ALL_VALUE}
             onValueChange={(next) =>
               setParams({
@@ -445,6 +546,8 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
             id="demo-items-owner"
             labelledBy="demo-items-owner-label"
             className="w-44"
+            icon={<UserIcon aria-hidden />}
+            active={Boolean(params.owner)}
             value={params.owner || ALL_VALUE}
             onValueChange={(next) =>
               setParams({
@@ -458,6 +561,16 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
             ]}
           />
         </FilterField>
+        <FilterToggle
+          id="demo-items-attention"
+          label="Health"
+          checked={params.attention === "1"}
+          onCheckedChange={(checked) =>
+            setParams({ attention: checked ? "1" : "", page: "1" })
+          }
+        >
+          Needs attention
+        </FilterToggle>
       </FilterBar>
 
       {error ? (
@@ -588,8 +701,8 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
               "No workspace items yet."
             )
           }
-          toolbar={pager(true)}
-          footer={pager(false)}
+          toolbar={topPager}
+          summary={summary}
         />
       ) : null}
 

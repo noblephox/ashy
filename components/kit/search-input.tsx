@@ -118,9 +118,12 @@ export function SearchInput({
         // The clear button's room is only reserved while there is text, so
         // the placeholder gets the full width; a hint that still does not
         // fit ends in an ellipsis instead of a clipped glyph.
+        data-active={text ? "true" : undefined}
         className={cn(
           "h-8 pl-8 text-ellipsis [&::-webkit-search-cancel-button]:hidden",
-          text ? "pr-8" : "pr-2.5"
+          text
+            ? "border-foreground/30 bg-muted/60 pr-8 dark:border-foreground/30 dark:bg-input/55"
+            : "pr-2.5"
         )}
       />
       {text ? (

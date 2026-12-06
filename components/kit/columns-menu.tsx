@@ -1,5 +1,6 @@
 "use client"
 
+import { Children } from "react"
 import { Columns3Icon, RotateCcwIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -21,9 +22,6 @@ import { cn } from "@/lib/utils"
  * columns that may not be hidden listed checked and disabled, and Reset when
  * a choice is stored. The menu stays open while you tick, so several columns
  * change in one visit.
- *
- * It hides a column everywhere. A column that is also hidden by width
- * (`hidden md:table-cell`) keeps that: ticked, it still only shows from md.
  */
 export function ColumnsMenu({
   visibility,
@@ -37,11 +35,15 @@ export function ColumnsMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          // h-8 (default): it shares the toolbar row with the h-8 search
-          // and filters (docs/DESIGN_GUIDELINES.md §6, one control height per density).
           <Button
             variant="outline"
-            className={cn("shrink-0", className)}
+            data-active={hiddenCount > 0 ? "true" : undefined}
+            className={cn(
+              "shrink-0",
+              hiddenCount > 0 &&
+                "border-foreground/30 bg-muted/60 text-foreground dark:border-foreground/30 dark:bg-input/55",
+              className
+            )}
             aria-label={
               hiddenCount
                 ? `Columns, ${hiddenCount} hidden`
@@ -90,28 +92,65 @@ export function ColumnsMenu({
 }
 
 /**
- * The row above a table: the page's filters on the left (`children`), the
- * Columns menu on the right. Tables render it when given `toolbar` or
- * `columnsKey`. `menuClassName` hides the menu where the table gives way to
- * a phone list that has no columns (`max-sm:hidden`).
+ * The table-attached controls cap (`attached`, default `false` for standalone
+ * callers): left side holds top-only pagination (`children`) and optional row
+ * count `summary` separated by a vertical hairline; right side holds view
+ * actions (`Select` / `Done`) and the `Columns` menu.
+ *
+ * When `attached` is true, padding is strictly equal on all four sides (`p-3`)
+ * so the left/top/bottom/right insets around the controls match identically.
  */
 export function TableToolbar({
   visibility,
   menuClassName,
   actions,
+  summary,
+  attached = false,
+  className,
   children,
 }: {
   visibility?: ColumnVisibility
   menuClassName?: string
   /** Right-side toolbar actions (e.g. Select Mode toggle), placed beside Columns. */
   actions?: React.ReactNode
+  /** Optional total/filtered count summary rendered beside the left controls. */
+  summary?: React.ReactNode
+  /** Dock directly inside the table `.surface` top cap with equal `p-3` insets. */
+  attached?: boolean
+  className?: string
   children?: React.ReactNode
 }) {
+  const hasChildren = Children.toArray(children).length > 0
+  const hasSummary = Boolean(summary)
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
-        {children}
-      </div>
+    <div
+      data-slot="table-toolbar"
+      data-attached={attached ? "true" : undefined}
+      className={cn(
+        "flex min-h-8 flex-wrap items-center gap-2.5",
+        attached && "border-b bg-table-tint/50 p-3",
+        className
+      )}
+    >
+      {hasChildren || hasSummary ? (
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5">
+          {children}
+          {hasChildren && hasSummary ? (
+            <span
+              aria-hidden
+              className="hidden h-4 w-px shrink-0 bg-border sm:inline-block"
+            />
+          ) : null}
+          {hasSummary ? (
+            <span
+              data-slot="table-summary"
+              className="text-xs whitespace-nowrap text-muted-foreground tabular-nums"
+            >
+              {summary}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
       {actions || visibility ? (
         <div className="ml-auto flex shrink-0 items-center gap-2">
           {actions}

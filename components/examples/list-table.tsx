@@ -76,7 +76,7 @@ export function ListTableExample() {
           </span>
         </>
       )}
-      footer={
+      toolbar={
         <Pager
           total={5}
           offset={pager.offset}
@@ -86,6 +86,11 @@ export function ListTableExample() {
           onPrev={pager.prev}
           onNext={() => pager.next(page.next, page.items.length)}
         />
+      }
+      summary={
+        <>
+          <span className="font-medium text-foreground">5</span> jobs
+        </>
       }
     />
   )

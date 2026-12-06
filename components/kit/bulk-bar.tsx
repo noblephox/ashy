@@ -15,29 +15,15 @@ let mountedBulkBars = 0
 
 /**
  * The bulk-action bar (docs/DESIGN_GUIDELINES.md §7 Tables): "N selected", the
- * actions, Clear. DataTable and ListTable render it under the table while
- * rows are selected (`bulkActions`); it is sticky, so it stays at the bottom
- * of the scroller while the selected table is on screen.
+ * actions, Clear (plus optional trailing exit action like `Done`).
  *
- * - It sits above a FormBar (`--form-bar-clearance`) and lifts toasts above
- *   itself (`--bulk-bar-clearance`, kit.css), so the three never overlap.
- * - The count is also said through a live region that is always mounted, so
- *   the first selection is announced, and clearing says so. `notice` is said
- *   there when the bar empties ("Selection cleared: filter changed").
- * - Destructive actions open a ConfirmDialog (type-to-confirm past
- *   `BULK_TYPE_THRESHOLD`, `bulkConfirmPhrase`) and end with `toastUndo`.
- *   A large or partly off-screen non-destructive action confirms too
- *   (`bulkNeedsConfirm`).
- * - `offPage`: how many selected rows are not on screen (a server-paged
- *   table keeps the selection across pages): "3 items selected · 1 on
- *   another page", so it is plain the action reaches rows out of sight.
- * - Actions are `BulkButton`s run through `useBulkRunner`: one at a time,
- *   the running one spins, the others are `aria-disabled` (focus stays put).
- * - When the bar goes away with focus inside it (the action succeeded and
- *   the selection cleared, Esc, Clear), focus moves to the table
- *   (`tableHome`), never to <body>.
- * - On touch screens its buttons are 44px tall; on phones the actions take
- *   their own line under "N selected · Clear".
+ * - `variant="inline"` (used inside `ListTable` & `DataTable`'s table-attached
+ *   top cap): replaces the table controls row in place with equal `p-3` insets
+ *   so there is zero vertical jump and no floating bar covering bottom rows.
+ * - `variant="sticky"` (default for standalone usage outside a table): floats
+ *   at the bottom of the viewport and lifts toasts via `body[data-has-bulk-bar]`.
+ * - Keeps an always-mounted live region (`role="status"`) so selections and
+ *   resets are announced, and restores focus to `tableHome` when emptied.
  */
 export function BulkBar({
   count,
@@ -46,6 +32,8 @@ export function BulkBar({
   offPage = 0,
   busy = false,
   notice = "",
+  variant = "sticky",
+  trailing,
   children,
   className,
 }: {
@@ -58,7 +46,11 @@ export function BulkBar({
   busy?: boolean
   /** Said in the live region while nothing is selected (why it emptied). */
   notice?: string
-  /** The actions: `BulkButton`s (outline `sm`), destructive last. */
+  /** `"inline"` replaces the table-attached controls bar; `"sticky"` floats at bottom. */
+  variant?: "sticky" | "inline"
+  /** Optional trailing control (e.g. Select Mode `Done` button). */
+  trailing?: React.ReactNode
+  /** The actions: `BulkButton`s (outline `h-8`), destructive last. */
   children: React.ReactNode
   className?: string
 }) {
@@ -70,8 +62,10 @@ export function BulkBar({
   const selected = `${num(count)} ${count === 1 ? noun.one : noun.other} selected`
   const what = off ? `${selected} · ${off}` : selected
 
-  // Keep the bar mounted briefly while fading out so clearing never snaps
-  // abruptly, freezing the last non-empty count text during exit.
+  const isInline = variant === "inline"
+
+  // For sticky mode, keep mounted briefly during exit animation; inline mode
+  // swaps synchronously with the table controls bar so there is no overlap.
   const [rendered, setRendered] = useState(open)
   const [snapshot, setSnapshot] = useState({ selected, off })
   if (open && !rendered) setRendered(true)
@@ -80,21 +74,21 @@ export function BulkBar({
   }
 
   useEffect(() => {
-    if (open) return
+    if (open || isInline) return
     const timer = window.setTimeout(() => setRendered(false), EXIT_MS)
     return () => window.clearTimeout(timer)
-  }, [open])
+  }, [open, isInline])
 
-  // Toggle body[data-has-bulk-bar] directly instead of expensive body:has() selectors.
+  // Toggle body[data-has-bulk-bar] only for floating sticky bars.
   useIsomorphicLayoutEffect(() => {
-    if (!rendered) return
+    if (isInline || !rendered) return
     mountedBulkBars += 1
     document.body.dataset.hasBulkBar = "true"
     return () => {
       mountedBulkBars = Math.max(0, mountedBulkBars - 1)
       if (mountedBulkBars === 0) delete document.body.dataset.hasBulkBar
     }
-  }, [rendered])
+  }, [rendered, isInline])
 
   // The bar closes with its buttons: if focus was in it, hand it to the
   // table instead of dropping it to <body>.
@@ -112,16 +106,18 @@ export function BulkBar({
 
   const shownSelected = open ? selected : snapshot.selected
   const shownOff = open ? off : snapshot.off
+  const shouldRender = isInline ? open : rendered
 
   return (
     <>
       <span ref={status} className="sr-only" role="status">
         {count ? what : notice}
       </span>
-      {rendered ? (
+      {shouldRender ? (
         <div
           ref={barRef}
           data-slot="bulk-bar"
+          data-variant={variant}
           data-state={open ? "open" : "closed"}
           role={open ? "region" : undefined}
           aria-label={open ? "Bulk actions" : undefined}
@@ -132,8 +128,6 @@ export function BulkBar({
             if (open) hadFocus.current = true
           }}
           onBlur={(event) => {
-            // Focus moved somewhere real (a dialog, the table): not ours to
-            // restore. A null target is the bar closing under it.
             if (
               event.relatedTarget &&
               !event.currentTarget.contains(event.relatedTarget as Node)
@@ -141,40 +135,46 @@ export function BulkBar({
               hadFocus.current = false
           }}
           className={cn(
-            "sticky bottom-3 z-20 flex min-h-12 flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border bg-popover px-3 py-2 text-sm text-popover-foreground shadow-popup duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none motion-reduce:transition-none",
-            open
-              ? "animate-in fade-in-0 slide-in-from-bottom-2"
-              : "pointer-events-none animate-out fill-mode-forwards fade-out-0 slide-out-to-bottom-2",
+            isInline
+              ? "flex min-h-8 flex-wrap items-center gap-x-2.5 gap-y-2 border-b bg-muted/60 p-3 text-sm text-foreground"
+              : cn(
+                  "sticky bottom-3 z-20 flex min-h-12 flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border bg-popover px-3 py-2 text-sm text-popover-foreground shadow-popup duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none motion-reduce:transition-none",
+                  open
+                    ? "animate-in fade-in-0 slide-in-from-bottom-2"
+                    : "pointer-events-none animate-out fill-mode-forwards fade-out-0 slide-out-to-bottom-2"
+                ),
             // Touch: 44px targets (docs/DESIGN_GUIDELINES.md §12).
             "pointer-coarse:[&_[data-slot=button]]:h-11",
             className
           )}
         >
-          <span className="tabular-nums max-sm:flex-1">
-            <span className="font-medium" aria-hidden>
-              {shownSelected}
-            </span>
-            {shownOff ? (
-              <span className="text-muted-foreground" aria-hidden>
-                {` · ${shownOff}`}
+          <div className="flex items-center gap-2">
+            <span className="text-xs tabular-nums">
+              <span className="font-medium" aria-hidden>
+                {shownSelected}
               </span>
-            ) : null}
-          </span>
-          {/* Phones: the actions get their own line under the count, so
-              Clear stays on the count's line. */}
-          <div className="flex flex-wrap items-center gap-2 max-sm:order-last max-sm:w-full">
-            {children}
+              {shownOff ? (
+                <span className="text-muted-foreground" aria-hidden>
+                  {` · ${shownOff}`}
+                </span>
+              ) : null}
+            </span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="default"
+              aria-label="Clear selection"
+              onClick={onClear}
+              className="h-8 px-2 text-xs text-muted-foreground hover:text-foreground"
+            >
+              <XIcon data-icon="inline-start" aria-hidden />
+              Clear
+            </Button>
           </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="ml-auto"
-            aria-label="Clear selection"
-            onClick={onClear}
-          >
-            <XIcon data-icon="inline-start" aria-hidden />
-            Clear
-          </Button>
+          <div className="ml-auto flex flex-wrap items-center gap-2 max-sm:w-full max-sm:justify-end">
+            {children}
+            {trailing}
+          </div>
         </div>
       ) : null}
     </>
@@ -185,10 +185,6 @@ export function BulkBar({
  * One bulk action at a time, guarded inside the action (not only on the
  * button), so a ⌘K command or a double click can't send it twice.
  * `run` rethrows, so a ConfirmDialog's `onConfirm` keeps its error.
- *
- *   const runner = useBulkRunner()
- *   <BulkButton busy={runner.busy === "archive"} blocked={!!runner.busy}
- *     onClick={() => runner.run("archive", () => archive(ids))}>Archive</BulkButton>
  */
 export function useBulkRunner() {
   const running = useRef<string | null>(null)
@@ -211,9 +207,8 @@ export function useBulkRunner() {
 }
 
 /**
- * A BulkBar action: outline `sm`. `busy` spins it; `busy` or `blocked`
- * (another action runs) makes it `aria-disabled`, so it keeps focus and
- * ignores clicks instead of dropping focus as `disabled` would.
+ * A BulkBar action: unified `h-8` outline button. `busy` spins it; `busy` or
+ * `blocked` makes it `aria-disabled` so it keeps focus instead of dropping it.
  */
 export function BulkButton({
   busy = false,
@@ -234,9 +229,9 @@ export function BulkButton({
   const inert = busy || blocked
   return (
     <Button
+      type="button"
       variant="outline"
-      size="sm"
-      className={cn(destructive && "text-danger-fg")}
+      className={cn(destructive && "text-danger-fg hover:text-danger-fg")}
       aria-disabled={inert || undefined}
       aria-busy={busy || undefined}
       onClick={() => {
@@ -254,7 +249,6 @@ export function BulkButton({
  * action, a ConfirmDialog whose opener is gone): the table of the
  * ListTable / DataTable around `from` (`[data-table-home]`, focusable with
  * tabIndex -1), whichever rendering is on screen (table or phone list).
- * Pass an element inside the table's root, or the root itself.
  */
 export function tableHome(from: Element | null): HTMLElement | null {
   const root =

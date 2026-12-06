@@ -69,12 +69,15 @@ export function MultiSelect({
   multiple = true,
   searchAt = 15,
   noun = "options",
+  icon,
   className,
 }: {
   /** Past this many options, a search box filters the list. */
   searchAt?: number
   /** Plural noun for the search box ("projects"). */
   noun?: string
+  /** Optional leading icon inside the trigger. */
+  icon?: React.ReactNode
   id?: string
   labelledBy?: string
   "aria-label"?: string
@@ -122,6 +125,7 @@ export function MultiSelect({
         noun={noun}
         shown={shown}
         textOf={textOf}
+        icon={icon}
         className={className}
       />
     )
@@ -176,27 +180,46 @@ export function MultiSelect({
       aria-label={ariaLabel}
       aria-describedby={describedBy}
       aria-invalid={invalid || undefined}
-      className={cn("h-8 w-40 max-w-full", className)}
-      title={value.length ? value.map(textOf).join(", ") : undefined}
+      data-active={value.length > 0 ? "true" : undefined}
+      className={cn(
+        "h-8 w-40 max-w-full",
+        value.length > 0 &&
+          "border-foreground/30 bg-muted/60 text-foreground dark:border-foreground/30 dark:bg-input/55",
+        className
+      )}
     >
-      <SelectValue>
-        {value.length === 0 ? (
-          <span className="truncate text-muted-foreground">{placeholder}</span>
-        ) : multiple ? (
-          <span className="flex min-w-0 items-center gap-1">
-            <span className="inline-flex max-w-full truncate rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-foreground">
-              {textOf(value[0])}
-            </span>
-            {value.length > 1 ? (
-              <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                +{value.length - 1}
-              </span>
-            ) : null}
+      <span className="flex min-w-0 flex-1 items-center gap-1.5">
+        {icon ? (
+          <span
+            className="inline-flex shrink-0 text-muted-foreground [&>svg]:size-3.5"
+            aria-hidden
+          >
+            {icon}
           </span>
-        ) : (
-          <span className="truncate">{shown}</span>
-        )}
-      </SelectValue>
+        ) : null}
+        <SelectValue className="min-w-0">
+          {value.length === 0 ? (
+            <span className="truncate text-muted-foreground">
+              {placeholder}
+            </span>
+          ) : multiple ? (
+            <span className="flex min-w-0 items-center gap-1">
+              <span className="truncate font-medium text-foreground">
+                {textOf(value[0])}
+              </span>
+              {value.length > 1 ? (
+                <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                  +{value.length - 1}
+                </span>
+              ) : null}
+            </span>
+          ) : (
+            <span className="truncate font-medium text-foreground">
+              {shown}
+            </span>
+          )}
+        </SelectValue>
+      </span>
     </SelectTrigger>
   )
 
@@ -247,6 +270,7 @@ function SearchablePicker({
   noun,
   shown,
   textOf,
+  icon,
   className,
 }: {
   closeOnPick: boolean
@@ -263,6 +287,7 @@ function SearchablePicker({
   noun: string
   shown: string
   textOf: (value: string) => string
+  icon?: React.ReactNode
   className?: string
 }) {
   const [open, setOpen] = useState(false)
@@ -400,30 +425,44 @@ function SearchablePicker({
         aria-describedby={describedBy}
         aria-invalid={invalid || undefined}
         aria-haspopup="listbox"
-        title={value.length ? value.map(textOf).join(", ") : undefined}
+        data-active={value.length > 0 ? "true" : undefined}
         className={cn(
-          "flex h-8 w-40 max-w-full items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-base whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:hover:bg-input/50",
+          "flex h-8 w-40 max-w-full items-center justify-between gap-1.5 rounded-lg border border-input bg-background py-2 pr-2 pl-2.5 text-base whitespace-nowrap transition-colors outline-none select-none hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:hover:bg-input/50",
+          value.length > 0 &&
+            "border-foreground/30 bg-muted/60 text-foreground dark:border-foreground/30 dark:bg-input/55",
           className
         )}
       >
-        {value.length === 0 ? (
-          <span className="min-w-0 truncate text-muted-foreground">
-            {placeholder}
-          </span>
-        ) : multiple ? (
-          <span className="flex min-w-0 items-center gap-1">
-            <span className="inline-flex max-w-full truncate rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-foreground">
-              {textOf(value[0])}
+        <span className="flex min-w-0 flex-1 items-center gap-1.5">
+          {icon ? (
+            <span
+              className="inline-flex shrink-0 text-muted-foreground [&>svg]:size-3.5"
+              aria-hidden
+            >
+              {icon}
             </span>
-            {value.length > 1 ? (
-              <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                +{value.length - 1}
+          ) : null}
+          {value.length === 0 ? (
+            <span className="min-w-0 truncate text-muted-foreground">
+              {placeholder}
+            </span>
+          ) : multiple ? (
+            <span className="flex min-w-0 items-center gap-1">
+              <span className="truncate font-medium text-foreground">
+                {textOf(value[0])}
               </span>
-            ) : null}
-          </span>
-        ) : (
-          <span className="min-w-0 truncate">{shown}</span>
-        )}
+              {value.length > 1 ? (
+                <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                  +{value.length - 1}
+                </span>
+              ) : null}
+            </span>
+          ) : (
+            <span className="min-w-0 truncate font-medium text-foreground">
+              {shown}
+            </span>
+          )}
+        </span>
         <ChevronDownIcon
           className="pointer-events-none size-4 shrink-0 text-muted-foreground"
           aria-hidden

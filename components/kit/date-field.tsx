@@ -282,6 +282,7 @@ export function DateField({
           variant="outline"
           size={size}
           disabled={isDisabled}
+          data-active={display ? "true" : undefined}
           aria-label={
             ariaLabel ? `${ariaLabel}: ${display || placeholder}` : undefined
           }
@@ -291,9 +292,11 @@ export function DateField({
           onPointerEnter={() => void loadUnifiedCalendar()}
           onFocus={() => void loadUnifiedCalendar()}
           className={cn(
-            clearable ? "w-full min-w-0" : "w-36 min-w-36",
+            clearable ? "w-full min-w-0" : "w-auto",
             showTriggerClear && "pr-8",
-            "justify-between text-sm font-normal tabular-nums",
+            "justify-between gap-2 text-sm font-normal tabular-nums",
+            display &&
+              "border-foreground/30 bg-muted/60 font-medium text-foreground dark:border-foreground/30 dark:bg-input/55",
             !clearable && className
           )}
         />
@@ -331,10 +334,7 @@ export function DateField({
       {clearable ? (
         <div
           data-slot="date-field"
-          className={cn(
-            "relative inline-flex w-40 min-w-40 items-center",
-            className
-          )}
+          className={cn("relative inline-flex w-auto items-center", className)}
         >
           {triggerEl}
           {showTriggerClear ? (

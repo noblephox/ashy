@@ -57,6 +57,7 @@ import {
 } from "@/hooks/use-column-visibility"
 import { useTableColumnBudget } from "@/hooks/use-table-column-budget"
 import type { RowSelection } from "@/hooks/use-row-selection"
+import { num } from "@/lib/format"
 import { safeHref } from "@/lib/safe-href"
 import { offPage, type BulkContext } from "@/lib/selection"
 import { cn } from "@/lib/utils"
@@ -220,6 +221,8 @@ export function DataTable<TData extends RowData>({
   columnsKey,
   defaultHidden,
   toolbar,
+  summary,
+  showTotal = true,
   selection,
   bulkActions,
   bulkBusy = false,
@@ -258,8 +261,12 @@ export function DataTable<TData extends RowData>({
   columnsKey?: string
   /** Hidden until the reader shows them. */
   defaultHidden?: readonly string[]
-  /** The toolbar's left side: filter chips, a search box. */
+  /** Left side of the table-attached controls cap (search, extra controls). */
   toolbar?: React.ReactNode
+  /** Custom total summary beside pagination (defaults to "{total} items" when `showTotal` is true). */
+  summary?: React.ReactNode
+  /** Show the row count summary in the attached controls cap (default `true`). */
+  showTotal?: boolean
   selection?: RowSelection
   /** The BulkBar's actions for the selected ids. */
   bulkActions?: (
@@ -400,6 +407,26 @@ export function DataTable<TData extends RowData>({
   const offPageIds = selection ? offPage(selection.ids, pageIds) : []
   const visibleCols = table.getVisibleLeafColumns()
   const span = Math.max(1, visibleCols.length + (selection ? 1 : 0))
+  const totalPages = Math.max(1, Math.ceil(total / safePageSize))
+  const hasPager = table.getCanPreviousPage() || table.getCanNextPage()
+  const showBulkInline = Boolean(
+    selection && bulkActions && selection.count > 0
+  )
+  const resolvedSummary =
+    summary !== undefined
+      ? summary
+      : showTotal && total > 0
+        ? (
+            <>
+              <span className="font-medium text-foreground">{num(total)}</span>{" "}
+              {total === 1 ? "item" : "items"}
+            </>
+          )
+        : null
+  const showToolbarCap =
+    !showBulkInline &&
+    (rows.length > 0 || loading) &&
+    Boolean(toolbar || columnsKey || hasPager || resolvedSummary)
 
   return (
     <div
@@ -421,15 +448,49 @@ export function DataTable<TData extends RowData>({
         selection.clear()
       }}
     >
-      {(rows.length > 0 || loading) && (toolbar || columnsKey) ? (
-        <TableToolbar visibility={columnsKey ? visibility : undefined}>
-          {toolbar}
-        </TableToolbar>
-      ) : null}
-      <div
-        ref={surfaceRef}
-        className="min-w-0 overflow-clip surface @container/table"
-      >
+      <div className="min-w-0 overflow-clip surface">
+        {selection && bulkActions ? (
+          <BulkBar
+            variant="inline"
+            count={selection.count}
+            noun={selectionNoun}
+            onClear={selection.clear}
+            offPage={offPageIds.length}
+            busy={bulkBusy}
+            notice={
+              selection.clearedByReset ? "Selection cleared: filter changed" : ""
+            }
+          >
+            {bulkActions(selection.ids, { offPage: offPageIds })}
+          </BulkBar>
+        ) : null}
+        {showToolbarCap ? (
+          <TableToolbar
+            attached
+            visibility={columnsKey ? visibility : undefined}
+            summary={resolvedSummary}
+          >
+            {hasPager ? (
+              <Pager
+                total={total}
+                offset={pageIndex * safePageSize}
+                count={rows.length}
+                page={pageIndex + 1}
+                pageSize={safePageSize}
+                totalPages={totalPages}
+                hasPrev={table.getCanPreviousPage()}
+                hasNext={table.getCanNextPage()}
+                onPrev={() => table.previousPage()}
+                onNext={() => table.nextPage()}
+                onPageChange={(nextPage) => table.setPageIndex(nextPage - 1)}
+                prevLabel="Previous"
+                nextLabel="Next"
+              />
+            ) : null}
+            {toolbar}
+          </TableToolbar>
+        ) : null}
+        <div ref={surfaceRef} className="min-w-0 @container/table">
         <Table
           aria-label={label}
           aria-busy={loading || undefined}
@@ -610,32 +671,8 @@ export function DataTable<TData extends RowData>({
             )}
           </TableBody>
         </Table>
+        </div>
       </div>
-      <Pager
-        total={total}
-        offset={pageIndex * safePageSize}
-        count={rows.length}
-        hasPrev={table.getCanPreviousPage()}
-        hasNext={table.getCanNextPage()}
-        onPrev={() => table.previousPage()}
-        onNext={() => table.nextPage()}
-        prevLabel="Previous"
-        nextLabel="Next"
-      />
-      {selection && bulkActions ? (
-        <BulkBar
-          count={selection.count}
-          noun={selectionNoun}
-          onClear={selection.clear}
-          offPage={offPageIds.length}
-          busy={bulkBusy}
-          notice={
-            selection.clearedByReset ? "Selection cleared: filter changed" : ""
-          }
-        >
-          {bulkActions(selection.ids, { offPage: offPageIds })}
-        </BulkBar>
-      ) : null}
     </div>
   )
 }

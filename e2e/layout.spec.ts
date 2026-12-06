@@ -567,7 +567,7 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
   expect(reducedMotion.skeletonDurationMs).toBeLessThanOrEqual(1)
 })
 
-test("Calendar popover has fixed trigger width, double-arrow header, and quick jump footer", async ({
+test("Calendar popover has content-sized trigger, double-arrow header, and left-rail quick actions", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -579,7 +579,9 @@ test("Calendar popover has fixed trigger width, double-arrow header, and quick j
   await trigger.scrollIntoViewIfNeeded()
   const initialTrigBox = await trigger.boundingBox()
   expect(initialTrigBox).not.toBeNull()
-  expect(Math.round(initialTrigBox!.width)).toBe(144)
+  // Content-sized w-auto trigger: fits "Nov 18, 2026" cleanly without reserved fixed dead space.
+  expect(initialTrigBox!.width).toBeGreaterThanOrEqual(115)
+  expect(initialTrigBox!.width).toBeLessThan(144)
 
   // Button has no pressed scale animation and activates on release (mouse up).
   await page.mouse.move(
@@ -637,7 +639,7 @@ test("Calendar popover has fixed trigger width, double-arrow header, and quick j
   await popover.getByRole("button", { name: "Apply", exact: true }).click()
   await expect(trigger).toContainText("Nov 25, 2026")
   const nextTrigBox = await trigger.boundingBox()
-  expect(Math.round(nextTrigBox!.width)).toBe(144)
+  expect(Math.abs(nextTrigBox!.width - initialTrigBox!.width)).toBeLessThanOrEqual(4)
 })
 
 test("Segmented indicator retains 150ms slide transition on value change", async ({
@@ -800,4 +802,58 @@ test("DateRangeField renders unified single-month calendar with left-rail preset
   await rangeCal.getByRole("button", { name: "Clear", exact: true }).click()
   await rangeCal.getByRole("button", { name: "Apply", exact: true }).click()
   await expect(trigger).toContainText("Pick date range")
+})
+
+test("Above-table controls bar has equal p-3 insets, top-only joined-stepper page jump, and removable active filter chips", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/demo/items")
+  await page.waitForLoadState("networkidle")
+
+  // 1. Strictly top-only pagination, zero bottom pagers, equal left/top/bottom insets on attached controls cap.
+  await expect(page.locator('[data-pager="top"]')).toHaveCount(1)
+  await expect(page.locator('[data-pager="bottom"]')).toHaveCount(0)
+
+  const insets = await page.evaluate(() => {
+    const bar = document.querySelector<HTMLElement>(
+      '[data-slot="table-toolbar"][data-attached="true"]'
+    )
+    const pager = bar?.querySelector<HTMLElement>('[data-pager="top"]')
+    if (!bar || !pager) return null
+    const b = bar.getBoundingClientRect()
+    const p = pager.getBoundingClientRect()
+    return {
+      left: Math.round(p.left - b.left),
+      top: Math.round(p.top - b.top),
+      bottom: Math.round(b.bottom - p.bottom),
+    }
+  })
+  expect(insets).not.toBeNull()
+  expect(Math.abs(insets!.left - insets!.top)).toBeLessThanOrEqual(1)
+  expect(Math.abs(insets!.bottom - insets!.top)).toBeLessThanOrEqual(2)
+
+  // 2. Clicking middle joined-stepper button opens Go-to-page popover and navigates to page 2.
+  const jumpBtn = page.locator("[data-pager-jump]")
+  await expect(jumpBtn).toBeVisible()
+  await jumpBtn.click()
+  const pop = page.locator('[data-slot="pager-jump-popover"]')
+  await expect(pop).toBeVisible()
+  await pop.getByLabel("Page number").fill("2")
+  await pop.getByRole("button", { name: "Go", exact: true }).click()
+  await expect(page).toHaveURL(/page=2/)
+
+  // 3. FilterToggle button adds active filter chip with individual × reset + auto-ghost Reset.
+  await expect(page.locator('[data-slot="filter-reset"]')).toHaveCount(0)
+  const toggleBtn = page.locator('[data-slot="filter-toggle"]')
+  await toggleBtn.click()
+  await expect(toggleBtn).toHaveAttribute("aria-pressed", "true")
+  const chip = page.locator('[data-slot="active-filter-chip"]')
+  await expect(chip).toHaveCount(1)
+  await expect(page.locator('[data-slot="filter-reset"]')).toBeVisible()
+
+  // Removing the individual chip clears the filter and hides auto-ghost Reset.
+  await page.getByRole("button", { name: "Remove Health filter" }).click()
+  await expect(chip).toHaveCount(0)
+  await expect(page.locator('[data-slot="filter-reset"]')).toHaveCount(0)
 })

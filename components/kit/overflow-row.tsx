@@ -212,12 +212,17 @@ export function OverflowRow({
                   type="button"
                   variant="outline"
                   data-slot="overflow-row-trigger"
+                  data-active={activeCount > 0 ? "true" : undefined}
                   aria-label={
                     activeCount > 0
                       ? `${moreLabel} (${hiddenCount} more, ${activeCount} active)`
                       : `${moreLabel} (${hiddenCount} more)`
                   }
-                  className="shrink-0 tabular-nums"
+                  className={cn(
+                    "shrink-0 tabular-nums",
+                    activeCount > 0 &&
+                      "border-foreground/30 bg-muted/60 text-foreground dark:border-foreground/30 dark:bg-input/55"
+                  )}
                 />
               }
             >
@@ -234,7 +239,7 @@ export function OverflowRow({
               align="end"
               data-slot="overflow-row-popover"
               className={cn(
-                "flex w-64 flex-col gap-3 p-3 [&_[data-slot=date-field]]:w-full [&_[data-slot=date-range-field]]:w-full [&_[data-slot=search-input]]:w-full [&_[data-slot=select-trigger]]:w-full",
+                "flex w-64 flex-col gap-3 p-3 [&_[data-slot=date-field]]:w-full [&_[data-slot=date-range-field]]:w-full [&_[data-slot=filter-toggle]]:w-full [&_[data-slot=search-input]]:w-full [&_[data-slot=select-trigger]]:w-full",
                 popoverClassName
               )}
             >

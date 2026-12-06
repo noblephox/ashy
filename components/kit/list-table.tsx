@@ -1,6 +1,7 @@
 "use client"
 
 import { useId, useMemo, useRef, useState } from "react"
+import { SquareCheckIcon } from "lucide-react"
 
 import { BulkBar, tableHome } from "@/components/kit/bulk-bar"
 import { TableToolbar } from "@/components/kit/columns-menu"
@@ -156,11 +157,11 @@ export function ListTable<T>({
   multiline = false,
   alignTop = false,
   fixedLayout,
-  footer,
   skeletonClassName = "h-6",
   columnsKey,
   defaultHidden,
   toolbar,
+  summary,
   selection,
   selectionMode = "toggle",
   selectMode: controlledSelectMode,
@@ -207,16 +208,16 @@ export function ListTable<T>({
   alignTop?: boolean
   /** Use `table-fixed` for strict non-scrollable viewport budget (auto-enabled when columns use `wrap`/`priority`/`width`). */
   fixedLayout?: boolean
-  /** Under the table: a Pager. */
-  footer?: React.ReactNode
   /** The skeleton bar inside each skeleton row: give it the loaded row's
    *  content height (`h-6` = a 44px row; two-line rows `h-9`). */
   skeletonClassName?: string
   /** Remember the Columns menu's choice under this key (and show the menu). */
   columnsKey?: string
   defaultHidden?: readonly string[]
-  /** The toolbar's left side: filters, search. */
+  /** Left side of the table-attached controls cap (top-only Pager, etc.). */
   toolbar?: React.ReactNode
+  /** Optional count summary rendered beside the left controls ("29 items"). */
+  summary?: React.ReactNode
   selection?: RowSelection
   /**
    * - `"toggle"` (default): Normal mode has clickable rows with no checkboxes;
@@ -360,9 +361,10 @@ export function ListTable<T>({
     selectModeActive ? (
       <Button
         type="button"
-        variant="ghost"
+        variant="outline"
         onClick={exitSelectMode}
         data-slot="select-mode-done"
+        className="border-foreground/30 bg-muted/60 text-foreground dark:border-foreground/30 dark:bg-input/55"
       >
         Done
       </Button>
@@ -374,10 +376,26 @@ export function ListTable<T>({
         onClick={() => setSelectMode(true)}
         data-slot="select-mode-toggle"
       >
+        <SquareCheckIcon data-icon="inline-start" aria-hidden />
         {selectToggleLabel}
       </Button>
     )
   ) : null
+
+  const showBulkInline = Boolean(
+    selection && bulkActions && selection.count > 0
+  )
+  const hasToolbarControls = Boolean(
+    toolbar ||
+      summary ||
+      columnsKey ||
+      showSelectToggle ||
+      (mobileRow && sortOptions && onSortChange)
+  )
+  const showToolbarCap =
+    !showBulkInline &&
+    (rows.length > 0 || loading || inToggleSelectMode) &&
+    hasToolbarControls
 
   return (
     <div
@@ -402,39 +420,49 @@ export function ListTable<T>({
         else selection?.clear()
       }}
     >
-      {(rows.length > 0 || loading || inToggleSelectMode) &&
-      (toolbar ||
-        columnsKey ||
-        showSelectToggle ||
-        (mobileRow && sortOptions && onSortChange)) ? (
-        <TableToolbar
-          visibility={columnsKey ? visibility : undefined}
-          menuClassName={mobileRow ? "max-sm:hidden" : undefined}
-          actions={selectToggleButton}
+      <div className="min-w-0 overflow-clip surface">
+        {selection && bulkActions ? (
+          <BulkBar
+            variant="inline"
+            count={selection.count}
+            noun={selectionNoun}
+            onClear={selection.clear}
+            offPage={offPageIds.length}
+            busy={bulkBusy}
+            trailing={inToggleSelectMode ? selectToggleButton : undefined}
+            notice={
+              selection.clearedByReset ? "Selection cleared: filter changed" : ""
+            }
+          >
+            {bulkActions(selection.ids, { offPage: offPageIds })}
+          </BulkBar>
+        ) : null}
+        {showToolbarCap ? (
+          <TableToolbar
+            attached
+            visibility={columnsKey ? visibility : undefined}
+            menuClassName={mobileRow ? "max-sm:hidden" : undefined}
+            actions={selectToggleButton}
+            summary={summary}
+          >
+            {toolbar}
+            {mobileRow && sortOptions && onSortChange ? (
+              <MobileSort
+                className="sm:hidden"
+                options={sortOptions}
+                value={sort}
+                onChange={onSortChange}
+              />
+            ) : null}
+          </TableToolbar>
+        ) : null}
+        <div
+          ref={surfaceRef}
+          className={cn(
+            "min-w-0 @container/table",
+            mobileRow && "max-sm:hidden"
+          )}
         >
-          {toolbar}
-          {mobileRow && sortOptions && onSortChange ? (
-            <MobileSort
-              className="sm:hidden"
-              options={sortOptions}
-              value={sort}
-              onChange={onSortChange}
-            />
-          ) : null}
-        </TableToolbar>
-      ) : null}
-      <div
-        ref={surfaceRef}
-        className={cn(
-          // clip, not hidden: not a scroll container, so nothing (find in
-          // page, scrollIntoView) can scroll the rows inside the frame.
-          // min-w-0: a grid item otherwise grows to the table's
-          // min-content and pushes the page sideways; the table scrolls in
-          // its own named region instead (docs/DESIGN_GUIDELINES.md §5 Scale).
-          "min-w-0 overflow-clip surface @container/table",
-          mobileRow && "max-sm:hidden"
-        )}
-      >
         <Table
           aria-label={label}
           aria-busy={loading || undefined}
@@ -619,9 +647,9 @@ export function ListTable<T>({
             )}
           </TableBody>
         </Table>
-      </div>
-      {mobileRow ? (
-        <div className={cn("min-w-0 overflow-clip surface sm:hidden")}>
+        </div>
+        {mobileRow ? (
+          <div className="min-w-0 sm:hidden">
           {showSelectColumn && selection && rows.length && !showSkeleton ? (
             // The phone list has no header checkbox: its own line instead.
             <label className="flex min-h-11 items-center gap-3 border-b px-4 text-sm text-muted-foreground">
@@ -726,23 +754,9 @@ export function ListTable<T>({
               {empty}
             </div>
           )}
-        </div>
-      ) : null}
-      {footer}
-      {selection && bulkActions ? (
-        <BulkBar
-          count={selection.count}
-          noun={selectionNoun}
-          onClear={selection.clear}
-          offPage={offPageIds.length}
-          busy={bulkBusy}
-          notice={
-            selection.clearedByReset ? "Selection cleared: filter changed" : ""
-          }
-        >
-          {bulkActions(selection.ids, { offPage: offPageIds })}
-        </BulkBar>
-      ) : null}
+          </div>
+        ) : null}
+      </div>
     </div>
   )
 }

@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef } from "react"
+import { useMemo, useRef } from "react"
 import { NumberField as NumberFieldPrimitive } from "@base-ui/react/number-field"
 import { MinusIcon, PlusIcon } from "lucide-react"
 
@@ -81,6 +81,26 @@ export function NumberField({
     if (hidden) hidden.step = "any"
   }, [step, min, max])
 
+  const autoMinWidth = useMemo(() => {
+    const candidates = [min, max, value, defaultValue].filter(
+      (n): n is number => typeof n === "number" && Number.isFinite(n)
+    )
+    if (candidates.length === 0 && !unit) return undefined
+    let formatter: Intl.NumberFormat | null = null
+    try {
+      formatter = new Intl.NumberFormat(panelMeta.numbers.locale, format)
+    } catch {
+      formatter = null
+    }
+    const maxDigitsCh = candidates.reduce((widest, n) => {
+      const formatted = formatter ? formatter.format(n) : String(n)
+      return Math.max(widest, formatted.length)
+    }, 3)
+    const unitCh = unit ? unit.length + 1 : 0
+    // 2 x 2rem steppers (4rem) + input horizontal padding (1.25rem) + unit spacing/buffer (1.75rem).
+    return `calc(${maxDigitsCh + unitCh}ch + 7rem)`
+  }, [min, max, value, defaultValue, format, unit])
+
   return (
     <NumberFieldPrimitive.Root
       ref={rootRef}
@@ -100,6 +120,7 @@ export function NumberField({
       locale={panelMeta.numbers.locale}
       format={format}
       data-slot="number-field"
+      style={autoMinWidth ? { minWidth: autoMinWidth } : undefined}
       className={cn("w-40 max-w-full min-w-0", className)}
     >
       <NumberFieldPrimitive.Group

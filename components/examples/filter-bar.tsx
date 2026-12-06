@@ -1,50 +1,113 @@
 "use client"
 
 import { useState } from "react"
+import { CircleDotIcon, UserIcon } from "lucide-react"
 
 import {
   FilterBar,
   FilterField,
   FilterToggle,
+  type ActiveFilterChip,
 } from "@/components/kit/filter-bar"
-import { FilterChips, type Chip } from "@/components/kit/filter-chips"
 import { MultiSelect } from "@/components/kit/multi-select"
 import { SearchInput } from "@/components/kit/search-input"
+import { TONE_DOT } from "@/components/kit/status-badge"
 
-const STATES = [
-  { value: "all", label: "All", count: 42 },
-  { value: "failed", label: "Failed", count: 3, tone: "danger" },
-  { value: "running", label: "Running", count: 5, tone: "info" },
-  { value: "done", label: "Done", count: 34, tone: "ok" },
-] satisfies Chip<string>[]
+const STATE_OPTIONS = [
+  {
+    value: "failed",
+    text: "Failed",
+    label: (
+      <span className="inline-flex items-center gap-1.5">
+        <span className={`size-1.5 rounded-full ${TONE_DOT.danger}`} aria-hidden />
+        Failed
+      </span>
+    ),
+    count: 3,
+  },
+  {
+    value: "running",
+    text: "Running",
+    label: (
+      <span className="inline-flex items-center gap-1.5">
+        <span className={`size-1.5 rounded-full ${TONE_DOT.info}`} aria-hidden />
+        Running
+      </span>
+    ),
+    count: 5,
+  },
+  {
+    value: "done",
+    text: "Done",
+    label: (
+      <span className="inline-flex items-center gap-1.5">
+        <span className={`size-1.5 rounded-full ${TONE_DOT.ok}`} aria-hidden />
+        Done
+      </span>
+    ),
+    count: 34,
+  },
+]
 
 export function FilterBarExample() {
-  const [state, setState] = useState("all")
+  const [states, setStates] = useState<string[]>([])
   const [name, setName] = useState("")
   const [owners, setOwners] = useState<string[]>([])
   const [errors, setErrors] = useState(false)
-  const active =
-    (state !== "all" ? 1 : 0) +
-    (name ? 1 : 0) +
-    (owners.length ? 1 : 0) +
-    (errors ? 1 : 0)
+
+  const activeFilters: ActiveFilterChip[] = [
+    ...(name
+      ? [
+          {
+            key: "name",
+            label: "Name",
+            value: `"${name}"`,
+            onRemove: () => setName(""),
+          },
+        ]
+      : []),
+    ...(states.length > 0
+      ? [
+          {
+            key: "state",
+            label: "State",
+            value: states.join(", "),
+            onRemove: () => setStates([]),
+          },
+        ]
+      : []),
+    ...(owners.length > 0
+      ? [
+          {
+            key: "owner",
+            label: "Owner",
+            value: owners.join(", "),
+            onRemove: () => setOwners([]),
+          },
+        ]
+      : []),
+    ...(errors
+      ? [
+          {
+            key: "errors",
+            label: "Health",
+            value: "Has errors",
+            onRemove: () => setErrors(false),
+          },
+        ]
+      : []),
+  ]
+
   return (
     <FilterBar
-      active={active}
+      active={activeFilters.length}
+      activeFilters={activeFilters}
       onClear={() => {
-        setState("all")
+        setStates([])
         setName("")
         setOwners([])
         setErrors(false)
       }}
-      primary={
-        <FilterChips
-          label="State"
-          value={state}
-          onChange={setState}
-          chips={STATES}
-        />
-      }
     >
       <FilterField id="name" label="Name">
         <SearchInput
@@ -54,10 +117,25 @@ export function FilterBarExample() {
           placeholder="Name or glob"
         />
       </FilterField>
+      <FilterField id="state" label="State">
+        <MultiSelect
+          id="state"
+          labelledBy="state-label"
+          placeholder="All states"
+          icon={<CircleDotIcon aria-hidden />}
+          multiple
+          noun="states"
+          value={states}
+          onChange={setStates}
+          options={STATE_OPTIONS}
+        />
+      </FilterField>
       <FilterField id="owner" label="Owner">
         <MultiSelect
           id="owner"
           labelledBy="owner-label"
+          placeholder="All owners"
+          icon={<UserIcon aria-hidden />}
           multiple
           noun="owners"
           value={owners}
@@ -69,7 +147,7 @@ export function FilterBarExample() {
           ]}
         />
       </FilterField>
-      <FilterToggle label="Errors" checked={errors} onCheckedChange={setErrors}>
+      <FilterToggle label="Health" checked={errors} onCheckedChange={setErrors}>
         Has errors
       </FilterToggle>
     </FilterBar>

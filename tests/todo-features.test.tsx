@@ -18,20 +18,24 @@ vi.mock("next/navigation", () => ({
 
 import { FolderIcon } from "lucide-react"
 
+import { DataTable, type Columns } from "@/components/kit/data-table"
 import { DateField } from "@/components/kit/date-field"
 import {
   DateRangeField,
   formatDateRange,
 } from "@/components/kit/date-range-field"
 import { defineEntities } from "@/components/kit/entity-chip"
+import { FilterBar, FilterField, FilterToggle } from "@/components/kit/filter-bar"
 import { KeyValueGrid } from "@/components/kit/key-value-grid"
 import { VIEWPORT_FLOORS } from "@/components/kit/layout"
 import { LinkButton } from "@/components/kit/link-button"
 import { ListTable } from "@/components/kit/list-table"
 import { Meter, MeterStack } from "@/components/kit/meter"
+import { MultiSelect } from "@/components/kit/multi-select"
 import { NumberField } from "@/components/kit/number-field"
 import { OverflowRow } from "@/components/kit/overflow-row"
 import { Section } from "@/components/kit/page-header"
+import { Pager } from "@/components/kit/pager"
 import { SearchInput } from "@/components/kit/search-input"
 import { SIDEBAR_AUTO_COLLAPSE_BELOW } from "@/components/kit/sidebar-auto-collapse"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
@@ -492,5 +496,143 @@ describe("REVIEW.md Pass #10 structural fixes", () => {
     )!
     expect(hiddenNumber.step).toBe("any")
     expect(hiddenNumber.checkValidity()).toBe(true)
+  })
+
+  it("TODO #1/#2 & REVIEW Pass #13: joined-stepper top Pager jump popover, FilterBar chips + FilterToggle button, content-sized date triggers, MultiSelect title, NumberField auto-width", () => {
+    const onPageChange = vi.fn()
+    const onRemoveCategory = vi.fn()
+    const onResetAll = vi.fn()
+    const onToggleErrors = vi.fn()
+
+    const { container } = render(
+      <div>
+        <Pager
+          total={64}
+          offset={0}
+          count={8}
+          page={1}
+          pageSize={8}
+          totalPages={8}
+          hasPrev={false}
+          hasNext
+          onPrev={() => {}}
+          onNext={() => {}}
+          onPageChange={onPageChange}
+        />
+        <FilterBar
+          active={1}
+          activeFilters={[
+            {
+              key: "category",
+              label: "Category",
+              value: "Compute",
+              onRemove: onRemoveCategory,
+            },
+          ]}
+          onClear={onResetAll}
+        >
+          <FilterField id="ms-test" label="Tags">
+            <MultiSelect
+              id="ms-test"
+              labelledBy="ms-test-label"
+              value={["prod", "eu-west"]}
+              onChange={() => {}}
+              options={[
+                { value: "prod", label: "prod" },
+                { value: "eu-west", label: "eu-west" },
+              ]}
+            />
+          </FilterField>
+          <FilterToggle
+            label="Health"
+            checked={false}
+            onCheckedChange={onToggleErrors}
+          >
+            Has errors
+          </FilterToggle>
+        </FilterBar>
+        <DateField aria-label="Due" value="2026-11-18" today="2026-11-18" />
+        <DateRangeField
+          aria-label="Window"
+          value={{ from: "2026-11-10", to: "2026-11-18" }}
+          today="2026-11-18"
+        />
+        <NumberField
+          aria-label="Rows limit"
+          min={10}
+          max={10000}
+          unit="rows"
+          value={10000}
+        />
+      </div>
+    )
+
+    // 1. Joined-stepper Pager jump-to-page popover submits clamped page number.
+    const jumpTrigger = container.querySelector<HTMLButtonElement>("[data-pager-jump]")!
+    expect(jumpTrigger).not.toBeNull()
+    fireEvent.click(jumpTrigger)
+    const pageInput = screen.getByLabelText("Page number")
+    fireEvent.change(pageInput, { target: { value: "5" } })
+    fireEvent.click(screen.getByRole("button", { name: "Go" }))
+    expect(onPageChange).toHaveBeenCalledWith(5)
+
+    // 2. Active filter chips row + individual × reset + auto-ghost Reset.
+    fireEvent.click(screen.getByRole("button", { name: "Remove Category filter" }))
+    expect(onRemoveCategory).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole("button", { name: "Reset" }))
+    expect(onResetAll).toHaveBeenCalledTimes(1)
+
+    // 3. FilterToggle is a pressable toggle button.
+    const toggleBtn = container.querySelector<HTMLButtonElement>(
+      '[data-slot="filter-toggle"]'
+    )!
+    expect(toggleBtn.tagName).toBe("BUTTON")
+    expect(toggleBtn).toHaveAttribute("aria-pressed", "false")
+    fireEvent.click(toggleBtn)
+    expect(onToggleErrors).toHaveBeenCalledWith(true)
+
+    // 4. GEN-87: MultiSelect trigger does not attach a native title attribute.
+    const msTrigger = document.getElementById("ms-test")!
+    expect(msTrigger).not.toHaveAttribute("title")
+
+    // 5. GEN-88 / TODO #1: Date triggers are content-sized (w-auto, no fixed/min-w-36/40).
+    const dueTrigger = screen.getByRole("button", { name: "Due: Nov 18, 2026" })
+    expect(dueTrigger).toHaveClass("w-auto")
+    expect(dueTrigger).not.toHaveClass("w-36", "min-w-36")
+    const rangeTrigger = screen.getByRole("button", {
+      name: "Window: Nov 10 – 18, 2026",
+    })
+    expect(rangeTrigger).toHaveClass("w-auto")
+    expect(rangeTrigger).not.toHaveClass("min-w-40")
+
+    // 6. GEN-89: NumberField auto-computes minWidth for wide formatted max + unit.
+    const nf = container.querySelector<HTMLElement>('[data-slot="number-field"]')!
+    expect(nf.style.minWidth).toContain("ch")
+  })
+
+  it("DataTable renders top-only attached controls cap with equal p-3 padding and manual page jump", () => {
+    type R = { id: string; name: string }
+    const cols: Columns<R> = [{ accessorKey: "name", header: "Name" }]
+    const rows: R[] = Array.from({ length: 15 }, (_, i) => ({
+      id: `r-${i + 1}`,
+      name: `Row ${i + 1}`,
+    }))
+    const { container } = render(
+      <DataTable label="Sample" columns={cols} data={rows} pageSize={5} empty="none" />
+    )
+    const toolbar = container.querySelector<HTMLElement>('[data-slot="table-toolbar"]')!
+    expect(toolbar).toHaveAttribute("data-attached", "true")
+    expect(toolbar).toHaveClass("p-3")
+    // Strictly one top pager, zero bottom pagers.
+    expect(container.querySelectorAll('[data-pager="top"]')).toHaveLength(1)
+    expect(container.querySelectorAll('[data-pager="bottom"]')).toHaveLength(0)
+
+    // Jump to page 3 via middle button popover.
+    fireEvent.click(container.querySelector("[data-pager-jump]")!)
+    fireEvent.change(screen.getByLabelText("Page number"), {
+      target: { value: "3" },
+    })
+    fireEvent.click(screen.getByRole("button", { name: "Go" }))
+    expect(screen.getByText("Row 11")).toBeInTheDocument()
   })
 })

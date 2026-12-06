@@ -55,6 +55,8 @@ export function SelectField<V extends string = string>({
   disabled,
   name,
   mono = false,
+  icon,
+  active = false,
   className,
   popupClassName,
 }: {
@@ -74,6 +76,10 @@ export function SelectField<V extends string = string>({
   name?: string
   /** Mono values (versions, keys): trigger and items. */
   mono?: boolean
+  /** Optional leading icon inside the trigger. */
+  icon?: React.ReactNode
+  /** Highlight trigger as an active filter (border + foreground text). */
+  active?: boolean
   /** On the trigger: its width (`w-full`, `w-28`). */
   className?: string
   popupClassName?: string
@@ -101,14 +107,36 @@ export function SelectField<V extends string = string>({
         aria-label={ariaLabel}
         aria-describedby={describedBy}
         aria-invalid={invalid || undefined}
-        title={current ? textOf(current) : undefined}
-        className={cn("min-w-0", mono && "font-mono", className)}
+        data-active={active ? "true" : undefined}
+        className={cn(
+          "min-w-0",
+          mono && "font-mono",
+          active &&
+            "border-foreground/30 bg-muted/60 text-foreground dark:border-foreground/30 dark:bg-input/55",
+          className
+        )}
       >
-        <SelectValue className="min-w-0">
-          <span className={cn("truncate", !current && "text-muted-foreground")}>
-            {current ? current.label : (placeholder ?? "")}
-          </span>
-        </SelectValue>
+        <span className="flex min-w-0 flex-1 items-center gap-1.5">
+          {icon ? (
+            <span
+              className="inline-flex shrink-0 text-muted-foreground [&>svg]:size-3.5"
+              aria-hidden
+            >
+              {icon}
+            </span>
+          ) : null}
+          <SelectValue className="min-w-0">
+            <span
+              className={cn(
+                "truncate",
+                !current && "text-muted-foreground",
+                active && "font-medium text-foreground"
+              )}
+            >
+              {current ? current.label : (placeholder ?? "")}
+            </span>
+          </SelectValue>
+        </span>
       </SelectTrigger>
       <SelectContent
         align="start"
