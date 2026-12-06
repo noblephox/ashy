@@ -1,9 +1,6 @@
-"use client"
-
 import Link from "next/link"
 
 import { buttonVariants } from "@/components/ui/button"
-import { usePressAction } from "@/hooks/use-press-action"
 import { safeHref } from "@/lib/safe-href"
 import { cn } from "@/lib/utils"
 
@@ -37,7 +34,6 @@ export function LinkButton({
   /** next/link `scroll` (false: a same-page URL that keeps the scroll). */
   scroll?: boolean
 }) {
-  const press = usePressAction<HTMLAnchorElement>({})
   const safe = safeHref(target)
   if (!safe) {
     return (
@@ -61,8 +57,6 @@ export function LinkButton({
       href={safe}
       data-slot="button"
       className={cn(buttonVariants({ variant, size }), className)}
-      onPointerDown={press.onPointerDown}
-      onClickCapture={press.onClickCapture}
       {...rest}
     >
       {children}

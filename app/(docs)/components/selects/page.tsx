@@ -112,11 +112,13 @@ export default function SelectsPage() {
         title="DateField and DateTimeField"
         description={
           <>
-            An outline trigger showing “18 Nov 2026” that opens the shared
-            Calendar in a popover. Values are UTC strings (
-            <code>YYYY-MM-DD</code>, <code>YYYY-MM-DDTHH:mm</code>);{" "}
-            <code>&quot;&quot;</code> is none. Pass <code>today</code> from the
-            server’s clock, not the browser’s.
+            A fixed-width outline trigger showing “Nov 18, 2026” that opens the
+            shared Calendar in a popover. Values are UTC strings (
+            <code>YYYY-MM-DD</code>, <code>YYYY-MM-DDTHH:mm</code>); an empty
+            controlled value (<code>&quot;&quot;</code>) shows the placeholder
+            until picked, while uncontrolled <code>DateField</code> defaults to{" "}
+            <code>today</code>. Pass <code>today</code> from the server’s
+            clock, not the browser’s.
           </>
         }
       >
@@ -194,7 +196,7 @@ export default function SelectsPage() {
             },
             {
               rule: "Dates are UTC days, printed unambiguously.",
-              why: "“5 Dec 2026”, never the 05/12 an OS date input shows.",
+              why: "“Dec 5, 2026”, never the 05/12 an OS date input shows.",
             },
           ]}
         />

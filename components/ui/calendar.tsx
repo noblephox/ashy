@@ -101,38 +101,51 @@ function EmptyNav() {
  */
 function CalendarDoubleCaption({
   calendarMonth,
+  displayIndex,
   className,
+  children,
 }: MonthCaptionProps) {
-  const { goToMonth, previousMonth, nextMonth, dayPickerProps } = useDayPicker()
-  const monthDate = calendarMonth.date
-  const localeCode = dayPickerProps.locale?.code ?? "en-US"
-  const label = new Intl.DateTimeFormat(localeCode, {
-    month: "long",
-    year: "numeric",
-  }).format(monthDate)
+  const { months, goToMonth, previousMonth, nextMonth, dayPickerProps } =
+    useDayPicker()
+  const navDisabled = Boolean(dayPickerProps.disableNavigation)
+  const isFirst = displayIndex === 0
+  const isLast = displayIndex === months.length - 1
+  const anchorMonth = months[0]?.date ?? calendarMonth.date
+  const lastDisplayedMonth = months[months.length - 1]?.date ?? anchorMonth
 
   const start = dayPickerProps.startMonth
   const end = dayPickerProps.endMonth
+  const maxAnchorIndex = end ? monthIndex(end) - (months.length - 1) : Infinity
 
   const prevYearRaw = new Date(
-    monthDate.getFullYear() - 1,
-    monthDate.getMonth(),
+    anchorMonth.getFullYear() - 1,
+    anchorMonth.getMonth(),
     1
   )
   const nextYearRaw = new Date(
-    monthDate.getFullYear() + 1,
-    monthDate.getMonth(),
+    anchorMonth.getFullYear() + 1,
+    anchorMonth.getMonth(),
     1
   )
-  const canPrevYear = !start || monthIndex(monthDate) > monthIndex(start)
-  const canNextYear = !end || monthIndex(monthDate) < monthIndex(end)
+  const canPrevYear =
+    !navDisabled &&
+    Boolean(previousMonth) &&
+    (!start || monthIndex(anchorMonth) > monthIndex(start))
+  const canNextYear =
+    !navDisabled &&
+    Boolean(nextMonth) &&
+    (!end || monthIndex(lastDisplayedMonth) < monthIndex(end))
   const prevYearTarget =
     start && monthIndex(prevYearRaw) < monthIndex(start)
       ? new Date(start.getFullYear(), start.getMonth(), 1)
       : prevYearRaw
   const nextYearTarget =
-    end && monthIndex(nextYearRaw) > monthIndex(end)
-      ? new Date(end.getFullYear(), end.getMonth(), 1)
+    end && monthIndex(nextYearRaw) > maxAnchorIndex
+      ? new Date(
+          Math.floor(maxAnchorIndex / 12),
+          ((maxAnchorIndex % 12) + 12) % 12,
+          1
+        )
       : nextYearRaw
 
   return (
@@ -143,59 +156,67 @@ function CalendarDoubleCaption({
         className
       )}
     >
-      <div className="inline-flex items-center gap-0.5">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          className="size-7 text-muted-foreground hover:text-foreground"
-          aria-label="Previous year"
-          disabled={!canPrevYear}
-          onClick={() => goToMonth(prevYearTarget)}
-        >
-          <ChevronsLeftIcon className="size-3.5" aria-hidden />
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          className="size-7 text-muted-foreground hover:text-foreground"
-          aria-label="Previous month"
-          disabled={!previousMonth}
-          onClick={() => previousMonth && goToMonth(previousMonth)}
-        >
-          <ChevronLeftIcon className="size-3.5" aria-hidden />
-        </Button>
+      {isFirst ? (
+        <div className="inline-flex items-center gap-0.5">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            className="rdp-button_previous size-7 text-muted-foreground hover:text-foreground"
+            aria-label="Previous year"
+            disabled={!canPrevYear}
+            onClick={() => goToMonth(prevYearTarget)}
+          >
+            <ChevronsLeftIcon className="size-3.5" aria-hidden />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            className="rdp-button_previous size-7 text-muted-foreground hover:text-foreground"
+            aria-label="Previous month"
+            disabled={navDisabled || !previousMonth}
+            onClick={() => previousMonth && goToMonth(previousMonth)}
+          >
+            <ChevronLeftIcon className="size-3.5" aria-hidden />
+          </Button>
+        </div>
+      ) : (
+        <span className="inline-flex w-[58px] shrink-0" aria-hidden="true" />
+      )}
+
+      <div className="min-w-0 truncate px-1 text-center text-sm font-medium tabular-nums select-none">
+        {children}
       </div>
 
-      <span className="truncate px-1 text-sm font-medium tabular-nums select-none">
-        {label}
-      </span>
-
-      <div className="inline-flex items-center gap-0.5">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          className="size-7 text-muted-foreground hover:text-foreground"
-          aria-label="Next month"
-          disabled={!nextMonth}
-          onClick={() => nextMonth && goToMonth(nextMonth)}
-        >
-          <ChevronRightIcon className="size-3.5" aria-hidden />
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          className="size-7 text-muted-foreground hover:text-foreground"
-          aria-label="Next year"
-          disabled={!canNextYear}
-          onClick={() => goToMonth(nextYearTarget)}
-        >
-          <ChevronsRightIcon className="size-3.5" aria-hidden />
-        </Button>
-      </div>
+      {isLast ? (
+        <div className="inline-flex items-center gap-0.5">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            className="rdp-button_next size-7 text-muted-foreground hover:text-foreground"
+            aria-label="Next month"
+            disabled={navDisabled || !nextMonth}
+            onClick={() => nextMonth && goToMonth(nextMonth)}
+          >
+            <ChevronRightIcon className="size-3.5" aria-hidden />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            className="rdp-button_next size-7 text-muted-foreground hover:text-foreground"
+            aria-label="Next year"
+            disabled={!canNextYear}
+            onClick={() => goToMonth(nextYearTarget)}
+          >
+            <ChevronsRightIcon className="size-3.5" aria-hidden />
+          </Button>
+        </div>
+      ) : (
+        <span className="inline-flex w-[58px] shrink-0" aria-hidden="true" />
+      )}
     </div>
   )
 }
@@ -297,7 +318,8 @@ function Calendar({
   navStyle?: "double" | "arrows"
 }) {
   const defaultClassNames = getDefaultClassNames()
-  const useDoubleNav = captionLayout === "label" && navStyle === "double"
+  const useDoubleNav =
+    captionLayout === "label" && navStyle === "double" && !props.hideNavigation
   const baseComponents = useDoubleNav
     ? DOUBLE_NAV_COMPONENTS
     : STANDARD_COMPONENTS
@@ -335,6 +357,11 @@ function Calendar({
       locale={locale}
       formatters={{
         // Local edit: deterministic Intl.DateTimeFormat instead of Date.toLocaleString().
+        formatCaption: (date) =>
+          new Intl.DateTimeFormat(localeCode, {
+            month: "long",
+            year: "numeric",
+          }).format(date),
         formatMonthDropdown: (date) =>
           new Intl.DateTimeFormat(localeCode, {
             month: "short",
@@ -423,7 +450,7 @@ function Calendar({
         ),
         today: cn("rounded-(--cell-radius)", defaultClassNames.today),
         outside: cn(
-          "text-muted-foreground/35 aria-selected:text-muted-foreground/35",
+          "text-muted-foreground aria-selected:text-muted-foreground",
           defaultClassNames.outside
         ),
         disabled: cn(
@@ -469,7 +496,7 @@ function CalendarDayButton({
       data-range-end={modifiers.range_end}
       data-range-middle={modifiers.range_middle}
       className={cn(
-        "relative isolate z-10 flex size-(--cell-size) flex-col gap-1 rounded-(--cell-radius) border border-transparent text-[13px] leading-none font-normal tabular-nums group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-ring/50 data-[today=true]:border-primary data-[today=true]:font-semibold data-[range-end=true]:rounded-(--cell-radius) data-[range-end=true]:rounded-r-(--cell-radius) data-[range-end=true]:bg-primary data-[range-end=true]:text-primary-foreground data-[range-end=true]:hover:bg-primary/90 data-[range-end=true]:hover:text-primary-foreground data-[range-middle=true]:rounded-none data-[range-middle=true]:bg-muted data-[range-middle=true]:text-foreground data-[range-start=true]:rounded-(--cell-radius) data-[range-start=true]:rounded-l-(--cell-radius) data-[range-start=true]:bg-primary data-[range-start=true]:text-primary-foreground data-[range-start=true]:hover:bg-primary/90 data-[range-start=true]:hover:text-primary-foreground data-[selected-single=true]:border-transparent data-[selected-single=true]:bg-primary data-[selected-single=true]:font-medium data-[selected-single=true]:text-primary-foreground data-[selected-single=true]:hover:bg-primary/90 data-[selected-single=true]:hover:text-primary-foreground [&>span]:text-xs [&>span]:opacity-70",
+        "relative isolate z-10 flex size-(--cell-size) flex-col gap-1 rounded-(--cell-radius) border border-transparent text-[13px] leading-none font-normal tabular-nums group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-ring/50 data-[today=true]:border-muted-foreground data-[today=true]:font-semibold data-[range-end=true]:rounded-(--cell-radius) data-[range-end=true]:rounded-r-(--cell-radius) data-[range-end=true]:bg-primary data-[range-end=true]:text-primary-foreground data-[range-end=true]:hover:bg-primary/90 data-[range-end=true]:hover:text-primary-foreground data-[range-middle=true]:rounded-none data-[range-middle=true]:bg-muted data-[range-middle=true]:text-foreground data-[range-start=true]:rounded-(--cell-radius) data-[range-start=true]:rounded-l-(--cell-radius) data-[range-start=true]:bg-primary data-[range-start=true]:text-primary-foreground data-[range-start=true]:hover:bg-primary/90 data-[range-start=true]:hover:text-primary-foreground data-[selected-single=true]:border-transparent data-[selected-single=true]:bg-primary data-[selected-single=true]:font-medium data-[selected-single=true]:text-primary-foreground data-[selected-single=true]:hover:bg-primary/90 data-[selected-single=true]:hover:text-primary-foreground [&>span]:text-xs [&>span]:opacity-70",
         defaultClassNames.day,
         className
       )}

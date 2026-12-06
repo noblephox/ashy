@@ -99,6 +99,13 @@ function localTodayIso(): string {
   return formatDay(new Date(now.getFullYear(), now.getMonth(), now.getDate()))
 }
 
+function clampIso(iso: string, min?: string, max?: string): string {
+  if (!iso) return ""
+  if (min && iso < min) return min
+  if (max && iso > max) return max
+  return iso
+}
+
 /** "Dec 5, 2026" (in the panel's locale): never the ambiguous 05/12 an OS date input shows. */
 function longDay(value: string): string {
   const date = parseDay(value)
@@ -114,14 +121,19 @@ function longDay(value: string): string {
 /**
  * THE date picker (docs/DESIGN_GUIDELINES.md §5): a fixed-width `h-8` outline
  * trigger with the calendar icon on the left and the right-aligned date
- * ("Nov 18, 2026") that opens the shared Calendar in a popover. Defaults to
- * today (or the `today` prop override) when `value` is empty — no Clear/Set
- * buttons, only quick relative jumps (`-7d`, `-1d`, `Today`, `+1d`, `+7d`).
+ * ("Nov 18, 2026") that opens the shared Calendar in a popover.
+ *
+ * When controlled (`value` passed), `""` honestly displays `placeholder` until
+ * a day is picked; when uncontrolled (`value` omitted), defaults to `defaultValue`
+ * or `today` (clamped to `[min, max]`). No Clear/Set buttons — only quick
+ * relative jumps (`-7d`, `-1d`, `Today`, `+1d`, `+7d`).
  */
 export function DateField({
   id,
   value,
+  defaultValue,
   onChange,
+  placeholder = "Pick a date",
   min,
   max,
   today,
@@ -133,12 +145,14 @@ export function DateField({
   className,
 }: {
   id?: string
-  value: string
+  value?: string
+  defaultValue?: string
   onChange: (value: string) => void
+  placeholder?: string
   /** Earliest pickable day, `"YYYY-MM-DD"`. */
   min?: string
   max?: string
-  /** The day marked as today (and default when `value` is empty), `"YYYY-MM-DD"`. */
+  /** The day marked as today (and default when uncontrolled), `"YYYY-MM-DD"`. */
   today?: string
   size?: "default" | "sm"
   "aria-label"?: string
@@ -168,9 +182,16 @@ export function DateField({
 
   const todayIso =
     today ?? (panelNow ? panelNow.slice(0, 10) : clientToday)
-  const effectiveValue = value || todayIso
+  const clampedTodayIso = clampIso(todayIso, min, max)
+  const [uncontrolledValue, setUncontrolledValue] = useState<string | undefined>(
+    defaultValue
+  )
+  const isControlled = value !== undefined
+  const activeValue = isControlled
+    ? value
+    : (uncontrolledValue ?? clampedTodayIso)
 
-  const selected = useMemo(() => parseDay(effectiveValue), [effectiveValue])
+  const selected = useMemo(() => parseDay(activeValue), [activeValue])
   const from = useMemo(() => parseDay(min), [min])
   const to = useMemo(() => parseDay(max), [max])
   const todayDate = useMemo(() => {
@@ -179,6 +200,10 @@ export function DateField({
     const now = new Date()
     return new Date(now.getFullYear(), now.getMonth(), now.getDate())
   }, [todayIso])
+  const clampedTodayDate = useMemo(
+    () => parseDay(clampedTodayIso) ?? todayDate,
+    [clampedTodayIso, todayDate]
+  )
 
   const disabled = useMemo(
     () => [
@@ -188,7 +213,7 @@ export function DateField({
     [from, to]
   )
 
-  const display = effectiveValue ? longDay(effectiveValue) : ""
+  const display = activeValue ? longDay(activeValue) : ""
   const CalendarPanel = loadedCalendar ?? DynamicDayCalendar
 
   return (
@@ -211,7 +236,9 @@ export function DateField({
             variant="outline"
             size={size}
             aria-label={
-              ariaLabel ? `${ariaLabel}: ${display || "today"}` : undefined
+              ariaLabel
+                ? `${ariaLabel}: ${display || placeholder}`
+                : undefined
             }
             aria-labelledby={labelledBy}
             aria-describedby={describedBy}
@@ -219,14 +246,21 @@ export function DateField({
             onPointerEnter={() => void loadCalendar()}
             onFocus={() => void loadCalendar()}
             className={cn(
-              "w-36 min-w-36 justify-between text-base font-normal tabular-nums md:text-sm",
+              "w-36 min-w-36 justify-between text-sm font-normal tabular-nums",
               className
             )}
           />
         }
       >
         <CalendarIcon data-icon="inline-start" aria-hidden="true" />
-        <span className="truncate text-right">{display}</span>
+        <span
+          className={cn(
+            "truncate text-right",
+            !display && "text-muted-foreground"
+          )}
+        >
+          {display || placeholder}
+        </span>
       </PopoverTrigger>
       <PopoverContent
         align="start"
@@ -243,7 +277,7 @@ export function DateField({
         <CalendarPanel
           popup={popup}
           selected={selected}
-          defaultMonth={selected ?? from ?? todayDate}
+          defaultMonth={selected ?? clampedTodayDate}
           startMonth={from}
           endMonth={to}
           disabled={disabled}
@@ -253,7 +287,9 @@ export function DateField({
           maxDate={to}
           onSelect={(date: Date | undefined) => {
             if (!date) return
-            onChange(formatDay(date))
+            const iso = formatDay(date)
+            if (!isControlled) setUncontrolledValue(iso)
+            onChange(iso)
             setOpen(false)
           }}
         />
@@ -300,6 +336,9 @@ export function DateTimeField({
   title?: string
   className?: string
 }) {
+  const panelNow = useNow()
+  const clientToday = useSyncExternalStore(noop, localTodayIso, () => "")
+  const todayIso = today ?? (panelNow ? panelNow.slice(0, 10) : clientToday)
   const day = value.slice(0, 10)
   const time = value.length >= 16 ? value.slice(11, 16) : ""
   const [draft, setDraft] = useState<string | null>(null)
@@ -348,10 +387,11 @@ export function DateTimeField({
           onChange={(event) => {
             const text = event.target.value
             setDraft(text)
-            if (TIME.test(text) && day) {
+            const targetDay = day || todayIso
+            if (TIME.test(text) && targetDay) {
               setDraft(null)
               setTimeError(false)
-              onChange(`${day}T${text}`)
+              onChange(`${targetDay}T${text}`)
             } else if (timeError && TIME.test(text)) setTimeError(false)
           }}
           onBlur={() => {

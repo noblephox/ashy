@@ -150,7 +150,7 @@ export default function StatesPage() {
               <code className="font-mono">
                 variant=&quot;form&quot; rows={"{3}"}
               </code>
-              : label and input pairs.
+              : main form card and sticky aside summary.
             </figcaption>
           </figure>
           <figure className="grid min-w-0 gap-2 lg:col-span-2">

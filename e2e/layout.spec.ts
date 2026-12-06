@@ -497,6 +497,27 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
   expect(loadingMotion.skeletonAnim).toBe("skeleton-reveal")
   expect(loadingMotion.skeletonDelayMs).toBe(150)
   expect(loadingMotion.skeletonFill).toBe("both")
+
+  // Under prefers-reduced-motion: reduce, skeleton reveal preserves its 150ms
+  // delay while collapsing duration to instant snap (<= 1ms).
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  const reducedMotion = await page.evaluate(() => {
+    const probe = document.createElement("div")
+    probe.className = "animate-skeleton-in"
+    document.body.appendChild(probe)
+    const cs = getComputedStyle(probe)
+    const result = {
+      skeletonAnim: cs.animationName,
+      skeletonDelayMs: parseFloat(cs.animationDelay) * 1000,
+      skeletonDurationMs: parseFloat(cs.animationDuration) * 1000,
+    }
+    probe.remove()
+    return result
+  })
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  expect(reducedMotion.skeletonAnim).toBe("skeleton-reveal")
+  expect(reducedMotion.skeletonDelayMs).toBe(150)
+  expect(reducedMotion.skeletonDurationMs).toBeLessThanOrEqual(1)
 })
 
 test("Calendar popover has fixed trigger width, double-arrow header, and quick jump footer", async ({
@@ -513,14 +534,14 @@ test("Calendar popover has fixed trigger width, double-arrow header, and quick j
   expect(initialTrigBox).not.toBeNull()
   expect(Math.round(initialTrigBox!.width)).toBe(144)
 
-  // Button activates on press (mouse down, before release) with no pressed scale animation.
+  // Button has no pressed scale animation and activates on release (mouse up).
   await page.mouse.move(
     initialTrigBox!.x + initialTrigBox!.width / 2,
     initialTrigBox!.y + initialTrigBox!.height / 2
   )
   await page.mouse.down()
   const calendar = page.locator('[data-slot="calendar"]').first()
-  await expect(calendar).toBeVisible()
+  await expect(calendar).toHaveCount(0)
   const scaleWhilePressed = await trigger.evaluate(
     (el) => getComputedStyle(el).scale
   )

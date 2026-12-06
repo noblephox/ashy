@@ -112,8 +112,10 @@ export default function MotionPage() {
             Under <code>prefers-reduced-motion: reduce</code>,{" "}
             <code>app/kit.css</code> cuts decorative animations and transitions
             to 0.01ms and disables smooth scrolling globally while preserving{" "}
-            <code>[data-slot=&quot;spinner&quot;]</code> so active loading
-            indicators remain legible.
+            <code>[data-slot=&quot;spinner&quot;]</code> and the 150ms{" "}
+            <code>animation-delay</code> on <code>.animate-skeleton-in</code> so
+            active loading indicators remain legible and fast navigations never
+            flash skeletons.
           </>
         }
       >

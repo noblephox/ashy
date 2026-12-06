@@ -67,6 +67,7 @@ export default function DateFieldCalendar({
     <div className="w-[294px]">
       <Calendar
         mode="single"
+        required
         captionLayout="label"
         navStyle="double"
         fixedWeeks
