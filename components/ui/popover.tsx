@@ -9,8 +9,20 @@ function Popover({ ...props }: PopoverPrimitive.Root.Props) {
   return <PopoverPrimitive.Root data-slot="popover" {...props} />
 }
 
-function PopoverTrigger({ ...props }: PopoverPrimitive.Trigger.Props) {
-  return <PopoverPrimitive.Trigger data-slot="popover-trigger" {...props} />
+function PopoverTrigger({
+  className,
+  ...props
+}: PopoverPrimitive.Trigger.Props) {
+  // Never scale a popover's anchor on :active — shrinking the trigger by 2%
+  // during click makes Floating UI measure a shifted rect and then jump the
+  // popup back once the button finishes un-scaling.
+  return (
+    <PopoverPrimitive.Trigger
+      data-slot="popover-trigger"
+      className={cn("active:scale-100", className)}
+      {...props}
+    />
+  )
 }
 
 function PopoverContent({

@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type ComponentType,
 } from "react"
 import dynamic from "next/dynamic"
 import { CalendarIcon } from "lucide-react"
@@ -28,12 +29,13 @@ import {
   formatDay,
   parseDay,
 } from "@/components/kit/date-field-days"
+import type DateFieldCalendarType from "@/components/kit/date-field-calendar"
 
 function CalendarSkeleton() {
   return (
     <div
       aria-busy="true"
-      className="flex h-[374px] w-[294px] flex-col justify-between"
+      className="flex h-[378px] w-[294px] flex-col justify-between"
     >
       <div className="flex flex-col gap-3 p-3">
         <div className="flex h-8 items-center justify-between gap-2">
@@ -50,7 +52,7 @@ function CalendarSkeleton() {
         <div className="flex flex-col">
           <div className="mb-1.5 grid grid-cols-7 gap-x-[3px] border-b border-border pb-1.5">
             {Array.from({ length: 7 }, (_, i) => (
-              <Skeleton key={i} className="mx-auto h-4 w-7 rounded-sm" />
+              <Skeleton key={i} className="mx-auto h-5 w-7 rounded-sm" />
             ))}
           </div>
           <div className="grid grid-cols-7 gap-x-[3px] gap-y-1">
@@ -69,14 +71,24 @@ function CalendarSkeleton() {
   )
 }
 
-const loadCalendar = () => import("./date-field-calendar")
+let loadedCalendar: ComponentType<
+  React.ComponentProps<typeof DateFieldCalendarType>
+> | null = null
+
+const loadCalendar = () =>
+  import("./date-field-calendar").then((mod) => {
+    loadedCalendar = mod.default
+    return mod
+  })
+
 /**
  * react-day-picker (~30 kB gzipped) loads on demand: when the browser is
  * idle after a DateField mounts, or on hover / focus of its trigger.
- * Fixed-size loading fallback matches the mounted calendar dimensions so the
- * popover never jumps or flips mid-entrance.
+ * Once preloaded into `loadedCalendar`, DateField renders it synchronously on
+ * frame 0 with zero async skeleton swap; otherwise the fixed-size skeleton
+ * matches the exact mounted calendar dimensions.
  */
-const DayCalendar = dynamic(loadCalendar, {
+const DynamicDayCalendar = dynamic(loadCalendar, {
   ssr: false,
   loading: CalendarSkeleton,
 })
@@ -177,6 +189,7 @@ export function DateField({
   )
 
   const display = effectiveValue ? longDay(effectiveValue) : ""
+  const CalendarPanel = loadedCalendar ?? DynamicDayCalendar
 
   return (
     <Popover
@@ -206,7 +219,7 @@ export function DateField({
             onPointerEnter={() => void loadCalendar()}
             onFocus={() => void loadCalendar()}
             className={cn(
-              "w-36 min-w-36 justify-between text-base font-normal tabular-nums md:text-sm",
+              "w-36 min-w-36 justify-between text-base font-normal tabular-nums active:scale-100 md:text-sm",
               className
             )}
           />
@@ -227,7 +240,7 @@ export function DateField({
         // Opens on the picked day (or today), not on navigation arrows.
         initialFocus={() => dayToFocus(popup.current)}
       >
-        <DayCalendar
+        <CalendarPanel
           popup={popup}
           selected={selected}
           defaultMonth={selected ?? from ?? todayDate}

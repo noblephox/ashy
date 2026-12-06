@@ -393,7 +393,7 @@ function Calendar({
           defaultClassNames.weekdays
         ),
         weekday: cn(
-          "w-(--cell-size) text-center text-[11.5px] font-medium text-muted-foreground select-none",
+          "flex h-5 w-(--cell-size) items-center justify-center text-center text-[11.5px] leading-5 font-medium text-muted-foreground select-none",
           defaultClassNames.weekday
         ),
         week: cn("mt-1 flex w-full gap-x-[3px] first:mt-0", defaultClassNames.week),
