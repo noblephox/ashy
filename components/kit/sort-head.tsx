@@ -13,6 +13,7 @@ export function SortHead({
   sorted,
   align,
   colId,
+  colSpan,
   style,
   className,
   onSort,
@@ -23,6 +24,7 @@ export function SortHead({
   align?: "start" | "end"
   /** Optional column identifier emitted as `data-col-id` on the `<th>`. */
   colId?: string
+  colSpan?: number
   style?: React.CSSProperties
   className?: string
   /** Makes the head a sort button; omit for a plain head. */
@@ -32,6 +34,7 @@ export function SortHead({
   return (
     <TableHead
       data-col-id={colId}
+      colSpan={colSpan}
       style={style}
       aria-sort={
         sorted === "asc"

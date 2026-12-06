@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useCallback, useMemo, useRef, useState } from "react"
 import {
   CopyIcon,
   FolderIcon,
@@ -70,6 +70,10 @@ type StressRow = {
   rps: number
   updatedAt: string
   notes: string
+  nested: {
+    detail: string
+    score: number
+  }
 }
 
 const BASE_MS = Date.parse(DEMO_NOW)
@@ -92,6 +96,7 @@ const STRESS_ROWS: StressRow[] = [
     rps: 0,
     updatedAt: isoOffset(2),
     notes: "Indexing pipeline healthy; zero lag across primary shards.",
+    nested: { detail: "eu-west-1a · shard-01", score: 99 },
   },
   {
     id: "item-002",
@@ -109,6 +114,7 @@ const STRESS_ROWS: StressRow[] = [
     updatedAt: isoOffset(18),
     notes:
       "Elevated queue latency during iOS symbol upload burst; auto-scaling workers.",
+    nested: { detail: "us-east-1c · gpu-pool", score: 74 },
   },
   {
     id: "item-003",
@@ -125,6 +131,7 @@ const STRESS_ROWS: StressRow[] = [
     updatedAt: isoOffset(65),
     notes:
       "Replica slot stalled on pg_live_8a2f_query g y p q _ descender check.",
+    nested: { detail: "eu-central-1b · replica", score: 21 },
   },
   {
     id: "item-004",
@@ -141,6 +148,7 @@ const STRESS_ROWS: StressRow[] = [
     updatedAt: isoOffset(180),
     notes:
       "Processes multi-currency settlement batches and renders signed PDF statements for EU, US, and APAC tenants.",
+    nested: { detail: "global · settlement", score: 95 },
   },
   {
     id: "item-005",
@@ -156,6 +164,7 @@ const STRESS_ROWS: StressRow[] = [
     rps: 42,
     updatedAt: isoOffset(420),
     notes: "Paused during cold-storage bucket migration window.",
+    nested: { detail: "ap-south-1a · glacier", score: 60 },
   },
 ]
 
@@ -174,6 +183,7 @@ const CARD_DATA_ROWS: StressRow[] = Array.from({ length: 12 }, (_, i) => {
 
 type VirtualRow = {
   id: string
+  itemId: string
   name: string
   slug: string
   status: keyof typeof MATRIX_STATUS
@@ -185,6 +195,7 @@ const VIRTUAL_ROWS: VirtualRow[] = Array.from({ length: 1_200 }, (_, i) => {
   const sample = STRESS_ROWS[i % STRESS_ROWS.length]
   return {
     id: `v-${String(i + 1).padStart(4, "0")}`,
+    itemId: sample.id,
     name: `${sample.name} #${i + 1}`,
     slug: sample.endpoint,
     status: sample.status,
@@ -213,6 +224,16 @@ function sortStressRows(rows: StressRow[], sort: string): StressRow[] {
   })
 }
 
+type LabMode =
+  | "budget-list"
+  | "budget-virtual"
+  | "infeasible"
+  | "clipping"
+  | "identity"
+  | "legacy-css"
+  | "width-scale"
+  | "all-responsive"
+
 export function TablesMatrixScreen() {
   const [listMode, setListMode] = useState<
     "normal" | "multiline" | "empty" | "loading" | "refreshing"
@@ -220,14 +241,20 @@ export function TablesMatrixScreen() {
   const [cardMode, setCardMode] = useState<
     "normal" | "empty" | "loading" | "refreshing"
   >("normal")
+  const [legacyMode, setLegacyMode] = useState<"normal" | "loading" | "empty">(
+    "normal"
+  )
   const [virtualEmpty, setVirtualEmpty] = useState(false)
   const [asideWidth, setAsideWidth] = useState<"sm" | "md" | "lg">("md")
   const [sort, setSort] = useState("-rps")
   const [lastOpened, setLastOpened] = useState<string | null>(null)
+  const openSeqRef = useRef(0)
+  const recordOpen = useCallback((tag: string) => {
+    openSeqRef.current += 1
+    setLastOpened(`${tag} #${openSeqRef.current}`)
+  }, [])
   const [contextRowId, setContextRowId] = useState<string | null>(null)
-  const [labMode, setLabMode] = useState<
-    "budget-list" | "budget-virtual" | "infeasible" | "clipping"
-  >("budget-list")
+  const [labMode, setLabMode] = useState<LabMode>("budget-list")
   const [labWidth, setLabWidth] = useState<number>(840)
   const [labVirtualEmpty, setLabVirtualEmpty] = useState(false)
 
@@ -238,6 +265,9 @@ export function TablesMatrixScreen() {
     rowIds: STRESS_ROWS.map((r) => r.id),
   })
   const labSelection = useRowSelection({
+    rowIds: STRESS_ROWS.map((r) => r.id),
+  })
+  const scaleSelection = useRowSelection({
     rowIds: STRESS_ROWS.map((r) => r.id),
   })
 
@@ -361,7 +391,7 @@ export function TablesMatrixScreen() {
       },
       {
         id: "actions",
-        header: "",
+        header: <span className="sr-only">Actions</span>,
         align: "end",
         hideable: false,
         priority: 1,
@@ -374,25 +404,25 @@ export function TablesMatrixScreen() {
               {
                 label: "Inspect",
                 icon: PencilIcon,
-                onSelect: () => setLastOpened(row.id),
+                onSelect: () => recordOpen(row.id),
               },
               {
                 label: "Copy endpoint",
                 icon: CopyIcon,
-                onSelect: () => setLastOpened(`copy:${row.id}`),
+                onSelect: () => recordOpen(`copy:${row.id}`),
               },
               {
                 label: "Pause",
                 icon: PauseIcon,
                 destructive: "dialog",
-                onSelect: () => setLastOpened(`pause:${row.id}`),
+                onSelect: () => recordOpen(`pause:${row.id}`),
               },
             ]}
           />
         ),
       },
     ],
-    []
+    [recordOpen]
   )
 
   const dataColumns = useMemo<Columns<StressRow>>(
@@ -442,7 +472,7 @@ export function TablesMatrixScreen() {
       },
       {
         id: "actions",
-        header: "",
+        header: () => <span className="sr-only">Actions</span>,
         enableSorting: false,
         meta: {
           align: "end",
@@ -462,20 +492,20 @@ export function TablesMatrixScreen() {
               {
                 label: "Inspect",
                 icon: PencilIcon,
-                onSelect: () => setLastOpened(row.original.id),
+                onSelect: () => recordOpen(row.original.id),
               },
               {
                 label: "Delete",
                 icon: Trash2Icon,
                 destructive: "dialog",
-                onSelect: () => setLastOpened(`delete:${row.original.id}`),
+                onSelect: () => recordOpen(`delete:${row.original.id}`),
               },
             ]}
           />
         ),
       },
     ],
-    [contextRowId]
+    [contextRowId, recordOpen]
   )
 
   const virtualColumns = useMemo<Columns<VirtualRow>>(
@@ -567,7 +597,7 @@ export function TablesMatrixScreen() {
       },
       {
         id: "actions",
-        header: "",
+        header: <span className="sr-only">Actions</span>,
         align: "end",
         hideable: false,
         priority: 1,
@@ -580,14 +610,14 @@ export function TablesMatrixScreen() {
               {
                 label: "Inspect",
                 icon: PencilIcon,
-                onSelect: () => setLastOpened(`infeasible:${row.id}`),
+                onSelect: () => recordOpen(`infeasible:${row.id}`),
               },
             ]}
           />
         ),
       },
     ],
-    []
+    [recordOpen]
   )
 
   const clippingColumns = useMemo<ListColumn<StressRow>[]>(
@@ -660,6 +690,167 @@ export function TablesMatrixScreen() {
     []
   )
 
+  // Round 2 Lab fixtures: TanStack identity (dotted accessorKey, header-derived accessorFn,
+  // explicit id, and leaf metadata inside a column group).
+  const identityColumns = useMemo<Columns<StressRow>>(
+    () => [
+      {
+        accessorFn: (row) => row.name,
+        header: "Service",
+        meta: { hideable: false, priority: 1, minWidth: 140, wrap: "truncate" },
+        cell: ({ row }) => (
+          <span className="font-medium">{row.original.name}</span>
+        ),
+      },
+      {
+        accessorKey: "nested.detail",
+        header: "Details",
+        meta: { priority: 2, width: "w-44", wrap: "truncate" },
+        cell: ({ row }) => (
+          <span className="font-mono text-xs text-muted-foreground">
+            {row.original.nested.detail}
+          </span>
+        ),
+      },
+      {
+        id: "metricsGroup",
+        header: "Metrics",
+        columns: [
+          {
+            accessorKey: "nested.score",
+            header: "Score",
+            meta: { align: "end", priority: 2, width: "w-24" },
+          },
+        ],
+      },
+      {
+        id: "explicitStatus",
+        accessorFn: (row) => row.status,
+        header: "Status",
+        meta: { priority: 1, width: "w-28" },
+        cell: ({ row }) => (
+          <StatusBadge look={statusOf(MATRIX_STATUS, row.original.status)} />
+        ),
+      },
+    ],
+    []
+  )
+
+  const legacyCssColumns = useMemo<ListColumn<StressRow>[]>(
+    () => [
+      {
+        id: "name",
+        header: "Service",
+        hideable: false,
+        priority: 1,
+        minWidth: 140,
+        wrap: "truncate",
+        cell: (row) => <span className="font-medium">{row.name}</span>,
+      },
+      {
+        id: "details",
+        header: "Details",
+        width: "w-44",
+        className: "hidden md:table-cell",
+        wrap: "truncate",
+        cell: (row) => (
+          <span className="font-mono text-xs text-muted-foreground">
+            {row.nested.detail}
+          </span>
+        ),
+      },
+      {
+        id: "status",
+        header: "Status",
+        priority: 1,
+        width: "w-28",
+        cell: (row) => (
+          <StatusBadge look={statusOf(MATRIX_STATUS, row.status)} />
+        ),
+      },
+    ],
+    []
+  )
+
+  const widthScaleColumns = useMemo<ListColumn<StressRow>[]>(
+    () => [
+      {
+        id: "name",
+        header: "Service",
+        hideable: false,
+        priority: 1,
+        minWidth: 140,
+        wrap: "truncate",
+        cell: (row) => <span className="font-medium">{row.name}</span>,
+      },
+      {
+        id: "secondary",
+        header: "Notes",
+        priority: 2,
+        minWidth: 120,
+        wrap: "truncate",
+        cell: (row) => (
+          <span className="text-muted-foreground">{row.notes}</span>
+        ),
+      },
+      {
+        id: "status",
+        header: "Status",
+        priority: 1,
+        width: "w-24",
+        minWidth: 112,
+        cell: (row) => (
+          <StatusBadge look={statusOf(MATRIX_STATUS, row.status)} />
+        ),
+      },
+      {
+        id: "actions",
+        header: <span className="sr-only">Actions</span>,
+        align: "end",
+        hideable: false,
+        priority: 1,
+        // Intentionally omit `width` to verify solver/head 2.75rem menu parity.
+        cellKind: "menu",
+        cell: (row) => (
+          <RowMenu
+            label={`Actions for ${row.name}`}
+            items={[
+              {
+                label: "Inspect",
+                icon: PencilIcon,
+                onSelect: () => recordOpen(`scale:${row.id}`),
+              },
+            ]}
+          />
+        ),
+      },
+    ],
+    [recordOpen]
+  )
+
+  const allResponsiveColumns = useMemo<ListColumn<StressRow>[]>(
+    () => [
+      {
+        id: "name",
+        header: "Service",
+        priority: 2,
+        minWidth: 140,
+        wrap: "truncate",
+        cell: (row) => <span className="font-medium">{row.name}</span>,
+      },
+      {
+        id: "status",
+        header: "Status",
+        priority: 2,
+        width: "w-28",
+        cell: (row) => (
+          <StatusBadge look={statusOf(MATRIX_STATUS, row.status)} />
+        ),
+      },
+    ],
+    []
+  )
+
   const activeRows =
     listMode === "empty" || listMode === "loading" ? [] : sortedStressRows
   const isLoading = listMode === "loading" || listMode === "refreshing"
@@ -723,7 +914,7 @@ export function TablesMatrixScreen() {
           selection={fullSelection}
           selectLabel={(r) => `Select ${r.name}`}
           bulkActions={(ids) => (
-            <BulkButton onClick={() => setLastOpened(`bulk:${ids.length}`)}>
+            <BulkButton onClick={() => recordOpen(`bulk:${ids.length}`)}>
               Restart ({ids.length})
             </BulkButton>
           )}
@@ -772,7 +963,7 @@ export function TablesMatrixScreen() {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => setLastOpened("aside-action")}
+                  onClick={() => recordOpen("aside-action")}
                 >
                   Trigger aside check
                 </Button>
@@ -792,13 +983,13 @@ export function TablesMatrixScreen() {
                 columns={listColumns}
                 rows={STRESS_ROWS}
                 getRowId={(r) => r.id}
-                onRowOpen={(r) => setLastOpened(`drawer:${r.id}`)}
+                onRowOpen={(r) => recordOpen(`drawer:${r.id}`)}
                 rowLabel={(r) => `Inspect ${r.name}`}
                 selection={asideSelection}
                 selectLabel={(r) => `Select ${r.name}`}
                 bulkActions={(ids) => (
                   <BulkButton
-                    onClick={() => setLastOpened(`aside-bulk:${ids.length}`)}
+                    onClick={() => recordOpen(`aside-bulk:${ids.length}`)}
                   >
                     Drain ({ids.length})
                   </BulkButton>
@@ -813,7 +1004,7 @@ export function TablesMatrixScreen() {
                 columns={dataColumns}
                 data={STRESS_ROWS}
                 getRowId={(r) => r.id}
-                onRowOpen={(r) => setLastOpened(`data-drawer:${r.id}`)}
+                onRowOpen={(r) => recordOpen(`data-drawer:${r.id}`)}
                 rowLabel={(r) => `Inspect ${r.name}`}
                 columnsKey="matrix-aside-data-v1"
                 empty={<NoMatches what="services" />}
@@ -893,7 +1084,7 @@ export function TablesMatrixScreen() {
                   columns={virtualColumns}
                   data={virtualEmpty ? [] : VIRTUAL_ROWS}
                   getRowId={(r) => r.id}
-                  onRowOpen={(r) => setLastOpened(`virtual:${r.id}`)}
+                  onRowOpen={(r) => recordOpen(`virtual:${r.id}`)}
                   rowLabel={(r) => `Inspect ${r.name}`}
                   height={360}
                   columnsKey="matrix-virtual-v1"
@@ -906,7 +1097,7 @@ export function TablesMatrixScreen() {
                   columns={virtualColumns}
                   data={virtualEmpty ? [] : VIRTUAL_ROWS}
                   getRowId={(r) => r.id}
-                  rowHref={(r) => `/demo/items/${r.id}`}
+                  rowHref={(r) => `/demo/items/${r.itemId}`}
                   rowLabel={(r) => `Open ${r.name}`}
                   height={360}
                   columnsKey="matrix-virtual-links-v1"
@@ -927,26 +1118,22 @@ export function TablesMatrixScreen() {
       {/* Context 4: Deterministic Container-Width & Stress Lab */}
       <Section
         id="matrix-budget-lab"
-        title="Container-Width & Clipping Lab"
+        title="Container-Width & Stress Lab"
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Segmented
               label="Lab fixture"
               value={labMode}
-              onChange={(v) =>
-                setLabMode(
-                  v as
-                    | "budget-list"
-                    | "budget-virtual"
-                    | "infeasible"
-                    | "clipping"
-                )
-              }
+              onChange={(v) => setLabMode(v as LabMode)}
               options={[
                 { value: "budget-list", label: "List Budget" },
                 { value: "budget-virtual", label: "Virtual Budget" },
                 { value: "infeasible", label: "Infeasible" },
                 { value: "clipping", label: "Clipping" },
+                { value: "identity", label: "Identity" },
+                { value: "legacy-css", label: "Legacy CSS" },
+                { value: "width-scale", label: "Width & Rem" },
+                { value: "all-responsive", label: "All Responsive" },
               ]}
             />
             <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -956,7 +1143,7 @@ export function TablesMatrixScreen() {
                 aria-label="Lab container width"
                 data-slot="lab-width-input"
                 value={labWidth}
-                min={280}
+                min={200}
                 max={1400}
                 onChange={(e) => {
                   const next = Number(e.target.value)
@@ -980,14 +1167,16 @@ export function TablesMatrixScreen() {
               columns={listColumns}
               rows={sortedStressRows}
               getRowId={(r) => r.id}
-              onRowOpen={(r) => setLastOpened(`lab:${r.id}`)}
+              onRowOpen={(r) => recordOpen(`lab:${r.id}`)}
               rowLabel={(r) => `Inspect ${r.name}`}
               sort={sort}
               onSortChange={setSort}
               selection={labSelection}
               selectLabel={(r) => `Select ${r.name}`}
               bulkActions={(ids) => (
-                <BulkButton onClick={() => setLastOpened(`lab-bulk:${ids.length}`)}>
+                <BulkButton
+                  onClick={() => recordOpen(`lab-bulk:${ids.length}`)}
+                >
                   Apply ({ids.length})
                 </BulkButton>
               )}
@@ -1009,7 +1198,7 @@ export function TablesMatrixScreen() {
                 columns={virtualColumns}
                 data={labVirtualEmpty ? [] : VIRTUAL_ROWS}
                 getRowId={(r) => r.id}
-                onRowOpen={(r) => setLastOpened(`lab-virtual:${r.id}`)}
+                onRowOpen={(r) => recordOpen(`lab-virtual:${r.id}`)}
                 rowLabel={(r) => `Inspect ${r.name}`}
                 height={320}
                 columnsKey="matrix-lab-virtual-v1"
@@ -1025,7 +1214,7 @@ export function TablesMatrixScreen() {
               getRowId={(r) => r.id}
               empty={<NoMatches what="services" />}
             />
-          ) : (
+          ) : labMode === "clipping" ? (
             <ListTable
               id="lab-clipping-table"
               label="Lab clipping ListTable"
@@ -1034,6 +1223,82 @@ export function TablesMatrixScreen() {
               getRowId={(r) => r.id}
               sort={sort}
               onSortChange={setSort}
+              empty={<NoMatches what="services" />}
+            />
+          ) : labMode === "identity" ? (
+            <div className="grid gap-6">
+              <DataTable
+                id="lab-identity-data-table"
+                label="Lab identity DataTable"
+                columns={identityColumns}
+                data={STRESS_ROWS}
+                getRowId={(r) => r.id}
+                columnsKey="matrix-lab-identity-data-v1"
+                empty={<NoMatches what="services" />}
+              />
+              <VirtualTable
+                label="Lab identity VirtualTable"
+                columns={identityColumns}
+                data={STRESS_ROWS}
+                getRowId={(r) => r.id}
+                height={260}
+                columnsKey="matrix-lab-identity-virtual-v1"
+                empty={<NoMatches what="services" />}
+              />
+            </div>
+          ) : labMode === "legacy-css" ? (
+            <div className="grid gap-3">
+              <div className="flex justify-end">
+                <Segmented
+                  label="Legacy CSS state"
+                  value={legacyMode}
+                  onChange={(v) =>
+                    setLegacyMode(v as "normal" | "loading" | "empty")
+                  }
+                  options={[
+                    { value: "normal", label: "Normal" },
+                    { value: "loading", label: "Loading" },
+                    { value: "empty", label: "Empty" },
+                  ]}
+                />
+              </div>
+              <ListTable
+                id="lab-legacy-css-table"
+                label="Lab legacy CSS ListTable"
+                columns={legacyCssColumns}
+                rows={legacyMode === "normal" ? STRESS_ROWS : []}
+                loading={legacyMode === "loading"}
+                getRowId={(r) => r.id}
+                empty={<NoMatches what="services" />}
+              />
+            </div>
+          ) : labMode === "width-scale" ? (
+            <ListTable
+              id="lab-width-scale-table"
+              label="Lab width & rem ListTable"
+              columns={widthScaleColumns}
+              rows={STRESS_ROWS}
+              getRowId={(r) => r.id}
+              selection={scaleSelection}
+              selectLabel={(r) => `Select ${r.name}`}
+              bulkActions={(ids) => (
+                <BulkButton
+                  onClick={() => recordOpen(`scale-bulk:${ids.length}`)}
+                >
+                  Apply ({ids.length})
+                </BulkButton>
+              )}
+              empty={<NoMatches what="services" />}
+            />
+          ) : (
+            <ListTable
+              id="lab-all-responsive-table"
+              label="Lab all-responsive ListTable"
+              columns={allResponsiveColumns}
+              rows={STRESS_ROWS}
+              getRowId={(r) => r.id}
+              rowHref={(r) => `/demo/items/${r.id}`}
+              rowLabel={(r) => `Open ${r.name}`}
               empty={<NoMatches what="services" />}
             />
           )}

@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  columnOptionsOf,
+  flattenTanStackLeafColumns,
+  type Columns,
+} from "@/components/kit/data-table"
+import {
   SELECT_COLUMN_WIDTH,
+  columnHeadStyle,
+  parseLegacyResponsiveVisibility,
   parseWidthClassPx,
   resolveTableColumnBudget,
   type ColumnBudgetItem,
@@ -9,22 +16,28 @@ import {
 
 const MATRIX_COLUMNS: ColumnBudgetItem[] = [
   { id: "name", priority: 1, minWidth: 140, hideable: false },
-  { id: "status", priority: 1, width: "w-24" }, // 96
+  { id: "status", priority: 1, width: "w-24" }, // 96 at 16px, 120 at 20px
   { id: "util", priority: 2, width: "w-36" }, // 144
   { id: "endpoint", priority: 3, width: "w-44" }, // 176
   { id: "owner", priority: 4, width: "w-32" }, // 128
   { id: "tags", priority: 4, width: "w-40" }, // 160
   { id: "rps", priority: 2, width: "w-24" }, // 96
   { id: "updatedAt", priority: 3, width: "w-24" }, // 96
-  { id: "actions", priority: 1, width: "w-11", hideable: false, cellKind: "menu" }, // 44
+  {
+    id: "actions",
+    priority: 1,
+    width: "w-11",
+    hideable: false,
+    cellKind: "menu",
+  }, // 44
 ]
 
 function visibleIds(
   columns: ColumnBudgetItem[],
   width: number | null,
-  extra = 0
+  extraOrOpts: Parameters<typeof resolveTableColumnBudget>[2] = 0
 ) {
-  const res = resolveTableColumnBudget(columns, width, extra)
+  const res = resolveTableColumnBudget(columns, width, extraOrOpts)
   return {
     ...res,
     visible: columns.filter((c) => !res.hiddenIds.has(c.id)).map((c) => c.id),
@@ -32,13 +45,68 @@ function visibleIds(
 }
 
 describe("parseWidthClassPx", () => {
-  it("parses Tailwind scale, arbitrary px, and arbitrary rem widths", () => {
+  it("parses Tailwind scale, arbitrary px, and arbitrary rem widths across root font sizes", () => {
     expect(parseWidthClassPx("w-24")).toBe(96)
+    expect(parseWidthClassPx("w-24", 20)).toBe(120)
     expect(parseWidthClassPx("w-11")).toBe(44)
-    expect(parseWidthClassPx("w-[140px]")).toBe(140)
-    expect(parseWidthClassPx("w-[10rem]")).toBe(160)
+    expect(parseWidthClassPx("w-[140px]", 20)).toBe(140)
+    expect(parseWidthClassPx("w-[10rem]", 16)).toBe(160)
+    expect(parseWidthClassPx("w-[10rem]", 20)).toBe(200)
     expect(parseWidthClassPx("hidden md:w-40")).toBeNull()
     expect(parseWidthClassPx("w-24 w-32")).toBe(128)
+  })
+})
+
+describe("flattenTanStackLeafColumns & columnOptionsOf", () => {
+  type NestedRow = {
+    name: string
+    status: string
+    nested: { detail: string; score: number }
+  }
+
+  it("matches TanStack leaf IDs for dotted accessors, header-derived accessorFns, explicit IDs, and column groups", () => {
+    const cols: Columns<NestedRow> = [
+      {
+        accessorFn: (r) => r.name,
+        header: "Service",
+        meta: { hideable: false, priority: 1, minWidth: 140 },
+      },
+      {
+        accessorKey: "nested.detail",
+        header: "Details",
+        meta: { priority: 2, width: "w-44" },
+      },
+      {
+        id: "metrics",
+        header: "Metrics",
+        columns: [
+          {
+            accessorKey: "nested.score",
+            header: "Score",
+            meta: { priority: 2, width: "w-24" },
+          },
+        ],
+      },
+      {
+        id: "explicitStatus",
+        accessorFn: (r) => r.status,
+        header: "Status",
+        meta: { priority: 1, width: "w-28" },
+      },
+    ]
+
+    expect(flattenTanStackLeafColumns(cols).map((l) => l.id)).toEqual([
+      "Service",
+      "nested_detail",
+      "nested_score",
+      "explicitStatus",
+    ])
+    expect(columnOptionsOf(cols)).toEqual([
+      { id: "Service", label: "Service", hideable: false },
+      { id: "nested_detail", label: "Details", hideable: true },
+      { id: "nested_score", label: "Score", hideable: true },
+      { id: "explicitStatus", label: "Status", hideable: true },
+    ])
   })
 })
 
@@ -54,23 +122,26 @@ describe("resolveTableColumnBudget", () => {
   })
 
   it("applies exact priority thresholds at 599/600 and 839/840", () => {
-    // 599px: only priority 1 columns (name 140 + status 96 + actions 44 = 280)
-    const at599 = visibleIds(MATRIX_COLUMNS, 599)
-    expect(at599.visible).toEqual(["name", "status", "actions"])
-    expect(at599.overflowFallback).toBe(false)
-
-    // 600px: priority 1 + 2 fit (280 + util 144 + rps 96 = 520 <= 600)
-    const at600 = visibleIds(MATRIX_COLUMNS, 600)
-    expect(at600.visible).toEqual(["name", "status", "util", "rps", "actions"])
-    expect(at600.overflowFallback).toBe(false)
-
-    // 839px: still priority 1 + 2 (< 840)
-    const at839 = visibleIds(MATRIX_COLUMNS, 839)
-    expect(at839.visible).toEqual(["name", "status", "util", "rps", "actions"])
-
-    // 840px: priority 1 + 2 + 3 fit (520 + endpoint 176 + updatedAt 96 = 792 <= 840)
-    const at840 = visibleIds(MATRIX_COLUMNS, 840)
-    expect(at840.visible).toEqual([
+    expect(visibleIds(MATRIX_COLUMNS, 599).visible).toEqual([
+      "name",
+      "status",
+      "actions",
+    ])
+    expect(visibleIds(MATRIX_COLUMNS, 600).visible).toEqual([
+      "name",
+      "status",
+      "util",
+      "rps",
+      "actions",
+    ])
+    expect(visibleIds(MATRIX_COLUMNS, 839).visible).toEqual([
+      "name",
+      "status",
+      "util",
+      "rps",
+      "actions",
+    ])
+    expect(visibleIds(MATRIX_COLUMNS, 840).visible).toEqual([
       "name",
       "status",
       "util",
@@ -81,56 +152,126 @@ describe("resolveTableColumnBudget", () => {
     ])
   })
 
-  it("sheds rightmost priority-4 column when Select Mode's 40px checkbox would crush primary below 140px (1080px repro)", () => {
-    // Total fixed of all 9 cols = 96+144+176+128+160+96+96+44 = 940px.
-    // At 1080px normal: 940 + 140 = 1080 -> all 9 fit with Service = 140px.
+  it("sheds rightmost priority-4 column when Select Mode's checkbox would crush primary below 140px (1080px repro)", () => {
     const normal1080 = visibleIds(MATRIX_COLUMNS, 1080, 0)
     expect(normal1080.visible).toEqual(MATRIX_COLUMNS.map((c) => c.id))
     expect(normal1080.overflowFallback).toBe(false)
 
-    // At 1080px with Select Mode (+40px): 940 + 40 + 140 = 1120 > 1080.
-    // Rightmost priority-4 column ("tags", 160px) is shed -> remaining fixed 820px -> Service gets 260px >= 140px.
     const select1080 = visibleIds(MATRIX_COLUMNS, 1080, SELECT_COLUMN_WIDTH)
     expect(select1080.visible).not.toContain("tags")
     expect(select1080.visible).toContain("owner")
     expect(select1080.overflowFallback).toBe(false)
 
-    // At 1120px with Select Mode: all 9 fit again (940 + 40 + 140 = 1120).
-    const select1120 = visibleIds(MATRIX_COLUMNS, 1120, SELECT_COLUMN_WIDTH)
+    const select1120 = visibleIds(MATRIX_COLUMNS, 1120, { selectColumn: true })
     expect(select1120.visible).toEqual(MATRIX_COLUMNS.map((c) => c.id))
   })
 
-  it("enforces equal-split budget when multiple flexible columns share remaining width", () => {
-    const twoFlex: ColumnBudgetItem[] = [
-      { id: "name", priority: 1, minWidth: 160, hideable: false },
-      { id: "notes", priority: 2, minWidth: 120 },
-      { id: "status", priority: 1, width: "w-24" }, // 96
+  it("scales fixed Tailwind widths and Select checkbox with root font size (245px @ 20px repro)", () => {
+    const cols: ColumnBudgetItem[] = [
+      { id: "name", priority: 1, minWidth: 140, hideable: false },
+      { id: "status", priority: 1, width: "w-24" }, // 96px @ 16px, 120px @ 20px
     ]
-    // Under table-fixed, 2 flex cols split (container - 96) equally.
-    // Need remaining >= 2 * 160 = 320 -> total >= 416.
-    // At 600px: fits both flex cols (each gets 252px >= 160px).
-    expect(visibleIds(twoFlex, 600).visible).toEqual(["name", "notes", "status"])
-    // Even if notes were priority 1? Wait: if status is w-72 (288px) at 600px:
+    // At 16px root: 140 + 96 = 236 <= 245 (fits, no fallback).
+    const at16 = visibleIds(cols, 245, { rootFontPx: 16 })
+    expect(at16.overflowFallback).toBe(false)
+
+    // At 20px root: 140 + 120 = 260 > 245 (activates fallback at 260px).
+    const at20 = visibleIds(cols, 245, { rootFontPx: 20 })
+    expect(at20.overflowFallback).toBe(true)
+    expect(at20.minTableWidth).toBe(260)
+
+    // Select Mode checkbox scales from 40px (@16px) to 50px (@20px): 140 + 120 + 50 = 310.
+    const at20Select = visibleIds(cols, 290, {
+      rootFontPx: 20,
+      selectColumn: true,
+    })
+    expect(at20Select.overflowFallback).toBe(true)
+    expect(at20Select.minTableWidth).toBe(310)
+  })
+
+  it("matches legacy hidden md:table-cell visibility against viewportWidth without false overflow", () => {
+    expect(parseLegacyResponsiveVisibility("hidden md:table-cell")).toEqual({
+      viewportMinPx: 768,
+      containerMinPx: null,
+      alwaysHidden: false,
+    })
+    const legacyCols: ColumnBudgetItem[] = [
+      { id: "name", priority: 1, minWidth: 140, hideable: false },
+      {
+        id: "details",
+        width: "w-44",
+        className: "hidden md:table-cell",
+      },
+      { id: "status", priority: 1, width: "w-24" },
+    ]
+    // Below md (390px viewport): details is CSS-hidden -> contributes 0px and 0 span.
+    const belowMd = visibleIds(legacyCols, 300, { viewportWidth: 390 })
+    expect(belowMd.visible).toEqual(["name", "status"])
+    expect(belowMd.overflowFallback).toBe(false)
+
+    // At 900px viewport with 300px container: details would exceed 300px, so it sheds cleanly.
+    const aboveMdNarrow = visibleIds(legacyCols, 300, { viewportWidth: 900 })
+    expect(aboveMdNarrow.visible).toEqual(["name", "status"])
+    expect(aboveMdNarrow.overflowFallback).toBe(false)
+
+    // At 900px viewport with 450px container: all 3 fit (140 + 176 + 96 = 412 <= 450).
+    const aboveMdWide = visibleIds(legacyCols, 450, { viewportWidth: 900 })
+    expect(aboveMdWide.visible).toEqual(["name", "details", "status"])
+  })
+
+  it("retains a usable data column when all columns are responsive (never renders 0 columns)", () => {
+    const allP2: ColumnBudgetItem[] = [
+      { id: "name", priority: 2, minWidth: 140 },
+      { id: "status", priority: 2, width: "w-28" },
+    ]
+    const narrow = visibleIds(allP2, 245)
+    expect(narrow.visible).toEqual(["name"])
+    expect(narrow.overflowFallback).toBe(false)
+
+    const wide = visibleIds(allP2, 620)
+    expect(wide.visible).toEqual(["name", "status"])
+  })
+
+  it("applies matching head width for widthless cellKind='menu' and minWidth > fixedWidth", () => {
+    expect(columnHeadStyle({ cellKind: "menu" }, 16)).toEqual({
+      width: "2.75rem",
+    })
+    expect(columnHeadStyle({ width: "w-24", minWidth: 112 }, 16)).toEqual({
+      width: 112,
+    })
+    // At 20px root, w-24 is 120px >= 112px so no inline override needed.
+    expect(columnHeadStyle({ width: "w-24", minWidth: 112 }, 20)).toBeUndefined()
+  })
+
+  it("enforces equal-split budget for multiple flexible columns and horizontal fallback when infeasible", () => {
     const tightTwoFlex: ColumnBudgetItem[] = [
       { id: "name", priority: 1, minWidth: 160, hideable: false },
       { id: "notes", priority: 2, minWidth: 120 },
       { id: "status", priority: 1, width: "w-80" }, // 320
     ]
-    // At 600px: remaining = 280 -> 2 flex cols would each get 140 < 160 -> shed "notes".
     expect(visibleIds(tightTwoFlex, 600).visible).toEqual(["name", "status"])
-  })
 
-  it("applies horizontal-scroll overflowFallback when priority-1 columns alone exceed containerWidth", () => {
     const infeasible: ColumnBudgetItem[] = [
       { id: "name", priority: 1, minWidth: 140, hideable: false },
-      { id: "status", priority: 1, width: "w-24" }, // 96
-      { id: "region", priority: 1, width: "w-32" }, // 128
-      { id: "cluster", priority: 1, width: "w-36" }, // 144
-      { id: "actions", priority: 1, width: "w-11", hideable: false, cellKind: "menu" }, // 44
+      { id: "status", priority: 1, width: "w-24" },
+      { id: "region", priority: 1, width: "w-32" },
+      { id: "cluster", priority: 1, width: "w-36" },
+      {
+        id: "actions",
+        priority: 1,
+        width: "w-11",
+        hideable: false,
+        cellKind: "menu",
+      },
     ]
-    // Total priority-1 minimum = 140 + 96 + 128 + 144 + 44 = 552px.
     const res = visibleIds(infeasible, 360)
-    expect(res.visible).toEqual(["name", "status", "region", "cluster", "actions"])
+    expect(res.visible).toEqual([
+      "name",
+      "status",
+      "region",
+      "cluster",
+      "actions",
+    ])
     expect(res.overflowFallback).toBe(true)
     expect(res.minTableWidth).toBe(552)
   })

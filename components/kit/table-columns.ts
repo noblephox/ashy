@@ -30,10 +30,21 @@ export const PRIORITY_MIN_WIDTH: Record<ColumnPriority, number> = {
 export const DEFAULT_PRIMARY_MIN_WIDTH = 140
 /** Default minimum readable width for secondary flexible columns (px). */
 export const DEFAULT_FLEX_MIN_WIDTH = 80
-/** Default width reserved for a row-menu actions column when no `w-*` is set. */
+/** Default width reserved for a row-menu actions column (`w-11` = 2.75rem). */
+export const DEFAULT_MENU_REM = 2.75
 export const DEFAULT_MENU_WIDTH = 44
-/** Width of the Select Mode checkbox column (`w-10`). */
+/** Width of the Select Mode checkbox column (`w-10` = 2.5rem). */
+export const SELECT_COLUMN_REM = 2.5
 export const SELECT_COLUMN_WIDTH = 40
+
+/** Standard Tailwind v4 viewport breakpoints in CSS px (media-query rem = 16px). */
+const VIEWPORT_BREAKPOINT_PX: Record<string, number> = {
+  sm: 640,
+  md: 768,
+  lg: 1024,
+  xl: 1280,
+  "2xl": 1536,
+}
 
 const PRIORITY_CLASS: Record<ColumnPriority, string> = {
   1: "",
@@ -61,23 +72,32 @@ export function columnWrapContentClass(wrap?: ColumnWrap): string {
 }
 
 /**
- * Parses a fixed Tailwind width utility (e.g. `w-24` -> 96, `w-[140px]` -> 140,
- * `w-[10rem]` -> 160) from `width` / `className`. Returns `null` for flexible
- * columns that do not declare a fixed width.
+ * Parses a fixed Tailwind width utility (e.g. `w-24` -> `6rem` = 96px at 16px
+ * root or 120px at 20px root, `w-[140px]` -> 140, `w-[10rem]` -> 10 * rootFontPx)
+ * from `width` / `className`. Returns `null` for flexible columns.
  */
 export function parseWidthClassPx(
-  ...classes: (string | undefined)[]
+  ...args: (string | number | undefined)[]
 ): number | null {
-  const combined = classes.filter(Boolean).join(" ")
+  let rootFontPx = 16
+  const classes: string[] = []
+  for (const arg of args) {
+    if (typeof arg === "number") {
+      if (Number.isFinite(arg) && arg > 0) rootFontPx = arg
+    } else if (typeof arg === "string" && arg) {
+      classes.push(arg)
+    }
+  }
+  const combined = classes.join(" ")
   if (!combined) return null
 
-  // Match rightmost non-variant width utility so later overrides win.
+  const spacingUnit = rootFontPx / 4 // Tailwind v4 `--spacing` = 0.25rem
   let found: number | null = null
   for (const token of combined.split(/\s+/)) {
     if (token.includes(":")) continue
     const scale = /^w-(\d+(?:\.\d+)?)$/.exec(token)
     if (scale) {
-      found = Number(scale[1]) * 4
+      found = Number(scale[1]) * spacingUnit
       continue
     }
     const arbPx = /^w-\[(\d+(?:\.\d+)?)px\]$/.exec(token)
@@ -87,22 +107,26 @@ export function parseWidthClassPx(
     }
     const arbRem = /^w-\[(\d+(?:\.\d+)?)rem\]$/.exec(token)
     if (arbRem) {
-      found = Number(arbRem[1]) * 16
+      found = Number(arbRem[1]) * rootFontPx
     }
   }
   return found
 }
 
-function parseMinWidthClassPx(...classes: (string | undefined)[]): number | null {
+function parseMinWidthClassPx(
+  rootFontPx: number,
+  ...classes: (string | undefined)[]
+): number | null {
   const combined = classes.filter(Boolean).join(" ")
   if (!combined) return null
 
+  const spacingUnit = rootFontPx / 4
   let found: number | null = null
   for (const token of combined.split(/\s+/)) {
     if (token.includes(":")) continue
     const scale = /^min-w-(\d+(?:\.\d+)?)$/.exec(token)
     if (scale) {
-      found = Number(scale[1]) * 4
+      found = Number(scale[1]) * spacingUnit
       continue
     }
     const arbPx = /^min-w-\[(\d+(?:\.\d+)?)px\]$/.exec(token)
@@ -112,10 +136,84 @@ function parseMinWidthClassPx(...classes: (string | undefined)[]): number | null
     }
     const arbRem = /^min-w-\[(\d+(?:\.\d+)?)rem\]$/.exec(token)
     if (arbRem) {
-      found = Number(arbRem[1]) * 16
+      found = Number(arbRem[1]) * rootFontPx
     }
   }
   return found
+}
+
+/**
+ * Inspects caller-supplied responsive hiding classes such as
+ * `"hidden md:table-cell"`, `"hidden lg:table-cell"`, or
+ * `"hidden @[600px]/table:table-cell"` so the budget solver and `colSpan`
+ * stay in sync with CSS visibility.
+ */
+export function parseLegacyResponsiveVisibility(className?: string): {
+  viewportMinPx: number | null
+  containerMinPx: number | null
+  alwaysHidden: boolean
+} {
+  if (!className) {
+    return { viewportMinPx: null, containerMinPx: null, alwaysHidden: false }
+  }
+  const tokens = className.trim().split(/\s+/)
+  if (!tokens.includes("hidden")) {
+    return { viewportMinPx: null, containerMinPx: null, alwaysHidden: false }
+  }
+
+  let viewportMinPx: number | null = null
+  let containerMinPx: number | null = null
+
+  for (const token of tokens) {
+    const vpMatch = /^(sm|md|lg|xl|2xl):(table-cell|block|inline-block|flex)$/.exec(
+      token
+    )
+    if (vpMatch) {
+      const px = VIEWPORT_BREAKPOINT_PX[vpMatch[1]]
+      viewportMinPx =
+        viewportMinPx === null ? px : Math.min(viewportMinPx, px)
+      continue
+    }
+    const arbVp = /^min-\[(\d+(?:\.\d+)?)px\]:(table-cell|block|flex)$/.exec(
+      token
+    )
+    if (arbVp) {
+      const px = Number(arbVp[1])
+      viewportMinPx =
+        viewportMinPx === null ? px : Math.min(viewportMinPx, px)
+      continue
+    }
+    const cqMatch = /^@\[(\d+(?:\.\d+)?)px\](?:\/[a-z0-9_-]+)?:(table-cell|block|flex)$/.exec(
+      token
+    )
+    if (cqMatch) {
+      const px = Number(cqMatch[1])
+      containerMinPx =
+        containerMinPx === null ? px : Math.min(containerMinPx, px)
+    }
+  }
+
+  return {
+    viewportMinPx,
+    containerMinPx,
+    alwaysHidden: viewportMinPx === null && containerMinPx === null,
+  }
+}
+
+/** Strips legacy responsive `hidden` / `*:table-cell` tokens once JS budget owns visibility. */
+export function stripLegacyVisibilityClasses(className?: string): string {
+  if (!className) return ""
+  return className
+    .trim()
+    .split(/\s+/)
+    .filter(
+      (token) =>
+        token !== "hidden" &&
+        !/^(sm|md|lg|xl|2xl):table-cell$/.test(token) &&
+        !/^min-\[\d+(?:\.\d+)?px\]:table-cell$/.test(token) &&
+        !/^@\[\d+(?:\.\d+)?px\](?:\/[a-z0-9_-]+)?:table-cell$/.test(token)
+    )
+    .join(" ")
 }
 
 export type ColumnBudgetItem = {
@@ -128,11 +226,24 @@ export type ColumnBudgetItem = {
   cellKind?: "menu" | "text"
 }
 
+export type ColumnBudgetOptions = {
+  /** Extra fixed width in px (deprecated alias; prefer `selectColumn`). */
+  extraFixedPx?: number
+  /** Reserve the `w-10` (2.5rem) Select Mode checkbox column scaled by `rootFontPx`. */
+  selectColumn?: boolean
+  /** Current document root font size in px (default 16). */
+  rootFontPx?: number
+  /** Current viewport width in px for legacy `hidden md:table-cell` classes. */
+  viewportWidth?: number | null
+}
+
 export type TableColumnBudgetResult = {
   /** True once a non-zero container width has been measured on the client. */
   measured: boolean
   containerWidth: number | null
-  /** Column IDs hidden by priority thresholds or width-budget shedding. */
+  /** Current root font size in px used for width math. */
+  rootFontPx: number
+  /** Column IDs hidden by priority thresholds, legacy CSS breakpoints, or width shedding. */
   hiddenIds: ReadonlySet<string>
   /**
    * True when even priority-1 columns exceed `containerWidth` (infeasible
@@ -173,57 +284,83 @@ function requiredTableWidth(
 /**
  * Pure width-budget solver shared across `ListTable`, `DataTable`, and
  * `VirtualTable`:
- * 1. Filters columns by `@container/table` priority thresholds (`600 / 840 / 1080px`).
- * 2. Accounts for `extraFixedPx` (e.g. Select Mode's 40px checkbox column) and
- *    every column's fixed width / `minWidth` floor (140px default primary floor).
- * 3. Sheds lowest-priority (highest priority number, rightmost first) droppable
- *    columns (`priority >= 2`) whenever remaining columns would crush below
- *    their floors.
- * 4. If even priority-1 columns exceed `containerWidth`, enables the documented
- *    horizontal-scroll fallback (`overflowFallback: true`, `minTableWidth`).
+ * 1. Filters columns by `@container/table` priority thresholds (`600 / 840 / 1080px`)
+ *    and legacy responsive CSS classes (`hidden sm/md/lg/xl:table-cell`).
+ * 2. Retains at least one usable data column if all columns were hidden by
+ *    responsive thresholds (so rows and `RowLink` never vanish).
+ * 3. Scales Tailwind `w-*` / `rem` widths, menu width (`2.75rem`), and the
+ *    Select Mode checkbox (`2.5rem`) against the live `rootFontPx`.
+ * 4. Sheds lowest-priority (highest priority number, rightmost first) droppable
+ *    columns (`priority >= 2` or legacy responsive) whenever remaining columns
+ *    would crush below their floors.
+ * 5. If remaining essential columns still exceed `containerWidth`, enables the
+ *    documented horizontal-scroll fallback (`overflowFallback: true`, `minTableWidth`).
  */
 export function resolveTableColumnBudget(
   columns: readonly ColumnBudgetItem[],
   containerWidth: number | null,
-  extraFixedPx = 0
+  extraOrOptions: number | ColumnBudgetOptions = 0
 ): TableColumnBudgetResult {
+  const opts: ColumnBudgetOptions =
+    typeof extraOrOptions === "number"
+      ? { extraFixedPx: extraOrOptions }
+      : extraOrOptions
+  const rootFontPx =
+    opts.rootFontPx && Number.isFinite(opts.rootFontPx) && opts.rootFontPx > 0
+      ? opts.rootFontPx
+      : 16
+  const selectPx = opts.selectColumn ? SELECT_COLUMN_REM * rootFontPx : 0
+  const extraFixedPx = (opts.extraFixedPx ?? 0) + selectPx
+  const viewportWidth = opts.viewportWidth ?? null
+
   if (containerWidth === null || containerWidth <= 0) {
     return {
       measured: false,
       containerWidth: null,
+      rootFontPx,
       hiddenIds: new Set<string>(),
       overflowFallback: false,
       minTableWidth: null,
     }
   }
 
+  const menuDefaultPx = DEFAULT_MENU_REM * rootFontPx
   let primaryAssigned = false
+
   const entries = columns.map((col, order) => {
-    const fixedPx = parseWidthClassPx(col.width, col.className)
-    const minClassPx = parseMinWidthClassPx(col.width, col.className)
+    const fixedPx = parseWidthClassPx(col.width, col.className, rootFontPx)
+    const minClassPx = parseMinWidthClassPx(rootFontPx, col.width, col.className)
+    const legacy = parseLegacyResponsiveVisibility(col.className)
     const isMenu = col.cellKind === "menu"
     const isFlex = fixedPx === null && !isMenu
     const isPrimary = isFlex && !primaryAssigned
     if (isPrimary) primaryAssigned = true
 
+    const effectiveFixedPx =
+      fixedPx !== null ? fixedPx : isMenu ? menuDefaultPx : null
+
     const floorPx =
       col.minWidth !== undefined
-        ? Math.max(col.minWidth, fixedPx ?? 0)
-        : fixedPx !== null
-          ? fixedPx
-          : isMenu
-            ? DEFAULT_MENU_WIDTH
-            : Math.max(
-                isPrimary ? DEFAULT_PRIMARY_MIN_WIDTH : DEFAULT_FLEX_MIN_WIDTH,
-                minClassPx ?? 0
-              )
+        ? Math.max(col.minWidth, effectiveFixedPx ?? 0)
+        : effectiveFixedPx !== null
+          ? effectiveFixedPx
+          : Math.max(
+              isPrimary ? DEFAULT_PRIMARY_MIN_WIDTH : DEFAULT_FLEX_MIN_WIDTH,
+              minClassPx ?? 0
+            )
+
+    const isLegacyResponsive =
+      legacy.viewportMinPx !== null || legacy.containerMinPx !== null
 
     return {
       id: col.id,
       order,
       priority: col.priority ?? 1,
       hideable: col.hideable !== false,
-      fixedPx: fixedPx !== null ? fixedPx : isMenu ? DEFAULT_MENU_WIDTH : null,
+      isMenu,
+      legacy,
+      isLegacyResponsive,
+      fixedPx: effectiveFixedPx,
       floorPx,
     }
   })
@@ -234,11 +371,41 @@ export function resolveTableColumnBudget(
       hiddenIds.add(entry.id)
       return false
     }
+    if (entry.legacy.alwaysHidden) {
+      hiddenIds.add(entry.id)
+      return false
+    }
+    if (
+      entry.legacy.containerMinPx !== null &&
+      containerWidth < entry.legacy.containerMinPx
+    ) {
+      hiddenIds.add(entry.id)
+      return false
+    }
+    if (
+      entry.legacy.viewportMinPx !== null &&
+      viewportWidth !== null &&
+      viewportWidth < entry.legacy.viewportMinPx
+    ) {
+      hiddenIds.add(entry.id)
+      return false
+    }
     return true
   })
 
-  // Shed droppable (priority >= 2) columns until every remaining column meets
-  // its minimum readable width floor.
+  // Guarantee at least one usable data column stays visible when all columns
+  // are responsive (prevents zero-cell rows and vanished row links).
+  if (active.length === 0 && entries.length > 0) {
+    const retained =
+      entries.find((e) => !e.isMenu && !e.legacy.alwaysHidden) ??
+      entries.find((e) => !e.legacy.alwaysHidden) ??
+      entries[0]
+    hiddenIds.delete(retained.id)
+    active.push(retained)
+  }
+
+  // Shed droppable (priority >= 2 or legacy-responsive) columns until every
+  // remaining column meets its minimum readable width floor.
   while (
     active.length > 1 &&
     requiredTableWidth(active, extraFixedPx) > containerWidth
@@ -246,11 +413,22 @@ export function resolveTableColumnBudget(
     let dropIndex = -1
     for (let i = 0; i < active.length; i++) {
       const candidate = active[i]
-      if (candidate.priority < 2 || !candidate.hideable) continue
+      const droppable =
+        candidate.hideable &&
+        (candidate.priority >= 2 || candidate.isLegacyResponsive)
+      if (!droppable) continue
+      const candidateRank =
+        candidate.priority >= 2 ? candidate.priority : 2
+      const bestRank =
+        dropIndex === -1
+          ? -1
+          : active[dropIndex].priority >= 2
+            ? active[dropIndex].priority
+            : 2
       if (
         dropIndex === -1 ||
-        candidate.priority > active[dropIndex].priority ||
-        (candidate.priority === active[dropIndex].priority &&
+        candidateRank > bestRank ||
+        (candidateRank === bestRank &&
           candidate.order > active[dropIndex].order)
       ) {
         dropIndex = i
@@ -267,10 +445,44 @@ export function resolveTableColumnBudget(
   return {
     measured: true,
     containerWidth,
+    rootFontPx,
     hiddenIds,
     overflowFallback,
     minTableWidth: overflowFallback ? Math.ceil(finalRequired) : null,
   }
+}
+
+/**
+ * Returns inline `style` for a `<th>` so the rendered CSS `table-fixed` width
+ * matches what `resolveTableColumnBudget` reserved:
+ * - Applies `2.75rem` (`w-11`) to a widthless `cellKind: "menu"` column so it
+ *   does not split 50/50 with the flexible Service column.
+ * - Applies `minWidth` when a caller declares both a narrower fixed `width`
+ *   and a larger `minWidth`.
+ */
+export function columnHeadStyle(
+  col: {
+    width?: string
+    className?: string
+    minWidth?: number
+    cellKind?: "menu" | "text"
+  },
+  rootFontPx = 16
+): React.CSSProperties | undefined {
+  const fixedPx = parseWidthClassPx(col.width, col.className, rootFontPx)
+  if (col.minWidth !== undefined && fixedPx !== null && col.minWidth > fixedPx) {
+    return { width: col.minWidth }
+  }
+  if (col.cellKind === "menu" && fixedPx === null) {
+    const menuPx = DEFAULT_MENU_REM * rootFontPx
+    return {
+      width:
+        col.minWidth !== undefined && col.minWidth > menuPx
+          ? col.minWidth
+          : `${DEFAULT_MENU_REM}rem`,
+    }
+  }
+  return undefined
 }
 
 /**
@@ -286,10 +498,13 @@ export function tableHeadClass({
   priority?: ColumnPriority
   width?: string
   className?: string
-  /** Set true once JS column budgeting owns visibility (avoids subpixel CSS disagreement). */
+  /** Set true once JS column budgeting owns visibility (avoids subpixel/legacy CSS disagreement). */
   omitPriority?: boolean
 }): string {
-  return cn(omitPriority ? "" : columnPriorityClass(priority), width, className)
+  const cleanClass = omitPriority
+    ? stripLegacyVisibilityClasses(className)
+    : className
+  return cn(omitPriority ? "" : columnPriorityClass(priority), width, cleanClass)
 }
 
 /**
@@ -307,13 +522,16 @@ export function tableColumnClass({
   wrap?: ColumnWrap
   width?: string
   className?: string
-  /** Set true once JS column budgeting owns visibility (avoids subpixel CSS disagreement). */
+  /** Set true once JS column budgeting owns visibility (avoids subpixel/legacy CSS disagreement). */
   omitPriority?: boolean
 }): string {
+  const cleanClass = omitPriority
+    ? stripLegacyVisibilityClasses(className)
+    : className
   return cn(
     omitPriority ? "" : columnPriorityClass(priority),
     columnWrapClass(wrap),
     width,
-    className
+    cleanClass
   )
 }

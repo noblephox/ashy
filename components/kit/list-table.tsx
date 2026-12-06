@@ -12,9 +12,9 @@ import {
   SelectRowCheckbox,
 } from "@/components/kit/row-select"
 import {
-  SELECT_COLUMN_WIDTH,
+  columnHeadStyle,
   columnWrapContentClass,
-  parseWidthClassPx,
+  parseLegacyResponsiveVisibility,
   tableColumnClass,
   tableHeadClass,
   type ColumnPriority,
@@ -305,7 +305,17 @@ export function ListTable<T>({
     fixedLayout ??
     shown.some((c) => Boolean(c.wrap || c.width || c.priority || c.minWidth))
   const hasBudgetRules =
-    useFixedLayout || shown.some((c) => Boolean(c.priority || c.minWidth))
+    useFixedLayout ||
+    shown.some((c) => {
+      const legacy = parseLegacyResponsiveVisibility(c.className)
+      return Boolean(
+        c.priority ||
+          c.minWidth ||
+          legacy.viewportMinPx !== null ||
+          legacy.containerMinPx !== null ||
+          legacy.alwaysHidden
+      )
+    })
   const budgetItems = useMemo(
     () =>
       shown.map((c) => ({
@@ -320,7 +330,7 @@ export function ListTable<T>({
     [shown]
   )
   const budget = useTableColumnBudget(surfaceRef, budgetItems, {
-    extraFixedPx: showSelectColumn ? SELECT_COLUMN_WIDTH : 0,
+    selectColumn: showSelectColumn,
     enabled: hasBudgetRules,
   })
   const renderedColumns = useMemo(
@@ -431,9 +441,11 @@ export function ListTable<T>({
           tabIndex={-1}
           data-table-home=""
           data-select-mode={inToggleSelectMode ? "true" : undefined}
-          data-overflow-fallback={budget.overflowFallback ? "true" : undefined}
+          data-overflow-fallback={
+            useFixedLayout && budget.overflowFallback ? "true" : undefined
+          }
           style={
-            budget.minTableWidth
+            useFixedLayout && budget.minTableWidth
               ? { minWidth: budget.minTableWidth }
               : undefined
           }
@@ -449,16 +461,7 @@ export function ListTable<T>({
                   <SelectHead selection={selection} pageIds={pageIds} />
                 ) : null}
                 {renderedColumns.map((column) => {
-                  const fixedPx = parseWidthClassPx(
-                    column.width,
-                    column.className
-                  )
-                  const headStyle =
-                    column.minWidth !== undefined &&
-                    fixedPx !== null &&
-                    column.minWidth > fixedPx
-                      ? { width: column.minWidth }
-                      : undefined
+                  const headStyle = columnHeadStyle(column, budget.rootFontPx)
                   return (
                     <SortHead
                       key={column.id}

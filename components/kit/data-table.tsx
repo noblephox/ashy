@@ -34,9 +34,9 @@ import { RowAction, RowLink } from "@/components/kit/row-link"
 import { SelectCell, SelectHead } from "@/components/kit/row-select"
 import { SortHead } from "@/components/kit/sort-head"
 import {
-  SELECT_COLUMN_WIDTH,
+  columnHeadStyle,
   columnWrapContentClass,
-  parseWidthClassPx,
+  parseLegacyResponsiveVisibility,
   tableColumnClass,
   tableHeadClass,
   type ColumnBudgetItem,
@@ -106,24 +106,54 @@ export type Columns<TData extends RowData> = ColumnDef<TableKit, TData, any>[]
 
 const HIDDEN_TOKEN = /(^|\s)hidden(\s|$)/
 
+export type ResolvedTanStackLeaf<TData extends RowData> = {
+  id: string
+  column: Columns<TData>[number]
+}
+
 /**
- * The Columns menu's entries for a column set: every column with an `id` or
- * `accessorKey` and a name (`meta.label`, else a string `header`). Columns
- * with neither (the row-menu column) are not listed and always show.
+ * Flattens TanStack `Columns<TData>` (including column groups) using the exact
+ * leaf ID derivation from `@tanstack/table-core/constructColumn`:
+ * `id ?? String(accessorKey).replaceAll(".", "_") ?? (typeof header === "string" ? header : undefined)`.
+ */
+export function flattenTanStackLeafColumns<TData extends RowData>(
+  columns: Columns<TData>
+): ResolvedTanStackLeaf<TData>[] {
+  const out: ResolvedTanStackLeaf<TData>[] = []
+  const visit = (cols: Columns<TData>) => {
+    for (const column of cols) {
+      if ("columns" in column && Array.isArray(column.columns)) {
+        visit(column.columns as Columns<TData>)
+        continue
+      }
+      const accessorKey =
+        "accessorKey" in column ? column.accessorKey : undefined
+      const accessorKeyString =
+        accessorKey === undefined ? undefined : String(accessorKey)
+      const id =
+        column.id ??
+        accessorKeyString?.replaceAll(".", "_") ??
+        (typeof column.header === "string" ? column.header : undefined)
+      if (id) out.push({ id, column })
+    }
+  }
+  visit(columns)
+  return out
+}
+
+/**
+ * The Columns menu's entries for a column set: every leaf column with a name
+ * (`meta.label`, else a string `header`). Columns with neither (the row-menu
+ * column) are not listed and always show.
  */
 export function columnOptionsOf<TData extends RowData>(
   columns: Columns<TData>
 ): ColumnOption[] {
-  return columns.flatMap((column) => {
-    const id =
-      column.id ??
-      ("accessorKey" in column && typeof column.accessorKey === "string"
-        ? column.accessorKey
-        : undefined)
+  return flattenTanStackLeafColumns(columns).flatMap(({ id, column }) => {
     const label =
       column.meta?.label ??
       (typeof column.header === "string" ? column.header : undefined)
-    if (!id || !label) return []
+    if (!label) return []
     return [
       {
         id,
@@ -282,15 +312,14 @@ export function DataTable<TData extends RowData>({
   )
 
   const surfaceRef = useRef<HTMLDivElement>(null)
+  const leafColumns = useMemo(
+    () => flattenTanStackLeafColumns(columns),
+    [columns]
+  )
   const userBudgetItems = useMemo<ColumnBudgetItem[]>(() => {
     const items: ColumnBudgetItem[] = []
-    for (const column of columns) {
-      const colId =
-        column.id ??
-        ("accessorKey" in column && typeof column.accessorKey === "string"
-          ? column.accessorKey
-          : undefined)
-      if (!colId || visibility.hidden.has(colId)) continue
+    for (const { id: colId, column } of leafColumns) {
+      if (visibility.hidden.has(colId)) continue
       const meta = column.meta
       items.push({
         id: colId,
@@ -298,32 +327,35 @@ export function DataTable<TData extends RowData>({
         width: meta?.width,
         minWidth: meta?.minWidth,
         className: meta?.className,
-        hideable:
-          meta?.hideable !== false && column.enableHiding !== false,
+        hideable: meta?.hideable !== false && column.enableHiding !== false,
         cellKind: meta?.cellKind,
       })
     }
     return items
-  }, [columns, visibility.hidden])
+  }, [leafColumns, visibility.hidden])
 
   const useFixedLayout =
     fixedLayout ??
-    userBudgetItems.some((c) => {
-      const raw = columns.find(
-        (col) =>
-          (col.id ??
-            ("accessorKey" in col && typeof col.accessorKey === "string"
-              ? col.accessorKey
-              : undefined)) === c.id
-      )
-      return Boolean(raw?.meta?.wrap || c.width || c.priority || c.minWidth)
+    leafColumns.some(({ id: colId, column }) => {
+      if (visibility.hidden.has(colId)) return false
+      const m = column.meta
+      return Boolean(m?.wrap || m?.width || m?.priority || m?.minWidth)
     })
   const hasBudgetRules =
     useFixedLayout ||
-    userBudgetItems.some((c) => Boolean(c.priority || c.minWidth))
+    userBudgetItems.some((c) => {
+      const legacy = parseLegacyResponsiveVisibility(c.className)
+      return Boolean(
+        c.priority ||
+          c.minWidth ||
+          legacy.viewportMinPx !== null ||
+          legacy.containerMinPx !== null ||
+          legacy.alwaysHidden
+      )
+    })
 
   const budget = useTableColumnBudget(surfaceRef, userBudgetItems, {
-    extraFixedPx: selection ? SELECT_COLUMN_WIDTH : 0,
+    selectColumn: Boolean(selection),
     enabled: hasBudgetRules,
   })
 
@@ -403,9 +435,11 @@ export function DataTable<TData extends RowData>({
           aria-busy={loading || undefined}
           tabIndex={-1}
           data-table-home=""
-          data-overflow-fallback={budget.overflowFallback ? "true" : undefined}
+          data-overflow-fallback={
+            useFixedLayout && budget.overflowFallback ? "true" : undefined
+          }
           style={
-            budget.minTableWidth
+            useFixedLayout && budget.minTableWidth
               ? { minWidth: budget.minTableWidth }
               : undefined
           }
@@ -422,15 +456,9 @@ export function DataTable<TData extends RowData>({
                 ) : null}
                 {group.headers.map((header) => {
                   const meta = header.column.columnDef.meta
-                  const fixedPx = parseWidthClassPx(
-                    meta?.width,
-                    meta?.className
-                  )
                   const headStyle =
-                    meta?.minWidth !== undefined &&
-                    fixedPx !== null &&
-                    meta.minWidth > fixedPx
-                      ? { width: meta.minWidth }
+                    !header.isPlaceholder && header.colSpan === 1
+                      ? columnHeadStyle(meta ?? {}, budget.rootFontPx)
                       : undefined
                   return (
                     <SortHead
@@ -443,6 +471,7 @@ export function DataTable<TData extends RowData>({
                         ...(meta ?? {}),
                         omitPriority: budget.measured,
                       })}
+                      colSpan={header.colSpan > 1 ? header.colSpan : undefined}
                       onSort={
                         !header.isPlaceholder && header.column.getCanSort()
                           ? header.column.getToggleSortingHandler()

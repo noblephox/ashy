@@ -64,7 +64,7 @@ async function auditTables(
       const misalignedBoxes: string[] = []
 
       const allThs = Array.from(
-        table.querySelectorAll<HTMLTableCellElement>("thead tr:first-child th")
+        table.querySelectorAll<HTMLTableCellElement>("thead tr:last-child th")
       )
       const visibleThs = allThs.filter((th) => {
         const cs = getComputedStyle(th)
@@ -73,6 +73,10 @@ async function auditTables(
       const colIds = visibleThs.map(
         (th) => th.dataset.colId ?? th.dataset.cell ?? ""
       )
+
+      const rootFontPx =
+        parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+      const maxHeadH = 2.25 * rootFontPx + 3
 
       for (let i = 0; i < visibleThs.length; i++) {
         const th = visibleThs[i]
@@ -85,8 +89,8 @@ async function auditTables(
           crushedCols.push(`${text || colId || `#${i}`}: collapsed 0px`)
           continue
         }
-        // Single-line h-9 (36px) header must never wrap onto two lines.
-        if (r.height > 39) {
+        // Single-line h-9 (2.25rem) header must never wrap onto two lines.
+        if (r.height > maxHeadH) {
           wrappedHeaders.push(`${text || `#${i}`}: h=${Math.round(r.height)}`)
         }
         // Adjacent headers must never overlap horizontally.
@@ -119,12 +123,9 @@ async function auditTables(
         }
         // Minimum readable floor: select/menu >= 36px, primary >= 140px, others >= 68px.
         const isPrimary = text === "Service" || colId === "name"
-        const minW =
-          cellType === "select" || text === ""
-            ? 36
-            : isPrimary
-              ? 140
-              : 68
+        const isMenuOrSelect =
+          cellType === "select" || colId === "actions" || text === ""
+        const minW = isMenuOrSelect ? 36 : isPrimary ? 140 : 68
         if (r.width < minW - 0.5) {
           crushedCols.push(
             `${text || `#${i}`}: w=${Math.round(r.width)} < ${minW}`
@@ -209,11 +210,11 @@ async function auditTables(
           }
 
           // Enforce exact 1.5px optical centering across ALL row heights
-          // (including 56px multiline rows) unless opt-in alignTop is active.
+          // (including 56px multiline rows) for compound boxes, EntityChip, and plain text.
           if (!isAlignTop) {
             for (const box of Array.from(
               td.querySelectorAll<HTMLElement>(
-                "[data-slot=badge],[data-slot=tag],[data-slot=row-menu],[data-slot=meter-stack],[role=checkbox]"
+                "[data-slot=badge],[data-slot=tag],[data-slot=entity-chip],[data-slot=row-menu],[data-slot=meter-stack],[role=checkbox]"
               )
             )) {
               if (
@@ -228,6 +229,38 @@ async function auditTables(
                 misalignedBoxes.push(
                   `row ${ri} (h=${Math.round(firstRect.height)}) ${box.dataset.slot ?? box.getAttribute("role")}: dy=${offset.toFixed(2)}px`
                 )
+              }
+            }
+            if (td.dataset.cell === "text") {
+              const walk = document.createTreeWalker(td, NodeFilter.SHOW_TEXT)
+              const ctx = document.createElement("canvas").getContext("2d")
+              for (let n = walk.nextNode(); n && ctx; n = walk.nextNode()) {
+                const el = n.parentElement
+                if (
+                  !el ||
+                  !n.textContent?.trim() ||
+                  el.closest(".sr-only,[aria-hidden=true]")
+                )
+                  continue
+                const range = document.createRange()
+                range.selectNodeContents(n)
+                const rects = range.getClientRects()
+                if (rects.length !== 1) continue
+                const rect = rects[0]
+                const cs = getComputedStyle(el)
+                ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`
+                const m = ctx.measureText("H")
+                const content = m.fontBoundingBoxAscent + m.fontBoundingBoxDescent
+                const baseline =
+                  rect.top + (rect.height - content) / 2 + m.fontBoundingBoxAscent
+                const offset = Math.abs(
+                  baseline - m.actualBoundingBoxAscent / 2 - rowMidY
+                )
+                if (offset > 1.5) {
+                  misalignedBoxes.push(
+                    `row ${ri} (h=${Math.round(firstRect.height)}) text("${n.textContent.trim().slice(0, 12)}"): dy=${offset.toFixed(2)}px`
+                  )
+                }
               }
             }
           }
@@ -371,7 +404,7 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
 
     for (const vp of viewports) {
       await page.setViewportSize({ width: vp.width, height: vp.height })
-      await page.waitForTimeout(100)
+      await page.waitForTimeout(260)
       expectCleanAudits(await auditTables(page), vp.name)
     }
 
@@ -596,19 +629,18 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
     expect(bottomAlignment.stickyDelta).toBeLessThanOrEqual(2)
     expect(bottomAlignment.maxColDelta).toBeLessThanOrEqual(1)
 
-    // Activate last row (#1200) via pointer click and keyboard Enter.
+    // Activate last row (#1200) via pointer click and keyboard Enter (distinct activation counts).
     const lastRowAction = scroller.locator(
       'tbody tr[aria-rowindex="1201"] [data-row-link]'
     )
+    const openedBadge = page.locator('[data-slot="matrix-last-opened"]')
     await lastRowAction.click()
-    await expect(page.locator('[data-slot="matrix-last-opened"]')).toContainText(
-      "virtual:v-1200"
-    )
+    await expect(openedBadge).toContainText("virtual:v-1200 #")
+    const afterClickText = await openedBadge.innerText()
     await lastRowAction.focus()
     await page.keyboard.press("Enter")
-    await expect(page.locator('[data-slot="matrix-last-opened"]')).toContainText(
-      "virtual:v-1200"
-    )
+    await expect(openedBadge).not.toHaveText(afterClickText)
+    await expect(openedBadge).toContainText("virtual:v-1200 #")
 
     // 4b. Jump back to top, then mid-table (3000px), then jump to bottom again.
     await scroller.evaluate((el) => {
@@ -666,16 +698,34 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
       )
       .toBe(26)
 
-    // 4e. VirtualTable rowHref variant renders real links with href.
+    // 4e. VirtualTable rowHref variant navigates to a real demo item by pointer AND keyboard.
     await virtualCard
       .getByRole("tab", { name: "VirtualTable (rowHref)" })
       .click()
     await page.waitForTimeout(80)
     const linkScroller = virtualCard.locator('[data-slot="virtual-table-scroll"]')
-    const firstHref = await linkScroller
-      .locator('tbody tr[aria-rowindex="2"] a[data-row-link]')
-      .getAttribute("href")
-    expect(firstHref).toBe("/demo/items/v-0001")
+    const firstVirtualLink = linkScroller.locator(
+      'tbody tr[aria-rowindex="2"] a[data-row-link]'
+    )
+    await expect(firstVirtualLink).toHaveAttribute("href", "/demo/items/item-001")
+    await firstVirtualLink.click()
+    await expect(page).toHaveURL(/\/demo\/items\/item-001$/)
+    await expect(page.locator("h1")).toBeVisible()
+    await expect(page.getByText("Item not found")).toHaveCount(0)
+
+    // Go back and verify keyboard Enter navigation on the linked virtual row too.
+    await page.goto("/components/tables/matrix")
+    await page.waitForLoadState("networkidle")
+    const vc2 = page.locator("#matrix-card-virtual")
+    await vc2.scrollIntoViewIfNeeded()
+    await vc2.getByRole("tab", { name: "VirtualTable (rowHref)" }).click()
+    await page.waitForTimeout(80)
+    const firstLinkAgain = vc2
+      .locator('[data-slot="virtual-table-scroll"] tbody tr[aria-rowindex="2"] a[data-row-link]')
+    await firstLinkAgain.focus()
+    await page.keyboard.press("Enter")
+    await expect(page).toHaveURL(/\/demo\/items\/item-001$/)
+    await expect(page.getByText("Item not found")).toHaveCount(0)
   })
 
   test("5. Loading, skeleton, empty & refreshing preserve responsive header widths on ListTable & DataTable", async ({
@@ -812,6 +862,9 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
       )!
       const cs = getComputedStyle(nested)
       const rect = nested.getBoundingClientRect()
+      const range = document.createRange()
+      if (nested.firstChild) range.selectNodeContents(nested.firstChild)
+      const rangeRect = range.getBoundingClientRect()
       const clampCell = document.querySelector<HTMLElement>(
         '#lab-clipping-table td[data-col-id="plainClamp"] [data-cell-wrap="clamp-2"]'
       )!
@@ -824,17 +877,29 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
         nestedPadBottom: parseFloat(cs.paddingBottom),
         nestedScrollH: nested.scrollHeight,
         nestedClientH: nested.clientHeight,
+        glyphTopClearance: rangeRect.top - rect.top,
+        glyphBottomClearance: rect.bottom - rangeRect.bottom,
         clampLineClamp: getComputedStyle(clampCell).webkitLineClamp,
         wrapWhiteSpace: getComputedStyle(wrapCell).whiteSpace,
       }
     })
-    // Nested block .truncate immediately inside [data-cell-wrap] must get descender clip padding.
+    // Nested block .truncate immediately inside [data-cell-wrap] must get descender clip padding
+    // and keep painted glyph bounds strictly inside its clip rect.
     expect(clipMetrics.nestedHeight).toBeGreaterThanOrEqual(16)
     expect(clipMetrics.nestedScrollH).toBeLessThanOrEqual(
       clipMetrics.nestedClientH + 1
     )
+    expect(clipMetrics.glyphTopClearance).toBeGreaterThanOrEqual(0)
+    expect(clipMetrics.glyphBottomClearance).toBeGreaterThanOrEqual(0)
     expect(clipMetrics.clampLineClamp).toBe("2")
     expect(clipMetrics.wrapWhiteSpace).toBe("normal")
+
+    // Capture a live painted element screenshot of the `g y p q _` glyph sample cell in each engine.
+    const glyphShot = await page
+      .locator('#lab-clipping-table td[data-col-id="nestedTruncate"]')
+      .first()
+      .screenshot()
+    expect(glyphShot.byteLength).toBeGreaterThan(200)
   })
 
   test("7. Real containers (/demo/items icon rail & tablet sheet), MainAside x Tabs, sorting, pagination, context menu & desktop focus", async ({
@@ -1051,5 +1116,232 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
       await expect(fullTable.getByText("Select all on page")).toHaveCount(0)
       await expect(selectBtn).toBeFocused()
     }
+  })
+
+  test("9. Shared TanStack identity (dotted accessor, accessorFn header, explicit id, column group) in DataTable & VirtualTable", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "desktop TanStack identity regression")
+
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto("/components/tables/matrix")
+    await page.waitForLoadState("networkidle")
+
+    const lab = page.locator("#matrix-budget-lab")
+    await lab.scrollIntoViewIfNeeded()
+    await lab.getByRole("radio", { name: "Identity" }).click()
+    await page.waitForTimeout(80)
+
+    const dtSel = '#lab-identity-data-table table[data-slot="table"]'
+    const vtSel = '#matrix-budget-lab table[aria-label="Lab identity VirtualTable"]'
+
+    // At 300px: priority-2 dotted accessor (nested_detail) and group leaf (nested_score) hide;
+    // header-derived accessorFn ("Service") keeps >= 140px floor with zero overflow.
+    await setLabWidth(page, 300)
+    const [dt300] = await auditTables(page, dtSel)
+    const [vt300] = await auditTables(page, vtSel)
+    expectCleanAudits([dt300], "Identity DataTable 300px")
+    expectCleanAudits([vt300], "Identity VirtualTable 300px")
+    expect(dt300.colIds).toEqual(["Service", "explicitStatus"])
+    expect(vt300.colIds).toEqual(["Service", "explicitStatus"])
+
+    // At 600px: all four leaf columns show (including dotted accessor & grouped leaf).
+    await setLabWidth(page, 600)
+    const [dt600] = await auditTables(page, dtSel)
+    const [vt600] = await auditTables(page, vtSel)
+    expectCleanAudits([dt600], "Identity DataTable 600px")
+    expectCleanAudits([vt600], "Identity VirtualTable 600px")
+    expect(dt600.colIds).toEqual([
+      "Service",
+      "nested_detail",
+      "nested_score",
+      "explicitStatus",
+    ])
+    expect(vt600.colIds).toEqual([
+      "Service",
+      "nested_detail",
+      "nested_score",
+      "explicitStatus",
+    ])
+
+    // Columns picker toggles dotted accessor "Details" cleanly on DataTable.
+    await page
+      .locator("#lab-identity-data-table")
+      .getByRole("button", { name: "Columns" })
+      .click()
+    await page.getByRole("menuitemcheckbox", { name: "Details" }).click()
+    await page.keyboard.press("Escape")
+    await page.waitForTimeout(80)
+    const [dtAfterHide] = await auditTables(page, dtSel)
+    expectCleanAudits([dtAfterHide], "Identity DataTable after hiding Details")
+    expect(dtAfterHide.colIds).toEqual([
+      "Service",
+      "nested_score",
+      "explicitStatus",
+    ])
+  })
+
+  test("10. Legacy CSS hidden md:table-cell stays synced across viewports, loading & empty states", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "desktop legacy CSS regression")
+
+    await page.goto("/components/tables/matrix")
+    await page.waitForLoadState("networkidle")
+
+    const lab = page.locator("#matrix-budget-lab")
+    await lab.scrollIntoViewIfNeeded()
+    await lab.getByRole("radio", { name: "Legacy CSS" }).click()
+    await setLabWidth(page, 300)
+
+    const legacySel = '#lab-legacy-css-table table[data-slot="table"]'
+
+    // At 390px viewport (< md 768px) with 300px container: Details is hidden, zero overflow,
+    // and Loading skeleton spans exact 2 visible columns without crushing Service.
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.waitForTimeout(120)
+    const [pop390] = await auditTables(page, legacySel)
+    expectCleanAudits([pop390], "Legacy CSS 390px viewport Normal")
+    expect(pop390.colIds).toEqual(["name", "status"])
+
+    const serviceWNormal = await page.evaluate(() =>
+      Math.round(
+        document
+          .querySelector('#lab-legacy-css-table th[data-col-id="name"]')!
+          .getBoundingClientRect().width
+      )
+    )
+    await lab.getByRole("radio", { name: "Loading" }).click()
+    await page.waitForTimeout(80)
+    const [load390] = await auditTables(page, legacySel)
+    expectCleanAudits([load390], "Legacy CSS 390px viewport Loading")
+    const serviceWLoading = await page.evaluate(() =>
+      Math.round(
+        document
+          .querySelector('#lab-legacy-css-table th[data-col-id="name"]')!
+          .getBoundingClientRect().width
+      )
+    )
+    expect(Math.abs(serviceWLoading - serviceWNormal)).toBeLessThanOrEqual(1)
+
+    await lab.getByRole("radio", { name: "Empty" }).click()
+    await expect(page.locator("#lab-legacy-css-table")).toContainText("No services")
+    await lab.getByRole("radio", { name: "Normal" }).click()
+    await page.waitForTimeout(80)
+
+    // Crossing >= 768px viewport at wide 460px container shows Details cleanly.
+    await page.setViewportSize({ width: 900, height: 844 })
+    await setLabWidth(page, 460)
+    const [pop900] = await auditTables(page, legacySel)
+    expectCleanAudits([pop900], "Legacy CSS 900px viewport 460px container")
+    expect(pop900.colIds).toEqual(["name", "details", "status"])
+  })
+
+  test("11. Widthless menu, minWidth > fixedWidth, and 16px -> 20px root text scaling", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "desktop width allocation & rem scaling")
+
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto("/components/tables/matrix")
+    await page.waitForLoadState("networkidle")
+
+    const lab = page.locator("#matrix-budget-lab")
+    await lab.scrollIntoViewIfNeeded()
+    await lab.getByRole("radio", { name: "Width & Rem" }).click()
+
+    const scaleSel = '#lab-width-scale-table table[data-slot="table"]'
+
+    // At 310px (16px root): Service (min 140) + Status (w-24=96 overridden by minWidth 112)
+    // + widthless menu (2.75rem=44) = 296 <= 310 -> fits without fallback, menu stays ~44px!
+    await setLabWidth(page, 310)
+    const [at16] = await auditTables(page, scaleSel)
+    expectCleanAudits([at16], "Width & Rem 310px @ 16px root")
+    expect(at16.overflowFallback).toBe(false)
+    const widths16 = await page.evaluate(() => ({
+      service: Math.round(
+        document
+          .querySelector('#lab-width-scale-table th[data-col-id="name"]')!
+          .getBoundingClientRect().width
+      ),
+      status: Math.round(
+        document
+          .querySelector('#lab-width-scale-table th[data-col-id="status"]')!
+          .getBoundingClientRect().width
+      ),
+      menu: Math.round(
+        document
+          .querySelector('#lab-width-scale-table th[data-col-id="actions"]')!
+          .getBoundingClientRect().width
+      ),
+    }))
+    expect(widths16.service).toBeGreaterThanOrEqual(140)
+    expect(widths16.status).toBeGreaterThanOrEqual(112)
+    expect(widths16.menu).toBeLessThanOrEqual(48)
+
+    // Scale root font-size from 16px to 20px: w-24 grows to 120px, menu grows to 55px ->
+    // 140 + 120 + 55 = 315 > 310 -> fallback activates so Service NEVER drops below 140px!
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = "20px"
+    })
+    await page.waitForTimeout(100)
+    try {
+      const [at20] = await auditTables(page, scaleSel)
+      expect(at20.overflowFallback).toBe(true)
+      expectCleanAudits([at20], "Width & Rem 310px @ 20px root", {
+        allowFallbackOverflow: true,
+      })
+
+      // Enter Select Mode @ 20px root (checkbox scales to 50px): Service still >= 140px!
+      await page
+        .locator("#lab-width-scale-table")
+        .getByRole("button", { name: "Select", exact: true })
+        .click()
+      await page.waitForTimeout(80)
+      const [at20Select] = await auditTables(page, scaleSel)
+      expect(at20Select.overflowFallback).toBe(true)
+      expectCleanAudits([at20Select], "Width & Rem 310px @ 20px Select Mode", {
+        allowFallbackOverflow: true,
+      })
+    } finally {
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = ""
+      })
+    }
+  })
+
+  test("12. All-responsive table retains a usable column and interactive RowLink below threshold", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "desktop all-responsive column retention")
+
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto("/components/tables/matrix")
+    await page.waitForLoadState("networkidle")
+
+    const lab = page.locator("#matrix-budget-lab")
+    await lab.scrollIntoViewIfNeeded()
+    await lab.getByRole("radio", { name: "All Responsive" }).click()
+
+    const sel = '#lab-all-responsive-table table[data-slot="table"]'
+
+    // Below 600px (245px): both columns are priority-2, yet Service + RowLink stay rendered!
+    await setLabWidth(page, 245)
+    const [below] = await auditTables(page, sel)
+    expectCleanAudits([below], "All Responsive 245px")
+    expect(below.colIds).toEqual(["name"])
+    await expect(
+      page.locator('#lab-all-responsive-table tbody tr:first-child a[data-row-link]')
+    ).toHaveAttribute("href", "/demo/items/item-001")
+
+    // Above 600px (620px): both priority-2 columns appear.
+    await setLabWidth(page, 620)
+    const [above] = await auditTables(page, sel)
+    expectCleanAudits([above], "All Responsive 620px")
+    expect(above.colIds).toEqual(["name", "status"])
   })
 })

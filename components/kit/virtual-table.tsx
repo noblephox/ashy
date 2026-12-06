@@ -27,6 +27,7 @@ import { useVirtualizer } from "@tanstack/react-virtual"
 import { TableToolbar } from "@/components/kit/columns-menu"
 import {
   columnOptionsOf,
+  flattenTanStackLeafColumns,
   hiddenByWidth,
   visibilityState,
   type Columns,
@@ -34,7 +35,8 @@ import {
 import { RowAction, RowLink } from "@/components/kit/row-link"
 import { SortHead } from "@/components/kit/sort-head"
 import {
-  parseWidthClassPx,
+  columnHeadStyle,
+  parseLegacyResponsiveVisibility,
   tableColumnClass,
   tableHeadClass,
   type ColumnBudgetItem,
@@ -175,15 +177,14 @@ export function VirtualTable<TData extends RowData>({
   const [rowHeight, setRowHeight] = useState(ROW_H)
   const [headerHeight, setHeaderHeight] = useState(36)
 
+  const leafColumns = useMemo(
+    () => flattenTanStackLeafColumns(columns),
+    [columns]
+  )
   const userBudgetItems = useMemo<ColumnBudgetItem[]>(() => {
     const items: ColumnBudgetItem[] = []
-    for (const column of columns) {
-      const colId =
-        column.id ??
-        ("accessorKey" in column && typeof column.accessorKey === "string"
-          ? column.accessorKey
-          : undefined)
-      if (!colId || visibility.hidden.has(colId)) continue
+    for (const { id: colId, column } of leafColumns) {
+      if (visibility.hidden.has(colId)) continue
       const meta = column.meta
       items.push({
         id: colId,
@@ -191,29 +192,32 @@ export function VirtualTable<TData extends RowData>({
         width: meta?.width,
         minWidth: meta?.minWidth,
         className: meta?.className,
-        hideable:
-          meta?.hideable !== false && column.enableHiding !== false,
+        hideable: meta?.hideable !== false && column.enableHiding !== false,
         cellKind: meta?.cellKind,
       })
     }
     return items
-  }, [columns, visibility.hidden])
+  }, [leafColumns, visibility.hidden])
 
   const useFixedLayout =
     fixedLayout ??
-    userBudgetItems.some((c) => {
-      const raw = columns.find(
-        (col) =>
-          (col.id ??
-            ("accessorKey" in col && typeof col.accessorKey === "string"
-              ? col.accessorKey
-              : undefined)) === c.id
-      )
-      return Boolean(raw?.meta?.wrap || c.width || c.priority || c.minWidth)
+    leafColumns.some(({ id: colId, column }) => {
+      if (visibility.hidden.has(colId)) return false
+      const m = column.meta
+      return Boolean(m?.wrap || m?.width || m?.priority || m?.minWidth)
     })
   const hasBudgetRules =
     useFixedLayout ||
-    userBudgetItems.some((c) => Boolean(c.priority || c.minWidth))
+    userBudgetItems.some((c) => {
+      const legacy = parseLegacyResponsiveVisibility(c.className)
+      return Boolean(
+        c.priority ||
+          c.minWidth ||
+          legacy.viewportMinPx !== null ||
+          legacy.containerMinPx !== null ||
+          legacy.alwaysHidden
+      )
+    })
 
   const budget = useTableColumnBudget(scroller, userBudgetItems, {
     enabled: hasBudgetRules,
@@ -360,10 +364,10 @@ export function VirtualTable<TData extends RowData>({
             aria-label={label}
             aria-rowcount={rows.length + 1}
             data-overflow-fallback={
-              budget.overflowFallback ? "true" : undefined
+              useFixedLayout && budget.overflowFallback ? "true" : undefined
             }
             style={
-              budget.minTableWidth
+              useFixedLayout && budget.minTableWidth
                 ? { minWidth: budget.minTableWidth }
                 : undefined
             }
@@ -384,20 +388,15 @@ export function VirtualTable<TData extends RowData>({
                 >
                   {group.headers.map((header) => {
                     const meta = header.column.columnDef.meta
-                    const fixedPx = parseWidthClassPx(
-                      meta?.width,
-                      meta?.className
-                    )
                     const headStyle =
-                      meta?.minWidth !== undefined &&
-                      fixedPx !== null &&
-                      meta.minWidth > fixedPx
-                        ? { width: meta.minWidth }
+                      !header.isPlaceholder && header.colSpan === 1
+                        ? columnHeadStyle(meta ?? {}, budget.rootFontPx)
                         : undefined
                     return (
                       <SortHead
                         key={header.id}
                         colId={header.column.id}
+                        colSpan={header.colSpan > 1 ? header.colSpan : undefined}
                         style={headStyle}
                         sorted={header.column.getIsSorted()}
                         align={meta?.align}
