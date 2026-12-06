@@ -542,10 +542,20 @@ body:is([data-has-form-bar], [data-has-bulk-bar])
   padding-inline-end: 0.15em;
 }
 
-/* Uniform 24px gutters between adjacent cards, card-grids, and stat-grids inside
-   32px (gap-8) page stacks without affecting tighter gap-6 / gap-3 containers. */
+/* Uniform 24px gutters between adjacent cards, card-grids, stat-grids, facts
+   strips, and MainAside bands inside 32px (gap-8) page stacks without affecting
+   tighter gap-6 / gap-3 containers. */
 .gap-8
-  > :is([data-slot="card"], [data-slot="card-grid"], [data-slot="stat-grid"])
-  + :is([data-slot="card"], [data-slot="card-grid"]) {
+  > :is(
+    [data-slot="card"],
+    [data-slot="card-grid"],
+    [data-slot="stat-grid"],
+    [data-slot="facts"]
+  )
+  + :is(
+    [data-slot="card"],
+    [data-slot="card-grid"],
+    [data-slot="main-aside"]
+  ) {
   margin-top: -0.5rem;
 }

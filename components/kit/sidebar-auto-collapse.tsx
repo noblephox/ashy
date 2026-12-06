@@ -5,20 +5,31 @@ import { useEffect, useRef } from "react"
 import { useSidebar } from "@/components/ui/sidebar"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 
-/** md ≤ width < lg: the expanded sidebar would leave ~500px for tables. */
-const TABLET = "(min-width: 768px) and (max-width: 1023px)"
+/**
+ * Default viewport width below which the expanded sidebar auto-folds to its
+ * 48px icon rail (`768px..1279px`), giving narrow desktops (+208px) enough
+ * horizontal budget so TabsList, FilterBar, MainAside, and tables never cramp.
+ */
+export const SIDEBAR_AUTO_COLLAPSE_BELOW = 1280
 
 const writeCookie = (open: boolean) => {
   document.cookie = `sidebar_state=${open}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax`
 }
 
 /**
- * Folds the sidebar to its icon rail on tablet widths and gives it back
- * when the window grows to lg again. The user's saved preference (the
- * `sidebar_state` cookie) is left as it was, so a desktop reload is unchanged.
+ * Folds the sidebar to its icon rail on tablet and narrow-desktop widths
+ * (`768px` up to `below - 1`, default `1279px`) and gives it back when the
+ * window grows to `below` (`xl`, `1280px`) again. Below `768px` the sidebar
+ * renders as an off-canvas `Sheet` popover. The user's saved preference (the
+ * `sidebar_state` cookie) is preserved so desktop reloads stay unchanged.
  * Renders nothing; must sit inside AppShell (SidebarProvider).
  */
-export function SidebarAutoCollapse() {
+export function SidebarAutoCollapse({
+  below = SIDEBAR_AUTO_COLLAPSE_BELOW,
+}: {
+  /** Fold to icon rail below this viewport width in px (min 769; default 1280). */
+  below?: number
+} = {}) {
   const { open, setOpen } = useSidebar()
   const openRef = useRef(open)
   const saved = useRef<boolean | null>(null)
@@ -29,15 +40,15 @@ export function SidebarAutoCollapse() {
 
   // Layout effect: fold before the first client paint after hydration.
   useIsomorphicLayoutEffect(() => {
-    const mql = window.matchMedia(TABLET)
+    const maxPx = Math.max(768, Math.round(below) - 1)
+    const mql = window.matchMedia(`(min-width: 768px) and (max-width: ${maxPx}px)`)
     const apply = () => {
       if (mql.matches) {
         if (saved.current === null) {
           saved.current = openRef.current
           if (openRef.current) {
             // The server rendered it expanded (the cookie): fold it without
-            // the 200ms width transition, so a tablet reload shows no
-            // collapse animation (the flag lives two frames).
+            // the 200ms width transition, so a reload shows no collapse flash.
             const root = document.documentElement
             root.dataset.sidebarInstant = ""
             requestAnimationFrame(() =>
@@ -56,7 +67,7 @@ export function SidebarAutoCollapse() {
     apply()
     mql.addEventListener("change", apply)
     return () => mql.removeEventListener("change", apply)
-  }, [setOpen])
+  }, [setOpen, below])
 
   return null
 }

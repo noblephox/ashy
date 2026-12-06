@@ -37,6 +37,7 @@ export function Facts({
   )
   return (
     <dl
+      data-slot="facts"
       data-badge-size="regular"
       className={cn(
         "surface-divided grid-cols-2 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none",

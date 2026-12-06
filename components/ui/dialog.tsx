@@ -46,21 +46,33 @@ function DialogOverlay({
   )
 }
 
+const DIALOG_SIZE = {
+  sm: "sm:max-w-sm",
+  default: "sm:max-w-lg",
+  lg: "sm:max-w-2xl",
+  xl: "sm:max-w-4xl",
+} as const
+
 function DialogContent({
   className,
   children,
   showCloseButton = true,
+  size = "default",
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean
+  /** Dialog width preset (`default` = `sm:max-w-lg` / 512px so inspection popups fit without scrolling). */
+  size?: keyof typeof DIALOG_SIZE
 }) {
   return (
     <DialogPortal>
       <DialogOverlay />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
+        data-size={size}
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto overscroll-contain rounded-xl bg-popover p-4 text-sm text-popover-foreground shadow-popup ring-1 ring-foreground/10 transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none sm:max-w-sm data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:pointer-events-none data-ending-style:scale-95 data-ending-style:opacity-0",
+          "fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto overscroll-contain rounded-xl bg-popover p-4 text-sm text-popover-foreground shadow-popup ring-1 ring-foreground/10 transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:pointer-events-none data-ending-style:scale-95 data-ending-style:opacity-0",
+          DIALOG_SIZE[size],
           className
         )}
         {...props}

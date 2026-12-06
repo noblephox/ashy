@@ -400,6 +400,7 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
       { width: 1440, height: 900, name: "1440x900 desktop" },
       { width: 1920, height: 1080, name: "1920x1080 wide" },
       { width: 2560, height: 1440, name: "2560x1440 ultrawide" },
+      { width: 3440, height: 1440, name: "3440x1440 super-ultrawide" },
     ]
 
     for (const vp of viewports) {
@@ -1031,7 +1032,7 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
     await expect(page.getByRole("menuitem", { name: "Inspect" })).toBeVisible()
     await page.keyboard.press("Escape")
 
-    // 7e. Real contained AppShell (/demo/items) with icon rail toggle + tablet sidebar sheet.
+    // 7e. Real contained AppShell (/demo/items) with icon rail toggle, earlier auto-collapse (<1280px), ultrawide 3440px, + tablet sheet.
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto("/demo/items")
     await page.waitForLoadState("networkidle")
@@ -1039,6 +1040,27 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
     await page.getByRole("button", { name: "Toggle Sidebar" }).click()
     await page.waitForTimeout(260)
     expectCleanAudits(await auditTables(page), "/demo/items 1440px collapsed icon rail")
+    await page.getByRole("button", { name: "Toggle Sidebar" }).click()
+    await page.waitForTimeout(260)
+
+    // Earlier auto-collapse (TODO #2): at 1200px (< 1280px), sidebar auto-folds to icon rail.
+    await page.setViewportSize({ width: 1200, height: 800 })
+    await page.waitForTimeout(260)
+    await expect(page.locator('[data-slot="sidebar"]').first()).toHaveAttribute(
+      "data-state",
+      "collapsed"
+    )
+    expectCleanAudits(await auditTables(page), "/demo/items 1200px auto-folded rail")
+
+    // Ultrawide scaling (TODO #3): PAGE_CONTAINER caps at 96rem (1536px) centered at 3440px.
+    await page.setViewportSize({ width: 3440, height: 1440 })
+    await page.waitForTimeout(260)
+    expectCleanAudits(await auditTables(page), "/demo/items 3440px ultrawide")
+    const containerW = await page.evaluate(() => {
+      const frame = document.querySelector<HTMLElement>('[data-slot="main-scroll"] > div')
+      return frame ? Math.round(frame.getBoundingClientRect().width) : 0
+    })
+    expect(containerW).toBeLessThanOrEqual(1536)
 
     // Tablet width with sheet sidebar opened over /demo/items.
     await page.setViewportSize({ width: 768, height: 1024 })

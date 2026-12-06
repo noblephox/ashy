@@ -128,6 +128,8 @@ export function VirtualTable<TData extends RowData>({
   rowHref,
   onRowOpen,
   rowLabel,
+  mobileRow,
+  mobileRowHeight = 64,
   fixedLayout,
   height = 560,
   empty,
@@ -147,6 +149,10 @@ export function VirtualTable<TData extends RowData>({
   /** Drawer/dialog row opener (accessible stretched `<button>` sibling to `rowHref`). */
   onRowOpen?: (row: TData) => void
   rowLabel?: (row: TData) => string
+  /** Optional virtualized mobile card renderer shown below `sm` instead of the table. */
+  mobileRow?: (row: TData) => React.ReactNode
+  /** Estimated/fixed height in px per mobile card row (default `64`). */
+  mobileRowHeight?: number
   /** Use `table-fixed` for strict non-scrollable viewport budget (auto-enabled when columns use `wrap`/`width`). */
   fixedLayout?: boolean
   /** The scroller's height in px (it never grows past the rows). */
@@ -332,7 +338,10 @@ export function VirtualTable<TData extends RowData>({
   return (
     <div className={cn("grid min-w-0 gap-3", className)}>
       {rows.length > 0 && (toolbar || columnsKey) ? (
-        <TableToolbar visibility={columnsKey ? visibility : undefined}>
+        <TableToolbar
+          visibility={columnsKey ? visibility : undefined}
+          menuClassName={mobileRow ? "max-sm:hidden" : undefined}
+        >
           {toolbar}
         </TableToolbar>
       ) : null}
@@ -344,7 +353,10 @@ export function VirtualTable<TData extends RowData>({
         aria-label={`${label}, ${num(rows.length)} rows, scrolls`}
         tabIndex={0}
         style={{ maxHeight: height }}
-        className="min-w-0 scroll-pt-9 overflow-auto surface @container/table outline-none [overflow-anchor:none] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+        className={cn(
+          "min-w-0 scroll-pt-9 overflow-auto surface @container/table outline-none [overflow-anchor:none] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+          mobileRow && "max-sm:hidden"
+        )}
       >
         {/* Keeping a stable total minHeight wrapper prevents WebKit from
             clamping scrollTop to 0 mid-commit when React removes old rows and
@@ -544,6 +556,116 @@ export function VirtualTable<TData extends RowData>({
           </table>
         </div>
       </div>
+      {mobileRow ? (
+        <VirtualMobileList
+          label={label}
+          rows={rows.map((r) => ({ id: r.id, original: r.original }))}
+          mobileRow={mobileRow}
+          rowHref={rowHref}
+          onRowOpen={onRowOpen}
+          rowLabel={rowLabel}
+          height={height}
+          rowHeight={mobileRowHeight}
+          empty={empty}
+        />
+      ) : null}
+    </div>
+  )
+}
+
+function VirtualMobileList<TData>({
+  label,
+  rows,
+  mobileRow,
+  rowHref,
+  onRowOpen,
+  rowLabel,
+  height,
+  rowHeight,
+  empty,
+}: {
+  label: string
+  rows: { id: string; original: TData }[]
+  mobileRow: (row: TData) => React.ReactNode
+  rowHref?: (row: TData) => string
+  onRowOpen?: (row: TData) => void
+  rowLabel?: (row: TData) => string
+  height: number
+  rowHeight: number
+  empty: React.ReactNode
+}) {
+  const scroller = useRef<HTMLDivElement>(null)
+  // eslint-disable-next-line react-hooks/incompatible-library -- not compiler-memoized
+  const virtualizer = useVirtualizer({
+    count: rows.length,
+    getScrollElement: () => scroller.current,
+    estimateSize: () => rowHeight,
+    getItemKey: (index) => rows[index]?.id ?? index,
+    overscan: OVERSCAN,
+    initialRect: { width: 0, height },
+    useFlushSync: false,
+  })
+  const items = virtualizer.getVirtualItems()
+  const before = items.length ? items[0].start : 0
+  const after = items.length
+    ? virtualizer.getTotalSize() - items[items.length - 1].end
+    : 0
+
+  return (
+    <div
+      ref={scroller}
+      data-slot="virtual-table-mobile-scroll"
+      role="region"
+      aria-label={`${label}, ${num(rows.length)} rows, scrolls`}
+      tabIndex={0}
+      style={{ maxHeight: height }}
+      className="min-w-0 overflow-auto surface outline-none [overflow-anchor:none] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:hidden"
+    >
+      {rows.length === 0 ? (
+        <div className="p-6 text-center text-sm text-muted-foreground">
+          {empty}
+        </div>
+      ) : (
+        <div style={{ minHeight: virtualizer.getTotalSize() }}>
+          <ul aria-label={label} className="divide-y">
+            {before > 0 ? (
+              <li aria-hidden style={{ height: before }} />
+            ) : null}
+            {items.map((item) => {
+              const row = rows[item.index]
+              if (!row) return null
+              const href = rowHref ? safeHref(rowHref(row.original)) : undefined
+              const interactive = Boolean(href || onRowOpen)
+              return (
+                <li
+                  key={item.key.toString()}
+                  aria-setsize={rows.length}
+                  aria-posinset={item.index + 1}
+                  style={{ minHeight: rowHeight }}
+                  className={cn(
+                    "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 px-4 py-2.5 text-sm",
+                    interactive && "row-host"
+                  )}
+                >
+                  {href ? (
+                    <RowLink
+                      href={href}
+                      label={rowLabel?.(row.original) ?? "Open row"}
+                    />
+                  ) : onRowOpen ? (
+                    <RowAction
+                      onClick={() => onRowOpen(row.original)}
+                      label={rowLabel?.(row.original) ?? "Open row"}
+                    />
+                  ) : null}
+                  {mobileRow(row.original)}
+                </li>
+              )
+            })}
+            {after > 0 ? <li aria-hidden style={{ height: after }} /> : null}
+          </ul>
+        </div>
+      )}
     </div>
   )
 }

@@ -21,11 +21,15 @@ import {
   DateRangeField,
   formatDateRange,
 } from "@/components/kit/date-range-field"
+import { KeyValueGrid } from "@/components/kit/key-value-grid"
+import { VIEWPORT_FLOORS } from "@/components/kit/layout"
 import { ListTable } from "@/components/kit/list-table"
 import { Meter, MeterStack } from "@/components/kit/meter"
 import { NumberField } from "@/components/kit/number-field"
 import { OverflowRow } from "@/components/kit/overflow-row"
 import { Section } from "@/components/kit/page-header"
+import { SIDEBAR_AUTO_COLLAPSE_BELOW } from "@/components/kit/sidebar-auto-collapse"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useLive } from "@/hooks/use-live"
@@ -366,5 +370,39 @@ describe("REVIEW.md Pass #10 structural fixes", () => {
     const th = screen.getByRole("columnheader", { name: "Service name" })
     expect(th).toHaveClass("whitespace-nowrap")
     expect(th).not.toHaveClass("whitespace-normal")
+  })
+
+  it("TODO #2/#3: exports viewport floors, earlier sidebar collapse (1280px), KeyValueGrid wrap safety, and DialogContent size presets", () => {
+    expect(VIEWPORT_FLOORS).toEqual({
+      mobile: 375,
+      desktop: 1024,
+      ultrawide: [1920, 2560, 3440],
+    })
+    expect(SIDEBAR_AUTO_COLLAPSE_BELOW).toBe(1280)
+
+    const { container } = render(
+      <>
+        <KeyValueGrid
+          values={{
+            signature:
+              "t=1796561200,v1=4f9a8e7d6c5b4a3210fedcba9876543210fedcba9876543210",
+          }}
+        />
+        <Dialog open>
+          <DialogContent size="lg">
+            <DialogTitle>Inspection</DialogTitle>
+            <div>Details</div>
+          </DialogContent>
+        </Dialog>
+      </>
+    )
+    const dl = container.querySelector("dl")
+    expect(dl).toHaveClass("grid-cols-[minmax(7rem,auto)_minmax(0,1fr)]")
+    const valSpan = container.querySelector("dd span")
+    expect(valSpan).toHaveClass("[overflow-wrap:anywhere]")
+
+    const popup = document.querySelector('[data-slot="dialog-content"]')
+    expect(popup).toHaveAttribute("data-size", "lg")
+    expect(popup).toHaveClass("sm:max-w-2xl")
   })
 })

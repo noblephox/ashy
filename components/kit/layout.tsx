@@ -14,6 +14,18 @@ import { cn } from "@/lib/utils"
  *   moved into the header stats instead of leaving a hole.
  */
 
+/**
+ * Official viewport floors and ultrawide verification widths for the panel kit:
+ * - `mobile`: `375px` minimum supported mobile viewport
+ * - `desktop`: `1024px` minimum supported desktop viewport
+ * - `ultrawide`: `[1920, 2560, 3440]` large/ultrawide scaling check widths
+ */
+export const VIEWPORT_FLOORS = {
+  mobile: 375,
+  desktop: 1024,
+  ultrawide: [1920, 2560, 3440],
+} as const
+
 const ASIDE_WIDTH = {
   sm: "lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_20rem]",
   // Fluid (a fixed 416px aside left a 495px form at 1280): the
@@ -63,7 +75,7 @@ export function MainAside({
     <div
       data-slot="main-aside"
       className={cn(
-        "grid min-w-0 items-start gap-8 lg:gap-6 xl:gap-8",
+        "grid min-w-0 items-start gap-6",
         ASIDE_WIDTH[width],
         className
       )}

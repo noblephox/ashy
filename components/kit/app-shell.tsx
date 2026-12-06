@@ -43,12 +43,13 @@ export type ProductIcon = ComponentType<{
  * plus a slim top bar with the sidebar toggle, the breadcrumb, and page-wide
  * actions.
  *
- * - Tablets (md to lg): folded to the icon rail (`autoCollapse`), given back
- *   at lg.
- * - Desktop: collapses to an icon rail (⌘B / Ctrl+B). The sidebar writes its
- *   state to the `sidebar_state` cookie; a layout that reads it and passes
- *   `defaultOpen` restores it on reload (the demo does; the static docs don't).
- * - Phones: the sidebar becomes a sheet opened from the top bar.
+ * - Mobile (`< 768px`, down to `375px` floor): off-canvas `Sheet` popover.
+ * - Tablet & narrow desktop (`768px–1279px`): auto-folded to the 48px icon
+ *   rail (`SidebarAutoCollapse`, configurable via `autoCollapseBelow`), giving
+ *   `TabsList`, `FilterBar`, `MainAside`, and tables `+208px` of room; restored
+ *   at `>= 1280px` (`xl`).
+ * - Desktop (`>= 1280px` through ultrawide `1920/2560/3440px`): expanded 256px
+ *   sidebar, collapsible via `⌘B` / Ctrl+B and persisted in `sidebar_state`.
  * - The page itself never scrolls: the shell is one screen tall and only the
  *   content under the top bar scrolls (`data-slot="main-scroll"`). So the top
  *   bar can't be dragged away by overscroll, and the scrollbar starts below it.
@@ -70,6 +71,7 @@ export function AppShell({
   crumbs,
   breadcrumb,
   autoCollapse,
+  autoCollapseBelow,
   commandPalette = false,
   paletteIndex,
   paletteIndexUrl,
@@ -98,11 +100,14 @@ export function AppShell({
    */
   breadcrumb?: React.ReactNode
   /**
-   * Fold the sidebar between md and lg (SidebarAutoCollapse), so a tablet
-   * keeps the page's width. Default: on for the icon rail, off for
-   * `offcanvas`, where folding hides the nav entirely (opt in with `true`).
+   * Fold the sidebar across tablet and narrow-desktop widths (`768px` up to
+   * `autoCollapseBelow - 1`, default `1279px`) so tab bars, toolbars, and
+   * tables keep comfortable room. Default: on for the icon rail, off for
+   * `offcanvas` (opt in with `true`).
    */
   autoCollapse?: boolean
+  /** Viewport width (px) below which `autoCollapse` folds the sidebar (default `1280`). */
+  autoCollapseBelow?: number
   /** ⌘K / Ctrl+K: the command palette, and its button in the top bar. */
   commandPalette?: boolean
   /** Extra static palette rows: a docs site's section headings (`PaletteEntry`). */
@@ -128,7 +133,7 @@ export function AppShell({
       {/* The skip link is invisible until focused, then a pill: not clickable text. */}
       <SkipLink />
       {(autoCollapse ?? collapsible === "icon") ? (
-        <SidebarAutoCollapse />
+        <SidebarAutoCollapse below={autoCollapseBelow} />
       ) : null}
       <Sidebar collapsible={collapsible}>
         {/* No lines around header and footer; shadcn's p-2 around the

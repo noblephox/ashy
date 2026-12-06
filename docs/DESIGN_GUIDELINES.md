@@ -41,10 +41,12 @@ Loaded in `app/layout.tsx` via `next/font/google` with both `latin` and `cyrilli
 - Top header bar: `h-14` (`56px`), `border-b border-shell-line`, containing `SidebarTrigger`, vertical `Separator`, `ShellBreadcrumb`/`PanelBreadcrumb`, `CommandPalette` trigger (`⌘K`), optional page `actions`, and `ThemeSwitcher`.
 - Content column: `PAGE_CONTAINER` (`mx-auto grid w-full max-w-[96rem] gap-8 px-4 pt-6 pb-6 sm:px-6 lg:px-8 [&>*]:min-w-0`).
 - Pinned footer band (`#shell-foot`): hosts `FormBar` portaled out of forms so submit buttons stay visible while scrolling.
-- Responsive sidebar:
-  - `< md` (mobile): off-canvas sheet.
-  - `md` to `lg` (tablet): auto-collapses to icon rail (`SidebarAutoCollapse`).
-  - `>= lg` (desktop): expanded sidebar, collapsible via `⌘B` / top-bar toggle, persisted in `sidebar_state` cookie (`SameSite=Lax`).
+- Responsive sidebar & viewport floors (`VIEWPORT_FLOORS` in `components/kit/layout.tsx`):
+  - **Minimum supported viewports:** `375px` mobile, `1024px` desktop; ultrawide scaling verified at `1920px`, `2560px`, and `3440px` (`PAGE_CONTAINER` caps at `96rem` / `1536px` centered so lines, `CardGrid`, `MainAside`, and tables keep balanced density).
+  - `< 768px` (`< md`, mobile): off-canvas `Sheet` popover opened from the top bar.
+  - `768px – 1279px` (`md` to `< xl`, tablet & narrow desktop): auto-collapses to the `48px` icon rail (`SidebarAutoCollapse`, configurable via `autoCollapseBelow`) so `TabsList`, `FilterBar`, `MainAside`, and tables never cramp or scroll tabs sideways.
+  - `>= 1280px` (`xl+`, desktop → ultrawide): expanded `256px` sidebar, collapsible via `⌘B` / top-bar toggle, persisted in `sidebar_state` cookie (`SameSite=Lax`).
+- **Dialogs & popups:** `DialogContent` supports `size="sm" | "default" | "lg" | "xl"` (default `"default"` = `sm:max-w-lg` / `512px`) so inspection and form popups fit within the minimum desktop viewport without vertical scrollbars; `KeyValueGrid` uses `minmax(0, 1fr)` + `[overflow-wrap:anywhere]` so unspaced tokens never bleed past dialog borders.
 
 ### Surfaces & Elevation
 | Utility / Token | Definition | When to use |
@@ -143,7 +145,7 @@ Badges and `<Tag>` size automatically by container context (no manual prop guess
 - **Field structure (`components/ui/field.tsx`)**: wrap every input in `<Field data-invalid={Boolean(err) || undefined}>` with `<FieldLabel>`, control (`aria-invalid`), optional `<FieldDescription>`, and `<FieldError>` (styled with WCAG AA `text-danger-fg`). When a field has a validation error, replace its hint with `<FieldError>` instead of showing both.
 - **Form submission & dirty state**:
   - End every create/edit/settings form with `<FormBar>` (portals into `#shell-foot`, binds `⌘S`, shows dirty status and form-level errors).
-  - Guard unsaved edits with `const guard = useLeaveGuard(dirty && !saving)` **and** render `<LeaveGuardDialog guard={guard} />` so in-app navigation shows the confirmation dialog instead of silently trapping the user.
+  - Guard unsaved edits with `const guard = useLeaveGuard(dirty, { onSave })` (pass `false` once saving succeeds) **and** render `<LeaveGuardDialog guard={guard} />` so in-app navigation shows the confirmation dialog instead of silently trapping the user.
   - Map server `422` responses with `fieldErrors(err, FIELD_LIST)` from `lib/api.ts`.
 
 ---

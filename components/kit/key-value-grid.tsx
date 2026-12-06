@@ -71,7 +71,11 @@ function Value({ label, value }: { label: string; value: unknown }) {
         {valueText(value)}
       </code>
     )
-  return <span className="tabular-nums">{valueText(value)}</span>
+  return (
+    <span className="min-w-0 [overflow-wrap:anywhere] tabular-nums">
+      {valueText(value)}
+    </span>
+  )
 }
 
 /**
@@ -135,8 +139,8 @@ export function KeyValueGrid({
   }
 
   return (
-    <div className={cn("grid gap-3", className)}>
-      <dl className="grid grid-cols-[minmax(7rem,auto)_1fr] gap-x-4 gap-y-1.5 text-sm">
+    <div className={cn("grid min-w-0 gap-3", className)}>
+      <dl className="grid grid-cols-[minmax(7rem,auto)_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
         {keys.map((key) => (
           <div key={key} className="contents">
             <dt
