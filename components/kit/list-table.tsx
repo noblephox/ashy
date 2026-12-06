@@ -2,7 +2,7 @@
 
 import { useId, useMemo, useRef, useState } from "react"
 
-import { BulkBar } from "@/components/kit/bulk-bar"
+import { BulkBar, tableHome } from "@/components/kit/bulk-bar"
 import { TableToolbar } from "@/components/kit/columns-menu"
 import { RowAction, RowLink } from "@/components/kit/row-link"
 import {
@@ -14,6 +14,7 @@ import {
 import {
   columnWrapContentClass,
   tableColumnClass,
+  tableHeadClass,
   type ColumnPriority,
   type ColumnWrap,
 } from "@/components/kit/table-columns"
@@ -253,9 +254,20 @@ export function ListTable<T>({
     selection && selectionMode === "toggle" && selectModeActive
   )
 
+  const selectToggleRef = useRef<HTMLButtonElement>(null)
   const exitSelectMode = () => {
+    const hadFocusInTable =
+      typeof document !== "undefined" &&
+      Boolean(root.current?.contains(document.activeElement))
     selection?.clear()
     setSelectMode(false)
+    if (hadFocusInTable) {
+      window.setTimeout(() => {
+        const target =
+          selectToggleRef.current ?? tableHome(root.current)
+        target?.focus()
+      }, 0)
+    }
   }
 
   const options = useMemo(() => listColumnOptions(columns), [columns])
@@ -285,8 +297,7 @@ export function ListTable<T>({
   const showHeader = showSkeleton || rows.length > 0
   const span = shown.length + (showSelectColumn ? 1 : 0)
   const useFixedLayout =
-    fixedLayout ??
-    shown.some((c) => Boolean(c.wrap || c.width || c.priority !== undefined))
+    fixedLayout ?? shown.some((c) => Boolean(c.wrap || c.width))
   // The row link lives in the first column that is never hidden, so it is
   // there at every width (a `hidden md:table-cell` column would hide it).
   const linkColumn = Math.max(
@@ -308,6 +319,7 @@ export function ListTable<T>({
       </Button>
     ) : (
       <Button
+        ref={selectToggleRef}
         type="button"
         variant="outline"
         onClick={() => setSelectMode(true)}
@@ -341,7 +353,7 @@ export function ListTable<T>({
         else selection?.clear()
       }}
     >
-      {(rows.length > 0 || loading) &&
+      {(rows.length > 0 || loading || inToggleSelectMode) &&
       (toolbar ||
         columnsKey ||
         showSelectToggle ||
@@ -401,7 +413,7 @@ export function ListTable<T>({
                           : null
                     }
                     align={column.align}
-                    className={tableColumnClass(column)}
+                    className={tableHeadClass(column)}
                     onSort={
                       column.sort && onSortChange
                         ? () =>
@@ -494,8 +506,10 @@ export function ListTable<T>({
                           {at === linkColumn ? (
                             inToggleSelectMode && selection ? (
                               <RowAction
-                                label={`Toggle ${selectLabel?.(row) ?? "row"}`}
+                                label={selectLabel?.(row) ?? "Select row"}
                                 pressed={selection.isSelected(rowId)}
+                                tabIndex={-1}
+                                preventShiftTextSelect
                                 onClick={(event) => {
                                   selection.toggle(
                                     rowId,
@@ -601,8 +615,10 @@ export function ListTable<T>({
                     ) : null}
                     {inToggleSelectMode && selection ? (
                       <RowAction
-                        label={`Toggle ${selectLabel?.(row) ?? "row"}`}
+                        label={selectLabel?.(row) ?? "Select row"}
                         pressed={selection.isSelected(rowId)}
+                        tabIndex={-1}
+                        preventShiftTextSelect
                         onClick={(event) => {
                           selection.toggle(
                             rowId,
@@ -643,7 +659,7 @@ export function ListTable<T>({
         </div>
       ) : null}
       {footer}
-      {showSelectColumn && selection && bulkActions ? (
+      {selection && bulkActions ? (
         <BulkBar
           count={selection.count}
           noun={selectionNoun}

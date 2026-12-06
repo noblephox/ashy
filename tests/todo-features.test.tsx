@@ -21,6 +21,7 @@ import {
   DateRangeField,
   formatDateRange,
 } from "@/components/kit/date-range-field"
+import { ListTable } from "@/components/kit/list-table"
 import { Meter, MeterStack } from "@/components/kit/meter"
 import { NumberField } from "@/components/kit/number-field"
 import { OverflowRow } from "@/components/kit/overflow-row"
@@ -114,14 +115,30 @@ describe("usePoll & useLive keepPreviousData", () => {
     act(() => resolveNext("failed-rows"))
     await waitFor(() => expect(result.current.data).toBe("failed-rows"))
   })
+
+  it("useLive with keepPreviousData does not leak a mismatched SSR initialKey on mount", () => {
+    const fetcher = vi.fn(() => new Promise<string>(() => {}))
+    const { result } = renderHook(() =>
+      useLive(fetcher, {
+        key: "failed",
+        initial: "all-rows-seed",
+        initialKey: "all",
+        initialAt: Date.now(),
+        every: 30_000,
+        keepPreviousData: true,
+      })
+    )
+    expect(result.current.data).toBeUndefined()
+    expect(result.current.seeded).toBe(false)
+  })
 })
 
 describe("Meter variant='inline' & MeterStack", () => {
-  it("renders compact single-line accessible meters inside MeterStack", () => {
+  it("renders compact single-line accessible meters inside MeterStack without clamping overflow text", () => {
     const { container } = render(
       <MeterStack>
         <Meter variant="inline" label="CPU" value={64} max={100} warnAt={0.85} />
-        <Meter variant="inline" label="MEM" value={91} max={100} warnAt={0.85} />
+        <Meter variant="inline" label="Memory" value={120} max={100} warnAt={0.85} />
       </MeterStack>
     )
     expect(
@@ -131,13 +148,15 @@ describe("Meter variant='inline' & MeterStack", () => {
     expect(meters).toHaveLength(2)
     expect(meters[0]).toHaveAttribute("aria-valuenow", "64")
     expect(screen.getByText("64%")).toBeInTheDocument()
-    expect(screen.getByText("91%")).toHaveClass("text-warn-fg")
+    expect(screen.getByText("120%")).toHaveClass("text-warn-fg")
+    expect(screen.getByText("Memory")).not.toHaveClass("w-8")
   })
 })
 
 describe("DateField clearable & DateRangeField", () => {
-  it("formats smart ranges compactly", () => {
+  it("formats smart ranges compactly and normalizes inverted ranges", () => {
     expect(formatDateRange("2026-11-10", "2026-11-18")).toBe("Nov 10 – 18, 2026")
+    expect(formatDateRange("2026-11-18", "2026-11-10")).toBe("Nov 10 – 18, 2026")
     expect(formatDateRange("2026-10-28", "2026-11-04")).toBe(
       "Oct 28 – Nov 4, 2026"
     )
@@ -146,7 +165,7 @@ describe("DateField clearable & DateRangeField", () => {
     )
   })
 
-  it("DateField clearable clears value via sibling button without nesting buttons", () => {
+  it("DateField clearable clears value via sibling 24px button and returns focus to trigger", () => {
     const onChange = vi.fn()
     render(
       <DateField
@@ -157,15 +176,18 @@ describe("DateField clearable & DateRangeField", () => {
         onChange={onChange}
       />
     )
+    const trigger = screen.getByRole("button", { name: "Due: Nov 18, 2026" })
     const clearBtn = screen.getByRole("button", { name: "Clear Due" })
     expect(clearBtn.parentElement?.tagName).toBe("DIV")
+    expect(clearBtn).toHaveClass("size-6")
     fireEvent.click(clearBtn)
     expect(onChange).toHaveBeenCalledWith("")
+    expect(document.activeElement).toBe(trigger)
   })
 
-  it("DateRangeField picks a preset and clears via inline clear button", async () => {
+  it("DateRangeField picks a preset, clears with focus return, and starts fresh from single-day range", async () => {
     const onChange = vi.fn()
-    render(
+    const { rerender } = render(
       <DateRangeField
         aria-label="Window"
         value={{ from: "2026-11-10", to: "2026-11-18" }}
@@ -174,23 +196,59 @@ describe("DateField clearable & DateRangeField", () => {
         onChange={onChange}
       />
     )
-    expect(
-      screen.getByRole("button", { name: "Window: Nov 10 – 18, 2026" })
-    ).toBeInTheDocument()
+    const trigger = screen.getByRole("button", {
+      name: "Window: Nov 10 – 18, 2026",
+    })
+    expect(trigger).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole("button", { name: "Clear Window" }))
     expect(onChange).toHaveBeenCalledWith({ from: "", to: "" })
+    expect(document.activeElement).toBe(trigger)
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "Window: Nov 10 – 18, 2026" })
-    )
-    const presetBtn = await waitFor(() =>
-      screen.getByRole("button", { name: "Last 7d" })
+    fireEvent.click(trigger)
+    const presetBtn = await waitFor(
+      () => screen.getByRole("button", { name: "Last 7d" }),
+      { timeout: 4000 }
     )
     fireEvent.click(presetBtn)
     expect(onChange).toHaveBeenCalledWith({
       from: "2026-11-12",
       to: "2026-11-18",
+    })
+
+    // Single-day committed range (from === to): clicking that same day starts a fresh
+    // range and clicking a second day commits cleanly (GEN-74).
+    onChange.mockClear()
+    rerender(
+      <DateRangeField
+        aria-label="Window"
+        value={{ from: "2026-11-18", to: "2026-11-18" }}
+        today="2026-11-18"
+        clearable
+        onChange={onChange}
+      />
+    )
+    fireEvent.click(
+      screen.getByRole("button", { name: "Window: Nov 18, 2026" })
+    )
+    const day18 = await waitFor(
+      () => {
+        const el = document.querySelector<HTMLButtonElement>(
+          'button[data-day="2026-11-18"]'
+        )
+        expect(el).not.toBeNull()
+        return el!
+      },
+      { timeout: 4000 }
+    )
+    fireEvent.click(day18)
+    const day20 = document.querySelector<HTMLButtonElement>(
+      'button[data-day="2026-11-20"]'
+    )!
+    fireEvent.click(day20)
+    expect(onChange).toHaveBeenCalledWith({
+      from: "2026-11-18",
+      to: "2026-11-20",
     })
   })
 })
@@ -209,7 +267,12 @@ describe("OverflowRow", () => {
       },
     })
     HTMLElement.prototype.getBoundingClientRect = function () {
-      const w = this.dataset?.overflowItem !== undefined ? 120 : 360
+      const w =
+        this.dataset?.overflowItem !== undefined
+          ? 120
+          : this.dataset?.slot === "overflow-row-trigger"
+            ? 100
+            : 360
       return {
         width: w,
         height: 32,
@@ -281,5 +344,27 @@ describe("REVIEW.md Pass #10 structural fixes", () => {
     const section = container.querySelector("section")
     expect(section).toHaveClass("content-start")
     expect(section).toHaveClass("grid-rows-[auto_minmax(0,1fr)]")
+  })
+
+  it("ListTable keeps <th> headers whitespace-nowrap even when column sets wrap='clamp-2'", () => {
+    render(
+      <ListTable
+        label="Services"
+        columns={[
+          {
+            id: "name",
+            header: "Service name",
+            wrap: "clamp-2",
+            cell: (r: { id: string; name: string }) => r.name,
+          },
+        ]}
+        rows={[{ id: "1", name: "alpha" }]}
+        getRowId={(r) => r.id}
+        empty="none"
+      />
+    )
+    const th = screen.getByRole("columnheader", { name: "Service name" })
+    expect(th).toHaveClass("whitespace-nowrap")
+    expect(th).not.toHaveClass("whitespace-normal")
   })
 })

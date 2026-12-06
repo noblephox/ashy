@@ -12,8 +12,6 @@ import {
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { cn } from "@/lib/utils"
 
-const MORE_TRIGGER_RESERVE_PX = 104
-
 /**
  * Single-row, overflow-safe horizontal container for filter controls and action
  * button bars (`TODO #3`).
@@ -22,7 +20,8 @@ const MORE_TRIGGER_RESERVE_PX = 104
  * a `More (+N)` popover before the row can wrap onto a second line — preventing
  * abrupt 44px+ vertical content shifts when viewport width tightens or during
  * sidebar expand/collapse transitions. Every control in the row shares uniform
- * `h-8` height.
+ * `h-8` height. Controls placed inside should be controlled so their values
+ * persist seamlessly when moving between the inline row and the overflow popover.
  */
 export function OverflowRow({
   children,
@@ -30,6 +29,7 @@ export function OverflowRow({
   align = "center",
   gap = 12,
   moreLabel = "More",
+  activeCount = 0,
   minFirstWidth = 180,
   shrinkFirst = false,
   className,
@@ -45,6 +45,8 @@ export function OverflowRow({
   gap?: number
   /** Label prefix for the overflow trigger (default `"More"` → `"More (+N)"`). */
   moreLabel?: string
+  /** Optional count of active filters/controls inside the row (highlights More when > 0). */
+  activeCount?: number
   /** Minimum width in px for the first item when `shrinkFirst` is enabled. */
   minFirstWidth?: number
   /** Allow the first item (e.g. SearchInput) to shrink to `minFirstWidth` before collapsing trailing items. */
@@ -53,8 +55,10 @@ export function OverflowRow({
 }) {
   const items = Children.toArray(children)
   const itemCount = items.length
+  const hasTrailing = Boolean(trailing)
   const hostRef = useRef<HTMLDivElement>(null)
   const trailingRef = useRef<HTMLDivElement>(null)
+  const moreTriggerRef = useRef<HTMLButtonElement>(null)
   const itemRefs = useRef<(HTMLDivElement | null)[]>([])
   const measuredWidths = useRef<number[]>([])
   const [visibleCount, setVisibleCount] = useState(itemCount)
@@ -84,9 +88,7 @@ export function OverflowRow({
         const w = Math.ceil(node.getBoundingClientRect().width)
         if (w > 0) {
           measuredWidths.current[i] =
-            i === 0 && shrinkFirst
-              ? Math.min(w, minFirstWidth)
-              : Math.max(w, measuredWidths.current[i] ?? 0)
+            i === 0 && shrinkFirst ? Math.min(w, minFirstWidth) : w
         }
       }
     }
@@ -94,6 +96,13 @@ export function OverflowRow({
     const trailingW = trailingRef.current
       ? Math.ceil(trailingRef.current.getBoundingClientRect().width)
       : 0
+    const measuredMoreW = moreTriggerRef.current
+      ? Math.ceil(moreTriggerRef.current.getBoundingClientRect().width)
+      : 0
+    const moreReserve = Math.max(
+      measuredMoreW,
+      Math.max(104, moreLabel.length * 8 + 72)
+    )
     const budget = trailingW > 0 ? Math.max(0, avail - trailingW - gap) : avail
 
     let used = 0
@@ -106,7 +115,7 @@ export function OverflowRow({
           : (measuredWidths.current[i] ?? fallbackW)
       const nextUsed = used + (fit > 0 ? gap : 0) + w
       const remainingAfter = itemCount - 1 - i
-      const needMore = remainingAfter > 0 ? gap + MORE_TRIGGER_RESERVE_PX : 0
+      const needMore = remainingAfter > 0 ? gap + moreReserve : 0
       if (nextUsed + needMore <= budget) {
         used = nextUsed
         fit = i + 1
@@ -118,9 +127,22 @@ export function OverflowRow({
     // Keep at least the first item visible when shrinkFirst is on (e.g. Search).
     if (shrinkFirst && fit === 0 && itemCount > 0) fit = 1
 
-    setVisibleCount((prev) => (prev === fit ? prev : fit))
+    setVisibleCount((prev) => {
+      if (prev === fit) return prev
+      // Preserve keyboard focus if a collapsing item currently holds focus.
+      if (fit < prev && typeof document !== "undefined") {
+        const active = document.activeElement
+        const focusedCollapsing = itemRefs.current
+          .slice(fit, prev)
+          .some((node) => node?.contains(active))
+        if (focusedCollapsing) {
+          window.setTimeout(() => moreTriggerRef.current?.focus(), 0)
+        }
+      }
+      return fit
+    })
     if (fit >= itemCount) setOpen(false)
-  }, [gap, itemCount, minFirstWidth, shrinkFirst])
+  }, [gap, itemCount, minFirstWidth, moreLabel, shrinkFirst])
 
   useIsomorphicLayoutEffect(() => {
     recompute()
@@ -129,8 +151,12 @@ export function OverflowRow({
     const ro = new ResizeObserver(() => recompute())
     ro.observe(host)
     if (trailingRef.current) ro.observe(trailingRef.current)
+    if (moreTriggerRef.current) ro.observe(moreTriggerRef.current)
+    for (const node of itemRefs.current) {
+      if (node) ro.observe(node)
+    }
     return () => ro.disconnect()
-  }, [recompute])
+  }, [recompute, visibleCount, hasTrailing])
 
   const clampedVisible = Math.min(visibleCount, itemCount)
   const visibleItems = items.slice(0, clampedVisible)
@@ -143,7 +169,7 @@ export function OverflowRow({
       data-slot="overflow-row"
       data-overflow-count={hiddenCount}
       className={cn(
-        "flex min-w-0 flex-nowrap",
+        "flex min-w-0 flex-nowrap overflow-x-clip",
         align === "end" ? "items-end" : "items-center",
         className
       )}
@@ -160,9 +186,14 @@ export function OverflowRow({
               itemRefs.current[index] = el
             }}
             data-overflow-item={index}
+            style={
+              isShrinkableFirst
+                ? { minWidth: `${minFirstWidth}px` }
+                : undefined
+            }
             className={cn(
               isShrinkableFirst
-                ? "min-w-[180px] flex-1 max-w-xs [&_[data-slot=search-input]]:w-full"
+                ? "max-w-xs flex-1 [&_[data-slot=search-input]]:w-full"
                 : "shrink-0"
             )}
           >
@@ -177,22 +208,33 @@ export function OverflowRow({
             <PopoverTrigger
               render={
                 <Button
+                  ref={moreTriggerRef}
                   type="button"
                   variant="outline"
                   data-slot="overflow-row-trigger"
-                  aria-label={`${moreLabel} (${hiddenCount} more)`}
+                  aria-label={
+                    activeCount > 0
+                      ? `${moreLabel} (${hiddenCount} more, ${activeCount} active)`
+                      : `${moreLabel} (${hiddenCount} more)`
+                  }
                   className="shrink-0 tabular-nums"
                 />
               }
             >
               <MoreHorizontalIcon data-icon="inline-start" aria-hidden="true" />
               {moreLabel} (+{hiddenCount})
+              {activeCount > 0 ? (
+                <span
+                  aria-hidden="true"
+                  className="ml-0.5 size-1.5 rounded-full bg-primary"
+                />
+              ) : null}
             </PopoverTrigger>
             <PopoverContent
               align="end"
               data-slot="overflow-row-popover"
               className={cn(
-                "flex w-64 flex-col gap-3 p-3 [&_[data-slot=search-input]]:w-full [&_[data-slot=select-trigger]]:w-full",
+                "flex w-64 flex-col gap-3 p-3 [&_[data-slot=date-field]]:w-full [&_[data-slot=date-range-field]]:w-full [&_[data-slot=search-input]]:w-full [&_[data-slot=select-trigger]]:w-full",
                 popoverClassName
               )}
             >

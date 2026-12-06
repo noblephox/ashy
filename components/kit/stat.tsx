@@ -74,6 +74,7 @@ export function StatGrid({
 }) {
   return (
     <div
+      data-slot="stat-grid"
       className={cn(
         "surface-divided grid-cols-2 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none",
         "*:bg-card *:p-4 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2",

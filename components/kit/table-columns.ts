@@ -43,8 +43,24 @@ export function columnWrapContentClass(wrap?: ColumnWrap): string {
 }
 
 /**
+ * Composes responsive priority and width utility classes for a `<th>` header
+ * (omits cell wrapping so single-line `h-9` headers stay `whitespace-nowrap`).
+ */
+export function tableHeadClass({
+  priority,
+  width,
+  className,
+}: {
+  priority?: ColumnPriority
+  width?: string
+  className?: string
+}): string {
+  return cn(columnPriorityClass(priority), width, className)
+}
+
+/**
  * Composes responsive priority, wrapping, and width utility classes for a
- * `ListColumn` or `DataTable` column `meta`.
+ * `<td>` body cell in `ListColumn` or `DataTable` column `meta`.
  */
 export function tableColumnClass({
   priority,

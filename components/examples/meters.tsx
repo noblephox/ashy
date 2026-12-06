@@ -1,4 +1,4 @@
-import { Meter } from "@/components/kit/meter"
+import { Meter, MeterStack } from "@/components/kit/meter"
 import { percent, withUnit } from "@/lib/format"
 
 const QUOTAS = [
@@ -28,6 +28,15 @@ export function MetersExample() {
         format={(n) => percent(n, 0)}
         note="Share of the last 100 scheduled syncs that succeeded"
       />
+      <div className="grid gap-1.5 sm:col-span-2 sm:max-w-xs">
+        <span className="text-xs font-medium text-muted-foreground">
+          Inline table-cell pair (<code>MeterStack</code>)
+        </span>
+        <MeterStack>
+          <Meter variant="inline" label="CPU" value={64} max={100} warnAt={0.85} />
+          <Meter variant="inline" label="Memory" value={91} max={100} warnAt={0.85} />
+        </MeterStack>
+      </div>
     </div>
   )
 }

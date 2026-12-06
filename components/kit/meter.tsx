@@ -45,7 +45,7 @@ export function Meter({
     const inlineValue = format
       ? format(value)
       : max === 100
-        ? `${Math.round(fraction * 100)}%`
+        ? `${Math.round((value / max) * 100)}%`
         : `${num(value)}/${num(max)}`
     return (
       <div
@@ -55,7 +55,7 @@ export function Meter({
       >
         <span
           id={id}
-          className="w-8 shrink-0 truncate text-[11px] leading-4 text-muted-foreground"
+          className="min-w-8 max-w-16 shrink-0 truncate text-[11px] leading-4 text-muted-foreground"
         >
           {label}
         </span>

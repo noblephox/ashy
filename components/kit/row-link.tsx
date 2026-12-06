@@ -122,14 +122,20 @@ export function RowAction({
   label,
   description,
   pressed,
+  tabIndex,
+  preventShiftTextSelect = false,
   className,
 }: {
   onClick: (event: React.MouseEvent<HTMLButtonElement>) => void
-  /** Accessible name ("Inspect worker 01", "Toggle selection for worker 01"). */
+  /** Accessible name ("Inspect worker 01", "Select worker 01"). */
   label: string
   description?: string | null
   /** Optional `aria-pressed` when used as a toggle (e.g. Select Mode). */
   pressed?: boolean
+  /** Optional `tabIndex` (e.g. `-1` in Select Mode where the row checkbox owns Tab focus). */
+  tabIndex?: number
+  /** Prevent Shift+click from highlighting text across rows during range selection. */
+  preventShiftTextSelect?: boolean
   className?: string
 }) {
   const id = useId()
@@ -140,7 +146,15 @@ export function RowAction({
         aria-label={label}
         aria-describedby={description ? id : undefined}
         aria-pressed={pressed}
+        tabIndex={tabIndex}
         data-row-link=""
+        onMouseDown={
+          preventShiftTextSelect
+            ? (event) => {
+                if (event.shiftKey) event.preventDefault()
+              }
+            : undefined
+        }
         onClick={onClick}
         onKeyDown={onRowArrowKey}
         className={cn(

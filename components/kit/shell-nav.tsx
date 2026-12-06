@@ -129,12 +129,13 @@ export function ShellNav({
                     <SidebarMenuBadge className="tabular-nums" aria-hidden>
                       {item.badge}
                     </SidebarMenuBadge>
-                    {/* The icon rail has no room for the count: cross-fade a dot
-                        after the badge fades out instead of snapping display:block. */}
+                    {/* The icon rail has no room for the count: anchor a dot to
+                        the icon (left-5) and cross-fade so it never flies across
+                        the button or overlaps the right-aligned badge. */}
                     <span
                       data-slot="sidebar-menu-dot"
                       aria-hidden
-                      className="pointer-events-none absolute top-1 right-1 size-2 rounded-full bg-warn opacity-0 ring-2 ring-sidebar transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:opacity-100 group-data-[collapsible=icon]:delay-75"
+                      className="pointer-events-none absolute top-1 left-5 size-2 rounded-full bg-warn opacity-0 ring-2 ring-sidebar transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:opacity-100 group-data-[collapsible=icon]:delay-75"
                     />
                   </>
                 ) : null}

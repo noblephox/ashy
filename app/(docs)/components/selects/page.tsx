@@ -109,16 +109,17 @@ export default function SelectsPage() {
 
       <DocSection
         id="date-field"
-        title="DateField and DateTimeField"
+        title="DateField, DateTimeField, and DateRangeField"
         description={
           <>
-            A fixed-width outline trigger showing “Nov 18, 2026” that opens the
-            shared Calendar in a popover. Values are UTC strings (
-            <code>YYYY-MM-DD</code>, <code>YYYY-MM-DDTHH:mm</code>); an empty
-            controlled value (<code>&quot;&quot;</code>) shows the placeholder
-            until picked, while uncontrolled <code>DateField</code> defaults to{" "}
-            <code>today</code>. Pass <code>today</code> from the server’s
-            clock, not the browser’s.
+            Fixed-width outline triggers showing “Nov 18, 2026” or “Nov 10 – 18,
+            2026” that open the shared Calendar in a popover. Values are UTC
+            strings (<code>YYYY-MM-DD</code>, <code>YYYY-MM-DDTHH:mm</code>, or{" "}
+            <code>{"{ from, to }"}</code>); pass <code>clearable</code> for an
+            accessible inline clear button, and pass <code>today</code> from the
+            server’s clock, not the browser’s. <code>DateRangeField</code>{" "}
+            renders two months side-by-side on desktop with a left preset rail
+            and folds to one month on mobile.
           </>
         }
       >

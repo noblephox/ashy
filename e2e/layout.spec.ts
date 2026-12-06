@@ -678,6 +678,7 @@ test("Responsive tables keep 0px horizontal overflow and FilterBar stays single-
   for (const vp of [
     { width: 1440, height: 900 },
     { width: 1200, height: 800 },
+    { width: 1024, height: 800 },
     { width: 900, height: 800 },
   ]) {
     await page.setViewportSize(vp)
@@ -690,6 +691,7 @@ test("Responsive tables keep 0px horizontal overflow and FilterBar stays single-
       const filterRow = document.querySelector<HTMLElement>(
         '[data-slot="filter-row"]'
       )
+      const firstCell = document.querySelector<HTMLElement>("tbody tr td")
       return {
         tableOverflow: container
           ? Math.max(0, container.scrollWidth - container.clientWidth)
@@ -697,12 +699,46 @@ test("Responsive tables keep 0px horizontal overflow and FilterBar stays single-
         filterRowHeight: filterRow
           ? Math.round(filterRow.getBoundingClientRect().height)
           : 0,
+        primaryCellWidth: firstCell
+          ? Math.round(firstCell.getBoundingClientRect().width)
+          : 0,
       }
     })
     expect(metrics.tableOverflow).toBeLessThanOrEqual(1)
     // Single-row FilterBar (label + h-8 control <= 68px; wrapped row would be >= 100px).
     expect(metrics.filterRowHeight).toBeLessThanOrEqual(68)
+    // Primary Name column must never be crushed even at 1024px (lg) with expanded sidebar.
+    expect(metrics.primaryCellWidth).toBeGreaterThanOrEqual(180)
   }
+
+  // At 1024×800 in Select Mode, primary Name column remains readable (>= 180px) with 0px overflow.
+  await page.setViewportSize({ width: 1024, height: 800 })
+  await page.waitForTimeout(120)
+  await page.getByRole("button", { name: "Select", exact: true }).click()
+  const lgSelect = await page.evaluate(() => {
+    const container = document.querySelector<HTMLElement>(
+      '[data-slot="table-container"]'
+    )
+    const nameCell = document.querySelectorAll<HTMLElement>("tbody tr:first-child td")[1]
+    return {
+      tableOverflow: container
+        ? Math.max(0, container.scrollWidth - container.clientWidth)
+        : 0,
+      nameWidth: nameCell ? Math.round(nameCell.getBoundingClientRect().width) : 0,
+    }
+  })
+  expect(lgSelect.tableOverflow).toBeLessThanOrEqual(1)
+  expect(lgSelect.nameWidth).toBeGreaterThanOrEqual(180)
+  await page.getByRole("button", { name: "Done", exact: true }).click()
+
+  // At 780×800 (md), OverflowRow collapses trailing filters into "More (+N)" popover.
+  await page.setViewportSize({ width: 780, height: 800 })
+  await page.waitForTimeout(150)
+  const moreTrigger = page.locator('[data-slot="overflow-row-trigger"]').first()
+  await expect(moreTrigger).toBeVisible()
+  await moreTrigger.click()
+  await expect(page.locator('[data-slot="overflow-row-popover"]')).toBeVisible()
+  await page.keyboard.press("Escape")
 
   // Verify FilterBar row height stays stable during sidebar collapse/expand at 1200×800.
   await page.setViewportSize({ width: 1200, height: 800 })
@@ -732,7 +768,7 @@ test("DateRangeField renders dual-month calendar with presets and inline clear",
   await trigger.scrollIntoViewIfNeeded()
   const trigBox = await trigger.boundingBox()
   expect(trigBox).not.toBeNull()
-  expect(Math.round(trigBox!.width)).toBe(240)
+  expect(Math.round(trigBox!.width)).toBe(224)
 
   await trigger.click()
   const rangeCal = page.locator('[data-slot="date-range-calendar"]').first()
@@ -746,5 +782,5 @@ test("DateRangeField renders dual-month calendar with presets and inline clear",
   await page.getByRole("button", { name: "Clear date range" }).click()
   await expect(trigger).toContainText("Pick date range")
   const afterBox = await trigger.boundingBox()
-  expect(Math.round(afterBox!.width)).toBe(240)
+  expect(Math.round(afterBox!.width)).toBe(224)
 })

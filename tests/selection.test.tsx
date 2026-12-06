@@ -321,15 +321,26 @@ describe("ListTable selection & Select Mode", () => {
       screen.getByRole("table", { name: "Rows" })
     ).toHaveAttribute("data-select-mode", "true")
 
-    // Clicking row in Select Mode toggles selection instead of opening.
+    // Clicking row in Select Mode toggles selection instead of opening, without doubling Tab stops.
     onOpen.mockClear()
-    fireEvent.click(screen.getByRole("button", { name: "Toggle Select beta" }))
+    const rowToggleBtn = screen.getByRole("button", { name: "Select beta" })
+    expect(rowToggleBtn).toHaveAttribute("tabindex", "-1")
+    fireEvent.click(rowToggleBtn)
     expect(checked("beta")).toBe("true")
     expect(onOpen).not.toHaveBeenCalled()
 
     // Clicking "Done" clears selection and returns to Normal mode.
     fireEvent.click(screen.getByRole("button", { name: "Done" }))
     expect(screen.queryAllByRole("checkbox")).toHaveLength(0)
+  })
+
+  it("keeps Done exit button visible when rows become empty during Select Mode", () => {
+    const { rerender } = render(<Paged page={ROWS.slice(0, 2)} />)
+    fireEvent.click(screen.getByRole("button", { name: "Select" }))
+    rerender(<Paged page={[]} />)
+    expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Done" }))
+    expect(screen.queryByRole("button", { name: "Done" })).not.toBeInTheDocument()
   })
 
   it("keeps other pages' ids; the header covers this page", () => {

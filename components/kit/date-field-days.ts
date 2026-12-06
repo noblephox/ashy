@@ -26,9 +26,11 @@ export function formatDay(date: Date): string {
 export function dayToFocus(popup: HTMLElement | null): HTMLElement | null {
   if (!popup) return null
   return (
-    popup.querySelector<HTMLElement>("[data-selected-single=true]") ??
     popup.querySelector<HTMLElement>(
-      "[data-today] button, .rdp-today button"
+      "[data-selected-single=true], [data-range-start=true]"
+    ) ??
+    popup.querySelector<HTMLElement>(
+      "button[data-today=true], [data-today] button, .rdp-today button"
     ) ??
     popup.querySelector<HTMLElement>("[data-day]:not([disabled])")
   )

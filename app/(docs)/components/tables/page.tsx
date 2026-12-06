@@ -98,9 +98,11 @@ export default function TablesPage() {
             Renders the page it is given. <code>sort</code> is the API’s form (
             <code>-started</code>); header buttons cycle it through{" "}
             <code>onSortChange</code>, <code>sortFirst</code> picks the first
-            direction. <code>useCursorPager</code> keeps the cursor stack so
-            “Newer” returns to the exact page, and resets on new filters.{" "}
-            <code>mobileRow</code> renders two-line rows on phones.
+            direction. Columns support responsive <code>priority</code> (1–4),{" "}
+            <code>wrap</code> (<code>clamp-2</code> / <code>truncate</code>),
+            and <code>width</code> helpers for non-scrollable desktop budgets.
+            Pass <code>rowHref</code> for links or <code>onRowOpen</code> for
+            drawer/dialog rows, and <code>mobileRow</code> for phones.
           </>
         }
       >
@@ -119,10 +121,12 @@ export default function TablesPage() {
         description={
           <>
             <code>primary</code> (the state chips with counts) always shows; the
-            fields sit in one row from md and fold into a “Filters (n)” sheet
-            below it. Clear filters ends the row, disabled while nothing is set,
-            and hands focus to the first control. A bar with one field keeps it
-            inline. The list page wires it to the URL.
+            fields sit in one overflow-safe <code>OverflowRow</code> from md
+            (collapsing trailing controls into “More (+N)” instead of jumping to
+            a second line) and fold into a “Filters (n)” sheet below it. Clear
+            filters ends the row, disabled while nothing is set, and hands focus
+            to the first control. A bar with one field keeps it inline. The list
+            page wires it to the URL.
           </>
         }
       >
@@ -160,9 +164,14 @@ export default function TablesPage() {
         description={
           <>
             <code>useRowSelection</code> plus <code>selection</code> and{" "}
-            <code>bulkActions</code>: a checkbox column, Shift-click ranges, a
-            page checkbox, and the sticky <code>BulkBar</code>. Keyed by row id,
-            so polls and sorting keep it; a new search clears it. Delete
+            <code>bulkActions</code>: <code>ListTable</code> defaults to an
+            explicit <strong>Select Mode</strong> (<code>selectionMode=&quot;toggle&quot;</code>)
+            so Normal mode keeps full row click targets without checkboxes, and
+            clicking “Select” reveals aligned checkboxes, switches row click to
+            toggle selection, tightens wrapped cells to single-line truncation,
+            and pairs with the sticky <code>BulkBar</code>. Pass{" "}
+            <code>selectionMode=&quot;always&quot;</code> when checkboxes should stay
+            visible permanently. Delete
             confirms with the names, asks to type the phrase past 10 rows, and
             ends with an Undo toast. Actions are <code>BulkButton</code>s; when
             the bar goes away, focus moves to the table.

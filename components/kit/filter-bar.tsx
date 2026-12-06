@@ -141,17 +141,21 @@ export function FilterBar({
               ) : null}
             </div>
           ) : (
-            <OverflowRow
+            <div
               data-slot="filter-row"
-              align="end"
-              gap={16}
-              shrinkFirst
-              minFirstWidth={180}
-              trailing={clear()}
-              className="has-[[data-filter-hint]]:pb-5 max-md:hidden"
+              className="min-w-0 has-[[data-filter-hint]]:pb-5 max-md:hidden"
             >
-              {children}
-            </OverflowRow>
+              <OverflowRow
+                align="end"
+                gap={16}
+                shrinkFirst
+                minFirstWidth={180}
+                activeCount={fieldsActive}
+                trailing={clear()}
+              >
+                {children}
+              </OverflowRow>
+            </div>
           )}
           {/* Below md: a "Filters (n)" button and a bottom drawer. CSS picks
               the branch, so the first paint is already right. */}

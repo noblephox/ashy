@@ -39,7 +39,7 @@ export default function DateRangeCalendar({
   today: Date | undefined
   numberOfMonths: number
   presets: ResolvedRangePreset[]
-  onSelectRange: (range: DateRange | undefined) => void
+  onSelectRange: (range: DateRange | undefined, triggerDate?: Date) => void
   onPickPreset: (from: Date, to: Date) => void
 }) {
   useEffect(() => {
@@ -102,7 +102,7 @@ export default function DateRangeCalendar({
         disabled={disabled}
         weekStartsOn={1}
         today={today}
-        onSelect={onSelectRange}
+        onSelect={(range, triggerDate) => onSelectRange(range, triggerDate)}
       />
     </div>
   )

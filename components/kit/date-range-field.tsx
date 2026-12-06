@@ -65,29 +65,30 @@ export const DEFAULT_RANGE_PRESETS: readonly DateRangePreset[] = [
 ]
 
 function RangeCalendarSkeleton() {
+  const monthPlaceholder = (
+    <div className="flex w-[270px] flex-col gap-3">
+      <div className="flex h-8 items-center justify-between">
+        <Skeleton className="h-7 w-14 rounded-md" />
+        <Skeleton className="h-5 w-28 rounded-md" />
+        <Skeleton className="h-7 w-14 rounded-md" />
+      </div>
+      <div className="grid grid-cols-7 gap-x-[3px] gap-y-1">
+        {Array.from({ length: 42 }, (_, i) => (
+          <Skeleton key={i} className="size-9 rounded-lg" />
+        ))}
+      </div>
+    </div>
+  )
   return (
-    <div
-      aria-busy="true"
-      className="flex flex-col md:flex-row"
-    >
+    <div aria-busy="true" className="flex flex-col md:flex-row">
       <div className="flex gap-1 border-b border-border p-2 md:w-32 md:flex-col md:border-r md:border-b-0">
         {Array.from({ length: 4 }, (_, i) => (
           <Skeleton key={i} className="h-7 w-20 rounded-md md:w-full" />
         ))}
       </div>
       <div className="flex gap-4 p-3">
-        <div className="flex w-[270px] flex-col gap-3">
-          <div className="flex h-8 items-center justify-between">
-            <Skeleton className="h-7 w-14 rounded-md" />
-            <Skeleton className="h-5 w-28 rounded-md" />
-            <Skeleton className="h-7 w-14 rounded-md" />
-          </div>
-          <div className="grid grid-cols-7 gap-x-[3px] gap-y-1">
-            {Array.from({ length: 42 }, (_, i) => (
-              <Skeleton key={i} className="size-9 rounded-lg" />
-            ))}
-          </div>
-        </div>
+        {monthPlaceholder}
+        <div className="hidden md:block">{monthPlaceholder}</div>
       </div>
     </div>
   )
@@ -117,16 +118,17 @@ function localTodayIso(): string {
 /** Smart compact range label ("Nov 10 – 18, 2026", "Oct 28 – Nov 4, 2026"). */
 export function formatDateRange(fromIso: string, toIso: string): string {
   const locale = kitConfig.numbers.locale || "en-US"
-  const from = parseDay(fromIso)
-  const to = parseDay(toIso)
-  if (!from) return ""
+  const rawFrom = parseDay(fromIso)
+  const rawTo = parseDay(toIso)
+  if (!rawFrom) return ""
   const full = (d: Date) =>
     d.toLocaleDateString(locale, {
       month: "short",
       day: "numeric",
       year: "numeric",
     })
-  if (!to || fromIso === toIso) return full(from)
+  if (!rawTo || fromIso === toIso) return full(rawFrom)
+  const [from, to] = rawFrom <= rawTo ? [rawFrom, rawTo] : [rawTo, rawFrom]
   if (from.getFullYear() === to.getFullYear()) {
     if (from.getMonth() === to.getMonth()) {
       const month = from.toLocaleDateString(locale, { month: "short" })
@@ -158,6 +160,7 @@ export function DateRangeField({
   onChange,
   placeholder = "Pick date range",
   clearable = false,
+  disabled: isDisabled = false,
   months = 2,
   presets = DEFAULT_RANGE_PRESETS,
   min,
@@ -177,6 +180,7 @@ export function DateRangeField({
   placeholder?: string
   /** Show an accessible inline clear button (`×`) when a range is set. */
   clearable?: boolean
+  disabled?: boolean
   /** Months shown side-by-side on desktop (`md+`); mobile always shows 1. */
   months?: 1 | 2
   /** Left-rail relative presets (pass `[]` to hide the rail). */
@@ -205,6 +209,7 @@ export function DateRangeField({
     left: 8,
   })
   const popup = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const isMobile = useIsMobile()
   const panelNow = useNow()
   const clientToday = useSyncExternalStore(noop, localTodayIso, () => "")
@@ -272,8 +277,8 @@ export function DateRangeField({
   }
 
   const display = formatDateRange(activeValue.from, activeValue.to)
-  const hasValue = Boolean(activeValue.from || activeValue.to)
-  const showClear = clearable && hasValue
+  const hasValue = Boolean(committedRange?.from)
+  const showClear = clearable && hasValue && !isDisabled
   const CalendarPanel = loadedRangeCalendar ?? DynamicRangeCalendar
   const displayedRange = draft ?? committedRange
   const defaultMonth =
@@ -283,9 +288,11 @@ export function DateRangeField({
     <PopoverTrigger
       render={
         <Button
+          ref={triggerRef}
           id={id}
           variant="outline"
           size={size}
+          disabled={isDisabled}
           aria-label={
             ariaLabel ? `${ariaLabel}: ${display || placeholder}` : undefined
           }
@@ -295,10 +302,10 @@ export function DateRangeField({
           onPointerEnter={() => void loadRangeCalendar()}
           onFocus={() => void loadRangeCalendar()}
           className={cn(
-            clearable ? "w-60 min-w-60" : "w-56 min-w-56",
-            showClear && "pr-7",
+            clearable ? "w-full min-w-0" : "w-56 min-w-56",
+            showClear && "pr-8",
             "justify-between text-sm font-normal tabular-nums",
-            className
+            !clearable && className
           )}
         />
       }
@@ -319,6 +326,7 @@ export function DateRangeField({
     <Popover
       open={open}
       onOpenChange={(next) => {
+        if (next && isDisabled) return
         if (next) {
           const pad = formBarPadding()
           setCollisionPadding((prev) =>
@@ -333,7 +341,10 @@ export function DateRangeField({
       {clearable ? (
         <div
           data-slot="date-range-field"
-          className="relative inline-flex w-fit items-center"
+          className={cn(
+            "relative inline-flex w-56 min-w-56 items-center",
+            className
+          )}
         >
           {triggerEl}
           {showClear ? (
@@ -343,8 +354,9 @@ export function DateRangeField({
               onClick={() => {
                 setDraft(null)
                 commit(EMPTY_RANGE)
+                triggerRef.current?.focus()
               }}
-              className="absolute right-1.5 inline-flex size-5 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className="absolute right-1 inline-flex size-6 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               <XIcon className="size-3.5" aria-hidden="true" />
             </button>
@@ -375,23 +387,36 @@ export function DateRangeField({
             commit({ from: formatDay(from), to: formatDay(to) })
             setOpen(false)
           }}
-          onSelectRange={(range) => {
-            if (!range?.from) {
-              setDraft(null)
-              return
-            }
-            // react-day-picker sets from === to on the first click of a fresh range
-            // when a prior range existed; track partial selection via `draft` so
-            // picking a new 2-day window takes exactly two clicks cleanly.
+          onSelectRange={(range, triggerDate) => {
+            // Starting a fresh range when a complete range is already committed
+            // (including single-day from === to where react-day-picker passes
+            // range === undefined on clicking the same day): seed draft with
+            // the clicked day so the next click completes the new range.
             if (!draft && committedRange?.from && committedRange?.to) {
               const clickedDay =
-                formatDay(range.from) === activeValue.from && range.to
+                triggerDate ??
+                (range?.from &&
+                formatDay(range.from) === activeValue.from &&
+                range.to
                   ? range.to
-                  : range.from
-              setDraft({ from: clickedDay, to: undefined })
+                  : range?.from)
+              if (clickedDay) {
+                setDraft({ from: clickedDay, to: undefined })
+              }
               return
             }
-            if (!range.to || (!draft && formatDay(range.from) === formatDay(range.to))) {
+            if (!range?.from) {
+              if (triggerDate) {
+                setDraft({ from: triggerDate, to: undefined })
+              } else {
+                setDraft(null)
+              }
+              return
+            }
+            if (
+              !range.to ||
+              (!draft && formatDay(range.from) === formatDay(range.to))
+            ) {
               setDraft({ from: range.from, to: undefined })
               return
             }

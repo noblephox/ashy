@@ -86,15 +86,21 @@ export function useLive<T>(
   })
   const [firstKey] = useState(key)
   const seedKey = initialKey ?? firstKey
+  // Only a seed that matched the mounted key is ever valid as initial or
+  // kept-previous data; a mismatched initialKey on mount must not leak.
+  const [seedMatchedOnMount] = useState(
+    initial !== undefined && key === seedKey
+  )
   // Once any answer has landed the seed is stale for good. State adjusted
   // during render (not a ref, which render must not read): React re-renders
   // at once with the new value.
   const [answered, setAnswered] = useState(false)
   if (!answered && poll.data !== undefined) setAnswered(true)
   const seeded =
+    seedMatchedOnMount &&
     !answered &&
     poll.data === undefined &&
-    initial !== undefined &&
+    poll.error === null &&
     (key === seedKey || keepPreviousData)
   return {
     ...poll,

@@ -135,6 +135,7 @@ export function DateField({
   onChange,
   placeholder = "Pick a date",
   clearable = false,
+  disabled: isDisabled = false,
   min,
   max,
   today,
@@ -152,6 +153,7 @@ export function DateField({
   placeholder?: string
   /** Show an accessible inline clear button (`×`) when a date is set. */
   clearable?: boolean
+  disabled?: boolean
   /** Earliest pickable day, `"YYYY-MM-DD"`. */
   min?: string
   max?: string
@@ -172,6 +174,7 @@ export function DateField({
     left: number
   }>({ top: 8, right: 8, bottom: 8, left: 8 })
   const popup = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const panelNow = useNow()
   const clientToday = useSyncExternalStore(noop, localTodayIso, () => "")
 
@@ -217,16 +220,18 @@ export function DateField({
   )
 
   const display = activeValue ? longDay(activeValue) : ""
-  const showClear = clearable && Boolean(activeValue)
+  const showClear = clearable && Boolean(activeValue) && !isDisabled
   const CalendarPanel = loadedCalendar ?? DynamicDayCalendar
 
   const triggerEl = (
     <PopoverTrigger
       render={
         <Button
+          ref={triggerRef}
           id={id}
           variant="outline"
           size={size}
+          disabled={isDisabled}
           aria-label={
             ariaLabel ? `${ariaLabel}: ${display || placeholder}` : undefined
           }
@@ -236,10 +241,10 @@ export function DateField({
           onPointerEnter={() => void loadCalendar()}
           onFocus={() => void loadCalendar()}
           className={cn(
-            clearable ? "w-40 min-w-40" : "w-36 min-w-36",
-            showClear && "pr-7",
+            clearable ? "w-full min-w-0" : "w-36 min-w-36",
+            showClear && "pr-8",
             "justify-between text-sm font-normal tabular-nums",
-            className
+            !clearable && className
           )}
         />
       }
@@ -260,6 +265,7 @@ export function DateField({
     <Popover
       open={open}
       onOpenChange={(next) => {
+        if (next && isDisabled) return
         if (next) {
           const pad = formBarPadding()
           setCollisionPadding((prev) =>
@@ -270,7 +276,13 @@ export function DateField({
       }}
     >
       {clearable ? (
-        <div className="relative inline-flex w-fit items-center">
+        <div
+          data-slot="date-field"
+          className={cn(
+            "relative inline-flex w-40 min-w-40 items-center",
+            className
+          )}
+        >
           {triggerEl}
           {showClear ? (
             <button
@@ -279,8 +291,9 @@ export function DateField({
               onClick={() => {
                 if (!isControlled) setUncontrolledValue("")
                 onChange?.("")
+                triggerRef.current?.focus()
               }}
-              className="absolute right-1.5 inline-flex size-5 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className="absolute right-1 inline-flex size-6 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               <XIcon className="size-3.5" aria-hidden="true" />
             </button>

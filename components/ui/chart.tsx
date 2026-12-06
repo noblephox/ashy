@@ -78,7 +78,7 @@ function ChartContainer({
         {...props}
       >
         <ChartStyle id={chartId} config={config} />
-        <ResponsiveContainer initialDimension={initialDimension}>
+        <ResponsiveContainer debounce={50} initialDimension={initialDimension}>
           {children}
         </ResponsiveContainer>
       </div>

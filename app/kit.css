@@ -485,7 +485,11 @@ body:is([data-has-form-bar], [data-has-bulk-bar])
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
-[data-cell-wrap="clamp-2"] > .cell-line > :first-child {
+[data-cell-wrap="clamp-2"]
+  > .cell-line
+  > :not([data-slot="badge"], [data-slot="tag"], [data-slot="row-menu"]) {
+  max-height: 3rem;
+  overflow: hidden;
   overflow-wrap: anywhere;
 }
 
@@ -498,7 +502,10 @@ body:is([data-has-form-bar], [data-has-bulk-bar])
   white-space: nowrap;
   -webkit-line-clamp: unset;
 }
-[data-select-mode="true"] [data-cell-wrap] .cell-line > :first-child {
+[data-select-mode="true"]
+  [data-cell-wrap]
+  .cell-line
+  > :not([data-slot="badge"], [data-slot="tag"], [data-slot="row-menu"]) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -522,4 +529,12 @@ body:is([data-has-form-bar], [data-has-bulk-bar])
 .truncate.italic,
 .italic.truncate {
   padding-inline-end: 0.15em;
+}
+
+/* Uniform 24px gutters between adjacent cards, card-grids, and stat-grids inside
+   32px (gap-8) page stacks without affecting tighter gap-6 / gap-3 containers. */
+.gap-8
+  > :is([data-slot="card"], [data-slot="card-grid"], [data-slot="stat-grid"])
+  + :is([data-slot="card"], [data-slot="card-grid"]) {
+  margin-top: -0.5rem;
 }

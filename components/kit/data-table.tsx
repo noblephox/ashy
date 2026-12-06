@@ -36,6 +36,7 @@ import { SortHead } from "@/components/kit/sort-head"
 import {
   columnWrapContentClass,
   tableColumnClass,
+  tableHeadClass,
   type ColumnPriority,
   type ColumnWrap,
 } from "@/components/kit/table-columns"
@@ -310,7 +311,7 @@ export function DataTable<TData extends RowData>({
     fixedLayout ??
     visibleCols.some((c) => {
       const m = c.columnDef.meta
-      return Boolean(m?.wrap || m?.width || m?.priority !== undefined)
+      return Boolean(m?.wrap || m?.width)
     })
 
   return (
@@ -362,7 +363,7 @@ export function DataTable<TData extends RowData>({
                       key={header.id}
                       sorted={header.column.getIsSorted()}
                       align={meta?.align}
-                      className={tableColumnClass(meta ?? {})}
+                      className={tableHeadClass(meta ?? {})}
                       onSort={
                         !header.isPlaceholder && header.column.getCanSort()
                           ? header.column.getToggleSortingHandler()

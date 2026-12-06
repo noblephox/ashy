@@ -97,7 +97,10 @@ export default function DataPage() {
             browser calls it over <code>request</code> (same-origin{" "}
             <code>/api</code>, forwarded by the proxy route to{" "}
             <code>BACKEND_URL</code>); Server Components call it over{" "}
-            <code>backend</code>. <code>request()</code> handles JSON encoding,
+            <code>backend</code>. Wrap detail-page server reads in{" "}
+            <code>orNotFound()</code> (<code>lib/server-api.ts</code>) to map
+            404s to Next.js <code>notFound()</code> without JSX inside{" "}
+            <code>try/catch</code>. <code>request()</code> handles JSON encoding,
             combines your AbortSignal with a request timeout, normalizes
             structured 422 details into readable messages, and preserves field
             details for <code>fieldErrors()</code>.
@@ -118,7 +121,9 @@ export default function DataPage() {
             during a refresh, aborts superseded requests, ignores out-of-order
             answers, pauses in hidden tabs, and reports <code>updatedAt</code>{" "}
             for Freshness and <code>requestedAt</code> for reconciling local
-            optimistic edits. <code>useLive</code> seeds it with the server’s
+            optimistic edits. Pass <code>keepPreviousData: true</code> so filter
+            or sort <code>key</code> changes keep existing rows mounted instead
+            of flashing empty. <code>useLive</code> seeds it with the server’s
             payload while the key still matches.
           </>
         }
