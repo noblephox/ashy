@@ -19,7 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { DEMO_NOW } from "@/lib/demo-store"
+import { DEMO_NOW } from "@/app/demo/_lib/store"
 import {
   ago,
   bytes,
@@ -107,8 +107,8 @@ export default function DataPage() {
           </>
         }
       >
-        <Source file="lib/demo-api.ts" />
-        <Source file="lib/demo-server-api.ts" />
+        <Source file="app/demo/_lib/api.ts" />
+        <Source file="app/demo/_lib/server-api.ts" />
         <Source file="lib/api.ts" />
       </DocSection>
 
@@ -162,7 +162,7 @@ export default function DataPage() {
             <code>history.replaceState</code> (no history spam per keystroke, no
             scroll jump) and reflects written values immediately while{" "}
             <code>useSearchParams</code> catches up. Server pages parse the same
-            parameters (<code>lib/demo-filters.ts</code>) so server and client
+            parameters (<code>app/demo/_lib/filters.ts</code>) so server and client
             ask the same question. <code>useCursorPager(filtersKey)</code>{" "}
             tracks cursor history and resets to page one whenever filters
             change.
@@ -170,7 +170,7 @@ export default function DataPage() {
         }
       >
         <Source file="hooks/use-search-state.ts" />
-        <Source file="lib/demo-filters.ts" />
+        <Source file="app/demo/_lib/filters.ts" />
       </DocSection>
 
       <DocSection

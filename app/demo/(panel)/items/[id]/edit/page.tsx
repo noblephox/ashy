@@ -2,8 +2,8 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
 import { ItemFormScreen } from "@/app/demo/(panel)/_components/item-form-screen"
+import { serverDemoApi } from "@/app/demo/_lib/server-api"
 import { SetCrumb } from "@/components/kit/crumbs"
-import { serverDemoApi } from "@/lib/demo-server-api"
 
 export async function generateMetadata({
   params,

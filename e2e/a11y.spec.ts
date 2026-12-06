@@ -42,6 +42,8 @@ const DEMO = [
   "/demo/items/item-001",
   "/demo/items/item-001/edit",
   "/demo/items/does-not-exist",
+  "/demo/rules",
+  "/demo/activity",
   "/demo/settings",
 ]
 

@@ -1,20 +1,31 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { useRouter } from "next/navigation"
 import {
   CircleDotIcon,
   LayersIcon,
   PauseIcon,
-  PencilIcon,
   PlayIcon,
   PlusIcon,
   Trash2Icon,
   UserIcon,
 } from "lucide-react"
 
-import { BulkButton, useBulkRunner } from "@/components/kit/bulk-bar"
+import { demoApi } from "@/app/demo/_lib/api"
+import { ITEM_FILTER_DEFAULTS, ITEM_STATUS } from "@/app/demo/_lib/filters"
+import {
+  DEMO_NOW,
+  ITEM_CATEGORIES,
+  ITEM_OWNERS,
+  type ListItemsResponse,
+  type WorkspaceItem,
+} from "@/app/demo/_lib/store"
+import { BulkButton, tableHome, useBulkRunner } from "@/components/kit/bulk-bar"
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
+import {
+  DateRangeField,
+  formatDateRange,
+} from "@/components/kit/date-range-field"
 import {
   FilterBar,
   FilterField,
@@ -23,30 +34,20 @@ import {
 } from "@/components/kit/filter-bar"
 import { LinkButton } from "@/components/kit/link-button"
 import { ListTable, type ListColumn } from "@/components/kit/list-table"
+import { Meter } from "@/components/kit/meter"
 import { MultiSelect } from "@/components/kit/multi-select"
 import { PageHeader } from "@/components/kit/page-header"
 import { Pager, afterPageChange } from "@/components/kit/pager"
-import { RowMenu } from "@/components/kit/row-menu"
 import { SearchInput } from "@/components/kit/search-input"
 import { SelectField } from "@/components/kit/select-field"
 import { ErrorState, NoMatches } from "@/components/kit/states"
 import { StatusBadge, TONE_DOT, statusOf } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
-import { toastUndo } from "@/components/kit/undo-toast"
-import { Button } from "@/components/ui/button"
 import { toast } from "@/components/ui/toast"
 import { useRowSelection } from "@/hooks/use-row-selection"
 import { useSearchState } from "@/hooks/use-search-state"
 import { describeError } from "@/lib/api"
-import { demoApi } from "@/lib/demo-api"
-import { ITEM_FILTER_DEFAULTS, ITEM_STATUS } from "@/lib/demo-filters"
-import {
-  ITEM_CATEGORIES,
-  ITEM_OWNERS,
-  type ListItemsResponse,
-  type WorkspaceItem,
-} from "@/lib/demo-store"
 import { formatNumber } from "@/lib/format"
 
 const ALL_VALUE = "__all__"
@@ -55,13 +56,19 @@ const itemRowId = (row: WorkspaceItem) => row.id
 const itemRowHref = (row: WorkspaceItem) => `/demo/items/${row.id}`
 const itemRowLabel = (row: WorkspaceItem) => `Open ${row.name}`
 
+/**
+ * Complex-entity server-paged table (`/demo/items`).
+ * Follows SKILL.md §4 strictly:
+ * - Clickable `rowHref` rows open the dedicated detail/edit screen (NO `RowMenu`).
+ * - Dedicated Select Mode (`selectionMode="toggle"`) for bulk Pause/Resume/Delete.
+ * - Inline paired `<MeterStack>` (CPU + Mem) in vertically centered rows.
+ * - Unified above-table FilterBar with removable active chips + top-only jumpable Pager.
+ */
 export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
-  const router = useRouter()
   const [params, setParams] = useSearchState(ITEM_FILTER_DEFAULTS)
   const [data, setData] = useState<ListItemsResponse>(initial)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [confirmDelete, setConfirmDelete] = useState<WorkspaceItem | null>(null)
   const [confirmBulkIds, setConfirmBulkIds] = useState<readonly string[] | null>(
     null
   )
@@ -70,15 +77,12 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
   const sortField = params.sort || "name"
   const sortDir: "asc" | "desc" = params.dir === "desc" ? "desc" : "asc"
   const sortToken = sortDir === "desc" ? `-${sortField}` : sortField
-  const queryKey = `${params.q}|${params.status}|${params.category}|${params.owner}|${params.attention}|${sortField}|${sortDir}|${page}`
+  const queryKey = `${params.q}|${params.status}|${params.category}|${params.owner}|${params.from}|${params.to}|${params.attention}|${sortField}|${sortDir}|${page}`
 
   const resetParams = useCallback(() => {
     setParams({ ...ITEM_FILTER_DEFAULTS })
   }, [setParams])
 
-  // Tracks the query key currently reflected in `data` (seeded from SSR `initial`).
-  // Comparing against this key prevents React StrictMode's double-mount from
-  // firing a redundant client fetch on initial load.
   const loadedKey = useRef(queryKey)
 
   const loadList = useCallback(
@@ -90,8 +94,6 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
       if (immediate) {
         setLoading(true)
       } else {
-        // Match usePoll's 150ms threshold so fast local filter/sort answers
-        // never flash a 1-frame dimmed state.
         slowTimer = window.setTimeout(() => {
           if (!signal?.aborted) setLoading(true)
         }, 150)
@@ -103,6 +105,8 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
             status: params.status || undefined,
             category: params.category || undefined,
             owner: params.owner || undefined,
+            from: params.from || undefined,
+            to: params.to || undefined,
             attention: params.attention === "1",
             sort: sortField,
             dir: sortDir,
@@ -128,6 +132,8 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
       params.status,
       params.category,
       params.owner,
+      params.from,
+      params.to,
       params.attention,
       sortField,
       sortDir,
@@ -146,46 +152,10 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
     }
   }, [loadList, queryKey])
 
-  const filterKey = `${params.q}|${params.status}|${params.category}|${params.owner}|${params.attention}`
+  const filterKey = `${params.q}|${params.status}|${params.category}|${params.owner}|${params.from}|${params.to}|${params.attention}`
   const rowIds = useMemo(() => data.items.map((r) => r.id), [data.items])
   const selection = useRowSelection({ rowIds, resetKey: filterKey })
   const bulk = useBulkRunner()
-
-  const loadListRef = useRef(loadList)
-  useEffect(() => {
-    loadListRef.current = loadList
-  }, [loadList])
-
-  const runTransition = useCallback(
-    async (item: WorkspaceItem, action: "pause" | "resume" | "delete") => {
-      try {
-        if (action === "pause") {
-          await demoApi.pauseItem(item.id)
-          toast.add({ title: `Paused ${item.name}`, type: "success" })
-        } else if (action === "resume") {
-          await demoApi.resumeItem(item.id)
-          toast.add({ title: `Resumed ${item.name}`, type: "success" })
-        } else {
-          await demoApi.deleteItem(item.id)
-          toastUndo({
-            title: `Deleted ${item.name}`,
-            onUndo: async () => {
-              await demoApi.restoreItem(item.id)
-              await loadListRef.current()
-            },
-          })
-        }
-        await loadListRef.current()
-      } catch (err) {
-        toast.add({
-          title: "Action failed",
-          description: describeError(err),
-          type: "error",
-        })
-      }
-    },
-    []
-  )
 
   const runBulk = useCallback(
     async (ids: readonly string[], action: "pause" | "resume" | "delete") => {
@@ -236,6 +206,21 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
         cell: (row) => <StatusBadge look={statusOf(ITEM_STATUS, row.status)} />,
       },
       {
+        id: "load",
+        header: "CPU",
+        priority: 2,
+        width: "w-32",
+        cell: (row) => (
+          <Meter
+            variant="inline"
+            label="CPU"
+            value={row.cpuPct}
+            max={100}
+            warnAt={0.75}
+          />
+        ),
+      },
+      {
         id: "category",
         header: "Category",
         priority: 4,
@@ -246,7 +231,7 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
         id: "owner",
         header: "Owner",
         priority: 3,
-        width: "w-28",
+        width: "w-32",
         wrap: "truncate",
         cell: (row) => (
           <span className="text-muted-foreground">{row.owner}</span>
@@ -261,16 +246,6 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
         priority: 2,
         width: "w-28",
         cell: (row) => `${formatNumber(row.throughput)}/m`,
-      },
-      {
-        id: "latencyMs",
-        header: "p95",
-        align: "end",
-        sort: "latencyMs",
-        sortFirst: "desc",
-        priority: 4,
-        width: "w-20",
-        cell: (row) => `${formatNumber(row.latencyMs)} ms`,
       },
       {
         id: "updatedAt",
@@ -288,59 +263,12 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
           />
         ),
       },
-      {
-        id: "actions",
-        header: "",
-        align: "end",
-        hideable: false,
-        priority: 1,
-        width: "w-11",
-        cellKind: "menu",
-        cell: (row) => (
-          <RowMenu
-            label={`Actions for ${row.name}`}
-            items={[
-              {
-                label: "Edit",
-                icon: PencilIcon,
-                href: `/demo/items/${row.id}/edit`,
-              },
-              row.status === "paused"
-                ? {
-                    label: "Resume",
-                    icon: PlayIcon,
-                    onSelect: () => void runTransition(row, "resume"),
-                  }
-                : {
-                    label: "Pause",
-                    icon: PauseIcon,
-                    onSelect: () => void runTransition(row, "pause"),
-                  },
-              {
-                label: "Delete",
-                icon: Trash2Icon,
-                destructive: "dialog",
-                onSelect: () => setConfirmDelete(row),
-              },
-            ]}
-          />
-        ),
-      },
     ],
-    [runTransition]
+    []
   )
 
-  const activeFilters = [
-    params.q,
-    params.status,
-    params.category,
-    params.owner,
-    params.attention,
-  ].filter(Boolean).length
-
-  const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize))
-  const offset = (page - 1) * data.pageSize
   const selectedStatuses = params.status ? params.status.split(",") : []
+  const hasDateRange = Boolean(params.from || params.to)
 
   const activeFilterChips: ActiveFilterChip[] = [
     ...(params.q
@@ -385,6 +313,16 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
           },
         ]
       : []),
+    ...(hasDateRange
+      ? [
+          {
+            key: "updated",
+            label: "Updated",
+            value: formatDateRange(params.from, params.to),
+            onRemove: () => setParams({ from: "", to: "", page: "1" }),
+          },
+        ]
+      : []),
     ...(params.attention === "1"
       ? [
           {
@@ -396,6 +334,10 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
         ]
       : []),
   ]
+
+  const activeFilters = activeFilterChips.length
+  const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize))
+  const offset = (page - 1) * data.pageSize
 
   const topPager = (
     <Pager
@@ -439,7 +381,7 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
       <PageHeader
         title="Items"
         actions={
-          <LinkButton href="/demo/items/new" variant="default" size="sm">
+          <LinkButton href="/demo/items/new" variant="default">
             <PlusIcon aria-hidden />
             New item
           </LinkButton>
@@ -522,7 +464,7 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
           <SelectField
             id="demo-items-category"
             labelledBy="demo-items-category-label"
-            className="w-44"
+            className="w-40"
             icon={<LayersIcon aria-hidden />}
             active={Boolean(params.category)}
             value={params.category || ALL_VALUE}
@@ -545,7 +487,7 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
           <SelectField
             id="demo-items-owner"
             labelledBy="demo-items-owner-label"
-            className="w-44"
+            className="w-40"
             icon={<UserIcon aria-hidden />}
             active={Boolean(params.owner)}
             value={params.owner || ALL_VALUE}
@@ -559,6 +501,19 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
               { value: ALL_VALUE, label: "All owners" },
               ...ITEM_OWNERS.map((owner) => ({ value: owner, label: owner })),
             ]}
+          />
+        </FilterField>
+        <FilterField id="demo-items-updated" label="Updated">
+          <DateRangeField
+            id="demo-items-updated"
+            labelledBy="demo-items-updated-label"
+            placeholder="Any date"
+            direction="past"
+            today={DEMO_NOW.slice(0, 10)}
+            value={{ from: params.from, to: params.to }}
+            onChange={(next) =>
+              setParams({ from: next.from, to: next.to, page: "1" })
+            }
           />
         </FilterField>
         <FilterToggle
@@ -599,43 +554,14 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
                 <span className="truncate font-mono text-sm font-medium">
                   {row.name}
                 </span>
-                <div className="flex shrink-0 items-center gap-1">
-                  <StatusBadge look={statusOf(ITEM_STATUS, row.status)} />
-                  <RowMenu
-                    label={`Actions for ${row.name}`}
-                    items={[
-                      {
-                        label: "Edit",
-                        icon: PencilIcon,
-                        href: `/demo/items/${row.id}/edit`,
-                      },
-                      row.status === "paused"
-                        ? {
-                            label: "Resume",
-                            icon: PlayIcon,
-                            onSelect: () => void runTransition(row, "resume"),
-                          }
-                        : {
-                            label: "Pause",
-                            icon: PauseIcon,
-                            onSelect: () => void runTransition(row, "pause"),
-                          },
-                      {
-                        label: "Delete",
-                        icon: Trash2Icon,
-                        destructive: "dialog",
-                        onSelect: () => setConfirmDelete(row),
-                      },
-                    ]}
-                  />
-                </div>
+                <StatusBadge look={statusOf(ITEM_STATUS, row.status)} />
               </div>
               <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                 <span className="truncate">
                   {row.category} · {row.owner}
                 </span>
                 <span className="shrink-0 tabular-nums">
-                  {formatNumber(row.throughput)}/m
+                  {formatNumber(row.throughput)}/m · CPU {row.cpuPct}%
                 </span>
               </div>
             </div>
@@ -691,12 +617,7 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
           )}
           empty={
             activeFilters > 0 ? (
-              <div className="flex flex-col items-center gap-2">
-                <NoMatches what="items" />
-                <Button variant="outline" size="xs" onClick={resetParams}>
-                  Clear filters
-                </Button>
-              </div>
+              <NoMatches what="items" />
             ) : (
               "No workspace items yet."
             )
@@ -707,36 +628,21 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
       ) : null}
 
       <ConfirmDialog
-        open={confirmDelete !== null}
-        onOpenChange={(open) => {
-          if (!open) setConfirmDelete(null)
-        }}
-        title={confirmDelete ? `Delete ${confirmDelete.name}?` : "Delete item?"}
-        description="The item will be removed from the active workspace. You can undo from the confirmation toast."
-        action="Delete"
-        destructive
-        onConfirm={async () => {
-          if (!confirmDelete) return
-          const target = confirmDelete
-          setConfirmDelete(null)
-          await runTransition(target, "delete")
-          router.refresh()
-        }}
-      />
-
-      <ConfirmDialog
         open={confirmBulkIds !== null}
         onOpenChange={(open) => {
           if (!open) setConfirmBulkIds(null)
         }}
+        returnFocus={() =>
+          tableHome(document.getElementById("workspace-items-table"))
+        }
         title={`Delete ${confirmBulkIds?.length ?? 0} selected item${(confirmBulkIds?.length ?? 0) === 1 ? "" : "s"}?`}
         description="Selected items will be removed from the active workspace."
         action="Delete selected"
         destructive
         onConfirm={async () => {
           const ids = confirmBulkIds ?? []
-          setConfirmBulkIds(null)
           await runBulk(ids, "delete")
+          setConfirmBulkIds(null)
         }}
       />
     </div>

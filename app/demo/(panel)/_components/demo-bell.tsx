@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useState } from "react"
 
 import { NotificationsBell } from "@/components/kit/notifications-bell"
-import { demoApi } from "@/lib/demo-api"
-import { DEMO_NOW, type DemoNotification } from "@/lib/demo-store"
+import { toast } from "@/components/ui/toast"
+import { describeError } from "@/lib/api"
+import { demoApi } from "@/app/demo/_lib/api"
+import { DEMO_NOW, type DemoNotification } from "@/app/demo/_lib/store"
 
 export function DemoBell({
   initial,
@@ -49,15 +51,31 @@ export function DemoBell({
         href: n.href,
         read: n.read,
       }))}
-      allHref="/demo/items?attention=1"
-      allLabel="Open attention items"
+      allHref="/demo/activity"
+      allLabel="Open activity log"
       onMarkRead={async (item, read) => {
-        const next = await demoApi.markRead(String(item.id), read)
-        setItems(next)
+        try {
+          const next = await demoApi.markNotificationsRead(String(item.id), read)
+          setItems(next)
+        } catch (err) {
+          toast.add({
+            title: "Could not update notification",
+            description: describeError(err),
+            type: "error",
+          })
+        }
       }}
       onMarkAllRead={async () => {
-        const next = await demoApi.markRead(undefined, true)
-        setItems(next)
+        try {
+          const next = await demoApi.markNotificationsRead(undefined, true)
+          setItems(next)
+        } catch (err) {
+          toast.add({
+            title: "Could not mark notifications read",
+            description: describeError(err),
+            type: "error",
+          })
+        }
       }}
     />
   )

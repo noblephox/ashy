@@ -1,36 +1,60 @@
 "use client"
 
-import { useCallback, useState } from "react"
-import Link from "next/link"
+import { useCallback, useMemo, useRef, useState } from "react"
 import { CheckCircle2Icon, PlusIcon } from "lucide-react"
 
+import { demoApi } from "@/app/demo/_lib/api"
+import { demoEntities } from "@/app/demo/_lib/entities"
+import { ITEM_STATUS } from "@/app/demo/_lib/filters"
+import {
+  DEMO_NOW,
+  type OverviewPayload,
+  type WorkspaceItem,
+} from "@/app/demo/_lib/store"
 import { BarList } from "@/components/kit/bar-list"
 import { CappedList } from "@/components/kit/capped-list"
+import {
+  DateRangeField,
+  type DateRangeValue,
+} from "@/components/kit/date-range-field"
+import { Facts } from "@/components/kit/facts"
 import { Freshness } from "@/components/kit/freshness"
 import { CardGrid } from "@/components/kit/layout"
 import { LinkButton } from "@/components/kit/link-button"
+import { Meter, MeterStack } from "@/components/kit/meter"
 import { PageHeader, Section } from "@/components/kit/page-header"
 import { RowLink } from "@/components/kit/row-link"
+import { Segmented } from "@/components/kit/segmented"
 import { Stat, StatGrid } from "@/components/kit/stat"
 import { EmptyState, ErrorState } from "@/components/kit/states"
 import { StatusBadge, statusOf } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
 import { TimeSeries } from "@/components/kit/time-series"
-import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Separator } from "@/components/ui/separator"
 import { describeError } from "@/lib/api"
-import { demoApi } from "@/lib/demo-api"
-import { ITEM_STATUS } from "@/lib/demo-filters"
-import type { OverviewPayload, WorkspaceItem } from "@/lib/demo-store"
 import { formatNumber } from "@/lib/format"
 
-const THROUGHPUT_SERIES = [
+const TELEMETRY_SERIES = [
   {
-    key: "value" as const,
+    key: "throughput" as const,
     label: "Requests / min",
     color: "var(--chart-1)",
   },
+  {
+    key: "errors" as const,
+    label: "Errors / min",
+    color: "var(--chart-2)",
+  },
+]
+
+type WindowPreset = "24h" | "7d" | "30d"
+
+const WINDOW_OPTIONS: { value: WindowPreset; label: string }[] = [
+  { value: "24h", label: "24h" },
+  { value: "7d", label: "7d" },
+  { value: "30d", label: "30d" },
 ]
 
 export function OverviewScreen({
@@ -44,25 +68,42 @@ export function OverviewScreen({
   const [loading, setLoading] = useState(false)
   const [updatedAt, setUpdatedAt] = useState<number>(fetchedAt)
   const [error, setError] = useState<string | null>(null)
+  const [windowPreset, setWindowPreset] = useState<WindowPreset>("24h")
+  const [customRange, setCustomRange] = useState<DateRangeValue>({
+    from: "",
+    to: "",
+  })
+  const abortRef = useRef<AbortController | null>(null)
 
   const refresh = useCallback(async () => {
+    abortRef.current?.abort()
+    const controller = new AbortController()
+    abortRef.current = controller
     setLoading(true)
     try {
-      const next = await demoApi.overview()
-      setData(next)
-      setUpdatedAt(Date.now())
-      setError(null)
+      const next = await demoApi.overview(controller.signal)
+      if (!controller.signal.aborted) {
+        setData(next)
+        setUpdatedAt(Date.now())
+        setError(null)
+      }
     } catch (err) {
-      setError(describeError(err))
+      if (!controller.signal.aborted) setError(describeError(err))
     } finally {
-      setLoading(false)
+      if (!controller.signal.aborted) setLoading(false)
     }
   }, [])
+
+  const seriesData = useMemo(() => {
+    if (windowPreset === "7d") return data.throughputSeries7d
+    if (windowPreset === "30d") return data.throughputSeries30d
+    return data.throughputSeries
+  }, [data, windowPreset])
 
   const maxCat = Math.max(1, ...data.byCategory.map((c) => c.count))
 
   return (
-    <div className="grid gap-8">
+    <div className="grid gap-6">
       <PageHeader
         title="Overview"
         freshness={
@@ -74,7 +115,7 @@ export function OverviewScreen({
           />
         }
         actions={
-          <LinkButton href="/demo/items/new" variant="default" size="sm">
+          <LinkButton href="/demo/items/new" variant="default">
             <PlusIcon aria-hidden />
             New item
           </LinkButton>
@@ -106,40 +147,85 @@ export function OverviewScreen({
           hrefLabel="Open items needing attention"
         />
         <Stat
-          label="Paused"
-          value={formatNumber(data.totals.paused)}
-          hint="Manual maintenance"
-          href="/demo/items?status=paused"
-          hrefLabel="Open paused items"
+          label="Active rules"
+          value={`${formatNumber(data.totals.rulesEnabled)} / ${formatNumber(data.totals.rulesTotal)}`}
+          hint="Routing & alerts"
+          href="/demo/rules"
+          hrefLabel="Open routing rules"
         />
         <Stat
           label="Unread alerts"
           value={formatNumber(data.unreadNotifications)}
-          hint="Check header bell"
-          href="/demo/settings"
-          hrefLabel="Open alert settings"
+          hint="Audit & notifications"
+          href="/demo/activity"
+          hrefLabel="Open activity log"
         />
       </StatGrid>
 
+      <Facts
+        items={[
+          {
+            label: "Runtime",
+            value: data.runtime.maintenanceMode ? "Maintenance" : "Nominal",
+          },
+          {
+            label: "Avg CPU",
+            value: `${data.capacity.cpuPct}%`,
+          },
+          {
+            label: "Avg memory",
+            value: `${data.capacity.memPct}%`,
+          },
+          {
+            label: "Paused items",
+            value: formatNumber(data.totals.paused),
+          },
+        ]}
+      />
+
       <CardGrid cols={2}>
         <Card>
-          <CardHeader>
-            <CardTitle>Request throughput (24h)</CardTitle>
+          <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <CardTitle>
+              Request throughput ({customRange.from ? "custom" : windowPreset})
+            </CardTitle>
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <Segmented
+                label="Telemetry window"
+                value={windowPreset}
+                onChange={(next) => {
+                  setWindowPreset(next)
+                  setCustomRange({ from: "", to: "" })
+                }}
+                options={WINDOW_OPTIONS}
+              />
+              <DateRangeField
+                aria-label="Custom window"
+                placeholder="Range"
+                direction="past"
+                today={DEMO_NOW.slice(0, 10)}
+                clearable
+                value={customRange}
+                onChange={setCustomRange}
+              />
+            </div>
           </CardHeader>
           <CardContent>
             <TimeSeries
-              data={data.throughputSeries}
-              series={THROUGHPUT_SERIES}
-              summary="Hourly workspace request volume over the last 24 hours."
+              data={seriesData}
+              series={TELEMETRY_SERIES}
+              summary={`Workspace request and error volume over ${windowPreset}.`}
             />
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle id="by-category-heading">Items by category</CardTitle>
+            <CardTitle id="by-category-heading">
+              Distribution &amp; fleet capacity
+            </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="grid gap-4">
             <BarList
               labelledBy="by-category-heading"
               bars={data.byCategory.map((entry) => ({
@@ -149,6 +235,30 @@ export function OverviewScreen({
                 value: formatNumber(entry.count),
               }))}
             />
+            <Separator />
+            <MeterStack>
+              <Meter
+                variant="inline"
+                label="CPU"
+                value={data.capacity.cpuPct}
+                max={100}
+                warnAt={0.75}
+              />
+              <Meter
+                variant="inline"
+                label="Mem"
+                value={data.capacity.memPct}
+                max={100}
+                warnAt={0.8}
+              />
+              <Meter
+                variant="inline"
+                label="Queue"
+                value={data.capacity.queuePct}
+                max={100}
+                warnAt={0.75}
+              />
+            </MeterStack>
           </CardContent>
         </Card>
       </CardGrid>
@@ -157,14 +267,9 @@ export function OverviewScreen({
         title="Needs attention"
         description={`${formatNumber(data.attention.length)} degraded or failed items`}
         actions={
-          <Button
-            variant="outline"
-            size="sm"
-            nativeButton={false}
-            render={<Link href="/demo/items?attention=1" />}
-          >
+          <LinkButton href="/demo/items?attention=1" variant="outline">
             View all
-          </Button>
+          </LinkButton>
         }
       >
         {data.attention.length === 0 ? (
@@ -187,7 +292,7 @@ export function OverviewScreen({
                   href={`/demo/items/${item.id}`}
                   label={`Open ${item.name}`}
                 />
-                <div className="min-w-0 space-y-0.5">
+                <div className="min-w-0 flex-1 space-y-0.5">
                   <div className="cell-line">
                     <span className="truncate font-mono text-sm font-medium">
                       {item.name}
@@ -197,8 +302,26 @@ export function OverviewScreen({
                   </div>
                   <p className="truncate text-xs text-muted-foreground">
                     Owned by {item.owner} · p95 {formatNumber(item.latencyMs)}{" "}
-                    ms
+                    ms · {item.errorRate}% errors
                   </p>
+                </div>
+                <div className="hidden w-36 shrink-0 md:block">
+                  <MeterStack>
+                    <Meter
+                      variant="inline"
+                      label="CPU"
+                      value={item.cpuPct}
+                      max={100}
+                      warnAt={0.75}
+                    />
+                    <Meter
+                      variant="inline"
+                      label="Mem"
+                      value={item.memPct}
+                      max={100}
+                      warnAt={0.8}
+                    />
+                  </MeterStack>
                 </div>
                 <Time
                   iso={item.updatedAt}
@@ -209,6 +332,25 @@ export function OverviewScreen({
             )}
           />
         )}
+      </Section>
+
+      <Section title="Shortcuts">
+        <div className="flex flex-wrap items-center gap-2">
+          {data.attention.slice(0, 3).map((item) => (
+            <demoEntities.Chip
+              key={item.id}
+              to={{ kind: "item", id: item.id }}
+            >
+              {item.name}
+            </demoEntities.Chip>
+          ))}
+          <demoEntities.Chip to={{ kind: "activity" }}>
+            Audit log
+          </demoEntities.Chip>
+          <demoEntities.Chip to={{ kind: "settings" }}>
+            Workspace settings
+          </demoEntities.Chip>
+        </div>
       </Section>
     </div>
   )

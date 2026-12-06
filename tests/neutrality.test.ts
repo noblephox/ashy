@@ -83,4 +83,27 @@ describe("template neutrality and documentation integrity", () => {
     }
     expect(missing).toEqual([])
   })
+
+  it("enforces strict separation: kit layers (lib, hooks, components/kit, components/ui) never contain or import demo/docs code", async () => {
+    const kitDirs = ["lib", "hooks", "components/kit", "components/ui"]
+    const kitFiles = (
+      await Promise.all(kitDirs.map((d) => walk(path.join(ROOT, d))))
+    ).flat()
+
+    const demoFileInLib = kitFiles
+      .map((f) => path.relative(ROOT, f))
+      .filter((rel) => rel.startsWith("lib/demo-"))
+    expect(demoFileInLib).toEqual([])
+
+    const forbiddenImport =
+      /from\s+["']@\/(?:app\/demo|app\/\(docs\)|app\/mock-backend|components\/docs|components\/examples)/
+    const violations: string[] = []
+    for (const file of kitFiles) {
+      const text = await readFile(file, "utf8")
+      if (forbiddenImport.test(text)) {
+        violations.push(path.relative(ROOT, file))
+      }
+    }
+    expect(violations).toEqual([])
+  })
 })

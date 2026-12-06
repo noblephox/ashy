@@ -34,7 +34,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useRowSelection } from "@/hooks/use-row-selection"
-import { DEMO_NOW } from "@/lib/demo-store"
+import { DEMO_NOW } from "@/app/demo/_lib/store"
 import { formatNumber } from "@/lib/format"
 
 const MATRIX_STATUS = defineStatuses({

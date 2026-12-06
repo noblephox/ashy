@@ -3,16 +3,22 @@ import { beforeEach, describe, expect, it } from "vitest"
 import {
   bulkActionItems,
   createItem,
+  createRule,
+  deleteRule,
   getItem,
   getOverview,
   getSettings,
+  listActivity,
   listItems,
+  listRules,
   markNotificationsRead,
   resetDemoStore,
   transitionItem,
+  triggerRuntimeAction,
   updateItem,
+  updateRule,
   updateSettings,
-} from "@/lib/demo-store"
+} from "@/app/demo/_lib/store"
 
 beforeEach(() => {
   resetDemoStore()
@@ -89,5 +95,37 @@ describe("generic workspace demo store", () => {
 
     const afterRead = markNotificationsRead()
     expect(afterRead.every((n) => n.read)).toBe(true)
+  })
+
+  it("supports Rules CRUD, Activity filtering, and Runtime maintenance toggle", () => {
+    const initialRules = listRules()
+    expect(initialRules.length).toBeGreaterThanOrEqual(10)
+
+    const created = createRule({
+      name: "demo-test-rule",
+      trigger: "threshold",
+      thresholdMs: 500,
+      channel: "#ops-test",
+    })
+    expect(created.ok).toBe(true)
+    if (!created.ok) return
+
+    const muted = updateRule(created.rule.id, { status: "muted" })
+    expect(muted.ok).toBe(true)
+    if (muted.ok) expect(muted.rule.status).toBe("muted")
+
+    const deleted = deleteRule(created.rule.id)
+    expect(deleted.ok).toBe(true)
+
+    const runtimeAfter = triggerRuntimeAction("toggle-maintenance")
+    expect(runtimeAfter.maintenanceMode).toBe(true)
+
+    const errorsOnly = listActivity({ scope: "errors", pageSize: 10 })
+    expect(errorsOnly.entries.length).toBeGreaterThan(0)
+    expect(
+      errorsOnly.entries.every(
+        (e) => e.severity === "danger" || e.severity === "warn"
+      )
+    ).toBe(true)
   })
 })

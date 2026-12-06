@@ -12,6 +12,8 @@ const ROUTES = [
   "/demo/items/item-010",
   "/demo/items/item-010/edit",
   "/demo/items/new",
+  "/demo/rules",
+  "/demo/activity",
   "/demo/settings",
   "/foundations/themes",
   "/components/buttons",

@@ -140,7 +140,7 @@ export default function ListPagePattern() {
         }
       >
         <Source file="app/demo/(panel)/items/page.tsx" />
-        <Source file="lib/demo-filters.ts" />
+        <Source file="app/demo/_lib/filters.ts" />
       </DocSection>
 
       <DocSection

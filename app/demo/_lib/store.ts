@@ -1,0 +1,1441 @@
+/**
+ * Deterministic in-memory store for the isolated Workspace demo (`/demo`).
+ * Lives strictly under `app/demo/_lib/` so `lib/` stays 100% pure kit template.
+ * Fixed reference clock (`DEMO_NOW`) guarantees SSR and client hydration agree.
+ */
+
+import { DEFAULT_OPERATOR_NAME } from "@/lib/panel-meta"
+
+export const DEMO_NOW = "2026-12-05T12:00:00.000Z"
+const NOW_MS = Date.parse(DEMO_NOW)
+
+export type ItemStatus = "active" | "degraded" | "paused" | "failed"
+export type ItemCategory = "billing" | "catalog" | "sync" | "webhook"
+export type RuleStatus = "enabled" | "muted" | "draft"
+export type RuleTrigger = "threshold" | "schedule" | "webhook" | "anomaly"
+export type ActivitySeverity = "ok" | "info" | "warn" | "danger"
+
+export const ITEM_CATEGORIES: readonly ItemCategory[] = [
+  "billing",
+  "catalog",
+  "sync",
+  "webhook",
+]
+
+export const ITEM_OWNERS = [
+  "Elena Vance",
+  "Marcus Chen",
+  "Priya Nair",
+  "Tomasz Kowalski",
+  "Amina Okafor",
+] as const
+
+export const OWNER_ROLES: Record<string, string> = {
+  "Elena Vance": "Platform Lead · eu-west",
+  "Marcus Chen": "Data Infra · us-east",
+  "Priya Nair": "Billing Core · eu-central",
+  "Tomasz Kowalski": "Reliability · eu-west",
+  "Amina Okafor": "Integrations · us-west",
+}
+
+export const ITEM_TAGS = [
+  "priority",
+  "scheduled",
+  "audited",
+  "canary",
+  "self-healing",
+  "rate-limited",
+] as const
+
+export const RULE_TRIGGERS: readonly RuleTrigger[] = [
+  "threshold",
+  "schedule",
+  "webhook",
+  "anomaly",
+]
+
+export type ItemEvent = {
+  id: string
+  at: string
+  kind: ActivitySeverity
+  summary: string
+  actor: string
+}
+
+export type WorkspaceItem = {
+  id: string
+  name: string
+  status: ItemStatus
+  category: ItemCategory
+  owner: string
+  throughput: number
+  latencyMs: number
+  errorRate: number
+  cpuPct: number
+  memPct: number
+  concurrency: number
+  timeoutMs: number
+  sampleRate: number
+  autoRetry: boolean
+  maintenanceDate: string
+  nextRunAt: string
+  webhookSecret: string
+  policyJson: string
+  tags: string[]
+  description: string
+  updatedAt: string
+  createdAt: string
+  events: ItemEvent[]
+}
+
+export type RoutingRule = {
+  id: string
+  name: string
+  status: RuleStatus
+  trigger: RuleTrigger
+  targetItemId: string
+  targetItemName: string
+  thresholdMs: number
+  channel: string
+  owner: string
+  autoEscalate: boolean
+  matches24h: number
+  updatedAt: string
+  expression: string
+}
+
+export type AuditEntry = {
+  id: string
+  at: string
+  severity: ActivitySeverity
+  action: string
+  summary: string
+  actor: string
+  targetKind: "item" | "rule" | "settings"
+  targetId: string
+  targetLabel: string
+  highImpact: boolean
+  metadata: Record<string, string | number | boolean>
+}
+
+export type DemoNotification = {
+  id: string
+  title: string
+  detail: string
+  tone: ActivitySeverity
+  at: string
+  href?: string
+  read: boolean
+}
+
+export type DemoSettings = {
+  workspaceName: string
+  refreshIntervalSec: number
+  retentionDays: number
+  exportBatchLimit: number
+  samplingThresholdPct: number
+  maintenanceDate: string
+  scheduledFreezeAt: string
+  alertWebhook: string
+  signingKey: string
+  digestEnabled: boolean
+  strictValidation: boolean
+  maintenanceMode: boolean
+  defaultCategory: ItemCategory
+}
+
+export type SystemRuntimeStatus = {
+  maintenanceMode: boolean
+  lastCheckAt: string
+  healthy: number
+  degraded: number
+  failed: number
+  paused: number
+}
+
+export type OverviewPayload = {
+  now: string
+  runtime: SystemRuntimeStatus
+  totals: {
+    all: number
+    active: number
+    degraded: number
+    paused: number
+    failed: number
+    attention: number
+    rulesEnabled: number
+    rulesTotal: number
+  }
+  capacity: {
+    cpuPct: number
+    memPct: number
+    queuePct: number
+  }
+  byCategory: Array<{ category: ItemCategory; label: string; count: number }>
+  attention: WorkspaceItem[]
+  throughputSeries: Array<{ at: string; throughput: number; errors: number }>
+  throughputSeries7d: Array<{ at: string; throughput: number; errors: number }>
+  throughputSeries30d: Array<{ at: string; throughput: number; errors: number }>
+  unreadNotifications: number
+}
+
+const NAMES = [
+  "invoice-dispatcher",
+  "tax-reconciler",
+  "sku-indexer",
+  "price-normalizer",
+  "inventory-mirror",
+  "order-webhook",
+  "refund-ledger",
+  "media-transcoder",
+  "search-hydrator",
+  "export-bundler",
+  "quota-tracker",
+  "audit-archiver",
+  "billing-rollup",
+  "catalog-diff",
+  "partner-feed",
+  "event-fanout",
+  "metric-compactor",
+  "alert-router",
+  "token-rotator",
+  "schema-validator",
+  "batch-importer",
+  "report-builder",
+  "cache-warmer",
+  "digest-mailer",
+  "currency-sync",
+  "locale-packer",
+  "tag-classifier",
+  "usage-aggregator",
+  "webhook-retry",
+  "settlement-check",
+  "asset-pruner",
+  "snapshot-runner",
+  "feed-sanitizer",
+  "session-sweeper",
+  "rule-evaluator",
+  "cost-estimator",
+  "label-generator",
+  "policy-checker",
+  "archive-verifier",
+  "delta-publisher",
+  "queue-balancer",
+  "receipt-signer",
+  "index-rebuilder",
+  "rate-limiter",
+  "contract-sync",
+  "health-sampler",
+  "metric-exporter",
+  "payload-router",
+] as const
+
+const STATUS_CYCLE: readonly ItemStatus[] = [
+  "active",
+  "active",
+  "active",
+  "active",
+  "active",
+  "degraded",
+  "paused",
+  "active",
+  "active",
+  "failed",
+  "active",
+  "degraded",
+]
+
+const CATEGORY_CYCLE: readonly ItemCategory[] = [
+  "sync",
+  "catalog",
+  "billing",
+  "sync",
+  "catalog",
+  "webhook",
+  "sync",
+  "billing",
+  "catalog",
+  "sync",
+  "webhook",
+  "billing",
+]
+
+function isoAgo(minutes: number): string {
+  return new Date(NOW_MS - minutes * 60_000).toISOString()
+}
+
+function isoDayOffset(days: number): string {
+  return new Date(NOW_MS + days * 86_400_000).toISOString().slice(0, 10)
+}
+
+function seedItems(): WorkspaceItem[] {
+  return NAMES.map((name, i) => {
+    const status = STATUS_CYCLE[i % STATUS_CYCLE.length]
+    const category = CATEGORY_CYCLE[i % CATEGORY_CYCLE.length]
+    const owner = ITEM_OWNERS[i % ITEM_OWNERS.length]
+    const tags = [
+      ITEM_TAGS[i % ITEM_TAGS.length],
+      ...(i % 3 === 0 ? [ITEM_TAGS[(i + 2) % ITEM_TAGS.length]] : []),
+    ]
+    const latencyMs =
+      status === "failed"
+        ? 820 + (i % 7) * 45
+        : status === "degraded"
+          ? 340 + (i % 5) * 38
+          : 42 + (i % 11) * 14
+    const throughput = status === "paused" ? 0 : 120 + ((i * 73) % 1450)
+    const errorRate =
+      status === "failed"
+        ? 14.2 + (i % 5)
+        : status === "degraded"
+          ? 2.4 + (i % 4) * 0.6
+          : (i % 4) * 0.05
+    const cpuPct =
+      status === "paused"
+        ? 2
+        : status === "failed"
+          ? 88 + (i % 10)
+          : status === "degraded"
+            ? 72 + (i % 14)
+            : 24 + ((i * 11) % 44)
+    const memPct =
+      status === "paused"
+        ? 9
+        : status === "failed"
+          ? 91 + (i % 7)
+          : status === "degraded"
+            ? 78 + (i % 11)
+            : 32 + ((i * 13) % 42)
+    const concurrency = 4 + ((i * 3) % 28)
+    const timeoutMs = 1500 + (i % 6) * 1500
+    const sampleRate = status === "active" ? 25 + (i % 4) * 25 : 100
+    const autoRetry = status !== "paused"
+    const maintenanceDate = i % 4 === 0 ? isoDayOffset(7 + (i % 14)) : ""
+    const nextRunAt =
+      status === "paused"
+        ? ""
+        : `${isoDayOffset(1 + (i % 3))}T${String(6 + (i % 12)).padStart(2, "0")}:00`
+    const id = `item-${String(i + 1).padStart(3, "0")}`
+
+    return {
+      id,
+      name,
+      status,
+      category,
+      owner,
+      throughput,
+      latencyMs,
+      errorRate: Number(errorRate.toFixed(2)),
+      cpuPct,
+      memPct,
+      concurrency,
+      timeoutMs,
+      sampleRate,
+      autoRetry,
+      maintenanceDate,
+      nextRunAt,
+      webhookSecret: `whsec_demo_${String(i + 1).padStart(3, "0")}_9f4c2a8b7e1d`,
+      policyJson: JSON.stringify(
+        {
+          pipeline: name,
+          category,
+          concurrency,
+          timeoutMs,
+          retries: autoRetry ? { maxAttempts: 3, backoffMs: 500 } : { maxAttempts: 0 },
+          sampleRatePct: sampleRate,
+        },
+        null,
+        2
+      ),
+      tags,
+      description: `Managed ${category} pipeline owned by ${owner}. Processes scheduled and event-driven batches with automatic retries.`,
+      updatedAt: isoAgo(8 + i * 17),
+      createdAt: isoAgo(60 * 24 * (14 + (i % 45))),
+      events: [
+        {
+          id: `ev-${i}-1`,
+          at: isoAgo(8 + i * 17),
+          kind:
+            status === "failed"
+              ? "danger"
+              : status === "degraded"
+                ? "warn"
+                : "ok",
+          summary:
+            status === "failed"
+              ? "Batch execution failed after 3 retries (upstream 503)."
+              : status === "degraded"
+                ? "p95 latency exceeded 300ms threshold for 10m."
+                : status === "paused"
+                  ? "Paused manually before maintenance window."
+                  : "Completed scheduled checkpoint with zero dropped records.",
+          actor: owner,
+        },
+        {
+          id: `ev-${i}-2`,
+          at: isoAgo(180 + i * 23),
+          kind: "info",
+          summary: "Configuration checksum verified.",
+          actor: "system",
+        },
+        {
+          id: `ev-${i}-3`,
+          at: isoAgo(640 + i * 31),
+          kind: "ok",
+          summary: "Promoted revision v2.4 to active.",
+          actor: ITEM_OWNERS[(i + 1) % ITEM_OWNERS.length],
+        },
+      ],
+    }
+  })
+}
+
+function seedRules(items: WorkspaceItem[]): RoutingRule[] {
+  const specs: Array<{
+    name: string
+    status: RuleStatus
+    trigger: RuleTrigger
+    itemIdx: number
+    thresholdMs: number
+    channel: string
+    autoEscalate: boolean
+    matches24h: number
+    expression: string
+  }> = [
+    { name: "p95-latency-guard", status: "enabled", trigger: "threshold", itemIdx: 5, thresholdMs: 350, channel: "#ops-latency", autoEscalate: true, matches24h: 14, expression: "p95_ms > 350 for 5m" },
+    { name: "failed-batch-pager", status: "enabled", trigger: "anomaly", itemIdx: 9, thresholdMs: 800, channel: "#ops-critical", autoEscalate: true, matches24h: 9, expression: "error_rate_pct >= 5.0" },
+    { name: "nightly-rollup-check", status: "enabled", trigger: "schedule", itemIdx: 12, thresholdMs: 2000, channel: "#billing-ops", autoEscalate: false, matches24h: 2, expression: "cron(0 2 * * *) && lag > 120s" },
+    { name: "webhook-5xx-burst", status: "enabled", trigger: "webhook", itemIdx: 28, thresholdMs: 500, channel: "#integrations", autoEscalate: true, matches24h: 21, expression: "http_5xx_count >= 10 in 2m" },
+    { name: "catalog-diff-drift", status: "muted", trigger: "anomaly", itemIdx: 13, thresholdMs: 600, channel: "#catalog", autoEscalate: false, matches24h: 4, expression: "delta_rows > 25000" },
+    { name: "quota-saturation-warn", status: "enabled", trigger: "threshold", itemIdx: 10, thresholdMs: 250, channel: "#ops-capacity", autoEscalate: false, matches24h: 6, expression: "cpu_pct > 85 || mem_pct > 85" },
+    { name: "token-expiry-reminder", status: "enabled", trigger: "schedule", itemIdx: 18, thresholdMs: 1000, channel: "#sec-ops", autoEscalate: true, matches24h: 1, expression: "days_until_expiry <= 14" },
+    { name: "refund-ledger-audit", status: "enabled", trigger: "webhook", itemIdx: 6, thresholdMs: 400, channel: "#billing-ops", autoEscalate: true, matches24h: 5, expression: "unreconciled_count > 0" },
+    { name: "partner-feed-stall", status: "muted", trigger: "threshold", itemIdx: 14, thresholdMs: 1200, channel: "#integrations", autoEscalate: false, matches24h: 0, expression: "throughput_rpm < 10 for 15m" },
+    { name: "canary-regression-watch", status: "draft", trigger: "anomaly", itemIdx: 3, thresholdMs: 300, channel: "#release", autoEscalate: false, matches24h: 0, expression: "canary_p95 > baseline_p95 * 1.4" },
+    { name: "media-queue-backpressure", status: "enabled", trigger: "threshold", itemIdx: 7, thresholdMs: 900, channel: "#ops-capacity", autoEscalate: true, matches24h: 11, expression: "queue_depth > 5000" },
+    { name: "export-sla-breach", status: "enabled", trigger: "threshold", itemIdx: 9, thresholdMs: 750, channel: "#ops-critical", autoEscalate: true, matches24h: 7, expression: "job_duration_ms > 750" },
+    { name: "schema-drift-alert", status: "enabled", trigger: "webhook", itemIdx: 19, thresholdMs: 200, channel: "#data-eng", autoEscalate: false, matches24h: 3, expression: "schema_mismatch == true" },
+    { name: "archive-checksum-verify", status: "draft", trigger: "schedule", itemIdx: 11, thresholdMs: 1500, channel: "#compliance", autoEscalate: false, matches24h: 0, expression: "cron(0 4 * * 0) && sha_ok == false" },
+  ]
+  return specs.map((s, idx) => {
+    const target = items[s.itemIdx % items.length]
+    return {
+      id: `rule-${String(idx + 1).padStart(3, "0")}`,
+      name: s.name,
+      status: s.status,
+      trigger: s.trigger,
+      targetItemId: target.id,
+      targetItemName: target.name,
+      thresholdMs: s.thresholdMs,
+      channel: s.channel,
+      owner: ITEM_OWNERS[idx % ITEM_OWNERS.length],
+      autoEscalate: s.autoEscalate,
+      matches24h: s.matches24h,
+      updatedAt: isoAgo(15 + idx * 52),
+      expression: s.expression,
+    }
+  })
+}
+
+function seedActivity(items: WorkspaceItem[], rules: RoutingRule[]): AuditEntry[] {
+  const entries: AuditEntry[] = []
+  for (let i = 0; i < 36; i++) {
+    const item = items[i % items.length]
+    const rule = rules[i % rules.length]
+    const isRule = i % 4 === 1
+    const isSettings = i % 9 === 0 && i > 0
+    const severity: ActivitySeverity =
+      i % 7 === 0 ? "danger" : i % 5 === 0 ? "warn" : i % 3 === 0 ? "info" : "ok"
+    const actor = i % 5 === 2 ? "system" : ITEM_OWNERS[i % ITEM_OWNERS.length]
+    const action = isSettings
+      ? "settings.updated"
+      : isRule
+        ? severity === "warn"
+          ? "rule.muted"
+          : "rule.triggered"
+        : severity === "danger"
+          ? "item.failed"
+          : severity === "warn"
+            ? "item.degraded"
+            : severity === "info"
+              ? "item.config_updated"
+              : "item.checkpoint_ok"
+    const summary = isSettings
+      ? "Workspace retention and sampling policy updated."
+      : isRule
+        ? `${rule.name} matched on ${rule.targetItemName} (${rule.channel}).`
+        : severity === "danger"
+          ? `${item.name} failed after 3 retries (HTTP 503).`
+          : severity === "warn"
+            ? `${item.name} p95 latency spiked to ${item.latencyMs} ms.`
+            : severity === "info"
+              ? `Updated runtime policy on ${item.name} (concurrency ${item.concurrency}).`
+              : `${item.name} completed checkpoint cleanly.`
+
+    entries.push({
+      id: `act-${String(i + 1).padStart(3, "0")}`,
+      at: isoAgo(6 + i * 95),
+      severity,
+      action,
+      summary,
+      actor,
+      targetKind: isSettings ? "settings" : isRule ? "rule" : "item",
+      targetId: isSettings ? "settings" : isRule ? rule.id : item.id,
+      targetLabel: isSettings ? "Workspace settings" : isRule ? rule.name : item.name,
+      highImpact: severity === "danger" || severity === "warn" || isSettings,
+      metadata: {
+        requestId: `req_20261205_${String(9000 + i * 17)}`,
+        region: i % 2 === 0 ? "eu-west-1" : "us-east-1",
+        latencyMs: item.latencyMs,
+        retries: severity === "danger" ? 3 : 0,
+        verified: severity !== "danger",
+        signature: `t=1796472000,v1=7a9c4e2b8f10d35c6a18f2b4e901d7a3c5f8b2e4d109a6c3${String(i).padStart(2, "0")}`,
+      },
+    })
+  }
+  return entries
+}
+
+function seedNotifications(items: WorkspaceItem[]): DemoNotification[] {
+  const failed = items.find((item) => item.status === "failed")
+  const degraded = items.find((item) => item.status === "degraded")
+  return [
+    {
+      id: "n-1",
+      title: `${failed?.name ?? "export-bundler"} failed 3 consecutive runs`,
+      detail: "Upstream returned 503 during scheduled batch sync.",
+      tone: "danger",
+      at: isoAgo(12),
+      href: failed ? `/demo/items/${failed.id}` : "/demo/items",
+      read: false,
+    },
+    {
+      id: "n-2",
+      title: `Elevated latency on ${degraded?.name ?? "order-webhook"}`,
+      detail: "p95 response time crossed 350ms over the last 15 minutes.",
+      tone: "warn",
+      at: isoAgo(44),
+      href: degraded ? `/demo/items/${degraded.id}` : "/demo/items",
+      read: false,
+    },
+    {
+      id: "n-3",
+      title: "Weekly retention archive verified",
+      detail: "All 30-day audit logs passed integrity checks.",
+      tone: "ok",
+      at: isoAgo(210),
+      href: "/demo/settings",
+      read: true,
+    },
+  ]
+}
+
+const DEFAULT_SETTINGS: DemoSettings = {
+  workspaceName: "Workspace",
+  refreshIntervalSec: 30,
+  retentionDays: 90,
+  exportBatchLimit: 5000,
+  samplingThresholdPct: 75,
+  maintenanceDate: isoDayOffset(10),
+  scheduledFreezeAt: `${isoDayOffset(14)}T02:00`,
+  alertWebhook: "https://hooks.example.internal/ops-alerts",
+  signingKey: "wk_live_8c4e19f0a3b7d2654e9012f8a6c3d5e1",
+  digestEnabled: true,
+  strictValidation: true,
+  maintenanceMode: false,
+  defaultCategory: "sync",
+}
+
+export const DEMO_THROUGHPUT_SERIES: ReadonlyArray<{
+  at: string
+  throughput: number
+  errors: number
+}> = Array.from({ length: 24 }, (_, idx) => {
+  const hourAgo = 23 - idx
+  const wave = Math.sin(idx * 0.45) * 420 + Math.cos(idx * 0.9) * 180
+  return {
+    at: new Date(NOW_MS - hourAgo * 3_600_000).toISOString(),
+    throughput: Math.round(1650 + wave + (idx % 3) * 65),
+    errors: Math.max(4, Math.round(28 + Math.sin(idx * 0.8) * 18 + (idx % 5) * 4)),
+  }
+})
+
+export const DEMO_THROUGHPUT_SERIES_7D: ReadonlyArray<{
+  at: string
+  throughput: number
+  errors: number
+}> = Array.from({ length: 14 }, (_, idx) => {
+  const halfDaysAgo = 13 - idx
+  const wave = Math.sin(idx * 0.6) * 340 + Math.cos(idx * 0.4) * 210
+  return {
+    at: new Date(NOW_MS - halfDaysAgo * 12 * 3_600_000).toISOString(),
+    throughput: Math.round(1780 + wave),
+    errors: Math.max(6, Math.round(32 + Math.cos(idx * 0.7) * 14)),
+  }
+})
+
+export const DEMO_THROUGHPUT_SERIES_30D: ReadonlyArray<{
+  at: string
+  throughput: number
+  errors: number
+}> = Array.from({ length: 15 }, (_, idx) => {
+  const daysAgo = (14 - idx) * 2
+  const wave = Math.sin(idx * 0.5) * 490 + (idx * 22)
+  return {
+    at: new Date(NOW_MS - daysAgo * 86_400_000).toISOString(),
+    throughput: Math.round(1520 + wave),
+    errors: Math.max(5, Math.round(26 + Math.sin(idx * 0.9) * 15)),
+  }
+})
+
+type DemoStoreState = {
+  items: WorkspaceItem[]
+  rules: RoutingRule[]
+  activity: AuditEntry[]
+  deleted: Map<string, WorkspaceItem>
+  notifications: DemoNotification[]
+  settings: DemoSettings
+  lastHealthCheckAt: string
+  seq: number
+  ruleSeq: number
+  actSeq: number
+}
+
+const MAX_ITEMS = 200
+const MAX_DELETED = 50
+const MAX_EVENTS = 50
+
+const STORE_KEY = Symbol.for("noblephox.panel.demo-store.v2")
+
+function getStore(): DemoStoreState {
+  const g = globalThis as Record<symbol, DemoStoreState | undefined>
+  if (!g[STORE_KEY]) {
+    const items = seedItems()
+    const rules = seedRules(items)
+    const activity = seedActivity(items, rules)
+    g[STORE_KEY] = {
+      items,
+      rules,
+      activity,
+      deleted: new Map(),
+      notifications: seedNotifications(items),
+      settings: { ...DEFAULT_SETTINGS },
+      lastHealthCheckAt: DEMO_NOW,
+      seq: items.length + 1,
+      ruleSeq: rules.length + 1,
+      actSeq: activity.length + 1,
+    }
+  }
+  return g[STORE_KEY]
+}
+
+export function resetDemoStore() {
+  const g = globalThis as Record<symbol, DemoStoreState | undefined>
+  delete g[STORE_KEY]
+}
+
+function recordActivity(
+  store: DemoStoreState,
+  entry: Omit<AuditEntry, "id" | "at">
+) {
+  const id = `act-${String(store.actSeq++).padStart(3, "0")}`
+  store.activity.unshift({
+    id,
+    at: new Date().toISOString(),
+    ...entry,
+  })
+  if (store.activity.length > 200) store.activity.length = 200
+}
+
+export function getRuntimeStatus(): SystemRuntimeStatus {
+  const store = getStore()
+  let healthy = 0
+  let degraded = 0
+  let failed = 0
+  let paused = 0
+  for (const item of store.items) {
+    if (item.status === "active") healthy += 1
+    else if (item.status === "degraded") degraded += 1
+    else if (item.status === "failed") failed += 1
+    else paused += 1
+  }
+  return {
+    maintenanceMode: store.settings.maintenanceMode,
+    lastCheckAt: store.lastHealthCheckAt,
+    healthy,
+    degraded,
+    failed,
+    paused,
+  }
+}
+
+export function triggerRuntimeAction(
+  action: "toggle-maintenance" | "health-check",
+  actor: string = DEFAULT_OPERATOR_NAME
+): SystemRuntimeStatus {
+  const store = getStore()
+  if (action === "toggle-maintenance") {
+    store.settings.maintenanceMode = !store.settings.maintenanceMode
+    recordActivity(store, {
+      severity: store.settings.maintenanceMode ? "warn" : "ok",
+      action: "runtime.maintenance_toggled",
+      summary: store.settings.maintenanceMode
+        ? "Enabled workspace maintenance mode."
+        : "Disabled workspace maintenance mode.",
+      actor,
+      targetKind: "settings",
+      targetId: "settings",
+      targetLabel: "Workspace settings",
+      highImpact: true,
+      metadata: { maintenanceMode: store.settings.maintenanceMode },
+    })
+  } else {
+    store.lastHealthCheckAt = new Date().toISOString()
+    recordActivity(store, {
+      severity: "info",
+      action: "runtime.health_check",
+      summary: `Completed runtime health probe across ${store.items.length} items.`,
+      actor,
+      targetKind: "settings",
+      targetId: "settings",
+      targetLabel: "Workspace settings",
+      highImpact: false,
+      metadata: { checkedItems: store.items.length },
+    })
+  }
+  return getRuntimeStatus()
+}
+
+export function getOverview(): OverviewPayload {
+  const store = getStore()
+  const counts = { active: 0, degraded: 0, paused: 0, failed: 0 }
+  const catMap = new Map<ItemCategory, number>(
+    ITEM_CATEGORIES.map((c) => [c, 0])
+  )
+  let cpuSum = 0
+  let memSum = 0
+  for (const item of store.items) {
+    counts[item.status] += 1
+    catMap.set(item.category, (catMap.get(item.category) ?? 0) + 1)
+    cpuSum += item.cpuPct
+    memSum += item.memPct
+  }
+  const n = Math.max(1, store.items.length)
+  const attention = store.items
+    .filter((i) => i.status === "failed" || i.status === "degraded")
+    .sort((a, b) => (a.status === "failed" ? -1 : b.status === "failed" ? 1 : 0))
+
+  return {
+    now: DEMO_NOW,
+    runtime: getRuntimeStatus(),
+    totals: {
+      all: store.items.length,
+      ...counts,
+      attention: counts.failed + counts.degraded,
+      rulesEnabled: store.rules.filter((r) => r.status === "enabled").length,
+      rulesTotal: store.rules.length,
+    },
+    capacity: {
+      cpuPct: Math.round(cpuSum / n),
+      memPct: Math.round(memSum / n),
+      queuePct: Math.min(96, Math.round(28 + (counts.failed * 9 + counts.degraded * 4))),
+    },
+    byCategory: ITEM_CATEGORIES.map((category) => ({
+      category,
+      label: category[0].toUpperCase() + category.slice(1),
+      count: catMap.get(category) ?? 0,
+    })),
+    attention,
+    throughputSeries: [...DEMO_THROUGHPUT_SERIES],
+    throughputSeries7d: [...DEMO_THROUGHPUT_SERIES_7D],
+    throughputSeries30d: [...DEMO_THROUGHPUT_SERIES_30D],
+    unreadNotifications: store.notifications.filter((n) => !n.read).length,
+  }
+}
+
+export type ListItemsQuery = {
+  q?: string
+  status?: string
+  category?: string
+  owner?: string
+  from?: string
+  to?: string
+  attention?: boolean
+  sort?: string
+  dir?: "asc" | "desc"
+  page?: number
+  pageSize?: number
+}
+
+export type ListItemsResponse = {
+  items: WorkspaceItem[]
+  total: number
+  page: number
+  pageSize: number
+  facets: {
+    status: Record<ItemStatus, number>
+    category: Record<ItemCategory, number>
+  }
+}
+
+export function listItems(query: ListItemsQuery = {}): ListItemsResponse {
+  const store = getStore()
+  const q = query.q?.trim().toLowerCase() ?? ""
+  const statuses = query.status
+    ? query.status.split(",").filter(Boolean)
+    : []
+  const categories = query.category
+    ? query.category.split(",").filter(Boolean)
+    : []
+
+  const filtered = store.items.filter((item) => {
+    if (query.attention && item.status !== "failed" && item.status !== "degraded") {
+      return false
+    }
+    if (statuses.length && !statuses.includes(item.status)) return false
+    if (categories.length && !categories.includes(item.category)) return false
+    if (query.owner && item.owner !== query.owner) return false
+    const day = item.updatedAt.slice(0, 10)
+    if (query.from && day < query.from) return false
+    if (query.to && day > query.to) return false
+    if (q) {
+      const hay = `${item.name} ${item.id} ${item.owner} ${item.category} ${item.tags.join(" ")}`.toLowerCase()
+      if (!hay.includes(q)) return false
+    }
+    return true
+  })
+
+  const statusFacets: Record<ItemStatus, number> = {
+    active: 0,
+    degraded: 0,
+    paused: 0,
+    failed: 0,
+  }
+  const categoryFacets: Record<ItemCategory, number> = {
+    billing: 0,
+    catalog: 0,
+    sync: 0,
+    webhook: 0,
+  }
+  for (const item of store.items) {
+    statusFacets[item.status] += 1
+    categoryFacets[item.category] += 1
+  }
+
+  const dir = query.dir === "desc" ? -1 : 1
+  const sorted = [...filtered].sort((a, b) => {
+    switch (query.sort) {
+      case "throughput":
+        return (a.throughput - b.throughput) * dir
+      case "latencyMs":
+        return (a.latencyMs - b.latencyMs) * dir
+      case "status":
+        return a.status.localeCompare(b.status) * dir
+      case "updatedAt":
+        return a.updatedAt.localeCompare(b.updatedAt) * dir
+      case "name":
+      default:
+        return a.name.localeCompare(b.name) * dir
+    }
+  })
+
+  const pageSize = Math.min(Math.max(query.pageSize ?? 15, 5), 100)
+  const page = Math.max(query.page ?? 1, 1)
+  const start = (page - 1) * pageSize
+  return {
+    items: sorted.slice(start, start + pageSize),
+    total: sorted.length,
+    page,
+    pageSize,
+    facets: { status: statusFacets, category: categoryFacets },
+  }
+}
+
+export function getItem(id: string): WorkspaceItem | undefined {
+  return getStore().items.find((item) => item.id === id || item.name === id)
+}
+
+export type ValidationIssue = { field: string; message: string }
+
+function validateItemInput(
+  input: Partial<WorkspaceItem>,
+  excludeId?: string
+): ValidationIssue[] {
+  const store = getStore()
+  const issues: ValidationIssue[] = []
+  const name = input.name?.trim() ?? ""
+  if (!name) {
+    issues.push({ field: "name", message: "Name is required." })
+  } else if (!/^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$/.test(name)) {
+    issues.push({
+      field: "name",
+      message: "Use 3–50 lowercase letters, digits, or hyphens.",
+    })
+  } else if (
+    store.items.some((item) => item.name === name && item.id !== excludeId)
+  ) {
+    issues.push({
+      field: "name",
+      message: `An item named "${name}" already exists.`,
+    })
+  }
+
+  if (
+    !input.category ||
+    !ITEM_CATEGORIES.includes(input.category as ItemCategory)
+  ) {
+    issues.push({ field: "category", message: "Select a valid category." })
+  }
+  if (!input.owner?.trim()) {
+    issues.push({ field: "owner", message: "Owner is required." })
+  }
+  if (
+    input.concurrency !== undefined &&
+    (!Number.isFinite(input.concurrency) ||
+      input.concurrency < 1 ||
+      input.concurrency > 128)
+  ) {
+    issues.push({
+      field: "concurrency",
+      message: "Concurrency must be between 1 and 128 workers.",
+    })
+  }
+  if (
+    input.timeoutMs !== undefined &&
+    (!Number.isFinite(input.timeoutMs) ||
+      input.timeoutMs < 100 ||
+      input.timeoutMs > 60_000)
+  ) {
+    issues.push({
+      field: "timeoutMs",
+      message: "Timeout must be between 100 and 60,000 ms.",
+    })
+  }
+  if (input.policyJson !== undefined && input.policyJson.trim()) {
+    try {
+      JSON.parse(input.policyJson)
+    } catch {
+      issues.push({
+        field: "policyJson",
+        message: "Policy must be valid JSON.",
+      })
+    }
+  }
+  return issues
+}
+
+export function createItem(
+  input: Partial<WorkspaceItem>
+): { ok: true; item: WorkspaceItem } | { ok: false; issues: ValidationIssue[] } {
+  const issues = validateItemInput(input)
+  if (issues.length) return { ok: false, issues }
+
+  const store = getStore()
+  const id = `item-${String(store.seq++).padStart(3, "0")}`
+  const now = new Date().toISOString()
+  const concurrency = input.concurrency ?? 8
+  const timeoutMs = input.timeoutMs ?? 3000
+  const sampleRate = input.sampleRate ?? 50
+  const autoRetry = input.autoRetry ?? true
+  const policyJson =
+    input.policyJson?.trim() ||
+    JSON.stringify(
+      {
+        pipeline: input.name!.trim(),
+        category: input.category,
+        concurrency,
+        timeoutMs,
+        retries: autoRetry ? { maxAttempts: 3, backoffMs: 500 } : { maxAttempts: 0 },
+        sampleRatePct: sampleRate,
+      },
+      null,
+      2
+    )
+
+  const item: WorkspaceItem = {
+    id,
+    name: input.name!.trim(),
+    status: "active",
+    category: input.category as ItemCategory,
+    owner: input.owner!.trim(),
+    throughput: 250,
+    latencyMs: 64,
+    errorRate: 0,
+    cpuPct: 28,
+    memPct: 36,
+    concurrency,
+    timeoutMs,
+    sampleRate,
+    autoRetry,
+    maintenanceDate: input.maintenanceDate ?? "",
+    nextRunAt: input.nextRunAt ?? "",
+    webhookSecret:
+      input.webhookSecret?.trim() || `whsec_demo_${id}_a4d9f201e7c3`,
+    policyJson,
+    tags: Array.isArray(input.tags) ? input.tags.filter(Boolean) : [],
+    description: input.description?.trim() ?? "",
+    createdAt: now,
+    updatedAt: now,
+    events: [
+      {
+        id: `ev-${id}-init`,
+        at: now,
+        kind: "ok",
+        summary: "Item created and activated.",
+        actor: input.owner!.trim(),
+      },
+    ],
+  }
+  store.items.unshift(item)
+  if (store.items.length > MAX_ITEMS) store.items.length = MAX_ITEMS
+  recordActivity(store, {
+    severity: "ok",
+    action: "item.created",
+    summary: `Created item ${item.name} (${item.category}).`,
+    actor: item.owner,
+    targetKind: "item",
+    targetId: item.id,
+    targetLabel: item.name,
+    highImpact: false,
+    metadata: { category: item.category, concurrency: item.concurrency },
+  })
+  return { ok: true, item }
+}
+
+export function updateItem(
+  id: string,
+  input: Partial<WorkspaceItem>
+):
+  | { ok: true; item: WorkspaceItem }
+  | { ok: false; notFound?: true; issues?: ValidationIssue[] } {
+  const store = getStore()
+  const idx = store.items.findIndex((item) => item.id === id)
+  if (idx === -1) return { ok: false, notFound: true }
+  const existing = store.items[idx]
+  const merged = { ...existing, ...input }
+  const issues = validateItemInput(merged, id)
+  if (issues.length) return { ok: false, issues }
+
+  const now = new Date().toISOString()
+  const updated: WorkspaceItem = {
+    ...existing,
+    name: merged.name.trim(),
+    category: merged.category,
+    owner: merged.owner.trim(),
+    concurrency: merged.concurrency,
+    timeoutMs: merged.timeoutMs,
+    sampleRate: merged.sampleRate,
+    autoRetry: merged.autoRetry,
+    maintenanceDate: merged.maintenanceDate ?? "",
+    nextRunAt: merged.nextRunAt ?? "",
+    webhookSecret: merged.webhookSecret?.trim() || existing.webhookSecret,
+    policyJson: merged.policyJson ?? existing.policyJson,
+    tags: Array.isArray(merged.tags) ? merged.tags.filter(Boolean) : existing.tags,
+    description: merged.description?.trim() ?? "",
+    updatedAt: now,
+    events: [
+      {
+        id: `ev-${id}-${Date.now()}`,
+        at: now,
+        kind: "info" as const,
+        summary: "Configuration updated.",
+        actor: merged.owner.trim(),
+      },
+      ...existing.events,
+    ].slice(0, MAX_EVENTS),
+  }
+  store.items[idx] = updated
+  recordActivity(store, {
+    severity: "info",
+    action: "item.config_updated",
+    summary: `Updated configuration on ${updated.name}.`,
+    actor: updated.owner,
+    targetKind: "item",
+    targetId: updated.id,
+    targetLabel: updated.name,
+    highImpact: false,
+    metadata: { concurrency: updated.concurrency, timeoutMs: updated.timeoutMs },
+  })
+  return { ok: true, item: updated }
+}
+
+export function transitionItem(
+  id: string,
+  action: "pause" | "resume" | "delete" | "restore",
+  actor: string = DEFAULT_OPERATOR_NAME
+): { ok: true; item: WorkspaceItem } | { ok: false; status: number; message: string } {
+  const store = getStore()
+  if (action === "restore") {
+    const restored = store.deleted.get(id)
+    if (!restored) {
+      return { ok: false, status: 404, message: "Item is no longer recoverable." }
+    }
+    store.deleted.delete(id)
+    store.items.unshift(restored)
+    if (store.items.length > MAX_ITEMS) store.items.length = MAX_ITEMS
+    return { ok: true, item: restored }
+  }
+
+  const idx = store.items.findIndex((item) => item.id === id)
+  if (idx === -1) return { ok: false, status: 404, message: "Item not found." }
+  const item = store.items[idx]
+
+  if (action === "delete") {
+    store.items.splice(idx, 1)
+    store.deleted.delete(item.id)
+    store.deleted.set(item.id, item)
+    if (store.deleted.size > MAX_DELETED) {
+      const oldest = store.deleted.keys().next().value
+      if (oldest !== undefined) store.deleted.delete(oldest)
+    }
+    recordActivity(store, {
+      severity: "warn",
+      action: "item.deleted",
+      summary: `Deleted item ${item.name}.`,
+      actor,
+      targetKind: "item",
+      targetId: item.id,
+      targetLabel: item.name,
+      highImpact: true,
+      metadata: { category: item.category },
+    })
+    return { ok: true, item }
+  }
+
+  const nextStatus: ItemStatus = action === "pause" ? "paused" : "active"
+  const now = new Date().toISOString()
+  const updated: WorkspaceItem = {
+    ...item,
+    status: nextStatus,
+    throughput: nextStatus === "paused" ? 0 : Math.max(item.throughput, 280),
+    updatedAt: now,
+    events: [
+      {
+        id: `ev-${id}-${Date.now()}`,
+        at: now,
+        kind: (nextStatus === "active" ? "ok" : "info") as ItemEvent["kind"],
+        summary:
+          nextStatus === "paused"
+            ? `Paused by ${actor}.`
+            : "Resumed and serving traffic.",
+        actor,
+      },
+      ...item.events,
+    ].slice(0, MAX_EVENTS),
+  }
+  store.items[idx] = updated
+  return { ok: true, item: updated }
+}
+
+export function bulkActionItems(
+  ids: string[],
+  action: "pause" | "resume" | "delete",
+  actor: string = DEFAULT_OPERATOR_NAME
+): {
+  succeeded: string[]
+  failed: Array<{ id: string; reason: string }>
+} {
+  const succeeded: string[] = []
+  const failed: Array<{ id: string; reason: string }> = []
+  for (const id of ids) {
+    const existing = getItem(id)
+    if (!existing) {
+      failed.push({ id, reason: "Item no longer exists." })
+      continue
+    }
+    if (action === "pause" && existing.status === "paused") {
+      failed.push({ id, reason: "Already paused." })
+      continue
+    }
+    const res = transitionItem(id, action, actor)
+    if (res.ok) succeeded.push(id)
+    else failed.push({ id, reason: res.message })
+  }
+  return { succeeded, failed }
+}
+
+/* ---------- Routing Rules (simple entities for /demo/rules) ---------- */
+
+export function listRules(): RoutingRule[] {
+  return [...getStore().rules]
+}
+
+export function createRule(
+  input: Partial<RoutingRule>,
+  actor: string = DEFAULT_OPERATOR_NAME
+): { ok: true; rule: RoutingRule } | { ok: false; issues: ValidationIssue[] } {
+  const store = getStore()
+  const issues: ValidationIssue[] = []
+  const name = input.name?.trim() ?? ""
+  if (!name) issues.push({ field: "name", message: "Rule name is required." })
+  else if (!/^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$/.test(name)) {
+    issues.push({
+      field: "name",
+      message: "Use 3–50 lowercase letters, digits, or hyphens.",
+    })
+  }
+  const target =
+    store.items.find((i) => i.id === input.targetItemId) ?? store.items[0]
+  if (!target) {
+    issues.push({ field: "targetItemId", message: "Select a target item." })
+  }
+  if (
+    input.thresholdMs !== undefined &&
+    (!Number.isFinite(input.thresholdMs) ||
+      input.thresholdMs < 50 ||
+      input.thresholdMs > 30_000)
+  ) {
+    issues.push({
+      field: "thresholdMs",
+      message: "Threshold must be between 50 and 30,000 ms.",
+    })
+  }
+  if (issues.length) return { ok: false, issues }
+
+  const rule: RoutingRule = {
+    id: `rule-${String(store.ruleSeq++).padStart(3, "0")}`,
+    name,
+    status: input.status ?? "enabled",
+    trigger: input.trigger ?? "threshold",
+    targetItemId: target.id,
+    targetItemName: target.name,
+    thresholdMs: input.thresholdMs ?? 350,
+    channel: input.channel?.trim() || "#ops-alerts",
+    owner: input.owner?.trim() || actor,
+    autoEscalate: Boolean(input.autoEscalate),
+    matches24h: 0,
+    updatedAt: new Date().toISOString(),
+    expression:
+      input.expression?.trim() || `p95_ms > ${input.thresholdMs ?? 350} for 5m`,
+  }
+  store.rules.unshift(rule)
+  recordActivity(store, {
+    severity: "ok",
+    action: "rule.created",
+    summary: `Created rule ${rule.name} targeting ${rule.targetItemName}.`,
+    actor,
+    targetKind: "rule",
+    targetId: rule.id,
+    targetLabel: rule.name,
+    highImpact: false,
+    metadata: { trigger: rule.trigger, channel: rule.channel },
+  })
+  return { ok: true, rule }
+}
+
+export function updateRule(
+  id: string,
+  input: Partial<RoutingRule>,
+  actor: string = DEFAULT_OPERATOR_NAME
+): { ok: true; rule: RoutingRule } | { ok: false; status: number; message: string } {
+  const store = getStore()
+  const idx = store.rules.findIndex((r) => r.id === id)
+  if (idx === -1) return { ok: false, status: 404, message: "Rule not found." }
+  const existing = store.rules[idx]
+  const target = input.targetItemId
+    ? store.items.find((i) => i.id === input.targetItemId)
+    : undefined
+  const updated: RoutingRule = {
+    ...existing,
+    ...input,
+    targetItemId: target?.id ?? existing.targetItemId,
+    targetItemName: target?.name ?? existing.targetItemName,
+    updatedAt: new Date().toISOString(),
+  }
+  store.rules[idx] = updated
+  recordActivity(store, {
+    severity: "info",
+    action: "rule.updated",
+    summary: `Updated rule ${updated.name} (${updated.status}).`,
+    actor,
+    targetKind: "rule",
+    targetId: updated.id,
+    targetLabel: updated.name,
+    highImpact: false,
+    metadata: { status: updated.status, thresholdMs: updated.thresholdMs },
+  })
+  return { ok: true, rule: updated }
+}
+
+export function deleteRule(
+  id: string,
+  actor: string = DEFAULT_OPERATOR_NAME
+): { ok: true; rule: RoutingRule } | { ok: false; status: number; message: string } {
+  const store = getStore()
+  const idx = store.rules.findIndex((r) => r.id === id)
+  if (idx === -1) return { ok: false, status: 404, message: "Rule not found." }
+  const [removed] = store.rules.splice(idx, 1)
+  recordActivity(store, {
+    severity: "warn",
+    action: "rule.deleted",
+    summary: `Deleted rule ${removed.name}.`,
+    actor,
+    targetKind: "rule",
+    targetId: removed.id,
+    targetLabel: removed.name,
+    highImpact: true,
+    metadata: { trigger: removed.trigger },
+  })
+  return { ok: true, rule: removed }
+}
+
+/* ---------- Activity & Audit Log (/demo/activity) ---------- */
+
+export type ListActivityQuery = {
+  q?: string
+  severity?: string
+  actor?: string
+  scope?: "all" | "errors" | "changes"
+  from?: string
+  to?: string
+  highImpact?: boolean
+  page?: number
+  pageSize?: number
+}
+
+export type ListActivityResponse = {
+  entries: AuditEntry[]
+  total: number
+  page: number
+  pageSize: number
+  actors: string[]
+  facets: Record<ActivitySeverity, number>
+}
+
+export function listActivity(
+  query: ListActivityQuery = {}
+): ListActivityResponse {
+  const store = getStore()
+  const q = query.q?.trim().toLowerCase() ?? ""
+  const severities = query.severity
+    ? query.severity.split(",").filter(Boolean)
+    : []
+
+  const filtered = store.activity.filter((entry) => {
+    if (query.scope === "errors" && entry.severity !== "danger" && entry.severity !== "warn") {
+      return false
+    }
+    if (query.scope === "changes" && !entry.action.includes("updated") && !entry.action.includes("created") && !entry.action.includes("deleted")) {
+      return false
+    }
+    if (query.highImpact && !entry.highImpact) return false
+    if (severities.length && !severities.includes(entry.severity)) return false
+    if (query.actor && entry.actor !== query.actor) return false
+    const day = entry.at.slice(0, 10)
+    if (query.from && day < query.from) return false
+    if (query.to && day > query.to) return false
+    if (q) {
+      const hay = `${entry.action} ${entry.summary} ${entry.actor} ${entry.targetLabel}`.toLowerCase()
+      if (!hay.includes(q)) return false
+    }
+    return true
+  })
+
+  const facets: Record<ActivitySeverity, number> = {
+    ok: 0,
+    info: 0,
+    warn: 0,
+    danger: 0,
+  }
+  const actorSet = new Set<string>()
+  for (const e of store.activity) {
+    facets[e.severity] += 1
+    actorSet.add(e.actor)
+  }
+
+  const pageSize = Math.min(Math.max(query.pageSize ?? 12, 5), 100)
+  const page = Math.max(query.page ?? 1, 1)
+  const start = (page - 1) * pageSize
+  return {
+    entries: filtered.slice(start, start + pageSize),
+    total: filtered.length,
+    page,
+    pageSize,
+    actors: [...actorSet].sort(),
+    facets,
+  }
+}
+
+/* ---------- Notifications & Settings ---------- */
+
+export function listNotifications(): DemoNotification[] {
+  return [...getStore().notifications]
+}
+
+export function markNotificationsRead(
+  id?: string,
+  read = true
+): DemoNotification[] {
+  const store = getStore()
+  store.notifications = store.notifications.map((n) =>
+    !id || n.id === id ? { ...n, read } : n
+  )
+  return [...store.notifications]
+}
+
+export function getSettings(): DemoSettings {
+  return { ...getStore().settings }
+}
+
+export function updateSettings(
+  input: Partial<DemoSettings>
+): { ok: true; settings: DemoSettings } | { ok: false; issues: ValidationIssue[] } {
+  const store = getStore()
+  const next = { ...store.settings, ...input }
+  const issues: ValidationIssue[] = []
+
+  if (!next.workspaceName.trim()) {
+    issues.push({
+      field: "workspaceName",
+      message: "Workspace name is required.",
+    })
+  }
+  if (
+    !Number.isFinite(next.refreshIntervalSec) ||
+    next.refreshIntervalSec < 5 ||
+    next.refreshIntervalSec > 3600
+  ) {
+    issues.push({
+      field: "refreshIntervalSec",
+      message: "Refresh interval must be between 5 and 3600 seconds.",
+    })
+  }
+  if (
+    !Number.isFinite(next.retentionDays) ||
+    next.retentionDays < 7 ||
+    next.retentionDays > 365
+  ) {
+    issues.push({
+      field: "retentionDays",
+      message: "Retention must be between 7 and 365 days.",
+    })
+  }
+  if (
+    !Number.isFinite(next.exportBatchLimit) ||
+    next.exportBatchLimit < 100 ||
+    next.exportBatchLimit > 10_000
+  ) {
+    issues.push({
+      field: "exportBatchLimit",
+      message: "Export batch limit must be between 100 and 10,000 rows.",
+    })
+  }
+  if (
+    next.alertWebhook.trim() &&
+    !/^https?:\/\/\S+$/i.test(next.alertWebhook.trim())
+  ) {
+    issues.push({
+      field: "alertWebhook",
+      message: "Webhook URL must start with http:// or https://.",
+    })
+  }
+
+  if (issues.length) return { ok: false, issues }
+  store.settings = {
+    ...next,
+    workspaceName: next.workspaceName.trim(),
+    alertWebhook: next.alertWebhook.trim(),
+    signingKey: next.signingKey.trim() || store.settings.signingKey,
+  }
+  return { ok: true, settings: { ...store.settings } }
+}

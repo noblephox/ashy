@@ -4,15 +4,28 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { PauseIcon, PencilIcon, PlayIcon, Trash2Icon } from "lucide-react"
 
+import { demoApi } from "@/app/demo/_lib/api"
+import { demoEntities } from "@/app/demo/_lib/entities"
+import { ITEM_STATUS } from "@/app/demo/_lib/filters"
+import type {
+  ItemEvent,
+  RoutingRule,
+  WorkspaceItem,
+} from "@/app/demo/_lib/store"
 import { CappedList } from "@/components/kit/capped-list"
+import { CodeEditor } from "@/components/kit/code-editor"
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
 import { CopyButton } from "@/components/kit/copy-button"
 import { SetCrumb } from "@/components/kit/crumbs"
 import { Definition, DefinitionList } from "@/components/kit/definition"
+import { Disclosure } from "@/components/kit/disclosure"
 import { Facts } from "@/components/kit/facts"
+import { KeyValueGrid } from "@/components/kit/key-value-grid"
 import { MainAside } from "@/components/kit/layout"
 import { LinkButton } from "@/components/kit/link-button"
+import { Meter, MeterStack } from "@/components/kit/meter"
 import { PageHeader, Section } from "@/components/kit/page-header"
+import { SecretField } from "@/components/kit/secret-field"
 import { StatusBadge, statusOf } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
@@ -28,12 +41,10 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item"
+import { Separator } from "@/components/ui/separator"
 import { toast } from "@/components/ui/toast"
 import { describeError } from "@/lib/api"
-import { demoApi } from "@/lib/demo-api"
-import { ITEM_STATUS } from "@/lib/demo-filters"
-import type { ItemEvent, WorkspaceItem } from "@/lib/demo-store"
-import { formatNumber } from "@/lib/format"
+import { DASH, formatNumber } from "@/lib/format"
 
 const EVENT_DOT: Record<ItemEvent["kind"], string> = {
   ok: "bg-ok",
@@ -49,7 +60,20 @@ function initials(name: string) {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
 }
 
-export function ItemDetailScreen({ initial }: { initial: WorkspaceItem }) {
+/**
+ * Strictly read-only View screen (`/demo/items/[id]`) with exact 3-card
+ * section parity to `ItemFormScreen` (SKILL.md §3):
+ * 1. General & ownership
+ * 2. Runtime & scheduling
+ * 3. Credentials & JSON policy (read-only SecretField + read-only CodeEditor)
+ */
+export function ItemDetailScreen({
+  initial,
+  relatedRules = [],
+}: {
+  initial: WorkspaceItem
+  relatedRules?: RoutingRule[]
+}) {
   const router = useRouter()
   const [item, setItem] = useState(initial)
   const [busy, setBusy] = useState(false)
@@ -102,7 +126,7 @@ export function ItemDetailScreen({ initial }: { initial: WorkspaceItem }) {
   const eventCount = item.events.length
 
   return (
-    <div className="grid gap-8">
+    <div className="grid gap-6">
       <SetCrumb segment={item.id} label={item.name} />
       <PageHeader
         title={item.name}
@@ -118,8 +142,8 @@ export function ItemDetailScreen({ initial }: { initial: WorkspaceItem }) {
         actions={
           <>
             <Button
+              type="button"
               variant="outline"
-              size="sm"
               disabled={busy}
               onClick={() => void togglePause()}
             >
@@ -138,14 +162,13 @@ export function ItemDetailScreen({ initial }: { initial: WorkspaceItem }) {
             <LinkButton
               href={`/demo/items/${item.id}/edit`}
               variant="outline"
-              size="sm"
             >
               <PencilIcon aria-hidden />
               Edit
             </LinkButton>
             <Button
+              type="button"
               variant="destructive"
-              size="sm"
               disabled={busy}
               onClick={() => setConfirmDelete(true)}
             >
@@ -169,27 +192,90 @@ export function ItemDetailScreen({ initial }: { initial: WorkspaceItem }) {
       />
 
       <MainAside
+        width="sm"
         aside={
+          <div className="grid gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Metadata</CardTitle>
+              </CardHeader>
+              <CardContent className="grid gap-4">
+                <DefinitionList columns={1}>
+                  <Definition label="ID" valueClassName="font-mono whitespace-nowrap">
+                    {item.id}
+                  </Definition>
+                  <Definition label="Owner">
+                    <span className="inline-flex items-center gap-2">
+                      <Avatar size="sm">
+                        <AvatarFallback>{initials(item.owner)}</AvatarFallback>
+                      </Avatar>
+                      <span>{item.owner}</span>
+                    </span>
+                  </Definition>
+                  <Definition label="Created">
+                    <Time iso={item.createdAt} />
+                  </Definition>
+                </DefinitionList>
+
+                <Separator />
+
+                <MeterStack>
+                  <Meter
+                    variant="inline"
+                    label="CPU"
+                    value={item.cpuPct}
+                    max={100}
+                    warnAt={0.75}
+                  />
+                  <Meter
+                    variant="inline"
+                    label="Mem"
+                    value={item.memPct}
+                    max={100}
+                    warnAt={0.8}
+                  />
+                </MeterStack>
+
+                {relatedRules.length > 0 ? (
+                  <>
+                    <Separator />
+                    <div className="grid gap-2">
+                      <span className="text-xs text-muted-foreground">
+                        Attached rules
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {relatedRules.map((rule) => (
+                          <demoEntities.Chip
+                            key={rule.id}
+                            to={{ kind: "rule", id: rule.id }}
+                          >
+                            {rule.name}
+                          </demoEntities.Chip>
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                ) : null}
+              </CardContent>
+            </Card>
+          </div>
+        }
+      >
+        <div className="grid gap-6">
+          {/* Card 1: General & ownership (matches ItemFormScreen Card 1) */}
           <Card>
             <CardHeader>
-              <CardTitle>Metadata</CardTitle>
+              <CardTitle>General &amp; ownership</CardTitle>
             </CardHeader>
             <CardContent>
-              <DefinitionList columns={1}>
-                <Definition label="ID" valueClassName="font-mono">
-                  {item.id}
+              <DefinitionList columns={2}>
+                <Definition label="Name" valueClassName="font-mono">
+                  {item.name}
                 </Definition>
                 <Definition label="Category">
                   <Tag>{item.category}</Tag>
                 </Definition>
-                <Definition label="Owner">
-                  <span className="inline-flex items-center gap-2">
-                    <Avatar size="sm">
-                      <AvatarFallback>{initials(item.owner)}</AvatarFallback>
-                    </Avatar>
-                    <span>{item.owner}</span>
-                  </span>
-                </Definition>
+                <Definition label="Owner">{item.owner}</Definition>
                 <Definition label="Tags" span>
                   {item.tags.length ? (
                     <div className="flex flex-wrap gap-1.5">
@@ -198,55 +284,139 @@ export function ItemDetailScreen({ initial }: { initial: WorkspaceItem }) {
                       ))}
                     </div>
                   ) : (
-                    "—"
+                    DASH
                   )}
                 </Definition>
-                <Definition label="Created">
-                  <Time iso={item.createdAt} />
+                <Definition label="Description" span>
+                  {item.description || DASH}
                 </Definition>
               </DefinitionList>
             </CardContent>
           </Card>
-        }
-      >
-        <Section
-          title="Recent activity"
-          description={`${formatNumber(eventCount)} ${eventCount === 1 ? "event" : "events"}`}
-        >
-          <CappedList<ItemEvent>
-            items={item.events}
-            cap={5}
-            noun="events"
-            getKey={(ev) => ev.id}
-            aria-label="Recent events"
-            renderItem={(ev) => (
-              <Item size="sm" className="rounded-none border-0 px-4 py-3">
-                <ItemMedia>
-                  <Avatar size="sm">
-                    <AvatarFallback>{initials(ev.actor)}</AvatarFallback>
-                    <AvatarBadge
-                      aria-hidden
-                      className={EVENT_DOT[ev.kind]}
-                    />
-                  </Avatar>
-                </ItemMedia>
-                <ItemContent className="min-w-0">
-                  <ItemTitle className="font-normal">{ev.summary}</ItemTitle>
-                  <ItemDescription className="text-xs">
-                    by {ev.actor}
-                  </ItemDescription>
-                </ItemContent>
-                <ItemActions>
-                  <Time
-                    iso={ev.at}
-                    mode="ago"
-                    className="shrink-0 text-xs text-muted-foreground"
+
+          {/* Card 2: Runtime & scheduling (matches ItemFormScreen Card 2) */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Runtime &amp; scheduling</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <DefinitionList columns={2}>
+                <Definition label="Concurrency">
+                  {formatNumber(item.concurrency)} workers
+                </Definition>
+                <Definition label="Timeout">
+                  {formatNumber(item.timeoutMs)} ms
+                </Definition>
+                <Definition label="Sample rate">
+                  <Meter
+                    variant="inline"
+                    label="Rate"
+                    value={item.sampleRate}
+                    max={100}
+                    className="max-w-44"
                   />
-                </ItemActions>
-              </Item>
-            )}
-          />
-        </Section>
+                </Definition>
+                <Definition label="Auto-retry">
+                  {item.autoRetry ? "Enabled" : "Disabled"}
+                </Definition>
+                <Definition label="Maintenance date">
+                  {item.maintenanceDate || DASH}
+                </Definition>
+                <Definition label="Next run (UTC)">
+                  {item.nextRunAt ? (
+                    <span className="font-mono text-xs tabular-nums">
+                      {item.nextRunAt.replace("T", " ")} UTC
+                    </span>
+                  ) : (
+                    DASH
+                  )}
+                </Definition>
+              </DefinitionList>
+            </CardContent>
+          </Card>
+
+          {/* Card 3: Credentials & JSON policy (strictly read-only in View mode) */}
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between gap-2">
+              <CardTitle>Credentials &amp; JSON policy</CardTitle>
+              <CopyButton value={item.policyJson} label="JSON policy" />
+            </CardHeader>
+            <CardContent className="grid gap-4">
+              <div className="grid gap-1.5">
+                <span className="text-xs font-medium text-muted-foreground">
+                  Webhook signing secret
+                </span>
+                <SecretField
+                  id="view-webhook-secret"
+                  label="Webhook signing secret"
+                  value={item.webhookSecret}
+                />
+              </div>
+              <div className="grid gap-1.5">
+                <span className="text-xs font-medium text-muted-foreground">
+                  Routing policy (read-only)
+                </span>
+                <CodeEditor
+                  label="Routing policy"
+                  language="json"
+                  readOnly
+                  minHeight="10rem"
+                  value={item.policyJson}
+                />
+              </div>
+              <Disclosure summary="Runtime labels & checksums" meta="4 keys">
+                <KeyValueGrid
+                  values={{
+                    recordId: item.id,
+                    category: item.category,
+                    autoRetry: item.autoRetry,
+                    checksum: `sha256:9d4f2c8b7a1e305f6a82d1c4e9b703a5f2d8e1c6b4a907d3${item.id.slice(-3)}`,
+                  }}
+                />
+              </Disclosure>
+            </CardContent>
+          </Card>
+
+          <Section
+            title="Recent activity"
+            description={`${formatNumber(eventCount)} ${eventCount === 1 ? "event" : "events"}`}
+          >
+            <CappedList<ItemEvent>
+              items={item.events}
+              cap={5}
+              noun="events"
+              getKey={(ev) => ev.id}
+              aria-label="Recent events"
+              className="surface divide-y divide-border"
+              renderItem={(ev) => (
+                <Item size="sm" className="rounded-none border-0 px-4 py-3">
+                  <ItemMedia>
+                    <Avatar size="sm">
+                      <AvatarFallback>{initials(ev.actor)}</AvatarFallback>
+                      <AvatarBadge
+                        aria-hidden
+                        className={EVENT_DOT[ev.kind]}
+                      />
+                    </Avatar>
+                  </ItemMedia>
+                  <ItemContent className="min-w-0">
+                    <ItemTitle className="font-normal">{ev.summary}</ItemTitle>
+                    <ItemDescription className="text-xs">
+                      by {ev.actor}
+                    </ItemDescription>
+                  </ItemContent>
+                  <ItemActions>
+                    <Time
+                      iso={ev.at}
+                      mode="ago"
+                      className="shrink-0 text-xs text-muted-foreground"
+                    />
+                  </ItemActions>
+                </Item>
+              )}
+            />
+          </Section>
+        </div>
       </MainAside>
 
       <ConfirmDialog

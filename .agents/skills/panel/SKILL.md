@@ -119,7 +119,7 @@ Use this skill whenever adding or modifying screens, forms, tables, dialogs, or 
 
 When replacing the template showcase/demo with a real product at `/`, remove **all** template demo artifacts so tests, E2E, and scripts stay green:
 
-1. Delete showcase & demo source: `app/(docs)/`, `app/demo/`, `app/mock-backend/`, `components/docs/`, `components/examples/`, `lib/demo-*.ts`.
+1. Delete showcase & demo source: `app/(docs)/`, `app/demo/` (includes isolated `app/demo/_lib/`), `app/mock-backend/`, `components/docs/`, `components/examples/`. (`lib/`, `hooks/`, `components/kit/`, and `components/ui/` are 100% pure template kit with zero demo imports.)
 2. Delete demo-coupled unit tests: `tests/demo-store.test.ts`, `tests/neutrality.test.ts`.
 3. Remove unused `shiki` from `package.json` (and lockfile) if not used outside docs.
 4. Update `package.json` `dev` and `serve` scripts away from the deleted `/mock-backend` default URL and `SHOWCASE_MOCK=1`.

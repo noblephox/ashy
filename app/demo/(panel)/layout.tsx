@@ -1,20 +1,23 @@
 import { cookies } from "next/headers"
 import {
+  ActivityIcon,
   BookOpenIcon,
   LayoutDashboardIcon,
   LayoutGridIcon,
   ListChecksIcon,
   SettingsIcon,
+  ShieldAlertIcon,
 } from "lucide-react"
 
 import { DemoBell } from "@/app/demo/(panel)/_components/demo-bell"
+import { DemoStatusChip } from "@/app/demo/(panel)/_components/demo-status-chip"
 import { ItemSearch } from "@/app/demo/(panel)/_components/item-search"
+import { serverDemoApi } from "@/app/demo/_lib/server-api"
+import { DEMO_NOW } from "@/app/demo/_lib/store"
 import { AppShell, type NavGroup } from "@/components/kit/app-shell"
 import { PanelBreadcrumb } from "@/components/kit/crumbs"
 import { OperatorBadge } from "@/components/kit/operator"
 import { PanelProvider } from "@/components/kit/panel-context"
-import { serverDemoApi } from "@/lib/demo-server-api"
-import { DEMO_NOW } from "@/lib/demo-store"
 import { getOperatorName } from "@/lib/operator"
 
 const DEMO_NAV: NavGroup[] = [
@@ -30,6 +33,16 @@ const DEMO_NAV: NavGroup[] = [
         href: "/demo/items",
         label: "Items",
         icon: <ListChecksIcon aria-hidden />,
+      },
+      {
+        href: "/demo/rules",
+        label: "Rules",
+        icon: <ShieldAlertIcon aria-hidden />,
+      },
+      {
+        href: "/demo/activity",
+        label: "Activity",
+        icon: <ActivityIcon aria-hidden />,
       },
     ],
   },
@@ -53,6 +66,8 @@ const DEMO_NAV: NavGroup[] = [
 const CRUMBS = {
   demo: "Overview",
   items: "Items",
+  rules: "Rules",
+  activity: "Activity",
   new: "New item",
   edit: "Edit",
   settings: "Settings",
@@ -96,7 +111,12 @@ export default async function DemoLayout({
         commandPalette
         crumbs={CRUMBS}
         breadcrumb={<PanelBreadcrumb groups={nav} home="/demo" labels={CRUMBS} />}
-        actions={<DemoBell initial={notifications} />}
+        actions={
+          <>
+            <DemoStatusChip initial={overview.runtime} />
+            <DemoBell initial={notifications} />
+          </>
+        }
         footer={<OperatorBadge name={operator} />}
         effects={<ItemSearch />}
       >
