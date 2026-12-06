@@ -419,14 +419,13 @@
        ascenders and descenders (g, y, p, q, _) are never sliced by text-box trim. */
     [data-slot="table-row"]:not([data-multiline])
       > [data-slot="table-cell"]
-      .cell-line
-      > .truncate,
-    [data-slot="table-row"]:not([data-multiline])
-      > [data-slot="table-cell"]
-      > .truncate,
+      .truncate,
     [data-slot="table-row"]:not([data-multiline])
       > [data-slot="table-cell"]
       > [data-cell-wrap="truncate"],
+    [data-slot="table-row"]:not([data-multiline])
+      > [data-slot="table-cell"]
+      > [data-cell-wrap="clamp-2"]:not(:has(> .cell-line)),
     [data-slot="table-row"]:not([data-multiline])
       > [data-slot="table-cell"]
       > [data-cell-wrap="clamp-2"]

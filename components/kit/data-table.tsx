@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useMemo, useState } from "react"
+import { useCallback, useMemo, useRef, useState } from "react"
 
 import {
   columnFilteringFeature,
@@ -34,9 +34,12 @@ import { RowAction, RowLink } from "@/components/kit/row-link"
 import { SelectCell, SelectHead } from "@/components/kit/row-select"
 import { SortHead } from "@/components/kit/sort-head"
 import {
+  SELECT_COLUMN_WIDTH,
   columnWrapContentClass,
+  parseWidthClassPx,
   tableColumnClass,
   tableHeadClass,
+  type ColumnBudgetItem,
   type ColumnPriority,
   type ColumnWrap,
 } from "@/components/kit/table-columns"
@@ -52,6 +55,7 @@ import {
   useColumnVisibility,
   type ColumnOption,
 } from "@/hooks/use-column-visibility"
+import { useTableColumnBudget } from "@/hooks/use-table-column-budget"
 import type { RowSelection } from "@/hooks/use-row-selection"
 import { safeHref } from "@/lib/safe-href"
 import { offPage, type BulkContext } from "@/lib/selection"
@@ -84,6 +88,8 @@ export const tableKit = tableFeatures({
     priority?: ColumnPriority
     wrap?: ColumnWrap
     width?: string
+    /** Minimum readable width floor in px enforced by the responsive column budget. */
+    minWidth?: number
     className?: string
     /** The Columns menu's name for it, when `header` isn't a plain string. */
     label?: string
@@ -275,6 +281,61 @@ export function DataTable<TData extends RowData>({
     [getRowId]
   )
 
+  const surfaceRef = useRef<HTMLDivElement>(null)
+  const userBudgetItems = useMemo<ColumnBudgetItem[]>(() => {
+    const items: ColumnBudgetItem[] = []
+    for (const column of columns) {
+      const colId =
+        column.id ??
+        ("accessorKey" in column && typeof column.accessorKey === "string"
+          ? column.accessorKey
+          : undefined)
+      if (!colId || visibility.hidden.has(colId)) continue
+      const meta = column.meta
+      items.push({
+        id: colId,
+        priority: meta?.priority,
+        width: meta?.width,
+        minWidth: meta?.minWidth,
+        className: meta?.className,
+        hideable:
+          meta?.hideable !== false && column.enableHiding !== false,
+        cellKind: meta?.cellKind,
+      })
+    }
+    return items
+  }, [columns, visibility.hidden])
+
+  const useFixedLayout =
+    fixedLayout ??
+    userBudgetItems.some((c) => {
+      const raw = columns.find(
+        (col) =>
+          (col.id ??
+            ("accessorKey" in col && typeof col.accessorKey === "string"
+              ? col.accessorKey
+              : undefined)) === c.id
+      )
+      return Boolean(raw?.meta?.wrap || c.width || c.priority || c.minWidth)
+    })
+  const hasBudgetRules =
+    useFixedLayout ||
+    userBudgetItems.some((c) => Boolean(c.priority || c.minWidth))
+
+  const budget = useTableColumnBudget(surfaceRef, userBudgetItems, {
+    extraFixedPx: selection ? SELECT_COLUMN_WIDTH : 0,
+    enabled: hasBudgetRules,
+  })
+
+  const effectiveColumnVisibility = useMemo(() => {
+    if (!budget.measured || budget.hiddenIds.size === 0) {
+      return columnVisibility
+    }
+    const merged = new Set(visibility.hidden)
+    for (const colId of budget.hiddenIds) merged.add(colId)
+    return visibilityState(merged)
+  }, [budget.measured, budget.hiddenIds, columnVisibility, visibility.hidden])
+
   const table = useTable({
     features: tableKit,
     data,
@@ -283,7 +344,7 @@ export function DataTable<TData extends RowData>({
       sorting,
       globalFilter,
       pagination: activePagination,
-      columnVisibility,
+      columnVisibility: effectiveColumnVisibility,
     },
     onSortingChange: setSorting,
     onPaginationChange: setPagination,
@@ -306,13 +367,7 @@ export function DataTable<TData extends RowData>({
   // handed to bulkActions, so the confirm can say the action reaches them.
   const offPageIds = selection ? offPage(selection.ids, pageIds) : []
   const visibleCols = table.getVisibleLeafColumns()
-  const span = visibleCols.length + (selection ? 1 : 0)
-  const useFixedLayout =
-    fixedLayout ??
-    visibleCols.some((c) => {
-      const m = c.columnDef.meta
-      return Boolean(m?.wrap || m?.width)
-    })
+  const span = Math.max(1, visibleCols.length + (selection ? 1 : 0))
 
   return (
     <div
@@ -339,12 +394,21 @@ export function DataTable<TData extends RowData>({
           {toolbar}
         </TableToolbar>
       ) : null}
-      <div className="min-w-0 overflow-clip surface @container/table">
+      <div
+        ref={surfaceRef}
+        className="min-w-0 overflow-clip surface @container/table"
+      >
         <Table
           aria-label={label}
           aria-busy={loading || undefined}
           tabIndex={-1}
           data-table-home=""
+          data-overflow-fallback={budget.overflowFallback ? "true" : undefined}
+          style={
+            budget.minTableWidth
+              ? { minWidth: budget.minTableWidth }
+              : undefined
+          }
           className={cn(
             "outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
             useFixedLayout && "table-fixed"
@@ -358,12 +422,27 @@ export function DataTable<TData extends RowData>({
                 ) : null}
                 {group.headers.map((header) => {
                   const meta = header.column.columnDef.meta
+                  const fixedPx = parseWidthClassPx(
+                    meta?.width,
+                    meta?.className
+                  )
+                  const headStyle =
+                    meta?.minWidth !== undefined &&
+                    fixedPx !== null &&
+                    meta.minWidth > fixedPx
+                      ? { width: meta.minWidth }
+                      : undefined
                   return (
                     <SortHead
                       key={header.id}
+                      colId={header.column.id}
+                      style={headStyle}
                       sorted={header.column.getIsSorted()}
                       align={meta?.align}
-                      className={tableHeadClass(meta ?? {})}
+                      className={tableHeadClass({
+                        ...(meta ?? {}),
+                        omitPriority: budget.measured,
+                      })}
                       onSort={
                         !header.isPlaceholder && header.column.getCanSort()
                           ? header.column.getToggleSortingHandler()
@@ -403,7 +482,10 @@ export function DataTable<TData extends RowData>({
                   cells.findIndex(
                     (cell) =>
                       !hiddenByWidth(
-                        tableColumnClass(cell.column.columnDef.meta ?? {})
+                        tableColumnClass({
+                          ...(cell.column.columnDef.meta ?? {}),
+                          omitPriority: budget.measured,
+                        })
                       )
                   )
                 )
@@ -451,6 +533,7 @@ export function DataTable<TData extends RowData>({
                       return (
                         <TableCell
                           key={cell.id}
+                          data-col-id={cell.column.id}
                           data-cell={
                             meta?.cellKind ??
                             (typeof content === "string" ||
@@ -460,7 +543,10 @@ export function DataTable<TData extends RowData>({
                           }
                           className={cn(
                             meta?.align === "end" && "text-right tabular-nums",
-                            tableColumnClass(meta ?? {})
+                            tableColumnClass({
+                              ...(meta ?? {}),
+                              omitPriority: budget.measured,
+                            })
                           )}
                         >
                           {at === linkAt ? (

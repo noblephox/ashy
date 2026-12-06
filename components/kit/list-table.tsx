@@ -12,7 +12,9 @@ import {
   SelectRowCheckbox,
 } from "@/components/kit/row-select"
 import {
+  SELECT_COLUMN_WIDTH,
   columnWrapContentClass,
+  parseWidthClassPx,
   tableColumnClass,
   tableHeadClass,
   type ColumnPriority,
@@ -38,6 +40,7 @@ import {
   useColumnVisibility,
   type ColumnOption,
 } from "@/hooks/use-column-visibility"
+import { useTableColumnBudget } from "@/hooks/use-table-column-budget"
 import type { RowSelection } from "@/hooks/use-row-selection"
 import { safeHref } from "@/lib/safe-href"
 import { offPage, type BulkContext } from "@/lib/selection"
@@ -55,6 +58,8 @@ export type ListColumn<T> = {
   wrap?: ColumnWrap
   /** Optional width utility class (e.g. "w-28", "min-w-44 max-w-xs"). */
   width?: string
+  /** Minimum readable width floor in px enforced by the responsive column budget. */
+  minWidth?: number
   /** On th and td: widths and responsive hiding, e.g. "hidden lg:table-cell". */
   className?: string
   /** Server sort field; makes the header a sort button. */
@@ -293,17 +298,51 @@ export function ListTable<T>({
   // the new result.
   const refreshing = loading && rows.length > 0
   const root = useRef<HTMLDivElement>(null)
+  const surfaceRef = useRef<HTMLDivElement>(null)
   // An empty result is a message, not a table with no rows under a header.
   const showHeader = showSkeleton || rows.length > 0
-  const span = shown.length + (showSelectColumn ? 1 : 0)
   const useFixedLayout =
-    fixedLayout ?? shown.some((c) => Boolean(c.wrap || c.width))
+    fixedLayout ??
+    shown.some((c) => Boolean(c.wrap || c.width || c.priority || c.minWidth))
+  const hasBudgetRules =
+    useFixedLayout || shown.some((c) => Boolean(c.priority || c.minWidth))
+  const budgetItems = useMemo(
+    () =>
+      shown.map((c) => ({
+        id: c.id,
+        priority: c.priority,
+        width: c.width,
+        minWidth: c.minWidth,
+        className: c.className,
+        hideable: c.hideable,
+        cellKind: c.cellKind,
+      })),
+    [shown]
+  )
+  const budget = useTableColumnBudget(surfaceRef, budgetItems, {
+    extraFixedPx: showSelectColumn ? SELECT_COLUMN_WIDTH : 0,
+    enabled: hasBudgetRules,
+  })
+  const renderedColumns = useMemo(
+    () =>
+      budget.measured
+        ? shown.filter((c) => !budget.hiddenIds.has(c.id))
+        : shown,
+    [budget.measured, budget.hiddenIds, shown]
+  )
+  const span = Math.max(
+    1,
+    renderedColumns.length + (showSelectColumn ? 1 : 0)
+  )
   // The row link lives in the first column that is never hidden, so it is
   // there at every width (a `hidden md:table-cell` column would hide it).
   const linkColumn = Math.max(
     0,
-    shown.findIndex(
-      (c) => !/(^|\s)hidden(\s|$)/.test(tableColumnClass(c))
+    renderedColumns.findIndex(
+      (c) =>
+        !/(^|\s)hidden(\s|$)/.test(
+          tableColumnClass({ ...c, omitPriority: budget.measured })
+        )
     )
   )
 
@@ -375,6 +414,7 @@ export function ListTable<T>({
         </TableToolbar>
       ) : null}
       <div
+        ref={surfaceRef}
         className={cn(
           // clip, not hidden: not a scroll container, so nothing (find in
           // page, scrollIntoView) can scroll the rows inside the frame.
@@ -391,6 +431,12 @@ export function ListTable<T>({
           tabIndex={-1}
           data-table-home=""
           data-select-mode={inToggleSelectMode ? "true" : undefined}
+          data-overflow-fallback={budget.overflowFallback ? "true" : undefined}
+          style={
+            budget.minTableWidth
+              ? { minWidth: budget.minTableWidth }
+              : undefined
+          }
           className={cn(
             "outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
             useFixedLayout && "table-fixed"
@@ -402,34 +448,51 @@ export function ListTable<T>({
                 {showSelectColumn && selection ? (
                   <SelectHead selection={selection} pageIds={pageIds} />
                 ) : null}
-                {shown.map((column) => (
-                  <SortHead
-                    key={column.id}
-                    sorted={
-                      column.sort && sort === column.sort
-                        ? "asc"
-                        : column.sort && sort === `-${column.sort}`
-                          ? "desc"
-                          : null
-                    }
-                    align={column.align}
-                    className={tableHeadClass(column)}
-                    onSort={
-                      column.sort && onSortChange
-                        ? () =>
-                            onSortChange(
-                              nextSort(
-                                sort,
-                                column.sort!,
-                                column.sortFirst ?? "asc"
+                {renderedColumns.map((column) => {
+                  const fixedPx = parseWidthClassPx(
+                    column.width,
+                    column.className
+                  )
+                  const headStyle =
+                    column.minWidth !== undefined &&
+                    fixedPx !== null &&
+                    column.minWidth > fixedPx
+                      ? { width: column.minWidth }
+                      : undefined
+                  return (
+                    <SortHead
+                      key={column.id}
+                      colId={column.id}
+                      style={headStyle}
+                      sorted={
+                        column.sort && sort === column.sort
+                          ? "asc"
+                          : column.sort && sort === `-${column.sort}`
+                            ? "desc"
+                            : null
+                      }
+                      align={column.align}
+                      className={tableHeadClass({
+                        ...column,
+                        omitPriority: budget.measured,
+                      })}
+                      onSort={
+                        column.sort && onSortChange
+                          ? () =>
+                              onSortChange(
+                                nextSort(
+                                  sort,
+                                  column.sort!,
+                                  column.sortFirst ?? "asc"
+                                )
                               )
-                            )
-                        : undefined
-                    }
-                  >
-                    {column.header}
-                  </SortHead>
-                ))}
+                          : undefined
+                      }
+                    >
+                      {column.header}
+                    </SortHead>
+                  )
+                })}
               </TableRow>
             </TableHeader>
           ) : null}
@@ -461,8 +524,8 @@ export function ListTable<T>({
                     data-multiline={alignTop || undefined}
                     className={cn(
                       interactive && "row-host",
-                      multiline && "[&>td]:leading-6",
-                      alignTop && "[&>td]:align-top"
+                      multiline && !alignTop && "[&>td]:py-2.5",
+                      alignTop && "[&>td]:leading-6 [&>td]:align-top"
                     )}
                   >
                     {showSelectColumn && selection ? (
@@ -473,7 +536,7 @@ export function ListTable<T>({
                         label={selectLabel?.(row) ?? "Select row"}
                       />
                     ) : null}
-                    {shown.map((column, at) => {
+                    {renderedColumns.map((column, at) => {
                       const content = column.cell(row, { index })
                       const cellKind =
                         column.cellKind ??
@@ -497,10 +560,14 @@ export function ListTable<T>({
                       return (
                         <TableCell
                           key={column.id}
+                          data-col-id={column.id}
                           data-cell={cellKind}
                           className={cn(
                             column.align === "end" && "text-right tabular-nums",
-                            tableColumnClass(column)
+                            tableColumnClass({
+                              ...column,
+                              omitPriority: budget.measured,
+                            })
                           )}
                         >
                           {at === linkColumn ? (

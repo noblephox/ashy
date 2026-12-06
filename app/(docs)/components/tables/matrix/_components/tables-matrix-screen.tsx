@@ -31,6 +31,7 @@ import { Time } from "@/components/kit/time"
 import { VirtualTable } from "@/components/kit/virtual-table"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useRowSelection } from "@/hooks/use-row-selection"
 import { DEMO_NOW } from "@/lib/demo-store"
@@ -68,6 +69,7 @@ type StressRow = {
   tags: string[]
   rps: number
   updatedAt: string
+  notes: string
 }
 
 const BASE_MS = Date.parse(DEMO_NOW)
@@ -89,6 +91,7 @@ const STRESS_ROWS: StressRow[] = [
     tags: ["search", "primary", "eu-west", "v4"],
     rps: 0,
     updatedAt: isoOffset(2),
+    notes: "Indexing pipeline healthy; zero lag across primary shards.",
   },
   {
     id: "item-002",
@@ -104,6 +107,8 @@ const STRESS_ROWS: StressRow[] = [
     tags: ["mobile", "symbols", "gpu"],
     rps: 14_820,
     updatedAt: isoOffset(18),
+    notes:
+      "Elevated queue latency during iOS symbol upload burst; auto-scaling workers.",
   },
   {
     id: "item-003",
@@ -118,6 +123,8 @@ const STRESS_ROWS: StressRow[] = [
     tags: ["postgres", "replication", "critical", "dr"],
     rps: 312,
     updatedAt: isoOffset(65),
+    notes:
+      "Replica slot stalled on pg_live_8a2f_query g y p q _ descender check.",
   },
   {
     id: "item-004",
@@ -132,6 +139,8 @@ const STRESS_ROWS: StressRow[] = [
     tags: ["billing", "pdf"],
     rps: 2_490,
     updatedAt: isoOffset(180),
+    notes:
+      "Processes multi-currency settlement batches and renders signed PDF statements for EU, US, and APAC tenants.",
   },
   {
     id: "item-005",
@@ -146,8 +155,22 @@ const STRESS_ROWS: StressRow[] = [
     tags: ["audit", "archive", "cold-storage"],
     rps: 42,
     updatedAt: isoOffset(420),
+    notes: "Paused during cold-storage bucket migration window.",
   },
 ]
+
+const CARD_DATA_ROWS: StressRow[] = Array.from({ length: 12 }, (_, i) => {
+  const base = STRESS_ROWS[i % STRESS_ROWS.length]
+  if (i < STRESS_ROWS.length) return base
+  return {
+    ...base,
+    id: `item-${String(i + 1).padStart(3, "0")}`,
+    shortId: String(i + 1),
+    name: `${base.name} (Shard ${i + 1})`,
+    rps: base.rps + (i + 1) * 111,
+    updatedAt: isoOffset((i + 1) * 17),
+  }
+})
 
 type VirtualRow = {
   id: string
@@ -170,14 +193,43 @@ const VIRTUAL_ROWS: VirtualRow[] = Array.from({ length: 1_200 }, (_, i) => {
   }
 })
 
+function sortStressRows(rows: StressRow[], sort: string): StressRow[] {
+  const desc = sort.startsWith("-")
+  const field = desc ? sort.slice(1) : sort
+  const dir = desc ? -1 : 1
+  return [...rows].sort((a, b) => {
+    switch (field) {
+      case "name":
+        return a.name.localeCompare(b.name) * dir
+      case "status":
+        return a.status.localeCompare(b.status) * dir
+      case "rps":
+        return (a.rps - b.rps) * dir
+      case "updatedAt":
+        return (Date.parse(a.updatedAt) - Date.parse(b.updatedAt)) * dir
+      default:
+        return 0
+    }
+  })
+}
+
 export function TablesMatrixScreen() {
   const [listMode, setListMode] = useState<
     "normal" | "multiline" | "empty" | "loading" | "refreshing"
   >("normal")
+  const [cardMode, setCardMode] = useState<
+    "normal" | "empty" | "loading" | "refreshing"
+  >("normal")
+  const [virtualEmpty, setVirtualEmpty] = useState(false)
   const [asideWidth, setAsideWidth] = useState<"sm" | "md" | "lg">("md")
   const [sort, setSort] = useState("-rps")
   const [lastOpened, setLastOpened] = useState<string | null>(null)
   const [contextRowId, setContextRowId] = useState<string | null>(null)
+  const [labMode, setLabMode] = useState<
+    "budget-list" | "budget-virtual" | "infeasible" | "clipping"
+  >("budget-list")
+  const [labWidth, setLabWidth] = useState<number>(840)
+  const [labVirtualEmpty, setLabVirtualEmpty] = useState(false)
 
   const fullSelection = useRowSelection({
     rowIds: STRESS_ROWS.map((r) => r.id),
@@ -185,6 +237,14 @@ export function TablesMatrixScreen() {
   const asideSelection = useRowSelection({
     rowIds: STRESS_ROWS.map((r) => r.id),
   })
+  const labSelection = useRowSelection({
+    rowIds: STRESS_ROWS.map((r) => r.id),
+  })
+
+  const sortedStressRows = useMemo(
+    () => sortStressRows(STRESS_ROWS, sort),
+    [sort]
+  )
 
   const listColumns = useMemo<ListColumn<StressRow>[]>(
     () => [
@@ -194,6 +254,7 @@ export function TablesMatrixScreen() {
         sort: "name",
         hideable: false,
         priority: 1,
+        minWidth: 140,
         wrap: "clamp-2",
         cell: (row) => (
           <div className="cell-line">
@@ -339,7 +400,7 @@ export function TablesMatrixScreen() {
       {
         accessorKey: "name",
         header: "Service",
-        meta: { hideable: false, priority: 1, wrap: "clamp-2" },
+        meta: { hideable: false, priority: 1, minWidth: 140, wrap: "clamp-2" },
         cell: ({ row }) => (
           <div className="cell-line">
             <span className="min-w-0 font-medium">{row.original.name}</span>
@@ -350,7 +411,7 @@ export function TablesMatrixScreen() {
       {
         accessorKey: "status",
         header: "Status",
-        meta: { priority: 1, width: "w-24" },
+        meta: { priority: 1, width: "w-28" },
         cell: ({ row }) => (
           <StatusBadge look={statusOf(MATRIX_STATUS, row.original.status)} />
         ),
@@ -422,7 +483,7 @@ export function TablesMatrixScreen() {
       {
         accessorKey: "name",
         header: "Service",
-        meta: { hideable: false, priority: 1, wrap: "truncate" },
+        meta: { hideable: false, priority: 1, minWidth: 140, wrap: "truncate" },
         cell: ({ row }) => (
           <span className="font-medium">{row.original.name}</span>
         ),
@@ -430,7 +491,7 @@ export function TablesMatrixScreen() {
       {
         accessorKey: "status",
         header: "Status",
-        meta: { priority: 1, width: "w-24" },
+        meta: { priority: 1, width: "w-28" },
         cell: ({ row }) => (
           <StatusBadge look={statusOf(MATRIX_STATUS, row.original.status)} />
         ),
@@ -467,9 +528,144 @@ export function TablesMatrixScreen() {
     []
   )
 
+  const infeasibleColumns = useMemo<ListColumn<StressRow>[]>(
+    () => [
+      {
+        id: "name",
+        header: "Service",
+        hideable: false,
+        priority: 1,
+        minWidth: 140,
+        wrap: "truncate",
+        cell: (row) => <span className="font-medium">{row.name}</span>,
+      },
+      {
+        id: "status",
+        header: "Status",
+        priority: 1,
+        width: "w-24",
+        cell: (row) => (
+          <StatusBadge look={statusOf(MATRIX_STATUS, row.status)} />
+        ),
+      },
+      {
+        id: "region",
+        header: "Region",
+        priority: 1,
+        width: "w-32",
+        cell: (row) => row.tags[0] ?? "global",
+      },
+      {
+        id: "cluster",
+        header: "Cluster",
+        priority: 1,
+        width: "w-36",
+        wrap: "truncate",
+        cell: (row) => (
+          <span className="font-mono text-xs">{row.endpoint}</span>
+        ),
+      },
+      {
+        id: "actions",
+        header: "",
+        align: "end",
+        hideable: false,
+        priority: 1,
+        width: "w-11",
+        cellKind: "menu",
+        cell: (row) => (
+          <RowMenu
+            label={`Actions for ${row.name}`}
+            items={[
+              {
+                label: "Inspect",
+                icon: PencilIcon,
+                onSelect: () => setLastOpened(`infeasible:${row.id}`),
+              },
+            ]}
+          />
+        ),
+      },
+    ],
+    []
+  )
+
+  const clippingColumns = useMemo<ListColumn<StressRow>[]>(
+    () => [
+      {
+        id: "name",
+        header: "Service",
+        sort: "name",
+        hideable: false,
+        priority: 1,
+        minWidth: 140,
+        wrap: "clamp-2",
+        cell: (row) => (
+          <div className="cell-line">
+            <span className="min-w-0 font-medium">{row.name}</span>
+            <Tag className="shrink-0">{row.shortId}</Tag>
+          </div>
+        ),
+      },
+      {
+        id: "nestedTruncate",
+        header: "Nested Block Truncate",
+        priority: 1,
+        width: "w-44",
+        wrap: "truncate",
+        cell: (row) => (
+          <div
+            data-slot="nested-block-truncate"
+            className="truncate font-mono text-xs"
+          >
+            pg_live_8a2f_query g y p q _ {row.endpoint}
+          </div>
+        ),
+      },
+      {
+        id: "plainClamp",
+        header: "Plain Clamp-2",
+        priority: 2,
+        width: "w-44",
+        wrap: "clamp-2",
+        cell: (row) => row.notes,
+      },
+      {
+        id: "fullWrap",
+        header: "Full Wrap Notes",
+        priority: 2,
+        width: "w-44",
+        wrap: "wrap",
+        cell: (row) => row.notes,
+      },
+      {
+        id: "longSort",
+        header: "Average Reconciliation Throughput (req/s)",
+        sort: "rps",
+        align: "end",
+        priority: 1,
+        width: "w-32",
+        cell: (row) => formatNumber(row.rps),
+      },
+      {
+        id: "status",
+        header: "Status",
+        priority: 1,
+        width: "w-28",
+        cell: (row) => (
+          <StatusBadge look={statusOf(MATRIX_STATUS, row.status)} />
+        ),
+      },
+    ],
+    []
+  )
+
   const activeRows =
-    listMode === "empty" || listMode === "loading" ? [] : STRESS_ROWS
+    listMode === "empty" || listMode === "loading" ? [] : sortedStressRows
   const isLoading = listMode === "loading" || listMode === "refreshing"
+  const cardRows =
+    cardMode === "empty" || cardMode === "loading" ? [] : CARD_DATA_ROWS
+  const cardLoading = cardMode === "loading" || cardMode === "refreshing"
 
   return (
     <div className="grid gap-8">
@@ -601,7 +797,9 @@ export function TablesMatrixScreen() {
                 selection={asideSelection}
                 selectLabel={(r) => `Select ${r.name}`}
                 bulkActions={(ids) => (
-                  <BulkButton onClick={() => setLastOpened(`aside-bulk:${ids.length}`)}>
+                  <BulkButton
+                    onClick={() => setLastOpened(`aside-bulk:${ids.length}`)}
+                  >
                     Drain ({ids.length})
                   </BulkButton>
                 )}
@@ -626,17 +824,35 @@ export function TablesMatrixScreen() {
       </Section>
 
       {/* Context 3: Standalone Card DataTable & Full-width Card Tabs VirtualTable */}
-      <Section id="matrix-card-virtual" title="Card DataTable & VirtualTable (1,200 rows)">
+      <Section
+        id="matrix-card-virtual"
+        title="Card DataTable & VirtualTable (1,200 rows)"
+      >
         <Card>
-          <CardHeader>
-            <CardTitle>Standalone Card · DataTable</CardTitle>
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+            <CardTitle>Standalone Card · DataTable (12 rows, paged)</CardTitle>
+            <Segmented
+              label="Card DataTable state"
+              value={cardMode}
+              onChange={(v) =>
+                setCardMode(v as "normal" | "empty" | "loading" | "refreshing")
+              }
+              options={[
+                { value: "normal", label: "Normal" },
+                { value: "empty", label: "Empty" },
+                { value: "loading", label: "Loading" },
+                { value: "refreshing", label: "Refreshing" },
+              ]}
+            />
           </CardHeader>
           <CardContent>
             <DataTable
               id="matrix-card-data-table"
               label="Card DataTable"
               columns={dataColumns}
-              data={STRESS_ROWS}
+              data={cardRows}
+              loading={cardLoading}
+              pageSize={5}
               getRowId={(r) => r.id}
               rowHref={(r) => `/demo/items/${r.id}`}
               rowLabel={(r) => `Open ${r.name}`}
@@ -648,25 +864,52 @@ export function TablesMatrixScreen() {
         </Card>
 
         <Card>
-          <CardHeader>
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
             <CardTitle>Card Tabs · VirtualTable (1,200 rows)</CardTitle>
+            <Segmented
+              label="Virtual data"
+              value={virtualEmpty ? "empty" : "populated"}
+              onChange={(v) => setVirtualEmpty(v === "empty")}
+              options={[
+                { value: "populated", label: "1,200 rows" },
+                { value: "empty", label: "Empty" },
+              ]}
+            />
           </CardHeader>
           <CardContent>
             <Tabs defaultValue="virtual">
               <TabsList>
-                <TabsTrigger value="virtual">VirtualTable (1,200)</TabsTrigger>
+                <TabsTrigger value="virtual">
+                  VirtualTable (onRowOpen)
+                </TabsTrigger>
+                <TabsTrigger value="virtual-links">
+                  VirtualTable (rowHref)
+                </TabsTrigger>
                 <TabsTrigger value="summary">Summary</TabsTrigger>
               </TabsList>
               <TabsContent value="virtual">
                 <VirtualTable
                   label="Virtualized stress services"
                   columns={virtualColumns}
-                  data={VIRTUAL_ROWS}
+                  data={virtualEmpty ? [] : VIRTUAL_ROWS}
                   getRowId={(r) => r.id}
                   onRowOpen={(r) => setLastOpened(`virtual:${r.id}`)}
                   rowLabel={(r) => `Inspect ${r.name}`}
                   height={360}
                   columnsKey="matrix-virtual-v1"
+                  empty={<NoMatches what="services" />}
+                />
+              </TabsContent>
+              <TabsContent value="virtual-links">
+                <VirtualTable
+                  label="Virtualized linked services"
+                  columns={virtualColumns}
+                  data={virtualEmpty ? [] : VIRTUAL_ROWS}
+                  getRowId={(r) => r.id}
+                  rowHref={(r) => `/demo/items/${r.id}`}
+                  rowLabel={(r) => `Open ${r.name}`}
+                  height={360}
+                  columnsKey="matrix-virtual-links-v1"
                   empty={<NoMatches what="services" />}
                 />
               </TabsContent>
@@ -679,6 +922,122 @@ export function TablesMatrixScreen() {
             </Tabs>
           </CardContent>
         </Card>
+      </Section>
+
+      {/* Context 4: Deterministic Container-Width & Stress Lab */}
+      <Section
+        id="matrix-budget-lab"
+        title="Container-Width & Clipping Lab"
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Segmented
+              label="Lab fixture"
+              value={labMode}
+              onChange={(v) =>
+                setLabMode(
+                  v as
+                    | "budget-list"
+                    | "budget-virtual"
+                    | "infeasible"
+                    | "clipping"
+                )
+              }
+              options={[
+                { value: "budget-list", label: "List Budget" },
+                { value: "budget-virtual", label: "Virtual Budget" },
+                { value: "infeasible", label: "Infeasible" },
+                { value: "clipping", label: "Clipping" },
+              ]}
+            />
+            <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span>Width</span>
+              <Input
+                type="number"
+                aria-label="Lab container width"
+                data-slot="lab-width-input"
+                value={labWidth}
+                min={280}
+                max={1400}
+                onChange={(e) => {
+                  const next = Number(e.target.value)
+                  if (Number.isFinite(next) && next >= 200) setLabWidth(next)
+                }}
+                className="h-8 w-24 tabular-nums"
+              />
+            </label>
+          </div>
+        }
+      >
+        <div
+          data-slot="lab-container"
+          className="max-w-full"
+          style={{ width: labWidth }}
+        >
+          {labMode === "budget-list" ? (
+            <ListTable
+              id="lab-budget-list-table"
+              label="Lab budget ListTable"
+              columns={listColumns}
+              rows={sortedStressRows}
+              getRowId={(r) => r.id}
+              onRowOpen={(r) => setLastOpened(`lab:${r.id}`)}
+              rowLabel={(r) => `Inspect ${r.name}`}
+              sort={sort}
+              onSortChange={setSort}
+              selection={labSelection}
+              selectLabel={(r) => `Select ${r.name}`}
+              bulkActions={(ids) => (
+                <BulkButton onClick={() => setLastOpened(`lab-bulk:${ids.length}`)}>
+                  Apply ({ids.length})
+                </BulkButton>
+              )}
+              empty={<NoMatches what="services" />}
+            />
+          ) : labMode === "budget-virtual" ? (
+            <div className="grid gap-3">
+              <div className="flex justify-end">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setLabVirtualEmpty((v) => !v)}
+                >
+                  {labVirtualEmpty ? "Restore rows" : "Make empty"}
+                </Button>
+              </div>
+              <VirtualTable
+                label="Lab budget VirtualTable"
+                columns={virtualColumns}
+                data={labVirtualEmpty ? [] : VIRTUAL_ROWS}
+                getRowId={(r) => r.id}
+                onRowOpen={(r) => setLastOpened(`lab-virtual:${r.id}`)}
+                rowLabel={(r) => `Inspect ${r.name}`}
+                height={320}
+                columnsKey="matrix-lab-virtual-v1"
+                empty={<NoMatches what="services" />}
+              />
+            </div>
+          ) : labMode === "infeasible" ? (
+            <ListTable
+              id="lab-infeasible-table"
+              label="Lab infeasible ListTable"
+              columns={infeasibleColumns}
+              rows={STRESS_ROWS}
+              getRowId={(r) => r.id}
+              empty={<NoMatches what="services" />}
+            />
+          ) : (
+            <ListTable
+              id="lab-clipping-table"
+              label="Lab clipping ListTable"
+              columns={clippingColumns}
+              rows={sortedStressRows}
+              getRowId={(r) => r.id}
+              sort={sort}
+              onSortChange={setSort}
+              empty={<NoMatches what="services" />}
+            />
+          )}
+        </div>
       </Section>
     </div>
   )

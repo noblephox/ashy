@@ -12,6 +12,8 @@ import { cn } from "@/lib/utils"
 export function SortHead({
   sorted,
   align,
+  colId,
+  style,
   className,
   onSort,
   children,
@@ -19,6 +21,9 @@ export function SortHead({
   /** The column's current direction; falsy when it isn't the sort. */
   sorted?: "asc" | "desc" | false | null
   align?: "start" | "end"
+  /** Optional column identifier emitted as `data-col-id` on the `<th>`. */
+  colId?: string
+  style?: React.CSSProperties
   className?: string
   /** Makes the head a sort button; omit for a plain head. */
   onSort?: (event: React.MouseEvent<HTMLButtonElement>) => void
@@ -26,6 +31,8 @@ export function SortHead({
 }) {
   return (
     <TableHead
+      data-col-id={colId}
+      style={style}
       aria-sort={
         sorted === "asc"
           ? "ascending"

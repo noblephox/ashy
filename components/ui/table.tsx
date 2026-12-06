@@ -165,7 +165,7 @@ function TableCell({
       data-slot="table-cell"
       data-cell={autoCell}
       className={cn(
-        "h-(--row-h) px-3 pt-(--row-pad-top) pb-(--row-pad-bottom) align-middle whitespace-nowrap first:pl-4 last:pr-4 data-[cell=menu]:align-middle! data-[cell=select]:pr-0",
+        "h-(--row-h) px-3 pt-(--row-pad-top) pb-(--row-pad-bottom) align-middle whitespace-nowrap first:pl-4 last:pr-4 data-[cell=menu]:pl-0.5 data-[cell=menu]:align-middle! data-[cell=select]:pr-0",
         className
       )}
       {...props}

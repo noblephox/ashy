@@ -34,8 +34,10 @@ import {
 import { RowAction, RowLink } from "@/components/kit/row-link"
 import { SortHead } from "@/components/kit/sort-head"
 import {
+  parseWidthClassPx,
   tableColumnClass,
   tableHeadClass,
+  type ColumnBudgetItem,
   type ColumnPriority,
   type ColumnWrap,
 } from "@/components/kit/table-columns"
@@ -47,6 +49,7 @@ import {
 } from "@/components/ui/table"
 import { useColumnVisibility } from "@/hooks/use-column-visibility"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
+import { useTableColumnBudget } from "@/hooks/use-table-column-budget"
 import { num } from "@/lib/format"
 import { safeHref } from "@/lib/safe-href"
 import { cn } from "@/lib/utils"
@@ -74,6 +77,7 @@ const virtualTableKit = tableFeatures({
     priority?: ColumnPriority
     wrap?: ColumnWrap
     width?: string
+    minWidth?: number
     className?: string
     label?: string
     hideable?: boolean
@@ -166,29 +170,83 @@ export function VirtualTable<TData extends RowData>({
     (row: TData) => getRowId(row),
     [getRowId]
   )
+  const scroller = useRef<HTMLDivElement>(null)
+  const theadRef = useRef<HTMLTableSectionElement>(null)
+  const [rowHeight, setRowHeight] = useState(ROW_H)
+  const [headerHeight, setHeaderHeight] = useState(36)
+
+  const userBudgetItems = useMemo<ColumnBudgetItem[]>(() => {
+    const items: ColumnBudgetItem[] = []
+    for (const column of columns) {
+      const colId =
+        column.id ??
+        ("accessorKey" in column && typeof column.accessorKey === "string"
+          ? column.accessorKey
+          : undefined)
+      if (!colId || visibility.hidden.has(colId)) continue
+      const meta = column.meta
+      items.push({
+        id: colId,
+        priority: meta?.priority,
+        width: meta?.width,
+        minWidth: meta?.minWidth,
+        className: meta?.className,
+        hideable:
+          meta?.hideable !== false && column.enableHiding !== false,
+        cellKind: meta?.cellKind,
+      })
+    }
+    return items
+  }, [columns, visibility.hidden])
+
+  const useFixedLayout =
+    fixedLayout ??
+    userBudgetItems.some((c) => {
+      const raw = columns.find(
+        (col) =>
+          (col.id ??
+            ("accessorKey" in col && typeof col.accessorKey === "string"
+              ? col.accessorKey
+              : undefined)) === c.id
+      )
+      return Boolean(raw?.meta?.wrap || c.width || c.priority || c.minWidth)
+    })
+  const hasBudgetRules =
+    useFixedLayout ||
+    userBudgetItems.some((c) => Boolean(c.priority || c.minWidth))
+
+  const budget = useTableColumnBudget(scroller, userBudgetItems, {
+    enabled: hasBudgetRules,
+  })
+
+  const effectiveColumnVisibility = useMemo(() => {
+    if (!budget.measured || budget.hiddenIds.size === 0) {
+      return columnVisibility
+    }
+    const merged = new Set(visibility.hidden)
+    for (const colId of budget.hiddenIds) merged.add(colId)
+    return visibilityState(merged)
+  }, [budget.measured, budget.hiddenIds, columnVisibility, visibility.hidden])
+
   const table = useTable({
     features: virtualTableKit,
     data,
     // `tableKit` is a strict superset of `virtualTableKit` (adds pagination);
     // columns built against `Columns<TData>` are compatible with virtualTableKit.
     columns: columns as unknown as VirtualColumns<TData>,
-    state: { sorting, globalFilter, columnVisibility },
+    state: {
+      sorting,
+      globalFilter,
+      columnVisibility: effectiveColumnVisibility,
+    },
     onSortingChange: setSorting,
     getRowId: stableGetRowId,
     globalFilterFn: "includesString",
   })
   const rows = table.getRowModel().rows
   const visibleCols = table.getVisibleLeafColumns()
-  const span = visibleCols.length
-  const useFixedLayout =
-    fixedLayout ??
-    visibleCols.some((c) => {
-      const m = c.columnDef.meta
-      return Boolean(m?.wrap || m?.width)
-    })
+  const span = Math.max(1, visibleCols.length)
 
-  const scroller = useRef<HTMLDivElement>(null)
-  const [rowHeight, setRowHeight] = useState(ROW_H)
   // The row height from kit.css (`--row-h`, in rem), so a theme change of
   // the token is followed. Read once, before paint.
   useIsomorphicLayoutEffect(() => {
@@ -200,6 +258,8 @@ export function VirtualTable<TData extends RowData>({
       ? parseFloat(value) * rem
       : parseFloat(value)
     if (Number.isFinite(px) && px > 0) setRowHeight(px)
+    const thH = theadRef.current?.offsetHeight
+    if (thH && thH > 0) setHeaderHeight(thH)
   }, [])
 
   // The virtualizer is a mutable instance read fresh every render; this
@@ -245,7 +305,8 @@ export function VirtualTable<TData extends RowData>({
     const target = event.target as HTMLElement
     if (!target.matches("[data-row-link]")) return
     const at = Number(target.closest("tr")?.getAttribute("aria-rowindex")) - 2
-    const next = at + (event.key === "ArrowDown" ? 1 : -1)
+    const base = pendingFocus.current ?? at
+    const next = base + (event.key === "ArrowDown" ? 1 : -1)
     if (!Number.isInteger(next) || next < 0 || next >= rows.length) return
     event.preventDefault()
     const existing = scroller.current?.querySelector<HTMLElement>(
@@ -279,165 +340,210 @@ export function VirtualTable<TData extends RowData>({
         aria-label={`${label}, ${num(rows.length)} rows, scrolls`}
         tabIndex={0}
         style={{ maxHeight: height }}
-        className="min-w-0 overflow-auto surface @container/table outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+        className="min-w-0 scroll-pt-9 overflow-auto surface @container/table outline-none [overflow-anchor:none] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
       >
-        {/* A bare <table>: ui/Table wraps it in its own sideways scroller,
-            which would stop the header sticking to this one. */}
-        <table
-          data-slot="table"
-          aria-label={label}
-          aria-rowcount={rows.length + 1}
-          className={cn(
-            "w-full border-separate border-spacing-0 caption-bottom text-sm",
-            useFixedLayout && "table-fixed"
-          )}
+        {/* Keeping a stable total minHeight wrapper prevents WebKit from
+            clamping scrollTop to 0 mid-commit when React removes old rows and
+            spacers before inserting the new virtual window. */}
+        <div
+          className="min-w-0"
+          style={
+            rows.length > 0
+              ? { minHeight: virtualizer.getTotalSize() + headerHeight }
+              : undefined
+          }
         >
-          <TableHeader className="sticky top-0 z-10 bg-table-tint shadow-[inset_0_-1px_0_var(--border)] [&>tr>th]:border-b-0">
-            {table.getHeaderGroups().map((group) => (
-              <TableRow
-                key={group.id}
-                aria-rowindex={1}
-                className="border-b-0 bg-table-tint hover:bg-table-tint"
-              >
-                {group.headers.map((header) => {
-                  const meta = header.column.columnDef.meta
-                  return (
-                    <SortHead
-                      key={header.id}
-                      sorted={header.column.getIsSorted()}
-                      align={meta?.align}
-                      className={tableHeadClass(meta ?? {})}
-                      onSort={
-                        !header.isPlaceholder && header.column.getCanSort()
-                          ? header.column.getToggleSortingHandler()
-                          : undefined
-                      }
-                    >
-                      {header.isPlaceholder ? null : (
-                        <table.FlexRender header={header} />
-                      )}
-                    </SortHead>
-                  )
-                })}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {rows.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={span}
-                  className="h-28 text-center whitespace-normal text-muted-foreground"
-                >
-                  {empty}
-                </TableCell>
-              </TableRow>
-            ) : null}
-            {/* Spacers keep the scroll height of the whole list. They are
-                not row-hosts, so ↑/↓ skip them. */}
-            {before > 0 ? (
-              <tr aria-hidden>
-                <td
-                  colSpan={span}
-                  className="border-b-0!"
-                  style={{ height: before }}
-                />
-              </tr>
-            ) : null}
-            {items.map((item) => {
-              const row = rows[item.index]
-              if (!row) return null
-              const cells = row.getVisibleCells()
-              const linkAt = Math.max(
-                0,
-                cells.findIndex(
-                  (cell) =>
-                    !hiddenByWidth(
-                      tableColumnClass(cell.column.columnDef.meta ?? {})
-                    )
-                )
-              )
-              // Data-supplied: an off-site href leaves the row unlinked.
-              const href = rowHref ? safeHref(rowHref(row.original)) : undefined
-              const interactive = Boolean(href || onRowOpen)
-              return (
+          {/* A bare <table>: ui/Table wraps it in its own sideways scroller,
+              which would stop the header sticking to this one. */}
+          <table
+            data-slot="table"
+            aria-label={label}
+            aria-rowcount={rows.length + 1}
+            data-overflow-fallback={
+              budget.overflowFallback ? "true" : undefined
+            }
+            style={
+              budget.minTableWidth
+                ? { minWidth: budget.minTableWidth }
+                : undefined
+            }
+            className={cn(
+              "w-full border-separate border-spacing-0 caption-bottom text-sm",
+              useFixedLayout && "table-fixed"
+            )}
+          >
+            <TableHeader
+              ref={theadRef}
+              className="sticky top-0 z-10 bg-table-tint shadow-[inset_0_-1px_0_var(--border)] [&>tr>th]:border-b-0"
+            >
+              {table.getHeaderGroups().map((group) => (
                 <TableRow
-                  key={item.key.toString()}
-                  aria-rowindex={item.index + 2}
-                  style={{ height: rowHeight }}
-                  className={cn(interactive && "row-host")}
+                  key={group.id}
+                  aria-rowindex={1}
+                  className="border-b-0 bg-table-tint hover:bg-table-tint"
                 >
-                  {cells.map((cell, at) => {
-                    const meta = cell.column.columnDef.meta
-                    const content = flexRender(
-                      cell.column.columnDef.cell,
-                      cell.getContext()
+                  {group.headers.map((header) => {
+                    const meta = header.column.columnDef.meta
+                    const fixedPx = parseWidthClassPx(
+                      meta?.width,
+                      meta?.className
                     )
-                    // VirtualTable rows have fixed single-line height, so any
-                    // wrapped column truncates cleanly on one line.
-                    const effectiveWrap = meta?.wrap ? "truncate" : undefined
-                    const rendered = effectiveWrap ? (
-                      <div
-                        data-cell-wrap="truncate"
-                        className="block min-w-0 truncate"
-                      >
-                        {content}
-                      </div>
-                    ) : (
-                      content
-                    )
+                    const headStyle =
+                      meta?.minWidth !== undefined &&
+                      fixedPx !== null &&
+                      meta.minWidth > fixedPx
+                        ? { width: meta.minWidth }
+                        : undefined
                     return (
-                      <TableCell
-                        key={cell.id}
-                        data-cell={
-                          meta?.cellKind ??
-                          (typeof content === "string" ||
-                          typeof content === "number"
-                            ? "text"
-                            : undefined)
+                      <SortHead
+                        key={header.id}
+                        colId={header.column.id}
+                        style={headStyle}
+                        sorted={header.column.getIsSorted()}
+                        align={meta?.align}
+                        className={tableHeadClass({
+                          ...(meta ?? {}),
+                          omitPriority: budget.measured,
+                        })}
+                        onSort={
+                          !header.isPlaceholder && header.column.getCanSort()
+                            ? header.column.getToggleSortingHandler()
+                            : undefined
                         }
-                        className={cn(
-                          "whitespace-nowrap",
-                          meta?.align === "end" && "text-right tabular-nums",
-                          tableColumnClass({
-                            priority: meta?.priority,
-                            width: meta?.width,
-                            wrap: effectiveWrap,
-                            className: meta?.className,
-                          })
-                        )}
                       >
-                        {at === linkAt ? (
-                          href ? (
-                            <RowLink
-                              href={href}
-                              label={rowLabel?.(row.original) ?? "Open row"}
-                            />
-                          ) : onRowOpen ? (
-                            <RowAction
-                              onClick={() => onRowOpen(row.original)}
-                              label={rowLabel?.(row.original) ?? "Open row"}
-                            />
-                          ) : null
-                        ) : null}
-                        {rendered}
-                      </TableCell>
+                        {header.isPlaceholder ? null : (
+                          <table.FlexRender header={header} />
+                        )}
+                      </SortHead>
                     )
                   })}
                 </TableRow>
-              )
-            })}
-            {after > 0 ? (
-              <tr aria-hidden>
-                <td
-                  colSpan={span}
-                  className="border-b-0!"
-                  style={{ height: after }}
-                />
-              </tr>
-            ) : null}
-          </TableBody>
-        </table>
+              ))}
+            </TableHeader>
+            <TableBody>
+              {rows.length === 0 ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={span}
+                    className="h-28 text-center whitespace-normal text-muted-foreground"
+                  >
+                    {empty}
+                  </TableCell>
+                </TableRow>
+              ) : null}
+              {/* Spacers keep the scroll height of the whole list. They are
+                  not row-hosts, so ↑/↓ skip them. */}
+              {before > 0 ? (
+                <tr aria-hidden>
+                  <td
+                    colSpan={span}
+                    className="border-b-0!"
+                    style={{ height: before }}
+                  />
+                </tr>
+              ) : null}
+              {items.map((item) => {
+                const row = rows[item.index]
+                if (!row) return null
+                const cells = row.getVisibleCells()
+                const linkAt = Math.max(
+                  0,
+                  cells.findIndex(
+                    (cell) =>
+                      !hiddenByWidth(
+                        tableColumnClass({
+                          ...(cell.column.columnDef.meta ?? {}),
+                          omitPriority: budget.measured,
+                        })
+                      )
+                  )
+                )
+                // Data-supplied: an off-site href leaves the row unlinked.
+                const href = rowHref
+                  ? safeHref(rowHref(row.original))
+                  : undefined
+                const interactive = Boolean(href || onRowOpen)
+                return (
+                  <TableRow
+                    key={item.key.toString()}
+                    aria-rowindex={item.index + 2}
+                    style={{ height: rowHeight }}
+                    className={cn(interactive && "row-host")}
+                  >
+                    {cells.map((cell, at) => {
+                      const meta = cell.column.columnDef.meta
+                      const content = flexRender(
+                        cell.column.columnDef.cell,
+                        cell.getContext()
+                      )
+                      // VirtualTable rows have fixed single-line height, so any
+                      // wrapped column truncates cleanly on one line.
+                      const effectiveWrap = meta?.wrap ? "truncate" : undefined
+                      const rendered = effectiveWrap ? (
+                        <div
+                          data-cell-wrap="truncate"
+                          className="block min-w-0 truncate"
+                        >
+                          {content}
+                        </div>
+                      ) : (
+                        content
+                      )
+                      return (
+                        <TableCell
+                          key={cell.id}
+                          data-col-id={cell.column.id}
+                          data-cell={
+                            meta?.cellKind ??
+                            (typeof content === "string" ||
+                            typeof content === "number"
+                              ? "text"
+                              : undefined)
+                          }
+                          className={cn(
+                            "whitespace-nowrap",
+                            meta?.align === "end" && "text-right tabular-nums",
+                            tableColumnClass({
+                              priority: meta?.priority,
+                              width: meta?.width,
+                              wrap: effectiveWrap,
+                              className: meta?.className,
+                              omitPriority: budget.measured,
+                            })
+                          )}
+                        >
+                          {at === linkAt ? (
+                            href ? (
+                              <RowLink
+                                href={href}
+                                label={rowLabel?.(row.original) ?? "Open row"}
+                              />
+                            ) : onRowOpen ? (
+                              <RowAction
+                                onClick={() => onRowOpen(row.original)}
+                                label={rowLabel?.(row.original) ?? "Open row"}
+                              />
+                            ) : null
+                          ) : null}
+                          {rendered}
+                        </TableCell>
+                      )
+                    })}
+                  </TableRow>
+                )
+              })}
+              {after > 0 ? (
+                <tr aria-hidden>
+                  <td
+                    colSpan={span}
+                    className="border-b-0!"
+                    style={{ height: after }}
+                  />
+                </tr>
+              ) : null}
+            </TableBody>
+          </table>
+        </div>
       </div>
     </div>
   )
