@@ -164,7 +164,7 @@ export function TimeSeries<T extends { at: string }>({
   }
 
   return (
-    <figure ref={box}>
+    <figure ref={box} className="min-w-0 overflow-hidden">
       <figcaption className="sr-only">{summary}</figcaption>
       <ChartContainer
         aria-hidden

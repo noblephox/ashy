@@ -177,7 +177,10 @@ export function Section({
     <section
       id={id}
       aria-labelledby={titleId}
-      className={cn("grid grid-cols-[minmax(0,1fr)] gap-3", className)}
+      className={cn(
+        "grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] content-start gap-3",
+        className
+      )}
     >
       {/* Title left, actions right and top-aligned with the title; the
           actions never wrap under the description at sm and up. Below sm

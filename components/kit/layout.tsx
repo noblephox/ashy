@@ -123,7 +123,7 @@ export function CardGrid({
     <div
       data-slot="card-grid"
       className={cn(
-        "grid min-w-0 items-stretch gap-6 *:min-w-0 [[data-slot=card-grid]+&]:-mt-2",
+        "grid min-w-0 items-stretch gap-6 *:min-w-0 [[data-slot=card-grid]+&]:-mt-2 [[data-slot=card]+&]:-mt-2",
         MIN_WIDTH[min],
         // auto-fit with a cap: max(min, (100% - gaps) / cols) per column.
         cols === 2 &&

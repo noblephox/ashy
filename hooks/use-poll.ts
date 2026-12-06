@@ -61,6 +61,7 @@ export function usePoll<T>(
     every = 0,
     key = "",
     delayFirst = false,
+    keepPreviousData = false,
   }: {
     every?: number
     key?: string
@@ -71,6 +72,12 @@ export function usePoll<T>(
      * or interval fetches at once as ever.
      */
     delayFirst?: boolean | (() => boolean)
+    /**
+     * Keep the previous key's `data` mounted while fetching a new `key` (filters,
+     * sorts, paging) instead of resetting `data` to `undefined`. After 150ms in
+     * flight `loading` flips true so tables can dim stale rows cleanly.
+     */
+    keepPreviousData?: boolean
   } = {}
 ): PollState<T> {
   const [snapshot, setSnapshot] = useState<Snapshot<T>>(() => fresh(key))
@@ -91,11 +98,16 @@ export function usePoll<T>(
     latestDelayFirst.current = delayFirst
   })
 
-  // A new key starts over immediately (adjusting state during render, per the
-  // React docs) and derives the current snapshot right away so stale key data
-  // is never returned during the transition render.
+  // A new key adjusts state during render (per the React docs). By default it
+  // starts fresh so another resource is never shown as the current one; when
+  // `keepPreviousData` is true, existing data stays mounted while the new key
+  // fetches (matching DESIGN_GUIDELINES.md filter/sort transitions).
   const keyChanged = snapshot.key !== key
-  const current = keyChanged ? fresh<T>(key) : snapshot
+  const current = keyChanged
+    ? keepPreviousData && snapshot.data !== undefined
+      ? { ...snapshot, key, error: null }
+      : fresh<T>(key)
+    : snapshot
   if (keyChanged) {
     setSnapshot(current)
     if (loading) setLoading(false)

@@ -1,6 +1,8 @@
 // No `server-only` import: next/headers and node:crypto (via lib/operator)
 // already keep this out of client bundles, and backend() stays unit-testable.
 
+import { notFound } from "next/navigation"
+
 import {
   ApiError,
   backendUrl,
@@ -129,4 +131,22 @@ export async function withReadTime<T>(
 ): Promise<{ data: T; at: number }> {
   const data = await read
   return { data, at: Date.now() }
+}
+
+/**
+ * Awaits a Server Component backend read and triggers Next.js `notFound()`
+ * when the backend responds with 404, rethrowing all other errors. Keeps JSX
+ * outside `try/catch` (compatible with React 19's `react-hooks/error-boundaries`).
+ *
+ *   const item = await orNotFound(api.item(id))
+ */
+export async function orNotFound<T>(read: Promise<T>): Promise<T> {
+  try {
+    return await read
+  } catch (caught) {
+    if (caught instanceof ApiError && caught.status === 404) {
+      notFound()
+    }
+    throw caught
+  }
 }

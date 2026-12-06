@@ -94,12 +94,6 @@ export function ItemDetailScreen({ initial }: { initial: WorkspaceItem }) {
         },
       })
       router.push("/demo/items")
-    } catch (err) {
-      toast.add({
-        title: "Delete failed",
-        description: describeError(err),
-        type: "error",
-      })
     } finally {
       setBusy(false)
     }

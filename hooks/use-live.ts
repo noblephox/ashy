@@ -33,6 +33,7 @@ export function useLive<T>(
     initial,
     initialKey,
     initialAt,
+    keepPreviousData = false,
   }: {
     every?: number
     key?: string
@@ -40,6 +41,8 @@ export function useLive<T>(
     initialKey?: string
     /** When the server read `initial` (epoch ms): `withReadTime`. */
     initialAt?: number
+    /** Keep existing rows mounted when `key` changes (filters, sorts, paging). */
+    keepPreviousData?: boolean
   } = {}
 ): PollState<T> & { seeded: boolean } {
   const [readAt] = useState(initialAt)
@@ -68,6 +71,7 @@ export function useLive<T>(
   const poll = usePoll(fetcher, {
     every,
     key,
+    keepPreviousData,
     // Only a young seed that fits the current key stands in for the first read.
     // Evaluated in usePoll's mount effect so render never calls Date.now().
     delayFirst:
@@ -91,7 +95,7 @@ export function useLive<T>(
     !answered &&
     poll.data === undefined &&
     initial !== undefined &&
-    key === seedKey
+    (key === seedKey || keepPreviousData)
   return {
     ...poll,
     data: seeded ? initial : poll.data,

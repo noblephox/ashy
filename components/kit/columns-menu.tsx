@@ -98,10 +98,13 @@ export function ColumnsMenu({
 export function TableToolbar({
   visibility,
   menuClassName,
+  actions,
   children,
 }: {
   visibility?: ColumnVisibility
   menuClassName?: string
+  /** Right-side toolbar actions (e.g. Select Mode toggle), placed beside Columns. */
+  actions?: React.ReactNode
   children?: React.ReactNode
 }) {
   return (
@@ -109,11 +112,16 @@ export function TableToolbar({
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
         {children}
       </div>
-      {visibility ? (
-        <ColumnsMenu
-          visibility={visibility}
-          className={cn("ml-auto", menuClassName)}
-        />
+      {actions || visibility ? (
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          {actions}
+          {visibility ? (
+            <ColumnsMenu
+              visibility={visibility}
+              className={menuClassName}
+            />
+          ) : null}
+        </div>
       ) : null}
     </div>
   )

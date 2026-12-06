@@ -123,9 +123,11 @@ export function SelectHead({
   return (
     <TableHead
       data-cell="select"
-      className={cn("w-10 pr-0 [&>*]:align-middle", className)}
+      className={cn("w-10 pr-0", className)}
     >
-      <SelectAllCheckbox selection={selection} pageIds={pageIds} />
+      <span data-select-hit="">
+        <SelectAllCheckbox selection={selection} pageIds={pageIds} />
+      </span>
     </TableHead>
   )
 }

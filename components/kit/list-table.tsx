@@ -1,16 +1,23 @@
 "use client"
 
-import { useId, useMemo, useRef } from "react"
+import { useId, useMemo, useRef, useState } from "react"
 
 import { BulkBar } from "@/components/kit/bulk-bar"
 import { TableToolbar } from "@/components/kit/columns-menu"
-import { RowLink } from "@/components/kit/row-link"
+import { RowAction, RowLink } from "@/components/kit/row-link"
 import {
   SelectAllCheckbox,
   SelectCell,
   SelectHead,
   SelectRowCheckbox,
 } from "@/components/kit/row-select"
+import {
+  columnWrapContentClass,
+  tableColumnClass,
+  type ColumnPriority,
+  type ColumnWrap,
+} from "@/components/kit/table-columns"
+import { Button } from "@/components/ui/button"
 import {
   Select,
   SelectContent,
@@ -41,6 +48,12 @@ export type ListColumn<T> = {
   header: React.ReactNode
   cell: (row: T, ctx: { index: number }) => React.ReactNode
   align?: "start" | "end"
+  /** Responsive visibility priority: 1 always, 2 md+, 3 lg+, 4 xl+. */
+  priority?: ColumnPriority
+  /** Cell wrapping in normal mode; tightens to single-line truncate in Select Mode. */
+  wrap?: ColumnWrap
+  /** Optional width utility class (e.g. "w-28", "min-w-44 max-w-xs"). */
+  width?: string
   /** On th and td: widths and responsive hiding, e.g. "hidden lg:table-cell". */
   className?: string
   /** Server sort field; makes the header a sort button. */
@@ -54,6 +67,9 @@ export type ListColumn<T> = {
   /** Explicit cell kind for CSS alignment without :has() selectors (e.g. "menu"). */
   cellKind?: "menu" | "text"
 }
+
+export type { ColumnPriority, ColumnWrap }
+export { tableColumnClass }
 
 /** The Columns menu's entries: columns with a name (`label` or a string header). */
 export function listColumnOptions<T>(columns: ListColumn<T>[]): ColumnOption[] {
@@ -124,6 +140,7 @@ export function ListTable<T>({
   rows,
   getRowId,
   rowHref,
+  onRowOpen,
   rowLabel,
   sort,
   onSortChange,
@@ -131,12 +148,18 @@ export function ListTable<T>({
   empty,
   mobileRow,
   multiline = false,
+  alignTop = false,
+  fixedLayout,
   footer,
   skeletonClassName = "h-6",
   columnsKey,
   defaultHidden,
   toolbar,
   selection,
+  selectionMode = "toggle",
+  selectMode: controlledSelectMode,
+  onSelectModeChange,
+  selectToggleLabel = "Select",
   bulkActions,
   selectionNoun,
   selectLabel,
@@ -163,15 +186,21 @@ export function ListTable<T>({
   rows: T[]
   getRowId: (row: T) => string
   rowHref?: (row: T) => string
-  /** The row link's accessible name ("Open invoice 2041"); default "Open row". */
+  /** Drawer/dialog row opener (accessible stretched `<button>` sibling to `rowHref`). */
+  onRowOpen?: (row: T) => void
+  /** The row link/button's accessible name ("Open invoice 2041"); default "Open row". */
   rowLabel?: (row: T) => string
   sort?: string
   onSortChange?: (sort: string) => void
   loading?: boolean
   empty: React.ReactNode
   mobileRow?: (row: T) => React.ReactNode
-  /** Rows run over several lines: top-align every cell (docs/DESIGN_GUIDELINES.md › Alignment). */
+  /** Rows contain stacked lines (`leading-6`); stays middle-aligned unless `alignTop` is also set. */
   multiline?: boolean
+  /** Opt-in top alignment for multi-paragraph prose tables (default stays `align-middle`). */
+  alignTop?: boolean
+  /** Use `table-fixed` for strict non-scrollable viewport budget (auto-enabled when columns use `wrap`/`priority`/`width`). */
+  fixedLayout?: boolean
   /** Under the table: a Pager. */
   footer?: React.ReactNode
   /** The skeleton bar inside each skeleton row: give it the loaded row's
@@ -183,6 +212,19 @@ export function ListTable<T>({
   /** The toolbar's left side: filters, search. */
   toolbar?: React.ReactNode
   selection?: RowSelection
+  /**
+   * - `"toggle"` (default): Normal mode has clickable rows with no checkboxes;
+   *   a toolbar `Select` toggle enters Select Mode (reveals checkboxes, switches
+   *   row click to toggle selection, and tightens wrapped cells to single-line
+   *   truncation).
+   * - `"always"`: Always show the selection checkbox column.
+   */
+  selectionMode?: "toggle" | "always"
+  /** Controlled Select Mode state (when `selectionMode="toggle"`). */
+  selectMode?: boolean
+  onSelectModeChange?: (active: boolean) => void
+  /** Label for the Select Mode toolbar toggle (default `"Select"`). */
+  selectToggleLabel?: string
   bulkActions?: (
     ids: readonly string[],
     /** `offPage`: the selected ids not on this page (name them in the confirm). */
@@ -193,6 +235,29 @@ export function ListTable<T>({
   selectLabel?: (row: T) => string
   className?: string
 }) {
+  const [uncontrolledSelectMode, setUncontrolledSelectMode] = useState(false)
+  const isSelectModeControlled = controlledSelectMode !== undefined
+  const selectModeActive = isSelectModeControlled
+    ? controlledSelectMode
+    : uncontrolledSelectMode
+  const setSelectMode = (next: boolean) => {
+    if (!isSelectModeControlled) setUncontrolledSelectMode(next)
+    onSelectModeChange?.(next)
+  }
+
+  const showSelectToggle = Boolean(selection && selectionMode === "toggle")
+  const showSelectColumn = Boolean(
+    selection && (selectionMode === "always" || selectModeActive)
+  )
+  const inToggleSelectMode = Boolean(
+    selection && selectionMode === "toggle" && selectModeActive
+  )
+
+  const exitSelectMode = () => {
+    selection?.clear()
+    setSelectMode(false)
+  }
+
   const options = useMemo(() => listColumnOptions(columns), [columns])
   const visibility = useColumnVisibility(
     columnsKey ?? null,
@@ -218,41 +283,73 @@ export function ListTable<T>({
   const root = useRef<HTMLDivElement>(null)
   // An empty result is a message, not a table with no rows under a header.
   const showHeader = showSkeleton || rows.length > 0
-  const span = shown.length + (selection ? 1 : 0)
+  const span = shown.length + (showSelectColumn ? 1 : 0)
+  const useFixedLayout =
+    fixedLayout ??
+    shown.some((c) => Boolean(c.wrap || c.width || c.priority !== undefined))
   // The row link lives in the first column that is never hidden, so it is
   // there at every width (a `hidden md:table-cell` column would hide it).
   const linkColumn = Math.max(
     0,
-    shown.findIndex((c) => !/(^|\s)hidden(\s|$)/.test(c.className ?? ""))
+    shown.findIndex(
+      (c) => !/(^|\s)hidden(\s|$)/.test(tableColumnClass(c))
+    )
   )
+
+  const selectToggleButton = showSelectToggle ? (
+    selectModeActive ? (
+      <Button
+        type="button"
+        variant="ghost"
+        onClick={exitSelectMode}
+        data-slot="select-mode-done"
+      >
+        Done
+      </Button>
+    ) : (
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => setSelectMode(true)}
+        data-slot="select-mode-toggle"
+      >
+        {selectToggleLabel}
+      </Button>
+    )
+  ) : null
 
   return (
     <div
       ref={root}
       id={id}
       data-slot="list-table"
+      data-select-mode={inToggleSelectMode ? "true" : undefined}
       className={cn("grid min-w-0 gap-3", className)}
       onKeyDown={(event) => {
-        // Esc clears the selection from anywhere in the table or the bar,
-        // unless something inside used it (a search box, an open menu in a
-        // portal, which isn't inside this element).
+        // Esc clears the selection (and exits Select Mode) from anywhere in
+        // the table or the bar, unless something inside used it.
         if (
           event.key !== "Escape" ||
           event.defaultPrevented ||
-          !selection?.count ||
+          (!selection?.count && !inToggleSelectMode) ||
           !root.current?.contains(event.target as Node) ||
           (event.target as HTMLElement).closest("input,textarea")
         )
           return
         event.preventDefault()
-        selection.clear()
+        if (inToggleSelectMode) exitSelectMode()
+        else selection?.clear()
       }}
     >
       {(rows.length > 0 || loading) &&
-      (toolbar || columnsKey || (mobileRow && sortOptions && onSortChange)) ? (
+      (toolbar ||
+        columnsKey ||
+        showSelectToggle ||
+        (mobileRow && sortOptions && onSortChange)) ? (
         <TableToolbar
           visibility={columnsKey ? visibility : undefined}
           menuClassName={mobileRow ? "max-sm:hidden" : undefined}
+          actions={selectToggleButton}
         >
           {toolbar}
           {mobileRow && sortOptions && onSortChange ? (
@@ -281,12 +378,16 @@ export function ListTable<T>({
           aria-busy={loading || undefined}
           tabIndex={-1}
           data-table-home=""
-          className="outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+          data-select-mode={inToggleSelectMode ? "true" : undefined}
+          className={cn(
+            "outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+            useFixedLayout && "table-fixed"
+          )}
         >
           {showHeader ? (
             <TableHeader>
               <TableRow>
-                {selection ? (
+                {showSelectColumn && selection ? (
                   <SelectHead selection={selection} pageIds={pageIds} />
                 ) : null}
                 {shown.map((column) => (
@@ -300,7 +401,7 @@ export function ListTable<T>({
                           : null
                     }
                     align={column.align}
-                    className={column.className}
+                    className={tableColumnClass(column)}
                     onSort={
                       column.sort && onSortChange
                         ? () =>
@@ -332,59 +433,96 @@ export function ListTable<T>({
                 </TableRow>
               ))
             ) : rows.length ? (
-              rows.map((row, index) => (
-                <TableRow
-                  key={pageIds[index]}
-                  {...rowEvents?.(row)}
-                  data-state={
-                    selection?.isSelected(pageIds[index])
-                      ? "selected"
-                      : undefined
-                  }
-                  // Top-aligned lines: no optical centring (kit.css).
-                  data-multiline={multiline || undefined}
-                  className={cn(
-                    hrefs[index] && "row-host",
-                    multiline && "[&>td]:align-top [&>td]:leading-6"
-                  )}
-                >
-                  {selection ? (
-                    <SelectCell
-                      selection={selection}
-                      id={pageIds[index]}
-                      order={pageIds}
-                      label={selectLabel?.(row) ?? "Select row"}
-                    />
-                  ) : null}
-                  {shown.map((column, at) => {
-                    const content = column.cell(row, { index })
-                    const cellKind =
-                      column.cellKind ??
-                      (typeof content === "string" ||
-                      typeof content === "number"
-                        ? "text"
-                        : undefined)
-                    return (
-                      <TableCell
-                        key={column.id}
-                        data-cell={cellKind}
-                        className={cn(
-                          column.align === "end" && "text-right tabular-nums",
-                          column.className
-                        )}
-                      >
-                        {hrefs[index] && at === linkColumn ? (
-                          <RowLink
-                            href={hrefs[index]}
-                            label={rowLabel?.(row) ?? "Open row"}
-                          />
-                        ) : null}
-                        {content}
-                      </TableCell>
-                    )
-                  })}
-                </TableRow>
-              ))
+              rows.map((row, index) => {
+                const rowId = pageIds[index]
+                const interactive = Boolean(
+                  inToggleSelectMode || hrefs[index] || onRowOpen
+                )
+                return (
+                  <TableRow
+                    key={rowId}
+                    {...rowEvents?.(row)}
+                    data-state={
+                      selection?.isSelected(rowId) ? "selected" : undefined
+                    }
+                    // Opt-in top alignment: no optical centring (kit.css).
+                    data-multiline={alignTop || undefined}
+                    className={cn(
+                      interactive && "row-host",
+                      multiline && "[&>td]:leading-6",
+                      alignTop && "[&>td]:align-top"
+                    )}
+                  >
+                    {showSelectColumn && selection ? (
+                      <SelectCell
+                        selection={selection}
+                        id={rowId}
+                        order={pageIds}
+                        label={selectLabel?.(row) ?? "Select row"}
+                      />
+                    ) : null}
+                    {shown.map((column, at) => {
+                      const content = column.cell(row, { index })
+                      const cellKind =
+                        column.cellKind ??
+                        (typeof content === "string" ||
+                        typeof content === "number"
+                          ? "text"
+                          : undefined)
+                      const rendered = column.wrap ? (
+                        <div
+                          data-cell-wrap={column.wrap}
+                          className={cn(
+                            "min-w-0",
+                            columnWrapContentClass(column.wrap)
+                          )}
+                        >
+                          {content}
+                        </div>
+                      ) : (
+                        content
+                      )
+                      return (
+                        <TableCell
+                          key={column.id}
+                          data-cell={cellKind}
+                          className={cn(
+                            column.align === "end" && "text-right tabular-nums",
+                            tableColumnClass(column)
+                          )}
+                        >
+                          {at === linkColumn ? (
+                            inToggleSelectMode && selection ? (
+                              <RowAction
+                                label={`Toggle ${selectLabel?.(row) ?? "row"}`}
+                                pressed={selection.isSelected(rowId)}
+                                onClick={(event) => {
+                                  selection.toggle(
+                                    rowId,
+                                    !selection.isSelected(rowId),
+                                    { range: event.shiftKey, order: pageIds }
+                                  )
+                                }}
+                              />
+                            ) : hrefs[index] ? (
+                              <RowLink
+                                href={hrefs[index]}
+                                label={rowLabel?.(row) ?? "Open row"}
+                              />
+                            ) : onRowOpen ? (
+                              <RowAction
+                                onClick={() => onRowOpen(row)}
+                                label={rowLabel?.(row) ?? "Open row"}
+                              />
+                            ) : null
+                          ) : null}
+                          {rendered}
+                        </TableCell>
+                      )
+                    })}
+                  </TableRow>
+                )
+              })
             ) : (
               <TableRow>
                 <TableCell
@@ -400,7 +538,7 @@ export function ListTable<T>({
       </div>
       {mobileRow ? (
         <div className={cn("min-w-0 overflow-clip surface sm:hidden")}>
-          {selection && rows.length && !showSkeleton ? (
+          {showSelectColumn && selection && rows.length && !showSkeleton ? (
             // The phone list has no header checkbox: its own line instead.
             <label className="flex min-h-11 items-center gap-3 border-b px-4 text-sm text-muted-foreground">
               <SelectAllCheckbox
@@ -428,48 +566,70 @@ export function ListTable<T>({
                 refreshing && "opacity-50"
               )}
             >
-              {rows.map((row, index) => (
-                <li
-                  key={pageIds[index]}
-                  {...rowEvents?.(row)}
-                  data-state={
-                    selection?.isSelected(pageIds[index])
-                      ? "selected"
-                      : undefined
-                  }
-                  className={cn(
-                    // minmax(0,1fr): a long name truncates instead of widening
-                    // the track past the card (counts stay on screen).
-                    "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 px-4 py-2.5 text-sm data-[state=selected]:bg-muted",
-                    selection && "grid-cols-[auto_minmax(0,1fr)] gap-x-3",
-                    hrefs[index] && "row-host"
-                  )}
-                >
-                  {selection ? (
-                    // The checkbox's own column, above the row link, in
-                    // every line of the row.
-                    <span className="row-span-full flex items-start pt-1">
-                      <SelectRowCheckbox
-                        selection={selection}
-                        id={pageIds[index]}
-                        order={pageIds}
-                        label={selectLabel?.(row) ?? "Select row"}
+              {rows.map((row, index) => {
+                const rowId = pageIds[index]
+                const interactive = Boolean(
+                  inToggleSelectMode || hrefs[index] || onRowOpen
+                )
+                return (
+                  <li
+                    key={rowId}
+                    {...rowEvents?.(row)}
+                    data-state={
+                      selection?.isSelected(rowId) ? "selected" : undefined
+                    }
+                    className={cn(
+                      // minmax(0,1fr): a long name truncates instead of widening
+                      // the track past the card (counts stay on screen).
+                      "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 px-4 py-2.5 text-sm data-[state=selected]:bg-muted",
+                      showSelectColumn &&
+                        "grid-cols-[auto_minmax(0,1fr)] gap-x-3",
+                      interactive && "row-host"
+                    )}
+                  >
+                    {showSelectColumn && selection ? (
+                      // The checkbox's own column, above the row link, in
+                      // every line of the row.
+                      <span className="row-span-full flex items-start pt-1">
+                        <SelectRowCheckbox
+                          selection={selection}
+                          id={rowId}
+                          order={pageIds}
+                          label={selectLabel?.(row) ?? "Select row"}
+                        />
+                      </span>
+                    ) : null}
+                    {inToggleSelectMode && selection ? (
+                      <RowAction
+                        label={`Toggle ${selectLabel?.(row) ?? "row"}`}
+                        pressed={selection.isSelected(rowId)}
+                        onClick={(event) => {
+                          selection.toggle(
+                            rowId,
+                            !selection.isSelected(rowId),
+                            { range: event.shiftKey, order: pageIds }
+                          )
+                        }}
                       />
-                    </span>
-                  ) : null}
-                  {hrefs[index] ? (
-                    <RowLink
-                      href={hrefs[index]}
-                      label={rowLabel?.(row) ?? "Open row"}
-                    />
-                  ) : null}
-                  {selection ? (
-                    <div className="grid min-w-0 gap-1">{mobileRow(row)}</div>
-                  ) : (
-                    mobileRow(row)
-                  )}
-                </li>
-              ))}
+                    ) : hrefs[index] ? (
+                      <RowLink
+                        href={hrefs[index]}
+                        label={rowLabel?.(row) ?? "Open row"}
+                      />
+                    ) : onRowOpen ? (
+                      <RowAction
+                        onClick={() => onRowOpen(row)}
+                        label={rowLabel?.(row) ?? "Open row"}
+                      />
+                    ) : null}
+                    {showSelectColumn ? (
+                      <div className="grid min-w-0 gap-1">{mobileRow(row)}</div>
+                    ) : (
+                      mobileRow(row)
+                    )}
+                  </li>
+                )
+              })}
             </ul>
           ) : (
             <div
@@ -483,7 +643,7 @@ export function ListTable<T>({
         </div>
       ) : null}
       {footer}
-      {selection && bulkActions ? (
+      {showSelectColumn && selection && bulkActions ? (
         <BulkBar
           count={selection.count}
           noun={selectionNoun}

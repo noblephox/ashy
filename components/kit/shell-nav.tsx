@@ -117,7 +117,9 @@ export function ShellNav({
                   }
                 >
                   {item.icon}
-                  <span>{item.label}</span>
+                  <span className="truncate whitespace-nowrap transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:opacity-0">
+                    {item.label}
+                  </span>
                   {hasBadge ? (
                     <span className="sr-only">, {badgeText}</span>
                   ) : null}
@@ -127,12 +129,12 @@ export function ShellNav({
                     <SidebarMenuBadge className="tabular-nums" aria-hidden>
                       {item.badge}
                     </SidebarMenuBadge>
-                    {/* The icon rail has no room for the count: a dot on
-                        the icon, the count and its words in the tooltip. */}
+                    {/* The icon rail has no room for the count: cross-fade a dot
+                        after the badge fades out instead of snapping display:block. */}
                     <span
                       data-slot="sidebar-menu-dot"
                       aria-hidden
-                      className="pointer-events-none absolute top-1 right-1 hidden size-2 rounded-full bg-warn ring-2 ring-sidebar group-data-[collapsible=icon]:block"
+                      className="pointer-events-none absolute top-1 right-1 size-2 rounded-full bg-warn opacity-0 ring-2 ring-sidebar transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:opacity-100 group-data-[collapsible=icon]:delay-75"
                     />
                   </>
                 ) : null}

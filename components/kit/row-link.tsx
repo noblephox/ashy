@@ -111,9 +111,76 @@ export function RowLink({
   )
 }
 
+/**
+ * Button sibling to `RowLink` for drawer/dialog-backed tables (`onRowOpen`)
+ * and Select Mode whole-row toggling. Stretches over the `.row-host` row with
+ * the same keyboard focus ring and `↑`/`↓` row navigation while keeping inner
+ * buttons, menus, and chips clickable above it.
+ */
+export function RowAction({
+  onClick,
+  label,
+  description,
+  pressed,
+  className,
+}: {
+  onClick: (event: React.MouseEvent<HTMLButtonElement>) => void
+  /** Accessible name ("Inspect worker 01", "Toggle selection for worker 01"). */
+  label: string
+  description?: string | null
+  /** Optional `aria-pressed` when used as a toggle (e.g. Select Mode). */
+  pressed?: boolean
+  className?: string
+}) {
+  const id = useId()
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={label}
+        aria-describedby={description ? id : undefined}
+        aria-pressed={pressed}
+        data-row-link=""
+        onClick={onClick}
+        onKeyDown={onRowArrowKey}
+        className={cn(
+          "absolute inset-0 cursor-pointer rounded-[inherit] border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+          className
+        )}
+      />
+      {description ? (
+        <span id={id} hidden>
+          {description}
+        </span>
+      ) : null}
+    </>
+  )
+}
+
 /** The host of a row link: the nearest `row-host` ancestor. */
 function hostOf(el: Element) {
   return el.closest(".row-host")
+}
+
+function moveRowFocus(current: HTMLElement, step: 1 | -1): boolean {
+  const host = hostOf(current)
+  const list = host?.parentElement
+  if (!host || !list) return false
+  const hosts = Array.from(list.children).filter((el) =>
+    el.classList.contains("row-host")
+  )
+  const next = hosts[hosts.indexOf(host) + step]
+  const nextLink = next?.querySelector<HTMLElement>("[data-row-link]")
+  if (!nextLink) return false
+  nextLink.focus()
+  return true
+}
+
+function onRowArrowKey(event: React.KeyboardEvent<HTMLButtonElement>) {
+  if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return
+  if (moveRowFocus(event.currentTarget, event.key === "ArrowDown" ? 1 : -1)) {
+    event.preventDefault()
+  }
 }
 
 function onRowLinkKey(event: React.KeyboardEvent<HTMLAnchorElement>) {
@@ -133,15 +200,7 @@ function onRowLinkKey(event: React.KeyboardEvent<HTMLAnchorElement>) {
     return
   }
   if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return
-  const host = hostOf(link)
-  const list = host?.parentElement
-  if (!host || !list) return
-  const hosts = Array.from(list.children).filter((el) =>
-    el.classList.contains("row-host")
-  )
-  const next = hosts[hosts.indexOf(host) + (event.key === "ArrowDown" ? 1 : -1)]
-  const nextLink = next?.querySelector<HTMLElement>("[data-row-link]")
-  if (!nextLink) return
-  event.preventDefault()
-  nextLink.focus()
+  if (moveRowFocus(link, event.key === "ArrowDown" ? 1 : -1)) {
+    event.preventDefault()
+  }
 }

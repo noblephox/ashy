@@ -79,7 +79,7 @@ export function NumberField({
       locale={panelMeta.numbers.locale}
       format={format}
       data-slot="number-field"
-      className={cn("w-full min-w-0", className)}
+      className={cn("w-40 max-w-full min-w-0", className)}
     >
       <NumberFieldPrimitive.Group
         data-slot="number-field-group"

@@ -271,11 +271,19 @@ describe("DataTable selection", () => {
   })
 })
 
-describe("ListTable selection", () => {
+describe("ListTable selection & Select Mode", () => {
   const columns: ListColumn<Row>[] = [
-    { id: "name", header: "Name", cell: (r) => r.name },
+    { id: "name", header: "Name", cell: (r) => r.name, wrap: "clamp-2" },
   ]
-  function Paged({ page }: { page: Row[] }) {
+  function Paged({
+    page,
+    selectionMode = "toggle",
+    onRowOpen,
+  }: {
+    page: Row[]
+    selectionMode?: "toggle" | "always"
+    onRowOpen?: (row: Row) => void
+  }) {
     const selection = useRowSelection()
     return (
       <ListTable
@@ -283,8 +291,11 @@ describe("ListTable selection", () => {
         columns={columns}
         rows={page}
         getRowId={(r) => r.name}
-        rowHref={(r) => `/r/${r.name}`}
+        rowHref={onRowOpen ? undefined : (r) => `/r/${r.name}`}
+        onRowOpen={onRowOpen}
+        rowLabel={(r) => `Open ${r.name}`}
         selection={selection}
+        selectionMode={selectionMode}
         selectLabel={(r) => `Select ${r.name}`}
         bulkActions={() => null}
         empty="none"
@@ -292,8 +303,38 @@ describe("ListTable selection", () => {
     )
   }
 
+  it("defaults to Normal mode with clickable rows and no checkboxes, then enters Select Mode cleanly", () => {
+    const onOpen = vi.fn()
+    render(<Paged page={ROWS.slice(0, 2)} onRowOpen={onOpen} />)
+
+    // Normal mode: zero checkboxes, clicking row opens it via onRowOpen.
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0)
+    fireEvent.click(screen.getByRole("button", { name: "Open alpha" }))
+    expect(onOpen).toHaveBeenCalledWith(ROWS[0])
+
+    // Enter Select Mode via toolbar "Select" button.
+    fireEvent.click(screen.getByRole("button", { name: "Select" }))
+    expect(
+      screen.getByRole("checkbox", { name: "Select alpha" })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("table", { name: "Rows" })
+    ).toHaveAttribute("data-select-mode", "true")
+
+    // Clicking row in Select Mode toggles selection instead of opening.
+    onOpen.mockClear()
+    fireEvent.click(screen.getByRole("button", { name: "Toggle Select beta" }))
+    expect(checked("beta")).toBe("true")
+    expect(onOpen).not.toHaveBeenCalled()
+
+    // Clicking "Done" clears selection and returns to Normal mode.
+    fireEvent.click(screen.getByRole("button", { name: "Done" }))
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0)
+  })
+
   it("keeps other pages' ids; the header covers this page", () => {
     const { rerender } = render(<Paged page={ROWS.slice(0, 2)} />)
+    fireEvent.click(screen.getByRole("button", { name: "Select" }))
     fireEvent.click(box("alpha"))
     rerender(<Paged page={ROWS.slice(2)} />)
     const all = screen.getByRole("checkbox", {

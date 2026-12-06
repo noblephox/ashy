@@ -1,0 +1,285 @@
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from "@testing-library/react"
+import { afterEach, describe, expect, it, vi } from "vitest"
+
+const mockNotFound = vi.fn(() => {
+  throw new Error("NEXT_NOT_FOUND")
+})
+vi.mock("next/navigation", () => ({
+  notFound: () => mockNotFound(),
+}))
+
+import { DateField } from "@/components/kit/date-field"
+import {
+  DateRangeField,
+  formatDateRange,
+} from "@/components/kit/date-range-field"
+import { Meter, MeterStack } from "@/components/kit/meter"
+import { NumberField } from "@/components/kit/number-field"
+import { OverflowRow } from "@/components/kit/overflow-row"
+import { Section } from "@/components/kit/page-header"
+import { Switch } from "@/components/ui/switch"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { useLive } from "@/hooks/use-live"
+import { usePoll } from "@/hooks/use-poll"
+import { ApiError } from "@/lib/api"
+import { orNotFound } from "@/lib/server-api"
+
+afterEach(() => {
+  cleanup()
+  mockNotFound.mockClear()
+})
+
+describe("orNotFound (lib/server-api)", () => {
+  it("returns resolved value on success", async () => {
+    await expect(orNotFound(Promise.resolve({ ok: true }))).resolves.toEqual({
+      ok: true,
+    })
+  })
+
+  it("calls notFound() on ApiError 404 and rethrows other errors", async () => {
+    await expect(
+      orNotFound(Promise.reject(new ApiError(404, "Missing")))
+    ).rejects.toThrow("NEXT_NOT_FOUND")
+    expect(mockNotFound).toHaveBeenCalledTimes(1)
+
+    await expect(
+      orNotFound(Promise.reject(new ApiError(500, "Boom")))
+    ).rejects.toThrow("Boom")
+    expect(mockNotFound).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("usePoll & useLive keepPreviousData", () => {
+  it("keeps previous data mounted while fetching a new key", async () => {
+    let resolveSecond!: (value: string) => void
+    const fetcher = vi
+      .fn<(signal: AbortSignal) => Promise<string>>()
+      .mockResolvedValueOnce("page-1")
+      .mockImplementationOnce(
+        () =>
+          new Promise<string>((resolve) => {
+            resolveSecond = resolve
+          })
+      )
+
+    const { result, rerender } = renderHook(
+      ({ k }) => usePoll(fetcher, { key: k, keepPreviousData: true }),
+      { initialProps: { k: "a" } }
+    )
+    await waitFor(() => expect(result.current.data).toBe("page-1"))
+
+    rerender({ k: "b" })
+    // Previous data stays mounted while "b" is in flight.
+    expect(result.current.data).toBe("page-1")
+    expect(result.current.initial).toBe(false)
+
+    act(() => resolveSecond("page-2"))
+    await waitFor(() => expect(result.current.data).toBe("page-2"))
+  })
+
+  it("useLive with keepPreviousData keeps SSR seed while first filter change loads", async () => {
+    let resolveNext!: (value: string) => void
+    const fetcher = vi.fn(
+      () =>
+        new Promise<string>((resolve) => {
+          resolveNext = resolve
+        })
+    )
+
+    const { result, rerender } = renderHook(
+      ({ k }) =>
+        useLive(fetcher, {
+          key: k,
+          initial: "ssr-seed",
+          initialKey: "all",
+          initialAt: Date.now(),
+          every: 30_000,
+          keepPreviousData: true,
+        }),
+      { initialProps: { k: "all" } }
+    )
+    expect(result.current.data).toBe("ssr-seed")
+
+    rerender({ k: "failed" })
+    expect(result.current.data).toBe("ssr-seed")
+
+    act(() => resolveNext("failed-rows"))
+    await waitFor(() => expect(result.current.data).toBe("failed-rows"))
+  })
+})
+
+describe("Meter variant='inline' & MeterStack", () => {
+  it("renders compact single-line accessible meters inside MeterStack", () => {
+    const { container } = render(
+      <MeterStack>
+        <Meter variant="inline" label="CPU" value={64} max={100} warnAt={0.85} />
+        <Meter variant="inline" label="MEM" value={91} max={100} warnAt={0.85} />
+      </MeterStack>
+    )
+    expect(
+      container.querySelector('[data-slot="meter-stack"]')
+    ).toHaveClass("gap-1")
+    const meters = screen.getAllByRole("meter")
+    expect(meters).toHaveLength(2)
+    expect(meters[0]).toHaveAttribute("aria-valuenow", "64")
+    expect(screen.getByText("64%")).toBeInTheDocument()
+    expect(screen.getByText("91%")).toHaveClass("text-warn-fg")
+  })
+})
+
+describe("DateField clearable & DateRangeField", () => {
+  it("formats smart ranges compactly", () => {
+    expect(formatDateRange("2026-11-10", "2026-11-18")).toBe("Nov 10 – 18, 2026")
+    expect(formatDateRange("2026-10-28", "2026-11-04")).toBe(
+      "Oct 28 – Nov 4, 2026"
+    )
+    expect(formatDateRange("2026-12-28", "2027-01-04")).toBe(
+      "Dec 28, 2026 – Jan 4, 2027"
+    )
+  })
+
+  it("DateField clearable clears value via sibling button without nesting buttons", () => {
+    const onChange = vi.fn()
+    render(
+      <DateField
+        aria-label="Due"
+        value="2026-11-18"
+        today="2026-11-18"
+        clearable
+        onChange={onChange}
+      />
+    )
+    const clearBtn = screen.getByRole("button", { name: "Clear Due" })
+    expect(clearBtn.parentElement?.tagName).toBe("DIV")
+    fireEvent.click(clearBtn)
+    expect(onChange).toHaveBeenCalledWith("")
+  })
+
+  it("DateRangeField picks a preset and clears via inline clear button", async () => {
+    const onChange = vi.fn()
+    render(
+      <DateRangeField
+        aria-label="Window"
+        value={{ from: "2026-11-10", to: "2026-11-18" }}
+        today="2026-11-18"
+        clearable
+        onChange={onChange}
+      />
+    )
+    expect(
+      screen.getByRole("button", { name: "Window: Nov 10 – 18, 2026" })
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear Window" }))
+    expect(onChange).toHaveBeenCalledWith({ from: "", to: "" })
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Window: Nov 10 – 18, 2026" })
+    )
+    const presetBtn = await waitFor(() =>
+      screen.getByRole("button", { name: "Last 7d" })
+    )
+    fireEvent.click(presetBtn)
+    expect(onChange).toHaveBeenCalledWith({
+      from: "2026-11-12",
+      to: "2026-11-18",
+    })
+  })
+})
+
+describe("OverflowRow", () => {
+  it("collapses trailing items into More (+N) when width tightens", () => {
+    const origClientWidth = Object.getOwnPropertyDescriptor(
+      HTMLElement.prototype,
+      "clientWidth"
+    )
+    const origRect = HTMLElement.prototype.getBoundingClientRect
+    Object.defineProperty(HTMLElement.prototype, "clientWidth", {
+      configurable: true,
+      get() {
+        return this.dataset?.slot === "overflow-row" ? 360 : 120
+      },
+    })
+    HTMLElement.prototype.getBoundingClientRect = function () {
+      const w = this.dataset?.overflowItem !== undefined ? 120 : 360
+      return {
+        width: w,
+        height: 32,
+        top: 0,
+        left: 0,
+        right: w,
+        bottom: 32,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      }
+    }
+    try {
+      render(
+        <OverflowRow gap={8}>
+          <button type="button">Filter A</button>
+          <button type="button">Filter B</button>
+          <button type="button">Filter C</button>
+          <button type="button">Filter D</button>
+        </OverflowRow>
+      )
+      expect(screen.getByRole("button", { name: "Filter A" })).toBeInTheDocument()
+      expect(
+        screen.queryByRole("button", { name: "Filter D" })
+      ).not.toBeInTheDocument()
+      const more = screen.getByRole("button", { name: /More \(2 more\)/ })
+      fireEvent.click(more)
+      expect(screen.getByRole("button", { name: "Filter C" })).toBeInTheDocument()
+      expect(screen.getByRole("button", { name: "Filter D" })).toBeInTheDocument()
+    } finally {
+      if (origClientWidth)
+        Object.defineProperty(
+          HTMLElement.prototype,
+          "clientWidth",
+          origClientWidth
+        )
+      HTMLElement.prototype.getBoundingClientRect = origRect
+    }
+  })
+})
+
+describe("REVIEW.md Pass #10 structural fixes", () => {
+  it("Tabs root and TabsContent carry min-w-0, Switch has align-middle, NumberField uses compact width, Section locks header row", () => {
+    const { container } = render(
+      <div>
+        <Tabs defaultValue="a">
+          <TabsList>
+            <TabsTrigger value="a">Tab A</TabsTrigger>
+          </TabsList>
+          <TabsContent value="a">Content</TabsContent>
+        </Tabs>
+        <Switch aria-label="Toggle" />
+        <NumberField aria-label="Days" defaultValue={30} />
+        <Section title="Activity">
+          <div>Body</div>
+        </Section>
+      </div>
+    )
+    expect(container.querySelector('[data-slot="tabs"]')).toHaveClass("min-w-0")
+    expect(container.querySelector('[data-slot="tabs-content"]')).toHaveClass(
+      "min-w-0"
+    )
+    expect(container.querySelector('[data-slot="switch"]')).toHaveClass(
+      "align-middle"
+    )
+    expect(container.querySelector('[data-slot="number-field"]')).toHaveClass(
+      "w-40"
+    )
+    const section = container.querySelector("section")
+    expect(section).toHaveClass("content-start")
+    expect(section).toHaveClass("grid-rows-[auto_minmax(0,1fr)]")
+  })
+})

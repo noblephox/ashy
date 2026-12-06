@@ -210,10 +210,12 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
         header: "Name",
         sort: "name",
         hideable: false,
+        priority: 1,
+        wrap: "clamp-2",
         cell: (row) => (
           <div className="cell-line">
-            <span className="truncate font-mono font-medium">{row.name}</span>
-            {row.tags[0] ? <Tag>{row.tags[0]}</Tag> : null}
+            <span className="min-w-0 font-mono font-medium">{row.name}</span>
+            {row.tags[0] ? <Tag className="shrink-0">{row.tags[0]}</Tag> : null}
           </div>
         ),
       },
@@ -221,20 +223,25 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
         id: "status",
         header: "Status",
         sort: "status",
+        priority: 1,
+        width: "w-28",
         cell: (row) => <StatusBadge look={statusOf(ITEM_STATUS, row.status)} />,
       },
       {
         id: "category",
         header: "Category",
-        className: "hidden lg:table-cell",
+        priority: 3,
+        width: "w-28",
         cell: (row) => <Tag>{row.category}</Tag>,
       },
       {
         id: "owner",
         header: "Owner",
-        className: "hidden lg:table-cell",
+        priority: 3,
+        width: "w-32",
+        wrap: "truncate",
         cell: (row) => (
-          <span className="truncate text-muted-foreground">{row.owner}</span>
+          <span className="text-muted-foreground">{row.owner}</span>
         ),
       },
       {
@@ -243,7 +250,8 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
         align: "end",
         sort: "throughput",
         sortFirst: "desc",
-        className: "hidden sm:table-cell",
+        priority: 2,
+        width: "w-28",
         cell: (row) => `${formatNumber(row.throughput)}/m`,
       },
       {
@@ -252,7 +260,8 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
         align: "end",
         sort: "latencyMs",
         sortFirst: "desc",
-        className: "hidden xl:table-cell",
+        priority: 4,
+        width: "w-24",
         cell: (row) => `${formatNumber(row.latencyMs)} ms`,
       },
       {
@@ -261,7 +270,8 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
         align: "end",
         sort: "updatedAt",
         sortFirst: "desc",
-        className: "hidden sm:table-cell",
+        priority: 2,
+        width: "w-24",
         cell: (row) => (
           <Time
             iso={row.updatedAt}
@@ -275,6 +285,8 @@ export function ItemsScreen({ initial }: { initial: ListItemsResponse }) {
         header: "",
         align: "end",
         hideable: false,
+        priority: 1,
+        width: "w-12",
         cellKind: "menu",
         cell: (row) => (
           <RowMenu

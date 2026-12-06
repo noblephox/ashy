@@ -356,8 +356,20 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
   expect(topHeaderBox).not.toBeNull()
   expect(Math.abs(sidebarHeaderBox!.height - topHeaderBox!.height)).toBeLessThanOrEqual(1)
 
-  // 1b. Collapsed icon rail must not crop the 32px ProductMark tile or OperatorBadge avatar.
-  // Check the overflow-hidden parent container as well as child right edge so clipping is caught.
+  // 1b. Collapsed icon rail must not crop the 32px ProductMark tile or OperatorBadge avatar,
+  // and neither icon may shift X/Y position or remount nav buttons during collapse/expand (ANIM-20).
+  const expandedPositions = await page.evaluate(() => {
+    const logo = document.querySelector<HTMLElement>('[data-slot="sidebar-header"] .size-8')
+    const avatar = document.querySelector<HTMLElement>('[data-slot="sidebar-footer"] [data-slot="avatar"]')
+    const navBtn = document.querySelector<HTMLElement>('[data-slot="sidebar-menu-button"]')
+    if (navBtn) (window as unknown as Record<string, unknown>).__navBtnRef = navBtn
+    return {
+      logoX: logo?.getBoundingClientRect().x ?? 0,
+      logoY: logo?.getBoundingClientRect().y ?? 0,
+      avatarX: avatar?.getBoundingClientRect().x ?? 0,
+      avatarY: avatar?.getBoundingClientRect().y ?? 0,
+    }
+  })
   await page.getByRole("button", { name: "Toggle Sidebar" }).click()
   await page.waitForTimeout(250)
   const railMetrics = await page.evaluate(() => {
@@ -369,6 +381,7 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
       '[data-slot="sidebar-footer"] [data-slot="avatar"]'
     )
     const avatarParent = avatarChild?.parentElement ?? null
+    const navBtn = document.querySelector<HTMLElement>('[data-slot="sidebar-menu-button"]')
     if (!logoChild || !logoParent || !avatarChild || !avatarParent) return null
     const lc = logoChild.getBoundingClientRect()
     const lp = logoParent.getBoundingClientRect()
@@ -378,9 +391,16 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
       logoParentWidth: lp.width,
       logoChildWidth: lc.width,
       logoRightOverflow: lc.right - lp.right,
+      logoX: lc.x,
+      logoY: lc.y,
       avatarParentWidth: ap.width,
       avatarChildWidth: ac.width,
       avatarRightOverflow: ac.right - ap.right,
+      avatarX: ac.x,
+      avatarY: ac.y,
+      navBtnPreserved:
+        navBtn !== null &&
+        navBtn === (window as unknown as Record<string, unknown>).__navBtnRef,
     }
   })
   expect(railMetrics).not.toBeNull()
@@ -390,12 +410,25 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
   expect(railMetrics!.avatarParentWidth).toBeGreaterThanOrEqual(31.9)
   expect(railMetrics!.avatarChildWidth).toBeGreaterThanOrEqual(31.9)
   expect(railMetrics!.avatarRightOverflow).toBeLessThanOrEqual(0.1)
+  expect(Math.abs(railMetrics!.logoX - expandedPositions.logoX)).toBeLessThanOrEqual(1)
+  expect(Math.abs(railMetrics!.logoY - expandedPositions.logoY)).toBeLessThanOrEqual(1)
+  expect(Math.abs(railMetrics!.avatarX - expandedPositions.avatarX)).toBeLessThanOrEqual(1)
+  expect(Math.abs(railMetrics!.avatarY - expandedPositions.avatarY)).toBeLessThanOrEqual(1)
+  expect(railMetrics!.navBtnPreserved).toBe(true)
   await page.getByRole("button", { name: "Toggle Sidebar" }).click()
   await page.waitForTimeout(250)
 
-  // 2. Table header checkbox centerX matches first row checkbox centerX.
+  // 2. Select Mode: Normal mode has zero checkboxes; entering Select Mode aligns
+  // header and row checkboxes to <= 0.5px horizontally and keeps 0px horizontal table overflow.
   await page.goto("/demo/items")
   await page.waitForLoadState("networkidle")
+  await expect(page.locator('thead [role="checkbox"]')).toHaveCount(0)
+  const normalRowHeights = await page.evaluate(() =>
+    Array.from(document.querySelectorAll("tbody tr")).map((r) =>
+      Math.round(r.getBoundingClientRect().height)
+    )
+  )
+  await page.getByRole("button", { name: "Select", exact: true }).click()
   const [headCb, rowCb] = await Promise.all([
     page.locator('thead [role="checkbox"]').first().boundingBox(),
     page.locator('tbody [role="checkbox"]').first().boundingBox(),
@@ -404,7 +437,21 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
   expect(rowCb).not.toBeNull()
   const headCenterX = headCb!.x + headCb!.width / 2
   const rowCenterX = rowCb!.x + rowCb!.width / 2
-  expect(Math.abs(headCenterX - rowCenterX)).toBeLessThanOrEqual(1)
+  expect(Math.abs(headCenterX - rowCenterX)).toBeLessThanOrEqual(0.5)
+  const selectRowHeights = await page.evaluate(() =>
+    Array.from(document.querySelectorAll("tbody tr")).map((r) =>
+      Math.round(r.getBoundingClientRect().height)
+    )
+  )
+  // Select Mode truncates wrapped cells so rows never grow taller when checkboxes appear.
+  selectRowHeights.forEach((h, i) => {
+    expect(h).toBeLessThanOrEqual(normalRowHeights[i] + 1)
+  })
+  // Clicking a row in Select Mode toggles selection and opens BulkBar; Done exits cleanly.
+  await page.locator("tbody tr [data-row-link]").first().click()
+  await expect(page.getByRole("region", { name: "Bulk actions" })).toBeVisible()
+  await page.getByRole("button", { name: "Done", exact: true }).click()
+  await expect(page.locator('thead [role="checkbox"]')).toHaveCount(0)
 
   // 3. FormBar inner right edge aligns with aside card right edge on /demo/settings.
   await page.goto("/demo/settings")
@@ -620,4 +667,84 @@ test("TimeSeries chart tooltip renders on pointer hover", async ({ page }) => {
   const tooltip = page.locator(".recharts-tooltip-wrapper").first()
   await expect(tooltip).toBeVisible()
   await expect(tooltip).not.toHaveText("")
+})
+
+test("Responsive tables keep 0px horizontal overflow and FilterBar stays single-row across viewports & sidebar toggles", async ({
+  page,
+}) => {
+  await page.goto("/demo/items")
+  await page.waitForLoadState("networkidle")
+
+  for (const vp of [
+    { width: 1440, height: 900 },
+    { width: 1200, height: 800 },
+    { width: 900, height: 800 },
+  ]) {
+    await page.setViewportSize(vp)
+    await page.waitForTimeout(120)
+
+    const metrics = await page.evaluate(() => {
+      const container = document.querySelector<HTMLElement>(
+        '[data-slot="table-container"]'
+      )
+      const filterRow = document.querySelector<HTMLElement>(
+        '[data-slot="filter-row"]'
+      )
+      return {
+        tableOverflow: container
+          ? Math.max(0, container.scrollWidth - container.clientWidth)
+          : 0,
+        filterRowHeight: filterRow
+          ? Math.round(filterRow.getBoundingClientRect().height)
+          : 0,
+      }
+    })
+    expect(metrics.tableOverflow).toBeLessThanOrEqual(1)
+    // Single-row FilterBar (label + h-8 control <= 68px; wrapped row would be >= 100px).
+    expect(metrics.filterRowHeight).toBeLessThanOrEqual(68)
+  }
+
+  // Verify FilterBar row height stays stable during sidebar collapse/expand at 1200×800.
+  await page.setViewportSize({ width: 1200, height: 800 })
+  await page.waitForTimeout(120)
+  const beforeH = await page
+    .locator('[data-slot="filter-row"]')
+    .evaluate((el) => Math.round(el.getBoundingClientRect().height))
+  await page.getByRole("button", { name: "Toggle Sidebar" }).click()
+  await page.waitForTimeout(250)
+  const afterH = await page
+    .locator('[data-slot="filter-row"]')
+    .evaluate((el) => Math.round(el.getBoundingClientRect().height))
+  expect(Math.abs(afterH - beforeH)).toBeLessThanOrEqual(2)
+  await page.getByRole("button", { name: "Toggle Sidebar" }).click()
+  await page.waitForTimeout(250)
+})
+
+test("DateRangeField renders dual-month calendar with presets and inline clear", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/components/selects")
+  await page.waitForLoadState("networkidle")
+
+  const trigger = page.getByRole("button", { name: "Window" })
+  await expect(trigger).toBeVisible()
+  await trigger.scrollIntoViewIfNeeded()
+  const trigBox = await trigger.boundingBox()
+  expect(trigBox).not.toBeNull()
+  expect(Math.round(trigBox!.width)).toBe(240)
+
+  await trigger.click()
+  const rangeCal = page.locator('[data-slot="date-range-calendar"]').first()
+  await expect(rangeCal).toBeVisible()
+  await expect(rangeCal.locator('[data-slot="calendar-header"]')).toHaveCount(2)
+  await rangeCal.getByRole("button", { name: "Last 7d" }).click()
+  await expect(rangeCal).toHaveCount(0)
+  await expect(trigger).toContainText("Nov 12 – 18, 2026")
+
+  // Clear button is a sibling (not nested) and resets to placeholder without resizing trigger.
+  await page.getByRole("button", { name: "Clear date range" }).click()
+  await expect(trigger).toContainText("Pick date range")
+  const afterBox = await trigger.boundingBox()
+  expect(Math.round(afterBox!.width)).toBe(240)
 })

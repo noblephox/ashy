@@ -10,7 +10,7 @@ import {
   type ComponentType,
 } from "react"
 import dynamic from "next/dynamic"
-import { CalendarIcon } from "lucide-react"
+import { CalendarIcon, XIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -134,6 +134,7 @@ export function DateField({
   defaultValue,
   onChange,
   placeholder = "Pick a date",
+  clearable = false,
   min,
   max,
   today,
@@ -147,8 +148,10 @@ export function DateField({
   id?: string
   value?: string
   defaultValue?: string
-  onChange: (value: string) => void
+  onChange?: (value: string) => void
   placeholder?: string
+  /** Show an accessible inline clear button (`×`) when a date is set. */
+  clearable?: boolean
   /** Earliest pickable day, `"YYYY-MM-DD"`. */
   min?: string
   max?: string
@@ -214,7 +217,44 @@ export function DateField({
   )
 
   const display = activeValue ? longDay(activeValue) : ""
+  const showClear = clearable && Boolean(activeValue)
   const CalendarPanel = loadedCalendar ?? DynamicDayCalendar
+
+  const triggerEl = (
+    <PopoverTrigger
+      render={
+        <Button
+          id={id}
+          variant="outline"
+          size={size}
+          aria-label={
+            ariaLabel ? `${ariaLabel}: ${display || placeholder}` : undefined
+          }
+          aria-labelledby={labelledBy}
+          aria-describedby={describedBy}
+          aria-invalid={invalid || undefined}
+          onPointerEnter={() => void loadCalendar()}
+          onFocus={() => void loadCalendar()}
+          className={cn(
+            clearable ? "w-40 min-w-40" : "w-36 min-w-36",
+            showClear && "pr-7",
+            "justify-between text-sm font-normal tabular-nums",
+            className
+          )}
+        />
+      }
+    >
+      <CalendarIcon data-icon="inline-start" aria-hidden="true" />
+      <span
+        className={cn(
+          "truncate text-right",
+          !display && "text-muted-foreground"
+        )}
+      >
+        {display || placeholder}
+      </span>
+    </PopoverTrigger>
+  )
 
   return (
     <Popover
@@ -229,39 +269,26 @@ export function DateField({
         setOpen(next)
       }}
     >
-      <PopoverTrigger
-        render={
-          <Button
-            id={id}
-            variant="outline"
-            size={size}
-            aria-label={
-              ariaLabel
-                ? `${ariaLabel}: ${display || placeholder}`
-                : undefined
-            }
-            aria-labelledby={labelledBy}
-            aria-describedby={describedBy}
-            aria-invalid={invalid || undefined}
-            onPointerEnter={() => void loadCalendar()}
-            onFocus={() => void loadCalendar()}
-            className={cn(
-              "w-36 min-w-36 justify-between text-sm font-normal tabular-nums",
-              className
-            )}
-          />
-        }
-      >
-        <CalendarIcon data-icon="inline-start" aria-hidden="true" />
-        <span
-          className={cn(
-            "truncate text-right",
-            !display && "text-muted-foreground"
-          )}
-        >
-          {display || placeholder}
-        </span>
-      </PopoverTrigger>
+      {clearable ? (
+        <div className="relative inline-flex w-fit items-center">
+          {triggerEl}
+          {showClear ? (
+            <button
+              type="button"
+              aria-label={ariaLabel ? `Clear ${ariaLabel}` : "Clear date"}
+              onClick={() => {
+                if (!isControlled) setUncontrolledValue("")
+                onChange?.("")
+              }}
+              className="absolute right-1.5 inline-flex size-5 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+              <XIcon className="size-3.5" aria-hidden="true" />
+            </button>
+          ) : null}
+        </div>
+      ) : (
+        triggerEl
+      )}
       <PopoverContent
         align="start"
         // Never under the sticky save bar (it flips above the field).
@@ -289,7 +316,7 @@ export function DateField({
             if (!date) return
             const iso = formatDay(date)
             if (!isControlled) setUncontrolledValue(iso)
-            onChange(iso)
+            onChange?.(iso)
             setOpen(false)
           }}
         />

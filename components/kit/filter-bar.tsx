@@ -3,6 +3,7 @@
 import { Children, createContext, useId, useRef, useState } from "react"
 import { ListFilterIcon } from "lucide-react"
 
+import { OverflowRow } from "@/components/kit/overflow-row"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -122,26 +123,35 @@ export function FilterBar({
       ) : null}
       {children ? (
         <>
-          {/* From md (or always, with one field): one wrapping row. Every
+          {/* From md (or always, with one field): one overflow-safe row. Every
               control is h-8 and the row is bottom-aligned, so labels share a
-              top and controls a baseline; a field's hint hangs below without
-              moving it. */}
-          {drawerMounted ? null : (
+              top and controls a baseline; trailing filters collapse cleanly
+              into "More (+N)" instead of wrapping onto a second line. */}
+          {drawerMounted ? null : single ? (
             <div
               data-slot="filter-row"
               className={cn(
-                "flex flex-wrap items-end gap-x-4 gap-y-3 has-[[data-filter-hint]]:gap-y-8 has-[[data-filter-hint]]:pb-5",
-                single
-                  ? "max-md:[&_[data-slot=search-input]]:w-full max-md:[&_[data-slot=select-trigger]]:w-full max-md:[&>*:first-child]:flex-1"
-                  : "max-md:hidden"
+                "flex flex-nowrap items-end gap-x-4 has-[[data-filter-hint]]:pb-5",
+                "max-md:[&_[data-slot=search-input]]:w-full max-md:[&_[data-slot=select-trigger]]:w-full max-md:[&>*:first-child]:flex-1"
               )}
             >
               {children}
-              {/* Always last in the row, disabled while nothing is set. */}
               {onClear ? (
-                <div className="flex h-8 items-center">{clear()}</div>
+                <div className="flex h-8 shrink-0 items-center">{clear()}</div>
               ) : null}
             </div>
+          ) : (
+            <OverflowRow
+              data-slot="filter-row"
+              align="end"
+              gap={16}
+              shrinkFirst
+              minFirstWidth={180}
+              trailing={clear()}
+              className="has-[[data-filter-hint]]:pb-5 max-md:hidden"
+            >
+              {children}
+            </OverflowRow>
           )}
           {/* Below md: a "Filters (n)" button and a bottom drawer. CSS picks
               the branch, so the first paint is already right. */}

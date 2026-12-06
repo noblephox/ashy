@@ -392,6 +392,22 @@
       ),
     [data-slot="table-row"]:not([data-multiline])
       > [data-slot="table-cell"]
+      > [data-cell-wrap="truncate"],
+    [data-slot="table-row"]:not([data-multiline])
+      > [data-slot="table-cell"]
+      > [data-cell-wrap]
+      > :is(
+        time,
+        span:not(
+          .inline-flex,
+          .inline-block,
+          .inline-grid,
+          [data-slot="badge"],
+          [data-slot="tag"]
+        )
+      ),
+    [data-slot="table-row"]:not([data-multiline])
+      > [data-slot="table-cell"]
       .cell-line
       > :not(.inline-flex, .inline-block, .inline-grid, [data-slot="badge"], [data-slot="tag"]) {
       text-box: trim-both cap alphabetic;
@@ -399,12 +415,15 @@
     [data-slot="tag"] {
       text-box: trim-both cap alphabetic;
     }
-    /* Expand the overflow:hidden clip box of truncated flex items inside
-       .cell-line so ascenders and descenders are never sliced by text-box trim. */
+    /* Expand the overflow:hidden clip box of truncated items so ascenders and
+       descenders are never sliced by text-box trim. */
     [data-slot="table-row"]:not([data-multiline])
       > [data-slot="table-cell"]
       .cell-line
-      > .truncate {
+      > .truncate,
+    [data-slot="table-row"]:not([data-multiline])
+      > [data-slot="table-cell"]
+      > [data-cell-wrap="truncate"] {
       padding-block: 0.25rem;
       margin-block: -0.25rem;
     }
@@ -443,6 +462,7 @@ body:is([data-has-form-bar], [data-has-bulk-bar])
   bottom: calc(1rem + var(--form-bar-clearance) + var(--bulk-bar-clearance));
 }
 
+[data-slot="table-head"][data-cell="select"],
 [data-slot="table-cell"][data-cell="select"] {
   position: relative;
 }
@@ -455,6 +475,35 @@ body:is([data-has-form-bar], [data-has-bulk-bar])
   justify-content: flex-start;
   padding-inline-start: 1rem;
   cursor: default;
+}
+
+/* Two-line clamp for wrapped cells without breaking .cell-line flex alignment
+   or WebKit text-box-trim optical centring. */
+[data-cell-wrap="clamp-2"]:not(:has(> .cell-line)) {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+[data-cell-wrap="clamp-2"] > .cell-line > :first-child {
+  overflow-wrap: anywhere;
+}
+
+/* When Select Mode reveals the checkbox column, wrapped table cells tighten to
+   single-line truncation so rows absorb the narrower width without growing taller. */
+[data-select-mode="true"] [data-cell-wrap] {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  -webkit-line-clamp: unset;
+}
+[data-select-mode="true"] [data-cell-wrap] .cell-line > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-block: 0.25rem;
+  margin-block: -0.25rem;
 }
 
 [data-theme-switching] *,

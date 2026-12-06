@@ -28,7 +28,10 @@ This repository is a **self-contained GitHub template**. Start a new admin panel
    - Define domain status badges once with `defineStatuses()` (see `lib/demo-filters.ts`).
 6. **Build your routes under `app/(panel)/`**:
    - Copy `app/demo/(panel)/layout.tsx`, `loading.tsx`, `error.tsx`, and `not-found.tsx` as your starting shell.
-   - Once your real screens are wired up, delete the showcase/demo folders (`app/(docs)/`, `app/demo/`, `app/mock-backend/`, `components/docs/`, `components/examples/`, `lib/demo-*.ts`) and remove `shiki` if unused.
+   - Once your real screens are wired up, clean out all template showcase/demo artifacts:
+     - Delete `app/(docs)/`, `app/demo/`, `app/mock-backend/`, `components/docs/`, `components/examples/`, `lib/demo-*.ts`.
+     - Delete demo/template-only tests (`tests/demo-store.test.ts`, `tests/neutrality.test.ts`) and replace the template Playwright specs (`e2e/*.spec.ts`, which target `/demo/*` and docs routes) with E2E tests for your own routes.
+     - Update `package.json` `dev` and `serve` scripts so `BACKEND_URL` points to your real backend (removing the `/mock-backend` fallback and `SHOWCASE_MOCK=1`), and remove `shiki` if unused.
 7. **Deploy with `deploy/Dockerfile` + `deploy/compose.yml`**:
    - Standalone Node 24 alpine image running as `nobody` (`65534:65534`), `read_only: true`, `cap_drop: [ALL]`, `/healthz` healthcheck decoupled from backend uptime.
 

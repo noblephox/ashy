@@ -30,9 +30,15 @@ import {
 import { BulkBar } from "@/components/kit/bulk-bar"
 import { TableToolbar } from "@/components/kit/columns-menu"
 import { Pager } from "@/components/kit/pager"
-import { RowLink } from "@/components/kit/row-link"
+import { RowAction, RowLink } from "@/components/kit/row-link"
 import { SelectCell, SelectHead } from "@/components/kit/row-select"
 import { SortHead } from "@/components/kit/sort-head"
+import {
+  columnWrapContentClass,
+  tableColumnClass,
+  type ColumnPriority,
+  type ColumnWrap,
+} from "@/components/kit/table-columns"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
@@ -74,6 +80,9 @@ export const tableKit = tableFeatures({
   filterFns: { includesString: filterFn_includesString },
   columnMeta: metaHelper<{
     align?: "start" | "end"
+    priority?: ColumnPriority
+    wrap?: ColumnWrap
+    width?: string
     className?: string
     /** The Columns menu's name for it, when `header` isn't a plain string. */
     label?: string
@@ -164,8 +173,10 @@ export function DataTable<TData extends RowData>({
   getRowId,
   loading = false,
   rowHref,
+  onRowOpen,
   rowLabel,
   rowEvents,
+  fixedLayout,
   pageSize = 10,
   initialSorting = [],
   empty,
@@ -193,12 +204,16 @@ export function DataTable<TData extends RowData>({
   loading?: boolean
   /** Makes each row open this URL as a whole (a link over the row). */
   rowHref?: (row: TData) => string
-  /** The row link's accessible name ("Open invoice 2041"); default "Open row". */
+  /** Drawer/dialog row opener (accessible stretched `<button>` sibling to `rowHref`). */
+  onRowOpen?: (row: TData) => void
+  /** The row link/button's accessible name ("Open invoice 2041"); default "Open row". */
   rowLabel?: (row: TData) => string
   /** Handlers for each row, e.g. `rowMenuOpeners(...)`. */
   rowEvents?: (
     row: TData
   ) => Pick<React.HTMLAttributes<HTMLElement>, "onContextMenu" | "onKeyDown">
+  /** Use `table-fixed` for strict non-scrollable viewport budget (auto-enabled when columns use `wrap`/`priority`/`width`). */
+  fixedLayout?: boolean
   pageSize?: number
   initialSorting?: SortingState
   empty: React.ReactNode
@@ -289,7 +304,14 @@ export function DataTable<TData extends RowData>({
   // Selected rows out of sight (other pages): counted in the BulkBar and
   // handed to bulkActions, so the confirm can say the action reaches them.
   const offPageIds = selection ? offPage(selection.ids, pageIds) : []
-  const span = table.getVisibleLeafColumns().length + (selection ? 1 : 0)
+  const visibleCols = table.getVisibleLeafColumns()
+  const span = visibleCols.length + (selection ? 1 : 0)
+  const useFixedLayout =
+    fixedLayout ??
+    visibleCols.some((c) => {
+      const m = c.columnDef.meta
+      return Boolean(m?.wrap || m?.width || m?.priority !== undefined)
+    })
 
   return (
     <div
@@ -322,7 +344,10 @@ export function DataTable<TData extends RowData>({
           aria-busy={loading || undefined}
           tabIndex={-1}
           data-table-home=""
-          className="outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+          className={cn(
+            "outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+            useFixedLayout && "table-fixed"
+          )}
         >
           <TableHeader>
             {table.getHeaderGroups().map((group) => (
@@ -337,7 +362,7 @@ export function DataTable<TData extends RowData>({
                       key={header.id}
                       sorted={header.column.getIsSorted()}
                       align={meta?.align}
-                      className={meta?.className}
+                      className={tableColumnClass(meta ?? {})}
                       onSort={
                         !header.isPlaceholder && header.column.getCanSort()
                           ? header.column.getToggleSortingHandler()
@@ -376,18 +401,21 @@ export function DataTable<TData extends RowData>({
                   0,
                   cells.findIndex(
                     (cell) =>
-                      !hiddenByWidth(cell.column.columnDef.meta?.className)
+                      !hiddenByWidth(
+                        tableColumnClass(cell.column.columnDef.meta ?? {})
+                      )
                   )
                 )
                 // Data-supplied: an off-site href leaves the row unlinked.
                 const href = rowHref
                   ? safeHref(rowHref(row.original))
                   : undefined
+                const interactive = Boolean(href || onRowOpen)
                 return (
                   <TableRow
                     key={row.id}
                     {...rowEvents?.(row.original)}
-                    className={cn(href && "row-host")}
+                    className={cn(interactive && "row-host")}
                     data-state={
                       selection?.isSelected(row.id) ? "selected" : undefined
                     }
@@ -406,6 +434,19 @@ export function DataTable<TData extends RowData>({
                         cell.column.columnDef.cell,
                         cell.getContext()
                       )
+                      const rendered = meta?.wrap ? (
+                        <div
+                          data-cell-wrap={meta.wrap}
+                          className={cn(
+                            "min-w-0",
+                            columnWrapContentClass(meta.wrap)
+                          )}
+                        >
+                          {content}
+                        </div>
+                      ) : (
+                        content
+                      )
                       return (
                         <TableCell
                           key={cell.id}
@@ -418,16 +459,23 @@ export function DataTable<TData extends RowData>({
                           }
                           className={cn(
                             meta?.align === "end" && "text-right tabular-nums",
-                            meta?.className
+                            tableColumnClass(meta ?? {})
                           )}
                         >
-                          {href && at === linkAt ? (
-                            <RowLink
-                              href={href}
-                              label={rowLabel?.(row.original) ?? "Open row"}
-                            />
+                          {at === linkAt ? (
+                            href ? (
+                              <RowLink
+                                href={href}
+                                label={rowLabel?.(row.original) ?? "Open row"}
+                              />
+                            ) : onRowOpen ? (
+                              <RowAction
+                                onClick={() => onRowOpen(row.original)}
+                                label={rowLabel?.(row.original) ?? "Open row"}
+                              />
+                            ) : null
                           ) : null}
-                          {content}
+                          {rendered}
                         </TableCell>
                       )
                     })}

@@ -29,8 +29,8 @@ export function OperatorBadge({
   const displayName = name?.trim() || DEFAULT_OPERATOR_NAME
   const isAnonymous = displayName === DEFAULT_OPERATOR_NAME
   return (
-    <div className="flex min-w-0 items-center gap-2 overflow-hidden rounded-md p-2 transition-[padding] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:p-0">
-      <Avatar title={displayName} className="rounded-lg after:rounded-lg">
+    <div className="flex h-8 min-w-0 items-center gap-2 overflow-hidden rounded-md">
+      <Avatar title={displayName} className="shrink-0 rounded-lg after:rounded-lg">
         <AvatarFallback className="rounded-lg text-xs font-medium text-foreground">
           {isAnonymous ? (
             <UserRoundIcon className="size-4 text-muted-foreground" aria-hidden />
@@ -40,9 +40,11 @@ export function OperatorBadge({
         </AvatarFallback>
       </Avatar>
       <span className="grid min-w-0 leading-tight transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:opacity-0">
-        <span className="truncate text-sm font-medium">{displayName}</span>
+        <span className="whitespace-nowrap text-sm font-medium">
+          {displayName}
+        </span>
         {detail ? (
-          <span className="truncate text-xs text-muted-foreground">
+          <span className="whitespace-nowrap text-xs text-muted-foreground">
             {detail}
           </span>
         ) : null}

@@ -14,8 +14,9 @@ export function Meter({
   max,
   /** Fraction of `max` from which the bar turns warn. */
   warnAt = 1,
-  format = (n: number) => num(n),
+  format,
   note,
+  variant = "default",
   className,
 }: {
   label: React.ReactNode
@@ -24,24 +25,80 @@ export function Meter({
   warnAt?: number
   format?: (n: number) => string
   note?: React.ReactNode
+  /**
+   * - `"default"`: label + value/max header above the bar (cards, detail pages).
+   * - `"inline"`: compact single-line `label · bar · value` for table cells
+   *   (stack pairs with `<MeterStack>`).
+   */
+  variant?: "default" | "inline"
   className?: string
 }) {
   const id = useId()
+  const fmt = format ?? ((n: number) => num(n))
   const safeMax = max > 0 ? max : 1
   const fraction = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0
   const hot = max > 0 && value / max >= warnAt
   const valueNow = max > 0 ? Math.min(Math.max(value, 0), max) : 0
+  const fillScale = max > 0 && value > 0 ? Math.max(fraction, 0.04) : 0
+
+  if (variant === "inline") {
+    const inlineValue = format
+      ? format(value)
+      : max === 100
+        ? `${Math.round(fraction * 100)}%`
+        : `${num(value)}/${num(max)}`
+    return (
+      <div
+        data-slot="meter"
+        data-variant="inline"
+        className={cn("flex min-w-0 items-center gap-1.5 text-xs", className)}
+      >
+        <span
+          id={id}
+          className="w-8 shrink-0 truncate text-[11px] leading-4 text-muted-foreground"
+        >
+          {label}
+        </span>
+        <div
+          role="meter"
+          aria-valuemin={0}
+          aria-valuemax={safeMax}
+          aria-valuenow={valueNow}
+          aria-labelledby={id}
+          aria-valuetext={`${fmt(value)} of ${fmt(max)}`}
+          className="h-1.5 min-w-9 flex-1 overflow-hidden rounded-full bg-muted"
+        >
+          <div
+            className={cn(
+              "h-full origin-left rounded-full transition-transform",
+              hot ? "bg-warn" : "bg-primary"
+            )}
+            style={{ transform: `scaleX(${fillScale})` }}
+          />
+        </div>
+        <span
+          className={cn(
+            "min-w-8 shrink-0 text-right text-[11px] leading-4 tabular-nums",
+            hot ? "font-medium text-warn-fg" : "text-foreground"
+          )}
+        >
+          {inlineValue}
+        </span>
+      </div>
+    )
+  }
+
   return (
-    <div className={cn("grid gap-1.5", className)}>
+    <div data-slot="meter" className={cn("grid gap-1.5", className)}>
       <div className="flex items-center justify-between gap-2 text-sm">
         <span id={id} className="truncate">
           {label}
         </span>
         <span className="shrink-0 tabular-nums">
           <span className={cn(hot && "font-medium text-warn-fg")}>
-            {format(value)}
+            {fmt(value)}
           </span>
-          <span className="text-muted-foreground">/{format(max)}</span>
+          <span className="text-muted-foreground">/{fmt(max)}</span>
         </span>
       </div>
       <div
@@ -50,7 +107,7 @@ export function Meter({
         aria-valuemax={safeMax}
         aria-valuenow={valueNow}
         aria-labelledby={id}
-        aria-valuetext={`${format(value)} of ${format(max)}`}
+        aria-valuetext={`${fmt(value)} of ${fmt(max)}`}
         className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
       >
         <div
@@ -59,12 +116,28 @@ export function Meter({
             hot ? "bg-warn" : "bg-primary"
           )}
           // A floor keeps a non-zero value visible.
-          style={{
-            transform: `scaleX(${max > 0 && value > 0 ? Math.max(fraction, 0.04) : 0})`,
-          }}
+          style={{ transform: `scaleX(${fillScale})` }}
         />
       </div>
       {note ? <p className="text-xs text-muted-foreground">{note}</p> : null}
+    </div>
+  )
+}
+
+/**
+ * Tight vertical stack (`gap-1`) for paired `<Meter variant="inline" />` bars
+ * (e.g. CPU + Mem) inside table cells without inflating row height.
+ */
+export function MeterStack({
+  className,
+  children,
+}: {
+  className?: string
+  children: React.ReactNode
+}) {
+  return (
+    <div data-slot="meter-stack" className={cn("grid min-w-0 gap-1", className)}>
+      {children}
     </div>
   )
 }

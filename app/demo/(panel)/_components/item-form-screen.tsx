@@ -108,7 +108,7 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
     ? changes.length > 0
     : Boolean(name.trim() || description.trim() || tags.length)
 
-  const guard = useLeaveGuard(dirty && !saving)
+  const guard = useLeaveGuard(dirty)
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -125,7 +125,7 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
         title: isEdit ? `Saved ${saved.name}` : `Created ${saved.name}`,
         type: "success",
       })
-      router.push(`/demo/items/${saved.id}`)
+      guard.done(`/demo/items/${saved.id}`)
       router.refresh()
     } catch (err) {
       const parsed = fieldErrors(err, FIELDS)
@@ -135,7 +135,6 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
       } else {
         setFormErrors([describeError(err)])
       }
-    } finally {
       setSaving(false)
     }
   }

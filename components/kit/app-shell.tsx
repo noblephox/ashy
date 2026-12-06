@@ -209,14 +209,14 @@ export function ProductMark({
   icon: ProductIcon
 }) {
   return (
-    <div className="flex h-8 min-w-0 items-center gap-2 overflow-hidden px-2 transition-[padding] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:px-0">
+    <div className="flex h-8 min-w-0 items-center gap-2 overflow-hidden">
       <span className="flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
         <Icon className="size-4.5" aria-hidden />
       </span>
       <span
         // The product's name, never machine-translated.
         translate="no"
-        className="min-w-0 truncate text-base font-semibold tracking-tight transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:opacity-0"
+        className="whitespace-nowrap text-base font-semibold tracking-tight transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:opacity-0"
       >
         {product}
       </span>
