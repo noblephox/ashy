@@ -508,13 +508,24 @@ test("Calendar popover has fixed trigger width, double-arrow header, and quick j
 
   const trigger = page.getByRole("button", { name: "Due" })
   await expect(trigger).toBeVisible()
+  await trigger.scrollIntoViewIfNeeded()
   const initialTrigBox = await trigger.boundingBox()
   expect(initialTrigBox).not.toBeNull()
   expect(Math.round(initialTrigBox!.width)).toBe(144)
 
-  await trigger.click()
-
+  // Button activates on press (mouse down, before release) with no pressed scale animation.
+  await page.mouse.move(
+    initialTrigBox!.x + initialTrigBox!.width / 2,
+    initialTrigBox!.y + initialTrigBox!.height / 2
+  )
+  await page.mouse.down()
   const calendar = page.locator('[data-slot="calendar"]').first()
+  await expect(calendar).toBeVisible()
+  const scaleWhilePressed = await trigger.evaluate(
+    (el) => getComputedStyle(el).scale
+  )
+  expect(scaleWhilePressed).toBe("none")
+  await page.mouse.up()
   await expect(calendar).toBeVisible()
   const calBox = await calendar.boundingBox()
   expect(calBox).not.toBeNull()

@@ -219,7 +219,7 @@ export function DateField({
             onPointerEnter={() => void loadCalendar()}
             onFocus={() => void loadCalendar()}
             className={cn(
-              "w-36 min-w-36 justify-between text-base font-normal tabular-nums active:scale-100 md:text-sm",
+              "w-36 min-w-36 justify-between text-base font-normal tabular-nums md:text-sm",
               className
             )}
           />
