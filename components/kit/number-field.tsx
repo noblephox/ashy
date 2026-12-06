@@ -1,8 +1,10 @@
 "use client"
 
+import { useRef } from "react"
 import { NumberField as NumberFieldPrimitive } from "@base-ui/react/number-field"
 import { MinusIcon, PlusIcon } from "lucide-react"
 
+import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { panelMeta } from "@/lib/panel-meta"
 import { cn } from "@/lib/utils"
 
@@ -61,8 +63,27 @@ export function NumberField({
   format,
   className,
 }: NumberFieldProps) {
+  const rootRef = useRef<HTMLDivElement>(null)
+
+  // Base UI mirrors `min`, `max`, and `step` onto a hidden `<input type="number">`
+  // for form submission. When `min` and `step` are not aligned (e.g. min=10,
+  // step=50, value=500), native HTML5 `stepMismatch` blocks form submit. Keep
+  // `step` on Base UI for buttons/keys while setting `step="any"` on the hidden
+  // native input so any value inside `[min, max]` validates cleanly.
+  useIsomorphicLayoutEffect(() => {
+    const sibling = rootRef.current?.nextElementSibling
+    const hidden =
+      sibling instanceof HTMLInputElement && sibling.type === "number"
+        ? sibling
+        : rootRef.current?.querySelector<HTMLInputElement>(
+            'input[type="number"]'
+          )
+    if (hidden) hidden.step = "any"
+  }, [step, min, max])
+
   return (
     <NumberFieldPrimitive.Root
+      ref={rootRef}
       id={id}
       name={name}
       value={value}

@@ -159,25 +159,38 @@ function isComponent(value: unknown): value is LucideIcon {
   )
 }
 
+/** Extracts the parameter shape for an `EntityDef` (zero-arg `() => string` resolves to empty object). */
+export type EntityParams<D> =
+  D extends EntityDef<infer P>
+    ? unknown extends P
+      ? Record<never, never>
+      : P
+    : never
+
 /**
  * The panel's entity registry: `hrefFor`, `iconFor` and a `Chip` typed by
- * the kinds it defines. Call once at module level.
+ * the kinds it defines. Call once at module level. Supports both parameterized
+ * (`href: (p: { id: string }) => ...`) and zero-arg (`href: () => "/path"`)
+ * entity definitions without explicit type arguments.
  */
-export function defineEntities<M extends Record<string, object>>(defs: {
-  [K in keyof M]: EntityDef<M[K]>
-}) {
-  function hrefFor<K extends keyof M>(entity: { kind: K } & M[K]): string {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- infer per-kind parameter types including zero-arg () => string
+export function defineEntities<const D extends Record<string, EntityDef<any>>>(
+  defs: D
+) {
+  function hrefFor<K extends keyof D>(
+    entity: { kind: K } & EntityParams<D[K]>
+  ): string {
     return defs[entity.kind].href(entity)
   }
-  function iconFor(kind: keyof M): LucideIcon {
+  function iconFor(kind: keyof D): LucideIcon {
     return defs[kind].icon
   }
-  function Chip<K extends keyof M>({
+  function Chip<K extends keyof D>({
     to,
     icon,
     mono,
     ...look
-  }: ChipLook & { to: { kind: K } & M[K] }) {
+  }: ChipLook & { to: { kind: K } & EntityParams<D[K]> }) {
     const def = defs[to.kind]
     return (
       <EntityChip

@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
  * middle-click works). Use it for "Open …", "View all …" and other
  * navigation that reads as an action, not as words in a sentence: nothing
  * that looks like plain text is ever clickable (docs/DESIGN_GUIDELINES.md › No clickable
- * text). Same variants and sizes as Button; default outline `sm`.
+ * text). Same variants and sizes as Button; default outline `default` (`h-8`).
  *
  *   <LinkButton href="/jobs/new">New job</LinkButton>
  *
@@ -20,7 +20,7 @@ export function LinkButton({
   href: target,
   children,
   variant = "outline",
-  size = "sm",
+  size = "default",
   className,
   ...rest
 }: {

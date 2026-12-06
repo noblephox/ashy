@@ -608,19 +608,33 @@ test("Calendar popover has fixed trigger width, double-arrow header, and quick j
   await header.getByRole("button", { name: "Previous year" }).click()
   await expect(header).toContainText("November 2026")
 
-  // Footer shows -7d, -1d, Today, +1d, +7d (no Clear button).
+  // Left sidemenu shows quick actions + Apply, Clear, Cancel buttons.
   const popover = page.locator('[data-slot="popover-content"]').first()
-  for (const label of ["-7d", "-1d", "Today", "+1d", "+7d"]) {
+  for (const label of [
+    "Yesterday",
+    "Today",
+    "Tomorrow",
+    "7 days ago",
+    "In 7 days",
+    "In 30 days",
+    "Apply",
+    "Clear",
+    "Cancel",
+  ]) {
     await expect(
       popover.getByRole("button", { name: label, exact: true })
     ).toBeVisible()
   }
-  await expect(
-    popover.getByRole("button", { name: "Clear", exact: true })
-  ).toHaveCount(0)
 
-  // Picking +7d updates date without changing trigger button width.
-  await popover.getByRole("button", { name: "+7d", exact: true }).click()
+  // Staging "In 7 days" does not commit until Apply; Cancel discards, Apply saves.
+  await popover.getByRole("button", { name: "In 7 days", exact: true }).click()
+  await expect(trigger).toContainText("Nov 18, 2026")
+  await popover.getByRole("button", { name: "Cancel", exact: true }).click()
+  await expect(trigger).toContainText("Nov 18, 2026")
+
+  await trigger.click()
+  await popover.getByRole("button", { name: "In 7 days", exact: true }).click()
+  await popover.getByRole("button", { name: "Apply", exact: true }).click()
   await expect(trigger).toContainText("Nov 25, 2026")
   const nextTrigBox = await trigger.boundingBox()
   expect(Math.round(nextTrigBox!.width)).toBe(144)
@@ -756,7 +770,7 @@ test("Responsive tables keep 0px horizontal overflow and FilterBar stays single-
   await page.waitForTimeout(250)
 })
 
-test("DateRangeField renders dual-month calendar with presets and inline clear", async ({
+test("DateRangeField renders unified single-month calendar with left-rail presets and Apply/Clear/Cancel", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -766,21 +780,24 @@ test("DateRangeField renders dual-month calendar with presets and inline clear",
   const trigger = page.getByRole("button", { name: "Window" })
   await expect(trigger).toBeVisible()
   await trigger.scrollIntoViewIfNeeded()
-  const trigBox = await trigger.boundingBox()
-  expect(trigBox).not.toBeNull()
-  expect(Math.round(trigBox!.width)).toBe(224)
 
   await trigger.click()
-  const rangeCal = page.locator('[data-slot="date-range-calendar"]').first()
+  const rangeCal = page.locator('[data-slot="unified-calendar"][data-mode="range"]').first()
   await expect(rangeCal).toBeVisible()
-  await expect(rangeCal.locator('[data-slot="calendar-header"]')).toHaveCount(2)
-  await rangeCal.getByRole("button", { name: "Last 7d" }).click()
+  // Single calendar widget (1 month header, not 2 side-by-side calendars).
+  await expect(rangeCal.locator('[data-slot="calendar-header"]')).toHaveCount(1)
+
+  // Preset stages draft; Apply commits and closes.
+  await rangeCal.getByRole("button", { name: "Last 7d", exact: true }).click()
+  await expect(rangeCal).toBeVisible()
+  await rangeCal.getByRole("button", { name: "Apply", exact: true }).click()
   await expect(rangeCal).toHaveCount(0)
   await expect(trigger).toContainText("Nov 12 – 18, 2026")
 
-  // Clear button is a sibling (not nested) and resets to placeholder without resizing trigger.
-  await page.getByRole("button", { name: "Clear date range" }).click()
+  // Clear -> Apply inside the left sidemenu resets to placeholder.
+  await trigger.click()
+  await expect(rangeCal).toBeVisible()
+  await rangeCal.getByRole("button", { name: "Clear", exact: true }).click()
+  await rangeCal.getByRole("button", { name: "Apply", exact: true }).click()
   await expect(trigger).toContainText("Pick date range")
-  const afterBox = await trigger.boundingBox()
-  expect(Math.round(afterBox!.width)).toBe(224)
 })

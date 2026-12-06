@@ -12,6 +12,21 @@ import {
 import dynamic from "next/dynamic"
 import { CalendarIcon, XIcon } from "lucide-react"
 
+import {
+  clampDate,
+  dayToFocus,
+  defaultSinglePresets,
+  formatDay,
+  isDateOutOfBounds,
+  parseDay,
+  resolveDateBounds,
+  type DateDirection,
+  type SingleDatePreset,
+} from "@/components/kit/date-field-days"
+import { formBarPadding } from "@/components/kit/form-bar"
+import { useNow } from "@/components/kit/panel-context"
+import type UnifiedDateCalendarType from "@/components/kit/unified-date-calendar"
+import type { CalendarQuickAction } from "@/components/kit/unified-date-calendar"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -22,22 +37,25 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { kitConfig } from "@/kit.config"
 import { cn } from "@/lib/utils"
-import { formBarPadding } from "@/components/kit/form-bar"
-import { useNow } from "@/components/kit/panel-context"
-import {
-  dayToFocus,
-  formatDay,
-  parseDay,
-} from "@/components/kit/date-field-days"
-import type DateFieldCalendarType from "@/components/kit/date-field-calendar"
 
-function CalendarSkeleton() {
+export type { DateDirection, SingleDatePreset }
+
+export function UnifiedCalendarSkeleton() {
   return (
-    <div
-      aria-busy="true"
-      className="flex h-[378px] w-[294px] flex-col justify-between"
-    >
-      <div className="flex flex-col gap-3 p-3">
+    <div aria-busy="true" className="flex h-[338px] w-[410px] flex-row">
+      <div className="flex w-[116px] shrink-0 flex-col justify-between border-r border-border p-2">
+        <div className="flex flex-col gap-1">
+          {Array.from({ length: 6 }, (_, i) => (
+            <Skeleton key={i} className="h-7 w-full rounded-md" />
+          ))}
+        </div>
+        <div className="flex flex-col gap-1 border-t border-border pt-2">
+          <Skeleton className="h-7 w-full rounded-md" />
+          <Skeleton className="h-7 w-full rounded-md" />
+          <Skeleton className="h-7 w-full rounded-md" />
+        </div>
+      </div>
+      <div className="flex w-[294px] flex-col gap-3 p-3">
         <div className="flex h-8 items-center justify-between gap-2">
           <div className="flex gap-0.5">
             <Skeleton className="size-7 rounded-md" />
@@ -62,48 +80,45 @@ function CalendarSkeleton() {
           </div>
         </div>
       </div>
-      <div className="flex items-center justify-between gap-1 border-t border-border px-3 py-2">
-        {Array.from({ length: 5 }, (_, i) => (
-          <Skeleton key={i} className="h-6 w-10 rounded-md" />
-        ))}
-      </div>
     </div>
   )
 }
 
 let loadedCalendar: ComponentType<
-  React.ComponentProps<typeof DateFieldCalendarType>
+  React.ComponentProps<typeof UnifiedDateCalendarType>
 > | null = null
 
-const loadCalendar = () =>
-  import("./date-field-calendar").then((mod) => {
+export const loadUnifiedCalendar = () =>
+  import("./unified-date-calendar").then((mod) => {
     loadedCalendar = mod.default
     return mod
   })
 
+export function getLoadedUnifiedCalendar() {
+  return loadedCalendar
+}
+
 /**
  * react-day-picker (~30 kB gzipped) loads on demand: when the browser is
  * idle after a DateField mounts, or on hover / focus of its trigger.
- * Once preloaded into `loadedCalendar`, DateField renders it synchronously on
- * frame 0 with zero async skeleton swap; otherwise the fixed-size skeleton
- * matches the exact mounted calendar dimensions.
  */
-const DynamicDayCalendar = dynamic(loadCalendar, {
+export const DynamicUnifiedCalendar = dynamic(loadUnifiedCalendar, {
   ssr: false,
-  loading: CalendarSkeleton,
+  loading: UnifiedCalendarSkeleton,
 })
+
+/** Renders the preloaded calendar synchronously when available, else dynamic with fixed skeleton. */
+export function LazyUnifiedCalendar(
+  props: React.ComponentProps<typeof UnifiedDateCalendarType>
+) {
+  const Panel = loadedCalendar ?? DynamicUnifiedCalendar
+  return <Panel {...props} />
+}
 
 const noop = () => () => {}
 function localTodayIso(): string {
   const now = new Date()
   return formatDay(new Date(now.getFullYear(), now.getMonth(), now.getDate()))
-}
-
-function clampIso(iso: string, min?: string, max?: string): string {
-  if (!iso) return ""
-  if (min && iso < min) return min
-  if (max && iso > max) return max
-  return iso
 }
 
 /** "Dec 5, 2026" (in the panel's locale): never the ambiguous 05/12 an OS date input shows. */
@@ -119,14 +134,14 @@ function longDay(value: string): string {
 }
 
 /**
- * THE date picker (docs/DESIGN_GUIDELINES.md §5): a fixed-width `h-8` outline
- * trigger with the calendar icon on the left and the right-aligned date
- * ("Nov 18, 2026") that opens the shared Calendar in a popover.
+ * THE single-date picker (docs/DESIGN_GUIDELINES.md §5): a fixed-width `h-8`
+ * outline trigger with the calendar icon on the left and right-aligned date
+ * ("Nov 18, 2026") that opens the shared single-month `UnifiedDateCalendar`
+ * with a left quick-action + `Apply` / `Clear` / `Cancel` sidemenu.
  *
- * When controlled (`value` passed), `""` honestly displays `placeholder` until
- * a day is picked; when uncontrolled (`value` omitted), defaults to `defaultValue`
- * or `today` (clamped to `[min, max]`). No Clear/Set buttons — only quick
- * relative jumps (`-7d`, `-1d`, `Today`, `+1d`, `+7d`).
+ * Clicking days or quick actions stages a draft inside the popover; `Apply`
+ * commits it, `Clear` clears the draft, and `Cancel` / `Esc` / outside click
+ * discards any uncommitted changes.
  */
 export function DateField({
   id,
@@ -135,7 +150,10 @@ export function DateField({
   onChange,
   placeholder = "Pick a date",
   clearable = false,
+  allowClear = true,
   disabled: isDisabled = false,
+  direction = "any",
+  presets,
   min,
   max,
   today,
@@ -151,11 +169,18 @@ export function DateField({
   defaultValue?: string
   onChange?: (value: string) => void
   placeholder?: string
-  /** Show an accessible inline clear button (`×`) when a date is set. */
+  /** Optional inline clear (`×`) on the trigger itself (Clear is also in the left rail). */
   clearable?: boolean
+  /** Show the `Clear` button inside the left sidemenu rail (default `true`). */
+  allowClear?: boolean
   disabled?: boolean
+  /** Restrict selectable days to past (`<= today`), future (`>= today`), or any. */
+  direction?: DateDirection
+  /** Override the left-rail quick actions. */
+  presets?: readonly SingleDatePreset[]
   /** Earliest pickable day, `"YYYY-MM-DD"`. */
   min?: string
+  /** Latest pickable day, `"YYYY-MM-DD"`. */
   max?: string
   /** The day marked as today (and default when uncontrolled), `"YYYY-MM-DD"`. */
   today?: string
@@ -167,6 +192,7 @@ export function DateField({
   className?: string
 }) {
   const [open, setOpen] = useState(false)
+  const [draft, setDraft] = useState<Date | undefined>(undefined)
   const [collisionPadding, setCollisionPadding] = useState<{
     top: number
     right: number
@@ -182,13 +208,29 @@ export function DateField({
     const idle =
       window.requestIdleCallback ??
       ((run: () => void) => window.setTimeout(run, 1500))
-    const handle = idle(() => void loadCalendar())
+    const handle = idle(() => void loadUnifiedCalendar())
     return () => (window.cancelIdleCallback ?? window.clearTimeout)(handle)
   }, [])
 
   const todayIso =
     today ?? (panelNow ? panelNow.slice(0, 10) : clientToday)
-  const clampedTodayIso = clampIso(todayIso, min, max)
+  const todayDate = useMemo(() => {
+    const parsed = parseDay(todayIso)
+    if (parsed) return parsed
+    const now = new Date()
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  }, [todayIso])
+
+  const { minDate, maxDate } = useMemo(
+    () => resolveDateBounds({ min, max, direction, todayDate }),
+    [min, max, direction, todayDate]
+  )
+  const clampedTodayDate = useMemo(
+    () => clampDate(todayDate, minDate, maxDate),
+    [todayDate, minDate, maxDate]
+  )
+  const clampedTodayIso = formatDay(clampedTodayDate)
+
   const [uncontrolledValue, setUncontrolledValue] = useState<string | undefined>(
     defaultValue
   )
@@ -197,31 +239,39 @@ export function DateField({
     ? value
     : (uncontrolledValue ?? clampedTodayIso)
 
-  const selected = useMemo(() => parseDay(activeValue), [activeValue])
-  const from = useMemo(() => parseDay(min), [min])
-  const to = useMemo(() => parseDay(max), [max])
-  const todayDate = useMemo(() => {
-    const parsed = parseDay(todayIso)
-    if (parsed) return parsed
-    const now = new Date()
-    return new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  }, [todayIso])
-  const clampedTodayDate = useMemo(
-    () => parseDay(clampedTodayIso) ?? todayDate,
-    [clampedTodayIso, todayDate]
-  )
+  const committedDate = useMemo(() => parseDay(activeValue), [activeValue])
 
   const disabled = useMemo(
     () => [
-      ...(from ? [{ before: from }] : []),
-      ...(to ? [{ after: to }] : []),
+      ...(minDate ? [{ before: minDate }] : []),
+      ...(maxDate ? [{ after: maxDate }] : []),
     ],
-    [from, to]
+    [minDate, maxDate]
   )
 
+  const commit = (nextIso: string) => {
+    if (!isControlled) setUncontrolledValue(nextIso)
+    onChange?.(nextIso)
+  }
+
+  const resolvedPresets = useMemo<CalendarQuickAction[]>(() => {
+    const source = presets ?? defaultSinglePresets(direction)
+    const draftIso = draft ? formatDay(draft) : ""
+    return source.map((preset) => {
+      const target = preset.date(todayDate)
+      const outOfBounds = isDateOutOfBounds(target, minDate, maxDate)
+      return {
+        label: preset.label,
+        active: !outOfBounds && draftIso === formatDay(target),
+        disabled: outOfBounds,
+        focusMonth: target,
+        onSelect: () => setDraft(target),
+      }
+    })
+  }, [presets, direction, todayDate, minDate, maxDate, draft])
+
   const display = activeValue ? longDay(activeValue) : ""
-  const showClear = clearable && Boolean(activeValue) && !isDisabled
-  const CalendarPanel = loadedCalendar ?? DynamicDayCalendar
+  const showTriggerClear = clearable && Boolean(activeValue) && !isDisabled
 
   const triggerEl = (
     <PopoverTrigger
@@ -238,11 +288,11 @@ export function DateField({
           aria-labelledby={labelledBy}
           aria-describedby={describedBy}
           aria-invalid={invalid || undefined}
-          onPointerEnter={() => void loadCalendar()}
-          onFocus={() => void loadCalendar()}
+          onPointerEnter={() => void loadUnifiedCalendar()}
+          onFocus={() => void loadUnifiedCalendar()}
           className={cn(
             clearable ? "w-full min-w-0" : "w-36 min-w-36",
-            showClear && "pr-8",
+            showTriggerClear && "pr-8",
             "justify-between text-sm font-normal tabular-nums",
             !clearable && className
           )}
@@ -267,10 +317,13 @@ export function DateField({
       onOpenChange={(next) => {
         if (next && isDisabled) return
         if (next) {
+          setDraft(committedDate)
           const pad = formBarPadding()
           setCollisionPadding((prev) =>
             prev.bottom === pad.bottom ? prev : pad
           )
+        } else {
+          setDraft(committedDate)
         }
         setOpen(next)
       }}
@@ -284,13 +337,13 @@ export function DateField({
           )}
         >
           {triggerEl}
-          {showClear ? (
+          {showTriggerClear ? (
             <button
               type="button"
               aria-label={ariaLabel ? `Clear ${ariaLabel}` : "Clear date"}
               onClick={() => {
-                if (!isControlled) setUncontrolledValue("")
-                onChange?.("")
+                setDraft(undefined)
+                commit("")
                 triggerRef.current?.focus()
               }}
               className="absolute right-1 inline-flex size-6 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
@@ -304,32 +357,33 @@ export function DateField({
       )}
       <PopoverContent
         align="start"
-        // Never under the sticky save bar (it flips above the field).
         collisionPadding={collisionPadding}
-        // Keep the 42-cell calendar grid at 1:1 pixel scale (opacity + 4px glide
-        // only, no scale-95) so tabular digits and 1px hairlines never shimmer
-        // or snap on the final frame of the entrance transition.
         className="w-auto rounded-[10px] p-0 transition-[opacity,translate] will-change-[opacity,translate] data-starting-style:scale-100 data-ending-style:scale-100"
         ref={popup}
-        // Opens on the picked day (or today), not on navigation arrows.
         initialFocus={() => dayToFocus(popup.current)}
       >
-        <CalendarPanel
+        <LazyUnifiedCalendar
+          mode="single"
           popup={popup}
-          selected={selected}
-          defaultMonth={selected ?? clampedTodayDate}
-          startMonth={from}
-          endMonth={to}
+          selected={draft}
+          defaultMonth={committedDate ?? clampedTodayDate}
+          startMonth={minDate}
+          endMonth={maxDate}
           disabled={disabled}
           today={todayDate}
-          todayDate={todayDate}
-          minDate={from}
-          maxDate={to}
-          onSelect={(date: Date | undefined) => {
-            if (!date) return
-            const iso = formatDay(date)
-            if (!isControlled) setUncontrolledValue(iso)
-            onChange?.(iso)
+          presets={resolvedPresets}
+          canApply={Boolean(draft) || allowClear}
+          canClear={allowClear}
+          onSelectDay={(date) => {
+            if (date) setDraft(date)
+          }}
+          onApply={() => {
+            commit(draft ? formatDay(draft) : "")
+            setOpen(false)
+          }}
+          onClear={() => setDraft(undefined)}
+          onCancel={() => {
+            setDraft(committedDate)
             setOpen(false)
           }}
         />
@@ -343,16 +397,16 @@ const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/
 
 /**
  * A UTC day + time: `DateField` and a 5-character `HH:MM` text input, one
- * row, both the same height. Value `"YYYY-MM-DDTHH:MM"` (the old
- * datetime-local format), `""` = none. An unfinished time keeps the last
- * valid value until it parses; leaving the field with a time that doesn't
- * parse ("25:61") keeps the text and says so under the row.
+ * row, both the same height. Value `"YYYY-MM-DDTHH:MM"`, `""` = none.
  */
 export function DateTimeField({
   id,
   value,
   onChange,
   label,
+  direction = "any",
+  min,
+  max,
   today,
   defaultTime = "00:00",
   size = "default",
@@ -366,6 +420,9 @@ export function DateTimeField({
   onChange: (value: string) => void
   /** Accessible name of the pair ("From (UTC)"). */
   label: string
+  direction?: DateDirection
+  min?: string
+  max?: string
   /** Optional today override (`"YYYY-MM-DD"`). */
   today?: string
   /** The time a freshly picked day gets. */
@@ -382,7 +439,6 @@ export function DateTimeField({
   const day = value.slice(0, 10)
   const time = value.length >= 16 ? value.slice(11, 16) : ""
   const [draft, setDraft] = useState<string | null>(null)
-  /** A time that doesn't parse, after the reader left the field. */
   const [timeError, setTimeError] = useState(false)
   const errorId = useId()
   const timeDescribedBy =
@@ -399,12 +455,21 @@ export function DateTimeField({
         <DateField
           id={id}
           value={day}
+          direction={direction}
+          min={min}
+          max={max}
           today={today}
           size={size}
           aria-label={`${label} day`}
           aria-describedby={describedBy}
           aria-invalid={invalid}
           onChange={(next) => {
+            if (!next) {
+              setDraft(null)
+              setTimeError(false)
+              onChange("")
+              return
+            }
             const pickedTime =
               draft !== null && TIME.test(draft) ? draft : time || defaultTime
             if (draft !== null && TIME.test(draft)) {
@@ -435,9 +500,6 @@ export function DateTimeField({
             } else if (timeError && TIME.test(text)) setTimeError(false)
           }}
           onBlur={() => {
-            // Empty: back to the value. Anything else that doesn't parse stays
-            // as typed, with the reason, instead of silently reverting. A valid
-            // time typed before a day is picked stays in `draft` until a day is chosen.
             if (draft === null || draft === "") {
               setDraft(null)
               setTimeError(false)

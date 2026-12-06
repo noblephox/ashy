@@ -16,18 +16,23 @@ vi.mock("next/navigation", () => ({
   notFound: () => mockNotFound(),
 }))
 
+import { FolderIcon } from "lucide-react"
+
 import { DateField } from "@/components/kit/date-field"
 import {
   DateRangeField,
   formatDateRange,
 } from "@/components/kit/date-range-field"
+import { defineEntities } from "@/components/kit/entity-chip"
 import { KeyValueGrid } from "@/components/kit/key-value-grid"
 import { VIEWPORT_FLOORS } from "@/components/kit/layout"
+import { LinkButton } from "@/components/kit/link-button"
 import { ListTable } from "@/components/kit/list-table"
 import { Meter, MeterStack } from "@/components/kit/meter"
 import { NumberField } from "@/components/kit/number-field"
 import { OverflowRow } from "@/components/kit/overflow-row"
 import { Section } from "@/components/kit/page-header"
+import { SearchInput } from "@/components/kit/search-input"
 import { SIDEBAR_AUTO_COLLAPSE_BELOW } from "@/components/kit/sidebar-auto-collapse"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Switch } from "@/components/ui/switch"
@@ -189,14 +194,13 @@ describe("DateField clearable & DateRangeField", () => {
     expect(document.activeElement).toBe(trigger)
   })
 
-  it("DateRangeField picks a preset, clears with focus return, and starts fresh from single-day range", async () => {
+  it("DateRangeField uses a single calendar with Apply/Clear/Cancel draft flow, direction, and minDays/maxDays limits", async () => {
     const onChange = vi.fn()
     const { rerender } = render(
       <DateRangeField
         aria-label="Window"
         value={{ from: "2026-11-10", to: "2026-11-18" }}
         today="2026-11-18"
-        clearable
         onChange={onChange}
       />
     )
@@ -205,30 +209,50 @@ describe("DateField clearable & DateRangeField", () => {
     })
     expect(trigger).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole("button", { name: "Clear Window" }))
-    expect(onChange).toHaveBeenCalledWith({ from: "", to: "" })
-    expect(document.activeElement).toBe(trigger)
-
+    // Open single-month range picker: staging a preset does not commit until Apply.
     fireEvent.click(trigger)
     const presetBtn = await waitFor(
       () => screen.getByRole("button", { name: "Last 7d" }),
       { timeout: 4000 }
     )
+    expect(
+      document.querySelectorAll('[data-slot="calendar-header"]')
+    ).toHaveLength(1)
     fireEvent.click(presetBtn)
+    expect(onChange).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }))
     expect(onChange).toHaveBeenCalledWith({
       from: "2026-11-12",
       to: "2026-11-18",
     })
 
-    // Single-day committed range (from === to): clicking that same day starts a fresh
-    // range and clicking a second day commits cleanly (GEN-74).
+    // Clear -> Apply clears the committed range; Cancel discards draft.
+    onChange.mockClear()
+    fireEvent.click(trigger)
+    const clearBtn = await waitFor(() =>
+      screen.getByRole("button", { name: "Clear" })
+    )
+    fireEvent.click(clearBtn)
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }))
+    expect(onChange).not.toHaveBeenCalled()
+
+    fireEvent.click(trigger)
+    fireEvent.click(
+      await waitFor(() => screen.getByRole("button", { name: "Clear" }))
+    )
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }))
+    expect(onChange).toHaveBeenCalledWith({ from: "", to: "" })
+
+    // Single-day committed range with minDays=3 & maxDays=7 disables invalid end dates while picking.
     onChange.mockClear()
     rerender(
       <DateRangeField
         aria-label="Window"
         value={{ from: "2026-11-18", to: "2026-11-18" }}
         today="2026-11-18"
-        clearable
+        direction="future"
+        minDays={3}
+        maxDays={7}
         onChange={onChange}
       />
     )
@@ -245,11 +269,28 @@ describe("DateField clearable & DateRangeField", () => {
       },
       { timeout: 4000 }
     )
+    // Past day disabled by direction="future"; Today preset disabled by minDays=3.
+    expect(
+      document.querySelector('button[data-day="2026-11-17"]')
+    ).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Today" })).toBeDisabled()
+
     fireEvent.click(day18)
+    // While picking end: day19 (2 days < minDays 3) and day26 (9 days > maxDays 7) are disabled.
+    expect(
+      document.querySelector('button[data-day="2026-11-19"]')
+    ).toBeDisabled()
+    expect(
+      document.querySelector('button[data-day="2026-11-26"]')
+    ).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Apply" })).toBeDisabled()
+
     const day20 = document.querySelector<HTMLButtonElement>(
       'button[data-day="2026-11-20"]'
     )!
+    expect(day20).not.toBeDisabled()
     fireEvent.click(day20)
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }))
     expect(onChange).toHaveBeenCalledWith({
       from: "2026-11-18",
       to: "2026-11-20",
@@ -404,5 +445,52 @@ describe("REVIEW.md Pass #10 structural fixes", () => {
     const popup = document.querySelector('[data-slot="dialog-content"]')
     expect(popup).toHaveAttribute("data-size", "lg")
     expect(popup).toHaveClass("sm:max-w-2xl")
+  })
+
+  it("REVIEW.md Pass #12 (GEN-83 & GEN-86): LinkButton h-8 default, SearchInput optional id/aria-label, defineEntities zero-arg href, NumberField step='any'", () => {
+    const entities = defineEntities({
+      overview: { icon: FolderIcon, href: () => "/demo" },
+      item: {
+        icon: FolderIcon,
+        href: (p: { id: string }) => `/demo/items/${p.id}`,
+      },
+    })
+    expect(entities.hrefFor({ kind: "overview" })).toBe("/demo")
+    expect(entities.hrefFor({ kind: "item", id: "abc" })).toBe("/demo/items/abc")
+
+    const { container } = render(
+      <form>
+        <LinkButton href="/demo">Open</LinkButton>
+        <SearchInput
+          value=""
+          onChange={() => {}}
+          aria-label="Filter items"
+          placeholder="Filter"
+        />
+        <entities.Chip to={{ kind: "overview" }}>Overview</entities.Chip>
+        <NumberField
+          aria-label="Batch size"
+          name="batch"
+          min={10}
+          max={1000}
+          step={50}
+          value={500}
+        />
+      </form>
+    )
+
+    expect(screen.getByRole("link", { name: "Open" })).toHaveClass("h-8")
+    const search = screen.getByRole("searchbox", { name: "Filter items" })
+    expect(search.id).not.toBe("")
+    expect(screen.getByRole("link", { name: "Overview" })).toHaveAttribute(
+      "href",
+      "/demo"
+    )
+
+    const hiddenNumber = container.querySelector<HTMLInputElement>(
+      'input[type="number"]'
+    )!
+    expect(hiddenNumber.step).toBe("any")
+    expect(hiddenNumber.checkValidity()).toBe(true)
   })
 })

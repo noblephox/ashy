@@ -6,31 +6,39 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type ComponentType,
 } from "react"
-import dynamic from "next/dynamic"
 import { CalendarIcon, XIcon } from "lucide-react"
 import type { DateRange } from "react-day-picker"
 
 import {
+  DateField,
+  LazyUnifiedCalendar,
+  loadUnifiedCalendar,
+} from "@/components/kit/date-field"
+import {
+  clampDate,
   dayToFocus,
+  defaultRangePresets,
+  diffDaysInclusive,
   formatDay,
   parseDay,
+  resolveDateBounds,
+  type DateDirection,
+  type DateRangePreset,
 } from "@/components/kit/date-field-days"
-import type DateRangeCalendarType from "@/components/kit/date-range-calendar"
-import type { ResolvedRangePreset } from "@/components/kit/date-range-calendar"
 import { formBarPadding } from "@/components/kit/form-bar"
 import { useNow } from "@/components/kit/panel-context"
+import type { CalendarQuickAction } from "@/components/kit/unified-date-calendar"
 import { Button } from "@/components/ui/button"
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
-import { Skeleton } from "@/components/ui/skeleton"
-import { useIsMobile } from "@/hooks/use-mobile"
 import { kitConfig } from "@/kit.config"
 import { cn } from "@/lib/utils"
+
+export type { DateDirection, DateRangePreset }
 
 export type DateRangeValue = {
   /** Start day (`"YYYY-MM-DD"`), or `""` when unset. */
@@ -39,75 +47,10 @@ export type DateRangeValue = {
   to: string
 }
 
-export type DateRangePreset = {
-  label: string
-  /** Returns `[from, to]` ISO dates given `today`. */
-  range: (today: Date) => [Date, Date]
-}
-
 const EMPTY_RANGE: DateRangeValue = { from: "", to: "" }
 
-function addDays(date: Date, delta: number): Date {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + delta)
-}
-
-export const DEFAULT_RANGE_PRESETS: readonly DateRangePreset[] = [
-  { label: "Last 24h", range: (t) => [addDays(t, -1), t] },
-  { label: "Last 7d", range: (t) => [addDays(t, -6), t] },
-  { label: "Last 30d", range: (t) => [addDays(t, -29), t] },
-  {
-    label: "This month",
-    range: (t) => [
-      new Date(t.getFullYear(), t.getMonth(), 1),
-      new Date(t.getFullYear(), t.getMonth() + 1, 0),
-    ],
-  },
-]
-
-function RangeCalendarSkeleton() {
-  const monthPlaceholder = (
-    <div className="flex w-[270px] flex-col gap-3">
-      <div className="flex h-8 items-center justify-between">
-        <Skeleton className="h-7 w-14 rounded-md" />
-        <Skeleton className="h-5 w-28 rounded-md" />
-        <Skeleton className="h-7 w-14 rounded-md" />
-      </div>
-      <div className="grid grid-cols-7 gap-x-[3px] gap-y-1">
-        {Array.from({ length: 42 }, (_, i) => (
-          <Skeleton key={i} className="size-9 rounded-lg" />
-        ))}
-      </div>
-    </div>
-  )
-  return (
-    <div aria-busy="true" className="flex flex-col md:flex-row">
-      <div className="flex gap-1 border-b border-border p-2 md:w-32 md:flex-col md:border-r md:border-b-0">
-        {Array.from({ length: 4 }, (_, i) => (
-          <Skeleton key={i} className="h-7 w-20 rounded-md md:w-full" />
-        ))}
-      </div>
-      <div className="flex gap-4 p-3">
-        {monthPlaceholder}
-        <div className="hidden md:block">{monthPlaceholder}</div>
-      </div>
-    </div>
-  )
-}
-
-let loadedRangeCalendar: ComponentType<
-  React.ComponentProps<typeof DateRangeCalendarType>
-> | null = null
-
-const loadRangeCalendar = () =>
-  import("./date-range-calendar").then((mod) => {
-    loadedRangeCalendar = mod.default
-    return mod
-  })
-
-const DynamicRangeCalendar = dynamic(loadRangeCalendar, {
-  ssr: false,
-  loading: RangeCalendarSkeleton,
-})
+export const DEFAULT_RANGE_PRESETS: readonly DateRangePreset[] =
+  defaultRangePresets("any")
 
 const noop = () => () => {}
 function localTodayIso(): string {
@@ -141,17 +84,14 @@ export function formatDateRange(fromIso: string, toIso: string): string {
   return `${full(from)} – ${full(to)}`
 }
 
-function clampDate(date: Date, min?: Date, max?: Date): Date {
-  if (min && date < min) return min
-  if (max && date > max) return max
-  return date
-}
-
 /**
- * Dedicated date-range picker (audit windows, analytics intervals, schedules).
- * Built on the shared `Calendar` (`mode="range"`) with dual-month desktop view
- * (single month on mobile), a left quick-preset rail, `min`/`max` clamping,
- * fixed trigger width, and optional inline `clearable` support.
+ * Date-range picker sharing the single-month `UnifiedDateCalendar` widget:
+ * - Single month grid (`solid-muted` range tiles + live hover preview)
+ * - Left `116px` sidemenu rail: quick actions pinned top, `Apply` / `Clear` /
+ *   `Cancel` pinned bottom (stages draft until `Apply`, discards on `Cancel`)
+ * - Supports `direction` (`"past"` / `"future"` / `"any"`), `min` / `max`,
+ *   and `minDays` / `maxDays` range length limits
+ * - Auto-sizing trigger (`min-w-40 w-auto`) with icon left, text right.
  */
 export function DateRangeField({
   id,
@@ -160,11 +100,14 @@ export function DateRangeField({
   onChange,
   placeholder = "Pick date range",
   clearable = false,
+  allowClear = true,
   disabled: isDisabled = false,
-  months = 2,
-  presets = DEFAULT_RANGE_PRESETS,
+  direction = "any",
+  presets,
   min,
   max,
+  minDays,
+  maxDays,
   today,
   size = "default",
   "aria-label": ariaLabel,
@@ -178,17 +121,23 @@ export function DateRangeField({
   defaultValue?: DateRangeValue
   onChange?: (value: DateRangeValue) => void
   placeholder?: string
-  /** Show an accessible inline clear button (`×`) when a range is set. */
+  /** Optional inline clear (`×`) on the trigger itself (Clear is also in the left rail). */
   clearable?: boolean
+  /** Show the `Clear` button inside the left sidemenu rail (default `true`). */
+  allowClear?: boolean
   disabled?: boolean
-  /** Months shown side-by-side on desktop (`md+`); mobile always shows 1. */
-  months?: 1 | 2
-  /** Left-rail relative presets (pass `[]` to hide the rail). */
+  /** Restrict selectable days to past (`<= today`), future (`>= today`), or any. */
+  direction?: DateDirection
+  /** Override the left-rail quick actions. */
   presets?: readonly DateRangePreset[]
   /** Earliest pickable day (`"YYYY-MM-DD"`). */
   min?: string
   /** Latest pickable day (`"YYYY-MM-DD"`). */
   max?: string
+  /** Minimum inclusive days in a valid range (e.g. `minDays={3}`). */
+  minDays?: number
+  /** Maximum inclusive days in a valid range (e.g. `maxDays={30}`). */
+  maxDays?: number
   /** Server-supplied today (`"YYYY-MM-DD"`). */
   today?: string
   size?: "default" | "sm"
@@ -199,9 +148,8 @@ export function DateRangeField({
   className?: string
 }) {
   const [open, setOpen] = useState(false)
-  // Tracks an in-progress selection (start day picked, awaiting end day) while
-  // the popover is open so controlled callers only receive complete ranges.
-  const [draft, setDraft] = useState<DateRange | null>(null)
+  const [draft, setDraft] = useState<DateRange | undefined>(undefined)
+  const [pickingEnd, setPickingEnd] = useState(false)
   const [collisionPadding, setCollisionPadding] = useState({
     top: 8,
     right: 8,
@@ -210,7 +158,6 @@ export function DateRangeField({
   })
   const popup = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
-  const isMobile = useIsMobile()
   const panelNow = useNow()
   const clientToday = useSyncExternalStore(noop, localTodayIso, () => "")
 
@@ -218,7 +165,7 @@ export function DateRangeField({
     const idle =
       window.requestIdleCallback ??
       ((run: () => void) => window.setTimeout(run, 1500))
-    const handle = idle(() => void loadRangeCalendar())
+    const handle = idle(() => void loadUnifiedCalendar())
     return () => (window.cancelIdleCallback ?? window.clearTimeout)(handle)
   }, [])
 
@@ -230,8 +177,6 @@ export function DateRangeField({
 
   const todayIso =
     today ?? (panelNow ? panelNow.slice(0, 10) : clientToday)
-  const fromBound = useMemo(() => parseDay(min), [min])
-  const toBound = useMemo(() => parseDay(max), [max])
   const todayDate = useMemo(() => {
     const parsed = parseDay(todayIso)
     if (parsed) return parsed
@@ -239,50 +184,83 @@ export function DateRangeField({
     return new Date(now.getFullYear(), now.getMonth(), now.getDate())
   }, [todayIso])
 
+  const { minDate, maxDate } = useMemo(
+    () => resolveDateBounds({ min, max, direction, todayDate }),
+    [min, max, direction, todayDate]
+  )
+
   const committedRange = useMemo<DateRange | undefined>(() => {
     const from = parseDay(activeValue.from)
     if (!from) return undefined
-    const to = parseDay(activeValue.to)
+    const to = parseDay(activeValue.to) ?? from
     return { from, to }
   }, [activeValue.from, activeValue.to])
 
   const disabled = useMemo(
     () => [
-      ...(fromBound ? [{ before: fromBound }] : []),
-      ...(toBound ? [{ after: toBound }] : []),
+      ...(minDate ? [{ before: minDate }] : []),
+      ...(maxDate ? [{ after: maxDate }] : []),
     ],
-    [fromBound, toBound]
+    [minDate, maxDate]
   )
-
-  const resolvedPresets = useMemo<ResolvedRangePreset[]>(() => {
-    return presets.map((preset) => {
-      const [rawFrom, rawTo] = preset.range(todayDate)
-      const fullyOutside = Boolean(
-        (fromBound && rawTo < fromBound) || (toBound && rawFrom > toBound)
-      )
-      const clampedFrom = clampDate(rawFrom, fromBound, toBound)
-      const clampedTo = clampDate(rawTo, fromBound, toBound)
-      return {
-        label: preset.label,
-        from: clampedFrom,
-        to: clampedTo < clampedFrom ? clampedFrom : clampedTo,
-        disabled: fullyOutside,
-      }
-    })
-  }, [presets, todayDate, fromBound, toBound])
 
   const commit = (next: DateRangeValue) => {
     if (!isControlled) setUncontrolled(next)
     onChange?.(next)
   }
 
+  const isValidSpan = (from: Date, to: Date) => {
+    const span = diffDaysInclusive(from, to)
+    if (minDays !== undefined && span < minDays) return false
+    if (maxDays !== undefined && span > maxDays) return false
+    return true
+  }
+
+  const resolvedPresets = useMemo<CalendarQuickAction[]>(() => {
+    const source = presets ?? defaultRangePresets(direction)
+    const draftFromIso = draft?.from ? formatDay(draft.from) : ""
+    const draftToIso = draft?.to ? formatDay(draft.to) : ""
+    return source.map((preset) => {
+      const [rawFrom, rawTo] = preset.range(todayDate)
+      const [normFrom, normTo] =
+        rawFrom <= rawTo ? [rawFrom, rawTo] : [rawTo, rawFrom]
+      const fullyOutside = Boolean(
+        (minDate && normTo < minDate) || (maxDate && normFrom > maxDate)
+      )
+      const clampedFrom = clampDate(normFrom, minDate, maxDate)
+      const clampedTo = clampDate(normTo, minDate, maxDate)
+      const safeTo = clampedTo < clampedFrom ? clampedFrom : clampedTo
+      const valid = !fullyOutside && isValidSpan(clampedFrom, safeTo)
+      return {
+        label: preset.label,
+        active:
+          valid &&
+          !pickingEnd &&
+          draftFromIso === formatDay(clampedFrom) &&
+          draftToIso === formatDay(safeTo),
+        disabled: !valid,
+        focusMonth: safeTo,
+        onSelect: () => {
+          setDraft({ from: clampedFrom, to: safeTo })
+          setPickingEnd(false)
+        },
+      }
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- isValidSpan closes over minDays/maxDays listed below
+  }, [presets, direction, todayDate, minDate, maxDate, minDays, maxDays, draft, pickingEnd])
+
+  const canApply = (() => {
+    if (pickingEnd) return false
+    if (!draft?.from) return allowClear
+    const end = draft.to ?? draft.from
+    return isValidSpan(draft.from, end)
+  })()
+
   const display = formatDateRange(activeValue.from, activeValue.to)
   const hasValue = Boolean(committedRange?.from)
-  const showClear = clearable && hasValue && !isDisabled
-  const CalendarPanel = loadedRangeCalendar ?? DynamicRangeCalendar
-  const displayedRange = draft ?? committedRange
+  const showTriggerClear = clearable && hasValue && !isDisabled
   const defaultMonth =
-    committedRange?.from ?? clampDate(todayDate, fromBound, toBound)
+    committedRange?.from ?? clampDate(todayDate, minDate, maxDate)
 
   const triggerEl = (
     <PopoverTrigger
@@ -299,12 +277,12 @@ export function DateRangeField({
           aria-labelledby={labelledBy}
           aria-describedby={describedBy}
           aria-invalid={invalid || undefined}
-          onPointerEnter={() => void loadRangeCalendar()}
-          onFocus={() => void loadRangeCalendar()}
+          onPointerEnter={() => void loadUnifiedCalendar()}
+          onFocus={() => void loadUnifiedCalendar()}
           className={cn(
-            clearable ? "w-full min-w-0" : "w-56 min-w-56",
-            showClear && "pr-8",
-            "justify-between text-sm font-normal tabular-nums",
+            "min-w-40 justify-between gap-2 text-sm font-normal tabular-nums",
+            clearable ? "w-full min-w-0" : "w-auto",
+            showTriggerClear && "pr-8",
             !clearable && className
           )}
         />
@@ -328,12 +306,15 @@ export function DateRangeField({
       onOpenChange={(next) => {
         if (next && isDisabled) return
         if (next) {
+          setDraft(committedRange)
+          setPickingEnd(false)
           const pad = formBarPadding()
           setCollisionPadding((prev) =>
             prev.bottom === pad.bottom ? prev : pad
           )
         } else {
-          setDraft(null)
+          setDraft(committedRange)
+          setPickingEnd(false)
         }
         setOpen(next)
       }}
@@ -342,17 +323,18 @@ export function DateRangeField({
         <div
           data-slot="date-range-field"
           className={cn(
-            "relative inline-flex w-56 min-w-56 items-center",
+            "relative inline-flex min-w-44 items-center",
             className
           )}
         >
           {triggerEl}
-          {showClear ? (
+          {showTriggerClear ? (
             <button
               type="button"
               aria-label={ariaLabel ? `Clear ${ariaLabel}` : "Clear date range"}
               onClick={() => {
-                setDraft(null)
+                setDraft(undefined)
+                setPickingEnd(false)
                 commit(EMPTY_RANGE)
                 triggerRef.current?.focus()
               }}
@@ -372,64 +354,91 @@ export function DateRangeField({
         ref={popup}
         initialFocus={() => dayToFocus(popup.current)}
       >
-        <CalendarPanel
+        <LazyUnifiedCalendar
+          mode="range"
           popup={popup}
-          selected={displayedRange}
+          selected={draft}
+          pickingEnd={pickingEnd}
+          minDays={minDays}
+          maxDays={maxDays}
           defaultMonth={defaultMonth}
-          startMonth={fromBound}
-          endMonth={toBound}
+          startMonth={minDate}
+          endMonth={maxDate}
           disabled={disabled}
           today={todayDate}
-          numberOfMonths={isMobile ? 1 : months}
           presets={resolvedPresets}
-          onPickPreset={(from, to) => {
-            setDraft(null)
-            commit({ from: formatDay(from), to: formatDay(to) })
-            setOpen(false)
-          }}
+          canApply={canApply}
+          canClear={allowClear}
           onSelectRange={(range, triggerDate) => {
-            // Starting a fresh range when a complete range is already committed
-            // (including single-day from === to where react-day-picker passes
-            // range === undefined on clicking the same day): seed draft with
-            // the clicked day so the next click completes the new range.
-            if (!draft && committedRange?.from && committedRange?.to) {
-              const clickedDay =
+            // First click (starting a fresh range): stage `from` and enter pickingEnd.
+            if (!pickingEnd) {
+              const clicked =
                 triggerDate ??
                 (range?.from &&
-                formatDay(range.from) === activeValue.from &&
+                draft?.from &&
+                formatDay(range.from) === formatDay(draft.from) &&
                 range.to
                   ? range.to
                   : range?.from)
-              if (clickedDay) {
-                setDraft({ from: clickedDay, to: undefined })
+              if (clicked) {
+                setDraft({ from: clicked, to: undefined })
+                setPickingEnd(true)
               }
               return
             }
-            if (!range?.from) {
-              if (triggerDate) {
-                setDraft({ from: triggerDate, to: undefined })
-              } else {
-                setDraft(null)
-              }
-              return
+            // Second click (completing range): normalize [start, end] and stage draft for Apply.
+            const anchor = draft?.from
+            const end = triggerDate ?? range?.to ?? range?.from
+            if (!anchor || !end) return
+            const [start, finish] =
+              anchor <= end ? [anchor, end] : [end, anchor]
+            if (!isValidSpan(start, finish)) return
+            setDraft({ from: start, to: finish })
+            setPickingEnd(false)
+          }}
+          onApply={() => {
+            if (!canApply) return
+            if (!draft?.from) {
+              commit(EMPTY_RANGE)
+            } else {
+              const end = draft.to ?? draft.from
+              const [start, finish] =
+                draft.from <= end ? [draft.from, end] : [end, draft.from]
+              commit({ from: formatDay(start), to: formatDay(finish) })
             }
-            if (
-              !range.to ||
-              (!draft && formatDay(range.from) === formatDay(range.to))
-            ) {
-              setDraft({ from: range.from, to: undefined })
-              return
-            }
-            const [start, end] =
-              range.from <= range.to
-                ? [range.from, range.to]
-                : [range.to, range.from]
-            setDraft(null)
-            commit({ from: formatDay(start), to: formatDay(end) })
+            setPickingEnd(false)
+            setOpen(false)
+          }}
+          onClear={() => {
+            setDraft(undefined)
+            setPickingEnd(false)
+          }}
+          onCancel={() => {
+            setDraft(committedRange)
+            setPickingEnd(false)
             setOpen(false)
           }}
         />
       </PopoverContent>
     </Popover>
   )
+}
+
+/**
+ * Unified single-component entry point for both `"single"` and `"range"` modes
+ * backed by the exact same single-month `UnifiedDateCalendar` widget.
+ */
+export function DatePicker(
+  props:
+    | ({ mode?: "single" } & React.ComponentProps<typeof DateField>)
+    | ({ mode: "range" } & React.ComponentProps<typeof DateRangeField>)
+) {
+  if (props.mode === "range") {
+    const { mode: _mode, ...rest } = props
+    void _mode
+    return <DateRangeField {...rest} />
+  }
+  const { mode: _mode, ...rest } = props
+  void _mode
+  return <DateField {...rest} />
 }

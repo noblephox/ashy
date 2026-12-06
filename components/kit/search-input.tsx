@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 import { SearchIcon, XIcon } from "lucide-react"
 
 import { Input } from "@/components/ui/input"
@@ -24,7 +24,8 @@ export function SearchInput({
   className,
   ...rest
 }: {
-  id: string
+  /** Optional DOM id (defaults via `useId()` for standalone toolbars). */
+  id?: string
   value: string
   onChange: (value: string) => void
   placeholder?: string
@@ -32,8 +33,11 @@ export function SearchInput({
   /** `/` focuses this input (one per page). */
   slashShortcut?: boolean
   className?: string
+  "aria-label"?: string
   "aria-describedby"?: string
 }) {
+  const autoId = useId()
+  const inputId = id ?? autoId
   const [text, setText] = useState(value)
   const [seen, setSeen] = useState(value)
   const ref = useRef<HTMLInputElement>(null)
@@ -91,7 +95,7 @@ export function SearchInput({
       />
       <Input
         ref={ref}
-        id={id}
+        id={inputId}
         // eslint-disable-next-line no-restricted-syntax -- SearchInput primitive
         type="search"
         value={text}
@@ -108,6 +112,7 @@ export function SearchInput({
             emit(text)
           }
         }}
+        aria-label={rest["aria-label"] ?? (!id ? placeholder : undefined)}
         aria-describedby={rest["aria-describedby"]}
         aria-keyshortcuts={slashShortcut ? "/" : undefined}
         // The clear button's room is only reserved while there is text, so

@@ -100,7 +100,7 @@ describe("Calendar double-arrow caption & accessibility", () => {
 })
 
 describe("DateField & DateTimeField", () => {
-  it("shows placeholder when controlled value is empty and lets user select today", async () => {
+  it("stages draft selection until Apply, discards on Cancel, and clears via Clear -> Apply", async () => {
     const onChange = vi.fn()
     render(
       <DateField
@@ -113,6 +113,7 @@ describe("DateField & DateTimeField", () => {
     const trigger = screen.getByRole("button", { name: "Due: Pick a date" })
     expect(trigger).toHaveTextContent("Pick a date")
 
+    // Clicking a day stages a draft without firing onChange until Apply.
     fireEvent.click(trigger)
     const todayCell = await waitFor(() => {
       const btn = document.querySelector<HTMLButtonElement>(
@@ -122,10 +123,24 @@ describe("DateField & DateTimeField", () => {
       return btn!
     })
     fireEvent.click(todayCell)
-    expect(onChange).toHaveBeenCalledWith("2026-11-18")
+    expect(onChange).not.toHaveBeenCalled()
+
+    // Cancel discards the draft.
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }))
+    expect(onChange).not.toHaveBeenCalled()
+
+    // Re-open, stage Tomorrow preset, and commit with Apply.
+    fireEvent.click(trigger)
+    const tomorrowBtn = await waitFor(() =>
+      screen.getByRole("button", { name: "Tomorrow" })
+    )
+    fireEvent.click(tomorrowBtn)
+    expect(onChange).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }))
+    expect(onChange).toHaveBeenCalledWith("2026-11-19")
   })
 
-  it("re-selecting the already-selected day still fires onChange (required=true)", async () => {
+  it("re-selecting the already-selected day and clicking Apply commits it; Clear -> Apply clears", async () => {
     const onChange = vi.fn()
     render(
       <DateField
@@ -144,7 +159,66 @@ describe("DateField & DateTimeField", () => {
       return btn!
     })
     fireEvent.click(selectedCell)
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }))
     expect(onChange).toHaveBeenCalledWith("2026-11-18")
+
+    onChange.mockClear()
+    fireEvent.click(screen.getByRole("button", { name: /Due:/ }))
+    const clearBtn = await waitFor(() =>
+      screen.getByRole("button", { name: "Clear" })
+    )
+    fireEvent.click(clearBtn)
+    expect(onChange).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }))
+    expect(onChange).toHaveBeenCalledWith("")
+  })
+
+  it("enforces direction='future' and direction='past' date limits", async () => {
+    const { rerender } = render(
+      <DateField
+        aria-label="Schedule"
+        value="2026-11-18"
+        today="2026-11-18"
+        direction="future"
+      />
+    )
+    fireEvent.click(screen.getByRole("button", { name: /Schedule:/ }))
+    await waitFor(() =>
+      expect(
+        document.querySelector('button[data-day="2026-11-17"]')
+      ).not.toBeNull()
+    )
+    expect(
+      document.querySelector('button[data-day="2026-11-17"]')
+    ).toBeDisabled()
+    expect(
+      document.querySelector('button[data-day="2026-11-18"]')
+    ).not.toBeDisabled()
+    expect(
+      document.querySelector('button[data-day="2026-11-19"]')
+    ).not.toBeDisabled()
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }))
+
+    rerender(
+      <DateField
+        aria-label="Schedule"
+        value="2026-11-18"
+        today="2026-11-18"
+        direction="past"
+      />
+    )
+    fireEvent.click(screen.getByRole("button", { name: /Schedule:/ }))
+    await waitFor(() =>
+      expect(
+        document.querySelector('button[data-day="2026-11-19"]')
+      ).not.toBeNull()
+    )
+    expect(
+      document.querySelector('button[data-day="2026-11-19"]')
+    ).toBeDisabled()
+    expect(
+      document.querySelector('button[data-day="2026-11-17"]')
+    ).not.toBeDisabled()
   })
 
   it("seeds today in DateTimeField when typing a valid time on an empty value", () => {

@@ -45,7 +45,6 @@ export function DateFieldExample() {
           value={window}
           onChange={setWindow}
           today="2026-11-18"
-          clearable
         />
       </Field>
     </div>
