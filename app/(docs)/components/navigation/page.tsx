@@ -81,7 +81,7 @@ export default function NavigationPage() {
             (⌘B) and on tablets, and becomes a sheet below md. Props worth
             knowing: <code>crumbs</code> renames path segments,{" "}
             <code>breadcrumb</code> replaces the breadcrumb (with{" "}
-            <code>PanelBreadcrumb</code> so pages can name ids through{" "}
+            <code>AshyBreadcrumb</code> so pages can name ids through{" "}
             <code>SetCrumb</code>), <code>autoCollapse</code> folds to the rail
             between md and lg (on by default with the icon rail),{" "}
             <code>commandPalette</code> adds ⌘K.

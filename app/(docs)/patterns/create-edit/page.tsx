@@ -79,7 +79,7 @@ export default function CreateEditPattern() {
   }
 }`}
         />
-        <Source file="app/demo/(panel)/items/new/page.tsx" />
+        <Source file="app/demo/(ashy)/items/new/page.tsx" />
       </DocSection>
 
       <DocSection

@@ -48,8 +48,8 @@ export default function ListPagePattern() {
               state: "PageHeader",
               what: (
                 <>
-                  Title, one line of context, <code>Freshness</code>, and the
-                  one primary action (“New item”).
+                  One line: the title, <code>Freshness</code> beside it, and
+                  the one primary action (“New item”). Filters never go here.
                 </>
               ),
             },
@@ -57,18 +57,11 @@ export default function ListPagePattern() {
               state: "FilterBar",
               what: (
                 <>
-                  State chips with facet counts always visible; search, selects,
-                  and toggles in one row from md, folding into a “Filters (n)”
-                  sheet below it. Clear filters ends the row.
-                </>
-              ),
-            },
-            {
-              state: "Table toolbar",
-              what: (
-                <>
-                  The count line (“12 items match”) on the left, the Columns
-                  menu on the right.
+                  A search input, then the filter pills, every one always on
+                  screen (they wrap onto a second row when needed). A set pill
+                  shows its value and its own ×; a yes/no is a checkbox pill;
+                  pills grow cleanly to fit their value without truncating.
+                  Pass it to the table’s <code>filters</code>.
                 </>
               ),
             },
@@ -76,17 +69,22 @@ export default function ListPagePattern() {
               state: "ListTable",
               what: (
                 <>
-                  Whole-row links, server sort, a checkbox column when there are
-                  bulk actions, and a phone rendering (<code>mobileRow</code>).
+                  One head, the column names (right-click header for Columns,
+                  right-click any row for Select Mode). Whole-row links, server
+                  sort, checkboxes in Select Mode when there are bulk actions,
+                  and a phone rendering (<code>mobileRow</code>).
                 </>
               ),
             },
             {
-              state: "Pager",
+              state: "TableFooter",
               what: (
                 <>
-                  “1–15 of 48”, Prev / Next (or Newer / Older with cursors) so a
-                  page never shifts under you.
+                  Tight 3-zone bottom row directly under the table: single-click
+                  hidden-columns reset pill on the left, centered static-width{" "}
+                  <code>Pager</code> (“‹ 1–20 of 48 ›”, jumpable, keyboard
+                  arrows, scroll-anchored; <code>steady</code> on filtered
+                  lists), and <code>PageSizeSelect</code> on the right.
                 </>
               ),
             },
@@ -94,8 +92,9 @@ export default function ListPagePattern() {
               state: "BulkBar",
               what: (
                 <>
-                  Sticky at the bottom while rows are selected: the count,
-                  outline actions, destructive last, Clear.
+                  In the shell’s footer band during Select Mode, like a
+                  form’s save bar: the count, Clear, the actions (destructive
+                  last).
                 </>
               ),
             },
@@ -106,7 +105,7 @@ export default function ListPagePattern() {
       <DocSection
         id="building-blocks"
         title="Table and filter building blocks"
-        description="Each piece composes independently: a URL-backed FilterBar on top, ListTable with Pager for server-paged rows, and BulkBar for multi-row operations."
+        description="A URL-backed FilterBar above ListTable, a 3-zone TableFooter (hidden columns, Pager, PageSizeSelect) below it, and BulkBar for multi-row operations."
       >
         <Example file="components/examples/filter-bar.tsx">
           <FilterBarExample />
@@ -139,7 +138,7 @@ export default function ListPagePattern() {
           </>
         }
       >
-        <Source file="app/demo/(panel)/items/page.tsx" />
+        <Source file="app/demo/(ashy)/items/page.tsx" />
         <Source file="app/demo/_lib/filters.ts" />
       </DocSection>
 

@@ -3,7 +3,7 @@ import { NextRequest } from "next/server"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { GET, HEAD, POST } from "@/app/api/[...path]/route"
-import { panelMeta } from "@/lib/panel-meta"
+import { ashyMeta } from "@/lib/ashy-meta"
 
 const params = (path: string[]) => ({ params: Promise.resolve({ path }) })
 
@@ -13,7 +13,7 @@ beforeEach(() => {
   vi.stubEnv("BACKEND_TOKEN", "")
 })
 afterEach(() => {
-  panelMeta.stripTrailingSlash = false
+  ashyMeta.stripTrailingSlash = false
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
@@ -87,7 +87,7 @@ describe("/api proxy request forwarding", () => {
     const [firstUrl] = fetch.mock.calls[0] as unknown as [URL, RequestInit]
     expect(firstUrl.href).toBe("http://api:8000/v1/items/")
 
-    panelMeta.stripTrailingSlash = true
+    ashyMeta.stripTrailingSlash = true
     await GET(
       new NextRequest("http://panel/api/items/"),
       params(["items", ""])

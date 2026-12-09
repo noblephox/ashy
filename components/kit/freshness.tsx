@@ -126,11 +126,12 @@ export function Freshness({
               ? "\u00A0"
               : `updated ${age(seconds)} ago`}
       </span>
-      {/* Announce arrivals and failures, not the per-second tick. */}
+      {/* Announce arrivals and failures, not the per-second tick. Guarded on
+          `now` (0 during SSR) so wall-clock Date.now() never mismatches on hydration. */}
       <span className="sr-only" aria-live="polite">
         {failed
           ? "Update failed; the data shown is older."
-          : updatedAt
+          : updatedAt && now
             ? `Data refreshed at ${new Date(updatedAt).toISOString().slice(11, 19)} UTC`
             : ""}
       </span>

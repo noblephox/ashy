@@ -1,0 +1,60 @@
+import { cookies } from "next/headers"
+
+import { ActivityScreen } from "@/app/demo/(ashy)/_components/activity-screen"
+import { serverDemoApi } from "@/app/demo/_lib/server-api"
+import {
+  PAGE_SIZE_PREFS_COOKIE,
+  readPageSizeFromCookie,
+} from "@/lib/page-size-prefs"
+
+export const metadata = { title: "Activity" }
+
+export default async function DemoActivityPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}) {
+  const [sp, cookieStore] = await Promise.all([searchParams, cookies()])
+  const one = (key: string) => {
+    const val = sp[key]
+    return Array.isArray(val) ? val[0] : val
+  }
+  const rawScope = one("scope")
+  const scope =
+    rawScope === "errors" || rawScope === "changes" ? rawScope : "all"
+  const rawUrlSize = one("pageSize") ? Number(one("pageSize")) : undefined
+  const urlPageSize =
+    rawUrlSize && Number.isFinite(rawUrlSize)
+      ? Math.min(200, Math.max(5, Math.trunc(rawUrlSize)))
+      : undefined
+  const cookiePageSize = readPageSizeFromCookie(
+    cookieStore.get(PAGE_SIZE_PREFS_COOKIE)?.value,
+    "demo-activity"
+  )
+  const q = one("q") ?? ""
+  const severity = one("severity") ?? ""
+  const actor = one("actor") ?? ""
+  const from = one("from") ?? ""
+  const to = one("to") ?? ""
+  const highImpact = one("highImpact") === "1"
+  const page = Math.max(1, Number(one("page")) || 1)
+  const initial = await serverDemoApi.activity({
+    q: q || undefined,
+    severity: severity || undefined,
+    actor: actor || undefined,
+    scope,
+    from: from || undefined,
+    to: to || undefined,
+    highImpact,
+    page,
+    pageSize: urlPageSize ?? cookiePageSize,
+  })
+  const initialQueryKey = `${q}|${severity}|${actor}|${scope}|${from}|${to}|${highImpact ? "1" : ""}|${page}|${initial.pageSize}`
+  return (
+    <ActivityScreen
+      initial={initial}
+      initialQueryKey={initialQueryKey}
+      urlPageSize={urlPageSize}
+    />
+  )
+}

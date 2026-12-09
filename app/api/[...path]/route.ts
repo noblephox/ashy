@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server"
 
 import { capped } from "@/lib/body-limit"
-import { panelMeta } from "@/lib/panel-meta"
+import { ashyMeta } from "@/lib/ashy-meta"
 import {
   PROXY_SECRET_HEADER,
   fromProxy,
@@ -25,7 +25,7 @@ import {
  * at the backend is rewritten to the public `/api/...` path, and redirects to
  * other origins are dropped. Trailing slashes are preserved by default so
  * Django/DRF and other backends work out of the box; set
- * `panelMeta.stripTrailingSlash = true` for backends that redirect them.
+ * `ashyMeta.stripTrailingSlash = true` for backends that redirect them.
  *
  * A `.` or `..` segment (after decoding, so `%2e%2e` too) is refused with 400:
  * `new URL()` would resolve it and the request would leave the path it was
@@ -38,7 +38,7 @@ export const dynamic = "force-dynamic"
 
 // The panel's own security headers (next.config.ts) win: a backend copy of
 // these would weaken or contradict them.
-const PANEL_OWNED = new Set([
+const ASHY_OWNED = new Set([
   "content-security-policy",
   "content-security-policy-report-only",
   "x-frame-options",
@@ -120,7 +120,7 @@ async function forward(
   const base = backend.replace(/\/$/, "")
   const joined = parts.map(encodeURIComponent).join("/")
   const trailing =
-    !panelMeta.stripTrailingSlash && hasTrailingSlash && joined ? "/" : ""
+    !ashyMeta.stripTrailingSlash && hasTrailingSlash && joined ? "/" : ""
   const target = new URL(`${base}/${joined}${trailing}`)
   target.search = request.nextUrl.search
 
@@ -144,9 +144,9 @@ async function forward(
   // as it streams and cut past the limit (the backend sees an aborted request).
   const counted =
     hasBody && request.body ? capped(request.body, MAX_BODY_BYTES) : null
-  // How long the backend may take to start answering (S7): `panelMeta.apiTimeoutMs`,
+  // How long the backend may take to start answering (S7): `ashyMeta.apiTimeoutMs`,
   // else 30 s. Streams (SSE) are not cut: the timer stops once response headers arrive.
-  const headersTimeoutMs = panelMeta.apiTimeoutMs ?? 30_000
+  const headersTimeoutMs = ashyMeta.apiTimeoutMs ?? 30_000
   const waiting = new AbortController()
   const timer = setTimeout(() => waiting.abort(), headersTimeoutMs)
   let upstream: Response
@@ -191,7 +191,7 @@ async function forward(
     const lower = key.toLowerCase()
     if (
       DROP.has(lower) ||
-      PANEL_OWNED.has(lower) ||
+      ASHY_OWNED.has(lower) ||
       lower === "content-encoding"
     )
       return

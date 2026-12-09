@@ -163,7 +163,7 @@ export default function DataDisplayPage() {
           <>
             <code>Time</code> prints UTC with the exact stamp in a tooltip:{" "}
             <code>slot</code> (default), <code>ago</code>, <code>day</code>,{" "}
-            <code>stamp</code>. “Now” comes from <code>PanelProvider</code> (the
+            <code>stamp</code>. “Now” comes from <code>AshyProvider</code> (the
             server’s clock), so the server render and hydration always agree.
           </>
         }

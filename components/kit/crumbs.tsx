@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation"
 
-import { usePanel } from "@/components/kit/panel-context"
+import { useAshy } from "@/components/kit/ashy-context"
 import { ShellBreadcrumb, type NavGroup } from "@/components/kit/shell-nav"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 
@@ -10,7 +10,7 @@ import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
  * Names a path segment in the top bar's breadcrumb from inside a page, e.g.
  * a record id with its name: `<SetCrumb segment="78" label="Nightly backup" />`.
  * Renders nothing; the name goes away when the page unmounts. Needs a
- * PanelProvider and `AppShell breadcrumb={<PanelBreadcrumb … />}`.
+ * AshyProvider and `AppShell breadcrumb={<AshyBreadcrumb … />}`.
  */
 export function SetCrumb({
   segment,
@@ -19,7 +19,7 @@ export function SetCrumb({
   segment: string
   label: string
 }) {
-  const { setCrumb } = usePanel()
+  const { setCrumb } = useAshy()
   // Before paint: on client navigation the raw segment (an id) never shows
   // for a frame before its name.
   useIsomorphicLayoutEffect(() => {
@@ -43,11 +43,12 @@ export function NotFoundCrumb() {
 
 /**
  * The kit breadcrumb with the names pages registered through SetCrumb.
- * `hidden` lists path parts that have no page of their own (a region or
- * a grouping segment): /reports/teams/6 with `hidden={["teams"]}` reads
- * "Reports / <team>".
+ * `hidden` lists path parts or exact paths that have no page of their own (a
+ * region or grouping segment): `/reports/teams/6` with `hidden={["teams"]}` or
+ * `hidden={["/reports/teams"]}` reads "Reports / <team>". Path entries
+ * (starting with `/`) avoid colliding with top-level sections of the same name.
  */
-export function PanelBreadcrumb({
+export function AshyBreadcrumb({
   groups,
   home,
   labels,
@@ -58,13 +59,13 @@ export function PanelBreadcrumb({
   labels?: Record<string, string>
   hidden?: readonly string[]
 }) {
-  const { crumbs } = usePanel()
-  const hide = Object.fromEntries(hidden.map((segment) => [segment, ""]))
+  const { crumbs } = useAshy()
   return (
     <ShellBreadcrumb
       groups={groups}
       home={home}
-      labels={{ ...hide, ...labels, ...crumbs }}
+      labels={{ ...labels, ...crumbs }}
+      hidden={hidden}
     />
   )
 }

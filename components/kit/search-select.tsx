@@ -22,8 +22,9 @@ export type SearchSelectOption = {
 
 /**
  * A pick from many (docs/DESIGN_GUIDELINES.md §5): a searchable Combobox, `h-8`, never a
- * long plain Select. The input shows the picked item while closed and is
- * the search box while open; items truncate with the full text as title.
+ * long plain Select. The input shows the picked item while closed (with its
+ * full text as `title`) and is the search box while open; open option rows
+ * omit `title` so native tooltips never overlap the listbox.
  * The input never grows wider than its column (a 95-character option can't
  * widen a phone form).
  *
@@ -62,6 +63,7 @@ export function SearchSelect({
   // highlighted). Only typing (reason "input-change") sets a query; Base UI
   // also writes the item's string back on pick / close / Escape, which must
   // never become a filter (or the list would open with one row).
+  const [open, setOpen] = useState(false)
   const [query, setQuery] = useState<string | null>(null)
   const filtered = useMemo(() => {
     const q = query?.trim().toLowerCase()
@@ -81,13 +83,25 @@ export function SearchSelect({
       items={options}
       filteredItems={filtered}
       value={selected}
+      open={open}
       inputValue={query ?? selected?.label ?? ""}
       onInputValueChange={(next, details) => {
+        if (details.reason === "escape-key") {
+          details.allowPropagation()
+          return
+        }
         if (details.reason === "input-change") setQuery(next)
         else if (details.reason === "input-clear") setQuery("")
       }}
-      onOpenChange={() => setQuery(null)}
-      onValueChange={(item) => {
+      onOpenChange={(next) => {
+        setOpen(next)
+        setQuery(null)
+      }}
+      onValueChange={(item, details) => {
+        if (details.reason === "escape-key") {
+          details.allowPropagation()
+          return
+        }
         setQuery(null)
         if (item) onChange(item.value)
       }}
@@ -104,7 +118,7 @@ export function SearchSelect({
         aria-describedby={describedBy}
         aria-invalid={invalid || undefined}
         title={
-          selected
+          !open && selected
             ? selected.detail
               ? `${selected.label} (${selected.detail})`
               : selected.label
@@ -120,13 +134,7 @@ export function SearchSelect({
         <ComboboxEmpty>No {noun} match.</ComboboxEmpty>
         <ComboboxList>
           {(item: SearchSelectOption) => (
-            <ComboboxItem
-              key={item.value}
-              value={item}
-              title={
-                item.detail ? `${item.label} (${item.detail})` : item.label
-              }
-            >
+            <ComboboxItem key={item.value} value={item}>
               {/* Two-line lists keep one row height (name + detail line);
                   a name without a detail is centred in it, not top-aligned. */}
               <span

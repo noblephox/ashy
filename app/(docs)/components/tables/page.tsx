@@ -120,13 +120,16 @@ export default function TablesPage() {
         title="FilterBar"
         description={
           <>
-            <code>primary</code> (the state chips with counts) always shows; the
-            fields sit in one overflow-safe <code>OverflowRow</code> from md
-            (collapsing trailing controls into “More (+N)” instead of jumping to
-            a second line) and fold into a “Filters (n)” sheet below it. Clear
-            filters ends the row, disabled while nothing is set, and hands focus
-            to the first control. A bar with one field keeps it inline. The list
-            page wires it to the URL.
+            No labels above and no summary below. Every filter is always on
+            screen: the search, then the pills, wrapping onto a second row when
+            one is not enough. A pill shows its label while unset (“State”)
+            and its value, in the same pill, with its own × once set (“Failed
+            +1 ×”): the pill is the applied-filter chip, and its icon still
+            says which filter it is. A yes/no filter is a checkbox pill. Pills
+            start at a compact minimum width and grow to fit their applied
+            value without truncating. On a phone the bar is the search and a
+            “Filters” button that opens them all in a sheet. Reset appears
+            once two are set. Pass the bar to a table’s <code>filters</code>.
           </>
         }
       >
@@ -140,12 +143,13 @@ export default function TablesPage() {
         title="Column visibility"
         description={
           <>
-            <code>columnsKey</code> adds a Columns menu and remembers the choice
-            per table in localStorage (versioned, hidden ids only, so new
-            columns show). The server and the first paint use the defaults. The
-            name column is <code>hideable: false</code>; a column hidden by
-            width keeps that when shown; the menu hides where{" "}
-            <code>mobileRow</code> takes over.
+            <code>columnsKey</code> enables header right-click{" "}
+            <code>ColumnsContextMenu</code> and remembers hidden ids per table
+            in both <code>localStorage</code> and the <code>panel_cols</code>{" "}
+            SSR cookie so reloads never flash hidden columns. Hidden columns
+            surface a single-click reset pill on the left of{" "}
+            <code>TableFooter</code> (hidden where <code>mobileRow</code> takes
+            over). The primary column stays <code>hideable: false</code>.
           </>
         }
       >
@@ -164,17 +168,17 @@ export default function TablesPage() {
         description={
           <>
             <code>useRowSelection</code> plus <code>selection</code> and{" "}
-            <code>bulkActions</code>: <code>ListTable</code> defaults to an
-            explicit <strong>Select Mode</strong> (<code>selectionMode=&quot;toggle&quot;</code>)
-            so Normal mode keeps full row click targets without checkboxes, and
-            clicking “Select” reveals aligned checkboxes, switches row click to
-            toggle selection, tightens wrapped cells to single-line truncation,
-            and pairs with the sticky <code>BulkBar</code>. Pass{" "}
-            <code>selectionMode=&quot;always&quot;</code> when checkboxes should stay
-            visible permanently. Delete
-            confirms with the names, asks to type the phrase past 10 rows, and
-            ends with an Undo toast. Actions are <code>BulkButton</code>s; when
-            the bar goes away, focus moves to the table.
+            <code>bulkActions</code>: rows show no checkboxes until the
+            operator right-clicks any row to enter Select Mode. Select Mode
+            reveals aligned checkboxes, switches row click to toggle selection,
+            tightens wrapped cells to one line, and opens the 3-zone{" "}
+            <code>BulkBar</code> in the shell’s footer band, where a form’s
+            save bar sits, so nothing above the table moves. “Done” or Esc
+            leaves. Pass <code>selectionMode=&quot;always&quot;</code> when
+            checkboxes should stay visible. Delete confirms with the names,
+            asks to type the phrase past 10 rows, and ends with an Undo toast.
+            Actions are <code>BulkButton</code>s; when the bar goes away, focus
+            moves to the table.
           </>
         }
       >
@@ -194,7 +198,7 @@ export default function TablesPage() {
           <>
             Only the rows in view are drawn: the same columns as DataTable,
             fixed <code>--row-h</code> rows, a sticky header, no selection, and
-            no pages. 20,000 rows here.
+            no pages. 5,000 rows here.
           </>
         }
       >

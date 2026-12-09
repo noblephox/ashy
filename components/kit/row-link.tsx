@@ -123,6 +123,7 @@ export function RowAction({
   description,
   pressed,
   tabIndex,
+  ariaHidden,
   preventShiftTextSelect = false,
   className,
 }: {
@@ -134,6 +135,8 @@ export function RowAction({
   pressed?: boolean
   /** Optional `tabIndex` (e.g. `-1` in Select Mode where the row checkbox owns Tab focus). */
   tabIndex?: number
+  /** Hide from assistive tech when a sibling control (e.g. SelectCell checkbox) owns row a11y. */
+  ariaHidden?: boolean
   /** Prevent Shift+click from highlighting text across rows during range selection. */
   preventShiftTextSelect?: boolean
   className?: string
@@ -143,10 +146,11 @@ export function RowAction({
     <>
       <button
         type="button"
-        aria-label={label}
-        aria-describedby={description ? id : undefined}
-        aria-pressed={pressed}
-        tabIndex={tabIndex}
+        aria-label={ariaHidden ? undefined : label}
+        aria-describedby={!ariaHidden && description ? id : undefined}
+        aria-pressed={ariaHidden ? undefined : pressed}
+        aria-hidden={ariaHidden || undefined}
+        tabIndex={ariaHidden ? -1 : tabIndex}
         data-row-link=""
         onMouseDown={
           preventShiftTextSelect
@@ -162,7 +166,7 @@ export function RowAction({
           className
         )}
       />
-      {description ? (
+      {!ariaHidden && description ? (
         <span id={id} hidden>
           {description}
         </span>

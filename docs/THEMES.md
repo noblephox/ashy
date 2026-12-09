@@ -11,11 +11,11 @@ Theming is split into **two independent axes** on `<html>`:
 | Axis | DOM Attribute | Owner | Persistence | Shortcut |
 |---|---|---|---|---|
 | **Color mode** | `class="dark"` (or absent) | `next-themes` (`components/theme-provider.tsx`) | `localStorage` (`theme`) | `D` (toggles light ↔ dark) |
-| **Color theme** | `data-theme="<id>"` | `useColorTheme()` (`components/theme-provider.tsx`) | Cookie (`panel_theme`) + `localStorage` (`panel:theme`) | Top bar `ThemeSwitcher` & `⌘K` |
+| **Color theme** | `data-theme="<id>"` | `useColorTheme()` (`components/theme-provider.tsx`) | Cookie (`ashy_theme`) + `localStorage` (`ashy:theme`) | Top bar `ThemeSwitcher` & `⌘K` |
 
 ### Why Zero-FOUC Works Under Strict CSP
 1. `proxy.ts` generates a per-request CSP nonce (`lib/csp.ts`), making `app/layout.tsx` dynamic on every request.
-2. `app/layout.tsx` reads the `panel_theme` cookie on the server (`cookies()`) and stamps `data-theme={initialTheme}` directly onto `<html>` in the SSR HTML — **no extra inline script required**.
+2. `app/layout.tsx` reads the `ashy_theme` cookie on the server (`cookies()`) and stamps `data-theme={initialTheme}` directly onto `<html>` in the SSR HTML — **no extra inline script required**.
 3. `next-themes` receives the same CSP `nonce` for its dark-mode no-flash script.
 4. Switching themes in the browser sets `document.documentElement.dataset.theme`, briefly toggles `data-theme-switching` (suppressing CSS transitions for 1 frame so colors swap atomically without muddy mid-frame blends), writes both cookie (`SameSite=Lax`, 1 year) and `localStorage` (for cross-tab `storage` sync), and updates `<meta name="theme-color">` from `getComputedStyle(document.body).backgroundColor`.
 
@@ -29,7 +29,7 @@ Loaded in strict order inside `app/globals.css`:
 app/globals.css   → Tailwind v4 + tw-animate-css + Base UI state variants + @theme inline
   ├── ./themes.css  → Light ([data-theme="..."]) & Dark (.dark[data-theme="..."]) palettes
   ├── ./kit.css     → Semantic status tones (ok/info/warn/danger), surfaces, rows, scrollbars
-  └── ./panel.css   → Project-local overrides (loaded last)
+  └── ./ashy.css   → Project-local overrides (loaded last)
 ```
 
 ### Key Token Groups

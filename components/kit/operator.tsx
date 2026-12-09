@@ -1,7 +1,7 @@
 import { UserRoundIcon } from "lucide-react"
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { DEFAULT_OPERATOR_NAME } from "@/lib/panel-meta"
+import { DEFAULT_OPERATOR_NAME } from "@/lib/ashy-meta"
 
 function initialsFor(name: string): string {
   const parts = name

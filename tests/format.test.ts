@@ -126,9 +126,9 @@ describe("format: durations", () => {
 describe("format: time", () => {
   it("is UTC and relative to the given now, not the browser clock", () => {
     const now = "2026-11-03T12:00:00Z"
-    expect(slot("2026-11-03T09:05:00Z", now)).toBe("3 Nov 09:05")
+    expect(slot("2026-11-03T09:05:00Z", now)).toBe("03 Nov 09:05")
     expect(slot("2025-12-31T23:00:00Z", now)).toBe("31 Dec 2025 23:00")
-    expect(day("2026-11-03T09:05:00Z", now)).toBe("3 Nov")
+    expect(day("2026-11-03T09:05:00Z", now)).toBe("03 Nov")
     expect(hhmm("2026-11-03T09:05:00Z")).toBe("09:05")
     expect(utcDay("2026-11-03T23:59:00Z")).toBe("2026-11-03")
     expect(dayRange("2026-10-18T00:00:00Z", "2026-11-16T00:00:00Z", now)).toBe(

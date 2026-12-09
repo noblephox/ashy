@@ -13,8 +13,11 @@ vi.mock("next/link", () => ({
 }))
 
 import { EntityChip, defineEntities } from "@/components/kit/entity-chip"
+import { FilterBar, FilterField, FilterToggle } from "@/components/kit/filter-bar"
+import * as filterContext from "@/components/kit/filter-context"
 import { orderedKeys, valueText } from "@/components/kit/key-value-grid"
 import { ListTable, type ListColumn } from "@/components/kit/list-table"
+import { MultiSelect } from "@/components/kit/multi-select"
 import { OverflowList } from "@/components/kit/overflow-list"
 import { Pager } from "@/components/kit/pager"
 import { BulkBar } from "@/components/kit/bulk-bar"
@@ -22,7 +25,10 @@ import { Freshness } from "@/components/kit/freshness"
 import { Meter } from "@/components/kit/meter"
 import { OperatorBadge } from "@/components/kit/operator"
 import { PageHeader } from "@/components/kit/page-header"
+import { SearchSelect } from "@/components/kit/search-select"
+import { SelectField } from "@/components/kit/select-field"
 import { ErrorState, LoadingState, NoMatches } from "@/components/kit/states"
+import { Select, SelectItem, SelectTrigger, SelectContent } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
 
 describe("defineEntities / EntityChip", () => {
@@ -349,5 +355,286 @@ describe("web interface guidelines (review fixes)", () => {
     cleanup()
     render(<OperatorBadge name="alice" />)
     expect(screen.getByText("alice")).toBeInTheDocument()
+  })
+})
+
+describe("Pass #15 filter and select kit fixes", () => {
+  afterEach(() => cleanup())
+
+  it("GEN-103: active FilterField triggers announce label and value via aria-label", () => {
+    const { rerender } = render(
+      <FilterField id="owner" label="Owner" active={false}>
+        <SelectField
+          id="owner"
+          labelledBy="owner-label"
+          value="all"
+          onValueChange={() => {}}
+          options={[
+            { value: "all", label: "All owners" },
+            { value: "alice", label: "Alice" },
+          ]}
+        />
+      </FilterField>
+    )
+    const selectTrigger = document.getElementById("owner")!
+    expect(selectTrigger).toHaveAttribute("aria-labelledby", "owner-label")
+    expect(selectTrigger).not.toHaveAttribute("aria-label")
+    expect(selectTrigger).toHaveAccessibleName("Owner")
+
+    rerender(
+      <FilterField id="owner" label="Owner" active onClear={() => {}}>
+        <SelectField
+          id="owner"
+          labelledBy="owner-label"
+          value="alice"
+          onValueChange={() => {}}
+          options={[
+            { value: "all", label: "All owners" },
+            { value: "alice", label: "Alice" },
+          ]}
+        />
+      </FilterField>
+    )
+    expect(selectTrigger).not.toHaveAttribute("aria-labelledby")
+    expect(selectTrigger).toHaveAttribute("aria-label", "Owner: Alice")
+    expect(selectTrigger).toHaveAccessibleName("Owner: Alice")
+
+    cleanup()
+    const { rerender: rerenderMulti } = render(
+      <FilterField id="state" label="State" active={false}>
+        <MultiSelect
+          id="state"
+          labelledBy="state-label"
+          value={[]}
+          onChange={() => {}}
+          options={[
+            { value: "degraded", label: "Degraded" },
+            { value: "failed", label: "Failed" },
+          ]}
+        />
+      </FilterField>
+    )
+    const multiTrigger = document.getElementById("state")!
+    expect(multiTrigger).toHaveAttribute("aria-labelledby", "state-label")
+    expect(multiTrigger).not.toHaveAttribute("aria-label")
+    expect(multiTrigger).toHaveAccessibleName("State")
+
+    rerenderMulti(
+      <FilterField id="state" label="State" active onClear={() => {}}>
+        <MultiSelect
+          id="state"
+          labelledBy="state-label"
+          value={["degraded", "failed"]}
+          onChange={() => {}}
+          options={[
+            { value: "degraded", label: "Degraded" },
+            { value: "failed", label: "Failed" },
+          ]}
+        />
+      </FilterField>
+    )
+    expect(multiTrigger).not.toHaveAttribute("aria-labelledby")
+    expect(multiTrigger).toHaveAttribute("aria-label", "State: Degraded +1")
+    expect(multiTrigger).toHaveAccessibleName("State: Degraded +1")
+  })
+
+  it("GEN-104: SelectField inside unset FilterField keeps aria-selected and checkmark on default option", () => {
+    render(
+      <FilterField id="scope" label="Scope" active={false}>
+        <SelectField
+          id="scope"
+          labelledBy="scope-label"
+          value="all"
+          onValueChange={() => {}}
+          options={[
+            { value: "all", label: "All" },
+            { value: "errors", label: "Errors" },
+          ]}
+        />
+      </FilterField>
+    )
+    fireEvent.click(document.getElementById("scope")!)
+    const allOption = screen.getByRole("option", { name: "All" })
+    expect(allOption).toHaveAttribute("aria-selected", "true")
+    expect(allOption.querySelector("svg")).not.toBeNull()
+    expect(screen.getByRole("option", { name: "Errors" })).toHaveAttribute(
+      "aria-selected",
+      "false"
+    )
+  })
+
+  it("GEN-106: standalone SelectTrigger, SelectField, and MultiSelect use py-0 instead of py-2", () => {
+    const { container } = render(
+      <div>
+        <Select value="a" onValueChange={() => {}}>
+          <SelectTrigger aria-label="Standalone UI select">A</SelectTrigger>
+          <SelectContent>
+            <SelectItem value="a">A</SelectItem>
+          </SelectContent>
+        </Select>
+        <SelectField
+          aria-label="Long select"
+          value="1"
+          onValueChange={() => {}}
+          options={Array.from({ length: 8 }, (_, i) => ({
+            value: String(i + 1),
+            label: `Item ${i + 1}`,
+          }))}
+        />
+        <MultiSelect
+          aria-label="Standalone multi"
+          value={[]}
+          onChange={() => {}}
+          options={[{ value: "a", label: "Alpha" }]}
+        />
+      </div>
+    )
+    const uiTrigger = screen.getByRole("combobox", {
+      name: "Standalone UI select",
+    })
+    const fieldTrigger = screen.getByRole("button", { name: "Long select" })
+    const multiTrigger = screen.getByRole("button", {
+      name: "Standalone multi",
+    })
+    for (const el of [uiTrigger, fieldTrigger, multiTrigger]) {
+      const classes = el.className.split(/\s+/)
+      expect(classes).toContain("py-0")
+      expect(classes).not.toContain("py-2")
+    }
+    expect(container).toBeTruthy()
+  })
+
+  it("GEN-107: SelectField and MultiSelect popovers inside FilterField size to --anchor-width", () => {
+    render(
+      <div>
+        <FilterField id="ff-select" label="Type" active={false}>
+          <SelectField
+            id="ff-select"
+            labelledBy="ff-select-label"
+            value="all"
+            onValueChange={() => {}}
+            options={[
+              { value: "all", label: "All" },
+              { value: "one", label: "One" },
+            ]}
+          />
+        </FilterField>
+        <FilterField id="ff-multi" label="Status" active={false}>
+          <MultiSelect
+            id="ff-multi"
+            labelledBy="ff-multi-label"
+            value={[]}
+            onChange={() => {}}
+            options={[{ value: "ok", label: "OK" }]}
+          />
+        </FilterField>
+      </div>
+    )
+
+    fireEvent.click(document.getElementById("ff-select")!)
+    let content = document.querySelector("[data-slot=select-content]")!
+    expect(content.className).toContain("min-w-[max(var(--anchor-width),13rem)]")
+    expect(content.className).toContain("max-w-[calc(100vw-2rem)]")
+    expect(content.className.split(/\s+/)).not.toContain("w-52")
+    expect(content.className.split(/\s+/)).not.toContain("w-72")
+    fireEvent.click(document.getElementById("ff-select")!)
+
+    fireEvent.click(document.getElementById("ff-multi")!)
+    content = document.querySelector("[data-slot=select-content]")!
+    expect(content.className).toContain("min-w-[max(var(--anchor-width),13rem)]")
+    expect(content.className).toContain("max-w-[calc(100vw-2rem)]")
+    expect(content.className.split(/\s+/)).not.toContain("w-52")
+    expect(content.className.split(/\s+/)).not.toContain("w-72")
+  })
+
+  it("GEN-108: FilterField, FilterToggle, and desktop Reset scale to h-10 on coarse pointers", () => {
+    const { container } = render(
+      <FilterBar onClear={() => {}}>
+        <FilterField id="env" label="Env" active onClear={() => {}}>
+          <SelectField
+            id="env"
+            labelledBy="env-label"
+            value="prod"
+            onValueChange={() => {}}
+            options={[{ value: "prod", label: "Prod" }]}
+          />
+        </FilterField>
+        <FilterToggle checked onCheckedChange={() => {}}>
+          Has errors
+        </FilterToggle>
+      </FilterBar>
+    )
+    const field = container.querySelector("[data-slot=filter-field]")!
+    const toggle = container.querySelector("[data-slot=filter-toggle]")!
+    const reset = container.querySelector("[data-slot=filter-reset]")!
+    const clear = container.querySelector("[data-slot=filter-clear]")!
+
+    expect(field.className.split(/\s+/)).toContain("pointer-coarse:h-10")
+    expect(toggle.className.split(/\s+/)).toContain("pointer-coarse:h-10")
+    expect(reset.className.split(/\s+/)).toContain("pointer-coarse:h-10")
+    expect(clear.className.split(/\s+/)).toContain("pointer-coarse:size-7")
+    expect(clear.className.split(/\s+/)).toContain("pointer-coarse:mr-[5px]")
+  })
+
+  it("GEN-112: MultiSelect with pinned options filters pinned items and suppresses bogus No matches", () => {
+    render(
+      <MultiSelect
+        aria-label="Projects"
+        value={[]}
+        onChange={() => {}}
+        searchAt={2}
+        options={[
+          { value: "unassigned", label: "Unassigned" },
+          { value: "alpha", label: "Alpha", separator: true },
+          { value: "beta", label: "Beta" },
+          { value: "gamma", label: "Gamma" },
+        ]}
+      />
+    )
+    fireEvent.click(screen.getByRole("button", { name: "Projects" }))
+    const search = screen.getByRole("searchbox")
+
+    // Matches pinned option only: no "No matches." and no separator
+    fireEvent.change(search, { target: { value: "unass" } })
+    expect(
+      screen.getByRole("option", { name: "Unassigned" })
+    ).toBeInTheDocument()
+    expect(screen.queryByText("No matches.")).toBeNull()
+    expect(screen.queryByRole("separator")).toBeNull()
+
+    // Matches rest option only: pinned option hidden, no separator, no "No matches."
+    fireEvent.change(search, { target: { value: "beta" } })
+    expect(screen.queryByRole("option", { name: "Unassigned" })).toBeNull()
+    expect(screen.getByRole("option", { name: "Beta" })).toBeInTheDocument()
+    expect(screen.queryByText("No matches.")).toBeNull()
+    expect(screen.queryByRole("separator")).toBeNull()
+
+    // Matches neither pinned nor rest: shows "No matches."
+    fireEvent.change(search, { target: { value: "zzzzz" } })
+    expect(screen.getByText("No matches.")).toBeInTheDocument()
+  })
+
+  it("GEN-113: SearchSelect omits native title on open option rows", () => {
+    render(
+      <SearchSelect
+        options={[
+          { value: "1", label: "Ozon Tier-1", detail: "12 series" },
+          { value: "2", label: "EU Core", detail: "8 series" },
+        ]}
+        value="1"
+        onChange={() => {}}
+        placeholder="Pick squad"
+      />
+    )
+    fireEvent.click(screen.getByRole("button", { name: "Show options" }))
+    const options = screen.getAllByRole("option")
+    expect(options.length).toBe(2)
+    for (const opt of options) {
+      expect(opt).not.toHaveAttribute("title")
+    }
+  })
+
+  it("GUIDE-08: dead FilterSizer export is removed from filter-context", () => {
+    expect("FilterSizer" in filterContext).toBe(false)
   })
 })

@@ -185,9 +185,9 @@ export default function StatesPage() {
           </>
         }
       >
-        <Source file="app/demo/(panel)/loading.tsx" />
-        <Source file="app/demo/(panel)/error.tsx" />
-        <Source file="app/demo/(panel)/not-found.tsx" />
+        <Source file="app/demo/(ashy)/loading.tsx" />
+        <Source file="app/demo/(ashy)/error.tsx" />
+        <Source file="app/demo/(ashy)/not-found.tsx" />
       </DocSection>
 
       <DocSection

@@ -176,8 +176,8 @@ export function LoadingState({
 
 /**
  * A table's empty row when filters exclude everything: one line. The way
- * out is the filter bar's own "Clear filters" (always on screen while a
- * filter is set), so the row carries no second Clear button. `what` is the
+ * out is the filter bar itself (each set filter's own × and Reset stay on
+ * screen above an empty table), so the row carries no second Clear button. `what` is the
  * plural as the panel spells it ("jobs", or "Projects" for a named entity).
  */
 export function NoMatches({ what = "rows" }: { what?: string }) {
@@ -293,12 +293,13 @@ export function PageSkeleton({
         />
       ) : null}
       {variant === "list" ? (
-        <div className="grid gap-3">
+        <div className="grid gap-2">
           {showFilters ? (
-            <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
-              <Skeleton className="h-8 w-64 max-w-full" />
-              <Skeleton className="h-8 w-36" />
-              <Skeleton className="h-8 w-36" />
+            <div className="flex flex-wrap items-center gap-2">
+              <Skeleton className="h-8 w-[312px] max-w-full max-sm:flex-1" />
+              <Skeleton className="h-8 w-28 max-sm:hidden" />
+              <Skeleton className="h-8 w-28 max-sm:hidden" />
+              <Skeleton className="h-8 w-32 max-sm:hidden" />
             </div>
           ) : null}
           <div className="overflow-clip surface">
@@ -311,6 +312,9 @@ export function PageSkeleton({
                 <Skeleton className={cn("w-full", rowHeight)} />
               </div>
             ))}
+          </div>
+          <div className="flex items-center justify-end">
+            <Skeleton className="h-8 w-44" />
           </div>
         </div>
       ) : variant === "detail" ? (

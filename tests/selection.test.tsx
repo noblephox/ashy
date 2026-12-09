@@ -139,6 +139,20 @@ describe("useRowSelection", () => {
     expect(result.current.ids).toEqual(["a"])
     expect(result.current.isSelected("c")).toBe(false)
   })
+
+  it("sets clearedByReset even when rowIds is already filtered in the same render as resetKey", () => {
+    const { result, rerender } = renderHook(
+      ({ q, rowIds }) => useRowSelection({ resetKey: q, rowIds }),
+      { initialProps: { q: "", rowIds: ["a", "b", "c"] } }
+    )
+    act(() => result.current.toggle("a", true))
+    expect(result.current.count).toBe(1)
+
+    // Filter changes AND filters out "a" in the exact same render.
+    rerender({ q: "only-b", rowIds: ["b"] })
+    expect(result.current.count).toBe(0)
+    expect(result.current.clearedByReset).toBe(true)
+  })
 })
 
 type Row = { name: string; items: number }
@@ -168,6 +182,7 @@ function Harness({
       rowHref={(r) => `/r/${r.name}`}
       rowLabel={(r) => `Open ${r.name}`}
       selection={selection}
+        selectionMode="always"
       selectLabel={(r) => `Select ${r.name}`}
       bulkActions={(ids) => <button type="button">Act on {ids.length}</button>}
       empty="none"
@@ -303,40 +318,100 @@ describe("ListTable selection & Select Mode", () => {
     )
   }
 
-  it("defaults to Normal mode with clickable rows and no checkboxes, then enters Select Mode cleanly", () => {
+  it("defaults to Normal mode with clickable rows and no checkboxes, then enters Select Mode on row right-click", () => {
     const onOpen = vi.fn()
-    render(<Paged page={ROWS.slice(0, 2)} onRowOpen={onOpen} />)
+    const { container } = render(
+      <Paged page={ROWS.slice(0, 2)} onRowOpen={onOpen} />
+    )
 
     // Normal mode: zero checkboxes, clicking row opens it via onRowOpen.
     expect(screen.queryAllByRole("checkbox")).toHaveLength(0)
     fireEvent.click(screen.getByRole("button", { name: "Open alpha" }))
     expect(onOpen).toHaveBeenCalledWith(ROWS[0])
 
-    // Enter Select Mode via toolbar "Select" button.
-    fireEvent.click(screen.getByRole("button", { name: "Select" }))
+    // Enter Select Mode via right-click on first row (also selects that row).
+    fireEvent.contextMenu(container.querySelector("tbody tr")!)
     expect(
       screen.getByRole("checkbox", { name: "Select alpha" })
-    ).toBeInTheDocument()
+    ).toHaveAttribute("aria-checked", "true")
     expect(
       screen.getByRole("table", { name: "Rows" })
     ).toHaveAttribute("data-select-mode", "true")
 
-    // Clicking row in Select Mode toggles selection instead of opening, without doubling Tab stops.
+    // Clicking row in Select Mode toggles selection instead of opening, without
+    // duplicating accessible row controls (RowAction is aria-hidden + tabIndex -1).
     onOpen.mockClear()
-    const rowToggleBtn = screen.getByRole("button", { name: "Select beta" })
+    expect(screen.queryByRole("button", { name: "Select beta" })).toBeNull()
+    const betaRow = container.querySelectorAll("tbody tr")[1]!
+    const rowToggleBtn = betaRow.querySelector<HTMLButtonElement>("[data-row-link]")!
+    expect(rowToggleBtn).toHaveAttribute("aria-hidden", "true")
     expect(rowToggleBtn).toHaveAttribute("tabindex", "-1")
     fireEvent.click(rowToggleBtn)
     expect(checked("beta")).toBe("true")
     expect(onOpen).not.toHaveBeenCalled()
 
-    // Clicking "Done" clears selection and returns to Normal mode.
+    // Clicking "Done" in the footer clears selection and returns to Normal mode.
     fireEvent.click(screen.getByRole("button", { name: "Done" }))
     expect(screen.queryAllByRole("checkbox")).toHaveLength(0)
   })
 
-  it("keeps Done exit button visible when rows become empty during Select Mode", () => {
-    const { rerender } = render(<Paged page={ROWS.slice(0, 2)} />)
-    fireEvent.click(screen.getByRole("button", { name: "Select" }))
+  it("marks non-select cell content inert in Select Mode so inner links and buttons cannot be focused or activated", () => {
+    const innerClick = vi.fn()
+    const colsWithButton: ListColumn<Row>[] = [
+      {
+        id: "name",
+        header: "Name",
+        wrap: "clamp-2",
+        cell: (r) => (
+          <button type="button" onClick={innerClick}>
+            Inspect {r.name}
+          </button>
+        ),
+      },
+      {
+        id: "items",
+        header: "Items",
+        cell: (r) => (
+          // eslint-disable-next-line no-restricted-syntax -- fixture inner link to verify Select Mode inert wrapper
+          <a href={`/items/${r.name}`}>{r.items}</a>
+        ),
+      },
+    ]
+    function InertHarness() {
+      const selection = useRowSelection()
+      return (
+        <ListTable
+          label="Inert rows"
+          columns={colsWithButton}
+          rows={ROWS.slice(0, 2)}
+          getRowId={(r) => r.name}
+          selection={selection}
+          selectLabel={(r) => `Select ${r.name}`}
+          bulkActions={() => null}
+          empty="none"
+        />
+      )
+    }
+
+    const { container } = render(<InertHarness />)
+    expect(
+      screen.getByRole("button", { name: "Inspect alpha" }).closest("[inert]")
+    ).toBeNull()
+
+    fireEvent.contextMenu(container.querySelector("tbody tr")!)
+    expect(
+      screen.getByRole("button", { name: "Inspect alpha" }).closest("[inert]")
+    ).not.toBeNull()
+    expect(
+      container.querySelector('a[href="/items/alpha"]')?.closest("[inert]")
+    ).not.toBeNull()
+    // SelectCell checkbox itself is NOT inert.
+    expect(box("alpha").closest("[inert]")).toBeNull()
+  })
+
+  it("keeps Done exit button visible in footer when rows become empty during Select Mode", () => {
+    const { container, rerender } = render(<Paged page={ROWS.slice(0, 2)} />)
+    fireEvent.contextMenu(container.querySelector("tbody tr")!)
     rerender(<Paged page={[]} />)
     expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: "Done" }))
@@ -344,9 +419,9 @@ describe("ListTable selection & Select Mode", () => {
   })
 
   it("keeps other pages' ids; the header covers this page", () => {
-    const { rerender } = render(<Paged page={ROWS.slice(0, 2)} />)
-    fireEvent.click(screen.getByRole("button", { name: "Select" }))
-    fireEvent.click(box("alpha"))
+    const { container, rerender } = render(<Paged page={ROWS.slice(0, 2)} />)
+    fireEvent.contextMenu(container.querySelector("tbody tr")!)
+    expect(checked("alpha")).toBe("true")
     rerender(<Paged page={ROWS.slice(2)} />)
     const all = screen.getByRole("checkbox", {
       name: "Select all rows on this page",

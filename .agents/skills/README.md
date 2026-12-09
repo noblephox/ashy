@@ -6,7 +6,7 @@ This directory holds progressive-disclosure `SKILL.md` packages for coding agent
 
 | Folder | Tracked in Git? | Source |
 |---|---|---|
-| `panel/` | **Yes** | Repo-owned skill for operating `panel` (`components/kit/*`, anti-slop rules, verification loop). |
+| `ashy/` | **Yes** | Repo-owned skill for operating `ashy` (`components/kit/*`, anti-slop rules, verification loop, `IMPROVE.md` upstream boundary). |
 | `shadcn/` | No (gitignored) | Pinned in `skills-lock.json` (`shadcn-ui/ui`). Restore with `npx --yes skills install -a antigravity --copy -y`. |
 | `getting-started/`, `table-state/` | No (gitignored) | Bundled in `node_modules/@tanstack/react-table`. Sync with `npx --yes skills sync --include '@tanstack/react-table#getting-started' --include '@tanstack/react-table#table-state' -a antigravity --copy -y`. |
 

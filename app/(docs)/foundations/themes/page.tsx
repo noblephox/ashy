@@ -71,7 +71,7 @@ export default function ThemesPage() {
           items={[
             {
               rule: "Zero-FOUC SSR via cookie",
-              why: "app/layout.tsx reads the panel_theme cookie on the server and stamps data-theme onto <html> before first paint — subtle shadcn-grade OKLCH undertones (C ≈ 0.002–0.005) add character without recoloring the canvas.",
+              why: "app/layout.tsx reads the ashy_theme cookie on the server and stamps data-theme onto <html> before first paint — subtle shadcn-grade OKLCH undertones (C ≈ 0.002–0.005) add character without recoloring the canvas.",
             },
             {
               rule: "Orthogonal light/dark mode",

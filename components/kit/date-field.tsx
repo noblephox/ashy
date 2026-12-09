@@ -10,7 +10,7 @@ import {
   type ComponentType,
 } from "react"
 import dynamic from "next/dynamic"
-import { CalendarIcon, XIcon } from "lucide-react"
+import { CalendarIcon, ChevronDownIcon, XIcon } from "lucide-react"
 
 import {
   clampDate,
@@ -23,8 +23,12 @@ import {
   type DateDirection,
   type SingleDatePreset,
 } from "@/components/kit/date-field-days"
+import {
+  filterTriggerClass,
+  useFilterField,
+} from "@/components/kit/filter-context"
 import { formBarPadding } from "@/components/kit/form-bar"
-import { useNow } from "@/components/kit/panel-context"
+import { useNow } from "@/components/kit/ashy-context"
 import type UnifiedDateCalendarType from "@/components/kit/unified-date-calendar"
 import type { CalendarQuickAction } from "@/components/kit/unified-date-calendar"
 import { Button } from "@/components/ui/button"
@@ -42,20 +46,21 @@ export type { DateDirection, SingleDatePreset }
 
 export function UnifiedCalendarSkeleton() {
   return (
-    <div aria-busy="true" className="flex h-[338px] w-[410px] flex-row">
-      <div className="flex w-[116px] shrink-0 flex-col justify-between border-r border-border p-2">
-        <div className="flex flex-col gap-1">
+    <div
+      aria-busy="true"
+      className="flex w-[294px] flex-col sm:h-[338px] sm:w-[430px] sm:flex-row"
+    >
+      <div className="order-2 flex w-[294px] shrink-0 flex-col gap-1.5 border-t border-border px-2.5 py-2 sm:order-1 sm:w-[136px] sm:justify-between sm:gap-2 sm:border-t-0 sm:border-r sm:p-2">
+        <div className="flex flex-row flex-wrap gap-1 sm:flex-col sm:flex-nowrap sm:gap-0.5">
           {Array.from({ length: 6 }, (_, i) => (
-            <Skeleton key={i} className="h-7 w-full rounded-md" />
+            <Skeleton key={i} className="h-7 w-14 rounded-md sm:h-8 sm:w-full" />
           ))}
         </div>
-        <div className="flex flex-col gap-1 border-t border-border pt-2">
-          <Skeleton className="h-7 w-full rounded-md" />
-          <Skeleton className="h-7 w-full rounded-md" />
-          <Skeleton className="h-7 w-full rounded-md" />
+        <div className="flex flex-col gap-1 border-t border-border pt-1.5 sm:pt-2">
+          <Skeleton className="h-7 w-full rounded-md sm:h-8" />
         </div>
       </div>
-      <div className="flex w-[294px] flex-col gap-3 p-3">
+      <div className="order-1 flex w-[294px] flex-col gap-3 p-3 sm:order-2">
         <div className="flex h-8 items-center justify-between gap-2">
           <div className="flex gap-0.5">
             <Skeleton className="size-7 rounded-md" />
@@ -121,12 +126,12 @@ function localTodayIso(): string {
   return formatDay(new Date(now.getFullYear(), now.getMonth(), now.getDate()))
 }
 
-/** "Dec 5, 2026" (in the panel's locale): never the ambiguous 05/12 an OS date input shows. */
+/** "Dec 05, 2026" (in the panel's locale): always 2-digit day, never ambiguous 05/12. */
 function longDay(value: string): string {
   const date = parseDay(value)
   return date
     ? date.toLocaleDateString(kitConfig.numbers.locale || "en-US", {
-        day: "numeric",
+        day: "2-digit",
         month: "short",
         year: "numeric",
       })
@@ -134,14 +139,15 @@ function longDay(value: string): string {
 }
 
 /**
- * THE single-date picker (docs/DESIGN_GUIDELINES.md §5): a fixed-width `h-8`
+ * THE single-date picker (docs/DESIGN_GUIDELINES.md §5): a content-sized `h-8`
  * outline trigger with the calendar icon on the left and right-aligned date
  * ("Nov 18, 2026") that opens the shared single-month `UnifiedDateCalendar`
- * with a left quick-action + `Apply` / `Clear` / `Cancel` sidemenu.
+ * with a left quick-action + `Apply` sidemenu.
  *
  * Clicking days or quick actions stages a draft inside the popover; `Apply`
- * commits it, `Clear` clears the draft, and `Cancel` / `Esc` / outside click
- * discards any uncommitted changes.
+ * commits it, and `Esc` / outside click discards any uncommitted changes.
+ * Standalone pickers default to `clearable = true` (pass `clearable={false}`
+ * for required fields).
  */
 export function DateField({
   id,
@@ -149,8 +155,7 @@ export function DateField({
   defaultValue,
   onChange,
   placeholder = "Pick a date",
-  clearable = false,
-  allowClear = true,
+  clearable = true,
   disabled: isDisabled = false,
   direction = "any",
   presets,
@@ -169,10 +174,8 @@ export function DateField({
   defaultValue?: string
   onChange?: (value: string) => void
   placeholder?: string
-  /** Optional inline clear (`×`) on the trigger itself (Clear is also in the left rail). */
+  /** Inline clear (`×`) on the standalone trigger (default `true`; pass `false` for required fields). */
   clearable?: boolean
-  /** Show the `Clear` button inside the left sidemenu rail (default `true`). */
-  allowClear?: boolean
   disabled?: boolean
   /** Restrict selectable days to past (`<= today`), future (`>= today`), or any. */
   direction?: DateDirection
@@ -212,8 +215,7 @@ export function DateField({
     return () => (window.cancelIdleCallback ?? window.clearTimeout)(handle)
   }, [])
 
-  const todayIso =
-    today ?? (panelNow ? panelNow.slice(0, 10) : clientToday)
+  const todayIso = today ?? (panelNow ? panelNow.slice(0, 10) : clientToday)
   const todayDate = useMemo(() => {
     const parsed = parseDay(todayIso)
     if (parsed) return parsed
@@ -231,9 +233,9 @@ export function DateField({
   )
   const clampedTodayIso = formatDay(clampedTodayDate)
 
-  const [uncontrolledValue, setUncontrolledValue] = useState<string | undefined>(
-    defaultValue
-  )
+  const [uncontrolledValue, setUncontrolledValue] = useState<
+    string | undefined
+  >(defaultValue)
   const isControlled = value !== undefined
   const activeValue = isControlled
     ? value
@@ -271,7 +273,19 @@ export function DateField({
   }, [presets, direction, todayDate, minDate, maxDate, draft])
 
   const display = activeValue ? longDay(activeValue) : ""
-  const showTriggerClear = clearable && Boolean(activeValue) && !isDisabled
+  // Inside a FilterField: the field's pill, named by the field while unset.
+  const field = useFilterField()
+  const effectiveClearable = clearable && !field
+  const showTriggerClear =
+    effectiveClearable && Boolean(activeValue) && !isDisabled
+  const triggerAriaLabel =
+    field && field.active && display
+      ? `${field.label}: ${display}`
+      : ariaLabel
+        ? `${ariaLabel}: ${display || placeholder}`
+        : undefined
+  const triggerLabelledBy =
+    field && field.active && display ? undefined : labelledBy
 
   const triggerEl = (
     <PopoverTrigger
@@ -282,35 +296,61 @@ export function DateField({
           variant="outline"
           size={size}
           disabled={isDisabled}
+          {...(!effectiveClearable && !field
+            ? { "data-slot": "date-field" }
+            : undefined)}
           data-active={display ? "true" : undefined}
-          aria-label={
-            ariaLabel ? `${ariaLabel}: ${display || placeholder}` : undefined
-          }
-          aria-labelledby={labelledBy}
+          aria-label={triggerAriaLabel}
+          aria-labelledby={triggerLabelledBy}
           aria-describedby={describedBy}
           aria-invalid={invalid || undefined}
           onPointerEnter={() => void loadUnifiedCalendar()}
           onFocus={() => void loadUnifiedCalendar()}
           className={cn(
-            clearable ? "w-full min-w-0" : "w-auto",
+            effectiveClearable ? "w-full min-w-0" : "w-auto",
             showTriggerClear && "pr-8",
             "justify-between gap-2 text-sm font-normal tabular-nums",
             display &&
+              !field &&
               "border-foreground/30 bg-muted/60 font-medium text-foreground dark:border-foreground/30 dark:bg-input/55",
-            !clearable && className
+            !effectiveClearable && className,
+            filterTriggerClass(field),
+            field && "justify-start",
+            field?.active && "font-medium"
           )}
         />
       }
     >
-      <CalendarIcon data-icon="inline-start" aria-hidden="true" />
-      <span
-        className={cn(
-          "truncate text-right",
-          !display && "text-muted-foreground"
-        )}
-      >
-        {display || placeholder}
-      </span>
+      {field ? (
+        <CalendarIcon
+          className="size-3.5 shrink-0 text-muted-foreground"
+          aria-hidden="true"
+        />
+      ) : (
+        <CalendarIcon data-icon="inline-start" aria-hidden="true" />
+      )}
+      {field ? (
+        <span className="min-w-0 flex-1 truncate text-left">
+          {display || field.label}
+        </span>
+      ) : (
+        <span
+          className={cn(
+            "truncate text-right",
+            !display && "text-muted-foreground"
+          )}
+        >
+          {display || placeholder}
+        </span>
+      )}
+      {/* In a FilterField it opens like the selects beside it (last child:
+          the field's × hides it). */}
+      {field ? (
+        <ChevronDownIcon
+          className="ml-auto size-4 text-muted-foreground"
+          aria-hidden="true"
+        />
+      ) : null}
     </PopoverTrigger>
   )
 
@@ -325,13 +365,14 @@ export function DateField({
           setCollisionPadding((prev) =>
             prev.bottom === pad.bottom ? prev : pad
           )
-        } else {
-          setDraft(committedDate)
         }
         setOpen(next)
       }}
+      onOpenChangeComplete={(next) => {
+        if (!next) setDraft(committedDate)
+      }}
     >
-      {clearable ? (
+      {effectiveClearable ? (
         <div
           data-slot="date-field"
           className={cn("relative inline-flex w-auto items-center", className)}
@@ -346,7 +387,7 @@ export function DateField({
                 commit("")
                 triggerRef.current?.focus()
               }}
-              className="absolute right-1 inline-flex size-6 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className="absolute right-[3px] inline-flex size-6 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               <XIcon className="size-3.5" aria-hidden="true" />
             </button>
@@ -357,8 +398,9 @@ export function DateField({
       )}
       <PopoverContent
         align="start"
+        sideOffset={6}
         collisionPadding={collisionPadding}
-        className="w-auto rounded-[10px] p-0 transition-[opacity,translate] will-change-[opacity,translate] data-starting-style:scale-100 data-ending-style:scale-100"
+        className="w-auto rounded-lg p-0 transition-[opacity,translate] will-change-[opacity,translate] data-ending-style:scale-100 data-starting-style:scale-100"
         ref={popup}
         initialFocus={() => dayToFocus(popup.current)}
       >
@@ -372,18 +414,13 @@ export function DateField({
           disabled={disabled}
           today={todayDate}
           presets={resolvedPresets}
-          canApply={Boolean(draft) || allowClear}
-          canClear={allowClear}
+          canApply={Boolean(draft)}
           onSelectDay={(date) => {
             if (date) setDraft(date)
           }}
           onApply={() => {
-            commit(draft ? formatDay(draft) : "")
-            setOpen(false)
-          }}
-          onClear={() => setDraft(undefined)}
-          onCancel={() => {
-            setDraft(committedDate)
+            if (!draft) return
+            commit(formatDay(draft))
             setOpen(false)
           }}
         />
@@ -404,6 +441,7 @@ export function DateTimeField({
   value,
   onChange,
   label,
+  clearable = true,
   direction = "any",
   min,
   max,
@@ -420,6 +458,8 @@ export function DateTimeField({
   onChange: (value: string) => void
   /** Accessible name of the pair ("From (UTC)"). */
   label: string
+  /** Inline clear (`×`) on the date trigger (default `true`; pass `false` for required fields). */
+  clearable?: boolean
   direction?: DateDirection
   min?: string
   max?: string
@@ -455,6 +495,7 @@ export function DateTimeField({
         <DateField
           id={id}
           value={day}
+          clearable={clearable}
           direction={direction}
           min={min}
           max={max}

@@ -912,6 +912,7 @@ export function TablesMatrixScreen() {
           multiline={listMode === "multiline"}
           columnsKey="matrix-full-list-v1"
           selection={fullSelection}
+          selectionMode="toggle"
           selectLabel={(r) => `Select ${r.name}`}
           bulkActions={(ids) => (
             <BulkButton onClick={() => recordOpen(`bulk:${ids.length}`)}>
@@ -986,6 +987,7 @@ export function TablesMatrixScreen() {
                 onRowOpen={(r) => recordOpen(`drawer:${r.id}`)}
                 rowLabel={(r) => `Inspect ${r.name}`}
                 selection={asideSelection}
+                selectionMode="toggle"
                 selectLabel={(r) => `Select ${r.name}`}
                 bulkActions={(ids) => (
                   <BulkButton
@@ -1172,6 +1174,7 @@ export function TablesMatrixScreen() {
               sort={sort}
               onSortChange={setSort}
               selection={labSelection}
+              selectionMode="toggle"
               selectLabel={(r) => `Select ${r.name}`}
               bulkActions={(ids) => (
                 <BulkButton
@@ -1280,6 +1283,7 @@ export function TablesMatrixScreen() {
               rows={STRESS_ROWS}
               getRowId={(r) => r.id}
               selection={scaleSelection}
+              selectionMode="toggle"
               selectLabel={(r) => `Select ${r.name}`}
               bulkActions={(ids) => (
                 <BulkButton

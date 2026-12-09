@@ -27,18 +27,18 @@ const SECTIONS = [
 export default function OverviewPage() {
   return (
     <DocPage
-      title="Panel"
+      title="Ashy"
       lead={
         <>
           <p>
             A self-contained Next.js 16, Tailwind CSS v4, and Base UI template
-            for internal operations and admin panels. It ships the shell,
+            for internal operations and admin consoles. It ships the shell,
             layouts, dynamic shadcn OKLCH themes, components, data hooks, and a
-            complete Workspace demo out of the box.
+            full Operations Fleet demo out of the box.
           </p>
           <p className="mt-3">
             Start a new repository from this template, adjust{" "}
-            <code className="font-mono text-sm">lib/panel-meta.ts</code> and{" "}
+            <code className="font-mono text-sm">lib/ashy-meta.ts</code> and{" "}
             <code className="font-mono text-sm">kit.config.ts</code>, and build
             screens from{" "}
             <code className="font-mono text-sm">components/kit</code>,{" "}

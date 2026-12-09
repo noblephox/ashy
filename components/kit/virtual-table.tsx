@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 
 import {
   columnFilteringFeature,
@@ -24,7 +24,11 @@ import {
 } from "@tanstack/react-table"
 import { useVirtualizer } from "@tanstack/react-virtual"
 
-import { TableToolbar } from "@/components/kit/columns-menu"
+import {
+  ColumnsContextMenu,
+  TableFooter,
+  TableStrip,
+} from "@/components/kit/columns-menu"
 import {
   columnOptionsOf,
   flattenTanStackLeafColumns,
@@ -35,6 +39,7 @@ import {
 import { RowAction, RowLink } from "@/components/kit/row-link"
 import { SortHead } from "@/components/kit/sort-head"
 import {
+  buildTableBudgetCss,
   columnHeadStyle,
   parseLegacyResponsiveVisibility,
   tableColumnClass,
@@ -135,7 +140,8 @@ export function VirtualTable<TData extends RowData>({
   empty,
   columnsKey,
   defaultHidden,
-  toolbar,
+  filters,
+  summary,
   className,
 }: {
   /** The table's accessible name ("Feed products"). */
@@ -160,7 +166,10 @@ export function VirtualTable<TData extends RowData>({
   empty: React.ReactNode
   columnsKey?: string
   defaultHidden?: readonly string[]
-  toolbar?: React.ReactNode
+  /** Above the table (`TableStrip`): a FilterBar. */
+  filters?: React.ReactNode
+  /** Left side of `TableFooter` ("12,480 products"). */
+  summary?: React.ReactNode
   className?: string
 }) {
   const options = useMemo(() => columnOptionsOf(columns), [columns])
@@ -174,10 +183,10 @@ export function VirtualTable<TData extends RowData>({
     [visibility.hidden]
   )
   const [sorting, setSorting] = useState<SortingState>(initialSorting)
-  const stableGetRowId = useCallback(
-    (row: TData) => getRowId(row),
-    [getRowId]
+  const [headerMenu, setHeaderMenu] = useState<{ x: number; y: number } | null>(
+    null
   )
+  const stableGetRowId = useCallback((row: TData) => getRowId(row), [getRowId])
   const scroller = useRef<HTMLDivElement>(null)
   const theadRef = useRef<HTMLTableSectionElement>(null)
   const [rowHeight, setRowHeight] = useState(ROW_H)
@@ -218,16 +227,29 @@ export function VirtualTable<TData extends RowData>({
       const legacy = parseLegacyResponsiveVisibility(c.className)
       return Boolean(
         c.priority ||
-          c.minWidth ||
-          legacy.viewportMinPx !== null ||
-          legacy.containerMinPx !== null ||
-          legacy.alwaysHidden
+        c.minWidth ||
+        legacy.viewportMinPx !== null ||
+        legacy.containerMinPx !== null ||
+        legacy.alwaysHidden
       )
     })
 
+  const openColumnsAtElement = useCallback((el: HTMLElement) => {
+    const rect = el.getBoundingClientRect()
+    setHeaderMenu({ x: rect.left, y: rect.bottom + 4 })
+  }, [])
+
+  const budgetScopeId = useId()
   const budget = useTableColumnBudget(scroller, userBudgetItems, {
     enabled: hasBudgetRules,
   })
+  const ssrBudgetCss = useMemo(
+    () =>
+      hasBudgetRules && !budget.measured
+        ? buildTableBudgetCss(budgetScopeId, userBudgetItems)
+        : "",
+    [hasBudgetRules, budget.measured, budgetScopeId, userBudgetItems]
+  )
 
   const effectiveColumnVisibility = useMemo(() => {
     if (!budget.measured || budget.hiddenIds.size === 0) {
@@ -285,7 +307,7 @@ export function VirtualTable<TData extends RowData>({
     // Server render: the first screen of rows.
     initialRect: { width: 0, height },
     // The header is sticky over the rows: keep focused rows clear of it.
-    scrollPaddingStart: 36,
+    scrollPaddingStart: headerHeight,
     // React 19: no flushSync from inside a scroll handler.
     useFlushSync: false,
   })
@@ -336,28 +358,27 @@ export function VirtualTable<TData extends RowData>({
     : 0
 
   return (
-    <div className={cn("grid min-w-0 gap-3", className)}>
-      {rows.length > 0 && (toolbar || columnsKey) ? (
-        <TableToolbar
-          visibility={columnsKey ? visibility : undefined}
-          menuClassName={mobileRow ? "max-sm:hidden" : undefined}
-        >
-          {toolbar}
-        </TableToolbar>
-      ) : null}
+    <div
+      data-slot="virtual-table"
+      className={cn("grid min-w-0 gap-2", className)}
+    >
+      <TableStrip filters={filters} />
+      <div className="grid min-w-0 gap-2">
       <div
         ref={scroller}
         data-slot="virtual-table-scroll"
+        data-table-budget={ssrBudgetCss ? budgetScopeId : undefined}
         onKeyDown={onKeyDown}
         role="region"
         aria-label={`${label}, ${num(rows.length)} rows, scrolls`}
         tabIndex={0}
         style={{ maxHeight: height }}
         className={cn(
-          "min-w-0 scroll-pt-9 overflow-auto surface @container/table outline-none [overflow-anchor:none] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+          "@container/table min-w-0 scroll-pt-9 overflow-auto surface outline-none [overflow-anchor:none] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
           mobileRow && "max-sm:hidden"
         )}
       >
+        {ssrBudgetCss ? <style>{ssrBudgetCss}</style> : null}
         {/* Keeping a stable total minHeight wrapper prevents WebKit from
             clamping scrollTop to 0 mid-commit when React removes old rows and
             spacers before inserting the new virtual window. */}
@@ -384,12 +405,38 @@ export function VirtualTable<TData extends RowData>({
                 : undefined
             }
             className={cn(
-              "w-full border-separate border-spacing-0 caption-bottom text-sm",
+              "w-full caption-bottom border-separate border-spacing-0 text-sm",
               useFixedLayout && "table-fixed"
             )}
           >
             <TableHeader
               ref={theadRef}
+              onContextMenu={
+                columnsKey
+                  ? (event) => {
+                      event.preventDefault()
+                      setHeaderMenu({ x: event.clientX, y: event.clientY })
+                    }
+                  : undefined
+              }
+              onKeyDown={
+                columnsKey
+                  ? (event) => {
+                      if (
+                        event.key !== "ContextMenu" &&
+                        !(event.key === "F10" && event.shiftKey)
+                      ) {
+                        return
+                      }
+                      event.preventDefault()
+                      const target =
+                        event.target instanceof HTMLElement
+                          ? event.target
+                          : event.currentTarget
+                      openColumnsAtElement(target)
+                    }
+                  : undefined
+              }
               className="sticky top-0 z-10 bg-table-tint shadow-[inset_0_-1px_0_var(--border)] [&>tr>th]:border-b-0"
             >
               {table.getHeaderGroups().map((group) => (
@@ -408,7 +455,9 @@ export function VirtualTable<TData extends RowData>({
                       <SortHead
                         key={header.id}
                         colId={header.column.id}
-                        colSpan={header.colSpan > 1 ? header.colSpan : undefined}
+                        colSpan={
+                          header.colSpan > 1 ? header.colSpan : undefined
+                        }
                         style={headStyle}
                         sorted={header.column.getIsSorted()}
                         align={meta?.align}
@@ -569,6 +618,20 @@ export function VirtualTable<TData extends RowData>({
           empty={empty}
         />
       ) : null}
+      <TableFooter
+        summary={rows.length > 0 ? summary : null}
+        visibility={columnsKey ? visibility : undefined}
+        onOpenColumns={columnsKey ? openColumnsAtElement : undefined}
+        hideColumnsOnMobile={Boolean(mobileRow)}
+      />
+      </div>
+      {columnsKey ? (
+        <ColumnsContextMenu
+          open={headerMenu}
+          onClose={() => setHeaderMenu(null)}
+          visibility={visibility}
+        />
+      ) : null}
     </div>
   )
 }
@@ -628,9 +691,7 @@ function VirtualMobileList<TData>({
       ) : (
         <div style={{ minHeight: virtualizer.getTotalSize() }}>
           <ul aria-label={label} className="divide-y">
-            {before > 0 ? (
-              <li aria-hidden style={{ height: before }} />
-            ) : null}
+            {before > 0 ? <li aria-hidden style={{ height: before }} /> : null}
             {items.map((item) => {
               const row = rows[item.index]
               if (!row) return null

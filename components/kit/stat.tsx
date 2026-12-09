@@ -63,7 +63,8 @@ export function Stat({
 
 /**
  * A strip of stats separated by hairlines rather than chopped into cards.
- * Children are <Stat>s; two columns on phones, one row from `sm` up.
+ * Children are <Stat>s; adapts to its own container (`@container/stats`):
+ * two columns below 540px, one horizontal row from 540px up.
  */
 export function StatGrid({
   children,
@@ -75,13 +76,14 @@ export function StatGrid({
   return (
     <div
       data-slot="stat-grid"
-      className={cn(
-        "surface-divided grid-cols-2 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none",
-        "*:bg-card *:p-4 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2",
-        className
-      )}
+      className={cn("@container/stats min-w-0", className)}
     >
-      {children}
+      <div
+        data-slot="stat-grid-list"
+        className="surface-divided grid-cols-2 *:bg-card *:p-4 [&>*:last-child:nth-child(odd)]:col-span-2 @[540px]/stats:auto-cols-fr @[540px]/stats:grid-flow-col @[540px]/stats:grid-cols-none @[540px]/stats:[&>*:last-child:nth-child(odd)]:col-span-1"
+      >
+        {children}
+      </div>
     </div>
   )
 }

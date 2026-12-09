@@ -144,7 +144,7 @@ export default function MotionPage() {
           items={[
             {
               rule: "The server and the browser agree on the time.",
-              why: "Relative times are measured against the panel’s now (PanelProvider now, DEMO_NOW in the Workspace demo), never Date.now() during render. Otherwise “4m ago” changes to “5m ago” on hydration.",
+              why: "Relative times are measured against the panel’s now (AshyProvider now, DEMO_NOW in the Workspace demo), never Date.now() during render. Otherwise “4m ago” changes to “5m ago” on hydration.",
             },
             {
               rule: "Browser-only values have a server snapshot.",

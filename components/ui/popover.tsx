@@ -13,6 +13,12 @@ function PopoverTrigger({ ...props }: PopoverPrimitive.Trigger.Props) {
   return <PopoverPrimitive.Trigger data-slot="popover-trigger" {...props} />
 }
 
+const DEFAULT_COLLISION_AVOIDANCE: PopoverPrimitive.Positioner.Props["collisionAvoidance"] =
+  {
+    side: "flip",
+    align: "shift",
+  }
+
 function PopoverContent({
   className,
   align = "center",
@@ -20,11 +26,19 @@ function PopoverContent({
   side = "bottom",
   sideOffset = 4,
   collisionPadding,
+  sticky = true,
+  collisionAvoidance = DEFAULT_COLLISION_AVOIDANCE,
   ...props
 }: PopoverPrimitive.Popup.Props &
   Pick<
     PopoverPrimitive.Positioner.Props,
-    "align" | "alignOffset" | "side" | "sideOffset" | "collisionPadding"
+    | "align"
+    | "alignOffset"
+    | "side"
+    | "sideOffset"
+    | "collisionPadding"
+    | "sticky"
+    | "collisionAvoidance"
   >) {
   return (
     <ViewTransition default="none">
@@ -35,6 +49,8 @@ function PopoverContent({
           side={side}
           sideOffset={sideOffset}
           collisionPadding={collisionPadding}
+          sticky={sticky}
+          collisionAvoidance={collisionAvoidance}
           className="isolate z-50"
         >
           <PopoverPrimitive.Popup

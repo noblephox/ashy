@@ -22,7 +22,9 @@ export function formBarPadding(): {
   const bar =
     typeof document === "undefined"
       ? null
-      : document.querySelector<HTMLElement>("[data-slot=form-bar]")
+      : document.querySelector<HTMLElement>(
+          "[data-slot=form-bar],[data-slot=bulk-bar][data-state=open]"
+        )
   const height = bar ? bar.getBoundingClientRect().height : 0
   return { top: 8, right: 8, bottom: height + 8, left: 8 }
 }

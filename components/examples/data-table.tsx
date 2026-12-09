@@ -3,6 +3,7 @@
 import { useState } from "react"
 
 import { DataTable, type Columns } from "@/components/kit/data-table"
+import { FilterBar } from "@/components/kit/filter-bar"
 import { SearchInput } from "@/components/kit/search-input"
 import { NoMatches } from "@/components/kit/states"
 import { StatusBadge, defineStatuses } from "@/components/kit/status-badge"
@@ -74,7 +75,7 @@ export function DataTableExample() {
       pageSize={6}
       rowHref={(item) => `/demo/items/${item.id}`}
       rowLabel={(item) => `Open ${item.name}`}
-      toolbar={<SearchInput id="items-table-search" value={query} onChange={setQuery} placeholder="Filter items" />}
+      filters={<FilterBar search={<SearchInput id="items-table-search" aria-label="Search items" value={query} onChange={setQuery} placeholder="Search items" />} />}
       empty={<NoMatches what="items" />}
     />
   )

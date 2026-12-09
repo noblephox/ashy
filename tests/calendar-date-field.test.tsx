@@ -100,7 +100,7 @@ describe("Calendar double-arrow caption & accessibility", () => {
 })
 
 describe("DateField & DateTimeField", () => {
-  it("stages draft selection until Apply, discards on Cancel, and clears via Clear -> Apply", async () => {
+  it("stages draft selection until Apply and discards uncommitted drafts on Escape (no Clear/Cancel buttons)", async () => {
     const onChange = vi.fn()
     render(
       <DateField
@@ -122,11 +122,14 @@ describe("DateField & DateTimeField", () => {
       expect(btn).not.toBeNull()
       return btn!
     })
+    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Clear" })).toBeNull()
     fireEvent.click(todayCell)
     expect(onChange).not.toHaveBeenCalled()
 
-    // Cancel discards the draft.
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }))
+    // Closing the popover (clicking trigger) discards the uncommitted draft.
+    fireEvent.click(trigger)
+    expect(trigger).toHaveAttribute("aria-expanded", "false")
     expect(onChange).not.toHaveBeenCalled()
 
     // Re-open, stage Tomorrow preset, and commit with Apply.
@@ -140,37 +143,30 @@ describe("DateField & DateTimeField", () => {
     expect(onChange).toHaveBeenCalledWith("2026-11-19")
   })
 
-  it("re-selecting the already-selected day and clicking Apply commits it; Clear -> Apply clears", async () => {
+  it("re-selecting the already-selected day and clicking Apply commits it, and pads single-digit days", async () => {
     const onChange = vi.fn()
     render(
       <DateField
         aria-label="Due"
-        value="2026-11-18"
+        value="2026-11-04"
         today="2026-11-18"
         onChange={onChange}
       />
     )
+    expect(
+      screen.getByRole("button", { name: "Due: Nov 04, 2026" })
+    ).toHaveTextContent("Nov 04, 2026")
     fireEvent.click(screen.getByRole("button", { name: /Due:/ }))
     const selectedCell = await waitFor(() => {
       const btn = document.querySelector<HTMLButtonElement>(
-        'button[data-day="2026-11-18"]'
+        'button[data-day="2026-11-04"]'
       )
       expect(btn).not.toBeNull()
       return btn!
     })
     fireEvent.click(selectedCell)
     fireEvent.click(screen.getByRole("button", { name: "Apply" }))
-    expect(onChange).toHaveBeenCalledWith("2026-11-18")
-
-    onChange.mockClear()
-    fireEvent.click(screen.getByRole("button", { name: /Due:/ }))
-    const clearBtn = await waitFor(() =>
-      screen.getByRole("button", { name: "Clear" })
-    )
-    fireEvent.click(clearBtn)
-    expect(onChange).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole("button", { name: "Apply" }))
-    expect(onChange).toHaveBeenCalledWith("")
+    expect(onChange).toHaveBeenCalledWith("2026-11-04")
   })
 
   it("enforces direction='future' and direction='past' date limits", async () => {
@@ -197,7 +193,7 @@ describe("DateField & DateTimeField", () => {
     expect(
       document.querySelector('button[data-day="2026-11-19"]')
     ).not.toBeDisabled()
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }))
+    fireEvent.click(screen.getByRole("button", { name: /Schedule:/ }))
 
     rerender(
       <DateField
@@ -240,5 +236,37 @@ describe("DateField & DateTimeField", () => {
     })
     fireEvent.change(timeInput, { target: { value: "09:30" } })
     expect(onChange).toHaveBeenCalledWith("2026-11-18T09:30")
+  })
+
+  it("GEN-96: DateTimeField is clearable by default and honors clearable={false}", () => {
+    const onChange = vi.fn()
+    const { rerender } = render(
+      <DateTimeField
+        id="from"
+        label="From (UTC)"
+        value="2026-11-18T09:30"
+        today="2026-11-18"
+        onChange={onChange}
+      />
+    )
+    const clearBtn = screen.getByRole("button", {
+      name: "Clear From (UTC) day",
+    })
+    fireEvent.click(clearBtn)
+    expect(onChange).toHaveBeenCalledWith("")
+
+    rerender(
+      <DateTimeField
+        id="from"
+        label="From (UTC)"
+        value="2026-11-18T09:30"
+        today="2026-11-18"
+        clearable={false}
+        onChange={onChange}
+      />
+    )
+    expect(
+      screen.queryByRole("button", { name: "Clear From (UTC) day" })
+    ).toBeNull()
   })
 })

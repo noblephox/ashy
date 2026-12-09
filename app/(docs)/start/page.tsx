@@ -22,9 +22,9 @@ npm run dev
     id: "identity",
     title: "2. Set product metadata and icon",
     description:
-      "Edit pure server-safe metadata in lib/panel-meta.ts (product name, description, number locale, operator header, default theme, and optional brand mark colors), and choose the sidebar icon in kit.config.ts.",
-    code: `// lib/panel-meta.ts
-export const panelMeta: PanelMeta = {
+      "Edit pure server-safe metadata in lib/ashy-meta.ts (product name, description, number locale, operator header, default theme, and optional brand mark colors), and choose the sidebar icon in kit.config.ts.",
+    code: `// lib/ashy-meta.ts
+export const ashyMeta: AshyMeta = {
   productName: "Ops Console",
   description: "Internal operations panel.",
   numbers: { locale: "en-US", groupSeparator: null },
@@ -35,10 +35,10 @@ export const panelMeta: PanelMeta = {
 
 // kit.config.ts
 import { LayersIcon } from "lucide-react"
-import { panelMeta } from "@/lib/panel-meta"
+import { ashyMeta } from "@/lib/ashy-meta"
 
 export const kitConfig: KitConfig = {
-  ...panelMeta,
+  ...ashyMeta,
   icon: LayersIcon,
 }`,
     lang: "tsx",
@@ -47,7 +47,7 @@ export const kitConfig: KitConfig = {
     id: "theme",
     title: "3. Pick or add your default theme",
     description:
-      "Twelve distinct OKLCH themes ship in app/themes.css and lib/themes.ts (neutral, taupe, amber, orange, rose, pink, violet, blue, sky, teal, emerald, olive), each with a subtle surface undertone and harmonized chart ramp. Set defaultTheme in lib/panel-meta.ts, or paste a preset from ui.shadcn.com/create into app/themes.css and register its id in lib/themes.ts.",
+      "Twelve distinct OKLCH themes ship in app/themes.css and lib/themes.ts (neutral, taupe, amber, orange, rose, pink, violet, blue, sky, teal, emerald, olive), each with a subtle surface undertone and harmonized chart ramp. Set defaultTheme in lib/ashy-meta.ts, or paste a preset from ui.shadcn.com/create into app/themes.css and register its id in lib/themes.ts.",
     code: `/* app/themes.css */
 [data-theme="ocean"] {
   --primary: oklch(0.52 0.16 215);
@@ -118,9 +118,9 @@ export const serverItemsApi = createItemsApi(backend)`,
     id: "first-screen",
     title: "7. Build your first screen under app/(panel)/",
     description:
-      "Create an app/(panel)/ route group with AppShell in layout.tsx, plus loading.tsx, error.tsx, and not-found.tsx. Start from the Workspace demo routes under app/demo/(panel)/ as a reference, and remove app/(docs)/ and app/demo/ once your own routes take over /.",
+      "Create an app/(panel)/ route group with AppShell in layout.tsx, plus loading.tsx, error.tsx, and not-found.tsx. Start from the Workspace demo routes under app/demo/(ashy)/ as a reference, and remove app/(docs)/ and app/demo/ once your own routes take over /.",
     code: `app/(panel)/
-  layout.tsx             <PanelProvider> + <AppShell>
+  layout.tsx             <AshyProvider> + <AppShell>
   loading.tsx            <PageSkeleton … />
   error.tsx              <ErrorState error={error} onRetry={refresh + reset} />
   not-found.tsx          <EmptyState … />

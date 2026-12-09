@@ -1,0 +1,598 @@
+"use client"
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import {
+  CheckIcon,
+  CircleDotIcon,
+  GlobeIcon,
+  LayersIcon,
+  RotateCcwIcon,
+  ZapIcon,
+} from "lucide-react"
+
+import { fleetApi } from "@/app/demo/_lib/fleet-api"
+import {
+  EXECUTIONS_TABLE_KEY,
+  FLEET_LEVEL_STATUSES,
+  fleetEntities,
+} from "@/app/demo/_lib/fleet-entities"
+import {
+  EXECUTION_SOURCES,
+  FLEET_LEVELS,
+  FLEET_REGIONS,
+  type ExecutionListResponse,
+  type FleetExecution,
+} from "@/app/demo/_lib/fleet-types"
+import { BulkButton, useBulkRunner } from "@/components/kit/bulk-bar"
+import {
+  FilterBar,
+  FilterField,
+  FilterToggle,
+} from "@/components/kit/filter-bar"
+import { ListTable, type ListColumn } from "@/components/kit/list-table"
+import { MultiSelect } from "@/components/kit/multi-select"
+import { OverflowList } from "@/components/kit/overflow-list"
+import { PageHeader } from "@/components/kit/page-header"
+import { PageSizeSelect, Pager } from "@/components/kit/pager"
+import { SearchInput } from "@/components/kit/search-input"
+import { SelectField } from "@/components/kit/select-field"
+import { ErrorState, NoMatches } from "@/components/kit/states"
+import { StatusBadge, TONE_DOT, statusOf } from "@/components/kit/status-badge"
+import { Tag } from "@/components/kit/tag"
+import { Time } from "@/components/kit/time"
+import { toast } from "@/components/ui/toast"
+import { usePageSizePref } from "@/hooks/use-page-size-pref"
+import { useRowSelection } from "@/hooks/use-row-selection"
+import {
+  preserveUserHistoryState,
+  useSearchState,
+} from "@/hooks/use-search-state"
+import { describeError } from "@/lib/api"
+import { DASH, dur, formatNumber, plural } from "@/lib/format"
+
+const EXECUTION_FILTER_DEFAULTS = {
+  q: "",
+  level: "",
+  region: "",
+  group: "",
+  source: "",
+  unjudged: "",
+  sort: "firedAt",
+  dir: "desc",
+  page: "1",
+}
+
+const SOURCE_OPTIONS = EXECUTION_SOURCES.map((src) => ({
+  value: src,
+  label: src[0].toUpperCase() + src.slice(1),
+}))
+
+const REGION_OPTIONS = FLEET_REGIONS.map((region) => ({
+  value: region,
+  text: region,
+  label: region,
+}))
+
+const executionRowId = (row: FleetExecution) => row.key
+const executionRowHref = (row: FleetExecution) =>
+  `/demo/executions/${row.region}/${row.key}`
+const executionRowLabel = (row: FleetExecution) =>
+  `Open ${row.service} (${row.key})`
+
+export function ExecutionsScreen({
+  initial,
+  groupOptions,
+  initialQueryKey,
+  urlPageSize,
+}: {
+  initial: ExecutionListResponse
+  groupOptions: { value: string; label: string }[]
+  initialQueryKey?: string
+  urlPageSize?: number
+}) {
+  const [params, setParams] = useSearchState(EXECUTION_FILTER_DEFAULTS)
+  const [prefPageSize, setPrefPageSize] = usePageSizePref(
+    EXECUTIONS_TABLE_KEY,
+    initial.pageSize,
+    { min: 10, max: 200 }
+  )
+  const [overridePageSize, setOverridePageSize] = useState<number | null>(
+    urlPageSize ?? null
+  )
+  const [seenUrlPageSize, setSeenUrlPageSize] = useState(urlPageSize)
+  if (seenUrlPageSize !== urlPageSize) {
+    setSeenUrlPageSize(urlPageSize)
+    setOverridePageSize(urlPageSize ?? null)
+  }
+
+  const [data, setData] = useState<ExecutionListResponse>(initial)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const page = Math.max(1, Number(params.page) || 1)
+  const pageSize = overridePageSize ?? prefPageSize
+  const sortField = params.sort || "firedAt"
+  const sortDir: "asc" | "desc" = params.dir === "asc" ? "asc" : "desc"
+  const sortToken = sortDir === "desc" ? `-${sortField}` : sortField
+  const queryKey = `${params.q}|${params.level}|${params.region}|${params.group}|${params.source}|${params.unjudged}|${sortField}|${sortDir}|${page}|${pageSize}`
+
+  const loadedKey = useRef(initialQueryKey ?? queryKey)
+  const requestSeq = useRef(0)
+
+  const resetParams = useCallback(() => {
+    setParams({ ...EXECUTION_FILTER_DEFAULTS })
+  }, [setParams])
+
+  const loadList = useCallback(
+    async ({ immediate = false }: { immediate?: boolean } = {}) => {
+      const seq = ++requestSeq.current
+      let slowTimer: number | null = null
+      if (immediate) {
+        setLoading(true)
+      } else {
+        slowTimer = window.setTimeout(() => {
+          if (seq === requestSeq.current) setLoading(true)
+        }, 150)
+      }
+      try {
+        const res = await fleetApi.executions({
+          q: params.q || undefined,
+          level: params.level || undefined,
+          region: params.region || undefined,
+          group: params.group || undefined,
+          source: params.source || undefined,
+          unjudged: params.unjudged === "1",
+          sort: sortField,
+          dir: sortDir,
+          page,
+          pageSize,
+        })
+        if (seq === requestSeq.current) {
+          loadedKey.current = queryKey
+          setData(res)
+          setError(null)
+        }
+      } catch (err) {
+        if (seq === requestSeq.current) setError(describeError(err))
+      } finally {
+        if (slowTimer !== null) window.clearTimeout(slowTimer)
+        if (seq === requestSeq.current) setLoading(false)
+      }
+    },
+    [
+      params.q,
+      params.level,
+      params.region,
+      params.group,
+      params.source,
+      params.unjudged,
+      sortField,
+      sortDir,
+      page,
+      pageSize,
+      queryKey,
+    ]
+  )
+
+  useEffect(() => {
+    if (queryKey === loadedKey.current) return
+    void loadList()
+    return () => {
+      requestSeq.current += 1
+    }
+  }, [loadList, queryKey])
+
+  const filterKey = `${params.q}|${params.level}|${params.region}|${params.group}|${params.source}|${params.unjudged}`
+  const selection = useRowSelection({ resetKey: filterKey })
+  const bulk = useBulkRunner()
+
+  const runBulk = useCallback(
+    async (keys: readonly string[], action: "ack" | "replay") => {
+      if (!keys.length) return
+      await bulk.run(action, async () => {
+        try {
+          const res = await fleetApi.bulkExecutions([...keys], action)
+          selection.clear()
+          await loadList()
+          toast.add({
+            title:
+              action === "ack"
+                ? `Acknowledged ${plural(res.updated, "execution")}`
+                : `Queued replay for ${plural(res.updated, "execution")}`,
+            type: "success",
+          })
+        } catch (err) {
+          toast.add({
+            title: "Bulk action failed",
+            description: describeError(err),
+            type: "error",
+          })
+        }
+      })
+    },
+    [bulk, loadList, selection]
+  )
+
+  const columns = useMemo<ListColumn<FleetExecution>[]>(
+    () => [
+      {
+        id: "service",
+        header: "Service",
+        sort: "service",
+        hideable: false,
+        priority: 1,
+        minWidth: 180,
+        wrap: "truncate",
+        cell: (row) => (
+          <div className="cell-line">
+            <span className="min-w-0 truncate font-mono font-medium">
+              {row.service}
+            </span>
+            <span className="shrink-0 font-mono text-xs text-muted-foreground">
+              {row.key}
+            </span>
+          </div>
+        ),
+      },
+      {
+        id: "level",
+        header: "Level",
+        sort: "level",
+        priority: 1,
+        width: "w-28",
+        cell: (row) => (
+          <StatusBadge look={statusOf(FLEET_LEVEL_STATUSES, row.level)} />
+        ),
+      },
+      {
+        id: "region",
+        header: "Region",
+        priority: 2,
+        width: "w-24",
+        cell: (row) => <Tag>{row.region}</Tag>,
+      },
+      {
+        id: "firedChecks",
+        header: "Fired checks",
+        priority: 3,
+        minWidth: 160,
+        cell: (row) => (
+          <OverflowList
+            lines={1}
+            itemHeight={20}
+            noun="checks"
+            texts={row.firedChecks.map((c) => c.label)}
+            empty={<span className="text-muted-foreground">{DASH}</span>}
+          >
+            {row.firedChecks.map((chk) => (
+              <Tag key={chk.slug}>{chk.label}</Tag>
+            ))}
+          </OverflowList>
+        ),
+      },
+      {
+        id: "groupNames",
+        header: "Alert groups",
+        priority: 4,
+        minWidth: 160,
+        cell: (row) => (
+          <OverflowList
+            lines={1}
+            itemHeight={24}
+            noun="groups"
+            texts={row.groupNames}
+            empty={<span className="text-muted-foreground">{DASH}</span>}
+          >
+            {row.groupIds.map((gid, idx) => (
+              <fleetEntities.Chip key={gid} to={{ kind: "group", id: gid }}>
+                {row.groupNames[idx] ?? gid}
+              </fleetEntities.Chip>
+            ))}
+          </OverflowList>
+        ),
+      },
+      {
+        id: "records",
+        header: "Records",
+        align: "end",
+        sort: "records",
+        sortFirst: "desc",
+        priority: 2,
+        width: "w-24",
+        cell: (row) => formatNumber(row.records),
+      },
+      {
+        id: "durationSec",
+        header: "Duration",
+        align: "end",
+        sort: "durationSec",
+        sortFirst: "desc",
+        priority: 3,
+        width: "w-24",
+        cell: (row) => dur(row.durationSec),
+      },
+      {
+        id: "firedAt",
+        header: "Fired",
+        align: "end",
+        sort: "firedAt",
+        sortFirst: "desc",
+        priority: 2,
+        width: "w-36",
+        cell: (row) => (
+          <Time
+            iso={row.firedAt}
+            mode="slot"
+            className="text-muted-foreground"
+          />
+        ),
+      },
+    ],
+    []
+  )
+
+  const selectedLevels = params.level ? params.level.split(",") : []
+  const selectedRegions = params.region ? params.region.split(",") : []
+
+  const activeFilters =
+    (params.q ? 1 : 0) +
+    (selectedLevels.length > 0 ? 1 : 0) +
+    (selectedRegions.length > 0 ? 1 : 0) +
+    (params.group ? 1 : 0) +
+    (params.source ? 1 : 0) +
+    (params.unjudged === "1" ? 1 : 0)
+
+  const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize))
+  const shownPage = Math.min(totalPages, Math.max(1, data.page))
+  const offset = (shownPage - 1) * data.pageSize
+
+  const bottomPager = (
+    <Pager
+      total={data.total}
+      offset={offset}
+      count={data.items.length}
+      page={shownPage}
+      pageSize={data.pageSize}
+      totalPages={totalPages}
+      hasPrev={shownPage > 1}
+      hasNext={shownPage < totalPages}
+      prevLabel="Previous"
+      nextLabel="Next"
+      steady
+      onPrev={() => setParams({ page: String(Math.max(1, shownPage - 1)) })}
+      onNext={() =>
+        setParams({ page: String(Math.min(totalPages, shownPage + 1)) })
+      }
+      onPageChange={(nextPage) => setParams({ page: String(nextPage) })}
+    />
+  )
+
+  const filterBar = (
+    <FilterBar
+      active={activeFilters}
+      onClear={resetParams}
+      search={
+        <SearchInput
+          id="fleet-executions-search"
+          aria-label="Search executions"
+          value={params.q}
+          onChange={(q) => setParams({ q, page: "1" })}
+          placeholder="Search executions"
+        />
+      }
+    >
+      <FilterField
+        id="fleet-executions-level"
+        label="Level"
+        active={selectedLevels.length > 0}
+        onClear={() => setParams({ level: "", page: "1" })}
+      >
+        <MultiSelect
+          id="fleet-executions-level"
+          labelledBy="fleet-executions-level-label"
+          icon={<CircleDotIcon aria-hidden />}
+          value={selectedLevels}
+          onChange={(next) =>
+            setParams({ level: next.join(","), page: "1" })
+          }
+          options={FLEET_LEVELS.map((lvl) => {
+            const spec = statusOf(FLEET_LEVEL_STATUSES, lvl)
+            return {
+              value: lvl,
+              text: spec.label,
+              label: (
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <span
+                    className={`size-1.5 shrink-0 rounded-full ${TONE_DOT[spec.tone]}`}
+                    aria-hidden
+                  />
+                  <span className="truncate">{spec.label}</span>
+                </span>
+              ),
+              count: data.totals[lvl],
+            }
+          })}
+        />
+      </FilterField>
+
+      <FilterField
+        id="fleet-executions-region"
+        label="Region"
+        active={selectedRegions.length > 0}
+        onClear={() => setParams({ region: "", page: "1" })}
+      >
+        <MultiSelect
+          id="fleet-executions-region"
+          labelledBy="fleet-executions-region-label"
+          icon={<GlobeIcon aria-hidden />}
+          value={selectedRegions}
+          onChange={(next) =>
+            setParams({ region: next.join(","), page: "1" })
+          }
+          options={REGION_OPTIONS}
+        />
+      </FilterField>
+
+      <FilterField
+        id="fleet-executions-group"
+        label="Group"
+        active={Boolean(params.group)}
+        onClear={() => setParams({ group: "", page: "1" })}
+      >
+        <SelectField
+          id="fleet-executions-group"
+          labelledBy="fleet-executions-group-label"
+          icon={<LayersIcon aria-hidden />}
+          value={params.group || null}
+          onValueChange={(next) => setParams({ group: next, page: "1" })}
+          options={groupOptions}
+        />
+      </FilterField>
+
+      <FilterField
+        id="fleet-executions-source"
+        label="Source"
+        active={Boolean(params.source)}
+        onClear={() => setParams({ source: "", page: "1" })}
+      >
+        <SelectField
+          id="fleet-executions-source"
+          labelledBy="fleet-executions-source-label"
+          icon={<ZapIcon aria-hidden />}
+          value={params.source || null}
+          onValueChange={(next) => setParams({ source: next, page: "1" })}
+          options={SOURCE_OPTIONS}
+        />
+      </FilterField>
+
+      <FilterToggle
+        id="fleet-executions-unjudged"
+        checked={params.unjudged === "1"}
+        onCheckedChange={(checked) =>
+          setParams({ unjudged: checked ? "1" : "", page: "1" })
+        }
+      >
+        Unjudged only
+      </FilterToggle>
+    </FilterBar>
+  )
+
+  return (
+    <div className="grid gap-6">
+      <PageHeader title="Executions" />
+
+      {error && data.items.length === 0 ? filterBar : null}
+
+      {error ? (
+        <ErrorState
+          title="Could not load executions"
+          message={error}
+          retrying={loading}
+          onRetry={() => {
+            void loadList({ immediate: true })
+          }}
+        />
+      ) : null}
+
+      {!error || data.items.length > 0 ? (
+        <ListTable<FleetExecution>
+          id="fleet-executions-table"
+          label="Fleet executions"
+          columns={columns}
+          rows={data.items}
+          getRowId={executionRowId}
+          rowHref={executionRowHref}
+          rowLabel={executionRowLabel}
+          mobileRow={(row) => (
+            <div className="min-w-0 space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate font-mono text-sm font-medium">
+                  {row.service}
+                </span>
+                <StatusBadge look={statusOf(FLEET_LEVEL_STATUSES, row.level)} />
+              </div>
+              <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                <span className="truncate font-mono">
+                  {row.key} · {row.region} · {dur(row.durationSec)}
+                </span>
+                <Time iso={row.firedAt} mode="slot" className="shrink-0" />
+              </div>
+            </div>
+          )}
+          sort={sortToken}
+          sortOptions={[
+            { value: "-firedAt", label: "Newest first" },
+            { value: "firedAt", label: "Oldest first" },
+            { value: "service", label: "Service (A–Z)" },
+            { value: "-records", label: "Records (high)" },
+            { value: "-durationSec", label: "Duration (long)" },
+          ]}
+          onSortChange={(next) => {
+            const desc = next.startsWith("-")
+            setParams({
+              sort: desc ? next.slice(1) : next,
+              dir: desc ? "desc" : "asc",
+              page: "1",
+            })
+          }}
+          loading={loading}
+          columnsKey={EXECUTIONS_TABLE_KEY}
+          selection={selection}
+          selectionNoun={{ one: "execution", other: "executions" }}
+          bulkBusy={bulk.busy !== null}
+          bulkActions={(keys) => (
+            <>
+              <BulkButton
+                icon={<CheckIcon data-icon="inline-start" aria-hidden />}
+                busy={bulk.busy === "ack"}
+                blocked={bulk.busy !== null && bulk.busy !== "ack"}
+                onClick={() => void runBulk(keys, "ack")}
+              >
+                Acknowledge
+              </BulkButton>
+              <BulkButton
+                icon={<RotateCcwIcon data-icon="inline-start" aria-hidden />}
+                busy={bulk.busy === "replay"}
+                blocked={bulk.busy !== null && bulk.busy !== "replay"}
+                onClick={() => void runBulk(keys, "replay")}
+              >
+                Queue replay
+              </BulkButton>
+            </>
+          )}
+          empty={
+            activeFilters > 0 ? (
+              <NoMatches what="executions" />
+            ) : (
+              "No executions recorded yet."
+            )
+          }
+          filters={filterBar}
+          pager={bottomPager}
+          rowsPerPage={
+            <PageSizeSelect
+              value={pageSize}
+              onChange={(next) => {
+                setOverridePageSize(null)
+                setPrefPageSize(next)
+                if (typeof window !== "undefined") {
+                  const sp = new URLSearchParams(window.location.search)
+                  if (sp.has("pageSize")) {
+                    sp.delete("pageSize")
+                    const qs = sp.toString()
+                    window.history.replaceState(
+                      preserveUserHistoryState(window.history.state),
+                      "",
+                      `${qs ? `${window.location.pathname}?${qs}` : window.location.pathname}${window.location.hash}`
+                    )
+                  }
+                }
+                setParams({ page: "1" })
+              }}
+            />
+          }
+        />
+      ) : null}
+    </div>
+  )
+}

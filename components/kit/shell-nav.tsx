@@ -181,10 +181,19 @@ export function ShellBreadcrumb({
   groups,
   home,
   labels,
+  hidden = [],
 }: {
   groups: NavGroup[]
   home: string
   labels?: Record<string, string>
+  /**
+   * Segments or path prefixes with no page of their own, omitted from the
+   * breadcrumb even when also named in `labels`:
+   * - Bare segment (`"teams"`): hides that segment under any section.
+   * - Path prefix (`"/reports/squads"`): hides only that exact path so a
+   *   top-level `/squads` section stays visible.
+   */
+  hidden?: readonly string[]
 }) {
   const pathname = usePathname()
   const activeHref = useActiveHref(groups, home)
@@ -192,6 +201,7 @@ export function ShellBreadcrumb({
   const item = group?.items.find((i) => i.href === activeHref)
   if (!group || !item) return null
 
+  const hiddenSet = new Set(hidden)
   const names = { ...SEGMENT_LABELS, ...labels }
   const rest =
     item.href === home
@@ -199,18 +209,24 @@ export function ShellBreadcrumb({
       : pathname.slice(item.href.length).split("/").filter(Boolean)
   const crumbs = [
     { href: item.href, label: item.label, pending: false },
-    ...rest.map((part, index) => {
+    ...rest.flatMap((part, index) => {
+      const href = `${item.href}/${rest.slice(0, index + 1).join("/")}`
+      if (hiddenSet.has(part) || hiddenSet.has(href)) return []
       const named = Object.hasOwn(names, part)
-      return {
-        href: `${item.href}/${rest.slice(0, index + 1).join("/")}`,
-        label: named ? names[part] : decode(part),
-        // An id waits (invisible, width kept) for the page to name it
-        // through SetCrumb, on first load and on client navigation alike,
-        // so "1" or a certificate serial never flashes before its name.
-        pending: !named && ID_SEGMENT.test(part),
-      }
+      const label = named ? names[part] : decode(part)
+      if (label === "") return []
+      return [
+        {
+          href,
+          label,
+          // An id waits (invisible, width kept) for the page to name it
+          // through SetCrumb, on first load and on client navigation alike,
+          // so "1" or a certificate serial never flashes before its name.
+          pending: !named && ID_SEGMENT.test(part),
+        },
+      ]
     }),
-  ].filter((crumb) => crumb.label !== "")
+  ]
 
   return <BreadcrumbTrail group={group.label} crumbs={crumbs} />
 }

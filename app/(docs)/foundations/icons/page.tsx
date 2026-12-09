@@ -78,7 +78,7 @@ export const BrandMarkIcon: ProductIcon = ({ className, ...props }) => (
 
 // kit.config.ts
 export const kitConfig: KitConfig = {
-  ...panelMeta,
+  ...ashyMeta,
   icon: BrandMarkIcon,
 }`
 
@@ -94,7 +94,7 @@ export default function IconsPage() {
           24&times;24 grid. Every panel also declares one product mark in{" "}
           <code className="font-mono text-sm">kit.config.ts</code> and optional
           favicon colors in{" "}
-          <code className="font-mono text-sm">lib/panel-meta.ts</code>.
+          <code className="font-mono text-sm">lib/ashy-meta.ts</code>.
         </p>
       }
     >
@@ -176,7 +176,7 @@ export default function IconsPage() {
             component matching <code>ProductIcon</code> (accepting{" "}
             <code>className</code> and <code>aria-hidden</code>) and wire it
             into <code>kit.config.ts</code>. To customize the generated favicon
-            and Apple touch icon, update <code>panelMeta.brand</code> or edit{" "}
+            and Apple touch icon, update <code>ashyMeta.brand</code> or edit{" "}
             <code>lib/brand-mark.tsx</code>.
           </>
         }

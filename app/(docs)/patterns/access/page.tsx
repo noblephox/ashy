@@ -46,7 +46,7 @@ export default function AccessPage() {
           <>
             <code>getOperator()</code> matches any header shaped{" "}
             <code>X-(*-)Auth-Username</code> (as well as the canonical{" "}
-            <code>panelMeta.operatorHeader</code>, default{" "}
+            <code>ashyMeta.operatorHeader</code>, default{" "}
             <code>X-Auth-Username</code>) and returns <code>null</code> when no
             header is present. <code>getOperatorName()</code> resolves that to{" "}
             <code>&quot;Anonymous&quot;</code> for every UI label featuring a
@@ -70,7 +70,7 @@ export default function AccessPage() {
           </>
         }
       >
-        <Source file="app/demo/(panel)/layout.tsx" />
+        <Source file="app/demo/(ashy)/layout.tsx" />
       </DocSection>
 
       <DocSection id="rules" title="Rules">

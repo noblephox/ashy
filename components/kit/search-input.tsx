@@ -66,7 +66,18 @@ export function SearchInput({
   useEffect(() => {
     if (text === lastEmitted.current) return
     const timer = setTimeout(() => emit(text), debounceMs)
-    return () => clearTimeout(timer)
+    const cancelOnNav = (event: MouseEvent) => {
+      const target = event.target instanceof HTMLElement ? event.target : null
+      if (target?.closest("a[href]")) {
+        clearTimeout(timer)
+        setText(lastEmitted.current)
+      }
+    }
+    document.addEventListener("click", cancelOnNav, true)
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener("click", cancelOnNav, true)
+    }
   }, [text, value, debounceMs])
 
   useEffect(() => {
@@ -120,7 +131,7 @@ export function SearchInput({
         // fit ends in an ellipsis instead of a clipped glyph.
         data-active={text ? "true" : undefined}
         className={cn(
-          "h-8 pl-8 text-ellipsis [&::-webkit-search-cancel-button]:hidden",
+          "h-8 pl-8 text-ellipsis pointer-coarse:h-10 [&::-webkit-search-cancel-button]:hidden",
           text
             ? "border-foreground/30 bg-muted/60 pr-8 dark:border-foreground/30 dark:bg-input/55"
             : "pr-2.5"
@@ -135,7 +146,7 @@ export function SearchInput({
             emit("")
             ref.current?.focus()
           }}
-          className="absolute top-1/2 right-1 flex size-6 -translate-y-1/2 items-center justify-center rounded text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="absolute top-1/2 right-[3px] flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:right-[5px] pointer-coarse:size-7"
         >
           <XIcon className="size-3.5" aria-hidden />
         </button>

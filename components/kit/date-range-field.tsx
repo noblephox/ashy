@@ -7,7 +7,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react"
-import { CalendarIcon, XIcon } from "lucide-react"
+import { CalendarIcon, ChevronDownIcon, XIcon } from "lucide-react"
 import type { DateRange } from "react-day-picker"
 
 import {
@@ -26,8 +26,9 @@ import {
   type DateDirection,
   type DateRangePreset,
 } from "@/components/kit/date-field-days"
+import { filterTriggerClass, useFilterField } from "@/components/kit/filter-context"
 import { formBarPadding } from "@/components/kit/form-bar"
-import { useNow } from "@/components/kit/panel-context"
+import { useNow } from "@/components/kit/ashy-context"
 import type { CalendarQuickAction } from "@/components/kit/unified-date-calendar"
 import { Button } from "@/components/ui/button"
 import {
@@ -58,16 +59,17 @@ function localTodayIso(): string {
   return formatDay(new Date(now.getFullYear(), now.getMonth(), now.getDate()))
 }
 
-/** Smart compact range label ("Nov 10 – 18, 2026", "Oct 28 – Nov 4, 2026"). */
+/** Smart compact range label ("Nov 10 – 18, 2026", "Oct 28 – Nov 04, 2026"). */
 export function formatDateRange(fromIso: string, toIso: string): string {
   const locale = kitConfig.numbers.locale || "en-US"
   const rawFrom = parseDay(fromIso)
   const rawTo = parseDay(toIso)
   if (!rawFrom) return ""
+  const pad2 = (n: number) => String(n).padStart(2, "0")
   const full = (d: Date) =>
     d.toLocaleDateString(locale, {
       month: "short",
-      day: "numeric",
+      day: "2-digit",
       year: "numeric",
     })
   if (!rawTo || fromIso === toIso) return full(rawFrom)
@@ -75,10 +77,10 @@ export function formatDateRange(fromIso: string, toIso: string): string {
   if (from.getFullYear() === to.getFullYear()) {
     if (from.getMonth() === to.getMonth()) {
       const month = from.toLocaleDateString(locale, { month: "short" })
-      return `${month} ${from.getDate()} – ${to.getDate()}, ${from.getFullYear()}`
+      return `${month} ${pad2(from.getDate())} – ${pad2(to.getDate())}, ${from.getFullYear()}`
     }
     const md = (d: Date) =>
-      d.toLocaleDateString(locale, { month: "short", day: "numeric" })
+      d.toLocaleDateString(locale, { month: "short", day: "2-digit" })
     return `${md(from)} – ${md(to)}, ${from.getFullYear()}`
   }
   return `${full(from)} – ${full(to)}`
@@ -87,11 +89,13 @@ export function formatDateRange(fromIso: string, toIso: string): string {
 /**
  * Date-range picker sharing the single-month `UnifiedDateCalendar` widget:
  * - Single month grid (`solid-muted` range tiles + live hover preview)
- * - Left `116px` sidemenu rail: quick actions pinned top, `Apply` / `Clear` /
- *   `Cancel` pinned bottom (stages draft until `Apply`, discards on `Cancel`)
+ * - Left `136px` sidemenu rail: quick actions pinned top, `Apply` pinned bottom
+ *   (stages draft until `Apply`, discards on `Esc` / outside click)
  * - Supports `direction` (`"past"` / `"future"` / `"any"`), `min` / `max`,
  *   and `minDays` / `maxDays` range length limits
- * - Auto-sizing trigger (`min-w-40 w-auto`) with icon left, text right.
+ * - Content-sized trigger (`w-auto`) with icon left, text right; standalone
+ *   pickers default to `clearable = true` (pass `clearable={false}` for
+ *   required fields).
  */
 export function DateRangeField({
   id,
@@ -99,8 +103,7 @@ export function DateRangeField({
   defaultValue,
   onChange,
   placeholder = "Pick date range",
-  clearable = false,
-  allowClear = true,
+  clearable = true,
   disabled: isDisabled = false,
   direction = "any",
   presets,
@@ -121,10 +124,8 @@ export function DateRangeField({
   defaultValue?: DateRangeValue
   onChange?: (value: DateRangeValue) => void
   placeholder?: string
-  /** Optional inline clear (`×`) on the trigger itself (Clear is also in the left rail). */
+  /** Inline clear (`×`) on the standalone trigger (default `true`; pass `false` for required fields). */
   clearable?: boolean
-  /** Show the `Clear` button inside the left sidemenu rail (default `true`). */
-  allowClear?: boolean
   disabled?: boolean
   /** Restrict selectable days to past (`<= today`), future (`>= today`), or any. */
   direction?: DateDirection
@@ -175,8 +176,7 @@ export function DateRangeField({
   )
   const activeValue = isControlled ? value : uncontrolled
 
-  const todayIso =
-    today ?? (panelNow ? panelNow.slice(0, 10) : clientToday)
+  const todayIso = today ?? (panelNow ? panelNow.slice(0, 10) : clientToday)
   const todayDate = useMemo(() => {
     const parsed = parseDay(todayIso)
     if (parsed) return parsed
@@ -247,20 +247,42 @@ export function DateRangeField({
       }
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- isValidSpan closes over minDays/maxDays listed below
-  }, [presets, direction, todayDate, minDate, maxDate, minDays, maxDays, draft, pickingEnd])
+  }, [
+    presets,
+    direction,
+    todayDate,
+    minDate,
+    maxDate,
+    minDays,
+    maxDays,
+    draft,
+    pickingEnd,
+  ])
 
   const canApply = (() => {
     if (pickingEnd) return false
-    if (!draft?.from) return allowClear
+    if (!draft?.from) return false
     const end = draft.to ?? draft.from
     return isValidSpan(draft.from, end)
   })()
 
   const display = formatDateRange(activeValue.from, activeValue.to)
   const hasValue = Boolean(committedRange?.from)
-  const showTriggerClear = clearable && hasValue && !isDisabled
   const defaultMonth =
     committedRange?.from ?? clampDate(todayDate, minDate, maxDate)
+
+  // Inside a FilterField: the field's pill, named by the field while unset.
+  const field = useFilterField()
+  const effectiveClearable = clearable && !field
+  const showTriggerClear = effectiveClearable && hasValue && !isDisabled
+  const triggerAriaLabel =
+    field && field.active && display
+      ? `${field.label}: ${display}`
+      : ariaLabel
+        ? `${ariaLabel}: ${display || placeholder}`
+        : undefined
+  const triggerLabelledBy =
+    field && field.active && display ? undefined : labelledBy
 
   const triggerEl = (
     <PopoverTrigger
@@ -271,35 +293,61 @@ export function DateRangeField({
           variant="outline"
           size={size}
           disabled={isDisabled}
+          {...(!effectiveClearable && !field
+            ? { "data-slot": "date-range-field" }
+            : undefined)}
           data-active={hasValue ? "true" : undefined}
-          aria-label={
-            ariaLabel ? `${ariaLabel}: ${display || placeholder}` : undefined
-          }
-          aria-labelledby={labelledBy}
+          aria-label={triggerAriaLabel}
+          aria-labelledby={triggerLabelledBy}
           aria-describedby={describedBy}
           aria-invalid={invalid || undefined}
           onPointerEnter={() => void loadUnifiedCalendar()}
           onFocus={() => void loadUnifiedCalendar()}
           className={cn(
             "justify-between gap-2 text-sm font-normal tabular-nums",
-            clearable ? "w-full min-w-0" : "w-auto",
+            effectiveClearable ? "w-full min-w-0" : "w-auto",
             showTriggerClear && "pr-8",
             hasValue &&
+              !field &&
               "border-foreground/30 bg-muted/60 font-medium text-foreground dark:border-foreground/30 dark:bg-input/55",
-            !clearable && className
+            !effectiveClearable && className,
+            filterTriggerClass(field),
+            field && "justify-start",
+            field?.active && "font-medium"
           )}
         />
       }
     >
-      <CalendarIcon data-icon="inline-start" aria-hidden="true" />
-      <span
-        className={cn(
-          "truncate text-right",
-          !display && "text-muted-foreground"
-        )}
-      >
-        {display || placeholder}
-      </span>
+      {field ? (
+        <CalendarIcon
+          className="size-3.5 shrink-0 text-muted-foreground"
+          aria-hidden="true"
+        />
+      ) : (
+        <CalendarIcon data-icon="inline-start" aria-hidden="true" />
+      )}
+      {field ? (
+        <span className="min-w-0 flex-1 truncate text-left">
+          {display || field.label}
+        </span>
+      ) : (
+        <span
+          className={cn(
+            "truncate text-right",
+            !display && "text-muted-foreground"
+          )}
+        >
+          {display || placeholder}
+        </span>
+      )}
+      {/* In a FilterField it opens like the selects beside it (last child:
+          the field's × hides it). */}
+      {field ? (
+        <ChevronDownIcon
+          className="ml-auto size-4 text-muted-foreground"
+          aria-hidden="true"
+        />
+      ) : null}
     </PopoverTrigger>
   )
 
@@ -315,14 +363,17 @@ export function DateRangeField({
           setCollisionPadding((prev) =>
             prev.bottom === pad.bottom ? prev : pad
           )
-        } else {
-          setDraft(committedRange)
-          setPickingEnd(false)
         }
         setOpen(next)
       }}
+      onOpenChangeComplete={(next) => {
+        if (!next) {
+          setDraft(committedRange)
+          setPickingEnd(false)
+        }
+      }}
     >
-      {clearable ? (
+      {effectiveClearable ? (
         <div
           data-slot="date-range-field"
           className={cn("relative inline-flex w-auto items-center", className)}
@@ -338,7 +389,7 @@ export function DateRangeField({
                 commit(EMPTY_RANGE)
                 triggerRef.current?.focus()
               }}
-              className="absolute right-1 inline-flex size-6 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className="absolute right-[3px] inline-flex size-6 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               <XIcon className="size-3.5" aria-hidden="true" />
             </button>
@@ -349,8 +400,9 @@ export function DateRangeField({
       )}
       <PopoverContent
         align="start"
+        sideOffset={6}
         collisionPadding={collisionPadding}
-        className="w-auto rounded-[10px] p-0 transition-[opacity,translate] will-change-[opacity,translate] data-starting-style:scale-100 data-ending-style:scale-100"
+        className="w-auto rounded-lg p-0 transition-[opacity,translate] will-change-[opacity,translate] data-ending-style:scale-100 data-starting-style:scale-100"
         ref={popup}
         initialFocus={() => dayToFocus(popup.current)}
       >
@@ -368,7 +420,6 @@ export function DateRangeField({
           today={todayDate}
           presets={resolvedPresets}
           canApply={canApply}
-          canClear={allowClear}
           onSelectRange={(range, triggerDate) => {
             // First click (starting a fresh range): stage `from` and enter pickingEnd.
             if (!pickingEnd) {
@@ -387,6 +438,8 @@ export function DateRangeField({
               return
             }
             // Second click (completing range): normalize [start, end] and stage draft for Apply.
+            // Re-clicking the start day when minDays >= 2 fails isValidSpan and keeps
+            // `draft = { from: anchor, to: undefined }` while staying in pickingEnd mode.
             const anchor = draft?.from
             const end = triggerDate ?? range?.to ?? range?.from
             if (!anchor || !end) return
@@ -397,24 +450,11 @@ export function DateRangeField({
             setPickingEnd(false)
           }}
           onApply={() => {
-            if (!canApply) return
-            if (!draft?.from) {
-              commit(EMPTY_RANGE)
-            } else {
-              const end = draft.to ?? draft.from
-              const [start, finish] =
-                draft.from <= end ? [draft.from, end] : [end, draft.from]
-              commit({ from: formatDay(start), to: formatDay(finish) })
-            }
-            setPickingEnd(false)
-            setOpen(false)
-          }}
-          onClear={() => {
-            setDraft(undefined)
-            setPickingEnd(false)
-          }}
-          onCancel={() => {
-            setDraft(committedRange)
+            if (!canApply || !draft?.from) return
+            const end = draft.to ?? draft.from
+            const [start, finish] =
+              draft.from <= end ? [draft.from, end] : [end, draft.from]
+            commit({ from: formatDay(start), to: formatDay(finish) })
             setPickingEnd(false)
             setOpen(false)
           }}

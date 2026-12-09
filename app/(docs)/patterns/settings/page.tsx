@@ -35,7 +35,7 @@ export default function SettingsPattern() {
           href="/demo/settings"
           label="Open Settings in the Workspace demo"
         />
-        <Source file="app/demo/(panel)/settings/page.tsx" />
+        <Source file="app/demo/(ashy)/settings/page.tsx" />
       </DocSection>
 
       <DocSection

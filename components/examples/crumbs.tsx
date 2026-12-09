@@ -5,7 +5,7 @@ import { BreadcrumbTrail } from "@/components/kit/shell-nav"
 /**
  * A detail page at /projects/1042 names its id in the top bar:
  * "Projects / Billing API" instead of "Projects / 1042". The panel layout
- * mounts PanelProvider and `AppShell breadcrumb={<PanelBreadcrumb … />}`.
+ * mounts AshyProvider and `AppShell breadcrumb={<AshyBreadcrumb … />}`.
  */
 export function ProjectPage() {
   return (
@@ -20,7 +20,7 @@ export function ProjectPage() {
 }
 
 /**
- * What the top bar then shows (PanelBreadcrumb draws this from the path):
+ * What the top bar then shows (AshyBreadcrumb draws this from the path):
  * the group a label, "Projects" a ghost-button link, the page a label.
  * The preview's link stays on this page.
  */

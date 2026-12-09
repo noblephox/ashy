@@ -13,10 +13,12 @@ import { cn } from "@/lib/utils"
  * or live count), and actions on the right. Identifiers (project, pool, job
  * names) set `mono` so they read as the exact string the backend uses.
  *
- * `status` / `freshness` (a live `Freshness` line) sits under the actions,
- * right-aligned: its text changes width every second, and inside the actions
- * row it would push buttons around. Never pass a `StatusBadge` to `status` —
- * status badges belong in `meta` beside the title or in a `Facts` / table cell.
+ * The header is one 32px line on every screen: `freshness` (a live
+ * `Freshness` line; alias `status`) sits beside the title, after `meta`. Its
+ * text changes width every second, and there it grows into free space
+ * instead of pushing the actions around or adding a second row. Never pass a
+ * `StatusBadge` to `freshness` — status badges belong in `meta` beside the
+ * title or in a `Facts` / table cell.
  */
 export function PageHeader({
   title,
@@ -33,9 +35,9 @@ export function PageHeader({
   description?: React.ReactNode
   back?: { href: string; label: string }
   actions?: React.ReactNode
-  /** A live line under the actions, such as Freshness (alias: `freshness`). */
+  /** Alias of `freshness`. */
   status?: React.ReactNode
-  /** Preferred name for the live Freshness slot under actions. */
+  /** A live Freshness line, beside the title. */
   freshness?: React.ReactNode
   /** Badges next to the title: status, category, copy button. */
   meta?: React.ReactNode
@@ -66,7 +68,7 @@ export function PageHeader({
       <div
         className={cn(
           "grid gap-x-3 gap-y-1 sm:gap-x-6",
-          actions || liveLine
+          actions
             ? "grid-cols-[minmax(0,1fr)_auto]"
             : "grid-cols-[minmax(0,1fr)]"
         )}
@@ -91,6 +93,16 @@ export function PageHeader({
             {typeof title === "string" ? withBreaks(title) : title}
           </h1>
           {meta ? <span className="contents">{meta}</span> : null}
+          {liveLine ? (
+            <div
+              data-slot="page-status"
+              // Beside the title the line grows to the right: drop the
+              // width Freshness reserves for a right-aligned spot.
+              className="flex min-h-6 items-center pl-1 text-sm sm:[&>div>span:first-child]:min-w-0 sm:[&>div>span:first-child]:text-left"
+            >
+              {liveLine}
+            </div>
+          ) : null}
         </div>
         {actions ? (
           <div
@@ -105,22 +117,9 @@ export function PageHeader({
           </div>
         ) : null}
         {description ? (
-          <p
-            className={cn(
-              "row-start-2 max-w-3xl text-sm text-muted-foreground",
-              liveLine ? "col-start-1 max-sm:col-span-2" : "col-span-full"
-            )}
-          >
+          <p className="col-span-full row-start-2 max-w-3xl text-sm text-muted-foreground">
             {description}
           </p>
-        ) : null}
-        {liveLine ? (
-          <div
-            data-slot="page-status"
-            className="col-start-2 row-start-2 flex min-h-6 items-center justify-end self-start text-sm max-sm:col-span-2 max-sm:col-start-1 max-sm:row-start-4 max-sm:justify-start"
-          >
-            {liveLine}
-          </div>
         ) : null}
       </div>
     </header>

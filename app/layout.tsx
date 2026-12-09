@@ -4,11 +4,17 @@ import { CSPProvider } from "@base-ui/react/csp-provider"
 import { Inter, JetBrains_Mono } from "next/font/google"
 
 import "./globals.css"
+import { TablePrefsProvider } from "@/components/kit/table-prefs-provider"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Toaster } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { COLUMN_PREFS_COOKIE, parseColumnPrefsCookie } from "@/lib/column-prefs"
 import { NONCE_HEADER } from "@/lib/csp"
-import { panelMeta } from "@/lib/panel-meta"
+import {
+  PAGE_SIZE_PREFS_COOKIE,
+  parsePageSizePrefsCookie,
+} from "@/lib/page-size-prefs"
+import { ashyMeta } from "@/lib/ashy-meta"
 import { DEFAULT_THEME, THEME_COOKIE, isThemeId } from "@/lib/themes"
 import { cn } from "@/lib/utils"
 
@@ -25,10 +31,10 @@ const fontJetBrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: panelMeta.productName,
-    template: `%s · ${panelMeta.productName}`,
+    default: ashyMeta.productName,
+    template: `%s · ${ashyMeta.productName}`,
   },
-  description: panelMeta.description,
+  description: ashyMeta.description,
 }
 
 export const viewport: Viewport = {
@@ -47,10 +53,16 @@ export default async function RootLayout({
   const nonce = (await headers()).get(NONCE_HEADER) ?? undefined
   const cookieStore = await cookies()
   const cookieTheme = cookieStore.get(THEME_COOKIE)?.value
-  const fallbackTheme = isThemeId(panelMeta.defaultTheme)
-    ? panelMeta.defaultTheme
+  const fallbackTheme = isThemeId(ashyMeta.defaultTheme)
+    ? ashyMeta.defaultTheme
     : DEFAULT_THEME
   const initialTheme = isThemeId(cookieTheme) ? cookieTheme : fallbackTheme
+  const initialColumns = parseColumnPrefsCookie(
+    cookieStore.get(COLUMN_PREFS_COOKIE)?.value
+  )
+  const initialPageSizes = parsePageSizePrefsCookie(
+    cookieStore.get(PAGE_SIZE_PREFS_COOKIE)?.value
+  )
 
   return (
     <html
@@ -67,9 +79,14 @@ export default async function RootLayout({
       <body>
         <CSPProvider nonce={nonce}>
           <ThemeProvider nonce={nonce} initialTheme={initialTheme}>
-            <TooltipProvider>
-              <Toaster>{children}</Toaster>
-            </TooltipProvider>
+            <TablePrefsProvider
+              initialColumns={initialColumns}
+              initialPageSizes={initialPageSizes}
+            >
+              <TooltipProvider>
+                <Toaster>{children}</Toaster>
+              </TooltipProvider>
+            </TablePrefsProvider>
           </ThemeProvider>
         </CSPProvider>
       </body>

@@ -139,4 +139,71 @@ describe("VirtualTable", () => {
     )
     expect(onOpen).toHaveBeenCalledWith(ROWS[0])
   })
+
+  it("emits scoped SSR budget <style> rules matching ListTable and DataTable", () => {
+    type WideRow = {
+      id: string
+      a: string
+      b: string
+      c: string
+      d: string
+      e: string
+    }
+    const wideCols: Columns<WideRow> = [
+      {
+        accessorKey: "id",
+        header: "Id",
+        meta: { priority: 1, minWidth: 180, hideable: false },
+      },
+      { accessorKey: "a", header: "A", meta: { priority: 1, width: "w-32" } },
+      { accessorKey: "b", header: "B", meta: { priority: 2, minWidth: 220 } },
+      { accessorKey: "c", header: "C", meta: { priority: 3, minWidth: 200 } },
+      { accessorKey: "d", header: "D", meta: { priority: 4, width: "w-36" } },
+      { accessorKey: "e", header: "E", meta: { priority: 4, width: "w-40" } },
+    ]
+    const html = renderToString(
+      <VirtualTable
+        label="Wide"
+        columns={wideCols}
+        data={[{ id: "1", a: "a", b: "b", c: "c", d: "d", e: "e" }]}
+        getRowId={(r) => r.id}
+        height={440}
+        empty="none"
+      />
+    )
+    expect(html).toContain("data-table-budget=")
+    expect(html).toContain("<style>")
+    expect(html).toContain('@container table (min-width:')
+  })
+
+  it("opens ColumnsContextMenu via Shift+F10 on header or footer Columns button", () => {
+    const { container } = render(
+      <VirtualTable
+        label="Rows"
+        columns={COLUMNS}
+        data={ROWS.slice(0, 20)}
+        getRowId={(r) => r.id}
+        columnsKey="vt-cols"
+        height={440}
+        empty="none"
+      />
+    )
+    const thead = container.querySelector("thead")!
+    fireEvent.keyDown(thead, { key: "F10", shiftKey: true })
+    expect(
+      document.querySelector('[data-slot="columns-context-menu"]')
+    ).not.toBeNull()
+    fireEvent.keyDown(window, { key: "Escape" })
+    expect(
+      document.querySelector('[data-slot="columns-context-menu"]')
+    ).toBeNull()
+
+    const colsBtn = container.querySelector<HTMLButtonElement>(
+      '[data-slot="table-foot-columns"]'
+    )!
+    fireEvent.click(colsBtn)
+    expect(
+      document.querySelector('[data-slot="columns-context-menu"]')
+    ).not.toBeNull()
+  })
 })

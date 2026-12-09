@@ -1,0 +1,102 @@
+import { Suspense } from "react"
+import { cookies } from "next/headers"
+
+import { SystemScreen } from "@/app/demo/(ashy)/_components/system-screen"
+import {
+  SYSTEM_AUDIT_TABLE_KEY,
+  SYSTEM_EVENTS_TABLE_KEY,
+} from "@/app/demo/_lib/fleet-entities"
+import { serverFleetApi } from "@/app/demo/_lib/fleet-server-api"
+import { PageSkeleton } from "@/components/kit/states"
+import {
+  PAGE_SIZE_PREFS_COOKIE,
+  readPageSizeFromCookie,
+} from "@/lib/page-size-prefs"
+
+export const metadata = { title: "System" }
+
+function clampPageSize(raw: string | undefined): number | undefined {
+  if (!raw) return undefined
+  const parsed = Number(raw)
+  if (!Number.isFinite(parsed)) return undefined
+  return Math.min(200, Math.max(10, Math.trunc(parsed)))
+}
+
+export default async function DemoSystemPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}) {
+  const [sp, cookieStore] = await Promise.all([searchParams, cookies()])
+  const one = (key: string) => {
+    const val = sp[key]
+    return Array.isArray(val) ? val[0] : val
+  }
+
+  const cookieRaw = cookieStore.get(PAGE_SIZE_PREFS_COOKIE)?.value
+  const evCookieSize = readPageSizeFromCookie(
+    cookieRaw,
+    SYSTEM_EVENTS_TABLE_KEY
+  )
+  const audCookieSize = readPageSizeFromCookie(
+    cookieRaw,
+    SYSTEM_AUDIT_TABLE_KEY
+  )
+
+  const evUrlPageSize = clampPageSize(one("ev_pageSize"))
+  const audUrlPageSize = clampPageSize(one("aud_pageSize"))
+
+  const evQ = one("ev_q") ?? ""
+  const evRegion = one("ev_region") ?? ""
+  const evSeverity = one("ev_severity") ?? ""
+  const evPage = Math.max(1, Number(one("ev_page")) || 1)
+
+  const audQ = one("aud_q") ?? ""
+  const audResourceType = one("aud_resourceType") ?? ""
+  const audPage = Math.max(1, Number(one("aud_page")) || 1)
+
+  const auditFiltered = Boolean(audQ || audResourceType)
+
+  const [initialEvents, initialAudit, reportsHub, policies, totalAuditRes] =
+    await Promise.all([
+      serverFleetApi.systemEvents({
+        q: evQ || undefined,
+        region: evRegion || undefined,
+        severity: evSeverity || undefined,
+        page: evPage,
+        pageSize: evUrlPageSize ?? evCookieSize,
+      }),
+      serverFleetApi.systemAudit({
+        q: audQ || undefined,
+        resourceType: audResourceType || undefined,
+        page: audPage,
+        pageSize: audUrlPageSize ?? audCookieSize,
+      }),
+      serverFleetApi.reportsHub(),
+      serverFleetApi.policies(),
+      auditFiltered
+        ? serverFleetApi.systemAudit({ page: 1, pageSize: 10 })
+        : Promise.resolve(null),
+    ])
+
+  const initialEventsQueryKey = `${evQ}|${evRegion}|${evSeverity}|${evPage}|${initialEvents.pageSize}`
+  const initialAuditQueryKey = `${audQ}|${audResourceType}|${audPage}|${initialAudit.pageSize}`
+
+  return (
+    <Suspense fallback={<PageSkeleton stats filters rows={6} />}>
+      <SystemScreen
+        initialEvents={initialEvents}
+        initialAudit={initialAudit}
+        initialEventsQueryKey={initialEventsQueryKey}
+        initialAuditQueryKey={initialAuditQueryKey}
+        eventsUrlPageSize={evUrlPageSize}
+        auditUrlPageSize={audUrlPageSize}
+        summary={{
+          evaluatedStreams: reportsHub.totals.streams,
+          activePolicies: policies.length,
+          totalAuditEntries: totalAuditRes?.total ?? initialAudit.total,
+        }}
+      />
+    </Suspense>
+  )
+}

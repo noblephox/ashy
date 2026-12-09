@@ -7,7 +7,9 @@ import {
 } from "@/components/kit/data-table"
 import {
   SELECT_COLUMN_WIDTH,
+  buildTableBudgetCss,
   columnHeadStyle,
+  computeColumnRevealBreakpoints,
   parseLegacyResponsiveVisibility,
   parseWidthClassPx,
   resolveTableColumnBudget,
@@ -274,5 +276,66 @@ describe("resolveTableColumnBudget", () => {
     ])
     expect(res.overflowFallback).toBe(true)
     expect(res.minTableWidth).toBe(552)
+  })
+
+  it("computes SSR reveal breakpoints matching resolveTableColumnBudget at every width", () => {
+    const runsCols: ColumnBudgetItem[] = [
+      { id: "level", priority: 1, width: "w-28" },
+      { id: "spider", priority: 1, minWidth: 180, hideable: false },
+      { id: "triggers", priority: 2, minWidth: 200 },
+      { id: "squads", priority: 3, minWidth: 160 },
+      { id: "items", priority: 2, width: "w-24" },
+      { id: "runtime_s", priority: 3, width: "w-24" },
+      { id: "source", priority: 4, width: "w-24" },
+      { id: "fired_at", priority: 1, width: "w-32" },
+    ]
+
+    const breakpoints = computeColumnRevealBreakpoints(runsCols)
+    expect(breakpoints.get("source")).toEqual({
+      ownMinPx: 1080,
+      revealPx: 1128,
+      viewportMinPx: null,
+    })
+
+    // Verify 100% parity between SSR reveal breakpoints and live JS budget across
+    // every width from 320px to 1600px.
+    for (const cols of [MATRIX_COLUMNS, runsCols]) {
+      const map = computeColumnRevealBreakpoints(cols)
+      for (let w = 320; w <= 1600; w += 17) {
+        const jsHidden = resolveTableColumnBudget(cols, w).hiddenIds
+        const cssHidden = new Set<string>()
+        for (const [id, { revealPx }] of map) {
+          if (w < revealPx) cssHidden.add(id)
+        }
+        expect(cssHidden).toEqual(jsHidden)
+      }
+    }
+
+    const css = buildTableBudgetCss("tbl-1", runsCols)
+    expect(css).toContain(
+      '[data-table-budget="tbl-1"] :is(th,td)[data-col-id="source"]{display:none}'
+    )
+    expect(css).toContain(
+      '@container table (min-width:1128px){[data-table-budget="tbl-1"] :is(th,td)[data-col-id="source"]{display:table-cell}}'
+    )
+  })
+
+  it("wraps legacy viewport reveal rules in @media (min-width:...) so SSR budget never overrides hidden lg:table-cell below lg", () => {
+    const legacyCols: ColumnBudgetItem[] = [
+      { id: "name", priority: 1, minWidth: 160, hideable: false },
+      { id: "details", width: "w-44", className: "hidden lg:table-cell" },
+      { id: "status", priority: 1, width: "w-24" },
+    ]
+    const breakpoints = computeColumnRevealBreakpoints(legacyCols)
+    expect(breakpoints.get("details")).toEqual({
+      ownMinPx: 0,
+      revealPx: 432,
+      viewportMinPx: 1024,
+    })
+
+    const css = buildTableBudgetCss("tbl-legacy", legacyCols)
+    expect(css).toContain(
+      '[data-table-budget="tbl-legacy"] :is(th,td)[data-col-id="details"]{display:none}@media (min-width:1024px){@container table (min-width:432px){[data-table-budget="tbl-legacy"] :is(th,td)[data-col-id="details"]{display:table-cell}}}'
+    )
   })
 })

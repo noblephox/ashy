@@ -30,10 +30,7 @@ type SharedProps = {
   today: Date
   presets: readonly CalendarQuickAction[]
   canApply: boolean
-  canClear?: boolean
   onApply: () => void
-  onClear: () => void
-  onCancel: () => void
 }
 
 type SingleCalendarProps = SharedProps & {
@@ -56,8 +53,9 @@ export type UnifiedDateCalendarProps = SingleCalendarProps | RangeCalendarProps
 /**
  * Shared single-month calendar widget used by both `DateField` (`mode="single"`)
  * and `DateRangeField` (`mode="range"`):
- * - Left `116px` sidemenu rail: quick actions pinned top, hairline divider +
- *   stacked `Apply` / `Clear` / `Cancel` pinned bottom.
+ * - Left `136px` sidemenu rail on `sm+` (compact horizontal wrapping strip
+ *   below the grid on mobile): quick actions pinned top, hairline divider +
+ *   `Apply` pinned bottom.
  * - Right `294px` single-month calendar grid (`solid-muted` range tiles,
  *   double-arrow year/month header, Monday start, fixed 6 weeks, live hover
  *   range preview, and live `minDays` / `maxDays` end-date enforcement).
@@ -72,10 +70,7 @@ export default function UnifiedDateCalendar(props: UnifiedDateCalendarProps) {
     today,
     presets,
     canApply,
-    canClear = true,
     onApply,
-    onClear,
-    onCancel,
   } = props
 
   const [month, setMonth] = useState<Date>(defaultMonth)
@@ -99,7 +94,11 @@ export default function UnifiedDateCalendar(props: UnifiedDateCalendarProps) {
 
   const effectiveDisabled = useMemo<Matcher[]>(() => {
     if (!pickingEnd || !rangeFrom || (!minDays && !maxDays)) return disabled
+    const fromIso = formatDay(rangeFrom)
     const spanMatcher: Matcher = (date: Date) => {
+      // Keep the picked start day enabled so clicking it does not disable
+      // the currently focused button and drop focus to document.body.
+      if (formatDay(date) === fromIso) return false
       const span = diffDaysInclusive(rangeFrom, date)
       if (minDays !== undefined && span < minDays) return true
       if (maxDays !== undefined && span > maxDays) return true
@@ -124,23 +123,22 @@ export default function UnifiedDateCalendar(props: UnifiedDateCalendarProps) {
     <div
       data-slot="unified-calendar"
       data-mode={props.mode}
-      className="flex flex-row items-stretch overflow-hidden rounded-[10px]"
+      className="flex flex-col items-stretch overflow-hidden rounded-[inherit] sm:flex-row"
     >
-      {/* Left sidemenu rail: quick actions top, Apply / Clear / Cancel pinned bottom */}
+      {/* Sidemenu rail: left column on sm+, compact horizontal strip + Apply footer below grid on phones */}
       <div
         data-slot="calendar-rail"
-        className="flex w-[116px] shrink-0 flex-col justify-between gap-2 border-r border-border bg-muted/25 px-2 py-2.5"
+        className="order-2 flex w-[294px] shrink-0 flex-col gap-1.5 border-t border-border bg-muted/25 px-2.5 py-2 sm:order-1 sm:w-[136px] sm:justify-between sm:gap-2 sm:border-t-0 sm:border-r sm:p-2"
       >
         <div
           data-slot="calendar-presets"
-          className="flex flex-col gap-0.5"
+          className="flex flex-row flex-wrap gap-1 sm:flex-col sm:flex-nowrap sm:gap-0.5"
         >
           {presets.map((preset) => (
             <Button
               key={preset.label}
               type="button"
               variant="ghost"
-              size="xs"
               disabled={preset.disabled}
               onClick={() => {
                 preset.onSelect()
@@ -155,7 +153,7 @@ export default function UnifiedDateCalendar(props: UnifiedDateCalendarProps) {
                 }
               }}
               className={cn(
-                "h-7 w-full justify-start px-2 text-xs font-normal text-muted-foreground hover:text-foreground",
+                "h-7 w-auto justify-center px-2 text-xs font-normal text-muted-foreground hover:text-foreground sm:h-8 sm:w-full sm:justify-start sm:text-sm",
                 preset.active && "bg-muted font-medium text-foreground"
               )}
             >
@@ -166,50 +164,23 @@ export default function UnifiedDateCalendar(props: UnifiedDateCalendarProps) {
 
         <div
           data-slot="calendar-actions"
-          className="mt-auto flex flex-col gap-1 border-t border-border pt-2"
+          className="flex flex-col gap-1 border-t border-border pt-1.5 sm:mt-auto sm:pt-2"
         >
           <Button
             type="button"
             variant="default"
-            size="xs"
             disabled={!canApply}
             onClick={onApply}
-            className="h-7 w-full"
+            className="h-7 w-full text-xs sm:h-8 sm:text-sm"
           >
             Apply
-          </Button>
-          {canClear ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              onClick={() => {
-                setHoverDate(undefined)
-                onClear()
-              }}
-              className="h-7 w-full text-muted-foreground hover:text-foreground"
-            >
-              Clear
-            </Button>
-          ) : null}
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            onClick={() => {
-              setHoverDate(undefined)
-              onCancel()
-            }}
-            className="h-7 w-full text-muted-foreground hover:text-foreground"
-          >
-            Cancel
           </Button>
         </div>
       </div>
 
-      {/* Right single-month calendar grid */}
+      {/* Single-month calendar grid */}
       <div
-        className="w-[294px] shrink-0"
+        className="order-1 w-[294px] shrink-0 sm:order-2"
         onMouseLeave={() => {
           if (hoverDate) setHoverDate(undefined)
         }}
@@ -252,8 +223,9 @@ export default function UnifiedDateCalendar(props: UnifiedDateCalendarProps) {
                 ? { range_preview: rangePreviewMatcher }
                 : undefined
             }
-            onDayMouseEnter={(day) => {
-              if (pickingEnd) setHoverDate(day)
+            onDayMouseEnter={(day, modifiers) => {
+              if (!pickingEnd) return
+              setHoverDate(modifiers.disabled ? undefined : day)
             }}
             onSelect={(range, triggerDate) => {
               setHoverDate(undefined)

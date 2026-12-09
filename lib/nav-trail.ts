@@ -1,4 +1,4 @@
-import { panelStorageKey } from "@/lib/utils"
+import { ashyStorageKey } from "@/lib/utils"
 
 /*
  * The in-app trail store (DESIGN.md §7 Shell and navigation): keeps a small
@@ -11,8 +11,8 @@ import { panelStorageKey } from "@/lib/utils"
 
 export type TrailEntry = { path: string; url: string; title: string }
 
-// Per panel (panelStorageKey): two panels on one origin keep separate trails.
-const KEY = panelStorageKey("trail")
+// Per panel (ashyStorageKey): two panels on one origin keep separate trails.
+const KEY = ashyStorageKey("trail")
 const LIMIT = 30
 let trail: TrailEntry[] = []
 let loaded = false

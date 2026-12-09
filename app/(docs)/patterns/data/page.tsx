@@ -84,7 +84,7 @@ export default function DataPage() {
         useLive(fetch, { key, initial, every: 30_000 })    →  polls /api/items…
         <Freshness updatedAt loading onRefresh />`}
         />
-        <Source file="app/demo/(panel)/items/page.tsx" />
+        <Source file="app/demo/(ashy)/items/page.tsx" />
         <NextLink href="/patterns/list-page" label="List page pattern" />
       </DocSection>
 
@@ -207,7 +207,7 @@ export default function DataPage() {
           items={[
             {
               rule: "Never call Date.now() during render.",
-              why: "Measure relative times against PanelProvider’s server clock (DEMO_NOW in the demo), or SSR and hydration will disagree.",
+              why: "Measure relative times against AshyProvider’s server clock (DEMO_NOW in the demo), or SSR and hydration will disagree.",
             },
             {
               rule: "Pick a poll interval to match how fast the data changes.",

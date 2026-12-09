@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 
 import {
   columnFilteringFeature,
@@ -27,13 +27,22 @@ import {
   type SortingState,
 } from "@tanstack/react-table"
 
-import { BulkBar } from "@/components/kit/bulk-bar"
-import { TableToolbar } from "@/components/kit/columns-menu"
-import { Pager } from "@/components/kit/pager"
+import { BulkBar, tableHome } from "@/components/kit/bulk-bar"
+import {
+  ColumnsContextMenu,
+  TableFooter,
+  TableStrip,
+} from "@/components/kit/columns-menu"
+import {
+  DEFAULT_PAGE_SIZE_OPTIONS,
+  PageSizeSelect,
+  Pager,
+} from "@/components/kit/pager"
 import { RowAction, RowLink } from "@/components/kit/row-link"
 import { SelectCell, SelectHead } from "@/components/kit/row-select"
 import { SortHead } from "@/components/kit/sort-head"
 import {
+  buildTableBudgetCss,
   columnHeadStyle,
   columnWrapContentClass,
   parseLegacyResponsiveVisibility,
@@ -43,6 +52,7 @@ import {
   type ColumnPriority,
   type ColumnWrap,
 } from "@/components/kit/table-columns"
+import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
@@ -55,6 +65,7 @@ import {
   useColumnVisibility,
   type ColumnOption,
 } from "@/hooks/use-column-visibility"
+import { usePageSizePref } from "@/hooks/use-page-size-pref"
 import { useTableColumnBudget } from "@/hooks/use-table-column-budget"
 import type { RowSelection } from "@/hooks/use-row-selection"
 import { num } from "@/lib/format"
@@ -196,11 +207,22 @@ export function hiddenByWidth(className: string | undefined) {
  * - Filtering, sorting and paging run in the browser. That covers a few
  *   thousand rows; beyond that, page on the server and render a page at a time.
  *   For 10k+ rows that must scroll as one list, use VirtualTable.
- * - `columnsKey` adds the Columns menu (toolbar, right) and remembers the
- *   choice per key in localStorage; `meta.hideable: false` keeps a column.
- *   `toolbar` is the left of that row (filter chips, search).
- * - `selection` (useRowSelection) adds a checkbox column; `bulkActions`
- *   renders the BulkBar while rows are selected. Needs `getRowId`.
+ * - Above the table (`TableStrip`): strictly `filters` (a FilterBar, on as
+ *   many rows as its pills need). The table has one head.
+ * - Below the table (`TableFooter`): a balanced 3-zone row with the column-reset
+ *   pill (plus keyboard/touch-only Select and Columns triggers) on the left,
+ *   centered `Pager` (or `summary` on one page), and right-aligned
+ *   `PageSizeSelect`.
+ * - `columnsKey` enables `ColumnsContextMenu` (right-click or `Shift+F10` /
+ *   `ContextMenu` on the header, or the keyboard/touch Columns trigger in
+ *   `TableFooter`) and remembers the choice per key in localStorage;
+ *   `meta.hideable: false` keeps a column.
+ * - `selection` (`useRowSelection`) enables Select Mode (right-click or
+ *   `Shift+F10` / `ContextMenu` on a row, or the keyboard/touch Select trigger
+ *   in `TableFooter`): it shows the checkbox column and opens the BulkBar with
+ *   `bulkActions` and a `Done` exit button in the shell's footer band.
+ *   `selectionMode="always"` keeps the checkboxes on screen instead. Needs
+ *   `getRowId`.
  */
 export function DataTable<TData extends RowData>({
   label,
@@ -208,6 +230,7 @@ export function DataTable<TData extends RowData>({
   columns,
   data,
   globalFilter = "",
+  filterKey,
   getRowId,
   loading = false,
   rowHref,
@@ -216,14 +239,18 @@ export function DataTable<TData extends RowData>({
   rowEvents,
   fixedLayout,
   pageSize = 10,
+  pageSizeOptions = DEFAULT_PAGE_SIZE_OPTIONS,
+  showPageSize,
+  onPageSizeChange,
   initialSorting = [],
   empty,
   columnsKey,
   defaultHidden,
-  toolbar,
+  filters,
   summary,
   showTotal = true,
   selection,
+  selectionMode = "toggle",
   bulkActions,
   bulkBusy = false,
   selectionNoun,
@@ -238,6 +265,8 @@ export function DataTable<TData extends RowData>({
   data: TData[]
   /** Text matched against every column that allows global filtering. */
   globalFilter?: string
+  /** Optional external filter key: changing it resets pagination to page 1. */
+  filterKey?: string
   /** A stable id per row (the resource name), so rows keep identity across polls. */
   getRowId?: (row: TData) => string
   /** First load: skeleton rows instead of the empty row. */
@@ -255,19 +284,32 @@ export function DataTable<TData extends RowData>({
   /** Use `table-fixed` for strict non-scrollable viewport budget (auto-enabled when columns use `wrap`/`priority`/`width`). */
   fixedLayout?: boolean
   pageSize?: number
+  /** Choices offered in the footer's rows-per-page selector (default `[10, 20, 50, 100, 200]`). */
+  pageSizeOptions?: readonly number[]
+  /** Show the rows-per-page selector in the footer (defaults to true for filtered or multi-page tables). */
+  showPageSize?: boolean
+  /** Controlled page-size callback. When omitted, `DataTable` manages (and persists by `columnsKey`) its own page size. */
+  onPageSizeChange?: (pageSize: number) => void
   initialSorting?: SortingState
   empty: React.ReactNode
-  /** Remember the Columns menu's choice under this key (and show the menu). */
+  /** Remember column visibility under this key (enables header `ColumnsContextMenu` and footer reset/keyboard controls). */
   columnsKey?: string
   /** Hidden until the reader shows them. */
   defaultHidden?: readonly string[]
-  /** Left side of the table-attached controls cap (search, extra controls). */
-  toolbar?: React.ReactNode
-  /** Custom total summary beside pagination (defaults to "{total} items" when `showTotal` is true). */
+  /** Above the table (`TableStrip`): a FilterBar. It stays when no
+   *  rows match, so the filter that emptied the table can be cleared. */
+  filters?: React.ReactNode
+  /** The footer's count when everything fits on one page (defaults to
+   *  "{total} items" when `showTotal` is true; a paged table shows its range). */
   summary?: React.ReactNode
-  /** Show the row count summary in the attached controls cap (default `true`). */
+  /** Show that one-page count (default `true`). */
   showTotal?: boolean
   selection?: RowSelection
+  /** `"toggle"` (default): checkboxes only in Select Mode, entered by
+   *  right-clicking a row, pressing `Shift+F10` / `ContextMenu`, or activating
+   *  the keyboard/touch Select trigger in `TableFooter`. `"always"`: the
+   *  checkbox column is always there. */
+  selectionMode?: "toggle" | "always"
   /** The BulkBar's actions for the selected ids. */
   bulkActions?: (
     ids: readonly string[],
@@ -282,7 +324,75 @@ export function DataTable<TData extends RowData>({
   selectLabel?: (row: TData) => string
   className?: string
 }) {
-  const safePageSize = Math.max(1, pageSize)
+  const [selectMode, setSelectMode] = useState(false)
+  const [headerMenu, setHeaderMenu] = useState<{ x: number; y: number } | null>(
+    null
+  )
+  const rootRef = useRef<HTMLDivElement>(null)
+  const inSelectMode = Boolean(
+    selection && selectionMode === "toggle" && selectMode
+  )
+  // The checkbox column: always, or only while selecting.
+  const showSelect = Boolean(
+    selection && (selectionMode === "always" || selectMode)
+  )
+  const exitSelectMode = useCallback(() => {
+    const hadFocusInTable =
+      typeof document !== "undefined" &&
+      Boolean(
+        rootRef.current?.contains(document.activeElement) ||
+          document.activeElement?.closest('[data-slot="bulk-bar"]')
+      )
+    selection?.clear()
+    setSelectMode(false)
+    if (hadFocusInTable) {
+      window.setTimeout(() => {
+        tableHome(rootRef.current)?.focus()
+      }, 0)
+    }
+  }, [selection])
+
+  const hasActiveSelection = Boolean(
+    inSelectMode || (selection && selection.count > 0)
+  )
+
+  useEffect(() => {
+    if (!hasActiveSelection) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented || headerMenu) return
+      const target = event.target as HTMLElement | null
+      if (
+        target?.closest(
+          "input,textarea,[role=dialog],[role=alertdialog],[role=menu],[role=listbox],[data-slot=popover-content],[data-slot=select-content],[data-slot=combobox-content]"
+        ) ||
+        document.querySelector(
+          '[data-slot="popover-content"][data-open],[data-slot="select-content"][data-open],[data-slot="combobox-content"][data-open],[data-slot="dropdown-menu-content"][data-open],[data-slot="columns-context-menu"],[role="dialog"],[role="alertdialog"]'
+        )
+      ) {
+        return
+      }
+      if (
+        !inSelectMode &&
+        target &&
+        !rootRef.current?.contains(target) &&
+        !target.closest('[data-slot="bulk-bar"]')
+      ) {
+        return
+      }
+      event.preventDefault()
+      if (inSelectMode) exitSelectMode()
+      else selection?.clear()
+    }
+    document.addEventListener("keydown", onKeyDown)
+    return () => document.removeEventListener("keydown", onKeyDown)
+  }, [hasActiveSelection, headerMenu, inSelectMode, exitSelectMode, selection])
+  const safePropPageSize = Math.max(1, pageSize)
+  const isPageSizeControlled = Boolean(onPageSizeChange)
+  const [prefPageSize, setPrefPageSize] = usePageSizePref(
+    !isPageSizeControlled ? (columnsKey ?? null) : null,
+    safePropPageSize
+  )
+  const safePageSize = isPageSizeControlled ? safePropPageSize : prefPageSize
   const columnOptions = useMemo(() => columnOptionsOf(columns), [columns])
   const visibility = useColumnVisibility(
     columnsKey ?? null,
@@ -298,6 +408,18 @@ export function DataTable<TData extends RowData>({
     pageIndex: 0,
     pageSize: safePageSize,
   })
+  const handlePageSizeChange = useCallback(
+    (next: number) => {
+      const clamped = Math.max(1, next)
+      if (onPageSizeChange) {
+        onPageSizeChange(clamped)
+      } else {
+        setPrefPageSize(clamped)
+      }
+      setPagination({ pageIndex: 0, pageSize: clamped })
+    },
+    [onPageSizeChange, setPrefPageSize]
+  )
   // React to `pageSize` prop changes immediately (adjusting state during render).
   const activePagination =
     pagination.pageSize === safePageSize
@@ -307,10 +429,15 @@ export function DataTable<TData extends RowData>({
     setPagination(activePagination)
   }
   // A new filter starts from page 1 (adjusting state during render).
-  const [filterSeen, setFilterSeen] = useState(globalFilter)
-  if (filterSeen !== globalFilter) {
-    setFilterSeen(globalFilter)
-    setPagination((current) => ({ ...current, pageIndex: 0 }))
+  const activeFilterKey = `${globalFilter}|${filterKey ?? ""}`
+  const [filterSeen, setFilterSeen] = useState(activeFilterKey)
+  const filterChanged = filterSeen !== activeFilterKey
+  const effectivePagination = filterChanged
+    ? { pageIndex: 0, pageSize: safePageSize }
+    : activePagination
+  if (filterChanged) {
+    setFilterSeen(activeFilterKey)
+    setPagination(effectivePagination)
   }
 
   const stableGetRowId = useCallback(
@@ -361,10 +488,20 @@ export function DataTable<TData extends RowData>({
       )
     })
 
+  const budgetScopeId = useId()
   const budget = useTableColumnBudget(surfaceRef, userBudgetItems, {
-    selectColumn: Boolean(selection),
+    selectColumn: showSelect,
     enabled: hasBudgetRules,
   })
+  const ssrBudgetCss = useMemo(
+    () =>
+      hasBudgetRules && !budget.measured
+        ? buildTableBudgetCss(budgetScopeId, userBudgetItems, {
+            selectColumn: showSelect,
+          })
+        : "",
+    [hasBudgetRules, budget.measured, budgetScopeId, userBudgetItems, showSelect]
+  )
 
   const effectiveColumnVisibility = useMemo(() => {
     if (!budget.measured || budget.hiddenIds.size === 0) {
@@ -382,10 +519,15 @@ export function DataTable<TData extends RowData>({
     state: {
       sorting,
       globalFilter,
-      pagination: activePagination,
+      pagination: effectivePagination,
       columnVisibility: effectiveColumnVisibility,
     },
-    onSortingChange: setSorting,
+    onSortingChange: (updater) => {
+      setSorting(updater)
+      setPagination((current) =>
+        current.pageIndex === 0 ? current : { ...current, pageIndex: 0 }
+      )
+    },
     onPaginationChange: setPagination,
     getRowId: getRowId ? stableGetRowId : undefined,
     globalFilterFn: "includesString",
@@ -395,10 +537,10 @@ export function DataTable<TData extends RowData>({
 
   const rows = table.getRowModel().rows
   const total = table.getFilteredRowModel().rows.length
-  const { pageIndex } = activePagination
+  const { pageIndex } = effectivePagination
   // Rows went away under the current page (a poll, a delete): clamp.
   const lastPage = Math.max(0, Math.ceil(total / safePageSize) - 1)
-  if (pageIndex > lastPage) {
+  if (!filterChanged && pageIndex > lastPage) {
     setPagination((current) => ({ ...current, pageIndex: lastPage }))
   }
   const pageIds = useMemo(() => rows.map((row) => row.id), [rows])
@@ -406,12 +548,8 @@ export function DataTable<TData extends RowData>({
   // handed to bulkActions, so the confirm can say the action reaches them.
   const offPageIds = selection ? offPage(selection.ids, pageIds) : []
   const visibleCols = table.getVisibleLeafColumns()
-  const span = Math.max(1, visibleCols.length + (selection ? 1 : 0))
+  const span = Math.max(1, visibleCols.length + (showSelect ? 1 : 0))
   const totalPages = Math.max(1, Math.ceil(total / safePageSize))
-  const hasPager = table.getCanPreviousPage() || table.getCanNextPage()
-  const showBulkInline = Boolean(
-    selection && bulkActions && selection.count > 0
-  )
   const resolvedSummary =
     summary !== undefined
       ? summary
@@ -423,79 +561,97 @@ export function DataTable<TData extends RowData>({
             </>
           )
         : null
-  const showToolbarCap =
-    !showBulkInline &&
-    (rows.length > 0 || loading) &&
-    Boolean(toolbar || columnsKey || hasPager || resolvedSummary)
+  const showView =
+    rows.length > 0 || loading || inSelectMode || Boolean(filters)
+
+  const openColumnsAtElement = useCallback((el: HTMLElement) => {
+    const rect = el.getBoundingClientRect()
+    setHeaderMenu({ x: rect.left, y: rect.bottom + 4 })
+  }, [])
+
+  const handleRowRightClick = (
+    event: React.MouseEvent<HTMLElement>,
+    original: TData,
+    rowId: string
+  ) => {
+    if ((event.target as HTMLElement | null)?.closest("input,textarea")) return
+    const rowContextMenu = rowEvents?.(original)?.onContextMenu
+    if (rowContextMenu && !inSelectMode) {
+      rowContextMenu(event)
+      return
+    }
+    if (selection) {
+      event.preventDefault()
+      setHeaderMenu(null)
+      if (selectionMode === "toggle" && !selectMode) {
+        setSelectMode(true)
+        selection.toggle(rowId, true, { order: pageIds })
+      } else {
+        selection.toggle(rowId, !selection.isSelected(rowId), {
+          range: event.shiftKey,
+          order: pageIds,
+        })
+      }
+      return
+    }
+    rowContextMenu?.(event)
+  }
+
+  const handleRowKeyDown = (
+    event: React.KeyboardEvent<HTMLElement>,
+    original: TData,
+    rowId: string
+  ) => {
+    const rowOnKeyDown = rowEvents?.(original)?.onKeyDown
+    if (rowOnKeyDown && !inSelectMode) {
+      rowOnKeyDown(event)
+      if (event.defaultPrevented) return
+    }
+    if (
+      selection &&
+      ((event.key === "F10" && event.shiftKey) || event.key === "ContextMenu")
+    ) {
+      if ((event.target as HTMLElement | null)?.closest("input,textarea")) return
+      event.preventDefault()
+      setHeaderMenu(null)
+      if (selectionMode === "toggle" && !selectMode) {
+        setSelectMode(true)
+        selection.toggle(rowId, true, { order: pageIds })
+      } else {
+        selection.toggle(rowId, !selection.isSelected(rowId), {
+          order: pageIds,
+        })
+      }
+      return
+    }
+    if (inSelectMode && rowOnKeyDown) {
+      rowOnKeyDown(event)
+    }
+  }
 
   return (
     <div
+      ref={rootRef}
       id={id}
       data-slot="data-table"
-      className={cn("grid min-w-0 gap-3", className)}
-      onKeyDown={(event) => {
-        // Esc clears the selection from the table or the bar (not from a
-        // field, nor a menu in a portal, which isn't inside this element).
-        if (
-          event.key !== "Escape" ||
-          event.defaultPrevented ||
-          !selection?.count ||
-          !event.currentTarget.contains(event.target as Node) ||
-          (event.target as HTMLElement).closest("input,textarea")
-        )
-          return
-        event.preventDefault()
-        selection.clear()
-      }}
+      data-select-mode={inSelectMode ? "true" : undefined}
+      className={cn("grid min-w-0 gap-2", className)}
     >
+      <TableStrip filters={filters} />
+      <div className="grid min-w-0 gap-2">
       <div className="min-w-0 overflow-clip surface">
-        {selection && bulkActions ? (
-          <BulkBar
-            variant="inline"
-            count={selection.count}
-            noun={selectionNoun}
-            onClear={selection.clear}
-            offPage={offPageIds.length}
-            busy={bulkBusy}
-            notice={
-              selection.clearedByReset ? "Selection cleared: filter changed" : ""
-            }
-          >
-            {bulkActions(selection.ids, { offPage: offPageIds })}
-          </BulkBar>
-        ) : null}
-        {showToolbarCap ? (
-          <TableToolbar
-            attached
-            visibility={columnsKey ? visibility : undefined}
-            summary={resolvedSummary}
-          >
-            {hasPager ? (
-              <Pager
-                total={total}
-                offset={pageIndex * safePageSize}
-                count={rows.length}
-                page={pageIndex + 1}
-                pageSize={safePageSize}
-                totalPages={totalPages}
-                hasPrev={table.getCanPreviousPage()}
-                hasNext={table.getCanNextPage()}
-                onPrev={() => table.previousPage()}
-                onNext={() => table.nextPage()}
-                onPageChange={(nextPage) => table.setPageIndex(nextPage - 1)}
-                prevLabel="Previous"
-                nextLabel="Next"
-              />
-            ) : null}
-            {toolbar}
-          </TableToolbar>
-        ) : null}
-        <div ref={surfaceRef} className="min-w-0 @container/table">
+        <div
+          ref={surfaceRef}
+          data-table-budget={ssrBudgetCss ? budgetScopeId : undefined}
+          className="min-w-0 @container/table"
+        >
+        {ssrBudgetCss ? <style>{ssrBudgetCss}</style> : null}
         <Table
           aria-label={label}
           aria-busy={loading || undefined}
           tabIndex={-1}
           data-table-home=""
+          data-select-mode={inSelectMode ? "true" : undefined}
           data-overflow-fallback={
             useFixedLayout && budget.overflowFallback ? "true" : undefined
           }
@@ -509,10 +665,37 @@ export function DataTable<TData extends RowData>({
             useFixedLayout && "table-fixed"
           )}
         >
-          <TableHeader>
+          <TableHeader
+            onContextMenu={
+              columnsKey
+                ? (event) => {
+                    event.preventDefault()
+                    setHeaderMenu({ x: event.clientX, y: event.clientY })
+                  }
+                : undefined
+            }
+            onKeyDown={
+              columnsKey
+                ? (event) => {
+                    if (
+                      event.key !== "ContextMenu" &&
+                      !(event.key === "F10" && event.shiftKey)
+                    ) {
+                      return
+                    }
+                    event.preventDefault()
+                    const target =
+                      event.target instanceof HTMLElement
+                        ? event.target
+                        : event.currentTarget
+                    openColumnsAtElement(target)
+                  }
+                : undefined
+            }
+          >
             {table.getHeaderGroups().map((group) => (
               <TableRow key={group.id}>
-                {selection ? (
+                {showSelect && selection ? (
                   <SelectHead selection={selection} pageIds={pageIds} />
                 ) : null}
                 {group.headers.map((header) => {
@@ -583,17 +766,23 @@ export function DataTable<TData extends RowData>({
                 const href = rowHref
                   ? safeHref(rowHref(row.original))
                   : undefined
-                const interactive = Boolean(href || onRowOpen)
+                const interactive = Boolean(inSelectMode || href || onRowOpen)
                 return (
                   <TableRow
                     key={row.id}
                     {...rowEvents?.(row.original)}
+                    onContextMenu={(event) =>
+                      handleRowRightClick(event, row.original, row.id)
+                    }
+                    onKeyDown={(event) =>
+                      handleRowKeyDown(event, row.original, row.id)
+                    }
                     className={cn(interactive && "row-host")}
                     data-state={
                       selection?.isSelected(row.id) ? "selected" : undefined
                     }
                   >
-                    {selection ? (
+                    {showSelect && selection ? (
                       <SelectCell
                         selection={selection}
                         id={row.id}
@@ -610,11 +799,16 @@ export function DataTable<TData extends RowData>({
                       const rendered = meta?.wrap ? (
                         <div
                           data-cell-wrap={meta.wrap}
+                          inert={inSelectMode || undefined}
                           className={cn(
                             "min-w-0",
                             columnWrapContentClass(meta.wrap)
                           )}
                         >
+                          {content}
+                        </div>
+                      ) : inSelectMode ? (
+                        <div inert className="contents">
                           {content}
                         </div>
                       ) : (
@@ -640,7 +834,22 @@ export function DataTable<TData extends RowData>({
                           )}
                         >
                           {at === linkAt ? (
-                            href ? (
+                            inSelectMode && selection ? (
+                              <RowAction
+                                label={selectLabel?.(row.original) ?? "Select row"}
+                                pressed={selection.isSelected(row.id)}
+                                tabIndex={-1}
+                                ariaHidden
+                                preventShiftTextSelect
+                                onClick={(event) => {
+                                  selection.toggle(
+                                    row.id,
+                                    !selection.isSelected(row.id),
+                                    { range: event.shiftKey, order: pageIds }
+                                  )
+                                }}
+                              />
+                            ) : href ? (
                               <RowLink
                                 href={href}
                                 label={rowLabel?.(row.original) ?? "Open row"}
@@ -673,6 +882,98 @@ export function DataTable<TData extends RowData>({
         </Table>
         </div>
       </div>
+      <TableFooter
+        pager={
+          showView ? (
+            <Pager
+              total={total}
+              offset={pageIndex * safePageSize}
+              count={rows.length}
+              page={pageIndex + 1}
+              pageSize={safePageSize}
+              totalPages={totalPages}
+              hasPrev={table.getCanPreviousPage()}
+              hasNext={table.getCanNextPage()}
+              onPrev={() => table.previousPage()}
+              onNext={() => table.nextPage()}
+              onPageChange={(nextPage) => table.setPageIndex(nextPage - 1)}
+              prevLabel="Previous"
+              nextLabel="Next"
+              summary={resolvedSummary}
+              // A filtered list keeps its footer the same whatever is left.
+              steady={Boolean(filters)}
+              loading={loading}
+            />
+          ) : null
+        }
+        rowsPerPage={
+          showView &&
+          (showPageSize ??
+            Boolean(
+              filters ||
+                total >
+                  Math.min(
+                    safePageSize,
+                    ...(pageSizeOptions.length ? pageSizeOptions : [safePageSize])
+                  )
+            )) ? (
+            <PageSizeSelect
+              value={safePageSize}
+              onChange={handlePageSizeChange}
+              options={pageSizeOptions}
+            />
+          ) : null
+        }
+        visibility={columnsKey ? visibility : undefined}
+        onOpenColumns={columnsKey ? openColumnsAtElement : undefined}
+        onToggleSelect={
+          selection &&
+          selectionMode === "toggle" &&
+          (rows.length > 0 || inSelectMode)
+            ? () => {
+                if (inSelectMode) exitSelectMode()
+                else setSelectMode(true)
+              }
+            : undefined
+        }
+        selectMode={inSelectMode}
+      />
+      </div>
+      {selection && bulkActions ? (
+        <BulkBar
+          variant="footer"
+          active={inSelectMode}
+          count={selection.count}
+          noun={selectionNoun}
+          onClear={selection.clear}
+          offPage={offPageIds.length}
+          busy={bulkBusy}
+          notice={
+            selection.clearedByReset ? "Selection cleared: filter changed" : ""
+          }
+          trailing={
+            inSelectMode ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={exitSelectMode}
+                data-slot="select-mode-done"
+              >
+                Done
+              </Button>
+            ) : undefined
+          }
+        >
+          {bulkActions(selection.ids, { offPage: offPageIds })}
+        </BulkBar>
+      ) : null}
+      {columnsKey ? (
+        <ColumnsContextMenu
+          open={headerMenu}
+          onClose={() => setHeaderMenu(null)}
+          visibility={visibility}
+        />
+      ) : null}
     </div>
   )
 }

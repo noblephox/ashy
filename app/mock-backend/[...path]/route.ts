@@ -1,6 +1,29 @@
 import { NextResponse, type NextRequest } from "next/server"
 
 import {
+  bulkGroupStatus,
+  bulkMarkExecutions,
+  createGroup,
+  getExecution,
+  getGroup,
+  getGroupReport,
+  getPolicy,
+  getReportsHub,
+  getStreamReport,
+  listChecks,
+  listExecutions,
+  listGroups,
+  listPolicies,
+  listSchedules,
+  listSystemAudit,
+  listSystemEvents,
+  listTelemetry,
+  resetStreamBaseline,
+  triggerGroupReEval,
+  updateGroup,
+  updatePolicyEntry,
+} from "@/app/demo/_lib/fleet-store"
+import {
   bulkActionItems,
   createItem,
   createRule,
@@ -20,7 +43,7 @@ import {
   updateSettings,
   type ValidationIssue,
 } from "@/app/demo/_lib/store"
-import { AUTH_USERNAME_HEADER_RE, DEFAULT_OPERATOR_NAME } from "@/lib/panel-meta"
+import { AUTH_USERNAME_HEADER_RE, DEFAULT_OPERATOR_NAME } from "@/lib/ashy-meta"
 
 function actorFromRequest(request: NextRequest): string {
   for (const [key, value] of request.headers.entries()) {
@@ -63,7 +86,7 @@ async function handle(
   context: { params: Promise<{ path: string[] }> }
 ) {
   if (!ENABLED) {
-    return NextResponse.json({ detail: "Not found" }, { status: 404 })
+  return NextResponse.json({ detail: "Not found" }, { status: 404 })
   }
 
   const { path } = await context.params
@@ -255,6 +278,227 @@ async function handle(
         )
       }
       return NextResponse.json(result.item)
+    }
+  }
+
+  if (resource === "fleet") {
+    const [, domain, arg1, arg2, arg3] = path
+    const sp = request.nextUrl.searchParams
+
+    if (domain === "executions") {
+      if (!arg1 && method === "GET") {
+        return NextResponse.json(
+          listExecutions({
+            q: sp.get("q") ?? undefined,
+            level: sp.get("level") ?? undefined,
+            region: sp.get("region") ?? undefined,
+            group: sp.get("group") ?? undefined,
+            source: sp.get("source") ?? undefined,
+            unjudged: sp.get("unjudged") === "1",
+            sort: sp.get("sort") ?? undefined,
+            dir: sp.get("dir") === "asc" ? "asc" : "desc",
+            page: sp.get("page") ? Number(sp.get("page")) : undefined,
+            pageSize: sp.get("pageSize") ? Number(sp.get("pageSize")) : undefined,
+          })
+        )
+      }
+      if (arg1 === "bulk" && method === "POST") {
+        const body = await readJson(request)
+        const keys = Array.isArray(body.keys)
+          ? body.keys.filter((v): v is string => typeof v === "string")
+          : []
+        const action = body.action === "replay" ? "replay" : "ack"
+        return NextResponse.json(
+          bulkMarkExecutions(keys, action, actorFromRequest(request))
+        )
+      }
+      if (arg1 && arg2 && method === "GET") {
+        const ex = getExecution(arg1, arg2)
+        if (!ex) {
+          return NextResponse.json(
+            { detail: "Execution not found." },
+            { status: 404 }
+          )
+        }
+        return NextResponse.json(ex)
+      }
+    }
+
+    if (domain === "groups") {
+      if (!arg1 && method === "GET") {
+        return NextResponse.json(
+          listGroups({
+            q: sp.get("q") ?? undefined,
+            status: sp.get("status") ?? undefined,
+            region: sp.get("region") ?? undefined,
+          })
+        )
+      }
+      if (!arg1 && method === "POST") {
+        const body = await readJson(request)
+        const res = createGroup(body, actorFromRequest(request))
+        if (!res.ok) {
+          return NextResponse.json({ detail: res.detail }, { status: 422 })
+        }
+        return NextResponse.json(res.group, { status: 201 })
+      }
+      if (arg1 === "bulk" && method === "POST") {
+        const body = await readJson(request)
+        const ids = Array.isArray(body.ids)
+          ? body.ids.filter((v): v is string => typeof v === "string")
+          : []
+        const action = body.action === "paused" ? "paused" : "active"
+        return NextResponse.json(
+          bulkGroupStatus(ids, action, actorFromRequest(request))
+        )
+      }
+      if (arg1 && !arg2 && method === "GET") {
+        const grp = getGroup(arg1)
+        if (!grp) {
+          return NextResponse.json(
+            { detail: "Group not found." },
+            { status: 404 }
+          )
+        }
+        return NextResponse.json(grp)
+      }
+      if (arg1 && !arg2 && (method === "PATCH" || method === "PUT")) {
+        const body = await readJson(request)
+        const res = updateGroup(arg1, body, actorFromRequest(request))
+        if (!res.ok) {
+          return NextResponse.json(
+            { detail: res.detail },
+            { status: res.status }
+          )
+        }
+        return NextResponse.json(res.group)
+      }
+      if (arg1 && arg2 === "reeval" && method === "POST") {
+        const grp = triggerGroupReEval(arg1, actorFromRequest(request))
+        if (!grp) {
+          return NextResponse.json(
+            { detail: "Group not found." },
+            { status: 404 }
+          )
+        }
+        return NextResponse.json(grp)
+      }
+    }
+
+    if (domain === "policies") {
+      if (!arg1 && method === "GET") {
+        return NextResponse.json(listPolicies())
+      }
+      if (arg1 && !arg2 && method === "GET") {
+        const pol = getPolicy(arg1)
+        if (!pol) {
+          return NextResponse.json(
+            { detail: "Policy not found." },
+            { status: 404 }
+          )
+        }
+        return NextResponse.json(pol)
+      }
+      if (arg1 && arg2 === "entries" && arg3 && method === "PATCH") {
+        const body = await readJson(request)
+        const pol = updatePolicyEntry(arg1, arg3, body, actorFromRequest(request))
+        if (!pol) {
+          return NextResponse.json(
+            { detail: "Policy or check not found." },
+            { status: 404 }
+          )
+        }
+        return NextResponse.json(pol)
+      }
+    }
+
+    if (domain === "checks" && method === "GET") {
+      return NextResponse.json(listChecks())
+    }
+
+    if (domain === "reports") {
+      if (!arg1 && method === "GET") {
+        return NextResponse.json(getReportsHub())
+      }
+      if (arg1 === "groups" && arg2 && method === "GET") {
+        const rep = getGroupReport(arg2)
+        if (!rep) {
+          return NextResponse.json(
+            { detail: "Group report not found." },
+            { status: 404 }
+          )
+        }
+        return NextResponse.json(rep)
+      }
+      if (arg1 === "streams" && arg2 && !arg3 && method === "GET") {
+        const rep = getStreamReport(arg2)
+        if (!rep) {
+          return NextResponse.json(
+            { detail: "Stream report not found." },
+            { status: 404 }
+          )
+        }
+        return NextResponse.json(rep)
+      }
+      if (
+        arg1 === "streams" &&
+        arg2 &&
+        arg3 === "reset-baseline" &&
+        method === "POST"
+      ) {
+        const rep = resetStreamBaseline(arg2, actorFromRequest(request))
+        if (!rep) {
+          return NextResponse.json(
+            { detail: "Stream not found." },
+            { status: 404 }
+          )
+        }
+        return NextResponse.json(rep)
+      }
+    }
+
+    if (domain === "schedules" && method === "GET") {
+      return NextResponse.json(
+        listSchedules({
+          q: sp.get("q") ?? undefined,
+          region: sp.get("region") ?? undefined,
+          kind: sp.get("kind") ?? undefined,
+        })
+      )
+    }
+
+    if (domain === "telemetry" && method === "GET") {
+      return NextResponse.json(
+        listTelemetry({
+          q: sp.get("q") ?? undefined,
+          severity: sp.get("severity") ?? undefined,
+          region: sp.get("region") ?? undefined,
+        })
+      )
+    }
+
+    if (domain === "system") {
+      if (arg1 === "events" && method === "GET") {
+        return NextResponse.json(
+          listSystemEvents({
+            q: sp.get("q") ?? undefined,
+            region: sp.get("region") ?? undefined,
+            severity: sp.get("severity") ?? undefined,
+            page: sp.get("page") ? Number(sp.get("page")) : undefined,
+            pageSize: sp.get("pageSize") ? Number(sp.get("pageSize")) : undefined,
+          })
+        )
+      }
+      if (arg1 === "audit" && method === "GET") {
+        return NextResponse.json(
+          listSystemAudit({
+            q: sp.get("q") ?? undefined,
+            resourceType: sp.get("resourceType") ?? undefined,
+            page: sp.get("page") ? Number(sp.get("page")) : undefined,
+            pageSize: sp.get("pageSize") ? Number(sp.get("pageSize")) : undefined,
+          })
+        )
+      }
     }
   }
 

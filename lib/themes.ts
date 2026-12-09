@@ -30,8 +30,8 @@ export interface ThemeMeta {
 }
 
 export const DEFAULT_THEME: ThemeId = "neutral"
-export const THEME_COOKIE = "panel_theme"
-export const THEME_STORAGE_KEY = "panel:theme"
+export const THEME_COOKIE = "ashy_theme"
+export const THEME_STORAGE_KEY = "ashy:theme"
 
 export const THEMES: readonly ThemeMeta[] = [
   {

@@ -38,7 +38,7 @@ Loaded in `app/layout.tsx` via `next/font/google` with both `latin` and `cyrilli
 
 ### Shell Structure (`AppShell`)
 - Full viewport height (`h-dvh overflow-clip`) with a single vertical scroller (`#main`, `data-slot="main-scroll"`, `scrollbar-gutter: stable`).
-- Top header bar: `h-14` (`56px`), `border-b border-shell-line`, containing `SidebarTrigger`, vertical `Separator`, `ShellBreadcrumb`/`PanelBreadcrumb`, `CommandPalette` trigger (`⌘K`), optional page `actions`, and `ThemeSwitcher`.
+- Top header bar: `h-14` (`56px`), `border-b border-shell-line`, containing `SidebarTrigger`, vertical `Separator`, `ShellBreadcrumb`/`AshyBreadcrumb`, `CommandPalette` trigger (`⌘K`), optional page `actions`, and `ThemeSwitcher`.
 - Content column: `PAGE_CONTAINER` (`mx-auto grid w-full max-w-[96rem] gap-8 px-4 pt-6 pb-6 sm:px-6 lg:px-8 [&>*]:min-w-0`).
 - Pinned footer band (`#shell-foot`): hosts `FormBar` portaled out of forms so submit buttons stay visible while scrolling.
 - Responsive sidebar & viewport floors (`VIEWPORT_FLOORS` in `components/kit/layout.tsx`):
@@ -158,12 +158,29 @@ Badges and `<Tag>` size automatically by container context (no manual prop guess
 | `DataTable` | Client-side small datasets (< 200 rows) using TanStack Table v9 |
 | `VirtualTable` | Very large client arrays (1,000–20,000+ rows) via TanStack Virtual |
 
+### Above & Below the Table: Filters Above, 3-Zone Controls Below
+- Every list screen has the same bands: the `PageHeader` line, the filters strip (`TableStrip`), the table card (`.surface`) with **one** head (its column names), and the tight 3-zone bottom controls row (`TableFooter`, `8px` below the table matching the `8px` filter-pill and filter-to-table gaps). No labels above filters, no summary row of chips below them, and no toolbar band inside the table surface.
+- **Page header**: the title, `Freshness` beside it (`freshness`), and real page actions on the right ("New item"). It is one line on every screen; filters and view switches never go in `actions`.
+- **Filters** (`filters`, a `FilterBar`): `search` first (`312px` on desktop), then `FilterField` / `FilterToggle` pills. **Every filter is always on screen**: when one row is not enough the pills wrap onto the next; nothing hides behind a "more" button. Below `sm` (a phone) the bar is the search and a `Filters` button that counts the set ones and opens them all in a sheet.
+  - A `FilterField` pill shows its label while unset (`◎ Status ▾`) and its value, in the same pill, once set (`◎ Degraded +1 ×`): the pill *is* the applied-filter chip, its icon still says which filter it is, and its own × clears it. A `FilterToggle` is a checkbox pill for a yes/no.
+  - Filter pills start at `min-w-[104px]` and grow naturally to fit their applied value (no truncated dates/values), with uniform `14px` (`text-sm`) Inter typography and `h-8` (`32px`, `40px` on coarse touch) height. `Reset` appears after the last pill once two filters are set; dropdowns carry no redundant internal Clear / Select all footers. Never place `Segmented` switchers in the filter row — use a `SelectField` dropdown inside `FilterField` instead.
+- **3-zone bottom controls row** (`TableFooter`, drawn by `ListTable` / `DataTable` / `VirtualTable`):
+  - **Left**: single-click hidden-columns reset pill (`1 col hidden ↺`) when columns are hidden (or unpaged `summary`).
+  - **Center**: `Pager` as `‹ 1–20 of 48 ›` (flanking arrows with `4px` gaps around a reserved max-width range so `<` / `>` never shift horizontally; clicking the range opens the "Go to page" popover; keyboard `ArrowLeft` / `ArrowRight` switch pages; scroll-anchored synchronously + via post-commit `ResizeObserver` so the footer stays stationary whenever the scroll range allows, even when the next page holds the same row count with taller/shorter wrapped rows). Pass `steady` on filtered lists so empty/single-page views keep their shape (`0 of 0`). Always feed `Pager` the loaded response's `page`/`pageSize` (never optimistic URL state) and never call `afterPageChange` on page switches.
+  - **Right**: `PageSizeSelect` (`10, 20, 50, 100, 200` `/ page`, persisted per table via `panel_page_sizes` SSR cookie + `localStorage` for zero reload flash).
+- **Columns & Selection**: right-clicking a table header opens `ColumnsContextMenu` (checkboxes only, persisted via `panel_cols` SSR cookie + `localStorage` for zero reload flash). Right-clicking any row enters Select Mode directly, revealing aligned checkboxes, turning row clicks into toggles, and opening the 3-zone `BulkBar` in the shell's footer band (`#shell-foot`): selected count on the left, actions centered, `Clear` + `Done` on the right (`Esc` or `Done` exits). `selectionMode="always"` keeps checkboxes visible for bulk-first tables.
+
+### Column Sizing & Space Efficiency
+- Analyze every table's columns together under `table-fixed`: every column without an explicit `width` splits the leftover horizontal space equally, and `resolveTableColumnBudget` checks `flexCount * maxFlexFloor`. Leaving compact columns flexible leaves large empty voids next to badges/counts and causes the budget solver to shed other columns prematurely.
+- Size bounded columns tightly to their header and widest cell (`w-20`–`w-24` for counts, `w-24`–`w-32` for status/tags/scope/region, `w-32`–`w-40` for formatted outputs/durations/timestamps, `w-44`–`w-52` for single-chip links), and leave only 1–2 genuinely variable columns (primary name/notes, multi-chip `OverflowList`) flexible so all remaining width goes where it is actually used.
+- Avoid stacking short secondary identifiers onto a second row when the table has horizontal room to display them cleanly on one line (inline or in a dedicated column); use 2-line cells only for real descriptions/notes, and ensure that column receives the flexible width so notes stay readable instead of truncating after a few words.
+
 ### Row Rules
 - Regular row height: `44px` (`--row-h: 2.75rem`); dense tables inside cards/sheets: add `table-dense` (`36px`).
 - Mix badges/mono text inside cells using `<div className="cell-line">` (24px centered flex line).
 - Interactive rows use `rowHref` + `rowLabel` (`row-host` + `RowLink`). Controls inside the row (`Checkbox`, `EntityChip`, `RowMenu`) automatically lift above `RowLink` (`z-index: 1`).
 - Destructive row deletes use `ConfirmDialog` (when high risk) or immediate delete + `toastUndo()` (with `F6` keyboard jump to Undo).
-- Bulk actions use `useRowSelection` + `useBulkRunner` + `BulkBar` (rendered automatically by `ListTable`/`DataTable`).
+- Bulk actions use `useRowSelection` + `useBulkRunner` + `BulkBar` (rendered automatically by `ListTable`/`DataTable`, in the footer band).
 
 ### Standalone Lists & Activity Feeds (`CappedList`, `Item`)
 - Standalone lists and activity feeds must be visually bounded (`surface divide-y divide-border`, the default `variant="framed"` on `CappedList`) and aligned to their section heading — never bare floating paragraphs with orphan left padding.

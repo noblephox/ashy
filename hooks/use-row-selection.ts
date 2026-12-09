@@ -98,13 +98,10 @@ export function useRowSelection({
     [live]
   )
 
-  const handleTogglePage = useCallback(
-    (pageIds: readonly string[]) => {
-      setClearedByReset(false)
-      setSelected(togglePage(live, pageIds))
-    },
-    [live]
-  )
+  const handleTogglePage = useCallback((pageIds: readonly string[]) => {
+    setClearedByReset(false)
+    setSelected((current) => togglePage(current, pageIds))
+  }, [])
 
   const set = useCallback((next: readonly string[]) => {
     setClearedByReset(false)

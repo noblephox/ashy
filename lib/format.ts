@@ -5,19 +5,19 @@
  *
  * - Missing is "—": every helper returns DASH for null, undefined and NaN,
  *   so "unknown" never renders as zero or as "NaN". Minus is U+2212.
- * - Numbers follow `panelMeta.numbers` (lib/panel-meta.ts): the locale and the
+ * - Numbers follow `ashyMeta.numbers` (lib/ashy-meta.ts): the locale and the
  *   thousands separator. Default en-US: `2,870`.
  * - Time is UTC, always with its date in tables: `3 Nov 09:05`. Every
  *   relative helper takes `now` (a snapshot from the server or a ticking
  *   clock), so server and client render the same text during hydration.
  */
 
-import { panelMeta, type PanelMeta } from "@/lib/panel-meta"
+import { ashyMeta, type AshyMeta } from "@/lib/ashy-meta"
 
 export const DASH = "—"
 
 type Maybe<T> = T | null | undefined
-type NumberConfig = PanelMeta["numbers"]
+type NumberConfig = AshyMeta["numbers"]
 
 const missing = (value: Maybe<number>): value is null | undefined =>
   value === null || value === undefined || Number.isNaN(value)
@@ -55,7 +55,7 @@ function getNumberFormat(
 export function formatNumber(
   value: number,
   options: Intl.NumberFormatOptions = {},
-  numbers: NumberConfig = panelMeta.numbers
+  numbers: NumberConfig = ashyMeta.numbers
 ): string {
   const parts = getNumberFormat(numbers.locale, options).formatToParts(value)
   const negative = parts.some((p) => p.type === "minusSign")
@@ -155,7 +155,7 @@ const BYTE_UNITS = ["B", "KB", "MB", "GB", "TB", "PB"]
 /** 1536 → "1.5 KB" (binary units, one decimal under 100; a no-break space). */
 export function bytes(
   value: Maybe<number>,
-  numbers: NumberConfig = panelMeta.numbers
+  numbers: NumberConfig = ashyMeta.numbers
 ): string {
   if (missing(value) || !Number.isFinite(value)) return DASH
   let size = Math.abs(value)
@@ -272,11 +272,11 @@ export function hhmm(iso: Maybe<string>): string {
   return date ? date.toISOString().slice(11, 16) : DASH
 }
 
-/** "3 Nov" (UTC), with the year when it is not `now`'s (or `now` is unknown). */
+/** "03 Nov" (UTC), with the year when it is not `now`'s (or `now` is unknown). */
 export function day(iso: Maybe<string>, now?: Maybe<string | number>): string {
   const date = parse(iso)
   if (!date) return DASH
-  const base = `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}`
+  const base = `${pad(date.getUTCDate())} ${MONTHS[date.getUTCMonth()]}`
   const year = new Date(nowMs(now)).getUTCFullYear()
   return date.getUTCFullYear() === year
     ? base

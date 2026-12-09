@@ -1,7 +1,7 @@
-# panel
+# Ashy
 
-Generic, self-contained Next.js 16 + Tailwind CSS v4 + Base UI admin panel template and
-component kit with dynamic shadcn OKLCH themes, a live showcase, and a generic Workspace demo.
+Generic, self-contained Next.js 16 + Tailwind CSS v4 + Base UI admin UI kit and template
+with dynamic shadcn OKLCH themes, a live showcase, and a multi-layer Operations Fleet demo.
 
 `AGENTS.md`, `CLAUDE.md`, and `GEMINI.md` are three identical real files in this git repo:
 when editing one, copy the exact change to the other two in the same commit.
@@ -12,9 +12,11 @@ when editing one, copy the exact change to the other two in the same commit.
   buttons, labels, badges, tables, forms, states, motion, and accessibility rules.
 - **[docs/THEMES.md](./docs/THEMES.md)** — Dynamic shadcn v4 OKLCH themes, light vs. dark mode,
   12-theme color matrix, and adding custom themes.
-- **[docs/BUILDING_WITH_PANEL.md](./docs/BUILDING_WITH_PANEL.md)** — Quick-start checklist,
+- **[docs/BUILDING_WITH_ASHY.md](./docs/BUILDING_WITH_ASHY.md)** — Quick-start checklist,
   Next.js 16 / Base UI / TanStack Table v9 gotchas, and snippet index.
-- **[docs/AGENT_SETUP.md](./docs/AGENT_SETUP.md)** & **[.agents/skills/panel/SKILL.md](./.agents/skills/panel/SKILL.md)** —
+- **[IMPROVE.md](./IMPROVE.md)** — Project-level vs. kit-level bug boundaries, code vs.
+  instruction contribution flows, and SemVer GitHub Release versioning (`ashy.manifest.json`, `scripts/ashy.mjs`).
+- **[docs/AGENT_SETUP.md](./docs/AGENT_SETUP.md)** & **[.agents/skills/ashy/SKILL.md](./.agents/skills/ashy/SKILL.md)** —
   Local coding-agent setup (shadcn CLI v4, pinned `shadcn` & TanStack Table v9 skills, optional MCP), kit-first routing, implementation pitfalls, and downstream cleanup checklist.
 - **Next.js 16 docs**: `node_modules/next/dist/docs/` (`params`, `searchParams`, `cookies()`,
   and `headers()` are async; middleware is `proxy.ts`; there is no `next lint`).
@@ -38,7 +40,7 @@ when editing one, copy the exact change to the other two in the same commit.
   `eslint.config.mjs`. Use `LinkButton`, `RowLink`, `EntityChip`, `Button render={<Link />}`,
   `SelectField`, `DateField`, `NumberField`, `RadioGroup`, `Slider`, and `SearchInput`. Always pair `useLeaveGuard` with
   `<LeaveGuardDialog guard={guard} />`.
-- **Keep pure server config separated**: edit `lib/panel-meta.ts` for runtime metadata so server
+- **Keep pure server config separated**: edit `lib/ashy-meta.ts` for runtime metadata so server
   routes and `lib/utils.ts` (`cn`) never import React or `lucide-react`.
 - **Auth & Security**: no built-in auth and no assumed auth protocol — expect identity from
   upstream headers matching `X-(*-)Auth-Username` (defaulting to `"Anonymous"` when absent;
@@ -46,12 +48,15 @@ when editing one, copy the exact change to the other two in the same commit.
   sanitize data-supplied URLs with `safeHref()`; keep CSP nonces wired through `proxy.ts` and
   `app/layout.tsx`.
 - **Hydration & formatting**: never call `Date.now()` or `.toLocaleString()` during render; use
-  `PanelProvider` / `useNow()` and `lib/format.ts`.
+  `AshyProvider` / `useNow()` and `lib/format.ts`.
 - **Lean copyable examples**: `components/examples/*` holds short (≤ 120 LOC), self-contained
-  snippets; full interactive demo screens live under `app/demo/(panel)/_components/`.
+  snippets; full interactive demo screens live under `app/demo/(ashy)/_components/`.
+- **Kit-level improvements**: whenever a bug or repeated agent mistake belongs to the Ashy kit
+  rather than one downstream project, follow `IMPROVE.md` (Code Bug vs. Instructions Bug flow)
+  and keep `ashy.manifest.json` up to date via `npm run ashy:manifest`.
 
 ## Definition of Done
 
-- `npm run typecheck`, `npm run lint`, `npm test`, and `NEXT_DIST_DIR=.next-check npx next build` pass with 0 errors/warnings.
+- `npm run typecheck`, `npm run lint`, `npm test`, `npm run ashy:verify`, and `NEXT_DIST_DIR=.next-check npx next build` pass with 0 errors/warnings.
 - `cmp AGENTS.md CLAUDE.md && cmp AGENTS.md GEMINI.md` passes.
 - UI changes checked in a real browser across desktop/tablet/mobile and multiple themes in light & dark mode, plus `npm run e2e`.

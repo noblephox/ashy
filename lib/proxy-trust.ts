@@ -5,7 +5,7 @@ import { createHash, timingSafeEqual } from "node:crypto"
 import {
   AUTH_USERNAME_HEADER_RE,
   DEFAULT_OPERATOR_NAME,
-} from "@/lib/panel-meta"
+} from "@/lib/ashy-meta"
 
 export { AUTH_USERNAME_HEADER_RE, DEFAULT_OPERATOR_NAME }
 

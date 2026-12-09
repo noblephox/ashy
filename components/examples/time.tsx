@@ -1,6 +1,6 @@
 import { RelativeTime, Time } from "@/components/kit/time"
 
-// "now" comes from PanelProvider (the server's clock), never the browser's.
+// "now" comes from AshyProvider (the server's clock), never the browser's.
 export function TimeExample() {
   return (
     <dl className="grid grid-cols-[8rem_1fr] gap-y-1 text-sm">

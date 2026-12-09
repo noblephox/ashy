@@ -17,7 +17,7 @@ function ScrollArea({
     >
       <ScrollAreaPrimitive.Viewport
         data-slot="scroll-area-viewport"
-        className="size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1"
+        className="no-scrollbar size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1"
       >
         {children}
       </ScrollAreaPrimitive.Viewport>
@@ -45,10 +45,63 @@ function ScrollBar({
     >
       <ScrollAreaPrimitive.Thumb
         data-slot="scroll-area-thumb"
-        className="relative flex-1 rounded-full bg-border"
+        className="relative flex-1 rounded-full bg-foreground/25 transition-colors hover:bg-foreground/45"
       />
     </ScrollAreaPrimitive.Scrollbar>
   )
 }
 
-export { ScrollArea, ScrollBar }
+/**
+ * Always-visible custom scrollbar wrapper for overflowing dropdowns and
+ * popovers (SelectField, MultiSelect, ColumnsContextMenu). Hides the OS
+ * auto-hiding overlay scrollbar (`no-scrollbar`) and renders a persistent
+ * Base UI thumb whenever content overflows vertically, automatically
+ * reserving right padding so counts and checkmarks are never covered.
+ */
+function WidgetScroll({
+  className,
+  viewportClassName,
+  viewportRef,
+  scrollable,
+  children,
+}: {
+  className?: string
+  viewportClassName?: string
+  viewportRef?: React.Ref<HTMLDivElement>
+  scrollable?: boolean
+  children: React.ReactNode
+}) {
+  return (
+    <ScrollAreaPrimitive.Root
+      data-slot="widget-scroll"
+      className={cn("relative flex min-h-0 flex-col", className)}
+    >
+      <ScrollAreaPrimitive.Viewport
+        ref={viewportRef}
+        data-slot="fade-scroll"
+        data-scrollable={scrollable ? "true" : undefined}
+        className={cn(
+          "no-scrollbar max-h-64 min-h-0 overflow-y-auto overscroll-contain outline-none data-[has-overflow-y]:pr-2.5",
+          scrollable && "pr-2.5",
+          viewportClassName
+        )}
+      >
+        <ScrollAreaPrimitive.Content className="min-w-0">
+          {children}
+        </ScrollAreaPrimitive.Content>
+      </ScrollAreaPrimitive.Viewport>
+      <ScrollAreaPrimitive.Scrollbar
+        orientation="vertical"
+        data-slot="scroll-area-scrollbar"
+        className="absolute top-0 right-0 bottom-0 flex w-2 touch-none justify-center py-0.5 select-none"
+      >
+        <ScrollAreaPrimitive.Thumb
+          data-slot="scroll-area-thumb"
+          className="w-1 rounded-full bg-foreground/25 transition-colors hover:bg-foreground/45"
+        />
+      </ScrollAreaPrimitive.Scrollbar>
+    </ScrollAreaPrimitive.Root>
+  )
+}
+
+export { ScrollArea, ScrollBar, WidgetScroll }

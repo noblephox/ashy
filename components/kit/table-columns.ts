@@ -453,6 +453,151 @@ export function resolveTableColumnBudget(
 }
 
 /**
+ * Computes the exact minimum `@container/table` width (`revealPx`) at which
+ * `resolveTableColumnBudget` keeps each droppable column visible (at default
+ * `rootFontPx = 16`).
+ *
+ * Used during SSR (before client `ResizeObserver` measurement) to emit scoped
+ * `@container table (min-width: <revealPx>px)` CSS rules for columns whose
+ * width-budget floor exceeds their static `priority` breakpoint (`600/840/1080`),
+ * eliminating column-count & column-width jumps on hard reload.
+ */
+export function computeColumnRevealBreakpoints(
+  columns: readonly ColumnBudgetItem[],
+  options?: { extraFixedPx?: number; selectColumn?: boolean; rootFontPx?: number }
+): ReadonlyMap<
+  string,
+  { ownMinPx: number; revealPx: number; viewportMinPx: number | null }
+> {
+  const rootFontPx =
+    options?.rootFontPx && Number.isFinite(options.rootFontPx) && options.rootFontPx > 0
+      ? options.rootFontPx
+      : 16
+  const selectPx = options?.selectColumn ? SELECT_COLUMN_REM * rootFontPx : 0
+  const extraFixedPx = (options?.extraFixedPx ?? 0) + selectPx
+  const menuDefaultPx = DEFAULT_MENU_REM * rootFontPx
+
+  let primaryAssigned = false
+  const entries = columns.map((col, order) => {
+    const fixedPx = parseWidthClassPx(col.width, col.className, rootFontPx)
+    const minClassPx = parseMinWidthClassPx(rootFontPx, col.width, col.className)
+    const legacy = parseLegacyResponsiveVisibility(col.className)
+    const isMenu = col.cellKind === "menu"
+    const isFlex = fixedPx === null && !isMenu
+    const isPrimary = isFlex && !primaryAssigned
+    if (isPrimary) primaryAssigned = true
+
+    const effectiveFixedPx =
+      fixedPx !== null ? fixedPx : isMenu ? menuDefaultPx : null
+
+    const floorPx =
+      col.minWidth !== undefined
+        ? Math.max(col.minWidth, effectiveFixedPx ?? 0)
+        : effectiveFixedPx !== null
+          ? effectiveFixedPx
+          : Math.max(
+              isPrimary ? DEFAULT_PRIMARY_MIN_WIDTH : DEFAULT_FLEX_MIN_WIDTH,
+              minClassPx ?? 0
+            )
+
+    const isLegacyResponsive =
+      legacy.viewportMinPx !== null || legacy.containerMinPx !== null
+
+    const ownMinPx = Math.max(
+      PRIORITY_MIN_WIDTH[col.priority ?? 1],
+      legacy.containerMinPx ?? 0
+    )
+
+    return {
+      id: col.id,
+      order,
+      priority: col.priority ?? 1,
+      hideable: col.hideable !== false,
+      isMenu,
+      legacy,
+      isLegacyResponsive,
+      fixedPx: effectiveFixedPx,
+      floorPx,
+      ownMinPx,
+    }
+  })
+
+  const active = entries.filter((e) => !e.legacy.alwaysHidden)
+  const result = new Map<
+    string,
+    { ownMinPx: number; revealPx: number; viewportMinPx: number | null }
+  >()
+
+  while (active.length > 1) {
+    let dropIndex = -1
+    for (let i = 0; i < active.length; i++) {
+      const candidate = active[i]
+      const droppable =
+        candidate.hideable &&
+        (candidate.priority >= 2 || candidate.isLegacyResponsive)
+      if (!droppable) continue
+      const candidateRank =
+        candidate.priority >= 2 ? candidate.priority : 2
+      const bestRank =
+        dropIndex === -1
+          ? -1
+          : active[dropIndex].priority >= 2
+            ? active[dropIndex].priority
+            : 2
+      if (
+        dropIndex === -1 ||
+        candidateRank > bestRank ||
+        (candidateRank === bestRank &&
+          candidate.order > active[dropIndex].order)
+      ) {
+        dropIndex = i
+      }
+    }
+    if (dropIndex === -1) break
+    const req = Math.ceil(requiredTableWidth(active, extraFixedPx))
+    const [dropped] = active.splice(dropIndex, 1)
+    result.set(dropped.id, {
+      ownMinPx: dropped.ownMinPx,
+      revealPx: Math.max(dropped.ownMinPx, req),
+      viewportMinPx: dropped.legacy.viewportMinPx,
+    })
+  }
+
+  return result
+}
+
+function escapeCssAttr(value: string): string {
+  return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')
+}
+
+/**
+ * Builds a minimal scoped `<style>` string for SSR first paint so columns that
+ * `resolveTableColumnBudget` will shed above their static priority threshold
+ * stay hidden from frame 0, preventing column-width jumps on hydration.
+ */
+export function buildTableBudgetCss(
+  scopeId: string,
+  columns: readonly ColumnBudgetItem[],
+  options?: { extraFixedPx?: number; selectColumn?: boolean }
+): string {
+  const breakpoints = computeColumnRevealBreakpoints(columns, options)
+  const scope = escapeCssAttr(scopeId)
+  const rules: string[] = []
+  for (const [colId, { ownMinPx, revealPx, viewportMinPx }] of breakpoints) {
+    if (revealPx <= ownMinPx) continue
+    const col = escapeCssAttr(colId)
+    const sel = `[data-table-budget="${scope}"] :is(th,td)[data-col-id="${col}"]`
+    const revealRule = `@container table (min-width:${revealPx}px){${sel}{display:table-cell}}`
+    rules.push(
+      viewportMinPx !== null
+        ? `${sel}{display:none}@media (min-width:${viewportMinPx}px){${revealRule}}`
+        : `${sel}{display:none}${revealRule}`
+    )
+  }
+  return rules.join("")
+}
+
+/**
  * Returns inline `style` for a `<th>` so the rendered CSS `table-fixed` width
  * matches what `resolveTableColumnBudget` reserved:
  * - Applies `2.75rem` (`w-11`) to a widthless `cellKind: "menu"` column so it

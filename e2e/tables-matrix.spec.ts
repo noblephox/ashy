@@ -482,13 +482,16 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
       }
     }
 
-    // Reset to 840px, hide a column via Columns menu, and verify exact span & alignment.
+    // Reset to 840px, hide a column via header right-click Columns menu, and verify exact span & alignment.
     await setLabWidth(page, 840)
     await labScroller.evaluate((el) => {
       el.scrollTop = 0
     })
-    await lab.getByRole("button", { name: "Columns" }).click()
-    await page.getByRole("menuitemcheckbox", { name: "Req/s" }).click()
+    await lab.locator("thead th").first().click({ button: "right" })
+    await page
+      .locator('[data-slot="columns-context-menu"]')
+      .getByRole("checkbox", { name: "Req/s" })
+      .click()
     await page.keyboard.press("Escape")
     await page.waitForTimeout(80)
     const [afterHide] = await auditTables(page, labVSelector)
@@ -520,13 +523,13 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
       await auditTables(page, '#matrix-full-list-table table[data-slot="table"]'),
       "1346x900 Normal"
     )
-    await fullTable.getByRole("button", { name: "Select", exact: true }).click()
+    await fullTable.locator("tbody tr").first().click({ button: "right" })
     await page.waitForTimeout(80)
     expectCleanAudits(
       await auditTables(page, '#matrix-full-list-table table[data-slot="table"]'),
       "1346x900 Select Mode"
     )
-    await fullTable.getByRole("button", { name: "Done", exact: true }).click()
+    await page.getByRole("button", { name: "Done", exact: true }).click()
     await page.waitForTimeout(80)
     expectCleanAudits(
       await auditTables(page, '#matrix-full-list-table table[data-slot="table"]'),
@@ -546,7 +549,7 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
       const [normalAudit] = await auditTables(page, labSel)
       expectCleanAudits([normalAudit], `Lab List ${width}px normal`)
 
-      await lab.getByRole("button", { name: "Select", exact: true }).click()
+      await lab.locator("tbody tr").first().click({ button: "right" })
       await page.waitForTimeout(60)
       const [selectAudit] = await auditTables(page, labSel)
       expectCleanAudits([selectAudit], `Lab List ${width}px Select Mode`)
@@ -557,7 +560,7 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
         expect(selectAudit.colIds).not.toContain("tags")
       }
 
-      await lab.getByRole("button", { name: "Done", exact: true }).click()
+      await page.getByRole("button", { name: "Done", exact: true }).click()
       await page.waitForTimeout(60)
       const [restoredAudit] = await auditTables(page, labSel)
       expectCleanAudits([restoredAudit], `Lab List ${width}px restored`)
@@ -735,10 +738,11 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
   }) => {
     test.skip(isMobile, "desktop responsive loading/refreshing stability")
 
-    // P2 #4 repro viewport: 1024x800 with sidebar expanded (< 840px table container).
+    // P2 #4 repro viewport: 1024x800 with sidebar auto-folded (< 1280px). Wait for fold transition to settle.
     await page.setViewportSize({ width: 1024, height: 800 })
     await page.goto("/components/tables/matrix")
     await page.waitForLoadState("networkidle")
+    await page.waitForTimeout(260)
 
     const measureHeaders = (selector: string) =>
       page.evaluate((sel) => {
@@ -939,7 +943,7 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
           Math.round(r.getBoundingClientRect().height)
         )
       )
-      await fullTable.getByRole("button", { name: "Select", exact: true }).click()
+      await fullTable.locator("tbody tr").first().click({ button: "right" })
       await page.waitForTimeout(60)
 
       // Checkbox horizontal alignment <= 0.5px.
@@ -958,17 +962,20 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
       })
       expect(cbDelta).toBeLessThanOrEqual(0.5)
 
-      // Focus row checkbox, press Space, then Escape -> clears and returns focus specifically to Select.
-      const firstCb = fullTable.locator('tbody [role="checkbox"]').first()
-      await firstCb.focus()
-      await page.keyboard.press("Space")
+      // Row 1 is already selected on right-click; toggle row 2 with Space, then Escape -> exits Select Mode & restores focus to tableHome.
       await expect(
         page.getByRole("region", { name: "Bulk actions" }).getByText("1 row selected")
+      ).toBeVisible()
+      const secondCb = fullTable.locator('tbody [role="checkbox"]').nth(1)
+      await secondCb.focus()
+      await page.keyboard.press("Space")
+      await expect(
+        page.getByRole("region", { name: "Bulk actions" }).getByText("2 rows selected")
       ).toBeVisible()
       await page.keyboard.press("Escape")
       await page.waitForTimeout(60)
       await expect(
-        fullTable.getByRole("button", { name: "Select", exact: true })
+        fullTable.locator("table[data-table-home]")
       ).toBeFocused()
 
       // Row heights restore accurately after exiting Select Mode.
@@ -1104,15 +1111,9 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
       )
       await expect(mobileItems).toHaveCount(5)
 
-      // Enter Select Mode, click card row -> checks checkbox, stays on matrix, updates BulkBar.
-      const selectBtn = fullTable.getByRole("button", {
-        name: "Select",
-        exact: true,
-      })
-      await selectBtn.click()
+      // Enter Select Mode via contextmenu on first card row -> selects row 1, stays on matrix, updates BulkBar.
+      await mobileItems.first().dispatchEvent("contextmenu")
       await expect(fullTable.getByText("Select all on page")).toBeVisible()
-
-      await mobileItems.first().click()
       await expect(page).toHaveURL(/\/components\/tables\/matrix/)
       await expect(
         mobileItems.first().locator('[role="checkbox"]')
@@ -1121,22 +1122,20 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
         page.getByRole("region", { name: "Bulk actions" }).getByText("1 row selected")
       ).toBeVisible()
 
-      // Escape clears selection and restores focus specifically to Select button.
+      // Escape clears selection and exits Select Mode.
       await page.keyboard.press("Escape")
       await page.waitForTimeout(80)
       await expect(fullTable.getByText("Select all on page")).toHaveCount(0)
-      await expect(selectBtn).toBeFocused()
 
-      // Re-enter, select row, click Done -> clears and restores focus to Select button.
-      await selectBtn.click()
-      await mobileItems.nth(1).click()
+      // Re-enter via contextmenu on second card row, click Done in footer -> exits Select Mode & restores focus to list home.
+      await mobileItems.nth(1).dispatchEvent("contextmenu")
       await expect(
         page.getByRole("region", { name: "Bulk actions" }).getByText("1 row selected")
       ).toBeVisible()
-      await fullTable.getByRole("button", { name: "Done", exact: true }).click()
+      await page.getByRole("button", { name: "Done", exact: true }).click()
       await page.waitForTimeout(80)
       await expect(fullTable.getByText("Select all on page")).toHaveCount(0)
-      await expect(selectBtn).toBeFocused()
+      await expect(fullTable.locator("ul[data-table-home]")).toBeFocused()
     }
   })
 
@@ -1187,12 +1186,15 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
       "explicitStatus",
     ])
 
-    // Columns picker toggles dotted accessor "Details" cleanly on DataTable.
+    // Columns context menu toggles dotted accessor "Details" cleanly on DataTable.
     await page
-      .locator("#lab-identity-data-table")
-      .getByRole("button", { name: "Columns" })
+      .locator("#lab-identity-data-table thead th")
+      .first()
+      .click({ button: "right" })
+    await page
+      .locator('[data-slot="columns-context-menu"]')
+      .getByRole("checkbox", { name: "Details" })
       .click()
-    await page.getByRole("menuitemcheckbox", { name: "Details" }).click()
     await page.keyboard.press("Escape")
     await page.waitForTimeout(80)
     const [dtAfterHide] = await auditTables(page, dtSel)
@@ -1319,9 +1321,9 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
 
       // Enter Select Mode @ 20px root (checkbox scales to 50px): Service still >= 140px!
       await page
-        .locator("#lab-width-scale-table")
-        .getByRole("button", { name: "Select", exact: true })
-        .click()
+        .locator("#lab-width-scale-table tbody tr")
+        .first()
+        .click({ button: "right" })
       await page.waitForTimeout(80)
       const [at20Select] = await auditTables(page, scaleSel)
       expect(at20Select.overflowFallback).toBe(true)

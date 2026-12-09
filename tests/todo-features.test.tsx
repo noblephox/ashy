@@ -171,10 +171,13 @@ describe("DateField clearable & DateRangeField", () => {
     expect(formatDateRange("2026-11-10", "2026-11-18")).toBe("Nov 10 – 18, 2026")
     expect(formatDateRange("2026-11-18", "2026-11-10")).toBe("Nov 10 – 18, 2026")
     expect(formatDateRange("2026-10-28", "2026-11-04")).toBe(
-      "Oct 28 – Nov 4, 2026"
+      "Oct 28 – Nov 04, 2026"
     )
     expect(formatDateRange("2026-12-28", "2027-01-04")).toBe(
-      "Dec 28, 2026 – Jan 4, 2027"
+      "Dec 28, 2026 – Jan 04, 2027"
+    )
+    expect(formatDateRange("2026-12-04", "2026-12-05")).toBe(
+      "Dec 04 – 05, 2026"
     )
   })
 
@@ -198,7 +201,7 @@ describe("DateField clearable & DateRangeField", () => {
     expect(document.activeElement).toBe(trigger)
   })
 
-  it("DateRangeField uses a single calendar with Apply/Clear/Cancel draft flow, direction, and minDays/maxDays limits", async () => {
+  it("DateRangeField uses a single calendar with Apply draft flow, direction, and minDays/maxDays limits", async () => {
     const onChange = vi.fn()
     const { rerender } = render(
       <DateRangeField
@@ -222,6 +225,8 @@ describe("DateField clearable & DateRangeField", () => {
     expect(
       document.querySelectorAll('[data-slot="calendar-header"]')
     ).toHaveLength(1)
+    expect(screen.queryByRole("button", { name: "Clear" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull()
     fireEvent.click(presetBtn)
     expect(onChange).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole("button", { name: "Apply" }))
@@ -229,23 +234,6 @@ describe("DateField clearable & DateRangeField", () => {
       from: "2026-11-12",
       to: "2026-11-18",
     })
-
-    // Clear -> Apply clears the committed range; Cancel discards draft.
-    onChange.mockClear()
-    fireEvent.click(trigger)
-    const clearBtn = await waitFor(() =>
-      screen.getByRole("button", { name: "Clear" })
-    )
-    fireEvent.click(clearBtn)
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }))
-    expect(onChange).not.toHaveBeenCalled()
-
-    fireEvent.click(trigger)
-    fireEvent.click(
-      await waitFor(() => screen.getByRole("button", { name: "Clear" }))
-    )
-    fireEvent.click(screen.getByRole("button", { name: "Apply" }))
-    expect(onChange).toHaveBeenCalledWith({ from: "", to: "" })
 
     // Single-day committed range with minDays=3 & maxDays=7 disables invalid end dates while picking.
     onChange.mockClear()
@@ -279,7 +267,11 @@ describe("DateField clearable & DateRangeField", () => {
     ).toBeDisabled()
     expect(screen.getByRole("button", { name: "Today" })).toBeDisabled()
 
+    day18.focus()
     fireEvent.click(day18)
+    // GEN-102: Start day stays enabled & focused when minDays >= 2; only invalid end dates disable.
+    expect(day18).not.toBeDisabled()
+    expect(document.activeElement).toBe(day18)
     // While picking end: day19 (2 days < minDays 3) and day26 (9 days > maxDays 7) are disabled.
     expect(
       document.querySelector('button[data-day="2026-11-19"]')
@@ -288,6 +280,15 @@ describe("DateField clearable & DateRangeField", () => {
       document.querySelector('button[data-day="2026-11-26"]')
     ).toBeDisabled()
     expect(screen.getByRole("button", { name: "Apply" })).toBeDisabled()
+
+    // Re-clicking the start day while picking end keeps the start staged without finalizing a 1-day range.
+    fireEvent.click(day18)
+    expect(screen.getByRole("button", { name: "Apply" })).toBeDisabled()
+    expect(onChange).not.toHaveBeenCalled()
+
+    // GEN-98: Mobile preset rail uses a compact horizontal wrapping strip.
+    const presetsStrip = document.querySelector('[data-slot="calendar-presets"]')
+    expect(presetsStrip).toHaveClass("flex-row", "flex-wrap")
 
     const day20 = document.querySelector<HTMLButtonElement>(
       'button[data-day="2026-11-20"]'
@@ -299,6 +300,114 @@ describe("DateField clearable & DateRangeField", () => {
       from: "2026-11-18",
       to: "2026-11-20",
     })
+  })
+
+  it("Pass #15 (GEN-96, GEN-103, GEN-109): default clearable, data-slot when non-clearable, and active FilterField aria-label", () => {
+    const onDateChange = vi.fn()
+    const onRangeChange = vi.fn()
+    const { container } = render(
+      <div>
+        <DateField
+          aria-label="Standalone date"
+          value="2026-11-18"
+          today="2026-11-18"
+          onChange={onDateChange}
+        />
+        <DateRangeField
+          aria-label="Standalone range"
+          value={{ from: "2026-11-10", to: "2026-11-18" }}
+          today="2026-11-18"
+          onChange={onRangeChange}
+        />
+        <DateField
+          aria-label="Required date"
+          value="2026-11-18"
+          today="2026-11-18"
+          clearable={false}
+        />
+        <DateRangeField
+          aria-label="Required range"
+          value={{ from: "2026-11-10", to: "2026-11-18" }}
+          today="2026-11-18"
+          clearable={false}
+        />
+        <FilterField
+          id="ff-date"
+          label="Due"
+          active
+          onClear={() => {}}
+        >
+          <DateField
+            id="ff-date"
+            labelledBy="ff-date-label"
+            value="2026-11-18"
+            today="2026-11-18"
+          />
+        </FilterField>
+        <FilterField
+          id="ff-range"
+          label="Date"
+          active
+          onClear={() => {}}
+        >
+          <DateRangeField
+            id="ff-range"
+            labelledBy="ff-range-label"
+            value={{ from: "2026-11-10", to: "2026-11-18" }}
+            today="2026-11-18"
+          />
+        </FilterField>
+        <FilterField id="ff-range-empty" label="Updated" active={false}>
+          <DateRangeField
+            id="ff-range-empty"
+            labelledBy="ff-range-empty-label"
+            value={{ from: "", to: "" }}
+            today="2026-11-18"
+          />
+        </FilterField>
+      </div>
+    )
+
+    // GEN-96: Standalone DateField and DateRangeField are clearable by default.
+    fireEvent.click(screen.getByRole("button", { name: "Clear Standalone date" }))
+    expect(onDateChange).toHaveBeenCalledWith("")
+    fireEvent.click(
+      screen.getByRole("button", { name: "Clear Standalone range" })
+    )
+    expect(onRangeChange).toHaveBeenCalledWith({ from: "", to: "" })
+
+    // Explicit clearable={false} omits inline clear button while still emitting data-slot (GEN-109).
+    expect(
+      screen.queryByRole("button", { name: "Clear Required date" })
+    ).toBeNull()
+    expect(
+      screen.queryByRole("button", { name: "Clear Required range" })
+    ).toBeNull()
+    const requiredDateTrigger = screen.getByRole("button", {
+      name: "Required date: Nov 18, 2026",
+    })
+    expect(requiredDateTrigger).toHaveAttribute("data-slot", "date-field")
+    const requiredRangeTrigger = screen.getByRole("button", {
+      name: "Required range: Nov 10 – 18, 2026",
+    })
+    expect(requiredRangeTrigger).toHaveAttribute("data-slot", "date-range-field")
+    expect(container.querySelectorAll('[data-slot="date-field"]')).toHaveLength(2)
+    expect(
+      container.querySelectorAll('[data-slot="date-range-field"]')
+    ).toHaveLength(2)
+
+    // GEN-103: Active FilterField date controls announce both filter label and picked value.
+    const ffDateBtn = document.getElementById("ff-date")!
+    expect(ffDateBtn).toHaveAttribute("aria-label", "Due: Nov 18, 2026")
+    expect(ffDateBtn).not.toHaveAttribute("aria-labelledby")
+    const ffRangeBtn = document.getElementById("ff-range")!
+    expect(ffRangeBtn).toHaveAttribute("aria-label", "Date: Nov 10 – 18, 2026")
+    expect(ffRangeBtn).not.toHaveAttribute("aria-labelledby")
+
+    // Inactive FilterField keeps aria-labelledby pointing at the filter label.
+    const ffEmptyBtn = document.getElementById("ff-range-empty")!
+    expect(ffEmptyBtn).toHaveAttribute("aria-labelledby", "ff-range-empty-label")
+    expect(ffEmptyBtn).not.toHaveAttribute("aria-label")
   })
 })
 
@@ -312,7 +421,7 @@ describe("OverflowRow", () => {
     Object.defineProperty(HTMLElement.prototype, "clientWidth", {
       configurable: true,
       get() {
-        return this.dataset?.slot === "overflow-row" ? 360 : 120
+        return this.dataset?.slot === "overflow-row" ? 368 : 120
       },
     })
     HTMLElement.prototype.getBoundingClientRect = function () {
@@ -498,9 +607,9 @@ describe("REVIEW.md Pass #10 structural fixes", () => {
     expect(hiddenNumber.checkValidity()).toBe(true)
   })
 
-  it("TODO #1/#2 & REVIEW Pass #13: joined-stepper top Pager jump popover, FilterBar chips + FilterToggle button, content-sized date triggers, MultiSelect title, NumberField auto-width", () => {
+  it("TODO #1/#2 & REVIEW Pass #13: Pager jump popover, FilterBar pills with their own clear + checkbox FilterToggle, content-sized date triggers, MultiSelect title, NumberField auto-width", () => {
     const onPageChange = vi.fn()
-    const onRemoveCategory = vi.fn()
+    const onClearTags = vi.fn()
     const onResetAll = vi.fn()
     const onToggleErrors = vi.fn()
 
@@ -519,19 +628,13 @@ describe("REVIEW.md Pass #10 structural fixes", () => {
           onNext={() => {}}
           onPageChange={onPageChange}
         />
-        <FilterBar
-          active={1}
-          activeFilters={[
-            {
-              key: "category",
-              label: "Category",
-              value: "Compute",
-              onRemove: onRemoveCategory,
-            },
-          ]}
-          onClear={onResetAll}
-        >
-          <FilterField id="ms-test" label="Tags">
+        <FilterBar active={2} onClear={onResetAll}>
+          <FilterField
+            id="ms-test"
+            label="Tags"
+            active
+            onClear={onClearTags}
+          >
             <MultiSelect
               id="ms-test"
               labelledBy="ms-test-label"
@@ -544,7 +647,6 @@ describe("REVIEW.md Pass #10 structural fixes", () => {
             />
           </FilterField>
           <FilterToggle
-            label="Health"
             checked={false}
             onCheckedChange={onToggleErrors}
           >
@@ -567,42 +669,54 @@ describe("REVIEW.md Pass #10 structural fixes", () => {
       </div>
     )
 
-    // 1. Joined-stepper Pager jump-to-page popover submits clamped page number.
+    // 1. Pager jump-to-page popover submits clamped page number.
     const jumpTrigger = container.querySelector<HTMLButtonElement>("[data-pager-jump]")!
     expect(jumpTrigger).not.toBeNull()
     fireEvent.click(jumpTrigger)
-    const pageInput = screen.getByLabelText("Page number")
+    const pageInput = screen.getByLabelText("Go to page")
     fireEvent.change(pageInput, { target: { value: "5" } })
     fireEvent.click(screen.getByRole("button", { name: "Go" }))
     expect(onPageChange).toHaveBeenCalledWith(5)
 
-    // 2. Active filter chips row + individual × reset + auto-ghost Reset.
-    fireEvent.click(screen.getByRole("button", { name: "Remove Category filter" }))
-    expect(onRemoveCategory).toHaveBeenCalledTimes(1)
+    // 2. A set filter is its own chip: a filled pill that names itself, with
+    //    its own × and no summary row; Reset shows once two filters are set.
+    const pill = container.querySelector<HTMLElement>(
+      '[data-slot="filter-field"]'
+    )!
+    expect(pill).toHaveAttribute("data-active", "true")
+    expect(pill).toHaveTextContent("prod")
+    expect(
+      container.querySelector('[data-slot="active-filter-chips"]')
+    ).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "Clear Tags filter" }))
+    expect(onClearTags).toHaveBeenCalledTimes(1)
     fireEvent.click(screen.getByRole("button", { name: "Reset" }))
     expect(onResetAll).toHaveBeenCalledTimes(1)
 
-    // 3. FilterToggle is a pressable toggle button.
-    const toggleBtn = container.querySelector<HTMLButtonElement>(
+    // 3. FilterToggle is a checkbox pill: the box says it is a thing you tick.
+    const togglePill = container.querySelector<HTMLElement>(
       '[data-slot="filter-toggle"]'
     )!
-    expect(toggleBtn.tagName).toBe("BUTTON")
-    expect(toggleBtn).toHaveAttribute("aria-pressed", "false")
-    fireEvent.click(toggleBtn)
+    const toggleBox = screen.getByRole("checkbox", { name: "Has errors" })
+    expect(togglePill).toContainElement(toggleBox)
+    expect(toggleBox).toHaveAttribute("aria-checked", "false")
+    fireEvent.click(toggleBox)
     expect(onToggleErrors).toHaveBeenCalledWith(true)
 
     // 4. GEN-87: MultiSelect trigger does not attach a native title attribute.
     const msTrigger = document.getElementById("ms-test")!
     expect(msTrigger).not.toHaveAttribute("title")
 
-    // 5. GEN-88 / TODO #1: Date triggers are content-sized (w-auto, no fixed/min-w-36/40).
+    // 5. GEN-88 / TODO #1: Date controls are content-sized (w-auto, no fixed/min-w-36/40).
     const dueTrigger = screen.getByRole("button", { name: "Due: Nov 18, 2026" })
-    expect(dueTrigger).toHaveClass("w-auto")
+    expect(dueTrigger.closest('[data-slot="date-field"]')).toHaveClass("w-auto")
     expect(dueTrigger).not.toHaveClass("w-36", "min-w-36")
     const rangeTrigger = screen.getByRole("button", {
       name: "Window: Nov 10 – 18, 2026",
     })
-    expect(rangeTrigger).toHaveClass("w-auto")
+    expect(rangeTrigger.closest('[data-slot="date-range-field"]')).toHaveClass(
+      "w-auto"
+    )
     expect(rangeTrigger).not.toHaveClass("min-w-40")
 
     // 6. GEN-89: NumberField auto-computes minWidth for wide formatted max + unit.
@@ -610,7 +724,7 @@ describe("REVIEW.md Pass #10 structural fixes", () => {
     expect(nf.style.minWidth).toContain("ch")
   })
 
-  it("DataTable renders top-only attached controls cap with equal p-3 padding and manual page jump", () => {
+  it("DataTable renders its pager tightly below the table (no cap inside it) with manual page jump", () => {
     type R = { id: string; name: string }
     const cols: Columns<R> = [{ accessorKey: "name", header: "Name" }]
     const rows: R[] = Array.from({ length: 15 }, (_, i) => ({
@@ -620,16 +734,19 @@ describe("REVIEW.md Pass #10 structural fixes", () => {
     const { container } = render(
       <DataTable label="Sample" columns={cols} data={rows} pageSize={5} empty="none" />
     )
-    const toolbar = container.querySelector<HTMLElement>('[data-slot="table-toolbar"]')!
-    expect(toolbar).toHaveAttribute("data-attached", "true")
-    expect(toolbar).toHaveClass("p-3")
-    // Strictly one top pager, zero bottom pagers.
-    expect(container.querySelectorAll('[data-pager="top"]')).toHaveLength(1)
-    expect(container.querySelectorAll('[data-pager="bottom"]')).toHaveLength(0)
+    // No controls cap inside the table surface: it has one head. The one
+    // pager sits directly below the table card.
+    expect(container.querySelector('[data-slot="table-toolbar"]')).toBeNull()
+    expect(container.querySelector(".surface [data-slot='table-strip']")).toBeNull()
+    expect(container.querySelector(".surface [data-slot='table-foot']")).toBeNull()
+    expect(container.querySelectorAll("[data-pager]")).toHaveLength(1)
+    expect(
+      container.querySelector('[data-slot="table-foot"] [data-pager="bottom"]')
+    ).not.toBeNull()
 
     // Jump to page 3 via middle button popover.
     fireEvent.click(container.querySelector("[data-pager-jump]")!)
-    fireEvent.change(screen.getByLabelText("Page number"), {
+    fireEvent.change(screen.getByLabelText("Go to page"), {
       target: { value: "3" },
     })
     fireEvent.click(screen.getByRole("button", { name: "Go" }))

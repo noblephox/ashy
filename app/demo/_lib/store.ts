@@ -4,7 +4,7 @@
  * Fixed reference clock (`DEMO_NOW`) guarantees SSR and client hydration agree.
  */
 
-import { DEFAULT_OPERATOR_NAME } from "@/lib/panel-meta"
+import { DEFAULT_OPERATOR_NAME } from "@/lib/ashy-meta"
 
 export const DEMO_NOW = "2026-12-05T12:00:00.000Z"
 const NOW_MS = Date.parse(DEMO_NOW)
@@ -28,6 +28,13 @@ export const ITEM_OWNERS = [
   "Priya Nair",
   "Tomasz Kowalski",
   "Amina Okafor",
+  "Soren Lindqvist",
+  "Hana Takahashi",
+  "Mateo Rivera",
+  "Nadia Benali",
+  "Liam Gallagher",
+  "Mei-Ling Zhou",
+  "David Osei",
 ] as const
 
 export const OWNER_ROLES: Record<string, string> = {
@@ -36,6 +43,13 @@ export const OWNER_ROLES: Record<string, string> = {
   "Priya Nair": "Billing Core · eu-central",
   "Tomasz Kowalski": "Reliability · eu-west",
   "Amina Okafor": "Integrations · us-west",
+  "Soren Lindqvist": "Catalog Ops · eu-north",
+  "Hana Takahashi": "Sync Pipelines · ap-northeast",
+  "Mateo Rivera": "Webhook Edge · us-east",
+  "Nadia Benali": "Observability · eu-west",
+  "Liam Gallagher": "Storage Core · eu-west",
+  "Mei-Ling Zhou": "Security Ops · ap-southeast",
+  "David Osei": "Release Eng · us-west",
 }
 
 export const ITEM_TAGS = [
@@ -605,7 +619,7 @@ const MAX_ITEMS = 200
 const MAX_DELETED = 50
 const MAX_EVENTS = 50
 
-const STORE_KEY = Symbol.for("noblephox.panel.demo-store.v2")
+const STORE_KEY = Symbol.for("noblephox.panel.demo-store.v3")
 
 function getStore(): DemoStoreState {
   const g = globalThis as Record<symbol, DemoStoreState | undefined>
@@ -775,6 +789,7 @@ export type ListItemsResponse = {
   facets: {
     status: Record<ItemStatus, number>
     category: Record<ItemCategory, number>
+    owner: Record<string, number>
   }
 }
 
@@ -817,37 +832,49 @@ export function listItems(query: ListItemsQuery = {}): ListItemsResponse {
     sync: 0,
     webhook: 0,
   }
+  const ownerFacets: Record<string, number> = Object.fromEntries(
+    ITEM_OWNERS.map((owner) => [owner, 0])
+  )
   for (const item of store.items) {
     statusFacets[item.status] += 1
     categoryFacets[item.category] += 1
+    ownerFacets[item.owner] = (ownerFacets[item.owner] ?? 0) + 1
   }
 
   const dir = query.dir === "desc" ? -1 : 1
   const sorted = [...filtered].sort((a, b) => {
+    let cmp = 0
     switch (query.sort) {
       case "throughput":
-        return (a.throughput - b.throughput) * dir
+        cmp = (a.throughput - b.throughput) * dir
+        break
       case "latencyMs":
-        return (a.latencyMs - b.latencyMs) * dir
+        cmp = (a.latencyMs - b.latencyMs) * dir
+        break
       case "status":
-        return a.status.localeCompare(b.status) * dir
+        cmp = a.status.localeCompare(b.status) * dir
+        break
       case "updatedAt":
-        return a.updatedAt.localeCompare(b.updatedAt) * dir
+        cmp = a.updatedAt.localeCompare(b.updatedAt) * dir
+        break
       case "name":
       default:
-        return a.name.localeCompare(b.name) * dir
+        cmp = a.name.localeCompare(b.name) * dir
+        break
     }
+    return cmp || a.id.localeCompare(b.id)
   })
 
-  const pageSize = Math.min(Math.max(query.pageSize ?? 15, 5), 100)
-  const page = Math.max(query.page ?? 1, 1)
+  const pageSize = Math.min(Math.max(query.pageSize ?? 20, 5), 200)
+  const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize))
+  const page = Math.min(Math.max(query.page ?? 1, 1), totalPages)
   const start = (page - 1) * pageSize
   return {
     items: sorted.slice(start, start + pageSize),
     total: sorted.length,
     page,
     pageSize,
-    facets: { status: statusFacets, category: categoryFacets },
+    facets: { status: statusFacets, category: categoryFacets, owner: ownerFacets },
   }
 }
 
@@ -1343,8 +1370,9 @@ export function listActivity(
     actorSet.add(e.actor)
   }
 
-  const pageSize = Math.min(Math.max(query.pageSize ?? 12, 5), 100)
-  const page = Math.max(query.page ?? 1, 1)
+  const pageSize = Math.min(Math.max(query.pageSize ?? 20, 5), 200)
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
+  const page = Math.min(Math.max(query.page ?? 1, 1), totalPages)
   const start = (page - 1) * pageSize
   return {
     entries: filtered.slice(start, start + pageSize),

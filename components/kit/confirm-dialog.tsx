@@ -125,6 +125,7 @@ export function ConfirmDialog({
       el.isConnected &&
       el !== document.body &&
       !el.matches(":disabled") &&
+      !el.closest("[inert]") &&
       el.getClientRects().length > 0
     if (usable) return el
     const fallback = returnFocus?.()

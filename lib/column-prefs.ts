@@ -3,7 +3,7 @@
  * (DESIGN.md §7 Tables). Pure parsing plus a tiny store,
  * so `useColumnVisibility` can read it through `useSyncExternalStore`.
  *
- * - Key: `kit:<panel>:columns:<tableKey>` (`panelStorageKey`, so panels on
+ * - Key: `kit:<panel>:columns:<tableKey>` (`ashyStorageKey`, so panels on
  *   one origin don't share choices); value `{"v":1,"hidden":["region"]}`.
  *   A choice stored under the old unprefixed `kit:columns:<tableKey>` is
  *   moved over on first read.
@@ -16,12 +16,109 @@
  *   tab's change shows up here too.
  */
 
-import { panelStorageKey } from "@/lib/utils"
+import { ashyMeta } from "@/lib/ashy-meta"
+import { ashyStorageKey, slugOf } from "@/lib/utils"
 
-export const COLUMN_PREFS_PREFIX = panelStorageKey("columns:")
+export const COLUMN_PREFS_PREFIX = ashyStorageKey("columns:")
+
+export function columnPrefsCookieName(productName: string): string {
+  return `ashy_cols_${slugOf(productName)}`
+}
+
+/** Compact panel-scoped SSR cookie mirroring hidden columns so reloads never flash hidden cols. */
+export const COLUMN_PREFS_COOKIE = columnPrefsCookieName(ashyMeta.productName)
 /** Before 1.3: shared by every panel on the origin. Read once to migrate. */
 const LEGACY_PREFIX = "kit:columns:"
 const VERSION = 1
+const MAX_COOKIE_TABLES = 20
+export const MAX_COOKIE_BYTES = 3800
+const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"])
+
+/**
+ * Parse the SSR column-prefs cookie into a plain `{ [tableKey]: hiddenIds }`
+ * object (plain so Next.js RSC Flight can pass it to `TablePrefsProvider`)
+ * while rejecting prototype-polluting keys (`__proto__`, `constructor`, `prototype`).
+ */
+export function parseColumnPrefsCookie(
+  raw: string | undefined
+): Record<string, string[]> {
+  if (!raw) return {}
+  try {
+    const decoded = decodeURIComponent(raw)
+    const parsed: unknown = JSON.parse(decoded)
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {}
+    const out: Record<string, string[]> = {}
+    for (const [k, v] of Object.entries(parsed)) {
+      if (UNSAFE_KEYS.has(k) || !Array.isArray(v)) continue
+      out[k] = [
+        ...new Set(v.filter((id): id is string => typeof id === "string")),
+      ].sort()
+    }
+    return out
+  } catch {
+    return {}
+  }
+}
+
+function readBrowserCookie(name: string): string | undefined {
+  if (typeof document === "undefined") return undefined
+  try {
+    const prefix = `${name}=`
+    for (const part of document.cookie.split(";")) {
+      const trimmed = part.trim()
+      if (trimmed.startsWith(prefix)) return trimmed.slice(prefix.length)
+    }
+  } catch {
+    return undefined
+  }
+  return undefined
+}
+
+export function syncColumnPrefsCookie(
+  tableKey: string,
+  hidden: readonly string[] | null
+) {
+  if (typeof document === "undefined" || UNSAFE_KEYS.has(tableKey)) return
+  try {
+    const parsed = parseColumnPrefsCookie(readBrowserCookie(COLUMN_PREFS_COOKIE))
+    const map: Record<string, string[]> = Object.create(null)
+    for (const [k, v] of Object.entries(parsed)) {
+      if (k !== tableKey) map[k] = v
+    }
+    if (hidden !== null) {
+      map[tableKey] = [...new Set(hidden)].sort()
+    }
+    const keys = Object.keys(map)
+    while (keys.length > MAX_COOKIE_TABLES) {
+      const idx = keys.findIndex((k) => k !== tableKey)
+      if (idx === -1) break
+      const [oldest] = keys.splice(idx, 1)
+      delete map[oldest]
+    }
+    if (keys.length === 0) {
+      document.cookie = `${COLUMN_PREFS_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`
+      return
+    }
+    let encoded = encodeURIComponent(JSON.stringify(map))
+    while (encoded.length > MAX_COOKIE_BYTES) {
+      const idx = keys.findIndex((k) => k !== tableKey)
+      if (idx === -1) {
+        // Single entry itself exceeds MAX_COOKIE_BYTES — skip writing rather than corrupting.
+        return
+      }
+      const [oldest] = keys.splice(idx, 1)
+      delete map[oldest]
+      encoded = encodeURIComponent(JSON.stringify(map))
+    }
+    if (keys.length === 0) {
+      document.cookie = `${COLUMN_PREFS_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`
+      return
+    }
+    document.cookie = `${COLUMN_PREFS_COOKIE}=${encoded}; Path=/; Max-Age=31536000; SameSite=Lax`
+  } catch {
+    // Restricted cookie environments: localStorage + in-memory cache still work.
+  }
+}
 
 type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">
 
@@ -75,6 +172,9 @@ export function effectiveHidden(
 
 // The store. `undefined` in the cache means "not read yet".
 const cache = new Map<string, string | null>()
+// Tracks keys explicitly written (or reset) in this session so an intentional
+// `reset()` does not fall back to the stale SSR cookie snapshot.
+const explicitWrites = new Set<string>()
 const listeners = new Set<() => void>()
 let listening = false
 
@@ -83,10 +183,13 @@ function notify() {
 }
 
 function onStorage(event: StorageEvent) {
-  if (event.key === null) cache.clear()
-  else if (event.key.startsWith(COLUMN_PREFS_PREFIX))
+  if (event.key === null) {
+    cache.clear()
+    explicitWrites.clear()
+  } else if (event.key.startsWith(COLUMN_PREFS_PREFIX)) {
     cache.set(event.key, event.newValue)
-  else return
+    explicitWrites.add(event.key)
+  } else return
   notify()
 }
 
@@ -130,20 +233,58 @@ export function readColumnPrefs(
   return raw
 }
 
+/**
+ * Read the client snapshot, falling back to the SSR cookie snapshot when
+ * `localStorage` is empty or unavailable (unless the user explicitly reset).
+ */
+export function readColumnPrefsWithFallback(
+  tableKey: string,
+  fallbackRaw: string | null
+): string | null {
+  const raw = readColumnPrefs(tableKey)
+  if (raw !== null) return raw
+  if (explicitWrites.has(COLUMN_PREFS_PREFIX + tableKey)) return null
+  return fallbackRaw
+}
+
+/**
+ * Best-effort backfill of `localStorage` from the SSR cookie snapshot when
+ * `localStorage` was cleared or empty on mount. Never wipes the cookie.
+ */
+export function backfillColumnPrefs(tableKey: string, raw: string): void {
+  const key = COLUMN_PREFS_PREFIX + tableKey
+  if (explicitWrites.has(key)) return
+  const storage = safeStorage()
+  try {
+    if (storage && storage.getItem(key) === null) {
+      storage.setItem(key, raw)
+      cache.set(key, raw)
+    }
+  } catch {
+    // Restricted storage (SecurityError / QuotaExceededError): keep falling back to SSR snapshot.
+  }
+}
+
 /** Store a choice (`null` forgets it: back to the table's defaults). */
 export function writeColumnPrefs(
   tableKey: string,
   hidden: readonly string[] | null,
-  storage: StorageLike | null = safeStorage()
+  storage?: StorageLike | null
 ): void {
+  const customStorage = storage !== undefined
+  const targetStorage = customStorage ? storage : safeStorage()
   const key = COLUMN_PREFS_PREFIX + tableKey
   const raw = hidden === null ? null : serializeHidden(hidden)
   cache.set(key, raw)
+  explicitWrites.add(key)
   try {
-    if (raw === null) storage?.removeItem(key)
-    else storage?.setItem(key, raw)
+    if (raw === null) targetStorage?.removeItem(key)
+    else targetStorage?.setItem(key, raw)
   } catch {
     // Quota or private mode: the choice lasts for this page load (the cache).
+  }
+  if (!customStorage) {
+    syncColumnPrefsCookie(tableKey, hidden)
   }
   notify()
 }
@@ -151,4 +292,5 @@ export function writeColumnPrefs(
 /** Tests only: forget every cached read. */
 export function resetColumnPrefsCache() {
   cache.clear()
+  explicitWrites.clear()
 }

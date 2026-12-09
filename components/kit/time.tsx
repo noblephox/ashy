@@ -1,6 +1,6 @@
 "use client"
 
-import { useNow } from "@/components/kit/panel-context"
+import { useNow } from "@/components/kit/ashy-context"
 import { ago, day, fullStamp, slot } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils"
  * A UTC timestamp as the panel prints it, with the exact ISO in a tooltip.
  *
  * - `slot` (default): "3 Nov 09:05", always date and time (one shape per column);
- * - `ago`: "4m ago" against the panel's `now` (PanelProvider);
+ * - `ago`: "4m ago" against the panel's `now` (AshyProvider);
  * - `day`: "3 Nov"; `stamp`: "2026-11-03 09:05:00Z".
  *
  * Missing → "—" (or `empty`). `precision: "minute"` for a time known only to

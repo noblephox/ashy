@@ -37,6 +37,39 @@ describe("useSearchState keeps the history entry's state (C4)", () => {
     act(() => result.current[1]({ tab: "alerts" }))
     expect(window.history.state).toMatchObject({ __kitLeaveGuard: true })
   })
+
+  it("strips Next.js internal __NA/_N markers while preserving LeaveGuard's mark", () => {
+    window.history.replaceState(
+      {
+        __NA: true,
+        _N: true,
+        __PRIVATE_NEXTJS_INTERNALS_TREE: { tree: [] },
+        __kitLeaveGuard: true,
+      },
+      "",
+      "/edit"
+    )
+    const { result } = renderHook(() => useSearchState({ tab: "general" }))
+    act(() => result.current[1]({ tab: "alerts" }))
+    expect(window.history.state).toEqual({ __kitLeaveGuard: true })
+  })
+
+  it("namespaces query params with optional prefix so multiple tables share a URL", () => {
+    window.history.replaceState(null, "", "/edit")
+    const a = renderHook(() =>
+      useSearchState({ page: "1", q: "" }, { prefix: "orders" })
+    )
+    const b = renderHook(() =>
+      useSearchState({ page: "1", q: "" }, { prefix: "audit" })
+    )
+    act(() => a.result.current[1]({ page: "2", q: "paid" }))
+    act(() => b.result.current[1]({ page: "3", q: "err" }))
+    expect(window.location.search).toBe(
+      "?orders_page=2&orders_q=paid&audit_page=3&audit_q=err"
+    )
+    expect(a.result.current[0]).toEqual({ page: "2", q: "paid" })
+    expect(b.result.current[0]).toEqual({ page: "3", q: "err" })
+  })
 })
 
 describe("downloads are not navigation (kit 3.0.2)", () => {

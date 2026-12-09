@@ -5,7 +5,7 @@ import { NumberField as NumberFieldPrimitive } from "@base-ui/react/number-field
 import { MinusIcon, PlusIcon } from "lucide-react"
 
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
-import { panelMeta } from "@/lib/panel-meta"
+import { ashyMeta } from "@/lib/ashy-meta"
 import { cn } from "@/lib/utils"
 
 export interface NumberFieldProps {
@@ -88,7 +88,7 @@ export function NumberField({
     if (candidates.length === 0 && !unit) return undefined
     let formatter: Intl.NumberFormat | null = null
     try {
-      formatter = new Intl.NumberFormat(panelMeta.numbers.locale, format)
+      formatter = new Intl.NumberFormat(ashyMeta.numbers.locale, format)
     } catch {
       formatter = null
     }
@@ -117,7 +117,7 @@ export function NumberField({
       disabled={disabled}
       readOnly={readOnly}
       required={required}
-      locale={panelMeta.numbers.locale}
+      locale={ashyMeta.numbers.locale}
       format={format}
       data-slot="number-field"
       style={autoMinWidth ? { minWidth: autoMinWidth } : undefined}

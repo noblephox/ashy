@@ -3,11 +3,12 @@
 import { useState } from "react"
 
 import { type Columns } from "@/components/kit/data-table"
+import { FilterBar } from "@/components/kit/filter-bar"
 import { SearchInput } from "@/components/kit/search-input"
 import { NoMatches } from "@/components/kit/states"
 import { StatusDot, defineStatuses } from "@/components/kit/status-badge"
 import { VirtualTable } from "@/components/kit/virtual-table"
-import { ago, withUnit } from "@/lib/format"
+import { ago, num, withUnit } from "@/lib/format"
 
 type AuditEvent = {
   id: string
@@ -85,6 +86,16 @@ const columns: Columns<AuditEvent> = [
 /** 5,000 rows in one scrolling list; only the rows in view are drawn. */
 export function VirtualTableExample() {
   const [query, setQuery] = useState("")
+  const needle = query.trim().toLowerCase()
+  const matchedCount = needle
+    ? EVENTS.filter(
+        (e) =>
+          e.id.toLowerCase().includes(needle) ||
+          e.item.toLowerCase().includes(needle) ||
+          e.category.toLowerCase().includes(needle) ||
+          e.status.toLowerCase().includes(needle)
+      ).length
+    : EVENTS.length
   return (
     <VirtualTable
       label="Workspace events"
@@ -97,12 +108,18 @@ export function VirtualTableExample() {
       rowLabel={(event) => `Open event ${event.id}`}
       height={440}
       columnsKey="examples:events"
-      toolbar={
-        <SearchInput
-          id="events-search"
-          value={query}
-          onChange={setQuery}
-          placeholder="Filter by event, item or category"
+      summary={`${num(matchedCount)} events`}
+      filters={
+        <FilterBar
+          search={
+            <SearchInput
+              id="events-search"
+              aria-label="Search events"
+              value={query}
+              onChange={setQuery}
+              placeholder="Search events"
+            />
+          }
         />
       }
       empty={<NoMatches what="events" />}

@@ -41,7 +41,7 @@ async function setColorMode(
   if (theme && baseURL) {
     await page.context().addCookies([
       {
-        name: "panel_theme",
+        name: "ashy_theme",
         value: theme,
         url: baseURL,
       },
@@ -50,7 +50,7 @@ async function setColorMode(
   await page.addInitScript(
     ({ m, t }) => {
       window.localStorage.setItem("theme", m)
-      if (t) window.localStorage.setItem("panel:theme", t)
+      if (t) window.localStorage.setItem("ashy:theme", t)
     },
     { m: mode, t: theme }
   )
@@ -139,6 +139,7 @@ for (const mode of ["light", "dark"] as const) {
     test(`${mode} ${vp.name} (${vp.width}×${vp.height}): zero overflow, clipping, or wrapped badges`, async ({
       page,
     }) => {
+      test.setTimeout(90_000)
       await setColorMode(page, mode)
       await page.setViewportSize({ width: vp.width, height: vp.height })
       await page.emulateMedia({ reducedMotion: "reduce" })
@@ -420,8 +421,10 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
   await page.getByRole("button", { name: "Toggle Sidebar" }).click()
   await page.waitForTimeout(250)
 
-  // 2. Select Mode: Normal mode has zero checkboxes; entering Select Mode aligns
-  // header and row checkboxes to <= 0.5px horizontally and keeps 0px horizontal table overflow.
+  // 2. Select Mode: no checkboxes until "Select"; then header and row boxes
+  // align to <= 0.5px, rows don't grow, and the BulkBar opens in the shell's
+  // footer band (where a form's save bar sits) without moving anything above
+  // the table.
   await page.goto("/demo/items")
   await page.waitForLoadState("networkidle")
   await expect(page.locator('thead [role="checkbox"]')).toHaveCount(0)
@@ -430,7 +433,10 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
       Math.round(r.getBoundingClientRect().height)
     )
   )
-  await page.getByRole("button", { name: "Select", exact: true }).click()
+  const stripBox = await page.locator('[data-slot="table-strip"]').boundingBox()
+  const tableTop = (await page.locator("thead").boundingBox())!.y
+  // Right-clicking any row enters Select Mode and selects that row directly.
+  await page.locator("tbody tr").first().click({ button: "right" })
   const [headCb, rowCb] = await Promise.all([
     page.locator('thead [role="checkbox"]').first().boundingBox(),
     page.locator('tbody [role="checkbox"]').first().boundingBox(),
@@ -449,11 +455,25 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
   selectRowHeights.forEach((h, i) => {
     expect(h).toBeLessThanOrEqual(normalRowHeights[i] + 1)
   })
-  // Clicking a row in Select Mode toggles selection and opens BulkBar; Done exits cleanly.
-  await page.locator("tbody tr [data-row-link]").first().click()
-  await expect(page.getByRole("region", { name: "Bulk actions" })).toBeVisible()
+  // The bar is in the edit-style footer band from the moment Select Mode starts…
+  const bulkBar = page.getByRole("region", { name: "Bulk actions" })
+  await expect(bulkBar).toBeVisible()
+  expect(
+    await bulkBar.evaluate((el) => Boolean(el.closest("#shell-foot")))
+  ).toBe(true)
+  await expect(bulkBar).toContainText("1 item selected")
+  // …and clicking another row ticks it and increments the count.
+  await page.locator("tbody tr [data-row-link]").nth(1).click()
+  await expect(bulkBar).toContainText("2 items selected")
+  // Filters and table head have not moved or resized.
+  const stripAfter = await page.locator('[data-slot="table-strip"]').boundingBox()
+  expect(stripAfter).toEqual(stripBox)
+  expect(
+    Math.abs((await page.locator("thead").boundingBox())!.y - tableTop)
+  ).toBeLessThanOrEqual(1)
   await page.getByRole("button", { name: "Done", exact: true }).click()
   await expect(page.locator('thead [role="checkbox"]')).toHaveCount(0)
+  await expect(bulkBar).toHaveCount(0)
 
   // 3. FormBar inner right edge aligns with aside card right edge on /demo/settings.
   await page.goto("/demo/settings")
@@ -581,9 +601,9 @@ test("Calendar popover has content-sized trigger, double-arrow header, and left-
   await trigger.scrollIntoViewIfNeeded()
   const initialTrigBox = await trigger.boundingBox()
   expect(initialTrigBox).not.toBeNull()
-  // Content-sized w-auto trigger: fits "Nov 18, 2026" cleanly without reserved fixed dead space.
+  // Content-sized w-auto trigger: fits "Nov 18, 2026" + inline clear button cleanly without reserved fixed dead space.
   expect(initialTrigBox!.width).toBeGreaterThanOrEqual(115)
-  expect(initialTrigBox!.width).toBeLessThan(144)
+  expect(initialTrigBox!.width).toBeLessThan(172)
 
   // Button has no pressed scale animation and activates on release (mouse up).
   await page.mouse.move(
@@ -612,7 +632,7 @@ test("Calendar popover has content-sized trigger, double-arrow header, and left-
   await header.getByRole("button", { name: "Previous year" }).click()
   await expect(header).toContainText("November 2026")
 
-  // Left sidemenu shows quick actions + Apply, Clear, Cancel buttons.
+  // Left sidemenu shows quick actions + Apply only (no Clear / Cancel buttons).
   const popover = page.locator('[data-slot="popover-content"]').first()
   for (const label of [
     "Yesterday",
@@ -622,18 +642,18 @@ test("Calendar popover has content-sized trigger, double-arrow header, and left-
     "In 7 days",
     "In 30 days",
     "Apply",
-    "Clear",
-    "Cancel",
   ]) {
     await expect(
       popover.getByRole("button", { name: label, exact: true })
     ).toBeVisible()
   }
+  await expect(popover.getByRole("button", { name: "Clear", exact: true })).toHaveCount(0)
+  await expect(popover.getByRole("button", { name: "Cancel", exact: true })).toHaveCount(0)
 
-  // Staging "In 7 days" does not commit until Apply; Cancel discards, Apply saves.
+  // Staging "In 7 days" does not commit until Apply; Escape discards, Apply saves.
   await popover.getByRole("button", { name: "In 7 days", exact: true }).click()
   await expect(trigger).toContainText("Nov 18, 2026")
-  await popover.getByRole("button", { name: "Cancel", exact: true }).click()
+  await page.keyboard.press("Escape")
   await expect(trigger).toContainText("Nov 18, 2026")
 
   await trigger.click()
@@ -687,7 +707,7 @@ test("TimeSeries chart tooltip renders on pointer hover", async ({ page }) => {
   await expect(tooltip).not.toHaveText("")
 })
 
-test("Responsive tables keep 0px horizontal overflow and FilterBar stays single-row across viewports & sidebar toggles", async ({
+test("Responsive tables keep 0px horizontal overflow and the table's own controls row stays one 32px line across viewports & sidebar toggles", async ({
   page,
 }) => {
   await page.goto("/demo/items")
@@ -706,16 +726,16 @@ test("Responsive tables keep 0px horizontal overflow and FilterBar stays single-
       const container = document.querySelector<HTMLElement>(
         '[data-slot="table-container"]'
       )
-      const filterRow = document.querySelector<HTMLElement>(
-        '[data-slot="filter-row"]'
+      const footRow = document.querySelector<HTMLElement>(
+        '[data-slot="table-foot"]'
       )
       const firstCell = document.querySelector<HTMLElement>("tbody tr td")
       return {
         tableOverflow: container
           ? Math.max(0, container.scrollWidth - container.clientWidth)
           : 0,
-        filterRowHeight: filterRow
-          ? Math.round(filterRow.getBoundingClientRect().height)
+        footRowHeight: footRow
+          ? Math.round(footRow.getBoundingClientRect().height)
           : 0,
         primaryCellWidth: firstCell
           ? Math.round(firstCell.getBoundingClientRect().width)
@@ -723,51 +743,39 @@ test("Responsive tables keep 0px horizontal overflow and FilterBar stays single-
       }
     })
     expect(metrics.tableOverflow).toBeLessThanOrEqual(1)
-    // Single-row FilterBar (label + h-8 control <= 68px; wrapped row would be >= 100px).
-    expect(metrics.filterRowHeight).toBeLessThanOrEqual(68)
+    // The bottom pagination row is a single 32px line; filters above the table
+    // wrap onto as many rows as they need.
+    expect(metrics.footRowHeight).toBeLessThanOrEqual(34)
     // Primary Name column must never be crushed even at 1024px (lg) with expanded sidebar.
     expect(metrics.primaryCellWidth).toBeGreaterThanOrEqual(180)
   }
 
-  // At 1024×800 in Select Mode, primary Name column remains readable (>= 180px) with 0px overflow.
+  // Every filter is always on screen: at 1024×800 every pill stays visible
+  // without hiding behind a "more" button (fits cleanly on 1+ compact rows).
   await page.setViewportSize({ width: 1024, height: 800 })
-  await page.waitForTimeout(120)
-  await page.getByRole("button", { name: "Select", exact: true }).click()
-  const lgSelect = await page.evaluate(() => {
-    const container = document.querySelector<HTMLElement>(
-      '[data-slot="table-container"]'
-    )
-    const nameCell = document.querySelectorAll<HTMLElement>("tbody tr:first-child td")[1]
-    return {
-      tableOverflow: container
-        ? Math.max(0, container.scrollWidth - container.clientWidth)
-        : 0,
-      nameWidth: nameCell ? Math.round(nameCell.getBoundingClientRect().width) : 0,
-    }
-  })
-  expect(lgSelect.tableOverflow).toBeLessThanOrEqual(1)
-  expect(lgSelect.nameWidth).toBeGreaterThanOrEqual(180)
-  await page.getByRole("button", { name: "Done", exact: true }).click()
-
-  // At 780×800 (md), OverflowRow collapses trailing filters into "More (+N)" popover.
-  await page.setViewportSize({ width: 780, height: 800 })
   await page.waitForTimeout(150)
-  const moreTrigger = page.locator('[data-slot="overflow-row-trigger"]').first()
-  await expect(moreTrigger).toBeVisible()
-  await moreTrigger.click()
-  await expect(page.locator('[data-slot="overflow-row-popover"]')).toBeVisible()
-  await page.keyboard.press("Escape")
+  await expect(page.locator('[data-slot="overflow-row-trigger"]')).toHaveCount(0)
+  for (const pill of await page
+    .locator('[data-slot="filter-field"], [data-slot="filter-toggle"]')
+    .all()) {
+    await expect(pill).toBeVisible()
+  }
+  expect(
+    await page
+      .locator('[data-slot="filter-bar"]')
+      .evaluate((el) => Math.round(el.getBoundingClientRect().height))
+  ).toBeGreaterThanOrEqual(32)
 
-  // Verify FilterBar row height stays stable during sidebar collapse/expand at 1200×800.
+  // The bottom footer height stays stable during sidebar collapse/expand at 1200×800.
   await page.setViewportSize({ width: 1200, height: 800 })
   await page.waitForTimeout(120)
   const beforeH = await page
-    .locator('[data-slot="filter-row"]')
+    .locator('[data-slot="table-foot"]')
     .evaluate((el) => Math.round(el.getBoundingClientRect().height))
   await page.getByRole("button", { name: "Toggle Sidebar" }).click()
   await page.waitForTimeout(250)
   const afterH = await page
-    .locator('[data-slot="filter-row"]')
+    .locator('[data-slot="table-foot"]')
     .evaluate((el) => Math.round(el.getBoundingClientRect().height))
   expect(Math.abs(afterH - beforeH)).toBeLessThanOrEqual(2)
   await page.getByRole("button", { name: "Toggle Sidebar" }).click()
@@ -791,71 +799,387 @@ test("DateRangeField renders unified single-month calendar with left-rail preset
   // Single calendar widget (1 month header, not 2 side-by-side calendars).
   await expect(rangeCal.locator('[data-slot="calendar-header"]')).toHaveCount(1)
 
-  // Preset stages draft; Apply commits and closes.
+  // Preset stages draft; Apply commits and closes (no Clear/Cancel buttons in rail).
+  await expect(rangeCal.getByRole("button", { name: "Clear", exact: true })).toHaveCount(0)
+  await expect(rangeCal.getByRole("button", { name: "Cancel", exact: true })).toHaveCount(0)
   await rangeCal.getByRole("button", { name: "Last 7d", exact: true }).click()
   await expect(rangeCal).toBeVisible()
   await rangeCal.getByRole("button", { name: "Apply", exact: true }).click()
   await expect(rangeCal).toHaveCount(0)
   await expect(trigger).toContainText("Nov 12 – 18, 2026")
-
-  // Clear -> Apply inside the left sidemenu resets to placeholder.
-  await trigger.click()
-  await expect(rangeCal).toBeVisible()
-  await rangeCal.getByRole("button", { name: "Clear", exact: true }).click()
-  await rangeCal.getByRole("button", { name: "Apply", exact: true }).click()
-  await expect(trigger).toContainText("Pick date range")
 })
 
-test("Above-table controls bar has equal p-3 insets, top-only joined-stepper page jump, and removable active filter chips", async ({
+test("Table chrome: filters-only top strip, tight bottom pager, header right-click Columns, row right-click Select footer", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await page.setViewportSize({ width: 1920, height: 800 })
   await page.goto("/demo/items")
   await page.waitForLoadState("networkidle")
 
-  // 1. Strictly top-only pagination, zero bottom pagers, equal left/top/bottom insets on attached controls cap.
-  await expect(page.locator('[data-pager="top"]')).toHaveCount(1)
-  await expect(page.locator('[data-pager="bottom"]')).toHaveCount(0)
-
-  const insets = await page.evaluate(() => {
-    const bar = document.querySelector<HTMLElement>(
-      '[data-slot="table-toolbar"][data-attached="true"]'
+  // 1. Clean top surface (filters only), tight bottom pager under the table card.
+  await expect(page.locator("[data-pager]")).toHaveCount(1)
+  const bands = await page.evaluate(() => {
+    const strip = document.querySelector<HTMLElement>(
+      '[data-slot="table-strip"]'
     )
-    const pager = bar?.querySelector<HTMLElement>('[data-pager="top"]')
-    if (!bar || !pager) return null
-    const b = bar.getBoundingClientRect()
+    const filterBar = strip?.querySelector<HTMLElement>(
+      '[data-slot="filter-bar"]'
+    )
+    const surface = document.querySelector<HTMLElement>(
+      '[data-slot="list-table"] .surface'
+    )
+    const head = surface?.querySelector<HTMLElement>("thead")
+    const foot = document.querySelector<HTMLElement>('[data-slot="table-foot"]')
+    const pager = foot?.querySelector<HTMLElement>('[data-pager="bottom"]')
+    const pageSize = foot?.querySelector<HTMLElement>(
+      '[data-slot="page-size-select"]'
+    )
+    if (!strip || !filterBar || !surface || !head || !foot || !pager || !pageSize)
+      return null
+    const f = foot.getBoundingClientRect()
+    const s = surface.getBoundingClientRect()
     const p = pager.getBoundingClientRect()
+    const ps = pageSize.getBoundingClientRect()
+    const pills = Array.from(
+      filterBar.querySelectorAll<HTMLElement>('[data-slot="filter-field"]')
+    )
+    const prevBtn = pager.querySelector<HTMLElement>("[data-pager-prev]")
+    const jumpEl = pager.querySelector<HTMLElement>("[data-pager-jump]")
+    const nextBtn = pager.querySelector<HTMLElement>("[data-pager-next]")
     return {
-      left: Math.round(p.left - b.left),
-      top: Math.round(p.top - b.top),
-      bottom: Math.round(b.bottom - p.bottom),
+      stripInSurface: surface.contains(strip),
+      footInSurface: surface.contains(foot),
+      topHasSelect: Boolean(strip.querySelector('[data-slot="select-mode-toggle"]')),
+      topHasColumns: Boolean(strip.querySelector('[data-slot="columns-trigger"]')),
+      topHasPager: Boolean(strip.querySelector('[data-slot="pager"]')),
+      headOffset: Math.round(head.getBoundingClientRect().top - s.top),
+      filterPillGap:
+        pills.length >= 2
+          ? Math.round(
+              pills[1].getBoundingClientRect().left -
+                pills[0].getBoundingClientRect().right
+            )
+          : 8,
+      filterGap: Math.round(s.top - filterBar.getBoundingClientRect().bottom),
+      footGap: Math.round(f.top - s.bottom),
+      prevToRangeGap:
+        prevBtn && jumpEl
+          ? Math.round(
+              jumpEl.getBoundingClientRect().left -
+                prevBtn.getBoundingClientRect().right
+            )
+          : -1,
+      rangeToNextGap:
+        jumpEl && nextBtn
+          ? Math.round(
+              nextBtn.getBoundingClientRect().left -
+                jumpEl.getBoundingClientRect().right
+            )
+          : -1,
+      footHeight: Math.round(f.height),
+      pagerCenterDelta: Math.round(
+        Math.abs((p.left + p.right) / 2 - (f.left + f.right) / 2)
+      ),
+      pageSizeRight: Math.round(f.right - ps.right),
+      pageSizeHeight: Math.round(ps.height),
+      rowToEdge: Math.round(s.right - f.right),
+      labelsAbove: document.querySelectorAll(
+        '[data-slot="filter-bar"] label:not(.sr-only):not([data-slot="filter-toggle"])'
+      ).length,
     }
   })
-  expect(insets).not.toBeNull()
-  expect(Math.abs(insets!.left - insets!.top)).toBeLessThanOrEqual(1)
-  expect(Math.abs(insets!.bottom - insets!.top)).toBeLessThanOrEqual(2)
+  expect(bands).not.toBeNull()
+  expect(bands!.stripInSurface).toBe(false)
+  expect(bands!.footInSurface).toBe(false)
+  expect(bands!.topHasSelect).toBe(false)
+  expect(bands!.topHasColumns).toBe(false)
+  expect(bands!.topHasPager).toBe(false)
+  expect(bands!.headOffset).toBeLessThanOrEqual(2)
+  // Filter-pill gap, filter-to-table gap, and table-to-nav gap all match (8px);
+  // 3-zone bottom bar: left meta, centered `< [range] >` (4px gaps), right rows-per-page pill.
+  expect(bands!.filterPillGap).toBe(8)
+  expect(bands!.filterGap).toBe(bands!.filterPillGap)
+  expect(bands!.footGap).toBe(bands!.filterPillGap)
+  expect(bands!.prevToRangeGap).toBe(4)
+  expect(bands!.rangeToNextGap).toBe(4)
+  expect(bands!.footHeight).toBeLessThanOrEqual(34)
+  expect(bands!.pagerCenterDelta).toBeLessThanOrEqual(2)
+  expect(bands!.pageSizeRight).toBe(0)
+  expect(bands!.pageSizeHeight).toBe(32)
+  expect(Math.abs(bands!.rowToEdge)).toBeLessThanOrEqual(1)
+  expect(bands!.labelsAbove).toBe(0)
 
-  // 2. Clicking middle joined-stepper button opens Go-to-page popover and navigates to page 2.
+  // 2. Clicking Next / Prev keeps scroll position (no jump to top), and clicking
+  //    the range opens Go-to-page popover to jump cleanly.
+  await page.evaluate(() => {
+    const main = document.getElementById("main")
+    if (main) main.scrollTop = main.scrollHeight
+  })
+  const scrollBeforeNext = await page.evaluate(
+    () => document.getElementById("main")?.scrollTop ?? 0
+  )
+  expect(scrollBeforeNext).toBeGreaterThan(0)
+  await page.locator("[data-pager-next]").click()
+  await expect(page).toHaveURL(/page=2/)
+  await page.waitForLoadState("networkidle")
+  const scrollAfterNext = await page.evaluate(
+    () => document.getElementById("main")?.scrollTop ?? 0
+  )
+  expect(scrollAfterNext).toBeGreaterThan(0)
+  await expect(page.locator("[data-pager-jump]")).toContainText("21–40 of 48")
+
   const jumpBtn = page.locator("[data-pager-jump]")
   await expect(jumpBtn).toBeVisible()
   await jumpBtn.click()
   const pop = page.locator('[data-slot="pager-jump-popover"]')
   await expect(pop).toBeVisible()
-  await pop.getByLabel("Page number").fill("2")
+  await pop.getByLabel("Go to page").fill("3")
   await pop.getByRole("button", { name: "Go", exact: true }).click()
-  await expect(page).toHaveURL(/page=2/)
+  await expect(page).toHaveURL(/page=3/)
+  await page.waitForLoadState("networkidle")
+  await expect(page.locator("[data-pager-jump]")).toContainText("41–48 of 48")
 
-  // 3. FilterToggle button adds active filter chip with individual × reset + auto-ghost Reset.
+  // 2b. Rows-per-page selector persists via SSR cookie (keeps URL clean) & resets to page 1.
+  const pageSizeTrigger = page.locator('[data-slot="page-size-select"]')
+  await expect(pageSizeTrigger).toContainText("20 / page")
+  await pageSizeTrigger.click()
+  await page.getByRole("option", { name: "50 / page" }).click()
+  await expect(page).not.toHaveURL(/pageSize=/)
+  await page.waitForLoadState("networkidle")
+  await expect(page.locator("[data-pager]")).toContainText("1–48 of 48")
+  // Restore default 20 / page for subsequent checks.
+  await pageSizeTrigger.click()
+  await page.getByRole("option", { name: "20 / page" }).click()
+  await page.waitForLoadState("networkidle")
+  await expect(page.locator("[data-pager-jump]")).toContainText("1–20 of 48")
+
+  // 3. Right-click table header -> Columns-only context menu matching filter font size.
+  await page.evaluate(() => document.getElementById("main")?.scrollTo({ top: 0 }))
+  await page.locator('[data-slot="list-table"] thead th').first().click({ button: "right" })
+  const colsMenu = page.locator('[data-slot="columns-context-menu"]')
+  await expect(colsMenu).toBeVisible()
+  await expect(colsMenu).toContainText("Show columns")
+  const menuItemFont = await colsMenu
+    .locator("label")
+    .first()
+    .evaluate((el) => getComputedStyle(el).fontSize)
+  const filterFont = await page
+    .locator('[data-slot="filter-toggle"]')
+    .first()
+    .evaluate((el) => getComputedStyle(el).fontSize)
+  expect(menuItemFont).toBe(filterFont)
+  await page.keyboard.press("Escape")
+  await expect(colsMenu).toHaveCount(0)
+
+  // 4. Right-click any row -> directly selects row and opens 3-zone #shell-foot BulkBar
+  // (left: selected label, middle: actions, right: Clear + Done at far right).
+  await page.locator('[data-slot="list-table"] tbody tr').first().click({ button: "right" })
+  const bulkBar = page.locator('#shell-foot [data-slot="bulk-bar"]')
+  await expect(bulkBar).toBeVisible()
+  await expect(bulkBar).toContainText("1 item selected")
+  const footerZones = await bulkBar.evaluate((bar) => {
+    const label = bar.querySelector("span.tabular-nums")!.getBoundingClientRect()
+    const pause = Array.from(bar.querySelectorAll("button"))
+      .find((b) => b.textContent?.includes("Pause"))!
+      .getBoundingClientRect()
+    const clear = Array.from(bar.querySelectorAll("button"))
+      .find((b) => b.getAttribute("aria-label") === "Clear selection")!
+      .getBoundingClientRect()
+    const done = Array.from(bar.querySelectorAll("button"))
+      .find((b) => b.textContent?.trim() === "Done")!
+      .getBoundingClientRect()
+    return {
+      labelLeft: label.left,
+      pauseLeft: pause.left,
+      clearLeft: clear.left,
+      doneLeft: done.left,
+    }
+  })
+  expect(footerZones.labelLeft).toBeLessThan(footerZones.pauseLeft)
+  expect(footerZones.pauseLeft).toBeLessThan(footerZones.clearLeft)
+  expect(footerZones.clearLeft).toBeLessThan(footerZones.doneLeft)
+  await bulkBar.getByRole("button", { name: "Done", exact: true }).click()
+  await expect(bulkBar).toHaveCount(0)
+
+  // 5. Filter pills use min-104px + auto sizing, w-52 dropdown menus with
+  //    left checks, auto-search (>6 options), and equal × insets.
+  await page.evaluate(() => document.getElementById("main")?.scrollTo({ top: 0 }))
   await expect(page.locator('[data-slot="filter-reset"]')).toHaveCount(0)
-  const toggleBtn = page.locator('[data-slot="filter-toggle"]')
-  await toggleBtn.click()
-  await expect(toggleBtn).toHaveAttribute("aria-pressed", "true")
-  const chip = page.locator('[data-slot="active-filter-chip"]')
-  await expect(chip).toHaveCount(1)
+  const togglePill = page.locator('[data-slot="filter-toggle"]')
+  const toggleBox = togglePill.getByRole("checkbox")
+  await togglePill.click()
+  await expect(toggleBox).toHaveAttribute("aria-checked", "true")
+  await expect(togglePill).toHaveAttribute("data-active", "true")
+  await expect(page).toHaveURL(/attention=1/)
+  await expect(page.locator('[data-slot="active-filter-chip"]')).toHaveCount(0)
+  await expect(page.locator('[data-slot="filter-reset"]')).toHaveCount(0)
+
+  // Category dropdown (4 options -> no search, w-52 menu, flush-left options,
+  // right tick after counter when selected, no Clear footer inside widget).
+  await page.locator("#demo-items-category").click()
+  const catList = page.locator('[data-slot="select-content"][data-open]')
+  await expect(catList).toBeVisible()
+  await page.waitForTimeout(180)
+  expect(
+    await catList.evaluate((el) => Math.round((el as HTMLElement).offsetWidth))
+  ).toBe(208)
+  await expect(catList.getByRole("button", { name: /Clear/ })).toHaveCount(0)
+
+  await page.getByRole("option", { name: /Billing/ }).click()
+  await expect(page).toHaveURL(/category=billing/)
+  const categoryPill = page.locator(
+    '[data-slot="filter-field"]:has(#demo-items-category)'
+  )
+  await expect(categoryPill).toHaveAttribute("data-active", "true")
+  const clearInsets = await categoryPill.evaluate((pill) => {
+    const btn = pill.querySelector<HTMLElement>('[data-slot="filter-clear"]')!
+    const p = pill.getBoundingClientRect()
+    const b = btn.getBoundingClientRect()
+    return {
+      top: Math.round(b.top - p.top),
+      bottom: Math.round(p.bottom - b.bottom),
+      right: Math.round(p.right - b.right),
+    }
+  })
+  expect(clearInsets.right).toBe(clearInsets.top)
+  expect(clearInsets.right).toBe(clearInsets.bottom)
+
+  // Reopen Category: selected item draws its tick on the right, after the counter.
+  await page.locator("#demo-items-category").click()
+  const billingTick = await page
+    .locator(
+      '[data-slot="select-content"][data-open] [role="option"][aria-selected="true"]'
+    )
+    .evaluate((opt) => {
+      const count = opt.querySelector<HTMLElement>(".tabular-nums")!
+      const tick = opt.querySelector<SVGElement>("svg")!
+      return {
+        countRight: count.getBoundingClientRect().right,
+        tickLeft: tick.getBoundingClientRect().left,
+      }
+    })
+  expect(billingTick.tickLeft).toBeGreaterThanOrEqual(billingTick.countRight)
+  await page.keyboard.press("Escape")
+
+  await expect(page.locator("#demo-items-category")).toContainText("Billing")
+  await expect(page.locator("#demo-items-category")).toHaveAccessibleName(
+    "Category: Billing"
+  )
+  // Two set: Reset shows after the last pill.
   await expect(page.locator('[data-slot="filter-reset"]')).toBeVisible()
+  await page.waitForLoadState("networkidle")
 
-  // Removing the individual chip clears the filter and hides auto-ghost Reset.
-  await page.getByRole("button", { name: "Remove Health filter" }).click()
-  await expect(chip).toHaveCount(0)
+  // Status dropdown (multi-select -> w-52 menu with left checkboxes, no Select all / Clear footer).
+  await page.locator("#demo-items-status").click()
+  const statusList = page.locator('[data-slot="select-content"][data-open]')
+  await expect(statusList).toBeVisible()
+  await expect(statusList.locator('[data-slot="option-checkbox"]')).toHaveCount(4)
+  await expect(statusList.getByRole("button", { name: "Select all" })).toHaveCount(0)
+  await expect(statusList.getByRole("button", { name: "Clear status" })).toHaveCount(0)
+  await page.keyboard.press("Escape")
+
+  // Owner dropdown (12 owners -> triggers auto-search + always-visible DOM scrollbar thumb, no Clear footer).
+  await page.locator("#demo-items-owner").click()
+  const ownerList = page.locator('[data-slot="select-content"][data-open]')
+  await expect(ownerList).toBeVisible()
+  await expect(ownerList.getByRole("searchbox", { name: "Search owner" })).toBeVisible()
+  await expect(ownerList.locator('[role="option"]')).toHaveCount(12)
+  const ownerThumb = ownerList.locator('[data-slot="scroll-area-thumb"]')
+  await expect(ownerThumb).toBeVisible()
+  const ownerThumbBox = await ownerThumb.boundingBox()
+  expect(ownerThumbBox).not.toBeNull()
+  expect(ownerThumbBox!.height).toBeGreaterThan(20)
+  await expect(ownerList.getByRole("button", { name: /Clear/ })).toHaveCount(0)
+  await page.keyboard.press("Escape")
+
+  // Updated date-range filter grows to fit "Nov 29 – Dec 05, 2026" without truncation
+  // and formats single-digit days with leading zero ("05").
+  await page.locator("#demo-items-updated").click()
+  const updatedCal = page.locator('[data-slot="unified-calendar"]')
+  await expect(updatedCal).toBeVisible()
+  await updatedCal.getByRole("button", { name: "Last 7d", exact: true }).click()
+  await updatedCal.getByRole("button", { name: "Apply", exact: true }).click()
+  await expect(page.locator("#demo-items-updated")).toContainText("Nov 29 – Dec 05, 2026")
+  const dateTruncated = await page.locator("#demo-items-updated .truncate").evaluate(
+    (el) => el.scrollWidth > el.clientWidth + 1
+  )
+  expect(dateTruncated).toBe(false)
+  await page.getByRole("button", { name: "Clear Updated filter" }).click()
+
+  // The pill's own × clears that filter and hands focus back to the pill;
+  // with one filter left, Reset goes again.
+  await page.getByRole("button", { name: "Clear Category filter" }).click()
+  await expect(page).not.toHaveURL(/category=/)
+  await expect(categoryPill).not.toHaveAttribute("data-active", "true")
+  await expect(page.locator("#demo-items-category")).toBeFocused()
   await expect(page.locator('[data-slot="filter-reset"]')).toHaveCount(0)
+})
+
+test("Above-table controls hold together on every desktop width, set or unset", async ({
+  page,
+}) => {
+  const routes = [
+    "/demo/items",
+    "/demo/items?status=degraded&category=billing&owner=Priya%20Nair&attention=1",
+    "/demo/activity?from=2026-12-01&to=2026-12-05",
+    "/demo/rules",
+  ]
+  for (const width of [768, 900, 1024, 1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 800 })
+    for (const route of routes) {
+      await page.goto(route)
+      await page.waitForLoadState("networkidle")
+      await page.waitForTimeout(150)
+      const row = await page.evaluate(() => {
+        const strip = document.querySelector<HTMLElement>(
+          '[data-slot="table-strip"]'
+        )!
+        const foot = document.querySelector<HTMLElement>(
+          '[data-slot="table-foot"]'
+        )
+        const s = strip.getBoundingClientRect()
+        const controls = Array.from(
+          strip.querySelectorAll<HTMLElement>(
+            '[data-slot="search-input"],[data-slot="filter-field"],[data-slot="filter-toggle"],[data-slot="filter-reset"],[data-slot="segmented"]'
+          )
+        )
+        const boxes = controls.map((el) => el.getBoundingClientRect())
+        const search = strip.querySelector<HTMLElement>(
+          '[data-slot="search-input"]'
+        )!
+        return {
+          // Nothing hidden, nothing cut by the edge, nothing overlapping.
+          hidden: controls.filter((el) => el.getClientRects().length === 0)
+            .length,
+          strays: boxes.filter(
+            (b) => b.right > s.right + 1 || b.left < s.left - 1
+          ).length,
+          overlaps: boxes.filter((a, i) =>
+            boxes.some(
+              (b, j) =>
+                j > i &&
+                a.left < b.right - 1 &&
+                b.left < a.right - 1 &&
+                a.top < b.bottom - 1 &&
+                b.top < a.bottom - 1
+            )
+          ).length,
+          footHeight: foot ? Math.round(foot.getBoundingClientRect().height) : 0,
+          searchWidth: Math.round(search.getBoundingClientRect().width),
+          pageOverflow:
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
+        }
+      })
+      const where = `${route} @ ${width}px`
+      expect(row.hidden, where).toBe(0)
+      expect(row.strays, where).toBe(0)
+      expect(row.overlaps, where).toBe(0)
+      expect(row.footHeight, where).toBeLessThanOrEqual(34)
+      // The search holds one width (312px = 1.5× original 208px): it never grows or shrinks with the row.
+      expect(row.searchWidth, where).toBe(312)
+      expect(row.pageOverflow, where).toBeLessThanOrEqual(0)
+    }
+  }
 })

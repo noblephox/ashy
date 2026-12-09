@@ -1,8 +1,8 @@
 import { BoxIcon, FolderIcon, LayoutDashboardIcon } from "lucide-react"
 
 import { AppShell } from "@/components/kit/app-shell"
-import { PanelBreadcrumb } from "@/components/kit/crumbs"
-import { PanelProvider } from "@/components/kit/panel-context"
+import { AshyBreadcrumb } from "@/components/kit/crumbs"
+import { AshyProvider } from "@/components/kit/ashy-context"
 import type { NavGroup } from "@/components/kit/shell-nav"
 
 const nav: NavGroup[] = [
@@ -29,15 +29,15 @@ export function PanelLayout({
   children: React.ReactNode
 }) {
   return (
-    <PanelProvider now={now}>
+    <AshyProvider now={now}>
       <AppShell
         product="acme"
         icon={BoxIcon}
         nav={nav}
-        breadcrumb={<PanelBreadcrumb groups={nav} home="/" />}
+        breadcrumb={<AshyBreadcrumb groups={nav} home="/" />}
       >
         {children}
       </AppShell>
-    </PanelProvider>
+    </AshyProvider>
   )
 }

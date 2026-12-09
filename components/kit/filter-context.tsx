@@ -1,0 +1,53 @@
+"use client"
+
+import { createContext, useContext } from "react"
+
+/**
+ * True inside FilterBar's phone filter sheet. MultiSelect closes on each pick
+ * there: its list would otherwise cover the sheet's Reset / Done (a short
+ * sheet flips it upwards over them).
+ */
+export const FilterSheetContext = createContext(false)
+
+/**
+ * What a control inside a `FilterField` needs to draw itself as part of the
+ * field's pill: the label it shows while unset (the value takes its place
+ * once set), whether the field is set, and whether the field draws its own
+ * clear button (the control then drops its chevron). `null` outside a
+ * FilterField.
+ *
+ * Kept apart from filter-bar.tsx so a form's SelectField doesn't pull the
+ * filter bar (and its drawer) into the bundle.
+ */
+export type FilterFieldState = {
+  label: string
+  active: boolean
+  clearable: boolean
+  onClear?: () => void
+}
+export const FilterFieldContext = createContext<FilterFieldState | null>(null)
+export const useFilterField = () => useContext(FilterFieldContext)
+
+/**
+ * For a control's trigger inside a FilterField: no frame of its own (the
+ * field draws the pill and the focus ring).
+ */
+export const FILTER_BARE =
+  "h-full min-w-0 flex-1 rounded-[inherit] border-0 bg-transparent py-0 shadow-none ring-0 outline-none hover:bg-transparent focus-visible:border-0 focus-visible:ring-0 aria-expanded:bg-transparent dark:bg-transparent dark:hover:bg-transparent dark:aria-expanded:bg-transparent"
+
+/**
+ * The trigger's classes inside a FilterField, or "" outside one: bare,
+ * content-sized within the pill (`min-w-[104px]`, growing to fit its value),
+ * and without its chevron once the field's × takes that place (the × is as
+ * wide as the chevron it replaces).
+ */
+export function filterTriggerClass(field: FilterFieldState | null) {
+  if (!field) return ""
+  return [
+    FILTER_BARE,
+    "w-auto max-w-full gap-1.5 pl-2.5 text-sm",
+    field.active && field.clearable
+      ? "pr-[3px] [&>svg:last-child]:hidden"
+      : "pr-2",
+  ].join(" ")
+}

@@ -1,6 +1,6 @@
 # Agentic Setup & Tooling Guide
 
-How to equip coding agents (**Antigravity**, **Claude Code**, **Codex**, **Cursor**, **OpenCode**) to work reliably on `panel` and downstream projects built from it — without Base UI / Radix confusion, TanStack Table v8 hallucinations, or context bloat.
+How to equip coding agents (**Antigravity**, **Claude Code**, **Codex**, **Cursor**, **OpenCode**) to work reliably on `ashy` and downstream projects built from it — without Base UI / Radix confusion, TanStack Table v8 hallucinations, or context bloat.
 
 ---
 
@@ -10,14 +10,14 @@ Every tool below was installed and tested against this repo (`Next.js 16.4.6`, `
 
 | Instrument | Verdict | Why |
 |---|---|---|
-| **Repo skill (`.agents/skills/panel/`)** | **Keep (committed)** | Teaches `components/kit/*` routing, overrides generic shadcn defaults where `panel` is stricter, and encodes anti-slop UI rules. |
+| **Repo skill (`.agents/skills/ashy/`)** | **Keep (committed)** | Teaches `components/kit/*` routing, overrides generic shadcn defaults where `ashy` is stricter, and encodes anti-slop UI rules. |
 | **`shadcn` CLI v4 (`npx shadcn@latest`)** | **Keep (always use)** | Zero always-on context cost. `info --json`, `docs`, `search`, `view`, `add --dry-run`, `add --diff`, and `preset decode` all work cleanly against `components.json`. |
 | **Upstream `shadcn` skill (`shadcn-ui/ui`)** | **Keep (pinned in `skills-lock.json`)** | High-signal `base-vs-radix.md`, `styling.md`, `forms.md`, `composition.md`, and `icons.md` rules. Eliminates Radix `asChild` / `Select` / `ToggleGroup` / `Slider` / `Accordion` mistakes. |
 | **TanStack Table v9 skills (`npx skills sync`)** | **Keep (sync from `node_modules`)** | `@tanstack/react-table` already bundles official v9 skills (`getting-started`, `table-state`) in `node_modules` — prevents agents from writing broken v8 code. |
 | **Next.js 16 bundled docs** | **Keep (already in `node_modules`)** | `node_modules/next/dist/docs/index.md` ships with `next` (`proxy.ts`, async `params`/`cookies`/`headers`). |
 | **`shadcn` MCP server (`npx shadcn@latest mcp`)** | **Optional (off by default)** | Works cleanly over stdio (7 tools), but duplicates CLI v4 while adding 7 tool schemas to every turn's context and cold-start latency. Enable only if your client lacks shell access or queries authenticated multi-registries. |
-| **`migrate-radix-to-base` skill (`shadcn-ui/ui`)** | **Skip** | `panel` is already on Base UI (`base-nova`). |
-| **`migrate-v8-to-v9` skill (`@tanstack/react-table`)** | **Skip** | `panel` is already on TanStack Table v9. |
+| **`migrate-radix-to-base` skill (`shadcn-ui/ui`)** | **Skip** | `ashy` is already on Base UI (`base-nova`). |
+| **`migrate-v8-to-v9` skill (`@tanstack/react-table`)** | **Skip** | `ashy` is already on TanStack Table v9. |
 
 ---
 
@@ -52,7 +52,7 @@ npx --yes skills sync \
   -a claude-code --copy -y
 
 # 3. Optional: copy repo-owned panel skill if your client doesn't scan .agents/skills/
-mkdir -p .claude/skills && cp -R .agents/skills/panel .claude/skills/panel
+mkdir -p .claude/skills && cp -R .agents/skills/ashy .claude/skills/ashy
 ```
 
 > **Why `--copy`?** Keeps real files instead of symlinks (matches repo hygiene rules and avoids broken links across worktrees). Restored upstream/vendor skills and client-specific mirrors are listed in `.gitignore` so running setup never dirties `git status`.
@@ -97,7 +97,7 @@ npx shadcn@latest preset decode bcj0c6sa # Decode any shadcn/create preset code
 
 1. **`shadcn info` preset fallback:** Because `panel` stores its 12 runtime palettes in `app/themes.css` instead of inline in `app/globals.css`, `npx shadcn@latest info --json` reports fallback values (`font: "geist"`, `theme: "neutral"`). Trust `app/layout.tsx` (Inter + JetBrains Mono) and `app/themes.css` / `lib/themes.ts` as the source of truth.
 2. **Never run `shadcn add --overwrite` blindly:** Several files in `components/ui/*` contain intentional `// Local edit:` hooks (`<ViewTransition default="none">` on portals, `Toast` page-change dismissal & `F6` Undo focus, `Checkbox` indeterminate dash). Always inspect with `--dry-run` / `--diff` and smart-merge.
-3. **`panel` kit overrides generic `shadcn` advice:** Where `.agents/skills/shadcn/` recommends raw `Table`, `Select`, `Empty`, `Badge`, or `text-destructive`, follow `.agents/skills/panel/SKILL.md` (`ListTable`/`DataTable`, `SelectField`/`SearchSelect`/`MultiSelect`, `EmptyState`, `StatusBadge`, `text-danger-fg`).
+3. **`panel` kit overrides generic `shadcn` advice:** Where `.agents/skills/shadcn/` recommends raw `Table`, `Select`, `Empty`, `Badge`, or `text-destructive`, follow `.agents/skills/ashy/SKILL.md` (`ListTable`/`DataTable`, `SelectField`/`SearchSelect`/`MultiSelect`, `EmptyState`, `StatusBadge`, `text-danger-fg`).
 
 ---
 

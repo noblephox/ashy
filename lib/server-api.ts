@@ -11,11 +11,11 @@ import {
   type RequestOptions,
 } from "@/lib/api"
 import { OPERATOR_HEADER, getOperator } from "@/lib/operator"
-import { panelMeta } from "@/lib/panel-meta"
+import { ashyMeta } from "@/lib/ashy-meta"
 
 export type ServerRequestOptions = RequestOptions & {
   /**
-   * Forward the verified operator identity header (`panelMeta.operatorHeader`)
+   * Forward the verified operator identity header (`ashyMeta.operatorHeader`)
    * from the current incoming request when available. Defaults to `true`;
    * set `false` to omit it.
    */
@@ -32,7 +32,7 @@ export type ServerRequestOptions = RequestOptions & {
  *
  * It is a `Fetcher` (lib/api.ts), so `createApi(backend)` gives Server
  * Components the same typed client the browser builds over `request`.
- * `timeoutMs` overrides the default, the panel's `panelMeta.apiTimeoutMs`
+ * `timeoutMs` overrides the default, the panel's `ashyMeta.apiTimeoutMs`
  * (30 s when unset), the same budget the /api proxy gives the browser.
  *
  * `path` must start with `/` and stays under BACKEND_URL: the URL is parsed,
@@ -48,7 +48,7 @@ export async function backend<T>(
   options?: ServerRequestOptions
 ): Promise<T> {
   const {
-    timeoutMs = panelMeta.apiTimeoutMs ?? 30_000,
+    timeoutMs = ashyMeta.apiTimeoutMs ?? 30_000,
     forwardOperator = true,
     ...init
   } = options ?? {}

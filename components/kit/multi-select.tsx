@@ -1,24 +1,27 @@
 "use client"
 
-import { Fragment, useContext, useId, useMemo, useState } from "react"
-import { CheckIcon, ChevronDownIcon } from "lucide-react"
+import {
+  Fragment,
+  useContext,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react"
+import { CheckIcon, ChevronDownIcon, SearchIcon } from "lucide-react"
 
-import { FadeScroll } from "@/components/kit/capped-list"
-import { FilterSheetContext } from "@/components/kit/filter-bar"
+import {
+  FilterSheetContext,
+  filterTriggerClass,
+  useFilterField,
+} from "@/components/kit/filter-context"
 import { Input } from "@/components/ui/input"
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectSeparator,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { WidgetScroll } from "@/components/ui/scroll-area"
 import { num } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
@@ -35,26 +38,32 @@ export type SelectOption = {
 
 function optionText(option: SelectOption): string {
   return (
-    option.text ?? (typeof option.label === "string" ? option.label : option.value)
+    option.text ??
+    (typeof option.label === "string" ? option.label : option.value)
   )
 }
 
+type IndexedOption = {
+  option: SelectOption
+  text: string
+  search: string
+  group: number
+}
+
 /**
- * A filter select over a fixed list, with facet counts. `multiple` picks
- * several values ("Any state ▾" → "Missed, Not fired"); an empty value means
- * "any". Label it with `labelledBy` (a FilterField's `${id}-label`) or
- * `aria-label`.
- *
- *   <MultiSelect id="state" labelledBy="state-label" placeholder="Any state" multiple
- *     options={RUN_STATES.map((s) => ({ value: s, label: RUN_STATE[s].label, count: facets.state?.[s] }))}
- *     value={states} onChange={setStates} />
- *
- * Past `searchAt` options (15) it becomes a searchable picker (docs/DESIGN_GUIDELINES.md §5:
- * a pick from many is never a long plain list): the same h-8 trigger, a
- * search box on top, the options in a bounded FadeScroll. Options before
- * the first `separator` (the "any / none" facets) stay pinned at the top.
- * In FilterBar's phone sheet a multiple pick closes the list each time, so
- * it never hides the sheet's Clear / Done.
+ * Filter select over a fixed list, with facet counts:
+ * - Multi-select (`multiple={true}`): left checkbox + subtle selected row tint
+ *   + flush-right plain counts.
+ * - Single-select (`multiple={false}`): flush-left labels (no left tick padding)
+ *   + flush-right counts with a trailing check icon after the count when selected.
+ * - Automatically shows a search input once options exceed `searchAt` (default 6).
+ * - Adds right gutter (`pr-2.5`) when the list overflows so scrollbars never
+ *   cover right-aligned facet counts.
+ * - No internal `Select all` / `Clear` dropdown footer: clearable filters use
+ *   the `FilterField` pill's `×` button.
+ * - Inside a `FilterField`, drops its own frame in the content-sized pill
+ *   (`min-w-[104px]`, growing to fit its value) and sizes its popover to at
+ *   least `max(var(--anchor-width), 13rem)`.
  */
 export function MultiSelect({
   id,
@@ -67,12 +76,12 @@ export function MultiSelect({
   onChange,
   placeholder = "Any",
   multiple = true,
-  searchAt = 15,
+  searchAt = 6,
   noun = "options",
   icon,
   className,
 }: {
-  /** Past this many options, a search box filters the list. */
+  /** Past this many options, a search box filters the list (default 6). */
   searchAt?: number
   /** Plural noun for the search box ("projects"). */
   noun?: string
@@ -91,209 +100,18 @@ export function MultiSelect({
   className?: string
 }) {
   const inSheet = useContext(FilterSheetContext)
+  const field = useFilterField()
   const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState("")
+  const popupRef = useRef<HTMLDivElement>(null)
+  const listId = useId()
+
   const textByValue = useMemo(() => {
     const map = new Map<string, string>()
     for (const option of options) map.set(option.value, optionText(option))
     return map
   }, [options])
   const textOf = (v: string) => textByValue.get(v) ?? v
-
-  // The trigger has one width whatever is picked ("Missed, Not
-  // fired" widened it and wrapped the filter row): the first pick and "+N".
-  const shown =
-    value.length === 0
-      ? placeholder
-      : value.length === 1
-        ? textOf(value[0])
-        : `${textOf(value[0])} +${value.length - 1}`
-
-  if (options.length > searchAt)
-    return (
-      <SearchablePicker
-        id={id}
-        labelledBy={labelledBy}
-        ariaLabel={ariaLabel}
-        describedBy={describedBy}
-        invalid={invalid}
-        options={options}
-        value={value}
-        onChange={onChange}
-        placeholder={placeholder}
-        multiple={multiple}
-        closeOnPick={inSheet}
-        noun={noun}
-        shown={shown}
-        textOf={textOf}
-        icon={icon}
-        className={className}
-      />
-    )
-
-  const items = (
-    // As wide as the longest option (names can be long), never narrower than the trigger.
-    <SelectContent
-      align="start"
-      className="w-max max-w-[min(30rem,calc(100vw-2rem))] min-w-(--anchor-width)"
-    >
-      {multiple ? null : (
-        <SelectItem value="">
-          <span className="text-muted-foreground">{placeholder}</span>
-        </SelectItem>
-      )}
-      {options.map((option) => {
-        const text = optionText(option)
-        return (
-          <Fragment key={option.value}>
-            {option.separator ? <SelectSeparator /> : null}
-            <SelectItem
-              value={option.value}
-              label={text}
-              // Nothing to find: dimmed and not pickable (a chosen one stays
-              // so it can be unpicked), like a FilterChip with count 0.
-              disabled={option.count === 0 && !value.includes(option.value)}
-              aria-label={
-                option.count !== undefined
-                  ? `${text}, ${num(option.count)}`
-                  : text
-              }
-            >
-              <span className="flex w-full items-center justify-between gap-3">
-                <span className="break-words">{option.label}</span>
-                {option.count !== undefined ? (
-                  <span className="text-xs text-muted-foreground tabular-nums">
-                    {num(option.count)}
-                  </span>
-                ) : null}
-              </span>
-            </SelectItem>
-          </Fragment>
-        )
-      })}
-    </SelectContent>
-  )
-
-  const trigger = (
-    <SelectTrigger
-      id={id}
-      aria-labelledby={labelledBy}
-      aria-label={ariaLabel}
-      aria-describedby={describedBy}
-      aria-invalid={invalid || undefined}
-      data-active={value.length > 0 ? "true" : undefined}
-      className={cn(
-        "h-8 w-40 max-w-full",
-        value.length > 0 &&
-          "border-foreground/30 bg-muted/60 text-foreground dark:border-foreground/30 dark:bg-input/55",
-        className
-      )}
-    >
-      <span className="flex min-w-0 flex-1 items-center gap-1.5">
-        {icon ? (
-          <span
-            className="inline-flex shrink-0 text-muted-foreground [&>svg]:size-3.5"
-            aria-hidden
-          >
-            {icon}
-          </span>
-        ) : null}
-        <SelectValue className="min-w-0">
-          {value.length === 0 ? (
-            <span className="truncate text-muted-foreground">
-              {placeholder}
-            </span>
-          ) : multiple ? (
-            <span className="flex min-w-0 items-center gap-1">
-              <span className="truncate font-medium text-foreground">
-                {textOf(value[0])}
-              </span>
-              {value.length > 1 ? (
-                <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                  +{value.length - 1}
-                </span>
-              ) : null}
-            </span>
-          ) : (
-            <span className="truncate font-medium text-foreground">
-              {shown}
-            </span>
-          )}
-        </SelectValue>
-      </span>
-    </SelectTrigger>
-  )
-
-  return multiple ? (
-    <Select
-      multiple
-      open={open}
-      onOpenChange={setOpen}
-      value={value}
-      onValueChange={(next) => {
-        onChange((next as string[]) ?? [])
-        if (inSheet) setOpen(false)
-      }}
-    >
-      {trigger}
-      {items}
-    </Select>
-  ) : (
-    <Select
-      value={value[0] ?? ""}
-      onValueChange={(next) => onChange(next ? [String(next)] : [])}
-    >
-      {trigger}
-      {items}
-    </Select>
-  )
-}
-
-type IndexedOption = {
-  option: SelectOption
-  text: string
-  search: string
-  group: number
-}
-
-function SearchablePicker({
-  id,
-  labelledBy,
-  ariaLabel,
-  describedBy,
-  invalid,
-  options,
-  value,
-  onChange,
-  placeholder,
-  multiple,
-  closeOnPick,
-  noun,
-  shown,
-  textOf,
-  icon,
-  className,
-}: {
-  closeOnPick: boolean
-  id?: string
-  labelledBy?: string
-  ariaLabel?: string
-  describedBy?: string
-  invalid?: boolean
-  options: SelectOption[]
-  value: string[]
-  onChange: (value: string[]) => void
-  placeholder: string
-  multiple: boolean
-  noun: string
-  shown: string
-  textOf: (value: string) => string
-  icon?: React.ReactNode
-  className?: string
-}) {
-  const [open, setOpen] = useState(false)
-  const [query, setQuery] = useState("")
-  const listId = useId()
-  const q = query.trim().toLowerCase()
 
   const { pinned, rest } = useMemo(() => {
     const indexed: IndexedOption[] = []
@@ -304,7 +122,6 @@ function SearchablePicker({
       const text = optionText(option)
       indexed.push({ option, text, search: text.toLowerCase(), group })
     }
-    // Facets before the first separator ("Any owner") stay pinned.
     const firstRule = options.findIndex((o) => o.separator)
     return {
       pinned: firstRule > 0 ? indexed.slice(0, firstRule) : [],
@@ -312,29 +129,34 @@ function SearchablePicker({
     }
   }, [options])
 
+  const q = query.trim().toLowerCase()
+  const shownPinned = useMemo(
+    () => (q ? pinned.filter((item) => item.search.includes(q)) : pinned),
+    [pinned, q]
+  )
   const shownRest = useMemo(
     () => (q ? rest.filter((item) => item.search.includes(q)) : rest),
     [rest, q]
   )
+  const showSearch = options.length > searchAt
+  const visibleCount =
+    shownPinned.length + shownRest.length + (multiple ? 0 : 1)
 
   const selectedSet = useMemo(() => new Set(value), [value])
 
-  function pick(v: string) {
+  const pick = (v: string) => {
     if (multiple) {
       onChange(
         selectedSet.has(v) ? value.filter((x) => x !== v) : [...value, v]
       )
-      if (closeOnPick) setOpen(false)
+      if (inSheet) setOpen(false)
     } else {
       onChange(v ? [v] : [])
       setOpen(false)
     }
   }
 
-  // ↑/↓/Home/End move between options (and from the search box into the list).
-  // Options carry tabIndex={-1} so Tab exits the picker cleanly instead of
-  // stepping through every option.
-  function onKeyDown(event: React.KeyboardEvent<HTMLElement>) {
+  const onKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
     if (
       event.key !== "ArrowDown" &&
       event.key !== "ArrowUp" &&
@@ -350,7 +172,6 @@ function SearchablePicker({
     if (!all.length) return
     const active = document.activeElement as HTMLElement | null
     const inList = active instanceof HTMLButtonElement && list.contains(active)
-    // Home/End inside the search input belong to text editing.
     if (!inList && (event.key === "Home" || event.key === "End")) return
     event.preventDefault()
     if (event.key === "Home") {
@@ -366,20 +187,41 @@ function SearchablePicker({
       event.key === "ArrowDown"
         ? all[Math.min(all.length - 1, at + 1)]
         : at <= 0
-          ? null
+          ? showSearch
+            ? null
+            : all[0]
           : all[at - 1]
     if (next) next.focus()
     else
       (
         event.currentTarget.closest(
-          "[data-slot=popover-content]"
-        ) as HTMLElement
+          "[data-slot=select-content]"
+        ) as HTMLElement | null
       )
         ?.querySelector<HTMLInputElement>("input")
         ?.focus()
   }
 
-  const row = (item: IndexedOption) => {
+  const visibleSummary =
+    value.length === 0
+      ? ""
+      : value.length === 1
+        ? textOf(value[0])
+        : `${textOf(value[0])} +${value.length - 1}`
+  const shown = visibleSummary || placeholder
+  const triggerAriaLabel =
+    field && field.active && visibleSummary
+      ? `${field.label}: ${visibleSummary}`
+      : ariaLabel
+  const triggerLabelledBy =
+    field && field.active && visibleSummary ? undefined : labelledBy
+
+  const needsScrollbarGutter = visibleCount > 7
+  const searchPlaceholder = field?.label
+    ? `Search ${field.label.toLowerCase()}…`
+    : `Search ${noun}…`
+
+  const renderRow = (item: IndexedOption) => {
     const { option, text } = item
     const selected = selectedSet.has(option.value)
     const disabled = option.count === 0 && !selected
@@ -390,21 +232,52 @@ function SearchablePicker({
           role="option"
           tabIndex={-1}
           aria-selected={selected}
+          aria-label={
+            option.count !== undefined ? `${text}, ${num(option.count)}` : text
+          }
           disabled={disabled}
-          title={text}
           onClick={() => pick(option.value)}
-          className="flex min-h-8 w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-accent focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50"
+          className={cn(
+            "flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm leading-5 transition-colors outline-none select-none hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-45",
+            selected && "bg-accent/60 text-accent-foreground"
+          )}
         >
-          <span className="min-w-0 flex-1 truncate">{option.label}</span>
-          {option.count !== undefined ? (
-            <span className="text-xs text-muted-foreground tabular-nums">
-              {num(option.count)}
+          {multiple ? (
+            <span
+              data-slot="option-checkbox"
+              data-checked={selected ? "true" : undefined}
+              aria-hidden
+              className={cn(
+                "flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-foreground/30 transition-colors dark:border-input dark:bg-input/30",
+                selected &&
+                  "border-primary bg-primary text-primary-foreground dark:border-primary dark:bg-primary"
+              )}
+            >
+              {selected ? <CheckIcon className="size-3.5" /> : null}
             </span>
           ) : null}
-          <CheckIcon
-            className={cn("size-4 shrink-0", !selected && "invisible")}
-            aria-hidden
-          />
+          <span className="flex min-w-0 flex-1 items-center overflow-hidden">
+            {typeof option.label === "string" ? (
+              <span className="truncate">{option.label}</span>
+            ) : (
+              option.label
+            )}
+          </span>
+          {option.count !== undefined || (!multiple && selected) ? (
+            <span className="ml-auto flex shrink-0 items-center gap-1.5">
+              {option.count !== undefined ? (
+                <span className="text-xs leading-none text-muted-foreground tabular-nums">
+                  {num(option.count)}
+                </span>
+              ) : null}
+              {!multiple && selected ? (
+                <CheckIcon
+                  className="size-3.5 shrink-0 text-foreground"
+                  aria-hidden
+                />
+              ) : null}
+            </span>
+          ) : null}
         </button>
       </li>
     )
@@ -413,24 +286,32 @@ function SearchablePicker({
   return (
     <Popover
       open={open}
-      onOpenChange={(next) => {
-        setOpen(next)
+      onOpenChange={setOpen}
+      onOpenChangeComplete={(next) => {
         if (!next) setQuery("")
       }}
     >
       <PopoverTrigger
         id={id}
-        aria-labelledby={labelledBy}
-        aria-label={ariaLabel}
+        aria-labelledby={triggerLabelledBy}
+        aria-label={triggerAriaLabel}
         aria-describedby={describedBy}
         aria-invalid={invalid || undefined}
         aria-haspopup="listbox"
         data-active={value.length > 0 ? "true" : undefined}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown" && !open) {
+            event.preventDefault()
+            setOpen(true)
+          }
+        }}
         className={cn(
-          "flex h-8 w-40 max-w-full items-center justify-between gap-1.5 rounded-lg border border-input bg-background py-2 pr-2 pl-2.5 text-base whitespace-nowrap transition-colors outline-none select-none hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:hover:bg-input/50",
+          "flex h-8 w-40 max-w-full cursor-pointer items-center justify-between gap-1.5 rounded-lg border border-input bg-background py-0 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:bg-input/30 dark:hover:bg-input/50",
           value.length > 0 &&
+            !field &&
             "border-foreground/30 bg-muted/60 text-foreground dark:border-foreground/30 dark:bg-input/55",
-          className
+          className,
+          filterTriggerClass(field)
         )}
       >
         <span className="flex min-w-0 flex-1 items-center gap-1.5">
@@ -442,7 +323,23 @@ function SearchablePicker({
               {icon}
             </span>
           ) : null}
-          {value.length === 0 ? (
+          {field ? (
+            <span className="flex min-w-0 flex-1 items-center gap-1 text-left">
+              <span
+                className={cn(
+                  "truncate",
+                  value.length > 0 && "font-medium text-foreground"
+                )}
+              >
+                {value.length ? textOf(value[0]) : field.label}
+              </span>
+              {value.length > 1 ? (
+                <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                  +{value.length - 1}
+                </span>
+              ) : null}
+            </span>
+          ) : value.length === 0 ? (
             <span className="min-w-0 truncate text-muted-foreground">
               {placeholder}
             </span>
@@ -463,37 +360,62 @@ function SearchablePicker({
             </span>
           )}
         </span>
+        {/* Last child: a FilterField with its own × hides it. */}
         <ChevronDownIcon
           className="pointer-events-none size-4 shrink-0 text-muted-foreground"
           aria-hidden
         />
       </PopoverTrigger>
       <PopoverContent
+        ref={popupRef}
         align="start"
-        className="w-[min(24rem,calc(100vw-2rem))] min-w-(--anchor-width) gap-2 p-2"
+        sideOffset={6}
+        data-slot="select-content"
+        initialFocus={
+          showSearch
+            ? undefined
+            : () =>
+                popupRef.current?.querySelector<HTMLElement>(
+                  'button[role="option"][aria-selected="true"]:not([disabled]), button[role="option"]:not([disabled])'
+                ) ?? true
+        }
+        className={cn(
+          "gap-1 p-1",
+          field
+            ? "w-(--anchor-width) max-w-[calc(100vw-2rem)] min-w-[max(var(--anchor-width),13rem)]"
+            : "w-52 max-w-[min(24rem,calc(100vw-2rem))] min-w-(--anchor-width)"
+        )}
         onKeyDown={onKeyDown}
       >
-        <Input
-          // eslint-disable-next-line no-restricted-syntax -- MultiSelect internal filter
-          type="search"
-          // The popover's one input: focus lands where typing filters.
-          autoFocus
-          autoComplete="off"
-          spellCheck={false}
-          aria-label={`Search ${noun}`}
-          aria-controls={listId}
-          placeholder="Part of a name"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          className="h-8"
-        />
-        <FadeScroll contain className="max-h-72" label={`All ${noun}`}>
+        {showSearch ? (
+          <div className="relative px-0.5 pt-0.5 pb-1">
+            <SearchIcon
+              className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
+            <Input
+              // eslint-disable-next-line no-restricted-syntax -- MultiSelect internal filter
+              type="search"
+              autoFocus
+              autoComplete="off"
+              spellCheck={false}
+              aria-label={`Search ${field?.label?.toLowerCase() ?? noun}`}
+              aria-controls={listId}
+              placeholder={searchPlaceholder}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="h-8 pl-8 text-base md:text-sm [&::-webkit-search-cancel-button]:hidden"
+            />
+          </div>
+        ) : null}
+
+        <WidgetScroll scrollable={needsScrollbarGutter}>
           <ul
             id={listId}
             role="listbox"
             aria-multiselectable={multiple || undefined}
             aria-labelledby={labelledBy}
-            aria-label={labelledBy ? undefined : ariaLabel}
+            aria-label={labelledBy ? undefined : (ariaLabel ?? field?.label ?? noun)}
             className="grid gap-0.5"
           >
             {multiple ? null : (
@@ -504,21 +426,23 @@ function SearchablePicker({
                   tabIndex={-1}
                   aria-selected={value.length === 0}
                   onClick={() => pick("")}
-                  className="flex min-h-8 w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-muted-foreground outline-none hover:bg-accent focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                  className={cn(
+                    "flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm leading-5 text-muted-foreground transition-colors outline-none select-none hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                    value.length === 0 && "bg-accent/60 text-accent-foreground"
+                  )}
                 >
                   <span className="min-w-0 flex-1 truncate">{placeholder}</span>
-                  <CheckIcon
-                    className={cn(
-                      "size-4 shrink-0",
-                      value.length !== 0 && "invisible"
-                    )}
-                    aria-hidden
-                  />
+                  {value.length === 0 ? (
+                    <CheckIcon
+                      className="ml-auto size-3.5 shrink-0 text-foreground"
+                      aria-hidden
+                    />
+                  ) : null}
                 </button>
               </li>
             )}
-            {pinned.map(row)}
-            {pinned.length && shownRest.length ? (
+            {shownPinned.map(renderRow)}
+            {shownPinned.length > 0 && shownRest.length > 0 ? (
               <li role="separator" className="my-1 h-px bg-border" />
             ) : null}
             {shownRest.map((item, index) => (
@@ -526,16 +450,16 @@ function SearchablePicker({
                 {index > 0 && item.group !== shownRest[index - 1].group ? (
                   <li role="separator" className="my-1 h-px bg-border" />
                 ) : null}
-                {row(item)}
+                {renderRow(item)}
               </Fragment>
             ))}
           </ul>
-          {shownRest.length === 0 ? (
-            <p className="px-2 py-2 text-xs text-muted-foreground">
-              No {noun} match.
+          {shownPinned.length + shownRest.length === 0 ? (
+            <p className="px-2 py-2 text-center text-xs text-muted-foreground">
+              No matches.
             </p>
           ) : null}
-        </FadeScroll>
+        </WidgetScroll>
       </PopoverContent>
     </Popover>
   )

@@ -1,12 +1,16 @@
 "use client"
 
-import { useCallback, useMemo, useSyncExternalStore } from "react"
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react"
 
+import { useInitialColumnPrefs } from "@/components/kit/table-prefs-provider"
 import {
+  backfillColumnPrefs,
   effectiveHidden,
   parseHidden,
   readColumnPrefs,
+  readColumnPrefsWithFallback,
   subscribeColumnPrefs,
+  syncColumnPrefsCookie,
   writeColumnPrefs,
 } from "@/lib/column-prefs"
 
@@ -30,29 +34,38 @@ export type ColumnVisibility = {
   columns: readonly ColumnOption[]
 }
 
-const serverSnapshot = () => null
-
-/**
- * The column choice for one table, persisted under `tableKey`
- * (`lib/column-prefs.ts`). The server render and the first client render use
- * `defaultHidden`; the stored choice applies right after hydration, so the
- * markup always matches (useSyncExternalStore's server snapshot).
- *
- * DataTable, ListTable and VirtualTable call this for you when given
- * `columnsKey`; call it yourself for a hand-built table and pass the result
- * to `<ColumnsMenu visibility={…} />`.
- */
 export function useColumnVisibility(
   /** null: no persistence and no menu; every column shows. */
   tableKey: string | null,
   columns: readonly ColumnOption[],
   defaultHidden: readonly string[] = NONE
 ): ColumnVisibility {
+  const initialServerRaw = useInitialColumnPrefs(tableKey)
   const raw = useSyncExternalStore(
     subscribeColumnPrefs,
-    () => (tableKey === null ? null : readColumnPrefs(tableKey)),
-    serverSnapshot
+    () =>
+      tableKey === null
+        ? null
+        : readColumnPrefsWithFallback(tableKey, initialServerRaw),
+    () => initialServerRaw
   )
+  // Reconcile localStorage and the SSR cookie without destructively wiping a
+  // valid cookie when localStorage is empty or unavailable (e.g. private mode).
+  useEffect(() => {
+    if (tableKey === null) return
+    const storedRaw = readColumnPrefs(tableKey)
+    if (storedRaw === initialServerRaw) return
+    if (storedRaw === null) {
+      if (initialServerRaw !== null) {
+        backfillColumnPrefs(tableKey, initialServerRaw)
+      }
+      return
+    }
+    const parsed = parseHidden(storedRaw)
+    if (parsed !== null) {
+      syncColumnPrefsCookie(tableKey, parsed)
+    }
+  }, [initialServerRaw, raw, tableKey])
   // Primitive keys, so a fresh `columns` array per render doesn't recompute.
   const hideableKey = columns
     .filter((c) => c.hideable !== false)
@@ -62,6 +75,15 @@ export function useColumnVisibility(
   const hideableSet = useMemo(
     () => new Set(hideableKey ? hideableKey.split("\n") : []),
     [hideableKey]
+  )
+  const defaultEffective = useMemo(
+    () =>
+      effectiveHidden(
+        null,
+        defaultsKey ? defaultsKey.split("\n") : [],
+        hideableKey ? hideableKey.split("\n") : []
+      ),
+    [defaultsKey, hideableKey]
   )
   const hiddenList = useMemo(
     () =>
@@ -83,29 +105,35 @@ export function useColumnVisibility(
       if (!visible && !hideableSet.has(id)) return
       // Read the latest store value rather than closing over render state so
       // back-to-back calls in the same turn don't overwrite each other.
-      const latestRaw = readColumnPrefs(tableKey)
+      const latestRaw = readColumnPrefsWithFallback(tableKey, initialServerRaw)
+      const defaults = defaultsKey ? defaultsKey.split("\n") : []
+      const hideables = hideableKey ? hideableKey.split("\n") : []
       const latestHidden = effectiveHidden(
         parseHidden(latestRaw),
-        defaultsKey ? defaultsKey.split("\n") : [],
-        hideableKey ? hideableKey.split("\n") : []
+        defaults,
+        hideables
       )
       const next = new Set(latestHidden)
       if (visible) next.delete(id)
       else next.add(id)
       writeColumnPrefs(tableKey, [...next])
     },
-    [tableKey, defaultsKey, hideableKey, hideableSet]
+    [tableKey, initialServerRaw, defaultsKey, hideableKey, hideableSet]
   )
   const reset = useCallback(() => {
     if (tableKey !== null) writeColumnPrefs(tableKey, null)
   }, [tableKey])
+
+  const customised =
+    hidden.size !== defaultEffective.length ||
+    defaultEffective.some((colId) => !hidden.has(colId))
 
   return {
     hidden,
     isVisible,
     setVisible,
     reset,
-    customised: parseHidden(raw) !== null,
+    customised,
     columns,
   }
 }

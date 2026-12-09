@@ -16,7 +16,7 @@ import {
   trailLabel,
   type TrailEntry,
 } from "@/lib/nav-trail"
-import { panelStorageKey } from "@/lib/utils"
+import { ashyStorageKey } from "@/lib/utils"
 
 export { syncTrailUrl, trailLabel, type TrailEntry }
 
@@ -28,7 +28,7 @@ export { syncTrailUrl, trailLabel, type TrailEntry }
  * the list has rendered tall enough, and focuses the row link of the page
  * you left. Any other navigation starts at the top (ShellScrollReset).
  */
-const SCROLL_KEY = panelStorageKey("scroll")
+const SCROLL_KEY = ashyStorageKey("scroll")
 const SCROLL_SAVE_DEBOUNCE_MS = 150
 let positions: Record<string, number> = {}
 let positionsLoaded = false

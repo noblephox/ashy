@@ -28,7 +28,7 @@ services:
     #   PROXY_SECRET=<random, shared with proxy>  required in production: the
     #     panel trusts auth headers only from requests carrying it (lib/proxy-trust.ts)
     #   BACKEND_TOKEN=<token>                  if the backend wants one
-    env_file: [secrets/panel.env]
+    env_file: [secrets/ashy.env]
     # Start modest; resize from the container metrics after real use.
     # A Next standalone panel idles around 100–150 MB RSS.
     cpus: 0.5

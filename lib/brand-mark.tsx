@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og"
 
-import { panelMeta } from "@/lib/panel-meta"
+import { ashyMeta } from "@/lib/ashy-meta"
 
 const DEFAULT_TILE = "#18181b"
 const DEFAULT_GLYPH = "#fafafa"
@@ -8,14 +8,14 @@ const DEFAULT_GLYPH = "#fafafa"
 /**
  * Generates the favicon (`app/icon.tsx`) and Apple touch icon
  * (`app/apple-icon.tsx`) using pure SVG geometry — no dependency on
- * `lucide-react` internals and configurable through `panelMeta.brand`.
+ * `lucide-react` internals and configurable through `ashyMeta.brand`.
  */
 export function brandMark(
   size: number,
   { rounded = true }: { rounded?: boolean } = {}
 ) {
-  const tile = panelMeta.brand?.tile ?? DEFAULT_TILE
-  const glyph = panelMeta.brand?.glyph ?? DEFAULT_GLYPH
+  const tile = ashyMeta.brand?.tile ?? DEFAULT_TILE
+  const glyph = ashyMeta.brand?.glyph ?? DEFAULT_GLYPH
   const radius = rounded ? Math.round(size * 0.22) : 0
   const iconSize = Math.round(size * 0.58)
 

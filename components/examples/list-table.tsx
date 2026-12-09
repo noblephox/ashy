@@ -76,9 +76,10 @@ export function ListTableExample() {
           </span>
         </>
       )}
-      toolbar={
+      pager={
         <Pager
           total={5}
+          summary="5 jobs"
           offset={pager.offset}
           count={page.items.length}
           hasPrev={pager.hasPrev}
@@ -86,11 +87,6 @@ export function ListTableExample() {
           onPrev={pager.prev}
           onNext={() => pager.next(page.next, page.items.length)}
         />
-      }
-      summary={
-        <>
-          <span className="font-medium text-foreground">5</span> jobs
-        </>
       }
     />
   )

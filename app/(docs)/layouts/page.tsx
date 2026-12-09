@@ -15,12 +15,103 @@ const SCREENS = [
     pattern: "/patterns/dashboard",
     body: "Header with Freshness, a stat strip whose cells open filtered views, an attention queue, a time series, and ranked breakdowns.",
     sketch: [
-      "▣ Workspace │ Workspace / Overview  ◐",
+      "▣ Ashy Fleet │ Ashy Fleet / Overview  ◐",
       "Overview              updated 4s ↻",
       "│ 48 │ 36 │ 5 │ 3 │",
       "Needs attention  [degraded] [failed]",
       "┌ Activity ────┐┌ Categories ┐",
       "└──────────────┘└────────────┘",
+    ],
+  },
+  {
+    href: "/demo/executions",
+    title: "Executions",
+    pattern: "/patterns/list-page",
+    body: "Server-paged fleet execution ledger with severity, region, and source filters, Select Mode bulk actions, and multi-shard detail views.",
+    sketch: [
+      "Executions                         ↻",
+      "[Search…] [Level ▾] [Region ▾]",
+      "service        region  level    dur",
+      "orders_api     US-EAST Critical 4m12s",
+      "billing_worker EU-WEST Warning  1m08s",
+      "1–20 of 160             ‹ Prev Next ›",
+    ],
+  },
+  {
+    href: "/demo/reports",
+    title: "Reports",
+    pattern: "/patterns/dashboard",
+    body: "Multi-layer Operations Fleet reports hub with 14-day health strips, group rollups, and stream-level trend and baseline drilldowns.",
+    sketch: [
+      "Reports",
+      "│ 24 streams │ 96.4% health │ 2 crit │",
+      "Core Checkout   ▪▪▪▪▪▪▪▪▪▪▪▪▪▪ 98.2%",
+      "Edge Gateways   ▪▪▪▪▪▪▪▪▪▪▪▪▫▪ 94.1%",
+      "Top checks: Error rate · P95 latency",
+    ],
+  },
+  {
+    href: "/demo/groups",
+    title: "Alert groups",
+    pattern: "/patterns/list-page",
+    body: "Scoped alert groups linked to inheritance policies, with Select Mode bulk pause/resume, re-evaluation triggers, and detail/edit routes.",
+    sketch: [
+      "Alert groups            [+ New group]",
+      "[Search…] [Status ▾] [Region ▾]",
+      "group          region  policy   state",
+      "Core Checkout  US-EAST Strict   Active",
+      "Batch Ingest   ALL     Default  Paused",
+    ],
+  },
+  {
+    href: "/demo/policies",
+    title: "Policies",
+    pattern: "/patterns/detail-page",
+    body: "Hierarchical check-policy tree comparing inherited defaults against explicit per-check overrides with strict view/edit separation.",
+    sketch: [
+      "Policies",
+      "Base Default (8 checks)",
+      " ├─ Strict Tier-1 (3 overrides)",
+      " └─ Batch Relaxed (2 overrides)",
+      "Check          Mode    Warn   Crit",
+    ],
+  },
+  {
+    href: "/demo/schedules",
+    title: "Schedules",
+    pattern: "/patterns/data",
+    body: "Tabbed schedule registry with a filterable client table, 7×24 UTC density heatmap, framed upcoming-starts list, and CSV export.",
+    sketch: [
+      "Schedules              [Export CSV]",
+      "(List)(7×24 UTC Heatmap)(Upcoming)",
+      "UTC  00 01 02 03 … 22 23",
+      "Mon  ░  ▒  ▓  █  …  ▒  ░",
+      "Tue  ░  ▒  ▓  ▓  …  ░  ░",
+    ],
+  },
+  {
+    href: "/demo/stream",
+    title: "Live stream",
+    pattern: "/patterns/scale",
+    body: "High-volume live telemetry feed built on VirtualTable with severity and region filters and structured JSON payload inspection.",
+    sketch: [
+      "Live stream            1,200 events",
+      "[Search…] [Severity ▾] [Region ▾]",
+      "15:42:08  OK    US-EAST  orders_api",
+      "15:42:04  WARN  EU-WEST  edge_gw",
+      "15:41:59  ERR   AP-SOUTH ingest_job",
+    ],
+  },
+  {
+    href: "/demo/system",
+    title: "System",
+    pattern: "/patterns/list-page",
+    body: "Two independent server-paged ListTables (engine events and operator audit log) on one page using prefixed URL state (ev_* and aud_*).",
+    sketch: [
+      "System",
+      "│ Healthy │ 24 streams │ 6 policies │",
+      "Engine events   [ev_q]  ‹ 1–10 / 120 ›",
+      "Audit log      [aud_q]  ‹ 1–10 / 60  ›",
     ],
   },
   {
@@ -86,7 +177,7 @@ const SCREENS = [
     body: "Grouped cards of setting rows, a sticky summary aside showing old → new diffs, a review confirmation dialog, and per-row 422 errors.",
     sketch: [
       "Settings",
-      "┌ Workspace ───────┐┌ Save ─────┐",
+      "┌ Fleet ───────────┐┌ Save ─────┐",
       "│ poll    [30] s   ││ 2 changes │",
       "│ retain  [14] d   ││ 30 → 15   │",
       "└──────────────────┘│ [Review]  │",
@@ -102,7 +193,7 @@ const SCREENS = [
       "",
       "              ⊘",
       "       Item not found",
-      "  The requested workspace item",
+      "  The requested fleet item",
       "  does not exist or was removed.",
       "        [Back to items]",
     ],
@@ -115,11 +206,14 @@ export default function LayoutsPage() {
       title="Screens"
       lead={
         <p>
-          The built-in <span className="font-mono text-sm">Workspace</span> demo
-          shows a complete internal operations panel: an overview, filterable
-          items list, item detail, create and edit forms, and grouped settings.
-          Every screen is built strictly from the kit against an in-memory mock
-          store in <code className="font-mono text-sm">app/demo</code>.
+          The built-in <span className="font-mono text-sm">Ashy Fleet</span>{" "}
+          Operations Fleet showcase demonstrates a complete internal operations
+          panel: overview, executions, multi-layer reports, alert groups,
+          inheritance policies, schedules with a 7×24 UTC heatmap, live
+          telemetry streaming, multi-table system logs, item CRUD, and grouped
+          settings. Every screen is built strictly from the kit against an
+          in-memory mock store in{" "}
+          <code className="font-mono text-sm">app/demo</code>.
         </p>
       }
     >
@@ -179,35 +273,45 @@ export default function LayoutsPage() {
           <>
             <code>AppShell</code> wraps the shadcn Sidebar: the product mark on
             top, grouped nav with attention badges, and the operator at the
-            foot. A slim top bar holds the sidebar toggle, breadcrumb (Workspace
-            / Items / New item), the ⌘K palette trigger, notifications bell, and
-            theme switcher. It collapses to an icon rail (⌘B) and becomes a
-            sheet on phones. Only the content under the top bar scrolls.
+            foot. A slim top bar holds the sidebar toggle, breadcrumb (Ashy
+            Fleet / Items / New item), the ⌘K palette trigger, notifications
+            bell, and theme switcher. It collapses to an icon rail (⌘B) and
+            becomes a sheet on phones. Only the content under the top bar
+            scrolls.
           </>
         }
       >
-        <Source file="app/demo/(panel)/layout.tsx" />
+        <Source file="app/demo/(ashy)/layout.tsx" />
       </DocSection>
 
       <DocSection id="routes" title="Route layout">
         <Code
           lang="bash"
           code={`app/
-  layout.tsx                 fonts, ThemeProvider, TooltipProvider, Toaster
+  layout.tsx                     fonts, ThemeProvider, TooltipProvider, Toaster
   not-found.tsx
-  api/[...path]/route.ts     forwards /api/* to BACKEND_URL
-  healthz/route.ts           container health check
-  demo/(panel)/
-    layout.tsx               <PanelProvider> + <AppShell>
-    loading.tsx              <PageSkeleton> shaped like the overview
-    error.tsx                <ErrorState> + refresh/reset
-    not-found.tsx            <EmptyState> + NotFoundCrumb
-    page.tsx                 overview (Server Component)
-    items/page.tsx           list: initial server fetch → client view
-    items/new/page.tsx       create form
-    items/[id]/page.tsx      detail page
-    items/[id]/edit/page.tsx edit form
-    settings/page.tsx        grouped settings`}
+  api/[...path]/route.ts         forwards /api/* to BACKEND_URL
+  healthz/route.ts               container health check
+  demo/(ashy)/                   Operations Fleet showcase
+    layout.tsx                   <AshyProvider> + <AppShell>
+    loading.tsx                  <PageSkeleton> shaped like the overview
+    error.tsx                    <ErrorState> + refresh/reset
+    not-found.tsx                <EmptyState> + NotFoundCrumb
+    page.tsx                     overview (Server Component)
+    executions/page.tsx          server-paged fleet execution ledger
+    reports/page.tsx             multi-layer fleet reports hub → group → stream
+    groups/page.tsx              alert groups list, detail, create & edit
+    policies/page.tsx            policy inheritance tree & check overrides
+    schedules/page.tsx           schedules list, 7×24 UTC heatmap & CSV export
+    stream/page.tsx              live telemetry stream (VirtualTable)
+    system/page.tsx              dual independent server-paged tables (ev_* / aud_*)
+    items/page.tsx               list: initial server fetch → client view
+    items/new/page.tsx           create form
+    items/[id]/page.tsx          detail page
+    items/[id]/edit/page.tsx     edit form
+    rules/page.tsx               client-paged rules with Sheet & Dialog
+    activity/page.tsx            audit log stream with detail inspection
+    settings/page.tsx            grouped settings`}
         />
       </DocSection>
 
@@ -216,7 +320,7 @@ export default function LayoutsPage() {
           items={[
             {
               rule: "Group the sidebar, and keep it to about eight links.",
-              why: "Separate what the operator manages (Workspace) from how the panel is configured (Panel). A panel that needs a deep tree is two panels.",
+              why: "Separate what the operator monitors and manages (Monitoring, Fleet & Policies, Automation) from how the panel is configured (Ashy). A panel that needs a deep tree is two panels.",
             },
             {
               rule: "Sidebar links are sections, never actions or sub-pages.",

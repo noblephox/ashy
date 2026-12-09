@@ -1,10 +1,13 @@
 "use client"
 
-import { useId, useMemo, useRef, useState } from "react"
-import { SquareCheckIcon } from "lucide-react"
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 
 import { BulkBar, tableHome } from "@/components/kit/bulk-bar"
-import { TableToolbar } from "@/components/kit/columns-menu"
+import {
+  ColumnsContextMenu,
+  TableFooter,
+  TableStrip,
+} from "@/components/kit/columns-menu"
 import { RowAction, RowLink } from "@/components/kit/row-link"
 import {
   SelectAllCheckbox,
@@ -13,6 +16,7 @@ import {
   SelectRowCheckbox,
 } from "@/components/kit/row-select"
 import {
+  buildTableBudgetCss,
   columnHeadStyle,
   columnWrapContentClass,
   parseLegacyResponsiveVisibility,
@@ -117,17 +121,30 @@ function nextSort(
  *   and is marked busy (a refresh never blanks it).
  * - `mobileRow` replaces the table below `sm` with a list of two-line rows.
  *
- * - `columnsKey` adds the Columns menu and remembers the choice; it covers
- *   the table only (the phone list is its own rendering), so the menu hides
- *   where `mobileRow` takes over.
- * - `selection` adds a checkbox column (and a checkbox on each phone row,
- *   with "Select all on page" above them); `bulkActions` renders the
- *   BulkBar. Selection survives paging: ids from other pages stay selected,
+ * - Above the table (`TableStrip`): strictly `filters` (a FilterBar, on as
+ *   many rows as its pills need), plus the mobile-only Sort select below `sm`.
+ *   The table has one head.
+ * - Below the table (`TableFooter`): a balanced 3-zone row with optional
+ *   `summary` and column-reset pill (plus keyboard/touch-only Select and
+ *   Columns triggers) on the left, centered `pager`, and right-aligned
+ *   `rowsPerPage` (`PageSizeSelect`).
+ * - `columnsKey` enables `ColumnsContextMenu` (right-click or `Shift+F10` /
+ *   `ContextMenu` on the header, or the keyboard/touch Columns trigger in
+ *   `TableFooter`) and remembers the choice; it covers the table only (the
+ *   phone list is its own rendering), so column controls hide where
+ *   `mobileRow` takes over.
+ * - `selection` enables Select Mode (right-click or `Shift+F10` / `ContextMenu`
+ *   on a row, or the keyboard/touch Select trigger in `TableFooter`): it shows
+ *   the checkbox column (and a checkbox on each phone row, with "Select all
+ *   on page" above them) and opens the BulkBar with `bulkActions` and a `Done`
+ *   exit button in the shell's footer band, where a form's save bar sits.
+ *   Nothing above the table moves.
+ *   Selection survives paging: ids from other pages stay selected,
  *   and the header checkbox covers this page. ↑/↓ move between checkboxes;
  *   Esc anywhere in the table or the bar clears the selection. A filter
  *   change that clears it says so ("Selection cleared: filter changed").
  * - `loading` with rows (a new filter's page on its way) dims the rows and
- *   marks them busy: say "Searching…" in the toolbar's count meanwhile.
+ *   marks them busy.
  * - `sortOptions` adds a Sort select where `mobileRow` takes over (phones
  *   have no column headers to click).
  * - `rowEvents` spreads handlers on each row (table row and phone item):
@@ -139,7 +156,7 @@ function nextSort(
  *   <ListTable label="Runs" columns={columns} rows={page.items} getRowId={(r) => r.id}
  *     rowHref={(r) => `/jobs/${r.id}`} sort={sort} onSortChange={setSort}
  *     loading={poll.initial} empty={<NoMatches what="jobs" />}
- *     footer={<Pager … />} />
+ *     filters={<FilterBar … />} pager={<Pager … />} />
  */
 export function ListTable<T>({
   label,
@@ -160,7 +177,9 @@ export function ListTable<T>({
   skeletonClassName = "h-6",
   columnsKey,
   defaultHidden,
-  toolbar,
+  filters,
+  pager,
+  rowsPerPage,
   summary,
   selection,
   selectionMode = "toggle",
@@ -178,8 +197,7 @@ export function ListTable<T>({
 }: {
   /** The table's accessible name. */
   label: string
-  /** On the root (`data-slot="list-table"`): find it for `tableHome` and
-   *  `afterPageChange`. */
+  /** On the root (`data-slot="list-table"`): find it for `tableHome` / `returnFocus`. */
   id?: string
   /** A bulk action is running (`useBulkRunner().busy`): the bar is busy. */
   bulkBusy?: boolean
@@ -211,26 +229,34 @@ export function ListTable<T>({
   /** The skeleton bar inside each skeleton row: give it the loaded row's
    *  content height (`h-6` = a 44px row; two-line rows `h-9`). */
   skeletonClassName?: string
-  /** Remember the Columns menu's choice under this key (and show the menu). */
+  /** Remember column visibility under this key (enables header `ColumnsContextMenu` and footer reset/keyboard controls). */
   columnsKey?: string
   defaultHidden?: readonly string[]
-  /** Left side of the table-attached controls cap (top-only Pager, etc.). */
-  toolbar?: React.ReactNode
-  /** Optional count summary rendered beside the left controls ("29 items"). */
+  /** Above the table (`TableStrip`): a FilterBar. It stays when no
+   *  rows match, so the filters that emptied the table can be cleared. */
+  filters?: React.ReactNode
+  /** Center of the bottom controls row: a Pager (`steady` on a filtered list). */
+  pager?: React.ReactNode
+  /** Right side of the bottom controls row: a `PageSizeSelect` control. */
+  rowsPerPage?: React.ReactNode
+  /** Left side of the bottom controls row, for a table without a pager ("29 items"). */
   summary?: React.ReactNode
   selection?: RowSelection
   /**
    * - `"toggle"` (default): Normal mode has clickable rows with no checkboxes;
-   *   a toolbar `Select` toggle enters Select Mode (reveals checkboxes, switches
-   *   row click to toggle selection, and tightens wrapped cells to single-line
-   *   truncation).
-   * - `"always"`: Always show the selection checkbox column.
+   *   right-clicking a row, pressing `Shift+F10` / `ContextMenu` on a row, or
+   *   activating the keyboard/touch Select trigger in `TableFooter` enters
+   *   Select Mode (reveals checkboxes, switches row click to toggle selection,
+   *   tightens wrapped cells to single-line truncation, and opens the BulkBar
+   *   with `Done` in the footer band).
+   * - `"always"`: the checkbox column is always there; the BulkBar opens
+   *   once a row is ticked.
    */
   selectionMode?: "toggle" | "always"
   /** Controlled Select Mode state (when `selectionMode="toggle"`). */
   selectMode?: boolean
   onSelectModeChange?: (active: boolean) => void
-  /** Label for the Select Mode toolbar toggle (default `"Select"`). */
+  /** @deprecated Used only for the keyboard/touch Select trigger in `TableFooter` (default `"Select"`). */
   selectToggleLabel?: string
   bulkActions?: (
     ids: readonly string[],
@@ -243,16 +269,21 @@ export function ListTable<T>({
   className?: string
 }) {
   const [uncontrolledSelectMode, setUncontrolledSelectMode] = useState(false)
+  const [headerMenu, setHeaderMenu] = useState<{ x: number; y: number } | null>(
+    null
+  )
   const isSelectModeControlled = controlledSelectMode !== undefined
   const selectModeActive = isSelectModeControlled
     ? controlledSelectMode
     : uncontrolledSelectMode
-  const setSelectMode = (next: boolean) => {
-    if (!isSelectModeControlled) setUncontrolledSelectMode(next)
-    onSelectModeChange?.(next)
-  }
+  const setSelectMode = useCallback(
+    (next: boolean) => {
+      if (!isSelectModeControlled) setUncontrolledSelectMode(next)
+      onSelectModeChange?.(next)
+    },
+    [isSelectModeControlled, onSelectModeChange]
+  )
 
-  const showSelectToggle = Boolean(selection && selectionMode === "toggle")
   const showSelectColumn = Boolean(
     selection && (selectionMode === "always" || selectModeActive)
   )
@@ -260,21 +291,56 @@ export function ListTable<T>({
     selection && selectionMode === "toggle" && selectModeActive
   )
 
-  const selectToggleRef = useRef<HTMLButtonElement>(null)
-  const exitSelectMode = () => {
+  const exitSelectMode = useCallback(() => {
     const hadFocusInTable =
       typeof document !== "undefined" &&
-      Boolean(root.current?.contains(document.activeElement))
+      Boolean(
+        root.current?.contains(document.activeElement) ||
+          document.activeElement?.closest('[data-slot="bulk-bar"]')
+      )
     selection?.clear()
     setSelectMode(false)
     if (hadFocusInTable) {
       window.setTimeout(() => {
-        const target =
-          selectToggleRef.current ?? tableHome(root.current)
-        target?.focus()
+        tableHome(root.current)?.focus()
       }, 0)
     }
-  }
+  }, [selection, setSelectMode])
+
+  const hasActiveSelection = Boolean(
+    inToggleSelectMode || (selection && selection.count > 0)
+  )
+
+  useEffect(() => {
+    if (!hasActiveSelection) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented || headerMenu) return
+      const target = event.target as HTMLElement | null
+      if (
+        target?.closest(
+          "input,textarea,[role=dialog],[role=alertdialog],[role=menu],[role=listbox],[data-slot=popover-content],[data-slot=select-content],[data-slot=combobox-content]"
+        ) ||
+        document.querySelector(
+          '[data-slot="popover-content"][data-open],[data-slot="select-content"][data-open],[data-slot="combobox-content"][data-open],[data-slot="dropdown-menu-content"][data-open],[data-slot="columns-context-menu"],[role="dialog"],[role="alertdialog"]'
+        )
+      ) {
+        return
+      }
+      if (
+        !inToggleSelectMode &&
+        target &&
+        !root.current?.contains(target) &&
+        !target.closest('[data-slot="bulk-bar"]')
+      ) {
+        return
+      }
+      event.preventDefault()
+      if (inToggleSelectMode) exitSelectMode()
+      else selection?.clear()
+    }
+    document.addEventListener("keydown", onKeyDown)
+    return () => document.removeEventListener("keydown", onKeyDown)
+  }, [hasActiveSelection, headerMenu, inToggleSelectMode, exitSelectMode, selection])
 
   const options = useMemo(() => listColumnOptions(columns), [columns])
   const visibility = useColumnVisibility(
@@ -330,10 +396,20 @@ export function ListTable<T>({
       })),
     [shown]
   )
+  const budgetScopeId = useId()
   const budget = useTableColumnBudget(surfaceRef, budgetItems, {
     selectColumn: showSelectColumn,
     enabled: hasBudgetRules,
   })
+  const ssrBudgetCss = useMemo(
+    () =>
+      hasBudgetRules && !budget.measured
+        ? buildTableBudgetCss(budgetScopeId, budgetItems, {
+            selectColumn: showSelectColumn,
+          })
+        : "",
+    [hasBudgetRules, budget.measured, budgetScopeId, budgetItems, showSelectColumn]
+  )
   const renderedColumns = useMemo(
     () =>
       budget.measured
@@ -357,45 +433,83 @@ export function ListTable<T>({
     )
   )
 
-  const selectToggleButton = showSelectToggle ? (
-    selectModeActive ? (
-      <Button
-        type="button"
-        variant="outline"
-        onClick={exitSelectMode}
-        data-slot="select-mode-done"
-        className="border-foreground/30 bg-muted/60 text-foreground dark:border-foreground/30 dark:bg-input/55"
-      >
-        Done
-      </Button>
-    ) : (
-      <Button
-        ref={selectToggleRef}
-        type="button"
-        variant="outline"
-        onClick={() => setSelectMode(true)}
-        data-slot="select-mode-toggle"
-      >
-        <SquareCheckIcon data-icon="inline-start" aria-hidden />
-        {selectToggleLabel}
-      </Button>
-    )
-  ) : null
+  const openColumnsAtElement = useCallback((el: HTMLElement) => {
+    const rect = el.getBoundingClientRect()
+    setHeaderMenu({ x: rect.left, y: rect.bottom + 4 })
+  }, [])
 
-  const showBulkInline = Boolean(
-    selection && bulkActions && selection.count > 0
-  )
-  const hasToolbarControls = Boolean(
-    toolbar ||
-      summary ||
-      columnsKey ||
-      showSelectToggle ||
-      (mobileRow && sortOptions && onSortChange)
-  )
-  const showToolbarCap =
-    !showBulkInline &&
-    (rows.length > 0 || loading || inToggleSelectMode) &&
-    hasToolbarControls
+  const handleRowRightClick = (
+    event: React.MouseEvent<HTMLElement>,
+    row: T,
+    rowId: string
+  ) => {
+    if ((event.target as HTMLElement | null)?.closest("input,textarea")) return
+    const rowContextMenu = rowEvents?.(row)?.onContextMenu
+    if (rowContextMenu && !inToggleSelectMode) {
+      rowContextMenu(event)
+      return
+    }
+    if (selection) {
+      event.preventDefault()
+      setHeaderMenu(null)
+      if (selectionMode === "toggle" && !selectModeActive) {
+        setSelectMode(true)
+        selection.toggle(rowId, true, { order: pageIds })
+      } else {
+        selection.toggle(rowId, !selection.isSelected(rowId), {
+          range: event.shiftKey,
+          order: pageIds,
+        })
+      }
+      return
+    }
+    rowContextMenu?.(event)
+  }
+
+  const handleRowKeyDown = (
+    event: React.KeyboardEvent<HTMLElement>,
+    row: T,
+    rowId: string
+  ) => {
+    const rowOnKeyDown = rowEvents?.(row)?.onKeyDown
+    if (rowOnKeyDown && !inToggleSelectMode) {
+      rowOnKeyDown(event)
+      if (event.defaultPrevented) return
+    }
+    if (
+      selection &&
+      ((event.key === "F10" && event.shiftKey) || event.key === "ContextMenu")
+    ) {
+      if ((event.target as HTMLElement | null)?.closest("input,textarea")) return
+      event.preventDefault()
+      setHeaderMenu(null)
+      if (selectionMode === "toggle" && !selectModeActive) {
+        setSelectMode(true)
+        selection.toggle(rowId, true, { order: pageIds })
+      } else {
+        selection.toggle(rowId, !selection.isSelected(rowId), {
+          order: pageIds,
+        })
+      }
+      return
+    }
+    if (inToggleSelectMode && rowOnKeyDown) {
+      rowOnKeyDown(event)
+    }
+  }
+
+  // The count and the pager belong to rows (or steady empty filtered results).
+  const showView =
+    rows.length > 0 || loading || inToggleSelectMode || Boolean(filters)
+  const mobileSort =
+    mobileRow && sortOptions && onSortChange ? (
+      <MobileSort
+        className="sm:hidden"
+        options={sortOptions}
+        value={sort}
+        onChange={onSortChange}
+      />
+    ) : null
 
   return (
     <div
@@ -403,66 +517,20 @@ export function ListTable<T>({
       id={id}
       data-slot="list-table"
       data-select-mode={inToggleSelectMode ? "true" : undefined}
-      className={cn("grid min-w-0 gap-3", className)}
-      onKeyDown={(event) => {
-        // Esc clears the selection (and exits Select Mode) from anywhere in
-        // the table or the bar, unless something inside used it.
-        if (
-          event.key !== "Escape" ||
-          event.defaultPrevented ||
-          (!selection?.count && !inToggleSelectMode) ||
-          !root.current?.contains(event.target as Node) ||
-          (event.target as HTMLElement).closest("input,textarea")
-        )
-          return
-        event.preventDefault()
-        if (inToggleSelectMode) exitSelectMode()
-        else selection?.clear()
-      }}
+      className={cn("grid min-w-0 gap-2", className)}
     >
+      <TableStrip filters={filters} view={mobileSort} />
+      <div className="grid min-w-0 gap-2">
       <div className="min-w-0 overflow-clip surface">
-        {selection && bulkActions ? (
-          <BulkBar
-            variant="inline"
-            count={selection.count}
-            noun={selectionNoun}
-            onClear={selection.clear}
-            offPage={offPageIds.length}
-            busy={bulkBusy}
-            trailing={inToggleSelectMode ? selectToggleButton : undefined}
-            notice={
-              selection.clearedByReset ? "Selection cleared: filter changed" : ""
-            }
-          >
-            {bulkActions(selection.ids, { offPage: offPageIds })}
-          </BulkBar>
-        ) : null}
-        {showToolbarCap ? (
-          <TableToolbar
-            attached
-            visibility={columnsKey ? visibility : undefined}
-            menuClassName={mobileRow ? "max-sm:hidden" : undefined}
-            actions={selectToggleButton}
-            summary={summary}
-          >
-            {toolbar}
-            {mobileRow && sortOptions && onSortChange ? (
-              <MobileSort
-                className="sm:hidden"
-                options={sortOptions}
-                value={sort}
-                onChange={onSortChange}
-              />
-            ) : null}
-          </TableToolbar>
-        ) : null}
         <div
           ref={surfaceRef}
+          data-table-budget={ssrBudgetCss ? budgetScopeId : undefined}
           className={cn(
             "min-w-0 @container/table",
             mobileRow && "max-sm:hidden"
           )}
         >
+        {ssrBudgetCss ? <style>{ssrBudgetCss}</style> : null}
         <Table
           aria-label={label}
           aria-busy={loading || undefined}
@@ -483,7 +551,34 @@ export function ListTable<T>({
           )}
         >
           {showHeader ? (
-            <TableHeader>
+            <TableHeader
+              onContextMenu={
+                columnsKey
+                  ? (event) => {
+                      event.preventDefault()
+                      setHeaderMenu({ x: event.clientX, y: event.clientY })
+                    }
+                  : undefined
+              }
+              onKeyDown={
+                columnsKey
+                  ? (event) => {
+                      if (
+                        event.key !== "ContextMenu" &&
+                        !(event.key === "F10" && event.shiftKey)
+                      ) {
+                        return
+                      }
+                      event.preventDefault()
+                      const target =
+                        event.target instanceof HTMLElement
+                          ? event.target
+                          : event.currentTarget
+                      openColumnsAtElement(target)
+                    }
+                  : undefined
+              }
+            >
               <TableRow>
                 {showSelectColumn && selection ? (
                   <SelectHead selection={selection} pageIds={pageIds} />
@@ -548,6 +643,10 @@ export function ListTable<T>({
                   <TableRow
                     key={rowId}
                     {...rowEvents?.(row)}
+                    onContextMenu={(event) =>
+                      handleRowRightClick(event, row, rowId)
+                    }
+                    onKeyDown={(event) => handleRowKeyDown(event, row, rowId)}
                     data-state={
                       selection?.isSelected(rowId) ? "selected" : undefined
                     }
@@ -578,11 +677,16 @@ export function ListTable<T>({
                       const rendered = column.wrap ? (
                         <div
                           data-cell-wrap={column.wrap}
+                          inert={inToggleSelectMode || undefined}
                           className={cn(
                             "min-w-0",
                             columnWrapContentClass(column.wrap)
                           )}
                         >
+                          {content}
+                        </div>
+                      ) : inToggleSelectMode ? (
+                        <div inert className="contents">
                           {content}
                         </div>
                       ) : (
@@ -607,6 +711,7 @@ export function ListTable<T>({
                                 label={selectLabel?.(row) ?? "Select row"}
                                 pressed={selection.isSelected(rowId)}
                                 tabIndex={-1}
+                                ariaHidden
                                 preventShiftTextSelect
                                 onClick={(event) => {
                                   selection.toggle(
@@ -687,6 +792,10 @@ export function ListTable<T>({
                   <li
                     key={rowId}
                     {...rowEvents?.(row)}
+                    onContextMenu={(event) =>
+                      handleRowRightClick(event, row, rowId)
+                    }
+                    onKeyDown={(event) => handleRowKeyDown(event, row, rowId)}
                     data-state={
                       selection?.isSelected(rowId) ? "selected" : undefined
                     }
@@ -716,6 +825,7 @@ export function ListTable<T>({
                         label={selectLabel?.(row) ?? "Select row"}
                         pressed={selection.isSelected(rowId)}
                         tabIndex={-1}
+                        ariaHidden
                         preventShiftTextSelect
                         onClick={(event) => {
                           selection.toggle(
@@ -737,7 +847,12 @@ export function ListTable<T>({
                       />
                     ) : null}
                     {showSelectColumn ? (
-                      <div className="grid min-w-0 gap-1">{mobileRow(row)}</div>
+                      <div
+                        inert={inToggleSelectMode || undefined}
+                        className="grid min-w-0 gap-1"
+                      >
+                        {mobileRow(row)}
+                      </div>
                     ) : (
                       mobileRow(row)
                     )}
@@ -757,6 +872,62 @@ export function ListTable<T>({
           </div>
         ) : null}
       </div>
+      <TableFooter
+        pager={showView ? pager : null}
+        rowsPerPage={showView ? rowsPerPage : null}
+        summary={showView ? summary : null}
+        visibility={columnsKey ? visibility : undefined}
+        onOpenColumns={columnsKey ? openColumnsAtElement : undefined}
+        onToggleSelect={
+          selection &&
+          selectionMode === "toggle" &&
+          (rows.length > 0 || inToggleSelectMode)
+            ? () => {
+                if (selectModeActive) exitSelectMode()
+                else setSelectMode(true)
+              }
+            : undefined
+        }
+        selectMode={inToggleSelectMode}
+        selectLabel={selectToggleLabel}
+        hideColumnsOnMobile={Boolean(mobileRow)}
+      />
+      </div>
+      {selection && bulkActions ? (
+        <BulkBar
+          variant="footer"
+          active={inToggleSelectMode}
+          count={selection.count}
+          noun={selectionNoun}
+          onClear={selection.clear}
+          offPage={offPageIds.length}
+          busy={bulkBusy}
+          notice={
+            selection.clearedByReset ? "Selection cleared: filter changed" : ""
+          }
+          trailing={
+            inToggleSelectMode ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={exitSelectMode}
+                data-slot="select-mode-done"
+              >
+                Done
+              </Button>
+            ) : undefined
+          }
+        >
+          {bulkActions(selection.ids, { offPage: offPageIds })}
+        </BulkBar>
+      ) : null}
+      {columnsKey ? (
+        <ColumnsContextMenu
+          open={headerMenu}
+          onClose={() => setHeaderMenu(null)}
+          visibility={visibility}
+        />
+      ) : null}
     </div>
   )
 }
@@ -788,7 +959,7 @@ function MobileSort({
       >
         <SelectTrigger
           aria-labelledby={labelId}
-          className="h-8 w-40 max-w-full pointer-coarse:h-11"
+          className="h-8 w-40 max-w-full pointer-coarse:h-10!"
         >
           <SelectValue>
             <span className="truncate">{current?.label ?? "Custom"}</span>
