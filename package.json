@@ -1,6 +1,6 @@
 {
   "name": "ashy",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "private": true,
   "scripts": {
@@ -12,10 +12,16 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "e2e": "playwright test",
+    "visual:base": "VISUAL=1 playwright test visual --project=desktop --update-snapshots",
+    "visual:diff": "VISUAL=1 playwright test visual --project=desktop",
     "ashy:manifest": "node scripts/ashy.mjs manifest",
     "ashy:verify": "node scripts/ashy.mjs verify",
     "ashy:check": "node scripts/ashy.mjs check",
     "ashy:diff": "node scripts/ashy.mjs diff",
+    "kit:map": "node scripts/kit-map.mjs",
+    "kit:check": "node scripts/kit-map.mjs --check",
+    "studio:check": "node scripts/studio.mjs check",
+    "studio:reset": "node scripts/studio.mjs reset",
     "serve": "sh -c 'PORT=${PORT:-3000}; NEXT_DIST_DIR=.next-serve next build && cp -R .next-serve/static .next-serve/standalone/.next-serve/ && cp -R public .next-serve/standalone/ && cd .next-serve/standalone && SHOWCASE_MOCK=1 ALLOW_UNAUTHENTICATED_PROXY=1 BACKEND_URL=http://127.0.0.1:${PORT}/mock-backend PORT=${PORT} HOSTNAME=127.0.0.1 exec node server.js'"
   },
   "dependencies": {

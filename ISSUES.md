@@ -1,0 +1,181 @@
+# Issues
+
+The one log of what is wrong with the kit and what was done about it.
+Every entry goes through `.agents/skills/ashy-fix/SKILL.md` and records where
+the problem belonged, what it reached, how it was fixed and what guards it now.
+Families and invariants: `docs/KIT_MAP.md`.
+
+## Open
+
+### FIX-006 · Three table components, one behaviour written three times
+- **Layer / family / owner:** kit · Tables · `data-table.tsx`, `list-table.tsx`, `virtual-table.tsx`
+- **Scope:** Select Mode and Escape handling, row right-click, cell rendering and the column budget are near-identical copies; two column models (`ListColumn` and TanStack `meta`) declare the same fields. Features have drifted (`mobileRow`, `multiline` exist only on `ListTable`; `VirtualTable` turns every `wrap` into `truncate`).
+- **Proposed fix class:** promote: one shared core (column model, row interaction, cell renderer) under the three.
+- **Why it is open:** largest change in the kit; do it before polishing any single table further.
+
+### FIX-007 · Status column width is a guess
+- **Seen:** `w-24` status columns were 6px narrower than a "Degraded" badge on `/demo/items` and the tables matrix.
+- **Layer / family / owner:** kit · Tables · column model
+- **Scope:** every badge or meter column sized by a width class.
+- **Done so far:** the four columns are `w-28`; `e2e/cell-geometry.spec.ts` now fails on any cell whose content is wider than it.
+- **Proposed fix class:** fix the owner: a column sized from its content kind (its status map's widest label) instead of a class. Depends on FIX-006.
+
+### FIX-008 · Parked kit files
+- `components/kit/filter-chips.tsx` and `components/kit/overflow-row.tsx` have no importer outside tests. Decide per file: adopt in a screen and document, or delete with its tests.
+
+### FIX-009 · Select and date families repeat themselves
+- **Layer / family:** kit · Selects, Dates
+- **Scope:** `select-field` and `multi-select` each hand-build the same searchable listbox and keyboard handler, beside `search-select` on `ui/combobox`; date ranges are formatted three ways (`date-field`, `date-range-field`, `lib/format.ts`).
+- **Proposed fix class:** promote one listbox and one range formatter.
+
+### FIX-010 · Agent rules repeat each other and name things that no longer exist
+- **Layer:** rules
+- **Scope:** `.agents/skills/ashy/SKILL.md` and `docs/DESIGN_GUIDELINES.md` state the column sizing, filter and badge placement rules twice; `docs/*.md` still say `panel`, `app/(panel)/`, `panel_cols`; `docs/AGENT_SETUP.md` points at a `panel/` skill folder.
+- **Proposed fix class:** delete the duplicates (rationale in the guidelines, the imperative in the skill), then guard: a test that fails on names that do not exist in the tree.
+
+### FIX-011 · Tests that assert class names
+- **Scope:** about 70 assertions across `tests/todo-features.test.tsx`, `tests/kit-components.test.tsx`, `tests/table-controls.test.tsx`, `tests/review-pass14-fixes.test.tsx`; two files are named after review passes, not behaviour.
+- **Proposed fix class:** replace with behaviour or geometry checks as each family is touched; rename the files by what they cover.
+
+### FIX-012 · WebKit table matrix tests are flaky in a full run
+- **Seen:** two full `npm run e2e` runs each failed one `webkit` test in `e2e/tables-matrix.spec.ts` (test 5 before this log's changes, test 11 after). The same project passes 36 of 36 when run alone three times.
+- **Layer:** guards · `e2e/tables-matrix.spec.ts`
+- **Likely cause (not confirmed):** the spec waits on fixed timeouts (52 `waitForTimeout` calls) and loses the race when all projects run in parallel.
+- **Proposed fix class:** fix the owner: wait on the settled state (`settle()` in `e2e/audit.ts`) instead of a timer. Retries would hide it.
+- **Why it matters:** CI now runs e2e, so this can turn a run red at random.
+
+### FIX-015 · Popup widths have no rule
+- **Layer / family:** primitives and kit · every popover
+- **Scope:** the base popover is a fixed 288px; the kit's ten popovers override it about seven ways (`w-52`, `w-64`, `w-80`, `w-auto`, `w-fit`, two formulas). Menus, selects and tooltips each have their own, sounder rule.
+- **Proposed fix class:** fix the owner (`components/ui/popover.tsx`): three sizes chosen by content. Fit content with a cap (lists, menus); match the trigger (selects); fixed (popups you type into). Callers stop passing widths.
+- **Done so far:** the fold popup fits its content (FIX-014).
+
+### Inherited, not yet re-triaged
+
+From the review of 2026-12-07 (`docs/archive/REVIEW.md` has the detail for each).
+Some may already be fixed; each needs step 1 of the procedure before anything else.
+`docs/archive/` also holds the table review notes and the earlier feature list.
+
+| ID | Severity | Family | Problem |
+|---|---|---|---|
+| GEN-94 | P0 | Tables | Select Mode and Columns visibility menu are unreachable by keyboard (WCAG 2.1.1) and unreliable on touch/iOS |
+| GEN-95 | P0 | Tables | `handleRowRightClick` silently swallows `rowEvents(row).onContextMenu` on every selectable `ListTable` & `DataTable` |
+| GEN-96 | P0 | Dates | Standalone `DateField`, `DateRangeField`, and `DateTimeField` cannot clear a picked value once set (`allowClear` is dead) |
+| GEN-97 | P1 | Data display | `Facts` & `StatGrid` `@container` wrappers broke `app/kit.css`'s 24px inter-surface spacing rule |
+| GEN-98 | P1 | Dates | `UnifiedDateCalendar` popover (`471px` tall on `< 640px`) clips above viewport top (`y = -50.97px`) on mobile (`375×812`) |
+| GEN-99 | P1 | Tables | SSR table preference cookies (`panel_cols`, `panel_page_sizes`) are unscoped across panels, lack a 4KB size guard, can wipe valid cookies when `localStorage` is unavailable/cleared, and index plain objects without `Object.hasOwn` |
+| GEN-100 | P1 | Tables | `buildTableBudgetCss` overrides Tailwind `hidden sm/md/lg/xl:table-cell` on SSR, causing a first-paint column flash |
+| GEN-101 | P1 | Tables | `ColumnsContextMenu` has no Reset action, and `TableFooter`'s Reset pill disappears when `defaultHidden` columns are shown |
+| GEN-102 | P1 | Dates | `DateRangeField` with `minDays >= 2` disables the focused start-day button on pick, dropping keyboard focus to `<body>` |
+| GEN-103 | P1 | Filters | Active `FilterField` triggers hide their selected value from screen readers |
+| GEN-104 | P1 | Filters | `SelectField` inside `FilterField` drops `aria-selected` & checkmark on the unset default option |
+| GEN-105 | P1 | Tables | `Pager` footer scroll-anchor is consumed prematurely during async `ListTable` page transitions (`loading=true`) |
+| GEN-106 | P2 | Selects | Standalone `SelectTrigger`, `SelectField`, and `MultiSelect` retain `py-2` (`16px`) inside `h-8`/`h-7` triggers |
+| GEN-107 | P2 | Filters | `SelectField` & `MultiSelect` popovers inside `FilterField` hardcode `w-52` instead of matching `--anchor-width` |
+| GEN-108 | P2 | Filters | `FilterField`, `FilterToggle`, and desktop `Reset` omit `pointer-coarse:h-10`, mismatching `SearchInput` (`40px`) on touch tablets (`>= sm`) |
+| GEN-109 | P2 | Dates | `DateField` & `DateRangeField` omit `data-slot="date-field"` / `data-slot="date-range-field"` when `clearable={false}`, breaking `OverflowRow` full-width popover sizing |
+| GEN-110 | P2 | Tables | `Pager` nests `aria-live="polite"` inside `<button data-pager-jump>` whose `aria-label` overrides its subtree |
+| GEN-111 | P2 | Tables | Select Mode blocks pointer clicks on inner row controls via CSS (`pointer-events: none`) but leaves them keyboard-focusable & activatable |
+| GEN-112 | P2 | Selects | `MultiSelect` with pinned options (`separator: true`) displays `"No matches."` when search matches a pinned option |
+| GEN-113 | P2 | Tables | Minor edge cases: `SearchSelect` option `title` tooltips, `VirtualTable` SSR budget parity, and `useRowSelection` reset notice |
+| ANIM-15 | P2 | Shell and navigation | `Drawer` swipe-gesture `transform` transition hygiene note |
+| GUIDE-07 | P2 | — | Remaining `app/demo/` widget coverage gaps |
+| GUIDE-08 | P2 | Filters | Stale kit docstrings, dead `FilterSizer` export, and unused `selectToggleLabel` prop after table-controls redesign |
+
+## Fixed
+
+### FIX-001 · A tag painted under "+N more" in a table cell
+- **Seen:** `/demo/executions`, Fired checks, viewport about 1441–1510px.
+- **Layer / family / owner:** kit · Chips and badges · `components/kit/tag.tsx`
+- **Cause:** `OverflowList` caps its first item's width and expects the chip to truncate. `EntityChip` did; `Tag` could not shrink.
+- **Scope:** any `Tag` in an `OverflowList` (3 screens); `Tag` renders on 28 routes.
+- **Fix class:** fix the owner. `Tag` keeps its width beside other content and truncates its text only when its parent is narrower than it.
+- **Guard:** `e2e/cell-geometry.spec.ts`, invariant "nothing inside a cell paints past its parent", every route, 15 widths; `tests/name-line.test.tsx`.
+
+### FIX-002 · A name truncated while the id beside it stayed whole
+- **Seen:** `/demo/executions`, Service column.
+- **Layer / family / owner:** kit · Data display · no owner: seven screens hand-wrote the cell.
+- **Fix class:** promote. New `NameLine`; the seven copies now use it. The secondary text truncates first, the name last.
+- **Guard:** `tests/name-line.test.tsx`; the hand-written form is listed as "do not use" in the `ashy` skill's routing table.
+- **Then:** FIX-005 gave the column a larger share.
+
+### FIX-003 · Inline meter painted past a narrow column
+- **Seen by:** the new guard, `/demo/items` CPU column.
+- **Layer / family / owner:** kit · Data display · `components/kit/meter.tsx`
+- **Fix class:** fix the owner: the bar's minimum is 16px, so label, bar and value fit a `w-32` column.
+- **Guard:** `e2e/cell-geometry.spec.ts`.
+
+### FIX-004 · `components/ui/tabs.tsx` imported from the kit
+- **Layer / owner:** primitives · `components/ui/tabs.tsx`
+- **Fix class:** fix the owner (the segmented style moved down to the ui layer), then guard.
+- **Guard:** ESLint: `components/ui` cannot import `components/kit`.
+
+### FIX-005 · Flexible table columns split leftover width equally, whatever they hold
+- **Seen:** `/demo/executions` at 1440: Service was 189px, the same as a chip column holding one short tag, and cut its run id.
+- **Layer / family / owner:** kit · Tables · `components/kit/table-columns.ts`
+- **Scope:** every table with two or more widthless columns, in all three table components.
+- **Fix class:** fix the owner. New column option `grow` (default 1). The shares are computed once in `table-columns.ts` (`columnFlexShares`) as container-relative lengths, so they hold on first paint; `resolveTableColumnBudget` uses the same weights to decide what fits. Tables that set no `grow` render exactly as before.
+- **Learned on the way:** a weight changes what the table needs. `grow: 2` on Service raised the requirement from 540px to 640px of flexible width and hid Alert groups at 1440. `grow: 1.25` gives Service 218px, keeps all eight columns, and needs less room than the equal split did. The option's doc comment and both rule files say to keep weights small.
+- **Guard:** `tests/table-column-budget.test.ts` (shares, hidden columns, floors, no change when unweighted); `auditColumnShares` in `e2e/cell-geometry.spec.ts` on every route, Chromium and WebKit.
+- **Left open:** nothing fails when a weight costs a column. A check that a list screen keeps all its columns at 1440 would catch it; not written.
+
+### FIX-013 · "+N more" looked like a button even when it folded plain labels
+- **Seen:** `/demo/executions`: "2 checks" (labels behind it) and "2 groups" (links behind it) were the same outline button.
+- **Layer / family / owner:** kit · Chips and badges · `components/kit/overflow-list.tsx`
+- **Scope:** all six uses of `OverflowList` (four hold tags, two hold entity chips), on 10 routes.
+- **Fix class:** fix the owner. The list reads its own items: with nothing clickable in them the control is tag-shaped and opens on hover; with links or buttons it is the outline button as before. No new prop, so a screen cannot pick the wrong one.
+- **Chosen on the way:** the label is still a real button element and opens the same popover (not a tooltip), so keyboard and touch reach the hidden items and long lists keep their search box.
+- **Known edge:** a list that sets `max` and holds links is drawn as a label in the server's HTML and becomes a button on hydration. No current use does this.
+- **Guard:** `auditFoldControls` in `e2e/cell-geometry.spec.ts` (kind matches the items, the label paints like the tag beside it, the button keeps its border; every route, Chromium and WebKit); hover test in `e2e/fleet-demo.spec.ts`; `tests/kit-components.test.tsx`.
+
+### FIX-014 · No rule for what is a label, a badge and an action inside a table cell
+- **Seen:** `/demo/executions`: tokens in cells had three heights, two text sizes and two weights, and nothing said which could be pressed.
+- **Layer / family:** kit · Chips and badges, Tables · owners `app/kit.css` (tag size), `entity-chip.tsx`, `row-menu.tsx`, `overflow-list.tsx`, `components/ui/table.tsx`
+- **Decided in `/studio`:** tag text 12px (was 11px), chip weight 500 (was 400), row menu 26px in a cell (was 28px), the fold over labels keeps the tag shape with a titled popup, and the popup fits its content (it had a 224px minimum).
+- **Tried and reverted:** limiting the row's open-popup tint to the row menu. The tint is wanted; the real problem is that a label's fill is too close to the row's background and darker than its hover tint (see FIX-016).
+- **Fix class:** fix the owners; `docs/DESIGN_GUIDELINES.md` §6 gained the table of what sits in a cell.
+- **Guard:** `auditCellTokens` in `e2e/cell-geometry.spec.ts` (sizes, every route, Chromium and WebKit); `e2e/table-rows.spec.ts` (an open row menu lights its row).
+- **Left open:** text in cells is still styled by hand in about ten ways (only `NameLine` exists); a filled tag-shaped fold control is pressable while a plain tag is not, by choice; popup widths elsewhere are FIX-015.
+
+### FIX-017 · Tooltips repeated text that was already readable
+- **Seen:** `/studio`, an entity chip reading "Data pipeline" showed a tooltip reading "Data pipeline".
+- **Layer / family / owner:** kit · Chips and badges, Data display, Shell · `entity-chip.tsx`, and the same habit in `stat.tsx`, `facts.tsx`, `bar-list.tsx`, `shell-nav.tsx` (breadcrumbs), `time.tsx`
+- **Cause:** each set `title` to its own text unconditionally, so the full text would be reachable when truncated. It showed when nothing was truncated too.
+- **Scope:** every route (breadcrumbs are on all of them); the new check failed on all 54 before the fix.
+- **Fix class:** promote. One shared piece, `components/kit/cut-text.tsx`: the tooltip is set when the pointer enters and only if the text is cut off. A `title` a caller passes on purpose is untouched.
+- **Guard:** `auditRepeatedTitles` in `e2e/cell-geometry.spec.ts` (every route, Chromium and WebKit); `tests/cut-text.test.tsx`.
+- **Left open:** the full text of a cut-off chip is now reachable by pointer only, as before (a native tooltip never showed on keyboard focus or touch).
+
+### FIX-016 · Table cell styles settled as one composition
+- **Seen:** a tag's opaque grey fill blended into the row, vanished on a selected row (the same grey) and nearly on a hovered one; a plain tag and the label-shaped fold control were identical; the fold popup had more padding than two labels need.
+- **Layer / family:** tokens and kit · Chips and badges, Tables
+- **How it was decided:** one page in `/studio` with every in-cell element in two real tables, three complete directions and tweaks, reviewed together. Direction "A Wash" was chosen and refined there, then moved into the kit; the studio is empty again.
+- **What changed:** see `docs/DESIGN_GUIDELINES.md` §6, "What Sits in a Cell" and the 1.1.0 changelog: translucent label fill, one outline for outlined actions, frameless actions with three fills (rest, the hovered row's colour, 10 grey levels brighter), the stack cue on the label fold, 8px popup padding, 28px row menu, hand cursor only over buttons and chips inside a row, hover response on checkboxes.
+- **Fix class:** fix the owners (`app/kit.css` tokens and cell rules, `tag.tsx`, `status-badge.tsx`, `entity-chip.tsx`, `overflow-list.tsx`, `row-menu.tsx`, `components/ui/button.tsx`, `components/ui/checkbox.tsx`).
+- **Guard:** `e2e/cell-geometry.spec.ts` on every route (`auditCellTokens`, `auditFoldControls`, `auditRowCursors`); axe contrast in `e2e/a11y.spec.ts` and `e2e/layout.spec.ts`.
+- **Left open:** only the neutral theme was looked at by eye; the brighter step is a fixed sRGB mix, tuned on neutral; at 12px a mono tag such as `AP-SOUTH` needed a wider column on `/demo/executions` (now `w-28`); other tag columns were not checked for truncation; text roles in cells are still styled by hand.
+
+### FIX-018 · The ellipsis character
+- **Seen:** `notification-dispatch...` in mono text: the font draws the character one cell wide.
+- **Fix class:** delete and guard. Every U+2026 in source became `...` (65 files); truncation asks for a three-period marker, which Safari and Firefox honour; Chromium always draws the ellipsis glyph, so for it the glyph is taken from a system sans font ("Ashy Dots" in `app/globals.css`) and reads as three separate dots in mono text too.
+- **Guard:** `tests/no-ellipsis-char.test.ts`.
+- **Left open:** in Chromium the marker is still one glyph, not three typed periods; multi-line clamps cannot change their marker in any browser.
+
+### FIX-019 · A sliver beside a truncated name
+- **Seen:** a thin bar to the right of `notification-dispatch...`: the id beside the name, squeezed to a couple of pixels.
+- **Layer / family / owner:** kit · Data display · `components/kit/name-line.tsx`
+- **Fix class:** fix the owner. When the name and its id do not both fit, the id drops out whole; it is never truncated.
+- **Guard:** `tests/name-line.test.tsx`.
+
+### FIX-020 · Two status forms
+- **Fix class:** delete. `StatusDot` is removed from the kit, its examples and the docs; `StatusBadge` is the one form. (The small dots inside filter option labels are not a status component and are unchanged.)
+
+### FIX-021 · Rows flickered while the sidebar opened or closed
+- **Seen:** recorded frame by frame on `/demo/executions`: as the sidebar opened, rows jumped from 44px to 72px for about 100ms (table height 916 to 1299px), and one frame took 50ms.
+- **Layer / family / owner:** kit · Chips and badges, Tables · `components/kit/overflow-list.tsx`, `hooks/use-table-column-budget.ts`
+- **Cause:** a chip list re-measured one animation frame after its width changed and wrapped in the meantime; the column budget re-rendered the whole table on every resize frame even when no column changed.
+- **Fix class:** fix the owners. The list re-folds in the same frame and does not wrap in a one-line cell; the budget re-renders only when its answer changes.
+- **After:** no frame with a row above 44px in either direction; worst frame 33ms (dev server).
+- **Guard:** `e2e/table-resize.spec.ts` on three routes.
+- **Left open:** frame time is not asserted (it would be flaky); it was measured on the dev server only.
+

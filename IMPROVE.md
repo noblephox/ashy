@@ -74,6 +74,7 @@ Use this flow when the bug lives in **runtime code, CSS, accessibility, security
    npm run typecheck
    npm run lint
    npm test
+   npm run kit:check
    npm run ashy:verify
    cmp AGENTS.md CLAUDE.md && cmp AGENTS.md GEMINI.md
    NEXT_DIST_DIR=.next-check npx next build && rm -rf .next-check
@@ -174,6 +175,9 @@ GitHub Actions (free tier) validates every PR and `v*` tag push on `noblephox/as
 - `npm run typecheck`
 - `npm run lint`
 - `npm test`
+- `npm run studio:check` (`/studio`, the scratch page, is empty)
+- `npm run kit:check` (every kit file is in one family in `docs/KIT_MAP.md` and is used)
+- `npm run e2e` (Playwright: layout, table and cell geometry, accessibility on every route)
 - `npm run ashy:verify` (ensures no kit code or instruction file changed without refreshing `ashy.manifest.json`)
 - `cmp AGENTS.md CLAUDE.md && cmp AGENTS.md GEMINI.md`
 - `NEXT_DIST_DIR=.next-check npx next build`

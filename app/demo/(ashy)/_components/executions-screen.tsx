@@ -31,6 +31,7 @@ import {
 } from "@/components/kit/filter-bar"
 import { ListTable, type ListColumn } from "@/components/kit/list-table"
 import { MultiSelect } from "@/components/kit/multi-select"
+import { NameLine } from "@/components/kit/name-line"
 import { OverflowList } from "@/components/kit/overflow-list"
 import { PageHeader } from "@/components/kit/page-header"
 import { PageSizeSelect, Pager } from "@/components/kit/pager"
@@ -222,16 +223,14 @@ export function ExecutionsScreen({
         hideable: false,
         priority: 1,
         minWidth: 180,
+        // A little more than a chip column: enough for the name and run id,
+        // without raising what the table needs to keep Alert groups (see ListColumn.grow).
+        grow: 1.25,
         wrap: "truncate",
         cell: (row) => (
-          <div className="cell-line">
-            <span className="min-w-0 truncate font-mono font-medium">
-              {row.service}
-            </span>
-            <span className="shrink-0 font-mono text-xs text-muted-foreground">
-              {row.key}
-            </span>
-          </div>
+          <NameLine mono secondary={row.key}>
+            {row.service}
+          </NameLine>
         ),
       },
       {
@@ -248,7 +247,7 @@ export function ExecutionsScreen({
         id: "region",
         header: "Region",
         priority: 2,
-        width: "w-24",
+        width: "w-28",
         cell: (row) => <Tag>{row.region}</Tag>,
       },
       {
@@ -392,9 +391,7 @@ export function ExecutionsScreen({
           labelledBy="fleet-executions-level-label"
           icon={<CircleDotIcon aria-hidden />}
           value={selectedLevels}
-          onChange={(next) =>
-            setParams({ level: next.join(","), page: "1" })
-          }
+          onChange={(next) => setParams({ level: next.join(","), page: "1" })}
           options={FLEET_LEVELS.map((lvl) => {
             const spec = statusOf(FLEET_LEVEL_STATUSES, lvl)
             return {
@@ -426,9 +423,7 @@ export function ExecutionsScreen({
           labelledBy="fleet-executions-region-label"
           icon={<GlobeIcon aria-hidden />}
           value={selectedRegions}
-          onChange={(next) =>
-            setParams({ region: next.join(","), page: "1" })
-          }
+          onChange={(next) => setParams({ region: next.join(","), page: "1" })}
           options={REGION_OPTIONS}
         />
       </FilterField>

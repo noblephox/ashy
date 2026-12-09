@@ -26,6 +26,19 @@
   /* Opaque mixed table tint: prevents GPU compositing seam artifacts on
      translucent rows with positioned children (buttons, sr-only links). */
   --color-table-tint: color-mix(in oklch, var(--muted) 55%, var(--card));
+  /* What sits in a row (docs/DESIGN_GUIDELINES.md §6, "What Sits in a Cell").
+     Read-only fills are a wash of the text colour: translucent, so a label is
+     the same step off a resting, hovered or selected row. */
+  --color-label: color-mix(in oklch, var(--foreground) 9%, transparent);
+  --color-label-fg: color-mix(in oklch, var(--foreground) 80%, transparent);
+  /* The one outline of an outlined pressable, and its hover wash. */
+  --color-action-line: color-mix(in oklch, var(--foreground) 18%, transparent);
+  --color-wash: color-mix(in oklch, var(--foreground) 5%, transparent);
+  /* A frameless pressable in a row has three fills: none, the hovered row's
+     colour (table-tint), and this, 10 grey levels above it (mixed in sRGB,
+     where grey levels are linear). */
+  --color-press: color-mix(in srgb, var(--foreground) 4.4%, var(--color-table-tint));
+  --color-press-selected: color-mix(in srgb, var(--foreground) 4.4%, var(--muted));
 }
 
 :root,
@@ -344,7 +357,7 @@
   --pill-icon: 0.75rem;
   --tag-h: 1.25rem;
   --tag-px: 0.3125rem;
-  --tag-text: 0.6875rem;
+  --tag-text: 0.75rem;
   --tag-icon: 0.75rem;
 }
 :is(
@@ -390,6 +403,113 @@
 }
 [data-slot="table-cell"] > [data-slot="row-menu"] {
   margin-block: -0.125rem;
+}
+
+/* Frameless pressables in a cell (row menu, row action, ghost buttons such as
+   copy): no fill at rest; the hovered step when pointed at; the brighter step
+   when pressed or open. In a row that lights up on hover the row already
+   holds the hovered step, so pointing at the button goes straight to
+   brighter. */
+[data-slot="table-cell"]
+  :is(
+    [data-slot="row-menu"],
+    [data-slot="row-action"],
+    [data-slot="button"]
+  )[data-variant="ghost"] {
+  background-color: transparent;
+}
+[data-slot="table-cell"]
+  :is(
+    [data-slot="row-menu"],
+    [data-slot="row-action"],
+    [data-slot="button"]
+  )[data-variant="ghost"]:hover {
+  background-color: var(--color-table-tint);
+  color: var(--foreground);
+}
+[data-slot="table-row"].row-host
+  [data-slot="table-cell"]
+  :is(
+    [data-slot="row-menu"],
+    [data-slot="row-action"],
+    [data-slot="button"]
+  )[data-variant="ghost"]:hover,
+[data-slot="table-cell"]
+  :is(
+    [data-slot="row-menu"],
+    [data-slot="row-action"],
+    [data-slot="button"]
+  )[data-variant="ghost"]:is(:active, [aria-expanded="true"]) {
+  background-color: var(--color-press);
+  color: var(--foreground);
+}
+[data-slot="table-row"][data-state="selected"]
+  [data-slot="table-cell"]
+  :is(
+    [data-slot="row-menu"],
+    [data-slot="row-action"],
+    [data-slot="button"]
+  )[data-variant="ghost"]:is(:hover, :active, [aria-expanded="true"]) {
+  background-color: var(--color-press-selected);
+}
+/* Outlined buttons in a cell wear the chip's outline. */
+[data-slot="table-cell"] [data-slot="button"][data-variant="outline"] {
+  border-color: var(--color-action-line);
+  background-color: transparent;
+}
+[data-slot="table-cell"]
+  [data-slot="button"][data-variant="outline"]:is(
+    :hover,
+    [aria-expanded="true"]
+  ) {
+  background-color: var(--color-wash);
+}
+
+/* Cursor inside a table row: the hand is only over what you press in the row
+   (the row menu, an inline button, a chip). The row itself and the labels,
+   badges and text in it keep the arrow, even when the row opens on click:
+   the row says so by lighting up. */
+[data-slot="table"] tbody tr,
+[data-slot="table"] tbody tr :is([data-row-link], [data-overflow-more="label"]) {
+  cursor: default;
+}
+[data-slot="table"]
+  tbody
+  tr
+  :is(button, a[href], [role="button"]):not(
+    [data-row-link],
+    [data-overflow-more="label"],
+    :disabled,
+    [aria-disabled="true"]
+  ) {
+  cursor: pointer;
+}
+
+/* The fold control over labels ("+2 more"): a label with a stack behind it,
+   two small cards, each shorter and rounder than the last. Nothing is painted
+   in the row's colour, so it never shifts when the row changes state. */
+[data-overflow-more="label"] {
+  position: relative;
+}
+[data-overflow-more="label"]::before,
+[data-overflow-more="label"]::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 3px;
+  translate: 0 -50%;
+  background-color: var(--color-label);
+  pointer-events: none;
+}
+[data-overflow-more="label"]::before {
+  left: calc(100% + 2px);
+  height: 14px;
+  border-radius: 0 4px 4px 0;
+}
+[data-overflow-more="label"]::after {
+  left: calc(100% + 7px);
+  height: 8px;
+  border-radius: 0 3px 3px 0 / 0 4px 4px 0;
 }
 @layer base {
   [data-slot="table-cell"] > :is(.inline-flex, .inline-block, .inline-grid),
@@ -565,6 +685,7 @@ body:is([data-has-form-bar], [data-has-bulk-bar])
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
+  text-overflow: "...";
   white-space: nowrap;
   -webkit-line-clamp: unset;
 }
@@ -574,6 +695,7 @@ body:is([data-has-form-bar], [data-has-bulk-bar])
   > :not([data-slot="badge"], [data-slot="tag"], [data-slot="row-menu"]) {
   overflow: hidden;
   text-overflow: ellipsis;
+  text-overflow: "...";
   white-space: nowrap;
   padding-block: 0.25rem;
   margin-block: -0.25rem;
@@ -614,3 +736,16 @@ body:is([data-has-form-bar], [data-has-bulk-bar])
   ) {
   margin-top: -0.5rem;
 }
+
+/* Cut-off text ends in three dots, never the single ellipsis character.
+   Where the browser lets us choose the marker (Safari, Firefox) it is three
+   periods in the text's own font. Chromium always draws the ellipsis glyph,
+   so for it the glyph comes from a system sans font (see "Ashy Dots" in
+   globals.css): three separate dots, in mono text too, where the mono font's
+   own glyph squeezes them into one cell. */
+.truncate,
+.text-ellipsis,
+.line-clamp-1 {
+  text-overflow: "...";
+}
+

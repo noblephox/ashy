@@ -26,7 +26,7 @@ export function AlertsExample() {
       </Alert>
       <div className="flex flex-wrap items-center gap-6 text-sm">
         <span className="flex items-center gap-2">
-          <Spinner /> Loading…
+          <Spinner /> Loading...
         </span>
         <Progress value={62} className="w-40" aria-label="Reindex progress" />
         <span className="flex items-center gap-2 text-muted-foreground">

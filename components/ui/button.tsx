@@ -48,6 +48,9 @@ function Button({
   return (
     <ButtonPrimitive
       data-slot="button"
+      // Local edit: the variant as an attribute, so a context (a table cell)
+      // can restyle a kind of button without matching class names.
+      data-variant={variant}
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
     />

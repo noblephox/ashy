@@ -172,7 +172,7 @@ export default function CommandPaletteBody({
     getServerPaletteSearches
   )
   // The highlighted row (cmdk's value), so a search's first result can
-  // take over from its "Search … for" row: Enter opens that item directly.
+  // take over from its "Search ... for" row: Enter opens that item directly.
   const [selected, setSelected] = useState("")
   const results = useEntitySearch(sources, query, open, (source, items) => {
     const listRow = `${SEARCH_PREFIX}${source.id}:*`
@@ -266,8 +266,8 @@ export default function CommandPaletteBody({
       <CommandInput
         placeholder={
           sources.length
-            ? `Search pages, actions, ${sources.map((s) => s.name.toLowerCase()).join(", ")}…`
-            : "Search pages and actions…"
+            ? `Search pages, actions, ${sources.map((s) => s.name.toLowerCase()).join(", ")}...`
+            : "Search pages and actions..."
         }
         value={query}
         onValueChange={setQuery}
@@ -459,7 +459,7 @@ function SearchState({
         className="ml-auto flex items-center gap-1 text-xs text-muted-foreground"
       >
         <Spinner className="size-3.5" aria-hidden />
-        Searching…
+        Searching...
       </span>
     )
   if (status === "failed")

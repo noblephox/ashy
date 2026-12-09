@@ -160,7 +160,7 @@ export function operatorName(value: string | null | undefined): string {
  * Reads the username from a verified auth header, or returns `null`.
  *
  * By default matches any header shaped `X-(*-)Auth-Username`
- * (`X-Auth-Username`, `X-mTLS-Auth-Username`, `X-stuff-Auth-Username`, …).
+ * (`X-Auth-Username`, `X-mTLS-Auth-Username`, `X-stuff-Auth-Username`, ...).
  * Pass a literal header name to match only that specific header.
  *
  * Refuses values containing a comma (Node joins repeated headers with ", ",

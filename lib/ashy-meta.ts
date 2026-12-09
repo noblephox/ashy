@@ -32,7 +32,7 @@ export type AshyMeta = {
    * Canonical request header for the authenticated username (default
    * `X-Auth-Username`). At runtime `lib/operator.ts` accepts any header
    * matching `X-(*-)Auth-Username` (`X-Auth-Username`, `X-mTLS-Auth-Username`,
-   * `X-stuff-Auth-Username`, …) as well as this configured name, falling back
+   * `X-stuff-Auth-Username`, ...) as well as this configured name, falling back
    * to `"Anonymous"` when absent. Group headers are opt-in only.
    */
   operatorHeader: string

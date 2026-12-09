@@ -29,6 +29,7 @@ import { Definition, DefinitionList } from "@/components/kit/definition"
 import { FilterBar, FilterField } from "@/components/kit/filter-bar"
 import { KeyValueGrid } from "@/components/kit/key-value-grid"
 import { MultiSelect } from "@/components/kit/multi-select"
+import { NameLine } from "@/components/kit/name-line"
 import { NumberField } from "@/components/kit/number-field"
 import { PageHeader } from "@/components/kit/page-header"
 import { RowMenu, type RowMenuItem } from "@/components/kit/row-menu"
@@ -278,12 +279,9 @@ export function RulesScreen({
         header: "Rule",
         meta: { hideable: false, priority: 1, wrap: "clamp-2" },
         cell: ({ row }) => (
-          <div className="cell-line">
-            <span className="min-w-0 font-mono font-medium">
-              {row.original.name}
-            </span>
-            <Tag className="shrink-0">{row.original.trigger}</Tag>
-          </div>
+          <NameLine mono wrap trailing={<Tag>{row.original.trigger}</Tag>}>
+            {row.original.name}
+          </NameLine>
         ),
       },
       {
@@ -482,7 +480,9 @@ export function RulesScreen({
                           className={`size-1.5 shrink-0 rounded-full ${TONE_DOT[RULE_STATUS[status].tone]}`}
                           aria-hidden
                         />
-                        <span className="truncate">{RULE_STATUS[status].label}</span>
+                        <span className="truncate">
+                          {RULE_STATUS[status].label}
+                        </span>
                       </span>
                     ),
                     count: statusCounts[status],
@@ -501,12 +501,8 @@ export function RulesScreen({
                 labelledBy="rules-trigger-label"
                 icon={<FilterIcon aria-hidden />}
                 value={trigger || null}
-                onValueChange={(next) =>
-                  setTrigger(next)
-                }
-                options={[
-                  ...TRIGGER_OPTIONS,
-                ]}
+                onValueChange={(next) => setTrigger(next)}
+                options={[...TRIGGER_OPTIONS]}
               />
             </FilterField>
           </FilterBar>
@@ -731,7 +727,7 @@ export function RulesScreen({
               </Button>
               <Button type="submit" disabled={savingRule}>
                 {savingRule
-                  ? "Saving…"
+                  ? "Saving..."
                   : editingRule
                     ? "Save rule"
                     : "Create rule"}

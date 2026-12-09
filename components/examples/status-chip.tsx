@@ -32,7 +32,7 @@ export function StatusChipExample() {
           ) : (
             <RefreshCwIcon data-icon="inline-start" aria-hidden />
           )}
-          {syncing ? "Syncing…" : "Sync now"}
+          {syncing ? "Syncing..." : "Sync now"}
         </Button>
       }
     >

@@ -3,7 +3,7 @@
  * table rows, menu items, chart points). Only same-origin app paths pass:
  * a leading `/` not followed by `/` or `\` (protocol-relative `//evil` and
  * `/\evil` both leave the origin), and no control characters or whitespace
- * that a browser strips before parsing. Everything else (`https://…`,
+ * that a browser strips before parsing. Everything else (`https://...`,
  * `javascript:`, `mailto:`, relative `foo`, an empty string) is `undefined`,
  * and the caller renders the content without a link. It never throws.
  *

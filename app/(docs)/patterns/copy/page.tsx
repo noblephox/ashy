@@ -82,7 +82,7 @@ export default function CopyPage() {
             },
             {
               rule: "No ellipsis on labels",
-              why: "“Delete item” both opens the confirm and, inside it, performs the action. A label never ends in “…”; reserve ellipses for work in progress (“Saving…”).",
+              why: "“Delete item” both opens the confirm and, inside it, performs the action. A label never ends in “...”; reserve ellipses for work in progress (“Saving...”).",
             },
             {
               rule: "“Item deleted” · catalog-sync",

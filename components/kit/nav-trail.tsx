@@ -286,7 +286,7 @@ export function NavTrailRecorder() {
 /**
  * "‹ <where you came from>": the previous page of this tab's trail when
  * there is one (with its filters), else `fallback` (the parent list). A
- * quiet link: muted, darker on hover; its name is "Back to …".
+ * quiet link: muted, darker on hover; its name is "Back to ...".
  */
 export function BackButton({
   fallback,

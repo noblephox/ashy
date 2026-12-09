@@ -1,5 +1,6 @@
 import { ArrowRightIcon, type LucideIcon } from "lucide-react"
 
+import { CutText } from "@/components/kit/cut-text"
 import { IntentLink } from "@/components/kit/row-link"
 import { safeHref } from "@/lib/safe-href"
 import { cn } from "@/lib/utils"
@@ -75,6 +76,8 @@ export function EntityChip({
   /** The kind's icon, or a ReactNode that replaces it. */
   icon: LucideIcon | React.ReactNode
 }) {
+  // What the name's tooltip says while the name is cut off. A `title` the
+  // caller passes is theirs: it says something else, and always shows.
   const fullTitle =
     title ??
     (typeof children === "string"
@@ -91,17 +94,19 @@ export function EntityChip({
       ) : (
         (icon as React.ReactNode)
       )}
-      <span
+      {/* The full name is a tooltip only while the name is cut off. */}
+      <CutText
+        text={fullTitle}
         // A mono name is an identifier: page translation must not touch it.
         translate={mono ? "no" : undefined}
         className={cn(
           // Any <wbr> in the name is switched off: a chip is one line.
-          "min-w-0 truncate [&_wbr]:hidden",
+          "min-w-0 [&_wbr]:hidden",
           mono && "font-mono"
         )}
       >
         {children}
-      </span>
+      </CutText>
       {trailing ? (
         <span className="shrink-0 font-sans text-muted-foreground tabular-nums">
           {trailing}
@@ -112,11 +117,11 @@ export function EntityChip({
   if (!safe) {
     return (
       <span
-        title={fullTitle}
+        title={title}
         aria-label={ariaLabel}
         data-slot="entity-chip"
         className={cn(
-          "inline-flex h-6 w-fit max-w-full min-w-0 items-center gap-1 rounded-md border border-border bg-background px-1.5 align-middle text-xs leading-4 font-normal whitespace-nowrap text-muted-foreground dark:border-input dark:bg-input/30",
+          "inline-flex h-6 w-fit max-w-full min-w-0 items-center gap-1 rounded-md border border-action-line bg-transparent px-1.5 align-middle text-xs leading-4 font-medium whitespace-nowrap text-muted-foreground",
           muted && "border-dashed",
           className
         )}
@@ -129,12 +134,12 @@ export function EntityChip({
     // Prefetches on hover or focus, not on sight: chips fill polled tables.
     <IntentLink
       href={safe}
-      title={fullTitle}
+      title={title}
       aria-label={ariaLabel}
       onClick={onClick}
       data-slot="entity-chip"
       className={cn(
-        "group/chip inline-flex h-6 w-fit max-w-full min-w-0 items-center gap-1 rounded-md border border-border bg-background px-1.5 align-middle text-xs leading-4 font-normal whitespace-nowrap text-foreground no-underline transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+        "group/chip inline-flex h-6 w-fit max-w-full min-w-0 items-center gap-1 rounded-md border border-action-line bg-transparent px-1.5 align-middle text-xs leading-4 font-medium whitespace-nowrap text-foreground no-underline transition-colors outline-none hover:bg-wash focus-visible:ring-3 focus-visible:ring-ring/50",
         muted && "border-dashed text-muted-foreground",
         className
       )}

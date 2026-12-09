@@ -44,6 +44,7 @@ export const KIT_DIRECTORIES = [
   "hooks",
   "lib",
   ".agents/skills/ashy",
+  "components/studio",
 ]
 
 /**
@@ -65,8 +66,12 @@ export const KIT_FILES = [
   "docs/THEMES.md",
   "docs/BUILDING_WITH_ASHY.md",
   "docs/AGENT_SETUP.md",
+  "docs/KIT_MAP.md",
   "IMPROVE.md",
   "scripts/ashy.mjs",
+  "scripts/kit-map.mjs",
+  "scripts/studio.mjs",
+  "app/studio/layout.tsx",
 ]
 
 function toPosix(relPath) {

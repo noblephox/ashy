@@ -9,11 +9,11 @@ import { ConfirmDialog } from "@/components/kit/confirm-dialog"
  * Asks before an editor with unsaved edits is left (docs/DESIGN_GUIDELINES.md §7 Inputs and forms).
  *
  * - Closing the tab or reloading: the browser's own "Leave site?" prompt.
- * - A plain click on any in-app link to another page (Back to …, the
+ * - A plain click on any in-app link to another page (Back to ..., the
  *   sidebar, a chip, a row) opens a ConfirmDialog first; confirming goes
- *   there. Links to the same page (`?tab=…`, `#…`), new-tab clicks
+ *   there. Links to the same page (`?tab=...`, `#...`), new-tab clicks
  *   (⌘/Ctrl/Shift/middle) and external links go through untouched; the
- *   popstate a `#…` jump fires is not read as Back.
+ *   popstate a `#...` jump fires is not read as Back.
  * - The browser's Back / Forward: while dirty the page keeps one spare
  *   history entry of its own URL, so Back lands on it (nothing changes on
  *   screen, URL and content stay in step) and the same dialog asks;
@@ -29,7 +29,7 @@ import { ConfirmDialog } from "@/components/kit/confirm-dialog"
  *
  *   const guard = useLeaveGuard(dirty)
  *   <Button onClick={() => guard.leave("/projects")}>Cancel</Button>
- *   <LeaveGuardDialog guard={guard} title="Discard your changes?" … />
+ *   <LeaveGuardDialog guard={guard} title="Discard your changes?" ... />
  */
 const BACK = "__back__"
 const MARK = "__kitLeaveGuard"

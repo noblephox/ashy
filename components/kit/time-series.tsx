@@ -19,7 +19,7 @@ const DAY = 86_400_000
 /**
  * Time-axis ticks for a range in epoch ms: evenly spaced, on round UTC
  * hours (1, 2, 3, 4, 6, 12 h) for a range up to about two days, else on
- * UTC midnights (1, 2, 7, 14… days), at most `most` of them. Labels are
+ * UTC midnights (1, 2, 7, 14... days), at most `most` of them. Labels are
  * distinct: hourly ticks read "06:00" and the midnight tick reads the day
  * ("10 Oct"); daily ticks read the day. Every hourly step divides 24, so
  * a midnight in the range is always a tick. `most` comes from the chart's

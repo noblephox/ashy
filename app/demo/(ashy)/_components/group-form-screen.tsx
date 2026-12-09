@@ -613,7 +613,7 @@ export function GroupFormScreen({
           </LinkButton>
           <Button type="submit" disabled={!dirty || saving}>
             {saving
-              ? "Saving…"
+              ? "Saving..."
               : isEdit
                 ? "Save changes"
                 : "Create group"}

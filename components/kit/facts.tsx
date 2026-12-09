@@ -3,6 +3,7 @@ import {
   DEFINITION_LABEL,
   DEFINITION_VALUE,
 } from "@/components/kit/definition"
+import { CutText } from "@/components/kit/cut-text"
 import { cn } from "@/lib/utils"
 
 export type Fact = {
@@ -18,7 +19,7 @@ export type Fact = {
  * container (`@container/facts`): 2 columns below 480px, 2 or 3 from 480px,
  * and a single row from 768px — so a half-width card never crushes cells.
  *
- *   <Facts items={[{ label: "Fired", value: <Time iso={run.fired_at} /> }, …]} />
+ *   <Facts items={[{ label: "Fired", value: <Time iso={run.fired_at} /> }, ...]} />
  */
 export function Facts({
   items,
@@ -62,26 +63,35 @@ export function Facts({
             )}
           >
             {/* One line, matching Stat, so sibling values always align on the same y. */}
-            <dt
-              className={cn(DEFINITION_LABEL, "h-4 min-w-0 truncate leading-4")}
-              title={fact.label}
+            <CutText
+              as="dt"
+              text={fact.label}
+              className={cn(DEFINITION_LABEL, "h-4 min-w-0 leading-4")}
             >
               {fact.label}
-            </dt>
-            {/* Text truncates (full text in its own title); chips and other
-                nodes wrap, so their focus rings are never clipped. */}
-            <dd
-              className={cn(
-                DEFINITION_VALUE,
-                "font-medium tabular-nums",
-                typeof fact.value === "string" || typeof fact.value === "number"
-                  ? "truncate"
-                  : "flex flex-wrap items-center gap-1"
-              )}
-              title={typeof fact.value === "string" ? fact.value : undefined}
-            >
-              {fact.value}
-            </dd>
+            </CutText>
+            {/* Text truncates (its full text is a tooltip while it is cut);
+                chips and other nodes wrap, so their focus rings are never
+                clipped. */}
+            {typeof fact.value === "string" ||
+            typeof fact.value === "number" ? (
+              <CutText
+                as="dd"
+                text={String(fact.value)}
+                className={cn(DEFINITION_VALUE, "font-medium tabular-nums")}
+              >
+                {fact.value}
+              </CutText>
+            ) : (
+              <dd
+                className={cn(
+                  DEFINITION_VALUE,
+                  "flex flex-wrap items-center gap-1 font-medium tabular-nums"
+                )}
+              >
+                {fact.value}
+              </dd>
+            )}
             {fact.hint ? (
               <dd className="text-xs text-muted-foreground">{fact.hint}</dd>
             ) : null}

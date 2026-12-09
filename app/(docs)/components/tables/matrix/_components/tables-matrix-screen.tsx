@@ -298,7 +298,7 @@ export function TablesMatrixScreen() {
         header: "Status",
         sort: "status",
         priority: 1,
-        width: "w-24",
+        width: "w-28",
         cell: (row) => (
           <StatusBadge look={statusOf(MATRIX_STATUS, row.status)} />
         ),
@@ -573,7 +573,7 @@ export function TablesMatrixScreen() {
         id: "status",
         header: "Status",
         priority: 1,
-        width: "w-24",
+        width: "w-28",
         cell: (row) => (
           <StatusBadge look={statusOf(MATRIX_STATUS, row.status)} />
         ),
@@ -797,7 +797,7 @@ export function TablesMatrixScreen() {
         id: "status",
         header: "Status",
         priority: 1,
-        width: "w-24",
+        width: "w-28",
         minWidth: 112,
         cell: (row) => (
           <StatusBadge look={statusOf(MATRIX_STATUS, row.status)} />

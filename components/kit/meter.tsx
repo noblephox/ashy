@@ -66,7 +66,7 @@ export function Meter({
           aria-valuenow={valueNow}
           aria-labelledby={id}
           aria-valuetext={`${fmt(value)} of ${fmt(max)}`}
-          className="h-1.5 min-w-9 flex-1 overflow-hidden rounded-full bg-muted"
+          className="h-1.5 min-w-4 flex-1 overflow-hidden rounded-full bg-muted"
         >
           <div
             className={cn(

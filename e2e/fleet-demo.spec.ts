@@ -135,4 +135,32 @@ test.describe("Operations Fleet multi-layer showcase", () => {
     await alertDialog.getByRole("button", { name: /Cancel/i }).click()
     await expect(alertDialog).toBeHidden()
   })
+
+  test("a folded list of labels opens on hover; a folded list of links is a button that opens on click", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "hover needs a pointer")
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto("/demo/executions", { waitUntil: "networkidle" })
+
+    const label = page
+      .locator('tbody [data-slot="overflow-list"] [data-overflow-more="label"]')
+      .first()
+    await expect(label).toBeVisible()
+    await label.hover()
+    const popup = page.locator('[data-slot="popover-content"]')
+    await expect(popup).toContainText(/All \d+ checks/)
+    await page.mouse.move(0, 0)
+    await expect(popup).toBeHidden()
+
+    const button = page
+      .locator('tbody [data-slot="overflow-list"] [data-overflow-more="button"]')
+      .first()
+    await button.hover()
+    await page.waitForTimeout(400)
+    await expect(popup).toBeHidden()
+    await button.click()
+    await expect(popup).toContainText(/All \d+ groups/)
+  })
 })

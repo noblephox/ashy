@@ -85,6 +85,8 @@ const virtualTableKit = tableFeatures({
     wrap?: ColumnWrap
     width?: string
     minWidth?: number
+    /** A flexible (widthless) column's share of the leftover width; default 1. */
+    grow?: number
     className?: string
     label?: string
     hideable?: boolean
@@ -209,6 +211,7 @@ export function VirtualTable<TData extends RowData>({
         className: meta?.className,
         hideable: meta?.hideable !== false && column.enableHiding !== false,
         cellKind: meta?.cellKind,
+        grow: meta?.grow,
       })
     }
     return items
@@ -219,7 +222,9 @@ export function VirtualTable<TData extends RowData>({
     leafColumns.some(({ id: colId, column }) => {
       if (visibility.hidden.has(colId)) return false
       const m = column.meta
-      return Boolean(m?.wrap || m?.width || m?.priority || m?.minWidth)
+      return Boolean(
+        m?.wrap || m?.width || m?.priority || m?.minWidth || m?.grow
+      )
     })
   const hasBudgetRules =
     useFixedLayout ||
@@ -447,9 +452,13 @@ export function VirtualTable<TData extends RowData>({
                 >
                   {group.headers.map((header) => {
                     const meta = header.column.columnDef.meta
+                    const share =
+                      !header.isPlaceholder && header.colSpan === 1
+                        ? budget.flexShares.get(header.column.id)
+                        : undefined
                     const headStyle =
                       !header.isPlaceholder && header.colSpan === 1
-                        ? columnHeadStyle(meta ?? {}, budget.rootFontPx)
+                        ? columnHeadStyle(meta ?? {}, budget.rootFontPx, share?.width)
                         : undefined
                     return (
                       <SortHead
@@ -459,6 +468,7 @@ export function VirtualTable<TData extends RowData>({
                           header.colSpan > 1 ? header.colSpan : undefined
                         }
                         style={headStyle}
+                        grow={share?.grow}
                         sorted={header.column.getIsSorted()}
                         align={meta?.align}
                         className={tableHeadClass({

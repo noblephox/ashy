@@ -25,7 +25,7 @@ Loaded in `app/layout.tsx` via `next/font/google` with both `latin` and `cyrilli
 | Stat KPI value (`Stat`) | `text-2xl font-semibold leading-tight tracking-tight tabular-nums` | Aligned baselines across `StatGrid` |
 | Body & controls | `text-sm` (`14px`) | Standard text inside forms, tables, menus, and dialogs |
 | Secondary / helper / metadata | `text-xs text-muted-foreground` (`12px`) | `Definition` labels, `Stat` hints, timestamps, table headers |
-| Compact tag (`Tag` inside table) | `11px` (`--tag-text: 0.6875rem`) | Scales automatically to `13px` outside tables |
+| Compact tag (`Tag` inside table) | `12px` (`--tag-text: 0.75rem`), the compact badge's size | Scales automatically to `13px` outside tables |
 
 ### Numbers & Formatting
 - **Never call `.toLocaleString()` in components.** Always use `lib/format.ts` (`formatNumber`, `compact`, `decimal`, `percent`, `bytes`, `dur`, `ago`, `fullStamp`, `slot`).
@@ -79,7 +79,7 @@ Enforced by `eslint.config.mjs` (`no-restricted-syntax`) and `app/kit.css` (`a {
 - **Never** render bare `<a href>` or underlined text links.
 - Use one of the 4 sanctioned interactive link patterns:
   1. **`LinkButton`** (`components/kit/link-button.tsx`) — `<Link>` styled as a `Button` (`variant`, `size`), guarded by `safeHref`.
-  2. **`Button render={<Link href="…" />} nativeButton={false}`** — Base UI composition (no Radix `asChild`).
+  2. **`Button render={<Link href="..." />} nativeButton={false}`** — Base UI composition (no Radix `asChild`).
   3. **`RowLink` inside `.row-host`** — stretches across an entire table/list row or `Stat` cell with inset focus ring and `bg-table-tint` hover.
   4. **`EntityChip`** — pill-shaped inline entity link with leading icon and optional count badge.
 
@@ -120,7 +120,7 @@ Never use raw Tailwind palette classes (`bg-emerald-500/10`, `text-red-600`). Ma
 
 ### Contextual Sizing
 Badges and `<Tag>` size automatically by container context (no manual prop guessing):
-- **Compact** (default & inside `[data-slot="table"]`): pill `20px` high (`12px` text), tag `20px` high (`11px` text).
+- **Compact** (default & inside `[data-slot="table"]`): pill `20px` high (`12px` text), tag `20px` high (`12px` text).
 - **Regular** (inside `[data-badge-size="regular"]`: `PageHeader`, `CardHeader`, `DialogHeader`, `SheetHeader`, `Facts`, `Stat`): pill `24px` high (`13px` text), tag `24px` high (`13px` text).
 
 ### Status Badge Placement
@@ -173,7 +173,29 @@ Badges and `<Tag>` size automatically by container context (no manual prop guess
 ### Column Sizing & Space Efficiency
 - Analyze every table's columns together under `table-fixed`: every column without an explicit `width` splits the leftover horizontal space equally, and `resolveTableColumnBudget` checks `flexCount * maxFlexFloor`. Leaving compact columns flexible leaves large empty voids next to badges/counts and causes the budget solver to shed other columns prematurely.
 - Size bounded columns tightly to their header and widest cell (`w-20`–`w-24` for counts, `w-24`–`w-32` for status/tags/scope/region, `w-32`–`w-40` for formatted outputs/durations/timestamps, `w-44`–`w-52` for single-chip links), and leave only 1–2 genuinely variable columns (primary name/notes, multi-chip `OverflowList`) flexible so all remaining width goes where it is actually used.
+- Flexible columns split the leftover width by `grow` (default `1`, so equally). Give the one column that needs more a small weight (`grow: 1.25`); it takes that width from the other flexible columns, and the table then needs room for every column's `minWidth` at its share, so keep weights small.
 - Avoid stacking short secondary identifiers onto a second row when the table has horizontal room to display them cleanly on one line (inline or in a dedicated column); use 2-line cells only for real descriptions/notes, and ensure that column receives the flexible width so notes stay readable instead of truncating after a few words.
+
+### What Sits in a Cell
+Four kinds of thing, each one size inside a table (checked on every route by `e2e/cell-geometry.spec.ts`):
+
+| Kind | Component | In a cell | Pressable |
+|---|---|---|---|
+| Text | plain text, `NameLine`, `Time` | no box | no |
+| Badge | `StatusBadge` | tinted pill, `20px`, `12px` / 500; the neutral one is a wash with no border | no |
+| Label | `Tag` | a wash of the text colour (`bg-label`), no border, `20px`, `12px` / 500 | no |
+| Outlined action | `EntityChip`, fold button, outline `Button` | one hairline outline (`border-action-line`) on a clear fill, `24px`, `12px` / 500; a wash on hover | yes |
+| Frameless action | `RowMenu`, a single row action, ghost buttons (`CopyButton`) | no frame; `RowMenu` is `28px` | yes |
+
+- **A label's fill is translucent**, so it is the same step off a resting, hovered and selected row. Never give a read-only token an opaque grey fill: a selected row is that grey.
+- **Frameless actions have three fills**: none at rest; the hovered row's colour when pointed at; a brighter step (`--color-press`, 10 grey levels above) when pressed or open. In a row that lights up on hover the row already holds the hovered step, so pointing at the button goes straight to brighter.
+- **One status form**: `StatusBadge`. There is no dot variant.
+- **A folded list** ("+2 more", "3 checks") takes the shape of what it folds: a label with a small stack behind it over labels (opens on hover, click or Enter), an outlined button over links (opens on click). `OverflowList` decides; nothing is passed. Its popup is as wide as its content with `8px` padding; only a searchable one (20+ items) has a fixed width.
+- **Cursor in a row**: the hand is only over what you press in the row (row menu, inline buttons, chips, fold button). The row itself, its labels, badges and text keep the arrow, even when the row opens on click: the row says so by lighting up. Outside table rows cursors are unchanged.
+- **Tooltips never repeat readable text**: a name's full text is a tooltip only while the name is cut off (`CutText`).
+- **A name with an id** is a `NameLine`: when both do not fit, the id goes whole (never "run-0..."), then the name truncates.
+- A row lights up while a menu or popup inside it is open, so what is open has a visible owner.
+- **Resizing never flickers**: while the sidebar opens or closes no row changes height (`e2e/table-resize.spec.ts`).
 
 ### Row Rules
 - Regular row height: `44px` (`--row-h: 2.75rem`); dense tables inside cards/sheets: add `table-dense` (`36px`).
@@ -218,4 +240,5 @@ Admin panels are built for **repeat operators**, not first-time onboarding tours
 - **Omit `description`, `CardDescription`, and `FieldDescription` by default.** Only include one when it communicates a non-obvious constraint, side effect, unit/format rule, or live count — never to restate the heading or summarize fields already visible on screen.
 - **Never repeat metadata in prose subtitles.** If owner, category, status, or timestamps already appear in `PageHeader` `meta`, `Facts`, or `DefinitionList`, do not paraphrase them into a header subtitle.
 - **No `"e.g. ..."` sample-data placeholders** inside inputs; use short structural labels or omit the placeholder.
+- **Three dots, never the ellipsis character**: write `...` ("Loading...", "Search..."); `tests/no-ellipsis-char.test.ts` fails on U+2026 in source. Cut-off text ends in three dots too (`app/kit.css`).
 - **No duplicate error + hint**: when a field is invalid, render `<FieldError>` in place of `<FieldDescription>`.

@@ -30,7 +30,9 @@ const LABELS = [
 
 /**
  * 24 labels in a field-wide box (max-w-sm): two lines of tags, then
- * "+N more" with all of them in a popover (searchable past 20).
+ * "+N more" with all of them in a popover (searchable past 20). The items are
+ * labels, so "+N more" is a label too and opens on hover; over EntityChips it
+ * would be a button.
  */
 export function OverflowListExample() {
   return (

@@ -41,14 +41,15 @@ export function Time({
         : mode === "stamp"
           ? fullStamp(iso, precision)
           : slot(iso, now)
+  const full =
+    precision === "minute"
+      ? `${fullStamp(iso, precision)} (to the minute)`
+      : fullStamp(iso, precision)
   return (
     <time
       dateTime={iso}
-      title={
-        precision === "minute"
-          ? `${fullStamp(iso, precision)} (to the minute)`
-          : fullStamp(iso, precision)
-      }
+      // The exact time, unless that is what is already shown.
+      title={full === text ? undefined : full}
       className={cn("whitespace-nowrap tabular-nums", className)}
     >
       {text}

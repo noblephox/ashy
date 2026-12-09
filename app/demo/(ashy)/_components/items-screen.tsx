@@ -32,6 +32,7 @@ import { LinkButton } from "@/components/kit/link-button"
 import { ListTable, type ListColumn } from "@/components/kit/list-table"
 import { Meter } from "@/components/kit/meter"
 import { MultiSelect } from "@/components/kit/multi-select"
+import { NameLine } from "@/components/kit/name-line"
 import { PageHeader } from "@/components/kit/page-header"
 import { PageSizeSelect, Pager } from "@/components/kit/pager"
 import { SearchInput } from "@/components/kit/search-input"
@@ -217,10 +218,13 @@ export function ItemsScreen({
         priority: 1,
         wrap: "clamp-2",
         cell: (row) => (
-          <div className="cell-line">
-            <span className="min-w-0 font-mono font-medium">{row.name}</span>
-            {row.tags[0] ? <Tag className="shrink-0">{row.tags[0]}</Tag> : null}
-          </div>
+          <NameLine
+            mono
+            wrap
+            trailing={row.tags[0] ? <Tag>{row.tags[0]}</Tag> : null}
+          >
+            {row.name}
+          </NameLine>
         ),
       },
       {
@@ -228,7 +232,7 @@ export function ItemsScreen({
         header: "Status",
         sort: "status",
         priority: 1,
-        width: "w-24",
+        width: "w-28",
         cell: (row) => <StatusBadge look={statusOf(ITEM_STATUS, row.status)} />,
       },
       {

@@ -12,6 +12,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
+import { titleWhenCut } from "@/components/kit/cut-text"
 import { IntentLink } from "@/components/kit/row-link"
 import {
   SidebarGroup,
@@ -280,7 +281,7 @@ export function BreadcrumbTrail({
                 ) : index === last ? (
                   <BreadcrumbPage
                     className="truncate font-medium"
-                    title={crumb.label}
+                    onPointerEnter={titleWhenCut(crumb.label)}
                   >
                     {crumb.label}
                   </BreadcrumbPage>
@@ -291,7 +292,7 @@ export function BreadcrumbTrail({
                   <BreadcrumbLink
                     render={<Link href={crumb.href} />}
                     className="max-w-48 truncate rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-                    title={crumb.label}
+                    onPointerEnter={titleWhenCut(crumb.label)}
                   >
                     {crumb.label}
                   </BreadcrumbLink>

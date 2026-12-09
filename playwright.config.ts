@@ -5,6 +5,8 @@ const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? `http://127.0.0.1:${port}`
 
 export default defineConfig({
   testDir: "e2e",
+  // Local before/after pictures (e2e/visual.spec.ts): never committed.
+  snapshotPathTemplate: ".visual/{arg}{ext}",
   use: { baseURL },
   webServer: {
     command: `PORT=${port} npm run serve`,
@@ -17,8 +19,8 @@ export default defineConfig({
     {
       name: "webkit",
       use: { ...devices["Desktop Safari"] },
-      testMatch: /(layout|row-centring|tables-matrix)\.spec\.ts/,
-      grep: /structural alignment|row text and boxes|Calendar popover|Segmented indicator|TODO-TABLES matrix/,
+      testMatch: /(layout|row-centring|tables-matrix|cell-geometry)\.spec\.ts/,
+      grep: /structural alignment|row text and boxes|Calendar popover|Segmented indicator|TODO-TABLES matrix|table cells contain/,
     },
   ],
 })

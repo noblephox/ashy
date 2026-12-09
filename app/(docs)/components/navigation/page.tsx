@@ -200,7 +200,7 @@ export default function NavigationPage() {
             A bordered h-6 pill with the kind’s icon, the name, and an arrow:
             always one line, the full name in the tooltip. Declare the kinds
             once with <code>defineEntities</code>, then{" "}
-            <code>{"<Chip to={{ kind, …params }} />"}</code> builds the URL.{" "}
+            <code>{"<Chip to={{ kind, ...params }} />"}</code> builds the URL.{" "}
             <code>muted</code> for an archived target, <code>trailing</code> for
             a short count.
           </>

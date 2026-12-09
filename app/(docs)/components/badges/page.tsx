@@ -26,8 +26,8 @@ export default function BadgesPage() {
           use={[
             <>
               The state of a record (active, degraded, failed):{" "}
-              <code>StatusBadge</code>, or <code>StatusDot</code> in dense rows
-              and legends.
+              <code>StatusBadge</code>. One form everywhere: there is no dot
+              variant.
             </>,
             <>
               Free-form labels on a record (tags, owners): <code>Tag</code>.
@@ -59,7 +59,7 @@ export default function BadgesPage() {
 
       <DocSection
         id="status-badge"
-        title="StatusBadge and StatusDot"
+        title="StatusBadge"
         description={
           <>
             A tinted fill, an icon and the backend’s own word. In-progress

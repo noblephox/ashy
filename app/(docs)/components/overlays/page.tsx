@@ -102,7 +102,7 @@ export default function OverlaysPage() {
         description={
           <>
             The ⋯ menu (☰ means navigation, never actions): a ghost{" "}
-            <code>icon-sm</code> button named “Actions for …”. Items take an
+            <code>icon-sm</code> button named “Actions for ...”. Items take an
             icon, a shortcut, an <code>href</code>; <code>destructive</code>{" "}
             items move after a separator, turn red and are followed by an Undo
             toast that restores exactly that record. <code>rowMenuOpeners</code>{" "}

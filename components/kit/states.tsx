@@ -113,7 +113,7 @@ export function ErrorState({
           className={cn(retrying && "animate-spin")}
           aria-hidden
         />
-        {retrying ? "Retrying…" : "Retry"}
+        {retrying ? "Retrying..." : "Retry"}
       </Button>
     ) : null)
   return (
@@ -153,7 +153,7 @@ export function ErrorState({
  * the table's `loading` instead.
  */
 export function LoadingState({
-  label = "Loading…",
+  label = "Loading...",
   className,
 }: {
   label?: string
@@ -234,7 +234,7 @@ export function PageSkeleton({
 }: {
   /** A title block. Off when the page already rendered its PageHeader. */
   header?: boolean
-  /** The "← Back to …" button above the title (default: on for `detail`). */
+  /** The "← Back to ..." button above the title (default: on for `detail`). */
   back?: boolean
   /** A button at the title row's right. */
   actions?: boolean
@@ -267,7 +267,7 @@ export function PageSkeleton({
       }
       role="status"
       aria-busy="true"
-      aria-label="Loading…"
+      aria-label="Loading..."
     >
       {header ? (
         <div className="grid gap-3">

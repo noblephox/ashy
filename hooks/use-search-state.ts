@@ -156,7 +156,7 @@ export function useSearchState<K extends string>(
         "",
         `${qs ? `${pathname}?${qs}` : pathname}${hash}`
       )
-      // "Back to …" returns with these filters (the trail's top entry).
+      // "Back to ..." returns with these filters (the trail's top entry).
       syncTrailUrl()
     },
     [pathname, prefix, setPending]

@@ -4,11 +4,16 @@ import { Tabs as TabsPrimitive } from "@base-ui/react/tabs"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
-import {
-  SEGMENTED_IDLE,
-  SEGMENTED_ITEM,
-  SEGMENTED_TRACK,
-} from "@/components/kit/segmented"
+// Local edit: the segmented look lives here (the bottom layer); kit/segmented reuses it.
+export const SEGMENTED_TRACK =
+  "isolate inline-flex h-8 w-fit max-w-full shrink-0 items-center gap-0.5 overflow-x-auto rounded-lg bg-muted p-0.5 text-muted-foreground no-scrollbar pointer-coarse:h-10"
+
+export const SEGMENTED_ITEM =
+  "relative inline-flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-md px-2.5 text-sm font-medium whitespace-nowrap transition-colors duration-100 outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50 pointer-coarse:h-9 [&_svg]:size-4 [&_svg]:shrink-0"
+
+export const SEGMENTED_SELECTED =
+  "bg-background text-foreground dark:bg-input/40"
+export const SEGMENTED_IDLE = "hover:text-foreground"
 
 function Tabs({
   className,

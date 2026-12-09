@@ -67,7 +67,7 @@ export default function CreateEditPattern() {
   const { fields, other } = fieldErrors(error, FIELDS)
   if (Object.keys(fields).length || other.length) {
     setServer(fields)
-    setOther(other)                       // <FormBar errors={other} …>
+    setOther(other)                       // <FormBar errors={other} ...>
     if (Object.keys(fields).length) focusFirst(fields)
     else focusFormBarStatus(form)
   } else {
@@ -125,7 +125,7 @@ export default function CreateEditPattern() {
             },
             {
               state: "Saving",
-              what: "Spinner in Save, “Saving…”. Leaving still prompts while the request is in flight.",
+              what: "Spinner in Save, “Saving...”. Leaving still prompts while the request is in flight.",
             },
             {
               state: "Refused",

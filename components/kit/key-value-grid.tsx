@@ -105,7 +105,7 @@ export function KeyValueGrid({
   labels?: Record<string, string>
   raw?: Values | null
   compare?: Values | null
-  /** One line, "mode full · limit 500 · …", for headers and table cells. */
+  /** One line, "mode full · limit 500 · ...", for headers and table cells. */
   inline?: boolean
   empty?: string
   className?: string

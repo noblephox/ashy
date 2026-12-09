@@ -65,7 +65,8 @@ describe("defineEntities / EntityChip", () => {
     )
     const link = screen.getByRole("link")
     expect(link).toHaveAttribute("href", "/users?role=admin")
-    expect(link).toHaveAttribute("title", "Admins 3")
+    // The name is readable in full: no tooltip repeating it.
+    expect(link).not.toHaveAttribute("title")
   })
 })
 
@@ -304,6 +305,39 @@ describe("OverflowList measuring", () => {
     )
     expect(visible()).toHaveLength(4)
   })
+
+  const more = () =>
+    document.querySelector<HTMLElement>(
+      "[data-slot=overflow-list] [data-overflow-more]"
+    )
+
+  it("folds labels behind a label that opens on click too", () => {
+    fakeLayout(4)
+    render(
+      <OverflowList noun="tags" max={3}>
+        {tags(6)}
+      </OverflowList>
+    )
+    expect(more()).toHaveAttribute("data-overflow-more", "label")
+    // Still a real control: keyboard and touch reach what hover shows.
+    expect(more()?.tagName).toBe("BUTTON")
+    fireEvent.click(more()!)
+    expect(screen.getByText("All 6 tags")).toBeInTheDocument()
+  })
+
+  it("folds clickable items behind a button", () => {
+    fakeLayout(4)
+    render(
+      <OverflowList noun="groups" max={3}>
+        {Array.from({ length: 6 }, (_, i) => (
+          <button key={`g${i}`} type="button">
+            group {i}
+          </button>
+        ))}
+      </OverflowList>
+    )
+    expect(more()).toHaveAttribute("data-overflow-more", "button")
+  })
 })
 
 describe("web interface guidelines (review fixes)", () => {
@@ -323,11 +357,11 @@ describe("web interface guidelines (review fixes)", () => {
 
   it("loading labels end with an ellipsis; a spinner inside a live region is hidden", () => {
     render(<Spinner />)
-    expect(screen.getByRole("status")).toHaveAccessibleName("Loading…")
+    expect(screen.getByRole("status")).toHaveAccessibleName("Loading...")
     cleanup()
-    render(<LoadingState label="Loading items…" />)
+    render(<LoadingState label="Loading items..." />)
     const region = screen.getByRole("status")
-    expect(region).toHaveTextContent("Loading items…")
+    expect(region).toHaveTextContent("Loading items...")
     expect(region.querySelector("[data-slot=spinner]")).toHaveAttribute(
       "aria-hidden",
       "true"

@@ -6,14 +6,14 @@ import { cn } from "@/lib/utils"
 
 /**
  * A link drawn as a Button (a real <a>, so it is announced as a link and
- * middle-click works). Use it for "Open …", "View all …" and other
+ * middle-click works). Use it for "Open ...", "View all ..." and other
  * navigation that reads as an action, not as words in a sentence: nothing
  * that looks like plain text is ever clickable (docs/DESIGN_GUIDELINES.md › No clickable
  * text). Same variants and sizes as Button; default outline `default` (`h-8`).
  *
  *   <LinkButton href="/jobs/new">New job</LinkButton>
  *
- * Equivalent to `<Button nativeButton={false} render={<Link href=… />}>`;
+ * Equivalent to `<Button nativeButton={false} render={<Link href=... />}>`;
  * this is the shorter form for a link with no button behaviour of its own.
  */
 export function LinkButton({

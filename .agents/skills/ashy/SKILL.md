@@ -28,6 +28,7 @@ Use this skill whenever adding or modifying screens, forms, tables, dialogs, or 
 | Dates & numbers | `DateField` (`clearable`), `DateRangeField` (`clearable` + presets), `DateTimeField`, compact-width `NumberField`, `Slider` | Native `type="date\|time\|datetime-local\|range"`, full-width digit inputs |
 | Forms & unsaved edits | `Field` + `FieldLabel` + `FieldError`, `FormBar`, `useLeaveGuard(dirty)` + `guard.done("/target")` + **`<LeaveGuardDialog guard={guard} />`** | Calling `useLeaveGuard` without `<LeaveGuardDialog />`, or skipping `guard.done()` on save |
 | Destructive actions | `ConfirmDialog` (let `onConfirm` throw on failure!) or delete + `toastUndo()` (`F6` Undo) | `window.confirm`, swallowing errors inside `ConfirmDialog` `onConfirm` |
+| Name cells | `NameLine` (`secondary` for an id, `trailing` for a `Tag`; `wrap` in a `clamp-2` column) | Hand-written `cell-line` spans, `shrink-0` on the id |
 | Metadata & KPIs | `Facts`, `StatGrid`/`Stat`, `DefinitionList` (`columns={1\|2}` in asides + `span` on tag lists), `KeyValueGrid` | Default 4-column `DefinitionList` inside narrow `MainAside` / `Sheet` / `Dialog` |
 | Formatting & time | `Time`, `useNow()`, `lib/format.ts` (`formatNumber`, `compact`, `ago`, `fullStamp`, `DASH`) | `Date.now()` or `.toLocaleString()` during render |
 | Screen states | `PageSkeleton` (match `variant="form"\|"detail"`!), `EmptyState`, `NoMatches`, `ErrorState`, `Freshness` | Blank screens, default list skeleton on forms/details, or duplicate Clear buttons next to `<NoMatches />` |
@@ -75,6 +76,7 @@ Use this skill whenever adding or modifying screens, forms, tables, dialogs, or 
   - Under `table-fixed`, every column **without** an explicit `width` splits remaining space **equally** — and `resolveTableColumnBudget` requires `flexCount * maxFlexFloor`, so leaving compact bounded columns flexible creates wide empty voids behind 1-digit numbers or short badges AND causes the budget solver to drop columns that easily fit.
   - **Give bounded, predictable columns tight explicit `width`s** matched to their header + widest cell + padding: single counts/numbers (`w-20`–`w-24`), compact status badges/regions/scopes/types (`w-24`–`w-32`), short formatted values or relative timestamps (`w-32`–`w-40`), single-chip references (`w-44`–`w-52`).
   - **Leave only the 1–2 genuinely variable / rich columns flexible** (no `width`, just `minWidth`) — e.g. the primary Name/Description/Summary column and/or a multi-chip `OverflowList` column — so 100% of leftover width flows to content that actually benefits from it.
+  - **Weight, don't widen:** when one flexible column needs more than an equal split (a name beside chip columns), give it a small `grow` (`1.25`–`1.5`; default `1`). It takes width from the other flexible columns, so a heavy weight can hide the lowest-priority column sooner.
   - **Prefer single-line density when horizontal room is available:** Don't stack short secondary identifiers or metadata into a 2-line cell while neighboring columns sit mostly empty. Either place a short identifier inline or in its own compact column, and reserve 2-line cells for genuine prose notes — giving that column enough flexible width that notes don't truncate after a few words.
   - When placing a table inside a narrower container (like `MainAside`), keep visible columns minimal (3–5) and declare `priority`/`minWidth` so the primary column never crushes below readable width.
 - **Stationary paginator on page changes:** Never call `afterPageChange` on `onPrev`/`onNext`/`onPageChange` (it scrolls the table top into view and fights `Pager`'s anchor). On server-paged tables, always derive `Pager`'s `offset`, `page`, and `pageSize` from the **loaded** response (`data.page`, `data.page_size`) — never the optimistic URL `requestedPage` — so `Pager`'s synchronous + post-commit `ResizeObserver` anchor keeps the footer in place even when the next page holds the same number of rows with different row heights.
@@ -130,7 +132,8 @@ When replacing the template showcase/demo with a real product at `/`, remove **a
 2. Delete demo-coupled unit tests: `tests/demo-store.test.ts`, `tests/neutrality.test.ts`.
 3. Remove unused `shiki` from `package.json` (and lockfile) if not used outside docs.
 4. Update `package.json` `dev` and `serve` scripts away from the deleted `/mock-backend` default URL and `SHOWCASE_MOCK=1`.
-5. Update `e2e/{a11y,layout,row-centring,themes}.spec.ts` (and remove `e2e/tables-matrix.spec.ts` if showcase routes were deleted) to target your real app routes.
+5. Keep `/studio` (`app/studio/`, `components/studio/`, `scripts/studio.mjs`): it is the kit's scratch page, not showcase.
+6. Replace the routes in `e2e/routes.ts` with your app's (the a11y, cell-geometry and visual specs read it; `tests/e2e-routes.test.ts` fails on a page it does not list), point `e2e/{layout,row-centring,themes}.spec.ts` at your routes, and remove `e2e/tables-matrix.spec.ts` and `e2e/fleet-demo.spec.ts` with the showcase.
 
 ---
 
@@ -151,6 +154,8 @@ Before finishing any UI or code change:
 npm run typecheck
 npm run lint
 npm test
+npm run kit:check
+npm run studio:check
 npm run ashy:verify
 cmp AGENTS.md CLAUDE.md && cmp AGENTS.md GEMINI.md
 NEXT_DIST_DIR=.next-check npx next build && rm -rf .next-check

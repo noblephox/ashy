@@ -189,7 +189,7 @@ export default function FeedbackPage() {
               state: "Loading",
               what: (
                 <>
-                  Freshness says “loading…” until the first answer; its icon
+                  Freshness says “loading...” until the first answer; its icon
                   spins during a refresh while the data stays on screen.
                 </>
               ),

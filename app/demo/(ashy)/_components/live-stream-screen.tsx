@@ -388,7 +388,7 @@ export function LiveStreamScreen({
             </CardHeader>
             <CardContent className="min-w-0">
               {selected ? (
-                <ScrollArea className="h-[468px] pr-3">
+                <ScrollArea className="h-117 pr-3">
                   <div className="grid min-w-0 gap-4">
                     <div className="flex flex-wrap items-center gap-2">
                       <StatusBadge

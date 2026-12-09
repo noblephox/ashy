@@ -81,7 +81,7 @@ export default function DataPage() {
           code={`page.tsx (server)   await serverDemoApi.items(query)       →  first page, rendered
    └ <ItemsScreen initial={first}>                          (client)
         useSearchState  →  filters in the URL
-        useLive(fetch, { key, initial, every: 30_000 })    →  polls /api/items…
+        useLive(fetch, { key, initial, every: 30_000 })    →  polls /api/items...
         <Freshness updatedAt loading onRefresh />`}
         />
         <Source file="app/demo/(ashy)/items/page.tsx" />

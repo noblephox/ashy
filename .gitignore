@@ -41,6 +41,7 @@ next-env.d.ts
 # playwright
 /test-results/
 /playwright-report/
+/.visual/
 
 # `npm run serve` and check builds (NEXT_DIST_DIR) land here, apart from .next
 /.next-serve/

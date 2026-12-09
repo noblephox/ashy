@@ -35,7 +35,7 @@ export function AccessTokenExample() {
         <CardDescription>
           For scripts calling this panel’s API. Send it as{" "}
           <code className="font-mono text-xs whitespace-nowrap">
-            Authorization: Bearer …
+            Authorization: Bearer ...
           </code>
         </CardDescription>
         <CardAction>

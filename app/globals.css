@@ -20,6 +20,7 @@
   --font-serif: var(--theme-font-serif, ui-serif, Georgia, serif);
   --font-mono: var(
     --theme-font-mono,
+    "Ashy Dots",
     var(--font-jetbrains-mono),
     ui-monospace,
     SFMono-Regular,
@@ -78,3 +79,14 @@
     @apply font-sans;
   }
 }
+
+/* The ellipsis glyph (U+2026) only, from a system sans font: in mono text the
+   mono font draws it one cell wide, three cramped dots. See app/kit.css. */
+@font-face {
+  font-family: "Ashy Dots";
+  src:
+    local("Helvetica Neue"), local("Arial"), local("Segoe UI"), local("Roboto"),
+    local("DejaVu Sans"), local("Liberation Sans");
+  unicode-range: U+2026;
+}
+

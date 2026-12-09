@@ -224,6 +224,15 @@ export type ColumnBudgetItem = {
   className?: string
   hideable?: boolean
   cellKind?: "menu" | "text"
+  /** A flexible column's share of the leftover width (default 1). */
+  grow?: number
+}
+
+/** A column's `grow`, or 1 when unset or not a positive number. */
+export function columnGrow(col: { grow?: number }): number {
+  return col.grow !== undefined && Number.isFinite(col.grow) && col.grow > 0
+    ? col.grow
+    : 1
 }
 
 export type ColumnBudgetOptions = {
@@ -259,26 +268,82 @@ function requiredTableWidth(
   active: readonly {
     fixedPx: number | null
     floorPx: number
+    grow?: number
   }[],
   extraFixedPx: number
 ): number {
   let fixedSum = extraFixedPx
-  let flexCount = 0
-  let maxFlexFloor = 0
+  let growSum = 0
+  let maxFloorPerShare = 0
 
   for (const col of active) {
     if (col.fixedPx !== null) {
       fixedSum += Math.max(col.fixedPx, col.floorPx)
     } else {
-      flexCount += 1
-      if (col.floorPx > maxFlexFloor) maxFlexFloor = col.floorPx
+      const grow = col.grow ?? 1
+      growSum += grow
+      if (col.floorPx / grow > maxFloorPerShare)
+        maxFloorPerShare = col.floorPx / grow
     }
   }
 
-  // Under `table-layout: fixed`, all flexible columns divide remaining space
-  // equally, so every flexible column stays >= its floor iff remaining >=
-  // flexCount * maxFlexFloor.
-  return fixedSum + flexCount * maxFlexFloor
+  // Flexible columns divide the remaining space by `grow` (equally when none
+  // is set), so each stays >= its floor iff one share >= the largest
+  // floor-per-share: remaining >= growSum * max(floor / grow).
+  return fixedSum + growSum * maxFloorPerShare
+}
+
+/**
+ * The width of each flexible column when at least one of them sets `grow`:
+ * its share of what the fixed columns leave, as a CSS length. Empty when no
+ * visible flexible column is weighted (the browser's equal split is right).
+ *
+ * `100cqw` is the `@container/table` surface, so the share is a plain length:
+ * it holds on the server's first paint and needs no measuring. (A percentage
+ * would not do: `calc()` with a percentage is `auto` on a table cell.)
+ */
+export function columnFlexShares(
+  columns: readonly ColumnBudgetItem[],
+  options?: {
+    extraFixedPx?: number
+    selectColumn?: boolean
+    rootFontPx?: number
+    hiddenIds?: ReadonlySet<string>
+  }
+): ReadonlyMap<string, { grow: number; width: string }> {
+  const rootFontPx =
+    options?.rootFontPx &&
+    Number.isFinite(options.rootFontPx) &&
+    options.rootFontPx > 0
+      ? options.rootFontPx
+      : 16
+  let fixedSum =
+    (options?.extraFixedPx ?? 0) +
+    (options?.selectColumn ? SELECT_COLUMN_REM * rootFontPx : 0)
+  const flex: { id: string; grow: number }[] = []
+  for (const col of columns) {
+    if (options?.hiddenIds?.has(col.id)) continue
+    const classPx = parseWidthClassPx(col.width, col.className, rootFontPx)
+    const fixedPx =
+      classPx !== null
+        ? classPx
+        : col.cellKind === "menu"
+          ? DEFAULT_MENU_REM * rootFontPx
+          : null
+    if (fixedPx !== null) fixedSum += Math.max(fixedPx, col.minWidth ?? 0)
+    else flex.push({ id: col.id, grow: columnGrow(col) })
+  }
+  const shares = new Map<string, { grow: number; width: string }>()
+  if (flex.length < 2 || flex.every((col) => col.grow === flex[0].grow))
+    return shares
+  const growSum = flex.reduce((sum, col) => sum + col.grow, 0)
+  const fixed = Math.round(fixedSum * 1000) / 1000
+  for (const col of flex)
+    shares.set(col.id, {
+      grow: col.grow,
+      width: `calc((100cqw - ${fixed}px) * ${col.grow} / ${growSum})`,
+    })
+  return shares
 }
 
 /**
@@ -362,6 +427,7 @@ export function resolveTableColumnBudget(
       isLegacyResponsive,
       fixedPx: effectiveFixedPx,
       floorPx,
+      grow: isFlex ? columnGrow(col) : undefined,
     }
   })
 
@@ -518,6 +584,7 @@ export function computeColumnRevealBreakpoints(
       isLegacyResponsive,
       fixedPx: effectiveFixedPx,
       floorPx,
+      grow: isFlex ? columnGrow(col) : undefined,
       ownMinPx,
     }
   })
@@ -604,6 +671,7 @@ export function buildTableBudgetCss(
  *   does not split 50/50 with the flexible Service column.
  * - Applies `minWidth` when a caller declares both a narrower fixed `width`
  *   and a larger `minWidth`.
+ * - Applies a flexible column's weighted `share` (`grow`).
  */
 export function columnHeadStyle(
   col: {
@@ -612,9 +680,14 @@ export function columnHeadStyle(
     minWidth?: number
     cellKind?: "menu" | "text"
   },
-  rootFontPx = 16
+  rootFontPx = 16,
+  /** This column's `columnFlexShares` width, when the table weights its flexible columns. */
+  share?: string
 ): React.CSSProperties | undefined {
   const fixedPx = parseWidthClassPx(col.width, col.className, rootFontPx)
+  if (share && fixedPx === null && col.cellKind !== "menu") {
+    return { width: share }
+  }
   if (col.minWidth !== undefined && fixedPx !== null && col.minWidth > fixedPx) {
     return { width: col.minWidth }
   }

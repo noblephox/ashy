@@ -145,7 +145,7 @@ export function GroupDetailScreen({ initial }: { initial: AlertGroup }) {
                 className={reEvaluating ? "animate-spin" : undefined}
                 aria-hidden
               />
-              {reEvaluating ? "Re-evaluating…" : "Re-evaluate"}
+              {reEvaluating ? "Re-evaluating..." : "Re-evaluate"}
             </Button>
             <LinkButton
               href={`/demo/groups/${group.id}/edit`}

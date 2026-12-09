@@ -58,11 +58,11 @@ export function IntentLink({
  * for you) and before the row's other controls, so Tab reaches the row first.
  *
  *   <TableRow className="row-host">
- *     <TableCell><RowLink href={`/items/${item.id}`} label={`Open ${item.name}`} />…</TableCell>
- *     …
+ *     <TableCell><RowLink href={`/items/${item.id}`} label={`Open ${item.name}`} />...</TableCell>
+ *     ...
  *   </TableRow>
  *
- *   <li className="row-host …"><RowLink href=… label=… />…</li>
+ *   <li className="row-host ..."><RowLink href=... label=... />...</li>
  *
  * Rows that open nothing get neither: no hover, no pointer, so a clickable
  * row is recognisable.

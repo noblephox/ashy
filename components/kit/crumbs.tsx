@@ -10,7 +10,7 @@ import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
  * Names a path segment in the top bar's breadcrumb from inside a page, e.g.
  * a record id with its name: `<SetCrumb segment="78" label="Nightly backup" />`.
  * Renders nothing; the name goes away when the page unmounts. Needs a
- * AshyProvider and `AppShell breadcrumb={<AshyBreadcrumb … />}`.
+ * AshyProvider and `AppShell breadcrumb={<AshyBreadcrumb ... />}`.
  */
 export function SetCrumb({
   segment,

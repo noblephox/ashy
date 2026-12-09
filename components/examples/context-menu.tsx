@@ -27,7 +27,7 @@ export function ContextMenuExample() {
           <ContextMenuShortcut>⌘C</ContextMenuShortcut>
         </ContextMenuItem>
         <ContextMenuItem
-          onClick={() => toast.add({ title: "Opening editor…", type: "info" })}
+          onClick={() => toast.add({ title: "Opening editor...", type: "info" })}
         >
           <PencilIcon aria-hidden />
           Edit item

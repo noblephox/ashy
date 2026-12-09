@@ -160,7 +160,7 @@ export function NotificationsBell({
               className="grid gap-2 p-3"
               role="status"
               aria-busy="true"
-              aria-label={`Loading ${label.toLowerCase()}…`}
+              aria-label={`Loading ${label.toLowerCase()}...`}
             >
               {Array.from({ length: 3 }, (_, i) => (
                 <Skeleton key={i} className="h-14 w-full" />

@@ -23,7 +23,7 @@ export const TONE_CLASS: Record<Tone, string> = {
   warn: "border-warn/30 bg-warn-bg text-warn-fg",
   danger: "border-destructive/25 bg-danger-bg text-danger-fg",
   info: "border-info/25 bg-info-bg text-info-fg",
-  neutral: "border-border bg-muted text-muted-foreground",
+  neutral: "border-transparent bg-label text-muted-foreground",
 }
 
 export const TONE_DOT: Record<Tone, string> = {
@@ -133,34 +133,6 @@ export function StatusBadge({
       ) : (
         (children ?? look.label)
       )}
-    </span>
-  )
-}
-
-/** The quiet form for dense tables: a dot and a word, no fill. */
-export function StatusDot({
-  look,
-  className,
-}: {
-  look: StatusLook
-  className?: string
-}) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 text-xs whitespace-nowrap",
-        className
-      )}
-    >
-      <span
-        className={cn(
-          "size-2 shrink-0 rounded-full",
-          TONE_DOT[look.tone],
-          look.busy && "animate-pulse"
-        )}
-        aria-hidden
-      />
-      {look.label}
     </span>
   )
 }

@@ -43,7 +43,7 @@ export function SkeletonExample() {
 }
 
 export function LoadingExample() {
-  return <LoadingState label="Loading history…" />
+  return <LoadingState label="Loading history..." />
 }
 
 type RecordRow = { id: string; name: string }

@@ -1,8 +1,4 @@
-import {
-  StatusBadge,
-  StatusDot,
-  defineStatuses,
-} from "@/components/kit/status-badge"
+import { StatusBadge, defineStatuses } from "@/components/kit/status-badge"
 
 const ITEM_STATUS = defineStatuses({
   active: { tone: "ok", label: "active" },
@@ -19,11 +15,6 @@ export function StatusBadgesExample() {
       <div className="flex flex-wrap gap-2">
         {looks.map((look) => (
           <StatusBadge key={look.label} look={look} />
-        ))}
-      </div>
-      <div className="flex flex-wrap gap-x-5 gap-y-2">
-        {looks.map((look) => (
-          <StatusDot key={look.label} look={look} />
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">

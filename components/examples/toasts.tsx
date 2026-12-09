@@ -32,7 +32,7 @@ export function ToastsExample() {
         variant="outline"
         onClick={() => {
           const id = toast.add({
-            title: "Syncing catalog…",
+            title: "Syncing catalog...",
             type: "loading",
             timeout: 0,
           })

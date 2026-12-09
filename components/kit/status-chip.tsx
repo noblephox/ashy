@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils"
  *   <StatusChip tone="ok" label="Synced" detail="4m ago"
  *     title="Catalogue sync" description="Re-read every hour."
  *     actions={<Button size="sm" variant="outline">Sync now</Button>}>
- *     <p className="text-xs">…</p>
+ *     <p className="text-xs">...</p>
  *   </StatusChip>
  */
 export function StatusChip({

@@ -256,7 +256,7 @@ export function FilterBar({
  *
  *   <FilterField id="state" label="State" active={states.length > 0} onClear={() => setStates([])}>
  *     <MultiSelect id="state" labelledBy="state-label" icon={<CircleDotIcon />}
- *       options={…} value={states} onChange={setStates} />
+ *       options={...} value={states} onChange={setStates} />
  *   </FilterField>
  */
 export function FilterField({

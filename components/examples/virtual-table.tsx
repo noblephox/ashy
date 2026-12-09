@@ -6,7 +6,7 @@ import { type Columns } from "@/components/kit/data-table"
 import { FilterBar } from "@/components/kit/filter-bar"
 import { SearchInput } from "@/components/kit/search-input"
 import { NoMatches } from "@/components/kit/states"
-import { StatusDot, defineStatuses } from "@/components/kit/status-badge"
+import { StatusBadge, defineStatuses } from "@/components/kit/status-badge"
 import { VirtualTable } from "@/components/kit/virtual-table"
 import { ago, num, withUnit } from "@/lib/format"
 
@@ -62,7 +62,7 @@ const columns: Columns<AuditEvent> = [
     accessorKey: "status",
     header: "Status",
     enableGlobalFilter: false,
-    cell: ({ row }) => <StatusDot look={EVENT_STATUS[row.original.status]} />,
+    cell: ({ row }) => <StatusBadge look={EVENT_STATUS[row.original.status]} />,
   },
   {
     accessorKey: "durationMs",

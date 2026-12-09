@@ -37,8 +37,30 @@ jobs:
       - name: Verify Ashy manifest
         run: npm run ashy:verify
 
+      - name: Verify kit map
+        run: npm run kit:check
+
+      - name: Verify the studio is empty
+        run: npm run studio:check
+
       - name: Production build check
         run: NEXT_DIST_DIR=.next-check npx next build
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium webkit
+
+      - name: End-to-end, layout and accessibility checks
+        run: npm run e2e
+        env:
+          CI: "1"
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: test-results/
+          retention-days: 7
 
       - name: Verify release tag matches package version
         if: startsWith(github.ref, 'refs/tags/v')

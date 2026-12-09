@@ -2,7 +2,7 @@ import { ashyStorageKey } from "@/lib/utils"
 
 /*
  * The in-app trail store (DESIGN.md §7 Shell and navigation): keeps a small
- * stack of the pages visited in this tab so "← Back to …" retraces the
+ * stack of the pages visited in this tab so "← Back to ..." retraces the
  * journey instead of always jumping to the section list.
  *
  * Kept in `lib/` (no React/component imports) so hooks such as
@@ -100,7 +100,7 @@ export function recordTrailVisit(path: string, url: string) {
  * The URL changed without a navigation (history.replaceState: a filter, a
  * sort, a search typed on the page). Next doesn't always re-render the
  * recorder for that, so the writer tells the trail: the top entry, if it is
- * this page, takes the new URL, and "Back to …" returns with those filters.
+ * this page, takes the new URL, and "Back to ..." returns with those filters.
  * `useSearchState` calls it after every write; call it after your own
  * replaceState.
  */
@@ -124,7 +124,7 @@ export function retitleTrail(path: string) {
 }
 
 /**
- * What a trail entry was, for "Back to …": the page's own title (its
+ * What a trail entry was, for "Back to ...": the page's own title (its
  * `metadata.title`, before the template's suffix), else "previous page".
  * Give detail pages a title that says what they are ("Invoice 2041"), and
  * the button reads "Back to Invoice 2041".

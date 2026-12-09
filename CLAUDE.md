@@ -18,6 +18,12 @@ when editing one, copy the exact change to the other two in the same commit.
   instruction contribution flows, and SemVer GitHub Release versioning (`ashy.manifest.json`, `scripts/ashy.mjs`).
 - **[docs/AGENT_SETUP.md](./docs/AGENT_SETUP.md)** & **[.agents/skills/ashy/SKILL.md](./.agents/skills/ashy/SKILL.md)** —
   Local coding-agent setup (shadcn CLI v4, pinned `shadcn` & TanStack Table v9 skills, optional MCP), kit-first routing, implementation pitfalls, and downstream cleanup checklist.
+- **[docs/KIT_MAP.md](./docs/KIT_MAP.md)** & **[.agents/skills/ashy-fix/SKILL.md](./.agents/skills/ashy-fix/SKILL.md)** —
+  Layers, component families, their invariants and guards; and the procedure for fixing the kit itself
+  (reproduce, place, scope with `npm run kit:map -- <name>`, guard, fix at the owner, log in `ISSUES.md`).
+- **`/studio`** (`components/studio/studio.tsx`, `app/studio/`) — the scratch page for judging a look in the
+  real app: build Specimens and tweaks there while deciding, never in a chat mock. It is **empty in every
+  commit**: `npm run studio:reset` before committing; `npm run studio:check` (and CI) fails otherwise.
 - **Next.js 16 docs**: `node_modules/next/dist/docs/` (`params`, `searchParams`, `cookies()`,
   and `headers()` are async; middleware is `proxy.ts`; there is no `next lint`).
 
@@ -54,9 +60,12 @@ when editing one, copy the exact change to the other two in the same commit.
 - **Kit-level improvements**: whenever a bug or repeated agent mistake belongs to the Ashy kit
   rather than one downstream project, follow `IMPROVE.md` (Code Bug vs. Instructions Bug flow)
   and keep `ashy.manifest.json` up to date via `npm run ashy:manifest`.
+- **Fix the owner, not the screen**: a problem in this repository goes through
+  `.agents/skills/ashy-fix/SKILL.md`. Screens never override the kit (no hand-tuned pixel classes,
+  no raw `<table>`, no Base UI imports: enforced by ESLint); open problems live in `ISSUES.md`.
 
 ## Definition of Done
 
-- `npm run typecheck`, `npm run lint`, `npm test`, `npm run ashy:verify`, and `NEXT_DIST_DIR=.next-check npx next build` pass with 0 errors/warnings.
+- `npm run typecheck`, `npm run lint`, `npm test`, `npm run kit:check`, `npm run studio:check`, `npm run ashy:verify`, and `NEXT_DIST_DIR=.next-check npx next build` pass with 0 errors/warnings.
 - `cmp AGENTS.md CLAUDE.md && cmp AGENTS.md GEMINI.md` passes.
 - UI changes checked in a real browser across desktop/tablet/mobile and multiple themes in light & dark mode, plus `npm run e2e`.

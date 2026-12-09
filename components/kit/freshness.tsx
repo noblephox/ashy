@@ -121,7 +121,7 @@ export function Freshness({
               ? "update failed"
               : `update failed · ${age(seconds)} old`
           : updatedAt === null
-            ? "loading…"
+            ? "loading..."
             : seconds === null
               ? "\u00A0"
               : `updated ${age(seconds)} ago`}

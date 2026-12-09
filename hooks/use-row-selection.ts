@@ -44,7 +44,7 @@ export type RowSelection = {
  * The page owns it, so the bulk bar's actions can read it:
  *
  *   const selection = useRowSelection({ resetKey: `${query}|${state}`, rowIds })
- *   <DataTable selection={selection} bulkActions={(ids) => …} … />
+ *   <DataTable selection={selection} bulkActions={(ids) => ...} ... />
  *
  * - `resetKey`: anything the filter is made of; a change clears.
  * - `rowIds`: every row id the table has (client tables). Selected ids not in

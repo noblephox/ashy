@@ -15,6 +15,7 @@ export function SortHead({
   colId,
   colSpan,
   style,
+  grow,
   className,
   onSort,
   children,
@@ -26,6 +27,8 @@ export function SortHead({
   colId?: string
   colSpan?: number
   style?: React.CSSProperties
+  /** The column's weight among the flexible columns (`data-grow`); set only in a weighted table. */
+  grow?: number
   className?: string
   /** Makes the head a sort button; omit for a plain head. */
   onSort?: (event: React.MouseEvent<HTMLButtonElement>) => void
@@ -34,6 +37,7 @@ export function SortHead({
   return (
     <TableHead
       data-col-id={colId}
+      data-grow={grow}
       colSpan={colSpan}
       style={style}
       aria-sort={

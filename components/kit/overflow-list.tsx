@@ -1,14 +1,10 @@
 "use client"
 
-import {
-  Children,
-  isValidElement,
-  useId,
-  useRef,
-  useState,
-} from "react"
+import { Children, isValidElement, useId, useRef, useState } from "react"
+import { flushSync } from "react-dom"
 
 import { FadeScroll } from "@/components/kit/capped-list"
+import { TAG_CLASS } from "@/components/kit/tag"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -23,18 +19,26 @@ import { cn } from "@/lib/utils"
 /** Gap between items (`gap-1`), in px. */
 const GAP = 4
 /**
- * Below this a squeezed first chip says nothing ("Stre…"): the cell shows one
+ * Below this a squeezed first chip says nothing ("Stre..."): the cell shows one
  * summary button ("50 tags") instead.
  */
 const MIN_SQUEEZE = 96
+/** Room after a label-shaped fold control for its stack of cards (app/kit.css). */
+const STACK_ROOM = "pr-2.5"
 /** The measuring copy holds at most this many items per line (DOM size at 100+). */
 const PROBE_PER_LINE = 16
 
 /**
  * THE chip / badge list (docs/DESIGN_GUIDELINES.md §7 Lists): items wrap to at most
- * `lines` lines (default 2), then one outline `xs` "+N more" button whose
- * popover lists **all** of them (searchable past `searchAt`, default 20).
+ * `lines` lines (default 2), then one "+N more" control whose popover lists
+ * **all** of them (searchable past `searchAt`, default 20).
  * 100 chips never grow a row or a field past two lines.
+ *
+ * The control looks like what it folds, so a reader can tell text from
+ * actions at a glance. Over labels (Tag, StatusBadge) it is a label: it
+ * paints like a tag and opens on hover (and on click, tap or Enter). Over
+ * links and buttons (EntityChip) it is an outline button that opens on click.
+ * The list works this out from its items; there is nothing to pass.
  *
  * Children are the items (keyed elements; serialisable, so a Server
  * Component can render it). `texts` (same order) feeds the popover search.
@@ -93,6 +97,8 @@ export function OverflowList({
   // item is squeezed (its chip truncates) instead of hiding every item.
   const [squeeze, setSqueeze] = useState<number | null>(null)
   const [measured, setMeasured] = useState(false)
+  // Whether the items are things to click (links, buttons) or to read.
+  const [clickable, setClickable] = useState(false)
   const wrap = useRef<HTMLDivElement>(null)
   const probe = useRef<HTMLUListElement>(null)
 
@@ -110,6 +116,9 @@ export function OverflowList({
       const children = Array.from(list.children) as HTMLElement[]
       const button = children[children.length - 1]
       const chips = children.slice(0, -1)
+      setClickable(
+        chips.some((el) => el.querySelector("a[href], button, [role='button']"))
+      )
       const w = (el: HTMLElement) => el.getBoundingClientRect().width
       const buttonWidth = w(button)
       const tops: number[] = []
@@ -136,7 +145,7 @@ export function OverflowList({
       if (next === 0 && n > 0) {
         // Keep the first item and let it shrink so "+N more" fits beside
         // it; when that leaves it unreadable, show one summary button
-        // ("50 tags", same popover) instead of a chip reading "Stre…".
+        // ("50 tags", same popover) instead of a chip reading "Stre...".
         next = 1
         const room = Math.floor(width - GAP - buttonWidth)
         if (n > 1 && w(chips[0]) > room) {
@@ -150,22 +159,19 @@ export function OverflowList({
     }
     measure()
     if (typeof ResizeObserver === "undefined") return
-    let raf = 0
-    const observer = new ResizeObserver(() => {
-      cancelAnimationFrame(raf)
-      raf = requestAnimationFrame(measure)
-    })
+    // Re-fold in the same frame the width changed (ResizeObserver runs after
+    // layout, before paint): while a sidebar animates, the list never paints
+    // a frame with the old fold at the new width.
+    const observer = new ResizeObserver(() => flushSync(measure))
     observer.observe(host)
-    return () => {
-      cancelAnimationFrame(raf)
-      observer.disconnect()
-    }
-  }, [signature, lines, cap, n])
+    return () => observer.disconnect()
+  }, [signature, lines, cap, n, clickable])
 
   if (!n) return empty ? <>{empty}</> : null
   const rest = n - fit
   // "+N more" shares its line's height: 28px items (filter chips) get `sm`.
   const moreSize = itemHeight >= 28 ? "sm" : "xs"
+  const kind = clickable ? "button" : "label"
   const clip = lines * itemHeight + (lines - 1) * GAP
   return (
     <div
@@ -186,8 +192,8 @@ export function OverflowList({
               {item}
             </li>
           ))}
-          <li className="flex">
-            <MoreButton count={n} size={moreSize} />
+          <li className={cn("flex", kind === "label" && STACK_ROOM)}>
+            <MoreControl kind={kind} count={n} size={moreSize} />
           </li>
         </ul>
       </div>
@@ -195,13 +201,28 @@ export function OverflowList({
         data-slot="overflow-list"
         data-lines={lines}
         aria-label={ariaLabel ?? noun}
-        className="flex min-w-0 flex-wrap items-center gap-1"
-        style={measured ? undefined : { maxHeight: clip, overflow: "clip" }}
+        // One line (a table cell) never wraps once measured: if the cell
+        // narrows faster than the fold catches up, the last chip is cut at
+        // the edge for that frame; the row never grows.
+        className={cn(
+          "flex min-w-0 items-center gap-1",
+          measured && lines === 1 ? "flex-nowrap" : "flex-wrap"
+        )}
+        style={
+          !measured
+            ? { maxHeight: clip, overflow: "clip" }
+            : lines === 1
+              ? { overflowX: "clip", overflowClipMargin: 3 }
+              : undefined
+        }
       >
         {items.slice(0, fit).map((item, i) => (
           <li
             key={i}
-            className="flex min-w-0"
+            className={cn(
+              "flex min-w-0",
+              measured && lines === 1 && "shrink-0"
+            )}
             style={
               i === 0 && squeeze !== null ? { maxWidth: squeeze } : undefined
             }
@@ -210,8 +231,9 @@ export function OverflowList({
           </li>
         ))}
         {rest > 0 ? (
-          <li className="flex shrink-0">
+          <li className={cn("flex shrink-0", kind === "label" && STACK_ROOM)}>
             <AllPopover
+              kind={kind}
               size={moreSize}
               items={items}
               texts={texts}
@@ -227,19 +249,51 @@ export function OverflowList({
   )
 }
 
-function MoreButton({
+/**
+ * The fold control. `label`: a tag-shaped button (it reads as one more label,
+ * yet keyboard and touch still reach it). `button`: an outline button.
+ */
+function MoreControl({
+  kind,
   count,
+  size,
   children,
+  className,
   ...props
-}: { count: number } & React.ComponentProps<typeof Button>) {
+}: {
+  kind: "label" | "button"
+  count: number
+  size: "xs" | "sm"
+} & React.ComponentProps<"button">) {
+  const text = children ?? `+${num(count)} more`
+  if (kind === "label")
+    return (
+      <button
+        type="button"
+        data-overflow-more="label"
+        className={cn(
+          TAG_CLASS,
+          "cursor-default bg-label text-label-fg tabular-nums outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 aria-expanded:text-foreground",
+          className
+        )}
+        {...props}
+      >
+        {text}
+      </button>
+    )
   return (
     <Button
       variant="outline"
-      size="xs"
-      className="shrink-0 tabular-nums"
+      size={size}
+      data-overflow-more="button"
+      // The chip's outline, so a fold button and the chips beside it match.
+      className={cn(
+        "shrink-0 border-action-line bg-transparent tabular-nums hover:bg-wash aria-expanded:bg-wash dark:border-action-line dark:bg-transparent dark:hover:bg-wash dark:aria-expanded:bg-wash",
+        className
+      )}
       {...props}
     >
-      {children ?? `+${num(count)} more`}
+      {text}
     </Button>
   )
 }
@@ -252,7 +306,9 @@ function AllPopover({
   summary = false,
   searchAt,
   size,
+  kind,
 }: {
+  kind: "label" | "button"
   size: "xs" | "sm"
   items: React.ReactNode[]
   texts?: readonly string[]
@@ -274,8 +330,13 @@ function AllPopover({
   return (
     <Popover onOpenChange={(open) => (open ? null : setQuery(""))}>
       <PopoverTrigger
+        // A label is read, not pressed: pointing at it is enough to see the rest.
+        openOnHover={kind === "label"}
+        delay={120}
+        closeDelay={120}
         render={
-          <MoreButton
+          <MoreControl
+            kind={kind}
             count={rest}
             size={size}
             aria-label={
@@ -285,20 +346,23 @@ function AllPopover({
             }
           >
             {summary ? `${num(items.length)} ${noun}` : undefined}
-          </MoreButton>
+          </MoreControl>
         }
       />
       <PopoverContent
         align="start"
-        // Sized to its chips (a two-chip list is not 24rem wide), capped; a
+        // Sized to its chips, capped: two labels make a two-label popup. A
         // searchable one keeps one width so typing doesn't resize it.
         collisionPadding={16}
         className={cn(
-          "max-w-[min(24rem,calc(100vw-2rem))] gap-2 p-3",
-          searchable ? "w-[min(24rem,calc(100vw-2rem))]" : "w-fit min-w-56"
+          "max-w-[min(24rem,calc(100vw-2rem))] gap-1.5 p-2",
+          searchable ? "w-[min(24rem,calc(100vw-2rem))]" : "w-fit"
         )}
       >
-        <p id={`${id}-title`} className="text-xs text-muted-foreground">
+        <p
+          id={`${id}-title`}
+          className="px-0.5 text-[11px] leading-4 text-muted-foreground"
+        >
           All {num(items.length)} {noun}
         </p>
         {searchable ? (

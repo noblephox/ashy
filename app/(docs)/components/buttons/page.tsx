@@ -110,7 +110,7 @@ export default function ButtonsPage() {
                 <>
                   A <code>Spinner</code> replaces the icon and the button is
                   disabled until the request returns. The label keeps its verb
-                  (“Saving…”).
+                  (“Saving...”).
                 </>
               ),
             },

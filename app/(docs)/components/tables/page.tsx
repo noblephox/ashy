@@ -16,6 +16,7 @@ import { ColumnVisibilityExample } from "@/components/examples/column-visibility
 import { DataTableExample } from "@/components/examples/data-table"
 import { FilterBarExample } from "@/components/examples/filter-bar"
 import { ListTableExample } from "@/components/examples/list-table"
+import { NameLineExample } from "@/components/examples/name-line"
 import { VirtualTableExample } from "@/components/examples/virtual-table"
 
 export const metadata: Metadata = { title: "Tables" }
@@ -208,6 +209,22 @@ export default function TablesPage() {
           className="p-3 sm:p-4"
         >
           <VirtualTableExample />
+        </Example>
+      </DocSection>
+
+      <DocSection
+        id="name-line"
+        title="Name cells"
+        description={
+          <>
+            A name with an id or a tag beside it is a <code>NameLine</code>,
+            never hand-written spans. When the column is narrow the id
+            truncates first and the name last.
+          </>
+        }
+      >
+        <Example file="components/examples/name-line.tsx">
+          <NameLineExample />
         </Example>
       </DocSection>
 

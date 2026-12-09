@@ -88,7 +88,8 @@ describe("Pass #14 kit bug fixes (GEN-90..GEN-93)", () => {
     expect(dt.className).toContain("truncate")
     expect(dt.className).toContain("h-4")
     expect(dt.className).toContain("leading-4")
-    expect(dt).toHaveAttribute("title", "Active series")
+    // Readable in full: no tooltip repeating it (tests/cut-text.test.tsx).
+    expect(dt).not.toHaveAttribute("title")
 
     const statGrid = container.querySelector('[data-slot="stat-grid"]')
     const statGridList = container.querySelector('[data-slot="stat-grid-list"]')

@@ -745,7 +745,7 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
             Discard
           </Button>
           <Button type="submit" disabled={!dirty || saving}>
-            {saving ? "Saving…" : "Save settings"}
+            {saving ? "Saving..." : "Save settings"}
           </Button>
         </FormBar>
       </form>

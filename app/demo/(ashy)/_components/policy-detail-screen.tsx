@@ -4,10 +4,7 @@ import { useCallback, useMemo, useState } from "react"
 import { BracesIcon, SlidersHorizontalIcon } from "lucide-react"
 
 import { fleetApi } from "@/app/demo/_lib/fleet-api"
-import {
-  CHECK_MODE_MAP,
-  fleetEntities,
-} from "@/app/demo/_lib/fleet-entities"
+import { CHECK_MODE_MAP, fleetEntities } from "@/app/demo/_lib/fleet-entities"
 import type {
   CheckMode,
   FleetPolicy,
@@ -17,6 +14,7 @@ import { CopyButton } from "@/components/kit/copy-button"
 import { SetCrumb } from "@/components/kit/crumbs"
 import { DataTable, type Columns } from "@/components/kit/data-table"
 import { Facts } from "@/components/kit/facts"
+import { NameLine } from "@/components/kit/name-line"
 import { NumberField } from "@/components/kit/number-field"
 import { PageHeader, Section } from "@/components/kit/page-header"
 import { RowMenu, rowMenuOpeners } from "@/components/kit/row-menu"
@@ -152,14 +150,9 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
         header: "Check",
         meta: { hideable: false, priority: 1, minWidth: 200 },
         cell: ({ row }) => (
-          <div className="cell-line">
-            <span className="min-w-0 truncate font-medium">
-              {row.original.checkLabel}
-            </span>
-            <span className="shrink-0 font-mono text-xs text-muted-foreground">
-              {row.original.unit}
-            </span>
-          </div>
+          <NameLine secondary={row.original.unit}>
+            {row.original.checkLabel}
+          </NameLine>
         ),
       },
       {
@@ -454,7 +447,7 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
                 Cancel
               </Button>
               <Button type="submit" disabled={savingEntry || !lastEntry}>
-                {savingEntry ? "Saving…" : "Save override"}
+                {savingEntry ? "Saving..." : "Save override"}
               </Button>
             </SheetFooter>
           </form>

@@ -19,7 +19,7 @@ export type { CodeLanguage, CompletionSource } from "./code-editor-impl"
 const loading = () => (
   <div role="status" className="grid content-start gap-2 p-3">
     {/* A live region reads its contents, not its label. */}
-    <span className="sr-only">Loading the editor…</span>
+    <span className="sr-only">Loading the editor...</span>
     <Skeleton className="h-3 w-2/3" />
     <Skeleton className="h-3 w-1/2" />
     <Skeleton className="h-3 w-3/5" />

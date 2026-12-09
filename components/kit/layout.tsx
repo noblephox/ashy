@@ -43,8 +43,8 @@ const ASIDE_WIDTH = {
  * than the window (a list): then it just sits beside main and scrolls with
  * the page. `asideFirst` puts it above main on phones (a status summary).
  *
- *   <MainAside aside={<LiveStatus … />}>
- *     <EditForm … />
+ *   <MainAside aside={<LiveStatus ... />}>
+ *     <EditForm ... />
  *   </MainAside>
  */
 /** THE sticky offset for every aside / TOC that stays in view (one value app-wide). */
@@ -117,7 +117,7 @@ const MIN_WIDTH = {
  * page's 32px section gap).
  *
  *   <CardGrid min="20rem" cols={3}>
- *     <Card>…</Card><Card>…</Card><Card>…</Card>
+ *     <Card>...</Card><Card>...</Card><Card>...</Card>
  *   </CardGrid>
  */
 export function CardGrid({

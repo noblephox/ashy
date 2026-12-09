@@ -121,9 +121,9 @@ export const serverItemsApi = createItemsApi(backend)`,
       "Create an app/(panel)/ route group with AppShell in layout.tsx, plus loading.tsx, error.tsx, and not-found.tsx. Start from the Workspace demo routes under app/demo/(ashy)/ as a reference, and remove app/(docs)/ and app/demo/ once your own routes take over /.",
     code: `app/(panel)/
   layout.tsx             <AshyProvider> + <AppShell>
-  loading.tsx            <PageSkeleton … />
+  loading.tsx            <PageSkeleton ... />
   error.tsx              <ErrorState error={error} onRetry={refresh + reset} />
-  not-found.tsx          <EmptyState … />
+  not-found.tsx          <EmptyState ... />
   page.tsx               Overview (Server Component)
   items/page.tsx         List: server initial fetch → client view with useLive
   items/new/page.tsx     Create form with FormBar + useLeaveGuard

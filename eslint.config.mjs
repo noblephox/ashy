@@ -50,13 +50,13 @@ const LINK_AND_CLICK_RULES = [
     selector:
       "JSXElement[openingElement.name.name=/^(Link|IntentLink)$/]:not(JSXAttribute[name.name='render'] JSXElement)",
     message:
-      "No clickable text: use RowLink (a whole row), LinkButton or a Button with render={<Link … />} (docs/DESIGN_GUIDELINES.md §3).",
+      "No clickable text: use RowLink (a whole row), LinkButton or a Button with render={<Link ... />} (docs/DESIGN_GUIDELINES.md §3).",
   },
   {
     selector:
       "JSXOpeningElement[name.name='a']:not(JSXAttribute[name.name='render'] JSXOpeningElement) > JSXAttribute[name.name='href']",
     message:
-      "No clickable text: an <a href> needs to be a Button (render={<a … />}) or a LinkButton (docs/DESIGN_GUIDELINES.md §3).",
+      "No clickable text: an <a href> needs to be a Button (render={<a ... />}) or a LinkButton (docs/DESIGN_GUIDELINES.md §3).",
   },
   {
     selector:
@@ -70,6 +70,40 @@ const LINK_AND_CLICK_RULES = [
       'Use SearchInput from components/kit/search-input instead of a raw type="search" input (docs/DESIGN_GUIDELINES.md §5).',
   },
 ]
+
+// Screens compose the kit; they do not re-tune it (docs/KIT_MAP.md, "Layers").
+const SCREEN_FILES = ["app/**/*.tsx", "components/examples/**/*.tsx"]
+const SCREEN_IGNORES = ["app/(docs)/**", "app/layout.tsx"]
+
+const ARBITRARY_PX_RE = "/(^|\\s|:)-?[a-z][a-z-]*-\\[-?[0-9.]+px\\]/"
+
+const SCREEN_RULES = [
+  {
+    selector: `${STYLE_HOST} :matches(Literal[value=${ARBITRARY_PX_RE}], TemplateElement[value.raw=${ARBITRARY_PX_RE}])`,
+    message:
+      "No hand-tuned pixel sizes in screens (w-[113px]): use the spacing scale, a kit prop, or fix the kit component that needs the nudge (docs/KIT_MAP.md).",
+  },
+  {
+    selector: "JSXOpeningElement[name.name=/^(table|thead|tbody|tr|td|th)$/]",
+    message:
+      "No raw <table> in screens: use ListTable or DataTable from components/kit (docs/DESIGN_GUIDELINES.md §6).",
+  },
+]
+
+const SCREEN_IMPORT_RULES = {
+  patterns: [
+    {
+      group: ["@base-ui/react", "@base-ui/react/*"],
+      message:
+        "Screens use components/kit and components/ui, never Base UI directly (docs/KIT_MAP.md).",
+    },
+    {
+      group: ["@/components/ui/table"],
+      message:
+        "Screens use ListTable or DataTable from components/kit, not the bare table primitive (docs/DESIGN_GUIDELINES.md §6).",
+    },
+  ],
+}
 
 const LINK_AND_UI_FILES = [
   "components/kit/entity-chip.tsx",
@@ -90,6 +124,55 @@ const eslintConfig = defineConfig([
         "error",
         ...LINK_AND_CLICK_RULES,
         ...SHARED_STYLE_AND_CONTROL_RULES,
+      ],
+    },
+  },
+  // Screens: the same rules, plus the ones that keep them on the kit.
+  {
+    files: SCREEN_FILES,
+    ignores: SCREEN_IGNORES,
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...LINK_AND_CLICK_RULES,
+        ...SHARED_STYLE_AND_CONTROL_RULES,
+        ...SCREEN_RULES,
+      ],
+      "no-restricted-imports": ["error", SCREEN_IMPORT_RULES],
+    },
+  },
+  // Layers point one way: ui never reaches up into kit, kit and lib never into screens.
+  {
+    files: ["components/ui/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@/components/kit/*", "@/app/*", "@/components/examples/*"],
+              message:
+                "components/ui is the bottom layer: it cannot import the kit or screens (docs/KIT_MAP.md).",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ["components/kit/**", "hooks/**", "lib/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@/app/*", "@/components/examples/*", "@/components/docs/*"],
+              message:
+                "The kit never imports screens, examples or docs (docs/KIT_MAP.md).",
+            },
+          ],
+        },
       ],
     },
   },

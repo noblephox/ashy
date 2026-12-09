@@ -21,6 +21,7 @@ import {
 import { CappedList } from "@/components/kit/capped-list"
 import { DataTable, type Columns } from "@/components/kit/data-table"
 import { FilterBar, FilterField } from "@/components/kit/filter-bar"
+import { NameLine } from "@/components/kit/name-line"
 import { PageHeader } from "@/components/kit/page-header"
 import { SearchInput } from "@/components/kit/search-input"
 import { SelectField } from "@/components/kit/select-field"
@@ -271,16 +272,15 @@ export function SchedulesScreen({
           wrap: "clamp-2",
         },
         cell: ({ row }) => (
-          <div className="cell-line">
-            <span className="min-w-0 font-mono font-medium">
-              {row.original.name}
-            </span>
-            {!row.original.enabled ? (
-              <Tag variant="dashed" className="shrink-0">
-                Paused
-              </Tag>
-            ) : null}
-          </div>
+          <NameLine
+            mono
+            wrap
+            trailing={
+              !row.original.enabled ? <Tag variant="dashed">Paused</Tag> : null
+            }
+          >
+            {row.original.name}
+          </NameLine>
         ),
       },
       {
@@ -451,9 +451,7 @@ export function SchedulesScreen({
                 label="Active schedules"
                 value={num(activeCount)}
                 hint={
-                  pausedCount > 0
-                    ? `${num(pausedCount)} paused`
-                    : "All enabled"
+                  pausedCount > 0 ? `${num(pausedCount)} paused` : "All enabled"
                 }
               />
               <Stat
@@ -515,12 +513,9 @@ export function SchedulesScreen({
                   <div
                     role="grid"
                     aria-label="7 by 24 UTC schedule heatmap"
-                    className="grid min-w-[680px] grid-cols-[3rem_repeat(24,minmax(0,1fr))] gap-1"
+                    className="grid min-w-170 grid-cols-[3rem_repeat(24,minmax(0,1fr))] gap-1"
                   >
-                    <div
-                      role="row"
-                      className="contents"
-                    >
+                    <div role="row" className="contents">
                       <div
                         role="columnheader"
                         className="flex items-center text-[0.6875rem] font-medium text-muted-foreground"

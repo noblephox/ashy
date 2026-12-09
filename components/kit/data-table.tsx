@@ -102,6 +102,8 @@ export const tableKit = tableFeatures({
     width?: string
     /** Minimum readable width floor in px enforced by the responsive column budget. */
     minWidth?: number
+    /** A flexible (widthless) column's share of the leftover width; default 1. */
+    grow?: number
     className?: string
     /** The Columns menu's name for it, when `header` isn't a plain string. */
     label?: string
@@ -463,6 +465,7 @@ export function DataTable<TData extends RowData>({
         className: meta?.className,
         hideable: meta?.hideable !== false && column.enableHiding !== false,
         cellKind: meta?.cellKind,
+        grow: meta?.grow,
       })
     }
     return items
@@ -473,7 +476,9 @@ export function DataTable<TData extends RowData>({
     leafColumns.some(({ id: colId, column }) => {
       if (visibility.hidden.has(colId)) return false
       const m = column.meta
-      return Boolean(m?.wrap || m?.width || m?.priority || m?.minWidth)
+      return Boolean(
+        m?.wrap || m?.width || m?.priority || m?.minWidth || m?.grow
+      )
     })
   const hasBudgetRules =
     useFixedLayout ||
@@ -700,15 +705,20 @@ export function DataTable<TData extends RowData>({
                 ) : null}
                 {group.headers.map((header) => {
                   const meta = header.column.columnDef.meta
+                  const share =
+                    !header.isPlaceholder && header.colSpan === 1
+                      ? budget.flexShares.get(header.column.id)
+                      : undefined
                   const headStyle =
                     !header.isPlaceholder && header.colSpan === 1
-                      ? columnHeadStyle(meta ?? {}, budget.rootFontPx)
+                      ? columnHeadStyle(meta ?? {}, budget.rootFontPx, share?.width)
                       : undefined
                   return (
                     <SortHead
                       key={header.id}
                       colId={header.column.id}
                       style={headStyle}
+                      grow={share?.grow}
                       sorted={header.column.getIsSorted()}
                       align={meta?.align}
                       className={tableHeadClass({
@@ -749,7 +759,7 @@ export function DataTable<TData extends RowData>({
               rows.map((row) => {
                 const cells = row.getVisibleCells()
                 // The row link goes in the first cell that shows at every
-                // width (never the checkbox, never a `hidden md:…` column).
+                // width (never the checkbox, never a `hidden md:...` column).
                 const linkAt = Math.max(
                   0,
                   cells.findIndex(

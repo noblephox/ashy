@@ -455,14 +455,14 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
   selectRowHeights.forEach((h, i) => {
     expect(h).toBeLessThanOrEqual(normalRowHeights[i] + 1)
   })
-  // The bar is in the edit-style footer band from the moment Select Mode starts…
+  // The bar is in the edit-style footer band from the moment Select Mode starts...
   const bulkBar = page.getByRole("region", { name: "Bulk actions" })
   await expect(bulkBar).toBeVisible()
   expect(
     await bulkBar.evaluate((el) => Boolean(el.closest("#shell-foot")))
   ).toBe(true)
   await expect(bulkBar).toContainText("1 item selected")
-  // …and clicking another row ticks it and increments the count.
+  // ...and clicking another row ticks it and increments the count.
   await page.locator("tbody tr [data-row-link]").nth(1).click()
   await expect(bulkBar).toContainText("2 items selected")
   // Filters and table head have not moved or resized.

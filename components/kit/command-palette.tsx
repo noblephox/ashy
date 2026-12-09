@@ -46,7 +46,7 @@ const isMac = () =>
  *   there is one). Never while typing; inside the palette `/` and `d` are
  *   just letters typed into its search.
  * - Entity searches run as you type (debounced, aborted when superseded),
- *   grouped under the entity's name, with a "Search items for '…'" row
+ *   grouped under the entity's name, with a "Search items for '...'" row
  *   when the source gives a `listHref`.
  * - Enter runs the highlighted row; the palette closes first, then the
  *   command runs, so a command that opens a dialog gets the focus.

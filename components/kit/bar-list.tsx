@@ -1,3 +1,4 @@
+import { CutText } from "@/components/kit/cut-text"
 import { cn } from "@/lib/utils"
 
 export type Bar = {
@@ -23,7 +24,7 @@ export type Bar = {
  * is the whole label).
  *
  *   <h3 id="time-per-step">Time per step</h3>
- *   <BarList labelledBy="time-per-step" bars={steps.map(…)} />
+ *   <BarList labelledBy="time-per-step" bars={steps.map(...)} />
  */
 export function BarList({
   bars,
@@ -46,9 +47,7 @@ export function BarList({
             key={bar.key}
             className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 text-sm @md:col-span-3 @md:grid-cols-subgrid"
           >
-            <span className="truncate" title={bar.label}>
-              {bar.label}
-            </span>
+            <CutText text={bar.label}>{bar.label}</CutText>
             <span className="text-right text-xs whitespace-nowrap text-muted-foreground tabular-nums @md:order-last">
               {bar.value}
             </span>

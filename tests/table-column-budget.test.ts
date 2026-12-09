@@ -8,6 +8,7 @@ import {
 import {
   SELECT_COLUMN_WIDTH,
   buildTableBudgetCss,
+  columnFlexShares,
   columnHeadStyle,
   computeColumnRevealBreakpoints,
   parseLegacyResponsiveVisibility,
@@ -337,5 +338,96 @@ describe("resolveTableColumnBudget", () => {
     expect(css).toContain(
       '[data-table-budget="tbl-legacy"] :is(th,td)[data-col-id="details"]{display:none}@media (min-width:1024px){@container table (min-width:432px){[data-table-budget="tbl-legacy"] :is(th,td)[data-col-id="details"]{display:table-cell}}}'
     )
+  })
+})
+
+describe("column grow (weighted flexible columns)", () => {
+  const WEIGHTED: ColumnBudgetItem[] = [
+    { id: "service", priority: 1, minWidth: 180, grow: 2, hideable: false },
+    { id: "level", priority: 1, width: "w-28" }, // 112
+    { id: "checks", priority: 2, minWidth: 160 },
+    { id: "groups", priority: 2, minWidth: 160 },
+    { id: "fired", priority: 1, width: "w-36" }, // 144
+  ]
+
+  it("gives each flexible column its share of what the fixed columns leave", () => {
+    const shares = columnFlexShares(WEIGHTED)
+    expect([...shares.keys()]).toEqual(["service", "checks", "groups"])
+    expect(shares.get("service")).toEqual({
+      grow: 2,
+      width: "calc((100cqw - 256px) * 2 / 4)",
+    })
+    expect(shares.get("checks")?.width).toBe("calc((100cqw - 256px) * 1 / 4)")
+  })
+
+  it("counts the select column and leaves hidden columns out", () => {
+    const shares = columnFlexShares(WEIGHTED, {
+      selectColumn: true,
+      hiddenIds: new Set(["groups", "level"]),
+    })
+    // 144 (fired) + 40 (select); service 2 + checks 1.
+    expect(shares.get("service")?.width).toBe("calc((100cqw - 184px) * 2 / 3)")
+    expect(shares.has("groups")).toBe(false)
+  })
+
+  it("is empty when no flexible column is weighted, so unweighted tables are untouched", () => {
+    expect(columnFlexShares(MATRIX_COLUMNS).size).toBe(0)
+    expect(
+      columnFlexShares(WEIGHTED.map((c) => ({ ...c, grow: undefined }))).size
+    ).toBe(0)
+    // Equal weights are an equal split too.
+    expect(
+      columnFlexShares(
+        WEIGHTED.map((c) => (c.width ? c : { ...c, grow: 3 }))
+      ).size
+    ).toBe(0)
+    // Weighted column left alone once the others are hidden.
+    expect(
+      columnFlexShares(WEIGHTED, { hiddenIds: new Set(["checks", "groups"]) })
+        .size
+    ).toBe(0)
+  })
+
+  it("ignores grow that is not a positive number", () => {
+    const shares = columnFlexShares([
+      { id: "a", grow: 0 },
+      { id: "b", grow: Number.NaN },
+      { id: "c", grow: 2 },
+    ])
+    expect(shares.get("a")?.grow).toBe(1)
+    expect(shares.get("b")?.grow).toBe(1)
+    expect(shares.get("c")?.grow).toBe(2)
+  })
+
+  it("keeps every weighted column at or above its floor, or sheds a column", () => {
+    // service floor 180 at 2 shares, checks/groups floor 160 at 1 share:
+    // one share must be >= 160, so the flexible columns need 4 * 160 = 640.
+    const fits = resolveTableColumnBudget(WEIGHTED, 256 + 640)
+    expect(fits.hiddenIds.size).toBe(0)
+    expect(fits.overflowFallback).toBe(false)
+
+    const tight = resolveTableColumnBudget(WEIGHTED, 256 + 639)
+    expect([...tight.hiddenIds]).toEqual(["groups"])
+    // With groups gone: 3 shares, one share >= 160 -> 480 needed, 895 - 256 fits.
+    expect(tight.overflowFallback).toBe(false)
+  })
+
+  it("matches the unweighted budget when every grow is 1", () => {
+    const plain = WEIGHTED.map((c) => ({ ...c, grow: undefined }))
+    const ones = WEIGHTED.map((c) => (c.width ? c : { ...c, grow: 1 }))
+    for (const width of [500, 700, 736, 737, 900, 1200]) {
+      expect([...resolveTableColumnBudget(ones, width).hiddenIds]).toEqual([
+        ...resolveTableColumnBudget(plain, width).hiddenIds,
+      ])
+    }
+  })
+
+  it("puts the share on the head cell, never on a fixed or menu column", () => {
+    const share = "calc((100cqw - 256px) * 2 / 4)"
+    expect(columnHeadStyle({}, 16, share)).toEqual({ width: share })
+    expect(columnHeadStyle({ width: "w-28" }, 16, share)).toBeUndefined()
+    expect(columnHeadStyle({ cellKind: "menu" }, 16, share)).toEqual({
+      width: "2.75rem",
+    })
   })
 })

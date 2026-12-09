@@ -18,7 +18,8 @@ test("row text and boxes sit on the row's centre", async ({
     const row = t.tBodies[0].rows[0]
     const firstCell = row.cells[0]
     const r = firstCell.getBoundingClientRect()
-    const borderBottom = parseFloat(getComputedStyle(firstCell).borderBottomWidth) || 0
+    const borderBottom =
+      parseFloat(getComputedStyle(firstCell).borderBottomWidth) || 0
     const mid = r.top + (r.height - borderBottom) / 2
     const text: number[] = []
     const boxes: number[] = []

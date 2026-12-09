@@ -218,8 +218,8 @@ export function MultiSelect({
 
   const needsScrollbarGutter = visibleCount > 7
   const searchPlaceholder = field?.label
-    ? `Search ${field.label.toLowerCase()}…`
-    : `Search ${noun}…`
+    ? `Search ${field.label.toLowerCase()}...`
+    : `Search ${noun}...`
 
   const renderRow = (item: IndexedOption) => {
     const { option, text } = item

@@ -176,7 +176,7 @@ export function AppShell({
         </header>
         <ShellScrollReset />
         {effects}
-        {/* The "Back to …" trail and toasts closing on page change; it reads
+        {/* The "Back to ..." trail and toasts closing on page change; it reads
             the search params, so it waits in its own Suspense boundary. */}
         <Suspense fallback={null}>
           <NavTrailRecorder />

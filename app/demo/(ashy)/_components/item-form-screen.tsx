@@ -88,7 +88,7 @@ function categoryLabel(value: ItemCategory): string {
 function summarizeText(value: string): string {
   const trimmed = value.trim()
   if (!trimmed) return "None"
-  return trimmed.length > 28 ? `${trimmed.slice(0, 27)}…` : trimmed
+  return trimmed.length > 28 ? `${trimmed.slice(0, 27)}...` : trimmed
 }
 
 /**
@@ -712,7 +712,7 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
             Cancel
           </LinkButton>
           <Button type="submit" disabled={!dirty || saving}>
-            {saving ? "Saving…" : isEdit ? "Save changes" : "Create item"}
+            {saving ? "Saving..." : isEdit ? "Save changes" : "Create item"}
           </Button>
         </FormBar>
       </form>

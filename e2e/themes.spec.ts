@@ -31,7 +31,9 @@ test("switches themes via ThemeSwitcher, persists zero-FOUC via SSR cookie, and 
       name: "Search pages and actions",
     })
     await combo.fill("Theme: Amber")
-    await page.getByRole("option", { name: "Theme: Amber", exact: true }).click()
+    await page
+      .getByRole("option", { name: "Theme: Amber", exact: true })
+      .click()
     await expect(page.locator("html")).toHaveAttribute("data-theme", "amber")
   }
 })

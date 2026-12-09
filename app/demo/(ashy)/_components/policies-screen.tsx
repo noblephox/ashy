@@ -10,6 +10,7 @@ import {
 import type { FleetPolicy } from "@/app/demo/_lib/fleet-types"
 import { DataTable, type Columns } from "@/components/kit/data-table"
 import { FilterBar } from "@/components/kit/filter-bar"
+import { NameLine } from "@/components/kit/name-line"
 import { OverflowList } from "@/components/kit/overflow-list"
 import { PageHeader } from "@/components/kit/page-header"
 import { SearchInput } from "@/components/kit/search-input"
@@ -31,19 +32,24 @@ export function PoliciesScreen({ initial }: { initial: FleetPolicy[] }) {
           const { depth, name, isDefault } = row.original
           return (
             <div
-              className="cell-line"
+              className="min-w-0"
               style={
                 depth > 0 ? { paddingLeft: `${depth * 1.25}rem` } : undefined
               }
             >
-              {depth > 0 ? (
-                <CornerDownRightIcon
-                  className="size-3.5 shrink-0 text-muted-foreground"
-                  aria-hidden
-                />
-              ) : null}
-              <span className="min-w-0 truncate font-medium">{name}</span>
-              {isDefault ? <Tag className="shrink-0">Default</Tag> : null}
+              <NameLine
+                leading={
+                  depth > 0 ? (
+                    <CornerDownRightIcon
+                      className="size-3.5 shrink-0 text-muted-foreground"
+                      aria-hidden
+                    />
+                  ) : null
+                }
+                trailing={isDefault ? <Tag>Default</Tag> : null}
+              >
+                {name}
+              </NameLine>
             </div>
           )
         },

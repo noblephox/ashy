@@ -65,6 +65,16 @@ export type ListColumn<T> = {
   width?: string
   /** Minimum readable width floor in px enforced by the responsive column budget. */
   minWidth?: number
+  /**
+   * A flexible (widthless) column's share of the leftover width; default 1.
+   * `grow: 1.5` on the name column makes it half as wide again as a chip column.
+   *
+   * It moves width between flexible columns; it does not create any. The
+   * others get less, and the table needs room for every column's `minWidth`
+   * at its share (the sum of weights times the largest `minWidth / grow`), so
+   * a heavy weight can hide the lowest-priority column sooner. Keep it small.
+   */
+  grow?: number
   /** On th and td: widths and responsive hiding, e.g. "hidden lg:table-cell". */
   className?: string
   /** Server sort field; makes the header a sort button. */
@@ -156,7 +166,7 @@ function nextSort(
  *   <ListTable label="Runs" columns={columns} rows={page.items} getRowId={(r) => r.id}
  *     rowHref={(r) => `/jobs/${r.id}`} sort={sort} onSortChange={setSort}
  *     loading={poll.initial} empty={<NoMatches what="jobs" />}
- *     filters={<FilterBar … />} pager={<Pager … />} />
+ *     filters={<FilterBar ... />} pager={<Pager ... />} />
  */
 export function ListTable<T>({
   label,
@@ -370,7 +380,9 @@ export function ListTable<T>({
   const showHeader = showSkeleton || rows.length > 0
   const useFixedLayout =
     fixedLayout ??
-    shown.some((c) => Boolean(c.wrap || c.width || c.priority || c.minWidth))
+    shown.some((c) =>
+      Boolean(c.wrap || c.width || c.priority || c.minWidth || c.grow)
+    )
   const hasBudgetRules =
     useFixedLayout ||
     shown.some((c) => {
@@ -393,6 +405,7 @@ export function ListTable<T>({
         className: c.className,
         hideable: c.hideable,
         cellKind: c.cellKind,
+        grow: c.grow,
       })),
     [shown]
   )
@@ -584,12 +597,18 @@ export function ListTable<T>({
                   <SelectHead selection={selection} pageIds={pageIds} />
                 ) : null}
                 {renderedColumns.map((column) => {
-                  const headStyle = columnHeadStyle(column, budget.rootFontPx)
+                  const share = budget.flexShares.get(column.id)
+                  const headStyle = columnHeadStyle(
+                    column,
+                    budget.rootFontPx,
+                    share?.width
+                  )
                   return (
                     <SortHead
                       key={column.id}
                       colId={column.id}
                       style={headStyle}
+                      grow={share?.grow}
                       sorted={
                         column.sort && sort === column.sort
                           ? "asc"

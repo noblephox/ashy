@@ -1,0 +1,157 @@
+# Kit Map
+
+Where every piece of the kit lives, what it must always do, and what checks it.
+Read this before changing the kit; `.agents/skills/ashy-fix/SKILL.md` is the
+procedure that uses it.
+
+Who depends on a file is never written here (it would go stale). Ask:
+
+```bash
+node scripts/kit-map.mjs tag          # layer, family, siblings, importers, routes, tests
+node scripts/kit-map.mjs --check      # every kit file is in one family and is used
+```
+
+## Layers
+
+A fix goes in the **lowest layer that owns the behaviour**. Imports point down
+only (enforced by `eslint.config.mjs`).
+
+| # | Layer | Paths | Owns |
+|---|---|---|---|
+| 1 | Tokens & CSS | `app/themes.css`, `app/kit.css`, `app/globals.css` | Colour, type scale, radii, row height, badge and tag sizes |
+| 2 | Primitives | `components/ui/*` | One element's look and behaviour (Button, Popover, Table) |
+| 3 | Kit | `components/kit/*`, `hooks/*`, `lib/*` | A whole widget and its rules (ListTable, FilterBar, OverflowList) |
+| 4 | Screens | `app/**` (not `app/(docs)`), `components/examples/*` | Which widgets, in what order, with what data |
+| 5 | Rules | `.agents/skills/ashy/SKILL.md`, `docs/DESIGN_GUIDELINES.md` | Choices no code can make for the author |
+
+Signs a fix is in the wrong layer:
+
+- A screen sets a pixel size, an `!important` class, or a class that undoes a kit class: the kit component is missing an option or has a bug.
+- The same markup is written by hand in three screens: it is a kit component that does not exist yet.
+- A rule in layer 5 says "always remember to...": the kit should do it, or a check should catch it.
+
+## Families
+
+Each family lists its files, what must always hold, and what proves it.
+"Unguarded" is a known gap, not a licence.
+
+### Tables
+Files: `components/kit/data-table.tsx`, `components/kit/list-table.tsx`, `components/kit/virtual-table.tsx`, `components/kit/table-columns.ts`, `components/kit/table-prefs-provider.tsx`, `components/kit/columns-menu.tsx`, `components/kit/sort-head.tsx`, `components/kit/pager.tsx`, `components/kit/row-link.tsx`, `components/kit/row-select.tsx`, `components/kit/row-menu.tsx`, `components/kit/bulk-bar.tsx`
+
+Related: `components/ui/table.tsx`, `hooks/use-table-column-budget.ts`, `hooks/use-column-visibility.ts`, `hooks/use-page-size-pref.ts`, `hooks/use-row-selection.ts`, the table block of `app/kit.css`.
+
+| Invariant | Guard |
+|---|---|
+| A cell never paints outside its own box | `e2e/cell-geometry.spec.ts` (every route) |
+| Nothing inside a cell paints past its parent or over a sibling | `e2e/cell-geometry.spec.ts` (every route) |
+| A weighted column (`grow`) is exactly its share of the flexible width, on first paint | `e2e/cell-geometry.spec.ts` (`auditColumnShares`, every route, Chromium and WebKit), `tests/table-column-budget.test.ts` |
+| Inside a cell every token of a kind is one size (badge and tag 20px / 12px; chip and fold button 24px; row menu 28px) | `e2e/cell-geometry.spec.ts` (`auditCellTokens`, every route) |
+| A row lights up while its menu is open | `e2e/table-rows.spec.ts` |
+| In a row the hand is only over buttons and chips; the row, labels and badges show the arrow | `e2e/cell-geometry.spec.ts` (`auditRowCursors`, every route) |
+| No row changes height in any frame while the sidebar opens or closes | `e2e/table-resize.spec.ts` |
+| No horizontal scroll on desktop; headers never collide; columns keep their floor | `e2e/tables-matrix.spec.ts` |
+| Cell content is vertically centred; a row is 44px | `e2e/row-centring.spec.ts`, `e2e/tables-matrix.spec.ts` |
+| The footer stays put when the page changes | `tests/table-controls.test.tsx` |
+| `ListTable`, `DataTable` and `VirtualTable` behave the same for the same column | Unguarded: three implementations (see ISSUES.md) |
+
+### Filters
+Files: `components/kit/filter-bar.tsx`, `components/kit/filter-context.tsx`, `components/kit/search-input.tsx`
+
+| Invariant | Guard |
+|---|---|
+| Every filter is on screen; none overlaps or leaves the strip | `e2e/layout.spec.ts` ("Above-table controls") |
+| A pill does not change size when set, beyond fitting its value | `e2e/layout.spec.ts` |
+
+### Selects
+Files: `components/kit/select-field.tsx`, `components/kit/search-select.tsx`, `components/kit/multi-select.tsx`, `components/kit/segmented.tsx`
+
+Related: `components/ui/select.tsx`, `components/ui/combobox.tsx`, `components/ui/tabs.tsx` (owns the segmented look).
+
+| Invariant | Guard |
+|---|---|
+| Arrow, Home, End and type-to-search work the same in all three | `tests/kit-components.test.tsx` (partly) |
+| A trigger in a row is the row's control height (32px) | `e2e/layout.spec.ts` |
+
+### Dates
+Files: `components/kit/date-field.tsx`, `components/kit/date-range-field.tsx`, `components/kit/date-field-days.ts`, `components/kit/unified-date-calendar.tsx`
+
+Related: `components/ui/calendar.tsx`.
+
+| Invariant | Guard |
+|---|---|
+| A picked value can always be cleared when the field is optional | `tests/calendar-date-field.test.tsx` |
+| The popover fits the viewport | Unguarded (see ISSUES.md) |
+
+### Forms
+Files: `components/kit/number-field.tsx`, `components/kit/secret-field.tsx`, `components/kit/form-bar.tsx`, `components/kit/leave-guard.tsx`, `components/kit/confirm-dialog.tsx`, `components/kit/code-editor.tsx`, `components/kit/code-editor-impl.tsx`, `components/kit/code-editor-json.tsx`, `components/kit/code-editor-python.tsx`
+
+Related: `components/ui/field.tsx`, `components/ui/input.tsx`.
+
+| Invariant | Guard |
+|---|---|
+| A dirty form never loses edits silently | `tests/leave-guard-nav.test.tsx`, `e2e/layout.spec.ts` |
+| A confirm dialog never submits the form around it | `tests/confirm-in-form.test.tsx` |
+| Controls in one row share one height | `e2e/layout.spec.ts` |
+
+### Chips and badges
+Files: `components/kit/status-badge.tsx`, `components/kit/status-chip.tsx`, `components/kit/tag.tsx`, `components/kit/entity-chip.tsx`, `components/kit/overflow-list.tsx`, `components/kit/capped-list.tsx`, `components/kit/link-button.tsx`, `components/kit/copy-button.tsx`
+
+Related: `components/ui/badge.tsx`, the `--pill-*` and `--tag-*` tokens in `app/kit.css`.
+
+| Invariant | Guard |
+|---|---|
+| A chip given less room than its text truncates; it never paints past its box | `e2e/cell-geometry.spec.ts` |
+| A fold control looks like what it folds: a label over labels (opens on hover), a button over links | `e2e/cell-geometry.spec.ts` (`auditFoldControls`, every route), `e2e/fleet-demo.spec.ts` (hover), `tests/kit-components.test.tsx` |
+| No ellipsis character in source; cut-off text ends in three dots | `tests/no-ellipsis-char.test.ts` |
+| A badge or tag never wraps | `e2e/layout.spec.ts` |
+| Size comes from where the chip sits (table: compact; header: regular), not from a prop | Unguarded |
+
+### Data display
+Files: `components/kit/facts.tsx`, `components/kit/stat.tsx`, `components/kit/definition.tsx`, `components/kit/key-value-grid.tsx`, `components/kit/meter.tsx`, `components/kit/bar-list.tsx`, `components/kit/time-series.tsx`, `components/kit/time.tsx`, `components/kit/freshness.tsx`, `components/kit/disclosure.tsx`, `components/kit/name-line.tsx`, `components/kit/cut-text.tsx`
+
+| Invariant | Guard |
+|---|---|
+| Nothing in a card, surface or aside reaches past it | `e2e/layout.spec.ts` (`assertLayoutIntegrity`) |
+| A native tooltip never repeats text that is readable in full; it shows cut-off text, or says something else | `e2e/cell-geometry.spec.ts` (`auditRepeatedTitles`, every route), `tests/cut-text.test.tsx` |
+| In a name line the secondary text truncates before the name does | `tests/name-line.test.tsx` (classes), `e2e/cell-geometry.spec.ts` (fit) |
+| Time is never formatted during render | `tests/format.test.ts` (formatters only); otherwise unguarded |
+
+### States and feedback
+Files: `components/kit/states.tsx`, `components/kit/undo-toast.ts`
+
+| Invariant | Guard |
+|---|---|
+| A skeleton has the shape of the page it stands in for | Unguarded |
+
+### Shell and navigation
+Files: `components/kit/app-shell.tsx`, `components/kit/shell-nav.tsx`, `components/kit/nav-trail.tsx`, `components/kit/crumbs.tsx`, `components/kit/page-frame.tsx`, `components/kit/page-header.tsx`, `components/kit/layout.tsx`, `components/kit/sidebar-auto-collapse.tsx`, `components/kit/command-palette.tsx`, `components/kit/command-palette-body.tsx`, `components/kit/notifications-bell.tsx`, `components/kit/operator.tsx`, `components/kit/ashy-context.tsx`, `components/kit/theme-switcher.tsx`, `components/kit/theme-toggle.tsx`
+
+Related: `components/ui/sidebar.tsx`, `components/theme-provider.tsx`, `lib/themes.ts`.
+
+| Invariant | Guard |
+|---|---|
+| The page never scrolls sideways | `e2e/layout.spec.ts`, `e2e/fleet-demo.spec.ts` |
+| No serious accessibility violation on any route | `e2e/a11y.spec.ts` (every route) |
+| The theme is right on first paint | `e2e/themes.spec.ts` |
+
+### Parked
+Files: `components/kit/filter-chips.tsx`, `components/kit/overflow-row.tsx`
+
+Nothing imports these. Each has an entry in ISSUES.md: adopt it or delete it.
+
+## Studio
+
+`/studio` (`app/studio/`, helpers in `components/studio/`) is where a look is
+judged in the real app while a change is being decided. It is not part of any
+family and holds nothing between changes: `npm run studio:check` fails when
+`app/studio` is anything but the empty page.
+
+## Checks that cover every route
+
+`e2e/routes.ts` lists every route once; `tests/e2e-routes.test.ts` fails when a
+page is missing from it. Specs that read it apply to a new screen the day it is
+added:
+
+- `e2e/cell-geometry.spec.ts`: the in-cell invariants and weighted column shares, across 15 desktop widths, in Chromium and WebKit.
+- `e2e/a11y.spec.ts`: axe, serious and critical.
+- `e2e/visual.spec.ts`: before/after pictures (`npm run visual:base`, `npm run visual:diff`).

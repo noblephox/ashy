@@ -28,7 +28,7 @@ export type SearchSelectOption = {
  * The input never grows wider than its column (a 95-character option can't
  * widen a phone form).
  *
- *   <SearchSelect id="owner" options={…} value={id} onChange={setId}
+ *   <SearchSelect id="owner" options={...} value={id} onChange={setId}
  *     placeholder="Pick an owner" noun="owners" />
  */
 export function SearchSelect({

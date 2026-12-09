@@ -30,7 +30,7 @@ const SCREENS = [
     body: "Server-paged fleet execution ledger with severity, region, and source filters, Select Mode bulk actions, and multi-shard detail views.",
     sketch: [
       "Executions                         ↻",
-      "[Search…] [Level ▾] [Region ▾]",
+      "[Search...] [Level ▾] [Region ▾]",
       "service        region  level    dur",
       "orders_api     US-EAST Critical 4m12s",
       "billing_worker EU-WEST Warning  1m08s",
@@ -57,7 +57,7 @@ const SCREENS = [
     body: "Scoped alert groups linked to inheritance policies, with Select Mode bulk pause/resume, re-evaluation triggers, and detail/edit routes.",
     sketch: [
       "Alert groups            [+ New group]",
-      "[Search…] [Status ▾] [Region ▾]",
+      "[Search...] [Status ▾] [Region ▾]",
       "group          region  policy   state",
       "Core Checkout  US-EAST Strict   Active",
       "Batch Ingest   ALL     Default  Paused",
@@ -84,9 +84,9 @@ const SCREENS = [
     sketch: [
       "Schedules              [Export CSV]",
       "(List)(7×24 UTC Heatmap)(Upcoming)",
-      "UTC  00 01 02 03 … 22 23",
-      "Mon  ░  ▒  ▓  █  …  ▒  ░",
-      "Tue  ░  ▒  ▓  ▓  …  ░  ░",
+      "UTC  00 01 02 03 ... 22 23",
+      "Mon  ░  ▒  ▓  █  ...  ▒  ░",
+      "Tue  ░  ▒  ▓  ▓  ...  ░  ░",
     ],
   },
   {
@@ -96,7 +96,7 @@ const SCREENS = [
     body: "High-volume live telemetry feed built on VirtualTable with severity and region filters and structured JSON payload inspection.",
     sketch: [
       "Live stream            1,200 events",
-      "[Search…] [Severity ▾] [Region ▾]",
+      "[Search...] [Severity ▾] [Region ▾]",
       "15:42:08  OK    US-EAST  orders_api",
       "15:42:04  WARN  EU-WEST  edge_gw",
       "15:41:59  ERR   AP-SOUTH ingest_job",
@@ -122,9 +122,9 @@ const SCREENS = [
     sketch: [
       "Items              ↻ [+ New item]",
       "(All 48)(Active 36)(Degraded 5)(Failed 3)",
-      "[Search…] [Category ▾] [Owner ▾]",
-      "☐ name          status   owner …",
-      "☐ catalog-sync  Active   core  …",
+      "[Search...] [Category ▾] [Owner ▾]",
+      "☐ name          status   owner ...",
+      "☐ catalog-sync  Active   core  ...",
       "1–15 of 48              ‹ Prev Next ›",
     ],
   },
@@ -137,9 +137,9 @@ const SCREENS = [
       "‹ Back to Items",
       "catalog-sync ⧉ [Active] pipeline",
       "                 [Edit][Pause] ⋯",
-      "│ owner │ throughput │ latency │ …",
-      "Activity …       ┌ Properties ┐",
-      "History …        └────────────┘",
+      "│ owner │ throughput │ latency │ ...",
+      "Activity ...       ┌ Properties ┐",
+      "History ...        └────────────┘",
     ],
   },
   {

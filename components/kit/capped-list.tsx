@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils"
  * item: with cap+1 items all show). The button toggles to "Show fewer".
  *
  *   const capped = useCapped(rows, 10)
- *   capped.shown.map(…); <ShowAllButton capped={capped} noun="fires" />
+ *   capped.shown.map(...); <ShowAllButton capped={capped} noun="fires" />
  */
 export function useCapped<T>(items: readonly T[], cap: number) {
   const [expanded, setExpanded] = useState(false)

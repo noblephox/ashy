@@ -53,7 +53,7 @@ export type RowMenuItem = {
    *
    * `"dialog"`: destructive, but a ConfirmDialog follows; placed and styled
    * the same, no toast here: the dialog's confirm raises the Undo toast.
-   * Labels never end in "…" (docs/DESIGN_GUIDELINES.md §13).
+   * Labels never end in "..." (docs/DESIGN_GUIDELINES.md §13).
    */
   destructive?: { title: string; onUndo: () => void } | "dialog"
   /** Start a new group above this item. */
@@ -109,7 +109,7 @@ function runItem(item: RowMenuItem) {
  * item, with a tooltip.
  *
  *   <RowMenu label="Actions for invoice 2041" items={[
- *     { label: "Duplicate", icon: CopyIcon, onSelect: … },
+ *     { label: "Duplicate", icon: CopyIcon, onSelect: ... },
  *     { label: "Edit", href: `/invoices/${id}/edit` },
  *     { label: "Delete", icon: Trash2Icon, shortcut: "⌘⌫", onSelect: () => archive(id),
  *       destructive: { title: "Invoice 2041 archived", onUndo: () => restore(id) } },
@@ -251,7 +251,7 @@ export function RowMenu({
             size={size}
             aria-label={label}
             data-slot="row-menu"
-            // Phones: a 44px hit slop around the 28px button, so a near miss
+            // Phones: a 44px hit slop around the button, so a near miss
             // opens the menu, not the row link under it.
             className={cn(
               variant === "ghost" && "text-muted-foreground",
@@ -285,7 +285,7 @@ export function RowMenu({
  * (or the ContextMenu key). Spread on the row; pass `open`/`setOpen` to RowMenu.
  *
  *   const [menuOpen, setMenuOpen] = useState(false)
- *   <tr {...rowMenuOpeners(setMenuOpen)}> … <RowMenu open={menuOpen} onOpenChange={setMenuOpen} … />
+ *   <tr {...rowMenuOpeners(setMenuOpen)}> ... <RowMenu open={menuOpen} onOpenChange={setMenuOpen} ... />
  */
 export function rowMenuOpeners(setOpen: (open: boolean) => void) {
   return {

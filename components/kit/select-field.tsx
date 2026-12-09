@@ -131,8 +131,8 @@ export function SelectField<V extends string = string>({
   if (usePopoverMenu) {
     const needsScrollbarGutter = filtered.length > 7
     const searchPlaceholder = field?.label
-      ? `Search ${field.label.toLowerCase()}…`
-      : "Search…"
+      ? `Search ${field.label.toLowerCase()}...`
+      : "Search..."
 
     const onKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
       if (

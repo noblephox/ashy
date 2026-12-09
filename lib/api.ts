@@ -113,11 +113,11 @@ function fieldName(loc: unknown): string {
 
 /**
  * Turns a backend error payload into one readable line. Handles common shapes:
- * - plain string or `{"detail": "…"}` (FastAPI, DRF, etc.)
- * - validation arrays (`[{"loc": ["body", "interval"], "msg": "…"}]`)
- * - RFC 7807 Problem Details (`{"title": "…", "detail": "…"}` or `{"title": "…"}`)
- * - `{"message": "…"}` (Express, Rails, Spring, Go, etc.)
- * - `{"error": "…"}` or `{"error": {"message": "…"}}`
+ * - plain string or `{"detail": "..."}` (FastAPI, DRF, etc.)
+ * - validation arrays (`[{"loc": ["body", "interval"], "msg": "..."}]`)
+ * - RFC 7807 Problem Details (`{"title": "...", "detail": "..."}` or `{"title": "..."}`)
+ * - `{"message": "..."}` (Express, Rails, Spring, Go, etc.)
+ * - `{"error": "..."}` or `{"error": {"message": "..."}}`
  *
  * Empty strings count as missing, so an error never renders as nothing.
  */
@@ -191,8 +191,8 @@ export type FieldErrors<K extends string> = {
   fields: Partial<Record<K, string>>
   /**
    * Everything no field shows, one line each, for the save bar
-   * (`FormBar errors`): a form-level message ("Edit conflict…"), or a
-   * `loc` the form has no field for ("limits: …").
+   * (`FormBar errors`): a form-level message ("Edit conflict..."), or a
+   * `loc` the form has no field for ("limits: ...").
    */
   other: string[]
 }
@@ -363,7 +363,7 @@ export const BACKEND_DOWN =
  *   panel fails on its backend;
  * - anything else (a client-side bug): a plain line, not its message.
  *
- * Never a framework's own text ("Minified React error #441 …"). Show the
+ * Never a framework's own text ("Minified React error #441 ..."). Show the
  * `digest` separately, as ErrorState's `reference`.
  */
 export function describeError(error: unknown): string {

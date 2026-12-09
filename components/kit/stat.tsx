@@ -1,3 +1,4 @@
+import { CutText } from "@/components/kit/cut-text"
 import { RowLink } from "@/components/kit/row-link"
 import { safeHref } from "@/lib/safe-href"
 import { cn } from "@/lib/utils"
@@ -43,12 +44,12 @@ export function Stat({
         <RowLink href={href} label={hrefLabel ?? `Open ${label}`} />
       ) : null}
       {/* One line, so every value in a row starts at the same y. */}
-      <span
-        className="h-4 min-w-0 truncate text-xs leading-4 text-muted-foreground"
-        title={label}
+      <CutText
+        text={typeof label === "string" ? label : undefined}
+        className="h-4 min-w-0 text-xs leading-4 text-muted-foreground"
       >
         {label}
-      </span>
+      </CutText>
       {/* A value too wide for its cell (a date in a five-stat row) wraps at its spaces,
           even a <Time>, instead of running into the cell's padding and edge. */}
       <span className="min-w-0 text-2xl leading-tight font-semibold tracking-tight text-balance tabular-nums [&_time]:whitespace-normal">

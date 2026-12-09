@@ -38,7 +38,7 @@ const CrumbContext = createContext<CrumbContextValue>({
  * Mounted once by the panel's layout, around AppShell:
  *
  *   <AshyProvider now={new Date().toISOString()}>
- *     <AppShell breadcrumb={<AshyBreadcrumb groups={nav} home="/" />} …>
+ *     <AppShell breadcrumb={<AshyBreadcrumb groups={nav} home="/" />} ...>
  */
 export function AshyProvider({
   now = null,

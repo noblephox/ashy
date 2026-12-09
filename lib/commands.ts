@@ -128,7 +128,7 @@ export type PaletteSearchItem = {
 export type PaletteSearch = {
   /** Unique across the panel: "items". A later id replaces an earlier one. */
   id: string
-  /** The group heading and the noun in "Search items for …": "Items". */
+  /** The group heading and the noun in "Search items for ...": "Items". */
   name: string
   /**
    * Find entities for `query`. Pass `signal` to the request, so a superseded
@@ -139,7 +139,7 @@ export type PaletteSearch = {
     signal: AbortSignal
   ) => Promise<readonly PaletteSearchItem[]>
   /**
-   * The full list for a query: adds a "Search items for '…'" row that opens
+   * The full list for a query: adds a "Search items for '...'" row that opens
    * it ("/items?q=alpha"). Leave out for no such row.
    */
   listHref?: (query: string) => string

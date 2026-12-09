@@ -22,6 +22,7 @@ import { Freshness } from "@/components/kit/freshness"
 import { CardGrid } from "@/components/kit/layout"
 import { LinkButton } from "@/components/kit/link-button"
 import { Meter, MeterStack } from "@/components/kit/meter"
+import { NameLine } from "@/components/kit/name-line"
 import { PageHeader, Section } from "@/components/kit/page-header"
 import { RowLink } from "@/components/kit/row-link"
 import { Segmented } from "@/components/kit/segmented"
@@ -290,13 +291,20 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
                   label={`Open ${item.name}`}
                 />
                 <div className="min-w-0 flex-1 space-y-0.5">
-                  <div className="cell-line">
-                    <span className="truncate font-mono text-sm font-medium">
-                      {item.name}
-                    </span>
-                    <StatusBadge look={statusOf(ITEM_STATUS, item.status)} />
-                    <Tag>{item.category}</Tag>
-                  </div>
+                  <NameLine
+                    mono
+                    className="text-sm"
+                    trailing={
+                      <>
+                        <StatusBadge
+                          look={statusOf(ITEM_STATUS, item.status)}
+                        />
+                        <Tag>{item.category}</Tag>
+                      </>
+                    }
+                  >
+                    {item.name}
+                  </NameLine>
                   <p className="truncate text-xs text-muted-foreground">
                     Owned by {item.owner} · p95 {formatNumber(item.latencyMs)}{" "}
                     ms · {item.errorRate}% errors
