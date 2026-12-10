@@ -17,7 +17,6 @@ import {
 } from "lucide-react"
 
 import { DemoBell } from "@/app/demo/(ashy)/_components/demo-bell"
-import { DemoStatusChip } from "@/app/demo/(ashy)/_components/demo-status-chip"
 import { ItemSearch } from "@/app/demo/(ashy)/_components/item-search"
 import { serverDemoApi } from "@/app/demo/_lib/server-api"
 import { DEMO_NOW } from "@/app/demo/_lib/store"
@@ -188,7 +187,6 @@ export default async function DemoLayout({
         }
         actions={
           <>
-            <DemoStatusChip initial={overview.runtime} />
             <DemoBell initial={notifications} />
             <ThemeToggle />
           </>

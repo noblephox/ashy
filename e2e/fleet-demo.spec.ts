@@ -101,7 +101,7 @@ test.describe("Operations Fleet multi-layer showcase", () => {
     await expect(page).toHaveURL(/aud_page=2/)
   })
 
-  test("interactive multi-layer flows: Policy EntrySheet, Schedules Heatmap tab, Stream VirtualTable, Reports Reset Baseline", async ({
+  test("interactive multi-layer flows: Policy EntrySheet, Schedules Heatmap tab, Stream table, Reports Reset Baseline", async ({
     page,
   }) => {
     test.setTimeout(60_000)
@@ -121,7 +121,7 @@ test.describe("Operations Fleet multi-layer showcase", () => {
     await page.getByRole("tab", { name: /Heatmap/i }).click()
     await expect(page.getByText(/UTC/i).first()).toBeVisible()
 
-    // 3. Live stream: VirtualTable renders rows and ToggleGroup filters severities
+    // 3. Live stream: the paged table renders rows
     await page.goto("/demo/stream", { waitUntil: "networkidle" })
     await expect(page.locator("tbody tr").first()).toBeVisible()
 

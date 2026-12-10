@@ -10,7 +10,6 @@ import {
 } from "@/components/kit/columns-menu"
 import { RowAction, RowLink } from "@/components/kit/row-link"
 import {
-  SelectAllCheckbox,
   SelectCell,
   SelectHead,
   SelectRowCheckbox,
@@ -145,12 +144,12 @@ function nextSort(
  *   `mobileRow` takes over.
  * - `selection` enables Select Mode (right-click or `Shift+F10` / `ContextMenu`
  *   on a row, or the keyboard/touch Select trigger in `TableFooter`): it shows
- *   the checkbox column (and a checkbox on each phone row, with "Select all
- *   on page" above them) and opens the BulkBar with `bulkActions` and a `Done`
- *   exit button in the shell's footer band, where a form's save bar sits.
- *   Nothing above the table moves.
- *   Selection survives paging: ids from other pages stay selected,
- *   and the header checkbox covers this page. ↑/↓ move between checkboxes;
+ *   the checkbox column (and a checkbox on each phone row) and opens the
+ *   floating BulkBar with `bulkActions` and a `Done` exit button. Nothing
+ *   above the table moves. The head has no checkbox: the bar's chip has
+ *   "Select this page" and, with `selectAll`, "Select all N".
+ *   Selection survives paging (ids from other pages stay selected) and
+ *   survives a bulk action. ↑/↓ move between checkboxes;
  *   Esc anywhere in the table or the bar clears the selection. A filter
  *   change that clears it says so ("Selection cleared: filter changed").
  * - `loading` with rows (a new filter's page on its way) dims the rows and
@@ -195,6 +194,7 @@ export function ListTable<T>({
   selectionMode = "toggle",
   selectMode: controlledSelectMode,
   onSelectModeChange,
+  selectAll,
   selectToggleLabel = "Select",
   bulkActions,
   selectionNoun,
@@ -257,12 +257,23 @@ export function ListTable<T>({
    *   right-clicking a row, pressing `Shift+F10` / `ContextMenu` on a row, or
    *   activating the keyboard/touch Select trigger in `TableFooter` enters
    *   Select Mode (reveals checkboxes, switches row click to toggle selection,
-   *   tightens wrapped cells to single-line truncation, and opens the BulkBar
-   *   with `Done` in the footer band).
+   *   tightens wrapped cells to single-line truncation, and opens the
+   *   floating BulkBar with `Done`).
    * - `"always"`: the checkbox column is always there; the BulkBar opens
    *   once a row is ticked.
    */
   selectionMode?: "toggle" | "always"
+  /**
+   * "Select all N" in the bulk bar: every row the filter matches, across
+   * all pages. `count` is that total (the pager's); `ids` hands over their
+   * ids when the operator asks, from memory or from the server (a promise).
+   * If it fails, say so yourself (a toast) and reject: the selection is
+   * left as it was. Left out, the bar offers "Select this page" only.
+   */
+  selectAll?: {
+    count: number
+    ids: () => readonly string[] | Promise<readonly string[]>
+  }
   /** Controlled Select Mode state (when `selectionMode="toggle"`). */
   selectMode?: boolean
   onSelectModeChange?: (active: boolean) => void
@@ -594,7 +605,7 @@ export function ListTable<T>({
             >
               <TableRow>
                 {showSelectColumn && selection ? (
-                  <SelectHead selection={selection} pageIds={pageIds} />
+                  <SelectHead />
                 ) : null}
                 {renderedColumns.map((column) => {
                   const share = budget.flexShares.get(column.id)
@@ -774,17 +785,6 @@ export function ListTable<T>({
         </div>
         {mobileRow ? (
           <div className="min-w-0 sm:hidden">
-          {showSelectColumn && selection && rows.length && !showSkeleton ? (
-            // The phone list has no header checkbox: its own line instead.
-            <label className="flex min-h-11 items-center gap-3 border-b px-4 text-sm text-muted-foreground">
-              <SelectAllCheckbox
-                selection={selection}
-                pageIds={pageIds}
-                className="pointer-coarse:after:-inset-x-3.5 pointer-coarse:after:-inset-y-3.5"
-              />
-              Select all on page
-            </label>
-          ) : null}
           {showSkeleton ? (
             <div className="grid gap-2 p-3" aria-busy="true">
               {Array.from({ length: 5 }, (_, i) => (
@@ -919,6 +919,24 @@ export function ListTable<T>({
           count={selection.count}
           noun={selectionNoun}
           onClear={selection.clear}
+          page={{
+            count: pageIds.length,
+            only: selection.isOnlyPage(pageIds),
+            onSelect: () => selection.selectPage(pageIds),
+          }}
+          all={
+            selectAll
+              ? {
+                  count: selectAll.count,
+                  onSelect: () => {
+                    // A rejection is the screen's to report; nothing changes.
+                    void Promise.resolve()
+                      .then(selectAll.ids)
+                      .then(selection.set, () => {})
+                  },
+                }
+              : undefined
+          }
           offPage={offPageIds.length}
           busy={bulkBusy}
           notice={

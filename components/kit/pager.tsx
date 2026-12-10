@@ -217,7 +217,7 @@ export function Pager({
       ).filter(isVisible)
       if (visiblePagers.length > 1) {
         const tableRoot = nav.closest(
-          "[data-slot='list-table'], [data-slot='data-table'], [data-slot='virtual-table']"
+          "[data-slot='list-table'], [data-slot='data-table']"
         )
         const active = document.activeElement
         if (
@@ -265,7 +265,7 @@ export function Pager({
     }
 
     const tableRoot = host.closest<HTMLElement>(
-      '[data-slot="list-table"], [data-slot="data-table"], [data-slot="virtual-table"]'
+      '[data-slot="list-table"], [data-slot="data-table"]'
     )
 
     let cleanupSettle: (() => void) | undefined
@@ -281,12 +281,17 @@ export function Pager({
         return
       }
 
+      // Where this code last left the scroller. If it is anywhere else,
+      // something other than us scrolled (the user, a script, a #hash jump):
+      // the page is theirs now, and pulling it back would undo them.
+      let leftAt = currentAnchor.scrollParent.scrollTop
       const compensate = () => {
         if (!host.isConnected || !currentAnchor.scrollParent.isConnected) return
         const delta = host.getBoundingClientRect().top - currentAnchor.anchorTop
         if (Math.abs(delta) >= 1) {
           currentAnchor.scrollParent.scrollTop += delta
         }
+        leftAt = currentAnchor.scrollParent.scrollTop
       }
 
       // Immediate synchronous compensation on commit (zero-frame jump even when
@@ -296,7 +301,8 @@ export function Pager({
       // Keep compensating briefly if child layout effects / ResizeObservers
       // (e.g. OverflowList folding or late row-height settling) shift the table
       // above the footer on the next frame. Any user scroll/pointer/key input
-      // cancels observation immediately.
+      // cancels observation immediately, and so does any scroll we did not
+      // make ourselves (`leftAt`).
       if (typeof ResizeObserver === "undefined") return
       const surface =
         tableRoot?.querySelector<HTMLElement>(".surface") ??
@@ -308,6 +314,10 @@ export function Pager({
       let active = true
       const observer = new ResizeObserver(() => {
         if (!active) return
+        if (Math.abs(currentAnchor.scrollParent.scrollTop - leftAt) > 1) {
+          stop()
+          return
+        }
         compensate()
       })
       observer.observe(surface)

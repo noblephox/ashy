@@ -7,10 +7,10 @@ Families and invariants: `docs/KIT_MAP.md`.
 
 ## Open
 
-### FIX-006 · Three table components, one behaviour written three times
-- **Layer / family / owner:** kit · Tables · `data-table.tsx`, `list-table.tsx`, `virtual-table.tsx`
-- **Scope:** Select Mode and Escape handling, row right-click, cell rendering and the column budget are near-identical copies; two column models (`ListColumn` and TanStack `meta`) declare the same fields. Features have drifted (`mobileRow`, `multiline` exist only on `ListTable`; `VirtualTable` turns every `wrap` into `truncate`).
-- **Proposed fix class:** promote: one shared core (column model, row interaction, cell renderer) under the three.
+### FIX-006 · Two table components, one behaviour written twice
+- **Layer / family / owner:** kit · Tables · `data-table.tsx`, `list-table.tsx`
+- **Scope:** Select Mode and Escape handling, row right-click, cell rendering and the column budget are near-identical copies; two column models (`ListColumn` and TanStack `meta`) declare the same fields. Features have drifted (`mobileRow`, `multiline` exist only on `ListTable`). `VirtualTable`, the third copy, was deleted in FIX-028.
+- **Proposed fix class:** promote: one shared core (column model, row interaction, cell renderer) under the two.
 - **Why it is open:** largest change in the kit; do it before polishing any single table further.
 
 ### FIX-007 · Status column width is a guess
@@ -48,7 +48,7 @@ Families and invariants: `docs/KIT_MAP.md`.
 - **Layer / family:** primitives and kit · every popover
 - **Scope:** the base popover is a fixed 288px; the kit's ten popovers override it about seven ways (`w-52`, `w-64`, `w-80`, `w-auto`, `w-fit`, two formulas). Menus, selects and tooltips each have their own, sounder rule.
 - **Proposed fix class:** fix the owner (`components/ui/popover.tsx`): three sizes chosen by content. Fit content with a cap (lists, menus); match the trigger (selects); fixed (popups you type into). Callers stop passing widths.
-- **Done so far:** the fold popup fits its content (FIX-014).
+- **Done so far:** the fold popup fits its content (FIX-014); filter option lists fit their longest option (FIX-025). Still on their own rules: the same lists used as form fields (`MultiSelect` 208px, `SelectField` at least 208px), `SearchSelect` (at least 288px), the pager jump, date popups and the base popover's 288px.
 
 ### Inherited, not yet re-triaged
 
@@ -77,12 +77,91 @@ Some may already be fixed; each needs step 1 of the procedure before anything el
 | GEN-110 | P2 | Tables | `Pager` nests `aria-live="polite"` inside `<button data-pager-jump>` whose `aria-label` overrides its subtree |
 | GEN-111 | P2 | Tables | Select Mode blocks pointer clicks on inner row controls via CSS (`pointer-events: none`) but leaves them keyboard-focusable & activatable |
 | GEN-112 | P2 | Selects | `MultiSelect` with pinned options (`separator: true`) displays `"No matches."` when search matches a pinned option |
-| GEN-113 | P2 | Tables | Minor edge cases: `SearchSelect` option `title` tooltips, `VirtualTable` SSR budget parity, and `useRowSelection` reset notice |
+| GEN-113 | P2 | Tables | Minor edge cases: `SearchSelect` option `title` tooltips, ~~`VirtualTable` SSR budget parity~~ (deleted, FIX-028), and `useRowSelection` reset notice |
 | ANIM-15 | P2 | Shell and navigation | `Drawer` swipe-gesture `transform` transition hygiene note |
 | GUIDE-07 | P2 | — | Remaining `app/demo/` widget coverage gaps |
 | GUIDE-08 | P2 | Filters | Stale kit docstrings, dead `FilterSizer` export, and unused `selectToggleLabel` prop after table-controls redesign |
 
 ## Fixed
+
+### FIX-032 · A side card with a fixed height
+- **Seen:** `/demo/stream`: the payload inspector was a 468px box with a scrollbar whatever its content, and dead space under it. The gap above it when stuck (16px) did not match the gap beside it (24px).
+- **Layer / family / owner:** kit · Shell and layout · `layout.tsx` (`MainAside`). The screen had set the height by hand (a scroll area, `h-117`, sized to the old scrolling table) because the kit had no rule for how tall a card is and no cap for a sticky aside.
+- **Fix class:** fix the owner, then guard. A sticky aside is a flex column capped at `--page-area-h` less 24px above and below; its children give way under the cap and a card's content scrolls inside. `STICKY_TOP` is 24px. The screen's scroll area and height are gone.
+- **Guard:** `e2e/aside-card.spec.ts` (a card that fits has no inner scroll and no empty room; a capped one keeps 24px above and below and scrolls inside; the column gap is 24px on four pages); ESLint rejects a `ScrollArea` with a height in a screen.
+- **Wrong turn, recorded:** the first attempt made the aside always reach the viewport bottom with a script. It forced a short card tall and was dropped.
+- **Left open:** the cap is exact once the aside is stuck. Before the page scrolls, the aside starts lower, so a card at the cap ends under the fold by the height of the page header until the page has scrolled that far.
+
+### FIX-031 · Five screens broke the row-actions rule
+- **Seen (review):** Executions and Alert groups were selectable with bulk actions their detail pages did not have; a report stream's page had Reset baseline but the list of streams was not selectable; Rules had a row menu that right-click did not open; Live stream built its own right-click menu in two cells, with no row menu and no selection.
+- **Layer / family / owner:** screens · Tables. The rule was written; the one check behind it only caught a row menu without bulk actions.
+- **Fix class:** fix the screens, then guard. Execution page: Acknowledge and Queue replay. Group page: Pause / Activate (off for an expired group, as in bulk). Report group: selectable streams with bulk Reset baseline behind the same confirm. Rules: `rowEvents={rowMenuOpeners(...)}`. Live stream: the cell menus removed; the row opens the inspector and the inspector copies the trace ID.
+- **Guard:** `tests/row-actions-rule.test.ts`: every list with `rowHref` must be named with its detail screen and say whether that page has actions; where it has, the list is selectable and every bulk button's label is on the detail page; where not, the list is not selectable; no screen imports the context-menu primitive; every row menu is wired to right-click. `e2e/row-actions.spec.ts` drives the new buttons.
+- **Left open:** Policies is listed as "no actions": its page's one header button previews JSON and changes nothing. Bulk failures still toast inconsistently (review group 5).
+
+### FIX-030 · Folded chip lists showed in full, then collapsed, on reload
+- **Seen:** `/demo/executions`, Fired checks and Alert groups: a full chip on the first paint, then "2 checks" / "2 groups" once the scripts arrived. Clear on the dev server, a few frames in production.
+- **Layer / family / owner:** kit · Chips and labels · `overflow-list.tsx`. The fold needs widths, which only the browser has; the component measured in a layout effect, so server HTML stayed unfolded (clipped to its lines) until hydration.
+- **Scope:** every server-rendered `OverflowList` (27 on Executions, 9 on Policies, the docs lists page).
+- **Fix class:** fix the owner. The measuring maths moved to `lib/fold.ts` (`measureFold`, no imports), used by the component and, stringified, by an inline script in the root layout that folds each list before its first paint: on every DOM change (the parser, and React revealing a streamed part, which happens in an animation frame) and every frame until `load`. It only does what the component does once measured (hide items past the fit, squeeze the first, show a hidden stand-in control with the right text), so hydration matches and then takes over. The probe now holds both shapes of the control, so the first measure is final.
+- **Guard:** `e2e/fold-first-paint.spec.ts` holds the app's scripts back 600ms and samples what every frame paints: no list may change after its first paint. It failed on 13 lists per page.
+- **Corrected:** the mark beside a label-shaped "2 checks" is its stack decoration (app/kit.css), not a clipped tag as the review said.
+- **Left open:** a downstream root layout must include the script; without it the old behaviour remains. Lists rendered only on the client were never affected.
+
+### FIX-029 · Lists forgot their state on reload
+- **Seen:** after a reload, Rules, Alert groups and Live stream lost search, filters, sort and page; Policies lost search and sort; Schedules and Reports lost sort and page. Items, Executions and Activity kept everything.
+- **Layer / family / owner:** kit · Tables · `data-table.tsx` (sort and page were the table's own state, with no way to put them in the URL); screens for the filters (local `useState` in four of them, against the written rule).
+- **Scope:** every `DataTable` screen. `ListTable` screens were fine: they already hold `sort` and `page` in `useSearchState`.
+- **Fix class:** fix the owner, then guard. `DataTable` got `urlState`: sort and page come from `useSearchState` in the same render, so the server's first paint is already right. The resets (new filter, new page size, page past the end) moved from set-state-in-render to a layout effect so they can write to the URL. The four screens read their filters from `useSearchState`.
+- **Guard:** `e2e/reload-state.spec.ts` (search, filter, sort, next page, reload, compare, on ten list screens; it failed on six; plus clamp, reset-to-page-1 and Back) and `tests/list-url-state.test.ts` (static, every screen file).
+- **Left open:** the docs pages' `DataTable` examples keep local state (static pages; `urlState` needs a per-request render or `<Suspense>`). System sorts only the loaded page in the browser (its own issue, not state loss).
+
+### FIX-028 · A table that scrolled on its own, and a switcher used as a filter
+- **Seen:** `/demo/stream`: 1,200 rows inside a 540px scroller, and an "All / OK / Info / Warn / Error" `ToggleGroup` beside the filter bar.
+- **Layer / family / owner:** kit · Tables · `virtual-table.tsx` (the scroller); screen · `live-stream-screen.tsx` (the switcher). Both rules were already written (`.agents/skills/ashy/SKILL.md`, `filter-bar.tsx`), the first with an "unless it is a streaming log" exception, and nothing checked either.
+- **Scope:** `VirtualTable` was used by one screen, its example, the tables and scale docs pages and the tables matrix. No other table had its own scroller; no other filter strip held a switcher.
+- **Fix class:** delete, then guard. `VirtualTable`, its example, its tests and the `@tanstack/react-virtual` dependency are gone; the rule lost its exception. Live stream is a paged `DataTable` with a `Level` multi-select pill.
+- **Guard:** `e2e/table-rules.spec.ts`, on every route: no table sits inside its own vertical scroller, and a table's filter strip holds a `FilterBar` and nothing else (no tab list, radio group, toggle group or switch). It failed on the four routes that drew `VirtualTable`.
+- **Also moved:** the overview chart's 24h / 7d / 30d `Segmented` was removed, leaving its `Date` pill (no range means the last 24 hours), and the metric on the report trend chart (`ToggleGroup`) is a `FilterField` pill; the guard fails on a tab list, radio group or toggle group in any card header.
+- **Left open:** the tables matrix page is exempt from the card-header check: its switches put the test fixture into each state. `Segmented` stays in the kit for values in forms (the check mode on a policy).
+
+### FIX-027 · The pager pulled the page back after something else scrolled it
+- **Seen:** `e2e/layout.spec.ts` ("Table chrome") failed in every full run from 2026-12-09 and never alone: after the page size went back to 20 on `/demo/items` and the page was scrolled to the top, a right-click on the table head opened no Columns menu.
+- **Layer / family / owner:** kit · Tables · `components/kit/pager.tsx` (the scroll keeping after a page or page-size change)
+- **Cause:** after new rows land, the pager keeps itself in place under the pointer and goes on adjusting the scroll for 250ms while rows settle. It stopped for a wheel, touch, pointer or key, but not for a scroll made any other way (a script, a #hash jump, "Skip to content"). A scroll to the top inside that window was undone by 250px, so the head was no longer where the click went. Whether the window was hit depended on how busy the machine was, hence "only in full runs".
+- **First guess, wrong:** that the page-size list stayed mounted and swallowed the click. It always stays mounted after its first use; that is how the select works.
+- **Fix class:** fix the owner: the pager remembers where it last left the scroller and stops the moment the scroller is anywhere else.
+- **Guard:** `e2e/pager-anchor.spec.ts` (scrolls to the top the frame the new rows land, then resizes the table once more; the page must stay at the top). It failed 3 of 3 before the fix.
+- **Scope:** every paged table (`Pager` and `PageSizeSelect`).
+
+### FIX-026 · Reset in the filter strip moved around and came late
+- **Seen:** `/demo/executions` with filters set: a text "Reset" after the last pill, so it sat wherever the pills ended (and alone on a second row at tight widths), and only once two filters were set.
+- **Layer / family / owner:** kit · Filters · `components/kit/filter-bar.tsx`
+- **Decided:** the circular arrow and "Reset" in the pills' own frame (a square icon-only button was tried first and dropped), shown once any filter is set, pinned to the right end of the strip's first row.
+- **Fix class:** fix the owner. The strip keeps the button's place (80px and the 8px gap) whether it shows or not, so a pill that would reach it wraps to the next row and setting a filter never moves another. The strip is now always the full width of its row.
+- **Scope:** every list screen with `onClear` on its `FilterBar`. The phone sheet's Reset is unchanged.
+- **Guard:** `e2e/filter-reset.spec.ts` (shown from one filter, 80 by 32px with its content centred, level with the search, at the table's right edge, no pill under it, at five widths).
+- **Left open:** the second and later rows also stop 88px short of the right edge, since the place is kept on every row, not only the first.
+
+### FIX-025 · Filter option lists were a fixed 208px
+- **Seen:** `/demo/executions`, the Level and Region filters: a short list in a box twice its width, with the counts far from their labels.
+- **Layer / family / owner:** kit · Selects · `components/kit/multi-select.tsx`, and the same rule in its sibling `components/kit/select-field.tsx`
+- **Cause:** inside a filter pill both lists were as wide as the pill with a 208px minimum, whatever the options were.
+- **Scope:** every filter pill (12 routes render the two owners). The same lists used as form fields are unchanged.
+- **Fix class:** fix the owner: in a filter the list is as wide as its longest option, never narrower than the pill, 208px at least when it holds a search box, 352px at most (a longer label then truncates). The count or hint keeps 12px clear of the label. The search input no longer contributes its default 20-character width.
+- **Guard:** `e2e/filter-popups.spec.ts` (four list screens, every filter: no free space in the longest row, no label cut off, floor and cap).
+- **Left open:** the rest of FIX-015; a single-select list is up to 22px wider when the selected row is its longest (the tick is drawn in the row).
+
+### FIX-024 · The bulk bar read as page chrome, in three far-apart islands
+- **Seen:** `/demo/executions` in Select Mode at 1900px: the count at the far left, the actions in the centre, Clear and Done at the far right of a full-width band; Clear sat next to Done, away from the count it clears.
+- **Layer / family / owner:** kit · Tables · `components/kit/bulk-bar.tsx`, with `row-select.tsx`, `list-table.tsx`, `data-table.tsx`, `hooks/use-row-selection.ts`, `lib/selection.ts`
+- **Decided in `/studio`:** one floating bar, content-sized, centred on the page area, in three groups set apart by lines with equal space either side: the selection chip, the actions, Done. The chip is one button that opens "Select this page (N)", "Select all N" and "Clear selection". No select-all checkbox in the table head. A bulk action leaves the selection in place.
+- **Scope:** every table with `selection` (21 routes render the bar's owners); the four demo list screens, the bulk example and the tables matrix.
+- **Fix class:** fix the owner, plus delete: the head checkbox, `SelectAllCheckbox`, the phone list's "Select all on page" line and `togglePage` are gone; the chip's menu replaces them.
+- **Behaviour:** "Select this page" adds the page, or narrows the selection to it when the page is all in (the way back from Select all). "Select all N" shows only where every row id is known: `DataTable` always, `ListTable` when the screen passes `selectAll` (a count and a function that returns or fetches the ids). Screens no longer clear the selection when an action succeeds; a delete drops what it removed.
+- **Guard:** `e2e/bulk-bar.spec.ts` (centred, 48px, evenly spaced groups, the chip's menu, no head checkbox, never over the pager); `tests/selection.test.tsx` (select page, narrow, select all, clear).
+- **Rule added with it:** a table with a row menu is selectable, with bulk actions; a large entity gets a detail page instead of a menu, and its list is selectable when that page has action buttons. Guard: `tests/row-actions-rule.test.ts`. The policy checks table (`policy-detail-screen.tsx`) was the one screen that had a menu without selection.
+- **Left open:** on a server-paged table, rows that leave the filter after an action stay selected as "N on other pages" until cleared; the bar's wrap between 640px and its one-line width is not guarded; the popup width rule is still FIX-015.
 
 ### FIX-001 · A tag painted under "+N more" in a table cell
 - **Seen:** `/demo/executions`, Fired checks, viewport about 1441–1510px.
@@ -178,4 +257,18 @@ Some may already be fixed; each needs step 1 of the procedure before anything el
 - **After:** no frame with a row above 44px in either direction; worst frame 33ms (dev server).
 - **Guard:** `e2e/table-resize.spec.ts` on three routes.
 - **Left open:** frame time is not asserted (it would be flaky); it was measured on the dev server only.
+
+### FIX-022 · Shell bar heights
+- **Layer / family / owner:** kit · Shell and navigation · `app-shell.tsx`, `form-bar.tsx`, `bulk-bar.tsx`, `app/kit.css`
+- **Decided:** top bar 50px (was 56px), with the sidebar's header row level with it (`--shell-bar-h`); footer band 56px (was 68px, `--shell-foot-h`). A 44px top bar and a footer equal to the top bar were both tried on the way.
+- **Fix class:** fix the owner: the heights are two tokens instead of classes in three components.
+- **Guard:** `e2e/shell-bars.spec.ts`.
+- **Also:** the status chip left the demo's top bar; the `StatusChip` component stays, and `app/demo/(ashy)/_components/demo-status-chip.tsx` is unused until it is decided.
+
+### FIX-023 · Names dropped in their rows when Select Mode opened
+- **Seen:** `/demo/executions` with checkboxes showing: service names sat 4px low.
+- **Layer / family / owner:** kit · Data display · `components/kit/name-line.tsx` (introduced by FIX-019)
+- **Cause:** Select Mode pads every child of a cell line by 4px; the name-and-id pair had a fixed height, so the padding pushed its text down.
+- **Fix class:** fix the owner: the pair's fixed-height box is now inside the padded element, not the padded element itself.
+- **Guard:** `e2e/shell-bars.spec.ts` (the name's distance from its row's middle is the same before and in Select Mode).
 

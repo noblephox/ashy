@@ -1,7 +1,13 @@
 "use client"
 
 import { useState } from "react"
-import { ArrowRightIcon, PencilIcon, RefreshCwIcon } from "lucide-react"
+import {
+  ArrowRightIcon,
+  PauseIcon,
+  PencilIcon,
+  PlayIcon,
+  RefreshCwIcon,
+} from "lucide-react"
 
 import { fleetApi } from "@/app/demo/_lib/fleet-api"
 import { fleetEntities, GROUP_STATUS_MAP } from "@/app/demo/_lib/fleet-entities"
@@ -46,6 +52,28 @@ export function GroupDetailScreen({ initial }: { initial: AlertGroup }) {
   }
 
   const [reEvaluating, setReEvaluating] = useState(false)
+  // The list's bulk actions, for this one group.
+  const [switching, setSwitching] = useState(false)
+  async function setStatus(action: "active" | "paused") {
+    setSwitching(true)
+    try {
+      await fleetApi.bulkGroups([group.id], action)
+      const updated = await fleetApi.group(group.id)
+      setGroup(updated)
+      toast.add({
+        title: `${action === "active" ? "Activated" : "Paused"} ${updated.name}`,
+        type: "success",
+      })
+    } catch (err) {
+      toast.add({
+        title: `Could not ${action === "active" ? "activate" : "pause"} the group`,
+        description: describeError(err),
+        type: "error",
+      })
+    } finally {
+      setSwitching(false)
+    }
+  }
 
   async function handleReEval() {
     setReEvaluating(true)
@@ -134,6 +162,26 @@ export function GroupDetailScreen({ initial }: { initial: AlertGroup }) {
         meta={<StatusBadge look={statusOf(GROUP_STATUS_MAP, group.status)} />}
         actions={
           <>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={switching || group.status === "expired"}
+              onClick={() =>
+                void setStatus(group.status === "active" ? "paused" : "active")
+              }
+            >
+              {group.status === "active" ? (
+                <>
+                  <PauseIcon aria-hidden />
+                  Pause
+                </>
+              ) : (
+                <>
+                  <PlayIcon aria-hidden />
+                  Activate
+                </>
+              )}
+            </Button>
             <Button
               type="button"
               variant="outline"

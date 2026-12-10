@@ -10,6 +10,7 @@ import { Toaster } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { COLUMN_PREFS_COOKIE, parseColumnPrefsCookie } from "@/lib/column-prefs"
 import { NONCE_HEADER } from "@/lib/csp"
+import { foldBeforePaintScript } from "@/lib/fold"
 import {
   PAGE_SIZE_PREFS_COOKIE,
   parsePageSizePrefsCookie,
@@ -77,6 +78,13 @@ export default async function RootLayout({
       )}
     >
       <body>
+        {/* Folds server-rendered chip lists before their first paint
+            (components/kit/overflow-list.tsx), so they never collapse
+            when the scripts arrive. */}
+        <script
+          nonce={nonce}
+          dangerouslySetInnerHTML={{ __html: foldBeforePaintScript() }}
+        />
         <CSPProvider nonce={nonce}>
           <ThemeProvider nonce={nonce} initialTheme={initialTheme}>
             <TablePrefsProvider

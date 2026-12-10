@@ -28,7 +28,6 @@ import {
 } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
-import { VirtualTable } from "@/components/kit/virtual-table"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -181,29 +180,6 @@ const CARD_DATA_ROWS: StressRow[] = Array.from({ length: 12 }, (_, i) => {
   }
 })
 
-type VirtualRow = {
-  id: string
-  itemId: string
-  name: string
-  slug: string
-  status: keyof typeof MATRIX_STATUS
-  rps: number
-  updatedAt: string
-}
-
-const VIRTUAL_ROWS: VirtualRow[] = Array.from({ length: 1_200 }, (_, i) => {
-  const sample = STRESS_ROWS[i % STRESS_ROWS.length]
-  return {
-    id: `v-${String(i + 1).padStart(4, "0")}`,
-    itemId: sample.id,
-    name: `${sample.name} #${i + 1}`,
-    slug: sample.endpoint,
-    status: sample.status,
-    rps: (i * 37) % 19_000,
-    updatedAt: isoOffset((i % 720) + 1),
-  }
-})
-
 function sortStressRows(rows: StressRow[], sort: string): StressRow[] {
   const desc = sort.startsWith("-")
   const field = desc ? sort.slice(1) : sort
@@ -226,7 +202,6 @@ function sortStressRows(rows: StressRow[], sort: string): StressRow[] {
 
 type LabMode =
   | "budget-list"
-  | "budget-virtual"
   | "infeasible"
   | "clipping"
   | "identity"
@@ -244,7 +219,6 @@ export function TablesMatrixScreen() {
   const [legacyMode, setLegacyMode] = useState<"normal" | "loading" | "empty">(
     "normal"
   )
-  const [virtualEmpty, setVirtualEmpty] = useState(false)
   const [asideWidth, setAsideWidth] = useState<"sm" | "md" | "lg">("md")
   const [sort, setSort] = useState("-rps")
   const [lastOpened, setLastOpened] = useState<string | null>(null)
@@ -256,7 +230,6 @@ export function TablesMatrixScreen() {
   const [contextRowId, setContextRowId] = useState<string | null>(null)
   const [labMode, setLabMode] = useState<LabMode>("budget-list")
   const [labWidth, setLabWidth] = useState<number>(840)
-  const [labVirtualEmpty, setLabVirtualEmpty] = useState(false)
 
   const fullSelection = useRowSelection({
     rowIds: STRESS_ROWS.map((r) => r.id),
@@ -506,56 +479,6 @@ export function TablesMatrixScreen() {
       },
     ],
     [contextRowId, recordOpen]
-  )
-
-  const virtualColumns = useMemo<Columns<VirtualRow>>(
-    () => [
-      {
-        accessorKey: "name",
-        header: "Service",
-        meta: { hideable: false, priority: 1, minWidth: 140, wrap: "truncate" },
-        cell: ({ row }) => (
-          <span className="font-medium">{row.original.name}</span>
-        ),
-      },
-      {
-        accessorKey: "status",
-        header: "Status",
-        meta: { priority: 1, width: "w-28" },
-        cell: ({ row }) => (
-          <StatusBadge look={statusOf(MATRIX_STATUS, row.original.status)} />
-        ),
-      },
-      {
-        accessorKey: "slug",
-        header: "Endpoint / Slug",
-        meta: { priority: 2, width: "w-48", wrap: "truncate" },
-        cell: ({ row }) => (
-          <span className="font-mono text-xs text-muted-foreground">
-            {row.original.slug}
-          </span>
-        ),
-      },
-      {
-        accessorKey: "rps",
-        header: "Req/s",
-        meta: { align: "end", priority: 2, width: "w-24" },
-        cell: ({ row }) => formatNumber(row.original.rps),
-      },
-      {
-        accessorKey: "updatedAt",
-        header: "Updated",
-        meta: { align: "end", priority: 3, width: "w-24" },
-        cell: ({ row }) => (
-          <Time
-            iso={row.original.updatedAt}
-            mode="ago"
-            className="text-muted-foreground"
-          />
-        ),
-      },
-    ],
-    []
   )
 
   const infeasibleColumns = useMemo<ListColumn<StressRow>[]>(
@@ -862,7 +785,7 @@ export function TablesMatrixScreen() {
     <div className="grid gap-8">
       <PageHeader
         title="Table Layout Matrix"
-        description="Stress fixture covering ListTable, DataTable, and VirtualTable across container contexts, cell shapes, and Select Mode."
+        description="Stress fixture covering ListTable and DataTable across container contexts, cell shapes, and Select Mode."
         actions={
           lastOpened ? (
             <span
@@ -1016,11 +939,8 @@ export function TablesMatrixScreen() {
         </MainAside>
       </Section>
 
-      {/* Context 3: Standalone Card DataTable & Full-width Card Tabs VirtualTable */}
-      <Section
-        id="matrix-card-virtual"
-        title="Card DataTable & VirtualTable (1,200 rows)"
-      >
+      {/* Context 3: Standalone Card DataTable */}
+      <Section id="matrix-card" title="Card DataTable">
         <Card>
           <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
             <CardTitle>Standalone Card · DataTable (12 rows, paged)</CardTitle>
@@ -1056,65 +976,6 @@ export function TablesMatrixScreen() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-            <CardTitle>Card Tabs · VirtualTable (1,200 rows)</CardTitle>
-            <Segmented
-              label="Virtual data"
-              value={virtualEmpty ? "empty" : "populated"}
-              onChange={(v) => setVirtualEmpty(v === "empty")}
-              options={[
-                { value: "populated", label: "1,200 rows" },
-                { value: "empty", label: "Empty" },
-              ]}
-            />
-          </CardHeader>
-          <CardContent>
-            <Tabs defaultValue="virtual">
-              <TabsList>
-                <TabsTrigger value="virtual">
-                  VirtualTable (onRowOpen)
-                </TabsTrigger>
-                <TabsTrigger value="virtual-links">
-                  VirtualTable (rowHref)
-                </TabsTrigger>
-                <TabsTrigger value="summary">Summary</TabsTrigger>
-              </TabsList>
-              <TabsContent value="virtual">
-                <VirtualTable
-                  label="Virtualized stress services"
-                  columns={virtualColumns}
-                  data={virtualEmpty ? [] : VIRTUAL_ROWS}
-                  getRowId={(r) => r.id}
-                  onRowOpen={(r) => recordOpen(`virtual:${r.id}`)}
-                  rowLabel={(r) => `Inspect ${r.name}`}
-                  height={360}
-                  columnsKey="matrix-virtual-v1"
-                  empty={<NoMatches what="services" />}
-                />
-              </TabsContent>
-              <TabsContent value="virtual-links">
-                <VirtualTable
-                  label="Virtualized linked services"
-                  columns={virtualColumns}
-                  data={virtualEmpty ? [] : VIRTUAL_ROWS}
-                  getRowId={(r) => r.id}
-                  rowHref={(r) => `/demo/items/${r.itemId}`}
-                  rowLabel={(r) => `Open ${r.name}`}
-                  height={360}
-                  columnsKey="matrix-virtual-links-v1"
-                  empty={<NoMatches what="services" />}
-                />
-              </TabsContent>
-              <TabsContent value="summary">
-                <p className="text-sm text-muted-foreground">
-                  1,200 rows rendered through @tanstack/react-virtual with
-                  container-aware column priorities and sticky header alignment.
-                </p>
-              </TabsContent>
-            </Tabs>
-          </CardContent>
-        </Card>
       </Section>
 
       {/* Context 4: Deterministic Container-Width & Stress Lab */}
@@ -1129,7 +990,6 @@ export function TablesMatrixScreen() {
               onChange={(v) => setLabMode(v as LabMode)}
               options={[
                 { value: "budget-list", label: "List Budget" },
-                { value: "budget-virtual", label: "Virtual Budget" },
                 { value: "infeasible", label: "Infeasible" },
                 { value: "clipping", label: "Clipping" },
                 { value: "identity", label: "Identity" },
@@ -1185,29 +1045,6 @@ export function TablesMatrixScreen() {
               )}
               empty={<NoMatches what="services" />}
             />
-          ) : labMode === "budget-virtual" ? (
-            <div className="grid gap-3">
-              <div className="flex justify-end">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setLabVirtualEmpty((v) => !v)}
-                >
-                  {labVirtualEmpty ? "Restore rows" : "Make empty"}
-                </Button>
-              </div>
-              <VirtualTable
-                label="Lab budget VirtualTable"
-                columns={virtualColumns}
-                data={labVirtualEmpty ? [] : VIRTUAL_ROWS}
-                getRowId={(r) => r.id}
-                onRowOpen={(r) => recordOpen(`lab-virtual:${r.id}`)}
-                rowLabel={(r) => `Inspect ${r.name}`}
-                height={320}
-                columnsKey="matrix-lab-virtual-v1"
-                empty={<NoMatches what="services" />}
-              />
-            </div>
           ) : labMode === "infeasible" ? (
             <ListTable
               id="lab-infeasible-table"
@@ -1237,15 +1074,6 @@ export function TablesMatrixScreen() {
                 data={STRESS_ROWS}
                 getRowId={(r) => r.id}
                 columnsKey="matrix-lab-identity-data-v1"
-                empty={<NoMatches what="services" />}
-              />
-              <VirtualTable
-                label="Lab identity VirtualTable"
-                columns={identityColumns}
-                data={STRESS_ROWS}
-                getRowId={(r) => r.id}
-                height={260}
-                columnsKey="matrix-lab-identity-virtual-v1"
                 empty={<NoMatches what="services" />}
               />
             </div>

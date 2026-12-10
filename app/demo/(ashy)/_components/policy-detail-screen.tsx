@@ -10,6 +10,7 @@ import type {
   FleetPolicy,
   PolicyRuleEntry,
 } from "@/app/demo/_lib/fleet-types"
+import { BulkButton, useBulkRunner } from "@/components/kit/bulk-bar"
 import { CopyButton } from "@/components/kit/copy-button"
 import { SetCrumb } from "@/components/kit/crumbs"
 import { DataTable, type Columns } from "@/components/kit/data-table"
@@ -45,6 +46,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 import { toast } from "@/components/ui/toast"
+import { useRowSelection } from "@/hooks/use-row-selection"
 import { describeError } from "@/lib/api"
 import { formatNumber } from "@/lib/format"
 
@@ -105,6 +107,47 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
   const [draftCritical, setDraftCritical] = useState<number | null>(0)
   const [draftError, setDraftError] = useState<string | null>(null)
   const [savingEntry, setSavingEntry] = useState(false)
+
+  // A row has a menu, so rows are selectable too (SKILL.md §4): the mode is
+  // the part of an override that makes sense for many checks at once.
+  const rowIds = useMemo(
+    () => policy.entries.map((entry) => entry.checkSlug),
+    [policy.entries]
+  )
+  const selection = useRowSelection({ rowIds })
+  const bulk = useBulkRunner()
+  const setModeFor = useCallback(
+    async (slugs: readonly string[], mode: CheckMode) => {
+      if (!slugs.length) return
+      await bulk.run(mode, async () => {
+        try {
+          const bySlug = new Map(policy.entries.map((e) => [e.checkSlug, e]))
+          let updated: FleetPolicy | null = null
+          for (const slug of slugs) {
+            const entry = bySlug.get(slug)
+            if (!entry) continue
+            updated = await fleetApi.updatePolicyEntry(policy.id, slug, {
+              mode,
+              warnThreshold: entry.warnThreshold,
+              criticalThreshold: entry.criticalThreshold,
+            })
+          }
+          if (updated) setPolicy(updated)
+          toast.add({
+            title: `Set ${formatNumber(slugs.length)} ${slugs.length === 1 ? "check" : "checks"} to ${CHECK_MODE_MAP[mode].label}`,
+            type: "success",
+          })
+        } catch (err) {
+          toast.add({
+            title: "Could not change the mode",
+            description: describeError(err),
+            type: "error",
+          })
+        }
+      })
+    },
+    [bulk, policy.entries, policy.id]
+  )
 
   const openOverride = useCallback((entry: PolicyRuleEntry) => {
     setLastEntry(entry)
@@ -333,8 +376,27 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
           columns={columns}
           data={policy.entries}
           getRowId={(e) => e.checkSlug}
+          urlState
           pageSize={20}
           showPageSize={false}
+          selection={selection}
+          selectionNoun={{ one: "check", other: "checks" }}
+          selectLabel={(entry) => `Select ${entry.checkLabel}`}
+          bulkBusy={bulk.busy !== null}
+          bulkActions={(slugs) => (
+            <>
+              {MODE_OPTIONS.map((option) => (
+                <BulkButton
+                  key={option.value}
+                  busy={bulk.busy === option.value}
+                  blocked={bulk.busy !== null}
+                  onClick={() => void setModeFor(slugs, option.value)}
+                >
+                  {option.label}
+                </BulkButton>
+              ))}
+            </>
+          )}
           rowEvents={(entry) =>
             rowMenuOpeners((open) =>
               setMenuOpenSlug(open ? entry.checkSlug : null)

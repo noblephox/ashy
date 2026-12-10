@@ -36,7 +36,7 @@ Each family lists its files, what must always hold, and what proves it.
 "Unguarded" is a known gap, not a licence.
 
 ### Tables
-Files: `components/kit/data-table.tsx`, `components/kit/list-table.tsx`, `components/kit/virtual-table.tsx`, `components/kit/table-columns.ts`, `components/kit/table-prefs-provider.tsx`, `components/kit/columns-menu.tsx`, `components/kit/sort-head.tsx`, `components/kit/pager.tsx`, `components/kit/row-link.tsx`, `components/kit/row-select.tsx`, `components/kit/row-menu.tsx`, `components/kit/bulk-bar.tsx`
+Files: `components/kit/data-table.tsx`, `components/kit/list-table.tsx`, `components/kit/table-columns.ts`, `components/kit/table-prefs-provider.tsx`, `components/kit/columns-menu.tsx`, `components/kit/sort-head.tsx`, `components/kit/pager.tsx`, `components/kit/row-link.tsx`, `components/kit/row-select.tsx`, `components/kit/row-menu.tsx`, `components/kit/bulk-bar.tsx`
 
 Related: `components/ui/table.tsx`, `hooks/use-table-column-budget.ts`, `hooks/use-column-visibility.ts`, `hooks/use-page-size-pref.ts`, `hooks/use-row-selection.ts`, the table block of `app/kit.css`.
 
@@ -46,13 +46,22 @@ Related: `components/ui/table.tsx`, `hooks/use-table-column-budget.ts`, `hooks/u
 | Nothing inside a cell paints past its parent or over a sibling | `e2e/cell-geometry.spec.ts` (every route) |
 | A weighted column (`grow`) is exactly its share of the flexible width, on first paint | `e2e/cell-geometry.spec.ts` (`auditColumnShares`, every route, Chromium and WebKit), `tests/table-column-budget.test.ts` |
 | Inside a cell every token of a kind is one size (badge and tag 20px / 12px; chip and fold button 24px; row menu 28px) | `e2e/cell-geometry.spec.ts` (`auditCellTokens`, every route) |
+| Entering Select Mode does not move a name inside its row | `e2e/shell-bars.spec.ts` |
+| The bulk bar floats centred on the page area, 48px, its groups evenly spaced; it never covers the pager; the head has no select-all box | `e2e/bulk-bar.spec.ts` |
+| A table with a row menu is selectable, with bulk actions, and opens the menu on right-click | `tests/row-actions-rule.test.ts` (every screen and example) |
+| A list that opens a detail page has no row menu; it is selectable exactly when the detail page has action buttons, and its bulk actions are those same actions | `tests/row-actions-rule.test.ts` (each list is named with its detail screen), `e2e/row-actions.spec.ts` |
+| No screen builds its own right-click menu in a cell | `tests/row-actions-rule.test.ts` |
+| "Select this page" adds the page, or narrows to it when it is all in; "Select all N" only where every row id is known | `tests/selection.test.tsx` |
 | A row lights up while its menu is open | `e2e/table-rows.spec.ts` |
 | In a row the hand is only over buttons and chips; the row, labels and badges show the arrow | `e2e/cell-geometry.spec.ts` (`auditRowCursors`, every route) |
 | No row changes height in any frame while the sidebar opens or closes | `e2e/table-resize.spec.ts` |
 | No horizontal scroll on desktop; headers never collide; columns keep their floor | `e2e/tables-matrix.spec.ts` |
 | Cell content is vertically centred; a row is 44px | `e2e/row-centring.spec.ts`, `e2e/tables-matrix.spec.ts` |
 | The footer stays put when the page changes | `tests/table-controls.test.tsx` |
-| `ListTable`, `DataTable` and `VirtualTable` behave the same for the same column | Unguarded: three implementations (see ISSUES.md) |
+| A list keeps its search, filters, sort and page across a reload and Back (the URL), and its hidden columns and page size (cookies) | `e2e/reload-state.spec.ts` (every list screen), `tests/list-url-state.test.ts` (every screen file) |
+| The pager's scroll keeping gives way to any other scroll: it never pulls the page back | `e2e/pager-anchor.spec.ts` |
+| A table never scrolls on its own: long data is paged, the page is its only vertical scroller | `e2e/table-rules.spec.ts` (every route) |
+| `ListTable` and `DataTable` behave the same for the same column | Unguarded: two implementations (see ISSUES.md) |
 
 ### Filters
 Files: `components/kit/filter-bar.tsx`, `components/kit/filter-context.tsx`, `components/kit/search-input.tsx`
@@ -61,6 +70,7 @@ Files: `components/kit/filter-bar.tsx`, `components/kit/filter-context.tsx`, `co
 |---|---|
 | Every filter is on screen; none overlaps or leaves the strip | `e2e/layout.spec.ts` ("Above-table controls") |
 | A pill does not change size when set, beyond fitting its value | `e2e/layout.spec.ts` |
+| Reset shows once any filter is set, at the right end of the strip's first row, its icon and label centred; no pill sits under it | `e2e/filter-reset.spec.ts` |
 
 ### Selects
 Files: `components/kit/select-field.tsx`, `components/kit/search-select.tsx`, `components/kit/multi-select.tsx`, `components/kit/segmented.tsx`
@@ -71,6 +81,9 @@ Related: `components/ui/select.tsx`, `components/ui/combobox.tsx`, `components/u
 |---|---|
 | Arrow, Home, End and type-to-search work the same in all three | `tests/kit-components.test.tsx` (partly) |
 | A trigger in a row is the row's control height (32px) | `e2e/layout.spec.ts` |
+| A table's filters are a `FilterBar` and nothing else: search and pills, no tabs, toggle groups or segmented switches | `e2e/table-rules.spec.ts` (every route) |
+| What a card shows (a chart's window, its metric) is picked with pills in its header, never a switcher | `e2e/table-rules.spec.ts` (every route but the tables matrix fixture) |
+| A filter's option list fits its longest option: no dead space, nothing cut off, never narrower than its pill, 208px at least with a search box, 352px at most | `e2e/filter-popups.spec.ts` |
 
 ### Dates
 Files: `components/kit/date-field.tsx`, `components/kit/date-range-field.tsx`, `components/kit/date-field-days.ts`, `components/kit/unified-date-calendar.tsx`
@@ -102,6 +115,7 @@ Related: `components/ui/badge.tsx`, the `--pill-*` and `--tag-*` tokens in `app/
 |---|---|
 | A chip given less room than its text truncates; it never paints past its box | `e2e/cell-geometry.spec.ts` |
 | A fold control looks like what it folds: a label over labels (opens on hover), a button over links | `e2e/cell-geometry.spec.ts` (`auditFoldControls`, every route), `e2e/fleet-demo.spec.ts` (hover), `tests/kit-components.test.tsx` |
+| A folded list is folded in its first paint: it never shows the full list and then collapses when the scripts arrive | `e2e/fold-first-paint.spec.ts` (scripts held back 600ms) |
 | No ellipsis character in source; cut-off text ends in three dots | `tests/no-ellipsis-char.test.ts` |
 | A badge or tag never wraps | `e2e/layout.spec.ts` |
 | Size comes from where the chip sits (table: compact; header: regular), not from a prop | Unguarded |
@@ -130,7 +144,9 @@ Related: `components/ui/sidebar.tsx`, `components/theme-provider.tsx`, `lib/them
 
 | Invariant | Guard |
 |---|---|
+| The top bar is 50px with the sidebar header level with it; the footer band is 56px | `e2e/shell-bars.spec.ts` |
 | The page never scrolls sideways | `e2e/layout.spec.ts`, `e2e/fleet-demo.spec.ts` |
+| A card in a sticky side column is as tall as its content, capped at the page area less 24px above and below; past the cap its content scrolls inside. The gap between the columns and above a stuck column is the same 24px | `e2e/aside-card.spec.ts`; ESLint (no sized `ScrollArea` in a screen) |
 | No serious accessibility violation on any route | `e2e/a11y.spec.ts` (every route) |
 | The theme is right on first paint | `e2e/themes.spec.ts` |
 

@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useMemo } from "react"
 import { CornerDownRightIcon } from "lucide-react"
 
 import {
@@ -17,10 +17,14 @@ import { SearchInput } from "@/components/kit/search-input"
 import { NoMatches } from "@/components/kit/states"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
+import { useSearchState } from "@/hooks/use-search-state"
 import { DASH, formatNumber } from "@/lib/format"
 
 export function PoliciesScreen({ initial }: { initial: FleetPolicy[] }) {
-  const [q, setQ] = useState("")
+  // The search lives in the URL, so reload, Back and a shared link keep it.
+  const [params, setParams] = useSearchState({ q: "" })
+  const q = params.q
+  const setQ = (next: string) => setParams({ q: next })
 
   const columns = useMemo<Columns<FleetPolicy>>(
     () => [
@@ -134,6 +138,7 @@ export function PoliciesScreen({ initial }: { initial: FleetPolicy[] }) {
         data={initial}
         globalFilter={q}
         filterKey={q}
+        urlState
         getRowId={(p) => p.id}
         rowHref={(p) => `/demo/policies/${p.id}`}
         rowLabel={(p) => `Open ${p.name}`}

@@ -65,7 +65,9 @@ import {
   useColumnVisibility,
   type ColumnOption,
 } from "@/hooks/use-column-visibility"
+import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { usePageSizePref } from "@/hooks/use-page-size-pref"
+import { useSearchState } from "@/hooks/use-search-state"
 import { useTableColumnBudget } from "@/hooks/use-table-column-budget"
 import type { RowSelection } from "@/hooks/use-row-selection"
 import { num } from "@/lib/format"
@@ -202,13 +204,18 @@ export function hiddenByWidth(className: string | undefined) {
  *   on any link; chips and buttons in the cells keep their own click.
  *   Without `rowHref` rows don't light up. (≠ kit: no `onRowClick`.)
  *
+ * - `urlState` keeps the sort and the page in the URL (`?sort=-name&page=2`),
+ *   so reload, Back and a shared link restore them: set it on every list
+ *   screen's table (a string is a key prefix, for a page with two tables).
+ *   The page must render per request or sit inside `<Suspense>`, as for
+ *   `useSearchState`. Without it sort and page are the table's own state.
  * - Polled data keeps its page: a refresh never jumps back to page 1, and a
  *   page that no longer exists is clamped. Changing the filter goes to page 1.
  * - The search matches columns that allow it; set `enableGlobalFilter: false`
  *   on columns like timestamps whose text would match everything.
  * - Filtering, sorting and paging run in the browser. That covers a few
  *   thousand rows; beyond that, page on the server and render a page at a time.
- *   For 10k+ rows that must scroll as one list, use VirtualTable.
+ *   A table never scrolls on its own: long data is always paged.
  * - Above the table (`TableStrip`): strictly `filters` (a FilterBar, on as
  *   many rows as its pills need). The table has one head.
  * - Below the table (`TableFooter`): a balanced 3-zone row with the column-reset
@@ -221,44 +228,67 @@ export function hiddenByWidth(className: string | undefined) {
  *   `meta.hideable: false` keeps a column.
  * - `selection` (`useRowSelection`) enables Select Mode (right-click or
  *   `Shift+F10` / `ContextMenu` on a row, or the keyboard/touch Select trigger
- *   in `TableFooter`): it shows the checkbox column and opens the BulkBar with
- *   `bulkActions` and a `Done` exit button in the shell's footer band.
+ *   in `TableFooter`): it shows the checkbox column and opens the floating
+ *   BulkBar with `bulkActions` and a `Done` exit button. The head has no
+ *   checkbox: the bar's chip has "Select this page" and "Select all N".
  *   `selectionMode="always"` keeps the checkboxes on screen instead. Needs
  *   `getRowId`.
  */
-export function DataTable<TData extends RowData>({
-  label,
-  id,
-  columns,
-  data,
-  globalFilter = "",
-  filterKey,
-  getRowId,
-  loading = false,
-  rowHref,
-  onRowOpen,
-  rowLabel,
-  rowEvents,
-  fixedLayout,
-  pageSize = 10,
-  pageSizeOptions = DEFAULT_PAGE_SIZE_OPTIONS,
-  showPageSize,
-  onPageSizeChange,
-  initialSorting = [],
-  empty,
-  columnsKey,
-  defaultHidden,
-  filters,
-  summary,
-  showTotal = true,
-  selection,
-  selectionMode = "toggle",
-  bulkActions,
-  bulkBusy = false,
-  selectionNoun,
-  selectLabel,
-  className,
-}: {
+export function DataTable<TData extends RowData>(
+  props: DataTableProps<TData>
+) {
+  return props.urlState ? (
+    <DataTableInUrl {...props} />
+  ) : (
+    <DataTableView {...props} />
+  )
+}
+
+/** Sort and page, held by whoever owns them: the table or the URL. */
+type TableView = {
+  sorting: SortingState
+  pageIndex: number
+  /** One write for both: a new sort also goes back to page 1. */
+  set: (next: { sorting?: SortingState; pageIndex?: number }) => void
+}
+
+/** `-name` is name, descending; `none` is "unsorted" when there is a default. */
+function sortToken(sorting: SortingState) {
+  const first = sorting[0]
+  if (!first) return "none"
+  return first.desc ? `-${first.id}` : first.id
+}
+
+function DataTableInUrl<TData extends RowData>(props: DataTableProps<TData>) {
+  const { urlState, initialSorting = [] } = props
+  const defaultSort = sortToken(initialSorting)
+  const [params, setParams] = useSearchState(
+    { sort: defaultSort, page: "1" },
+    typeof urlState === "string" ? { prefix: urlState } : undefined
+  )
+  const sorting = useMemo<SortingState>(() => {
+    if (params.sort === "none" || params.sort === "") return []
+    const desc = params.sort.startsWith("-")
+    return [{ id: desc ? params.sort.slice(1) : params.sort, desc }]
+  }, [params.sort])
+  const pageIndex = Math.max(0, (Number.parseInt(params.page, 10) || 1) - 1)
+  const set = useCallback<TableView["set"]>(
+    (next) => {
+      const write: Partial<Record<"sort" | "page", string>> = {}
+      if (next.sorting) write.sort = sortToken(next.sorting)
+      if (next.pageIndex !== undefined) write.page = String(next.pageIndex + 1)
+      setParams(write)
+    },
+    [setParams]
+  )
+  const view = useMemo(
+    () => ({ sorting, pageIndex, set }),
+    [sorting, pageIndex, set]
+  )
+  return <DataTableView {...props} view={view} />
+}
+
+export type DataTableProps<TData extends RowData> = {
   /** The table's accessible name. */
   label?: string
   /** On the root (`data-slot="data-table"`): find it for `tableHome`. */
@@ -293,6 +323,10 @@ export function DataTable<TData extends RowData>({
   /** Controlled page-size callback. When omitted, `DataTable` manages (and persists by `columnsKey`) its own page size. */
   onPageSizeChange?: (pageSize: number) => void
   initialSorting?: SortingState
+  /** Keep the sort and the page in the URL (`?sort=-name&page=2`) so reload,
+   *  Back and a shared link restore them. A string is a key prefix
+   *  (`"events"` -> `events_sort`, `events_page`) for a page with two tables. */
+  urlState?: boolean | string
   empty: React.ReactNode
   /** Remember column visibility under this key (enables header `ColumnsContextMenu` and footer reset/keyboard controls). */
   columnsKey?: string
@@ -325,6 +359,44 @@ export function DataTable<TData extends RowData>({
   /** The row checkbox's name; default "Select row". */
   selectLabel?: (row: TData) => string
   className?: string
+}
+
+function DataTableView<TData extends RowData>({
+  view,
+  label,
+  id,
+  columns,
+  data,
+  globalFilter = "",
+  filterKey,
+  getRowId,
+  loading = false,
+  rowHref,
+  onRowOpen,
+  rowLabel,
+  rowEvents,
+  fixedLayout,
+  pageSize = 10,
+  pageSizeOptions = DEFAULT_PAGE_SIZE_OPTIONS,
+  showPageSize,
+  onPageSizeChange,
+  initialSorting = [],
+  empty,
+  columnsKey,
+  defaultHidden,
+  filters,
+  summary,
+  showTotal = true,
+  selection,
+  selectionMode = "toggle",
+  bulkActions,
+  bulkBusy = false,
+  selectionNoun,
+  selectLabel,
+  className,
+}: DataTableProps<TData> & {
+  /** Sort and page kept outside the table (the URL) in place of its own. */
+  view?: TableView
 }) {
   const [selectMode, setSelectMode] = useState(false)
   const [headerMenu, setHeaderMenu] = useState<{ x: number; y: number } | null>(
@@ -405,11 +477,23 @@ export function DataTable<TData extends RowData>({
     () => visibilityState(visibility.hidden),
     [visibility.hidden]
   )
-  const [sorting, setSorting] = useState<SortingState>(initialSorting)
-  const [pagination, setPagination] = useState<PaginationState>({
-    pageIndex: 0,
-    pageSize: safePageSize,
-  })
+  // Sort and page: the table's own, or the caller's (`urlState`).
+  const [ownSorting, setOwnSorting] = useState<SortingState>(initialSorting)
+  const [ownPageIndex, setOwnPageIndex] = useState(0)
+  const sorting = view ? view.sorting : ownSorting
+  const storedPageIndex = view ? view.pageIndex : ownPageIndex
+  const viewSet = view?.set
+  const setView = useCallback<TableView["set"]>(
+    (next) => {
+      if (viewSet) {
+        viewSet(next)
+        return
+      }
+      if (next.sorting) setOwnSorting(next.sorting)
+      if (next.pageIndex !== undefined) setOwnPageIndex(next.pageIndex)
+    },
+    [viewSet]
+  )
   const handlePageSizeChange = useCallback(
     (next: number) => {
       const clamped = Math.max(1, next)
@@ -418,29 +502,26 @@ export function DataTable<TData extends RowData>({
       } else {
         setPrefPageSize(clamped)
       }
-      setPagination({ pageIndex: 0, pageSize: clamped })
     },
     [onPageSizeChange, setPrefPageSize]
   )
-  // React to `pageSize` prop changes immediately (adjusting state during render).
-  const activePagination =
-    pagination.pageSize === safePageSize
-      ? pagination
-      : { pageIndex: 0, pageSize: safePageSize }
-  if (pagination.pageSize !== safePageSize) {
-    setPagination(activePagination)
-  }
-  // A new filter starts from page 1 (adjusting state during render).
-  const activeFilterKey = `${globalFilter}|${filterKey ?? ""}`
-  const [filterSeen, setFilterSeen] = useState(activeFilterKey)
-  const filterChanged = filterSeen !== activeFilterKey
-  const effectivePagination = filterChanged
-    ? { pageIndex: 0, pageSize: safePageSize }
-    : activePagination
-  if (filterChanged) {
-    setFilterSeen(activeFilterKey)
-    setPagination(effectivePagination)
-  }
+  // A new filter or page size starts from page 1. This render already shows
+  // page 1; the stored page follows before paint.
+  const resetKey = `${globalFilter}|${filterKey ?? ""}|${safePageSize}`
+  const [resetSeen, setResetSeen] = useState(resetKey)
+  const filterChanged = resetSeen !== resetKey
+  const effectivePagination = useMemo<PaginationState>(
+    () => ({
+      pageIndex: filterChanged ? 0 : storedPageIndex,
+      pageSize: safePageSize,
+    }),
+    [filterChanged, storedPageIndex, safePageSize]
+  )
+  useIsomorphicLayoutEffect(() => {
+    if (!filterChanged) return
+    setResetSeen(resetKey)
+    setView({ pageIndex: 0 })
+  }, [filterChanged, resetKey, setView])
 
   const stableGetRowId = useCallback(
     (row: TData) => (getRowId ? getRowId(row) : ""),
@@ -528,12 +609,16 @@ export function DataTable<TData extends RowData>({
       columnVisibility: effectiveColumnVisibility,
     },
     onSortingChange: (updater) => {
-      setSorting(updater)
-      setPagination((current) =>
-        current.pageIndex === 0 ? current : { ...current, pageIndex: 0 }
-      )
+      setView({
+        sorting: typeof updater === "function" ? updater(sorting) : updater,
+        pageIndex: 0,
+      })
     },
-    onPaginationChange: setPagination,
+    onPaginationChange: (updater) => {
+      const next =
+        typeof updater === "function" ? updater(effectivePagination) : updater
+      setView({ pageIndex: next.pageIndex })
+    },
     getRowId: getRowId ? stableGetRowId : undefined,
     globalFilterFn: "includesString",
     // Polls hand in a new array every time; that must not reset the page.
@@ -543,12 +628,20 @@ export function DataTable<TData extends RowData>({
   const rows = table.getRowModel().rows
   const total = table.getFilteredRowModel().rows.length
   const { pageIndex } = effectivePagination
-  // Rows went away under the current page (a poll, a delete): clamp.
+  // Rows went away under the current page (a poll, a delete), or the URL
+  // names a page past the end: clamp before paint.
   const lastPage = Math.max(0, Math.ceil(total / safePageSize) - 1)
-  if (!filterChanged && pageIndex > lastPage) {
-    setPagination((current) => ({ ...current, pageIndex: lastPage }))
-  }
+  const pastEnd = !filterChanged && !loading && pageIndex > lastPage
+  useIsomorphicLayoutEffect(() => {
+    if (pastEnd) setView({ pageIndex: lastPage })
+  }, [pastEnd, lastPage, setView])
   const pageIds = useMemo(() => rows.map((row) => row.id), [rows])
+  // A client table knows every row the filter matches: "Select all N".
+  const filteredRows = table.getFilteredRowModel().rows
+  const allIds = useMemo(
+    () => filteredRows.map((row) => row.id),
+    [filteredRows]
+  )
   // Selected rows out of sight (other pages): counted in the BulkBar and
   // handed to bulkActions, so the confirm can say the action reaches them.
   const offPageIds = selection ? offPage(selection.ids, pageIds) : []
@@ -701,7 +794,7 @@ export function DataTable<TData extends RowData>({
             {table.getHeaderGroups().map((group) => (
               <TableRow key={group.id}>
                 {showSelect && selection ? (
-                  <SelectHead selection={selection} pageIds={pageIds} />
+                  <SelectHead />
                 ) : null}
                 {group.headers.map((header) => {
                   const meta = header.column.columnDef.meta
@@ -956,6 +1049,16 @@ export function DataTable<TData extends RowData>({
           count={selection.count}
           noun={selectionNoun}
           onClear={selection.clear}
+          page={{
+            count: pageIds.length,
+            only: selection.isOnlyPage(pageIds),
+            onSelect: () => selection.selectPage(pageIds),
+          }}
+          all={
+            allIds
+              ? { count: allIds.length, onSelect: () => selection.set(allIds) }
+              : undefined
+          }
           offPage={offPageIds.length}
           busy={bulkBusy}
           notice={

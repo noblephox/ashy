@@ -17,7 +17,6 @@ import { DataTableExample } from "@/components/examples/data-table"
 import { FilterBarExample } from "@/components/examples/filter-bar"
 import { ListTableExample } from "@/components/examples/list-table"
 import { NameLineExample } from "@/components/examples/name-line"
-import { VirtualTableExample } from "@/components/examples/virtual-table"
 
 export const metadata: Metadata = { title: "Tables" }
 
@@ -41,10 +40,6 @@ export default function TablesPage() {
             <>
               <code>ListTable</code>: the server sorts and pages with cursors
               (items, events, audit logs, any list that grows).
-            </>,
-            <>
-              <code>VirtualTable</code>: one long client list (10k+) that must
-              scroll as a whole; one-line fixed-height rows.
             </>,
           ]}
           avoid={[
@@ -129,8 +124,9 @@ export default function TablesPage() {
             says which filter it is. A yes/no filter is a checkbox pill. Pills
             start at a compact minimum width and grow to fit their applied
             value without truncating. On a phone the bar is the search and a
-            “Filters” button that opens them all in a sheet. Reset appears
-            once two are set. Pass the bar to a table’s <code>filters</code>.
+            “Filters” button that opens them all in a sheet. Reset (an
+            icon and the word, framed like a pill) sits at the right end of
+            the first row, shown once any filter is set. Pass the bar to a table’s <code>filters</code>.
           </>
         }
       >
@@ -171,11 +167,12 @@ export default function TablesPage() {
             <code>useRowSelection</code> plus <code>selection</code> and{" "}
             <code>bulkActions</code>: rows show no checkboxes until the
             operator right-clicks any row to enter Select Mode. Select Mode
-            reveals aligned checkboxes, switches row click to toggle selection,
-            tightens wrapped cells to one line, and opens the 3-zone{" "}
-            <code>BulkBar</code> in the shell’s footer band, where a form’s
-            save bar sits, so nothing above the table moves. “Done” or Esc
-            leaves. Pass <code>selectionMode=&quot;always&quot;</code> when
+            reveals a checkbox on each row, switches row click to toggle
+            selection, tightens wrapped cells to one line, and opens the
+            floating <code>BulkBar</code> over the foot of the page, so nothing
+            above the table moves. Its chip (“3 items selected”) opens Select
+            this page, Select all and Clear selection; the actions follow, and
+            a selection outlives an action. “Done” or Esc leaves. Pass <code>selectionMode=&quot;always&quot;</code> when
             checkboxes should stay visible. Delete confirms with the names,
             asks to type the phrase past 10 rows, and ends with an Undo toast.
             Actions are <code>BulkButton</code>s; when the bar goes away, focus
@@ -189,26 +186,6 @@ export default function TablesPage() {
           className="p-3 sm:p-4"
         >
           <BulkActionsExample />
-        </Example>
-      </DocSection>
-
-      <DocSection
-        id="virtual"
-        title="VirtualTable"
-        description={
-          <>
-            Only the rows in view are drawn: the same columns as DataTable,
-            fixed <code>--row-h</code> rows, a sticky header, no selection, and
-            no pages. 5,000 rows here.
-          </>
-        }
-      >
-        <Example
-          file="components/examples/virtual-table.tsx"
-          bleed
-          className="p-3 sm:p-4"
-        >
-          <VirtualTableExample />
         </Example>
       </DocSection>
 
@@ -280,7 +257,8 @@ export default function TablesPage() {
               what: (
                 <>
                   The BulkBar names the count (“4 items selected”), announces
-                  it, and offers Clear. A filter change that clears it says
+                  it, and its chip offers Select this page, Select all and
+                  Clear selection. A filter change that clears it says
                   “Selection cleared: filter changed”.
                 </>
               ),
@@ -298,7 +276,7 @@ export default function TablesPage() {
             ],
             [
               "↑ / ↓",
-              "Move between rows; VirtualTable scrolls the next row into view.",
+              "Move between rows.",
             ],
             [
               "Enter",

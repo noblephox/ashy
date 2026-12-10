@@ -1,0 +1,132 @@
+import { expect, test } from "@playwright/test"
+
+/**
+ * A filter pill's option list (docs/KIT_MAP.md, "Selects") fits its longest
+ * option: no dead space between a label and its count, and nothing cut off.
+ * It is never narrower than its pill, has a 208px floor when it holds a
+ * search box, and stops at 352px.
+ */
+test.skip(({ isMobile }) => isMobile, "filters open in a sheet on a phone")
+
+const ROUTES = ["/demo/executions", "/demo/items", "/demo/rules", "/demo/groups"]
+
+for (const route of ROUTES) {
+  test(`${route}: each filter's option list fits its longest option`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto(route, { waitUntil: "networkidle" })
+    const pills = page.locator(
+      '[data-slot="table-strip"] [data-slot="filter-field"] [aria-haspopup]'
+    )
+    const count = await pills.count()
+    let measured = 0
+    for (let i = 0; i < count; i++) {
+      const pill = pills.nth(i)
+      await pill.click()
+      const popup = page.locator('[data-slot="select-content"][data-open]')
+      if (!(await popup.count())) {
+        await page.keyboard.press("Escape")
+        continue
+      }
+      // The entrance animation scales the popup: measure once it has settled.
+      await page.waitForTimeout(220)
+      const anchor = (await pill.boundingBox())!.width
+      const fit = await popup.evaluate((el) => {
+        const text = (node: Element) => {
+          const range = document.createRange()
+          range.selectNodeContents(node)
+          return range.getBoundingClientRect().width
+        }
+        const rows = Array.from(el.querySelectorAll<HTMLElement>('[role="option"]'))
+        // Free space in a row: its inner width minus what its parts need.
+        const slack = rows.map((row) => {
+          const style = getComputedStyle(row)
+          const inner =
+            row.clientWidth -
+            parseFloat(style.paddingLeft) -
+            parseFloat(style.paddingRight)
+          const parts = Array.from(row.children) as HTMLElement[]
+          const needed = parts.reduce(
+            (sum, part) =>
+              sum +
+              (part.querySelector(".truncate") || part.matches(".truncate")
+                ? text(part)
+                : part.getBoundingClientRect().width),
+            0
+          )
+          const gaps = parseFloat(style.columnGap || "0") * (parts.length - 1)
+          return inner - needed - gaps
+        })
+        const cut = rows.some((row) =>
+          Array.from(row.querySelectorAll<HTMLElement>(".truncate")).some(
+            (label) => label.scrollWidth > label.clientWidth
+          )
+        )
+        return {
+          width: el.getBoundingClientRect().width,
+          tightest: Math.min(...slack),
+          cut,
+          search: Boolean(el.querySelector("input")),
+        }
+      })
+      const floor = Math.max(anchor, fit.search ? 208 : 0)
+      if (fit.width < 352 - 1) expect(fit.cut, `${route} filter ${i}`).toBe(false)
+      // Wider than its floor only as far as its longest option needs.
+      if (fit.width > floor + 1) {
+        expect(fit.tightest, `${route} filter ${i}`).toBeLessThanOrEqual(1)
+      }
+      expect(fit.width).toBeGreaterThanOrEqual(floor - 1)
+      expect(fit.width).toBeLessThanOrEqual(352 + 1)
+      measured++
+      await page.keyboard.press("Escape")
+      await expect(popup).toHaveCount(0)
+    }
+    expect(measured).toBeGreaterThan(0)
+  })
+}
+
+/**
+ * A facet's counts leave out its own filter: ticking one option must not
+ * zero the others (the kit disables an option that would match nothing).
+ */
+for (const route of [...ROUTES, "/demo/activity"]) {
+  test(`${route}: ticking one option leaves the others pickable`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto(route, { waitUntil: "networkidle" })
+    const pills = page.locator(
+      '[data-slot="table-strip"] [data-slot="filter-field"] [aria-haspopup]'
+    )
+    let checked = 0
+    for (let i = 0; i < (await pills.count()); i++) {
+      await pills.nth(i).click()
+      const popup = page.locator('[data-slot="select-content"][data-open]')
+      const multi =
+        (await popup.count()) &&
+        (await popup.locator('[data-slot="option-checkbox"]').count()) > 1
+      if (!multi) {
+        await page.keyboard.press("Escape")
+        continue
+      }
+      const pickable = popup.locator('[role="option"]:not([disabled])')
+      const before = await pickable.count()
+      if (before < 2) {
+        await page.keyboard.press("Escape")
+        continue
+      }
+      await pickable.first().click()
+      await page.waitForLoadState("networkidle")
+      await page.waitForTimeout(250)
+      expect(await pickable.count(), `${route} filter ${i}`).toBe(before)
+      // Untick, so the next filter starts from the same rows.
+      await popup.locator('[role="option"][aria-selected="true"]').first().click()
+      await page.waitForLoadState("networkidle")
+      await page.keyboard.press("Escape")
+      await expect(popup).toHaveCount(0)
+      checked++
+    }
+    expect(checked).toBeGreaterThan(0)
+  })
+}

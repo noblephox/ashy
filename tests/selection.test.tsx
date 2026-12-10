@@ -34,10 +34,11 @@ import { useRowSelection, type RowSelection } from "@/hooks/use-row-selection"
 import {
   BULK_TYPE_THRESHOLD,
   bulkConfirmPhrase,
+  isOnlyPage,
   pageState,
   prune,
+  selectPage,
   toggleOne,
-  togglePage,
   toggleRange,
 } from "@/lib/selection"
 
@@ -76,18 +77,21 @@ describe("selection logic", () => {
     expect([...toggleRange(set(), ORDER, "zz", "c", true)]).toEqual(["c"])
   })
 
-  it("page state and the page checkbox", () => {
+  it("page state, and Select this page", () => {
     expect(pageState(set(), [])).toBe("none")
     expect(pageState(set("a"), ["a", "b"])).toBe("some")
     expect(pageState(set("a", "b", "x"), ["a", "b"])).toBe("all")
-    // some → select the page, keeping other pages' ids
-    expect([...togglePage(set("a", "x"), ["a", "b"])].sort()).toEqual([
+    // some of the page → add the page, keeping other pages' ids
+    expect([...selectPage(set("a", "x"), ["a", "b"])].sort()).toEqual([
       "a",
       "b",
       "x",
     ])
-    // all → clear the page only
-    expect([...togglePage(set("a", "b", "x"), ["a", "b"])]).toEqual(["x"])
+    // the page is all in → narrow to the page (back from Select all)
+    expect([...selectPage(set("a", "b", "x"), ["a", "b"])]).toEqual(["a", "b"])
+    expect(isOnlyPage(set("a", "b", "x"), ["a", "b"])).toBe(false)
+    expect(isOnlyPage(set("a", "b"), ["a", "b"])).toBe(true)
+    expect(isOnlyPage(set(), [])).toBe(false)
   })
 
   it("prunes to the rows that still exist, in row order", () => {
@@ -190,6 +194,17 @@ function Harness({
   )
 }
 
+/** The bulk bar's selection chip, and one of its menu's items. */
+const chip = () =>
+  document.querySelector<HTMLElement>('[data-slot="bulk-select"]')!
+const menuItem = (name: string | RegExp) => {
+  // Open the menu unless it is open already (it may still be closing).
+  if (!screen.queryByRole("menuitem", { name })) fireEvent.click(chip())
+  if (!screen.queryByRole("menuitem", { name })) fireEvent.click(chip())
+  return screen.getByRole("menuitem", { name })
+}
+const pick = (name: string | RegExp) => fireEvent.click(menuItem(name))
+
 const box = (name: string) =>
   screen.getByRole("checkbox", { name: `Select ${name}` })
 const checked = (name: string) => box(name).getAttribute("aria-checked")
@@ -235,20 +250,29 @@ describe("DataTable selection", () => {
     expect(fireEvent.mouseDown(box("beta"))).toBe(true)
   })
 
-  it("the header checkbox: indeterminate, then all on the page, then none", () => {
+  it("the head has no checkbox; the chip selects the page, all, and clears", () => {
     render(<Harness data={ROWS} />)
-    const all = screen.getByRole("checkbox", {
-      name: "Select all rows on this page",
-    })
-    fireEvent.click(box("alpha"))
-    expect(all).toHaveAttribute("aria-checked", "mixed")
-    fireEvent.click(all)
-    expect(all).toHaveAttribute("aria-checked", "true")
     expect(
-      screen.getByText("4 rows selected", { selector: "span[aria-hidden]" })
-    ).toBeInTheDocument()
-    fireEvent.click(all)
-    expect(all).toHaveAttribute("aria-checked", "false")
+      screen.queryByRole("checkbox", { name: /Select all/ })
+    ).toBeNull()
+    expect(document.querySelectorAll("thead [role=checkbox]")).toHaveLength(0)
+    fireEvent.click(box("alpha"))
+    expect(chip()).toHaveTextContent("1 row selected")
+    pick("Select all 4")
+    expect(chip()).toHaveTextContent("All 4 rows selected")
+    expect(["alpha", "beta", "gamma", "delta"].map(checked)).toEqual([
+      "true",
+      "true",
+      "true",
+      "true",
+    ])
+    // Everything is selected, and it is one page: both have nothing to do.
+    expect(menuItem("Select all 4")).toHaveAttribute("aria-disabled", "true")
+    expect(menuItem(/^Select this page/)).toHaveAttribute(
+      "aria-disabled",
+      "true"
+    )
+    pick("Clear selection")
     expect(screen.queryByRole("region", { name: "Bulk actions" })).toBeNull()
   })
 
@@ -281,7 +305,7 @@ describe("DataTable selection", () => {
   it("Clear empties the selection", () => {
     render(<Harness data={ROWS} />)
     fireEvent.click(box("alpha"))
-    fireEvent.click(screen.getByRole("button", { name: "Clear selection" }))
+    pick("Clear selection")
     expect(checked("alpha")).toBe("false")
   })
 })
@@ -294,10 +318,12 @@ describe("ListTable selection & Select Mode", () => {
     page,
     selectionMode = "toggle",
     onRowOpen,
+    selectAll,
   }: {
     page: Row[]
     selectionMode?: "toggle" | "always"
     onRowOpen?: (row: Row) => void
+    selectAll?: React.ComponentProps<typeof ListTable<Row>>["selectAll"]
   }) {
     const selection = useRowSelection()
     return (
@@ -312,11 +338,47 @@ describe("ListTable selection & Select Mode", () => {
         selection={selection}
         selectionMode={selectionMode}
         selectLabel={(r) => `Select ${r.name}`}
+        selectAll={selectAll}
         bulkActions={() => null}
         empty="none"
       />
     )
   }
+
+  it("Select all N fetches every id the filter matches; a failure changes nothing", async () => {
+    const ids = vi.fn(async () => ROWS.map((r) => r.name))
+    const { container, rerender } = render(
+      <Paged page={ROWS.slice(0, 2)} selectAll={{ count: 4, ids }} />
+    )
+    fireEvent.contextMenu(container.querySelector("tbody tr")!)
+    {
+      const item = menuItem("Select all 4")
+      await act(async () => {
+        fireEvent.click(item)
+      })
+    }
+    expect(ids).toHaveBeenCalledTimes(1)
+    expect(chip()).toHaveTextContent("All 4 rows selected · 2 on other pages")
+    expect(menuItem("Select all 4")).toHaveAttribute("aria-disabled", "true")
+    // From everything straight to this page only.
+    pick("Select this page (2)")
+    expect(chip()).toHaveTextContent("2 rows selected")
+
+    const failing = vi.fn(async () => {
+      throw new Error("offline")
+    })
+    rerender(
+      <Paged page={ROWS.slice(0, 2)} selectAll={{ count: 4, ids: failing }} />
+    )
+    {
+      const item = menuItem("Select all 4")
+      await act(async () => {
+        fireEvent.click(item)
+      })
+    }
+    expect(failing).toHaveBeenCalledTimes(1)
+    expect(chip()).toHaveTextContent("2 rows selected")
+  })
 
   it("defaults to Normal mode with clickable rows and no checkboxes, then enters Select Mode on row right-click", () => {
     const onOpen = vi.fn()
@@ -418,21 +480,21 @@ describe("ListTable selection & Select Mode", () => {
     expect(screen.queryByRole("button", { name: "Done" })).not.toBeInTheDocument()
   })
 
-  it("keeps other pages' ids; the header covers this page", () => {
+  it("keeps other pages' ids; Select this page adds the page, then narrows to it", () => {
     const { container, rerender } = render(<Paged page={ROWS.slice(0, 2)} />)
     fireEvent.contextMenu(container.querySelector("tbody tr")!)
     expect(checked("alpha")).toBe("true")
     rerender(<Paged page={ROWS.slice(2)} />)
-    const all = screen.getByRole("checkbox", {
-      name: "Select all rows on this page",
-    })
-    expect(all).toHaveAttribute("aria-checked", "false")
-    fireEvent.click(all)
-    expect(
-      screen.getByText("3 rows selected", { selector: "span[aria-hidden]" })
-    ).toBeInTheDocument()
+    expect(document.querySelectorAll("thead [role=checkbox]")).toHaveLength(0)
+    // A server-paged table can't name every row: no "Select all".
+    expect(screen.queryByRole("menuitem", { name: /^Select all/ })).toBeNull()
+    pick("Select this page (2)")
+    expect(chip()).toHaveTextContent("3 rows selected")
+    // The page is all in: the same item now drops the other page's row.
+    pick("Select this page (2)")
+    expect(chip()).toHaveTextContent("2 rows selected")
     rerender(<Paged page={ROWS.slice(0, 2)} />)
-    expect(checked("alpha")).toBe("true")
+    expect(checked("alpha")).toBe("false")
     expect(checked("beta")).toBe("false")
   })
 })

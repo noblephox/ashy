@@ -50,9 +50,9 @@ export default function ListsPage() {
               href: "/components/tables#list-table",
             },
             {
-              when: "Ten thousand rows in one scroll.",
-              instead: "VirtualTable",
-              href: "/components/tables#virtual",
+              when: "Thousands of rows.",
+              instead: "A paged DataTable or ListTable",
+              href: "/components/tables",
             },
             {
               when: "Titled sections of a page.",

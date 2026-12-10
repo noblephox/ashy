@@ -281,7 +281,7 @@ export default function LayoutPage() {
                   Asides stick at <code>STICKY_TOP</code>.
                 </>
               ),
-              why: "One offset app-wide (lg:top-4, components/kit/layout.tsx), so every aside and table of contents lines up.",
+              why: "One offset app-wide (lg:top-6, components/kit/layout.tsx): the gap between the columns, so a stuck aside has the same room on every side, and every aside and table of contents lines up.",
             },
             {
               rule: "Frames clip, they don’t scroll.",

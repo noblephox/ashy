@@ -10,7 +10,6 @@ import {
 } from "@/components/docs/doc"
 import { CappedListExample } from "@/components/examples/capped-list"
 import { OverflowListExample } from "@/components/examples/overflow-list"
-import { VirtualTableExample } from "@/components/examples/virtual-table"
 
 export const metadata: Metadata = { title: "Scale" }
 
@@ -24,11 +23,6 @@ const TIERS = [
     size: "20 to a few thousand",
     tool: "DataTable",
     note: "Pages and sorts in the browser; a search on top.",
-  },
-  {
-    size: "10k+, one list to scroll",
-    tool: "VirtualTable",
-    note: "Only the rows in view are drawn; one-line rows.",
   },
   {
     size: "anything the server pages",
@@ -87,26 +81,12 @@ export default function ScalePage() {
         </Example>
       </DocSection>
 
-      <DocSection
-        id="virtual"
-        title="One very long list: VirtualTable"
-        description="20,000 rows drawn one viewport at a time. A sticky header inside its own scroller, ↑/↓ between rows, and the Columns menu. No selection: a bulk action over thousands of rows belongs on the server."
-      >
-        <Example
-          file="components/examples/virtual-table.tsx"
-          bleed
-          className="p-3 sm:p-4"
-        >
-          <VirtualTableExample />
-        </Example>
-      </DocSection>
-
       <DocSection id="rules" title="Rules">
         <Rules
           items={[
             {
-              rule: "One scroller per band.",
-              why: "A page has #main; a band may add one more (a VirtualTable, a FadeScroll). Two nested scrollers fighting for the wheel is the failure to avoid.",
+              rule: "A table never scrolls on its own.",
+              why: "Long data is paged: DataTable in the browser, ListTable on the server. The page is the only thing that scrolls a table, so the wheel never gets caught inside one.",
             },
             {
               rule: "Past a few thousand rows, page on the server.",

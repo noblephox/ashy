@@ -85,49 +85,14 @@ function siblingCheckbox(from: HTMLElement, step: 1 | -1): HTMLElement | null {
   return null
 }
 
-/** The header checkbox: every row on screen; indeterminate when some are. */
-export function SelectAllCheckbox({
-  selection,
-  pageIds,
-  label = "Select all rows on this page",
-  className,
-}: {
-  selection: RowSelection
-  pageIds: readonly string[]
-  label?: string
-  className?: string
-}) {
-  const state = selection.pageState(pageIds)
+/**
+ * The `<th>` of the selection column. Empty: selecting a whole page (or
+ * every row) is in the bulk bar's chip, so the head carries no checkbox.
+ */
+export function SelectHead({ className }: { className?: string }) {
   return (
-    <Checkbox
-      aria-label={label}
-      checked={state === "all"}
-      indeterminate={state === "some"}
-      disabled={pageIds.length === 0}
-      className={className}
-      onCheckedChange={() => selection.togglePage(pageIds)}
-    />
-  )
-}
-
-/** The `<th>` of the selection column. */
-export function SelectHead({
-  selection,
-  pageIds,
-  className,
-}: {
-  selection: RowSelection
-  pageIds: readonly string[]
-  className?: string
-}) {
-  return (
-    <TableHead
-      data-cell="select"
-      className={cn("w-10 pr-0", className)}
-    >
-      <span data-select-hit="">
-        <SelectAllCheckbox selection={selection} pageIds={pageIds} />
-      </span>
+    <TableHead data-cell="select" className={cn("w-10 pr-0", className)}>
+      <span className="sr-only">Select</span>
     </TableHead>
   )
 }

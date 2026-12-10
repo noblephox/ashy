@@ -93,7 +93,7 @@ const SCREENS = [
     href: "/demo/stream",
     title: "Live stream",
     pattern: "/patterns/scale",
-    body: "High-volume live telemetry feed built on VirtualTable with severity and region filters and structured JSON payload inspection.",
+    body: "High-volume live telemetry feed: a paged DataTable with level and region filters and structured JSON payload inspection.",
     sketch: [
       "Live stream            1,200 events",
       "[Search...] [Severity ▾] [Region ▾]",
@@ -303,7 +303,7 @@ export default function LayoutsPage() {
     groups/page.tsx              alert groups list, detail, create & edit
     policies/page.tsx            policy inheritance tree & check overrides
     schedules/page.tsx           schedules list, 7×24 UTC heatmap & CSV export
-    stream/page.tsx              live telemetry stream (VirtualTable)
+    stream/page.tsx              live telemetry stream (paged DataTable)
     system/page.tsx              dual independent server-paged tables (ev_* / aud_*)
     items/page.tsx               list: initial server fetch → client view
     items/new/page.tsx           create form

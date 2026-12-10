@@ -1,5 +1,10 @@
 "use client"
 
+import { useMemo, useState } from "react"
+import { useRouter } from "next/navigation"
+import { RotateCcwIcon } from "lucide-react"
+
+import { fleetApi } from "@/app/demo/_lib/fleet-api"
 import {
   FLEET_LEVEL_STATUSES,
   GROUP_STATUS_MAP,
@@ -10,6 +15,8 @@ import type {
   DayHealthCell,
   ReportStream,
 } from "@/app/demo/_lib/fleet-types"
+import { BulkButton } from "@/components/kit/bulk-bar"
+import { ConfirmDialog } from "@/components/kit/confirm-dialog"
 import { SetCrumb } from "@/components/kit/crumbs"
 import { DataTable, type Columns } from "@/components/kit/data-table"
 import { PageHeader, Section } from "@/components/kit/page-header"
@@ -23,6 +30,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { toast } from "@/components/ui/toast"
+import { useRowSelection } from "@/hooks/use-row-selection"
 import { decimal, formatNumber, plural } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
@@ -70,7 +79,7 @@ export function DayStrip({
         <div
           role="list"
           aria-label={label}
-          className="grid grid-flow-col auto-cols-fr gap-1"
+          className="grid auto-cols-fr grid-flow-col gap-1"
         >
           {days.map((cell) => {
             const summary = `${cell.date}: ${DAY_LABEL[cell.status]} — ${plural(cell.total, "run")}${cell.critical > 0 ? `, ${cell.critical} critical` : ""}${cell.warn > 0 ? `, ${cell.warn} warning` : ""}`
@@ -225,12 +234,16 @@ const STREAM_COLUMNS: Columns<ReportStream> = [
   },
 ]
 
-export function ReportGroupScreen({
-  report,
-}: {
-  report: GroupReportPayload
-}) {
+export function ReportGroupScreen({ report }: { report: GroupReportPayload }) {
   const { group, streams, days } = report
+  const router = useRouter()
+
+  // A stream's page has "Reset baseline": the list does it for many.
+  const rowIds = useMemo(() => streams.map(streamRowId), [streams])
+  const selection = useRowSelection({ rowIds })
+  const [confirmReset, setConfirmReset] = useState<readonly string[] | null>(
+    null
+  )
 
   const criticalCount = streams.filter((s) => s.level === "critical").length
   const warnCount = streams.filter((s) => s.level === "warn").length
@@ -293,13 +306,42 @@ export function ReportGroupScreen({
           columns={STREAM_COLUMNS}
           data={streams}
           getRowId={streamRowId}
+          urlState
           rowHref={streamRowHref}
           rowLabel={streamRowLabel}
           columnsKey="demo-fleet-report-streams"
           pageSize={20}
+          selection={selection}
+          selectionNoun={{ one: "stream", other: "streams" }}
+          bulkActions={(ids) => (
+            <BulkButton
+              icon={<RotateCcwIcon data-icon="inline-start" aria-hidden />}
+              onClick={() => setConfirmReset(ids)}
+            >
+              Reset baseline
+            </BulkButton>
+          )}
           empty="No member streams matched this group."
         />
       </Section>
+
+      <ConfirmDialog
+        open={confirmReset !== null}
+        onOpenChange={(open) => (open ? null : setConfirmReset(null))}
+        title={`Reset baseline for ${plural(confirmReset?.length ?? 0, "stream")}?`}
+        description="This advances each stream's rolling 14-day baseline and re-anchors volume and error-rate drift calculations from the latest window."
+        action="Reset baseline"
+        destructive
+        onConfirm={async () => {
+          const ids = confirmReset ?? []
+          await Promise.all(ids.map((id) => fleetApi.resetStreamBaseline(id)))
+          toast.add({
+            title: `Baseline reset for ${plural(ids.length, "stream")}`,
+            type: "success",
+          })
+          router.refresh()
+        }}
+      />
     </div>
   )
 }

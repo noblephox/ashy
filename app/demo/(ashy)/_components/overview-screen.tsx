@@ -18,6 +18,7 @@ import {
   type DateRangeValue,
 } from "@/components/kit/date-range-field"
 import { Facts } from "@/components/kit/facts"
+import { FilterField } from "@/components/kit/filter-bar"
 import { Freshness } from "@/components/kit/freshness"
 import { CardGrid } from "@/components/kit/layout"
 import { LinkButton } from "@/components/kit/link-button"
@@ -25,7 +26,6 @@ import { Meter, MeterStack } from "@/components/kit/meter"
 import { NameLine } from "@/components/kit/name-line"
 import { PageHeader, Section } from "@/components/kit/page-header"
 import { RowLink } from "@/components/kit/row-link"
-import { Segmented } from "@/components/kit/segmented"
 import { Stat, StatGrid } from "@/components/kit/stat"
 import { EmptyState, ErrorState } from "@/components/kit/states"
 import { StatusBadge, statusOf } from "@/components/kit/status-badge"
@@ -50,14 +50,6 @@ const TELEMETRY_SERIES = [
   },
 ]
 
-type WindowPreset = "24h" | "7d" | "30d"
-
-const WINDOW_OPTIONS: { value: WindowPreset; label: string }[] = [
-  { value: "24h", label: "24h" },
-  { value: "7d", label: "7d" },
-  { value: "30d", label: "30d" },
-]
-
 export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
   const [data, setData] = useState(initial)
   const [loading, setLoading] = useState(false)
@@ -66,7 +58,6 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
   // counting from it would always read as stale).
   const [updatedAt, setUpdatedAt] = useState<number>(() => Date.now())
   const [error, setError] = useState<string | null>(null)
-  const [windowPreset, setWindowPreset] = useState<WindowPreset>("24h")
   const [customRange, setCustomRange] = useState<DateRangeValue>({
     from: "",
     to: "",
@@ -92,11 +83,19 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
     }
   }, [])
 
+  // No range: the last 24 hours. A range picks the series by its length.
+  const rangeDays = customRange.from
+    ? Math.round(
+        (Date.parse(customRange.to || customRange.from) -
+          Date.parse(customRange.from)) /
+          86_400_000
+      ) + 1
+    : 0
   const seriesData = useMemo(() => {
-    if (windowPreset === "7d") return data.throughputSeries7d
-    if (windowPreset === "30d") return data.throughputSeries30d
+    if (rangeDays > 7) return data.throughputSeries30d
+    if (rangeDays > 1) return data.throughputSeries7d
     return data.throughputSeries
-  }, [data, windowPreset])
+  }, [data, rangeDays])
 
   const maxCat = Math.max(1, ...data.byCategory.map((c) => c.count))
 
@@ -185,34 +184,33 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
         <Card>
           <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <CardTitle>
-              Request throughput ({customRange.from ? "custom" : windowPreset})
+              Request throughput{customRange.from ? "" : " (24h)"}
             </CardTitle>
             <div className="flex flex-wrap items-center justify-end gap-2">
-              <Segmented
-                label="Telemetry window"
-                value={windowPreset}
-                onChange={(next) => {
-                  setWindowPreset(next)
-                  setCustomRange({ from: "", to: "" })
-                }}
-                options={WINDOW_OPTIONS}
-              />
-              <DateRangeField
-                aria-label="Custom window"
-                placeholder="Range"
-                direction="past"
-                today={DEMO_NOW.slice(0, 10)}
-                clearable
-                value={customRange}
-                onChange={setCustomRange}
-              />
+              <FilterField
+                id="overview-range"
+                label="Date"
+                active={Boolean(customRange.from)}
+                onClear={() => setCustomRange({ from: "", to: "" })}
+              >
+                <DateRangeField
+                  id="overview-range"
+                  labelledBy="overview-range-label"
+                  direction="past"
+                  today={DEMO_NOW.slice(0, 10)}
+                  value={customRange}
+                  onChange={setCustomRange}
+                />
+              </FilterField>
             </div>
           </CardHeader>
           <CardContent>
             <TimeSeries
               data={seriesData}
               series={TELEMETRY_SERIES}
-              summary={`Workspace request and error volume over ${windowPreset}.`}
+              summary={`Workspace request and error volume over ${
+                customRange.from ? "the picked dates" : "the last 24 hours"
+              }.`}
             />
           </CardContent>
         </Card>

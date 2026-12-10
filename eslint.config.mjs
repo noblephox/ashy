@@ -84,6 +84,12 @@ const SCREEN_RULES = [
       "No hand-tuned pixel sizes in screens (w-[113px]): use the spacing scale, a kit prop, or fix the kit component that needs the nudge (docs/KIT_MAP.md).",
   },
   {
+    selector:
+      "JSXOpeningElement[name.name='ScrollArea'] JSXAttribute[name.name='className'] :matches(Literal[value=/(^|\\s|:)(max-)?h-(\\d|\\[|\\()/], TemplateElement[value.raw=/(^|\\s|:)(max-)?h-(\\d|\\[|\\()/])",
+    message:
+      "No fixed-height scroll areas in screens: a card is as tall as its content, and a sticky MainAside caps it at the page area and scrolls it inside (docs/DESIGN_GUIDELINES.md §5).",
+  },
+  {
     selector: "JSXOpeningElement[name.name=/^(table|thead|tbody|tr|td|th)$/]",
     message:
       "No raw <table> in screens: use ListTable or DataTable from components/kit (docs/DESIGN_GUIDELINES.md §6).",

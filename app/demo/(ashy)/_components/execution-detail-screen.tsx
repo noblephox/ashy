@@ -1,7 +1,9 @@
 "use client"
 
-import { useMemo } from "react"
-import { CheckCircle2Icon } from "lucide-react"
+import { useMemo, useState } from "react"
+import { CheckCircle2Icon, CheckIcon, RotateCcwIcon } from "lucide-react"
+
+import { fleetApi } from "@/app/demo/_lib/fleet-api"
 
 import {
   FLEET_LEVEL_STATUSES,
@@ -27,6 +29,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import {
   CodeBlock,
@@ -40,15 +43,48 @@ import {
   ResizablePanel,
   ResizablePanelGroup,
 } from "@/components/ui/resizable"
+import { toast } from "@/components/ui/toast"
+import { describeError } from "@/lib/api"
 import { decimal, dur, formatNumber, plural } from "@/lib/format"
 
 const shardRowId = (row: ExecutionShard) => row.id
 
 export function ExecutionDetailScreen({
-  execution,
+  execution: initial,
 }: {
   execution: FleetExecution
 }) {
+  const [prevInitial, setPrevInitial] = useState(initial)
+  const [execution, setExecution] = useState(initial)
+  if (initial !== prevInitial) {
+    setPrevInitial(initial)
+    setExecution(initial)
+  }
+  // The list's bulk actions, for this one execution.
+  const [busy, setBusy] = useState<"ack" | "replay" | null>(null)
+  async function act(action: "ack" | "replay") {
+    setBusy(action)
+    try {
+      await fleetApi.bulkExecutions([execution.key], action)
+      setExecution(await fleetApi.execution(execution.region, execution.key))
+      toast.add({
+        title:
+          action === "ack"
+            ? `Acknowledged ${execution.key}`
+            : `Queued replay for ${execution.key}`,
+        type: "success",
+      })
+    } catch (err) {
+      toast.add({
+        title:
+          action === "ack" ? "Could not acknowledge" : "Could not queue replay",
+        description: describeError(err),
+        type: "error",
+      })
+    } finally {
+      setBusy(null)
+    }
+  }
   const shardColumns = useMemo<Columns<ExecutionShard>>(
     () => [
       {
@@ -161,6 +197,28 @@ export function ExecutionDetailScreen({
             />
           </>
         }
+        actions={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy !== null || !execution.unjudged}
+              onClick={() => void act("ack")}
+            >
+              <CheckIcon aria-hidden />
+              {execution.unjudged ? "Acknowledge" : "Acknowledged"}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy !== null}
+              onClick={() => void act("replay")}
+            >
+              <RotateCcwIcon aria-hidden />
+              Queue replay
+            </Button>
+          </>
+        }
       />
 
       <Facts
@@ -175,7 +233,10 @@ export function ExecutionDetailScreen({
             value: `${decimal(execution.errorRate, 2)}%`,
           },
           { label: "Duration", value: dur(execution.durationSec) },
-          { label: "Fired", value: <Time iso={execution.firedAt} mode="slot" /> },
+          {
+            label: "Fired",
+            value: <Time iso={execution.firedAt} mode="slot" />,
+          },
         ]}
       />
 
@@ -204,7 +265,9 @@ export function ExecutionDetailScreen({
                         <StatusBadge
                           look={statusOf(FLEET_LEVEL_STATUSES, chk.level)}
                         />
-                        <span className="truncate font-medium">{chk.label}</span>
+                        <span className="truncate font-medium">
+                          {chk.label}
+                        </span>
                         <span className="font-mono text-xs text-muted-foreground tabular-nums">
                           {chk.reading} ({chk.threshold})
                         </span>
@@ -238,7 +301,7 @@ export function ExecutionDetailScreen({
         )}
       </Section>
 
-      <div className="surface overflow-clip">
+      <div className="overflow-clip surface">
         <ResizablePanelGroup orientation="horizontal">
           <ResizablePanel defaultSize="55%" minSize="35%">
             <div className="grid min-w-0 gap-3 p-4">
@@ -255,6 +318,7 @@ export function ExecutionDetailScreen({
                 columns={shardColumns}
                 data={execution.shards}
                 getRowId={shardRowId}
+                urlState
                 pageSize={10}
                 showPageSize={false}
                 empty="No shard metrics recorded."

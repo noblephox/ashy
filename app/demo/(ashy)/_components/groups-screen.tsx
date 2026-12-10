@@ -34,6 +34,7 @@ import { StatusBadge, TONE_DOT, statusOf } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
 import { toast } from "@/components/ui/toast"
+import { useSearchState } from "@/hooks/use-search-state"
 import { useRowSelection } from "@/hooks/use-row-selection"
 import { describeError } from "@/lib/api"
 import { formatNumber } from "@/lib/format"
@@ -49,9 +50,18 @@ export function GroupsScreen({ initial }: { initial: AlertGroup[] }) {
     setGroups(initial)
   }
 
-  const [q, setQ] = useState("")
-  const [statuses, setStatuses] = useState<GroupStatus[]>([])
-  const [region, setRegion] = useState<string>("")
+  // Filters live in the URL, so reload, Back and a shared link keep them.
+  const [params, setParams] = useSearchState({ q: "", status: "", region: "" })
+  const q = params.q
+  const statuses = useMemo(
+    () => (params.status ? (params.status.split(",") as GroupStatus[]) : []),
+    [params.status]
+  )
+  const region = params.region
+  const setQ = (next: string) => setParams({ q: next })
+  const setStatuses = (next: GroupStatus[]) =>
+    setParams({ status: next.join(",") })
+  const setRegion = (next: string) => setParams({ region: next })
 
   const statusCounts = useMemo(() => {
     const counts: Record<GroupStatus, number> = {
@@ -96,7 +106,6 @@ export function GroupsScreen({ initial }: { initial: AlertGroup[] }) {
           const result = await fleetApi.bulkGroups([...ids], action)
           const fresh = await fleetApi.groups()
           setGroups(fresh)
-          selection.clear()
           toast.add({
             title:
               result.updated === 0
@@ -114,7 +123,7 @@ export function GroupsScreen({ initial }: { initial: AlertGroup[] }) {
         }
       })
     },
-    [bulk, selection]
+    [bulk]
   )
 
   const columns = useMemo<Columns<AlertGroup>>(
@@ -218,9 +227,7 @@ export function GroupsScreen({ initial }: { initial: AlertGroup[] }) {
     (q ? 1 : 0) + (statuses.length > 0 ? 1 : 0) + (region ? 1 : 0)
 
   const resetFilters = () => {
-    setQ("")
-    setStatuses([])
-    setRegion("")
+    setParams({ q: "", status: "", region: "" })
   }
 
   return (
@@ -242,6 +249,7 @@ export function GroupsScreen({ initial }: { initial: AlertGroup[] }) {
         data={filtered}
         globalFilter={q}
         filterKey={filterKey}
+        urlState
         getRowId={(g) => g.id}
         rowHref={(g) => `/demo/groups/${g.id}`}
         rowLabel={(g) => `Open ${g.name}`}

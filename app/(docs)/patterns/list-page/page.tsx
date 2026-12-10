@@ -92,9 +92,9 @@ export default function ListPagePattern() {
               state: "BulkBar",
               what: (
                 <>
-                  In the shell’s footer band during Select Mode, like a
-                  form’s save bar: the count, Clear, the actions (destructive
-                  last).
+                  Floats over the foot of the page during Select Mode: the
+                  selection chip (Select this page, Select all, Clear), the
+                  actions (destructive last), then Done.
                 </>
               ),
             },

@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 /**
  * A table's column head, with the sort button when the column sorts
  * (`onSort`): the header text and an arrow for the direction, `aria-sort` on
- * the cell. One for ListTable, DataTable and VirtualTable, so their heads
+ * the cell. One for ListTable and DataTable, so their heads
  * look and read the same.
  */
 export function SortHead({

@@ -431,6 +431,7 @@ export function SchedulesScreen({
             data={filtered}
             filterKey={`${params.q}|${params.region}|${params.kind}`}
             getRowId={scheduleRowId}
+            urlState
             columnsKey={SCHEDULES_TABLE_KEY}
             pageSize={initialPageSize}
             filters={filterBar}

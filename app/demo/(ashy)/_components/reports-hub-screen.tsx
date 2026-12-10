@@ -182,6 +182,7 @@ export function ReportsHubScreen({ hub }: { hub: ReportsHubPayload }) {
           columns={columns}
           data={hub.groups}
           getRowId={groupRowId}
+          urlState
           rowHref={groupRowHref}
           rowLabel={groupRowLabel}
           columnsKey="demo-fleet-reports-groups"

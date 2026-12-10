@@ -60,12 +60,12 @@ const itemRowLabel = (row: WorkspaceItem) => `Open ${row.name}`
  * Complex-entity server-paged table (`/demo/items`).
  * Follows SKILL.md §4 strictly:
  * - Clickable `rowHref` rows open the dedicated detail/edit screen (NO `RowMenu`).
- * - Select Mode for bulk Pause/Resume/Delete; the BulkBar opens in the
- *   shell's footer band.
+ * - Select Mode for bulk Pause/Resume/Delete; the BulkBar floats over the
+ *   foot of the page, and a selection outlives an action.
  * - Inline paired `<MeterStack>` (CPU + Mem) in vertically centered rows.
  * - Above the table: FilterBar pills only (wrapping, all visible).
  * - Right-click table header -> Columns menu; right-click any row -> Select Mode
- *   (opens BulkBar in the shell's footer band).
+ *   (opens the floating BulkBar).
  * - Below the table: tight bottom jumpable Pager.
  */
 export function ItemsScreen({
@@ -183,12 +183,45 @@ export function ItemsScreen({
   const selection = useRowSelection({ resetKey: filterKey })
   const bulk = useBulkRunner()
 
+  // "Select all N": the ids of every item the filters match, fetched a page
+  // at a time when the operator asks for them.
+  const loadAllIds = useCallback(async () => {
+    try {
+      const ids: string[] = []
+      for (let at = 1; ; at++) {
+        const res = await demoApi.items({
+          q: params.q || undefined,
+          status: params.status || undefined,
+          category: params.category || undefined,
+          owner: params.owner || undefined,
+          from: params.from || undefined,
+          to: params.to || undefined,
+          attention: params.attention === "1",
+          sort: sortField,
+          dir: sortDir,
+          page: at,
+          pageSize: 200,
+        })
+        ids.push(...res.items.map(itemRowId))
+        if (!res.items.length || ids.length >= res.total) return ids
+      }
+    } catch (err) {
+      toast.add({
+        title: "Could not select every item",
+        description: describeError(err),
+        type: "error",
+      })
+      throw err
+    }
+  }, [params, sortField, sortDir])
+
   const runBulk = useCallback(
     async (ids: readonly string[], action: "pause" | "resume" | "delete") => {
       if (!ids.length) return
       await bulk.run(action, async () => {
         const res = await demoApi.bulkItems([...ids], action)
-        selection.clear()
+        // The selection outlives an action; deleted rows have nothing left to select.
+        if (action === "delete") selection.clear()
         await loadList()
         if (res.failed.length > 0) {
           toast.add({
@@ -538,6 +571,7 @@ export function ItemsScreen({
           columns={columns}
           rows={data.items}
           getRowId={itemRowId}
+          selectAll={{ count: data.total, ids: loadAllIds }}
           rowHref={itemRowHref}
           rowLabel={itemRowLabel}
           mobileRow={(row) => (

@@ -206,7 +206,7 @@ export function FormBar({
       // Off-row badges (the "v2 draft" tag next to the status) are regular.
       data-badge-size="regular"
       className={cn(
-        "flex min-h-(--shell-foot-h) flex-col justify-center border-t border-shell-line bg-background py-3",
+        "flex min-h-(--shell-foot-h) flex-col justify-center border-t border-shell-line bg-background py-1",
         band
           ? "pr-[var(--main-scrollbar-w,0px)]"
           : "sticky bottom-0 z-10 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8",

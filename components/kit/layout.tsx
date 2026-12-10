@@ -37,18 +37,35 @@ const ASIDE_WIDTH = {
 
 /**
  * Main column + an aside on the right from `lg` (stacked below it under
- * `lg`, aside after main). The aside is `sticky` (top-4) so a short summary
+ * `lg`, aside after main). The aside is `sticky` (top-6) so a short summary
  * stays in view while the main column scrolls with the PAGE; it never
  * scrolls on its own. Set `sticky={false}` for an aside that may be taller
  * than the window (a list): then it just sits beside main and scrolls with
  * the page. `asideFirst` puts it above main on phones (a status summary).
  *
+ * A card in the aside is as tall as its content. The sticky aside is capped
+ * at the page area less the gap above and below it (`ASIDE_CAP`); a card
+ * that would pass the cap stops there and its content scrolls inside. So
+ * never give an aside, a card or a scroll area in it a height.
+ *
  *   <MainAside aside={<LiveStatus ... />}>
  *     <EditForm ... />
  *   </MainAside>
  */
-/** THE sticky offset for every aside / TOC that stays in view (one value app-wide). */
-export const STICKY_TOP = "lg:top-4"
+/**
+ * THE sticky offset for every aside / TOC that stays in view (one value
+ * app-wide): 24px, the gap between the columns (`gap-6`) and between page
+ * blocks, so a stuck aside has the same room on every side.
+ */
+export const STICKY_TOP = "lg:top-6"
+
+/**
+ * A sticky aside is never taller than the page area (`--page-area-h`,
+ * app/kit.css) less that gap above and below. Its children share the room:
+ * a card shrinks to it and its content scrolls inside.
+ */
+const ASIDE_CAP =
+  "lg:max-h-[calc(var(--page-area-h)-3rem)] lg:*:min-h-0 lg:[&_[data-slot=card-content]]:min-h-0 lg:[&_[data-slot=card-content]]:overflow-y-auto"
 
 export function MainAside({
   children,
@@ -86,8 +103,9 @@ export function MainAside({
       <aside
         aria-label={label}
         className={cn(
-          "grid min-w-0 gap-6",
-          sticky && cn("lg:sticky", STICKY_TOP),
+          // A column, so its children can give way under the cap.
+          "flex min-w-0 flex-col gap-6",
+          sticky && cn("lg:sticky", STICKY_TOP, ASIDE_CAP),
           asideFirst && "max-lg:order-1"
         )}
       >

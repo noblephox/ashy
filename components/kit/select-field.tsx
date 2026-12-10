@@ -42,8 +42,9 @@ export type SelectFieldOption<V extends string = string> = {
  * THE single-value dropdown (docs/DESIGN_GUIDELINES.md §6 Dropdowns):
  * - Flush-left labels (no left tick padding) + subtle selected tint +
  *   flush-right muted hints with a trailing check icon after the hint when selected.
- * - Inside a `FilterField` (or with >6 options): uses a popover listbox sized
- *   to at least `max(var(--anchor-width), 13rem)` with automatic search
+ * - Inside a `FilterField` (or with >6 options): uses a popover listbox. In
+ *   a filter it fits its longest option (never narrower than the pill, 208px
+ *   at least with a search box, 352px at most), with automatic search
  *   (>6 options) and scrollbar-safe right gutter (`pr-2.5`) when overflowing.
  *   No internal `Clear` dropdown footer: clearable filters use the `FilterField`
  *   pill's `×` button (the pill is content-sized from `min-w-[104px]`, growing
@@ -262,7 +263,15 @@ export function SelectField<V extends string = string>({
             className={cn(
               "gap-1 p-1",
               field
-                ? "w-(--anchor-width) max-w-[calc(100vw-2rem)] min-w-[max(var(--anchor-width),13rem)]"
+                ? // A filter's list fits its longest option: never narrower
+                  // than its pill, 208px at least when it holds a search
+                  // box, 352px at most (a longer label then truncates).
+                  cn(
+                    "w-max max-w-[min(22rem,calc(100vw-2rem))]",
+                    showSearch
+                      ? "min-w-[max(var(--anchor-width),13rem)]"
+                      : "min-w-(--anchor-width)"
+                  )
                 : "w-max max-w-[min(30rem,calc(100vw-2rem))] min-w-[max(var(--anchor-width),13rem)]",
               popupClassName
             )}
@@ -277,6 +286,9 @@ export function SelectField<V extends string = string>({
                 <Input
                   // eslint-disable-next-line no-restricted-syntax -- SelectField internal filter
                   type="search"
+                  // No intrinsic width: the list is sized by its options, not
+                  // by the browser's default 20-character input.
+                  size={1}
                   autoFocus
                   autoComplete="off"
                   spellCheck={false}
@@ -335,7 +347,7 @@ export function SelectField<V extends string = string>({
                             )}
                           </span>
                           {option.hint !== undefined || selected ? (
-                            <span className="ml-auto flex shrink-0 items-center gap-1.5">
+                            <span className="ml-auto flex shrink-0 items-center gap-1.5 pl-3">
                               {option.hint !== undefined ? (
                                 <span className="font-sans text-xs leading-none text-muted-foreground tabular-nums">
                                   {typeof option.hint === "number"

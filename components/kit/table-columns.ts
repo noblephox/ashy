@@ -347,8 +347,7 @@ export function columnFlexShares(
 }
 
 /**
- * Pure width-budget solver shared across `ListTable`, `DataTable`, and
- * `VirtualTable`:
+ * Pure width-budget solver shared across `ListTable` and `DataTable`:
  * 1. Filters columns by `@container/table` priority thresholds (`600 / 840 / 1080px`)
  *    and legacy responsive CSS classes (`hidden sm/md/lg/xl:table-cell`).
  * 2. Retains at least one usable data column if all columns were hidden by

@@ -13,16 +13,12 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
+import { measureFold } from "@/lib/fold"
 import { num } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
-/** Gap between items (`gap-1`), in px. */
+/** Gap between items (`gap-1`), in px (the fold maths is in lib/fold.ts). */
 const GAP = 4
-/**
- * Below this a squeezed first chip says nothing ("Stre..."): the cell shows one
- * summary button ("50 tags") instead.
- */
-const MIN_SQUEEZE = 96
 /** Room after a label-shaped fold control for its stack of cards (app/kit.css). */
 const STACK_ROOM = "pr-2.5"
 /** The measuring copy holds at most this many items per line (DOM size at 100+). */
@@ -43,7 +39,10 @@ const PROBE_PER_LINE = 16
  * Children are the items (keyed elements; serialisable, so a Server
  * Component can render it). `texts` (same order) feeds the popover search.
  * It measures a hidden copy of the full list, so the visible one never
- * flickers; before hydration it is clipped to `lines` lines (no jump).
+ * flickers. A server-rendered list is folded before its first paint by the
+ * root layout's inline script (`foldBeforePaintScript`, lib/fold.ts), which
+ * measures the same way; without that script it is clipped to `lines` lines
+ * until React measures it.
  *
  *   <OverflowList noun="tags" texts={tags.map((t) => t.name)}>
  *     {tags.map((t) => (
@@ -108,53 +107,13 @@ export function OverflowList({
     if (!host || !list) return
     let lastWidth = -1
     const measure = () => {
-      // Sub-pixel widths: measure with rects and keep 1px of slack, or a
-      // rounded-down width lets "+N more" wrap onto a line of its own.
       const width = host.getBoundingClientRect().width - 1
       if (Math.abs(width - lastWidth) < 1) return
       lastWidth = width
-      const children = Array.from(list.children) as HTMLElement[]
-      const button = children[children.length - 1]
-      const chips = children.slice(0, -1)
-      setClickable(
-        chips.some((el) => el.querySelector("a[href], button, [role='button']"))
-      )
-      const w = (el: HTMLElement) => el.getBoundingClientRect().width
-      const buttonWidth = w(button)
-      const tops: number[] = []
-      for (const el of chips)
-        if (!tops.includes(el.offsetTop)) tops.push(el.offsetTop)
-      tops.sort((a, b) => a - b)
-      const lineOf = (el: HTMLElement) => tops.indexOf(el.offsetTop)
-      let k = chips.findIndex((el) => lineOf(el) >= lines)
-      if (k === -1) k = chips.length
-      let next = Math.min(k, cap)
-      if (next < n) {
-        // Room for "+N more" at the end of the last allowed line.
-        const room = (count: number) => {
-          if (count === 0) return true
-          const last = chips[count - 1]
-          // The next item started a new line within the limit: the button
-          // can go there instead.
-          if (lineOf(last) < lines - 1) return true
-          return last.offsetLeft + w(last) + GAP + buttonWidth <= width
-        }
-        while (next > 0 && !room(next)) next--
-      }
-      let squeezeTo: number | null = null
-      if (next === 0 && n > 0) {
-        // Keep the first item and let it shrink so "+N more" fits beside
-        // it; when that leaves it unreadable, show one summary button
-        // ("50 tags", same popover) instead of a chip reading "Stre...".
-        next = 1
-        const room = Math.floor(width - GAP - buttonWidth)
-        if (n > 1 && w(chips[0]) > room) {
-          if (room >= MIN_SQUEEZE) squeezeTo = room
-          else next = 0
-        }
-      }
-      setFit(next)
-      setSqueeze(squeezeTo)
+      const fold = measureFold(host, list, lines, cap, n)
+      setClickable(fold.clickable)
+      setFit(fold.fit)
+      setSqueeze(fold.squeeze)
       setMeasured(true)
     }
     measure()
@@ -165,7 +124,7 @@ export function OverflowList({
     const observer = new ResizeObserver(() => flushSync(measure))
     observer.observe(host)
     return () => observer.disconnect()
-  }, [signature, lines, cap, n, clickable])
+  }, [signature, lines, cap, n])
 
   if (!n) return empty ? <>{empty}</> : null
   const rest = n - fit
@@ -177,6 +136,14 @@ export function OverflowList({
     <div
       ref={wrap}
       data-slot="overflow-wrap"
+      // For the first-paint script (lib/fold.ts): what to measure with, and
+      // `data-folded` once either it or this component has folded the list.
+      data-fold-lines={lines}
+      data-fold-cap={cap}
+      data-fold-n={n}
+      data-fold-noun={noun}
+      data-folded={measured ? "" : undefined}
+      suppressHydrationWarning
       className={cn("relative min-w-0", className)}
     >
       {/* The measuring copy: every item plus the widest button, invisible.
@@ -186,14 +153,23 @@ export function OverflowList({
         aria-hidden
         className="pointer-events-none invisible absolute inset-x-0 top-0 h-0 overflow-hidden"
       >
-        <ul ref={probe} inert className="flex flex-wrap items-center gap-1">
+        <ul
+          ref={probe}
+          data-fold-probe
+          inert
+          className="flex flex-wrap items-center gap-1"
+        >
           {probed.map((item, i) => (
             <li key={i} className="flex min-w-0">
               {item}
             </li>
           ))}
-          <li className={cn("flex", kind === "label" && STACK_ROOM)}>
-            <MoreControl kind={kind} count={n} size={moreSize} />
+          {/* Both shapes of the widest control, last: the label, the button. */}
+          <li className={cn("flex", STACK_ROOM)}>
+            <MoreControl kind="label" count={n} size={moreSize} />
+          </li>
+          <li className="flex">
+            <MoreControl kind="button" count={n} size={moreSize} />
           </li>
         </ul>
       </div>
@@ -201,6 +177,8 @@ export function OverflowList({
         data-slot="overflow-list"
         data-lines={lines}
         aria-label={ariaLabel ?? noun}
+        // The first-paint script folds this list before React is here.
+        suppressHydrationWarning
         // One line (a table cell) never wraps once measured: if the cell
         // narrows faster than the fold catches up, the last chip is cut at
         // the edge for that frame; the row never grows.
@@ -219,6 +197,7 @@ export function OverflowList({
         {items.slice(0, fit).map((item, i) => (
           <li
             key={i}
+            suppressHydrationWarning
             className={cn(
               "flex min-w-0",
               measured && lines === 1 && "shrink-0"
@@ -231,7 +210,11 @@ export function OverflowList({
           </li>
         ))}
         {rest > 0 ? (
-          <li className={cn("flex shrink-0", kind === "label" && STACK_ROOM)}>
+          <li
+            data-fold-more={measured ? undefined : "real"}
+            suppressHydrationWarning
+            className={cn("flex shrink-0", kind === "label" && STACK_ROOM)}
+          >
             <AllPopover
               kind={kind}
               size={moreSize}
@@ -244,7 +227,29 @@ export function OverflowList({
             />
           </li>
         ) : null}
+        {/* Until measured, when nothing is folded yet: both shapes of the
+            control, hidden, for the first-paint script to show and label.
+            They take no focus and open nothing; the real one replaces them. */}
+        {!measured && rest === 0
+          ? (["label", "button"] as const).map((shape) => (
+              <li
+                key={shape}
+                data-fold-more={shape}
+                suppressHydrationWarning
+                style={{ display: "none" }}
+                className={cn("flex shrink-0", shape === "label" && STACK_ROOM)}
+              >
+                <MoreControl
+                  kind={shape}
+                  count={n}
+                  size={moreSize}
+                  tabIndex={-1}
+                />
+              </li>
+            ))
+          : null}
       </ul>
+      <span data-fold-end hidden />
     </div>
   )
 }
@@ -271,6 +276,8 @@ function MoreControl({
       <button
         type="button"
         data-overflow-more="label"
+        // The first-paint script may have set this text before React.
+        suppressHydrationWarning
         className={cn(
           TAG_CLASS,
           "cursor-default bg-label text-label-fg tabular-nums outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 aria-expanded:text-foreground",
@@ -286,6 +293,7 @@ function MoreControl({
       variant="outline"
       size={size}
       data-overflow-more="button"
+      suppressHydrationWarning
       // The chip's outline, so a fold button and the chips beside it match.
       className={cn(
         "shrink-0 border-action-line bg-transparent tabular-nums hover:bg-wash aria-expanded:bg-wash dark:border-action-line dark:bg-transparent dark:hover:bg-wash dark:aria-expanded:bg-wash",

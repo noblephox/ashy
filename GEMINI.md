@@ -34,7 +34,7 @@ when editing one, copy the exact change to the other two in the same commit.
 | Framework | Next.js 16.4.6 (App Router, `output: "standalone"`), React 19.3.1, TypeScript 5.9.3 strict |
 | Styling & Themes | Tailwind CSS 4.3.3, `shadcn/tailwind.css`, `tw-animate-css`, dynamic OKLCH themes (`app/themes.css` + `lib/themes.ts`), `next-themes` 0.4.6 |
 | UI Primitives | `@base-ui/react` 1.9.0 (`render={<Link />}` + `nativeButton={false}`; no Radix `asChild`) |
-| Tables & Virtual | `@tanstack/react-table` 9.2.8 (v9 API), `@tanstack/react-virtual` 3.14.26 |
+| Tables | `@tanstack/react-table` 9.2.8 (v9 API) |
 | Charts & Editor | Recharts 3.8.0, `@uiw/react-codemirror` 4.25.12 (lazy), `cmdk` 1.1.1, `lucide-react` 1.55.0 |
 | Tests & Lint | Vitest 5.0.3, Testing Library 16.3.3, Playwright 1.64.0 + `@axe-core/playwright`, ESLint 9 |
 

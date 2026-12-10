@@ -690,7 +690,7 @@ describe("REVIEW.md Pass #10 structural fixes", () => {
     ).toBeNull()
     fireEvent.click(screen.getByRole("button", { name: "Clear Tags filter" }))
     expect(onClearTags).toHaveBeenCalledTimes(1)
-    fireEvent.click(screen.getByRole("button", { name: "Reset" }))
+    fireEvent.click(screen.getByRole("button", { name: "Reset filters" }))
     expect(onResetAll).toHaveBeenCalledTimes(1)
 
     // 3. FilterToggle is a checkbox pill: the box says it is a thing you tick.

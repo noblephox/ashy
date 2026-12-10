@@ -68,7 +68,7 @@ Every kit pattern has both a **short, copyable snippet** (`components/examples/*
 | Inputs, number stepper, radio & editor | `components/examples/form-controls.tsx`, `search-input.tsx`, `number-field.tsx`, `radio-group.tsx`, `access-token.tsx`, `code-editor.tsx` | `/components/inputs` |
 | Single, searchable, multi selects & dates | `components/examples/select-field.tsx`, `search-select.tsx`, `multi-select.tsx`, `date-field.tsx`, `filter-bar.tsx` | `/components/selects` |
 | Lists, framed items & disclosures | `components/examples/overflow-list.tsx`, `capped-list.tsx`, `item-list.tsx`, `disclosure.tsx` | `/components/lists` |
-| Server-paged & client tables | `components/examples/list-table.tsx`, `data-table.tsx`, `virtual-table.tsx`, `bulk-actions.tsx`, `column-visibility.tsx` | `/components/tables` |
+| Server-paged & client tables | `components/examples/list-table.tsx`, `data-table.tsx`, `bulk-actions.tsx`, `column-visibility.tsx` | `/components/tables` |
 | Dialogs, drawer, menus & context menu | `components/examples/dialogs.tsx`, `drawer.tsx`, `menus.tsx`, `row-menu.tsx`, `context-menu.tsx`, `command-palette.tsx` | `/components/overlays` |
 | Toasts, undo, alerts, bell & states | `components/examples/toasts.tsx`, `undo-toast.tsx`, `alerts.tsx`, `notifications-bell.tsx`, `freshness.tsx`, `states.tsx` | `/components/feedback` |
 | Stats, facts, avatars, accordion, code & panes | `components/examples/stats.tsx`, `facts.tsx`, `definition.tsx`, `key-value-grid.tsx`, `time.tsx`, `avatar.tsx`, `accordion.tsx`, `code-block.tsx`, `resizable-scroll.tsx` | `/components/data-display` |

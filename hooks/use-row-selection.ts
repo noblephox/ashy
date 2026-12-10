@@ -3,12 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import {
-  pageState,
+  isOnlyPage,
   prune,
+  selectPage,
   toggleOne,
-  togglePage,
   toggleRange,
-  type PageState,
 } from "@/lib/selection"
 
 export type RowSelection = {
@@ -25,10 +24,14 @@ export type RowSelection = {
     checked: boolean,
     options?: { range?: boolean; order?: readonly string[] }
   ) => void
-  /** The header checkbox for the rows on screen. */
-  pageState: (pageIds: readonly string[]) => PageState
-  togglePage: (pageIds: readonly string[]) => void
-  /** Replace the selection (after a bulk action: `clear()`, or keep failures). */
+  /**
+   * The bulk bar's "Select this page": adds the rows on screen, or narrows
+   * the selection to them when they are all in already.
+   */
+  selectPage: (pageIds: readonly string[]) => void
+  /** The selection is exactly the rows on screen. */
+  isOnlyPage: (pageIds: readonly string[]) => boolean
+  /** Replace the selection ("Select all N"; after a bulk action, keep failures). */
   set: (ids: readonly string[]) => void
   clear: () => void
   /**
@@ -93,14 +96,14 @@ export function useRowSelection({
     anchor.current = id
   }, [])
 
-  const getPageState = useCallback(
-    (pageIds: readonly string[]) => pageState(live, pageIds),
+  const getIsOnlyPage = useCallback(
+    (pageIds: readonly string[]) => isOnlyPage(live, pageIds),
     [live]
   )
 
-  const handleTogglePage = useCallback((pageIds: readonly string[]) => {
+  const handleSelectPage = useCallback((pageIds: readonly string[]) => {
     setClearedByReset(false)
-    setSelected((current) => togglePage(current, pageIds))
+    setSelected((current) => selectPage(current, pageIds))
   }, [])
 
   const set = useCallback((next: readonly string[]) => {
@@ -120,8 +123,8 @@ export function useRowSelection({
       count: ids.length,
       isSelected,
       toggle,
-      pageState: getPageState,
-      togglePage: handleTogglePage,
+      selectPage: handleSelectPage,
+      isOnlyPage: getIsOnlyPage,
       set,
       clear,
       clearedByReset,
@@ -130,8 +133,8 @@ export function useRowSelection({
       ids,
       isSelected,
       toggle,
-      getPageState,
-      handleTogglePage,
+      handleSelectPage,
+      getIsOnlyPage,
       set,
       clear,
       clearedByReset,

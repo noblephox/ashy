@@ -265,10 +265,13 @@ describe("OverflowList measuring", () => {
   const tags = (n: number) =>
     Array.from({ length: n }, (_, i) => <span key={`t${i}`}>tag {i}</span>)
 
+  // The hidden stand-ins for the first-paint script are not on screen.
   const visible = () =>
-    Array.from(document.querySelectorAll("[data-slot=overflow-list] > li")).map(
-      (li) => li.textContent
+    Array.from(
+      document.querySelectorAll<HTMLElement>("[data-slot=overflow-list] > li")
     )
+      .filter((li) => li.style.display !== "none")
+      .map((li) => li.textContent)
 
   it("shows everything when it fits in the allowed lines", () => {
     fakeLayout(4)
@@ -567,16 +570,18 @@ describe("Pass #15 filter and select kit fixes", () => {
 
     fireEvent.click(document.getElementById("ff-select")!)
     let content = document.querySelector("[data-slot=select-content]")!
-    expect(content.className).toContain("min-w-[max(var(--anchor-width),13rem)]")
-    expect(content.className).toContain("max-w-[calc(100vw-2rem)]")
+    expect(content.className.split(/\s+/)).toContain("w-max")
+    expect(content.className).toContain("min-w-(--anchor-width)")
+    expect(content.className).toContain("max-w-[min(22rem,calc(100vw-2rem))]")
     expect(content.className.split(/\s+/)).not.toContain("w-52")
     expect(content.className.split(/\s+/)).not.toContain("w-72")
     fireEvent.click(document.getElementById("ff-select")!)
 
     fireEvent.click(document.getElementById("ff-multi")!)
     content = document.querySelector("[data-slot=select-content]")!
-    expect(content.className).toContain("min-w-[max(var(--anchor-width),13rem)]")
-    expect(content.className).toContain("max-w-[calc(100vw-2rem)]")
+    expect(content.className.split(/\s+/)).toContain("w-max")
+    expect(content.className).toContain("min-w-(--anchor-width)")
+    expect(content.className).toContain("max-w-[min(22rem,calc(100vw-2rem))]")
     expect(content.className.split(/\s+/)).not.toContain("w-52")
     expect(content.className.split(/\s+/)).not.toContain("w-72")
   })

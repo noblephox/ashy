@@ -43,7 +43,10 @@
 
 :root,
 .light {
-  --shell-foot-h: 4.25rem;
+  /* The top bar (and the sidebar's header row beside it), and the footer
+     band (FormBar, BulkBar). */
+  --shell-bar-h: 3.125rem;
+  --shell-foot-h: 3.5rem;
   --shell-line: var(--border);
   --backdrop: oklch(0 0 0 / 0.22);
   --popup-shadow:
@@ -188,8 +191,7 @@
       [data-slot="fade-scroll"],
       [data-slot="table-container"],
       [data-slot="scroll-area-viewport"],
-      [data-slot="virtual-table-scroll"],
-      [data-slot="virtual-table-mobile-scroll"],
+      [data-slot="main-aside"] > aside [data-slot="card-content"],
       [data-slot="select-content"]
     ) {
       scrollbar-width: thin;
@@ -200,8 +202,7 @@
       [data-slot="fade-scroll"],
       [data-slot="table-container"],
       [data-slot="scroll-area-viewport"],
-      [data-slot="virtual-table-scroll"],
-      [data-slot="virtual-table-mobile-scroll"],
+      [data-slot="main-aside"] > aside [data-slot="card-content"],
       [data-slot="select-content"]
     ):hover {
       scrollbar-color: var(--scrollbar-hover) transparent;
@@ -619,6 +620,15 @@
   line-height: 1.5rem;
 }
 
+/* The page area: the window under the top bar, less a form's footer band.
+   A sticky side column is capped to it (components/kit/layout.tsx). */
+:root {
+  --page-area-h: calc(100dvh - var(--shell-bar-h));
+}
+body[data-has-form-bar] {
+  --page-area-h: calc(100dvh - var(--shell-bar-h) - var(--shell-foot-h));
+}
+
 /* Bottom clearances for pinned FormBar and BulkBar (toggled via body datasets). */
 :root {
   --form-bar-clearance: 0rem;
@@ -639,6 +649,11 @@ body[data-has-bulk-bar] {
   body[data-has-bulk-bar] {
     --bulk-bar-clearance: 4.5rem;
   }
+}
+/* A table's floating BulkBar sits over the end of the page: give the page
+   that much more to scroll, so its last rows and the pager clear the bar. */
+body[data-has-bulk-bar] [data-slot="main-scroll"] {
+  padding-bottom: var(--bulk-bar-clearance);
 }
 [data-slot="toast-viewport"] {
   transition: bottom 150ms cubic-bezier(0.22, 1, 0.36, 1);

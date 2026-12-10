@@ -53,11 +53,15 @@ export function NameLine({
       {leading}
       {hasSecondary && !wrap ? (
         // One line high and wrapping: when the id no longer fits beside the
-        // name it drops to a second line, which is clipped away.
-        <span className="flex h-6 min-w-0 flex-wrap items-baseline gap-x-1.5 overflow-hidden">
-          {name}
-          <span className="font-mono text-xs whitespace-nowrap text-muted-foreground">
-            {secondary}
+        // name it drops to a second line, which is clipped away. The outer
+        // span is the cell line's child (table rules pad and trim those);
+        // the inner one keeps its exact height whatever the outer is given.
+        <span className="flex min-w-0">
+          <span className="flex h-6 min-w-0 flex-wrap items-baseline gap-x-1.5 overflow-hidden">
+            {name}
+            <span className="font-mono text-xs whitespace-nowrap text-muted-foreground">
+              {secondary}
+            </span>
           </span>
         </span>
       ) : (

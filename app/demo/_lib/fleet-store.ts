@@ -895,7 +895,7 @@ function buildInitialFleetState(): FleetState {
     }
   })
 
-  // 1,200 Live Telemetry rows for VirtualTable
+  // 1,200 Live Telemetry rows for the Live stream table
   const telemetryMessages = [
     "Partition checkpoint committed to object store",
     "Batch validation passed with zero schema rejects",
@@ -1071,24 +1071,29 @@ export function listExecutions(params: {
   const group = (params.group ?? "").trim()
   const source = (params.source ?? "").trim()
 
-  let filtered = executions.filter((ex) => {
+  // Everything but the level filter: the Level facet counts what each level
+  // would add, so ticking one level does not zero (and disable) the others.
+  const besidesLevel = executions.filter((ex) => {
     if (q) {
       const hay = `${ex.key} ${ex.service} ${ex.region} ${ex.groupNames.join(" ")}`.toLowerCase()
       if (!hay.includes(q)) return false
     }
-    if (levels.length > 0 && !levels.includes(ex.level)) return false
     if (regions.length > 0 && !regions.includes(ex.region)) return false
     if (group && !ex.groupIds.includes(group)) return false
     if (source && ex.source !== source) return false
     if (params.unjudged && !ex.unjudged) return false
     return true
   })
+  let filtered =
+    levels.length > 0
+      ? besidesLevel.filter((ex) => levels.includes(ex.level))
+      : besidesLevel
 
   const totals = {
-    critical: filtered.filter((e) => e.level === "critical").length,
-    warn: filtered.filter((e) => e.level === "warn").length,
-    ok: filtered.filter((e) => e.level === "ok").length,
-    pending: filtered.filter((e) => e.level === "pending").length,
+    critical: besidesLevel.filter((e) => e.level === "critical").length,
+    warn: besidesLevel.filter((e) => e.level === "warn").length,
+    ok: besidesLevel.filter((e) => e.level === "ok").length,
+    pending: besidesLevel.filter((e) => e.level === "pending").length,
   }
 
   const dir = params.dir === "asc" ? 1 : -1

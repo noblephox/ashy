@@ -198,8 +198,9 @@ export async function auditFoldControls(page: Page): Promise<string[]> {
       if (!list.checkVisibility()) continue
       const more = list.querySelector<HTMLElement>("[data-overflow-more]")
       if (!more) continue
-      const probe = list.parentElement?.querySelector("[aria-hidden] ul")
-      const items = Array.from(probe?.children ?? []).slice(0, -1)
+      // The measuring copy: every item, then both shapes of the control.
+      const probe = list.parentElement?.querySelector("[data-fold-probe]")
+      const items = Array.from(probe?.children ?? []).slice(0, -2)
       const clickable = items.some((li) =>
         li.querySelector("a[href], button, [role='button']")
       )

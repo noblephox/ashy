@@ -1,15 +1,12 @@
-import { expect, test, type Locator, type Page } from "@playwright/test"
+import { expect, test, type Page } from "@playwright/test"
 
 /**
  * Comprehensive Table Layout, Wrapping & Stability Matrix (TODO-TABLES.md + REVIEW-TABLES.md).
  *
- * Covers ListTable, DataTable, and VirtualTable across:
+ * Covers ListTable and DataTable across:
  * 1. Viewport matrix (375px mobile -> 2560px ultrawide) + sidebar toggles
- * 2. VirtualTable responsive spacers, empty state, and Columns hiding
  * 3. Deterministic container-width column budget (599/600/601, 839/840/841,
  *    1079/1080/1081, stock 1346x900 Select Mode repro, and infeasible fallback)
- * 4. Deep virtual scrolling (bottom jumps, End key, sticky headers, arrow-key
- *    window crossings, and rowHref variant) in Chromium and WebKit
  * 5. Loading, skeleton, empty, and refreshing stability at responsive breakpoints
  * 6. Clipping, descenders, long sortable headers, and 1.5px multiline alignment
  * 7. Mobile & desktop Select Mode focus restoration, real contained AppShell
@@ -46,7 +43,7 @@ async function auditTables(
       const label = table.getAttribute("aria-label") ?? "unnamed-table"
       const overflowFallback = table.dataset.overflowFallback === "true"
       const scrollHost = table.closest<HTMLElement>(
-        '[data-slot="table-container"], [data-slot="virtual-table-scroll"]'
+        '[data-slot="table-container"]'
       )
       const overflowPx = scrollHost
         ? Math.max(
@@ -341,47 +338,6 @@ async function setLabWidth(page: Page, width: number) {
   await page.waitForTimeout(80)
 }
 
-async function waitForVirtualStability(
-  scroller: Locator,
-  predicate: (snap: {
-    scrollTop: number
-    firstIdx: number
-    lastIdx: number
-    mountedCount: number
-  }) => boolean
-) {
-  await expect
-    .poll(
-      async () => {
-        const snap = await scroller.evaluate(async (el) => {
-          // Sample across 3 consecutive animation frames to ensure WebKit does
-          // not snap scrollTop back after the virtual window commits.
-          let prev = el.scrollTop
-          for (let i = 0; i < 3; i++) {
-            await new Promise((r) => requestAnimationFrame(r))
-            prev = el.scrollTop
-          }
-          const rows = Array.from(
-            el.querySelectorAll<HTMLTableRowElement>(
-              "tbody tr[aria-rowindex]"
-            )
-          )
-          return {
-            scrollTop: Math.round(prev),
-            firstIdx: Number(rows[0]?.getAttribute("aria-rowindex") ?? 0),
-            lastIdx: Number(
-              rows[rows.length - 1]?.getAttribute("aria-rowindex") ?? 0
-            ),
-            mountedCount: rows.length,
-          }
-        })
-        return predicate(snap)
-      },
-      { timeout: 5000, intervals: [50, 100, 150] }
-    )
-    .toBe(true)
-}
-
 test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
   test("1. desktop, tablet & ultrawide viewports + sidebar toggle pass all hard invariants", async ({
     page,
@@ -417,93 +373,6 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
     await page.getByRole("button", { name: "Toggle Sidebar" }).click()
     await page.waitForTimeout(260)
     expectCleanAudits(await auditTables(page), "1440x900 re-expanded sidebar")
-  })
-
-  test("2. VirtualTable spacers, column hiding & empty state never create phantom columns", async ({
-    page,
-    isMobile,
-  }) => {
-    test.skip(isMobile, "desktop/webkit responsive VirtualTable check")
-
-    await page.goto("/components/tables/matrix")
-    await page.waitForLoadState("networkidle")
-
-    // Check 375x812 and 390x844 directly on the main VirtualTable (P1 #1 repro).
-    for (const vp of [
-      { width: 375, height: 812 },
-      { width: 390, height: 844 },
-    ]) {
-      await page.setViewportSize(vp)
-      await page.waitForTimeout(120)
-      const [vAudit] = await auditTables(
-        page,
-        '[aria-label="Virtualized stress services"]'
-      )
-      expectCleanAudits([vAudit], `VirtualTable at ${vp.width}x${vp.height}`)
-      expect(vAudit.colIds).toEqual(["name", "status"])
-    }
-
-    // Deterministic container-width boundary checks in Lab VirtualTable.
-    await page.setViewportSize({ width: 1440, height: 900 })
-    await page.waitForTimeout(100)
-    const lab = page.locator("#matrix-budget-lab")
-    await lab.scrollIntoViewIfNeeded()
-    await lab.getByRole("radio", { name: "Virtual Budget" }).click()
-    await page.waitForTimeout(80)
-
-    const cases: { width: number; expectedCols: string[] }[] = [
-      { width: 599, expectedCols: ["name", "status"] },
-      { width: 600, expectedCols: ["name", "status", "slug", "rps"] },
-      { width: 601, expectedCols: ["name", "status", "slug", "rps"] },
-      { width: 839, expectedCols: ["name", "status", "slug", "rps"] },
-      { width: 840, expectedCols: ["name", "status", "slug", "rps", "updatedAt"] },
-      { width: 841, expectedCols: ["name", "status", "slug", "rps", "updatedAt"] },
-    ]
-
-    const labVSelector = '#matrix-budget-lab table[aria-label="Lab budget VirtualTable"]'
-    const labScroller = lab.locator('[data-slot="virtual-table-scroll"]')
-
-    for (const c of cases) {
-      await setLabWidth(page, c.width)
-      // Check at top, middle, and bottom scroll positions.
-      for (const pos of ["top", "mid", "bottom"] as const) {
-        await labScroller.evaluate((el, p) => {
-          el.scrollTop =
-            p === "top"
-              ? 0
-              : p === "mid"
-                ? Math.floor(el.scrollHeight / 2)
-                : el.scrollHeight
-        }, pos)
-        await page.waitForTimeout(80)
-        const [audit] = await auditTables(page, labVSelector)
-        expectCleanAudits([audit], `Lab VirtualTable ${c.width}px (${pos})`)
-        expect(audit.colIds).toEqual(c.expectedCols)
-      }
-    }
-
-    // Reset to 840px, hide a column via header right-click Columns menu, and verify exact span & alignment.
-    await setLabWidth(page, 840)
-    await labScroller.evaluate((el) => {
-      el.scrollTop = 0
-    })
-    await lab.locator("thead th").first().click({ button: "right" })
-    await page
-      .locator('[data-slot="columns-context-menu"]')
-      .getByRole("checkbox", { name: "Req/s" })
-      .click()
-    await page.keyboard.press("Escape")
-    await page.waitForTimeout(80)
-    const [afterHide] = await auditTables(page, labVSelector)
-    expectCleanAudits([afterHide], "Lab VirtualTable after hiding Req/s")
-    expect(afterHide.colIds).toEqual(["name", "status", "slug", "updatedAt"])
-
-    // Empty VirtualTable state must span exact visible columns with zero phantom gap.
-    await lab.getByRole("button", { name: "Make empty" }).click()
-    await page.waitForTimeout(80)
-    const [emptyAudit] = await auditTables(page, labVSelector)
-    expectCleanAudits([emptyAudit], "Lab VirtualTable empty state")
-    expect(emptyAudit.colIds).toEqual(["name", "status", "slug", "updatedAt"])
   })
 
   test("3. Column budget enforces 140px floor across breakpoints, Select Mode (1346x900 repro), and infeasible fallback", async ({
@@ -582,156 +451,6 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
     })
   })
 
-  test("4. VirtualTable deep scrolling, End key, sticky headers, arrow-key crossing & rowHref work in Chromium & WebKit", async ({
-    page,
-    isMobile,
-  }) => {
-    test.skip(isMobile, "desktop/webkit VirtualTable deep scroll")
-
-    await page.setViewportSize({ width: 1440, height: 844 })
-    await page.goto("/components/tables/matrix")
-    await page.waitForLoadState("networkidle")
-
-    const virtualCard = page.locator("#matrix-card-virtual")
-    const scroller = virtualCard
-      .locator('[data-slot="virtual-table-scroll"]')
-      .first()
-    await scroller.scrollIntoViewIfNeeded()
-
-    // 4a. Direct jump to bottom from start (P1 #3 WebKit repro).
-    await scroller.evaluate((el) => {
-      el.scrollTop = el.scrollHeight
-    })
-    await waitForVirtualStability(
-      scroller,
-      (s) => s.lastIdx === 1201 && s.scrollTop > 50_000 && s.mountedCount <= 45
-    )
-
-    // Verify sticky header alignment at the bottom of 1,200 rows.
-    const bottomAlignment = await scroller.evaluate((el) => {
-      const sr = el.getBoundingClientRect()
-      const thead = el.querySelector<HTMLElement>("thead")!
-      const ths = Array.from(el.querySelectorAll("thead tr:first-child th"))
-      const row = el.querySelector<HTMLTableRowElement>(
-        'tbody tr[aria-rowindex="1201"]'
-      )!
-      const tds = Array.from(row.cells)
-      return {
-        stickyDelta: Math.abs(thead.getBoundingClientRect().top - sr.top),
-        maxColDelta: Math.max(
-          ...ths.map((th, i) => {
-            const hr = th.getBoundingClientRect()
-            const dr = tds[i].getBoundingClientRect()
-            return Math.max(
-              Math.abs(hr.left - dr.left),
-              Math.abs(hr.width - dr.width)
-            )
-          })
-        ),
-      }
-    })
-    expect(bottomAlignment.stickyDelta).toBeLessThanOrEqual(2)
-    expect(bottomAlignment.maxColDelta).toBeLessThanOrEqual(1)
-
-    // Activate last row (#1200) via pointer click and keyboard Enter (distinct activation counts).
-    const lastRowAction = scroller.locator(
-      'tbody tr[aria-rowindex="1201"] [data-row-link]'
-    )
-    const openedBadge = page.locator('[data-slot="matrix-last-opened"]')
-    await lastRowAction.click()
-    await expect(openedBadge).toContainText("virtual:v-1200 #")
-    const afterClickText = await openedBadge.innerText()
-    await lastRowAction.focus()
-    await page.keyboard.press("Enter")
-    await expect(openedBadge).not.toHaveText(afterClickText)
-    await expect(openedBadge).toContainText("virtual:v-1200 #")
-
-    // 4b. Jump back to top, then mid-table (3000px), then jump to bottom again.
-    await scroller.evaluate((el) => {
-      el.scrollTop = 0
-    })
-    await waitForVirtualStability(scroller, (s) => s.firstIdx === 2 && s.scrollTop === 0)
-
-    await scroller.evaluate((el) => {
-      el.scrollTop = 3000
-    })
-    await waitForVirtualStability(
-      scroller,
-      (s) => s.firstIdx > 40 && s.scrollTop >= 2990 && s.scrollTop <= 3010
-    )
-
-    await scroller.evaluate((el) => {
-      el.scrollTop = el.scrollHeight
-    })
-    await waitForVirtualStability(
-      scroller,
-      (s) => s.lastIdx === 1201 && s.scrollTop > 50_000
-    )
-
-    // 4c. From top, focus scroller and press End key -> reaches row 1201 in both engines.
-    await scroller.evaluate((el) => {
-      el.scrollTop = 0
-    })
-    await waitForVirtualStability(scroller, (s) => s.firstIdx === 2 && s.scrollTop === 0)
-    await scroller.focus()
-    await page.keyboard.press("End")
-    await waitForVirtualStability(
-      scroller,
-      (s) => s.lastIdx === 1201 && s.scrollTop > 50_000
-    )
-
-    // 4d. Arrow-key navigation crossing a virtual window boundary.
-    await scroller.evaluate((el) => {
-      el.scrollTop = 0
-    })
-    await waitForVirtualStability(scroller, (s) => s.firstIdx === 2 && s.scrollTop === 0)
-    await scroller
-      .locator('tbody tr[aria-rowindex="2"] [data-row-link]')
-      .focus()
-    for (let i = 0; i < 24; i++) {
-      await page.keyboard.press("ArrowDown")
-    }
-    await expect
-      .poll(() =>
-        page.evaluate(() =>
-          Number(
-            document.activeElement?.closest("tr")?.getAttribute("aria-rowindex") ??
-              0
-          )
-        )
-      )
-      .toBe(26)
-
-    // 4e. VirtualTable rowHref variant navigates to a real demo item by pointer AND keyboard.
-    await virtualCard
-      .getByRole("tab", { name: "VirtualTable (rowHref)" })
-      .click()
-    await page.waitForTimeout(80)
-    const linkScroller = virtualCard.locator('[data-slot="virtual-table-scroll"]')
-    const firstVirtualLink = linkScroller.locator(
-      'tbody tr[aria-rowindex="2"] a[data-row-link]'
-    )
-    await expect(firstVirtualLink).toHaveAttribute("href", "/demo/items/item-001")
-    await firstVirtualLink.click()
-    await expect(page).toHaveURL(/\/demo\/items\/item-001$/)
-    await expect(page.locator("h1")).toBeVisible()
-    await expect(page.getByText("Item not found")).toHaveCount(0)
-
-    // Go back and verify keyboard Enter navigation on the linked virtual row too.
-    await page.goto("/components/tables/matrix")
-    await page.waitForLoadState("networkidle")
-    const vc2 = page.locator("#matrix-card-virtual")
-    await vc2.scrollIntoViewIfNeeded()
-    await vc2.getByRole("tab", { name: "VirtualTable (rowHref)" }).click()
-    await page.waitForTimeout(80)
-    const firstLinkAgain = vc2
-      .locator('[data-slot="virtual-table-scroll"] tbody tr[aria-rowindex="2"] a[data-row-link]')
-    await firstLinkAgain.focus()
-    await page.keyboard.press("Enter")
-    await expect(page).toHaveURL(/\/demo\/items\/item-001$/)
-    await expect(page.getByText("Item not found")).toHaveCount(0)
-  })
-
   test("5. Loading, skeleton, empty & refreshing preserve responsive header widths on ListTable & DataTable", async ({
     page,
     isMobile,
@@ -794,7 +513,7 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
     expect(await measureHeaders(fullSel)).toEqual(listNormal)
 
     // DataTable: normal -> loading -> refreshing -> empty -> normal
-    const cardSection = page.locator("#matrix-card-virtual")
+    const cardSection = page.locator("#matrix-card")
     const cardSel = '#matrix-card-data-table table[data-slot="table"]'
     await page.locator("#matrix-card-data-table").scrollIntoViewIfNeeded()
     const dataNormal = await measureHeaders(cardSel)
@@ -946,13 +665,14 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
       await fullTable.locator("tbody tr").first().click({ button: "right" })
       await page.waitForTimeout(60)
 
-      // Checkbox horizontal alignment <= 0.5px.
+      // The head has no checkbox; the row boxes line up with each other <= 0.5px.
+      await expect(fullTable.locator('thead [role="checkbox"]')).toHaveCount(0)
       const cbDelta = await fullTable.evaluate((root) => {
-        const head = root.querySelector<HTMLElement>('thead [role="checkbox"]')!
         const rows = Array.from(
           root.querySelectorAll<HTMLElement>('tbody [role="checkbox"]')
         )
-        const hx = head.getBoundingClientRect().x + head.getBoundingClientRect().width / 2
+        const first = rows[0].getBoundingClientRect()
+        const hx = first.x + first.width / 2
         return Math.max(
           ...rows.map((cb) => {
             const r = cb.getBoundingClientRect()
@@ -1113,7 +833,6 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
 
       // Enter Select Mode via contextmenu on first card row -> selects row 1, stays on matrix, updates BulkBar.
       await mobileItems.first().dispatchEvent("contextmenu")
-      await expect(fullTable.getByText("Select all on page")).toBeVisible()
       await expect(page).toHaveURL(/\/components\/tables\/matrix/)
       await expect(
         mobileItems.first().locator('[role="checkbox"]')
@@ -1125,7 +844,7 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
       // Escape clears selection and exits Select Mode.
       await page.keyboard.press("Escape")
       await page.waitForTimeout(80)
-      await expect(fullTable.getByText("Select all on page")).toHaveCount(0)
+      await expect(mobileItems.first().locator('[role="checkbox"]')).toHaveCount(0)
 
       // Re-enter via contextmenu on second card row, click Done in footer -> exits Select Mode & restores focus to list home.
       await mobileItems.nth(1).dispatchEvent("contextmenu")
@@ -1134,12 +853,12 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
       ).toBeVisible()
       await page.getByRole("button", { name: "Done", exact: true }).click()
       await page.waitForTimeout(80)
-      await expect(fullTable.getByText("Select all on page")).toHaveCount(0)
+      await expect(mobileItems.first().locator('[role="checkbox"]')).toHaveCount(0)
       await expect(fullTable.locator("ul[data-table-home]")).toBeFocused()
     }
   })
 
-  test("9. Shared TanStack identity (dotted accessor, accessorFn header, explicit id, column group) in DataTable & VirtualTable", async ({
+  test("9. Shared TanStack identity (dotted accessor, accessorFn header, explicit id, column group) in DataTable", async ({
     page,
     isMobile,
   }) => {
@@ -1155,31 +874,19 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
     await page.waitForTimeout(80)
 
     const dtSel = '#lab-identity-data-table table[data-slot="table"]'
-    const vtSel = '#matrix-budget-lab table[aria-label="Lab identity VirtualTable"]'
 
     // At 300px: priority-2 dotted accessor (nested_detail) and group leaf (nested_score) hide;
     // header-derived accessorFn ("Service") keeps >= 140px floor with zero overflow.
     await setLabWidth(page, 300)
     const [dt300] = await auditTables(page, dtSel)
-    const [vt300] = await auditTables(page, vtSel)
     expectCleanAudits([dt300], "Identity DataTable 300px")
-    expectCleanAudits([vt300], "Identity VirtualTable 300px")
     expect(dt300.colIds).toEqual(["Service", "explicitStatus"])
-    expect(vt300.colIds).toEqual(["Service", "explicitStatus"])
 
     // At 600px: all four leaf columns show (including dotted accessor & grouped leaf).
     await setLabWidth(page, 600)
     const [dt600] = await auditTables(page, dtSel)
-    const [vt600] = await auditTables(page, vtSel)
     expectCleanAudits([dt600], "Identity DataTable 600px")
-    expectCleanAudits([vt600], "Identity VirtualTable 600px")
     expect(dt600.colIds).toEqual([
-      "Service",
-      "nested_detail",
-      "nested_score",
-      "explicitStatus",
-    ])
-    expect(vt600.colIds).toEqual([
       "Service",
       "nested_detail",
       "nested_score",

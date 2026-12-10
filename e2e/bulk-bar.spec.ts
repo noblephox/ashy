@@ -1,0 +1,101 @@
+import { expect, test, type Page } from "@playwright/test"
+
+/**
+ * The bulk bar (docs/KIT_MAP.md, "Tables"): one floating bar centred on the
+ * page area, in three groups set apart by lines with equal space either side.
+ * The selection chip opens Select this page / Select all / Clear; the table
+ * head has no select-all box; the bar never covers the pager.
+ */
+test.skip(({ isMobile }) => isMobile, "the bar wraps on a phone")
+
+const bar = (page: Page) => page.locator('#shell-foot [data-slot="bulk-bar"]')
+const chip = (page: Page) => bar(page).locator('[data-slot="bulk-select"]')
+
+async function enterSelectMode(page: Page, route: string) {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(route, { waitUntil: "networkidle" })
+  await page.locator("tbody tr").first().click({ button: "right" })
+  await expect(bar(page)).toBeVisible()
+  // The entrance animation moves the bar: measure once it has settled.
+  await page.waitForTimeout(250)
+}
+
+for (const route of ["/demo/executions", "/demo/items"]) {
+  test(`${route}: the bar floats centred, in evenly spaced groups`, async ({
+    page,
+  }) => {
+    await enterSelectMode(page, route)
+    const geometry = await bar(page).evaluate((el) => {
+      const rect = el.getBoundingClientRect()
+      const foot = document.getElementById("shell-foot")!.getBoundingClientRect()
+      const gaps = Array.from(
+        el.querySelectorAll<HTMLElement>('[data-slot="bulk-line"]')
+      ).map((line) => {
+        const at = line.getBoundingClientRect()
+        const before = line.previousElementSibling!.getBoundingClientRect()
+        const after = line.nextElementSibling!.getBoundingClientRect()
+        return [at.left - before.right, after.left - at.right]
+      })
+      return {
+        centre: rect.left + rect.width / 2,
+        footCentre: foot.left + foot.width / 2,
+        height: rect.height,
+        aboveFoot: foot.bottom - rect.bottom,
+        gaps,
+      }
+    })
+    expect(Math.abs(geometry.centre - geometry.footCentre)).toBeLessThanOrEqual(1)
+    expect(geometry.height).toBe(48)
+    expect(geometry.aboveFoot).toBeGreaterThan(0)
+    expect(geometry.gaps.length).toBe(2)
+    for (const [before, after] of geometry.gaps) {
+      expect(before).toBeGreaterThan(0)
+      expect(Math.abs(before - after)).toBeLessThanOrEqual(1)
+    }
+    expect(Math.abs(geometry.gaps[0][0] - geometry.gaps[1][0])).toBeLessThanOrEqual(1)
+  })
+
+  test(`${route}: the chip selects the page and clears; the head has no box`, async ({
+    page,
+  }) => {
+    await enterSelectMode(page, route)
+    await expect(page.locator('thead [role="checkbox"]')).toHaveCount(0)
+    const rows = await page.locator('tbody [role="checkbox"]').count()
+    expect(rows).toBeGreaterThan(1)
+    await expect(chip(page)).toContainText("1 ")
+    // The chip is one filled button: its hover fill reaches its edge.
+    expect(
+      await chip(page).evaluate((el) => getComputedStyle(el).backgroundClip)
+    ).toBe("border-box")
+
+    await chip(page).click()
+    await page.getByRole("menuitem", { name: /^Select this page/ }).click()
+    await expect(
+      page.locator('tbody [role="checkbox"][aria-checked="true"]')
+    ).toHaveCount(rows)
+
+    await chip(page).click()
+    await page.getByRole("menuitem", { name: "Clear selection" }).click()
+    await expect(
+      page.locator('tbody [role="checkbox"][aria-checked="true"]')
+    ).toHaveCount(0)
+    // Still in Select Mode: the bar stays, with nothing to act on.
+    await expect(bar(page)).toBeVisible()
+    await expect(chip(page)).toContainText("Select ")
+
+    await bar(page).getByRole("button", { name: "Done", exact: true }).click()
+    await expect(bar(page)).toHaveCount(0)
+    await expect(page.locator('tbody [role="checkbox"]')).toHaveCount(0)
+  })
+
+  test(`${route}: scrolled to the end, the bar does not cover the pager`, async ({
+    page,
+  }) => {
+    await enterSelectMode(page, route)
+    await page.locator("#main").evaluate((el) => el.scrollTo(0, el.scrollHeight))
+    await page.waitForTimeout(100)
+    const pager = await page.locator('[data-slot="table-foot"]').last().boundingBox()
+    const floating = await bar(page).boundingBox()
+    expect(pager!.y + pager!.height).toBeLessThanOrEqual(floating!.y)
+  })
+}

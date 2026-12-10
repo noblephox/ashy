@@ -32,7 +32,11 @@ import { MultiSelect } from "@/components/kit/multi-select"
 import { NameLine } from "@/components/kit/name-line"
 import { NumberField } from "@/components/kit/number-field"
 import { PageHeader } from "@/components/kit/page-header"
-import { RowMenu, type RowMenuItem } from "@/components/kit/row-menu"
+import {
+  RowMenu,
+  rowMenuOpeners,
+  type RowMenuItem,
+} from "@/components/kit/row-menu"
 import { SearchInput } from "@/components/kit/search-input"
 import {
   SearchSelect,
@@ -69,6 +73,7 @@ import {
 } from "@/components/ui/sheet"
 import { Switch } from "@/components/ui/switch"
 import { toast } from "@/components/ui/toast"
+import { useSearchState } from "@/hooks/use-search-state"
 import { useRowSelection } from "@/hooks/use-row-selection"
 import { describeError, fieldErrors } from "@/lib/api"
 import { formatNumber } from "@/lib/format"
@@ -96,9 +101,18 @@ export function RulesScreen({
   initialInspectId: string | null
 }) {
   const [rules, setRules] = useState<RoutingRule[]>(initialRules)
-  const [q, setQ] = useState("")
-  const [statuses, setStatuses] = useState<RuleStatus[]>([])
-  const [trigger, setTrigger] = useState<string>("")
+  // Filters live in the URL, so reload, Back and a shared link keep them.
+  const [params, setParams] = useSearchState({ q: "", status: "", trigger: "" })
+  const q = params.q
+  const statuses = useMemo(
+    () => (params.status ? (params.status.split(",") as RuleStatus[]) : []),
+    [params.status]
+  )
+  const trigger = params.trigger
+  const setQ = (next: string) => setParams({ q: next })
+  const setStatuses = (next: RuleStatus[]) =>
+    setParams({ status: next.join(",") })
+  const setTrigger = (next: string) => setParams({ trigger: next })
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null)
   const [confirmBulkDelete, setConfirmBulkDelete] = useState<{
     ids: readonly string[]
@@ -221,7 +235,6 @@ export function RulesScreen({
             }
             setRules((prev) => prev.map((r) => updatedMap.get(r.id) ?? r))
           }
-          selection.clear()
           toast.add({
             title: `${ids.length} rule${ids.length === 1 ? "" : "s"} ${action === "delete" ? "deleted" : action === "enable" ? "enabled" : "muted"}`,
             type: "success",
@@ -236,7 +249,7 @@ export function RulesScreen({
         }
       })
     },
-    [bulk, selection]
+    [bulk]
   )
 
   const menuItemsFor = useCallback(
@@ -373,9 +386,7 @@ export function RulesScreen({
     (q ? 1 : 0) + (statuses.length ? 1 : 0) + (trigger ? 1 : 0)
 
   const resetFilters = () => {
-    setQ("")
-    setStatuses([])
-    setTrigger("")
+    setParams({ q: "", status: "", trigger: "" })
   }
 
   async function saveRule(event: React.FormEvent<HTMLFormElement>) {
@@ -441,7 +452,11 @@ export function RulesScreen({
         data={filtered}
         globalFilter={q}
         filterKey={filterKey}
+        urlState
         getRowId={(r) => r.id}
+        rowEvents={(rule) =>
+          rowMenuOpeners((open) => setMenuOpenId(open ? rule.id : null))
+        }
         pageSize={10}
         columnsKey="demo-rules"
         filters={

@@ -187,13 +187,43 @@ export function ExecutionsScreen({
   const selection = useRowSelection({ resetKey: filterKey })
   const bulk = useBulkRunner()
 
+  // "Select all N": the keys of every execution the filters match, fetched
+  // a page at a time when the operator asks for them.
+  const loadAllKeys = useCallback(async () => {
+    try {
+      const keys: string[] = []
+      for (let at = 1; ; at++) {
+        const res = await fleetApi.executions({
+          q: params.q || undefined,
+          level: params.level || undefined,
+          region: params.region || undefined,
+          group: params.group || undefined,
+          source: params.source || undefined,
+          unjudged: params.unjudged === "1",
+          sort: sortField,
+          dir: sortDir,
+          page: at,
+          pageSize: 200,
+        })
+        keys.push(...res.items.map(executionRowId))
+        if (!res.items.length || keys.length >= res.total) return keys
+      }
+    } catch (err) {
+      toast.add({
+        title: "Could not select every execution",
+        description: describeError(err),
+        type: "error",
+      })
+      throw err
+    }
+  }, [params, sortField, sortDir])
+
   const runBulk = useCallback(
     async (keys: readonly string[], action: "ack" | "replay") => {
       if (!keys.length) return
       await bulk.run(action, async () => {
         try {
           const res = await fleetApi.bulkExecutions([...keys], action)
-          selection.clear()
           await loadList()
           toast.add({
             title:
@@ -211,7 +241,7 @@ export function ExecutionsScreen({
         }
       })
     },
-    [bulk, loadList, selection]
+    [bulk, loadList]
   )
 
   const columns = useMemo<ListColumn<FleetExecution>[]>(
@@ -496,6 +526,7 @@ export function ExecutionsScreen({
           columns={columns}
           rows={data.items}
           getRowId={executionRowId}
+          selectAll={{ count: data.total, ids: loadAllKeys }}
           rowHref={executionRowHref}
           rowLabel={executionRowLabel}
           mobileRow={(row) => (

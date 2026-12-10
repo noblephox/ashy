@@ -139,7 +139,7 @@ export function AppShell({
         {/* No lines around header and footer; shadcn's p-2 around the
             product mark and the operator, so both sit 16px in (8px in the
             icon rail, the padding animated with the fold). */}
-        <SidebarHeader className="h-14 justify-center px-2 py-0">
+        <SidebarHeader className="h-(--shell-bar-h) justify-center px-2 py-0">
           <ProductMark product={product} icon={Icon} />
         </SidebarHeader>
         <SidebarContent>
@@ -151,7 +151,7 @@ export function AppShell({
       </Sidebar>
       {/* min-w-0: a flex item, or wide code and tables would widen the page. */}
       <SidebarInset className="h-dvh min-w-0 overflow-clip">
-        <header className="flex h-14 shrink-0 items-center gap-2 border-b border-shell-line bg-background px-3">
+        <header className="flex h-(--shell-bar-h) shrink-0 items-center gap-2 border-b border-shell-line bg-background px-3">
           {/* 32px like every other top-bar control (theme toggle, actions). */}
           <SidebarTrigger className="size-8" />
           <Separator
@@ -194,8 +194,13 @@ export function AppShell({
           </PageFrame>
         </div>
         {/* The footer band under the scroller: a page's FormBar moves here,
-            so it never scrolls or bounces, and the scrollbar ends above it. */}
-        <div id="shell-foot" data-slot="shell-foot" className="shrink-0" />
+            so it never scrolls or bounces, and the scrollbar ends above it.
+            `relative`: a table's BulkBar floats above it, centred on it. */}
+        <div
+          id="shell-foot"
+          data-slot="shell-foot"
+          className="relative shrink-0"
+        />
       </SidebarInset>
     </SidebarProvider>
   )

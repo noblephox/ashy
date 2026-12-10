@@ -80,10 +80,15 @@ function isSet(child: React.ReactNode) {
  *   grow to fit their selected value.
  * - Below `sm` (a phone) the bar is the search and a "Filters" button, which
  *   counts the set filters and opens them all in a bottom sheet.
- * - Do not put `Segmented` switchers in the filter row — express single-choice
- *   scopes (e.g. Errors / Changes) as a `FilterField` + `SelectField` dropdown.
- * - `onClear` adds "Reset" after the last pill once two or more filters are
- *   set (`active` overrides the count, e.g. to include the search).
+ * - A filter is always a pill. No `Tabs`, `ToggleGroup`, `Segmented` or other
+ *   switcher in or beside the filter row: one choice is a `FilterField` +
+ *   `SelectField`, several a `FilterField` + `MultiSelect`
+ *   (`e2e/table-rules.spec.ts` checks every route).
+ * - `onClear` adds Reset (icon and label, the pills' frame) once any filter is
+ *   set (`active` overrides the count, e.g. to include the search). It is
+ *   pinned to the right end of the first row, and its place is kept whether
+ *   it shows or not, so a pill that would reach it wraps to the next row and
+ *   setting a filter never moves another.
  *
  * Children must be direct `FilterField` / `FilterToggle` elements: the bar
  * reads their `active` / `checked` to count the set ones.
@@ -117,12 +122,13 @@ export function FilterBar({
     const bar = e.currentTarget.closest("[data-slot=filter-bar]")
     const sheet = e.currentTarget.closest("[data-slot=drawer-popup]")
     onClear()
+    // Reset goes away with the last filter. Focus moves to the bar itself
+    // (no ring, nothing looks active), so Tab carries on from the filters
+    // and the search box is not opened for typing.
     setTimeout(() => {
-      const first = bar?.querySelector<HTMLElement>(
-        ":is(input, button, [tabindex='0']):not(:disabled)"
-      )
       const target =
-        sheet?.querySelector<HTMLElement>("[data-slot=drawer-title]") ?? first
+        sheet?.querySelector<HTMLElement>("[data-slot=drawer-title]") ??
+        (bar as HTMLElement | null)
       target?.focus()
     }, 0)
   }
@@ -130,7 +136,13 @@ export function FilterBar({
   return (
     <div
       data-slot="filter-bar"
-      className={cn("flex min-w-0 flex-wrap items-center gap-2", className)}
+      tabIndex={-1}
+      className={cn(
+        "relative flex w-full min-w-0 flex-wrap items-center gap-2 outline-none",
+        // Reset's place at the right end (its 80px and the 8px gap).
+        onClear && "sm:pr-22",
+        className
+      )}
     >
       {search ? (
         <div
@@ -171,16 +183,25 @@ export function FilterBar({
           {children}
         </div>
       )}
-      {onClear && effectiveActive >= 2 ? (
-        <Button
+      {onClear && effectiveActive >= 1 ? (
+        // The pills' own frame, icon and label, so it reads as one of the row.
+        <button
           type="button"
-          variant="ghost"
           onClick={handleReset}
           data-slot="filter-reset"
-          className="h-8 shrink-0 px-2 font-normal text-muted-foreground hover:text-foreground max-sm:hidden pointer-coarse:h-10"
+          aria-label="Reset filters"
+          className={cn(
+            PILL,
+            PILL_OFF,
+            "absolute top-0 right-0 w-20 cursor-pointer justify-center gap-1.5 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:hidden"
+          )}
         >
+          <RotateCcwIcon
+            className="size-3.5 shrink-0 text-muted-foreground"
+            aria-hidden
+          />
           Reset
-        </Button>
+        </button>
       ) : null}
 
       {fields.length ? (

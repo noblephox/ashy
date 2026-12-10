@@ -64,8 +64,8 @@ export function useTableColumnBudget(
     if (!el) return
 
     const measure = (force: boolean) => {
-      // clientWidth excludes the surface's border and any vertical scrollbar
-      // (in VirtualTable), matching the exact inner width available to `<table>`.
+      // clientWidth excludes the surface's border, matching the exact inner
+      // width available to `<table>`.
       const cw = el.clientWidth
       const rf =
         parseFloat(getComputedStyle(document.documentElement).fontSize) || 16

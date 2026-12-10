@@ -573,9 +573,9 @@ describe("ListTable layout, right-click menus and bottom pager", () => {
     expect(strip).not.toHaveAttribute("hidden")
     expect(foot.querySelector('[data-slot="pager"]')).not.toBeNull()
 
-    fireEvent.click(screen.getByRole("button", { name: "Clear selection" }))
+    fireEvent.click(bar.querySelector('[data-slot="bulk-select"]')!)
+    fireEvent.click(screen.getByRole("menuitem", { name: "Clear selection" }))
     expect(bar).toHaveTextContent("Select rows")
-    expect(screen.queryByRole("button", { name: "Clear selection" })).toBeNull()
     expect(
       screen.getByRole("button", { name: "Pause" }).parentElement
     ).toHaveAttribute("inert")
@@ -831,7 +831,8 @@ describe("FilterBar pills", () => {
     // Opens the dropdown with left checkboxes and no Select all / Clear footer.
     fireEvent.click(document.getElementById("state")!)
     const menu = document.querySelector<HTMLElement>('[data-slot="select-content"]')!
-    expect(menu).toHaveClass("min-w-[max(var(--anchor-width),13rem)]")
+    // Two options, no search: the list fits them, floored at the pill.
+    expect(menu).toHaveClass("w-max", "min-w-(--anchor-width)")
     expect(menu.querySelectorAll('[data-slot="option-checkbox"]')).toHaveLength(2)
     expect(
       menu.querySelectorAll('[data-slot="option-checkbox"][data-checked="true"]')
@@ -841,8 +842,8 @@ describe("FilterBar pills", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Clear State filter" }))
     expect(onClearStates).toHaveBeenCalledTimes(1)
-    // One filter set: its × is enough, no Reset yet.
-    expect(container.querySelector('[data-slot="filter-reset"]')).toBeNull()
+    // One filter set is enough for Reset to show.
+    expect(container.querySelector('[data-slot="filter-reset"]')).not.toBeNull()
   })
 
   it("shows search when >6 options and adds scrollbar gutter when >7 options", () => {
@@ -896,10 +897,12 @@ describe("FilterBar pills", () => {
     expect(pill.querySelector('[data-slot="filter-clear"]')).toBeNull()
   })
 
-  it("offers Reset once two filters are set", () => {
+  it("offers Reset once any filter is set", () => {
     const onClear = vi.fn()
-    render(<Bar states={["failed"]} errors onClear={onClear} />)
-    fireEvent.click(screen.getByRole("button", { name: "Reset" }))
+    const { rerender } = render(<Bar onClear={onClear} />)
+    expect(screen.queryByRole("button", { name: "Reset filters" })).toBeNull()
+    rerender(<Bar errors onClear={onClear} />)
+    fireEvent.click(screen.getByRole("button", { name: "Reset filters" }))
     expect(onClear).toHaveBeenCalledTimes(1)
   })
 })

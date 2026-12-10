@@ -62,8 +62,9 @@ type IndexedOption = {
  * - No internal `Select all` / `Clear` dropdown footer: clearable filters use
  *   the `FilterField` pill's `×` button.
  * - Inside a `FilterField`, drops its own frame in the content-sized pill
- *   (`min-w-[104px]`, growing to fit its value) and sizes its popover to at
- *   least `max(var(--anchor-width), 13rem)`.
+ *   (`min-w-[104px]`, growing to fit its value) and sizes its popover to its
+ *   longest option: never narrower than the pill, 208px at least when it
+ *   holds a search box, 352px at most.
  */
 export function MultiSelect({
   id,
@@ -264,7 +265,9 @@ export function MultiSelect({
             )}
           </span>
           {option.count !== undefined || (!multiple && selected) ? (
-            <span className="ml-auto flex shrink-0 items-center gap-1.5">
+            // `pl-3`: in a list as wide as its longest option, the count
+            // still stands clear of the label.
+            <span className="ml-auto flex shrink-0 items-center gap-1.5 pl-3">
               {option.count !== undefined ? (
                 <span className="text-xs leading-none text-muted-foreground tabular-nums">
                   {num(option.count)}
@@ -382,7 +385,15 @@ export function MultiSelect({
         className={cn(
           "gap-1 p-1",
           field
-            ? "w-(--anchor-width) max-w-[calc(100vw-2rem)] min-w-[max(var(--anchor-width),13rem)]"
+            ? // A filter's list fits its longest option: never narrower than
+              // its pill, 208px at least when it holds a search box, 352px
+              // at most (a longer label then truncates).
+              cn(
+                "w-max max-w-[min(22rem,calc(100vw-2rem))]",
+                showSearch
+                  ? "min-w-[max(var(--anchor-width),13rem)]"
+                  : "min-w-(--anchor-width)"
+              )
             : "w-52 max-w-[min(24rem,calc(100vw-2rem))] min-w-(--anchor-width)"
         )}
         onKeyDown={onKeyDown}
@@ -396,6 +407,9 @@ export function MultiSelect({
             <Input
               // eslint-disable-next-line no-restricted-syntax -- MultiSelect internal filter
               type="search"
+              // No intrinsic width: the list is sized by its options, not by
+              // the browser's default 20-character input.
+              size={1}
               autoFocus
               autoComplete="off"
               spellCheck={false}

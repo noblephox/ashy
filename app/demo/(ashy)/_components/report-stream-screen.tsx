@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { RotateCcwIcon } from "lucide-react"
+import { ActivityIcon, RotateCcwIcon } from "lucide-react"
 import {
   Area,
   Bar,
@@ -24,8 +24,10 @@ import { ConfirmDialog } from "@/components/kit/confirm-dialog"
 import { SetCrumb } from "@/components/kit/crumbs"
 import { Definition, DefinitionList } from "@/components/kit/definition"
 import { Facts } from "@/components/kit/facts"
+import { FilterField } from "@/components/kit/filter-bar"
 import { MainAside } from "@/components/kit/layout"
 import { PageHeader } from "@/components/kit/page-header"
+import { SelectField } from "@/components/kit/select-field"
 import { StatusBadge, statusOf } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
@@ -40,7 +42,6 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart"
 import { toast } from "@/components/ui/toast"
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { compact, decimal, formatNumber } from "@/lib/format"
 
 type MetricView = "records" | "errorRate" | "latencyMs"
@@ -63,6 +64,12 @@ const CHART_CONFIG: ChartConfig = {
     color: "var(--chart-3)",
   },
 }
+
+const METRIC_OPTIONS: { value: MetricView; label: string }[] = [
+  { value: "records", label: "Records" },
+  { value: "errorRate", label: "Error rate" },
+  { value: "latencyMs", label: "Latency" },
+]
 
 const METRIC_LABELS: Record<MetricView, string> = {
   records: "Daily record volume",
@@ -189,27 +196,24 @@ export function ReportStreamScreen({ initial }: { initial: ReportStream }) {
           <Card>
             <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <CardTitle>14-day trend</CardTitle>
-              <ToggleGroup
-                variant="outline"
-                size="sm"
-                spacing={0}
-                value={[metric]}
-                onValueChange={(next) => {
-                  const chosen = next[0]
-                  if (
-                    chosen === "records" ||
-                    chosen === "errorRate" ||
-                    chosen === "latencyMs"
-                  ) {
-                    setMetric(chosen)
-                  }
-                }}
-                aria-label="Trend metric"
-              >
-                <ToggleGroupItem value="records">Records</ToggleGroupItem>
-                <ToggleGroupItem value="errorRate">Error rate</ToggleGroupItem>
-                <ToggleGroupItem value="latencyMs">Latency</ToggleGroupItem>
-              </ToggleGroup>
+              <FilterField id="stream-trend-metric" label="Metric" active>
+                <SelectField
+                  id="stream-trend-metric"
+                  labelledBy="stream-trend-metric-label"
+                  icon={<ActivityIcon aria-hidden />}
+                  value={metric}
+                  onValueChange={(next) => {
+                    if (
+                      next === "records" ||
+                      next === "errorRate" ||
+                      next === "latencyMs"
+                    ) {
+                      setMetric(next)
+                    }
+                  }}
+                  options={METRIC_OPTIONS}
+                />
+              </FilterField>
             </CardHeader>
             <CardContent>
               <figure className="min-w-0 overflow-hidden">

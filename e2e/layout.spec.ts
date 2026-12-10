@@ -421,13 +421,13 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
   await page.getByRole("button", { name: "Toggle Sidebar" }).click()
   await page.waitForTimeout(250)
 
-  // 2. Select Mode: no checkboxes until "Select"; then header and row boxes
-  // align to <= 0.5px, rows don't grow, and the BulkBar opens in the shell's
-  // footer band (where a form's save bar sits) without moving anything above
-  // the table.
+  // 2. Select Mode: no checkboxes until "Select"; then each row has a box
+  // (the head has none: the bar's chip selects a page), rows don't grow, and
+  // the BulkBar floats over the page foot without moving anything above the
+  // table.
   await page.goto("/demo/items")
   await page.waitForLoadState("networkidle")
-  await expect(page.locator('thead [role="checkbox"]')).toHaveCount(0)
+  await expect(page.locator('tbody [role="checkbox"]')).toHaveCount(0)
   const normalRowHeights = await page.evaluate(() =>
     Array.from(document.querySelectorAll("tbody tr")).map((r) =>
       Math.round(r.getBoundingClientRect().height)
@@ -437,15 +437,8 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
   const tableTop = (await page.locator("thead").boundingBox())!.y
   // Right-clicking any row enters Select Mode and selects that row directly.
   await page.locator("tbody tr").first().click({ button: "right" })
-  const [headCb, rowCb] = await Promise.all([
-    page.locator('thead [role="checkbox"]').first().boundingBox(),
-    page.locator('tbody [role="checkbox"]').first().boundingBox(),
-  ])
-  expect(headCb).not.toBeNull()
-  expect(rowCb).not.toBeNull()
-  const headCenterX = headCb!.x + headCb!.width / 2
-  const rowCenterX = rowCb!.x + rowCb!.width / 2
-  expect(Math.abs(headCenterX - rowCenterX)).toBeLessThanOrEqual(0.5)
+  await expect(page.locator('thead [role="checkbox"]')).toHaveCount(0)
+  await expect(page.locator('tbody [role="checkbox"]').first()).toBeVisible()
   const selectRowHeights = await page.evaluate(() =>
     Array.from(document.querySelectorAll("tbody tr")).map((r) =>
       Math.round(r.getBoundingClientRect().height)
@@ -455,7 +448,7 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
   selectRowHeights.forEach((h, i) => {
     expect(h).toBeLessThanOrEqual(normalRowHeights[i] + 1)
   })
-  // The bar is in the edit-style footer band from the moment Select Mode starts...
+  // The bar is anchored to the shell's foot from the moment Select Mode starts...
   const bulkBar = page.getByRole("region", { name: "Bulk actions" })
   await expect(bulkBar).toBeVisible()
   expect(
@@ -472,7 +465,7 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
     Math.abs((await page.locator("thead").boundingBox())!.y - tableTop)
   ).toBeLessThanOrEqual(1)
   await page.getByRole("button", { name: "Done", exact: true }).click()
-  await expect(page.locator('thead [role="checkbox"]')).toHaveCount(0)
+  await expect(page.locator('tbody [role="checkbox"]')).toHaveCount(0)
   await expect(bulkBar).toHaveCount(0)
 
   // 3. FormBar inner right edge aligns with aside card right edge on /demo/settings.
@@ -972,19 +965,18 @@ test("Table chrome: filters-only top strip, tight bottom pager, header right-cli
   await page.keyboard.press("Escape")
   await expect(colsMenu).toHaveCount(0)
 
-  // 4. Right-click any row -> directly selects row and opens 3-zone #shell-foot BulkBar
-  // (left: selected label, middle: actions, right: Clear + Done at far right).
+  // 4. Right-click any row -> directly selects row and opens the floating BulkBar
+  // (selection chip, then the actions, then Done).
   await page.locator('[data-slot="list-table"] tbody tr').first().click({ button: "right" })
   const bulkBar = page.locator('#shell-foot [data-slot="bulk-bar"]')
   await expect(bulkBar).toBeVisible()
   await expect(bulkBar).toContainText("1 item selected")
   const footerZones = await bulkBar.evaluate((bar) => {
-    const label = bar.querySelector("span.tabular-nums")!.getBoundingClientRect()
+    const label = bar
+      .querySelector('[data-slot="bulk-select"]')!
+      .getBoundingClientRect()
     const pause = Array.from(bar.querySelectorAll("button"))
       .find((b) => b.textContent?.includes("Pause"))!
-      .getBoundingClientRect()
-    const clear = Array.from(bar.querySelectorAll("button"))
-      .find((b) => b.getAttribute("aria-label") === "Clear selection")!
       .getBoundingClientRect()
     const done = Array.from(bar.querySelectorAll("button"))
       .find((b) => b.textContent?.trim() === "Done")!
@@ -992,17 +984,15 @@ test("Table chrome: filters-only top strip, tight bottom pager, header right-cli
     return {
       labelLeft: label.left,
       pauseLeft: pause.left,
-      clearLeft: clear.left,
       doneLeft: done.left,
     }
   })
   expect(footerZones.labelLeft).toBeLessThan(footerZones.pauseLeft)
-  expect(footerZones.pauseLeft).toBeLessThan(footerZones.clearLeft)
-  expect(footerZones.clearLeft).toBeLessThan(footerZones.doneLeft)
+  expect(footerZones.pauseLeft).toBeLessThan(footerZones.doneLeft)
   await bulkBar.getByRole("button", { name: "Done", exact: true }).click()
   await expect(bulkBar).toHaveCount(0)
 
-  // 5. Filter pills use min-104px + auto sizing, w-52 dropdown menus with
+  // 5. Filter pills use min-104px + auto sizing, dropdown menus that fit their options with
   //    left checks, auto-search (>6 options), and equal × insets.
   await page.evaluate(() => document.getElementById("main")?.scrollTo({ top: 0 }))
   await expect(page.locator('[data-slot="filter-reset"]')).toHaveCount(0)
@@ -1013,17 +1003,19 @@ test("Table chrome: filters-only top strip, tight bottom pager, header right-cli
   await expect(togglePill).toHaveAttribute("data-active", "true")
   await expect(page).toHaveURL(/attention=1/)
   await expect(page.locator('[data-slot="active-filter-chip"]')).toHaveCount(0)
-  await expect(page.locator('[data-slot="filter-reset"]')).toHaveCount(0)
+  // One filter set is enough for Reset.
+  await expect(page.locator('[data-slot="filter-reset"]')).toBeVisible()
 
-  // Category dropdown (4 options -> no search, w-52 menu, flush-left options,
+  // Category dropdown (4 options -> no search, a menu as wide as its longest option, flush-left options,
   // right tick after counter when selected, no Clear footer inside widget).
   await page.locator("#demo-items-category").click()
   const catList = page.locator('[data-slot="select-content"][data-open]')
   await expect(catList).toBeVisible()
   await page.waitForTimeout(180)
+  // Fits its options (e2e/filter-popups.spec.ts has the exact rule): well under the old fixed 208px.
   expect(
     await catList.evaluate((el) => Math.round((el as HTMLElement).offsetWidth))
-  ).toBe(208)
+  ).toBeLessThan(208)
   await expect(catList.getByRole("button", { name: /Clear/ })).toHaveCount(0)
 
   await page.getByRole("option", { name: /Billing/ }).click()
@@ -1066,11 +1058,11 @@ test("Table chrome: filters-only top strip, tight bottom pager, header right-cli
   await expect(page.locator("#demo-items-category")).toHaveAccessibleName(
     "Category: Billing"
   )
-  // Two set: Reset shows after the last pill.
+  // Filters set: Reset shows, pinned to the strip's right end (e2e/filter-reset.spec.ts).
   await expect(page.locator('[data-slot="filter-reset"]')).toBeVisible()
   await page.waitForLoadState("networkidle")
 
-  // Status dropdown (multi-select -> w-52 menu with left checkboxes, no Select all / Clear footer).
+  // Status dropdown (multi-select -> fitted menu with left checkboxes, no Select all / Clear footer).
   await page.locator("#demo-items-status").click()
   const statusList = page.locator('[data-slot="select-content"][data-open]')
   await expect(statusList).toBeVisible()
@@ -1108,12 +1100,12 @@ test("Table chrome: filters-only top strip, tight bottom pager, header right-cli
   await page.getByRole("button", { name: "Clear Updated filter" }).click()
 
   // The pill's own × clears that filter and hands focus back to the pill;
-  // with one filter left, Reset goes again.
+  // Reset stays while another filter ("Needs attention") is still set.
   await page.getByRole("button", { name: "Clear Category filter" }).click()
   await expect(page).not.toHaveURL(/category=/)
   await expect(categoryPill).not.toHaveAttribute("data-active", "true")
   await expect(page.locator("#demo-items-category")).toBeFocused()
-  await expect(page.locator('[data-slot="filter-reset"]')).toHaveCount(0)
+  await expect(page.locator('[data-slot="filter-reset"]')).toBeVisible()
 })
 
 test("Above-table controls hold together on every desktop width, set or unset", async ({

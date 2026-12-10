@@ -9,9 +9,16 @@ import {
   useState,
 } from "react"
 import { createPortal } from "react-dom"
-import { XIcon } from "lucide-react"
+import { ChevronDownIcon, XIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Spinner } from "@/components/ui/spinner"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { num } from "@/lib/format"
@@ -19,27 +26,54 @@ import { offPageCount } from "@/lib/selection"
 import { cn } from "@/lib/utils"
 
 const EXIT_MS = 150
+
+/**
+ * The selection chip is the button: the label wash at rest, one step
+ * brighter when hovered or open. `bg-clip-border` so the fill reaches the
+ * edge (a Button clips its fill inside its transparent 1px border).
+ */
+const CHIP =
+  "max-w-full min-w-0 shrink gap-1 bg-label bg-clip-border pr-2 pl-2.5 font-medium text-label-fg tabular-nums hover:bg-foreground/18 hover:text-foreground aria-expanded:bg-foreground/18 dark:hover:bg-foreground/18 dark:aria-expanded:bg-foreground/18"
+
+/** Between the bar's groups: the same space on both sides. */
+function Line() {
+  return (
+    <span
+      aria-hidden
+      data-slot="bulk-line"
+      className="mx-3 h-5 w-px shrink-0 bg-action-line max-sm:hidden"
+    />
+  )
+}
 let mountedBulkBars = 0
 
 /** Which bar a BulkButton sits in: it is a ghost button in the inline one. */
 const BulkBarVariant = createContext<"sticky" | "inline" | "footer">("sticky")
 
 /**
- * The bulk-action bar (docs/DESIGN_GUIDELINES.md §7 Tables): "N selected", the
- * actions, Clear.
+ * The bulk-action bar (docs/DESIGN_GUIDELINES.md §7 Tables).
  *
- * - `variant="footer"` (ListTable and DataTable draw it): the shell's footer
- *   band, under the scrolling page (AppShell's `#shell-foot`), the same band
- *   a form's FormBar uses. The table and the controls above it don't move
- *   when it appears, and the actions stay in view however far the page is
- *   scrolled. `active` (Select Mode is on) shows it before anything is
- *   ticked, with the actions waiting. Outside an AppShell, or in a docs
- *   example frame, it floats at the bottom like `sticky`.
- * - `variant="sticky"` (default for standalone usage outside a table): floats
- *   at the bottom of the viewport and lifts toasts via `body[data-has-bulk-bar]`.
- * - `variant="inline"`: a tinted 32px row in the page flow.
- * - Keeps an always-mounted live region (`role="status"`) so selections and
- *   resets are announced, and restores focus to `tableHome` when emptied.
+ * Floating (`footer`, `sticky`): one content-sized bar in three groups set
+ * apart by lines. The selection chip ("3 rows selected") opens a menu:
+ * Select this page, Select all N (when the table can name every row), Clear
+ * selection. Then the actions, then `trailing` (Select Mode's `Done`).
+ * Running an action does not end the selection: a second action needs no
+ * re-selecting, and `Done` is what closes the bar.
+ *
+ * - `variant="footer"` (ListTable and DataTable draw it): floats over the
+ *   bottom of the page area, centred on it (anchored to AppShell's
+ *   `#shell-foot`). The table and the controls above it don't move when it
+ *   appears; the page gains room to scroll its last rows clear of the bar.
+ *   `active` (Select Mode is on) shows it before anything is ticked, with
+ *   the actions waiting. Outside an AppShell, or in a docs example frame, it
+ *   is `sticky`.
+ * - `variant="sticky"` (default for standalone usage outside a table): sticks
+ *   to the bottom of its scroller.
+ * - `variant="inline"`: a tinted 32px row in the page flow ("N selected",
+ *   the actions, Clear).
+ * - Both floating bars lift toasts via `body[data-has-bulk-bar]`, keep an
+ *   always-mounted live region (`role="status"`) so selections and resets
+ *   are announced, and restore focus to `tableHome` when emptied.
  */
 export function BulkBar({
   count,
@@ -50,6 +84,8 @@ export function BulkBar({
   notice = "",
   variant = "sticky",
   active = false,
+  page,
+  all,
   trailing,
   children,
   className,
@@ -63,10 +99,17 @@ export function BulkBar({
   busy?: boolean
   /** Said in the live region while nothing is selected (why it emptied). */
   notice?: string
-  /** `"footer"`: the shell's footer band; `"sticky"` floats at bottom; `"inline"` sits in the flow. */
+  /** `"footer"`: floats over the shell's foot; `"sticky"` sticks to the bottom; `"inline"` sits in the flow. */
   variant?: "sticky" | "inline" | "footer"
   /** Select Mode is on: the bar shows with nothing selected yet. */
   active?: boolean
+  /**
+   * "Select this page (N)" in the chip's menu. `only`: the selection is
+   * exactly this page already, so there is nothing left for it to do.
+   */
+  page?: { count: number; only: boolean; onSelect: () => void }
+  /** "Select all N" in the chip's menu: every row the filter matches. */
+  all?: { count: number; onSelect: () => void }
   /** Optional trailing control (e.g. Select Mode `Done` button). */
   trailing?: React.ReactNode
   /** The actions: `BulkButton`s, destructive last. */
@@ -78,15 +121,17 @@ export function BulkBar({
   const hadFocus = useRef(false)
   const open = count > 0 || active
   const off = offPageCount(Math.min(offPage, count))
+  const everything = Boolean(all && all.count > 0 && count >= all.count)
   const selected =
     count > 0
-      ? `${num(count)} ${count === 1 ? noun.one : noun.other} selected`
+      ? `${everything ? "All " : ""}${num(count)} ${count === 1 ? noun.one : noun.other} selected`
       : `Select ${noun.other}`
   const what = off ? `${selected} · ${off}` : selected
 
   const isInline = variant === "inline"
   const isFooter = variant === "footer"
-  // The shell's footer band, once mounted (never inside a docs example).
+  // The shell's foot, once mounted (never inside a docs example): the bar
+  // is anchored to it and floats above it.
   const anchor = useRef<HTMLSpanElement>(null)
   const [band, setBand] = useState<HTMLElement | null>(null)
   useIsomorphicLayoutEffect(() => {
@@ -199,6 +244,52 @@ export function BulkBar({
     </Button>
   ) : null
 
+  // The floating bar's first group: the selection, and what can change it.
+  const chip = (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            data-slot="bulk-select"
+            className={CHIP}
+          />
+        }
+      >
+        <span className="min-w-0 truncate">
+          {shownSelected}
+          {shownOff ? (
+            <span className="font-normal text-muted-foreground">{` · ${shownOff}`}</span>
+          ) : null}
+        </span>
+        <ChevronDownIcon aria-hidden className="text-muted-foreground" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" side="top" sideOffset={10}>
+        {page ? (
+          <DropdownMenuItem
+            disabled={page.only || page.count === 0}
+            onClick={page.onSelect}
+          >
+            Select this page ({num(page.count)})
+          </DropdownMenuItem>
+        ) : null}
+        {all ? (
+          <DropdownMenuItem
+            disabled={everything || all.count === 0}
+            onClick={all.onSelect}
+          >
+            Select all {num(all.count)}
+          </DropdownMenuItem>
+        ) : null}
+        {page || all ? <DropdownMenuSeparator /> : null}
+        <DropdownMenuItem disabled={shownIdle} onClick={onClear}>
+          Clear selection
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+
   const bar = shouldRender ? (
     <div
       ref={barRef}
@@ -222,63 +313,61 @@ export function BulkBar({
           hadFocus.current = false
       }}
       className={cn(
-        inBand
-          ? "flex min-h-(--shell-foot-h) flex-col justify-center border-t border-shell-line bg-background py-3 pr-[var(--main-scrollbar-w,0px)] text-sm text-foreground duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] animate-in fade-in-0 slide-in-from-bottom-2 motion-reduce:animate-none"
-          : isInline
-            ? "flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-muted py-0.5 pr-1 pl-3 text-sm text-foreground"
-            : cn(
-                "sticky bottom-3 z-20 flex min-h-12 flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-xl border bg-popover px-3 py-2 text-sm text-popover-foreground shadow-popup duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none motion-reduce:transition-none md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]",
-                open
-                  ? "animate-in fade-in-0 slide-in-from-bottom-2"
-                  : "pointer-events-none animate-out fade-out-0 fill-mode-forwards slide-out-to-bottom-2"
-              ),
-        // Touch: match FormBar's 40px buttons.
-        "pointer-coarse:[&_[data-slot=button]]:h-10",
+        isInline
+          ? "flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-muted py-0.5 pr-1 pl-3 text-sm text-foreground"
+          : cn(
+              "mx-auto flex min-h-12 w-max flex-wrap items-center gap-y-2 rounded-xl border bg-popover px-2 py-1.5 text-sm text-popover-foreground shadow-popup duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none motion-reduce:transition-none max-sm:w-[calc(100%-2rem)]",
+              inBand
+                ? "absolute inset-x-0 bottom-4 z-30 max-w-[calc(100%-2rem)] animate-in fade-in-0 slide-in-from-bottom-2"
+                : cn(
+                    "sticky bottom-3 z-20 max-w-full",
+                    open
+                      ? "animate-in fade-in-0 slide-in-from-bottom-2"
+                      : "pointer-events-none animate-out fade-out-0 fill-mode-forwards slide-out-to-bottom-2"
+                  )
+            ),
+        // Touch: match FormBar's 40px buttons (the chip and Done carry their
+        // own data-slot, so match the element).
+        "pointer-coarse:[&_button]:h-10",
         className
       )}
     >
       <BulkBarVariant value={variant}>
-        {inBand ? (
-          // Match PAGE_CONTAINER: left = selected label, middle = actions, right = Clear + Done.
-          <div className="mx-auto flex w-full max-w-[96rem] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 sm:px-6 md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:px-8">
-            <div className="flex max-w-full min-w-0 items-center max-sm:basis-full md:w-full md:justify-self-start">
-              {label}
-            </div>
-            <div className="flex flex-wrap items-center justify-center gap-2 md:justify-self-center">
-              {actions}
-            </div>
-            <div className="ml-auto flex flex-wrap items-center justify-end gap-2 md:ml-0 md:justify-self-end">
-              {clear}
-              {trailing}
-            </div>
-          </div>
-        ) : (
+        {isInline ? (
           <>
-            <div
-              className={cn(
-                "flex max-w-full min-w-0 items-center gap-2",
-                !isInline && "md:w-full md:justify-self-start"
-              )}
-            >
+            <div className="flex max-w-full min-w-0 items-center gap-2">
               {label}
             </div>
-            <div
-              className={cn(
-                "flex flex-wrap items-center justify-center gap-2",
-                !isInline && "md:justify-self-center"
-              )}
-            >
+            <div className="flex flex-wrap items-center justify-center gap-2">
               {actions}
             </div>
-            <div
-              className={cn(
-                "ml-auto flex flex-wrap items-center justify-end gap-2",
-                !isInline && "md:ml-0 md:justify-self-end"
-              )}
-            >
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
               {clear}
               {trailing}
             </div>
+          </>
+        ) : (
+          // Phone: the chip and Done share the first line, the actions wrap under.
+          <>
+            {chip}
+            <Line />
+            <div
+              data-slot="bulk-actions"
+              className="flex min-w-0 max-sm:order-3 max-sm:basis-full"
+            >
+              {actions}
+            </div>
+            {trailing ? (
+              <>
+                <Line />
+                <div
+                  data-slot="bulk-trailing"
+                  className="flex items-center gap-2 max-sm:order-2 max-sm:ml-auto"
+                >
+                  {trailing}
+                </div>
+              </>
+            ) : null}
           </>
         )}
       </BulkBarVariant>

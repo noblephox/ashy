@@ -55,7 +55,6 @@ export function BulkActionsExample() {
     const previous = items
     const target = new Set(ids)
     setItems((list) => list.map((item) => (target.has(item.id) ? { ...item, status: "paused" } : item)))
-    selection.clear()
     toastUndo({
       title: `Paused ${ids.length} ${ids.length === 1 ? NOUN.one : NOUN.other}`,
       description: namesSummary(ids),
@@ -68,7 +67,6 @@ export function BulkActionsExample() {
     const previous = items
     const target = new Set(ids)
     setItems((list) => list.filter((item) => !target.has(item.id)))
-    selection.clear()
     toastUndo({
       title: `Deleted ${ids.length} ${ids.length === 1 ? NOUN.one : NOUN.other}`,
       description: namesSummary(ids),

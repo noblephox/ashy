@@ -317,7 +317,7 @@ export function ColumnsContextMenu({
 }
 
 /**
- * What sits above a table (ListTable, DataTable and VirtualTable draw it):
+ * What sits above a table (ListTable and DataTable draw it):
  * strictly `filters` (a FilterBar) — clean of pagination, Select, and Columns
  * chrome — plus an optional mobile-only control (e.g. phone Sort select).
  */

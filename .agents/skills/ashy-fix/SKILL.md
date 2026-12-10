@@ -62,7 +62,7 @@ Never:
 - Patch the reported screen while the owner stays broken.
 - Add a pixel size, `!` class or override in a screen to undo a kit class.
 - Add a prop that only one screen uses.
-- Fix one of `ListTable` / `DataTable` / `VirtualTable` and leave the others.
+- Fix one of `ListTable` / `DataTable` and leave the other.
 - Add a CSS selector to `app/kit.css` that names one more special case; fix
   the component that needs the exception.
 

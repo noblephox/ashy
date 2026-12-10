@@ -9,9 +9,11 @@
  * - Shift-click selects the range between the last row clicked (the anchor)
  *   and this one, in the order on screen, and gives the whole range the
  *   clicked row's new state. Without an anchor on screen it is a plain click.
- * - The header checkbox covers the rows on screen (the page), not every row
- *   the filter matches: checked when all are selected, indeterminate when
- *   some are; clicking it selects the page, or clears it when all were.
+ * - There is no header checkbox. The bulk bar's chip selects the page
+ *   ("Select this page": adds it, or narrows to it when it is all in) and,
+ *   when the table can name every row the filter matches, "Select all N".
+ * - A bulk action leaves the selection as it is, so a second action needs no
+ *   re-selecting; the operator ends it with Done or Clear.
  * - A new filter or search clears the selection (`resetKey`): a bulk action
  *   must not reach rows the reader can no longer see.
  * - Rows that disappear (deleted, polled away) drop out when the table knows
@@ -57,7 +59,7 @@ export function toggleRange(
 
 export type PageState = "none" | "some" | "all"
 
-/** How much of `pageIds` is selected (drives the header checkbox). */
+/** How much of `pageIds` is selected. */
 export function pageState(
   selected: SelectionSet,
   pageIds: readonly string[]
@@ -68,18 +70,31 @@ export function pageState(
   return count === 0 ? "none" : count === pageIds.length ? "all" : "some"
 }
 
-/** The header checkbox: select the page, or clear it when it was all selected. */
-export function togglePage(
+/**
+ * "Select this page": adds the page to the selection. When the page is all
+ * in already it narrows the selection to the page instead, which is the way
+ * back from a "Select all" that went too far.
+ */
+export function selectPage(
   selected: SelectionSet,
   pageIds: readonly string[]
 ): Set<string> {
-  const select = pageState(selected, pageIds) !== "all"
+  if (pageState(selected, pageIds) === "all") return new Set(pageIds)
   const next = new Set(selected)
-  for (const id of pageIds) {
-    if (select) next.add(id)
-    else next.delete(id)
-  }
+  for (const id of pageIds) next.add(id)
   return next
+}
+
+/** The selection is exactly the page shown: "Select this page" has nothing to do. */
+export function isOnlyPage(
+  selected: SelectionSet,
+  pageIds: readonly string[]
+): boolean {
+  return (
+    pageIds.length > 0 &&
+    selected.size === pageIds.length &&
+    pageState(selected, pageIds) === "all"
+  )
 }
 
 /** The selected ids that still exist, in `rowIds` order. */
