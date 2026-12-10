@@ -27,6 +27,7 @@ export const DOCS_ROUTES = [
   "/components/charts",
   "/patterns/list-page",
   "/patterns/detail-page",
+  "/widgets",
   "/patterns/create-edit",
   "/patterns/settings",
   "/patterns/dashboard",

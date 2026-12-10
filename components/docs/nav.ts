@@ -37,6 +37,10 @@ export const DOCS_NAV: NavGroup[] = [
     ],
   },
   {
+    label: "Widgets",
+    items: [{ href: "/widgets", label: "Dashboard widgets" }],
+  },
+  {
     label: "Patterns",
     items: [
       { href: "/patterns/list-page", label: "List page" },

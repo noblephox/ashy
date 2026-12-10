@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { CircleDotIcon, GlobeIcon, RadioIcon } from "lucide-react"
 
 import { fleetApi } from "@/app/demo/_lib/fleet-api"
@@ -39,6 +39,14 @@ import {
 } from "@/components/ui/code-block"
 import { Separator } from "@/components/ui/separator"
 import { useSearchState } from "@/hooks/use-search-state"
+import { CHART_TONE, ChartCard } from "@/components/widgets/chart-card"
+import {
+  LiveDot,
+  PulseBars,
+  TickerNumber,
+  Waveform,
+} from "@/components/widgets/live"
+import { ShareBar } from "@/components/widgets/share-bar"
 import { describeError } from "@/lib/api"
 import { formatNumber } from "@/lib/format"
 
@@ -120,6 +128,44 @@ export function LiveStreamScreen({
       if (seq === requestSeq.current) setLoading(false)
     }
   }, [])
+
+  // The feed "arrives": a cursor walks the captured events, so the strip
+  // above the table moves the way a live one would. It starts at zero, so
+  // the server's paint and the first client paint agree.
+  const [cursor, setCursor] = useState(0)
+  useEffect(() => {
+    if (rows.length === 0) return
+    const timer = setInterval(
+      () => setCursor((at) => (at + 1) % rows.length),
+      1200
+    )
+    return () => clearInterval(timer)
+  }, [rows.length])
+  const live = useMemo(() => {
+    const take = (count: number) =>
+      Array.from(
+        { length: Math.min(count, rows.length) },
+        (_, i) => rows[(cursor + i) % rows.length]
+      )
+    const recent = take(48)
+    // 30 buckets of 8 events: how many of each were not OK.
+    const buckets = Array.from(
+      { length: 30 },
+      (_, b) =>
+        take(240)
+          .slice(b * 8, b * 8 + 8)
+          .filter((row) => row.severity !== "ok").length
+    )
+    const count = (severity: StreamSeverity) =>
+      take(240).filter((row) => row.severity === severity).length
+    return {
+      latency: recent.map((row) => row.latencyMs),
+      now: recent[recent.length - 1]?.latencyMs ?? 0,
+      buckets,
+      noisy: buckets[buckets.length - 1] ?? 0,
+      levels: SEVERITIES.map((severity) => ({ severity, n: count(severity) })),
+    }
+  }, [rows, cursor])
 
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase()
@@ -330,6 +376,85 @@ export function LiveStreamScreen({
           onRetry={() => void refresh()}
         />
       ) : null}
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        <ChartCard
+          title="Events needing a look"
+          description="Per 8 events, newest right"
+        >
+          <div className="flex flex-col gap-4">
+            <div className="flex items-end justify-between">
+              <div className="flex items-baseline gap-1">
+                <TickerNumber
+                  value={live.noisy}
+                  className="text-2xl leading-none tracking-tight"
+                />
+                <span className="text-sm text-muted-foreground">of 8</span>
+              </div>
+              <LiveDot />
+            </div>
+            <PulseBars
+              values={live.buckets}
+              max={8}
+              summary="How many of each 8 events were not OK, over the last 240 events."
+              className="h-24"
+            />
+          </div>
+        </ChartCard>
+
+        <ChartCard title="Latency" description="Last 48 events">
+          <div className="flex flex-col gap-4">
+            <div className="flex items-baseline gap-1">
+              <TickerNumber
+                value={live.now}
+                className="text-2xl leading-none tracking-tight"
+              />
+              <span className="text-sm text-muted-foreground">ms</span>
+            </div>
+            <Waveform
+              values={live.latency}
+              tone={live.now > 500 ? "warn" : "neutral"}
+              summary="Latency of the last 48 events."
+              className="h-24"
+            />
+          </div>
+        </ChartCard>
+
+        <ChartCard title="Levels" description="Last 240 events">
+          <div className="flex flex-col gap-4">
+            <div className="flex items-baseline gap-1">
+              <TickerNumber
+                value={
+                  live.levels.find((level) => level.severity === "ok")?.n ?? 0
+                }
+                className="text-2xl leading-none tracking-tight"
+              />
+              <span className="text-sm text-muted-foreground">OK</span>
+            </div>
+            <ShareBar
+              summary={live.levels
+                .map(
+                  (level) =>
+                    `${statusOf(STREAM_SEVERITY_STATUSES, level.severity).label} ${level.n}`
+                )
+                .join(", ")}
+              parts={live.levels.map((level) => ({
+                key: level.severity,
+                label: `${statusOf(STREAM_SEVERITY_STATUSES, level.severity).label} ${level.n}`,
+                share: level.n,
+                color:
+                  level.severity === "warn"
+                    ? CHART_TONE.warn
+                    : level.severity === "danger"
+                      ? CHART_TONE.danger
+                      : level.severity === "info"
+                        ? CHART_TONE.info
+                        : undefined,
+              }))}
+            />
+          </div>
+        </ChartCard>
+      </div>
 
       <MainAside
         width="md"

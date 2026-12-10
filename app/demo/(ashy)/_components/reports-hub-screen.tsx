@@ -1,17 +1,24 @@
-"use client"
-
-import { useMemo } from "react"
+import {
+  ActivityIcon,
+  HeartPulseIcon,
+  ShieldAlertIcon,
+  TriangleAlertIcon,
+} from "lucide-react"
 
 import { GROUP_STATUS_MAP } from "@/app/demo/_lib/fleet-entities"
 import type { ReportGroupSummary } from "@/app/demo/_lib/fleet-types"
-import { BarList } from "@/components/kit/bar-list"
-import { DataTable, type Columns } from "@/components/kit/data-table"
+import { CardGrid } from "@/components/kit/layout"
 import { PageHeader, Section } from "@/components/kit/page-header"
-import { Stat, StatGrid } from "@/components/kit/stat"
+import { RowLink } from "@/components/kit/row-link"
 import { StatusBadge, statusOf } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { decimal, formatNumber } from "@/lib/format"
+import { Card, CardContent, CardHeader } from "@/components/ui/card"
+import { CHART_TONE, ChartCard } from "@/components/widgets/chart-card"
+import { DonutChart } from "@/components/widgets/donut-chart"
+import { KpiCard, KpiCardGrid } from "@/components/widgets/kpi-card"
+import { RankedList } from "@/components/widgets/ranked-list"
+import { ShareBar } from "@/components/widgets/share-bar"
+import { decimal, formatNumber, plural } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 type ReportsHubPayload = {
@@ -26,189 +33,152 @@ type ReportsHubPayload = {
   }
 }
 
-const groupRowId = (row: ReportGroupSummary) => row.groupId
-const groupRowHref = (row: ReportGroupSummary) =>
-  `/demo/reports/groups/${row.groupId}`
-const groupRowLabel = (row: ReportGroupSummary) =>
-  `Open ${row.groupName} report`
-
+/**
+ * The reports hub as a dashboard, with no table: headline figures, how the
+ * streams split by level, the checks that fire most, and one card per alert
+ * group that opens its report.
+ */
 export function ReportsHubScreen({ hub }: { hub: ReportsHubPayload }) {
-  const columns = useMemo<Columns<ReportGroupSummary>>(
-    () => [
-      {
-        accessorKey: "groupName",
-        header: "Alert group",
-        meta: {
-          minWidth: 180,
-          priority: 1,
-          hideable: false,
-          wrap: "truncate",
-        },
-        cell: ({ row }) => (
-          <span className="font-medium">{row.original.groupName}</span>
-        ),
-      },
-      {
-        accessorKey: "status",
-        header: "Status",
-        meta: {
-          width: "w-28",
-          priority: 1,
-        },
-        cell: ({ row }) => (
-          <StatusBadge look={statusOf(GROUP_STATUS_MAP, row.original.status)} />
-        ),
-      },
-      {
-        accessorKey: "region",
-        header: "Region",
-        meta: {
-          width: "w-24",
-          priority: 2,
-        },
-        cell: ({ row }) => <Tag>{row.original.region}</Tag>,
-      },
-      {
-        accessorKey: "policyName",
-        header: "Policy",
-        meta: {
-          minWidth: 140,
-          priority: 3,
-          wrap: "truncate",
-        },
-        cell: ({ row }) => (
-          <span className="text-muted-foreground">
-            {row.original.policyName}
-          </span>
-        ),
-      },
-      {
-        accessorKey: "streamsTotal",
-        header: "Streams",
-        meta: {
-          width: "w-24",
-          align: "end",
-          priority: 2,
-        },
-        cell: ({ row }) => formatNumber(row.original.streamsTotal),
-      },
-      {
-        accessorKey: "criticalStreams",
-        header: "Critical",
-        meta: {
-          width: "w-20",
-          align: "end",
-          priority: 2,
-        },
-        cell: ({ row }) => (
-          <span
-            className={cn(
-              row.original.criticalStreams > 0
-                ? "font-medium text-danger-fg"
-                : "text-muted-foreground"
-            )}
-          >
-            {formatNumber(row.original.criticalStreams)}
-          </span>
-        ),
-      },
-      {
-        accessorKey: "warnStreams",
-        header: "Warning",
-        meta: {
-          width: "w-20",
-          align: "end",
-          priority: 3,
-        },
-        cell: ({ row }) => (
-          <span
-            className={cn(
-              row.original.warnStreams > 0
-                ? "font-medium text-warn-fg"
-                : "text-muted-foreground"
-            )}
-          >
-            {formatNumber(row.original.warnStreams)}
-          </span>
-        ),
-      },
-      {
-        accessorKey: "healthPct",
-        header: "Health",
-        meta: {
-          width: "w-24",
-          align: "end",
-          priority: 1,
-        },
-        cell: ({ row }) => `${decimal(row.original.healthPct, 1)}%`,
-      },
-    ],
-    []
-  )
-
-  const maxCheckCount = Math.max(1, ...hub.topChecks.map((c) => c.count))
-
+  const { totals } = hub
   return (
     <div className="grid gap-6">
       <PageHeader title="Reports" />
 
-      <StatGrid>
-        <Stat
+      <KpiCardGrid>
+        <KpiCard
+          icon={ActivityIcon}
           label="Total streams"
-          value={formatNumber(hub.totals.streams)}
-          hint={`${formatNumber(hub.totals.ok)} normal`}
+          value={formatNumber(totals.streams)}
+          caption={`${formatNumber(totals.ok)} normal`}
         />
-        <Stat
+        <KpiCard
+          icon={ShieldAlertIcon}
           label="Critical"
-          value={formatNumber(hub.totals.critical)}
-          hint="Active SLA breaches"
+          value={formatNumber(totals.critical)}
+          caption="Active SLA breaches"
         />
-        <Stat
+        <KpiCard
+          icon={TriangleAlertIcon}
           label="Warning"
-          value={formatNumber(hub.totals.warn)}
-          hint="Threshold drift"
+          value={formatNumber(totals.warn)}
+          caption="Threshold drift"
         />
-        <Stat
+        <KpiCard
+          icon={HeartPulseIcon}
           label="Avg health"
-          value={`${decimal(hub.totals.avgHealthPct, 1)}%`}
-          hint="30-day rolling mean"
+          value={`${decimal(totals.avgHealthPct, 1)}%`}
+          caption="30-day rolling mean"
         />
-      </StatGrid>
+      </KpiCardGrid>
 
-      <Section title="Group health">
-        <DataTable<ReportGroupSummary>
-          id="fleet-reports-groups-table"
-          label="Alert group reports"
-          columns={columns}
-          data={hub.groups}
-          getRowId={groupRowId}
-          urlState
-          rowHref={groupRowHref}
-          rowLabel={groupRowLabel}
-          columnsKey="demo-fleet-reports-groups"
-          pageSize={20}
-          empty="No report groups available."
-        />
-      </Section>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <ChartCard title="Streams by level" description="Right now">
+          <DonutChart
+            totalLabel="Streams"
+            summary={`${plural(totals.streams, "stream")}: ${formatNumber(totals.ok)} normal, ${formatNumber(totals.warn)} warning, ${formatNumber(totals.critical)} critical.`}
+            parts={[
+              { key: "ok", label: "Normal", value: totals.ok },
+              {
+                key: "warn",
+                label: "Warning",
+                value: totals.warn,
+                color: CHART_TONE.warn,
+              },
+              {
+                key: "critical",
+                label: "Critical",
+                value: totals.critical,
+                color: CHART_TONE.danger,
+              },
+            ]}
+          />
+        </ChartCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle id="reports-top-checks-heading">
-            Top firing checks
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <BarList
-            labelledBy="reports-top-checks-heading"
-            bars={hub.topChecks.map((chk) => ({
-              key: chk.label,
-              label: chk.label,
-              share: chk.count / maxCheckCount,
-              value: `${formatNumber(chk.count)} fires`,
+        <ChartCard title="Top firing checks" description="Last 30 days">
+          <RankedList
+            label="Checks"
+            columns={["Fires"]}
+            rows={hub.topChecks.map((check) => ({
+              key: check.label,
+              name: check.label,
+              detail: check.level === "critical" ? "Critical" : "Warning",
+              values: [formatNumber(check.count)],
             }))}
           />
-        </CardContent>
-      </Card>
+        </ChartCard>
+      </div>
+
+      <Section
+        title="Group health"
+        description={`${plural(hub.groups.length, "alert group")}, each opening its report`}
+      >
+        <CardGrid cols={3}>
+          {hub.groups.map((group) => (
+            <Card
+              key={group.groupId}
+              className="relative cursor-pointer transition-shadow hover:ring-foreground/25 has-[[data-row-link]:focus-visible]:ring-2 has-[[data-row-link]:focus-visible]:ring-ring"
+            >
+              <RowLink
+                href={`/demo/reports/groups/${group.groupId}`}
+                label={`Open ${group.groupName} report`}
+              />
+              <CardHeader className="gap-2">
+                <div className="flex min-w-0 items-center justify-between gap-2">
+                  <div className="truncate font-medium">{group.groupName}</div>
+                  <StatusBadge
+                    look={statusOf(GROUP_STATUS_MAP, group.status)}
+                  />
+                </div>
+                <div className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
+                  <Tag>{group.region}</Tag>
+                  <span className="truncate">{group.policyName}</span>
+                </div>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-3">
+                <div className="flex items-baseline gap-2">
+                  <span
+                    className={cn(
+                      "text-3xl leading-none font-medium tracking-tight tabular-nums",
+                      group.healthPct < 85
+                        ? "text-danger-fg"
+                        : group.healthPct < 95
+                          ? "text-warn-fg"
+                          : undefined
+                    )}
+                  >
+                    {decimal(group.healthPct, 1)}%
+                  </span>
+                  <span className="text-sm text-muted-foreground">
+                    health · {plural(group.streamsTotal, "stream")}
+                  </span>
+                </div>
+                <ShareBar
+                  summary={`${group.okStreams} normal, ${group.warnStreams} warning, ${group.criticalStreams} critical.`}
+                  parts={[
+                    {
+                      key: "ok",
+                      label: `${group.okStreams} normal`,
+                      share: group.okStreams,
+                    },
+                    {
+                      key: "warn",
+                      label: `${group.warnStreams} warning`,
+                      share: group.warnStreams,
+                      color: CHART_TONE.warn,
+                    },
+                    {
+                      key: "critical",
+                      label: `${group.criticalStreams} critical`,
+                      share: group.criticalStreams,
+                      color: CHART_TONE.danger,
+                    },
+                  ]}
+                />
+              </CardContent>
+            </Card>
+          ))}
+        </CardGrid>
+      </Section>
     </div>
   )
 }

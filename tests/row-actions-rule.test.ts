@@ -33,19 +33,9 @@ const DETAIL_LISTS: Record<
     detail: "execution-detail-screen.tsx",
     actions: true,
   },
-  "groups-screen.tsx": { detail: "group-detail-screen.tsx", actions: true },
   "report-group-screen.tsx": {
     detail: "report-stream-screen.tsx",
     actions: true,
-  },
-  "policies-screen.tsx": {
-    detail: "policy-detail-screen.tsx",
-    actions: false,
-    why: "its one header button previews the policy; nothing acts on it",
-  },
-  "reports-hub-screen.tsx": {
-    detail: "report-group-screen.tsx",
-    actions: false,
   },
 }
 

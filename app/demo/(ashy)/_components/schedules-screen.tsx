@@ -25,7 +25,6 @@ import { NameLine } from "@/components/kit/name-line"
 import { PageHeader } from "@/components/kit/page-header"
 import { SearchInput } from "@/components/kit/search-input"
 import { SelectField } from "@/components/kit/select-field"
-import { Stat, StatGrid } from "@/components/kit/stat"
 import { EmptyState, NoMatches } from "@/components/kit/states"
 import { StatusBadge, statusOf } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
@@ -36,10 +35,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { toast } from "@/components/ui/toast"
 import { useSearchState } from "@/hooks/use-search-state"
 import { dur, num, plural } from "@/lib/format"
+import { KpiStrip, KpiStripItem } from "@/components/widgets/kpi-strip"
 import { cn } from "@/lib/utils"
 
 const SCHEDULE_FILTER_DEFAULTS = {
-  tab: "list",
+  tab: "heatmap",
   q: "",
   region: "",
   kind: "",
@@ -134,8 +134,9 @@ export function SchedulesScreen({
 }) {
   const [params, setParams] = useSearchState(SCHEDULE_FILTER_DEFAULTS)
 
+  // The picture of the week first; the table is the last tab.
   const activeTab: "list" | "heatmap" | "upcoming" =
-    params.tab === "heatmap" || params.tab === "upcoming" ? params.tab : "list"
+    params.tab === "list" || params.tab === "upcoming" ? params.tab : "heatmap"
 
   const activeFilters =
     (params.q ? 1 : 0) + (params.region ? 1 : 0) + (params.kind ? 1 : 0)
@@ -408,6 +409,9 @@ export function SchedulesScreen({
         }
       />
 
+      {/* The filters narrow every tab, so they sit above all three. */}
+      {filterBar}
+
       <Tabs
         value={activeTab}
         onValueChange={(next) => {
@@ -418,9 +422,9 @@ export function SchedulesScreen({
         className="gap-6"
       >
         <TabsList>
-          <TabsTrigger value="list">List</TabsTrigger>
           <TabsTrigger value="heatmap">7×24 UTC Heatmap</TabsTrigger>
           <TabsTrigger value="upcoming">Upcoming starts</TabsTrigger>
+          <TabsTrigger value="list">List</TabsTrigger>
         </TabsList>
 
         <TabsContent value="list">
@@ -434,7 +438,6 @@ export function SchedulesScreen({
             urlState
             columnsKey={SCHEDULES_TABLE_KEY}
             pageSize={initialPageSize}
-            filters={filterBar}
             empty={
               activeFilters > 0 ? (
                 <NoMatches what="schedules" />
@@ -447,34 +450,34 @@ export function SchedulesScreen({
 
         <TabsContent value="heatmap">
           <div className="grid gap-6">
-            <StatGrid>
-              <Stat
+            <KpiStrip>
+              <KpiStripItem
                 label="Active schedules"
                 value={num(activeCount)}
-                hint={
+                period={
                   pausedCount > 0 ? `${num(pausedCount)} paused` : "All enabled"
                 }
               />
-              <Stat
+              <KpiStripItem
                 label="Weekly slot runs"
                 value={num(heatmapData.totalWeeklyRuns)}
-                hint="Across 168 UTC slots"
+                period="Across 168 UTC slots"
               />
-              <Stat
+              <KpiStripItem
                 label="Busiest UTC hour"
                 value={`${String(heatmapData.busiestHour).padStart(2, "0")}:00`}
-                hint={`${plural(heatmapData.peakHourRuns, "run")} / week`}
+                period={`${plural(heatmapData.peakHourRuns, "run")} / week`}
               />
-              <Stat
+              <KpiStripItem
                 label="Peak concurrency"
                 value={num(heatmapData.maxCount)}
-                hint={
+                period={
                   heatmapData.maxCount > 0
                     ? `${DAY_SHORT[heatmapData.peakDay]} ${String(heatmapData.peakHour).padStart(2, "0")}:00 UTC`
                     : "No active slots"
                 }
               />
-            </StatGrid>
+            </KpiStrip>
 
             <Card>
               <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">

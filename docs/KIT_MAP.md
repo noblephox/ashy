@@ -21,6 +21,7 @@ only (enforced by `eslint.config.mjs`).
 | 1 | Tokens & CSS | `app/themes.css`, `app/kit.css`, `app/globals.css` | Colour, type scale, radii, row height, badge and tag sizes |
 | 2 | Primitives | `components/ui/*` | One element's look and behaviour (Button, Popover, Table) |
 | 3 | Kit | `components/kit/*`, `hooks/*`, `lib/*` | A whole widget and its rules (ListTable, FilterBar, OverflowList) |
+| 3 | Widgets | `components/widgets/*` | Dashboard pieces adapted from Studio Admin (MIT, `NOTICE.md` in the folder): KPI cards, chart cards, feeds, boards. Same rank as the kit, lighter rules: theme tokens only, no page overflow, accessible, light and dark. Never a table, filter or shell (`tests/widgets.test.tsx`); gallery at `/widgets` |
 | 4 | Screens | `app/**` (not `app/(docs)`), `components/examples/*` | Which widgets, in what order, with what data |
 | 5 | Rules | `.agents/skills/ashy/SKILL.md`, `docs/DESIGN_GUIDELINES.md` | Choices no code can make for the author |
 

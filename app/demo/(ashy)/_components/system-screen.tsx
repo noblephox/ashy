@@ -1,7 +1,17 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { CircleDotIcon, GlobeIcon, LayersIcon } from "lucide-react"
+import {
+  ActivityIcon,
+  BellRingIcon,
+  CheckCircle2Icon,
+  CircleDotIcon,
+  GlobeIcon,
+  LayersIcon,
+  RefreshCwIcon,
+  RotateCcwIcon,
+  type LucideIcon,
+} from "lucide-react"
 
 import { fleetApi } from "@/app/demo/_lib/fleet-api"
 import {
@@ -14,7 +24,6 @@ import {
   type EngineEventRow,
   type StreamSeverity,
 } from "@/app/demo/_lib/fleet-types"
-import { Facts } from "@/components/kit/facts"
 import { FilterBar, FilterField } from "@/components/kit/filter-bar"
 import { ListTable, type ListColumn } from "@/components/kit/list-table"
 import { PageHeader, Section } from "@/components/kit/page-header"
@@ -35,6 +44,11 @@ import {
   preserveUserHistoryState,
   useSearchState,
 } from "@/hooks/use-search-state"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { ActivityFeed } from "@/components/widgets/activity-feed"
+import { CHART_TONE, ChartCard } from "@/components/widgets/chart-card"
+import { DonutChart } from "@/components/widgets/donut-chart"
+import { KpiStrip, KpiStripItem } from "@/components/widgets/kpi-strip"
 import { describeError } from "@/lib/api"
 import { num, withUnit } from "@/lib/format"
 
@@ -88,6 +102,14 @@ const EVENT_KIND_LABELS: Record<EngineEventRow["kind"], string> = {
   baseline_reset: "Baseline reset",
   job_finish: "Job finish",
   alert_sent: "Alert sent",
+}
+
+const EVENT_ICON: Record<EngineEventRow["kind"], LucideIcon> = {
+  evaluation: ActivityIcon,
+  policy_sync: RefreshCwIcon,
+  baseline_reset: RotateCcwIcon,
+  job_finish: CheckCircle2Icon,
+  alert_sent: BellRingIcon,
 }
 
 const AUDIT_ACTION_LABELS: Record<AuditLogRow["action"], string> = {
@@ -409,9 +431,7 @@ export function SystemScreen({
         sortFirst: "desc",
         priority: 1,
         width: "w-32",
-        cell: (row) => (
-          <Time iso={row.at} className="text-muted-foreground" />
-        ),
+        cell: (row) => <Time iso={row.at} className="text-muted-foreground" />,
       },
       {
         id: "severity",
@@ -479,9 +499,7 @@ export function SystemScreen({
         sortFirst: "desc",
         priority: 1,
         width: "w-32",
-        cell: (row) => (
-          <Time iso={row.at} className="text-muted-foreground" />
-        ),
+        cell: (row) => <Time iso={row.at} className="text-muted-foreground" />,
       },
       {
         id: "actor",
@@ -508,7 +526,9 @@ export function SystemScreen({
         priority: 2,
         width: "w-28",
         cell: (row) => (
-          <Tag>{row.resourceType[0].toUpperCase() + row.resourceType.slice(1)}</Tag>
+          <Tag>
+            {row.resourceType[0].toUpperCase() + row.resourceType.slice(1)}
+          </Tag>
         ),
       },
       {
@@ -644,226 +664,324 @@ export function SystemScreen({
     </FilterBar>
   )
 
+  // The board above the logs: the newest events as a feed, and how the
+  // loaded page splits by level.
+  const board = useMemo(() => {
+    const newest = [...eventsData.items].sort((a, b) =>
+      b.at.localeCompare(a.at)
+    )
+    const count = (severity: StreamSeverity) =>
+      eventsData.items.filter((event) => event.severity === severity).length
+    return {
+      latest: newest.slice(0, 5),
+      levels: [
+        { key: "ok", label: "OK", value: count("ok") },
+        {
+          key: "info",
+          label: "Info",
+          value: count("info"),
+          color: CHART_TONE.info,
+        },
+        {
+          key: "warn",
+          label: "Warn",
+          value: count("warn"),
+          color: CHART_TONE.warn,
+        },
+        {
+          key: "danger",
+          label: "Error",
+          value: count("danger"),
+          color: CHART_TONE.danger,
+        },
+      ],
+    }
+  }, [eventsData.items])
+  // One log at a time, and which one is in the URL.
+  const [logParams, setLogParams] = useSearchState({ log: "events" })
+  const log = logParams.log === "audit" ? "audit" : "events"
+
   return (
     <div className="grid gap-6">
       <PageHeader title="System" />
 
-      <Facts
-        items={[
-          {
-            label: "Engine status",
-            value: <StatusBadge look={ENGINE_HEALTH_LOOK} />,
-          },
-          {
-            label: "Evaluated streams",
-            value: num(summary.evaluatedStreams),
-          },
-          {
-            label: "Active policies",
-            value: num(summary.activePolicies),
-          },
-          {
-            label: "Audit entries",
-            value: num(summary.totalAuditEntries),
-          },
-        ]}
-      />
+      <KpiStrip>
+        <KpiStripItem
+          label="Engine status"
+          value={<StatusBadge look={ENGINE_HEALTH_LOOK} />}
+          period="All regions"
+        />
+        <KpiStripItem
+          label="Evaluated streams"
+          value={num(summary.evaluatedStreams)}
+          period="This cycle"
+        />
+        <KpiStripItem
+          label="Active policies"
+          value={num(summary.activePolicies)}
+          period="In force"
+        />
+        <KpiStripItem
+          label="Audit entries"
+          value={num(summary.totalAuditEntries)}
+          period="All time"
+        />
+      </KpiStrip>
 
-      <Section id="engine-events" title="Engine events">
-        {eventsError && eventsData.items.length === 0 ? eventsFilterBar : null}
-
-        {eventsError ? (
-          <ErrorState
-            title="Could not load engine events"
-            message={eventsError}
-            retrying={eventsLoading}
-            onRetry={() => {
-              void loadEvents({ immediate: true })
-            }}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <ChartCard title="Latest engine events" description="Newest first">
+          <ActivityFeed
+            label="Latest engine events"
+            items={board.latest.map((event) => ({
+              key: event.id,
+              icon: EVENT_ICON[event.kind],
+              title: `${EVENT_KIND_LABELS[event.kind]} · ${event.target}`,
+              detail: event.detail,
+              when: <Time iso={event.at} mode="ago" />,
+              tone:
+                event.severity === "danger"
+                  ? "danger"
+                  : event.severity === "warn"
+                    ? "warn"
+                    : event.severity === "ok"
+                      ? "ok"
+                      : "info",
+            }))}
           />
-        ) : null}
+        </ChartCard>
 
-        {!eventsError || eventsData.items.length > 0 ? (
-          <ListTable<EngineEventRow>
-            id="fleet-system-events-table"
-            label="Engine events"
-            columns={eventColumns}
-            rows={sortedEvents}
-            getRowId={eventRowId}
-            sort={evSort}
-            sortOptions={[
-              { value: "-at", label: "Newest first" },
-              { value: "at", label: "Oldest first" },
-              { value: "-durationMs", label: "Slowest first" },
-              { value: "target", label: "Target (A–Z)" },
-            ]}
-            onSortChange={(next) => setEvParams({ sort: next })}
-            loading={eventsLoading}
-            columnsKey={SYSTEM_EVENTS_TABLE_KEY}
-            mobileRow={(row) => (
-              <div className="min-w-0 space-y-1">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="truncate font-medium">{row.target}</span>
-                  <StatusBadge look={statusOf(SEVERITY_STATUS, row.severity)} />
-                </div>
-                <p className="line-clamp-2 text-xs text-muted-foreground">
-                  {row.detail}
-                </p>
-                <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                  <span className="truncate">
-                    {row.region} · {EVENT_KIND_LABELS[row.kind] ?? row.kind}
-                  </span>
-                  <span className="shrink-0 tabular-nums">
-                    {withUnit(row.durationMs, "ms")}
-                  </span>
-                </div>
-              </div>
-            )}
-            empty={
-              evActiveFilters > 0 ? (
-                <NoMatches what="engine events" />
-              ) : (
-                "No engine events recorded."
-              )
-            }
-            filters={eventsFilterBar}
-            pager={
-              <Pager
-                total={eventsData.total}
-                offset={evOffset}
-                count={eventsData.items.length}
-                page={evShownPage}
-                pageSize={eventsData.pageSize}
-                totalPages={evTotalPages}
-                hasPrev={evShownPage > 1}
-                hasNext={evShownPage < evTotalPages}
-                prevLabel="Previous"
-                nextLabel="Next"
-                steady
-                onPrev={() =>
-                  setEvParams({ page: String(Math.max(1, evShownPage - 1)) })
-                }
-                onNext={() =>
-                  setEvParams({
-                    page: String(Math.min(evTotalPages, evShownPage + 1)),
-                  })
-                }
-                onPageChange={(nextPage) =>
-                  setEvParams({ page: String(nextPage) })
-                }
-              />
-            }
-            rowsPerPage={
-              <PageSizeSelect
-                value={evPageSize}
-                onChange={(next) => {
-                  setEvOverrideSize(null)
-                  setEvPrefSize(next)
-                  clearUrlParam("ev_pageSize")
-                  setEvParams({ page: "1" })
+        <ChartCard
+          title="Events by level"
+          description="The loaded page of events"
+        >
+          <DonutChart
+            totalLabel="Events"
+            summary={`Engine events on this page by level: ${board.levels
+              .map((level) => `${level.label} ${level.value}`)
+              .join(", ")}.`}
+            parts={board.levels}
+          />
+        </ChartCard>
+      </div>
+
+      <Tabs
+        value={log}
+        onValueChange={(next) => {
+          if (next === "events" || next === "audit") setLogParams({ log: next })
+        }}
+        className="gap-6"
+      >
+        <TabsList>
+          <TabsTrigger value="events">Engine events</TabsTrigger>
+          <TabsTrigger value="audit">Operator audit log</TabsTrigger>
+        </TabsList>
+        <TabsContent value="events">
+          <Section id="engine-events" title="Engine events">
+            {eventsError && eventsData.items.length === 0
+              ? eventsFilterBar
+              : null}
+
+            {eventsError ? (
+              <ErrorState
+                title="Could not load engine events"
+                message={eventsError}
+                retrying={eventsLoading}
+                onRetry={() => {
+                  void loadEvents({ immediate: true })
                 }}
               />
-            }
-          />
-        ) : null}
-      </Section>
+            ) : null}
 
-      <Section id="operator-audit" title="Operator audit log">
-        {auditError && auditData.items.length === 0 ? auditFilterBar : null}
-
-        {auditError ? (
-          <ErrorState
-            title="Could not load operator audit log"
-            message={auditError}
-            retrying={auditLoading}
-            onRetry={() => {
-              void loadAudit({ immediate: true })
-            }}
-          />
-        ) : null}
-
-        {!auditError || auditData.items.length > 0 ? (
-          <ListTable<AuditLogRow>
-            id="fleet-system-audit-table"
-            label="Operator audit log"
-            columns={auditColumns}
-            rows={sortedAudit}
-            getRowId={auditRowId}
-            sort={audSort}
-            sortOptions={[
-              { value: "-at", label: "Newest first" },
-              { value: "at", label: "Oldest first" },
-              { value: "actor", label: "Actor (A–Z)" },
-              { value: "action", label: "Action (A–Z)" },
-            ]}
-            onSortChange={(next) => setAudParams({ sort: next })}
-            loading={auditLoading}
-            columnsKey={SYSTEM_AUDIT_TABLE_KEY}
-            mobileRow={(row) => (
-              <div className="min-w-0 space-y-1">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="truncate font-medium">{row.actor}</span>
-                  <Tag>{AUDIT_ACTION_LABELS[row.action] ?? row.action}</Tag>
-                </div>
-                <p className="line-clamp-2 text-xs text-muted-foreground">
-                  {row.summary}
-                </p>
-                <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                  <span className="truncate font-mono">
-                    {row.resourceType} · {row.resourceId}
-                  </span>
-                  <Time iso={row.at} className="shrink-0" />
-                </div>
-              </div>
-            )}
-            empty={
-              audActiveFilters > 0 ? (
-                <NoMatches what="audit entries" />
-              ) : (
-                "No operator audit entries yet."
-              )
-            }
-            filters={auditFilterBar}
-            pager={
-              <Pager
-                total={auditData.total}
-                offset={audOffset}
-                count={auditData.items.length}
-                page={audShownPage}
-                pageSize={auditData.pageSize}
-                totalPages={audTotalPages}
-                hasPrev={audShownPage > 1}
-                hasNext={audShownPage < audTotalPages}
-                prevLabel="Previous"
-                nextLabel="Next"
-                steady
-                onPrev={() =>
-                  setAudParams({ page: String(Math.max(1, audShownPage - 1)) })
+            {!eventsError || eventsData.items.length > 0 ? (
+              <ListTable<EngineEventRow>
+                id="fleet-system-events-table"
+                label="Engine events"
+                columns={eventColumns}
+                rows={sortedEvents}
+                getRowId={eventRowId}
+                sort={evSort}
+                sortOptions={[
+                  { value: "-at", label: "Newest first" },
+                  { value: "at", label: "Oldest first" },
+                  { value: "-durationMs", label: "Slowest first" },
+                  { value: "target", label: "Target (A–Z)" },
+                ]}
+                onSortChange={(next) => setEvParams({ sort: next })}
+                loading={eventsLoading}
+                columnsKey={SYSTEM_EVENTS_TABLE_KEY}
+                mobileRow={(row) => (
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate font-medium">{row.target}</span>
+                      <StatusBadge
+                        look={statusOf(SEVERITY_STATUS, row.severity)}
+                      />
+                    </div>
+                    <p className="line-clamp-2 text-xs text-muted-foreground">
+                      {row.detail}
+                    </p>
+                    <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                      <span className="truncate">
+                        {row.region} · {EVENT_KIND_LABELS[row.kind] ?? row.kind}
+                      </span>
+                      <span className="shrink-0 tabular-nums">
+                        {withUnit(row.durationMs, "ms")}
+                      </span>
+                    </div>
+                  </div>
+                )}
+                empty={
+                  evActiveFilters > 0 ? (
+                    <NoMatches what="engine events" />
+                  ) : (
+                    "No engine events recorded."
+                  )
                 }
-                onNext={() =>
-                  setAudParams({
-                    page: String(Math.min(audTotalPages, audShownPage + 1)),
-                  })
+                filters={eventsFilterBar}
+                pager={
+                  <Pager
+                    total={eventsData.total}
+                    offset={evOffset}
+                    count={eventsData.items.length}
+                    page={evShownPage}
+                    pageSize={eventsData.pageSize}
+                    totalPages={evTotalPages}
+                    hasPrev={evShownPage > 1}
+                    hasNext={evShownPage < evTotalPages}
+                    prevLabel="Previous"
+                    nextLabel="Next"
+                    steady
+                    onPrev={() =>
+                      setEvParams({
+                        page: String(Math.max(1, evShownPage - 1)),
+                      })
+                    }
+                    onNext={() =>
+                      setEvParams({
+                        page: String(Math.min(evTotalPages, evShownPage + 1)),
+                      })
+                    }
+                    onPageChange={(nextPage) =>
+                      setEvParams({ page: String(nextPage) })
+                    }
+                  />
                 }
-                onPageChange={(nextPage) =>
-                  setAudParams({ page: String(nextPage) })
+                rowsPerPage={
+                  <PageSizeSelect
+                    value={evPageSize}
+                    onChange={(next) => {
+                      setEvOverrideSize(null)
+                      setEvPrefSize(next)
+                      clearUrlParam("ev_pageSize")
+                      setEvParams({ page: "1" })
+                    }}
+                  />
                 }
               />
-            }
-            rowsPerPage={
-              <PageSizeSelect
-                value={audPageSize}
-                onChange={(next) => {
-                  setAudOverrideSize(null)
-                  setAudPrefSize(next)
-                  clearUrlParam("aud_pageSize")
-                  setAudParams({ page: "1" })
+            ) : null}
+          </Section>
+        </TabsContent>
+        <TabsContent value="audit">
+          <Section id="operator-audit" title="Operator audit log">
+            {auditError && auditData.items.length === 0 ? auditFilterBar : null}
+
+            {auditError ? (
+              <ErrorState
+                title="Could not load operator audit log"
+                message={auditError}
+                retrying={auditLoading}
+                onRetry={() => {
+                  void loadAudit({ immediate: true })
                 }}
               />
-            }
-          />
-        ) : null}
-      </Section>
+            ) : null}
+
+            {!auditError || auditData.items.length > 0 ? (
+              <ListTable<AuditLogRow>
+                id="fleet-system-audit-table"
+                label="Operator audit log"
+                columns={auditColumns}
+                rows={sortedAudit}
+                getRowId={auditRowId}
+                sort={audSort}
+                sortOptions={[
+                  { value: "-at", label: "Newest first" },
+                  { value: "at", label: "Oldest first" },
+                  { value: "actor", label: "Actor (A–Z)" },
+                  { value: "action", label: "Action (A–Z)" },
+                ]}
+                onSortChange={(next) => setAudParams({ sort: next })}
+                loading={auditLoading}
+                columnsKey={SYSTEM_AUDIT_TABLE_KEY}
+                mobileRow={(row) => (
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate font-medium">{row.actor}</span>
+                      <Tag>{AUDIT_ACTION_LABELS[row.action] ?? row.action}</Tag>
+                    </div>
+                    <p className="line-clamp-2 text-xs text-muted-foreground">
+                      {row.summary}
+                    </p>
+                    <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                      <span className="truncate font-mono">
+                        {row.resourceType} · {row.resourceId}
+                      </span>
+                      <Time iso={row.at} className="shrink-0" />
+                    </div>
+                  </div>
+                )}
+                empty={
+                  audActiveFilters > 0 ? (
+                    <NoMatches what="audit entries" />
+                  ) : (
+                    "No operator audit entries yet."
+                  )
+                }
+                filters={auditFilterBar}
+                pager={
+                  <Pager
+                    total={auditData.total}
+                    offset={audOffset}
+                    count={auditData.items.length}
+                    page={audShownPage}
+                    pageSize={auditData.pageSize}
+                    totalPages={audTotalPages}
+                    hasPrev={audShownPage > 1}
+                    hasNext={audShownPage < audTotalPages}
+                    prevLabel="Previous"
+                    nextLabel="Next"
+                    steady
+                    onPrev={() =>
+                      setAudParams({
+                        page: String(Math.max(1, audShownPage - 1)),
+                      })
+                    }
+                    onNext={() =>
+                      setAudParams({
+                        page: String(Math.min(audTotalPages, audShownPage + 1)),
+                      })
+                    }
+                    onPageChange={(nextPage) =>
+                      setAudParams({ page: String(nextPage) })
+                    }
+                  />
+                }
+                rowsPerPage={
+                  <PageSizeSelect
+                    value={audPageSize}
+                    onChange={(next) => {
+                      setAudOverrideSize(null)
+                      setAudPrefSize(next)
+                      clearUrlParam("aud_pageSize")
+                      setAudParams({ page: "1" })
+                    }}
+                  />
+                }
+              />
+            ) : null}
+          </Section>
+        </TabsContent>
+      </Tabs>
     </div>
   )
 }

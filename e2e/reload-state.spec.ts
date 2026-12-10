@@ -10,12 +10,9 @@ const LISTS = [
   "/demo/items",
   "/demo/executions",
   "/demo/rules",
-  "/demo/groups",
-  "/demo/policies",
   "/demo/activity",
-  "/demo/schedules",
+  "/demo/schedules?tab=list",
   "/demo/stream",
-  "/demo/reports",
   "/demo/system",
 ]
 
@@ -114,7 +111,9 @@ test("a client-paged table keeps sort and page in the URL, and keeps them sane",
   const range = page.locator("[data-pager-jump]")
 
   // A page past the end is clamped to the last one.
-  await page.goto("/demo/schedules?page=999", { waitUntil: "networkidle" })
+  await page.goto("/demo/schedules?tab=list&page=999", {
+    waitUntil: "networkidle",
+  })
   await expect(range).toContainText("61–72 of 72")
   await expect(page).toHaveURL(/page=4/)
 
@@ -132,14 +131,49 @@ test("a client-paged table keeps sort and page in the URL, and keeps them sane",
   await expect(page).toHaveURL(/q=ledger/)
 
   // Back from a detail page restores the list as it was left.
-  await page.goto("/demo/reports", { waitUntil: "networkidle" })
+  await page.goto("/demo/executions", { waitUntil: "networkidle" })
   await page.locator("thead th button").first().click()
   await expect(page).toHaveURL(/sort=/)
   const first = page.locator("tbody tr").first()
   const name = (await first.textContent())!.slice(0, 20)
   await first.locator("a[data-row-link]").click()
-  await expect(page).toHaveURL(/\/demo\/reports\/groups\//)
+  await expect(page).toHaveURL(/\/demo\/executions\/.+/)
   await page.goBack()
   await expect(page).toHaveURL(/sort=/)
   await expect(page.locator("tbody tr").first()).toContainText(name)
+})
+
+test("screens without a table keep their filters across a reload too", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "desktop layout")
+  await page.setViewportSize({ width: 1440, height: 900 })
+
+  // Alert groups: cards.
+  await page.goto("/demo/groups", { waitUntil: "networkidle" })
+  const cards = page.locator('[data-slot="group-card"]')
+  const all = await cards.count()
+  await page.locator('[data-slot="filter-search"] input').fill("edge")
+  await expect(page).toHaveURL(/q=edge/)
+  await expect.poll(() => cards.count()).toBeLessThan(all)
+  const kept = await cards.count()
+  expect(kept).toBeGreaterThan(0)
+  await page.reload({ waitUntil: "networkidle" })
+  await expect(page.locator('[data-slot="filter-search"] input')).toHaveValue(
+    "edge"
+  )
+  await expect(cards).toHaveCount(kept)
+
+  // Policies: a tree.
+  await page.goto("/demo/policies", { waitUntil: "networkidle" })
+  const rows = page.locator('[data-slot="tree-row"]')
+  const whole = await rows.count()
+  await page.locator('[data-slot="filter-search"] input').fill("payments")
+  await expect(page).toHaveURL(/q=payments/)
+  await expect.poll(() => rows.count()).toBeLessThan(whole)
+  const found = await rows.count()
+  expect(found).toBeGreaterThan(0)
+  await page.reload({ waitUntil: "networkidle" })
+  await expect(rows).toHaveCount(found)
 })

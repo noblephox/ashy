@@ -9,7 +9,7 @@ import { expect, test } from "@playwright/test"
  */
 test.skip(({ isMobile }) => isMobile, "table cells are a desktop layout")
 
-for (const route of ["/demo/executions", "/demo/policies"]) {
+for (const route of ["/demo/executions"]) {
   test(`${route}: folded lists do not change after their first paint`, async ({
     page,
   }) => {

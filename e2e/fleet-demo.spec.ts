@@ -87,16 +87,19 @@ test.describe("Operations Fleet multi-layer showcase", () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto("/demo/system", { waitUntil: "networkidle" })
 
-    const pagers = page.locator('[data-slot="pager"]')
-    await expect(pagers).toHaveCount(2)
+    // One log shows at a time (tabs); each keeps its own prefixed URL state.
+    const pager = page.locator('[data-slot="pager"]')
+    await expect(pager).toHaveCount(1)
 
     // Advance page on table 1 (ev_) — table 2 (aud_) must stay on page 1
-    await pagers.nth(0).locator("[data-pager-next]").click()
+    await pager.locator("[data-pager-next]").click()
     await expect(page).toHaveURL(/ev_page=2/)
     await expect(page).not.toHaveURL(/aud_page=2/)
 
-    // Advance page on table 2 (aud_) — ev_page=2 must remain intact
-    await pagers.nth(1).locator("[data-pager-next]").click()
+    // Switch to the audit log and advance it — ev_page=2 must remain intact
+    await page.getByRole("tab", { name: "Operator audit log" }).click()
+    await expect(page).toHaveURL(/log=audit/)
+    await pager.locator("[data-pager-next]").click()
     await expect(page).toHaveURL(/ev_page=2/)
     await expect(page).toHaveURL(/aud_page=2/)
   })

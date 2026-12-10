@@ -7,7 +7,7 @@ import { expect, test } from "@playwright/test"
  */
 test.skip(({ isMobile }) => isMobile, "the sidebar is a sheet on a phone")
 
-for (const route of ["/demo/executions", "/demo/items", "/demo/policies"]) {
+for (const route of ["/demo/executions", "/demo/items", "/demo/rules"]) {
   test(`${route}: rows keep their height on every frame of a sidebar toggle`, async ({
     page,
   }) => {

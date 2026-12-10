@@ -1,7 +1,14 @@
 "use client"
 
 import { useCallback, useMemo, useRef, useState } from "react"
-import { CheckCircle2Icon, PlusIcon } from "lucide-react"
+import {
+  ActivityIcon,
+  BoxesIcon,
+  CheckCircle2Icon,
+  PlusIcon,
+  ShieldAlertIcon,
+  TriangleAlertIcon,
+} from "lucide-react"
 
 import { demoApi } from "@/app/demo/_lib/api"
 import { demoEntities } from "@/app/demo/_lib/entities"
@@ -11,42 +18,44 @@ import {
   type OverviewPayload,
   type WorkspaceItem,
 } from "@/app/demo/_lib/store"
-import { BarList } from "@/components/kit/bar-list"
 import { CappedList } from "@/components/kit/capped-list"
 import {
   DateRangeField,
   type DateRangeValue,
 } from "@/components/kit/date-range-field"
-import { Facts } from "@/components/kit/facts"
 import { FilterField } from "@/components/kit/filter-bar"
 import { Freshness } from "@/components/kit/freshness"
-import { CardGrid } from "@/components/kit/layout"
 import { LinkButton } from "@/components/kit/link-button"
 import { Meter, MeterStack } from "@/components/kit/meter"
 import { NameLine } from "@/components/kit/name-line"
 import { PageHeader, Section } from "@/components/kit/page-header"
 import { RowLink } from "@/components/kit/row-link"
-import { Stat, StatGrid } from "@/components/kit/stat"
 import { EmptyState, ErrorState } from "@/components/kit/states"
 import { StatusBadge, statusOf } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
 import { TimeSeries } from "@/components/kit/time-series"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Separator } from "@/components/ui/separator"
+import {
+  CHART_TONE,
+  ChartCard,
+  chartColor,
+} from "@/components/widgets/chart-card"
+import { DonutChart } from "@/components/widgets/donut-chart"
+import { KpiCard, KpiCardGrid } from "@/components/widgets/kpi-card"
+import { KpiStrip, KpiStripItem } from "@/components/widgets/kpi-strip"
 import { describeError } from "@/lib/api"
-import { formatNumber } from "@/lib/format"
+import { decimal, formatNumber, plural } from "@/lib/format"
 
 const TELEMETRY_SERIES = [
   {
     key: "throughput" as const,
     label: "Requests / min",
-    color: "var(--chart-1)",
+    color: chartColor(0),
   },
   {
     key: "errors" as const,
     label: "Errors / min",
-    color: "var(--chart-2)",
+    color: CHART_TONE.danger,
   },
 ]
 
@@ -97,7 +106,14 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
     return data.throughputSeries
   }, [data, rangeDays])
 
-  const maxCat = Math.max(1, ...data.byCategory.map((c) => c.count))
+  // The last 24 hours, as the headline figures: now, against the first hour.
+  const day = data.throughputSeries
+  const first = day[0]
+  const last = day[day.length - 1]
+  const change = (now: number, then: number) => {
+    const pct = then ? ((now - then) / then) * 100 : 0
+    return { value: pct, text: `${pct > 0 ? "+" : ""}${decimal(pct, 1)}%` }
+  }
 
   return (
     <div className="grid gap-6">
@@ -128,136 +144,155 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
         />
       ) : null}
 
-      <StatGrid>
-        <Stat
+      <KpiCardGrid>
+        <KpiCard
+          icon={BoxesIcon}
           label="Total items"
           value={formatNumber(data.totals.all)}
-          hint={`${formatNumber(data.totals.active)} active`}
+          caption={`${formatNumber(data.totals.active)} active · ${formatNumber(data.totals.paused)} paused`}
           href="/demo/items"
           hrefLabel="Open all items"
         />
-        <Stat
+        <KpiCard
+          icon={TriangleAlertIcon}
           label="Needs attention"
           value={formatNumber(data.totals.attention)}
-          hint={`${formatNumber(data.totals.failed)} failed · ${formatNumber(data.totals.degraded)} degraded`}
+          caption={`${formatNumber(data.totals.failed)} failed · ${formatNumber(data.totals.degraded)} degraded`}
           href="/demo/items?attention=1"
           hrefLabel="Open items needing attention"
         />
-        <Stat
+        <KpiCard
+          icon={ActivityIcon}
+          label="Requests / min"
+          value={last ? formatNumber(last.throughput) : "0"}
+          delta={
+            first && last
+              ? change(last.throughput, first.throughput)
+              : undefined
+          }
+          caption="Against 24 hours ago"
+          trend={day.map((point) => point.throughput)}
+        />
+        <KpiCard
+          icon={ShieldAlertIcon}
+          label="Errors / min"
+          value={last ? formatNumber(last.errors) : "0"}
+          delta={
+            first && last
+              ? { ...change(last.errors, first.errors), goodWhen: "down" }
+              : undefined
+          }
+          caption="Against 24 hours ago"
+          trend={day.map((point) => point.errors)}
+        />
+      </KpiCardGrid>
+
+      <KpiStrip>
+        <KpiStripItem
           label="Active rules"
           value={`${formatNumber(data.totals.rulesEnabled)} / ${formatNumber(data.totals.rulesTotal)}`}
-          hint="Routing & alerts"
+          period="Routing and alerts"
           href="/demo/rules"
           hrefLabel="Open routing rules"
         />
-        <Stat
+        <KpiStripItem
           label="Unread alerts"
           value={formatNumber(data.unreadNotifications)}
-          hint="Audit & notifications"
+          period="Audit and notifications"
           href="/demo/activity"
           hrefLabel="Open activity log"
         />
-      </StatGrid>
+        <KpiStripItem
+          label="Runtime"
+          value={data.runtime.maintenanceMode ? "Maintenance" : "Nominal"}
+          period="Workspace status"
+        />
+        <KpiStripItem
+          label="Avg CPU"
+          value={`${data.capacity.cpuPct}%`}
+          period="Across the fleet"
+        />
+        <KpiStripItem
+          label="Avg memory"
+          value={`${data.capacity.memPct}%`}
+          period="Across the fleet"
+        />
+      </KpiStrip>
 
-      <Facts
-        items={[
-          {
-            label: "Runtime",
-            value: data.runtime.maintenanceMode ? "Maintenance" : "Nominal",
-          },
-          {
-            label: "Avg CPU",
-            value: `${data.capacity.cpuPct}%`,
-          },
-          {
-            label: "Avg memory",
-            value: `${data.capacity.memPct}%`,
-          },
-          {
-            label: "Paused items",
-            value: formatNumber(data.totals.paused),
-          },
-        ]}
-      />
-
-      <CardGrid cols={2}>
-        <Card>
-          <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <CardTitle>
-              Request throughput{customRange.from ? "" : " (24h)"}
-            </CardTitle>
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              <FilterField
+      <div className="grid gap-6 lg:grid-cols-3">
+        <ChartCard
+          className="lg:col-span-2"
+          title={`Request throughput${customRange.from ? "" : " (24h)"}`}
+          description="Requests and errors per minute"
+          action={
+            <FilterField
+              id="overview-range"
+              label="Date"
+              active={Boolean(customRange.from)}
+              onClear={() => setCustomRange({ from: "", to: "" })}
+            >
+              <DateRangeField
                 id="overview-range"
-                label="Date"
-                active={Boolean(customRange.from)}
-                onClear={() => setCustomRange({ from: "", to: "" })}
-              >
-                <DateRangeField
-                  id="overview-range"
-                  labelledBy="overview-range-label"
-                  direction="past"
-                  today={DEMO_NOW.slice(0, 10)}
-                  value={customRange}
-                  onChange={setCustomRange}
-                />
-              </FilterField>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <TimeSeries
-              data={seriesData}
-              series={TELEMETRY_SERIES}
-              summary={`Workspace request and error volume over ${
-                customRange.from ? "the picked dates" : "the last 24 hours"
-              }.`}
-            />
-          </CardContent>
-        </Card>
+                labelledBy="overview-range-label"
+                direction="past"
+                today={DEMO_NOW.slice(0, 10)}
+                value={customRange}
+                onChange={setCustomRange}
+              />
+            </FilterField>
+          }
+        >
+          <TimeSeries
+            // As tall as the donut card beside it.
+            height={336}
+            data={seriesData}
+            series={TELEMETRY_SERIES}
+            summary={`Workspace request and error volume over ${
+              customRange.from ? "the picked dates" : "the last 24 hours"
+            }.`}
+          />
+        </ChartCard>
 
-        <Card>
-          <CardHeader>
-            <CardTitle id="by-category-heading">
-              Distribution &amp; fleet capacity
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-4">
-            <BarList
-              labelledBy="by-category-heading"
-              bars={data.byCategory.map((entry) => ({
-                key: entry.category,
-                label: entry.label,
-                share: entry.count / maxCat,
-                value: formatNumber(entry.count),
-              }))}
-            />
-            <Separator />
-            <MeterStack>
-              <Meter
-                variant="inline"
-                label="CPU"
-                value={data.capacity.cpuPct}
-                max={100}
-                warnAt={0.75}
-              />
-              <Meter
-                variant="inline"
-                label="Mem"
-                value={data.capacity.memPct}
-                max={100}
-                warnAt={0.8}
-              />
-              <Meter
-                variant="inline"
-                label="Queue"
-                value={data.capacity.queuePct}
-                max={100}
-                warnAt={0.75}
-              />
-            </MeterStack>
-          </CardContent>
-        </Card>
-      </CardGrid>
+        <ChartCard title="Items by category" description="Where the fleet sits">
+          <DonutChart
+            totalLabel="Items"
+            summary={`${plural(data.totals.all, "item")} by category: ${data.byCategory
+              .map((entry) => `${entry.label} ${formatNumber(entry.count)}`)
+              .join(", ")}.`}
+            parts={data.byCategory.map((entry) => ({
+              key: entry.category,
+              label: entry.label,
+              value: entry.count,
+            }))}
+          />
+        </ChartCard>
+      </div>
+
+      <ChartCard
+        title="Fleet capacity"
+        description="Average load, with a warning past the line"
+      >
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Meter
+            label="CPU"
+            value={data.capacity.cpuPct}
+            max={100}
+            warnAt={0.75}
+          />
+          <Meter
+            label="Memory"
+            value={data.capacity.memPct}
+            max={100}
+            warnAt={0.8}
+          />
+          <Meter
+            label="Queue"
+            value={data.capacity.queuePct}
+            max={100}
+            warnAt={0.75}
+          />
+        </div>
+      </ChartCard>
 
       <Section
         title="Needs attention"

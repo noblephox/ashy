@@ -8,7 +8,12 @@ import { expect, test } from "@playwright/test"
  */
 test.skip(({ isMobile }) => isMobile, "filters open in a sheet on a phone")
 
-const ROUTES = ["/demo/executions", "/demo/items", "/demo/rules", "/demo/groups"]
+const ROUTES = [
+  "/demo/executions",
+  "/demo/items",
+  "/demo/rules",
+  "/demo/groups",
+]
 
 for (const route of ROUTES) {
   test(`${route}: each filter's option list fits its longest option`, async ({
@@ -17,7 +22,8 @@ for (const route of ROUTES) {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto(route, { waitUntil: "networkidle" })
     const pills = page.locator(
-      '[data-slot="table-strip"] [data-slot="filter-field"] [aria-haspopup]'
+      // A filter bar, above a table or on its own (cards, a tree).
+      '[data-slot="filter-bar"] [data-slot="filter-field"] [aria-haspopup]'
     )
     const count = await pills.count()
     let measured = 0
@@ -38,7 +44,9 @@ for (const route of ROUTES) {
           range.selectNodeContents(node)
           return range.getBoundingClientRect().width
         }
-        const rows = Array.from(el.querySelectorAll<HTMLElement>('[role="option"]'))
+        const rows = Array.from(
+          el.querySelectorAll<HTMLElement>('[role="option"]')
+        )
         // Free space in a row: its inner width minus what its parts need.
         const slack = rows.map((row) => {
           const style = getComputedStyle(row)
@@ -71,7 +79,8 @@ for (const route of ROUTES) {
         }
       })
       const floor = Math.max(anchor, fit.search ? 208 : 0)
-      if (fit.width < 352 - 1) expect(fit.cut, `${route} filter ${i}`).toBe(false)
+      if (fit.width < 352 - 1)
+        expect(fit.cut, `${route} filter ${i}`).toBe(false)
       // Wider than its floor only as far as its longest option needs.
       if (fit.width > floor + 1) {
         expect(fit.tightest, `${route} filter ${i}`).toBeLessThanOrEqual(1)
@@ -97,7 +106,8 @@ for (const route of [...ROUTES, "/demo/activity"]) {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto(route, { waitUntil: "networkidle" })
     const pills = page.locator(
-      '[data-slot="table-strip"] [data-slot="filter-field"] [aria-haspopup]'
+      // A filter bar, above a table or on its own (cards, a tree).
+      '[data-slot="filter-bar"] [data-slot="filter-field"] [aria-haspopup]'
     )
     let checked = 0
     for (let i = 0; i < (await pills.count()); i++) {
@@ -121,7 +131,10 @@ for (const route of [...ROUTES, "/demo/activity"]) {
       await page.waitForTimeout(250)
       expect(await pickable.count(), `${route} filter ${i}`).toBe(before)
       // Untick, so the next filter starts from the same rows.
-      await popup.locator('[role="option"][aria-selected="true"]').first().click()
+      await popup
+        .locator('[role="option"][aria-selected="true"]')
+        .first()
+        .click()
       await page.waitForLoadState("networkidle")
       await page.keyboard.press("Escape")
       await expect(popup).toHaveCount(0)

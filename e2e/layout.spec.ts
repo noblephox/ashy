@@ -689,13 +689,18 @@ test("TimeSeries chart tooltip renders on pointer hover", async ({ page }) => {
   await page.goto("/demo")
   await page.waitForLoadState("networkidle")
 
-  const surface = page.locator(".recharts-surface").first()
+  // The throughput chart, not the KPI cards' trend lines above it (those are
+  // decorative and have no tooltip).
+  const card = page
+    .locator('[data-slot="chart-card"]')
+    .filter({ hasText: "Request throughput" })
+  const surface = card.locator(".recharts-surface").first()
   await expect(surface).toBeVisible()
   const box = await surface.boundingBox()
   expect(box).not.toBeNull()
 
   await page.mouse.move(box!.x + box!.width * 0.5, box!.y + box!.height * 0.5)
-  const tooltip = page.locator(".recharts-tooltip-wrapper").first()
+  const tooltip = card.locator(".recharts-tooltip-wrapper").first()
   await expect(tooltip).toBeVisible()
   await expect(tooltip).not.toHaveText("")
 })
