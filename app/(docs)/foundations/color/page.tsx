@@ -74,7 +74,7 @@ const GROUPS: {
     id: "chart",
     title: "Chart scale",
     description:
-      "Five harmonized chart stops plus --chart-value, tuned per theme. A chart highlights the series that matters and keeps context muted. With more than three series, use a table.",
+      "Five chart stops per theme, plus --chart-value: the one ink charts are drawn in, derived from the theme's hue so it never reads as a status. A chart highlights the series that matters and keeps context muted. With more than three series, use a table.",
     names: ["chart-1", "chart-2", "chart-3", "chart-4", "chart-5"],
   },
 ]

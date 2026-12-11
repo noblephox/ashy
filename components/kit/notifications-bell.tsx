@@ -14,6 +14,7 @@ import {
 } from "lucide-react"
 
 import { FadeScroll } from "@/components/kit/capped-list"
+import { RowLink } from "@/components/kit/row-link"
 import { Button } from "@/components/ui/button"
 import {
   Popover,
@@ -21,6 +22,11 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { Skeleton } from "@/components/ui/skeleton"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import { ago, fullStamp } from "@/lib/format"
 import { safeHref } from "@/lib/safe-href"
 import { cn } from "@/lib/utils"
@@ -32,19 +38,21 @@ export type Notification = {
   /** A detail line under the title, muted, clamped to two. */
   body?: string
   read: boolean
-  /** ISO time; shown as "4m ago" when the bell has `now`, else a UTC stamp. */
+  /** ISO time, leading the detail line; shown as "4m ago" when the bell has `now`, else a UTC stamp. */
   at?: string
   icon?: LucideIcon
-  /** "Open" button under the line: where the change is. Same-origin paths
-   *  only (`safeHref`); any other href shows no button. */
+  /** Where the change is: the whole row opens it. Same-origin paths only
+   *  (`safeHref`); any other href leaves the row unlinked. */
   href?: string
+  /** The verb in the link's name, "Open item: <title>"; default "Open". */
   hrefLabel?: string
 }
 
 /**
  * The header bell: an unread dot on the icon, and a popover with the latest
- * notifications, unread first. Read / unread is explicit (each row's button,
- * "Mark all read"); opening a row's link only navigates. Props-driven: the
+ * notifications, unread first. A row with an `href` opens it as a whole
+ * (RowLink). Read / unread is explicit (each row's tick, "Mark all read");
+ * opening a row only navigates. Props-driven: the
  * panel fetches `items` (e.g. on `onOpenChange(true)`) and owns read state.
  */
 export function NotificationsBell({
@@ -97,14 +105,21 @@ export function NotificationsBell({
 
   return (
     <Popover open={open} onOpenChange={change}>
-      <PopoverTrigger
+      <Tooltip disabled={open}>
+      <TooltipTrigger
         render={
-          <Button
-            variant="ghost"
-            size="icon"
-            className="relative"
-            aria-label={
-              unread ? `${label}: ${unread} unread` : `${label}: nothing unread`
+          <PopoverTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon"
+                className="relative"
+                aria-label={
+                  unread
+                    ? `${label}: ${unread} unread`
+                    : `${label}: nothing unread`
+                }
+              />
             }
           />
         }
@@ -118,7 +133,9 @@ export function NotificationsBell({
             className="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary ring-2 ring-background"
           />
         ) : null}
-      </PopoverTrigger>
+      </TooltipTrigger>
+      <TooltipContent side="bottom">{label}</TooltipContent>
+      </Tooltip>
       <PopoverContent
         align="end"
         collisionPadding={16}
@@ -187,16 +204,42 @@ export function NotificationsBell({
               {empty}
             </div>
           ) : (
-            <ul className="divide-y">
+            <ul
+              className="divide-y"
+              onClick={(event) => {
+                // Following a row closes the panel; a new tab leaves it.
+                if (event.metaKey || event.ctrlKey || event.shiftKey) return
+                const target = event.target as HTMLElement
+                if (target.closest("[data-row-link]")) change(false)
+              }}
+            >
               {sorted.map((item) => {
                 const isUnread = !item.read
                 const Icon = item.icon ?? BellIcon
                 const href = safeHref(item.href)
+                const time = item.at ? (
+                  <time
+                    dateTime={item.at}
+                    title={fullStamp(item.at)}
+                    className="tabular-nums"
+                  >
+                    {now ? ago(item.at, now) : fullStamp(item.at, "minute")}
+                  </time>
+                ) : null
                 return (
                   <li
                     key={item.id}
-                    className="flex items-start gap-2.5 px-3 py-2.5"
+                    className={cn(
+                      "flex items-start gap-2.5 px-3 py-2.5",
+                      href && "row-host"
+                    )}
                   >
+                    {href ? (
+                      <RowLink
+                        href={href}
+                        label={`${item.hrefLabel ?? "Open"}: ${item.title}`}
+                      />
+                    ) : null}
                     <span
                       aria-hidden
                       className={cn(
@@ -221,40 +264,20 @@ export function NotificationsBell({
                         ) : null}
                         {item.title}
                       </p>
-                      {item.body ? (
+                      {time || item.body ? (
                         <p className="line-clamp-2 text-xs [overflow-wrap:anywhere] text-muted-foreground">
+                          {time}
+                          {time && item.body ? " · " : null}
                           {item.body}
                         </p>
-                      ) : null}
-                      {item.at ? (
-                        <time
-                          dateTime={item.at}
-                          title={fullStamp(item.at)}
-                          className="text-xs text-muted-foreground tabular-nums"
-                        >
-                          {now
-                            ? ago(item.at, now)
-                            : fullStamp(item.at, "minute")}
-                        </time>
-                      ) : null}
-                      {href ? (
-                        <Button
-                          variant="outline"
-                          size="xs"
-                          nativeButton={false}
-                          render={
-                            <Link href={href} onClick={() => change(false)} />
-                          }
-                        >
-                          {item.hrefLabel ?? "Open"}
-                        </Button>
                       ) : null}
                     </div>
                     {onMarkRead && (isUnread || markUnread) ? (
                       <Button
-                        variant="outline"
+                        variant="ghost"
                         size="icon-sm"
-                        className="shrink-0"
+                        // Level with the title's first line.
+                        className="-my-0.5 shrink-0 text-muted-foreground"
                         data-mark-read={isUnread ? "" : undefined}
                         onClick={(event) => {
                           // A read row loses its button when unread can't

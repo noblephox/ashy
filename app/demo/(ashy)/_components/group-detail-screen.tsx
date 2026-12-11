@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import {
-  ArrowRightIcon,
+  ChartColumnIcon,
   PauseIcon,
   PencilIcon,
   PlayIcon,
@@ -14,9 +14,9 @@ import { fleetEntities, GROUP_STATUS_MAP } from "@/app/demo/_lib/fleet-entities"
 import type { AlertGroup } from "@/app/demo/_lib/fleet-types"
 import { SetCrumb } from "@/components/kit/crumbs"
 import { Definition, DefinitionList } from "@/components/kit/definition"
-import { MainAside } from "@/components/kit/layout"
+import { Facts } from "@/components/kit/facts"
+import { CardStack, MainAside } from "@/components/kit/layout"
 import { LinkButton } from "@/components/kit/link-button"
-import { Meter } from "@/components/kit/meter"
 import { PageHeader } from "@/components/kit/page-header"
 import {
   StatusBadge,
@@ -27,7 +27,11 @@ import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Separator } from "@/components/ui/separator"
+import {
+  Progress,
+  ProgressLabel,
+  ProgressValue,
+} from "@/components/ui/progress"
 import { toast } from "@/components/ui/toast"
 import { describeError } from "@/lib/api"
 import { DASH, formatNumber } from "@/lib/format"
@@ -40,8 +44,9 @@ const REEVAL_STATUS_MAP = defineStatuses<AlertGroup["reEvalJob"]["status"]>({
 })
 
 /**
- * Strictly read-only View screen (`/demo/groups/[id]`) matching
- * `GroupFormScreen`'s section structure and field order.
+ * Strictly read-only View screen (`/demo/groups/[id]`): the key numbers as
+ * facts, `GroupFormScreen`'s fields in one card (less the name and status the
+ * header shows), and the re-evaluation job at the side.
  */
 export function GroupDetailScreen({ initial }: { initial: AlertGroup }) {
   const [prevInitial, setPrevInitial] = useState(initial)
@@ -96,59 +101,30 @@ export function GroupDetailScreen({ initial }: { initial: AlertGroup }) {
     }
   }
 
+  const job = group.reEvalJob
   const aside = (
     <Card>
       <CardHeader>
-        <CardTitle>Health &amp; coverage</CardTitle>
+        <CardTitle>Re-evaluation job</CardTitle>
       </CardHeader>
       <CardContent className="grid gap-4">
+        {job.status === "running" ? (
+          <Progress value={job.progress}>
+            <ProgressLabel>Evaluation progress</ProgressLabel>
+            <ProgressValue />
+          </Progress>
+        ) : null}
         <DefinitionList columns={1}>
-          <Definition label="Health">
-            <span
-              className={cn(
-                "font-medium tabular-nums",
-                group.healthPct < 85
-                  ? "text-danger-fg"
-                  : group.healthPct < 95
-                    ? "text-warn-fg"
-                    : "text-foreground"
-              )}
-            >
-              {group.healthPct.toFixed(1)}%
-            </span>
+          <Definition label="Job status">
+            <StatusBadge look={statusOf(REEVAL_STATUS_MAP, job.status)} />
           </Definition>
-          <Definition label="Matched streams">
-            <span className="tabular-nums">
-              {formatNumber(group.matchedStreams)}
-            </span>
+          <Definition label="Job ID" valueClassName="font-mono text-xs">
+            {job.id}
           </Definition>
-          <Definition label="Open incidents">
-            <span
-              className={cn(
-                "tabular-nums",
-                group.openIncidents > 0
-                  ? "font-medium text-danger-fg"
-                  : "text-muted-foreground"
-              )}
-            >
-              {formatNumber(group.openIncidents)}
-            </span>
-          </Definition>
-          <Definition label="Updated">
-            <Time iso={group.updatedAt} mode="ago" />
+          <Definition label="Last run">
+            <Time iso={job.startedAt} empty="Not yet run" />
           </Definition>
         </DefinitionList>
-
-        <Separator />
-
-        <LinkButton
-          href={`/demo/reports/groups/${group.id}`}
-          variant="outline"
-          className="w-full justify-between"
-        >
-          <span>Group health report</span>
-          <ArrowRightIcon aria-hidden />
-        </LinkButton>
       </CardContent>
     </Card>
   )
@@ -196,6 +172,13 @@ export function GroupDetailScreen({ initial }: { initial: AlertGroup }) {
               {reEvaluating ? "Re-evaluating..." : "Re-evaluate"}
             </Button>
             <LinkButton
+              href={`/demo/reports/groups/${group.id}`}
+              variant="outline"
+            >
+              <ChartColumnIcon aria-hidden />
+              Health report
+            </LinkButton>
+            <LinkButton
               href={`/demo/groups/${group.id}/edit`}
               variant="outline"
             >
@@ -206,18 +189,57 @@ export function GroupDetailScreen({ initial }: { initial: AlertGroup }) {
         }
       />
 
-      <MainAside width="sm" aside={aside} label="Health and coverage">
-        <div className="grid gap-6">
-          {/* Card 1: Scope & routing (matches GroupFormScreen Card 1) */}
+      <CardStack>
+        <Facts
+          items={[
+            {
+              label: "Health",
+              value: (
+                <span
+                  className={cn(
+                    group.healthPct < 85
+                      ? "text-danger-fg"
+                      : group.healthPct < 95
+                        ? "text-warn-fg"
+                        : undefined
+                  )}
+                >
+                  {group.healthPct.toFixed(1)}%
+                </span>
+              ),
+            },
+            {
+              label: "Matched streams",
+              value: formatNumber(group.matchedStreams),
+            },
+            {
+              label: "Open incidents",
+              value: (
+                <span
+                  className={
+                    group.openIncidents > 0
+                      ? "text-danger-fg"
+                      : "text-muted-foreground"
+                  }
+                >
+                  {formatNumber(group.openIncidents)}
+                </span>
+              ),
+            },
+            {
+              label: "Updated",
+              value: <Time iso={group.updatedAt} mode="ago" />,
+            },
+          ]}
+        />
+
+        <MainAside width="sm" aside={aside} label="Re-evaluation job">
           <Card>
             <CardHeader>
               <CardTitle>Scope &amp; routing</CardTitle>
             </CardHeader>
             <CardContent>
               <DefinitionList columns={2}>
-                <Definition label="Name" span>
-                  {group.name}
-                </Definition>
                 <Definition label="Description" span>
                   {group.description || DASH}
                 </Definition>
@@ -226,9 +248,6 @@ export function GroupDetailScreen({ initial }: { initial: AlertGroup }) {
                     {group.region === "ALL" ? "All regions" : group.region}
                   </Tag>
                 </Definition>
-                <Definition label="Status">
-                  {GROUP_STATUS_MAP[group.status].label}
-                </Definition>
                 <Definition label="Policy">
                   <fleetEntities.Chip
                     to={{ kind: "policy", id: group.policyId }}
@@ -236,8 +255,7 @@ export function GroupDetailScreen({ initial }: { initial: AlertGroup }) {
                     {group.policyName}
                   </fleetEntities.Chip>
                 </Definition>
-                <Definition label="Owner">{group.owner}</Definition>
-                <Definition label="Service kinds" span>
+                <Definition label="Service kinds">
                   {group.serviceKinds.length > 0 ? (
                     <div className="flex flex-wrap gap-1.5">
                       {group.serviceKinds.map((kind) => (
@@ -250,7 +268,7 @@ export function GroupDetailScreen({ initial }: { initial: AlertGroup }) {
                     DASH
                   )}
                 </Definition>
-                <Definition label="Channels" span>
+                <Definition label="Channels">
                   {group.channels.length > 0 ? (
                     <div className="flex flex-wrap gap-1.5">
                       {group.channels.map((channel) => (
@@ -263,7 +281,7 @@ export function GroupDetailScreen({ initial }: { initial: AlertGroup }) {
                     DASH
                   )}
                 </Definition>
-                <Definition label="Excluded carve-outs" span>
+                <Definition label="Excluded carve-outs">
                   {group.excludedServices.length > 0 ? (
                     <div className="flex flex-wrap gap-1.5">
                       {group.excludedServices.map((svc) => (
@@ -276,53 +294,19 @@ export function GroupDetailScreen({ initial }: { initial: AlertGroup }) {
                     <span className="text-muted-foreground">None</span>
                   )}
                 </Definition>
-                <Definition label="Expiry (UTC)" span>
+                <Definition label="Expiry (UTC)">
                   {group.expiresAt ? (
-                    <Time iso={group.expiresAt} mode="stamp" />
+                    <Time iso={group.expiresAt} />
                   ) : (
                     <span className="text-muted-foreground">No expiry</span>
                   )}
                 </Definition>
+                <Definition label="Owner">{group.owner}</Definition>
               </DefinitionList>
             </CardContent>
           </Card>
-
-          {/* Card 2: Re-evaluation job */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Re-evaluation job</CardTitle>
-            </CardHeader>
-            <CardContent className="grid gap-4">
-              <Meter
-                label="Evaluation progress"
-                value={group.reEvalJob.progress}
-                max={100}
-                format={(n) => `${n}%`}
-              />
-              <DefinitionList columns={2}>
-                <Definition label="Job status">
-                  <StatusBadge
-                    look={statusOf(REEVAL_STATUS_MAP, group.reEvalJob.status)}
-                  />
-                </Definition>
-                <Definition label="Job ID" valueClassName="font-mono text-xs">
-                  {group.reEvalJob.id}
-                </Definition>
-                <Definition label="Last run">
-                  <Time
-                    iso={group.reEvalJob.startedAt}
-                    mode="stamp"
-                    empty="Not yet run"
-                  />
-                </Definition>
-                <Definition label="Updated">
-                  <Time iso={group.updatedAt} mode="ago" />
-                </Definition>
-              </DefinitionList>
-            </CardContent>
-          </Card>
-        </div>
-      </MainAside>
+        </MainAside>
+      </CardStack>
     </div>
   )
 }

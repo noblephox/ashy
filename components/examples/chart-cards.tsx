@@ -39,7 +39,6 @@ export function ChartCardsExample() {
     <div className="grid gap-4 lg:grid-cols-2">
       <ChartCard
         title="Spending overview"
-        description="Income against expense, per day"
         action={
           <FilterField id="spend-period" label="Period" active>
             <SelectField
@@ -69,7 +68,7 @@ export function ChartCardsExample() {
         />
       </ChartCard>
 
-      <ChartCard title="Attendance" description="Per weekday, by status">
+      <ChartCard title="Attendance" description="Per weekday">
         <SeriesChart
           summary="Employees present, late and absent on each weekday."
           xKey="day"
@@ -81,7 +80,7 @@ export function ChartCardsExample() {
             absent,
           }))}
           series={[
-            { key: "present", label: "Present", as: "bar" },
+            { key: "present", label: "Present", as: "bar", color: CHART_TONE.ok },
             { key: "late", label: "Late", as: "bar", color: CHART_TONE.warn },
             {
               key: "absent",
@@ -96,7 +95,7 @@ export function ChartCardsExample() {
       <ChartCard
         className="lg:col-span-2"
         title="Store traffic"
-        description="Visits and the share that ordered, last 8 weeks"
+        description="Last 8 weeks"
         footer="Orders follow visits with about a week's lag."
       >
         <SeriesChart

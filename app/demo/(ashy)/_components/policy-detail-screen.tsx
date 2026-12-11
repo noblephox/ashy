@@ -15,6 +15,8 @@ import { CopyButton } from "@/components/kit/copy-button"
 import { SetCrumb } from "@/components/kit/crumbs"
 import { DataTable, type Columns } from "@/components/kit/data-table"
 import { Facts } from "@/components/kit/facts"
+import { useFormErrors } from "@/components/kit/form-errors"
+import { LeaveGuardDialog, useCloseGuard } from "@/components/kit/leave-guard"
 import { NameLine } from "@/components/kit/name-line"
 import { NumberField } from "@/components/kit/number-field"
 import { PageHeader, Section } from "@/components/kit/page-header"
@@ -48,37 +50,53 @@ import {
 import { toast } from "@/components/ui/toast"
 import { useRowSelection } from "@/hooks/use-row-selection"
 import { describeError } from "@/lib/api"
-import { formatNumber } from "@/lib/format"
+import { formatNumber, plural } from "@/lib/format"
 
 type ThresholdSpec = {
   unit: string
+  /** The unit after a 1, where it differs: "1 run". */
+  one?: string
   min: number
   max: number
   step: number
 }
 
+/** By the words of a check's unit label, every one of which must be in it:
+ *  "count (msgs)" has "msgs", and no "ms". */
+const THRESHOLDS: { words: string[]; spec: ThresholdSpec }[] = [
+  { words: ["%"], spec: { unit: "%", min: 0, max: 100, step: 0.1 } },
+  { words: ["ms"], spec: { unit: "ms", min: 0, max: 10_000, step: 10 } },
+  {
+    words: ["duration", "min"],
+    spec: { unit: "min", min: 0, max: 1440, step: 1 },
+  },
+  {
+    words: ["records", "min"],
+    spec: { unit: "rec/m", min: 0, max: 50_000, step: 50 },
+  },
+  {
+    words: ["runs"],
+    spec: { unit: "runs", one: "run", min: 0, max: 50, step: 1 },
+  },
+  {
+    words: ["msgs"],
+    spec: { unit: "msgs", one: "msg", min: 0, max: 10_000, step: 5 },
+  },
+  { words: ["x"], spec: { unit: "x", min: 0, max: 20, step: 0.1 } },
+]
+
 function thresholdSpecFor(unitLabel: string): ThresholdSpec {
-  if (unitLabel.includes("%")) return { unit: "%", min: 0, max: 100, step: 0.1 }
-  if (unitLabel.includes("ms"))
-    return { unit: "ms", min: 0, max: 10_000, step: 10 }
-  if (unitLabel.includes("min") && unitLabel.includes("duration")) {
-    return { unit: "min", min: 0, max: 1440, step: 1 }
-  }
-  if (unitLabel.includes("records/min")) {
-    return { unit: "rec/m", min: 0, max: 50_000, step: 50 }
-  }
-  if (unitLabel.includes("runs"))
-    return { unit: "runs", min: 0, max: 50, step: 1 }
-  if (unitLabel.includes("msgs"))
-    return { unit: "msgs", min: 0, max: 10_000, step: 5 }
-  if (unitLabel.includes("x")) return { unit: "x", min: 0, max: 20, step: 0.1 }
-  return { unit: unitLabel, min: 0, max: 10_000, step: 1 }
+  const words = new Set(unitLabel.toLowerCase().match(/[a-z]+|%/g))
+  return (
+    THRESHOLDS.find((known) => known.words.every((word) => words.has(word)))
+      ?.spec ?? { unit: unitLabel, min: 0, max: 10_000, step: 1 }
+  )
 }
 
 function formatThreshold(value: number, unitLabel: string): string {
-  const { unit } = thresholdSpecFor(unitLabel)
+  const { unit, one = unit } = thresholdSpecFor(unitLabel)
   if (unit === "%" || unit === "x") return `${value}${unit}`
-  return `${formatNumber(value)} ${unit}`
+  return plural(value, one, unit)
 }
 
 const MODE_OPTIONS: { value: CheckMode; label: string }[] = [
@@ -105,8 +123,21 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
   const [draftMode, setDraftMode] = useState<CheckMode>("strict")
   const [draftWarn, setDraftWarn] = useState<number | null>(0)
   const [draftCritical, setDraftCritical] = useState<number | null>(0)
-  const [draftError, setDraftError] = useState<string | null>(null)
   const [savingEntry, setSavingEntry] = useState(false)
+  const { formRef, errors, otherErrors, refuse, fail, clears, reset } =
+    useFormErrors(["warnThreshold", "criticalThreshold"])
+  const entryChanges = lastEntry
+    ? [
+        draftMode !== lastEntry.mode && "Mode",
+        draftWarn !== lastEntry.warnThreshold && "Warning threshold",
+        draftCritical !== lastEntry.criticalThreshold && "Critical threshold",
+      ].filter((label) => label !== false)
+    : []
+  const entryGuard = useCloseGuard({
+    open: entrySheetOpen,
+    onOpenChange: setEntrySheetOpen,
+    dirty: entryChanges.length > 0,
+  })
 
   // A row has a menu, so rows are selectable too (SKILL.md §4): the mode is
   // the part of an override that makes sense for many checks at once.
@@ -134,7 +165,7 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
           }
           if (updated) setPolicy(updated)
           toast.add({
-            title: `Set ${formatNumber(slugs.length)} ${slugs.length === 1 ? "check" : "checks"} to ${CHECK_MODE_MAP[mode].label}`,
+            title: `Set ${plural(slugs.length, "check")} to ${CHECK_MODE_MAP[mode].label}`,
             type: "success",
           })
         } catch (err) {
@@ -154,8 +185,10 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
     setDraftMode(entry.mode)
     setDraftWarn(entry.warnThreshold)
     setDraftCritical(entry.criticalThreshold)
-    setDraftError(null)
+    reset()
     setEntrySheetOpen(true)
+    // `reset` only calls state setters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const effectiveJson = useMemo(
@@ -205,7 +238,7 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
             ? "Override"
             : `Inherited from ${entry.inheritedFrom ?? "BasePolicy"}`,
         header: "Source",
-        meta: { priority: 2, minWidth: 160 },
+        meta: { priority: 2, width: "fit", minWidth: 120, wrap: "truncate" },
         cell: ({ row }) =>
           row.original.overridden ? (
             <Tag>Override</Tag>
@@ -219,16 +252,16 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
         accessorKey: "mode",
         header: "Mode",
         enableGlobalFilter: false,
-        meta: { priority: 1, width: "w-28" },
+        meta: { priority: 1, width: "fit" },
         cell: ({ row }) => (
           <StatusBadge look={statusOf(CHECK_MODE_MAP, row.original.mode)} />
         ),
       },
       {
         accessorKey: "warnThreshold",
-        header: "Warn",
+        header: "Warning",
         enableGlobalFilter: false,
-        meta: { align: "end", priority: 2, width: "w-28" },
+        meta: { align: "end", priority: 2, width: "fit" },
         cell: ({ row }) => (
           <span className="font-mono text-xs tabular-nums">
             {formatThreshold(row.original.warnThreshold, row.original.unit)}
@@ -239,7 +272,7 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
         accessorKey: "criticalThreshold",
         header: "Critical",
         enableGlobalFilter: false,
-        meta: { align: "end", priority: 2, width: "w-28" },
+        meta: { align: "end", priority: 2, width: "fit" },
         cell: ({ row }) => (
           <span className="font-mono text-xs tabular-nums">
             {formatThreshold(row.original.criticalThreshold, row.original.unit)}
@@ -283,11 +316,18 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
     event.preventDefault()
     if (!lastEntry) return
     if (draftWarn === null || draftCritical === null) {
-      setDraftError("Enter both warn and critical thresholds.")
+      refuse({
+        ...(draftWarn === null && {
+          warnThreshold: "Enter a warning threshold.",
+        }),
+        ...(draftCritical === null && {
+          criticalThreshold: "Enter a critical threshold.",
+        }),
+      })
       return
     }
     setSavingEntry(true)
-    setDraftError(null)
+    reset()
     try {
       const updated = await fleetApi.updatePolicyEntry(
         policy.id,
@@ -306,7 +346,7 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
         type: "success",
       })
     } catch (err) {
-      setDraftError(describeError(err))
+      fail(err)
     } finally {
       setSavingEntry(false)
     }
@@ -416,7 +456,7 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
             </SheetDescription>
           </SheetHeader>
           <div className="min-h-0 flex-1 px-4 pb-4">
-            <CodeBlock size="sm" className="max-h-[calc(100dvh-9rem)]">
+            <CodeBlock size="sm" className="max-h-full">
               <CodeBlockHeader>
                 <CodeBlockTitle>{policy.id}.json</CodeBlockTitle>
                 <CodeBlockActions>
@@ -434,7 +474,7 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
       </Sheet>
 
       {/* Compact, non-scrolling EntrySheet (kept mounted while open={false}) */}
-      <Sheet open={entrySheetOpen} onOpenChange={setEntrySheetOpen}>
+      <Sheet open={entrySheetOpen} onOpenChange={entryGuard.onOpenChange}>
         <SheetContent>
           <SheetHeader>
             <SheetTitle>
@@ -443,13 +483,14 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
             <SheetDescription>
               {lastEntry
                 ? lastEntry.overridden
-                  ? `Local override on ${policy.name} (${lastEntry.unit})`
-                  : `Currently inherited from ${lastEntry.inheritedFrom ?? "BasePolicy"} (${lastEntry.unit})`
+                  ? `Set on ${policy.name}`
+                  : `Inherited from ${lastEntry.inheritedFrom ?? "BasePolicy"}`
                 : "Configure threshold override"}
             </SheetDescription>
           </SheetHeader>
 
           <form
+            ref={formRef}
             onSubmit={saveEntry}
             noValidate
             className="flex flex-1 flex-col gap-5 px-4 pb-4"
@@ -466,45 +507,56 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
                 />
               </Field>
 
-              <Field data-invalid={Boolean(draftError) || undefined}>
+              <Field data-invalid={Boolean(errors.warnThreshold) || undefined}>
                 <FieldLabel htmlFor="entry-warn-threshold">
-                  Warn threshold
+                  Warning threshold
                 </FieldLabel>
                 <NumberField
                   id="entry-warn-threshold"
                   value={draftWarn}
-                  onValueChange={setDraftWarn}
+                  onValueChange={clears("warnThreshold", setDraftWarn)}
                   min={activeSpec.min}
                   max={activeSpec.max}
                   step={activeSpec.step}
                   unit={activeSpec.unit}
-                  invalid={Boolean(draftError)}
+                  invalid={Boolean(errors.warnThreshold)}
                 />
+                {errors.warnThreshold ? (
+                  <FieldError>{errors.warnThreshold}</FieldError>
+                ) : null}
               </Field>
 
-              <Field data-invalid={Boolean(draftError) || undefined}>
+              <Field
+                data-invalid={Boolean(errors.criticalThreshold) || undefined}
+              >
                 <FieldLabel htmlFor="entry-critical-threshold">
                   Critical threshold
                 </FieldLabel>
                 <NumberField
                   id="entry-critical-threshold"
                   value={draftCritical}
-                  onValueChange={setDraftCritical}
+                  onValueChange={clears("criticalThreshold", setDraftCritical)}
                   min={activeSpec.min}
                   max={activeSpec.max}
                   step={activeSpec.step}
                   unit={activeSpec.unit}
-                  invalid={Boolean(draftError)}
+                  invalid={Boolean(errors.criticalThreshold)}
                 />
-                {draftError ? <FieldError>{draftError}</FieldError> : null}
+                {errors.criticalThreshold ? (
+                  <FieldError>{errors.criticalThreshold}</FieldError>
+                ) : null}
               </Field>
             </FieldGroup>
+
+            {otherErrors.length ? (
+              <FieldError>{otherErrors.join(" ")}</FieldError>
+            ) : null}
 
             <SheetFooter className="flex-row justify-end px-0 pb-0">
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setEntrySheetOpen(false)}
+                onClick={entryGuard.close}
               >
                 Cancel
               </Button>
@@ -513,6 +565,7 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
               </Button>
             </SheetFooter>
           </form>
+          <LeaveGuardDialog guard={entryGuard} changes={entryChanges} />
         </SheetContent>
       </Sheet>
     </div>

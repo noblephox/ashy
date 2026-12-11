@@ -1,14 +1,17 @@
 "use client"
 
 import type { FleetPolicy } from "@/app/demo/_lib/fleet-types"
-import { FilterBar } from "@/components/kit/filter-bar"
+import { FilterBar, Filtered } from "@/components/kit/filter-bar"
 import { PageHeader } from "@/components/kit/page-header"
 import { SearchInput } from "@/components/kit/search-input"
 import { NoMatches } from "@/components/kit/states"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
-import { Card, CardContent } from "@/components/ui/card"
-import { TreeList } from "@/components/widgets/tree-list"
+import {
+  TreeList,
+  treeHasMatch,
+  type TreeNode,
+} from "@/components/widgets/tree-list"
 import { useSearchState } from "@/hooks/use-search-state"
 import { formatNumber, plural } from "@/lib/format"
 
@@ -22,54 +25,56 @@ export function PoliciesScreen({ initial }: { initial: FleetPolicy[] }) {
   const q = params.q
   const setQ = (next: string) => setParams({ q: next })
 
+  const nodes: TreeNode[] = initial.map((policy) => ({
+    key: policy.id,
+    parent: policy.parentId,
+    title: policy.name,
+    badge: policy.isDefault ? <Tag>Default</Tag> : undefined,
+    detail: policy.groupNames.length
+      ? `Used by ${policy.groupNames.join(", ")}`
+      : "Not attached to a group",
+    meta: (
+      <>
+        <span>
+          <span className="text-foreground">
+            {formatNumber(policy.enabledCount)} on
+          </span>{" "}
+          · {plural(policy.ownOverrides, "override")}
+        </span>
+        <Time iso={policy.updatedAt} mode="ago" />
+      </>
+    ),
+    href: `/demo/policies/${policy.id}`,
+  }))
+  const found = treeHasMatch(nodes, q)
+
   return (
     <div className="grid gap-6">
       <PageHeader title="Policies" />
 
-      <FilterBar
-        active={q ? 1 : 0}
-        onClear={() => setQ("")}
-        search={
-          <SearchInput
-            id="policies-search"
-            aria-label="Search policies"
-            value={q}
-            onChange={setQ}
-            placeholder="Search policies"
+      <Filtered
+        by={
+          <FilterBar
+            active={q ? 1 : 0}
+            onClear={() => setQ("")}
+            search={
+              <SearchInput
+                id="policies-search"
+                aria-label="Search policies"
+                value={q}
+                onChange={setQ}
+                placeholder="Search policies"
+              />
+            }
           />
         }
-      />
-
-      <Card>
-        <CardContent>
-          <TreeList
-            label="Policies"
-            query={q}
-            empty={<NoMatches what="policies" />}
-            nodes={initial.map((policy) => ({
-              key: policy.id,
-              parent: policy.parentId,
-              title: policy.name,
-              badge: policy.isDefault ? <Tag>Default</Tag> : undefined,
-              detail: policy.groupNames.length
-                ? `Used by ${policy.groupNames.join(", ")}`
-                : "Not attached to a group",
-              meta: (
-                <span className="flex items-center gap-4">
-                  <span>
-                    <span className="text-foreground">
-                      {formatNumber(policy.enabledCount)} on
-                    </span>{" "}
-                    · {plural(policy.ownOverrides, "override")}
-                  </span>
-                  <Time iso={policy.updatedAt} mode="ago" />
-                </span>
-              ),
-              href: `/demo/policies/${policy.id}`,
-            }))}
-          />
-        </CardContent>
-      </Card>
+      >
+        {found ? (
+          <TreeList label="Policies" query={q} nodes={nodes} />
+        ) : (
+          <NoMatches what="policies" />
+        )}
+      </Filtered>
     </div>
   )
 }

@@ -129,6 +129,10 @@ describe("format: time", () => {
     expect(slot("2026-11-03T09:05:00Z", now)).toBe("03 Nov 09:05")
     expect(slot("2025-12-31T23:00:00Z", now)).toBe("31 Dec 2025 23:00")
     expect(day("2026-11-03T09:05:00Z", now)).toBe("03 Nov")
+    // A date with no time gets no midnight, and a time with no zone is UTC.
+    expect(slot("2026-11-03", now)).toBe("03 Nov")
+    expect(fullStamp("2026-11-03")).toBe("2026-11-03")
+    expect(slot("2026-11-03T09:05", now)).toBe("03 Nov 09:05")
     expect(hhmm("2026-11-03T09:05:00Z")).toBe("09:05")
     expect(utcDay("2026-11-03T23:59:00Z")).toBe("2026-11-03")
     expect(dayRange("2026-10-18T00:00:00Z", "2026-11-16T00:00:00Z", now)).toBe(

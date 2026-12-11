@@ -224,7 +224,7 @@ test("NumberField on /demo/settings allows keyboard clearing without snapping to
   await page.goto("/demo/settings")
   await page.waitForLoadState("networkidle")
 
-  const retention = page.getByLabel("Audit retention")
+  const retention = page.getByRole("textbox", { name: "Audit retention" })
   await retention.click()
   await retention.press("ControlOrMeta+a")
   await retention.press("Backspace")
@@ -247,8 +247,8 @@ test("leave guard opens LeaveGuardDialog on dirty form navigation", async ({
 
   const dialog = page.getByRole("alertdialog")
   await expect(dialog).toBeVisible()
-  await expect(dialog).toContainText("Discard your changes?")
-  await dialog.getByRole("button", { name: "Cancel" }).click()
+  await expect(dialog).toContainText("Leave without saving?")
+  await dialog.getByRole("button", { name: "Keep editing" }).click()
   await expect(dialog).toBeHidden()
 })
 
@@ -468,18 +468,18 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
   await expect(page.locator('tbody [role="checkbox"]')).toHaveCount(0)
   await expect(bulkBar).toHaveCount(0)
 
-  // 3. FormBar inner right edge aligns with aside card right edge on /demo/settings.
+  // 3. FormBar inner right edge aligns with the form's right edge on /demo/settings.
   await page.goto("/demo/settings")
   await page.waitForLoadState("networkidle")
-  const [asideCardBox, saveBtnBox] = await Promise.all([
-    page.locator('aside [data-slot="card"]').first().boundingBox(),
+  const [settingsBox, saveBtnBox] = await Promise.all([
+    page.locator('[data-slot="form-grid"]').boundingBox(),
     page.getByRole("button", { name: "Save settings" }).boundingBox(),
   ])
-  expect(asideCardBox).not.toBeNull()
+  expect(settingsBox).not.toBeNull()
   expect(saveBtnBox).not.toBeNull()
-  const asideRight = asideCardBox!.x + asideCardBox!.width
+  const formRight = settingsBox!.x + settingsBox!.width
   const saveRight = saveBtnBox!.x + saveBtnBox!.width
-  expect(Math.abs(saveRight - asideRight)).toBeLessThanOrEqual(1.5)
+  expect(Math.abs(saveRight - formRight)).toBeLessThanOrEqual(1.5)
 
   // 3b. Two-line Switch rows on /demo/settings vertically center the Switch.
   const switchRow = page.locator('[data-slot="field"]', { hasText: "Daily summary digest" }).first()
@@ -495,47 +495,33 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
   ).toBeLessThanOrEqual(1.5)
 
   // 4. FormBar Cancel and Create item buttons have equal heights on /demo/items/new,
-  // and the Create form pairs with a visible sticky aside (no right-hand void).
+  // and the Create form fills the page (no right-hand void).
   await page.goto("/demo/items/new")
   await page.waitForLoadState("networkidle")
-  const [cancelBox, createBox, createAsideBox] = await Promise.all([
+  const [cancelBox, createBox, createFormBox] = await Promise.all([
     page.getByRole("link", { name: "Cancel" }).boundingBox(),
     page.getByRole("button", { name: "Create item" }).boundingBox(),
-    page.locator('aside [data-slot="card"]').first().boundingBox(),
+    page.locator('[data-slot="form-grid"]').boundingBox(),
   ])
   expect(cancelBox).not.toBeNull()
   expect(createBox).not.toBeNull()
-  expect(createAsideBox).not.toBeNull()
+  expect(createFormBox).not.toBeNull()
   expect(Math.abs(cancelBox!.height - createBox!.height)).toBeLessThanOrEqual(0.5)
   expect(
     Math.abs(
       createBox!.x +
         createBox!.width -
-        (createAsideBox!.x + createAsideBox!.width)
+        (createFormBox!.x + createFormBox!.width)
     )
   ).toBeLessThanOrEqual(1.5)
 
-  // 4b. Edit form (/demo/items/item-010/edit) also pairs with sticky Record & changes
-  // aside aligned to FormBar and displays clear description diffs (never "updated → edited").
+  // 4b. An edited field on /demo/items/item-010/edit says what it was.
   await page.goto("/demo/items/item-010/edit")
   await page.waitForLoadState("networkidle")
-  const [editAsideBox, editSaveBox] = await Promise.all([
-    page.locator('aside [data-slot="card"]').first().boundingBox(),
-    page.getByRole("button", { name: "Save changes" }).boundingBox(),
-  ])
-  expect(editAsideBox).not.toBeNull()
-  expect(editSaveBox).not.toBeNull()
-  expect(
-    Math.abs(
-      editSaveBox!.x +
-        editSaveBox!.width -
-        (editAsideBox!.x + editAsideBox!.width)
-    )
-  ).toBeLessThanOrEqual(1.5)
   await page.getByLabel("Description").fill("Updated operational summary")
-  const editAsideText = await page.locator("aside").first().innerText()
-  expect(editAsideText).toContain("Updated operational summary")
-  expect(editAsideText).not.toContain("updated → edited")
+  await expect(
+    page.locator('[data-name="description"] [data-slot="field-was"]')
+  ).toContainText(/^Was Managed/)
 
   // 5. Warm route navigation does not blink PageFrame with opacity-0 animation,
   // and animate-skeleton-in enforces the 150ms CSS reveal delay (both fill-mode).
@@ -797,12 +783,10 @@ test("DateRangeField renders unified single-month calendar with left-rail preset
   // Single calendar widget (1 month header, not 2 side-by-side calendars).
   await expect(rangeCal.locator('[data-slot="calendar-header"]')).toHaveCount(1)
 
-  // Preset stages draft; Apply commits and closes (no Clear/Cancel buttons in rail).
+  // A ready-made range applies and closes at once (no Clear/Cancel buttons in rail).
   await expect(rangeCal.getByRole("button", { name: "Clear", exact: true })).toHaveCount(0)
   await expect(rangeCal.getByRole("button", { name: "Cancel", exact: true })).toHaveCount(0)
   await rangeCal.getByRole("button", { name: "Last 7d", exact: true }).click()
-  await expect(rangeCal).toBeVisible()
-  await rangeCal.getByRole("button", { name: "Apply", exact: true }).click()
   await expect(rangeCal).toHaveCount(0)
   await expect(trigger).toContainText("Nov 12 – 18, 2026")
 })
@@ -959,7 +943,7 @@ test("Table chrome: filters-only top strip, tight bottom pager, header right-cli
   await expect(colsMenu).toBeVisible()
   await expect(colsMenu).toContainText("Show columns")
   const menuItemFont = await colsMenu
-    .locator("label")
+    .locator('[role="checkbox"]')
     .first()
     .evaluate((el) => getComputedStyle(el).fontSize)
   const filterFont = await page
@@ -1011,8 +995,8 @@ test("Table chrome: filters-only top strip, tight bottom pager, header right-cli
   // One filter set is enough for Reset.
   await expect(page.locator('[data-slot="filter-reset"]')).toBeVisible()
 
-  // Category dropdown (4 options -> no search, a menu as wide as its longest option, flush-left options,
-  // right tick after counter when selected, no Clear footer inside widget).
+  // Category dropdown (4 options -> no search, a menu as wide as its longest option,
+  // no Clear footer inside widget).
   await page.locator("#demo-items-category").click()
   const catList = page.locator('[data-slot="select-content"][data-open]')
   await expect(catList).toBeVisible()
@@ -1042,21 +1026,19 @@ test("Table chrome: filters-only top strip, tight bottom pager, header right-cli
   expect(clearInsets.right).toBe(clearInsets.top)
   expect(clearInsets.right).toBe(clearInsets.bottom)
 
-  // Reopen Category: selected item draws its tick on the right, after the counter.
-  await page.locator("#demo-items-category").click()
-  const billingTick = await page
-    .locator(
-      '[data-slot="select-content"][data-open] [role="option"][aria-selected="true"]'
-    )
-    .evaluate((opt) => {
-      const count = opt.querySelector<HTMLElement>(".tabular-nums")!
-      const tick = opt.querySelector<SVGElement>("svg")!
-      return {
-        countRight: count.getBoundingClientRect().right,
-        tickLeft: tick.getBoundingClientRect().left,
-      }
-    })
-  expect(billingTick.tickLeft).toBeGreaterThanOrEqual(billingTick.countRight)
+  // A filter's list stays open for more picks; the ticked box is at the left,
+  // the count at the right.
+  const billing = await catList
+    .locator('[role="option"][aria-selected="true"]')
+    .evaluate((opt) => ({
+      box: opt
+        .querySelector('[data-slot="option-checkbox"]')!
+        .getBoundingClientRect().right,
+      label: opt.querySelector(".truncate")!.getBoundingClientRect(),
+      count: opt.querySelector(".tabular-nums")!.getBoundingClientRect().left,
+    }))
+  expect(billing.box).toBeLessThan(billing.label.left)
+  expect(billing.count).toBeGreaterThan(billing.label.left)
   await page.keyboard.press("Escape")
 
   await expect(page.locator("#demo-items-category")).toContainText("Billing")
@@ -1096,7 +1078,7 @@ test("Table chrome: filters-only top strip, tight bottom pager, header right-cli
   const updatedCal = page.locator('[data-slot="unified-calendar"]')
   await expect(updatedCal).toBeVisible()
   await updatedCal.getByRole("button", { name: "Last 7d", exact: true }).click()
-  await updatedCal.getByRole("button", { name: "Apply", exact: true }).click()
+  await expect(updatedCal).toHaveCount(0)
   await expect(page.locator("#demo-items-updated")).toContainText("Nov 29 – Dec 05, 2026")
   const dateTruncated = await page.locator("#demo-items-updated .truncate").evaluate(
     (el) => el.scrollWidth > el.clientWidth + 1

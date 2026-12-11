@@ -15,6 +15,8 @@ import {
 } from "@/components/ui/input-group"
 import { ChevronDownIcon, XIcon, CheckIcon } from "lucide-react"
 
+import { TOUCH_FIELD } from "@/lib/touch-field"
+
 const Combobox = ComboboxPrimitive.Root
 
 function ComboboxValue({ ...props }: ComboboxPrimitive.Value.Props) {
@@ -67,7 +69,7 @@ function ComboboxInput({
   groupRef?: React.Ref<HTMLDivElement>
 }) {
   return (
-    <InputGroup ref={groupRef} className={cn("w-auto", className)}>
+    <InputGroup ref={groupRef} className={cn("w-auto", TOUCH_FIELD, className)}>
       <ComboboxPrimitive.Input
         render={<InputGroupInput disabled={disabled} />}
         {...props}
@@ -122,7 +124,7 @@ function ComboboxContent({
             data-slot="combobox-content"
             data-chips={!!anchor}
             className={cn(
-              "group/combobox-content relative max-h-(--available-height) w-(--anchor-width) max-w-(--available-width) min-w-(--anchor-width) origin-(--transform-origin) overflow-hidden rounded-lg bg-popover text-popover-foreground shadow-popup ring-1 ring-foreground/10 transition-[opacity,translate,scale] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] data-[chips=true]:min-w-(--anchor-width) *:data-[slot=input-group]:m-1 *:data-[slot=input-group]:mb-0 *:data-[slot=input-group]:h-8 *:data-[slot=input-group]:border-input/30 *:data-[slot=input-group]:bg-input/30 *:data-[slot=input-group]:shadow-none data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:pointer-events-none data-ending-style:scale-95 data-ending-style:opacity-0 data-[side=bottom]:data-starting-style:-translate-y-1 data-[side=bottom]:data-ending-style:-translate-y-1 data-[side=top]:data-starting-style:translate-y-1 data-[side=top]:data-ending-style:translate-y-1 data-[side=left]:data-starting-style:translate-x-1 data-[side=left]:data-ending-style:translate-x-1 data-[side=right]:data-starting-style:-translate-x-1 data-[side=right]:data-ending-style:-translate-x-1",
+              "group/combobox-content relative max-h-(--available-height) w-(--anchor-width) max-w-(--available-width) min-w-(--anchor-width) origin-(--transform-origin) overflow-hidden rounded-lg bg-popover text-popover-foreground shadow-popup ring-1 transition-[opacity,translate,scale] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] data-[chips=true]:min-w-(--anchor-width) *:data-[slot=input-group]:m-1 *:data-[slot=input-group]:mb-0 *:data-[slot=input-group]:h-8 *:data-[slot=input-group]:border-input/30 *:data-[slot=input-group]:bg-input/30 *:data-[slot=input-group]:shadow-none data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:pointer-events-none data-ending-style:scale-95 data-ending-style:opacity-0 data-[side=bottom]:data-starting-style:-translate-y-1 data-[side=bottom]:data-ending-style:-translate-y-1 data-[side=top]:data-starting-style:translate-y-1 data-[side=top]:data-ending-style:translate-y-1 data-[side=left]:data-starting-style:translate-x-1 data-[side=left]:data-ending-style:translate-x-1 data-[side=right]:data-starting-style:-translate-x-1 data-[side=right]:data-ending-style:-translate-x-1",
               className
             )}
             {...props}
@@ -139,7 +141,7 @@ function ComboboxList({ className, ...props }: ComboboxPrimitive.List.Props) {
       data-slot="widget-scroll"
       className="relative flex min-h-0 flex-col"
     >
-      <ScrollAreaPrimitive.Viewport className="no-scrollbar max-h-[min(calc(--spacing(72)---spacing(9)),calc(var(--available-height)---spacing(9)))] min-h-0 overflow-y-auto overscroll-contain outline-none data-[has-overflow-y]:pr-2">
+      <ScrollAreaPrimitive.Viewport className="no-scrollbar max-h-[min(--spacing(69.5),calc(var(--available-height)---spacing(9)))] min-h-0 scroll-fade-y [--scroll-fade-reveal:--spacing(3)] [--scroll-fade-size:--spacing(3)] overflow-y-auto overscroll-contain outline-none data-[has-overflow-y]:pr-2">
         <ScrollAreaPrimitive.Content className="min-w-0">
           <ComboboxPrimitive.List
             data-slot="combobox-list"

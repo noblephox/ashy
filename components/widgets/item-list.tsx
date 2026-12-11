@@ -1,14 +1,15 @@
 import type { LucideIcon } from "lucide-react"
-import { ChevronRightIcon } from "lucide-react"
 
+import { CutText } from "@/components/kit/cut-text"
 import { RowLink } from "@/components/kit/row-link"
+import { CARD_BLEED, CARD_INSET } from "@/components/widgets/ranked-list"
 import { safeHref } from "@/lib/safe-href"
 import { cn } from "@/lib/utils"
 
 /**
- * A short list of things coming up or waiting: an icon tile, a title, a
- * line under it, and a figure or a chevron at the end. With `href` the
- * whole row opens that page. Three to six rows.
+ * A short list of things coming up or waiting, in hairline rows: an icon, a
+ * title, a line under it, and a figure at the end. With `href` the whole row
+ * opens that page. Three to six rows.
  */
 export function ItemList({
   label,
@@ -33,7 +34,7 @@ export function ItemList({
     <ul
       aria-label={label}
       data-slot="item-list"
-      className={cn("flex flex-col gap-2", className)}
+      className={cn("divide-y border-t", CARD_BLEED, className)}
     >
       {items.map((item) => {
         const href = safeHref(item.href)
@@ -41,20 +42,20 @@ export function ItemList({
           <li
             key={item.key}
             className={cn(
-              "relative flex items-center gap-3 rounded-lg border px-3 py-2",
-              href &&
-                "cursor-pointer transition-colors hover:bg-table-tint has-[[data-row-link]:focus-visible]:bg-table-tint"
+              "flex items-center gap-3 py-2.5",
+              CARD_INSET,
+              href && "row-host"
             )}
           >
             {href ? <RowLink href={href} label={`Open ${item.title}`} /> : null}
-            <span
+            <item.icon
               aria-hidden
-              className="grid size-9 shrink-0 place-items-center rounded-md border bg-background text-muted-foreground"
-            >
-              <item.icon className="size-4" />
-            </span>
+              className="size-4 shrink-0 text-muted-foreground"
+            />
             <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-medium">{item.title}</div>
+              <CutText as="div" className="text-sm font-medium">
+                {item.title}
+              </CutText>
               {item.detail ? (
                 <div className="truncate text-xs text-muted-foreground">
                   {item.detail}
@@ -62,15 +63,7 @@ export function ItemList({
               ) : null}
             </div>
             {item.value ? (
-              <div className="shrink-0 text-sm font-medium tabular-nums">
-                {item.value}
-              </div>
-            ) : null}
-            {href ? (
-              <ChevronRightIcon
-                aria-hidden
-                className="size-4 shrink-0 text-muted-foreground"
-              />
+              <div className="shrink-0 text-sm font-medium tabular-nums">{item.value}</div>
             ) : null}
           </li>
         )

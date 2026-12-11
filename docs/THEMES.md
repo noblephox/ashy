@@ -35,8 +35,8 @@ app/globals.css   → Tailwind v4 + tw-animate-css + Base UI state variants + @t
 ### Key Token Groups
 1. **Surfaces & text**: `--background`, `--foreground`, `--card`, `--card-foreground`, `--popover`, `--popover-foreground`, `--sidebar`, `--sidebar-foreground`.
 2. **Interactive roles**: `--primary` / `--primary-foreground`, `--secondary` / `--secondary-foreground`, `--muted` / `--muted-foreground`, `--accent` / `--accent-foreground`, `--destructive`, `--border`, `--input`, `--ring`.
-3. **Charts**: `--chart-1`..`--chart-5` (5 distinct, mode-adapted series colors) + `--chart-value` (guaranteed high-contrast line/dot stroke on both light and dark cards).
-4. **Semantic status tones (`app/kit.css`)**: `--ok`/`--ok-fg`/`--ok-bg`, `--info`/`--info-fg`/`--info-bg`, `--warn`/`--warn-fg`/`--warn-bg`, `--danger-fg`/`--danger-bg`.
+3. **Charts**: `--chart-1`..`--chart-5` (5 distinct, mode-adapted series colors) + `--chart-value`, the ink charts are drawn in. A theme does not set it: `app/kit.css` derives it from the theme's `--chart-1` (its hue, at a fixed lightness and capped strength), so it stays readable and never looks like a status colour.
+4. **Semantic status tones (`app/kit.css`, the same in every theme; a theme must not set them)**: `--ok`/`--ok-fg`/`--ok-bg`, `--info`/`--info-fg`/`--info-bg`, `--warn`/`--warn-fg`/`--warn-bg`, `--danger-fg`/`--danger-bg`.
 5. **Typography & shape**: `--radius`, `--theme-font-sans`, `--theme-font-heading`, `--theme-font-mono`, `--theme-font-serif`.
 
 ### Third-Party Components Follow Automatically
@@ -94,7 +94,6 @@ All **12 ready-to-use themes** are live-previewable side-by-side in both Light a
      --chart-3: oklch(0.58 0.15 245);
      --chart-4: oklch(0.46 0.13 215);
      --chart-5: oklch(0.72 0.12 185);
-     --chart-value: oklch(0.52 0.16 215);
      --sidebar-primary: oklch(0.52 0.16 215);
      --sidebar-primary-foreground: oklch(0.985 0.01 215);
      --sidebar-ring: oklch(0.62 0.14 215);
@@ -109,7 +108,6 @@ All **12 ready-to-use themes** are live-previewable side-by-side in both Light a
      --chart-3: oklch(0.68 0.16 245);
      --chart-4: oklch(0.82 0.11 200);
      --chart-5: oklch(0.64 0.14 230);
-     --chart-value: oklch(0.74 0.15 210);
      --sidebar-primary: oklch(0.72 0.15 210);
      --sidebar-primary-foreground: oklch(0.16 0.03 215);
      --sidebar-ring: oklch(0.62 0.14 210);
@@ -122,5 +120,4 @@ All **12 ready-to-use themes** are live-previewable side-by-side in both Light a
 ### Contrast Checklist for Custom Themes
 - `--primary-foreground` on `--primary`: **≥ 4.5:1** in both Light and Dark (also powers `Switch` thumb!).
 - `--muted-foreground` on `--muted` and `--card`: **≥ 4.5:1** (keep light `L ≤ 0.54`, dark `L ≥ 0.70`).
-- `--chart-value` on `--card`: clearly legible as a 2px line (avoid light `L > 0.72` on white cards).
 - If `--primary` sits in the orange range (`H ≈ 30–55`), override `--warn` / `--warn-fg` / `--warn-bg` to a distinct yellow (`H ≈ 88–92`), as `orange` does.

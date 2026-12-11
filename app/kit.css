@@ -50,8 +50,9 @@
   --shell-line: var(--border);
   --backdrop: oklch(0 0 0 / 0.22);
   --popup-shadow:
-    0 10px 30px -8px oklch(0 0 0 / 0.16), 0 2px 8px -2px oklch(0 0 0 / 0.08);
+    0 16px 48px -8px oklch(0 0 0 / 0.22), 0 4px 16px -2px oklch(0 0 0 / 0.12);
   --toast-shadow: 0 2px 10px -2px oklch(0 0 0 / 0.12);
+  --popup-edge: 6%;
   --ok: oklch(0.56 0.13 155);
   --ok-fg: oklch(0.44 0.11 155);
   --ok-bg: oklch(0.56 0.13 155 / 0.1);
@@ -69,8 +70,10 @@
   --shell-line: color-mix(in oklch, var(--foreground) 11%, var(--background));
   --backdrop: oklch(0 0 0 / 0.58);
   --popup-shadow:
-    0 16px 40px -8px oklch(0 0 0 / 0.65), 0 4px 12px -2px oklch(0 0 0 / 0.45);
+    0 12px 32px -4px oklch(0 0 0 / 0.5), 0 4px 12px 0 oklch(0 0 0 / 0.35);
   --toast-shadow: 0 4px 12px -4px oklch(0 0 0 / 0.45);
+  /* Plain: the shadow alone lifts a popup off the table under it. */
+  --popup-edge: 0%;
   --ok: oklch(0.76 0.15 155);
   --ok-fg: oklch(0.84 0.13 155);
   --ok-bg: oklch(0.76 0.15 155 / 0.15);
@@ -82,6 +85,46 @@
   --info-bg: oklch(0.72 0.13 245 / 0.15);
   --danger-fg: oklch(0.79 0.15 22);
   --danger-bg: color-mix(in oklch, var(--destructive) 16%, transparent);
+}
+
+/* The edge of everything that floats (lists, menus, dialogs, sheets, the bulk
+   bar, toasts), in one place: whatever casts a popup's shadow wears it, drawn
+   with a ring or with a border. Unlayered, so it wins over either's own colour. */
+.shadow-popup,
+.shadow-toast:not(:focus-visible) {
+  --tw-ring-color: color-mix(
+    in oklch,
+    var(--foreground) var(--popup-edge),
+    transparent
+  );
+  border-color: var(--tw-ring-color);
+}
+
+/* In the dark what floats is a step brighter than the cards under it, and the
+   fills used inside it (a hovered option, a switch's track) step up with it.
+   Derived, so every theme gets it. */
+.dark,
+.dark[data-theme] {
+  --popover: color-mix(in oklch, var(--card) 94%, var(--foreground));
+}
+.dark .shadow-popup {
+  --accent: color-mix(in oklch, var(--popover) 92%, var(--foreground));
+  --muted: color-mix(in oklch, var(--popover) 93%, var(--foreground));
+}
+
+/* The chart ink: the theme's hue, taken from its lead chart colour, at a fixed
+   lightness and capped chroma. However saturated a theme is, its ink stays far
+   from the status colours and legible on a card. `[data-theme]` is there so
+   that a theme block cannot override it (tests/theme-colours.test.ts). */
+:root,
+[data-theme],
+.light,
+.light[data-theme] {
+  --chart-value: oklch(from var(--chart-1) 0.45 min(c, 0.08) h);
+}
+.dark,
+.dark[data-theme] {
+  --chart-value: oklch(from var(--chart-1) 0.84 min(c, 0.05) h);
 }
 
 @layer base {
@@ -596,9 +639,6 @@
       ),
     [data-slot="table-row"]:not([data-multiline])
       > [data-slot="table-cell"]
-      > [data-cell-wrap="clamp-2"]:not(:has(> .cell-line)),
-    [data-slot="table-row"]:not([data-multiline])
-      > [data-slot="table-cell"]
       > [data-cell-wrap="clamp-2"]
       > .cell-line
       > :not([data-slot="badge"], [data-slot="tag"], [data-slot="row-menu"]),
@@ -678,6 +718,91 @@ body:is([data-has-form-bar], [data-has-bulk-bar])
   cursor: default;
 }
 
+/* Select Mode's checkbox column. Every other column's width subtracts
+   `--select-col` (table-columns.ts), so the names slide over and back with
+   this one length, at the bulk bar's pace. It starts at 4px, not 0: the name
+   column loses its edge padding (16px to 12px) as the new column comes in
+   beside it, so the names leave from where they stood. */
+@property --select-col {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+[data-slot="table"]:has([data-cell="select"]) {
+  --select-col: 2.5rem;
+}
+[data-slot="table"][data-select-slide="in"] {
+  animation: select-col-in 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-slot="table"][data-select-slide="out"] {
+  --select-col: 0.25rem;
+  animation: select-col-out 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-select-slide="in"] [data-select-hit] {
+  animation: select-box-in 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-select-slide="out"] [data-select-hit] {
+  animation: select-box-out 150ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+/* The phone list: the box's own track opens and closes. */
+[data-select-slide="in"] > li > [data-select-box] {
+  animation: select-track-in 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-select-slide="out"] > li > [data-select-box] {
+  animation: select-track-out 150ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes select-col-in {
+  from {
+    --select-col: 0.25rem;
+  }
+}
+@keyframes select-col-out {
+  from {
+    --select-col: 2.5rem;
+  }
+}
+@keyframes select-box-in {
+  from {
+    opacity: 0;
+    clip-path: inset(0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes select-box-out {
+  from {
+    clip-path: inset(0);
+  }
+  to {
+    opacity: 0;
+    clip-path: inset(0);
+  }
+}
+/* The row's 12px column gap closes with it. */
+@keyframes select-track-in {
+  from {
+    width: 0;
+    margin-inline-end: -0.75rem;
+    opacity: 0;
+  }
+  to {
+    width: 1rem;
+    margin-inline-end: 0;
+  }
+}
+@keyframes select-track-out {
+  from {
+    width: 1rem;
+    margin-inline-end: 0;
+  }
+  to {
+    width: 0;
+    margin-inline-end: -0.75rem;
+    opacity: 0;
+  }
+}
+
 /* Two-line clamp for wrapped cells without breaking .cell-line flex alignment
    or WebKit text-box-trim optical centring. */
 [data-cell-wrap="clamp-2"]:not(:has(> .cell-line)) {
@@ -692,6 +817,29 @@ body:is([data-has-form-bar], [data-has-bulk-bar])
   max-height: 3rem;
   overflow: hidden;
   overflow-wrap: anywhere;
+}
+
+/* The dots of cut text take the colour and size of the element that cuts it:
+   so a cell's one run of text cuts itself, not the cell's wrapper. (The
+   padding keeps descenders inside the clip, as for `.truncate` above.) */
+[data-cell-wrap="truncate"]
+  > :is(span, time):only-child:not(
+    .inline-flex,
+    .inline-block,
+    .inline-grid,
+    [data-slot="badge"],
+    [data-slot="tag"],
+    [data-slot="entity-chip"]
+  ) {
+  display: block;
+  overflow: hidden;
+  padding-block: 0.25rem;
+  margin-block: -0.25rem;
+  text-overflow: ellipsis;
+  text-overflow: "...";
+}
+[data-cell-wrap="clamp-2"]:has(> .text-muted-foreground:only-child) {
+  color: var(--muted-foreground);
 }
 
 /* When Select Mode reveals the checkbox column, wrapped table cells tighten to
@@ -750,6 +898,14 @@ body:is([data-has-form-bar], [data-has-bulk-bar])
     [data-slot="main-aside"]
   ) {
   margin-top: -0.5rem;
+}
+
+/* Phones have one gap: between blocks and cards it is the page's side margin
+   (16px, PAGE_CONTAINER), so a block gap (gap-6) in a page gives way to it. */
+@media (width < 40rem) {
+  [data-slot="page"] .gap-6 {
+    gap: 1rem;
+  }
 }
 
 /* Cut-off text ends in three dots, never the single ellipsis character.

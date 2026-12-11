@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { num } from "@/lib/format"
+import { TOUCH_SELECT } from "@/lib/touch-field"
 import { cn } from "@/lib/utils"
 
 export type SelectFieldOption<V extends string = string> = {
@@ -39,7 +40,9 @@ export type SelectFieldOption<V extends string = string> = {
 }
 
 /**
- * THE single-value dropdown (docs/DESIGN_GUIDELINES.md §6 Dropdowns):
+ * THE single-value dropdown (docs/DESIGN_GUIDELINES.md §6 Dropdowns). As a
+ * filter it is only for what truly takes one value (a preset, a chart's
+ * metric): a filter by status, region, owner... is a `MultiSelect`.
  * - Flush-left labels (no left tick padding) + subtle selected tint +
  *   flush-right muted hints with a trailing check icon after the hint when selected.
  * - Inside a `FilterField` (or with >6 options): uses a popover listbox. In
@@ -214,7 +217,10 @@ export function SelectField<V extends string = string>({
             }}
             className={cn(
               "flex w-fit min-w-0 cursor-pointer items-center justify-between gap-1.5 rounded-lg border border-input bg-background py-0 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40",
-              !field && "data-[size=default]:h-8 data-[size=sm]:h-7",
+              !field && [
+                "data-[size=default]:h-8 data-[size=sm]:h-7",
+                TOUCH_SELECT,
+              ],
               mono && "font-mono",
               active &&
                 !field &&
@@ -355,12 +361,13 @@ export function SelectField<V extends string = string>({
                                     : option.hint}
                                 </span>
                               ) : null}
-                              {selected ? (
-                                <CheckIcon
-                                  className="size-3.5 shrink-0 text-foreground"
-                                  aria-hidden
-                                />
-                              ) : null}
+                              {/* Its place is kept, so every hint ends in
+                                  one column. */}
+                              <span className="flex size-3.5 shrink-0" aria-hidden>
+                                {selected ? (
+                                  <CheckIcon className="size-3.5" />
+                                ) : null}
+                              </span>
                             </span>
                           ) : null}
                         </button>

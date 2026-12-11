@@ -1,5 +1,6 @@
 "use client"
 
+import { CardStack } from "@/components/kit/layout"
 import { useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { RotateCcwIcon } from "lucide-react"
@@ -15,6 +16,8 @@ import type {
   DayHealthCell,
   ReportStream,
 } from "@/app/demo/_lib/fleet-types"
+import { LEVELS } from "@/app/demo/_lib/levels"
+import { DEMO_NOW } from "@/app/demo/_lib/store"
 import { BulkButton } from "@/components/kit/bulk-bar"
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
 import { SetCrumb } from "@/components/kit/crumbs"
@@ -32,20 +35,21 @@ import {
 } from "@/components/ui/tooltip"
 import { toast } from "@/components/ui/toast"
 import { useRowSelection } from "@/hooks/use-row-selection"
-import { decimal, formatNumber, plural } from "@/lib/format"
+import { day, decimal, formatNumber, plural } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 const DAY_TONE: Record<DayHealthCell["status"], string> = {
-  ok: "bg-ok",
+  // Grey, as in every chart: colour is for what went wrong.
+  ok: "bg-muted-foreground/60",
   warn: "bg-warn",
   danger: "bg-destructive",
   none: "bg-muted",
 }
 
 const DAY_LABEL: Record<DayHealthCell["status"], string> = {
-  ok: "Normal",
-  warn: "Warning",
-  danger: "Critical",
+  ok: LEVELS.ok.label,
+  warn: LEVELS.warn.label,
+  danger: LEVELS.danger.label,
   none: "No data",
 }
 
@@ -70,8 +74,8 @@ export function DayStrip({
     )
   }
 
-  const firstDate = days[0]?.date ?? ""
-  const lastDate = days[days.length - 1]?.date ?? ""
+  const firstDate = day(days[0]?.date, DEMO_NOW)
+  const lastDate = day(days[days.length - 1]?.date, DEMO_NOW)
 
   return (
     <div className={cn("grid min-w-0 gap-2.5", className)}>
@@ -82,7 +86,13 @@ export function DayStrip({
           className="grid auto-cols-fr grid-flow-col gap-1"
         >
           {days.map((cell) => {
-            const summary = `${cell.date}: ${DAY_LABEL[cell.status]} — ${plural(cell.total, "run")}${cell.critical > 0 ? `, ${cell.critical} critical` : ""}${cell.warn > 0 ? `, ${cell.warn} warning` : ""}`
+            const date = day(cell.date, DEMO_NOW)
+            const counts = [
+              plural(cell.total, "execution"),
+              cell.critical > 0 ? `${cell.critical} critical` : null,
+              cell.warn > 0 ? `${cell.warn} warning` : null,
+            ].filter(Boolean)
+            const summary = `${date}: ${DAY_LABEL[cell.status]}, ${counts.join(", ")}`
             return (
               <Tooltip key={cell.date}>
                 <TooltipTrigger
@@ -100,15 +110,10 @@ export function DayStrip({
                 />
                 <TooltipContent side="top">
                   <div className="grid gap-0.5 tabular-nums">
-                    <span className="font-mono font-medium">{cell.date}</span>
-                    <span>
-                      {DAY_LABEL[cell.status]} · {plural(cell.total, "run")}
+                    <span className="font-medium">
+                      {date} · {DAY_LABEL[cell.status]}
                     </span>
-                    {cell.critical > 0 || cell.warn > 0 ? (
-                      <span>
-                        {cell.critical} critical · {cell.warn} warning
-                      </span>
-                    ) : null}
+                    <span>{counts.join(" · ")}</span>
                   </div>
                 </TooltipContent>
               </Tooltip>
@@ -118,10 +123,13 @@ export function DayStrip({
       </TooltipProvider>
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span className="font-mono tabular-nums">{firstDate}</span>
-        <div className="flex flex-wrap items-center gap-3">
+        <span className="tabular-nums">{firstDate}</span>
+        <div className="flex flex-wrap items-center gap-4">
           <span className="inline-flex items-center gap-1.5">
-            <span className="size-2 rounded-xs bg-ok" aria-hidden />
+            <span
+              className="size-2 rounded-xs bg-muted-foreground/60"
+              aria-hidden
+            />
             Normal
           </span>
           <span className="inline-flex items-center gap-1.5">
@@ -133,7 +141,7 @@ export function DayStrip({
             Critical
           </span>
         </div>
-        <span className="font-mono tabular-nums">{lastDate}</span>
+        <span className="tabular-nums">{lastDate}</span>
       </div>
     </div>
   )
@@ -167,7 +175,7 @@ const STREAM_COLUMNS: Columns<ReportStream> = [
     accessorKey: "level",
     header: "Level",
     meta: {
-      width: "w-28",
+      width: "fit",
       priority: 1,
     },
     cell: ({ row }) => (
@@ -247,6 +255,15 @@ export function ReportGroupScreen({ report }: { report: GroupReportPayload }) {
 
   const criticalCount = streams.filter((s) => s.level === "critical").length
   const warnCount = streams.filter((s) => s.level === "warn").length
+  // The second fact under a level's count: the most errors among its streams.
+  const worst = (level: ReportStream["level"]) => {
+    const rates = streams
+      .filter((s) => s.level === level)
+      .map((s) => s.errorRate24h)
+    return rates.length
+      ? `Up to ${decimal(Math.max(...rates), 2)}% errors`
+      : "None now"
+  }
   const okCount = streams.filter((s) => s.level === "ok").length
 
   return (
@@ -259,7 +276,7 @@ export function ReportGroupScreen({ report }: { report: GroupReportPayload }) {
         meta={
           <>
             <StatusBadge look={statusOf(GROUP_STATUS_MAP, group.status)} />
-            <Tag>{group.region}</Tag>
+            <Tag>{group.region === "ALL" ? "All regions" : group.region}</Tag>
             <fleetEntities.Chip to={{ kind: "policy", id: group.policyId }}>
               {group.policyName}
             </fleetEntities.Chip>
@@ -267,37 +284,39 @@ export function ReportGroupScreen({ report }: { report: GroupReportPayload }) {
         }
       />
 
-      <StatGrid>
-        <Stat
-          label="Member streams"
-          value={formatNumber(streams.length)}
-          hint={`${formatNumber(okCount)} normal`}
-        />
-        <Stat
-          label="Critical"
-          value={formatNumber(criticalCount)}
-          hint="Breaching policy"
-        />
-        <Stat
-          label="Warning"
-          value={formatNumber(warnCount)}
-          hint="Elevated drift"
-        />
-        <Stat
-          label="Group health"
-          value={`${decimal(group.healthPct, 1)}%`}
-          hint="30-day uptime"
-        />
-      </StatGrid>
+      <CardStack>
+        <StatGrid>
+          <Stat
+            label="Member streams"
+            value={formatNumber(streams.length)}
+            hint={okCount ? `${formatNumber(okCount)} normal` : "None normal"}
+          />
+          <Stat
+            label="Critical"
+            value={formatNumber(criticalCount)}
+            hint={worst("critical")}
+          />
+          <Stat
+            label="Warning"
+            value={formatNumber(warnCount)}
+            hint={worst("warn")}
+          />
+          <Stat
+            label="Group health"
+            value={`${decimal(group.healthPct, 1)}%`}
+            hint="30-day average"
+          />
+        </StatGrid>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>30-day health calendar</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <DayStrip days={days} label={`${group.name} 30-day health`} />
-        </CardContent>
-      </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>30-day health calendar</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <DayStrip days={days} label={`${group.name} 30-day health`} />
+          </CardContent>
+        </Card>
+      </CardStack>
 
       <Section title="Member streams">
         <DataTable<ReportStream>

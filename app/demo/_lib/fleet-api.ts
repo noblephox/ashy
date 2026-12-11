@@ -32,6 +32,7 @@ export function createFleetApi(fetcher: Fetcher) {
       level?: string
       region?: string
       group?: string
+      groupMatch?: string
       source?: string
       unjudged?: boolean
       sort?: string
@@ -151,6 +152,7 @@ export function createFleetApi(fetcher: Fetcher) {
         total: number
         page: number
         pageSize: number
+        facets: Record<"region" | "severity", Record<string, number>>
       }>(`/fleet/system/events${qs(params)}`),
 
     systemAudit: (params: {
@@ -164,6 +166,7 @@ export function createFleetApi(fetcher: Fetcher) {
         total: number
         page: number
         pageSize: number
+        facets: Record<"resourceType", Record<string, number>>
       }>(`/fleet/system/audit${qs(params)}`),
   }
 }

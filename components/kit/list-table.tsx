@@ -3,19 +3,27 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 
 import { BulkBar, tableHome } from "@/components/kit/bulk-bar"
+import { contentWidth } from "@/components/kit/cell-width"
 import {
   ColumnsContextMenu,
   TableFooter,
   TableStrip,
+  type ColumnsMenuPoint,
 } from "@/components/kit/columns-menu"
+import { cutTextTitles } from "@/components/kit/cut-text"
 import { RowAction, RowLink } from "@/components/kit/row-link"
 import {
+  RowSelectContext,
   SelectCell,
   SelectHead,
   SelectRowCheckbox,
+  useSelectSlide,
 } from "@/components/kit/row-select"
 import {
+  buildColumnWidthCss,
   buildTableBudgetCss,
+  columnCellPx,
+  columnHeadPx,
   columnHeadStyle,
   columnWrapContentClass,
   parseLegacyResponsiveVisibility,
@@ -44,6 +52,7 @@ import {
   useColumnVisibility,
   type ColumnOption,
 } from "@/hooks/use-column-visibility"
+import { useColumnWidthsSeen } from "@/hooks/use-column-widths-seen"
 import { useTableColumnBudget } from "@/hooks/use-table-column-budget"
 import type { RowSelection } from "@/hooks/use-row-selection"
 import { safeHref } from "@/lib/safe-href"
@@ -60,18 +69,19 @@ export type ListColumn<T> = {
   priority?: ColumnPriority
   /** Cell wrapping in normal mode; tightens to single-line truncate in Select Mode. */
   wrap?: ColumnWrap
-  /** Optional width utility class (e.g. "w-28", "min-w-44 max-w-xs"). */
+  /**
+   * `"fit"`: as wide as its head and the widest cell on the page (text, Tag,
+   * StatusBadge, EntityChip, NameLine, Time; components/kit/cell-width.ts).
+   * Or a width class ("w-28"), never narrower than that. None: the column is
+   * flexible and takes the room left.
+   */
   width?: string
   /** Minimum readable width floor in px enforced by the responsive column budget. */
   minWidth?: number
   /**
-   * A flexible (widthless) column's share of the leftover width; default 1.
-   * `grow: 1.5` on the name column makes it half as wide again as a chip column.
-   *
-   * It moves width between flexible columns; it does not create any. The
-   * others get less, and the table needs room for every column's `minWidth`
-   * at its share (the sum of weights times the largest `minWidth / grow`), so
-   * a heavy weight can hide the lowest-priority column sooner. Keep it small.
+   * A flexible (widthless) column's share of the room no column needs;
+   * default 1. Room that is needed goes by need: each flexible column up to
+   * its widest cell.
    */
   grow?: number
   /** On th and td: widths and responsive hiding, e.g. "hidden lg:table-cell". */
@@ -143,7 +153,9 @@ function nextSort(
  *   phone list is its own rendering), so column controls hide where
  *   `mobileRow` takes over.
  * - `selection` enables Select Mode (right-click or `Shift+F10` / `ContextMenu`
- *   on a row, or the keyboard/touch Select trigger in `TableFooter`): it shows
+ *   on a row, or the keyboard/touch Select trigger in `TableFooter`; with a
+ *   `RowMenu` in the row, right-click opens that and its "Select" item, added
+ *   by the kit, enters Select Mode): it shows
  *   the checkbox column (and a checkbox on each phone row) and opens the
  *   floating BulkBar with `bulkActions` and a `Done` exit button. Nothing
  *   above the table moves. The head has no checkbox: the bar's chip has
@@ -187,6 +199,7 @@ export function ListTable<T>({
   columnsKey,
   defaultHidden,
   filters,
+  steady = Boolean(filters),
   pager,
   rowsPerPage,
   summary,
@@ -245,6 +258,9 @@ export function ListTable<T>({
   /** Above the table (`TableStrip`): a FilterBar. It stays when no
    *  rows match, so the filters that emptied the table can be cleared. */
   filters?: React.ReactNode
+  /** The footer stays when no rows are left. On with `filters`; set it where
+   *  the filters stand outside the table. */
+  steady?: boolean
   /** Center of the bottom controls row: a Pager (`steady` on a filtered list). */
   pager?: React.ReactNode
   /** Right side of the bottom controls row: a `PageSizeSelect` control. */
@@ -290,9 +306,7 @@ export function ListTable<T>({
   className?: string
 }) {
   const [uncontrolledSelectMode, setUncontrolledSelectMode] = useState(false)
-  const [headerMenu, setHeaderMenu] = useState<{ x: number; y: number } | null>(
-    null
-  )
+  const [headerMenu, setHeaderMenu] = useState<ColumnsMenuPoint | null>(null)
   const isSelectModeControlled = controlledSelectMode !== undefined
   const selectModeActive = isSelectModeControlled
     ? controlledSelectMode
@@ -305,9 +319,11 @@ export function ListTable<T>({
     [isSelectModeControlled, onSelectModeChange]
   )
 
-  const showSelectColumn = Boolean(
-    selection && (selectionMode === "always" || selectModeActive)
+  const select = useSelectSlide(
+    Boolean(selection && (selectionMode === "always" || selectModeActive)),
+    selectionMode === "toggle"
   )
+  const showSelectColumn = Boolean(selection && select.mounted)
   const inToggleSelectMode = Boolean(
     selection && selectionMode === "toggle" && selectModeActive
   )
@@ -406,33 +422,76 @@ export function ListTable<T>({
           legacy.alwaysHidden
       )
     })
+  // What the columns hold, worked out from the elements: no DOM, so the
+  // server's first paint has the widths (table-columns.ts).
+  const cellPx = useColumnWidthsSeen(
+    useMemo(() => {
+      const widest: Record<string, number> = {}
+      if (!useFixedLayout) return widest
+      shown.forEach((c, at) => {
+        if (!rows.length || c.cellKind === "menu") return
+        let width = 0
+        for (let index = 0; index < rows.length; index++) {
+          const cell = contentWidth(c.cell(rows[index], { index }))
+          if (cell === null) return
+          width = Math.max(width, cell)
+        }
+        widest[c.id] = columnCellPx(width, at === 0 || at === shown.length - 1)
+      })
+      return widest
+    }, [rows, shown, useFixedLayout])
+  )
+  const sortable = Boolean(onSortChange)
   const budgetItems = useMemo(
     () =>
-      shown.map((c) => ({
-        id: c.id,
-        priority: c.priority,
-        width: c.width,
-        minWidth: c.minWidth,
-        className: c.className,
-        hideable: c.hideable,
-        cellKind: c.cellKind,
-        grow: c.grow,
-      })),
-    [shown]
+      shown.map((c, at) => {
+        const headWidth = contentWidth(c.header, { size: 12, medium: true })
+        return {
+          id: c.id,
+          priority: c.priority,
+          width: c.width,
+          minWidth: c.minWidth,
+          className: c.className,
+          hideable: c.hideable,
+          cellKind: c.cellKind,
+          wrap: c.wrap,
+          grow: c.grow,
+          headPx:
+            headWidth === null
+              ? undefined
+              : columnHeadPx(headWidth, {
+                  sortable: sortable && Boolean(c.sort),
+                  edge: at === 0 || at === shown.length - 1,
+                }),
+          cellPx: cellPx[c.id],
+        }
+      }),
+    [shown, cellPx, sortable]
   )
   const budgetScopeId = useId()
   const budget = useTableColumnBudget(surfaceRef, budgetItems, {
-    selectColumn: showSelectColumn,
     enabled: hasBudgetRules,
   })
-  const ssrBudgetCss = useMemo(
+  const hiddenIds = budget.measured ? budget.hiddenIds : undefined
+  const budgetCss = useMemo(
     () =>
-      hasBudgetRules && !budget.measured
-        ? buildTableBudgetCss(budgetScopeId, budgetItems, {
-            selectColumn: showSelectColumn,
+      (useFixedLayout
+        ? buildColumnWidthCss(budgetScopeId, budgetItems, {
+            rootFontPx: budget.rootFontPx,
+            hiddenIds,
           })
-        : "",
-    [hasBudgetRules, budget.measured, budgetScopeId, budgetItems, showSelectColumn]
+        : "") +
+      (hasBudgetRules && !hiddenIds
+        ? buildTableBudgetCss(budgetScopeId, budgetItems)
+        : ""),
+    [
+      useFixedLayout,
+      hasBudgetRules,
+      hiddenIds,
+      budget.rootFontPx,
+      budgetScopeId,
+      budgetItems,
+    ]
   )
   const renderedColumns = useMemo(
     () =>
@@ -459,8 +518,16 @@ export function ListTable<T>({
 
   const openColumnsAtElement = useCallback((el: HTMLElement) => {
     const rect = el.getBoundingClientRect()
-    setHeaderMenu({ x: rect.left, y: rect.bottom + 4 })
+    // The element itself, with a gap: the menu goes under it, or over it
+    // where there is no room, and never covers it.
+    setHeaderMenu({ x: rect.left, y: rect.top - 4, height: rect.height + 8 })
   }, [])
+
+  const startSelecting = (rowId: string) => {
+    if (!selection) return
+    setSelectMode(true)
+    selection.toggle(rowId, true, { order: pageIds })
+  }
 
   const handleRowRightClick = (
     event: React.MouseEvent<HTMLElement>,
@@ -477,8 +544,7 @@ export function ListTable<T>({
       event.preventDefault()
       setHeaderMenu(null)
       if (selectionMode === "toggle" && !selectModeActive) {
-        setSelectMode(true)
-        selection.toggle(rowId, true, { order: pageIds })
+        startSelecting(rowId)
       } else {
         selection.toggle(rowId, !selection.isSelected(rowId), {
           range: event.shiftKey,
@@ -508,8 +574,7 @@ export function ListTable<T>({
       event.preventDefault()
       setHeaderMenu(null)
       if (selectionMode === "toggle" && !selectModeActive) {
-        setSelectMode(true)
-        selection.toggle(rowId, true, { order: pageIds })
+        startSelecting(rowId)
       } else {
         selection.toggle(rowId, !selection.isSelected(rowId), {
           order: pageIds,
@@ -524,7 +589,7 @@ export function ListTable<T>({
 
   // The count and the pager belong to rows (or steady empty filtered results).
   const showView =
-    rows.length > 0 || loading || inToggleSelectMode || Boolean(filters)
+    rows.length > 0 || loading || inToggleSelectMode || steady
   const mobileSort =
     mobileRow && sortOptions && onSortChange ? (
       <MobileSort
@@ -548,25 +613,32 @@ export function ListTable<T>({
       <div className="min-w-0 overflow-clip surface">
         <div
           ref={surfaceRef}
-          data-table-budget={ssrBudgetCss ? budgetScopeId : undefined}
+          data-table-budget={budgetCss ? budgetScopeId : undefined}
           className={cn(
             "min-w-0 @container/table",
             mobileRow && "max-sm:hidden"
           )}
         >
-        {ssrBudgetCss ? <style>{ssrBudgetCss}</style> : null}
+        {budgetCss ? <style>{budgetCss}</style> : null}
         <Table
           aria-label={label}
           aria-busy={loading || undefined}
           tabIndex={-1}
           data-table-home=""
-          data-select-mode={inToggleSelectMode ? "true" : undefined}
+          // Until the checkboxes have slid out: text tightened to one line
+          // for them must not wrap again before they are gone.
+          data-select-mode={
+            inToggleSelectMode || select.slide === "out" ? "true" : undefined
+          }
+          data-select-slide={select.slide}
           data-overflow-fallback={
             useFixedLayout && budget.overflowFallback ? "true" : undefined
           }
           style={
             useFixedLayout && budget.minTableWidth
-              ? { minWidth: budget.minTableWidth }
+              ? {
+                  minWidth: `calc(${budget.minTableWidth}px + var(--select-col))`,
+                }
               : undefined
           }
           className={cn(
@@ -608,18 +680,14 @@ export function ListTable<T>({
                   <SelectHead />
                 ) : null}
                 {renderedColumns.map((column) => {
-                  const share = budget.flexShares.get(column.id)
-                  const headStyle = columnHeadStyle(
-                    column,
-                    budget.rootFontPx,
-                    share?.width
-                  )
+                  const headStyle = useFixedLayout
+                    ? undefined
+                    : columnHeadStyle(column, budget.rootFontPx)
                   return (
                     <SortHead
                       key={column.id}
                       colId={column.id}
                       style={headStyle}
-                      grow={share?.grow}
                       sorted={
                         column.sort && sort === column.sort
                           ? "asc"
@@ -653,6 +721,7 @@ export function ListTable<T>({
             </TableHeader>
           ) : null}
           <TableBody
+            {...cutTextTitles}
             className={cn("transition-opacity", refreshing && "opacity-50")}
           >
             {showSkeleton ? (
@@ -670,104 +739,121 @@ export function ListTable<T>({
                   inToggleSelectMode || hrefs[index] || onRowOpen
                 )
                 return (
-                  <TableRow
+                  <RowSelectContext
                     key={rowId}
-                    {...rowEvents?.(row)}
-                    onContextMenu={(event) =>
-                      handleRowRightClick(event, row, rowId)
+                    value={
+                      selection && selectionMode === "toggle"
+                        ? () => startSelecting(rowId)
+                        : null
                     }
-                    onKeyDown={(event) => handleRowKeyDown(event, row, rowId)}
-                    data-state={
-                      selection?.isSelected(rowId) ? "selected" : undefined
-                    }
-                    // Opt-in top alignment: no optical centring (kit.css).
-                    data-multiline={alignTop || undefined}
-                    className={cn(
-                      interactive && "row-host",
-                      multiline && !alignTop && "[&>td]:py-2.5",
-                      alignTop && "[&>td]:leading-6 [&>td]:align-top"
-                    )}
                   >
-                    {showSelectColumn && selection ? (
-                      <SelectCell
-                        selection={selection}
-                        id={rowId}
-                        order={pageIds}
-                        label={selectLabel?.(row) ?? "Select row"}
-                      />
-                    ) : null}
-                    {renderedColumns.map((column, at) => {
-                      const content = column.cell(row, { index })
-                      const cellKind =
-                        column.cellKind ??
-                        (typeof content === "string" ||
-                        typeof content === "number"
-                          ? "text"
-                          : undefined)
-                      const rendered = column.wrap ? (
-                        <div
-                          data-cell-wrap={column.wrap}
-                          inert={inToggleSelectMode || undefined}
-                          className={cn(
-                            "min-w-0",
-                            columnWrapContentClass(column.wrap)
-                          )}
-                        >
-                          {content}
-                        </div>
-                      ) : inToggleSelectMode ? (
-                        <div inert className="contents">
-                          {content}
-                        </div>
-                      ) : (
-                        content
-                      )
-                      return (
-                        <TableCell
-                          key={column.id}
-                          data-col-id={column.id}
-                          data-cell={cellKind}
-                          className={cn(
-                            column.align === "end" && "text-right tabular-nums",
-                            tableColumnClass({
-                              ...column,
-                              omitPriority: budget.measured,
-                            })
-                          )}
-                        >
-                          {at === linkColumn ? (
-                            inToggleSelectMode && selection ? (
-                              <RowAction
-                                label={selectLabel?.(row) ?? "Select row"}
-                                pressed={selection.isSelected(rowId)}
-                                tabIndex={-1}
-                                ariaHidden
-                                preventShiftTextSelect
-                                onClick={(event) => {
-                                  selection.toggle(
-                                    rowId,
-                                    !selection.isSelected(rowId),
-                                    { range: event.shiftKey, order: pageIds }
-                                  )
-                                }}
-                              />
-                            ) : hrefs[index] ? (
-                              <RowLink
-                                href={hrefs[index]}
-                                label={rowLabel?.(row) ?? "Open row"}
-                              />
-                            ) : onRowOpen ? (
-                              <RowAction
-                                onClick={() => onRowOpen(row)}
-                                label={rowLabel?.(row) ?? "Open row"}
-                              />
-                            ) : null
-                          ) : null}
-                          {rendered}
-                        </TableCell>
-                      )
-                    })}
-                  </TableRow>
+                    <TableRow
+                      {...rowEvents?.(row)}
+                      onContextMenu={(event) =>
+                        handleRowRightClick(event, row, rowId)
+                      }
+                      onKeyDown={(event) => handleRowKeyDown(event, row, rowId)}
+                      data-state={
+                        selection?.isSelected(rowId) ? "selected" : undefined
+                      }
+                      // Opt-in top alignment: no optical centring (kit.css).
+                      data-multiline={alignTop || undefined}
+                      className={cn(
+                        interactive && "row-host",
+                        multiline && !alignTop && "[&>td]:py-2.5",
+                        alignTop && "[&>td]:leading-6 [&>td]:align-top"
+                      )}
+                    >
+                      {showSelectColumn && selection ? (
+                        <SelectCell
+                          selection={selection}
+                          id={rowId}
+                          order={pageIds}
+                          label={selectLabel?.(row) ?? "Select row"}
+                          leaving={select.slide === "out"}
+                        />
+                      ) : null}
+                      {renderedColumns.map((column, at) => {
+                        const content = column.cell(row, { index })
+                        const cellKind =
+                          column.cellKind ??
+                          (typeof content === "string" ||
+                          typeof content === "number"
+                            ? "text"
+                            : undefined)
+                        // The menu cell goes inert as a whole: a wrapper would
+                        // remount the RowMenu that has just been used to enter
+                        // Select Mode, mid-close.
+                        const inertCell =
+                          inToggleSelectMode &&
+                          cellKind === "menu" &&
+                          at !== linkColumn
+                        const rendered = column.wrap ? (
+                          <div
+                            data-cell-wrap={column.wrap}
+                            inert={inToggleSelectMode || undefined}
+                            className={cn(
+                              "min-w-0",
+                              columnWrapContentClass(column.wrap)
+                            )}
+                          >
+                            {content}
+                          </div>
+                        ) : inToggleSelectMode && !inertCell ? (
+                          <div inert className="contents">
+                            {content}
+                          </div>
+                        ) : (
+                          content
+                        )
+                        return (
+                          <TableCell
+                            key={column.id}
+                            data-col-id={column.id}
+                            inert={inertCell || undefined}
+                            data-cell={cellKind}
+                            className={cn(
+                              column.align === "end" && "text-right tabular-nums",
+                              tableColumnClass({
+                                ...column,
+                                omitPriority: budget.measured,
+                              })
+                            )}
+                          >
+                            {at === linkColumn ? (
+                              inToggleSelectMode && selection ? (
+                                <RowAction
+                                  label={selectLabel?.(row) ?? "Select row"}
+                                  pressed={selection.isSelected(rowId)}
+                                  tabIndex={-1}
+                                  ariaHidden
+                                  preventShiftTextSelect
+                                  onClick={(event) => {
+                                    selection.toggle(
+                                      rowId,
+                                      !selection.isSelected(rowId),
+                                      { range: event.shiftKey, order: pageIds }
+                                    )
+                                  }}
+                                />
+                              ) : hrefs[index] ? (
+                                <RowLink
+                                  href={hrefs[index]}
+                                  label={rowLabel?.(row) ?? "Open row"}
+                                />
+                              ) : onRowOpen ? (
+                                <RowAction
+                                  onClick={() => onRowOpen(row)}
+                                  label={rowLabel?.(row) ?? "Open row"}
+                                />
+                              ) : null
+                            ) : null}
+                            {rendered}
+                          </TableCell>
+                        )
+                      })}
+                    </TableRow>
+                  </RowSelectContext>
                 )
               })
             ) : (
@@ -795,6 +881,7 @@ export function ListTable<T>({
             <ul
               aria-label={label}
               aria-busy={refreshing || undefined}
+              data-select-slide={select.slide}
               tabIndex={-1}
               data-table-home=""
               className={cn(
@@ -808,74 +895,86 @@ export function ListTable<T>({
                   inToggleSelectMode || hrefs[index] || onRowOpen
                 )
                 return (
-                  <li
+                  <RowSelectContext
                     key={rowId}
-                    {...rowEvents?.(row)}
-                    onContextMenu={(event) =>
-                      handleRowRightClick(event, row, rowId)
+                    value={
+                      selection && selectionMode === "toggle"
+                        ? () => startSelecting(rowId)
+                        : null
                     }
-                    onKeyDown={(event) => handleRowKeyDown(event, row, rowId)}
-                    data-state={
-                      selection?.isSelected(rowId) ? "selected" : undefined
-                    }
-                    className={cn(
-                      // minmax(0,1fr): a long name truncates instead of widening
-                      // the track past the card (counts stay on screen).
-                      "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 px-4 py-2.5 text-sm data-[state=selected]:bg-muted",
-                      showSelectColumn &&
-                        "grid-cols-[auto_minmax(0,1fr)] gap-x-3",
-                      interactive && "row-host"
-                    )}
                   >
-                    {showSelectColumn && selection ? (
-                      // The checkbox's own column, above the row link, in
-                      // every line of the row.
-                      <span className="row-span-full flex items-start pt-1">
-                        <SelectRowCheckbox
-                          selection={selection}
-                          id={rowId}
-                          order={pageIds}
+                    <li
+                      {...rowEvents?.(row)}
+                      onContextMenu={(event) =>
+                        handleRowRightClick(event, row, rowId)
+                      }
+                      onKeyDown={(event) => handleRowKeyDown(event, row, rowId)}
+                      data-state={
+                        selection?.isSelected(rowId) ? "selected" : undefined
+                      }
+                      className={cn(
+                        // minmax(0,1fr): a long name truncates instead of widening
+                        // the track past the card (counts stay on screen).
+                        "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 px-4 py-2.5 text-sm data-[state=selected]:bg-muted",
+                        showSelectColumn &&
+                          "grid-cols-[auto_minmax(0,1fr)] gap-x-3",
+                        interactive && "row-host"
+                      )}
+                    >
+                      {showSelectColumn && selection ? (
+                        // The checkbox's own column, above the row link, in
+                        // every line of the row.
+                        <span
+                          data-select-box=""
+                          inert={select.slide === "out" || undefined}
+                          className="row-span-full flex items-start pt-1"
+                        >
+                          <SelectRowCheckbox
+                            selection={selection}
+                            id={rowId}
+                            order={pageIds}
+                            label={selectLabel?.(row) ?? "Select row"}
+                          />
+                        </span>
+                      ) : null}
+                      {inToggleSelectMode && selection ? (
+                        <RowAction
                           label={selectLabel?.(row) ?? "Select row"}
+                          pressed={selection.isSelected(rowId)}
+                          tabIndex={-1}
+                          ariaHidden
+                          preventShiftTextSelect
+                          onClick={(event) => {
+                            selection.toggle(
+                              rowId,
+                              !selection.isSelected(rowId),
+                              { range: event.shiftKey, order: pageIds }
+                            )
+                          }}
                         />
-                      </span>
-                    ) : null}
-                    {inToggleSelectMode && selection ? (
-                      <RowAction
-                        label={selectLabel?.(row) ?? "Select row"}
-                        pressed={selection.isSelected(rowId)}
-                        tabIndex={-1}
-                        ariaHidden
-                        preventShiftTextSelect
-                        onClick={(event) => {
-                          selection.toggle(
-                            rowId,
-                            !selection.isSelected(rowId),
-                            { range: event.shiftKey, order: pageIds }
-                          )
-                        }}
-                      />
-                    ) : hrefs[index] ? (
-                      <RowLink
-                        href={hrefs[index]}
-                        label={rowLabel?.(row) ?? "Open row"}
-                      />
-                    ) : onRowOpen ? (
-                      <RowAction
-                        onClick={() => onRowOpen(row)}
-                        label={rowLabel?.(row) ?? "Open row"}
-                      />
-                    ) : null}
-                    {showSelectColumn ? (
+                      ) : hrefs[index] ? (
+                        <RowLink
+                          href={hrefs[index]}
+                          label={rowLabel?.(row) ?? "Open row"}
+                        />
+                      ) : onRowOpen ? (
+                        <RowAction
+                          onClick={() => onRowOpen(row)}
+                          label={rowLabel?.(row) ?? "Open row"}
+                        />
+                      ) : null}
+                      {/* One wrapper in both modes, so the row's own menu isn't
+                          remounted as it closes. */}
                       <div
                         inert={inToggleSelectMode || undefined}
-                        className="grid min-w-0 gap-1"
+                        className={
+                          showSelectColumn ? "grid min-w-0 gap-1" : "contents"
+                        }
                       >
                         {mobileRow(row)}
                       </div>
-                    ) : (
-                      mobileRow(row)
-                    )}
-                  </li>
+                    </li>
+                  </RowSelectContext>
                 )
               })}
             </ul>

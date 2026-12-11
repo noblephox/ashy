@@ -119,10 +119,10 @@ test.describe("Operations Fleet multi-layer showcase", () => {
     await page.keyboard.press("Escape")
     await expect(page.getByRole("dialog")).toBeHidden()
 
-    // 2. Schedules: switch to 7x24 UTC Heatmap tab
+    // 2. Schedules: switch to the Week tab
     await page.goto("/demo/schedules", { waitUntil: "networkidle" })
-    await page.getByRole("tab", { name: /Heatmap/i }).click()
-    await expect(page.getByText(/UTC/i).first()).toBeVisible()
+    await page.getByRole("tab", { name: "Week" }).click()
+    await expect(page.getByText("Runs by hour (UTC)")).toBeVisible()
 
     // 3. Live stream: the paged table renders rows
     await page.goto("/demo/stream", { waitUntil: "networkidle" })

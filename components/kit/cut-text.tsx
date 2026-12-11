@@ -17,6 +17,57 @@ export function titleWhenCut(text: string | undefined) {
   }
 }
 
+/** The text under the pointer, if it is cut: what its tooltip should say. */
+function cutTextAt(event: React.PointerEvent<HTMLElement>): string | null {
+  for (const hit of document.elementsFromPoint(event.clientX, event.clientY)) {
+    const cell = hit.closest("td")
+    if (!cell || !event.currentTarget.contains(cell)) continue
+    for (let el: Element | null = hit; el && el !== cell; el = el.parentElement) {
+      const cut =
+        el.scrollWidth > el.clientWidth + 1 ||
+        // A two-line clamp is cut downwards.
+        (el.scrollHeight > el.clientHeight + 4 &&
+          getComputedStyle(el).webkitLineClamp !== "none")
+      if (cut && getComputedStyle(el).overflowX !== "visible")
+        return el.textContent
+    }
+  }
+  return null
+}
+
+/**
+ * Cut text anywhere in a table's body shows in full as a tooltip, though a
+ * row's link lies over all of it: the link borrows the title while the
+ * pointer is over the cut text. Pointer only; a link's name does not change.
+ * Chips say their own (`titleWhenCut`).
+ *
+ *   <TableBody {...cutTextTitles}>
+ */
+export const cutTextTitles = {
+  onPointerMove(event: React.PointerEvent<HTMLElement>) {
+    if (event.pointerType !== "mouse" || event.buttons) return
+    const target = event.target as HTMLElement
+    const holder = target.closest<HTMLElement>("[data-row-link], td")
+    if (!holder || target.closest('[title]:not([data-cut-title])')) return
+    const text = cutTextAt(event)
+    if (text) {
+      if (holder.title !== text) holder.title = text
+      holder.dataset.cutTitle = ""
+    } else if (holder.dataset.cutTitle !== undefined) {
+      holder.removeAttribute("title")
+      delete holder.dataset.cutTitle
+    }
+  },
+  onPointerOut(event: React.PointerEvent<HTMLElement>) {
+    const holder = (event.target as HTMLElement).closest<HTMLElement>(
+      "[data-cut-title]"
+    )
+    if (!holder || holder.contains(event.relatedTarget as Node | null)) return
+    holder.removeAttribute("title")
+    delete holder.dataset.cutTitle
+  },
+}
+
 /**
  * One line of text that truncates, with its full text in a tooltip only while
  * it is cut. Server Components can render it (`as` is a tag name).

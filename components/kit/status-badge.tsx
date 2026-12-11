@@ -92,6 +92,78 @@ export function statusOf<K extends string>(
  */
 export type BadgeSize = "compact" | "regular"
 
+/** The state's icon on its own, in its colour: what the badge shows, without the pill. */
+const TONE_INK: Record<Tone, string> = {
+  ok: "text-ok",
+  warn: "text-warn",
+  danger: "text-destructive",
+  info: "text-info",
+  neutral: "text-muted-foreground",
+}
+
+/**
+ * A state in running text or an option list: the badge's own icon in its
+ * colour, then the plain word. A list of states never draws dots of its own:
+ * build its options with `statusOptions`.
+ *
+ * `figure`: the state stands where a figure would, in a strip (KpiStripItem,
+ * Facts): the word of a state that went wrong takes the colour too.
+ */
+export function StatusText({
+  look,
+  figure = false,
+}: {
+  look: StatusLook
+  figure?: boolean
+}) {
+  const Icon = look.busy ? Loader2Icon : (look.icon ?? TONE_ICON[look.tone])
+  return (
+    // On the word's baseline, not the icon's edge, so a note beside lines up.
+    <span
+      data-slot="status-text"
+      className={cn(
+        "flex min-w-0 items-baseline gap-1.5",
+        figure && look.tone === "warn" && "text-warn-fg",
+        figure && look.tone === "danger" && "text-danger-fg"
+      )}
+    >
+      <Icon
+        className={cn(
+          "size-3.5 shrink-0 self-center",
+          figure && (look.tone === "warn" || look.tone === "danger")
+            ? undefined
+            : TONE_INK[look.tone]
+        )}
+        aria-hidden
+      />
+      <span className="truncate">{look.label}</span>
+    </span>
+  )
+}
+
+/**
+ * The options of a status or level filter (`MultiSelect`, `SelectField`),
+ * from the same map the badges read:
+ *
+ *   <MultiSelect options={statusOptions(RUN, ["zombie", "running"], counts)} ... />
+ */
+export function statusOptions<K extends string>(
+  map: Record<K, StatusLook>,
+  values: readonly K[],
+  /** Facet counts; a value missing from them counts 0. */
+  counts?: Partial<Record<K, number>>
+) {
+  return values.map((value) => {
+    const look = statusOf(map, value)
+    return {
+      value,
+      text: look.label,
+      label: <StatusText look={look} />,
+      ...(counts ? { count: counts[value] ?? 0 } : undefined),
+    }
+  })
+}
+
 /** The pill shape every status / level / verdict badge shares. */
 export const PILL_CLASS =
   "inline-flex h-(--pill-h) w-fit shrink-0 items-center gap-1 rounded-4xl border px-(--pill-px) text-(length:--pill-text) leading-(--pill-leading) font-medium whitespace-nowrap"

@@ -1,0 +1,53 @@
+import { defineStatuses, statusOptions } from "@/components/kit/status-badge"
+import { CHART_TONE } from "@/components/widgets/chart-card"
+
+/**
+ * The demo's one vocabulary for how bad something is. The thing is called
+ * Level; its words, tones and icons come from here for every badge, filter,
+ * legend, chart and feed, so a red badge never reads "Critical" on one page
+ * and "Error" on the next.
+ *
+ * The APIs spell the red level two ways (`critical`, `danger`); both read
+ * "Critical" here, so the URLs and payloads need not change.
+ *
+ *   <StatusBadge look={statusOf(LEVELS, row.level)} />
+ *   options={levelOptions(["critical", "warn", "ok"], counts)}
+ *   label={LEVELS.ok.label}  color={levelColor("ok")}
+ */
+export const LEVELS = defineStatuses({
+  ok: { label: "Normal", tone: "ok" },
+  info: { label: "Info", tone: "info" },
+  warn: { label: "Warning", tone: "warn" },
+  critical: { label: "Critical", tone: "danger" },
+  danger: { label: "Critical", tone: "danger" },
+  pending: { label: "Pending", tone: "neutral" },
+})
+
+export type LevelKey = keyof typeof LEVELS
+
+/** The four levels of an event (`severity` in the payloads), mildest first:
+ *  the order of a legend or a chart's parts. */
+export const EVENT_LEVELS = ["ok", "info", "warn", "danger"] as const
+
+/** The same, worst first: the order of a filter's options. */
+export const EVENT_LEVELS_WORST_FIRST = [
+  "danger",
+  "warn",
+  "info",
+  "ok",
+] as const
+
+/** A level's colour in a chart (the same in every theme). */
+export function levelColor(level: LevelKey): string {
+  const { tone } = LEVELS[level]
+  return tone === "neutral" ? "var(--muted-foreground)" : CHART_TONE[tone]
+}
+
+/** A level filter's options (`MultiSelect`): the badge's icon and the word,
+ *  with counts when the API has them. */
+export function levelOptions<K extends LevelKey>(
+  levels: readonly K[],
+  counts?: Partial<Record<K, number>>
+) {
+  return statusOptions<LevelKey>(LEVELS, levels, counts)
+}

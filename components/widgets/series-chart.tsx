@@ -44,6 +44,7 @@ export function SeriesChart({
   stacked = false,
   height = 240,
   unit,
+  format,
   legend,
   summary,
   className,
@@ -54,6 +55,8 @@ export function SeriesChart({
   stacked?: boolean
   height?: number
   unit?: ValueUnit
+  /** How a value reads in the tooltip; by default as on the axis. */
+  format?: (value: number, key: string) => string
   /** Shown by default when there is more than one series. */
   legend?: boolean
   summary: string
@@ -84,18 +87,20 @@ export function SeriesChart({
         config={config}
         className="aspect-auto w-full"
         style={{ height }}
+        // Its real height before it is measured, so the legend starts in place.
+        initialDimension={{ width: 320, height }}
       >
         <ComposedChart
           data={data as Record<string, string | number>[]}
           margin={{ top: 8, right: 4, bottom: 0, left: 0 }}
           accessibilityLayer={false}
         >
-          <CartesianGrid vertical={false} strokeDasharray="3 3" />
+          <CartesianGrid vertical={false} />
           <XAxis
             dataKey={xKey}
             tickLine={false}
             axisLine={false}
-            tickMargin={10}
+            tickMargin={8}
             minTickGap={8}
           />
           <YAxis
@@ -114,22 +119,20 @@ export function SeriesChart({
                 className="min-w-40"
                 payload={payload?.map((item) => ({
                   ...item,
-                  value: print(item.value),
+                  value:
+                    format && typeof item.value === "number"
+                      ? format(item.value, String(item.dataKey))
+                      : print(item.value),
                 }))}
               />
             )}
           />
           {showLegend ? (
             <ChartLegend
-              verticalAlign="top"
               // In the order the series were given, not alphabetical.
               itemSorter={null}
-              content={
-                <ChartLegendContent
-                  verticalAlign="top"
-                  className="flex-wrap justify-start pb-4"
-                />
-              }
+              wrapperStyle={{ left: 0, right: 0, width: "auto" }}
+              content={<ChartLegendContent className="flex-wrap" />}
             />
           ) : null}
           {series.map((item) => {
@@ -142,7 +145,7 @@ export function SeriesChart({
                   dataKey={item.key}
                   stackId={stacked ? "stack" : undefined}
                   fill={color}
-                  maxBarSize={32}
+                  maxBarSize={24}
                   radius={stacked ? 0 : [4, 4, 0, 0]}
                   {...motion}
                 />
@@ -169,8 +172,8 @@ export function SeriesChart({
                 dot={false}
                 stroke={color}
                 strokeLinecap="round"
-                strokeWidth={shape === "dashed" ? 1.5 : 2}
-                strokeDasharray={shape === "dashed" ? "5 5" : undefined}
+                strokeWidth={1.5}
+                strokeDasharray={shape === "dashed" ? "4 4" : undefined}
                 {...motion}
               />
             )

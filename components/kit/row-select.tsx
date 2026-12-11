@@ -1,11 +1,18 @@
 "use client"
 
-import { useRef } from "react"
+import { createContext, useEffect, useRef, useState } from "react"
 
 import { Checkbox } from "@/components/ui/checkbox"
 import { TableCell, TableHead } from "@/components/ui/table"
 import type { RowSelection } from "@/hooks/use-row-selection"
 import { cn } from "@/lib/utils"
+
+/**
+ * Set by DataTable and ListTable around a row of a selectable table: enters
+ * Select Mode with that row ticked. RowMenu draws it as its "Select" item, so
+ * every row menu has one and no screen writes it.
+ */
+export const RowSelectContext = createContext<(() => void) | null>(null)
 
 /**
  * The selection checkboxes DataTable and ListTable draw when given
@@ -85,27 +92,74 @@ function siblingCheckbox(from: HTMLElement, step: 1 | -1): HTMLElement | null {
   return null
 }
 
+/** The BulkBar's own 150ms: the column comes and goes with it. */
+const SLIDE_MS = 150
+
+/**
+ * The selection column's comings and goings: it stays mounted for its way
+ * out. `slide` goes on the table as `data-select-slide`; the animation, of
+ * `--select-col` (the column's width, which every column's width subtracts),
+ * is in app/kit.css. `"out"`: the column is on its way out, so its cells are
+ * inert.
+ */
+export function useSelectSlide(
+  show: boolean,
+  /** Off for a column that is always there. */
+  animated: boolean
+): { mounted: boolean; slide: "in" | "out" | undefined } {
+  const [mounted, setMounted] = useState(show)
+  if (show && !mounted) setMounted(true)
+  useEffect(() => {
+    if (show || !mounted) return
+    const still =
+      !animated ||
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    const timer = window.setTimeout(
+      () => setMounted(false),
+      still ? 0 : SLIDE_MS
+    )
+    return () => window.clearTimeout(timer)
+  }, [show, mounted, animated])
+  return {
+    mounted: show || (mounted && animated),
+    slide: !animated ? undefined : show ? "in" : mounted ? "out" : undefined,
+  }
+}
+
 /**
  * The `<th>` of the selection column. Empty: selecting a whole page (or
  * every row) is in the bulk bar's chip, so the head carries no checkbox.
  */
 export function SelectHead({ className }: { className?: string }) {
   return (
-    <TableHead data-cell="select" className={cn("w-10 pr-0", className)}>
+    <TableHead
+      data-cell="select"
+      className={cn("w-(--select-col) p-0 first:pl-0", className)}
+    >
       <span className="sr-only">Select</span>
     </TableHead>
   )
 }
 
 /** The `<td>` of the selection column. */
-export function SelectCell(props: {
+export function SelectCell({
+  leaving = false,
+  ...props
+}: {
   selection: RowSelection
   id: string
   order: readonly string[]
   label: string
+  /** On its way out (`useSelectSlide`): seen, not used. */
+  leaving?: boolean
 }) {
   return (
-    <TableCell data-cell="select" className="w-10 pr-0">
+    <TableCell
+      data-cell="select"
+      inert={leaving || undefined}
+      aria-hidden={leaving || undefined}
+      className="p-0 first:pl-0"
+    >
       <span data-select-hit="">
         <SelectRowCheckbox {...props} />
       </span>

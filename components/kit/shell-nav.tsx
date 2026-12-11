@@ -279,11 +279,8 @@ export function BreadcrumbTrail({
                     {crumb.label}
                   </span>
                 ) : index === last ? (
-                  <BreadcrumbPage
-                    className="truncate font-medium"
-                    onPointerEnter={titleWhenCut(crumb.label)}
-                  >
-                    {crumb.label}
+                  <BreadcrumbPage className="flex min-w-0 font-medium">
+                    <PageCrumbText label={crumb.label} />
                   </BreadcrumbPage>
                 ) : (
                   // An ancestor is a muted crumb that brightens on hover (no
@@ -304,6 +301,29 @@ export function BreadcrumbTrail({
         })}
       </BreadcrumbList>
     </Breadcrumb>
+  )
+}
+
+/**
+ * The current page's name. In "inventory_core · run-0238" the part after the
+ * last dot is what tells one page from the next, so on a narrow top bar the
+ * name before it is cut and that part stays whole.
+ */
+function PageCrumbText({ label }: { label: string }) {
+  const at = label.lastIndexOf(" · ")
+  const head = at > 0 ? label.slice(0, at) : label
+  return (
+    <>
+      <span
+        className="min-w-0 truncate"
+        onPointerEnter={titleWhenCut(label)}
+      >
+        {head}
+      </span>
+      {at > 0 ? (
+        <span className="shrink-0 whitespace-pre">{label.slice(at)}</span>
+      ) : null}
+    </>
   )
 }
 

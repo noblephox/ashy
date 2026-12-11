@@ -1,13 +1,13 @@
 import { Suspense } from "react"
 import { cookies } from "next/headers"
 
+import Loading from "@/app/demo/(ashy)/system/loading"
 import { SystemScreen } from "@/app/demo/(ashy)/_components/system-screen"
 import {
   SYSTEM_AUDIT_TABLE_KEY,
   SYSTEM_EVENTS_TABLE_KEY,
 } from "@/app/demo/_lib/fleet-entities"
 import { serverFleetApi } from "@/app/demo/_lib/fleet-server-api"
-import { PageSkeleton } from "@/components/kit/states"
 import {
   PAGE_SIZE_PREFS_COOKIE,
   readPageSizeFromCookie,
@@ -57,33 +57,47 @@ export default async function DemoSystemPage({
 
   const auditFiltered = Boolean(audQ || audResourceType)
 
-  const [initialEvents, initialAudit, reportsHub, policies, totalAuditRes] =
-    await Promise.all([
-      serverFleetApi.systemEvents({
-        q: evQ || undefined,
-        region: evRegion || undefined,
-        severity: evSeverity || undefined,
-        page: evPage,
-        pageSize: evUrlPageSize ?? evCookieSize,
-      }),
-      serverFleetApi.systemAudit({
-        q: audQ || undefined,
-        resourceType: audResourceType || undefined,
-        page: audPage,
-        pageSize: audUrlPageSize ?? audCookieSize,
-      }),
-      serverFleetApi.reportsHub(),
-      serverFleetApi.policies(),
-      auditFiltered
-        ? serverFleetApi.systemAudit({ page: 1, pageSize: 10 })
-        : Promise.resolve(null),
-    ])
+  const [
+    initialEvents,
+    initialAudit,
+    newestEvents,
+    reportsHub,
+    policies,
+    totalAuditRes,
+  ] = await Promise.all([
+    serverFleetApi.systemEvents({
+      q: evQ || undefined,
+      region: evRegion || undefined,
+      severity: evSeverity || undefined,
+      page: evPage,
+      pageSize: evUrlPageSize ?? evCookieSize,
+    }),
+    serverFleetApi.systemAudit({
+      q: audQ || undefined,
+      resourceType: audResourceType || undefined,
+      page: audPage,
+      pageSize: audUrlPageSize ?? audCookieSize,
+    }),
+    // For the cards above the logs: never searched, filtered or paged.
+    serverFleetApi.systemEvents({ page: 1, pageSize: 100 }),
+    serverFleetApi.reportsHub(),
+    serverFleetApi.policies(),
+    auditFiltered
+      ? serverFleetApi.systemAudit({ page: 1, pageSize: 10 })
+      : Promise.resolve(null),
+  ])
+
+  const levels = { ok: 0, info: 0, warn: 0, danger: 0 }
+  for (const event of newestEvents.items) levels[event.severity] += 1
+  const latest = [...newestEvents.items]
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .slice(0, 5)
 
   const initialEventsQueryKey = `${evQ}|${evRegion}|${evSeverity}|${evPage}|${initialEvents.pageSize}`
   const initialAuditQueryKey = `${audQ}|${audResourceType}|${audPage}|${initialAudit.pageSize}`
 
   return (
-    <Suspense fallback={<PageSkeleton stats filters rows={6} />}>
+    <Suspense fallback={<Loading />}>
       <SystemScreen
         initialEvents={initialEvents}
         initialAudit={initialAudit}
@@ -91,6 +105,7 @@ export default async function DemoSystemPage({
         initialAuditQueryKey={initialAuditQueryKey}
         eventsUrlPageSize={evUrlPageSize}
         auditUrlPageSize={audUrlPageSize}
+        board={{ latest, levels }}
         summary={{
           evaluatedStreams: reportsHub.totals.streams,
           activePolicies: policies.length,

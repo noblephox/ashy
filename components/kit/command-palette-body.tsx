@@ -185,9 +185,8 @@ export default function CommandPaletteBody({
   })
   const trail = useTrailEntries()
 
-  // The first open mounts this a tick after the dialog took the focus (a
-  // lazy component suspends once), so the dialog's initial focus found no
-  // input: take it here. Later opens already have it.
+  // Opened before this code arrived, the dialog's initial focus found no
+  // input: take it here. Normally the dialog has already given it.
   useEffect(() => {
     const input = document.querySelector<HTMLInputElement>(
       "[data-slot=command-input]"

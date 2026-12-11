@@ -77,10 +77,7 @@ export function ThemeSwitcher({ className }: { className?: string }) {
           }
         />
         <TooltipContent side="bottom" align="end">
-          <span className="inline-flex items-center gap-1.5">
-            Appearance
-            <Kbd>D</Kbd>
-          </span>
+          Appearance
         </TooltipContent>
       </Tooltip>
 

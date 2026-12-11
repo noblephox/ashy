@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 
 import { useReducedMotion } from "@/components/widgets/sparkline"
+import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { formatNumber } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
@@ -21,7 +22,7 @@ export function LiveDot({
     <span
       data-slot="live-dot"
       className={cn(
-        "inline-flex items-center gap-2 text-sm text-muted-foreground",
+        "inline-flex items-center gap-2 text-xs text-muted-foreground",
         className
       )}
     >
@@ -92,58 +93,122 @@ export function TickerNumber({
   )
 }
 
+/** The row moved one place left: all but its newest reading were there before. */
+function movedOn(before: readonly number[], after: readonly number[]) {
+  if (before.length !== after.length || before.length < 2) return false
+  // Only the newest bar changed: it grew where it stands.
+  if (before.slice(0, -1).every((value, i) => value === after[i])) return false
+  return before.slice(1).every((value, i) => value === after[i])
+}
+
 /**
  * The last few readings as bars, newest on the right: activity per minute,
- * requests per second. A zero reading leaves a red tick on the baseline, the
- * highest readings are drawn in full ink. Bars grow and shrink as readings
- * arrive (not under reduced motion). `summary` is read in place of it.
+ * requests per second. A zero reading leaves a tick on the baseline, red
+ * unless `quietZero` (nothing happened, and that is fine); the highest
+ * readings are drawn in full ink. The ink is the quiet grey of the kit's own
+ * meters: the figure beside it is what leads. When a reading arrives the row slides one
+ * place left and the bars keep their heights; a newest reading still being
+ * taken grows in place (neither moves under reduced motion). `summary` is
+ * read in place of it.
  */
 export function PulseBars({
   values,
   max,
+  quietZero = false,
   summary,
   className,
 }: {
   values: readonly number[]
   /** The top of the scale; by default the highest reading. */
   max?: number
+  /** Zero is no alarm (nothing failed): its tick is grey, not red. */
+  quietZero?: boolean
   summary: string
   className?: string
 }) {
+  const reduced = useReducedMotion()
+  const row = useRef<HTMLDivElement>(null)
+  // Each bar is known by its place in the whole run, so it stays the same
+  // element as the row moves. `first` counts the readings that have left.
+  const [run, setRun] = useState<{
+    values: readonly number[]
+    first: number
+    left?: number
+  }>({ values, first: 0 })
+  if (run.values !== values) {
+    setRun(
+      movedOn(run.values, values)
+        ? { values, first: run.first + 1, left: run.values[0] }
+        : { ...run, values }
+    )
+  }
+  const { first, left } = run
   const top = Math.max(1, max ?? Math.max(...values, 1))
+  // One bar and its gap (gap-0.5), as a share of the row.
+  const place = `(100% + 0.125rem) / ${values.length}`
+
+  useIsomorphicLayoutEffect(() => {
+    if (first === 0 || reduced) return
+    const slide = row.current?.animate?.(
+      [{ transform: `translateX(calc(${place}))` }, { transform: "none" }],
+      { duration: 300, easing: "ease-out" }
+    )
+    return () => slide?.cancel()
+  }, [first, reduced, place])
+
+  const bar = (value: number) => (
+    <div
+      className={cn(
+        "w-full origin-bottom rounded-xs transition-[height,opacity] duration-300 ease-out motion-reduce:transition-none",
+        value === 0
+          ? quietZero
+            ? "bg-muted-foreground/60"
+            : "bg-destructive"
+          : value >= top * 0.8
+            ? "bg-muted-foreground"
+            : "bg-muted-foreground/60"
+      )}
+      style={{ height: value === 0 ? 2 : `${(value / top) * 100}%` }}
+    />
+  )
   return (
     <div
       role="img"
       aria-label={summary}
       data-slot="pulse-bars"
-      className={cn("flex h-36 items-end gap-0.5", className)}
+      className={cn("h-36 overflow-x-clip", className)}
     >
-      {values.map((value, index) => (
-        <div
-          key={index}
-          aria-hidden
-          className="relative flex h-full min-w-0 flex-1 items-end"
-        >
+      <div
+        ref={row}
+        aria-hidden
+        className="relative flex h-full items-end gap-0.5"
+      >
+        {/* The reading that just left, so it slides out instead of vanishing. */}
+        {left === undefined ? null : (
           <div
-            className={cn(
-              "w-full origin-bottom rounded-xs transition-[height,opacity] duration-300 ease-out motion-reduce:transition-none",
-              value === 0
-                ? "bg-destructive"
-                : value >= top * 0.8
-                  ? "bg-chart-value"
-                  : "bg-chart-value/40"
-            )}
-            style={{ height: value === 0 ? 2 : `${(value / top) * 100}%` }}
-          />
-        </div>
-      ))}
+            className="absolute inset-y-0 right-full mr-0.5 flex items-end"
+            style={{ width: `calc(${place} - 0.125rem)` }}
+          >
+            {bar(left)}
+          </div>
+        )}
+        {values.map((value, index) => (
+          <div
+            key={first + index}
+            data-slot="pulse-bar"
+            className="relative flex h-full min-w-0 flex-1 items-end"
+          >
+            {bar(value)}
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
 
 /**
  * A signal as a moving line: latency, load, a heartbeat. The newest reading
- * is on the right and the line redraws as readings arrive. One ink by
+ * is on the right and the line redraws as readings arrive. The quiet grey by
  * default; `tone` for a signal in a state. `summary` is read in place of it.
  */
 export function Waveform({
@@ -186,7 +251,7 @@ export function Waveform({
             ? "text-warn"
             : tone === "danger"
               ? "text-danger-fg"
-              : "text-chart-value",
+              : "text-muted-foreground",
         className
       )}
     >

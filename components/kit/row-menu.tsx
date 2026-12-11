@@ -1,8 +1,8 @@
 "use client"
 
-import { Fragment } from "react"
+import { Fragment, useContext, useRef } from "react"
 import Link from "next/link"
-import { MoreHorizontalIcon, type LucideIcon } from "lucide-react"
+import { ListChecksIcon, MoreHorizontalIcon, type LucideIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -15,6 +15,7 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { RowSelectContext } from "@/components/kit/row-select"
 import { toastUndo } from "@/components/kit/undo-toast"
 import { toast } from "@/components/ui/toast"
 import {
@@ -108,6 +109,9 @@ function runItem(item: RowMenuItem) {
  * (`size="icon"`) it is labelled; in a row it is an icon button named by the
  * item, with a tooltip.
  *
+ * In a selectable table the kit adds "Select" after the safe items: it enters
+ * Select Mode with that row ticked. Don't write one yourself.
+ *
  *   <RowMenu label="Actions for invoice 2041" items={[
  *     { label: "Duplicate", icon: CopyIcon, onSelect: ... },
  *     { label: "Edit", href: `/invoices/${id}/edit` },
@@ -142,6 +146,10 @@ export function RowMenu({
   variant?: "ghost" | "outline"
   className?: string
 }) {
+  const selectRow = useContext(RowSelectContext)
+  const trigger = useRef<HTMLButtonElement>(null)
+  // The row's checkbox takes the focus after "Select": this button is inert then.
+  const selecting = useRef(false)
   if (items.length === 0) return null
   const safe = items.filter((item) => !item.destructive)
   const destructive = items.filter((item) => item.destructive)
@@ -247,6 +255,7 @@ export function RowMenu({
       <DropdownMenuTrigger
         render={
           <Button
+            ref={trigger}
             variant={variant}
             size={size}
             aria-label={label}
@@ -263,7 +272,19 @@ export function RowMenu({
       >
         <MoreHorizontalIcon aria-hidden />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align={align} className="w-60">
+      <DropdownMenuContent
+        align={align}
+        className="w-60"
+        finalFocus={() => {
+          if (!selecting.current) return true
+          selecting.current = false
+          return (
+            trigger.current
+              ?.closest("tr, li")
+              ?.querySelector<HTMLElement>("[data-row-select]") ?? true
+          )
+        }}
+      >
         {heading ? (
           <>
             <DropdownMenuGroup>
@@ -273,7 +294,20 @@ export function RowMenu({
           </>
         ) : null}
         {safe.map(render)}
-        {destructive.length && safe.length ? <DropdownMenuSeparator /> : null}
+        {selectRow ? (
+          <DropdownMenuItem
+            onClick={() => {
+              selecting.current = true
+              selectRow()
+            }}
+          >
+            <ListChecksIcon aria-hidden />
+            Select
+          </DropdownMenuItem>
+        ) : null}
+        {destructive.length && (safe.length || selectRow) ? (
+          <DropdownMenuSeparator />
+        ) : null}
         {destructive.map(render)}
       </DropdownMenuContent>
     </DropdownMenu>
@@ -292,6 +326,11 @@ export function rowMenuOpeners(setOpen: (open: boolean) => void) {
     onContextMenu: (event: React.MouseEvent) => {
       if ((event.target as HTMLElement).closest("input,textarea")) return
       event.preventDefault()
+      // A right-click focuses nothing useful; the menu hands focus back to
+      // whatever had it, so let that be its own button.
+      event.currentTarget
+        .querySelector<HTMLElement>('[data-slot="row-menu"]')
+        ?.focus({ preventScroll: true })
       setOpen(true)
     },
     onKeyDown: (event: React.KeyboardEvent) => {

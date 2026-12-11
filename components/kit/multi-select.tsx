@@ -15,6 +15,13 @@ import {
   filterTriggerClass,
   useFilterField,
 } from "@/components/kit/filter-context"
+import { Tag } from "@/components/kit/tag"
+import {
+  SEGMENTED_IDLE,
+  SEGMENTED_ITEM,
+  SEGMENTED_SELECTED,
+  SEGMENTED_TRACK,
+} from "@/components/ui/tabs"
 import { Input } from "@/components/ui/input"
 import {
   Popover,
@@ -22,7 +29,9 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { WidgetScroll } from "@/components/ui/scroll-area"
+import type { FacetMatch } from "@/lib/facets"
 import { num } from "@/lib/format"
+import { TOUCH_FIELD } from "@/lib/touch-field"
 import { cn } from "@/lib/utils"
 
 export type SelectOption = {
@@ -50,10 +59,100 @@ type IndexedOption = {
   group: number
 }
 
+const MATCHES: { value: FacetMatch; label: string; name: string }[] = [
+  { value: "any", label: "Any", name: "Has any of them" },
+  { value: "all", label: "All", name: "Has all of them" },
+]
+
 /**
- * Filter select over a fixed list, with facet counts:
+ * The "Any / All" switch at the top of a `match` list. No moving pill: it
+ * would be measured while the popup is still growing in.
+ */
+function MatchSwitch({
+  value,
+  onChange,
+  onLeave,
+}: {
+  value: FacetMatch
+  onChange: (value: FacetMatch) => void
+  /** Arrow down: on to the list. */
+  onLeave: () => void
+}) {
+  return (
+    <div
+      role="radiogroup"
+      aria-label="Match"
+      data-slot="match-switch"
+      onKeyDown={(event) => {
+        if (event.key === "ArrowDown") {
+          event.preventDefault()
+          event.stopPropagation()
+          onLeave()
+          return
+        }
+        if (
+          event.key !== "ArrowLeft" &&
+          event.key !== "ArrowRight" &&
+          event.key !== "Home" &&
+          event.key !== "End"
+        )
+          return
+        event.preventDefault()
+        event.stopPropagation()
+        const next =
+          event.key === "Home"
+            ? "any"
+            : event.key === "End" || value === "any"
+              ? "all"
+              : "any"
+        if (next !== value) onChange(next)
+        event.currentTarget
+          .querySelector<HTMLElement>(`[data-value="${next}"]`)
+          ?.focus()
+      }}
+      className={cn(SEGMENTED_TRACK, "mb-0.5 flex w-full")}
+    >
+      {MATCHES.map((option) => {
+        const selected = option.value === value
+        return (
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            aria-label={option.name}
+            data-value={option.value}
+            tabIndex={selected ? 0 : -1}
+            onClick={() => {
+              if (!selected) onChange(option.value)
+            }}
+            className={cn(
+              SEGMENTED_ITEM,
+              "flex-1 cursor-pointer text-xs",
+              selected ? SEGMENTED_SELECTED : SEGMENTED_IDLE
+            )}
+          >
+            {option.label}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/**
+ * Select over a fixed list, with facet counts: a filter in a `FilterField`,
+ * or a form field, which shows every pick as a tag and wraps:
  * - Multi-select (`multiple={true}`): left checkbox + subtle selected row tint
  *   + flush-right plain counts.
+ * - Several picks mean OR: every filter over something a row has one of (a
+ *   status, a region, an owner) is this same list.
+ * - `match`: for something a row has several of (tags, groups). Its options
+ *   are drawn as tags (a string label; pass your own look otherwise), so it
+ *   never passes for the plain list, and a switch at the top says whether a
+ *   row needs any of the picks (OR) or all of them (AND). Counts come from
+ *   `facet` (lib/facets.ts). The pill reads "canary +1" for any, "canary &
+ *   audited" for all.
  * - Single-select (`multiple={false}`): flush-left labels (no left tick padding)
  *   + flush-right counts with a trailing check icon after the count when selected.
  * - Automatically shows a search input once options exceed `searchAt` (default 6).
@@ -80,8 +179,11 @@ export function MultiSelect({
   searchAt = 6,
   noun = "options",
   icon,
+  match,
   className,
 }: {
+  /** The "Any / All" switch, for a property a row has several of. */
+  match?: { value: FacetMatch; onChange: (value: FacetMatch) => void }
   /** Past this many options, a search box filters the list (default 6). */
   searchAt?: number
   /** Plural noun for the search box ("projects"). */
@@ -184,6 +286,13 @@ export function MultiSelect({
       return
     }
     const at = inList ? all.indexOf(active) : -1
+    if (event.key === "ArrowUp" && at <= 0 && !showSearch && match) {
+      event.currentTarget
+        .closest("[data-slot=select-content]")
+        ?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')
+        ?.focus()
+      return
+    }
     const next =
       event.key === "ArrowDown"
         ? all[Math.min(all.length - 1, at + 1)]
@@ -203,13 +312,18 @@ export function MultiSelect({
         ?.focus()
   }
 
+  const matchAll = match?.value === "all"
   const visibleSummary =
     value.length === 0
       ? ""
       : value.length === 1
         ? textOf(value[0])
-        : `${textOf(value[0])} +${value.length - 1}`
-  const shown = visibleSummary || placeholder
+        : !matchAll
+          ? `${textOf(value[0])} +${value.length - 1}`
+          : value.length === 2
+            ? `${textOf(value[0])} & ${textOf(value[1])}`
+            : `${textOf(value[0])} & ${value.length - 1} more`
+  const asTags = !field && multiple && value.length > 0
   const triggerAriaLabel =
     field && field.active && visibleSummary
       ? `${field.label}: ${visibleSummary}`
@@ -259,7 +373,11 @@ export function MultiSelect({
           ) : null}
           <span className="flex min-w-0 flex-1 items-center overflow-hidden">
             {typeof option.label === "string" ? (
-              <span className="truncate">{option.label}</span>
+              match ? (
+                <Tag size="compact">{option.label}</Tag>
+              ) : (
+                <span className="truncate">{option.label}</span>
+              )
             ) : (
               option.label
             )}
@@ -269,15 +387,22 @@ export function MultiSelect({
             // still stands clear of the label.
             <span className="ml-auto flex shrink-0 items-center gap-1.5 pl-3">
               {option.count !== undefined ? (
-                <span className="text-xs leading-none text-muted-foreground tabular-nums">
+                <span
+                  className={cn(
+                    "text-xs leading-none text-muted-foreground tabular-nums",
+                    // These change under the pointer (they count within the
+                    // picks): the list keeps its width.
+                    match && "min-w-[3ch] text-right"
+                  )}
+                >
                   {num(option.count)}
                 </span>
               ) : null}
-              {!multiple && selected ? (
-                <CheckIcon
-                  className="size-3.5 shrink-0 text-foreground"
-                  aria-hidden
-                />
+              {!multiple ? (
+                // Its place is kept, so every count ends in one column.
+                <span className="flex size-3.5 shrink-0" aria-hidden>
+                  {selected ? <CheckIcon className="size-3.5" /> : null}
+                </span>
               ) : null}
             </span>
           ) : null}
@@ -310,9 +435,9 @@ export function MultiSelect({
         }}
         className={cn(
           "flex h-8 w-40 max-w-full cursor-pointer items-center justify-between gap-1.5 rounded-lg border border-input bg-background py-0 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:bg-input/30 dark:hover:bg-input/50",
-          value.length > 0 &&
-            !field &&
-            "border-foreground/30 bg-muted/60 text-foreground dark:border-foreground/30 dark:bg-input/55",
+          !field && TOUCH_FIELD,
+          asTags &&
+            "h-auto min-h-8 pl-1 in-data-[slot=field]:max-sm:h-auto in-data-[slot=field]:max-sm:min-h-10 in-data-[slot=field]:pointer-coarse:h-auto in-data-[slot=field]:pointer-coarse:min-h-10",
           className,
           filterTriggerClass(field)
         )}
@@ -336,7 +461,20 @@ export function MultiSelect({
               >
                 {value.length ? textOf(value[0]) : field.label}
               </span>
-              {value.length > 1 ? (
+              {value.length > 1 && matchAll ? (
+                <>
+                  <span className="shrink-0 text-muted-foreground">&amp;</span>
+                  {value.length === 2 ? (
+                    <span className="truncate font-medium text-foreground">
+                      {textOf(value[1])}
+                    </span>
+                  ) : (
+                    <span className="shrink-0 text-muted-foreground tabular-nums">
+                      {value.length - 1} more
+                    </span>
+                  )}
+                </>
+              ) : value.length > 1 ? (
                 <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
                   +{value.length - 1}
                 </span>
@@ -346,21 +484,16 @@ export function MultiSelect({
             <span className="min-w-0 truncate text-muted-foreground">
               {placeholder}
             </span>
-          ) : multiple ? (
-            <span className="flex min-w-0 items-center gap-1">
-              <span className="truncate font-medium text-foreground">
-                {textOf(value[0])}
-              </span>
-              {value.length > 1 ? (
-                <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                  +{value.length - 1}
-                </span>
-              ) : null}
+          ) : asTags ? (
+            <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1 py-1">
+              {value.map((v) => (
+                <Tag key={v} size="compact">
+                  {textOf(v)}
+                </Tag>
+              ))}
             </span>
           ) : (
-            <span className="min-w-0 truncate font-medium text-foreground">
-              {shown}
-            </span>
+            <span className="min-w-0 truncate">{textOf(value[0])}</span>
           )}
         </span>
         {/* Last child: a FilterField with its own × hides it. */}
@@ -398,6 +531,20 @@ export function MultiSelect({
         )}
         onKeyDown={onKeyDown}
       >
+        {match ? (
+          <MatchSwitch
+            value={match.value}
+            onChange={match.onChange}
+            onLeave={() =>
+              (showSearch
+                ? popupRef.current?.querySelector<HTMLElement>("input")
+                : document
+                    .getElementById(listId)
+                    ?.querySelector<HTMLElement>("button:not([disabled])")
+              )?.focus()
+            }
+          />
+        ) : null}
         {showSearch ? (
           <div className="relative px-0.5 pt-0.5 pb-1">
             <SearchIcon

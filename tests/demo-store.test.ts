@@ -85,6 +85,16 @@ describe("generic workspace demo store", () => {
     expect(getItem(active.id)?.id).toBe(active.id)
   })
 
+  it("an item's JSON never doubles a value that has a field", () => {
+    const keys = (json: string) => Object.keys(JSON.parse(json))
+    for (const item of listItems({ pageSize: 100 }).items)
+      expect(keys(getItem(item.id)!.policyJson)).toEqual(["retries"])
+    const bad = updateItem("item-001", {
+      policyJson: JSON.stringify({ concurrency: 4 }),
+    })
+    expect(bad).toMatchObject({ ok: false, issues: [{ field: "policyJson" }] })
+  })
+
   it("validates settings and marks notifications read", () => {
     const bad = updateSettings({ refreshIntervalSec: 1, alertWebhook: "ftp://bad" })
     expect(bad.ok).toBe(false)
@@ -95,6 +105,23 @@ describe("generic workspace demo store", () => {
 
     const afterRead = markNotificationsRead()
     expect(afterRead.every((n) => n.read)).toBe(true)
+  })
+
+  it("a filter's count is what picking it gives (tags: any, or all)", () => {
+    const base = { status: "failed,paused" }
+    const { facets } = listItems(base)
+    for (const [category, count] of Object.entries(facets.category))
+      expect(listItems({ ...base, category }).total).toBe(count)
+    const one = listItems({ tags: "canary", tagsMatch: "all" })
+    for (const [tag, count] of Object.entries(one.facets.tags))
+      expect(
+        listItems({ tags: `canary,${tag}`, tagsMatch: "all" }).total
+      ).toBe(count)
+    expect(
+      listItems({ tags: "canary,rate-limited" }).total
+    ).toBeGreaterThan(
+      listItems({ tags: "canary,rate-limited", tagsMatch: "all" }).total
+    )
   })
 
   it("supports Rules CRUD, Activity filtering, and Runtime maintenance toggle", () => {

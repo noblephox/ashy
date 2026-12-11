@@ -1,0 +1,231 @@
+import { expect, test, type Page } from "@playwright/test"
+
+async function boxes(page: Page, selector: string) {
+  await expect(page.locator(selector).first()).toBeVisible()
+  return page.locator(selector).evaluateAll((els) =>
+    els.map((el) => {
+      const { x, y, width, height } = el.getBoundingClientRect()
+      return { x, y, right: x + width, width, height }
+    })
+  )
+}
+
+test("a donut in a wide card has its list beside the ring", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/demo/reports")
+  const donut = "[data-slot=donut-chart]"
+  await expect(page.locator(`${donut} svg text`).first()).toBeVisible()
+  const [ring] = await boxes(page, `${donut} [data-slot=chart]`)
+  const [list] = await boxes(page, `${donut} [data-slot=chart-key]`)
+  expect(list.x).toBeGreaterThanOrEqual(ring.right)
+})
+
+test("a chart's axis labels are the muted text colour", async ({ page }) => {
+  await page.goto("/demo")
+  const label = page.locator("[data-slot=chart] svg text", {
+    hasText: /^\d\d:00$/,
+  })
+  await expect(label.first()).toBeVisible()
+  // Polled: the chart redraws its labels while it settles.
+  await expect
+    .poll(() =>
+      label.first().evaluate((el) => {
+        const probe = document.createElement("i")
+        probe.style.color = "var(--muted-foreground)"
+        document.body.append(probe)
+        const muted = getComputedStyle(probe).color
+        probe.remove()
+        return getComputedStyle(el.closest("text") ?? el).fill === muted
+      })
+    )
+    .toBe(true)
+})
+
+test("a chart tooltip keeps the name apart from its value", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/demo")
+  const chart = page.locator("figure [data-slot=chart]").first()
+  await expect(chart.locator("svg text").first()).toBeVisible()
+  const box = (await chart.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  const value = page
+    .locator(".recharts-tooltip-wrapper [data-slot=chart-tooltip-value]")
+    .first()
+  await expect(value).toBeVisible()
+  const gap = await value.evaluate(
+    (el) =>
+      el.getBoundingClientRect().left -
+      el.previousElementSibling!.querySelector("span")!.getBoundingClientRect()
+        .right
+  )
+  expect(gap).toBeGreaterThanOrEqual(15)
+})
+
+test("KPI cards are one height with or without a trend, two per row on a phone", async ({
+  page,
+}) => {
+  const rows = (all: Awaited<ReturnType<typeof boxes>>) =>
+    new Set(all.map((box) => Math.round(box.y))).size
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/demo")
+  const wide = await boxes(page, "[data-slot=kpi-card]")
+  expect(wide).toHaveLength(4)
+  expect(rows(wide)).toBe(1)
+  // No taller than the cards of a screen with no trends at all.
+  await page.goto("/demo/reports")
+  const plain = await boxes(page, "[data-slot=kpi-card]")
+  expect(wide[0].height).toBeCloseTo(plain[0].height, 0)
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto("/demo")
+  expect(rows(await boxes(page, "[data-slot=kpi-card]"))).toBe(2)
+  expect(rows(await boxes(page, "[data-slot=kpi-strip-item]"))).toBe(3)
+})
+
+test("a chart card's head is one line, and its note gives way to the title", async ({
+  page,
+}) => {
+  await page.goto("/demo/reports", { waitUntil: "networkidle" })
+  const card = page
+    .locator("[data-slot=chart-card]")
+    .filter({ hasText: "Top firing checks" })
+  const note = card.locator("[data-slot=card-header] [data-slot=cut-text]")
+  await expect(note).toBeVisible()
+  const read = () =>
+    card.evaluate((el) => {
+      const title = el.querySelector("[data-slot=card-title]")!
+      const note = el.querySelector(
+        "[data-slot=card-header] [data-slot=cut-text]"
+      )!
+      const [a, b] = [title, note].map((e) => e.getBoundingClientRect())
+      return {
+        sameLine: Math.abs(a.y + a.height / 2 - b.y - b.height / 2),
+        titleHeight: a.height,
+        noteCut: note.scrollWidth > note.clientWidth,
+      }
+    })
+  const wide = await read()
+  expect(wide.sameLine).toBeLessThanOrEqual(1)
+  expect(wide.noteCut).toBe(false)
+  await card.evaluate((el) => (el.style.width = "15rem"))
+  const narrow = await read()
+  expect(narrow.titleHeight).toBe(wide.titleHeight)
+  expect(narrow.sameLine).toBeLessThanOrEqual(1)
+  expect(narrow.noteCut).toBe(true)
+})
+
+test("every row of the needs-attention list keeps its error rate readable on a phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto("/demo")
+  const facts = page
+    .getByRole("list", { name: "Items needing attention" })
+    .locator("[data-slot=entity-row] p")
+  await expect(facts.first()).toBeVisible()
+  for (const text of await facts.allInnerTexts())
+    expect(text).toMatch(/^[\d.]+% errors · p95/)
+})
+
+test("a strip's note stands on its figure's line, and never leaves its cell", async ({
+  page,
+}) => {
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    for (const route of [
+      "/demo",
+      "/demo/system",
+      "/demo/schedules",
+      "/demo/reports/groups/grp-eu-payments",
+    ]) {
+      await page.goto(route, { waitUntil: "networkidle" })
+      const cells = await page
+        .locator("[data-slot=figure-line]:has([data-slot=figure-note])")
+        .evaluateAll((lines) =>
+          lines.map((line) => {
+            const note = line.querySelector("[data-slot=figure-note]")!
+            const box = line.getBoundingClientRect()
+            return {
+              height: box.height,
+              out: note.getBoundingClientRect().right - box.right,
+            }
+          })
+        )
+      expect(cells.length, route).toBeGreaterThanOrEqual(4)
+      for (const cell of cells) {
+        expect(cell.out, route).toBeLessThanOrEqual(0.5)
+        // One 24px line; on a phone the note may drop under the figure.
+        expect(cell.height, route).toBeLessThanOrEqual(width > 1000 ? 24 : 40)
+      }
+    }
+  }
+})
+
+test("the figures of a chart's key end on one edge, whatever their share", async ({
+  page,
+}) => {
+  await page.goto("/demo/system", { waitUntil: "networkidle" })
+  const figures = await boxes(page, "[data-slot=chart-key] dt + dd")
+  expect(figures.length).toBeGreaterThanOrEqual(3)
+  for (const box of figures) expect(box.right).toBeCloseTo(figures[0].right, 0)
+})
+
+test("the upcoming list's columns line up from row to row", async ({
+  page,
+}) => {
+  for (const width of [1440, 1024, 768]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto("/demo/schedules?tab=upcoming", {
+      waitUntil: "networkidle",
+    })
+    const rows = await page
+      .locator("#schedules-upcoming-list > li")
+      .evaluateAll((all) =>
+        all.map((row) =>
+          [
+            "time",
+            "[data-slot=badge]",
+            ".font-mono.text-sm",
+            ".font-mono.text-xs",
+          ]
+            .map((part) =>
+              Math.round(row.querySelector(part)!.getBoundingClientRect().x)
+            )
+            .join()
+        )
+      )
+    expect(rows.length).toBeGreaterThan(5)
+    expect(new Set(rows).size, `${width}px`).toBe(1)
+  }
+})
+
+test("a table on one page has no footer on desktop, until a key opens it", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a touch screen keeps its Columns button there")
+  await page.goto("/demo/reports/groups/grp-eu-payments", {
+    waitUntil: "networkidle",
+  })
+  const table = page.locator("[data-slot=data-table]")
+  const surface = page.locator("[data-slot=data-table] .surface")
+  const under = async () => {
+    const [a, b] = [
+      (await table.boundingBox())!,
+      (await surface.boundingBox())!,
+    ]
+    return a.y + a.height - (b.y + b.height)
+  }
+  expect(await under()).toBeLessThanOrEqual(1)
+  const columns = page.locator("[data-slot=table-foot-columns]")
+  for (let i = 0; i < 80; i++) {
+    await page.keyboard.press("Tab")
+    if (await columns.evaluate((el) => el === document.activeElement)) break
+  }
+  await expect(columns).toBeFocused()
+  expect(await under()).toBeGreaterThan(30)
+})

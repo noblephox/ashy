@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import {
   SEGMENTED_IDLE,
   SEGMENTED_ITEM,
+  SEGMENTED_PILL,
   SEGMENTED_SELECTED,
   SEGMENTED_TRACK,
 } from "@/components/ui/tabs"
@@ -16,8 +17,9 @@ const useIsomorphicLayoutEffect =
 /**
  * The segmented track: a muted rail with the selected item raised out of it.
  * The track is `h-8` (the height of an input or select next to it), items
- * `h-7`. It scrolls sideways on its own when it can't fit (no scrollbar
- * drawn); focus rings are inset so the scroller never clips them.
+ * `h-7`. It is as wide as its choices, in a form field too, and scrolls
+ * sideways on its own when they can't fit (no scrollbar drawn, the edge with
+ * more behind it fades); focus rings are inset so the scroller never clips them.
  * Shared by Tabs-like view switches (time range, mode), so a panel never
  * ends up with two kinds of tab bar. Section navigation lives in the sidebar.
  *
@@ -176,7 +178,9 @@ export function Segmented<T extends string>({
       aria-labelledby={labelledBy}
       data-slot="segmented"
       onKeyDown={onKeyDown}
-      className={cn("relative", SEGMENTED_TRACK, className)}
+      // `w-fit!`: a form Field stretches its children; the track is as wide as
+      // its choices, with no empty end.
+      className={cn("relative", SEGMENTED_TRACK, "w-fit!", className)}
     >
       {pill ? (
         <span
@@ -187,7 +191,8 @@ export function Segmented<T extends string>({
             width: `${pill.width}px`,
           }}
           className={cn(
-            "pointer-events-none absolute top-0.5 bottom-0.5 left-0 z-0 rounded-md bg-background dark:bg-input/40",
+            SEGMENTED_PILL,
+            "pointer-events-none absolute top-0.5 bottom-0.5 left-0 z-0",
             pill.animate &&
               "transition-[transform,width] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
           )}

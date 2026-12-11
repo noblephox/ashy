@@ -77,7 +77,7 @@ export const THEMES: readonly ThemeMeta[] = [
     id: "orange",
     label: "Orange",
     description:
-      "Warm undertone paired with burnt-orange primary and golden warning tones.",
+      "Warm undertone paired with burnt-orange primary and tangerine charts.",
     surface: "warm",
     swatch: {
       light: "oklch(0.515 0.205 38)",

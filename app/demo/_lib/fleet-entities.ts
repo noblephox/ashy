@@ -8,18 +8,10 @@ import {
 
 import { defineEntities } from "@/components/kit/entity-chip"
 import { defineStatuses } from "@/components/kit/status-badge"
-import type {
-  FleetLevel,
-  GroupStatus,
-  CheckMode,
-} from "@/app/demo/_lib/fleet-types"
+import type { CheckMode, GroupStatus } from "@/app/demo/_lib/fleet-types"
 
-export const FLEET_LEVEL_STATUSES = defineStatuses<FleetLevel>({
-  critical: { label: "Critical", tone: "danger" },
-  warn: { label: "Warning", tone: "warn" },
-  ok: { label: "Normal", tone: "ok" },
-  pending: { label: "Pending", tone: "neutral" },
-})
+/** A level's look. The words live in `levels.tsx`, for the whole demo. */
+export { LEVELS as FLEET_LEVEL_STATUSES } from "@/app/demo/_lib/levels"
 
 export const GROUP_STATUS_MAP = defineStatuses<GroupStatus>({
   active: { label: "Active", tone: "ok" },

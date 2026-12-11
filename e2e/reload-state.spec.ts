@@ -152,7 +152,7 @@ test("screens without a table keep their filters across a reload too", async ({
 
   // Alert groups: cards.
   await page.goto("/demo/groups", { waitUntil: "networkidle" })
-  const cards = page.locator('[data-slot="group-card"]')
+  const cards = page.locator('[data-slot="link-card"]')
   const all = await cards.count()
   await page.locator('[data-slot="filter-search"] input').fill("edge")
   await expect(page).toHaveURL(/q=edge/)

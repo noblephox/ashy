@@ -240,9 +240,16 @@ const MONTHS = [
   "Dec",
 ]
 
+/** "2026-11-03": a day with no time of its own. */
+const DAY_ONLY = /^\d{4}-\d{2}-\d{2}$/
+/** "2026-11-03T09:05": a date-time field's value, which names no zone. */
+const NO_ZONE = /T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/
+
+// A time with no zone is UTC, like every other: the browser would read it as
+// its own local time, and print another one than the server did.
 const parse = (iso: Maybe<string>): Date | null => {
   if (!iso) return null
-  const date = new Date(iso)
+  const date = new Date(NO_ZONE.test(iso) ? `${iso}Z` : iso)
   return Number.isNaN(date.getTime()) ? null : date
 }
 
@@ -284,20 +291,21 @@ export function day(iso: Maybe<string>, now?: Maybe<string | number>): string {
 }
 
 /**
- * The table timestamp, always date and time: "3 Nov 09:05" (UTC; the year
- * only when it is not `now`'s). One shape per column, so a bare "23:00"
- * never reads as a duration. Pair it with `fullStamp` in a `title`.
+ * A date as a reader sees it, anywhere outside an input: "03 Nov 09:05" (UTC;
+ * the year only when it is not `now`'s). Always date and time, so a bare
+ * "23:00" never reads as a duration. A date that has no time ("2026-11-03")
+ * is "03 Nov": no midnight is made up. Pair it with `fullStamp` in a `title`.
  */
 export function slot(iso: Maybe<string>, now: Maybe<string | number>): string {
   if (!parse(iso)) return DASH
-  return `${day(iso, now)} ${hhmm(iso)}`
+  return iso && DAY_ONLY.test(iso) ? day(iso, now) : `${day(iso, now)} ${hhmm(iso)}`
 }
 
 /**
  * "2026-11-03 09:05:00Z": the exact form an operator matches against logs,
  * for tooltips and copy. `"minute"` gives "2026-11-03 09:05Z" for a time
  * known only to the minute (printing ":00" would claim a precision nobody
- * measured).
+ * measured), and a date with no time stays "2026-11-03".
  */
 export function fullStamp(
   iso: Maybe<string>,
@@ -305,6 +313,7 @@ export function fullStamp(
 ): string {
   const date = parse(iso)
   if (!date) return DASH
+  if (iso && DAY_ONLY.test(iso)) return iso
   return (
     date
       .toISOString()

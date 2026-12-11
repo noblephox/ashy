@@ -44,6 +44,7 @@ export function ConfirmDialog({
   title,
   description,
   action,
+  cancel = "Cancel",
   typeToConfirm,
   destructive = true,
   onConfirm,
@@ -57,6 +58,8 @@ export function ConfirmDialog({
   description: React.ReactNode
   /** The button label: "Delete pool", "Regenerate token". */
   action: string
+  /** The other button, where "Cancel" would be ambiguous: "Keep editing". */
+  cancel?: string
   typeToConfirm?: string
   destructive?: boolean
   onConfirm: () => Promise<void> | void
@@ -235,7 +238,8 @@ export function ConfirmDialog({
                 aria-invalid={mismatch || undefined}
                 autoComplete="off"
                 spellCheck={false}
-                className="font-mono"
+                // As tall as the buttons under it on touch screens.
+                className="font-mono pointer-coarse:h-10 pointer-coarse:text-base"
                 value={typed}
                 onChange={(event) => {
                   setTyped(event.target.value)
@@ -265,7 +269,7 @@ export function ConfirmDialog({
           {/* 40px buttons on touch screens, like the FormBar's (§7). */}
           <AlertDialogFooter className="pointer-coarse:*:h-10 pointer-coarse:*:px-4">
             <AlertDialogCancel ref={cancelRef} disabled={busy}>
-              Cancel
+              {cancel}
             </AlertDialogCancel>
             <Button
               ref={confirmRef}

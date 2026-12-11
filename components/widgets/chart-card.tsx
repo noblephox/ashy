@@ -2,11 +2,11 @@ import {
   Card,
   CardAction,
   CardContent,
-  CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { CutText } from "@/components/kit/cut-text"
 import { cn } from "@/lib/utils"
 
 /** A value in a chart: its key in the data, its name, and its colour. */
@@ -30,21 +30,28 @@ export function chartColor(index: number) {
   return `color-mix(in oklch, var(--foreground) ${INK[index % INK.length]}%, var(--card))`
 }
 
-/** Status colours for a series that is a state (late, failed, approved). */
+/**
+ * Colours for a series that is a state (late, failed, approved). A chart has
+ * colour only where something is wrong: what is normal is the grey of a
+ * `BarList` or `Meter` bar, information is the chart ink, and only a warning
+ * or a failure takes its status colour. (Badges keep their green.)
+ */
 export const CHART_TONE = {
-  ok: "var(--ok)",
+  ok: "color-mix(in oklch, var(--muted-foreground) 60%, var(--card))",
   warn: "var(--warn)",
   danger: "var(--destructive)",
-  info: "var(--info)",
+  info: "var(--chart-value)",
 } as const
 
 /** "$1.2K": the figure in compact form with its unit around it. */
 export type ValueUnit = { prefix?: string; suffix?: string }
 
 /**
- * The frame every chart widget sits in: a title, an optional line under it,
- * an optional control in the corner (a `FilterField` pill, as everywhere),
- * the chart, and an optional footer line.
+ * The frame every chart widget sits in: a title, an optional note at the
+ * right of its line, an optional control in the corner (a `FilterField`
+ * pill, as everywhere), the chart, and an optional footer line. The note is a
+ * fact the title does not say (the period, the count); it is the first to be
+ * cut when the line is narrow. No fact, no note.
  */
 export function ChartCard({
   title,
@@ -55,7 +62,8 @@ export function ChartCard({
   className,
 }: {
   title: string
-  description?: React.ReactNode
+  /** The note on the title's line. */
+  description?: string
   /** In the header's corner: a period or metric pill. */
   action?: React.ReactNode
   footer?: React.ReactNode
@@ -64,12 +72,27 @@ export function ChartCard({
 }) {
   return (
     <Card data-slot="chart-card" className={cn("min-w-0", className)}>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        {description ? <CardDescription>{description}</CardDescription> : null}
-        {action ? <CardAction>{action}</CardAction> : null}
+      <CardHeader className="flex items-center gap-x-3">
+        <CardTitle className="min-w-0">{title}</CardTitle>
+        {description ? (
+          // Gives up all of its width before the title gives up any.
+          <CutText className="ml-auto min-w-0 shrink-[9999] text-xs leading-6 text-muted-foreground">
+            {description}
+          </CutText>
+        ) : null}
+        {action ? (
+          <CardAction
+            className={cn("shrink-0", description ? undefined : "ml-auto")}
+          >
+            {action}
+          </CardAction>
+        ) : null}
       </CardHeader>
-      <CardContent className="min-w-0">{children}</CardContent>
+      {/* Fills the card, so a ring can sit in the middle of a card that is
+          taller than it (stretched to its neighbour's height). */}
+      <CardContent className="flex min-w-0 flex-1 flex-col">
+        {children}
+      </CardContent>
       {footer ? (
         <CardFooter className="text-sm text-muted-foreground">
           {footer}
@@ -79,7 +102,11 @@ export function ChartCard({
   )
 }
 
-/** A chart's key as a list: a colour mark, the name, the figure, and a share. */
+/** The colour mark in every chart key and legend. */
+export const KEY_MARK = "size-2 shrink-0 rounded-xs"
+
+/** A chart's key as a list: a colour mark, the name, the figure, and a share.
+ *  The columns are shared, so the figures end on one edge whatever the share. */
 export function ChartKey({
   items,
   className,
@@ -96,29 +123,33 @@ export function ChartKey({
   return (
     <dl
       data-slot="chart-key"
-      className={cn("flex min-w-0 flex-col gap-3", className)}
+      className={cn(
+        "grid min-w-0 gap-x-2 gap-y-2.5",
+        items.some((item) => item.share)
+          ? "grid-cols-[minmax(0,1fr)_auto_auto]"
+          : "grid-cols-[minmax(0,1fr)_auto]",
+        className
+      )}
     >
       {items.map((item) => (
         <div
           key={item.key}
-          className="flex items-center justify-between gap-3 text-sm"
+          className="col-span-full grid grid-cols-subgrid items-baseline text-sm"
         >
-          <dt className="flex min-w-0 items-center gap-2 text-muted-foreground">
+          <dt className="flex min-w-0 items-baseline gap-2 text-muted-foreground">
             <span
               aria-hidden
-              className="size-2 shrink-0 rounded-sm"
+              className={cn(KEY_MARK, "self-center")}
               style={{ backgroundColor: item.color }}
             />
             <span className="truncate">{item.label}</span>
           </dt>
-          <dd className="flex shrink-0 items-baseline gap-2 font-medium tabular-nums">
-            {item.value}
-            {item.share ? (
-              <span className="text-xs font-normal text-muted-foreground">
-                {item.share}
-              </span>
-            ) : null}
-          </dd>
+          <dd className="text-end font-medium tabular-nums">{item.value}</dd>
+          {item.share ? (
+            <dd className="text-end text-xs text-muted-foreground tabular-nums">
+              {item.share}
+            </dd>
+          ) : null}
         </div>
       ))}
     </dl>

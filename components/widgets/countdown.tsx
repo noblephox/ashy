@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { PauseIcon, PlayIcon, RotateCcwIcon } from "lucide-react"
 
+import { FIGURE } from "@/components/kit/stat"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
@@ -52,7 +53,7 @@ export function Countdown({
       data-slot="countdown"
       className={cn("flex items-center justify-between gap-4", className)}
     >
-      <div className="text-3xl tracking-tight tabular-nums">
+      <div className={cn(FIGURE, "leading-none")}>
         {mm}:{ss}
       </div>
       <div className="flex items-center gap-2">

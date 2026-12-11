@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 
+import { FIGURE } from "@/components/kit/stat"
 import { ChartCard } from "@/components/widgets/chart-card"
 import { Countdown } from "@/components/widgets/countdown"
 import {
@@ -10,6 +11,7 @@ import {
   TickerNumber,
   Waveform,
 } from "@/components/widgets/live"
+import { cn } from "@/lib/utils"
 
 // A fixed starting shape, so the server and the first client paint agree;
 // new readings arrive only after mount.
@@ -47,13 +49,13 @@ export function LiveWidgetsExample() {
   const now = visitors[visitors.length - 1]
   return (
     <div className="grid gap-4 lg:grid-cols-3">
-      <ChartCard title="Realtime visitors" description="Last 30 readings">
+      <ChartCard title="Realtime visitors" description="30 readings">
         <div className="flex flex-col gap-4">
           <div className="flex items-end justify-between">
             <div className="flex items-baseline gap-1">
               <TickerNumber
                 value={now}
-                className="text-2xl leading-none tracking-tight"
+                className={cn(FIGURE, "leading-none")}
               />
               <span className="text-sm text-muted-foreground">per minute</span>
             </div>
@@ -67,12 +69,12 @@ export function LiveWidgetsExample() {
         </div>
       </ChartCard>
 
-      <ChartCard title="Queue latency" description="p95, last 48 readings">
+      <ChartCard title="Queue latency" description="48 readings">
         <div className="flex flex-col gap-4">
           <div className="flex items-baseline gap-1">
             <TickerNumber
               value={signal[signal.length - 1] * 4}
-              className="text-2xl leading-none tracking-tight"
+              className={cn(FIGURE, "leading-none")}
             />
             <span className="text-sm text-muted-foreground">ms</span>
           </div>
@@ -88,7 +90,6 @@ export function LiveWidgetsExample() {
 
       <ChartCard
         title="Maintenance window"
-        description="Readings pause while it runs"
         footer="Start it to pause the two cards beside it."
       >
         <Countdown

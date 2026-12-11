@@ -6,7 +6,8 @@ export type Bar = {
   label: string
   /** 0..1, the bar's length (share of the largest, or of a total). */
   share: number
-  /** The figure at the row's end, already formatted. */
+  /** The figure at the row's end, already formatted: the number alone, the
+   *  heading says what it counts. */
   value: React.ReactNode
 }
 
@@ -40,15 +41,15 @@ export function BarList({
     <div className={cn("@container min-w-0", className)}>
       <ul
         aria-labelledby={labelledBy}
-        className="grid gap-2 @md:grid-cols-[minmax(0,10rem)_minmax(4rem,1fr)_auto] @md:gap-x-3"
+        className="grid gap-y-4 @md:gap-y-3 @md:grid-cols-[minmax(0,10rem)_minmax(4rem,1fr)_auto] @md:gap-x-3"
       >
         {bars.map((bar) => (
           <li
             key={bar.key}
             className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 text-sm @md:col-span-3 @md:grid-cols-subgrid"
           >
-            <CutText text={bar.label}>{bar.label}</CutText>
-            <span className="text-right text-xs whitespace-nowrap text-muted-foreground tabular-nums @md:order-last">
+            <CutText text={bar.label} className="font-medium">{bar.label}</CutText>
+            <span className="text-right font-medium whitespace-nowrap tabular-nums @md:order-last">
               {bar.value}
             </span>
             <span

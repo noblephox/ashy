@@ -1,9 +1,5 @@
 import { defineStatuses } from "@/components/kit/status-badge"
-import type {
-  ActivitySeverity,
-  ItemStatus,
-  RuleStatus,
-} from "@/app/demo/_lib/store"
+import type { ItemStatus, RuleStatus } from "@/app/demo/_lib/store"
 
 export const ITEM_STATUS = defineStatuses({
   active: { tone: "ok", label: "Active" },
@@ -18,18 +14,13 @@ export const RULE_STATUS = defineStatuses({
   draft: { tone: "neutral", label: "Draft" },
 }) satisfies Record<RuleStatus, { tone: string; label: string }>
 
-export const ACTIVITY_SEVERITY = defineStatuses({
-  ok: { tone: "ok", label: "OK" },
-  info: { tone: "info", label: "Info" },
-  warn: { tone: "warn", label: "Warn" },
-  danger: { tone: "danger", label: "Error" },
-}) satisfies Record<ActivitySeverity, { tone: string; label: string }>
-
 export const ITEM_FILTER_DEFAULTS = {
   q: "",
   status: "",
   category: "",
   owner: "",
+  tags: "",
+  tagsMatch: "",
   from: "",
   to: "",
   attention: "",

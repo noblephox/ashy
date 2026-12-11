@@ -36,7 +36,7 @@ export function QuoteCarousel({
     <section
       aria-label={label}
       data-slot="quote-carousel"
-      className={cn("rounded-lg bg-muted p-4", className)}
+      className={className}
     >
       <div className="flex items-start justify-between gap-3">
         <div

@@ -183,15 +183,22 @@ export function AppShell({
         </Suspense>
         {/* The one scroller. Focusable, so the skip link lands where arrow keys scroll.
             kit.css [data-slot=main-scroll] sets its gutter and overscroll. */}
-        <div
-          id="main"
-          data-slot="main-scroll"
-          tabIndex={-1}
-          className="min-h-0 flex-1 overflow-y-auto outline-none"
-        >
-          <PageFrame className={cn(contained && PAGE_CONTAINER)}>
-            {children}
-          </PageFrame>
+        {/* The box around it is as wide as the page area with the scrollbar's
+            lane, so PAGE_CONTAINER can tell how wide that lane is. */}
+        <div className="@container/page flex min-h-0 flex-1 flex-col">
+          <div
+            id="main"
+            data-slot="main-scroll"
+            tabIndex={-1}
+            className="min-h-0 flex-1 overflow-y-auto outline-none"
+          >
+            <PageFrame
+              contained={contained}
+              className={cn(contained && PAGE_CONTAINER)}
+            >
+              {children}
+            </PageFrame>
+          </div>
         </div>
         {/* The footer band under the scroller: a page's FormBar moves here,
             so it never scrolls or bounces, and the scrollbar ends above it.
@@ -234,11 +241,17 @@ export function ProductMark({
   )
 }
 
-/** Every panel page sits in this column. */
+/**
+ * Every panel page sits in this column. One margin on all four sides, the same
+ * as the gap between blocks: 24px, 16px on phones. The lane kept free for the
+ * scrollbar counts as part of the right margin (`100cqw` is the page area with
+ * the lane, `100%` without it), so both sides look the same wherever the
+ * browser puts its scrollbar, with nothing measured in script.
+ */
 // 96rem, so a 1536/1920 screen is used (two-column detail pages) instead of
 // a narrow column with a hole on the right. Prose keeps its own max-w-prose.
 // [&>*]:min-w-0: grid items default to min-width:auto, so a page whose
 // content has a wide min-content (a table, a long mono line) would push past
 // the gutter on phones instead of shrinking to the column.
 export const PAGE_CONTAINER =
-  "mx-auto grid w-full max-w-[96rem] gap-8 px-4 pt-6 pb-6 sm:px-6 lg:px-8 [&>*]:min-w-0"
+  "mx-auto grid w-full max-w-[96rem] gap-6 p-4 pr-[max(0px,calc(1rem+100%-100cqw))] sm:p-6 sm:pr-[max(0px,calc(1.5rem+100%-100cqw))] [&>*]:min-w-0"

@@ -3,7 +3,6 @@
 import { useMemo, useRef, useState } from "react"
 
 import {
-  columnFlexShares,
   resolveTableColumnBudget,
   type ColumnBudgetItem,
   type TableColumnBudgetResult,
@@ -20,7 +19,8 @@ type EnvMetrics = {
  * Measures the table's `@container/table` surface width (`clientWidth`),
  * document root font size (`rem` scale), and viewport width (for legacy
  * `hidden md:table-cell` classes), then resolves which columns fit above their
- * readability floors (including Select Mode's `w-10` / 2.5rem checkbox column).
+ * readability floors. Select Mode's checkbox column is not counted: entering
+ * it never hides a column, it narrows the flexible ones (`widthsOf`).
  *
  * - Before client measurement (`clientWidth === 0` during SSR or while hidden
  *   via `max-sm:hidden`), returns `measured: false` with an empty `hiddenIds`
@@ -35,17 +35,11 @@ export function useTableColumnBudget(
   options?: {
     /** Extra fixed width in px reserved by non-data columns. */
     extraFixedPx?: number
-    /** Reserve the Select Mode checkbox column (`w-10` = 2.5rem). */
-    selectColumn?: boolean
     /** Disable dynamic budget calculation (e.g. when `fixedLayout={false}`). */
     enabled?: boolean
   }
-): TableColumnBudgetResult & {
-  /** Width and weight of each flexible column, when any sets `grow` (else empty). */
-  flexShares: ReadonlyMap<string, { grow: number; width: string }>
-} {
+): TableColumnBudgetResult {
   const extraFixedPx = options?.extraFixedPx ?? 0
-  const selectColumn = options?.selectColumn ?? false
   const enabled = options?.enabled ?? true
   const [metrics, setMetrics] = useState<EnvMetrics>({
     containerWidth: null,
@@ -54,7 +48,7 @@ export function useTableColumnBudget(
   })
   // What the solver was last asked, and what it answered: a resize that
   // changes neither (most frames of a sidebar animation) re-renders nothing.
-  const inputs = useRef({ columns, extraFixedPx, selectColumn })
+  const inputs = useRef({ columns, extraFixedPx })
   const answered = useRef("")
   const measureRef = useRef<(force: boolean) => void>(() => {})
 
@@ -73,7 +67,6 @@ export function useTableColumnBudget(
       const now = inputs.current
       const result = resolveTableColumnBudget(now.columns, cw, {
         extraFixedPx: now.extraFixedPx,
-        selectColumn: now.selectColumn,
         rootFontPx: rf,
         viewportWidth: vw,
       })
@@ -124,9 +117,9 @@ export function useTableColumnBudget(
 
   // New columns or options: ask again at the width the table has now.
   useIsomorphicLayoutEffect(() => {
-    inputs.current = { columns, extraFixedPx, selectColumn }
+    inputs.current = { columns, extraFixedPx }
     measureRef.current(true)
-  }, [columns, extraFixedPx, selectColumn])
+  }, [columns, extraFixedPx])
 
   return useMemo(() => {
     if (!enabled) {
@@ -137,29 +130,17 @@ export function useTableColumnBudget(
         hiddenIds: new Set<string>(),
         overflowFallback: false,
         minTableWidth: null,
-        flexShares: new Map(),
       }
     }
-    const result = resolveTableColumnBudget(columns, metrics.containerWidth, {
+    return resolveTableColumnBudget(columns, metrics.containerWidth, {
       extraFixedPx,
-      selectColumn,
       rootFontPx: metrics.rootFontPx,
       viewportWidth: metrics.viewportWidth,
     })
-    return {
-      ...result,
-      flexShares: columnFlexShares(columns, {
-        extraFixedPx,
-        selectColumn,
-        rootFontPx: metrics.rootFontPx,
-        hiddenIds: result.hiddenIds,
-      }),
-    }
   }, [
     columns,
     enabled,
     extraFixedPx,
-    selectColumn,
     metrics.containerWidth,
     metrics.rootFontPx,
     metrics.viewportWidth,

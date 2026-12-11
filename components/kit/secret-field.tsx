@@ -1,15 +1,17 @@
 "use client"
 
 import { useState } from "react"
-import { EyeIcon, EyeOffIcon } from "lucide-react"
+import { EyeIcon, EyeOffIcon, RefreshCwIcon, Undo2Icon } from "lucide-react"
 
 import { CopyButton } from "@/components/kit/copy-button"
+import { Button } from "@/components/ui/button"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group"
+import { TOUCH_FIELD } from "@/lib/touch-field"
 
 /** What a hidden secret shows: one dot per character, at most 24. */
 const MASK = "•"
@@ -18,7 +20,10 @@ const maskOf = (value: string) =>
 
 /**
  * A read-only secret (API token, webhook secret): masked by default, with
- * reveal and copy. Regenerating goes through <ConfirmDialog>, next to it.
+ * reveal and copy. Regenerating at once goes through <ConfirmDialog>, next to
+ * it; in a form, where it only counts once saved, `onRotate` adds a Rotate
+ * button that turns into Undo (`rotated`, `onUndo`), and the field's note says
+ * which secret still works.
  *
  * Never a `type="password"` input: password managers offer to save one, and
  * would store the token as a login for this site. It is a text input that
@@ -31,15 +36,22 @@ export function SecretField({
   id,
   value,
   label,
+  rotated = false,
+  onRotate,
+  onUndo,
 }: {
   id: string
   value: string
   /** What the secret is, for the buttons' accessible names. */
   label: string
+  /** The value is a new one, not saved yet. */
+  rotated?: boolean
+  onRotate?: () => void
+  onUndo?: () => void
 }) {
   const [shown, setShown] = useState(false)
-  return (
-    <InputGroup>
+  const secret = (
+    <InputGroup className={TOUCH_FIELD}>
       <InputGroupInput
         id={id}
         readOnly
@@ -70,5 +82,22 @@ export function SecretField({
         <CopyButton value={value} label={label} size="icon-xs" />
       </InputGroupAddon>
     </InputGroup>
+  )
+  if (!onRotate) return secret
+  const Icon = rotated ? Undo2Icon : RefreshCwIcon
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      {secret}
+      {/* One button, one width: pressing it moves neither it nor the focus. */}
+      <Button
+        type="button"
+        variant="outline"
+        className="min-w-24 max-sm:h-10 pointer-coarse:h-10"
+        onClick={rotated ? onUndo : onRotate}
+      >
+        <Icon data-icon="inline-start" aria-hidden />
+        {rotated ? "Undo" : "Rotate"}
+      </Button>
+    </div>
   )
 }

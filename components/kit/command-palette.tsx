@@ -1,9 +1,15 @@
 "use client"
 
-import { useEffect, useState, useSyncExternalStore } from "react"
-import dynamic from "next/dynamic"
+import {
+  createElement,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ComponentType,
+} from "react"
 import { SearchIcon } from "lucide-react"
 
+import type { PaletteBodyProps } from "@/components/kit/command-palette-body"
 import type { NavGroup } from "@/components/kit/shell-nav"
 import { Button } from "@/components/ui/button"
 import {
@@ -16,17 +22,48 @@ import { Kbd, KbdGroup } from "@/components/ui/kbd"
 import { onOpenPalette, type PaletteEntry } from "@/lib/commands"
 import { isBareKey, isPaletteShortcut, isTypingTarget } from "@/lib/shortcuts"
 
-const loadBody = () => import("./command-palette-body")
+type PaletteBody = ComponentType<PaletteBodyProps>
+let loadedBody: PaletteBody | null = null
+const loadBody = () =>
+  import("./command-palette-body").then((m) => (loadedBody = m.default))
 
 /**
  * The list (cmdk, ~20 kB gzipped with its own dialog code) loads on demand:
  * in an idle moment after the page, or at the first open, whichever comes
- * first. Until then the dialog holds the search row's height.
+ * first. Held as a plain component, not `lazy`: that suspends once even when
+ * its code is here, and React then holds the placeholder for 300 ms.
  */
-const Body = dynamic(loadBody, {
-  ssr: false,
-  loading: () => <div className="h-9" aria-busy />,
-})
+function usePaletteBody(open: boolean) {
+  const [Body, setBody] = useState<PaletteBody | null>(() => loadedBody)
+  useEffect(() => {
+    if (Body) return
+    let gone = false
+    const load = () =>
+      loadBody().then(
+        (body) => {
+          if (!gone) setBody(() => body)
+        },
+        // Offline or a new deploy: the next open tries again.
+        () => {}
+      )
+    if (open) {
+      void load()
+      return () => {
+        gone = true
+      }
+    }
+    // Off the first load, ready before the reader reaches for ⌘K.
+    const idle =
+      window.requestIdleCallback ??
+      ((run: () => void) => window.setTimeout(run, 1500))
+    const id = idle(() => void load())
+    return () => {
+      gone = true
+      ;(window.cancelIdleCallback ?? window.clearTimeout)(id)
+    }
+  }, [Body, open])
+  return Body
+}
 
 const noop = () => () => {}
 const isMac = () =>
@@ -92,6 +129,7 @@ export function CommandPalette({
   const [fetchedIndex, setFetchedIndex] = useState<
     readonly PaletteEntry[] | undefined
   >(undefined)
+  const Body = usePaletteBody(open)
   const mac = useSyncExternalStore(noop, isMac, () => true)
 
   useEffect(() => {
@@ -109,15 +147,6 @@ export function CommandPalette({
       cancelled = true
     }
   }, [open, indexUrl, index, fetchedIndex])
-  useEffect(() => {
-    // Off the first load, ready before the reader reaches for ⌘K.
-    const idle =
-      window.requestIdleCallback ??
-      ((run: () => void) => window.setTimeout(run, 1500))
-    const id = idle(() => void loadBody())
-    return () => (window.cancelIdleCallback ?? window.clearTimeout)(id)
-  }, [])
-
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.repeat || event.isComposing) return
@@ -176,13 +205,19 @@ export function CommandPalette({
             Search pages and actions. Arrow keys move, Enter runs, Escape
             closes.
           </DialogDescription>
-          <Body
-            nav={nav}
-            index={index ?? fetchedIndex}
-            commandGroups={commandGroups}
-            open={open}
-            onClose={() => setOpen(false)}
-          />
+          {Body ? (
+            createElement(Body, {
+              nav,
+              index: index ?? fetchedIndex,
+              commandGroups,
+              open,
+              onClose: () => setOpen(false),
+            })
+          ) : (
+            // Opened before the list arrived: hold its full height (the
+            // search row plus CommandList's own max), so it doesn't jump.
+            <div className="h-[calc(min(24rem,60dvh)+2.75rem)]" aria-busy />
+          )}
         </DialogContent>
       </Dialog>
     </>

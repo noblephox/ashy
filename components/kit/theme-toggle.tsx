@@ -5,6 +5,12 @@ import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react"
 import { useTheme } from "next-themes"
 
 import { Button } from "@/components/ui/button"
+import { Kbd } from "@/components/ui/kbd"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 
 const ORDER = ["system", "light", "dark"] as const
 const LOOK = {
@@ -39,14 +45,25 @@ export function ThemeToggle() {
     : "Change theme"
 
   return (
-    <Button
-      variant="ghost"
-      size="icon"
-      title={mounted ? LOOK[current].label : "Theme"}
-      aria-label={label}
-      onClick={() => setTheme(next)}
-    >
-      <Icon aria-hidden />
-    </Button>
+    <Tooltip>
+      <TooltipTrigger
+        // A click changes the theme the tooltip names: it stays to say so.
+        closeOnClick={false}
+        render={
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={label}
+            onClick={() => setTheme(next)}
+          />
+        }
+      >
+        <Icon aria-hidden />
+      </TooltipTrigger>
+      <TooltipContent side="bottom">
+        {mounted ? LOOK[current].label : "Theme"}
+        <Kbd>D</Kbd>
+      </TooltipContent>
+    </Tooltip>
   )
 }

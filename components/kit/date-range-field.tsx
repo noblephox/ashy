@@ -11,9 +11,12 @@ import { CalendarIcon, ChevronDownIcon, XIcon } from "lucide-react"
 import type { DateRange } from "react-day-picker"
 
 import {
+  DATE_FIELD_CAP,
+  dateFieldCap,
   DateField,
   LazyUnifiedCalendar,
   loadUnifiedCalendar,
+  longestDayLength,
 } from "@/components/kit/date-field"
 import {
   clampDate,
@@ -37,6 +40,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { kitConfig } from "@/kit.config"
+import { TOUCH_CLEAR, TOUCH_FIELD } from "@/lib/touch-field"
 import { cn } from "@/lib/utils"
 
 export type { DateDirection, DateRangePreset }
@@ -89,11 +93,13 @@ export function formatDateRange(fromIso: string, toIso: string): string {
 /**
  * Date-range picker sharing the single-month `UnifiedDateCalendar` widget:
  * - Single month grid (`solid-muted` range tiles + live hover preview)
- * - Left `136px` sidemenu rail: quick actions pinned top, `Apply` pinned bottom
- *   (stages draft until `Apply`, discards on `Esc` / outside click)
+ * - Left `136px` sidemenu rail: ready-made ranges pinned top, each applied and
+ *   closed in one click; `Apply` pinned bottom, for days picked by hand
+ *   (a draft until `Apply`, discarded on `Esc` / outside click)
  * - Supports `direction` (`"past"` / `"future"` / `"any"`), `min` / `max`,
  *   and `minDays` / `maxDays` range length limits
- * - Content-sized trigger (`w-auto`) with icon left, text right; standalone
+ * - Content-sized trigger (`w-auto`), icon then text, at most as wide as its
+ *   longest range in a form `Field` (`DATE_FIELD_CAP`); standalone
  *   pickers default to `clearable = true` (pass `clearable={false}` for
  *   required fields).
  */
@@ -239,14 +245,15 @@ export function DateRangeField({
           draftFromIso === formatDay(clampedFrom) &&
           draftToIso === formatDay(safeTo),
         disabled: !valid,
-        focusMonth: safeTo,
+        // Ready-made, so there is nothing to confirm: applied, and closed.
         onSelect: () => {
-          setDraft({ from: clampedFrom, to: safeTo })
+          commit({ from: formatDay(clampedFrom), to: formatDay(safeTo) })
           setPickingEnd(false)
+          setOpen(false)
         },
       }
     })
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- isValidSpan closes over minDays/maxDays listed below
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- isValidSpan closes over minDays/maxDays listed below; commit only over onChange, isControlled
   }, [
     presets,
     direction,
@@ -257,6 +264,8 @@ export function DateRangeField({
     maxDays,
     draft,
     pickingEnd,
+    onChange,
+    isControlled,
   ])
 
   const canApply = (() => {
@@ -268,6 +277,9 @@ export function DateRangeField({
 
   const display = formatDateRange(activeValue.from, activeValue.to)
   const hasValue = Boolean(committedRange?.from)
+  const cap = dateFieldCap(
+    Math.max(2 * longestDayLength() + " – ".length, placeholder.length)
+  )
   const defaultMonth =
     committedRange?.from ?? clampDate(todayDate, minDate, maxDate)
 
@@ -296,6 +308,7 @@ export function DateRangeField({
           {...(!effectiveClearable && !field
             ? { "data-slot": "date-range-field" }
             : undefined)}
+          style={effectiveClearable || field ? undefined : cap}
           data-active={hasValue ? "true" : undefined}
           aria-label={triggerAriaLabel}
           aria-labelledby={triggerLabelledBy}
@@ -304,15 +317,13 @@ export function DateRangeField({
           onPointerEnter={() => void loadUnifiedCalendar()}
           onFocus={() => void loadUnifiedCalendar()}
           className={cn(
-            "justify-between gap-2 text-sm font-normal tabular-nums",
+            "justify-start gap-2 text-sm font-normal tabular-nums",
+            !field && size === "default" && TOUCH_FIELD,
             effectiveClearable ? "w-full min-w-0" : "w-auto",
             showTriggerClear && "pr-8",
-            hasValue &&
-              !field &&
-              "border-foreground/30 bg-muted/60 font-medium text-foreground dark:border-foreground/30 dark:bg-input/55",
+            !effectiveClearable && !field && DATE_FIELD_CAP,
             !effectiveClearable && className,
             filterTriggerClass(field),
-            field && "justify-start",
             field?.active && "font-medium"
           )}
         />
@@ -333,7 +344,7 @@ export function DateRangeField({
       ) : (
         <span
           className={cn(
-            "truncate text-right",
+            "truncate text-left",
             !display && "text-muted-foreground"
           )}
         >
@@ -376,7 +387,14 @@ export function DateRangeField({
       {effectiveClearable ? (
         <div
           data-slot="date-range-field"
-          className={cn("relative inline-flex w-auto items-center", className)}
+          style={cap}
+          className={cn(
+            "relative inline-flex w-auto items-center text-sm",
+            // Its cap is in characters of the text it holds.
+            "in-data-[slot=field]:pointer-coarse:text-base",
+            DATE_FIELD_CAP,
+            className
+          )}
         >
           {triggerEl}
           {showTriggerClear ? (
@@ -389,7 +407,10 @@ export function DateRangeField({
                 commit(EMPTY_RANGE)
                 triggerRef.current?.focus()
               }}
-              className="absolute right-[3px] inline-flex size-6 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className={cn(
+                "absolute right-[3px] inline-flex size-6 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                TOUCH_CLEAR
+              )}
             >
               <XIcon className="size-3.5" aria-hidden="true" />
             </button>

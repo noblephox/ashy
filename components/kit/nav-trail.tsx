@@ -32,10 +32,16 @@ const SCROLL_KEY = ashyStorageKey("scroll")
 const SCROLL_SAVE_DEBOUNCE_MS = 150
 let positions: Record<string, number> = {}
 let positionsLoaded = false
-/** When popstate or a BackButton click asked the next arrival to restore. */
-let restoreAt = 0
-const askRestore = () => {
-  restoreAt = Date.now()
+/**
+ * The way back last taken (popstate, a BackButton click): the page it leads
+ * to and where that page was left. Kept per page, so one that never arrives
+ * can't scroll some other page opened afterwards.
+ */
+let asked: { url: string; top: number; at: number } | null = null
+const askRestore = (href: string) => {
+  loadPositions()
+  const url = pageUrl(href)
+  asked = { url, top: positions[url] ?? 0, at: Date.now() }
 }
 
 function loadPositions() {
@@ -63,10 +69,123 @@ function savePositions() {
   }
 }
 
-const currentUrl = () => window.location.pathname + window.location.search
+/** Path and search, the search always encoded the same way. */
+function pageUrl(href: string) {
+  const { pathname, searchParams } = new URL(href, window.location.href)
+  const search = searchParams.toString()
+  return search ? `${pathname}?${search}` : pathname
+}
+const currentUrl = () => pageUrl(window.location.href)
+
+/** Scrolls #main to `target` once the page is tall enough, and focuses the
+ *  row link of the page left (`from`). Returns what stops it. */
+function restoreScroll(target: number, from: string | null) {
+  const main = document.getElementById("main")
+  if (!main) return () => {}
+  let finished = false
+  let scrolled = false
+  let observer: MutationObserver | null = null
+  let resizeObserver: ResizeObserver | null = null
+  let deadline = 0
+  let missingRowTimer = 0
+
+  function finish() {
+    if (finished) return
+    finished = true
+    observer?.disconnect()
+    resizeObserver?.disconnect()
+    window.clearTimeout(deadline)
+    window.clearTimeout(missingRowTimer)
+    main?.removeEventListener("wheel", stop)
+    main?.removeEventListener("touchstart", stop)
+    window.removeEventListener("keydown", stop)
+  }
+
+  const stop = () => {
+    finish()
+  }
+  // The reader scrolling meanwhile wins.
+  main.addEventListener("wheel", stop, { passive: true, once: true })
+  main.addEventListener("touchstart", stop, { passive: true, once: true })
+  window.addEventListener("keydown", stop, { once: true })
+
+  // Back on the list: the row you left gets focus (keyboard users carry
+  // on there). The list may still be its loading skeleton when the
+  // position is reached (a 0 scroll is reached at once), so keep looking
+  // for the row until the page has rows, and only then give up.
+  const rowLeft = () =>
+    Array.from(
+      main.querySelectorAll<HTMLAnchorElement>("a[data-row-link]")
+    ).find(
+      (a) =>
+        new URL(a.href, window.location.href).pathname === from &&
+        // A list may draw a row twice (table and phone cards): the shown one.
+        a.getClientRects().length > 0
+    )
+  const hasRows = () => !!main.querySelector("a[data-row-link]")
+
+  const attempt = () => {
+    if (finished) return
+    if (!scrolled) {
+      if (main.scrollHeight - main.clientHeight + 1 < target) return
+      main.scrollTo({ top: target })
+      scrolled = true
+    }
+    if (!from) {
+      finish()
+      return
+    }
+    const row = rowLeft()
+    if (row) {
+      // The shell put focus on the h1 meanwhile; the row wins, unless
+      // the reader has moved it somewhere else.
+      const active = document.activeElement
+      if (
+        !active ||
+        active === document.body ||
+        active === main ||
+        active.tagName === "H1"
+      )
+        row.focus({ preventScroll: true })
+      finish()
+      return
+    }
+    // Rows are there but not this one (another page of the list): allow a
+    // brief moment for responsive layout, then give up.
+    if (hasRows() && !missingRowTimer) {
+      missingRowTimer = window.setTimeout(finish, 200)
+    }
+  }
+
+  if (typeof MutationObserver !== "undefined") {
+    observer = new MutationObserver(attempt)
+    observer.observe(main, { childList: true, subtree: true })
+  }
+  let resizeRaf = 0
+  if (typeof ResizeObserver !== "undefined") {
+    resizeObserver = new ResizeObserver(() => {
+      cancelAnimationFrame(resizeRaf)
+      resizeRaf = requestAnimationFrame(attempt)
+    })
+    resizeObserver.observe(main)
+  }
+  deadline = window.setTimeout(finish, 10_000)
+  attempt()
+
+  return () => {
+    cancelAnimationFrame(resizeRaf)
+    finish()
+  }
+}
 
 function useScrollMemory(url: string, pathname: string) {
-  const left = useRef<string | null>(null)
+  const arrival = useRef<{ from: string | null; path: string; at: number }>({
+    from: null,
+    path: "",
+    at: -1,
+  })
+  const stopRestore = useRef<() => void>(() => {})
+  const restoreIfAsked = useRef<() => void>(() => {})
   // Record #main's position for the current URL (debounced writes to storage).
   useEffect(() => {
     loadPositions()
@@ -97,13 +216,20 @@ function useScrollMemory(url: string, pathname: string) {
     const onScroll = (event: Event) => {
       const main = event.target
       if (!(main instanceof HTMLElement) || main.id !== "main" || frame) return
+      const url = currentUrl()
       frame = window.requestAnimationFrame(() => {
         frame = 0
-        positions[currentUrl()] = main.scrollTop
+        positions[url] = main.scrollTop
         scheduleSave()
       })
     }
-    const onPop = askRestore
+    const onPop = (event: PopStateEvent) => {
+      askRestore(window.location.href)
+      // React draws a popstate update at once, so when Next's listener is the
+      // earlier one, the page has arrived already, during this very event
+      // (capture doesn't help: on window listeners run as registered).
+      if (arrival.current.at >= event.timeStamp) restoreIfAsked.current()
+    }
     document.addEventListener("scroll", onScroll, {
       passive: true,
       capture: true,
@@ -120,112 +246,25 @@ function useScrollMemory(url: string, pathname: string) {
   }, [])
   // Arriving: restore when this is a way back.
   useEffect(() => {
-    const from = left.current
-    left.current = pathname
-    // Only an arrival right after the way back was taken (a hash-only
-    // popstate must not make a later link click restore).
-    // 10s, not less: a slow backend can take seconds to render the list, and
-    // the reader scrolling, touching or typing stops the restore anyway.
-    if (Date.now() - restoreAt > 10_000) return
-    restoreAt = 0
-    loadPositions()
-    const target = positions[url] ?? 0
-    const main = document.getElementById("main")
-    if (!main) return
-    let finished = false
-    let scrolled = false
-    let observer: MutationObserver | null = null
-    let resizeObserver: ResizeObserver | null = null
-    let deadline = 0
-    let missingRowTimer = 0
-
-    function finish() {
-      if (finished) return
-      finished = true
-      observer?.disconnect()
-      resizeObserver?.disconnect()
-      window.clearTimeout(deadline)
-      window.clearTimeout(missingRowTimer)
-      main?.removeEventListener("wheel", stop)
-      main?.removeEventListener("touchstart", stop)
-      window.removeEventListener("keydown", stop)
+    arrival.current = {
+      from: arrival.current.path || null,
+      path: pathname,
+      at: performance.now(),
     }
-
-    const stop = () => {
-      finish()
+    restoreIfAsked.current = () => {
+      const ask = asked
+      // Back pressed again before this page arrived: the next one restores.
+      if (!ask || pageUrl(url) !== currentUrl()) return
+      asked = null
+      // Only the page the way back leads to, right after it was taken. 10s,
+      // not less: a slow backend can take seconds to render the list, and the
+      // reader scrolling, touching or typing stops the restore anyway.
+      if (ask.url !== currentUrl() || Date.now() - ask.at > 10_000) return
+      stopRestore.current()
+      stopRestore.current = restoreScroll(ask.top, arrival.current.from)
     }
-    // The reader scrolling meanwhile wins.
-    main.addEventListener("wheel", stop, { passive: true, once: true })
-    main.addEventListener("touchstart", stop, { passive: true, once: true })
-    window.addEventListener("keydown", stop, { once: true })
-
-    // Back on the list: the row you left gets focus (keyboard users carry
-    // on there). The list may still be its loading skeleton when the
-    // position is reached (a 0 scroll is reached at once), so keep looking
-    // for the row until the page has rows, and only then give up.
-    const rowLeft = () =>
-      Array.from(
-        main.querySelectorAll<HTMLAnchorElement>("a[data-row-link]")
-      ).find(
-        (a) =>
-          new URL(a.href, window.location.href).pathname === from &&
-          // A list may draw a row twice (table and phone cards): the shown one.
-          a.getClientRects().length > 0
-      )
-    const hasRows = () => !!main.querySelector("a[data-row-link]")
-
-    const attempt = () => {
-      if (finished) return
-      if (!scrolled) {
-        if (main.scrollHeight - main.clientHeight + 1 < target) return
-        main.scrollTo({ top: target })
-        scrolled = true
-      }
-      if (!from) {
-        finish()
-        return
-      }
-      const row = rowLeft()
-      if (row) {
-        // The shell put focus on the h1 meanwhile; the row wins, unless
-        // the reader has moved it somewhere else.
-        const active = document.activeElement
-        if (
-          !active ||
-          active === document.body ||
-          active === main ||
-          active.tagName === "H1"
-        )
-          row.focus({ preventScroll: true })
-        finish()
-        return
-      }
-      // Rows are there but not this one (another page of the list): allow a
-      // brief moment for responsive layout, then give up.
-      if (hasRows() && !missingRowTimer) {
-        missingRowTimer = window.setTimeout(finish, 200)
-      }
-    }
-
-    if (typeof MutationObserver !== "undefined") {
-      observer = new MutationObserver(attempt)
-      observer.observe(main, { childList: true, subtree: true })
-    }
-    let resizeRaf = 0
-    if (typeof ResizeObserver !== "undefined") {
-      resizeObserver = new ResizeObserver(() => {
-        cancelAnimationFrame(resizeRaf)
-        resizeRaf = requestAnimationFrame(attempt)
-      })
-      resizeObserver.observe(main)
-    }
-    deadline = window.setTimeout(finish, 10_000)
-    attempt()
-
-    return () => {
-      cancelAnimationFrame(resizeRaf)
-      finish()
-    }
+    restoreIfAsked.current()
+    return () => stopRestore.current()
   }, [url, pathname])
 }
 
@@ -324,7 +363,7 @@ export function BackButton({
       aria-label={`Back to ${target.label}`}
       title={`Back to ${target.label}`}
       // A way back: the list returns at the place you left it.
-      onClick={askRestore}
+      onClick={() => askRestore(target.href)}
       className="-ml-1 inline-flex w-fit max-w-full min-w-0 items-center gap-0.5 rounded-md px-1 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <ChevronLeftIcon className="size-4 shrink-0" aria-hidden />

@@ -1,5 +1,7 @@
+import { createElement } from "react"
 import { describe, expect, it } from "vitest"
 
+import { contentWidth } from "@/components/kit/cell-width"
 import {
   columnOptionsOf,
   flattenTanStackLeafColumns,
@@ -7,15 +9,20 @@ import {
 } from "@/components/kit/data-table"
 import {
   SELECT_COLUMN_WIDTH,
+  buildColumnWidthCss,
   buildTableBudgetCss,
-  columnFlexShares,
+  columnCellPx,
+  columnHeadPx,
   columnHeadStyle,
+  columnWidths,
   computeColumnRevealBreakpoints,
   parseLegacyResponsiveVisibility,
   parseWidthClassPx,
   resolveTableColumnBudget,
   type ColumnBudgetItem,
 } from "@/components/kit/table-columns"
+import { Tag } from "@/components/kit/tag"
+import { Time } from "@/components/kit/time"
 
 const MATRIX_COLUMNS: ColumnBudgetItem[] = [
   { id: "name", priority: 1, minWidth: 140, hideable: false },
@@ -350,53 +357,40 @@ describe("column grow (weighted flexible columns)", () => {
     { id: "fired", priority: 1, width: "w-36" }, // 144
   ]
 
-  it("gives each flexible column its share of what the fixed columns leave", () => {
-    const shares = columnFlexShares(WEIGHTED)
-    expect([...shares.keys()]).toEqual(["service", "checks", "groups"])
-    expect(shares.get("service")).toEqual({
-      grow: 2,
-      width: "calc((100cqw - 256px) * 2 / 4)",
-    })
-    expect(shares.get("checks")?.width).toBe("calc((100cqw - 256px) * 1 / 4)")
+  it("gives each flexible column its share of what the others leave, when no column's content is known", () => {
+    const widths = columnWidths(WEIGHTED)
+    expect(widths.get("level")).toBe("112px")
+    expect(widths.get("service")).toBe(
+      "calc((100cqw - 256px - var(--select-col)) * 0.5)"
+    )
+    expect(widths.get("checks")).toBe(
+      "calc((100cqw - 256px - var(--select-col)) * 0.25)"
+    )
   })
 
-  it("counts the select column and leaves hidden columns out", () => {
-    const shares = columnFlexShares(WEIGHTED, {
-      selectColumn: true,
+  it("leaves hidden columns out", () => {
+    const widths = columnWidths(WEIGHTED, {
       hiddenIds: new Set(["groups", "level"]),
     })
-    // 144 (fired) + 40 (select); service 2 + checks 1.
-    expect(shares.get("service")?.width).toBe("calc((100cqw - 184px) * 2 / 3)")
-    expect(shares.has("groups")).toBe(false)
+    expect(widths.get("service")).toBe(
+      "calc((100cqw - 144px - var(--select-col)) * 0.6667)"
+    )
+    expect(widths.has("groups")).toBe(false)
   })
 
-  it("is empty when no flexible column is weighted, so unweighted tables are untouched", () => {
-    expect(columnFlexShares(MATRIX_COLUMNS).size).toBe(0)
-    expect(
-      columnFlexShares(WEIGHTED.map((c) => ({ ...c, grow: undefined }))).size
-    ).toBe(0)
-    // Equal weights are an equal split too.
-    expect(
-      columnFlexShares(
-        WEIGHTED.map((c) => (c.width ? c : { ...c, grow: 3 }))
-      ).size
-    ).toBe(0)
-    // Weighted column left alone once the others are hidden.
-    expect(
-      columnFlexShares(WEIGHTED, { hiddenIds: new Set(["checks", "groups"]) })
-        .size
-    ).toBe(0)
+  it("leaves a lone flexible column the rest of the table", () => {
+    expect(columnWidths(MATRIX_COLUMNS).get("name")).toBe("auto")
   })
 
   it("ignores grow that is not a positive number", () => {
-    const shares = columnFlexShares([
+    const widths = columnWidths([
       { id: "a", grow: 0 },
       { id: "b", grow: Number.NaN },
       { id: "c", grow: 2 },
     ])
-    expect(shares.get("a")?.grow).toBe(1)
-    expect(shares.get("b")?.grow).toBe(1)
-    expect(shares.get("c")?.grow).toBe(2)
+    expect(widths.get("a")).toContain("* 0.25")
+    expect(widths.get("b")).toContain("* 0.25")
+    expect(widths.get("c")).toContain("* 0.5")
   })
 
   it("keeps every weighted column at or above its floor, or sheds a column", () => {
@@ -421,13 +415,129 @@ describe("column grow (weighted flexible columns)", () => {
       ])
     }
   })
+})
 
-  it("puts the share on the head cell, never on a fixed or menu column", () => {
-    const share = "calc((100cqw - 256px) * 2 / 4)"
-    expect(columnHeadStyle({}, 16, share)).toEqual({ width: share })
-    expect(columnHeadStyle({ width: "w-28" }, 16, share)).toBeUndefined()
-    expect(columnHeadStyle({ cellKind: "menu" }, 16, share)).toEqual({
-      width: "2.75rem",
-    })
+describe("columns as wide as what they hold", () => {
+  /** `columnWidths` at a container width, as numbers. */
+  function widthsAt(columns: ColumnBudgetItem[], container: number, select = 0) {
+    const clamp = (lo: number, x: number, hi: number) =>
+      Math.min(Math.max(x, lo), hi)
+    const out = new Map<string, number>()
+    let rest = container - select
+    let auto = ""
+    for (const [id, css] of columnWidths(columns)) {
+      if (css === "auto") {
+        auto = id
+        continue
+      }
+      const js = css
+        .replaceAll("calc(", "(")
+        .replaceAll("100cqw", String(container))
+        .replaceAll("var(--select-col)", String(select))
+        .replaceAll(/(\d)px/g, "$1")
+      const value = new Function("clamp", "max", `return ${js}`)(
+        clamp,
+        Math.max
+      ) as number
+      out.set(id, value)
+      rest -= value
+    }
+    if (auto) out.set(auto, rest)
+    return out
+  }
+
+  const COLUMNS: ColumnBudgetItem[] = [
+    { id: "name", minWidth: 180, headPx: 90, cellPx: 220, hideable: false },
+    { id: "status", width: "fit", headPx: 76, cellPx: 104 },
+    { id: "owner", width: "fit", wrap: "truncate", headPx: 70, cellPx: 140 },
+    { id: "groups", minWidth: 120, headPx: 96, cellPx: 280 },
+    { id: "latency", width: "w-20", headPx: 92, cellPx: 70 },
+  ]
+
+  it("never makes a column narrower than its head, or than cells that can't be cut", () => {
+    const widths = columnWidths(COLUMNS)
+    expect(widths.get("latency")).toBe("92px") // w-20 is 80
+    expect(widths.get("status")).toBe("104px")
+  })
+
+  it("fills the table exactly, at every width, Select Mode included", () => {
+    for (const container of [580, 640, 700, 900, 1400])
+      for (const select of [0, 40]) {
+        const widths = [...widthsAt(COLUMNS, container, select).values()]
+        const total = widths.reduce((sum, width) => sum + width, select)
+        // Below the floors only Select Mode's own 40px may be missing.
+        if (container >= 580) expect(total).toBeCloseTo(container, 0)
+      }
+  })
+
+  it("gives room to cut names first, then to flexible columns by need, then by grow", () => {
+    // Floors: 180 + 104 + 80 + 120 + 92 = 576.
+    const at = (container: number) => widthsAt(COLUMNS, container)
+    expect(at(576).get("owner")).toBe(80)
+    expect(at(606).get("owner")).toBe(110)
+    expect(at(606).get("name")).toBe(180)
+    expect(at(636).get("owner")).toBe(140)
+    // name needs 40 more, groups 160: 100px of room is split 20 / 80.
+    expect(at(736).get("name")).toBeCloseTo(200, 0)
+    expect(at(736).get("groups")).toBeCloseTo(200, 0)
+    // Nothing is cut any more; what is left is split evenly.
+    expect(at(936).get("name")).toBeCloseTo(270, 0)
+    expect(at(936).get("owner")).toBe(140)
+  })
+
+  it("lets what the cells hold change widths, never which columns show", () => {
+    const long = COLUMNS.map((col) =>
+      col.wrap || !col.width ? { ...col, cellPx: 600 } : col
+    )
+    for (const width of [500, 575, 576, 800])
+      expect([...resolveTableColumnBudget(long, width).hiddenIds]).toEqual([
+        ...resolveTableColumnBudget(COLUMNS, width).hiddenIds,
+      ])
+  })
+
+  it("cuts a head only when it is absurdly long", () => {
+    expect(columnHeadPx(60, { sortable: true })).toBe(92)
+    expect(columnHeadPx(400)).toBeLessThan(200)
+    expect(columnCellPx(61) % 4).toBe(0)
+  })
+
+  it("hides idle sort arrows only while something is cut, before a column goes", () => {
+    const css = buildColumnWidthCss("t", [
+      { id: "name", minWidth: 180, cellPx: 260, hideable: false },
+      { id: "status", width: "w-24" },
+      { id: "extra", width: "w-24", priority: 2 },
+    ])
+    // All three show from 600px, where nothing is cut.
+    expect(css).toContain(
+      '@container table (min-width:600px){[data-table-budget="t"] thead{--idle-arrow:0.6}}'
+    )
+    // Two columns: name and status need 260 + 96.
+    expect(css).toContain(
+      '@container table (min-width:356px){[data-table-budget="t"] thead{--idle-arrow:0.6}}'
+    )
+  })
+})
+
+describe("contentWidth", () => {
+  it("knows text, plain elements and kit cells, and says when it doesn't know", () => {
+    const text = contentWidth("eu-core-ingest")!
+    expect(text).toBeGreaterThan(85)
+    expect(text).toBeLessThan(110)
+    const small = contentWidth(
+      createElement("span", { className: "text-xs" }, "eu-core-ingest")
+    )!
+    expect(small).toBeCloseTo((text * 12) / 14, 5)
+    expect(contentWidth(createElement(Tag, null, "Batch"))).toBeGreaterThan(40)
+    expect(contentWidth(createElement("span", { className: "sr-only" }, "x"))).toBe(0)
+    expect(contentWidth(createElement(() => null))).toBeNull()
+    expect(
+      contentWidth(createElement("div", null, "a", createElement(() => null)))
+    ).toBeNull()
+  })
+
+  it("gives a ticking time one width", () => {
+    const a = contentWidth(createElement(Time, { iso: "2026-12-01", mode: "ago" }))
+    const b = contentWidth(createElement(Time, { iso: "2020-01-01", mode: "ago" }))
+    expect(a).toBe(b)
   })
 })

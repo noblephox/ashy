@@ -1,11 +1,9 @@
 "use client"
 
-import { useEffect, useRef } from "react"
-import { createPortal } from "react-dom"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { Columns3Icon, ListChecksIcon, RotateCcwIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -16,7 +14,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { WidgetScroll } from "@/components/ui/scroll-area"
 import type { ColumnVisibility } from "@/hooks/use-column-visibility"
 import { cn } from "@/lib/utils"
 
@@ -60,19 +57,7 @@ export function ColumnsMenu({
       <DropdownMenuContent align="end" className="w-52">
         <DropdownMenuGroup>
           <DropdownMenuLabel>Show columns</DropdownMenuLabel>
-          {visibility.columns.map((column) => (
-            <DropdownMenuCheckboxItem
-              key={column.id}
-              checked={visibility.isVisible(column.id)}
-              disabled={column.hideable === false}
-              closeOnClick={false}
-              onCheckedChange={(checked) =>
-                visibility.setVisible(column.id, checked)
-              }
-            >
-              {column.label}
-            </DropdownMenuCheckboxItem>
-          ))}
+          <ColumnItems visibility={visibility} />
         </DropdownMenuGroup>
         {visibility.customised ? (
           <>
@@ -88,232 +73,129 @@ export function ColumnsMenu({
   )
 }
 
-function clampPosition(x: number, y: number, width: number, height: number) {
-  if (typeof window === "undefined") return { left: x, top: y }
-  const pad = 12
-  return {
-    left: Math.max(pad, Math.min(x, window.innerWidth - width - pad)),
-    top: Math.max(pad, Math.min(y, window.innerHeight - height - pad)),
-  }
-}
+/** Where to open, in viewport px: the pointer, or the left edge of what
+ *  opened it (with its `height`). */
+export type ColumnsMenuPoint = { x: number; y: number; height?: number }
 
-function enabledMenuCheckboxes(menu: HTMLElement | null): HTMLElement[] {
-  if (!menu) return []
-  return Array.from(
+const enabledBoxes = (menu: HTMLElement) =>
+  Array.from(
     menu.querySelectorAll<HTMLElement>(
-      '[role="checkbox"]:not([aria-disabled="true"]):not([data-disabled]):not([disabled])'
+      '[role="checkbox"]:not([aria-disabled="true"])'
     )
   )
-}
-
-function isFocusableElement(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false
-  return Boolean(
-    target.closest(
-      'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
-    )
-  )
-}
 
 /**
  * Columns menu opened from a table's `<thead>` header row (right-click or
  * Shift+F10 / ContextMenu) or from the keyboard/touch trigger in `TableFooter`.
- * Contains ONLY column visibility checkboxes — no sorting, spacing, or Reset
- * controls (column reset lives in `TableFooter`) — sized to match the filter
- * pills (`min-h-8 text-sm`).
+ * Contains ONLY column visibility checkboxes: no sorting, spacing, or Reset
+ * controls (column reset lives in `TableFooter`).
+ *
+ * The shared menu, opened at a point: its motion, row height and width. It is
+ * a set of settings rather than commands, so it is announced as a dialog of
+ * checkboxes, and Tab moves between them like the arrow keys.
  */
 export function ColumnsContextMenu({
   open,
   onClose,
   visibility,
 }: {
-  open: { x: number; y: number } | null
+  /** Null closes it. */
+  open: ColumnsMenuPoint | null
   onClose: () => void
   visibility: ColumnVisibility
 }) {
-  const menuRef = useRef<HTMLDivElement>(null)
-  const previousFocusRef = useRef<HTMLElement | null>(null)
-  const onCloseRef = useRef(onClose)
-  const restoreFocusRef = useRef(false)
+  const popup = useRef<HTMLDivElement>(null)
+  // Where it was opened, kept while it animates closed.
+  const [point, setPoint] = useState(open)
+  if (open && open !== point) setPoint(open)
+  const anchor = useMemo(
+    () => ({
+      getBoundingClientRect: () =>
+        new DOMRect(point?.x ?? 0, point?.y ?? 0, 0, point?.height ?? 0),
+    }),
+    [point]
+  )
   const isOpen = Boolean(open && visibility.columns.length > 0)
 
+  const latestOnClose = useRef(onClose)
   useEffect(() => {
-    onCloseRef.current = onClose
+    latestOnClose.current = onClose
   })
-
+  // It is pinned to a point of the screen, not to the table: scrolling the
+  // page away from under it closes it.
   useEffect(() => {
     if (!isOpen) return
-    const menuEl = menuRef.current
-    restoreFocusRef.current = false
-    previousFocusRef.current =
-      document.activeElement instanceof HTMLElement &&
-      document.activeElement !== document.body
-        ? document.activeElement
-        : null
-
-    const firstCheckbox = enabledMenuCheckboxes(menuEl)[0]
-    ;(firstCheckbox ?? menuEl)?.focus({ preventScroll: true })
-
-    const onPointerDown = (event: PointerEvent) => {
-      if (menuRef.current?.contains(event.target as Node)) return
-      restoreFocusRef.current = !isFocusableElement(event.target)
-      onCloseRef.current()
-    }
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault()
-        event.stopPropagation()
-        restoreFocusRef.current = true
-        onCloseRef.current()
-      }
-    }
     const onScroll = (event: Event) => {
-      if (menuRef.current?.contains(event.target as Node)) return
-      restoreFocusRef.current = false
-      onCloseRef.current()
+      if (popup.current?.contains(event.target as Node)) return
+      latestOnClose.current()
     }
-    const onBlur = () => {
-      restoreFocusRef.current = false
-      onCloseRef.current()
-    }
-    const onFocusOut = (event: FocusEvent) => {
-      const next = event.relatedTarget as Node | null
-      if (next && !menuRef.current?.contains(next)) {
-        restoreFocusRef.current = false
-        onCloseRef.current()
-      }
-    }
-
-    window.addEventListener("pointerdown", onPointerDown, true)
-    window.addEventListener("keydown", onKeyDown, true)
     window.addEventListener("scroll", onScroll, true)
-    window.addEventListener("blur", onBlur)
-    menuEl?.addEventListener("focusout", onFocusOut)
-    return () => {
-      window.removeEventListener("pointerdown", onPointerDown, true)
-      window.removeEventListener("keydown", onKeyDown, true)
-      window.removeEventListener("scroll", onScroll, true)
-      window.removeEventListener("blur", onBlur)
-      menuEl?.removeEventListener("focusout", onFocusOut)
-      if (restoreFocusRef.current) {
-        const prev = previousFocusRef.current
-        if (prev?.isConnected) prev.focus({ preventScroll: true })
-      }
-    }
+    return () => window.removeEventListener("scroll", onScroll, true)
   }, [isOpen])
 
-  if (!open || visibility.columns.length === 0) return null
-
-  const estimatedHeight = Math.min(360, 44 + visibility.columns.length * 34)
-  const pos = clampPosition(open.x, open.y, 224, estimatedHeight)
-
-  const handleMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    const items = enabledMenuCheckboxes(menuRef.current)
-    if (event.key === "Tab") {
-      event.preventDefault()
-      if (items.length === 0) {
-        menuRef.current?.focus({ preventScroll: true })
-        return
-      }
-      const active = document.activeElement as HTMLElement | null
-      const idx = active ? items.indexOf(active) : -1
-      const nextIdx = event.shiftKey
-        ? idx <= 0
-          ? items.length - 1
-          : idx - 1
-        : idx === -1 || idx >= items.length - 1
-          ? 0
-          : idx + 1
-      items[nextIdx]?.focus({ preventScroll: true })
-      return
-    }
-    if (
-      event.key !== "ArrowDown" &&
-      event.key !== "ArrowUp" &&
-      event.key !== "Home" &&
-      event.key !== "End"
-    ) {
-      return
-    }
-    event.preventDefault()
-    event.stopPropagation()
-    if (items.length === 0) return
-    const active = document.activeElement as HTMLElement | null
-    const idx = active ? items.indexOf(active) : -1
-    if (event.key === "Home") {
-      items[0]?.focus({ preventScroll: true })
-    } else if (event.key === "End") {
-      items[items.length - 1]?.focus({ preventScroll: true })
-    } else if (event.key === "ArrowDown") {
-      items[idx === -1 || idx >= items.length - 1 ? 0 : idx + 1]?.focus({
-        preventScroll: true,
-      })
-    } else {
-      items[idx <= 0 ? items.length - 1 : idx - 1]?.focus({
-        preventScroll: true,
-      })
-    }
-  }
-
-  const menu = (
-    <div
-      ref={menuRef}
-      role="dialog"
-      tabIndex={-1}
-      aria-label="Show columns"
-      data-slot="columns-context-menu"
-      onKeyDown={handleMenuKeyDown}
-      style={{ left: pos.left, top: pos.top }}
-      className="fixed z-50 w-56 rounded-lg bg-popover p-1 text-popover-foreground shadow-popup ring-1 ring-foreground/10 outline-none"
+  return (
+    <DropdownMenu
+      open={isOpen}
+      onOpenChange={(next) => {
+        if (!next) onClose()
+      }}
+      // A right-click on another head while it is open moves it there.
+      modal={false}
     >
-      <div className="flex items-center px-2 py-1.5">
-        <span className="text-xs font-medium text-muted-foreground">
-          Show columns
-        </span>
-      </div>
-      <WidgetScroll
-        scrollable={visibility.columns.length > 9}
-        viewportClassName="max-h-80"
+      <DropdownMenuContent
+        ref={popup}
+        role="dialog"
+        aria-label="Show columns"
+        data-slot="columns-context-menu"
+        anchor={anchor}
+        sideOffset={0}
+        // Opened from the keyboard, start on the first box, not the frame.
+        onFocus={(event) => {
+          if (event.target !== event.currentTarget) return
+          if (!event.currentTarget.matches(":focus-visible")) return
+          enabledBoxes(event.currentTarget)[0]?.focus()
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "Tab") return
+          event.preventDefault()
+          // The shared menu's own Shift+Tab closes it.
+          event.preventBaseUIHandler()
+          const items = enabledBoxes(event.currentTarget)
+          const at = items.indexOf(document.activeElement as HTMLElement)
+          const step = event.shiftKey ? (at < 0 ? 0 : -1) : 1
+          items.at((at + step) % items.length)?.focus()
+        }}
       >
-        <div className="grid gap-0.5">
-          {visibility.columns.map((column) => {
-            const visible = visibility.isVisible(column.id)
-            const locked = column.hideable === false
-            return (
-              <label
-                key={column.id}
-                className={cn(
-                  "flex min-h-8 w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm font-normal text-foreground select-none transition-colors",
-                  locked
-                    ? "cursor-not-allowed opacity-50"
-                    : "cursor-pointer hover:bg-accent hover:text-accent-foreground"
-                )}
-              >
-                <Checkbox
-                  checked={visible}
-                  disabled={locked}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" && !locked) {
-                      event.preventDefault()
-                      visibility.setVisible(column.id, !visible)
-                    }
-                  }}
-                  onCheckedChange={(checked) =>
-                    visibility.setVisible(column.id, checked === true)
-                  }
-                />
-                <span className="min-w-0 truncate">{column.label}</span>
-              </label>
-            )
-          })}
-        </div>
-      </WidgetScroll>
-    </div>
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Show columns</DropdownMenuLabel>
+          <ColumnItems visibility={visibility} role="checkbox" />
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
+}
 
-  return typeof document !== "undefined"
-    ? createPortal(menu, document.body)
-    : menu
+/** One checkbox per column; toggling keeps the menu open. */
+function ColumnItems({
+  visibility,
+  role,
+}: {
+  visibility: ColumnVisibility
+  role?: "checkbox"
+}) {
+  return visibility.columns.map((column) => (
+    <DropdownMenuCheckboxItem
+      key={column.id}
+      role={role}
+      look="box"
+      checked={visibility.isVisible(column.id)}
+      disabled={column.hideable === false}
+      closeOnClick={false}
+      onCheckedChange={(checked) => visibility.setVisible(column.id, checked)}
+    >
+      <span className="min-w-0 truncate">{column.label}</span>
+    </DropdownMenuCheckboxItem>
+  ))
 }
 
 /**
@@ -360,6 +242,7 @@ export function TableStrip({
  *   sr-only keyboard/touch Columns & Select triggers invisible to desktop mouse)
  * - Center: `pager` (`‹ 1–15 of 48 ›`)
  * - Right: `rowsPerPage` selector (`15 / page ▾`)
+ * When none of these can be pressed there is no row on desktop.
  */
 export function TableFooter({
   pager,
@@ -402,7 +285,15 @@ export function TableFooter({
   if (!pager && !rowsPerPage && !hasAnyLeft) return null
 
   return (
-    <div className="min-w-0 @container/foot">
+    <div
+      className={cn(
+        "min-w-0 @container/foot",
+        // With nothing to press (one page, no hidden columns) a lone count
+        // would float between two sections: with a mouse the row takes no
+        // room, its gap included. Its keyboard triggers open it again.
+        "sm:pointer-fine:not-has-[[data-pager],[data-slot=page-size-select],[data-slot=columns-hidden-pill],:focus-visible]:sr-only"
+      )}
+    >
       <div
         data-slot="table-foot"
         className={cn(
@@ -471,7 +362,8 @@ export function TableFooter({
               aria-pressed={selectMode}
               onClick={onToggleSelect}
               className={cn(
-                "sr-only inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-input bg-background px-2.5 text-sm whitespace-nowrap text-foreground transition-colors outline-none hover:bg-muted focus-visible:not-sr-only focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30 dark:hover:bg-input/50 pointer-coarse:not-sr-only pointer-coarse:h-10",
+                // not-sr-only also zeroes the padding: restated after it.
+                "sr-only inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-input bg-background px-2.5 text-sm whitespace-nowrap text-foreground transition-colors outline-none hover:bg-muted focus-visible:not-sr-only focus-visible:px-2.5 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30 dark:hover:bg-input/50 pointer-coarse:not-sr-only pointer-coarse:h-10 pointer-coarse:px-2.5",
                 selectMode &&
                   "border-foreground/30 bg-muted/60 dark:border-foreground/30 dark:bg-input/55"
               )}
@@ -490,7 +382,7 @@ export function TableFooter({
               aria-haspopup="dialog"
               onClick={(event) => onOpenColumns?.(event.currentTarget)}
               className={cn(
-                "sr-only inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-input bg-background px-2.5 text-sm whitespace-nowrap text-foreground transition-colors outline-none hover:bg-muted focus-visible:not-sr-only focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30 dark:hover:bg-input/50 pointer-coarse:not-sr-only pointer-coarse:h-10",
+                "sr-only inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-input bg-background px-2.5 text-sm whitespace-nowrap text-foreground transition-colors outline-none hover:bg-muted focus-visible:not-sr-only focus-visible:px-2.5 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30 dark:hover:bg-input/50 pointer-coarse:not-sr-only pointer-coarse:h-10 pointer-coarse:px-2.5",
                 hideColumnsOnMobile && "max-sm:hidden"
               )}
             >

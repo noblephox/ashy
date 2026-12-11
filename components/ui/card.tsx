@@ -19,12 +19,14 @@ function Card({
   )
 }
 
+// Local edit: every title is one 24px line (`leading-6`), and a CardAction overhangs
+// it instead of making the header taller, so titles of neighbouring cards line up.
 function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card-header"
       className={cn(
-        "group/card-header @container/card-header grid auto-rows-min items-start gap-1 rounded-t-xl px-(--card-spacing) has-data-[slot=card-action]:grid-cols-[1fr_auto] not-has-data-[slot=card-description]:items-center has-data-[slot=card-description]:grid-rows-[auto_auto] [.border-b]:pb-(--card-spacing)",
+        "group/card-header @container/card-header grid auto-rows-min items-start gap-x-1 gap-y-0.5 rounded-t-xl px-(--card-spacing) has-data-[slot=card-action]:grid-cols-[1fr_auto] not-has-data-[slot=card-description]:items-center has-data-[slot=card-description]:grid-rows-[auto_auto] [.border-b]:pb-(--card-spacing)",
         className
       )}
       {...props}
@@ -45,7 +47,7 @@ function CardTitle({
     <Tag
       data-slot="card-title"
       className={cn(
-        "font-heading text-base leading-none font-medium group-data-[size=sm]/card:text-sm",
+        "font-heading text-base leading-6 font-medium group-data-[size=sm]/card:text-sm",
         className
       )}
       {...props}
@@ -68,7 +70,7 @@ function CardAction({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card-action"
       className={cn(
-        "col-start-2 row-span-2 row-start-1 self-start justify-self-end group-not-has-data-[slot=card-description]/card-header:row-span-1 group-not-has-data-[slot=card-description]/card-header:self-center",
+        "col-start-2 row-span-2 row-start-1 -my-2 flex min-h-10 items-center self-start justify-self-end group-not-has-data-[slot=card-description]/card-header:row-span-1",
         className
       )}
       {...props}

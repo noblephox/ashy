@@ -3,14 +3,14 @@
 import { useState } from "react"
 
 import { NumberField } from "@/components/kit/number-field"
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { Field, FieldLabel } from "@/components/ui/field"
 
 export function NumberFieldExample() {
   const [interval, setInterval] = useState<number | null>(30)
   const [retention, setRetention] = useState<number | null>(90)
 
   return (
-    <FieldGroup className="max-w-xs">
+    <div className="grid gap-5 sm:max-w-md sm:grid-cols-2">
       <Field>
         <FieldLabel htmlFor="ex-interval">Refresh interval</FieldLabel>
         <NumberField
@@ -35,6 +35,6 @@ export function NumberFieldExample() {
           unit="days"
         />
       </Field>
-    </FieldGroup>
+    </div>
   )
 }

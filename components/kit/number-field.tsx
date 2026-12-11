@@ -6,6 +6,7 @@ import { MinusIcon, PlusIcon } from "lucide-react"
 
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { ashyMeta } from "@/lib/ashy-meta"
+import { TOUCH_FIELD } from "@/lib/touch-field"
 import { cn } from "@/lib/utils"
 
 export interface NumberFieldProps {
@@ -39,6 +40,9 @@ export interface NumberFieldProps {
  * Numeric input built on Base UI `NumberField` with theme-matched stepper
  * controls, keyboard arrow stepping (Shift = largeStep, Alt = smallStep), and
  * min/max clamping — replacing raw `<input type="number">` OS steppers.
+ * As wide as its longest accepted number needs (`min` / `max` + `unit`, 160px
+ * at least), in a form column too; a phone gives it the full width. A caller
+ * widens it, for a reason, with `max-w-none`.
  */
 export function NumberField({
   id,
@@ -120,14 +124,23 @@ export function NumberField({
       locale={ashyMeta.numbers.locale}
       format={format}
       data-slot="number-field"
-      style={autoMinWidth ? { minWidth: autoMinWidth } : undefined}
-      className={cn("w-40 max-w-full min-w-0", className)}
+      style={
+        {
+          minWidth: autoMinWidth,
+          "--number-field-w": `max(10rem, ${autoMinWidth ?? "0px"})`,
+        } as React.CSSProperties
+      }
+      className={cn(
+        "w-40 max-w-[min(100%,var(--number-field-w))] min-w-0 max-sm:max-w-full",
+        className
+      )}
     >
       <NumberFieldPrimitive.Group
         data-slot="number-field-group"
         data-invalid={invalid || undefined}
         className={cn(
           "flex h-8 w-full min-w-0 items-center overflow-clip rounded-lg border border-input bg-transparent transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 data-disabled:cursor-not-allowed data-disabled:bg-input/50 data-disabled:opacity-50 dark:bg-input/30 dark:data-disabled:bg-input/80",
+          TOUCH_FIELD,
           invalid &&
             "border-destructive ring-3 ring-destructive/20 focus-within:border-destructive focus-within:ring-destructive/20 dark:border-destructive/50 dark:ring-destructive/40"
         )}
@@ -147,7 +160,7 @@ export function NumberField({
           aria-label={ariaLabel}
           aria-labelledby={ariaLabelledBy}
           aria-describedby={ariaDescribedBy}
-          className="h-full min-w-0 flex-1 bg-transparent px-2.5 text-base text-foreground tabular-nums outline-none placeholder:text-muted-foreground md:text-sm"
+          className="h-full w-0 min-w-0 flex-1 bg-transparent px-2.5 text-base text-foreground tabular-nums outline-none placeholder:text-muted-foreground md:text-sm in-data-[slot=field]:pointer-coarse:text-base"
         />
 
         {unit ? (

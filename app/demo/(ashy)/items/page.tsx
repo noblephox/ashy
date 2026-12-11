@@ -32,6 +32,8 @@ export default async function DemoItemsPage({
   const status = one("status") ?? ""
   const category = one("category") ?? ""
   const owner = one("owner") ?? ""
+  const tags = one("tags") ?? ""
+  const tagsMatch = one("tagsMatch") ?? ""
   const from = one("from") ?? ""
   const to = one("to") ?? ""
   const attention = one("attention") === "1"
@@ -43,6 +45,8 @@ export default async function DemoItemsPage({
     status: status || undefined,
     category: category || undefined,
     owner: owner || undefined,
+    tags: tags || undefined,
+    tagsMatch: tagsMatch || undefined,
     from: from || undefined,
     to: to || undefined,
     attention,
@@ -51,7 +55,7 @@ export default async function DemoItemsPage({
     page,
     pageSize: urlPageSize ?? cookiePageSize,
   })
-  const initialQueryKey = `${q}|${status}|${category}|${owner}|${from}|${to}|${attention ? "1" : ""}|${sortField}|${sortDir}|${page}|${initial.pageSize}`
+  const initialQueryKey = `${q}|${status}|${category}|${owner}|${tags}|${tagsMatch}|${from}|${to}|${attention ? "1" : ""}|${sortField}|${sortDir}|${page}|${initial.pageSize}`
   return (
     <ItemsScreen
       initial={initial}

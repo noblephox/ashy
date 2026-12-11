@@ -11,7 +11,7 @@ const TONE = {
 } as const
 
 /**
- * What happened, newest first: an icon on a line, the event, a line of
+ * What happened, newest first: an icon on a line, the event, a 12px line of
  * detail, and when. Five to eight entries in a card; the full history is a
  * list page.
  */
@@ -67,7 +67,7 @@ export function ActivityFeed({
               ) : null}
             </div>
             {item.detail ? (
-              <div className="text-sm text-muted-foreground">{item.detail}</div>
+              <div className="text-xs text-muted-foreground">{item.detail}</div>
             ) : null}
           </div>
         </li>

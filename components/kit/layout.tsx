@@ -54,8 +54,8 @@ const ASIDE_WIDTH = {
  */
 /**
  * THE sticky offset for every aside / TOC that stays in view (one value
- * app-wide): 24px, the gap between the columns (`gap-6`) and between page
- * blocks, so a stuck aside has the same room on every side.
+ * app-wide): 24px, the page's own margin, so a stuck aside stands as far from
+ * the top bar as the page does. The two columns are one block: 8px apart.
  */
 export const STICKY_TOP = "lg:top-6"
 
@@ -92,19 +92,23 @@ export function MainAside({
     <div
       data-slot="main-aside"
       className={cn(
-        "grid min-w-0 items-start gap-6",
+        "grid min-w-0 items-start gap-2",
+        // Dropped under a table or a titled section it starts a new block:
+        // the page's gap (16px on a phone), not the pager's 8px. Under cards
+        // it stays one block with them.
+        "max-lg:has-[>div_:is(section,[data-slot=data-table],[data-slot=list-table])]:gap-6 max-sm:has-[>div_:is(section,[data-slot=data-table],[data-slot=list-table])]:gap-4",
         ASIDE_WIDTH[width],
         className
       )}
     >
-      <div className={cn("grid min-w-0 gap-8", asideFirst && "max-lg:order-2")}>
+      <div className={cn("grid min-w-0 gap-2", asideFirst && "max-lg:order-2")}>
         {children}
       </div>
       <aside
         aria-label={label}
         className={cn(
           // A column, so its children can give way under the cap.
-          "flex min-w-0 flex-col gap-6",
+          "flex min-w-0 flex-col gap-2",
           sticky && cn("lg:sticky", STICKY_TOP, ASIDE_CAP),
           asideFirst && "max-lg:order-1"
         )}
@@ -130,9 +134,8 @@ const MIN_WIDTH = {
  * decides the height; put the longer, list-like card LAST so a reflow puts
  * it at the bottom.
  *
- * CardGrids stacked one after another read as one grid: the second pulls up
- * so rows are 24px apart, as the cards beside each other are (not the
- * page's 32px section gap).
+ * The cards read as one block: 8px apart, the gap a filter row has to what
+ * it filters, while the block itself keeps the page's gap to its neighbours.
  *
  *   <CardGrid min="20rem" cols={3}>
  *     <Card>...</Card><Card>...</Card><Card>...</Card>
@@ -153,17 +156,46 @@ export function CardGrid({
     <div
       data-slot="card-grid"
       className={cn(
-        "grid min-w-0 items-stretch gap-6 *:min-w-0",
+        "grid min-w-0 items-stretch gap-2 *:min-w-0",
         MIN_WIDTH[min],
         // auto-fit with a cap: max(min, (100% - gaps) / cols) per column.
         cols === 2 &&
-          "grid-cols-[repeat(auto-fit,minmax(min(100%,max(var(--card-min),calc((100%-1.5rem)/2))),1fr))]",
+          "grid-cols-[repeat(auto-fit,minmax(min(100%,max(var(--card-min),calc((100%-0.5rem)/2))),1fr))]",
         cols === 3 &&
-          "grid-cols-[repeat(auto-fit,minmax(min(100%,max(var(--card-min),calc((100%-3rem)/3))),1fr))]",
+          "grid-cols-[repeat(auto-fit,minmax(min(100%,max(var(--card-min),calc((100%-1rem)/3))),1fr))]",
         cols === 4 &&
-          "grid-cols-[repeat(auto-fit,minmax(min(100%,max(var(--card-min),calc((100%-4.5rem)/4))),1fr))]",
+          "grid-cols-[repeat(auto-fit,minmax(min(100%,max(var(--card-min),calc((100%-1.5rem)/4))),1fr))]",
         className
       )}
+    >
+      {children}
+    </div>
+  )
+}
+
+/**
+ * Cards above one another that read as one block (a dashboard's figures, then
+ * its charts): the same 8px a CardGrid keeps between its cards, so rows and
+ * columns match. What is not part of the block (a titled Section, a table,
+ * tabs) goes after it, at the page's own 24px; a Section inside keeps that
+ * 24px above it.
+ *
+ *   <CardStack>
+ *     <KpiCardGrid>...</KpiCardGrid>
+ *     <CardGrid cols={2}>...</CardGrid>
+ *   </CardStack>
+ */
+export function CardStack({
+  children,
+  className,
+}: {
+  children: React.ReactNode
+  className?: string
+}) {
+  return (
+    <div
+      data-slot="card-stack"
+      className={cn("grid min-w-0 grid-cols-1 gap-2 *:min-w-0 [&>section:not(:first-child)]:mt-4", className)}
     >
       {children}
     </div>

@@ -1,15 +1,16 @@
 "use client"
 
+import { CardStack } from "@/components/kit/layout"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   ActivityIcon,
   BellRingIcon,
   CheckCircle2Icon,
-  CircleDotIcon,
   GlobeIcon,
-  LayersIcon,
   RefreshCwIcon,
   RotateCcwIcon,
+  ShapesIcon,
+  SignalIcon,
   type LucideIcon,
 } from "lucide-react"
 
@@ -24,16 +25,23 @@ import {
   type EngineEventRow,
   type StreamSeverity,
 } from "@/app/demo/_lib/fleet-types"
+import {
+  EVENT_LEVELS,
+  EVENT_LEVELS_WORST_FIRST,
+  LEVELS,
+  levelColor,
+  levelOptions,
+} from "@/app/demo/_lib/levels"
 import { FilterBar, FilterField } from "@/components/kit/filter-bar"
 import { ListTable, type ListColumn } from "@/components/kit/list-table"
-import { PageHeader, Section } from "@/components/kit/page-header"
+import { MultiSelect } from "@/components/kit/multi-select"
+import { PageHeader } from "@/components/kit/page-header"
 import { PageSizeSelect, Pager } from "@/components/kit/pager"
 import { SearchInput } from "@/components/kit/search-input"
-import { SelectField } from "@/components/kit/select-field"
 import { ErrorState, NoMatches } from "@/components/kit/states"
 import {
   StatusBadge,
-  TONE_DOT,
+  StatusText,
   defineStatuses,
   statusOf,
 } from "@/components/kit/status-badge"
@@ -46,10 +54,11 @@ import {
 } from "@/hooks/use-search-state"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ActivityFeed } from "@/components/widgets/activity-feed"
-import { CHART_TONE, ChartCard } from "@/components/widgets/chart-card"
+import { ChartCard } from "@/components/widgets/chart-card"
 import { DonutChart } from "@/components/widgets/donut-chart"
 import { KpiStrip, KpiStripItem } from "@/components/widgets/kpi-strip"
 import { describeError } from "@/lib/api"
+import { picksOf } from "@/lib/facets"
 import { num, withUnit } from "@/lib/format"
 
 type EventsPageData = {
@@ -57,6 +66,7 @@ type EventsPageData = {
   total: number
   page: number
   pageSize: number
+  facets: Record<"region" | "severity", Record<string, number>>
 }
 
 type AuditPageData = {
@@ -64,6 +74,15 @@ type AuditPageData = {
   total: number
   page: number
   pageSize: number
+  facets: Record<"resourceType", Record<string, number>>
+}
+
+/** The two cards above the logs. They have data of their own: the tables'
+ *  search, filters and pages never change them. */
+type EventsBoard = {
+  latest: EngineEventRow[]
+  /** How many of the newest events are at each level. */
+  levels: Record<StreamSeverity, number>
 }
 
 type SystemSummary = {
@@ -87,13 +106,10 @@ const AUDIT_DEFAULTS = {
   sort: "-at",
 } as const
 
-const ENGINE_HEALTH_LOOK = { tone: "ok", label: "Healthy" } as const
-
-const SEVERITY_STATUS = defineStatuses<StreamSeverity>({
-  ok: { label: "OK", tone: "ok" },
-  info: { label: "Info", tone: "info" },
-  warn: { label: "Warn", tone: "warn" },
-  danger: { label: "Error", tone: "danger" },
+/** Degraded as soon as one of the newest events is critical. */
+const ENGINE_STATUS = defineStatuses({
+  healthy: { tone: "ok", label: "Healthy" },
+  degraded: { tone: "warn", label: "Degraded" },
 })
 
 const EVENT_KIND_LABELS: Record<EngineEventRow["kind"], string> = {
@@ -127,70 +143,6 @@ const AUDIT_RESOURCE_TYPES: readonly AuditLogRow["resourceType"][] = [
   "execution",
   "schedule",
   "settings",
-]
-
-const REGION_OPTIONS = FLEET_REGIONS.map((region) => ({
-  value: region,
-  label: region,
-}))
-
-const SEVERITY_OPTIONS: {
-  value: StreamSeverity
-  text: string
-  label: React.ReactNode
-}[] = [
-  {
-    value: "danger",
-    text: "Error",
-    label: (
-      <span className="flex min-w-0 items-center gap-1.5">
-        <span
-          className={`size-1.5 shrink-0 rounded-full ${TONE_DOT.danger}`}
-          aria-hidden
-        />
-        <span className="truncate">Error</span>
-      </span>
-    ),
-  },
-  {
-    value: "warn",
-    text: "Warn",
-    label: (
-      <span className="flex min-w-0 items-center gap-1.5">
-        <span
-          className={`size-1.5 shrink-0 rounded-full ${TONE_DOT.warn}`}
-          aria-hidden
-        />
-        <span className="truncate">Warn</span>
-      </span>
-    ),
-  },
-  {
-    value: "info",
-    text: "Info",
-    label: (
-      <span className="flex min-w-0 items-center gap-1.5">
-        <span
-          className={`size-1.5 shrink-0 rounded-full ${TONE_DOT.info}`}
-          aria-hidden
-        />
-        <span className="truncate">Info</span>
-      </span>
-    ),
-  },
-  {
-    value: "ok",
-    text: "OK",
-    label: (
-      <span className="flex min-w-0 items-center gap-1.5">
-        <span
-          className={`size-1.5 shrink-0 rounded-full ${TONE_DOT.ok}`}
-          aria-hidden
-        />
-        <span className="truncate">OK</span>
-      </span>
-    ),
-  },
 ]
 
 const RESOURCE_OPTIONS = AUDIT_RESOURCE_TYPES.map((resource) => ({
@@ -251,6 +203,7 @@ export function SystemScreen({
   initialAuditQueryKey,
   eventsUrlPageSize,
   auditUrlPageSize,
+  board,
   summary,
 }: {
   initialEvents: EventsPageData
@@ -259,6 +212,7 @@ export function SystemScreen({
   initialAuditQueryKey?: string
   eventsUrlPageSize?: number
   auditUrlPageSize?: number
+  board: EventsBoard
   summary: SystemSummary
 }) {
   // ── Table 1: Engine events (`ev_*` prefixed URL state) ──────────────────
@@ -430,30 +384,28 @@ export function SystemScreen({
         sort: "at",
         sortFirst: "desc",
         priority: 1,
-        width: "w-32",
+        width: "fit",
         cell: (row) => <Time iso={row.at} className="text-muted-foreground" />,
       },
       {
         id: "severity",
-        header: "Severity",
+        header: "Level",
         priority: 1,
-        width: "w-24",
-        cell: (row) => (
-          <StatusBadge look={statusOf(SEVERITY_STATUS, row.severity)} />
-        ),
+        width: "fit",
+        cell: (row) => <StatusBadge look={statusOf(LEVELS, row.severity)} />,
       },
       {
         id: "kind",
         header: "Kind",
         priority: 3,
-        width: "w-32",
+        width: "fit",
         cell: (row) => <Tag>{EVENT_KIND_LABELS[row.kind] ?? row.kind}</Tag>,
       },
       {
         id: "region",
         header: "Region",
         priority: 2,
-        width: "w-24",
+        width: "fit",
         cell: (row) => <Tag mono>{row.region}</Tag>,
       },
       {
@@ -461,7 +413,8 @@ export function SystemScreen({
         header: "Target",
         sort: "target",
         priority: 2,
-        width: "w-44",
+        width: "fit",
+        minWidth: 120,
         wrap: "truncate",
         cell: (row) => <span className="font-medium">{row.target}</span>,
       },
@@ -483,7 +436,7 @@ export function SystemScreen({
         sort: "durationMs",
         sortFirst: "desc",
         priority: 3,
-        width: "w-24",
+        width: "fit",
         cell: (row) => withUnit(row.durationMs, "ms"),
       },
     ],
@@ -498,7 +451,7 @@ export function SystemScreen({
         sort: "at",
         sortFirst: "desc",
         priority: 1,
-        width: "w-32",
+        width: "fit",
         cell: (row) => <Time iso={row.at} className="text-muted-foreground" />,
       },
       {
@@ -506,7 +459,8 @@ export function SystemScreen({
         header: "Actor",
         sort: "actor",
         priority: 2,
-        width: "w-28",
+        width: "fit",
+        minWidth: 100,
         wrap: "truncate",
         cell: (row) => <span className="font-medium">{row.actor}</span>,
       },
@@ -515,7 +469,7 @@ export function SystemScreen({
         header: "Action",
         sort: "action",
         priority: 1,
-        width: "w-32",
+        width: "fit",
         cell: (row) => (
           <Tag>{AUDIT_ACTION_LABELS[row.action] ?? row.action}</Tag>
         ),
@@ -524,7 +478,7 @@ export function SystemScreen({
         id: "resourceType",
         header: "Resource",
         priority: 2,
-        width: "w-28",
+        width: "fit",
         cell: (row) => (
           <Tag>
             {row.resourceType[0].toUpperCase() + row.resourceType.slice(1)}
@@ -535,7 +489,8 @@ export function SystemScreen({
         id: "resourceId",
         header: "Target ID",
         priority: 3,
-        width: "w-40",
+        width: "fit",
+        minWidth: 112,
         wrap: "truncate",
         cell: (row) => (
           <span className="font-mono text-xs text-muted-foreground">
@@ -603,28 +558,39 @@ export function SystemScreen({
         active={Boolean(evParams.region)}
         onClear={() => setEvParams({ region: "", page: "1" })}
       >
-        <SelectField
+        <MultiSelect
           id="demo-system-events-region"
           labelledBy="demo-system-events-region-label"
           icon={<GlobeIcon aria-hidden />}
-          value={evParams.region || null}
-          onValueChange={(region) => setEvParams({ region, page: "1" })}
-          options={REGION_OPTIONS}
+          value={picksOf(evParams.region)}
+          onChange={(next) =>
+            setEvParams({ region: next.join(","), page: "1" })
+          }
+          options={FLEET_REGIONS.map((region) => ({
+            value: region,
+            label: region,
+            count: eventsData.facets.region[region] ?? 0,
+          }))}
         />
       </FilterField>
       <FilterField
         id="demo-system-events-severity"
-        label="Severity"
+        label="Level"
         active={Boolean(evParams.severity)}
         onClear={() => setEvParams({ severity: "", page: "1" })}
       >
-        <SelectField
+        <MultiSelect
           id="demo-system-events-severity"
           labelledBy="demo-system-events-severity-label"
-          icon={<CircleDotIcon aria-hidden />}
-          value={(evParams.severity as StreamSeverity) || null}
-          onValueChange={(severity) => setEvParams({ severity, page: "1" })}
-          options={SEVERITY_OPTIONS}
+          icon={<SignalIcon aria-hidden />}
+          value={picksOf(evParams.severity)}
+          onChange={(next) =>
+            setEvParams({ severity: next.join(","), page: "1" })
+          }
+          options={levelOptions(
+            EVENT_LEVELS_WORST_FIRST,
+            eventsData.facets.severity
+          )}
         />
       </FilterField>
     </FilterBar>
@@ -650,53 +616,31 @@ export function SystemScreen({
         active={Boolean(audParams.resourceType)}
         onClear={() => setAudParams({ resourceType: "", page: "1" })}
       >
-        <SelectField
+        <MultiSelect
           id="demo-system-audit-resource"
           labelledBy="demo-system-audit-resource-label"
-          icon={<LayersIcon aria-hidden />}
-          value={audParams.resourceType || null}
-          onValueChange={(resourceType) =>
-            setAudParams({ resourceType, page: "1" })
+          icon={<ShapesIcon aria-hidden />}
+          value={picksOf(audParams.resourceType)}
+          onChange={(next) =>
+            setAudParams({ resourceType: next.join(","), page: "1" })
           }
-          options={RESOURCE_OPTIONS}
+          options={RESOURCE_OPTIONS.map((option) => ({
+            ...option,
+            count: auditData.facets.resourceType[option.value] ?? 0,
+          }))}
         />
       </FilterField>
     </FilterBar>
   )
 
-  // The board above the logs: the newest events as a feed, and how the
-  // loaded page splits by level.
-  const board = useMemo(() => {
-    const newest = [...eventsData.items].sort((a, b) =>
-      b.at.localeCompare(a.at)
-    )
-    const count = (severity: StreamSeverity) =>
-      eventsData.items.filter((event) => event.severity === severity).length
-    return {
-      latest: newest.slice(0, 5),
-      levels: [
-        { key: "ok", label: "OK", value: count("ok") },
-        {
-          key: "info",
-          label: "Info",
-          value: count("info"),
-          color: CHART_TONE.info,
-        },
-        {
-          key: "warn",
-          label: "Warn",
-          value: count("warn"),
-          color: CHART_TONE.warn,
-        },
-        {
-          key: "danger",
-          label: "Error",
-          value: count("danger"),
-          color: CHART_TONE.danger,
-        },
-      ],
-    }
-  }, [eventsData.items])
+  const levelParts = EVENT_LEVELS.map((level) => ({
+    key: level,
+    label: LEVELS[level].label,
+    value: board.levels[level],
+    color: levelColor(level),
+  }))
+  const levelTotal = levelParts.reduce((sum, part) => sum + part.value, 0)
+
   // One log at a time, and which one is in the URL.
   const [logParams, setLogParams] = useSearchState({ log: "events" })
   const log = logParams.log === "audit" ? "audit" : "events"
@@ -705,78 +649,82 @@ export function SystemScreen({
     <div className="grid gap-6">
       <PageHeader title="System" />
 
-      <KpiStrip>
-        <KpiStripItem
-          label="Engine status"
-          value={<StatusBadge look={ENGINE_HEALTH_LOOK} />}
-          period="All regions"
-        />
-        <KpiStripItem
-          label="Evaluated streams"
-          value={num(summary.evaluatedStreams)}
-          period="This cycle"
-        />
-        <KpiStripItem
-          label="Active policies"
-          value={num(summary.activePolicies)}
-          period="In force"
-        />
-        <KpiStripItem
-          label="Audit entries"
-          value={num(summary.totalAuditEntries)}
-          period="All time"
-        />
-      </KpiStrip>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <ChartCard title="Latest engine events" description="Newest first">
-          <ActivityFeed
-            label="Latest engine events"
-            items={board.latest.map((event) => ({
-              key: event.id,
-              icon: EVENT_ICON[event.kind],
-              title: `${EVENT_KIND_LABELS[event.kind]} · ${event.target}`,
-              detail: event.detail,
-              when: <Time iso={event.at} mode="ago" />,
-              tone:
-                event.severity === "danger"
-                  ? "danger"
-                  : event.severity === "warn"
-                    ? "warn"
-                    : event.severity === "ok"
-                      ? "ok"
-                      : "info",
-            }))}
+      <CardStack>
+        <KpiStrip>
+          <KpiStripItem
+            label="Engine status"
+            value={
+              <StatusText
+                figure
+                look={
+                  board.levels.danger > 0
+                    ? ENGINE_STATUS.degraded
+                    : ENGINE_STATUS.healthy
+                }
+              />
+            }
+            period="All regions"
           />
-        </ChartCard>
-
-        <ChartCard
-          title="Events by level"
-          description="The loaded page of events"
-        >
-          <DonutChart
-            totalLabel="Events"
-            summary={`Engine events on this page by level: ${board.levels
-              .map((level) => `${level.label} ${level.value}`)
-              .join(", ")}.`}
-            parts={board.levels}
+          <KpiStripItem
+            label="Evaluated streams"
+            value={num(summary.evaluatedStreams)}
+            period="This cycle"
           />
-        </ChartCard>
-      </div>
+          <KpiStripItem
+            label="Active policies"
+            value={num(summary.activePolicies)}
+            period="In force"
+          />
+          <KpiStripItem
+            label="Audit entries"
+            value={num(summary.totalAuditEntries)}
+            period="All time"
+          />
+        </KpiStrip>
+
+        <div className="grid gap-2 lg:grid-cols-2">
+          <ChartCard title="Latest engine events" description="Newest first">
+            <ActivityFeed
+              label="Latest engine events"
+              items={board.latest.map((event) => ({
+                key: event.id,
+                icon: EVENT_ICON[event.kind],
+                title: `${EVENT_KIND_LABELS[event.kind]} · ${event.target}`,
+                detail: event.detail,
+                when: <Time iso={event.at} mode="ago" />,
+                tone: event.severity,
+              }))}
+            />
+          </ChartCard>
+
+          <ChartCard
+            title="Events by level"
+            description={`The newest ${num(levelTotal)} events`}
+          >
+            <DonutChart
+              totalLabel="Events"
+              summary={`The newest engine events by level: ${levelParts
+                .map((level) => `${level.label} ${level.value}`)
+                .join(", ")}.`}
+              parts={levelParts}
+            />
+          </ChartCard>
+        </div>
+      </CardStack>
 
       <Tabs
         value={log}
         onValueChange={(next) => {
           if (next === "events" || next === "audit") setLogParams({ log: next })
         }}
-        className="gap-6"
       >
         <TabsList>
           <TabsTrigger value="events">Engine events</TabsTrigger>
           <TabsTrigger value="audit">Operator audit log</TabsTrigger>
         </TabsList>
         <TabsContent value="events">
-          <Section id="engine-events" title="Engine events">
+          {/* The tab is the table's title: no heading says it again. */}
+          <div className="grid gap-2">
             {eventsError && eventsData.items.length === 0
               ? eventsFilterBar
               : null}
@@ -813,9 +761,7 @@ export function SystemScreen({
                   <div className="min-w-0 space-y-1">
                     <div className="flex items-center justify-between gap-2">
                       <span className="truncate font-medium">{row.target}</span>
-                      <StatusBadge
-                        look={statusOf(SEVERITY_STATUS, row.severity)}
-                      />
+                      <StatusBadge look={statusOf(LEVELS, row.severity)} />
                     </div>
                     <p className="line-clamp-2 text-xs text-muted-foreground">
                       {row.detail}
@@ -879,10 +825,10 @@ export function SystemScreen({
                 }
               />
             ) : null}
-          </Section>
+          </div>
         </TabsContent>
         <TabsContent value="audit">
-          <Section id="operator-audit" title="Operator audit log">
+          <div className="grid gap-2">
             {auditError && auditData.items.length === 0 ? auditFilterBar : null}
 
             {auditError ? (
@@ -979,7 +925,7 @@ export function SystemScreen({
                 }
               />
             ) : null}
-          </Section>
+          </div>
         </TabsContent>
       </Tabs>
     </div>

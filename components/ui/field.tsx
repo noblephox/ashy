@@ -3,6 +3,7 @@
 import { useMemo } from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
+import { CircleAlertIcon } from "lucide-react"
 
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
@@ -98,20 +99,31 @@ function FieldContent({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
+// Local edit: `optional` says so beside the label; a required field says nothing.
 function FieldLabel({
   className,
+  optional,
+  children,
   ...props
-}: React.ComponentProps<typeof Label>) {
+}: React.ComponentProps<typeof Label> & { optional?: boolean }) {
   return (
     <Label
       data-slot="field-label"
       className={cn(
         "group/field-label peer/field-label flex w-fit gap-2 leading-snug group-data-[disabled=true]/field:opacity-50 has-data-checked:border-primary/30 has-data-checked:bg-primary/5 has-[>[data-slot=field]]:rounded-lg has-[>[data-slot=field]]:border has-[>[data-slot=field]]:not-has-[:disabled,[data-disabled]]:hover:bg-muted/50 has-[>[data-slot=field]]:has-[:focus-visible]:border-ring has-[>[data-slot=field]]:has-[:focus-visible]:ring-3 has-[>[data-slot=field]]:has-[:focus-visible]:ring-ring/50 *:data-[slot=field]:p-2.5 dark:has-data-checked:border-primary/20 dark:has-data-checked:bg-primary/10",
         "has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:flex-col",
+        optional && "items-baseline",
         className
       )}
       {...props}
-    />
+    >
+      {children}
+      {optional ? (
+        <span className="text-xs leading-none font-normal text-muted-foreground">
+          optional
+        </span>
+      ) : null}
+    </Label>
   )
 }
 
@@ -215,10 +227,15 @@ function FieldError({
     <div
       role="alert"
       data-slot="field-error"
-      className={cn("text-sm font-normal text-danger-fg", className)}
+      className={cn(
+        "flex items-start gap-1.5 text-xs leading-normal font-normal text-danger-fg",
+        className
+      )}
       {...props}
     >
-      {content}
+      {/* Local edit: the hint's size, since it takes the hint's place, and an icon. */}
+      <CircleAlertIcon aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+      <div className="min-w-0 flex-1">{content}</div>
     </div>
   )
 }

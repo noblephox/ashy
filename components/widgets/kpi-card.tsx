@@ -1,9 +1,8 @@
-import type { LucideIcon } from "lucide-react"
-
 import { RowLink } from "@/components/kit/row-link"
+import { FIGURE } from "@/components/kit/stat"
 import { Delta } from "@/components/widgets/delta"
 import { Sparkline } from "@/components/widgets/sparkline"
-import { Card, CardContent, CardHeader } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import { safeHref } from "@/lib/safe-href"
 import { cn } from "@/lib/utils"
 
@@ -17,14 +16,14 @@ export type KpiDelta = {
 }
 
 /**
- * One headline figure as a card: an icon tile, the label, the figure with
- * its change, a line of context, and optionally the trend behind it.
+ * One headline figure as a quiet card: the label, the figure with its trend
+ * as a grey line beside it, and one 12px line with the change and a second
+ * fact. A card with a trend is no taller than one without.
  * Use two to four in a `KpiCardGrid` at the top of a dashboard.
  */
 export function KpiCard({
   label,
   value,
-  icon: Icon,
   delta,
   caption,
   trend,
@@ -34,11 +33,12 @@ export function KpiCard({
 }: {
   label: string
   value: React.ReactNode
-  icon?: LucideIcon
+  /** The change, coloured text before the caption. */
   delta?: KpiDelta
-  /** One short line under the figure. */
+  /** A second fact under the figure ("4 failed · 8 degraded"), or what the
+   *  change is against ("from 1,831 a day ago"). Nothing to add: leave it out. */
   caption?: React.ReactNode
-  /** The figure over time, oldest first: draws a sparkline. */
+  /** The figure over time, oldest first: draws a sparkline beside it. */
   trend?: readonly number[]
   /** Opens the list behind the figure: the whole card is the link
    *  (same-origin paths only, as for `Stat`). */
@@ -48,16 +48,10 @@ export function KpiCard({
   className?: string
 }) {
   const href = safeHref(rawHref)
-  const good = delta
-    ? delta.value === 0
-      ? null
-      : delta.value > 0 === ((delta.goodWhen ?? "up") === "up")
-    : null
   return (
     <Card
       data-slot="kpi-card"
       className={cn(
-        "bg-linear-to-t from-primary/5 to-card shadow-xs dark:bg-card dark:bg-none",
         href &&
           "relative cursor-pointer transition-shadow hover:ring-foreground/25 has-[[data-row-link]:focus-visible]:ring-2 has-[[data-row-link]:focus-visible]:ring-ring",
         className
@@ -66,37 +60,28 @@ export function KpiCard({
       {href ? (
         <RowLink href={href} label={hrefLabel ?? `Open ${label}`} />
       ) : null}
-      <CardHeader className="gap-2">
-        {Icon ? (
-          <div className="flex size-7 items-center justify-center rounded-lg border bg-muted text-muted-foreground">
-            <Icon className="size-4" aria-hidden />
-          </div>
-        ) : null}
-        <div className="text-sm text-muted-foreground">{label}</div>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="text-3xl leading-none font-medium tracking-tight tabular-nums">
-            {value}
-          </div>
-          {delta ? <Delta {...delta} /> : null}
+      <CardContent className="grid gap-2">
+        <div className="text-xs text-muted-foreground">{label}</div>
+        <div className="flex h-6 items-center justify-between gap-4">
+          <div className={cn(FIGURE, "leading-none")}>{value}</div>
+          {trend ? (
+            <Sparkline data={trend} className="h-6 max-w-28 min-w-0 flex-1" />
+          ) : null}
         </div>
-        {caption ? (
-          <p className="text-sm text-muted-foreground">{caption}</p>
-        ) : null}
-        {trend ? (
-          <Sparkline
-            data={trend}
-            tone={good === null ? "neutral" : good ? "good" : "bad"}
-            className="mt-2"
-          />
+        {delta || caption ? (
+          <p className="text-xs text-muted-foreground">
+            {delta ? <Delta {...delta} look="text" /> : null}
+            {delta && caption ? " " : null}
+            {caption}
+          </p>
         ) : null}
       </CardContent>
     </Card>
   )
 }
 
-/** KPI cards side by side: one column, then two, then four as its own width allows. */
+/** KPI cards side by side: two per row (a phone), then four as its own width allows.
+ *  One block, like any CardGrid: 8px apart. */
 export function KpiCardGrid({
   children,
   className,
@@ -106,7 +91,7 @@ export function KpiCardGrid({
 }) {
   return (
     <div data-slot="kpi-card-grid" className={cn("@container/kpis", className)}>
-      <div className="grid grid-cols-1 gap-4 @xl/kpis:grid-cols-2 @5xl/kpis:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 @5xl/kpis:grid-cols-4">
         {children}
       </div>
     </div>

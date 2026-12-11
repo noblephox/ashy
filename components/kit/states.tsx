@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils"
  *   first load of a page      PageSkeleton (or DataTable/ListTable `loading`)
  *   a pane loading later      LoadingState
  *   nothing exists yet        EmptyState (with the next action)
- *   filters exclude all rows  NoMatches (one line in the table's empty row)
+ *   filters exclude all rows  NoMatches (a table's empty row, or its own panel)
  *   a request failed          ErrorState (`onRetry` adds the Retry button)
  *   raw backend output        ErrorBlock
  */
@@ -175,13 +175,22 @@ export function LoadingState({
 }
 
 /**
- * A table's empty row when filters exclude everything: one line. The way
+ * Filters exclude everything: one line. As a table's `empty` it sits in the
+ * table's own panel; anywhere else (cards, a tree) it draws the same panel,
+ * so every list says it the same way: 8px under the filter bar. The way
  * out is the filter bar itself (each set filter's own × and Reset stay on
  * screen above an empty table), so the row carries no second Clear button. `what` is the
  * plural as the panel spells it ("jobs", or "Projects" for a named entity).
  */
 export function NoMatches({ what = "rows" }: { what?: string }) {
-  return <span>No {what} match these filters.</span>
+  return (
+    <div
+      data-slot="no-matches"
+      className="flex h-28 items-center justify-center p-4 text-center text-sm text-muted-foreground surface in-[td,.surface,[data-slot=card]]:contents"
+    >
+      <span>No {what} match these filters.</span>
+    </div>
+  )
 }
 
 /**
@@ -215,32 +224,116 @@ export function ErrorBlock({
   )
 }
 
+/** A figure still loading, for a KpiCard's or KpiStripItem's `value`: as tall
+ *  as the text it stands in for. */
+export function SkeletonFigure() {
+  return <Skeleton className="h-[1em] w-20 max-w-full" />
+}
+
+/**
+ * A card still loading: a title line and its body. Give it the real card's
+ * height (`className="h-80"`); `children` replace the two bars.
+ */
+export function SkeletonCard({
+  children,
+  className,
+}: {
+  children?: React.ReactNode
+  className?: string
+}) {
+  return (
+    <div className={cn("flex min-w-0 flex-col gap-4 p-4 surface", className)}>
+      {children ?? (
+        <>
+          <Skeleton className="h-5 w-2/5 shrink-0" />
+          <Skeleton className="min-h-0 w-full flex-1" />
+        </>
+      )}
+    </div>
+  )
+}
+
+/** The filter row above a list. */
+export function SkeletonFilters() {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Skeleton className="h-8 w-[312px] max-w-full max-sm:flex-1 pointer-coarse:h-10" />
+      <Skeleton className="h-8 w-20 sm:hidden pointer-coarse:h-10" />
+      <Skeleton className="h-8 w-28 max-sm:hidden pointer-coarse:h-10" />
+      <Skeleton className="h-8 w-28 max-sm:hidden pointer-coarse:h-10" />
+    </div>
+  )
+}
+
+/** A table still loading: its filter row, header, rows and pager. */
+export function SkeletonTable({
+  filters = true,
+  rows = 6,
+  rowHeight = "h-6",
+}: {
+  filters?: boolean
+  rows?: number
+  /** The content height inside each 44px row; two-line rows `h-9`. */
+  rowHeight?: string
+}) {
+  return (
+    <div className="grid gap-2">
+      {filters ? <SkeletonFilters /> : null}
+      <div className="overflow-clip surface">
+        <div className="h-9 border-b bg-table-tint" />
+        {Array.from({ length: rows }, (_, index) => (
+          <div
+            key={index}
+            // 44px with its hairline, as a table's row.
+            className="flex min-h-11 items-center border-b px-4 pt-2.5 pb-[9px] last:border-b-0"
+          >
+            <Skeleton className={cn("w-full", rowHeight)} />
+          </div>
+        ))}
+      </div>
+      <div className="flex items-center justify-end">
+        <Skeleton className="h-8 w-44" />
+      </div>
+    </div>
+  )
+}
+
+/** A strip of four figures: one row, two by two on a phone. */
+const STRIP = "h-34.25 rounded-xl sm:h-17"
+
 /**
  * First-load skeletons, shaped like the screen they stand in for. Pass the
  * parts the screen really has, so nothing jumps when the data arrives:
  * every block has the final element's height (title 32px, controls 32px,
- * table header 36px, rows 44px, a facts strip 66px).
+ * table header 36px, rows 44px, a facts strip 68px) and blocks are 24px
+ * apart (16px on phones), as on a page. A dashboard passes its own blocks as `children`, in the
+ * page's own grids and widgets (a KpiCard with a SkeletonFigure, a ChartCard
+ * with a Skeleton), or as a SkeletonCard or SkeletonTable.
  */
 export function PageSkeleton({
   header = true,
   back,
   actions = false,
+  views = false,
   filters,
   stats = false,
   rows = 6,
   rowHeight = "h-6",
   variant = "list",
   delay = 150,
+  children,
 }: {
   /** A title block. Off when the page already rendered its PageHeader. */
   header?: boolean
-  /** The "← Back to ..." button above the title (default: on for `detail`). */
+  /** The "← Back to ..." link above the title (default: on for `detail`). */
   back?: boolean
   /** A button at the title row's right. */
   actions?: boolean
-  /** A filter row above a list (default: on for `list`). */
+  /** Tabs beside the title (`PageHeader views`). */
+  views?: boolean
+  /** A filter row (default: on for a `list` without `children`). */
   filters?: boolean
-  /** A row of four stat tiles. */
+  /** A strip of four figures. */
   stats?: boolean
   rows?: number
   /** The content height inside each 44px row; two-line rows `h-9`. */
@@ -253,13 +346,15 @@ export function PageSkeleton({
    * static showcase demos.
    */
   delay?: number
+  /** The page's own blocks, instead of the variant's. */
+  children?: React.ReactNode
 }) {
   const showBack = back ?? variant === "detail"
-  const showFilters = filters ?? variant === "list"
+  const showFilters = filters ?? (variant === "list" && !children)
   return (
     <div
       data-slot="page-skeleton"
-      className={cn("grid gap-8", delay > 0 && "animate-skeleton-in")}
+      className={cn("grid gap-6 *:min-w-0", delay > 0 && "animate-skeleton-in")}
       style={
         delay > 0 && delay !== 150
           ? { animationDelay: `${delay}ms` }
@@ -271,57 +366,51 @@ export function PageSkeleton({
     >
       {header ? (
         <div className="grid gap-3">
-          {showBack ? <Skeleton className="h-7 w-36" /> : null}
-          <div className="grid gap-1">
-            {/* Widths as w-full + max-w, so the bars give way on a phone:
-                a fixed width counts in the min-content, and a skeleton in an
-                auto-sized column (a grid, a figure) would widen the page. */}
-            <div className="flex items-center justify-between gap-3 sm:gap-6">
-              <Skeleton className="h-8 w-full max-w-56 min-w-0" />
-              {actions ? <Skeleton className="h-8 w-28 shrink-0" /> : null}
-            </div>
-            <Skeleton className="h-4 w-full max-w-80" />
-          </div>
-        </div>
-      ) : null}
-      {stats || variant === "detail" ? (
-        <Skeleton
-          className={cn(
-            "rounded-xl",
-            variant === "detail" ? "h-[66px]" : "h-24"
-          )}
-        />
-      ) : null}
-      {variant === "list" ? (
-        <div className="grid gap-2">
-          {showFilters ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <Skeleton className="h-8 w-[312px] max-w-full max-sm:flex-1" />
-              <Skeleton className="h-8 w-28 max-sm:hidden" />
-              <Skeleton className="h-8 w-28 max-sm:hidden" />
-              <Skeleton className="h-8 w-32 max-sm:hidden" />
-            </div>
-          ) : null}
-          <div className="overflow-clip surface">
-            <div className="h-9 border-b bg-table-tint" />
-            {Array.from({ length: rows }, (_, index) => (
-              <div
-                key={index}
-                className="flex min-h-11 items-center border-b px-4 py-2.5 last:border-b-0"
-              >
-                <Skeleton className={cn("w-full", rowHeight)} />
+          {showBack ? <Skeleton className="h-5 w-24" /> : null}
+          {/* Widths as w-full + max-w, so the bars give way on a phone:
+              a fixed width counts in the min-content, and a skeleton in an
+              auto-sized column (a grid, a figure) would widen the page. */}
+          <div className="flex items-start justify-between gap-3 sm:gap-6">
+            {views ? (
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2">
+                <Skeleton className="h-8 w-28" />
+                <div className="max-sm:basis-full sm:pointer-coarse:-my-1">
+                  <Skeleton className="h-8 w-48 pointer-coarse:h-10" />
+                </div>
               </div>
-            ))}
-          </div>
-          <div className="flex items-center justify-end">
-            <Skeleton className="h-8 w-44" />
+            ) : (
+              <Skeleton className="h-8 w-full max-w-56 min-w-0" />
+            )}
+            {actions ? <Skeleton className="h-8 w-28 shrink-0" /> : null}
           </div>
         </div>
+      ) : null}
+      {stats ? (
+        <Skeleton className={STRIP} />
+      ) : variant === "detail" && !children ? (
+        <Skeleton className={STRIP} />
+      ) : null}
+      {children ? (
+        showFilters ? (
+          // A filter row stands 8px over what it filters.
+          <div className="grid gap-2 *:min-w-0">
+            <SkeletonFilters />
+            <div className="grid gap-6 *:min-w-0">{children}</div>
+          </div>
+        ) : (
+          children
+        )
+      ) : variant === "list" ? (
+        <SkeletonTable
+          filters={showFilters}
+          rows={rows}
+          rowHeight={rowHeight}
+        />
       ) : variant === "detail" ? (
         <Skeleton className="h-64 rounded-xl" />
       ) : (
         <div className="@container">
-          <div className="grid gap-6 @3xl:grid-cols-[minmax(0,1fr)_20rem] @3xl:items-start">
+          <div className="grid gap-2 @3xl:grid-cols-[minmax(0,1fr)_20rem] @3xl:items-start">
             <div className="grid gap-5 p-6 surface">
               {Array.from({ length: rows }, (_, index) => (
                 <div key={index} className="grid gap-2">

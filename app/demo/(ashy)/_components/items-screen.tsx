@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   CircleDotIcon,
-  LayersIcon,
+  HashIcon,
   PauseIcon,
   PlayIcon,
   PlusIcon,
+  TagIcon,
   Trash2Icon,
   UserIcon,
 } from "lucide-react"
@@ -17,6 +18,7 @@ import {
   DEMO_NOW,
   ITEM_CATEGORIES,
   ITEM_OWNERS,
+  ITEM_TAGS,
   type ListItemsResponse,
   type WorkspaceItem,
 } from "@/app/demo/_lib/store"
@@ -36,9 +38,12 @@ import { NameLine } from "@/components/kit/name-line"
 import { PageHeader } from "@/components/kit/page-header"
 import { PageSizeSelect, Pager } from "@/components/kit/pager"
 import { SearchInput } from "@/components/kit/search-input"
-import { SelectField } from "@/components/kit/select-field"
 import { ErrorState, NoMatches } from "@/components/kit/states"
-import { StatusBadge, TONE_DOT, statusOf } from "@/components/kit/status-badge"
+import {
+  StatusBadge,
+  statusOf,
+  statusOptions,
+} from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
 import { toast } from "@/components/ui/toast"
@@ -49,6 +54,7 @@ import {
   useSearchState,
 } from "@/hooks/use-search-state"
 import { describeError } from "@/lib/api"
+import { picksOf } from "@/lib/facets"
 import { formatNumber } from "@/lib/format"
 import { offPageNote } from "@/lib/selection"
 
@@ -104,7 +110,7 @@ export function ItemsScreen({
   const sortField = params.sort || "name"
   const sortDir: "asc" | "desc" = params.dir === "desc" ? "desc" : "asc"
   const sortToken = sortDir === "desc" ? `-${sortField}` : sortField
-  const queryKey = `${params.q}|${params.status}|${params.category}|${params.owner}|${params.from}|${params.to}|${params.attention}|${sortField}|${sortDir}|${page}|${pageSize}`
+  const queryKey = `${params.q}|${params.status}|${params.category}|${params.owner}|${params.tags}|${params.tagsMatch}|${params.from}|${params.to}|${params.attention}|${sortField}|${sortDir}|${page}|${pageSize}`
 
   const resetParams = useCallback(() => {
     setParams({ ...ITEM_FILTER_DEFAULTS })
@@ -132,6 +138,8 @@ export function ItemsScreen({
             status: params.status || undefined,
             category: params.category || undefined,
             owner: params.owner || undefined,
+            tags: params.tags || undefined,
+            tagsMatch: params.tagsMatch || undefined,
             from: params.from || undefined,
             to: params.to || undefined,
             attention: params.attention === "1",
@@ -159,6 +167,8 @@ export function ItemsScreen({
       params.status,
       params.category,
       params.owner,
+      params.tags,
+      params.tagsMatch,
       params.from,
       params.to,
       params.attention,
@@ -179,7 +189,7 @@ export function ItemsScreen({
     }
   }, [loadList, queryKey])
 
-  const filterKey = `${params.q}|${params.status}|${params.category}|${params.owner}|${params.from}|${params.to}|${params.attention}`
+  const filterKey = `${params.q}|${params.status}|${params.category}|${params.owner}|${params.tags}|${params.tagsMatch}|${params.from}|${params.to}|${params.attention}`
   const selection = useRowSelection({ resetKey: filterKey })
   const bulk = useBulkRunner()
 
@@ -194,6 +204,8 @@ export function ItemsScreen({
           status: params.status || undefined,
           category: params.category || undefined,
           owner: params.owner || undefined,
+          tags: params.tags || undefined,
+          tagsMatch: params.tagsMatch || undefined,
           from: params.from || undefined,
           to: params.to || undefined,
           attention: params.attention === "1",
@@ -265,7 +277,7 @@ export function ItemsScreen({
         header: "Status",
         sort: "status",
         priority: 1,
-        width: "w-28",
+        width: "fit",
         cell: (row) => <StatusBadge look={statusOf(ITEM_STATUS, row.status)} />,
       },
       {
@@ -287,14 +299,14 @@ export function ItemsScreen({
         id: "category",
         header: "Category",
         priority: 4,
-        width: "w-24",
+        width: "fit",
         cell: (row) => <Tag>{row.category}</Tag>,
       },
       {
         id: "owner",
         header: "Owner",
         priority: 3,
-        width: "w-32",
+        width: "fit",
         wrap: "truncate",
         cell: (row) => (
           <span className="text-muted-foreground">{row.owner}</span>
@@ -307,7 +319,7 @@ export function ItemsScreen({
         sort: "throughput",
         sortFirst: "desc",
         priority: 2,
-        width: "w-28",
+        width: "fit",
         cell: (row) => `${formatNumber(row.throughput)}/m`,
       },
       {
@@ -317,7 +329,7 @@ export function ItemsScreen({
         sort: "updatedAt",
         sortFirst: "desc",
         priority: 2,
-        width: "w-24",
+        width: "fit",
         cell: (row) => (
           <Time
             iso={row.updatedAt}
@@ -330,14 +342,18 @@ export function ItemsScreen({
     []
   )
 
-  const selectedStatuses = params.status ? params.status.split(",") : []
+  const selectedStatuses = picksOf(params.status)
+  const selectedCategories = picksOf(params.category)
+  const selectedOwners = picksOf(params.owner)
+  const selectedTags = picksOf(params.tags)
   const hasDateRange = Boolean(params.from || params.to)
 
   const activeFilters =
     (params.q ? 1 : 0) +
     (selectedStatuses.length > 0 ? 1 : 0) +
-    (params.category ? 1 : 0) +
-    (params.owner ? 1 : 0) +
+    (selectedCategories.length > 0 ? 1 : 0) +
+    (selectedOwners.length > 0 ? 1 : 0) +
+    (selectedTags.length > 0 ? 1 : 0) +
     (hasDateRange ? 1 : 0) +
     (params.attention === "1" ? 1 : 0)
   const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize))
@@ -393,116 +409,76 @@ export function ItemsScreen({
           onChange={(next) =>
             setParams({ status: next.join(","), attention: "", page: "1" })
           }
-          options={[
-            {
-              value: "active",
-              text: "Active",
-              label: (
-                <span className="flex min-w-0 items-center gap-1.5">
-                  <span
-                    className={`size-1.5 shrink-0 rounded-full ${TONE_DOT.ok}`}
-                    aria-hidden
-                  />
-                  <span className="truncate">Active</span>
-                </span>
-              ),
-              count: data.facets.status.active,
-            },
-            {
-              value: "degraded",
-              text: "Degraded",
-              label: (
-                <span className="flex min-w-0 items-center gap-1.5">
-                  <span
-                    className={`size-1.5 shrink-0 rounded-full ${TONE_DOT.warn}`}
-                    aria-hidden
-                  />
-                  <span className="truncate">Degraded</span>
-                </span>
-              ),
-              count: data.facets.status.degraded,
-            },
-            {
-              value: "failed",
-              text: "Failed",
-              label: (
-                <span className="flex min-w-0 items-center gap-1.5">
-                  <span
-                    className={`size-1.5 shrink-0 rounded-full ${TONE_DOT.danger}`}
-                    aria-hidden
-                  />
-                  <span className="truncate">Failed</span>
-                </span>
-              ),
-              count: data.facets.status.failed,
-            },
-            {
-              value: "paused",
-              text: "Paused",
-              label: (
-                <span className="flex min-w-0 items-center gap-1.5">
-                  <span
-                    className={`size-1.5 shrink-0 rounded-full ${TONE_DOT.neutral}`}
-                    aria-hidden
-                  />
-                  <span className="truncate">Paused</span>
-                </span>
-              ),
-              count: data.facets.status.paused,
-            },
-          ]}
+          options={statusOptions(
+            ITEM_STATUS,
+            ["active", "degraded", "failed", "paused"],
+            data.facets.status
+          )}
         />
       </FilterField>
       <FilterField
         id="demo-items-category"
         label="Category"
-        active={Boolean(params.category)}
+        active={selectedCategories.length > 0}
         onClear={() => setParams({ category: "", page: "1" })}
       >
-        <SelectField
+        <MultiSelect
           id="demo-items-category"
           labelledBy="demo-items-category-label"
-          icon={<LayersIcon aria-hidden />}
-          value={params.category || null}
-          onValueChange={(next) =>
-            setParams({
-              category: next,
-              page: "1",
-            })
+          icon={<TagIcon aria-hidden />}
+          value={selectedCategories}
+          onChange={(next) =>
+            setParams({ category: next.join(","), page: "1" })
           }
-          options={[
-            ...ITEM_CATEGORIES.map((c) => ({
-              value: c,
-              label: c[0].toUpperCase() + c.slice(1),
-              hint: data.facets.category[c],
-            })),
-          ]}
+          options={ITEM_CATEGORIES.map((c) => ({
+            value: c,
+            label: c[0].toUpperCase() + c.slice(1),
+            count: data.facets.category[c],
+          }))}
         />
       </FilterField>
       <FilterField
         id="demo-items-owner"
         label="Owner"
-        active={Boolean(params.owner)}
+        active={selectedOwners.length > 0}
         onClear={() => setParams({ owner: "", page: "1" })}
       >
-        <SelectField
+        <MultiSelect
           id="demo-items-owner"
           labelledBy="demo-items-owner-label"
           icon={<UserIcon aria-hidden />}
-          value={params.owner || null}
-          onValueChange={(next) =>
-            setParams({
-              owner: next,
-              page: "1",
-            })
-          }
-          options={[
-            ...ITEM_OWNERS.map((owner) => ({
-              value: owner,
-              label: owner,
-              hint: data.facets.owner[owner] ?? 0,
-            })),
-          ]}
+          value={selectedOwners}
+          onChange={(next) => setParams({ owner: next.join(","), page: "1" })}
+          options={ITEM_OWNERS.map((owner) => ({
+            value: owner,
+            label: owner,
+            count: data.facets.owner[owner] ?? 0,
+          }))}
+        />
+      </FilterField>
+      {/* An item has several tags, so this one asks: any of them, or all? */}
+      <FilterField
+        id="demo-items-tags"
+        label="Tags"
+        active={selectedTags.length > 0}
+        onClear={() => setParams({ tags: "", tagsMatch: "", page: "1" })}
+      >
+        <MultiSelect
+          id="demo-items-tags"
+          labelledBy="demo-items-tags-label"
+          icon={<HashIcon aria-hidden />}
+          match={{
+            value: params.tagsMatch === "all" ? "all" : "any",
+            onChange: (next) =>
+              setParams({ tagsMatch: next === "all" ? "all" : "", page: "1" }),
+          }}
+          value={selectedTags}
+          onChange={(next) => setParams({ tags: next.join(","), page: "1" })}
+          options={ITEM_TAGS.map((tag) => ({
+            value: tag,
+            label: tag,
+            count: data.facets.tags[tag] ?? 0,
+          }))}
         />
       </FilterField>
       <FilterField
@@ -533,7 +509,7 @@ export function ItemsScreen({
           })
         }
       >
-        Needs attention
+        Attention
       </FilterToggle>
     </FilterBar>
   )

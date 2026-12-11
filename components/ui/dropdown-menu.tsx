@@ -27,18 +27,21 @@ function DropdownMenuContent({
   alignOffset = 0,
   side = "bottom",
   sideOffset = 4,
+  // Local edit: a menu opened at a point (a right-click) has no trigger.
+  anchor,
   className,
   ...props
 }: MenuPrimitive.Popup.Props &
   Pick<
     MenuPrimitive.Positioner.Props,
-    "align" | "alignOffset" | "side" | "sideOffset"
+    "anchor" | "align" | "alignOffset" | "side" | "sideOffset"
   >) {
   return (
     <ViewTransition default="none">
       <MenuPrimitive.Portal>
         <MenuPrimitive.Positioner
           className="isolate z-50 outline-none"
+          anchor={anchor}
           align={align}
           alignOffset={alignOffset}
           side={side}
@@ -47,7 +50,7 @@ function DropdownMenuContent({
           <MenuPrimitive.Popup
             data-slot="dropdown-menu-content"
             className={cn(
-              "z-50 max-h-(--available-height) w-max max-w-[min(22rem,calc(100vw-2rem))] min-w-[max(var(--anchor-width),10rem)] origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-lg bg-popover p-1 text-popover-foreground shadow-popup ring-1 ring-foreground/10 transition-[opacity,translate,scale] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:pointer-events-none data-ending-style:scale-95 data-ending-style:overflow-hidden data-ending-style:opacity-0 data-[side=bottom]:data-starting-style:-translate-y-1 data-[side=bottom]:data-ending-style:-translate-y-1 data-[side=top]:data-starting-style:translate-y-1 data-[side=top]:data-ending-style:translate-y-1 data-[side=left]:data-starting-style:translate-x-1 data-[side=left]:data-ending-style:translate-x-1 data-[side=right]:data-starting-style:-translate-x-1 data-[side=right]:data-ending-style:-translate-x-1",
+              "z-50 max-h-(--available-height) w-max max-w-[min(22rem,calc(100vw-2rem))] min-w-[max(var(--anchor-width),10rem)] origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-lg bg-popover p-1 text-popover-foreground shadow-popup ring-1 transition-[opacity,translate,scale] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:pointer-events-none data-ending-style:scale-95 data-ending-style:overflow-hidden data-ending-style:opacity-0 data-[side=bottom]:data-starting-style:-translate-y-1 data-[side=bottom]:data-ending-style:-translate-y-1 data-[side=top]:data-starting-style:translate-y-1 data-[side=top]:data-ending-style:translate-y-1 data-[side=left]:data-starting-style:translate-x-1 data-[side=left]:data-ending-style:translate-x-1 data-[side=right]:data-starting-style:-translate-x-1 data-[side=right]:data-ending-style:-translate-x-1",
               className
             )}
             {...props}
@@ -145,7 +148,7 @@ function DropdownMenuSubContent({
     <DropdownMenuContent
       data-slot="dropdown-menu-sub-content"
       className={cn(
-        "w-auto min-w-[96px] rounded-lg bg-popover p-1 text-popover-foreground shadow-popup ring-1 ring-foreground/10",
+        "w-auto min-w-[96px] rounded-lg bg-popover p-1 text-popover-foreground shadow-popup ring-1",
         className
       )}
       align={align}
@@ -162,23 +165,32 @@ function DropdownMenuCheckboxItem({
   children,
   checked,
   inset,
+  look = "tick",
   ...props
 }: MenuPrimitive.CheckboxItem.Props & {
   inset?: boolean
+  /** Local edit: `"box"` draws a checkbox, for a list where most are on. */
+  look?: "tick" | "box"
 }) {
   return (
     <MenuPrimitive.CheckboxItem
       data-slot="dropdown-menu-checkbox-item"
       data-inset={inset}
       className={cn(
-        "relative flex min-h-8 cursor-pointer items-center gap-2 rounded-md py-1.5 pr-2 pl-8 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground focus:**:text-accent-foreground data-checked:bg-accent/60 data-checked:text-accent-foreground data-inset:pl-8 data-disabled:pointer-events-none data-disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
+        "group/checkbox-item relative flex min-h-8 cursor-pointer items-center gap-2 rounded-md py-1.5 pr-2 pl-8 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground data-inset:pl-8 data-disabled:pointer-events-none data-disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
+        look === "tick" &&
+          "focus:**:text-accent-foreground data-checked:bg-accent/60 data-checked:text-accent-foreground",
         className
       )}
       checked={checked}
       {...props}
     >
       <span
-        className="pointer-events-none absolute left-2 flex size-4 items-center justify-center"
+        className={cn(
+          "pointer-events-none absolute left-2 flex size-4 items-center justify-center",
+          look === "box" &&
+            "rounded-[4px] border border-foreground/30 text-primary-foreground group-data-checked/checkbox-item:border-primary group-data-checked/checkbox-item:bg-primary dark:not-group-data-checked/checkbox-item:border-input dark:not-group-data-checked/checkbox-item:bg-input/30"
+        )}
         data-slot="dropdown-menu-checkbox-item-indicator"
       >
         <MenuPrimitive.CheckboxItemIndicator>

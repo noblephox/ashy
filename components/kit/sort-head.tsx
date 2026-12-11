@@ -8,6 +8,12 @@ import { cn } from "@/lib/utils"
  * (`onSort`): the header text and an arrow for the direction, `aria-sort` on
  * the cell. One for ListTable and DataTable, so their heads
  * look and read the same.
+ *
+ * The arrow sits mostly in the cell's own side padding, so it costs the
+ * column next to nothing (`columnHeadPx` in table-columns.ts counts on it).
+ * In a table too narrow for all it holds, the arrows of the columns that are
+ * not the sort give way first: they show when the head is pointed at or
+ * focused (`--idle-arrow`, set by the column widths). Nothing moves either way.
  */
 export function SortHead({
   sorted,
@@ -15,7 +21,6 @@ export function SortHead({
   colId,
   colSpan,
   style,
-  grow,
   className,
   onSort,
   children,
@@ -27,8 +32,6 @@ export function SortHead({
   colId?: string
   colSpan?: number
   style?: React.CSSProperties
-  /** The column's weight among the flexible columns (`data-grow`); set only in a weighted table. */
-  grow?: number
   className?: string
   /** Makes the head a sort button; omit for a plain head. */
   onSort?: (event: React.MouseEvent<HTMLButtonElement>) => void
@@ -37,7 +40,6 @@ export function SortHead({
   return (
     <TableHead
       data-col-id={colId}
-      data-grow={grow}
       colSpan={colSpan}
       style={style}
       aria-sort={
@@ -58,8 +60,10 @@ export function SortHead({
           type="button"
           onClick={onSort}
           className={cn(
-            "-mx-1.5 inline-flex h-6 max-w-[calc(100%+0.75rem)] min-w-0 items-center gap-1 rounded-md px-1.5 transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
-            align === "end" && "flex-row-reverse",
+            "group/sort inline-flex h-6 max-w-[calc(100%+1.125rem)] min-w-0 items-center gap-0.5 rounded-md align-middle transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
+            align === "end"
+              ? "-mr-1.5 -ml-3 flex-row-reverse pr-1.5 pl-1"
+              : "-mr-3 -ml-1.5 pr-1 pl-1.5",
             sorted && "text-foreground"
           )}
         >
@@ -69,7 +73,10 @@ export function SortHead({
           ) : sorted === "desc" ? (
             <ArrowDownIcon className="size-3 shrink-0" aria-hidden />
           ) : (
-            <ArrowUpDownIcon className="size-3 shrink-0 opacity-60" aria-hidden />
+            <ArrowUpDownIcon
+              className="size-3 shrink-0 opacity-(--idle-arrow,0.6) group-hover/sort:opacity-60 group-focus-visible/sort:opacity-60"
+              aria-hidden
+            />
           )}
         </button>
       ) : (

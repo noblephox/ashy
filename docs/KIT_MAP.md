@@ -37,7 +37,7 @@ Each family lists its files, what must always hold, and what proves it.
 "Unguarded" is a known gap, not a licence.
 
 ### Tables
-Files: `components/kit/data-table.tsx`, `components/kit/list-table.tsx`, `components/kit/table-columns.ts`, `components/kit/table-prefs-provider.tsx`, `components/kit/columns-menu.tsx`, `components/kit/sort-head.tsx`, `components/kit/pager.tsx`, `components/kit/row-link.tsx`, `components/kit/row-select.tsx`, `components/kit/row-menu.tsx`, `components/kit/bulk-bar.tsx`
+Files: `components/kit/data-table.tsx`, `components/kit/list-table.tsx`, `components/kit/table-columns.ts`, `components/kit/cell-width.ts`, `components/kit/table-prefs-provider.tsx`, `components/kit/columns-menu.tsx`, `components/kit/sort-head.tsx`, `components/kit/pager.tsx`, `components/kit/row-link.tsx`, `components/kit/row-select.tsx`, `components/kit/row-menu.tsx`, `components/kit/bulk-bar.tsx`
 
 Related: `components/ui/table.tsx`, `hooks/use-table-column-budget.ts`, `hooks/use-column-visibility.ts`, `hooks/use-page-size-pref.ts`, `hooks/use-row-selection.ts`, the table block of `app/kit.css`.
 
@@ -45,11 +45,14 @@ Related: `components/ui/table.tsx`, `hooks/use-table-column-budget.ts`, `hooks/u
 |---|---|
 | A cell never paints outside its own box | `e2e/cell-geometry.spec.ts` (every route) |
 | Nothing inside a cell paints past its parent or over a sibling | `e2e/cell-geometry.spec.ts` (every route) |
-| A weighted column (`grow`) is exactly its share of the flexible width, on first paint | `e2e/cell-geometry.spec.ts` (`auditColumnShares`, every route, Chromium and WebKit), `tests/table-column-budget.test.ts` |
+| A weighted column (`grow`) is its share of the flexible width, on first paint | `e2e/cell-geometry.spec.ts` (`auditColumnShares`, every route, Chromium and WebKit), `tests/table-column-budget.test.ts` |
+| No column is narrower than its head; a name is not cut while a neighbour has spare room; the widths the server sends are the ones the page keeps | `e2e/table-fit.spec.ts`, `tests/table-column-budget.test.ts` |
+| Select Mode hides no column and moves none further than its checkbox (40px) | `e2e/table-fit.spec.ts`, `e2e/tables-matrix.spec.ts` |
 | Inside a cell every token of a kind is one size (badge and tag 20px / 12px; chip and fold button 24px; row menu 28px) | `e2e/cell-geometry.spec.ts` (`auditCellTokens`, every route) |
 | Entering Select Mode does not move a name inside its row | `e2e/shell-bars.spec.ts` |
 | The bulk bar floats centred on the page area, 48px, its groups evenly spaced; it never covers the pager; the head has no select-all box | `e2e/bulk-bar.spec.ts` |
 | A table with a row menu is selectable, with bulk actions, and opens the menu on right-click | `tests/row-actions-rule.test.ts` (every screen and example) |
+| The kit adds "Select" to that menu; the menu fades, and Escape returns focus to its button | `tests/row-menu-in-table.test.tsx`, `e2e/popups.spec.ts` |
 | A list that opens a detail page has no row menu; it is selectable exactly when the detail page has action buttons, and its bulk actions are those same actions | `tests/row-actions-rule.test.ts` (each list is named with its detail screen), `e2e/row-actions.spec.ts` |
 | No screen builds its own right-click menu in a cell | `tests/row-actions-rule.test.ts` |
 | "Select this page" adds the page, or narrows to it when it is all in; "Select all N" only where every row id is known | `tests/selection.test.tsx` |
@@ -71,6 +74,8 @@ Files: `components/kit/filter-bar.tsx`, `components/kit/filter-context.tsx`, `co
 |---|---|
 | Every filter is on screen; none overlaps or leaves the strip | `e2e/layout.spec.ts` ("Above-table controls") |
 | A pill does not change size when set, beyond fitting its value | `e2e/layout.spec.ts` |
+| An option's count is what picking it would give with every other filter applied | `tests/facets.test.ts` |
+| Picks in one filter mean "any"; a filter over a property an entity has several of says Any or All, and looks different | `tests/multi-select-match.test.tsx`, `e2e/filter-popups.spec.ts` |
 | Reset shows once any filter is set, at the right end of the strip's first row, its icon and label centred; no pill sits under it | `e2e/filter-reset.spec.ts` |
 
 ### Selects
@@ -94,15 +99,20 @@ Related: `components/ui/calendar.tsx`.
 | Invariant | Guard |
 |---|---|
 | A picked value can always be cleared when the field is optional | `tests/calendar-date-field.test.tsx` |
+| A date field in a form is as wide as its longest date, the date next to its icon (full width on a phone) | `e2e/form-fields.spec.ts` |
 | The popover fits the viewport | Unguarded (see ISSUES.md) |
 
 ### Forms
-Files: `components/kit/number-field.tsx`, `components/kit/secret-field.tsx`, `components/kit/form-bar.tsx`, `components/kit/leave-guard.tsx`, `components/kit/confirm-dialog.tsx`, `components/kit/code-editor.tsx`, `components/kit/code-editor-impl.tsx`, `components/kit/code-editor-json.tsx`, `components/kit/code-editor-python.tsx`
+Files: `components/kit/form-layout.tsx`, `components/kit/form-state.ts`, `components/kit/form-errors.ts`, `components/kit/change-list.tsx`, `components/kit/number-field.tsx`, `components/kit/secret-field.tsx`, `components/kit/form-bar.tsx`, `components/kit/leave-guard.tsx`, `components/kit/confirm-dialog.tsx`, `components/kit/code-editor.tsx`, `components/kit/code-editor-impl.tsx`, `components/kit/code-editor-json.tsx`, `components/kit/code-editor-python.tsx`
 
 Related: `components/ui/field.tsx`, `components/ui/input.tsx`.
 
 | Invariant | Guard |
 |---|---|
+| A refused save shows the first wrong field and focuses it; editing a field clears its error | `tests/form-errors.test.tsx`, `e2e/form-fields.spec.ts` |
+| A half-filled dialog or sheet asks before it closes; untouched, it closes | `e2e/dialog-forms.spec.ts` |
+| Tab leaves the code editor | `e2e/dialog-forms.spec.ts` |
+| A number field is as wide as its range needs | `e2e/form-fields.spec.ts` |
 | A dirty form never loses edits silently | `tests/leave-guard-nav.test.tsx`, `e2e/layout.spec.ts` |
 | A confirm dialog never submits the form around it | `tests/confirm-in-form.test.tsx` |
 | Controls in one row share one height | `e2e/layout.spec.ts` |
@@ -122,10 +132,12 @@ Related: `components/ui/badge.tsx`, the `--pill-*` and `--tag-*` tokens in `app/
 | Size comes from where the chip sits (table: compact; header: regular), not from a prop | Unguarded |
 
 ### Data display
-Files: `components/kit/facts.tsx`, `components/kit/stat.tsx`, `components/kit/definition.tsx`, `components/kit/key-value-grid.tsx`, `components/kit/meter.tsx`, `components/kit/bar-list.tsx`, `components/kit/time-series.tsx`, `components/kit/time.tsx`, `components/kit/freshness.tsx`, `components/kit/disclosure.tsx`, `components/kit/name-line.tsx`, `components/kit/cut-text.tsx`
+Files: `components/kit/facts.tsx`, `components/kit/stat.tsx`, `components/kit/definition.tsx`, `components/kit/key-value-grid.tsx`, `components/kit/meter.tsx`, `components/kit/bar-list.tsx`, `components/kit/time-series.tsx`, `components/kit/time.tsx`, `components/kit/freshness.tsx`, `components/kit/disclosure.tsx`, `components/kit/name-line.tsx`, `components/kit/cut-text.tsx`, `components/kit/link-card.tsx`
 
 | Invariant | Guard |
 |---|---|
+| In every theme and mode the chart ink stays far from the status colours, and no theme changes a status colour | `tests/theme-colours.test.ts` |
+| A share of 0 is not drawn; a donut's key sits beside it when there is room; axis labels are readable | `tests/share-bar.test.tsx`, `e2e/dashboard-widgets.spec.ts` |
 | Nothing in a card, surface or aside reaches past it | `e2e/layout.spec.ts` (`assertLayoutIntegrity`) |
 | A native tooltip never repeats text that is readable in full; it shows cut-off text, or says something else | `e2e/cell-geometry.spec.ts` (`auditRepeatedTitles`, every route), `tests/cut-text.test.tsx` |
 | In a name line the secondary text truncates before the name does | `tests/name-line.test.tsx` (classes), `e2e/cell-geometry.spec.ts` (fit) |
@@ -146,8 +158,12 @@ Related: `components/ui/sidebar.tsx`, `components/theme-provider.tsx`, `lib/them
 | Invariant | Guard |
 |---|---|
 | The top bar is 50px with the sidebar header level with it; the footer band is 56px | `e2e/shell-bars.spec.ts` |
+| Back and Forward return a list to where it was left; a page from the menu opens at its top | `e2e/shell-navigation.spec.ts` |
+| No demo page scrolls sideways at 360 or 390px | `e2e/demo-screens.spec.ts` |
+| The page margin is 24px on every side, the scrollbar's lane counted (16px on a phone) | `e2e/page-margins.spec.ts` |
+| Tabs sit 8px above what they switch | `e2e/tabs.spec.ts` |
 | The page never scrolls sideways | `e2e/layout.spec.ts`, `e2e/fleet-demo.spec.ts` |
-| A card in a sticky side column is as tall as its content, capped at the page area less 24px above and below; past the cap its content scrolls inside. The gap between the columns and above a stuck column is the same 24px | `e2e/aside-card.spec.ts`; ESLint (no sized `ScrollArea` in a screen) |
+| A card in a sticky side column is as tall as its content, capped at the page area less 24px above and below; past the cap its content scrolls inside. The gap above a stuck column is 24px, between the columns 8px | `e2e/aside-card.spec.ts`; ESLint (no sized `ScrollArea` in a screen) |
 | No serious accessibility violation on any route | `e2e/a11y.spec.ts` (every route) |
 | The theme is right on first paint | `e2e/themes.spec.ts` |
 

@@ -216,16 +216,34 @@ export function stripLegacyVisibilityClasses(className?: string): string {
     .join(" ")
 }
 
+/** A column as wide as what it holds (`width: "fit"`). */
+export const FIT_WIDTH = "fit"
+/** A head longer than this is cut: one long head must not squeeze a table. */
+export const MAX_HEAD_PX = 176
+/** Past this a column's longest text is a paragraph, not a name to show whole. */
+const MAX_CELL_PX = 640
+/** A cell's side padding (`px-3`), and what the table's first and last columns add (`pl-4`, `pr-4`). */
+const CELL_PAD_PX = 24
+const EDGE_PAD_PX = 4
+/** What a sort button needs beyond its text: the arrow mostly sits in the cell's own padding (sort-head.tsx). */
+const SORT_PX = 6
+
 export type ColumnBudgetItem = {
   id: string
   priority?: ColumnPriority
+  /** A width class (`w-28`), or `"fit"`: as wide as its head and its widest cell. */
   width?: string
   minWidth?: number
   className?: string
   hideable?: boolean
   cellKind?: "menu" | "text"
-  /** A flexible column's share of the leftover width (default 1). */
+  wrap?: ColumnWrap
+  /** A flexible column's share of the room nothing needs (default 1). */
   grow?: number
+  /** The head's width on one line (`columnHeadPx`), at a 16px root. */
+  headPx?: number
+  /** The widest cell's width on one line (`columnCellPx`), at a 16px root; undefined when it can't be known. */
+  cellPx?: number
 }
 
 /** A column's `grow`, or 1 when unset or not a positive number. */
@@ -233,6 +251,145 @@ export function columnGrow(col: { grow?: number }): number {
   return col.grow !== undefined && Number.isFinite(col.grow) && col.grow > 0
     ? col.grow
     : 1
+}
+
+/** A head's width from its label's: padding, the sort arrow, a hair to spare. */
+export function columnHeadPx(
+  labelPx: number,
+  options: { sortable?: boolean; edge?: boolean } = {}
+): number {
+  return Math.min(
+    MAX_HEAD_PX,
+    Math.ceil(labelPx) +
+      2 +
+      CELL_PAD_PX +
+      (options.sortable ? SORT_PX : 0) +
+      (options.edge ? EDGE_PAD_PX : 0)
+  )
+}
+
+/**
+ * A cell's width from its content's: padding and a little room, in steps of
+ * 4px, so a letter more or less in a polled row moves nothing.
+ */
+export function columnCellPx(contentPx: number, edge = false): number {
+  return (
+    Math.ceil((contentPx + 2 + CELL_PAD_PX + (edge ? EDGE_PAD_PX : 0)) / 4) * 4
+  )
+}
+
+type SizedColumn = {
+  id: string
+  order: number
+  priority: ColumnPriority
+  hideable: boolean
+  isMenu: boolean
+  legacy: ReturnType<typeof parseLegacyResponsiveVisibility>
+  isLegacyResponsive: boolean
+  /**
+   * - `fixed`: one width, whatever the table's (`floorPx`);
+   * - `fit`: a name that may be cut: from `floorPx` to `needPx`, no further;
+   * - `flex`: takes the room left, from `floorPx` up.
+   */
+  kind: "fixed" | "fit" | "flex"
+  /** What it never goes under: its head at least, all of it if it can't be cut. */
+  floorPx: number
+  /** The width at which nothing in it is cut. */
+  needPx: number
+  /** `needPx` comes from the cells, not just the floor. */
+  needKnown: boolean
+  grow: number
+}
+
+/**
+ * What each column needs. The rule (docs/DESIGN_GUIDELINES.md §7 Tables): no
+ * column is narrower than its head, nor, when its cells can't be cut, than
+ * its widest cell. Which columns show depends only on the floors.
+ */
+function sizeColumns(
+  columns: readonly ColumnBudgetItem[],
+  rootFontPx: number
+): SizedColumn[] {
+  const scale = rootFontPx / 16
+  let primaryAssigned = false
+  return columns.map((col, order) => {
+    const classPx = parseWidthClassPx(col.width, col.className, rootFontPx)
+    const minClassPx = parseMinWidthClassPx(rootFontPx, col.width, col.className)
+    const legacy = parseLegacyResponsiveVisibility(col.className)
+    const isMenu = col.cellKind === "menu"
+    const isFit = col.width === FIT_WIDTH
+    const headPx = (col.headPx ?? 0) * scale
+    const cellPx =
+      col.cellPx === undefined
+        ? undefined
+        : Math.min(col.cellPx * scale, MAX_CELL_PX)
+    const declaredPx = Math.max(
+      classPx ?? (isMenu ? DEFAULT_MENU_REM * rootFontPx : 0),
+      col.minWidth ?? 0
+    )
+
+    let kind: SizedColumn["kind"]
+    let floorPx: number
+    let needPx: number
+    if (isMenu) {
+      kind = "fixed"
+      floorPx = needPx = declaredPx
+    } else if (classPx !== null || isFit) {
+      floorPx = Math.max(declaredPx, headPx)
+      if (cellPx === undefined) {
+        kind = "fixed"
+        needPx = floorPx
+      } else if (col.wrap === "truncate" || (isFit && col.wrap)) {
+        kind = "fit"
+        if (isFit && col.minWidth === undefined)
+          floorPx = Math.max(floorPx, Math.min(cellPx, DEFAULT_FLEX_MIN_WIDTH))
+        needPx = Math.max(floorPx, cellPx)
+      } else {
+        kind = "fixed"
+        // Wrapping text in a sized column wraps at the size it was given.
+        if (!col.wrap) floorPx = Math.max(floorPx, cellPx)
+        needPx = floorPx
+      }
+    } else {
+      kind = "flex"
+      floorPx = Math.max(
+        col.minWidth ??
+          Math.max(
+            primaryAssigned
+              ? DEFAULT_FLEX_MIN_WIDTH
+              : DEFAULT_PRIMARY_MIN_WIDTH,
+            minClassPx ?? 0
+          ),
+        headPx
+      )
+      needPx = Math.max(floorPx, cellPx ?? 0)
+      primaryAssigned = true
+    }
+    return {
+      id: col.id,
+      order,
+      priority: col.priority ?? 1,
+      hideable: col.hideable !== false,
+      isMenu,
+      legacy,
+      isLegacyResponsive:
+        legacy.viewportMinPx !== null || legacy.containerMinPx !== null,
+      kind,
+      floorPx,
+      needPx,
+      needKnown: cellPx !== undefined,
+      grow: columnGrow(col),
+    }
+  })
+}
+
+/**
+ * Whether the flexible columns share the room left by `grow` alone: two or
+ * more of them, and what they hold is not known for any.
+ */
+function sharesBlindly(active: readonly SizedColumn[]): boolean {
+  const flex = active.filter((col) => col.kind === "flex")
+  return flex.length > 1 && !flex.some((col) => col.needKnown)
 }
 
 export type ColumnBudgetOptions = {
@@ -265,85 +422,107 @@ export type TableColumnBudgetResult = {
 }
 
 function requiredTableWidth(
-  active: readonly {
-    fixedPx: number | null
-    floorPx: number
-    grow?: number
-  }[],
+  active: readonly SizedColumn[],
   extraFixedPx: number
 ): number {
-  let fixedSum = extraFixedPx
+  let required = extraFixedPx
   let growSum = 0
   let maxFloorPerShare = 0
-
+  const blind = sharesBlindly(active)
   for (const col of active) {
-    if (col.fixedPx !== null) {
-      fixedSum += Math.max(col.fixedPx, col.floorPx)
-    } else {
-      const grow = col.grow ?? 1
-      growSum += grow
-      if (col.floorPx / grow > maxFloorPerShare)
-        maxFloorPerShare = col.floorPx / grow
-    }
+    if (blind && col.kind === "flex") {
+      growSum += col.grow
+      maxFloorPerShare = Math.max(maxFloorPerShare, col.floorPx / col.grow)
+    } else required += col.floorPx
   }
+  // Columns that share by `grow` each stay >= their floor iff one share >=
+  // the largest floor-per-share: room >= growSum * max(floor / grow).
+  return required + growSum * maxFloorPerShare
+}
 
-  // Flexible columns divide the remaining space by `grow` (equally when none
-  // is set), so each stays >= its floor iff one share >= the largest
-  // floor-per-share: remaining >= growSum * max(floor / grow).
-  return fixedSum + growSum * maxFloorPerShare
+const px = (value: number) => `${Math.round(value * 100) / 100}px`
+const part = (value: number, of: number) => {
+  const rounded = Math.round((value / of) * 10000) / 10000
+  return rounded === 1 ? "" : ` * ${rounded}`
 }
 
 /**
- * The width of each flexible column when at least one of them sets `grow`:
- * its share of what the fixed columns leave, as a CSS length. Empty when no
- * visible flexible column is weighted (the browser's equal split is right).
+ * The CSS width of every column of a table that shows exactly `active`:
  *
- * `100cqw` is the `@container/table` surface, so the share is a plain length:
- * it holds on the server's first paint and needs no measuring. (A percentage
- * would not do: `calc()` with a percentage is `auto` on a table cell.)
+ * 1. fixed columns take their width;
+ * 2. every other column takes its floor;
+ * 3. what is left goes first to the names that would be cut (`fit`), up to
+ *    what they need, then to the flexible columns, each by what it still
+ *    needs, and what nobody needs to the flexible columns by `grow`.
+ *
+ * `100cqw` is the `@container/table` surface and `--select-col` the Select
+ * Mode column (app/kit.css), so each width is a plain length that holds on
+ * the server's first paint, at every width, and while either one animates.
+ * (A percentage would not do: `calc()` with a percentage is `auto` on a
+ * table cell.) A lone flexible column is `auto`: the rest of the table.
  */
-export function columnFlexShares(
+function widthsOf(active: readonly SizedColumn[]): Map<string, string> {
+  const widths = new Map<string, string>()
+  const flex = active.filter((col) => col.kind === "flex")
+  const blind = sharesBlindly(active)
+  const fit = active.filter(
+    (col) => col.kind === "fit" && !blind && col.needPx > col.floorPx
+  )
+  const growSum = flex.reduce((total, col) => total + col.grow, 0)
+  const floors = active.reduce(
+    (total, col) =>
+      total + (blind && col.kind === "flex" ? 0 : col.floorPx),
+    0
+  )
+  // Select Mode takes its column's width from the flexible columns.
+  const room = `100cqw - ${px(floors)} - var(--select-col)`
+  const fitNeed = fit.reduce((sum, col) => sum + col.needPx - col.floorPx, 0)
+  const flexNeed = flex.reduce((sum, col) => sum + col.needPx - col.floorPx, 0)
+
+  for (const col of active) {
+    if (col.kind === "flex" && flex.length === 1) {
+      widths.set(col.id, "auto")
+    } else if (col.kind === "flex" && blind) {
+      widths.set(col.id, `calc((${room})${part(col.grow, growSum)})`)
+    } else if (col.kind === "flex") {
+      const more = col.needPx - col.floorPx
+      const left = fitNeed ? `${room} - ${px(fitNeed)}` : room
+      widths.set(
+        col.id,
+        `calc(${px(col.floorPx)}` +
+          ` + clamp(0px - var(--select-col), ${room}, 0px)${part(col.grow, growSum)}` +
+          (more > 0
+            ? ` + clamp(0px, ${left}, ${px(flexNeed)})${part(more, flexNeed)}`
+            : "") +
+          ` + max(0px, ${left} - ${px(flexNeed)})${part(col.grow, growSum)})`
+      )
+    } else if (fit.includes(col)) {
+      const more = col.needPx - col.floorPx
+      widths.set(
+        col.id,
+        `calc(${px(col.floorPx)} + clamp(0px, ${room}, ${px(fitNeed)})${part(more, fitNeed)})`
+      )
+    } else {
+      widths.set(col.id, px(col.floorPx))
+    }
+  }
+  return widths
+}
+
+/** `widthsOf` for a set of columns (all of them, less `hiddenIds`). */
+export function columnWidths(
   columns: readonly ColumnBudgetItem[],
-  options?: {
-    extraFixedPx?: number
-    selectColumn?: boolean
-    rootFontPx?: number
-    hiddenIds?: ReadonlySet<string>
-  }
-): ReadonlyMap<string, { grow: number; width: string }> {
-  const rootFontPx =
-    options?.rootFontPx &&
-    Number.isFinite(options.rootFontPx) &&
-    options.rootFontPx > 0
-      ? options.rootFontPx
-      : 16
-  let fixedSum =
-    (options?.extraFixedPx ?? 0) +
-    (options?.selectColumn ? SELECT_COLUMN_REM * rootFontPx : 0)
-  const flex: { id: string; grow: number }[] = []
-  for (const col of columns) {
-    if (options?.hiddenIds?.has(col.id)) continue
-    const classPx = parseWidthClassPx(col.width, col.className, rootFontPx)
-    const fixedPx =
-      classPx !== null
-        ? classPx
-        : col.cellKind === "menu"
-          ? DEFAULT_MENU_REM * rootFontPx
-          : null
-    if (fixedPx !== null) fixedSum += Math.max(fixedPx, col.minWidth ?? 0)
-    else flex.push({ id: col.id, grow: columnGrow(col) })
-  }
-  const shares = new Map<string, { grow: number; width: string }>()
-  if (flex.length < 2 || flex.every((col) => col.grow === flex[0].grow))
-    return shares
-  const growSum = flex.reduce((sum, col) => sum + col.grow, 0)
-  const fixed = Math.round(fixedSum * 1000) / 1000
-  for (const col of flex)
-    shares.set(col.id, {
-      grow: col.grow,
-      width: `calc((100cqw - ${fixed}px) * ${col.grow} / ${growSum})`,
-    })
-  return shares
+  options?: { rootFontPx?: number; hiddenIds?: ReadonlySet<string> }
+): ReadonlyMap<string, string> {
+  return widthsOf(
+    sizeColumns(columns, rootFontOf(options?.rootFontPx)).filter(
+      (col) => !options?.hiddenIds?.has(col.id)
+    )
+  )
+}
+
+function rootFontOf(value: number | undefined): number {
+  return value && Number.isFinite(value) && value > 0 ? value : 16
 }
 
 /**
@@ -369,10 +548,7 @@ export function resolveTableColumnBudget(
     typeof extraOrOptions === "number"
       ? { extraFixedPx: extraOrOptions }
       : extraOrOptions
-  const rootFontPx =
-    opts.rootFontPx && Number.isFinite(opts.rootFontPx) && opts.rootFontPx > 0
-      ? opts.rootFontPx
-      : 16
+  const rootFontPx = rootFontOf(opts.rootFontPx)
   const selectPx = opts.selectColumn ? SELECT_COLUMN_REM * rootFontPx : 0
   const extraFixedPx = (opts.extraFixedPx ?? 0) + selectPx
   const viewportWidth = opts.viewportWidth ?? null
@@ -388,47 +564,7 @@ export function resolveTableColumnBudget(
     }
   }
 
-  const menuDefaultPx = DEFAULT_MENU_REM * rootFontPx
-  let primaryAssigned = false
-
-  const entries = columns.map((col, order) => {
-    const fixedPx = parseWidthClassPx(col.width, col.className, rootFontPx)
-    const minClassPx = parseMinWidthClassPx(rootFontPx, col.width, col.className)
-    const legacy = parseLegacyResponsiveVisibility(col.className)
-    const isMenu = col.cellKind === "menu"
-    const isFlex = fixedPx === null && !isMenu
-    const isPrimary = isFlex && !primaryAssigned
-    if (isPrimary) primaryAssigned = true
-
-    const effectiveFixedPx =
-      fixedPx !== null ? fixedPx : isMenu ? menuDefaultPx : null
-
-    const floorPx =
-      col.minWidth !== undefined
-        ? Math.max(col.minWidth, effectiveFixedPx ?? 0)
-        : effectiveFixedPx !== null
-          ? effectiveFixedPx
-          : Math.max(
-              isPrimary ? DEFAULT_PRIMARY_MIN_WIDTH : DEFAULT_FLEX_MIN_WIDTH,
-              minClassPx ?? 0
-            )
-
-    const isLegacyResponsive =
-      legacy.viewportMinPx !== null || legacy.containerMinPx !== null
-
-    return {
-      id: col.id,
-      order,
-      priority: col.priority ?? 1,
-      hideable: col.hideable !== false,
-      isMenu,
-      legacy,
-      isLegacyResponsive,
-      fixedPx: effectiveFixedPx,
-      floorPx,
-      grow: isFlex ? columnGrow(col) : undefined,
-    }
-  })
+  const entries = sizeColumns(columns, rootFontPx)
 
   const hiddenIds = new Set<string>()
   const active = entries.filter((entry) => {
@@ -534,59 +670,16 @@ export function computeColumnRevealBreakpoints(
   string,
   { ownMinPx: number; revealPx: number; viewportMinPx: number | null }
 > {
-  const rootFontPx =
-    options?.rootFontPx && Number.isFinite(options.rootFontPx) && options.rootFontPx > 0
-      ? options.rootFontPx
-      : 16
+  const rootFontPx = rootFontOf(options?.rootFontPx)
   const selectPx = options?.selectColumn ? SELECT_COLUMN_REM * rootFontPx : 0
   const extraFixedPx = (options?.extraFixedPx ?? 0) + selectPx
-  const menuDefaultPx = DEFAULT_MENU_REM * rootFontPx
-
-  let primaryAssigned = false
-  const entries = columns.map((col, order) => {
-    const fixedPx = parseWidthClassPx(col.width, col.className, rootFontPx)
-    const minClassPx = parseMinWidthClassPx(rootFontPx, col.width, col.className)
-    const legacy = parseLegacyResponsiveVisibility(col.className)
-    const isMenu = col.cellKind === "menu"
-    const isFlex = fixedPx === null && !isMenu
-    const isPrimary = isFlex && !primaryAssigned
-    if (isPrimary) primaryAssigned = true
-
-    const effectiveFixedPx =
-      fixedPx !== null ? fixedPx : isMenu ? menuDefaultPx : null
-
-    const floorPx =
-      col.minWidth !== undefined
-        ? Math.max(col.minWidth, effectiveFixedPx ?? 0)
-        : effectiveFixedPx !== null
-          ? effectiveFixedPx
-          : Math.max(
-              isPrimary ? DEFAULT_PRIMARY_MIN_WIDTH : DEFAULT_FLEX_MIN_WIDTH,
-              minClassPx ?? 0
-            )
-
-    const isLegacyResponsive =
-      legacy.viewportMinPx !== null || legacy.containerMinPx !== null
-
-    const ownMinPx = Math.max(
-      PRIORITY_MIN_WIDTH[col.priority ?? 1],
-      legacy.containerMinPx ?? 0
-    )
-
-    return {
-      id: col.id,
-      order,
-      priority: col.priority ?? 1,
-      hideable: col.hideable !== false,
-      isMenu,
-      legacy,
-      isLegacyResponsive,
-      fixedPx: effectiveFixedPx,
-      floorPx,
-      grow: isFlex ? columnGrow(col) : undefined,
-      ownMinPx,
-    }
-  })
+  const entries = sizeColumns(columns, rootFontPx).map((col) => ({
+    ...col,
+    ownMinPx: Math.max(
+      PRIORITY_MIN_WIDTH[col.priority],
+      col.legacy.containerMinPx ?? 0
+    ),
+  }))
 
   const active = entries.filter((e) => !e.legacy.alwaysHidden)
   const result = new Map<
@@ -664,13 +757,91 @@ export function buildTableBudgetCss(
 }
 
 /**
- * Returns inline `style` for a `<th>` so the rendered CSS `table-fixed` width
- * matches what `resolveTableColumnBudget` reserved:
- * - Applies `2.75rem` (`w-11`) to a widthless `cellKind: "menu"` column so it
- *   does not split 50/50 with the flexible Service column.
- * - Applies `minWidth` when a caller declares both a narrower fixed `width`
- *   and a larger `minWidth`.
- * - Applies a flexible column's weighted `share` (`grow`).
+ * The rules that give a table's columns their widths (`widthsOf`), one set
+ * per set of columns its width can show. Plain CSS, so the server's first
+ * paint, the page after hydration and every frame of a resize agree.
+ *
+ * It also hides the arrows of the columns that are not the sort
+ * (`--idle-arrow`, sort-head.tsx) while the table is too narrow to show
+ * everything it holds.
+ */
+export function buildColumnWidthCss(
+  scopeId: string,
+  columns: readonly ColumnBudgetItem[],
+  options?: {
+    rootFontPx?: number
+    /** The columns known to be hidden, once the table has been measured. */
+    hiddenIds?: ReadonlySet<string>
+  }
+): string {
+  const rootFontPx = rootFontOf(options?.rootFontPx)
+  const sized = sizeColumns(columns, rootFontPx)
+  const scope = `[data-table-budget="${escapeCssAttr(scopeId)}"]`
+  const widthRule = (id: string, width: string) =>
+    `${scope} th[data-col-id="${escapeCssAttr(id)}"]{width:${width}}`
+
+  // Columns hidden by viewport classes: which ones show is not known until
+  // the table is measured.
+  const byViewport = sized.some(
+    (col) => col.legacy.viewportMinPx !== null || col.legacy.alwaysHidden
+  )
+  if (byViewport && !options?.hiddenIds)
+    return sized
+      .filter((col) => col.kind === "fixed")
+      .map((col) => widthRule(col.id, px(col.floorPx)))
+      .join("")
+
+  const steps = new Map<number, ReadonlySet<string>>()
+  if (byViewport) steps.set(0, options?.hiddenIds ?? new Set())
+  else {
+    const reveals = computeColumnRevealBreakpoints(columns, { rootFontPx })
+    const revealOf = (col: SizedColumn) =>
+      reveals.get(col.id)?.revealPx ?? PRIORITY_MIN_WIDTH[col.priority]
+    const at = new Set([0, ...sized.map(revealOf)])
+    for (const from of [...at].sort((a, b) => a - b))
+      steps.set(
+        from,
+        new Set(
+          sized.filter((col) => revealOf(col) > from).map((col) => col.id)
+        )
+      )
+  }
+
+  const css: string[] = []
+  const current = new Map<string, string>()
+  const froms = [...steps.keys()]
+  froms.forEach((from, index) => {
+    const hidden = steps.get(from)!
+    const active = sized.filter((col) => !hidden.has(col.id))
+    const rules: string[] = []
+    for (const [id, width] of widthsOf(active)) {
+      if (current.get(id) === width) continue
+      current.set(id, width)
+      rules.push(widthRule(id, width))
+    }
+    const roomy = Math.ceil(
+      active.reduce((total, col) => total + col.needPx, 0)
+    )
+    const next = froms[index + 1] ?? Infinity
+    rules.push(`${scope} thead{--idle-arrow:0}`)
+    css.push(atWidth(from, rules.join("")))
+    if (roomy < next)
+      css.push(
+        atWidth(Math.max(from, roomy), `${scope} thead{--idle-arrow:0.6}`)
+      )
+  })
+  return css.join("")
+}
+
+function atWidth(minPx: number, rules: string): string {
+  return minPx > 0 ? `@container table (min-width:${minPx}px){${rules}}` : rules
+}
+
+/**
+ * Inline `style` for a `<th>` of a table whose widths the kit does not lay
+ * out (`fixedLayout={false}`): a widthless menu column's `2.75rem`, and a
+ * `minWidth` over a narrower `width` class. Elsewhere `buildColumnWidthCss`
+ * does both.
  */
 export function columnHeadStyle(
   col: {
@@ -679,14 +850,9 @@ export function columnHeadStyle(
     minWidth?: number
     cellKind?: "menu" | "text"
   },
-  rootFontPx = 16,
-  /** This column's `columnFlexShares` width, when the table weights its flexible columns. */
-  share?: string
+  rootFontPx = 16
 ): React.CSSProperties | undefined {
   const fixedPx = parseWidthClassPx(col.width, col.className, rootFontPx)
-  if (share && fixedPx === null && col.cellKind !== "menu") {
-    return { width: share }
-  }
   if (col.minWidth !== undefined && fixedPx !== null && col.minWidth > fixedPx) {
     return { width: col.minWidth }
   }
@@ -721,7 +887,11 @@ export function tableHeadClass({
   const cleanClass = omitPriority
     ? stripLegacyVisibilityClasses(className)
     : className
-  return cn(omitPriority ? "" : columnPriorityClass(priority), width, cleanClass)
+  return cn(
+    omitPriority ? "" : columnPriorityClass(priority),
+    width === FIT_WIDTH ? "" : width,
+    cleanClass
+  )
 }
 
 /**
@@ -748,7 +918,7 @@ export function tableColumnClass({
   return cn(
     omitPriority ? "" : columnPriorityClass(priority),
     columnWrapClass(wrap),
-    width,
+    width === FIT_WIDTH ? "" : width,
     cleanClass
   )
 }

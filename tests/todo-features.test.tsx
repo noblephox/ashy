@@ -216,7 +216,7 @@ describe("DateField clearable & DateRangeField", () => {
     })
     expect(trigger).toBeInTheDocument()
 
-    // Open single-month range picker: staging a preset does not commit until Apply.
+    // A ready-made range has nothing to confirm: it applies and closes.
     fireEvent.click(trigger)
     const presetBtn = await waitFor(
       () => screen.getByRole("button", { name: "Last 7d" }),
@@ -228,12 +228,16 @@ describe("DateField clearable & DateRangeField", () => {
     expect(screen.queryByRole("button", { name: "Clear" })).toBeNull()
     expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull()
     fireEvent.click(presetBtn)
-    expect(onChange).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole("button", { name: "Apply" }))
+    expect(onChange).toHaveBeenCalledTimes(1)
     expect(onChange).toHaveBeenCalledWith({
       from: "2026-11-12",
       to: "2026-11-18",
     })
+    await waitFor(() =>
+      expect(
+        document.querySelector('[data-slot="unified-calendar"]')
+      ).toBeNull()
+    )
 
     // Single-day committed range with minDays=3 & maxDays=7 disables invalid end dates while picking.
     onChange.mockClear()

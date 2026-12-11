@@ -1,14 +1,16 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { CircleDotIcon, FilterIcon, UserIcon } from "lucide-react"
+import { BoxesIcon, SignalIcon, UserIcon } from "lucide-react"
 
 import { demoApi } from "@/app/demo/_lib/api"
 import { demoEntities } from "@/app/demo/_lib/entities"
+import { ACTIVITY_FILTER_DEFAULTS } from "@/app/demo/_lib/filters"
 import {
-  ACTIVITY_FILTER_DEFAULTS,
-  ACTIVITY_SEVERITY,
-} from "@/app/demo/_lib/filters"
+  EVENT_LEVELS_WORST_FIRST,
+  LEVELS,
+  levelOptions,
+} from "@/app/demo/_lib/levels"
 import {
   DEMO_NOW,
   type AuditEntry,
@@ -30,7 +32,7 @@ import { PageSizeSelect, Pager } from "@/components/kit/pager"
 import { SearchInput } from "@/components/kit/search-input"
 import { SelectField } from "@/components/kit/select-field"
 import { ErrorState, NoMatches } from "@/components/kit/states"
-import { StatusBadge, TONE_DOT, statusOf } from "@/components/kit/status-badge"
+import { StatusBadge, statusOf } from "@/components/kit/status-badge"
 import { Time } from "@/components/kit/time"
 import {
   Dialog,
@@ -45,6 +47,7 @@ import {
   useSearchState,
 } from "@/hooks/use-search-state"
 import { describeError } from "@/lib/api"
+import { picksOf } from "@/lib/facets"
 
 const SCOPE_OPTIONS: { value: "errors" | "changes"; label: string }[] = [
   { value: "errors", label: "Errors" },
@@ -152,14 +155,15 @@ export function ActivityScreen({
   }, [load, queryKey])
 
   const resetParams = () => setParams({ ...ACTIVITY_FILTER_DEFAULTS })
-  const selectedSeverities = params.severity ? params.severity.split(",") : []
+  const selectedSeverities = picksOf(params.severity)
+  const selectedActors = picksOf(params.actor)
 
   const hasWindow = Boolean(params.from || params.to)
   const activeFilters =
     (scope !== "all" ? 1 : 0) +
     (params.q ? 1 : 0) +
     (selectedSeverities.length ? 1 : 0) +
-    (params.actor ? 1 : 0) +
+    (selectedActors.length ? 1 : 0) +
     (hasWindow ? 1 : 0) +
     (params.highImpact === "1" ? 1 : 0)
 
@@ -182,18 +186,16 @@ export function ActivityScreen({
       },
       {
         id: "severity",
-        header: "Severity",
+        header: "Level",
         priority: 1,
-        width: "w-24",
-        cell: (row) => (
-          <StatusBadge look={statusOf(ACTIVITY_SEVERITY, row.severity)} />
-        ),
+        width: "fit",
+        cell: (row) => <StatusBadge look={statusOf(LEVELS, row.severity)} />,
       },
       {
         id: "target",
         header: "Target",
         priority: 2,
-        width: "w-48",
+        width: "fit",
         cell: (row) =>
           row.targetKind === "item" ? (
             <demoEntities.Chip to={{ kind: "item", id: row.targetId }}>
@@ -213,7 +215,7 @@ export function ActivityScreen({
         id: "actor",
         header: "Actor",
         priority: 3,
-        width: "w-32",
+        width: "fit",
         wrap: "truncate",
         cell: (row) => (
           <span className="text-muted-foreground">{row.actor}</span>
@@ -224,7 +226,7 @@ export function ActivityScreen({
         header: "When",
         align: "end",
         priority: 2,
-        width: "w-24",
+        width: "fit",
         cell: (row) => (
           <Time iso={row.at} mode="ago" className="text-muted-foreground" />
         ),
@@ -262,220 +264,160 @@ export function ActivityScreen({
 
       {!(error && data.entries.length === 0) ? (
         <ListTable<AuditEntry>
-        id="workspace-activity-table"
-        label="Workspace activity"
-        columns={columns}
-        rows={data.entries}
-        getRowId={(r) => r.id}
-        onRowOpen={(row) => {
-          setInspected(row)
-          setDialogOpen(true)
-        }}
-        rowLabel={(r) => `Inspect ${r.action}`}
-        loading={loading}
-        columnsKey="demo-activity"
-        empty={<NoMatches what="events" />}
-        filters={
-          <FilterBar
-            active={activeFilters}
-            onClear={resetParams}
-            search={
-              <SearchInput
-                id="activity-search"
-                aria-label="Search activity"
-                value={params.q}
-                onChange={(q) => setParams({ q, page: "1" })}
-                placeholder="Search activity"
-              />
-            }
-          >
-            <FilterField
-              id="activity-scope"
-              label="Scope"
-              active={scope !== "all"}
-              onClear={() => setParams({ scope: "all", page: "1" })}
+          id="workspace-activity-table"
+          label="Workspace activity"
+          columns={columns}
+          rows={data.entries}
+          getRowId={(r) => r.id}
+          onRowOpen={(row) => {
+            setInspected(row)
+            setDialogOpen(true)
+          }}
+          rowLabel={(r) => `Inspect ${r.action}`}
+          loading={loading}
+          columnsKey="demo-activity"
+          empty={<NoMatches what="events" />}
+          filters={
+            <FilterBar
+              active={activeFilters}
+              onClear={resetParams}
+              search={
+                <SearchInput
+                  id="activity-search"
+                  aria-label="Search activity"
+                  value={params.q}
+                  onChange={(q) => setParams({ q, page: "1" })}
+                  placeholder="Search activity"
+                />
+              }
             >
-              <SelectField
+              <FilterField
                 id="activity-scope"
-                labelledBy="activity-scope-label"
-                icon={<FilterIcon aria-hidden />}
-                value={scope === "all" ? "" : scope}
-                onValueChange={(next) =>
-                  setParams({ scope: next || "all", page: "1" })
-                }
-                options={SCOPE_OPTIONS}
-              />
-            </FilterField>
-            <FilterField
-              id="activity-severity"
-              label="Severity"
-              active={selectedSeverities.length > 0}
-              onClear={() => setParams({ severity: "", page: "1" })}
-            >
-              <MultiSelect
+                label="Scope"
+                active={scope !== "all"}
+                onClear={() => setParams({ scope: "all", page: "1" })}
+              >
+                <SelectField
+                  id="activity-scope"
+                  labelledBy="activity-scope-label"
+                  icon={<BoxesIcon aria-hidden />}
+                  value={scope === "all" ? "" : scope}
+                  onValueChange={(next) =>
+                    setParams({ scope: next || "all", page: "1" })
+                  }
+                  options={SCOPE_OPTIONS}
+                />
+              </FilterField>
+              <FilterField
                 id="activity-severity"
-                labelledBy="activity-severity-label"
-                icon={<CircleDotIcon aria-hidden />}
-                value={selectedSeverities}
-                onChange={(next) =>
-                  setParams({ severity: next.join(","), page: "1" })
-                }
-                options={[
-                  {
-                    value: "danger",
-                    text: "Error",
-                    label: (
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        <span
-                          className={`size-1.5 shrink-0 rounded-full ${TONE_DOT.danger}`}
-                          aria-hidden
-                        />
-                        <span className="truncate">Error</span>
-                      </span>
-                    ),
-                    count: data.facets.danger,
-                  },
-                  {
-                    value: "warn",
-                    text: "Warn",
-                    label: (
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        <span
-                          className={`size-1.5 shrink-0 rounded-full ${TONE_DOT.warn}`}
-                          aria-hidden
-                        />
-                        <span className="truncate">Warn</span>
-                      </span>
-                    ),
-                    count: data.facets.warn,
-                  },
-                  {
-                    value: "info",
-                    text: "Info",
-                    label: (
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        <span
-                          className={`size-1.5 shrink-0 rounded-full ${TONE_DOT.info}`}
-                          aria-hidden
-                        />
-                        <span className="truncate">Info</span>
-                      </span>
-                    ),
-                    count: data.facets.info,
-                  },
-                  {
-                    value: "ok",
-                    text: "OK",
-                    label: (
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        <span
-                          className={`size-1.5 shrink-0 rounded-full ${TONE_DOT.ok}`}
-                          aria-hidden
-                        />
-                        <span className="truncate">OK</span>
-                      </span>
-                    ),
-                    count: data.facets.ok,
-                  },
-                ]}
-              />
-            </FilterField>
-            <FilterField
-              id="activity-actor"
-              label="Actor"
-              active={Boolean(params.actor)}
-              onClear={() => setParams({ actor: "", page: "1" })}
-            >
-              <SelectField
+                label="Level"
+                active={selectedSeverities.length > 0}
+                onClear={() => setParams({ severity: "", page: "1" })}
+              >
+                <MultiSelect
+                  id="activity-severity"
+                  labelledBy="activity-severity-label"
+                  icon={<SignalIcon aria-hidden />}
+                  value={selectedSeverities}
+                  onChange={(next) =>
+                    setParams({ severity: next.join(","), page: "1" })
+                  }
+                  options={levelOptions(EVENT_LEVELS_WORST_FIRST, data.facets)}
+                />
+              </FilterField>
+              <FilterField
                 id="activity-actor"
-                labelledBy="activity-actor-label"
-                icon={<UserIcon aria-hidden />}
-                value={params.actor || null}
-                onValueChange={(next) =>
-                  setParams({
-                    actor: next,
-                    page: "1",
-                  })
-                }
-                options={[
-                  ...data.actors.map((actor) => ({
+                label="Actor"
+                active={selectedActors.length > 0}
+                onClear={() => setParams({ actor: "", page: "1" })}
+              >
+                <MultiSelect
+                  id="activity-actor"
+                  labelledBy="activity-actor-label"
+                  icon={<UserIcon aria-hidden />}
+                  noun="actors"
+                  value={selectedActors}
+                  onChange={(next) =>
+                    setParams({ actor: next.join(","), page: "1" })
+                  }
+                  options={data.actors.map((actor) => ({
                     value: actor,
                     label: actor,
-                  })),
-                ]}
-              />
-            </FilterField>
-            <FilterField
-              id="activity-window"
-              label="Date"
-              active={hasWindow}
-              onClear={() => setParams({ from: "", to: "", page: "1" })}
-            >
-              <DateRangeField
+                    count: data.actorFacets[actor] ?? 0,
+                  }))}
+                />
+              </FilterField>
+              <FilterField
                 id="activity-window"
-                labelledBy="activity-window-label"
-                direction="past"
-                today={DEMO_NOW.slice(0, 10)}
-                value={{ from: params.from, to: params.to }}
-                onChange={(next) =>
-                  setParams({ from: next.from, to: next.to, page: "1" })
+                label="Date"
+                active={hasWindow}
+                onClear={() => setParams({ from: "", to: "", page: "1" })}
+              >
+                <DateRangeField
+                  id="activity-window"
+                  labelledBy="activity-window-label"
+                  direction="past"
+                  today={DEMO_NOW.slice(0, 10)}
+                  value={{ from: params.from, to: params.to }}
+                  onChange={(next) =>
+                    setParams({ from: next.from, to: next.to, page: "1" })
+                  }
+                />
+              </FilterField>
+              <FilterToggle
+                id="activity-impact"
+                checked={params.highImpact === "1"}
+                onCheckedChange={(checked) =>
+                  setParams({ highImpact: checked ? "1" : "", page: "1" })
                 }
-              />
-            </FilterField>
-            <FilterToggle
-              id="activity-impact"
-              checked={params.highImpact === "1"}
-              onCheckedChange={(checked) =>
-                setParams({ highImpact: checked ? "1" : "", page: "1" })
+              >
+                High impact
+              </FilterToggle>
+            </FilterBar>
+          }
+          pager={
+            <Pager
+              total={data.total}
+              offset={offset}
+              count={data.entries.length}
+              page={shownPage}
+              pageSize={data.pageSize}
+              totalPages={totalPages}
+              hasPrev={shownPage > 1}
+              hasNext={shownPage < totalPages}
+              steady
+              onPrev={() =>
+                setParams({ page: String(Math.max(1, shownPage - 1)) })
               }
-            >
-              High impact
-            </FilterToggle>
-          </FilterBar>
-        }
-        pager={
-          <Pager
-            total={data.total}
-            offset={offset}
-            count={data.entries.length}
-            page={shownPage}
-            pageSize={data.pageSize}
-            totalPages={totalPages}
-            hasPrev={shownPage > 1}
-            hasNext={shownPage < totalPages}
-            steady
-            onPrev={() =>
-              setParams({ page: String(Math.max(1, shownPage - 1)) })
-            }
-            onNext={() =>
-              setParams({ page: String(Math.min(totalPages, shownPage + 1)) })
-            }
-            onPageChange={(nextPage) => setParams({ page: String(nextPage) })}
-          />
-        }
-        rowsPerPage={
-          <PageSizeSelect
-            value={pageSize}
-            onChange={(next) => {
-              setOverridePageSize(null)
-              setPrefPageSize(next)
-              if (typeof window !== "undefined") {
-                const sp = new URLSearchParams(window.location.search)
-                if (sp.has("pageSize")) {
-                  sp.delete("pageSize")
-                  const qs = sp.toString()
-                  window.history.replaceState(
-                    preserveUserHistoryState(window.history.state),
-                    "",
-                    `${qs ? `${window.location.pathname}?${qs}` : window.location.pathname}${window.location.hash}`
-                  )
+              onNext={() =>
+                setParams({ page: String(Math.min(totalPages, shownPage + 1)) })
+              }
+              onPageChange={(nextPage) => setParams({ page: String(nextPage) })}
+            />
+          }
+          rowsPerPage={
+            <PageSizeSelect
+              value={pageSize}
+              onChange={(next) => {
+                setOverridePageSize(null)
+                setPrefPageSize(next)
+                if (typeof window !== "undefined") {
+                  const sp = new URLSearchParams(window.location.search)
+                  if (sp.has("pageSize")) {
+                    sp.delete("pageSize")
+                    const qs = sp.toString()
+                    window.history.replaceState(
+                      preserveUserHistoryState(window.history.state),
+                      "",
+                      `${qs ? `${window.location.pathname}?${qs}` : window.location.pathname}${window.location.hash}`
+                    )
+                  }
                 }
-              }
-              setParams({ page: "1" })
-            }}
-          />
-        }
-      />
+                setParams({ page: "1" })
+              }}
+            />
+          }
+        />
       ) : null}
 
       {/* Compact non-scrolling payload inspector Dialog */}
@@ -494,9 +436,7 @@ export function ActivityScreen({
           {inspected ? (
             <div className="grid gap-4">
               <div className="flex items-center justify-between gap-2">
-                <StatusBadge
-                  look={statusOf(ACTIVITY_SEVERITY, inspected.severity)}
-                />
+                <StatusBadge look={statusOf(LEVELS, inspected.severity)} />
                 <CopyButton
                   value={JSON.stringify(inspected.metadata, null, 2)}
                   label="payload JSON"

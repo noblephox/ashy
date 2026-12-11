@@ -40,6 +40,7 @@ import {
 } from "@/components/ui/popover"
 import { Skeleton } from "@/components/ui/skeleton"
 import { kitConfig } from "@/kit.config"
+import { TOUCH_CLEAR, TOUCH_FIELD } from "@/lib/touch-field"
 import { cn } from "@/lib/utils"
 
 export type { DateDirection, SingleDatePreset }
@@ -138,11 +139,37 @@ function longDay(value: string): string {
     : ""
 }
 
+/** Characters in the longest day the panel's locale writes. */
+let longestDay = 0
+export function longestDayLength() {
+  if (!longestDay)
+    for (let month = 0; month < 12; month++)
+      longestDay = Math.max(
+        longestDay,
+        longDay(formatDay(new Date(2028, month, 28))).length
+      )
+  return longestDay
+}
+
 /**
- * THE single-date picker (docs/DESIGN_GUIDELINES.md §5): a content-sized `h-8`
- * outline trigger with the calendar icon on the left and right-aligned date
- * ("Nov 18, 2026") that opens the shared single-month `UnifiedDateCalendar`
- * with a left quick-action + `Apply` sidemenu.
+ * How wide a date field grows in a form column: its longest text, the icon
+ * and the ×, never the column's 700px (docs/DESIGN_GUIDELINES.md §7). A phone
+ * gives it the full width; a caller widens it with `max-w-none`.
+ */
+export const DATE_FIELD_CAP =
+  "max-w-[min(100%,var(--date-field-w))] max-sm:max-w-full"
+export function dateFieldCap(chars: number) {
+  return {
+    "--date-field-w": `calc(${chars}ch + 4.5rem)`,
+  } as React.CSSProperties
+}
+
+/**
+ * THE single-date picker (docs/DESIGN_GUIDELINES.md §5): an `h-8` outline
+ * trigger, the calendar icon then the date ("Nov 18, 2026"), that opens the
+ * shared single-month `UnifiedDateCalendar` with a left quick-action +
+ * `Apply` sidemenu. Content-sized; in a form `Field` as wide as its longest
+ * date (`DATE_FIELD_CAP`).
  *
  * Clicking days or quick actions stages a draft inside the popover; `Apply`
  * commits it, and `Esc` / outside click discards any uncommitted changes.
@@ -273,6 +300,7 @@ export function DateField({
   }, [presets, direction, todayDate, minDate, maxDate, draft])
 
   const display = activeValue ? longDay(activeValue) : ""
+  const cap = dateFieldCap(Math.max(longestDayLength(), placeholder.length))
   // Inside a FilterField: the field's pill, named by the field while unset.
   const field = useFilterField()
   const effectiveClearable = clearable && !field
@@ -299,6 +327,7 @@ export function DateField({
           {...(!effectiveClearable && !field
             ? { "data-slot": "date-field" }
             : undefined)}
+          style={effectiveClearable || field ? undefined : cap}
           data-active={display ? "true" : undefined}
           aria-label={triggerAriaLabel}
           aria-labelledby={triggerLabelledBy}
@@ -309,13 +338,11 @@ export function DateField({
           className={cn(
             effectiveClearable ? "w-full min-w-0" : "w-auto",
             showTriggerClear && "pr-8",
-            "justify-between gap-2 text-sm font-normal tabular-nums",
-            display &&
-              !field &&
-              "border-foreground/30 bg-muted/60 font-medium text-foreground dark:border-foreground/30 dark:bg-input/55",
+            "justify-start gap-2 text-sm font-normal tabular-nums",
+            !field && size === "default" && TOUCH_FIELD,
+            !effectiveClearable && !field && DATE_FIELD_CAP,
             !effectiveClearable && className,
             filterTriggerClass(field),
-            field && "justify-start",
             field?.active && "font-medium"
           )}
         />
@@ -336,7 +363,7 @@ export function DateField({
       ) : (
         <span
           className={cn(
-            "truncate text-right",
+            "truncate text-left",
             !display && "text-muted-foreground"
           )}
         >
@@ -375,7 +402,14 @@ export function DateField({
       {effectiveClearable ? (
         <div
           data-slot="date-field"
-          className={cn("relative inline-flex w-auto items-center", className)}
+          style={cap}
+          className={cn(
+            "relative inline-flex w-auto items-center text-sm",
+            // Its cap is in characters of the text it holds.
+            "in-data-[slot=field]:pointer-coarse:text-base",
+            DATE_FIELD_CAP,
+            className
+          )}
         >
           {triggerEl}
           {showTriggerClear ? (
@@ -387,7 +421,10 @@ export function DateField({
                 commit("")
                 triggerRef.current?.focus()
               }}
-              className="absolute right-[3px] inline-flex size-6 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className={cn(
+                "absolute right-[3px] inline-flex size-6 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                TOUCH_CLEAR
+              )}
             >
               <XIcon className="size-3.5" aria-hidden="true" />
             </button>
@@ -504,6 +541,8 @@ export function DateTimeField({
           aria-label={`${label} day`}
           aria-describedby={describedBy}
           aria-invalid={invalid}
+          // Up to its cap, so the time stays put as the date is set.
+          className="w-full"
           onChange={(next) => {
             if (!next) {
               setDraft(null)

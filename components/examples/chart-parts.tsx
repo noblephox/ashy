@@ -5,10 +5,7 @@ import { GaugeChart } from "@/components/widgets/gauge-chart"
 export function ChartPartsExample() {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <ChartCard
-        title="Account allocation"
-        description="Where the balance sits"
-      >
+      <ChartCard title="Account allocation" description="4 accounts">
         <DonutChart
           summary="Balance by account: checking 42%, savings 31%, brokerage 19%, cash 8%."
           unit={{ prefix: "$" }}
@@ -21,13 +18,18 @@ export function ChartPartsExample() {
         />
       </ChartCard>
 
-      <ChartCard title="Overtime" description="Submitted hours by approval">
+      <ChartCard title="Overtime" description="This month">
         <GaugeChart
           summary="182 overtime hours submitted: 126 approved, 38 pending, 18 rejected."
           caption="Submitted overtime"
           unit={{ suffix: " h" }}
           parts={[
-            { key: "approved", label: "Approved", value: 126 },
+            {
+              key: "approved",
+              label: "Approved",
+              value: 126,
+              color: CHART_TONE.ok,
+            },
             {
               key: "pending",
               label: "Pending",

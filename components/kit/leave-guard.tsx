@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
+import { plural } from "@/lib/format"
 
 /**
  * Asks before an editor with unsaved edits is left (docs/DESIGN_GUIDELINES.md §7 Inputs and forms).
@@ -29,7 +30,9 @@ import { ConfirmDialog } from "@/components/kit/confirm-dialog"
  *
  *   const guard = useLeaveGuard(dirty)
  *   <Button onClick={() => guard.leave("/projects")}>Cancel</Button>
- *   <LeaveGuardDialog guard={guard} title="Discard your changes?" ... />
+ *   <LeaveGuardDialog guard={guard} changes={["Name", "Concurrency"]} />
+ *
+ * A form in a dialog or a sheet asks the same through `useCloseGuard`.
  */
 const BACK = "__back__"
 const MARK = "__kitLeaveGuard"
@@ -222,6 +225,8 @@ export function useLeaveGuard(when: boolean) {
 
   return {
     leaveTo,
+    /** The question is up. */
+    asking: leaveTo !== null,
     /**
      * Saved / deleted: go to `to` without asking. When the entry before this
      * page already is `to` (edit opened from the record), it goes back to it
@@ -276,26 +281,98 @@ export function useLeaveGuard(when: boolean) {
   }
 }
 
+/**
+ * The same question for a form in a Dialog or a Sheet: Escape, a click
+ * outside, the X and Cancel close it at once while nothing is changed, and
+ * ask first when something is. Close after a save with your own
+ * `onOpenChange(false)`, which never asks.
+ *
+ *   const guard = useCloseGuard({ open, onOpenChange: setOpen, dirty })
+ *   <Dialog open={open} onOpenChange={guard.onOpenChange}>
+ *     <DialogContent>
+ *       <form>... <Button onClick={guard.close}>Cancel</Button></form>
+ *       <LeaveGuardDialog guard={guard} changes={changes} />
+ *
+ * Render the LeaveGuardDialog inside the content, outside the form: nested,
+ * its own Escape and outside clicks never reach the dialog under it.
+ */
+export function useCloseGuard({
+  open,
+  onOpenChange,
+  dirty,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  dirty: boolean
+}) {
+  const [asking, setAsking] = useState(false)
+  // Closed while the question was up (a save that landed): it goes too, and
+  // the next opening starts without it.
+  if (asking && !open) setAsking(false)
+  const change = (next: boolean) => {
+    if (!next && dirty) setAsking(true)
+    else onOpenChange(next)
+  }
+  return {
+    asking,
+    /** For the Dialog's / Sheet's own `onOpenChange`. */
+    onOpenChange: change,
+    /** For the Cancel button. */
+    close: () => change(false),
+    cancel: () => setAsking(false),
+    confirm: () => {
+      setAsking(false)
+      onOpenChange(false)
+    },
+  }
+}
+
+/** More changed fields than this read as "and 3 more". */
+const NAMED_CHANGES = 4
+
+function changesLost(changes: readonly string[]) {
+  const rest = changes.length - NAMED_CHANGES
+  // One left over is named: "and 1 more" is no shorter.
+  const named = rest > 1 ? changes.slice(0, NAMED_CHANGES) : changes
+  return `${plural(changes.length, "change is", "changes are")} lost: ${named.join(", ")}${rest > 1 ? ` and ${rest} more` : ""}.`
+}
+
+/**
+ * The question itself, for `useLeaveGuard` (a page) and `useCloseGuard` (a
+ * dialog or sheet): "Leave without saving?", Keep editing / Discard changes.
+ * `changes`: the labels of the changed fields, so it says what is lost.
+ */
 export function LeaveGuardDialog({
   guard,
-  title = "Discard your changes?",
-  description = "Your unsaved changes are lost if you leave this page.",
-  action = "Discard",
+  changes,
+  title = "Leave without saving?",
+  description,
+  action = "Discard changes",
 }: {
-  guard: ReturnType<typeof useLeaveGuard>
+  guard: { asking: boolean; cancel: () => void; confirm: () => void }
+  /** Labels of the changed fields: "2 changes are lost: Name, Concurrency." */
+  changes?: readonly string[]
   title?: string
+  /** Instead of the sentence about the changes (a save that is running). */
   description?: React.ReactNode
   action?: string
 }) {
   return (
     <ConfirmDialog
-      open={guard.leaveTo !== null}
+      open={guard.asking}
       onOpenChange={(open) => {
         if (!open) guard.cancel()
       }}
       title={title}
-      description={description}
+      description={
+        description ??
+        (changes?.length
+          ? changesLost(changes)
+          : "The changes you made here are lost.")
+      }
       action={action}
+      // "Cancel" answered a Cancel press with its opposite.
+      cancel="Keep editing"
       onConfirm={guard.confirm}
     />
   )

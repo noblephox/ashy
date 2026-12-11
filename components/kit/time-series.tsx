@@ -171,6 +171,8 @@ export function TimeSeries<T extends { at: string }>({
         config={config}
         className="aspect-auto w-full"
         style={{ height }}
+        // Its real height before it is measured, so the legend starts in place.
+        initialDimension={{ width: 320, height }}
       >
         {/* The figcaption is the accessible text and the chart is aria-hidden:
             Recharts' keyboard layer would put a focusable svg inside it. */}
@@ -230,7 +232,9 @@ export function TimeSeries<T extends { at: string }>({
             />
           ))}
           {series.length > 1 ? (
-            <ChartLegend content={<ChartLegendContent />} />
+            // In the order the series were given, not alphabetical.
+            <ChartLegend itemSorter={null}
+              wrapperStyle={{ left: 0, right: 0, width: "auto" }} content={<ChartLegendContent />} />
           ) : null}
         </AreaChart>
       </ChartContainer>

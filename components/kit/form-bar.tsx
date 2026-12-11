@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useId, useRef, useState } from "react"
+import { Fragment, useEffect, useId, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { CircleAlertIcon } from "lucide-react"
 
@@ -53,6 +53,20 @@ export function focusFormBarStatus(within?: Element | null) {
   status?.focus({ preventScroll: true })
 }
 
+/** Scrolls to a `<Field>` and puts the cursor in its control. */
+export function focusField(field: HTMLElement | null | undefined) {
+  if (!field) return
+  const control =
+    field.querySelector<HTMLElement>(
+      "[aria-invalid=true]:not(:disabled,[aria-hidden=true])"
+    ) ??
+    field.querySelector<HTMLElement>(
+      "input:not([aria-hidden=true]),textarea,[contenteditable=true],[role=switch],button:not([data-slot=field-undo])"
+    )
+  field.scrollIntoView({ block: "center" })
+  control?.focus({ preventScroll: true })
+}
+
 /** ⌘S / Ctrl+S, no other modifier. */
 function isSaveChord(event: KeyboardEvent) {
   return (
@@ -88,6 +102,56 @@ function targetBar(from: EventTarget | null): HTMLElement | null {
   return visible.length === 1 ? visible[0] : null
 }
 
+/** What the bar reads of a `useFormState` form. */
+export type FormBarState = {
+  isNew: boolean
+  changes: readonly unknown[]
+  problems: readonly { name: string; label: string }[]
+  otherErrors: readonly string[]
+}
+
+/** "3 changes", or "2 fields to fix: Name, Timeout", each name a way to its field. */
+function FormStatus({ form }: { form: FormBarState }) {
+  const { problems, changes, isNew } = form
+  if (problems.length > 0)
+    return (
+      <span className="flex items-start gap-1.5 text-danger-fg">
+        <CircleAlertIcon aria-hidden className="mt-px size-3.5 shrink-0" />
+        <span className="min-w-0">
+          {problems.length === 1
+            ? "1 field to fix: "
+            : `${problems.length} fields to fix: `}
+          {problems.map((problem, index) => (
+            <Fragment key={problem.name}>
+              {index > 0 ? ", " : null}
+              <button
+                type="button"
+                data-form-jump={problem.name}
+                className="rounded-sm outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+                onClick={(event) => {
+                  const bar = event.currentTarget.closest<HTMLElement>(
+                    "[data-slot=form-bar]"
+                  )
+                  focusField(
+                    bar &&
+                      formOf(bar)?.querySelector<HTMLElement>(
+                        `[data-slot=field][data-name="${CSS.escape(problem.name)}"]`
+                      )
+                  )
+                }}
+              >
+                {problem.label}
+              </button>
+            </Fragment>
+          ))}
+        </span>
+      </span>
+    )
+  if (isNew) return changes.length > 0 ? "Not created yet" : "Nothing filled in yet"
+  if (changes.length === 0) return "No changes yet"
+  return changes.length === 1 ? "1 change" : `${changes.length} changes`
+}
+
 /**
  * The editors' save bar (docs/DESIGN_GUIDELINES.md §7): in the shell's footer band, under
  * the scrolling page (AppShell's `#shell-foot`), so the primary action and
@@ -103,8 +167,12 @@ function targetBar(from: EventTarget | null): HTMLElement | null {
  * - Phones: the status (often the reason Save is disabled) gets its own
  *   full line above the buttons; it is never ellipsized. Touch screens get
  *   40px buttons.
+ * - `form`: the page's `useFormState`. The status line is then the bar's own:
+ *   "No changes yet", "3 changes", or after a refused save "2 fields to fix:
+ *   Name, Timeout", each name a way to its field.
  * - `errors`: what the server said that no field can show (the `other`
- *   of `fieldErrors(error, fields)`), one line each, above the row.
+ *   of `fieldErrors(error, fields)`, or `otherErrors` of `useFormErrors`),
+ *   one line each, above the row.
  * - The status line is focusable from code (`focusFormBarStatus`).
  * - ⌘S / Ctrl+S presses the bar's submit button (`type="submit"`, inside
  *   the bar's `<form>`) when it is enabled; never inside a code editor or
@@ -115,14 +183,18 @@ function targetBar(from: EventTarget | null): HTMLElement | null {
 let mountedFormBars = 0
 
 export function FormBar({
-  status,
-  errors,
+  form,
+  status = form ? <FormStatus form={form} /> : null,
+  errors = form?.otherErrors,
   extra,
   children,
   className,
   contentClassName,
 }: {
-  status: React.ReactNode
+  /** The page's form (`useFormState`): the bar counts its changes and names its wrong fields. */
+  form?: FormBarState
+  /** The status line, for a bar with no `form`. */
+  status?: React.ReactNode
   /** Server messages no field shows, one line each. */
   errors?: readonly string[]
   extra?: React.ReactNode
@@ -206,18 +278,17 @@ export function FormBar({
       // Off-row badges (the "v2 draft" tag next to the status) are regular.
       data-badge-size="regular"
       className={cn(
-        "flex min-h-(--shell-foot-h) flex-col justify-center border-t border-shell-line bg-background py-1",
-        band
-          ? "pr-[var(--main-scrollbar-w,0px)]"
-          : "sticky bottom-0 z-10 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8",
+        "flex min-h-(--shell-foot-h) flex-col justify-center border-t border-shell-line bg-background py-1 max-sm:py-2",
+        !band && "sticky bottom-0 z-10 -mx-4 px-4 sm:-mx-6 sm:px-6",
         className
       )}
     >
       {/* In the band: match PAGE_CONTAINER's max-width + inner padding so Save
-          lines up with page content at every viewport width including >96rem. */}
+          lines up with page content at every viewport width including >96rem
+          (its right margin counts the scrollbar's lane, so none here). */}
       <div
         className={cn(
-          band && "mx-auto w-full max-w-[96rem] px-4 sm:px-6 lg:px-8"
+          band && "mx-auto w-full max-w-[96rem] px-4 sm:px-6"
         )}
       >
         <div className={cn("grid gap-2", contentClassName)}>

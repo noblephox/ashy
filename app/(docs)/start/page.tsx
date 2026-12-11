@@ -54,7 +54,6 @@ export const kitConfig: KitConfig = {
   --primary-foreground: oklch(0.985 0.01 215);
   --ring: oklch(0.62 0.14 215);
   --chart-1: oklch(0.52 0.16 215);
-  --chart-value: oklch(0.52 0.16 215);
 }
 
 /* lib/themes.ts — add "ocean" to THEME_IDS and THEMES */`,

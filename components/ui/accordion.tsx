@@ -64,7 +64,8 @@ function AccordionContent({
     >
       <div
         className={cn(
-          "pt-0 pb-2.5 [&_p:not(:last-child)]:mb-4",
+          // Local edit: space between paragraphs only, so a `gap` on the content is not doubled.
+          "pt-0 pb-2.5 [&_p+p]:mt-4",
           className
         )}
       >

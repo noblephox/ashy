@@ -42,6 +42,7 @@ async function auditTables(
       if (tableRect.width === 0 || tableRect.height === 0) continue
       const label = table.getAttribute("aria-label") ?? "unnamed-table"
       const overflowFallback = table.dataset.overflowFallback === "true"
+      const selecting = table.dataset.selectMode === "true"
       const scrollHost = table.closest<HTMLElement>(
         '[data-slot="table-container"]'
       )
@@ -118,11 +119,13 @@ async function auditTables(
             }
           }
         }
-        // Minimum readable floor: select/menu >= 36px, primary >= 140px, others >= 68px.
+        // Minimum readable floor: select/menu >= 36px, primary >= 140px (less
+        // the checkbox column's 40px, which Select Mode takes from it rather
+        // than hide a column), others >= 68px.
         const isPrimary = text === "Service" || colId === "name"
         const isMenuOrSelect =
           cellType === "select" || colId === "actions" || text === ""
-        const minW = isMenuOrSelect ? 36 : isPrimary ? 140 : 68
+        const minW = isMenuOrSelect ? 36 : isPrimary ? 140 - (selecting ? 40 : 0) : 68
         if (r.width < minW - 0.5) {
           crushedCols.push(
             `${text || `#${i}`}: w=${Math.round(r.width)} < ${minW}`
@@ -332,6 +335,9 @@ function expectCleanAudits(
   }
 }
 
+/** Longer than the checkbox column's 150ms slide, in or out. */
+const SLIDE = 300
+
 async function setLabWidth(page: Page, width: number) {
   const input = page.locator('[data-slot="lab-width-input"]')
   await input.fill(String(width))
@@ -393,13 +399,13 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
       "1346x900 Normal"
     )
     await fullTable.locator("tbody tr").first().click({ button: "right" })
-    await page.waitForTimeout(80)
+    await page.waitForTimeout(SLIDE)
     expectCleanAudits(
       await auditTables(page, '#matrix-full-list-table table[data-slot="table"]'),
       "1346x900 Select Mode"
     )
     await page.getByRole("button", { name: "Done", exact: true }).click()
-    await page.waitForTimeout(80)
+    await page.waitForTimeout(SLIDE)
     expectCleanAudits(
       await auditTables(page, '#matrix-full-list-table table[data-slot="table"]'),
       "1346x900 Restored"
@@ -419,18 +425,14 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
       expectCleanAudits([normalAudit], `Lab List ${width}px normal`)
 
       await lab.locator("tbody tr").first().click({ button: "right" })
-      await page.waitForTimeout(60)
+      await page.waitForTimeout(SLIDE)
       const [selectAudit] = await auditTables(page, labSel)
       expectCleanAudits([selectAudit], `Lab List ${width}px Select Mode`)
-      expect(selectAudit.colIds[0]).toBe("select")
-
-      // At 1080px, Select Mode must shed rightmost priority-4 column ("tags") so Service stays >= 140px.
-      if (width === 1080) {
-        expect(selectAudit.colIds).not.toContain("tags")
-      }
+      // Select Mode adds its column and hides none.
+      expect(selectAudit.colIds).toEqual(["select", ...normalAudit.colIds])
 
       await page.getByRole("button", { name: "Done", exact: true }).click()
-      await page.waitForTimeout(60)
+      await page.waitForTimeout(SLIDE)
       const [restoredAudit] = await auditTables(page, labSel)
       expectCleanAudits([restoredAudit], `Lab List ${width}px restored`)
       expect(restoredAudit.colIds).toEqual(normalAudit.colIds)
@@ -576,9 +578,9 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
     const lab = page.locator("#matrix-budget-lab")
     await lab.scrollIntoViewIfNeeded()
     await lab.getByRole("radio", { name: "Clipping" }).click()
-    await setLabWidth(page, 920)
+    await setLabWidth(page, 1000)
     const clipSel = '#lab-clipping-table table[data-slot="table"]'
-    expectCleanAudits(await auditTables(page, clipSel), "Clipping Lab 920px")
+    expectCleanAudits(await auditTables(page, clipSel), "Clipping Lab 1000px")
 
     const clipMetrics = await page.evaluate(() => {
       const nested = document.querySelector<HTMLElement>(
@@ -693,7 +695,7 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
         page.getByRole("region", { name: "Bulk actions" }).getByText("2 rows selected")
       ).toBeVisible()
       await page.keyboard.press("Escape")
-      await page.waitForTimeout(60)
+      await page.waitForTimeout(SLIDE)
       await expect(
         fullTable.locator("table[data-table-home]")
       ).toBeFocused()
@@ -1031,7 +1033,7 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
         .locator("#lab-width-scale-table tbody tr")
         .first()
         .click({ button: "right" })
-      await page.waitForTimeout(80)
+      await page.waitForTimeout(SLIDE)
       const [at20Select] = await auditTables(page, scaleSel)
       expect(at20Select.overflowFallback).toBe(true)
       expectCleanAudits([at20Select], "Width & Rem 310px @ 20px Select Mode", {

@@ -38,11 +38,6 @@ import {
   CodeBlockHeader,
   CodeBlockTitle,
 } from "@/components/ui/code-block"
-import {
-  ResizableHandle,
-  ResizablePanel,
-  ResizablePanelGroup,
-} from "@/components/ui/resizable"
 import { toast } from "@/components/ui/toast"
 import { describeError } from "@/lib/api"
 import { decimal, dur, formatNumber, plural } from "@/lib/format"
@@ -85,13 +80,17 @@ export function ExecutionDetailScreen({
       setBusy(null)
     }
   }
+  const metricCount = useMemo(
+    () => Object.keys(JSON.parse(execution.metricsJson)).length,
+    [execution.metricsJson]
+  )
   const shardColumns = useMemo<Columns<ExecutionShard>>(
     () => [
       {
         accessorKey: "partition",
         header: "Part",
         meta: {
-          width: "w-16",
+          width: "w-20",
           priority: 1,
           hideable: false,
         },
@@ -118,9 +117,9 @@ export function ExecutionDetailScreen({
       },
       {
         accessorKey: "status",
-        header: "Status",
+        header: "Level",
         meta: {
-          width: "w-28",
+          width: "fit",
           priority: 1,
         },
         cell: ({ row }) => (
@@ -255,12 +254,13 @@ export function ExecutionDetailScreen({
             description="No policy thresholds were breached during this execution."
           />
         ) : (
-          <Card>
-            <CardContent className="pt-2">
+          // The rows carry the card's own 16px, so every edge is the same.
+          <Card className="py-0">
+            <CardContent>
               <Accordion defaultValue={[execution.firedChecks[0].slug]}>
                 {execution.firedChecks.map((chk) => (
                   <AccordionItem key={chk.slug} value={chk.slug}>
-                    <AccordionTrigger className="items-center gap-3">
+                    <AccordionTrigger className="items-center gap-3 py-4">
                       <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                         <StatusBadge
                           look={statusOf(FLEET_LEVEL_STATUSES, chk.level)}
@@ -273,7 +273,7 @@ export function ExecutionDetailScreen({
                         </span>
                       </span>
                     </AccordionTrigger>
-                    <AccordionContent className="grid gap-3 pt-1">
+                    <AccordionContent className="grid gap-3 pb-4">
                       <p className="text-sm text-muted-foreground">
                         {chk.summary}
                       </p>
@@ -301,78 +301,62 @@ export function ExecutionDetailScreen({
         )}
       </Section>
 
-      <div className="overflow-clip surface">
-        <ResizablePanelGroup orientation="horizontal">
-          <ResizablePanel defaultSize="55%" minSize="35%">
-            <div className="grid min-w-0 gap-3 p-4">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="font-heading text-base font-semibold">
-                  Shard breakdown
-                </h2>
-                <span className="text-xs text-muted-foreground tabular-nums">
-                  {plural(execution.shards.length, "partition")}
-                </span>
-              </div>
-              <DataTable<ExecutionShard>
-                label="Execution shards"
-                columns={shardColumns}
-                data={execution.shards}
-                getRowId={shardRowId}
-                urlState
-                pageSize={10}
-                showPageSize={false}
-                empty="No shard metrics recorded."
+      <Section
+        title="Shard breakdown"
+        actions={
+          <span className="text-xs text-muted-foreground tabular-nums">
+            {plural(execution.shards.length, "partition")}
+          </span>
+        }
+      >
+        <DataTable<ExecutionShard>
+          label="Execution shards"
+          columns={shardColumns}
+          data={execution.shards}
+          getRowId={shardRowId}
+          urlState
+          pageSize={10}
+          showPageSize={false}
+          empty="No shard metrics recorded."
+        />
+      </Section>
+
+      <Section title="Alert groups">
+        {execution.groupIds.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {execution.groupIds.map((gid, idx) => (
+              <fleetEntities.Chip key={gid} to={{ kind: "group", id: gid }}>
+                {execution.groupNames[idx] ?? gid}
+              </fleetEntities.Chip>
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Not matched by any alert group.
+          </p>
+        )}
+      </Section>
+
+      <Disclosure
+        summary="Raw execution metrics"
+        meta={plural(metricCount, "value")}
+      >
+        <CodeBlock size="sm">
+          <CodeBlockHeader>
+            <CodeBlockTitle>{execution.key}.json</CodeBlockTitle>
+            <CodeBlockActions>
+              <CopyButton
+                value={execution.metricsJson}
+                label="raw execution metrics"
+                size="icon-xs"
               />
-            </div>
-          </ResizablePanel>
-
-          <ResizableHandle withHandle />
-
-          <ResizablePanel defaultSize="45%" minSize="30%">
-            <div className="grid min-w-0 gap-4 p-4">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="font-heading text-base font-semibold">
-                  Raw execution metrics
-                </h2>
-                <CopyButton
-                  value={execution.metricsJson}
-                  label="raw execution metrics"
-                  size="icon-xs"
-                />
-              </div>
-
-              <CodeBlock size="sm">
-                <CodeBlockContent lineNumbers>
-                  {execution.metricsJson}
-                </CodeBlockContent>
-              </CodeBlock>
-
-              <Disclosure
-                summary="Alert group links"
-                meta={plural(execution.groupIds.length, "group")}
-                defaultOpen
-              >
-                {execution.groupIds.length > 0 ? (
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {execution.groupIds.map((gid, idx) => (
-                      <fleetEntities.Chip
-                        key={gid}
-                        to={{ kind: "group", id: gid }}
-                      >
-                        {execution.groupNames[idx] ?? gid}
-                      </fleetEntities.Chip>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-xs text-muted-foreground">
-                    Not matched by any alert group.
-                  </p>
-                )}
-              </Disclosure>
-            </div>
-          </ResizablePanel>
-        </ResizablePanelGroup>
-      </div>
+            </CodeBlockActions>
+          </CodeBlockHeader>
+          <CodeBlockContent lineNumbers>
+            {execution.metricsJson}
+          </CodeBlockContent>
+        </CodeBlock>
+      </Disclosure>
     </div>
   )
 }

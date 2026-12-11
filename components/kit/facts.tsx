@@ -1,15 +1,12 @@
-import {
-  DEFINITION,
-  DEFINITION_LABEL,
-  DEFINITION_VALUE,
-} from "@/components/kit/definition"
 import { CutText } from "@/components/kit/cut-text"
+import { DEFINITION, DEFINITION_LABEL } from "@/components/kit/definition"
+import { FigureLine } from "@/components/kit/stat"
 import { cn } from "@/lib/utils"
 
 export type Fact = {
   label: string
   value: React.ReactNode
-  /** One muted line under the value. */
+  /** A few muted words beside the value (under it where there is no room). */
   hint?: React.ReactNode
 }
 
@@ -70,31 +67,7 @@ export function Facts({
             >
               {fact.label}
             </CutText>
-            {/* Text truncates (its full text is a tooltip while it is cut);
-                chips and other nodes wrap, so their focus rings are never
-                clipped. */}
-            {typeof fact.value === "string" ||
-            typeof fact.value === "number" ? (
-              <CutText
-                as="dd"
-                text={String(fact.value)}
-                className={cn(DEFINITION_VALUE, "font-medium tabular-nums")}
-              >
-                {fact.value}
-              </CutText>
-            ) : (
-              <dd
-                className={cn(
-                  DEFINITION_VALUE,
-                  "flex flex-wrap items-center gap-1 font-medium tabular-nums"
-                )}
-              >
-                {fact.value}
-              </dd>
-            )}
-            {fact.hint ? (
-              <dd className="text-xs text-muted-foreground">{fact.hint}</dd>
-            ) : null}
+            <FigureLine as="dd" value={fact.value} note={fact.hint} />
           </div>
         ))}
       </dl>

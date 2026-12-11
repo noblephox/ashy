@@ -25,33 +25,37 @@ export function ListWidgetsExample() {
             ]}
           />
           <RankedList
-            label="Products"
+            label="Product"
             columns={["Share", "Sales"]}
             rows={[
               {
                 key: "1",
                 name: "Linen overshirt",
                 detail: "Apparel",
+                share: 1.0,
                 values: ["18%", "$8,740"],
-                delta: { value: 12, text: "12%" },
+                delta: { value: 12, text: "+12%" },
               },
               {
                 key: "2",
                 name: "Trail runner",
                 detail: "Footwear",
+                share: 0.78,
                 values: ["14%", "$6,790"],
               },
               {
                 key: "3",
                 name: "Canvas tote",
                 detail: "Accessories",
+                share: 0.5,
                 values: ["9%", "$4,370"],
-                delta: { value: -4, text: "4%" },
+                delta: { value: -4, text: "-4%" },
               },
               {
                 key: "4",
                 name: "Merino crew",
                 detail: "Apparel",
+                share: 0.39,
                 values: ["7%", "$3,400"],
               },
             ]}
@@ -59,7 +63,7 @@ export function ListWidgetsExample() {
         </div>
       </ChartCard>
 
-      <ChartCard title="Recent activity" description="Across the workspace">
+      <ChartCard title="Recent activity">
         <ActivityFeed
           label="Recent activity"
           items={[

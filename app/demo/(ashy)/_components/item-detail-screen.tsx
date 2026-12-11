@@ -21,7 +21,7 @@ import { Definition, DefinitionList } from "@/components/kit/definition"
 import { Disclosure } from "@/components/kit/disclosure"
 import { Facts } from "@/components/kit/facts"
 import { KeyValueGrid } from "@/components/kit/key-value-grid"
-import { MainAside } from "@/components/kit/layout"
+import { CardStack, MainAside } from "@/components/kit/layout"
 import { LinkButton } from "@/components/kit/link-button"
 import { Meter, MeterStack } from "@/components/kit/meter"
 import { PageHeader, Section } from "@/components/kit/page-header"
@@ -32,7 +32,13 @@ import { Time } from "@/components/kit/time"
 import { toastUndo } from "@/components/kit/undo-toast"
 import { Avatar, AvatarBadge, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
 import {
   Item,
   ItemActions,
@@ -159,10 +165,7 @@ export function ItemDetailScreen({
                 </>
               )}
             </Button>
-            <LinkButton
-              href={`/demo/items/${item.id}/edit`}
-              variant="outline"
-            >
+            <LinkButton href={`/demo/items/${item.id}/edit`} variant="outline">
               <PencilIcon aria-hidden />
               Edit
             </LinkButton>
@@ -179,245 +182,256 @@ export function ItemDetailScreen({
         }
       />
 
-      <Facts
-        items={[
-          {
-            label: "Throughput",
-            value: `${formatNumber(item.throughput)}/min`,
-          },
-          { label: "p95 latency", value: `${formatNumber(item.latencyMs)} ms` },
-          { label: "Error rate", value: `${item.errorRate}%` },
-          { label: "Updated", value: <Time iso={item.updatedAt} mode="ago" /> },
-        ]}
-      />
+      <CardStack>
+        <Facts
+          items={[
+            {
+              label: "Throughput",
+              value: `${formatNumber(item.throughput)}/min`,
+            },
+            {
+              label: "p95 latency",
+              value: `${formatNumber(item.latencyMs)} ms`,
+            },
+            { label: "Error rate", value: `${item.errorRate}%` },
+            {
+              label: "Updated",
+              value: <Time iso={item.updatedAt} mode="ago" />,
+            },
+          ]}
+        />
 
-      <MainAside
-        width="sm"
-        aside={
-          <div className="grid gap-6">
+        <MainAside
+          width="sm"
+          aside={
+            <CardStack>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Metadata</CardTitle>
+                </CardHeader>
+                <CardContent className="grid gap-4">
+                  <DefinitionList columns={1}>
+                    <Definition
+                      label="ID"
+                      valueClassName="font-mono whitespace-nowrap"
+                    >
+                      {item.id}
+                    </Definition>
+                    <Definition label="Owner">
+                      <span className="inline-flex items-center gap-2">
+                        <Avatar size="sm">
+                          <AvatarFallback>
+                            {initials(item.owner)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <span>{item.owner}</span>
+                      </span>
+                    </Definition>
+                    <Definition label="Created">
+                      <Time iso={item.createdAt} />
+                    </Definition>
+                  </DefinitionList>
+
+                  <Separator />
+
+                  <MeterStack>
+                    <Meter
+                      variant="inline"
+                      label="CPU"
+                      value={item.cpuPct}
+                      max={100}
+                      warnAt={0.75}
+                    />
+                    <Meter
+                      variant="inline"
+                      label="Mem"
+                      value={item.memPct}
+                      max={100}
+                      warnAt={0.8}
+                    />
+                  </MeterStack>
+
+                  {relatedRules.length > 0 ? (
+                    <>
+                      <Separator />
+                      <div className="grid gap-2">
+                        <span className="text-xs text-muted-foreground">
+                          Attached rules
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {relatedRules.map((rule) => (
+                            <demoEntities.Chip
+                              key={rule.id}
+                              to={{ kind: "rule", id: rule.id }}
+                            >
+                              {rule.name}
+                            </demoEntities.Chip>
+                          ))}
+                        </div>
+                      </div>
+                    </>
+                  ) : null}
+                </CardContent>
+              </Card>
+            </CardStack>
+          }
+        >
+          <CardStack>
+            {/* Card 1: General & ownership (matches ItemFormScreen Card 1) */}
             <Card>
               <CardHeader>
-                <CardTitle>Metadata</CardTitle>
+                <CardTitle>General &amp; ownership</CardTitle>
               </CardHeader>
-              <CardContent className="grid gap-4">
-                <DefinitionList columns={1}>
-                  <Definition label="ID" valueClassName="font-mono whitespace-nowrap">
-                    {item.id}
+              <CardContent>
+                <DefinitionList columns={2}>
+                  <Definition label="Name" valueClassName="font-mono">
+                    {item.name}
                   </Definition>
-                  <Definition label="Owner">
-                    <span className="inline-flex items-center gap-2">
-                      <Avatar size="sm">
-                        <AvatarFallback>{initials(item.owner)}</AvatarFallback>
-                      </Avatar>
-                      <span>{item.owner}</span>
-                    </span>
+                  <Definition label="Category">
+                    <Tag>{item.category}</Tag>
                   </Definition>
-                  <Definition label="Created">
-                    <Time iso={item.createdAt} />
-                  </Definition>
-                </DefinitionList>
-
-                <Separator />
-
-                <MeterStack>
-                  <Meter
-                    variant="inline"
-                    label="CPU"
-                    value={item.cpuPct}
-                    max={100}
-                    warnAt={0.75}
-                  />
-                  <Meter
-                    variant="inline"
-                    label="Mem"
-                    value={item.memPct}
-                    max={100}
-                    warnAt={0.8}
-                  />
-                </MeterStack>
-
-                {relatedRules.length > 0 ? (
-                  <>
-                    <Separator />
-                    <div className="grid gap-2">
-                      <span className="text-xs text-muted-foreground">
-                        Attached rules
-                      </span>
+                  <Definition label="Owner">{item.owner}</Definition>
+                  <Definition label="Tags" span>
+                    {item.tags.length ? (
                       <div className="flex flex-wrap gap-1.5">
-                        {relatedRules.map((rule) => (
-                          <demoEntities.Chip
-                            key={rule.id}
-                            to={{ kind: "rule", id: rule.id }}
-                          >
-                            {rule.name}
-                          </demoEntities.Chip>
+                        {item.tags.map((tag) => (
+                          <Tag key={tag}>{tag}</Tag>
                         ))}
                       </div>
-                    </div>
-                  </>
-                ) : null}
+                    ) : (
+                      DASH
+                    )}
+                  </Definition>
+                  <Definition label="Description" span>
+                    {item.description || DASH}
+                  </Definition>
+                </DefinitionList>
               </CardContent>
             </Card>
-          </div>
-        }
-      >
-        <div className="grid gap-6">
-          {/* Card 1: General & ownership (matches ItemFormScreen Card 1) */}
-          <Card>
-            <CardHeader>
-              <CardTitle>General &amp; ownership</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <DefinitionList columns={2}>
-                <Definition label="Name" valueClassName="font-mono">
-                  {item.name}
-                </Definition>
-                <Definition label="Category">
-                  <Tag>{item.category}</Tag>
-                </Definition>
-                <Definition label="Owner">{item.owner}</Definition>
-                <Definition label="Tags" span>
-                  {item.tags.length ? (
-                    <div className="flex flex-wrap gap-1.5">
-                      {item.tags.map((tag) => (
-                        <Tag key={tag}>{tag}</Tag>
-                      ))}
-                    </div>
-                  ) : (
-                    DASH
-                  )}
-                </Definition>
-                <Definition label="Description" span>
-                  {item.description || DASH}
-                </Definition>
-              </DefinitionList>
-            </CardContent>
-          </Card>
 
-          {/* Card 2: Runtime & scheduling (matches ItemFormScreen Card 2) */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Runtime &amp; scheduling</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <DefinitionList columns={2}>
-                <Definition label="Concurrency">
-                  {formatNumber(item.concurrency)} workers
-                </Definition>
-                <Definition label="Timeout">
-                  {formatNumber(item.timeoutMs)} ms
-                </Definition>
-                <Definition label="Sample rate">
-                  <Meter
-                    variant="inline"
-                    label="Rate"
-                    value={item.sampleRate}
-                    max={100}
-                    className="max-w-44"
-                  />
-                </Definition>
-                <Definition label="Auto-retry">
-                  {item.autoRetry ? "Enabled" : "Disabled"}
-                </Definition>
-                <Definition label="Maintenance date">
-                  {item.maintenanceDate || DASH}
-                </Definition>
-                <Definition label="Next run (UTC)">
-                  {item.nextRunAt ? (
-                    <span className="font-mono text-xs tabular-nums">
-                      {item.nextRunAt.replace("T", " ")} UTC
-                    </span>
-                  ) : (
-                    DASH
-                  )}
-                </Definition>
-              </DefinitionList>
-            </CardContent>
-          </Card>
-
-          {/* Card 3: Credentials & JSON policy (strictly read-only in View mode) */}
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between gap-2">
-              <CardTitle>Credentials &amp; JSON policy</CardTitle>
-              <CopyButton value={item.policyJson} label="JSON policy" />
-            </CardHeader>
-            <CardContent className="grid gap-4">
-              <div className="grid gap-1.5">
-                <span className="text-xs font-medium text-muted-foreground">
-                  Webhook signing secret
-                </span>
-                <SecretField
-                  id="view-webhook-secret"
-                  label="Webhook signing secret"
-                  value={item.webhookSecret}
-                />
-              </div>
-              <div className="grid gap-1.5">
-                <span className="text-xs font-medium text-muted-foreground">
-                  Routing policy (read-only)
-                </span>
-                <CodeEditor
-                  label="Routing policy"
-                  language="json"
-                  readOnly
-                  minHeight="10rem"
-                  value={item.policyJson}
-                />
-              </div>
-              <Disclosure summary="Runtime labels & checksums" meta="4 keys">
-                <KeyValueGrid
-                  values={{
-                    recordId: item.id,
-                    category: item.category,
-                    autoRetry: item.autoRetry,
-                    checksum: `sha256:9d4f2c8b7a1e305f6a82d1c4e9b703a5f2d8e1c6b4a907d3${item.id.slice(-3)}`,
-                  }}
-                />
-              </Disclosure>
-            </CardContent>
-          </Card>
-
-          <Section
-            title="Recent activity"
-            description={`${formatNumber(eventCount)} ${eventCount === 1 ? "event" : "events"}`}
-          >
-            <CappedList<ItemEvent>
-              items={item.events}
-              cap={5}
-              noun="events"
-              getKey={(ev) => ev.id}
-              aria-label="Recent events"
-              className="surface divide-y divide-border"
-              renderItem={(ev) => (
-                <Item size="sm" className="rounded-none border-0 px-4 py-3">
-                  <ItemMedia>
-                    <Avatar size="sm">
-                      <AvatarFallback>{initials(ev.actor)}</AvatarFallback>
-                      <AvatarBadge
-                        aria-hidden
-                        className={EVENT_DOT[ev.kind]}
-                      />
-                    </Avatar>
-                  </ItemMedia>
-                  <ItemContent className="min-w-0">
-                    <ItemTitle className="font-normal">{ev.summary}</ItemTitle>
-                    <ItemDescription className="text-xs">
-                      by {ev.actor}
-                    </ItemDescription>
-                  </ItemContent>
-                  <ItemActions>
-                    <Time
-                      iso={ev.at}
-                      mode="ago"
-                      className="shrink-0 text-xs text-muted-foreground"
+            {/* Card 2: Runtime & scheduling (matches ItemFormScreen Card 2) */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Runtime &amp; scheduling</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <DefinitionList columns={2}>
+                  <Definition label="Concurrency">
+                    {formatNumber(item.concurrency)} workers
+                  </Definition>
+                  <Definition label="Timeout">
+                    {formatNumber(item.timeoutMs)} ms
+                  </Definition>
+                  <Definition label="Sample rate">
+                    <Meter
+                      variant="inline"
+                      label="Rate"
+                      value={item.sampleRate}
+                      max={100}
+                      className="max-w-44"
                     />
-                  </ItemActions>
-                </Item>
-              )}
-            />
-          </Section>
-        </div>
-      </MainAside>
+                  </Definition>
+                  <Definition label="Auto-retry">
+                    {item.autoRetry ? "Enabled" : "Disabled"}
+                  </Definition>
+                  <Definition label="Maintenance date">
+                    <Time iso={item.maintenanceDate} />
+                  </Definition>
+                  <Definition label="Next run (UTC)">
+                    <Time iso={item.nextRunAt} />
+                  </Definition>
+                </DefinitionList>
+              </CardContent>
+            </Card>
+
+            {/* Card 3: Credentials & JSON policy (strictly read-only in View mode) */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Credentials &amp; JSON policy</CardTitle>
+                <CardAction>
+                  <CopyButton value={item.policyJson} label="JSON policy" />
+                </CardAction>
+              </CardHeader>
+              <CardContent className="grid gap-4">
+                <div className="grid gap-1.5">
+                  <span className="text-xs font-medium text-muted-foreground">
+                    Webhook signing secret
+                  </span>
+                  <SecretField
+                    id="view-webhook-secret"
+                    label="Webhook signing secret"
+                    value={item.webhookSecret}
+                  />
+                </div>
+                <div className="grid gap-1.5">
+                  <span className="text-xs font-medium text-muted-foreground">
+                    Routing policy (read-only)
+                  </span>
+                  <CodeEditor
+                    label="Routing policy"
+                    language="json"
+                    readOnly
+                    minHeight="10rem"
+                    value={item.policyJson}
+                  />
+                </div>
+                <Disclosure summary="Runtime labels & checksums" meta="4 keys">
+                  <KeyValueGrid
+                    values={{
+                      recordId: item.id,
+                      category: item.category,
+                      autoRetry: item.autoRetry,
+                      checksum: `sha256:9d4f2c8b7a1e305f6a82d1c4e9b703a5f2d8e1c6b4a907d3${item.id.slice(-3)}`,
+                    }}
+                  />
+                </Disclosure>
+              </CardContent>
+            </Card>
+
+            <Section
+              title="Recent activity"
+              description={`${formatNumber(eventCount)} ${eventCount === 1 ? "event" : "events"}`}
+            >
+              <CappedList<ItemEvent>
+                items={item.events}
+                cap={5}
+                noun="events"
+                getKey={(ev) => ev.id}
+                aria-label="Recent events"
+                className="divide-y divide-border surface"
+                renderItem={(ev) => (
+                  <Item size="sm" className="rounded-none border-0 px-4 py-3">
+                    <ItemMedia>
+                      <Avatar size="sm">
+                        <AvatarFallback>{initials(ev.actor)}</AvatarFallback>
+                        <AvatarBadge
+                          aria-hidden
+                          className={EVENT_DOT[ev.kind]}
+                        />
+                      </Avatar>
+                    </ItemMedia>
+                    <ItemContent className="min-w-0">
+                      <ItemTitle className="font-normal">
+                        {ev.summary}
+                      </ItemTitle>
+                      <ItemDescription className="text-xs">
+                        by {ev.actor}
+                      </ItemDescription>
+                    </ItemContent>
+                    <ItemActions>
+                      <Time
+                        iso={ev.at}
+                        mode="ago"
+                        className="shrink-0 text-xs text-muted-foreground"
+                      />
+                    </ItemActions>
+                  </Item>
+                )}
+              />
+            </Section>
+          </CardStack>
+        </MainAside>
+      </CardStack>
 
       <ConfirmDialog
         open={confirmDelete}

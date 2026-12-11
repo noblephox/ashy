@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 
 vi.mock("next/navigation", () => ({
@@ -594,7 +594,7 @@ describe("ListTable layout, right-click menus and bottom pager", () => {
     expect(strip.querySelector('[data-slot="table-filters"]')).not.toBeNull()
   })
 
-  it("supports keyboard/touch TableFooter triggers, Shift+F10 shortcuts, and ColumnsContextMenu keyboard navigation & focus restore", () => {
+  it("supports keyboard/touch TableFooter triggers, Shift+F10 shortcuts, and ColumnsContextMenu keyboard navigation & focus restore", async () => {
     const multiCols: ListColumn<Row>[] = [
       { id: "name", header: "Name", cell: (r) => r.name, hideable: false },
       { id: "colA", header: "Col A", cell: () => "a" },
@@ -652,16 +652,8 @@ describe("ListTable layout, right-click menus and bottom pager", () => {
       )
     )
     expect(checkboxes).toHaveLength(2)
-    expect(document.activeElement).toBe(checkboxes[0])
-
-    fireEvent.keyDown(checkboxes[0], { key: "ArrowDown" })
-    expect(document.activeElement).toBe(checkboxes[1])
-    fireEvent.keyDown(checkboxes[1], { key: "Tab" })
-    expect(document.activeElement).toBe(checkboxes[0])
-    fireEvent.keyDown(checkboxes[0], { key: "End" })
-    expect(document.activeElement).toBe(checkboxes[1])
-    fireEvent.keyDown(checkboxes[1], { key: "Home" })
-    expect(document.activeElement).toBe(checkboxes[0])
+    // Walking it by keyboard is checked in a browser (e2e/popups.spec.ts):
+    // this DOM has no :focus-visible.
 
     // Unhiding the defaultHidden column surfaces the "Default columns" reset pill in TableFooter.
     fireEvent.click(checkboxes[1])
@@ -674,10 +666,12 @@ describe("ListTable layout, right-click menus and bottom pager", () => {
 
     // Pressing Escape closes the menu and restores focus to the opener.
     fireEvent.keyDown(menu, { key: "Escape" })
-    expect(
-      document.querySelector('[data-slot="columns-context-menu"]')
-    ).toBeNull()
-    expect(document.activeElement).toBe(colsBtn)
+    await waitFor(() =>
+      expect(
+        document.querySelector('[data-slot="columns-context-menu"]')
+      ).toBeNull()
+    )
+    await waitFor(() => expect(document.activeElement).toBe(colsBtn))
 
     // Clicking the reset pill restores defaultHidden and clears customised state.
     fireEvent.click(resetPill)
@@ -691,10 +685,12 @@ describe("ListTable layout, right-click menus and bottom pager", () => {
       document.querySelector('[data-slot="columns-context-menu"]')
     ).not.toBeNull()
     fireEvent.pointerDown(document.body)
-    expect(
-      document.querySelector('[data-slot="columns-context-menu"]')
-    ).toBeNull()
-    expect(document.activeElement).toBe(colsBtn)
+    await waitFor(() =>
+      expect(
+        document.querySelector('[data-slot="columns-context-menu"]')
+      ).toBeNull()
+    )
+    await waitFor(() => expect(document.activeElement).toBe(colsBtn))
 
     // Shift+F10 on a selectable row enters Select Mode and selects that row.
     const firstRow = container.querySelector("tbody tr")!

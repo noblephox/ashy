@@ -83,7 +83,7 @@ const SCREENS = [
     body: "Tabbed schedule registry with a filterable client table, 7×24 UTC density heatmap, framed upcoming-starts list, and CSV export.",
     sketch: [
       "Schedules              [Export CSV]",
-      "(List)(7×24 UTC Heatmap)(Upcoming)",
+      "(Week)(Upcoming)(List)",
       "UTC  00 01 02 03 ... 22 23",
       "Mon  ░  ▒  ▓  █  ...  ▒  ░",
       "Tue  ░  ▒  ▓  ▓  ...  ░  ░",

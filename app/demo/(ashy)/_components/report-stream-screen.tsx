@@ -2,16 +2,6 @@
 
 import { useMemo, useState } from "react"
 import { ActivityIcon, RotateCcwIcon } from "lucide-react"
-import {
-  Area,
-  Bar,
-  CartesianGrid,
-  ComposedChart,
-  Line,
-  XAxis,
-  YAxis,
-} from "recharts"
-
 import { DayStrip } from "@/app/demo/(ashy)/_components/report-group-screen"
 import { fleetApi } from "@/app/demo/_lib/fleet-api"
 import {
@@ -19,50 +9,56 @@ import {
   fleetEntities,
 } from "@/app/demo/_lib/fleet-entities"
 import type { ReportStream } from "@/app/demo/_lib/fleet-types"
+import { DEMO_NOW } from "@/app/demo/_lib/store"
 import { BarList } from "@/components/kit/bar-list"
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
 import { SetCrumb } from "@/components/kit/crumbs"
 import { Definition, DefinitionList } from "@/components/kit/definition"
 import { Facts } from "@/components/kit/facts"
 import { FilterField } from "@/components/kit/filter-bar"
-import { MainAside } from "@/components/kit/layout"
+import { CardStack, MainAside } from "@/components/kit/layout"
 import { PageHeader } from "@/components/kit/page-header"
 import { SelectField } from "@/components/kit/select-field"
 import { StatusBadge, statusOf } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
-  ChartContainer,
-  ChartLegend,
-  ChartLegendContent,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from "@/components/ui/chart"
+  Card,
+  CardAction,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
 import { toast } from "@/components/ui/toast"
-import { compact, decimal, formatNumber } from "@/lib/format"
+import { CHART_TONE } from "@/components/widgets/chart-card"
+import { SeriesChart } from "@/components/widgets/series-chart"
+import { day, decimal, formatNumber, withUnit } from "@/lib/format"
 
 type MetricView = "records" | "errorRate" | "latencyMs"
 
-const CHART_CONFIG: ChartConfig = {
-  records: {
-    label: "Records",
-    color: "var(--chart-1)",
-  },
-  errorRate: {
-    label: "Error rate (%)",
-    color: "var(--chart-2)",
-  },
-  threshold: {
-    label: "Critical threshold (%)",
-    color: "var(--destructive)",
-  },
-  latencyMs: {
-    label: "P95 latency (ms)",
-    color: "var(--chart-3)",
-  },
+// One metric shows at a time, in the one chart ink; only the threshold has a colour.
+const METRIC_SERIES: Record<
+  MetricView,
+  React.ComponentProps<typeof SeriesChart>["series"]
+> = {
+  records: [{ key: "records", label: "Records", as: "bar" }],
+  errorRate: [
+    { key: "errorRate", label: "Error rate", as: "area" },
+    {
+      key: "threshold",
+      label: "Critical threshold",
+      as: "dashed",
+      color: CHART_TONE.danger,
+    },
+  ],
+  latencyMs: [{ key: "latencyMs", label: "p95 latency", as: "line" }],
+}
+
+const METRIC_FORMAT: Record<MetricView, (value: number) => string> = {
+  records: (value) => formatNumber(value),
+  errorRate: (value) => `${decimal(value, 2)}%`,
+  latencyMs: (value) => withUnit(value, "ms"),
 }
 
 const METRIC_OPTIONS: { value: MetricView; label: string }[] = [
@@ -74,7 +70,7 @@ const METRIC_OPTIONS: { value: MetricView; label: string }[] = [
 const METRIC_LABELS: Record<MetricView, string> = {
   records: "Daily record volume",
   errorRate: "Error rate vs policy threshold",
-  latencyMs: "P95 latency (ms)",
+  latencyMs: "p95 latency",
 }
 
 export function ReportStreamScreen({ initial }: { initial: ReportStream }) {
@@ -91,6 +87,15 @@ export function ReportStreamScreen({ initial }: { initial: ReportStream }) {
   const maxCheckCount = useMemo(
     () => Math.max(1, ...stream.topChecks.map((c) => c.count)),
     [stream.topChecks]
+  )
+
+  const trend = useMemo(
+    () =>
+      stream.trend.map((point) => ({
+        ...point,
+        day: day(point.day, DEMO_NOW),
+      })),
+    [stream.trend]
   )
 
   return (
@@ -122,196 +127,131 @@ export function ReportStreamScreen({ initial }: { initial: ReportStream }) {
         }
       />
 
-      <Facts
-        items={[
-          { label: "Health", value: `${decimal(stream.healthPct, 1)}%` },
-          { label: "24h records", value: formatNumber(stream.records24h) },
-          {
-            label: "24h error rate",
-            value: `${decimal(stream.errorRate24h, 2)}%`,
-          },
-          { label: "P95 latency", value: `${formatNumber(stream.p95Ms)} ms` },
-        ]}
-      />
+      <CardStack>
+        <Facts
+          items={[
+            { label: "Health", value: `${decimal(stream.healthPct, 1)}%` },
+            { label: "24h records", value: formatNumber(stream.records24h) },
+            {
+              label: "24h error rate",
+              value: `${decimal(stream.errorRate24h, 2)}%`,
+            },
+            { label: "p95 latency", value: `${formatNumber(stream.p95Ms)} ms` },
+          ]}
+        />
 
-      <MainAside
-        width="sm"
-        label="Stream baseline and check triggers"
-        aside={
-          <div className="grid min-w-0 gap-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Baseline &amp; metadata</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <DefinitionList columns={1}>
-                  <Definition
-                    label="Baseline version"
-                    valueClassName="font-mono font-medium"
-                  >
-                    {stream.baselineVersion}
-                  </Definition>
-                  <Definition label="Last reset">
-                    <Time iso={stream.baselineResetAt} mode="slot" />
-                  </Definition>
-                  <Definition label="Alert group">
-                    <fleetEntities.Chip
-                      to={{ kind: "group", id: stream.groupId }}
+        <MainAside
+          width="sm"
+          label="Stream baseline and check triggers"
+          aside={
+            <CardStack>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Baseline &amp; metadata</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <DefinitionList columns={1}>
+                    <Definition
+                      label="Baseline version"
+                      valueClassName="font-mono font-medium"
                     >
-                      {stream.groupName}
-                    </fleetEntities.Chip>
-                  </Definition>
-                  <Definition label="Region">
-                    <Tag>{stream.region}</Tag>
-                  </Definition>
-                  <Definition label="Service" valueClassName="font-mono">
-                    {stream.service}
-                  </Definition>
-                </DefinitionList>
+                      {stream.baselineVersion}
+                    </Definition>
+                    <Definition label="Last reset">
+                      <Time iso={stream.baselineResetAt} mode="slot" />
+                    </Definition>
+                    <Definition label="Alert group">
+                      <fleetEntities.Chip
+                        to={{ kind: "group", id: stream.groupId }}
+                      >
+                        {stream.groupName}
+                      </fleetEntities.Chip>
+                    </Definition>
+                    <Definition label="Region">
+                      <Tag>{stream.region}</Tag>
+                    </Definition>
+                    <Definition label="Service" valueClassName="font-mono">
+                      {stream.service}
+                    </Definition>
+                  </DefinitionList>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle id="stream-check-triggers-heading">
+                    Check triggers
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <BarList
+                    labelledBy="stream-check-triggers-heading"
+                    bars={stream.topChecks.map((chk) => ({
+                      key: chk.label,
+                      label: chk.label,
+                      share: chk.count / maxCheckCount,
+                      value: formatNumber(chk.count),
+                    }))}
+                  />
+                </CardContent>
+              </Card>
+            </CardStack>
+          }
+        >
+          <CardStack>
+            <Card>
+              <CardHeader>
+                <CardTitle className="min-w-0">14-day trend</CardTitle>
+                <CardAction>
+                  <FilterField id="stream-trend-metric" label="Metric" active>
+                    <SelectField
+                      id="stream-trend-metric"
+                      labelledBy="stream-trend-metric-label"
+                      icon={<ActivityIcon aria-hidden />}
+                      value={metric}
+                      onValueChange={(next) => {
+                        if (
+                          next === "records" ||
+                          next === "errorRate" ||
+                          next === "latencyMs"
+                        ) {
+                          setMetric(next)
+                        }
+                      }}
+                      options={METRIC_OPTIONS}
+                    />
+                  </FilterField>
+                </CardAction>
+              </CardHeader>
+              <CardContent>
+                <SeriesChart
+                  // One metric's animation never morphs into another's.
+                  key={metric}
+                  height={256}
+                  data={trend}
+                  xKey="day"
+                  series={METRIC_SERIES[metric]}
+                  unit={metric === "errorRate" ? { suffix: "%" } : undefined}
+                  format={METRIC_FORMAT[metric]}
+                  summary={`${METRIC_LABELS[metric]} for ${stream.name} over the last 14 days.`}
+                />
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader>
-                <CardTitle id="stream-check-triggers-heading">
-                  Check triggers
-                </CardTitle>
+                <CardTitle>30-day health calendar</CardTitle>
               </CardHeader>
               <CardContent>
-                <BarList
-                  labelledBy="stream-check-triggers-heading"
-                  bars={stream.topChecks.map((chk) => ({
-                    key: chk.label,
-                    label: chk.label,
-                    share: chk.count / maxCheckCount,
-                    value: `${formatNumber(chk.count)} fires`,
-                  }))}
+                <DayStrip
+                  days={stream.days}
+                  label={`${stream.name} 30-day health`}
                 />
               </CardContent>
             </Card>
-          </div>
-        }
-      >
-        <div className="grid min-w-0 gap-6 [&>*]:min-w-0">
-          <Card>
-            <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <CardTitle>14-day trend</CardTitle>
-              <FilterField id="stream-trend-metric" label="Metric" active>
-                <SelectField
-                  id="stream-trend-metric"
-                  labelledBy="stream-trend-metric-label"
-                  icon={<ActivityIcon aria-hidden />}
-                  value={metric}
-                  onValueChange={(next) => {
-                    if (
-                      next === "records" ||
-                      next === "errorRate" ||
-                      next === "latencyMs"
-                    ) {
-                      setMetric(next)
-                    }
-                  }}
-                  options={METRIC_OPTIONS}
-                />
-              </FilterField>
-            </CardHeader>
-            <CardContent>
-              <figure className="min-w-0 overflow-hidden">
-                <figcaption className="sr-only">
-                  {METRIC_LABELS[metric]} for {stream.name} over the last 14
-                  days.
-                </figcaption>
-                <ChartContainer
-                  aria-hidden
-                  config={CHART_CONFIG}
-                  className="aspect-auto h-64 w-full"
-                >
-                  <ComposedChart
-                    data={stream.trend}
-                    margin={{ left: 4, right: 8, top: 8 }}
-                    accessibilityLayer={false}
-                  >
-                    <CartesianGrid vertical={false} />
-                    <XAxis
-                      dataKey="day"
-                      tickLine={false}
-                      axisLine={false}
-                      tickMargin={8}
-                    />
-                    <YAxis
-                      tickLine={false}
-                      axisLine={false}
-                      width={44}
-                      tickFormatter={(v: number) =>
-                        metric === "errorRate"
-                          ? `${decimal(v, 1)}%`
-                          : compact(v)
-                      }
-                    />
-                    <ChartTooltip
-                      cursor
-                      content={<ChartTooltipContent indicator="line" />}
-                    />
-                    {metric === "records" ? (
-                      <Bar
-                        dataKey="records"
-                        fill="var(--color-records)"
-                        radius={[4, 4, 0, 0]}
-                        isAnimationActive={false}
-                      />
-                    ) : null}
-                    {metric === "errorRate" ? (
-                      <>
-                        <Area
-                          dataKey="errorRate"
-                          type="monotone"
-                          stroke="var(--color-errorRate)"
-                          fill="var(--color-errorRate)"
-                          fillOpacity={0.14}
-                          strokeWidth={1.5}
-                          isAnimationActive={false}
-                        />
-                        <Line
-                          dataKey="threshold"
-                          type="monotone"
-                          stroke="var(--color-threshold)"
-                          strokeDasharray="4 4"
-                          strokeWidth={1.5}
-                          dot={false}
-                          isAnimationActive={false}
-                        />
-                      </>
-                    ) : null}
-                    {metric === "latencyMs" ? (
-                      <Line
-                        dataKey="latencyMs"
-                        type="monotone"
-                        stroke="var(--color-latencyMs)"
-                        strokeWidth={2}
-                        dot={{ r: 2.5 }}
-                        isAnimationActive={false}
-                      />
-                    ) : null}
-                    <ChartLegend content={<ChartLegendContent />} />
-                  </ComposedChart>
-                </ChartContainer>
-              </figure>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>30-day health calendar</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <DayStrip
-                days={stream.days}
-                label={`${stream.name} 30-day health`}
-              />
-            </CardContent>
-          </Card>
-        </div>
-      </MainAside>
+          </CardStack>
+        </MainAside>
+      </CardStack>
 
       <ConfirmDialog
         open={confirmReset}

@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   CheckIcon,
-  CircleDotIcon,
   GlobeIcon,
   LayersIcon,
   RotateCcwIcon,
+  SignalIcon,
   ZapIcon,
 } from "lucide-react"
 
@@ -23,7 +23,9 @@ import {
   type ExecutionListResponse,
   type FleetExecution,
 } from "@/app/demo/_lib/fleet-types"
+import { levelOptions } from "@/app/demo/_lib/levels"
 import { BulkButton, useBulkRunner } from "@/components/kit/bulk-bar"
+import { EntityChip } from "@/components/kit/entity-chip"
 import {
   FilterBar,
   FilterField,
@@ -36,9 +38,8 @@ import { OverflowList } from "@/components/kit/overflow-list"
 import { PageHeader } from "@/components/kit/page-header"
 import { PageSizeSelect, Pager } from "@/components/kit/pager"
 import { SearchInput } from "@/components/kit/search-input"
-import { SelectField } from "@/components/kit/select-field"
 import { ErrorState, NoMatches } from "@/components/kit/states"
-import { StatusBadge, TONE_DOT, statusOf } from "@/components/kit/status-badge"
+import { StatusBadge, statusOf } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
 import { toast } from "@/components/ui/toast"
@@ -49,6 +50,7 @@ import {
   useSearchState,
 } from "@/hooks/use-search-state"
 import { describeError } from "@/lib/api"
+import { picksOf } from "@/lib/facets"
 import { DASH, dur, formatNumber, plural } from "@/lib/format"
 
 const EXECUTION_FILTER_DEFAULTS = {
@@ -56,6 +58,7 @@ const EXECUTION_FILTER_DEFAULTS = {
   level: "",
   region: "",
   group: "",
+  groupMatch: "",
   source: "",
   unjudged: "",
   sort: "firedAt",
@@ -66,12 +69,6 @@ const EXECUTION_FILTER_DEFAULTS = {
 const SOURCE_OPTIONS = EXECUTION_SOURCES.map((src) => ({
   value: src,
   label: src[0].toUpperCase() + src.slice(1),
-}))
-
-const REGION_OPTIONS = FLEET_REGIONS.map((region) => ({
-  value: region,
-  text: region,
-  label: region,
 }))
 
 const executionRowId = (row: FleetExecution) => row.key
@@ -115,7 +112,7 @@ export function ExecutionsScreen({
   const sortField = params.sort || "firedAt"
   const sortDir: "asc" | "desc" = params.dir === "asc" ? "asc" : "desc"
   const sortToken = sortDir === "desc" ? `-${sortField}` : sortField
-  const queryKey = `${params.q}|${params.level}|${params.region}|${params.group}|${params.source}|${params.unjudged}|${sortField}|${sortDir}|${page}|${pageSize}`
+  const queryKey = `${params.q}|${params.level}|${params.region}|${params.group}|${params.groupMatch}|${params.source}|${params.unjudged}|${sortField}|${sortDir}|${page}|${pageSize}`
 
   const loadedKey = useRef(initialQueryKey ?? queryKey)
   const requestSeq = useRef(0)
@@ -141,6 +138,7 @@ export function ExecutionsScreen({
           level: params.level || undefined,
           region: params.region || undefined,
           group: params.group || undefined,
+          groupMatch: params.groupMatch || undefined,
           source: params.source || undefined,
           unjudged: params.unjudged === "1",
           sort: sortField,
@@ -165,6 +163,7 @@ export function ExecutionsScreen({
       params.level,
       params.region,
       params.group,
+      params.groupMatch,
       params.source,
       params.unjudged,
       sortField,
@@ -183,7 +182,7 @@ export function ExecutionsScreen({
     }
   }, [loadList, queryKey])
 
-  const filterKey = `${params.q}|${params.level}|${params.region}|${params.group}|${params.source}|${params.unjudged}`
+  const filterKey = `${params.q}|${params.level}|${params.region}|${params.group}|${params.groupMatch}|${params.source}|${params.unjudged}`
   const selection = useRowSelection({ resetKey: filterKey })
   const bulk = useBulkRunner()
 
@@ -198,6 +197,7 @@ export function ExecutionsScreen({
           level: params.level || undefined,
           region: params.region || undefined,
           group: params.group || undefined,
+          groupMatch: params.groupMatch || undefined,
           source: params.source || undefined,
           unjudged: params.unjudged === "1",
           sort: sortField,
@@ -252,10 +252,7 @@ export function ExecutionsScreen({
         sort: "service",
         hideable: false,
         priority: 1,
-        minWidth: 180,
-        // A little more than a chip column: enough for the name and run id,
-        // without raising what the table needs to keep Alert groups (see ListColumn.grow).
-        grow: 1.25,
+        minWidth: 216,
         wrap: "truncate",
         cell: (row) => (
           <NameLine mono secondary={row.key}>
@@ -268,7 +265,7 @@ export function ExecutionsScreen({
         header: "Level",
         sort: "level",
         priority: 1,
-        width: "w-28",
+        width: "fit",
         cell: (row) => (
           <StatusBadge look={statusOf(FLEET_LEVEL_STATUSES, row.level)} />
         ),
@@ -277,7 +274,7 @@ export function ExecutionsScreen({
         id: "region",
         header: "Region",
         priority: 2,
-        width: "w-28",
+        width: "fit",
         cell: (row) => <Tag>{row.region}</Tag>,
       },
       {
@@ -327,7 +324,7 @@ export function ExecutionsScreen({
         sort: "records",
         sortFirst: "desc",
         priority: 2,
-        width: "w-24",
+        width: "fit",
         cell: (row) => formatNumber(row.records),
       },
       {
@@ -337,7 +334,7 @@ export function ExecutionsScreen({
         sort: "durationSec",
         sortFirst: "desc",
         priority: 3,
-        width: "w-24",
+        width: "fit",
         cell: (row) => dur(row.durationSec),
       },
       {
@@ -347,7 +344,7 @@ export function ExecutionsScreen({
         sort: "firedAt",
         sortFirst: "desc",
         priority: 2,
-        width: "w-36",
+        width: "fit",
         cell: (row) => (
           <Time
             iso={row.firedAt}
@@ -360,15 +357,17 @@ export function ExecutionsScreen({
     []
   )
 
-  const selectedLevels = params.level ? params.level.split(",") : []
-  const selectedRegions = params.region ? params.region.split(",") : []
+  const selectedLevels = picksOf(params.level)
+  const selectedRegions = picksOf(params.region)
+  const selectedGroups = picksOf(params.group)
+  const selectedSources = picksOf(params.source)
 
   const activeFilters =
     (params.q ? 1 : 0) +
     (selectedLevels.length > 0 ? 1 : 0) +
     (selectedRegions.length > 0 ? 1 : 0) +
-    (params.group ? 1 : 0) +
-    (params.source ? 1 : 0) +
+    (selectedGroups.length > 0 ? 1 : 0) +
+    (selectedSources.length > 0 ? 1 : 0) +
     (params.unjudged === "1" ? 1 : 0)
 
   const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize))
@@ -419,26 +418,10 @@ export function ExecutionsScreen({
         <MultiSelect
           id="fleet-executions-level"
           labelledBy="fleet-executions-level-label"
-          icon={<CircleDotIcon aria-hidden />}
+          icon={<SignalIcon aria-hidden />}
           value={selectedLevels}
           onChange={(next) => setParams({ level: next.join(","), page: "1" })}
-          options={FLEET_LEVELS.map((lvl) => {
-            const spec = statusOf(FLEET_LEVEL_STATUSES, lvl)
-            return {
-              value: lvl,
-              text: spec.label,
-              label: (
-                <span className="flex min-w-0 items-center gap-1.5">
-                  <span
-                    className={`size-1.5 shrink-0 rounded-full ${TONE_DOT[spec.tone]}`}
-                    aria-hidden
-                  />
-                  <span className="truncate">{spec.label}</span>
-                </span>
-              ),
-              count: data.totals[lvl],
-            }
-          })}
+          options={levelOptions(FLEET_LEVELS, data.facets.level)}
         />
       </FilterField>
 
@@ -454,39 +437,68 @@ export function ExecutionsScreen({
           icon={<GlobeIcon aria-hidden />}
           value={selectedRegions}
           onChange={(next) => setParams({ region: next.join(","), page: "1" })}
-          options={REGION_OPTIONS}
+          options={FLEET_REGIONS.map((region) => ({
+            value: region,
+            label: region,
+            count: data.facets.region[region] ?? 0,
+          }))}
         />
       </FilterField>
 
+      {/* An execution is in several groups, so this one asks: any of them,
+          or all? Its options look like the column's chips. */}
       <FilterField
         id="fleet-executions-group"
         label="Group"
-        active={Boolean(params.group)}
-        onClear={() => setParams({ group: "", page: "1" })}
+        active={selectedGroups.length > 0}
+        onClear={() => setParams({ group: "", groupMatch: "", page: "1" })}
       >
-        <SelectField
+        <MultiSelect
           id="fleet-executions-group"
           labelledBy="fleet-executions-group-label"
           icon={<LayersIcon aria-hidden />}
-          value={params.group || null}
-          onValueChange={(next) => setParams({ group: next, page: "1" })}
-          options={groupOptions}
+          noun="groups"
+          match={{
+            value: params.groupMatch === "all" ? "all" : "any",
+            onChange: (next) =>
+              setParams({ groupMatch: next === "all" ? "all" : "", page: "1" }),
+          }}
+          value={selectedGroups}
+          onChange={(next) => setParams({ group: next.join(","), page: "1" })}
+          options={groupOptions.map((group) => ({
+            value: group.value,
+            text: group.label,
+            // No link: the column's chip, without its arrow.
+            label: (
+              <EntityChip
+                icon={fleetEntities.iconFor("group")}
+                href=""
+                className="text-foreground"
+              >
+                {group.label}
+              </EntityChip>
+            ),
+            count: data.facets.group[group.value] ?? 0,
+          }))}
         />
       </FilterField>
 
       <FilterField
         id="fleet-executions-source"
         label="Source"
-        active={Boolean(params.source)}
+        active={selectedSources.length > 0}
         onClear={() => setParams({ source: "", page: "1" })}
       >
-        <SelectField
+        <MultiSelect
           id="fleet-executions-source"
           labelledBy="fleet-executions-source-label"
           icon={<ZapIcon aria-hidden />}
-          value={params.source || null}
-          onValueChange={(next) => setParams({ source: next, page: "1" })}
-          options={SOURCE_OPTIONS}
+          value={selectedSources}
+          onChange={(next) => setParams({ source: next.join(","), page: "1" })}
+          options={SOURCE_OPTIONS.map((option) => ({
+            ...option,
+            count: data.facets.source[option.value] ?? 0,
+          }))}
         />
       </FilterField>
 

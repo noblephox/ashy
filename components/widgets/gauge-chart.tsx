@@ -16,12 +16,13 @@ import {
   type ChartSeries,
   type ValueUnit,
 } from "@/components/widgets/chart-card"
+import { ringFigure } from "@/components/widgets/donut-chart"
 import { useReducedMotion } from "@/components/widgets/sparkline"
 import { compact } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 /**
- * A total split into a few states, as a half ring: the total in the middle,
+ * A total split into a few states, as a half ring (the donut's chunks): the total in the middle,
  * what it counts under it, and the states listed below with their figures.
  * For two to four states (approved / pending / rejected).
  */
@@ -65,7 +66,7 @@ export function GaugeChart({
   return (
     <figure
       data-slot="gauge-chart"
-      className={cn("mx-auto flex w-full max-w-80 flex-col gap-4", className)}
+      className={cn("m-auto flex w-full max-w-80 flex-col gap-4", className)}
     >
       <figcaption className="sr-only">{summary}</figcaption>
       <ChartContainer
@@ -78,8 +79,10 @@ export function GaugeChart({
           startAngle={180}
           endAngle={0}
           cy="80%"
-          innerRadius={82}
-          outerRadius={110}
+          innerRadius={84}
+          outerRadius={111}
+          // The donut's thickness: 24px and the stroke that cuts the chunks.
+          barCategoryGap={0}
           accessibilityLayer={false}
         >
           <PolarAngleAxis
@@ -94,7 +97,7 @@ export function GaugeChart({
               dataKey={part.key}
               stackId="gauge"
               fill={part.fill}
-              cornerRadius={5}
+              cornerRadius={6}
               stroke="var(--card)"
               strokeWidth={3}
               isAnimationActive={!reduced}
@@ -111,8 +114,8 @@ export function GaugeChart({
                   <text x={viewBox.cx} y={cy} textAnchor="middle">
                     <tspan
                       x={viewBox.cx}
-                      y={cy - 30}
-                      className="fill-foreground text-3xl font-medium tabular-nums"
+                      y={cy - 32}
+                      className={ringFigure(print(total))}
                     >
                       {print(total)}
                     </tspan>

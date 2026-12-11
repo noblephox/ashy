@@ -11,6 +11,7 @@ import {
   StateList,
 } from "@/components/docs/doc"
 import { FormBarExample } from "@/components/examples/form-bar"
+import { FormGridExample } from "@/components/examples/form-grid"
 import { FormControlsExample } from "@/components/examples/form-controls"
 
 export const metadata: Metadata = { title: "Create and edit" }
@@ -19,7 +20,7 @@ export default function CreateEditPattern() {
   return (
     <DocPage
       title="Create and edit"
-      lead="A form gets a page of its own, never a modal: paired with a sticky right-hand summary or diff aside (never stranded flush-left with an empty void), errors under their fields, a sticky save bar that explains why Save is disabled, and a guard that asks before unsaved edits are lost."
+      lead="A form gets a page of its own, never a modal: cards in two columns that fill the page, what changed and what is wrong next to each field, a save bar that counts both, and a question before unsaved edits are lost."
     >
       <DocSection
         id="screen"
@@ -27,9 +28,12 @@ export default function CreateEditPattern() {
         description={
           <>
             Open the Workspace demo’s create (<code>/demo/items/new</code>) and
-            edit (<code>/demo/items/item-001/edit</code>) routes to test client
-            blur validation, server 422 field errors, sticky{" "}
-            <code>FormBar</code>, and the unsaved-changes leave guard.
+            edit (<code>/demo/items/item-001/edit</code>) pages. Change a
+            field, press its undo, empty a number and save. New, Edit and{" "}
+            <code>/demo/settings</code> share one layout, <code>FormGrid</code>
+            , and one state, <code>useFormState</code>: a field says what it was
+            in its hint’s place, optional fields say so, and the record’s own
+            facts (status, ID) stand beside the title.
           </>
         }
       >
@@ -37,6 +41,12 @@ export default function CreateEditPattern() {
           <NextLink href="/demo/items/new" label="Open create form" />
           <NextLink href="/demo/items/item-001/edit" label="Open edit form" />
         </div>
+        <Example
+          file="components/examples/form-grid.tsx"
+          className="pb-0 sm:pb-0"
+        >
+          <FormGridExample />
+        </Example>
         <Example file="components/examples/form-controls.tsx">
           <FormControlsExample />
         </Example>
@@ -52,31 +62,21 @@ export default function CreateEditPattern() {
             <code>fields</code> (one message per field you name; a nested{" "}
             <code>tags.0</code> lands on <code>tags</code>) and{" "}
             <code>other</code> (form-level errors that no single input owns).
-            Put each field’s error directly underneath it and focus the first;
-            pass <code>other</code> to <code>FormBar</code>’s{" "}
-            <code>errors</code> prop. Keep the draft intact. Anything other than
-            a 422 becomes an error toast.
+            <code>form.fail(error)</code> does it all: each message goes under
+            its field, the rest into the bar, the cursor into the first wrong
+            field, and the draft stays. Run <code>form.check()</code> first: it
+            marks every wrong field in one go, so nobody learns of their
+            mistakes one save at a time.
           </>
         }
       >
         <Code
-          code={`try {
-  const created = await demoApi.createItem(input)
+          code={`if (!form.check()) return          // every wrong field, at once
+try {
+  const created = await demoApi.createItem(form.draft)
   guard.done(\`/demo/items/\${created.id}\`)  // the form never stays in history
 } catch (error) {
-  const { fields, other } = fieldErrors(error, FIELDS)
-  if (Object.keys(fields).length || other.length) {
-    setServer(fields)
-    setOther(other)                       // <FormBar errors={other} ...>
-    if (Object.keys(fields).length) focusFirst(fields)
-    else focusFormBarStatus(form)
-  } else {
-    toast.add({
-      title: "Couldn’t create item",
-      description: error instanceof Error ? error.message : "Request failed",
-      type: "error",
-    })
-  }
+  form.fail(error)                     // a 422 lands on its fields
 }`}
         />
         <Source file="app/demo/(ashy)/items/new/page.tsx" />
@@ -89,10 +89,8 @@ export default function CreateEditPattern() {
           <>
             <code>FormBar</code> sits as the page column’s last child, sticky at
             the bottom at every width. Status goes on the left (“2 fields to
-            fix: Name, Owner.”), then Discard (on edit forms: restores saved
-            values in place with an Undo toast), Cancel (leaves), and the
-            primary action, which stays outline until there is something to
-            save. ⌘S / Ctrl+S submits it. <code>useLeaveGuard(dirty)</code> asks
+            fix: Name, Owner”, each name a way to its field), then Cancel
+            (leaves; Discard on a settings page) and the primary action. ⌘S / Ctrl+S submits it. <code>useLeaveGuard(dirty)</code> asks
             before a link, Back, or reload discards unsaved changes, and{" "}
             <code>guard.done(to)</code> navigates cleanly after a successful
             save.
@@ -109,15 +107,15 @@ export default function CreateEditPattern() {
           items={[
             {
               state: "Pristine",
-              what: "“No changes.” Save is outline and, on an edit form, disabled.",
+              what: "“No changes yet”. Save is disabled.",
             },
             {
               state: "Dirty",
-              what: "“2 unsaved changes.” Save turns primary; the leave guard is armed.",
+              what: "“2 changes”; each edited field says what it was, with an undo. The leave guard is armed.",
             },
             {
               state: "Discarded",
-              what: "Saved values restored, focus on the status line, paired with an Undo toast.",
+              what: "Saved values are back in place.",
             },
             {
               state: "Invalid",
@@ -129,7 +127,7 @@ export default function CreateEditPattern() {
             },
             {
               state: "Refused",
-              what: "422: messages under the fields, remaining messages in the bar. Other errors: a toast, draft kept.",
+              what: "422: messages under the fields, the rest in the bar. Draft kept.",
             },
             {
               state: "Saved",
@@ -140,16 +138,16 @@ export default function CreateEditPattern() {
         <Rules
           items={[
             {
-              rule: "Never strand a narrow form flush-left inside PAGE_CONTAINER.",
-              why: "Pair Create/Edit forms with a sticky <MainAside> summary or diff card and a full-width FormBar; for minimal 2–4 field forms, center both the form and FormBar with mx-auto max-w-3xl.",
+              rule: "Cards in a FormGrid, no side card.",
+              why: "You say which cards go left and which go right, so nothing reshuffles and Tab goes down one column, then the other. A summary beside the form only repeats what was just typed.",
             },
             {
               rule: "Labels above inputs, always visible.",
               why: "A placeholder is not a label. A switch is the one control whose label sits beside it.",
             },
             {
-              rule: "Validate on blur and on submit, not per keystroke.",
-              why: "An error while someone is still typing is noise.",
+              rule: "Validate on submit, not per keystroke.",
+              why: "An error while someone is still typing is noise. One press marks every wrong field.",
             },
             {
               rule: "Hints explain what the field is for, never sample data.",
@@ -161,7 +159,7 @@ export default function CreateEditPattern() {
             },
             {
               rule: "Mark optional fields, not required ones.",
-              why: "Most fields are required; “(optional)” after the label marks the exceptions.",
+              why: "Most fields are required; “optional” beside the label marks the exceptions.",
             },
           ]}
         />

@@ -17,7 +17,7 @@ export default function SettingsPattern() {
   return (
     <DocPage
       title="Settings"
-      lead="Panel-wide values, grouped by concern and saved together: each card explains what its values do, an aside previews what a save will change, and a review dialog shows old → new before anything is written."
+      lead="Panel-wide values, grouped by concern and saved together: the same two columns as any form, a changed field says what it was, and Save shows old → new before anything is written."
     >
       <DocSection
         id="screen"
@@ -25,9 +25,8 @@ export default function SettingsPattern() {
         description={
           <>
             Open <code>/demo/settings</code> in the Workspace demo to change
-            values across grouped cards, inspect the sticky change summary aside
-            with old → new diffs, discard with Undo, reset individual rows to
-            defaults, and confirm changes in the review dialog.
+            values across the cards, undo one from under its field or all of
+            them with Discard, and review the rest in the question Save asks.
           </>
         }
       >
@@ -40,17 +39,13 @@ export default function SettingsPattern() {
 
       <DocSection
         id="rows"
-        title="Rows, not forms"
+        title="The same layout as any form"
         description={
           <>
-            Each group is one <code>surface</code> of rows: the label and what
-            the value controls on the left, the input (with units in an{" "}
-            <code>InputGroup</code> addon) and one reserved note line (range and
-            default) on the right, plus a “Reset to default” button while a
-            value differs from its default. Every row’s control aligns on the
-            same axis and stacks cleanly on narrow containers. A changed row
-            marks itself “changed”; an invalid row places the reason on its note
-            line while keeping range and unit visible.
+            A <code>FormGrid</code> of cards, one per concern, with the fields
+            of a create or edit page (<code>FormField</code>,{" "}
+            <code>FieldRow</code>). One line under a field says what is wrong
+            with it, else what it was before the edit, else its hint.
           </>
         }
       >
@@ -65,8 +60,8 @@ export default function SettingsPattern() {
               why: "Separate polling intervals, retention windows, and alert thresholds into clear cards with descriptive headings.",
             },
             {
-              rule: "Every row explains its effect.",
-              why: "State the operational tradeoff (“Shorter intervals surface failures faster at higher API volume”), not a restatement of the label.",
+              rule: "A hint says what the value does.",
+              why: "State the operational tradeoff (“Shorter intervals surface failures faster at higher API volume”), not the label again.",
             },
             {
               rule: "Units beside the control, never inside the label.",

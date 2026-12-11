@@ -80,9 +80,15 @@ function isSet(child: React.ReactNode) {
  *   grow to fit their selected value.
  * - Below `sm` (a phone) the bar is the search and a "Filters" button, which
  *   counts the set filters and opens them all in a bottom sheet.
+ * - Different filters narrow together (AND). Several picks in one filter mean
+ *   OR, for something a row has one of (a status, an owner): all of those
+ *   are the same `MultiSelect`. For something a row has several of (tags),
+ *   pass MultiSelect's `match`: its list looks different and offers "All".
+ *   `lib/facets.ts` filters and counts that way.
  * - A filter is always a pill. No `Tabs`, `ToggleGroup`, `Segmented` or other
- *   switcher in or beside the filter row: one choice is a `FilterField` +
- *   `SelectField`, several a `FilterField` + `MultiSelect`
+ *   switcher in or beside the filter row: a list to pick from is a
+ *   `FilterField` + `MultiSelect`, and only what truly takes one value (a
+ *   preset, a chart's metric) a `SelectField`
  *   (`e2e/table-rules.spec.ts` checks every route).
  * - `onClear` adds Reset (icon and label, the pills' frame) once any filter is
  *   set (`active` overrides the count, e.g. to include the search). It is
@@ -252,6 +258,36 @@ export function FilterBar({
           </DrawerContent>
         </Drawer>
       ) : null}
+    </div>
+  )
+}
+
+/**
+ * A FilterBar and what it filters, when that is not a table (cards, a tree,
+ * tabs): the same 8px a table keeps under its `filters`, whatever the
+ * filters leave below (a "no match" included).
+ *
+ *   <Filtered by={<FilterBar ... />}>
+ *     {rows.length ? <CardGrid>...</CardGrid> : <NoMatches what="groups" />}
+ *   </Filtered>
+ */
+export function Filtered({
+  by,
+  children,
+  className,
+}: {
+  /** The FilterBar. */
+  by: React.ReactNode
+  children: React.ReactNode
+  className?: string
+}) {
+  return (
+    <div
+      data-slot="filtered"
+      className={cn("grid min-w-0 grid-cols-1 gap-2", className)}
+    >
+      {by}
+      {children}
     </div>
   )
 }

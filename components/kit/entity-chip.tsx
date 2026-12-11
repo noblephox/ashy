@@ -206,5 +206,7 @@ export function defineEntities<const D extends Record<string, EntityDef<any>>>(
       />
     )
   }
+  // What a table's column widths are worked out from (cell-width.ts).
+  Chip.entityDefs = defs as Record<string, { mono?: boolean }>
   return { defs, hrefFor, iconFor, Chip }
 }

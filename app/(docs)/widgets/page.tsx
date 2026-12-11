@@ -22,7 +22,7 @@ export default function WidgetsPage() {
       <DocSection
         id="kpi-cards"
         title="KPI cards"
-        description="One headline figure per card: icon, label, figure with its change, a line of context and the trend behind it. The trend draws in on load."
+        description="One headline figure per card: the label, the figure with its trend beside it, and one line with the change and a second fact. The trend draws in on load."
       >
         <Example file="components/examples/kpi-cards.tsx">
           <KpiCardsExample />
@@ -32,7 +32,7 @@ export default function WidgetsPage() {
       <DocSection
         id="kpi-strip"
         title="KPI strip"
-        description="Three to six figures that belong together, joined in one surface. Each cell says what the change is against."
+        description="Three to six figures that belong together, joined in one surface and set like a Facts strip. Each cell says what the change is against."
       >
         <Example file="components/examples/kpi-strip.tsx">
           <KpiStripExample />
@@ -52,7 +52,7 @@ export default function WidgetsPage() {
       <DocSection
         id="parts"
         title="Donut and gauge"
-        description="How a whole splits: a ring with the total in its middle and the parts listed beside it, or a half ring for a total in a few states."
+        description="How a whole splits: a ring of rounded chunks with the total in its middle and the parts listed beside it, or a half ring for a total in a few states."
       >
         <Example file="components/examples/chart-parts.tsx">
           <ChartPartsExample />
@@ -85,7 +85,7 @@ export default function WidgetsPage() {
       <DocSection
         id="delta"
         title="Delta and Sparkline"
-        description="The two small parts on their own. A Delta is green when the change is good and red when it is bad; set goodWhen to down for latency, errors or cost. A Sparkline is the shape of a figure over time."
+        description="The two small parts on their own. A Delta is green when the change is good and red when it is bad; set goodWhen to down for latency, errors or cost. A Sparkline is the shape of a figure over time, grey unless the direction itself is the news."
       >
         <Example>
           <div className="grid gap-6">

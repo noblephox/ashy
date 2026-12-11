@@ -7,6 +7,14 @@ Families and invariants: `docs/KIT_MAP.md`.
 
 ## Open
 
+### FIX-034 · TODO: a proper time picker
+- **Asked for (2026-12-10):** a good-looking time picker. `DateTimeField` has a bare `HH:MM` text box beside the date.
+- **Layer / family / owner:** kit · Dates · `date-field.tsx`.
+
+### FIX-035 · Left over from review round 1
+- Accepted nowhere yet, seen while fixing: "1 fires" on a stream report; `/demo/schedules` and `/demo/system` still show a table-shaped placeholder on a slow first load; on a phone Overview drops 28px when "updated" wraps under the title; a form `MultiSelect` does not read its picks to a screen reader; an unknown `/demo/...` address now answers 200 (with noindex) instead of 404.
+- Declined by the user: two-line rule rows on a phone; widening the top bar's side padding.
+
 ### FIX-006 · Two table components, one behaviour written twice
 - **Layer / family / owner:** kit · Tables · `data-table.tsx`, `list-table.tsx`
 - **Scope:** Select Mode and Escape handling, row right-click, cell rendering and the column budget are near-identical copies; two column models (`ListColumn` and TanStack `meta`) declare the same fields. Features have drifted (`mobileRow`, `multiline` exist only on `ListTable`). `VirtualTable`, the third copy, was deleted in FIX-028.
@@ -83,6 +91,28 @@ Some may already be fixed; each needs step 1 of the procedure before anything el
 | GUIDE-08 | P2 | Filters | Stale kit docstrings, dead `FilterSizer` export, and unused `selectToggleLabel` prop after table-controls redesign |
 
 ## Fixed
+
+### FIX-037 · Review round 3: forms, paddings, statistics type, 26 findings
+- **Forms:** one two-column layout for every New, Edit and Settings page (`form-layout.tsx`, `form-state.ts`); undo beside each field; one press marks every wrong field; the bar names them; dialogs and sheets ask before losing edits (`useCloseGuard`); Tab leaves the code editor; 40px fields on touch (`lib/touch-field.ts`).
+- **Paddings:** Schedules' tabs on the title line (`PageHeader views`); the live stream's filters span its table and inspector; no empty footer under a one-page table; sheets 16px under their heading.
+- **Statistics:** strips in two lines (`FigureLine`), one label size, state as a coloured word, counts in columns.
+- **Guards:** `e2e/dialog-forms`, `form-fields`, `dashboard-widgets`, `tabs`, `aside-card`; `tests/form-errors`.
+- **Left open:** a field without a hint moves what is below by one line on its first edit; on a phone, titles that wrap push the page past its skeleton; date inputs still read "Dec 15, 2026".
+
+### FIX-036 · Review round 2: one style, 42 findings
+- **How:** seven review agents, 45 findings, 42 picked from pictures in the studio. The theme: widgets and the older screens looked like two apps; the older, quieter one is the reference.
+- **Kit fixes:** column widths estimated while rendering (`cell-width.ts`, `lib/text-width.ts`); Select Mode keeps every column; filter counts and Any/All (`lib/facets.ts`, `MultiSelect match`); plain popups with a deeper shadow (a brighter edge was tried and dropped); 24px page margins; tabs attached to their content; `LinkCard`, `EntityRow`; charts as one quiet family; one date format; one set of levels.
+- **Data:** the demo's numbers agree with each other (group health is the average of its streams, an event's level follows its message).
+- **Guards:** `e2e/table-fit`, `tabs`, `page-margins`; `tests/facets`, `multi-select-match`, `demo-consistency`, `table-column-budget`.
+- **Decided:** the timeline stays; tab look stays, only its distance changes.
+- **Left open:** `ListTable` sees one page, so a longer name on a later page can widen a column once; below 1280px the sidebar folds after scripts load, which moves the page; a single `DateField` still needs Apply; date inputs still read "Dec 15, 2026"; the tab fade needs scroll-timeline support.
+
+### FIX-033 · Review round 1: 46 findings
+- **How:** seven review agents covered what earlier rounds had not (forms, popups, detail pages, dashboards, phone, themes, navigation); the user picked 46 of 48 from before/after pictures in the studio.
+- **Kit fixes that reach everywhere:** `DataTable` cells no longer remount when `columns` is rebuilt, so row menus fade and keep focus; the row menu of a selectable table gets "Select" from the kit (FIX-031 had removed the only mouse way to select); Back and Forward restore the list position (`nav-trail.tsx`); `useFormErrors` and `ChangeList` for forms; date and number fields size themselves to what they hold; chart ink derived once from the theme's hue with capped strength, status colours the same in every theme; chart axis labels, tooltip gap, donut layout; card titles on one line height; one headline-figure style; `NoMatches` draws its own panel outside a table; skeletons shaped like their pages; the columns menu built on the shared menu; a sheet's caller can set its width.
+- **Screens:** the run and alert group detail pages, settings checks before it asks, a "not found" per section, phone layouts for the heatmap, upcoming starts and the policy tree.
+- **Guards:** `tests/theme-colours.test.ts`, `form-errors`, `row-menu-in-table`, `live-widgets`, `share-bar`; `e2e/shell-navigation`, `demo-screens` (no sideways scroll on any demo page at 360 and 390px), `form-fields`, `popups`, `detail-pages`, `dashboard-widgets`.
+- **Corrected:** earlier "no sideways overflow on a phone" claims measured `documentElement`, which never scrolls in this shell; the scroller is `[data-slot="main-scroll"]`.
 
 ### FIX-032 · A side card with a fixed height
 - **Seen:** `/demo/stream`: the payload inspector was a 468px box with a scrollbar whatever its content, and dead space under it. The gap above it when stuck (16px) did not match the gap beside it (24px).

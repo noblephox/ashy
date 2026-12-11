@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { CircleDotIcon, GlobeIcon, RadioIcon } from "lucide-react"
+import { GlobeIcon, RadioIcon, SignalIcon } from "lucide-react"
 
 import { fleetApi } from "@/app/demo/_lib/fleet-api"
 import { STREAM_TABLE_KEY } from "@/app/demo/_lib/fleet-entities"
@@ -10,6 +10,13 @@ import {
   type LiveTelemetryRow,
   type StreamSeverity,
 } from "@/app/demo/_lib/fleet-types"
+import {
+  EVENT_LEVELS,
+  EVENT_LEVELS_WORST_FIRST,
+  LEVELS,
+  levelColor,
+  levelOptions,
+} from "@/app/demo/_lib/levels"
 import { CopyButton } from "@/components/kit/copy-button"
 import { type Columns, DataTable } from "@/components/kit/data-table"
 import { Definition, DefinitionList } from "@/components/kit/definition"
@@ -19,14 +26,9 @@ import { MainAside } from "@/components/kit/layout"
 import { MultiSelect } from "@/components/kit/multi-select"
 import { PageHeader } from "@/components/kit/page-header"
 import { SearchInput } from "@/components/kit/search-input"
-import { SelectField } from "@/components/kit/select-field"
 import { EmptyState, ErrorState, NoMatches } from "@/components/kit/states"
-import {
-  StatusBadge,
-  TONE_DOT,
-  defineStatuses,
-  statusOf,
-} from "@/components/kit/status-badge"
+import { FIGURE } from "@/components/kit/stat"
+import { StatusBadge, statusOf } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -39,7 +41,6 @@ import {
 } from "@/components/ui/code-block"
 import { Separator } from "@/components/ui/separator"
 import { useSearchState } from "@/hooks/use-search-state"
-import { CHART_TONE, ChartCard } from "@/components/widgets/chart-card"
 import {
   LiveDot,
   PulseBars,
@@ -48,42 +49,58 @@ import {
 } from "@/components/widgets/live"
 import { ShareBar } from "@/components/widgets/share-bar"
 import { describeError } from "@/lib/api"
+import { facet, picksOf } from "@/lib/facets"
 import { formatNumber } from "@/lib/format"
-
-const STREAM_SEVERITY_STATUSES = defineStatuses<StreamSeverity>({
-  ok: { label: "OK", tone: "ok" },
-  info: { label: "Info", tone: "info" },
-  warn: { label: "Warn", tone: "warn" },
-  danger: { label: "Error", tone: "danger" },
-})
-
-const REGION_OPTIONS = FLEET_REGIONS.map((region) => ({
-  value: region,
-  label: region,
-}))
-
-const SEVERITIES: StreamSeverity[] = ["ok", "info", "warn", "danger"]
-
-const SEVERITY_OPTIONS = SEVERITIES.map((severity) => {
-  const spec = statusOf(STREAM_SEVERITY_STATUSES, severity)
-  return {
-    value: severity,
-    text: spec.label,
-    label: (
-      <span className="flex min-w-0 items-center gap-1.5">
-        <span
-          className={`size-1.5 shrink-0 rounded-full ${TONE_DOT[spec.tone]}`}
-          aria-hidden
-        />
-        <span className="truncate">{spec.label}</span>
-      </span>
-    ),
-  }
-})
+import { cn } from "@/lib/utils"
 
 const telemetryRowId = (row: LiveTelemetryRow) => row.id
 const telemetryRowLabel = (row: LiveTelemetryRow) =>
   `Inspect ${row.service} ${row.traceId}`
+
+/** The live figures in one low strip with hairlines between, so the table
+ *  starts high on the page. One column on a phone. */
+function LiveStrip({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="@container/live min-w-0">
+      <div className="surface-divided grid-cols-1 @2xl/live:grid-cols-2 @4xl/live:grid-cols-3 @2xl/live:[&>:last-child]:col-span-2 @4xl/live:[&>:last-child]:col-span-1">
+        {children}
+      </div>
+    </div>
+  )
+}
+
+/** One figure of the strip, its small chart on its right. */
+function LiveFigure({
+  label,
+  value,
+  unit,
+  caption,
+  children,
+}: {
+  label: string
+  value: number
+  unit: string
+  caption: React.ReactNode
+  children: React.ReactNode
+}) {
+  return (
+    <div className="flex min-w-0 items-end justify-between gap-6 p-4">
+      <div className="flex shrink-0 flex-col gap-3">
+        <div className="text-xs text-muted-foreground">{label}</div>
+        <div className="flex items-baseline gap-1.5">
+          <TickerNumber value={value} className={cn(FIGURE, "leading-none")} />
+          <span className="text-sm leading-none text-muted-foreground">
+            {unit}
+          </span>
+        </div>
+        <div className="flex items-center gap-1 text-xs text-muted-foreground">
+          {caption}
+        </div>
+      </div>
+      <div className="max-w-56 min-w-0 flex-1">{children}</div>
+    </div>
+  )
+}
 
 export function LiveStreamScreen({
   initial,
@@ -99,13 +116,10 @@ export function LiveStreamScreen({
   // Filters live in the URL, so reload, Back and a shared link keep them.
   const [params, setParams] = useSearchState({ q: "", level: "", region: "" })
   const q = params.q
-  const region = params.region
-  const severities = useMemo(
-    () => (params.level ? params.level.split(",") : []),
-    [params.level]
-  )
+  const severities = useMemo(() => picksOf(params.level), [params.level])
+  const regions = useMemo(() => picksOf(params.region), [params.region])
   const setQ = (next: string) => setParams({ q: next })
-  const setRegion = (next: string) => setParams({ region: next })
+  const setRegions = (next: string[]) => setParams({ region: next.join(",") })
   const setSeverities = (next: string[]) => setParams({ level: next.join(",") })
   const [selectedId, setSelectedId] = useState<string | null>(
     initial.items[0]?.id ?? null
@@ -135,10 +149,7 @@ export function LiveStreamScreen({
   const [cursor, setCursor] = useState(0)
   useEffect(() => {
     if (rows.length === 0) return
-    const timer = setInterval(
-      () => setCursor((at) => (at + 1) % rows.length),
-      1200
-    )
+    const timer = setInterval(() => setCursor((at) => at + 1), 1200)
     return () => clearInterval(timer)
   }, [rows.length])
   const live = useMemo(() => {
@@ -148,41 +159,50 @@ export function LiveStreamScreen({
         (_, i) => rows[(cursor + i) % rows.length]
       )
     const recent = take(48)
-    // 30 buckets of 8 events: how many of each were not OK.
-    const buckets = Array.from(
-      { length: 30 },
-      (_, b) =>
-        take(240)
-          .slice(b * 8, b * 8 + 8)
-          .filter((row) => row.severity !== "ok").length
-    )
+    // 30 groups of 8 events: how many of each need a look. Groups are cut
+    // from the start of the feed, so a finished one never changes: only the
+    // newest fills up, and then the row moves one place along.
+    const newest = cursor + 239
+    const buckets = Array.from({ length: 30 }, (_, b) => {
+      const start = (Math.floor(newest / 8) - 29 + b) * 8
+      let noisy = 0
+      for (let at = start; at < start + 8 && at <= newest; at++) {
+        const severity = rows[at % (rows.length || 1)]?.severity
+        if (severity === "warn" || severity === "danger") noisy++
+      }
+      return noisy
+    })
+    const last = take(240)
     const count = (severity: StreamSeverity) =>
-      take(240).filter((row) => row.severity === severity).length
+      last.filter((row) => row.severity === severity).length
     return {
       latency: recent.map((row) => row.latencyMs),
       now: recent[recent.length - 1]?.latencyMs ?? 0,
       buckets,
-      noisy: buckets[buckets.length - 1] ?? 0,
-      levels: SEVERITIES.map((severity) => ({ severity, n: count(severity) })),
+      total: last.length,
+      noisy: count("warn") + count("danger"),
+      normal: count("ok"),
+      levels: EVENT_LEVELS.map((severity) => ({
+        severity,
+        n: count(severity),
+      })),
     }
   }, [rows, cursor])
 
-  const filtered = useMemo(() => {
+  const { rows: filtered, counts } = useMemo(() => {
     const needle = q.trim().toLowerCase()
-    return rows.filter((row) => {
-      if (severities.length && !severities.includes(row.severity)) return false
-      if (region && row.region !== region) return false
-      if (
-        needle &&
-        !`${row.service} ${row.traceId} ${row.message} ${row.code}`
+    return facet(
+      rows.filter((row) =>
+        `${row.service} ${row.traceId} ${row.message} ${row.code}`
           .toLowerCase()
           .includes(needle)
-      ) {
-        return false
+      ),
+      {
+        level: { picked: severities, of: (row) => row.severity },
+        region: { picked: regions, of: (row) => row.region },
       }
-      return true
-    })
-  }, [rows, q, region, severities])
+    )
+  }, [rows, q, regions, severities])
 
   const selected = useMemo(() => {
     if (selectedId) {
@@ -198,14 +218,13 @@ export function LiveStreamScreen({
         accessorKey: "severity",
         header: "Level",
         meta: {
-          width: "w-20",
+          // Rows arrive by the second: room for every level from the start.
+          width: "w-24",
           priority: 1,
           hideable: false,
         },
         cell: ({ row }) => (
-          <StatusBadge
-            look={statusOf(STREAM_SEVERITY_STATUSES, row.original.severity)}
-          />
+          <StatusBadge look={statusOf(LEVELS, row.original.severity)} />
         ),
       },
       {
@@ -227,7 +246,7 @@ export function LiveStreamScreen({
         accessorKey: "traceId",
         header: "Trace ID",
         meta: {
-          width: "w-36",
+          width: "fit",
           priority: 2,
           wrap: "truncate",
         },
@@ -241,7 +260,7 @@ export function LiveStreamScreen({
         accessorKey: "message",
         header: "Message",
         meta: {
-          minWidth: 160,
+          minWidth: 200,
           priority: 1,
           wrap: "truncate",
         },
@@ -301,7 +320,7 @@ export function LiveStreamScreen({
   )
 
   const activeFilters =
-    (q ? 1 : 0) + (region ? 1 : 0) + (severities.length ? 1 : 0)
+    (q ? 1 : 0) + (regions.length ? 1 : 0) + (severities.length ? 1 : 0)
 
   const resetFilters = () => {
     setParams({ q: "", level: "", region: "" })
@@ -330,25 +349,29 @@ export function LiveStreamScreen({
         <MultiSelect
           id="fleet-stream-level"
           labelledBy="fleet-stream-level-label"
-          icon={<CircleDotIcon aria-hidden />}
+          icon={<SignalIcon aria-hidden />}
           value={severities}
           onChange={setSeverities}
-          options={SEVERITY_OPTIONS}
+          options={levelOptions(EVENT_LEVELS_WORST_FIRST, counts.level)}
         />
       </FilterField>
       <FilterField
         id="fleet-stream-region"
         label="Region"
-        active={Boolean(region)}
-        onClear={() => setRegion("")}
+        active={regions.length > 0}
+        onClear={() => setRegions([])}
       >
-        <SelectField
+        <MultiSelect
           id="fleet-stream-region"
           labelledBy="fleet-stream-region-label"
           icon={<GlobeIcon aria-hidden />}
-          value={region || null}
-          onValueChange={setRegion}
-          options={REGION_OPTIONS}
+          value={regions}
+          onChange={setRegions}
+          options={FLEET_REGIONS.map((region) => ({
+            value: region,
+            label: region,
+            count: counts.region[region] ?? 0,
+          }))}
         />
       </FilterField>
     </FilterBar>
@@ -377,190 +400,164 @@ export function LiveStreamScreen({
         />
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <ChartCard
-          title="Events needing a look"
-          description="Per 8 events, newest right"
-        >
-          <div className="flex flex-col gap-4">
-            <div className="flex items-end justify-between">
-              <div className="flex items-baseline gap-1">
-                <TickerNumber
-                  value={live.noisy}
-                  className="text-2xl leading-none tracking-tight"
-                />
-                <span className="text-sm text-muted-foreground">of 8</span>
-              </div>
-              <LiveDot />
-            </div>
-            <PulseBars
-              values={live.buckets}
-              max={8}
-              summary="How many of each 8 events were not OK, over the last 240 events."
-              className="h-24"
-            />
-          </div>
-        </ChartCard>
-
-        <ChartCard title="Latency" description="Last 48 events">
-          <div className="flex flex-col gap-4">
-            <div className="flex items-baseline gap-1">
-              <TickerNumber
-                value={live.now}
-                className="text-2xl leading-none tracking-tight"
-              />
-              <span className="text-sm text-muted-foreground">ms</span>
-            </div>
-            <Waveform
-              values={live.latency}
-              tone={live.now > 500 ? "warn" : "neutral"}
-              summary="Latency of the last 48 events."
-              className="h-24"
-            />
-          </div>
-        </ChartCard>
-
-        <ChartCard title="Levels" description="Last 240 events">
-          <div className="flex flex-col gap-4">
-            <div className="flex items-baseline gap-1">
-              <TickerNumber
-                value={
-                  live.levels.find((level) => level.severity === "ok")?.n ?? 0
-                }
-                className="text-2xl leading-none tracking-tight"
-              />
-              <span className="text-sm text-muted-foreground">OK</span>
-            </div>
-            <ShareBar
-              summary={live.levels
-                .map(
-                  (level) =>
-                    `${statusOf(STREAM_SEVERITY_STATUSES, level.severity).label} ${level.n}`
-                )
-                .join(", ")}
-              parts={live.levels.map((level) => ({
-                key: level.severity,
-                label: `${statusOf(STREAM_SEVERITY_STATUSES, level.severity).label} ${level.n}`,
-                share: level.n,
-                color:
-                  level.severity === "warn"
-                    ? CHART_TONE.warn
-                    : level.severity === "danger"
-                      ? CHART_TONE.danger
-                      : level.severity === "info"
-                        ? CHART_TONE.info
-                        : undefined,
-              }))}
-            />
-          </div>
-        </ChartCard>
-      </div>
-
-      <MainAside
-        width="md"
-        label="Telemetry payload inspector"
-        aside={
-          <Card className="min-w-0">
-            <CardHeader className="flex flex-row items-center justify-between gap-2">
-              <CardTitle className="truncate">Payload inspector</CardTitle>
-              {selected ? (
-                <CopyButton
-                  value={selected.payload}
-                  label="telemetry payload"
-                  size="icon-xs"
-                />
-              ) : null}
-            </CardHeader>
-            <CardContent className="min-w-0">
-              {selected ? (
-                <div className="grid min-w-0 gap-4">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <StatusBadge
-                      look={statusOf(
-                        STREAM_SEVERITY_STATUSES,
-                        selected.severity
-                      )}
-                    />
-                    <Tag>{selected.region}</Tag>
-                    <Tag>HTTP {selected.code}</Tag>
-                  </div>
-
-                  <DefinitionList columns={1}>
-                    <Definition
-                      label="Service"
-                      valueClassName="font-mono font-medium"
-                    >
-                      {selected.service}
-                    </Definition>
-                    <Definition label="Trace ID">
-                      <span className="inline-flex max-w-full items-center gap-1.5 font-mono text-xs">
-                        <span className="truncate">{selected.traceId}</span>
-                        <CopyButton
-                          value={selected.traceId}
-                          label="trace ID"
-                          size="icon-xs"
-                        />
-                      </span>
-                    </Definition>
-                    <Definition label="Latency">
-                      {formatNumber(selected.latencyMs)} ms
-                    </Definition>
-                    <Definition label="Captured">
-                      <Time iso={selected.at} mode="stamp" />
-                    </Definition>
-                    <Definition label="Message">{selected.message}</Definition>
-                  </DefinitionList>
-
-                  <Separator />
-
-                  <CodeBlock size="sm">
-                    <CodeBlockHeader>
-                      <CodeBlockTitle>payload.json</CodeBlockTitle>
-                      <CodeBlockActions>
-                        <CopyButton
-                          value={selected.payload}
-                          label="JSON payload"
-                          size="icon-xs"
-                        />
-                      </CodeBlockActions>
-                    </CodeBlockHeader>
-                    <CodeBlockContent lineNumbers wrap>
-                      {selected.payload}
-                    </CodeBlockContent>
-                  </CodeBlock>
-                </div>
-              ) : (
-                <EmptyState
-                  icon={RadioIcon}
-                  title="No event selected"
-                  description="Select any telemetry event in the stream to inspect its structured payload."
-                />
-              )}
-            </CardContent>
-          </Card>
-        }
-      >
-        <DataTable<LiveTelemetryRow>
-          label="Live telemetry stream"
-          columns={columns}
-          data={filtered}
-          filterKey={`${q}|${region}|${severities.join(",")}`}
-          urlState
-          getRowId={telemetryRowId}
-          onRowOpen={(row) => setSelectedId(row.id)}
-          rowLabel={telemetryRowLabel}
-          pageSize={20}
-          columnsKey={STREAM_TABLE_KEY}
-          filters={filterBar}
-          empty={
-            activeFilters > 0 ? (
-              <NoMatches what="telemetry events" />
-            ) : (
-              "No telemetry events captured."
-            )
+      <LiveStrip>
+        <LiveFigure
+          label="Warning or critical"
+          value={live.noisy}
+          unit={`of ${live.total}`}
+          caption={
+            <>
+              <LiveDot /> · Last {live.total} events
+            </>
           }
-        />
-      </MainAside>
+        >
+          <PulseBars
+            values={live.buckets}
+            max={Math.max(4, ...live.buckets)}
+            quietZero
+            summary={`Warning or critical events in each 8, over the last ${live.total}.`}
+            className="h-14"
+          />
+        </LiveFigure>
+        <LiveFigure
+          label="Latency"
+          value={live.now}
+          unit="ms"
+          caption={`Last ${live.latency.length} events`}
+        >
+          <Waveform
+            values={live.latency}
+            summary={`Latency of the last ${live.latency.length} events.`}
+            className="h-14"
+          />
+        </LiveFigure>
+        <LiveFigure
+          label="Events by level"
+          value={live.normal}
+          unit={LEVELS.ok.label.toLowerCase()}
+          caption={`Last ${live.total} events`}
+        >
+          <ShareBar
+            summary={live.levels
+              .map((level) => `${LEVELS[level.severity].label} ${level.n}`)
+              .join(", ")}
+            parts={live.levels.map((level) => ({
+              key: level.severity,
+              label: `${LEVELS[level.severity].label} ${level.n}`,
+              share: level.n,
+              color: levelColor(level.severity),
+            }))}
+          />
+        </LiveFigure>
+      </LiveStrip>
+
+      {/* The filters run across both columns, so the table and the card
+          beside it start level. */}
+      <div className="grid grid-cols-1 gap-2">
+        {filterBar}
+        <MainAside
+          width="md"
+          label="Telemetry payload inspector"
+          aside={
+            <Card className="min-w-0">
+              <CardHeader className="flex flex-row items-center justify-between gap-2">
+                <CardTitle className="truncate">Payload inspector</CardTitle>
+                {selected ? (
+                  <CopyButton
+                    value={selected.payload}
+                    label="telemetry payload"
+                    size="icon-xs"
+                  />
+                ) : null}
+              </CardHeader>
+              <CardContent className="min-w-0">
+                {selected ? (
+                  <div className="grid min-w-0 gap-4">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <StatusBadge look={statusOf(LEVELS, selected.severity)} />
+                      <Tag>{selected.region}</Tag>
+                      <Tag>HTTP {selected.code}</Tag>
+                    </div>
+
+                    <DefinitionList columns={1}>
+                      <Definition
+                        label="Service"
+                        valueClassName="font-mono font-medium"
+                      >
+                        {selected.service}
+                      </Definition>
+                      <Definition label="Trace ID">
+                        <span className="inline-flex max-w-full items-center gap-1.5 font-mono text-xs">
+                          <span className="truncate">{selected.traceId}</span>
+                          <CopyButton
+                            value={selected.traceId}
+                            label="trace ID"
+                            size="icon-xs"
+                          />
+                        </span>
+                      </Definition>
+                      <Definition label="Latency">
+                        {formatNumber(selected.latencyMs)} ms
+                      </Definition>
+                      <Definition label="Captured">
+                        <Time iso={selected.at} />
+                      </Definition>
+                      <Definition label="Message">
+                        {selected.message}
+                      </Definition>
+                    </DefinitionList>
+
+                    <Separator />
+
+                    <CodeBlock size="sm">
+                      <CodeBlockHeader>
+                        <CodeBlockTitle>payload.json</CodeBlockTitle>
+                        <CodeBlockActions>
+                          <CopyButton
+                            value={selected.payload}
+                            label="JSON payload"
+                            size="icon-xs"
+                          />
+                        </CodeBlockActions>
+                      </CodeBlockHeader>
+                      <CodeBlockContent lineNumbers wrap>
+                        {selected.payload}
+                      </CodeBlockContent>
+                    </CodeBlock>
+                  </div>
+                ) : (
+                  <EmptyState
+                    icon={RadioIcon}
+                    title="No event selected"
+                    description="Select any telemetry event in the stream to inspect its structured payload."
+                  />
+                )}
+              </CardContent>
+            </Card>
+          }
+        >
+          <DataTable<LiveTelemetryRow>
+            label="Live telemetry stream"
+            columns={columns}
+            data={filtered}
+            filterKey={`${q}|${params.region}|${params.level}`}
+            urlState
+            getRowId={telemetryRowId}
+            onRowOpen={(row) => setSelectedId(row.id)}
+            rowLabel={telemetryRowLabel}
+            pageSize={20}
+            columnsKey={STREAM_TABLE_KEY}
+            steady
+            empty={
+              activeFilters > 0 ? (
+                <NoMatches what="telemetry events" />
+              ) : (
+                "No telemetry events captured."
+              )
+            }
+          />
+        </MainAside>
+      </div>
     </div>
   )
 }

@@ -36,6 +36,8 @@ export type CodeEditorImplProps = {
   onChange?: (value: string) => void
   readOnly?: boolean
   label: string
+  /** Id of the text that says which keys it takes. */
+  describedBy?: string
   minHeight?: string
   /** ⌘S / Ctrl-S inside the editor. */
   onSave?: () => void
@@ -182,6 +184,7 @@ export default function CodeEditorImpl({
   support,
   readOnly = false,
   label,
+  describedBy,
   minHeight = "16rem",
   onSave,
   completions,
@@ -208,6 +211,7 @@ export default function CodeEditorImpl({
         : [EditorView.lineWrapping, hangingIndent(support.indent)]),
       EditorView.contentAttributes.of({
         "aria-label": label,
+        ...(describedBy ? { "aria-describedby": describedBy } : {}),
         // An explicit tab stop: read-only content isn't focusable at all, and
         // axe doesn't count contenteditable as focusable, so the sideways
         // scrolling area on phones read as unreachable by keyboard
@@ -239,7 +243,7 @@ export default function CodeEditorImpl({
           : []
       ),
     ],
-    [support, label, hasCompletions, hasSave, mobile, token]
+    [support, label, describedBy, hasCompletions, hasSave, mobile, token]
   )
   return (
     <CodeMirror
@@ -249,6 +253,9 @@ export default function CodeEditorImpl({
       readOnly={readOnly}
       theme="none"
       minHeight={minHeight}
+      // Tab leaves, as from any field: indenting with it, the editor was a
+      // place the keyboard couldn't get out of, and each try edited the code.
+      indentWithTab={false}
       basicSetup={{
         foldGutter: false,
         highlightActiveLine: !readOnly,

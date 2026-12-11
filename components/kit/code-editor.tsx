@@ -1,5 +1,6 @@
 "use client"
 
+import { useId } from "react"
 import dynamic from "next/dynamic"
 
 import { Skeleton } from "@/components/ui/skeleton"
@@ -42,8 +43,9 @@ const MAX_RESERVE_PX = 480
 
 /**
  * A framed code editor (CodeMirror 6), coloured from the panel's tokens.
- * `readOnly` for built-ins and published versions. In the editor Tab
- * indents; Esc then Tab moves focus on. ⌘S / Ctrl-S calls `onSave`.
+ * `readOnly` for built-ins and published versions. Tab moves on to the next
+ * field, as everywhere; ⌘] / Ctrl-] indents and ⌘[ / Ctrl-[ outdents (Enter
+ * keeps the indent). ⌘S / Ctrl-S calls `onSave`.
  *
  *   <CodeEditor label="Transform" language="python" value={code} onChange={setCode} />
  */
@@ -78,22 +80,29 @@ export function CodeEditor({
   const lines = shown.split("\n").length
   // Reserve the final height before CodeMirror loads, so nothing jumps.
   const Editor = Impl[language]
+  const keysId = useId()
   const reserve = `max(${minHeight ?? "16rem"}, ${Math.min(lines * LINE_PX + PAD_PX, MAX_RESERVE_PX)}px)`
   return (
     <div
       style={{ minHeight: reserve }}
       className={cn(
-        "grid min-w-0 grid-cols-[minmax(0,1fr)] overflow-hidden rounded-lg border bg-background focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 dark:bg-input/20",
+        "relative grid min-w-0 grid-cols-[minmax(0,1fr)] overflow-hidden rounded-lg border bg-background focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 dark:bg-input/20",
         readOnly && "bg-muted/30",
         invalid && "border-destructive ring-3 ring-destructive/20",
         className
       )}
     >
+      {readOnly ? null : (
+        <span id={keysId} className="sr-only">
+          Tab leaves the editor. Command or Control and ] indents.
+        </span>
+      )}
       <Editor
         value={shown}
         onChange={onChange}
         readOnly={readOnly}
         label={label}
+        describedBy={readOnly ? undefined : keysId}
         minHeight={minHeight}
         onSave={onSave}
         completions={completions}

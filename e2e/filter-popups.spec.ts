@@ -135,11 +135,108 @@ for (const route of [...ROUTES, "/demo/activity"]) {
         .locator('[role="option"][aria-selected="true"]')
         .first()
         .click()
+      // Until the counts are back to what they were, the next "before" is stale.
+      await expect.poll(() => pickable.count()).toBe(before)
       await page.waitForLoadState("networkidle")
+      await page.waitForTimeout(250)
       await page.keyboard.press("Escape")
       await expect(popup).toHaveCount(0)
       checked++
     }
     expect(checked).toBeGreaterThan(0)
+  })
+}
+
+test("a match list: All narrows to what has every pick, and lives in the URL", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/demo/items?tags=canary,rate-limited", {
+    waitUntil: "networkidle",
+  })
+  const pill = page.locator("#demo-items-tags")
+  await expect(pill).toHaveText(/canary\s*\+1/)
+  await pill.click()
+  const popup = page.locator('[data-slot="select-content"][data-open]')
+  await page.waitForTimeout(220)
+  const width = (await popup.boundingBox())!.width
+  await popup.getByRole("radio", { name: "Has all of them" }).click()
+  await expect(page).toHaveURL(/tagsMatch=all/)
+  await expect(pill).toHaveText(/canary\s*&\s*rate-limited/)
+  // Every count is now within what is picked; the list never shrinks.
+  await expect(
+    popup.getByRole("option", { name: /^priority, 0$/ })
+  ).toBeDisabled()
+  expect((await popup.boundingBox())!.width).toBeGreaterThanOrEqual(width - 1)
+  await page.reload({ waitUntil: "networkidle" })
+  await expect(pill).toHaveText(/canary\s*&\s*rate-limited/)
+})
+
+test("a long list opens on whole rows", async ({ page }) => {
+  await page.goto("/demo/items", { waitUntil: "networkidle" })
+  await page.locator("#demo-items-owner").click()
+  const popup = page.locator('[data-slot="select-content"][data-open]')
+  await expect(popup).toBeVisible()
+  const cut = await popup.evaluate((el) => {
+    const view = el.querySelector('[data-slot="fade-scroll"]')!
+    const end = view.getBoundingClientRect().bottom
+    return {
+      scrolls: view.scrollHeight > view.clientHeight + 1,
+      rows: [...view.querySelectorAll('[role="option"]')].filter((row) => {
+        const box = row.getBoundingClientRect()
+        return box.top < end - 1 && box.bottom > end + 1
+      }).length,
+    }
+  })
+  expect(cut).toEqual({ scrolls: true, rows: 0 })
+})
+
+test("in the dark a popup is plain: no edge, only a shadow", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark" })
+  await page.goto("/demo/rules", { waitUntil: "networkidle" })
+  await page.locator("#rules-status").click()
+  const look = await page
+    .locator('[data-slot="select-content"][data-open]')
+    .evaluate((el) => {
+      const style = getComputedStyle(el)
+      return {
+        ring: style.getPropertyValue("--tw-ring-color"),
+        shadow: style.boxShadow,
+      }
+    })
+  // The ring's colour is all transparent; what is left is the dark shadow.
+  expect(look.ring).toContain(" 0%")
+  expect(look.shadow).toContain("32px")
+})
+
+test("cards side by side are 8px apart, as far as the filters above them", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/demo/groups", { waitUntil: "networkidle" })
+  const gaps = await page.locator('[data-slot="card-grid"]').evaluate((el) => {
+    const [a, b, , d] = [...el.children].map((c) => c.getBoundingClientRect())
+    return [b.left - a.right, d.top - a.bottom].map(Math.round)
+  })
+  expect(gaps).toEqual([8, 8])
+})
+
+for (const route of ["/demo/groups", "/demo/policies"]) {
+  test(`${route}: the filter row keeps 8px above what it filters, match or none`, async ({
+    page,
+  }) => {
+    for (const query of ["", "?q=zzzz"]) {
+      await page.goto(route + query, { waitUntil: "networkidle" })
+      const gap = await page
+        .locator('[data-slot="filtered"]')
+        .evaluate(
+          (el) =>
+            el.children[1].getBoundingClientRect().top -
+            el.children[0].getBoundingClientRect().bottom
+        )
+      expect(gap, route + query).toBe(8)
+    }
   })
 }

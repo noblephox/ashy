@@ -3,13 +3,15 @@ import { expect, test, type Page } from "@playwright/test"
 /**
  * A card in a sticky side column (MainAside, docs/KIT_MAP.md "Shell and
  * layout") is as tall as its content, up to the page area less the gap above
- * and below it. Only past that does it scroll inside. The gap between the
- * columns, the gap above the column when stuck and the gap under it at its
- * tallest are one value: 24px.
+ * and below it. Only past that does it scroll inside. The gap above
+ * the column when stuck and the gap under it at its tallest are one value:
+ * 24px. The columns are 8px apart.
  */
 test.skip(({ isMobile }) => isMobile, "the columns stack on a phone")
 
 const GAP = 24
+/** Between the columns: they are one block, like any neighbouring cards. */
+const COLUMNS = 8
 
 async function measure(page: Page) {
   return page.evaluate(() => {
@@ -49,7 +51,7 @@ test("a side card that fits is exactly as tall as its content", async ({
   const rest = await measure(page)
   expect(rest.scrolls, "no scrolling inside").toBe(false)
   expect(Math.abs(rest.slack), "no empty room inside").toBeLessThan(2)
-  expect(rest.between, "gap between the columns").toBe(GAP)
+  expect(rest.between, "gap between the columns").toBe(COLUMNS)
 
   await scrollTo(page, 100_000)
   await page.waitForTimeout(150)
@@ -71,6 +73,39 @@ test("a side card taller than the page area stops a gap short of it and scrolls 
   expect(stuck.scrolls, "its content scrolls inside").toBe(true)
 })
 
+test("the table and the card beside it start level, under the filters", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/demo/stream", { waitUntil: "networkidle" })
+  const box = async (selector: string) =>
+    (await page.locator(selector).first().boundingBox())!
+  const filters = await box("[data-slot=filter-bar]")
+  const table = await box("[data-slot=data-table] .surface")
+  const card = await box("[data-slot=main-aside] > aside > *")
+  expect(card.y).toBeCloseTo(table.y, 0)
+  expect(filters.width).toBeCloseTo(card.x + card.width - table.x, 0)
+})
+
+test("a side card dropped under a table keeps the page's gap", async ({
+  page,
+}) => {
+  for (const [width, gap] of [
+    [390, 16],
+    [800, 24],
+  ]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto("/demo/stream", { waitUntil: "networkidle" })
+    const main = (await page
+      .locator("[data-slot=main-aside] > div")
+      .boundingBox())!
+    const aside = (await page
+      .locator("[data-slot=main-aside] > aside")
+      .boundingBox())!
+    expect(aside.y - (main.y + main.height)).toBeCloseTo(gap, 0)
+  }
+})
+
 for (const route of [
   "/demo/items/item-001",
   "/demo/groups/grp-eu-payments",
@@ -82,7 +117,7 @@ for (const route of [
     await page.setViewportSize({ width: 1440, height: 1200 })
     await page.goto(route, { waitUntil: "networkidle" })
     const rest = await measure(page)
-    expect(rest.between).toBe(GAP)
+    expect(rest.between).toBe(COLUMNS)
     expect(rest.scrolls).toBe(false)
   })
 }

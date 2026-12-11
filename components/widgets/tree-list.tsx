@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react"
 import { ChevronRightIcon } from "lucide-react"
 
+import { CutText } from "@/components/kit/cut-text"
 import { RowLink } from "@/components/kit/row-link"
 import { safeHref } from "@/lib/safe-href"
 import { cn } from "@/lib/utils"
@@ -16,17 +17,28 @@ export type TreeNode = {
   badge?: React.ReactNode
   /** Under the title. */
   detail?: React.ReactNode
-  /** At the row's end: counts, a time. */
+  /** At the row's end: counts, a time. A `Time` gets a fixed width, so what
+   *  stands before it ends on one edge from row to row. */
   meta?: React.ReactNode
   /** Same-origin path; the whole row opens it. */
   href?: string
 }
 
+const titleMatches = (node: TreeNode, query: string) =>
+  node.title.toLowerCase().includes(query.trim().toLowerCase())
+
+/** Whether the search finds anything, for a screen that frames the tree. */
+export const treeHasMatch = (nodes: readonly TreeNode[], query: string) =>
+  nodes.some((node) => titleMatches(node, query))
+
 /**
  * Things that inherit from one another, shown as the hierarchy they are:
- * policies, folders, org units. Branches fold with the arrow (open by
- * default); with `href` the whole row opens that node. `query` keeps the
- * nodes whose title matches, and the path down to them.
+ * policies, folders, org units. A list surface drawn like a table: rows from
+ * edge to edge, a hairline between them, each level one step further in. It
+ * frames itself, so never put it in a Card. Branches fold with the arrow (open
+ * by default); with `href` the whole row opens that node. `query` keeps the
+ * nodes whose title matches, and the path down to them. In a narrow column
+ * (a phone) the `meta` goes under the text and the levels are closer together.
  */
 export function TreeList({
   label,
@@ -52,12 +64,11 @@ export function TreeList({
       const parent = node.parent && byKey.has(node.parent) ? node.parent : null
       children.set(parent, [...(children.get(parent) ?? []), node])
     }
-    const needle = query.trim().toLowerCase()
     let shown: Set<string> | null = null
-    if (needle) {
+    if (query.trim()) {
       shown = new Set()
       for (const node of nodes) {
-        if (!node.title.toLowerCase().includes(needle)) continue
+        if (!titleMatches(node, query)) continue
         for (
           let at: TreeNode | undefined = node;
           at;
@@ -72,27 +83,39 @@ export function TreeList({
   const visible = (list: readonly TreeNode[]) =>
     shown ? list.filter((node) => shown.has(node.key)) : list
   if (visible(roots).length === 0) return empty ? <>{empty}</> : null
+  // While searching every branch on the path is open.
+  const isOpen = (key: string) => shown !== null || !closed.has(key)
+
+  // The frame's corners: the first row and the last one shown.
+  const firstKey = visible(roots)[0].key
+  let lastKey = visible(roots).at(-1)!.key
+  for (;;) {
+    const under = isOpen(lastKey) ? visible(children.get(lastKey) ?? []) : []
+    if (under.length === 0) break
+    lastKey = under.at(-1)!.key
+  }
 
   const branch = (list: readonly TreeNode[], depth: number) => (
-    <ul
-      className={cn(
-        depth > 0 && "ml-3.5 border-l border-border pl-3",
-        "flex flex-col"
-      )}
-    >
+    <ul>
       {visible(list).map((node) => {
         const kids = visible(children.get(node.key) ?? [])
-        // While searching every branch on the path is open.
-        const open = shown ? true : !closed.has(node.key)
+        const open = isOpen(node.key)
         const href = safeHref(node.href)
         return (
           <li key={node.key}>
             <div
               data-slot="tree-row"
+              style={{ "--depth": depth } as React.CSSProperties}
               className={cn(
-                "relative flex items-center gap-2 rounded-md px-2 py-2",
-                href &&
-                  "cursor-pointer transition-colors hover:bg-table-tint has-[[data-row-link]:focus-visible]:bg-table-tint"
+                // The arrow's icon starts on the 16px line of a table's first
+                // cell; a level is 16px, 24px where there is room. The
+                // hairline is inside the 44px, as in a table.
+                "grid min-h-11 grid-cols-[1.5rem_minmax(0,1fr)] content-center items-center gap-x-1 border-t py-2 pr-4 pl-[calc(0.75rem+var(--depth)*1rem)] @lg/tree:grid-cols-[1.5rem_minmax(0,1fr)_auto] @lg/tree:pl-[calc(0.75rem+var(--depth)*1.5rem)]",
+                // No hairline over the first row; the end rows' focus ring
+                // follows the frame's corners.
+                node.key === firstKey && "rounded-t-xl border-t-0",
+                node.key === lastKey && "rounded-b-xl",
+                href && "row-host"
               )}
             >
               {href ? (
@@ -112,7 +135,7 @@ export function TreeList({
                     })
                   }
                   // Above the row's link, so it folds instead of opening.
-                  className="relative z-[1] grid size-6 shrink-0 cursor-pointer place-items-center rounded-sm text-muted-foreground outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+                  className="relative z-[1] row-span-2 grid size-6 cursor-pointer place-items-center rounded-sm text-muted-foreground outline-none hover:bg-press hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <ChevronRightIcon
                     aria-hidden
@@ -122,14 +145,12 @@ export function TreeList({
                     )}
                   />
                 </button>
-              ) : (
-                <span aria-hidden className="size-6 shrink-0" />
-              )}
-              <div className="min-w-0 flex-1">
+              ) : null}
+              <div className="col-start-2 min-w-0">
                 <div className="flex min-w-0 items-center gap-2">
-                  <span className="truncate text-sm font-medium">
+                  <CutText className="min-w-0 text-sm font-medium">
                     {node.title}
-                  </span>
+                  </CutText>
                   {node.badge}
                 </div>
                 {node.detail ? (
@@ -139,7 +160,7 @@ export function TreeList({
                 ) : null}
               </div>
               {node.meta ? (
-                <div className="shrink-0 text-sm text-muted-foreground tabular-nums">
+                <div className="col-start-2 flex min-w-0 flex-wrap items-center gap-x-2 text-xs whitespace-nowrap text-muted-foreground tabular-nums @lg/tree:col-start-3 @lg/tree:gap-x-4 @lg/tree:pl-3 @lg/tree:[&_time]:min-w-16 @lg/tree:[&_time]:text-right">
                   {node.meta}
                 </div>
               ) : null}
@@ -151,7 +172,11 @@ export function TreeList({
     </ul>
   )
   return (
-    <nav aria-label={label} data-slot="tree-list" className={className}>
+    <nav
+      aria-label={label}
+      data-slot="tree-list"
+      className={cn("@container/tree overflow-clip surface", className)}
+    >
       {branch(roots, 0)}
     </nav>
   )

@@ -19,7 +19,6 @@ const CUSTOM_THEME_SNIPPET = `/* 1. Paste a preset from https://ui.shadcn.com/cr
   --primary-foreground: oklch(0.985 0.01 215);
   --ring: oklch(0.6 0.15 215);
   --chart-1: oklch(0.5 0.16 215);
-  --chart-value: oklch(0.5 0.16 215);
 }
 
 .dark[data-theme="ocean"] {
@@ -33,7 +32,6 @@ const CUSTOM_THEME_SNIPPET = `/* 1. Paste a preset from https://ui.shadcn.com/cr
   --primary-foreground: oklch(0.16 0.035 218);
   --ring: oklch(0.62 0.14 210);
   --chart-1: oklch(0.72 0.15 210);
-  --chart-value: oklch(0.72 0.15 210);
 }
 
 /* 2. Register "ocean" in lib/themes.ts (THEME_IDS + THEMES). */`

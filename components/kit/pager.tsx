@@ -88,7 +88,8 @@ function capturePagerAnchor(
  * - `steady` (a filtered list): the arrows and the range stay even when the
  *   result fits on one page or is empty (the arrows are then disabled), so
  *   the row looks the same whatever the filters leave. Without it, one page
- *   shows `summary` ("8 items") and no arrows, or nothing.
+ *   shows `summary` ("8 items") and no arrows, or nothing; on desktop a
+ *   footer with nothing else in it then takes no room at all.
  * - When `onPageChange` (plus `page` & `totalPages`, or derivable from `total`
  *   and `pageSize`) is passed, the range is a button that opens a compact
  *   "Go to page" popover so operators can jump directly to any page.

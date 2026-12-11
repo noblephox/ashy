@@ -33,6 +33,7 @@ import {
   type ServiceKind,
   type StreamSeverity,
 } from "@/app/demo/_lib/fleet-types"
+import { facet, picksOf } from "@/lib/facets"
 
 const NOW_MS = Date.parse(DEMO_NOW)
 
@@ -78,14 +79,7 @@ const SERVICE_PREFIXES = [
   "quota",
 ]
 
-const SERVICE_SUFFIXES = [
-  "core",
-  "sync",
-  "worker",
-  "ingest",
-  "edge",
-  "stream",
-]
+const SERVICE_SUFFIXES = ["core", "sync", "worker", "ingest", "edge", "stream"]
 
 const CHANNELS = [
   "#ops-critical",
@@ -115,13 +109,14 @@ const BASE_CHECKS: Omit<FleetCheck, "policyCount">[] = [
     outputUnit: "delta (%)",
     builtin: true,
     state: "published",
-    description: "Percentage drop compared against the 14-day rolling baseline.",
+    description:
+      "Percentage drop compared against the 14-day rolling baseline.",
     sampleReading: "-38.4%",
     code: `def evaluate(ctx):\n    base = ctx.baseline.median_records\n    if not base:\n        return Metric.skip("no baseline")\n    delta = ((ctx.records_total - base) / base) * 100.0\n    return Metric(value=round(delta, 1), unit="%")`,
   },
   {
     slug: "p95_latency",
-    name: "P95 latency",
+    name: "p95 latency",
     scope: "live",
     outputUnit: "duration (ms)",
     builtin: true,
@@ -148,7 +143,8 @@ const BASE_CHECKS: Omit<FleetCheck, "policyCount">[] = [
     outputUnit: "duration (min)",
     builtin: true,
     state: "published",
-    description: "Minutes elapsed between expected cron slot and worker pickup.",
+    description:
+      "Minutes elapsed between expected cron slot and worker pickup.",
     sampleReading: "18 min",
     code: `def evaluate(ctx):\n    delay = (ctx.started_at - ctx.scheduled_at).total_seconds() / 60\n    return Metric(value=round(max(delay, 0), 1), unit="min")`,
   },
@@ -170,7 +166,8 @@ const BASE_CHECKS: Omit<FleetCheck, "policyCount">[] = [
     outputUnit: "records/min",
     builtin: true,
     state: "published",
-    description: "Minimum sustained processing throughput across active workers.",
+    description:
+      "Minimum sustained processing throughput across active workers.",
     sampleReading: "840 rec/m",
     code: `def evaluate(ctx):\n    mins = max(ctx.duration_sec / 60.0, 0.1)\n    return Metric(value=round(ctx.records_total / mins), unit="rec/m")`,
   },
@@ -192,7 +189,8 @@ const BASE_CHECKS: Omit<FleetCheck, "policyCount">[] = [
     outputUnit: "count (runs)",
     builtin: true,
     state: "published",
-    description: "Overlapping executions triggered within the same schedule slot.",
+    description:
+      "Overlapping executions triggered within the same schedule slot.",
     sampleReading: "2 runs",
     code: `def evaluate(ctx):\n    return Metric(value=ctx.slot.concurrent_runs, unit="runs")`,
   },
@@ -225,7 +223,8 @@ const BASE_CHECKS: Omit<FleetCheck, "policyCount">[] = [
     outputUnit: "ratio (x)",
     builtin: false,
     state: "draft",
-    description: "Draft check flagging workers exceeding 2.5x median warmup time.",
+    description:
+      "Draft check flagging workers exceeding 2.5x median warmup time.",
     sampleReading: "2.9x",
     code: `def evaluate(ctx):\n    skew = ctx.warmup_ms / max(ctx.baseline.warmup_ms, 1)\n    return Metric(value=round(skew, 2), unit="x")`,
   },
@@ -252,7 +251,8 @@ const POLICY_SPECS: {
   {
     id: "pol-eu-core",
     name: "EU Core SLA",
-    description: "Stricter latency and schema validation thresholds for EU-WEST.",
+    description:
+      "Stricter latency and schema validation thresholds for EU-WEST.",
     parentId: "pol-base",
     depth: 1,
     isDefault: false,
@@ -265,7 +265,8 @@ const POLICY_SPECS: {
   {
     id: "pol-eu-payments",
     name: "EU Tier-1 Payments",
-    description: "Zero-tolerance error and duplicate-start guard for settlement.",
+    description:
+      "Zero-tolerance error and duplicate-start guard for settlement.",
     parentId: "pol-eu-core",
     depth: 2,
     isDefault: false,
@@ -278,7 +279,8 @@ const POLICY_SPECS: {
   {
     id: "pol-eu-payments-canary",
     name: "Payments Canary Shadow",
-    description: "Warn-only canary slice inheriting EU Tier-1 Payments thresholds.",
+    description:
+      "Warn-only canary slice inheriting EU Tier-1 Payments thresholds.",
     parentId: "pol-eu-payments",
     depth: 3,
     isDefault: false,
@@ -290,7 +292,8 @@ const POLICY_SPECS: {
   {
     id: "pol-us-ingest",
     name: "US High-Volume Ingest",
-    description: "Tuned for bursty US-EAST ingestion streams and partition balance.",
+    description:
+      "Tuned for bursty US-EAST ingestion streams and partition balance.",
     parentId: "pol-base",
     depth: 1,
     isDefault: false,
@@ -315,7 +318,8 @@ const POLICY_SPECS: {
   {
     id: "pol-ap-batch",
     name: "AP Nightly Batch",
-    description: "Relaxed start-delay tolerance for scheduled AP-SOUTH archives.",
+    description:
+      "Relaxed start-delay tolerance for scheduled AP-SOUTH archives.",
     parentId: "pol-base",
     depth: 1,
     isDefault: false,
@@ -340,7 +344,8 @@ const POLICY_SPECS: {
   {
     id: "pol-sandbox",
     name: "Sandbox & Replay",
-    description: "Muted non-production policy for replay and load verification.",
+    description:
+      "Muted non-production policy for replay and load verification.",
     parentId: "pol-base",
     depth: 1,
     isDefault: false,
@@ -431,7 +436,7 @@ const GROUP_SPECS: {
   {
     id: "grp-billing-close",
     name: "Month-End Billing Close",
-    description: "Temporary heightened alerting for quarterly invoice close.",
+    description: "Temporary heightened alerting for the monthly invoice close.",
     status: "active",
     region: "US-EAST",
     policyId: "pol-eu-payments",
@@ -508,22 +513,27 @@ type FleetState = {
   auditLogs: AuditLogRow[]
 }
 
-function buildInitialPolicies(): FleetPolicy[] {
-  const defaultThresholds: Record<string, { mode: CheckMode; warn: number; crit: number }> = {
-    error_rate: { mode: "strict", warn: 2.0, crit: 5.0 },
-    record_drop: { mode: "strict", warn: 20, crit: 40 },
-    p95_latency: { mode: "strict", warn: 450, crit: 800 },
-    http_5xx_rate: { mode: "strict", warn: 1.5, crit: 4.0 },
-    start_delay: { mode: "warn", warn: 10, crit: 30 },
-    schema_reject_rate: { mode: "strict", warn: 1.5, crit: 4.0 },
-    throughput_floor: { mode: "strict", warn: 900, crit: 400 },
-    empty_partition: { mode: "strict", warn: 15, crit: 35 },
-    duplicate_runs: { mode: "strict", warn: 1, crit: 3 },
-    retry_storm: { mode: "warn", warn: 2.2, crit: 4.0 },
-    dlq_growth: { mode: "warn", warn: 40, crit: 120 },
-    cold_start_skew: { mode: "disabled", warn: 2.5, crit: 4.0 },
-  }
+/** BasePolicy's limits. A reading is judged by them, so an execution's level,
+ *  its fired checks and their readings all agree. */
+const DEFAULT_THRESHOLDS: Record<
+  string,
+  { mode: CheckMode; warn: number; crit: number }
+> = {
+  error_rate: { mode: "strict", warn: 2.0, crit: 5.0 },
+  record_drop: { mode: "strict", warn: 20, crit: 40 },
+  p95_latency: { mode: "strict", warn: 450, crit: 800 },
+  http_5xx_rate: { mode: "strict", warn: 1.5, crit: 4.0 },
+  start_delay: { mode: "warn", warn: 10, crit: 30 },
+  schema_reject_rate: { mode: "strict", warn: 1.5, crit: 4.0 },
+  throughput_floor: { mode: "strict", warn: 900, crit: 400 },
+  empty_partition: { mode: "strict", warn: 15, crit: 35 },
+  duplicate_runs: { mode: "strict", warn: 1, crit: 3 },
+  retry_storm: { mode: "warn", warn: 2.2, crit: 4.0 },
+  dlq_growth: { mode: "warn", warn: 40, crit: 120 },
+  cold_start_skew: { mode: "disabled", warn: 2.5, crit: 4.0 },
+}
 
+function buildInitialPolicies(): FleetPolicy[] {
   const byId = new Map(POLICY_SPECS.map((p) => [p.id, p]))
 
   function resolveEntries(specId: string): PolicyRuleEntry[] {
@@ -534,9 +544,9 @@ function buildInitialPolicies(): FleetPolicy[] {
       cur = cur.parentId ? byId.get(cur.parentId) : undefined
     }
     return BASE_CHECKS.map((chk) => {
-      let mode = defaultThresholds[chk.slug].mode
-      let warn = defaultThresholds[chk.slug].warn
-      let crit = defaultThresholds[chk.slug].crit
+      let mode = DEFAULT_THRESHOLDS[chk.slug].mode
+      let warn = DEFAULT_THRESHOLDS[chk.slug].warn
+      let crit = DEFAULT_THRESHOLDS[chk.slug].crit
       let sourceName: string | null = "BasePolicy"
       let overridden = specId === "pol-base"
 
@@ -594,6 +604,134 @@ function buildInitialPolicies(): FleetPolicy[] {
   })
 }
 
+/** How a check's reading is printed. */
+function withCheckUnit(slug: string, value: number): string {
+  if (slug === "p95_latency") return `${value} ms`
+  if (slug === "start_delay") return `${value} min`
+  if (slug === "throughput_floor") return `${value} rec/m`
+  if (slug === "record_drop") return `-${value}%`
+  return `${value}%`
+}
+
+/** A reading past a check's limit at that level: `at` 0 is just over it. */
+function readingOver(
+  slug: string,
+  level: "critical" | "warn",
+  at: number
+): number {
+  const { warn, crit } = DEFAULT_THRESHOLDS[slug]
+  const value =
+    level === "warn"
+      ? warn + (crit - warn) * (0.1 + at * 0.8)
+      : // A floor (throughput) is passed downward and stops at zero.
+        crit < warn
+        ? crit * (0.9 - at * 0.6)
+        : crit * (1.1 + at * 0.8)
+  return Math.round(value * (crit > 100 ? 1 : 10)) / (crit > 100 ? 1 : 10)
+}
+
+/** "critical above 5%": the limit a reading is compared with. */
+function limitText(slug: string, level: "critical" | "warn"): string {
+  const { warn, crit } = DEFAULT_THRESHOLDS[slug]
+  const side = crit < warn || slug === "record_drop" ? "below" : "above"
+  return `${level === "critical" ? "critical" : "warning"} ${side} ${withCheckUnit(slug, level === "critical" ? crit : warn)}`
+}
+
+/** The next start of a schedule after DEMO_NOW, from its days and time. */
+function nextStart(
+  days: readonly number[],
+  hour: number,
+  minute: number
+): string {
+  const at = new Date(NOW_MS)
+  at.setUTCHours(hour, minute, 0, 0)
+  while (at.getTime() <= NOW_MS || !days.includes(at.getUTCDay())) {
+    at.setUTCDate(at.getUTCDate() + 1)
+  }
+  return at.toISOString()
+}
+
+const average = (values: readonly number[]): number =>
+  values.length === 0
+    ? 100
+    : Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 10) / 10
+
+/**
+ * A group's figures are its streams': how many, how many are not normal (its
+ * open incidents) and their average health. Run after anything changes a
+ * stream, so no screen can show a group that disagrees with its streams.
+ */
+function syncGroupFigures(
+  groups: readonly AlertGroup[],
+  streams: readonly ReportStream[]
+): void {
+  for (const group of groups) {
+    const members = streams.filter((s) => s.groupId === group.id)
+    group.matchedStreams = members.length
+    group.openIncidents = members.filter((s) => s.level !== "ok").length
+    group.healthPct = average(members.map((s) => s.healthPct))
+  }
+}
+
+/** The group's calendar: each day is the sum of its streams' days. */
+function mergeDays(streams: readonly ReportStream[]): DayHealthCell[] {
+  const [first, ...rest] = streams
+  if (!first) return []
+  return first.days.map((cell, i) => {
+    const day = { ...cell }
+    for (const stream of rest) {
+      day.critical += stream.days[i].critical
+      day.warn += stream.days[i].warn
+      day.total += stream.days[i].total
+    }
+    day.status = day.critical > 0 ? "danger" : day.warn > 0 ? "warn" : "ok"
+    return day
+  })
+}
+
+/** What an engine event says, which follows from its level. */
+function engineDetail(
+  kind: EngineEventRow["kind"],
+  severity: StreamSeverity,
+  group: AlertGroup,
+  executions: number
+): string {
+  const failed = severity === "danger"
+  const warned = severity === "warn"
+  switch (kind) {
+    case "evaluation":
+      return failed
+        ? `Could not evaluate ${executions} executions against ${group.policyName}`
+        : warned
+          ? `Evaluated ${executions} executions against ${group.policyName}, 2 over a limit`
+          : `Evaluated ${executions} executions against ${group.policyName}`
+    case "policy_sync":
+      return failed
+        ? `Could not compile the inheritance tree for ${group.policyName}`
+        : warned
+          ? `Compiled inheritance tree for ${group.policyName}, 1 override has no effect`
+          : `Compiled inheritance tree for ${group.policyName}`
+    case "baseline_reset":
+      return failed
+        ? `Could not recompute the 14-day baseline for ${group.name}`
+        : warned
+          ? `Recomputed baseline for ${group.name} from only 9 days`
+          : `Recomputed 14-day rolling baseline for ${group.name}`
+    case "job_finish":
+      return failed
+        ? `Re-evaluation job failed (${group.matchedStreams} streams)`
+        : warned
+          ? `Re-evaluation job completed, 1 of ${group.matchedStreams} streams skipped`
+          : `Re-evaluation job completed (${group.matchedStreams} streams)`
+    case "alert_sent":
+      return failed
+        ? `Could not send a notification to ${group.channels[0]}`
+        : warned
+          ? `Sent a notification to ${group.channels[0]} on the second try`
+          : `Sent a notification to ${group.channels[0]}`
+  }
+}
+
 function buildInitialFleetState(): FleetState {
   const rand = mulberry32(20261205)
   const policies = buildInitialPolicies()
@@ -619,17 +757,10 @@ function buildInitialFleetState(): FleetState {
     serviceKinds: spec.serviceKinds,
     excludedServices: i % 3 === 0 ? [`${SERVICE_PREFIXES[i]}_legacy`] : [],
     expiresAt: spec.expiresAt,
-    matchedStreams: 3 + (i % 4),
-    openIncidents:
-      spec.status === "paused" || spec.status === "expired"
-        ? 0
-        : i < 4
-          ? 2 + (i % 3)
-          : i % 2,
-    healthPct:
-      spec.status === "paused"
-        ? 100
-        : Math.max(76, Math.round((99.2 - (i < 4 ? (4 - i) * 3.8 : i * 0.4)) * 10) / 10),
+    // From the group's streams, once they exist (`syncGroupFigures`).
+    matchedStreams: 0,
+    openIncidents: 0,
+    healthPct: 100,
     updatedAt: isoOffset(18 + i * 74),
     reEvalJob: {
       id: `job-${spec.id}`,
@@ -644,7 +775,10 @@ function buildInitialFleetState(): FleetState {
   for (let i = 0; i < 240; i++) {
     const region = FLEET_REGIONS[i % FLEET_REGIONS.length]
     const prefix = SERVICE_PREFIXES[i % SERVICE_PREFIXES.length]
-    const suffix = SERVICE_SUFFIXES[Math.floor(i / SERVICE_PREFIXES.length) % SERVICE_SUFFIXES.length]
+    const suffix =
+      SERVICE_SUFFIXES[
+        Math.floor(i / SERVICE_PREFIXES.length) % SERVICE_SUFFIXES.length
+      ]
     const service = `${prefix}_${suffix}`
     const kind = SERVICE_KINDS[i % SERVICE_KINDS.length]
     const tier = SERVICE_TIERS[i % SERVICE_TIERS.length]
@@ -670,12 +804,7 @@ function buildInitialFleetState(): FleetState {
 
     const records = Math.round(850 + rand() * 44_000)
     const durationSec = Math.round(24 + rand() * 3400)
-    const errorRate =
-      level === "critical"
-        ? Math.round((5.2 + rand() * 14) * 100) / 100
-        : level === "warn"
-          ? Math.round((1.6 + rand() * 3.1) * 100) / 100
-          : Math.round(rand() * 0.65 * 100) / 100
+    const calmRate = Math.round(rand() * 0.65 * 100) / 100
 
     const matchingGroups = groups
       .filter((g) => g.region === "ALL" || g.region === region)
@@ -684,34 +813,32 @@ function buildInitialFleetState(): FleetState {
       matchingGroups.length > 0 ? matchingGroups : [groups[0]]
 
     const firedChecks: FiredCheck[] = []
+    // The error rate is high only when the Error rate check is what fired.
+    let errorRate = calmRate
+    let slowP95: number | null = null
     if (level === "critical" || level === "warn") {
       const checkCount = level === "critical" ? 1 + (i % 3) : 1 + (i % 2)
       for (let c = 0; c < checkCount; c++) {
         const chk = BASE_CHECKS[(i + c * 3) % 8]
-        const reading =
-          chk.slug === "error_rate"
-            ? `${errorRate}%`
-            : chk.slug === "record_drop"
-              ? `-${Math.round(22 + rand() * 36)}%`
-              : chk.slug === "p95_latency"
-                ? `${Math.round(520 + rand() * 680)} ms`
-                : chk.slug === "start_delay"
-                  ? `${Math.round(14 + rand() * 48)} min`
-                  : `${Math.round((2 + rand() * 9) * 10) / 10}%`
+        const checkLevel = c === 0 && level === "critical" ? "critical" : "warn"
+        const value = readingOver(chk.slug, checkLevel, rand())
+        if (chk.slug === "error_rate") errorRate = value
+        if (chk.slug === "p95_latency") slowP95 = value
+        const reading = withCheckUnit(chk.slug, value)
         firedChecks.push({
           slug: chk.slug,
           label: chk.name,
-          level: c === 0 && level === "critical" ? "critical" : "warn",
+          level: checkLevel,
           reading,
-          threshold: c === 0 && level === "critical" ? "> 5.0% crit" : "> 2.0% warn",
-          summary: `${chk.name} exceeded policy threshold (${reading}) on ${service} in ${region}.`,
+          threshold: limitText(chk.slug, checkLevel),
+          summary: `${chk.name} went over its limit (${reading}) on ${service} in ${region}.`,
           payloadJson: JSON.stringify(
             {
               check: chk.slug,
               service,
               region,
               observed: reading,
-              baseline_14d: "1.12%",
+              limit: limitText(chk.slug, checkLevel),
               partitions_affected: Math.min(partitions, 1 + c),
               sample_trace_id: `tr_${region.toLowerCase()}_${String(9000 + i * 7 + c)}`,
             },
@@ -722,27 +849,38 @@ function buildInitialFleetState(): FleetState {
       }
     }
 
-    const shards: ExecutionShard[] = Array.from({ length: partitions }, (_, p) => {
-      const shardStatus: FleetLevel =
-        level === "critical" && p === 0
-          ? "critical"
-          : level === "warn" && p === partitions - 1
-            ? "warn"
-            : "ok"
-      return {
-        id: `sh-${i + 1}-${p + 1}`,
-        partition: p + 1,
-        host: `${region.toLowerCase()}-node-${String((i + p) % 18 + 1).padStart(2, "0")}`,
-        status: shardStatus,
-        records: Math.max(0, Math.round(records / partitions + (rand() - 0.5) * 400)),
-        errorRate:
-          shardStatus === "critical"
-            ? errorRate
-            : Math.round(rand() * 1.1 * 100) / 100,
-        durationSec: Math.max(12, Math.round(durationSec * (0.82 + rand() * 0.35))),
-        p95Ms: Math.round(110 + rand() * (shardStatus === "critical" ? 780 : 240)),
+    // One shard carries the trouble. The shards add up to the execution:
+    // their records to its records, their error rates to its error rate.
+    const badShard =
+      level === "critical" ? 0 : level === "warn" ? partitions - 1 : -1
+    const errorsFired = errorRate !== calmRate
+    const shards: ExecutionShard[] = Array.from(
+      { length: partitions },
+      (_, p) => {
+        const bad = p === badShard
+        const share = Math.floor(records / partitions)
+        const shardRate = !errorsFired
+          ? errorRate
+          : bad
+            ? errorRate * (1 + (partitions - 1) * 0.9)
+            : errorRate * 0.1
+        return {
+          id: `sh-${i + 1}-${p + 1}`,
+          partition: p + 1,
+          host: `${region.toLowerCase()}-node-${String(((i + p) % 18) + 1).padStart(2, "0")}`,
+          status: bad ? level : "ok",
+          records: p === 0 ? records - share * (partitions - 1) : share,
+          errorRate: Math.round(shardRate * 100) / 100,
+          // Shards run side by side: the slowest is the execution's duration.
+          durationSec:
+            p === Math.max(0, badShard)
+              ? durationSec
+              : Math.max(12, Math.round(durationSec * (0.62 + rand() * 0.35))),
+          p95Ms:
+            bad && slowP95 !== null ? slowP95 : Math.round(110 + rand() * 240),
+        }
       }
-    })
+    )
 
     const key = `run-${String(240 - i).padStart(4, "0")}`
     executions.push({
@@ -789,7 +927,9 @@ function buildInitialFleetState(): FleetState {
   for (let i = 0; i < 36; i++) {
     const grp = groups[i % groups.length]
     const region: FleetRegion =
-      grp.region === "ALL" ? FLEET_REGIONS[i % FLEET_REGIONS.length] : grp.region
+      grp.region === "ALL"
+        ? FLEET_REGIONS[i % FLEET_REGIONS.length]
+        : grp.region
     const service = `${SERVICE_PREFIXES[i % SERVICE_PREFIXES.length]}_${SERVICE_SUFFIXES[i % SERVICE_SUFFIXES.length]}`
     const kind = grp.serviceKinds[i % grp.serviceKinds.length] ?? "worker"
     const level: FleetLevel =
@@ -798,13 +938,18 @@ function buildInitialFleetState(): FleetState {
     const days: DayHealthCell[] = Array.from({ length: 30 }, (_, d) => {
       const daysAgo = 29 - d
       const r = rand()
+      // Today's day is the stream's level now.
+      const now = daysAgo === 0
       const crit =
         level === "critical" && daysAgo < 3
           ? 2 + Math.floor(r * 3)
-          : r < 0.08
+          : !now && r < 0.08
             ? 1
             : 0
-      const warn = crit === 0 && r < 0.25 ? 1 + Math.floor(r * 3) : 0
+      const warn =
+        crit === 0 && (now ? level === "warn" : r < 0.25)
+          ? 1 + Math.floor(r * 3)
+          : 0
       const total = 12 + Math.floor(r * 12)
       return {
         date: dateOffset(daysAgo),
@@ -815,17 +960,51 @@ function buildInitialFleetState(): FleetState {
       }
     })
 
+    const records24h = Math.round(45_000 + rand() * 290_000)
+    const errorRate24h =
+      level === "critical"
+        ? Math.round((5.8 + rand() * 6) * 100) / 100
+        : level === "warn"
+          ? Math.round((2.1 + rand() * 1.8) * 100) / 100
+          : Math.round(rand() * 0.5 * 100) / 100
+    const p95Ms = Math.round(140 + rand() * (level === "critical" ? 560 : 210))
+
+    // The last day of the trend is the last 24 hours: the same three figures.
     const trend = Array.from({ length: 14 }, (_, d) => {
       const daysAgo = 13 - d
-      const spike = level === "critical" && daysAgo <= 1
+      const base = {
+        day: dateOffset(daysAgo),
+        threshold: 5.0,
+      }
+      if (daysAgo === 0)
+        return {
+          ...base,
+          records: records24h,
+          errorRate: errorRate24h,
+          latencyMs: p95Ms,
+        }
+      const spike = level === "critical" && daysAgo === 1
       return {
-        day: dateOffset(daysAgo).slice(5),
-        records: Math.round((spike ? 4200 : 12_500) + rand() * 5200),
-        errorRate: Math.round((spike ? 6.4 + rand() * 4 : 0.4 + rand() * 1.4) * 100) / 100,
-        latencyMs: Math.round((spike ? 580 : 185) + rand() * 160),
-        threshold: 4.0,
+        ...base,
+        records: Math.round(
+          records24h *
+            (level === "critical" && !spike
+              ? 2.1 + rand() * 0.5
+              : 0.86 + rand() * 0.24)
+        ),
+        errorRate: spike
+          ? Math.round(errorRate24h * 88) / 100
+          : Math.round((0.4 + rand() * 1.4) * 100) / 100,
+        latencyMs: spike
+          ? Math.round(p95Ms * 0.92)
+          : Math.round(Math.min(p95Ms, 320) * (0.8 + rand() * 0.25)),
       }
     })
+
+    // What fired is what the calendar shows.
+    const criticalFires = days.reduce((sum, cell) => sum + cell.critical, 0)
+    const warnFires = days.reduce((sum, cell) => sum + cell.warn, 0)
+    const latencyFires = Math.ceil(warnFires * 0.6)
 
     streams.push({
       id: `str-${String(i + 1).padStart(3, "0")}`,
@@ -842,25 +1021,28 @@ function buildInitialFleetState(): FleetState {
           : level === "warn"
             ? Math.round((90 + rand() * 5) * 10) / 10
             : Math.round((97.5 + rand() * 2.4) * 10) / 10,
-      records24h: Math.round(45_000 + rand() * 290_000),
-      errorRate24h:
-        level === "critical"
-          ? Math.round((5.8 + rand() * 6) * 100) / 100
-          : level === "warn"
-            ? Math.round((1.9 + rand() * 2) * 100) / 100
-            : Math.round(rand() * 0.5 * 100) / 100,
-      p95Ms: Math.round(140 + rand() * (level === "critical" ? 560 : 210)),
+      records24h,
+      errorRate24h,
+      p95Ms,
       baselineVersion: `v${12 + (i % 9)}`,
       baselineResetAt: isoOffset(1440 * (2 + (i % 10))),
       days,
       trend,
-      topChecks: [
-        { label: "Error rate", count: level === "critical" ? 9 : 2, level: "critical" },
-        { label: "P95 latency", count: 4 + (i % 5), level: "warn" },
-        { label: "Record volume drop", count: 1 + (i % 4), level: "warn" },
-      ],
+      topChecks: (
+        [
+          { label: "Error rate", count: criticalFires, level: "critical" },
+          { label: "p95 latency", count: latencyFires, level: "warn" },
+          {
+            label: "Record volume drop",
+            count: warnFires - latencyFires,
+            level: "warn",
+          },
+        ] satisfies ReportStream["topChecks"]
+      ).filter((check) => check.count > 0),
     })
   }
+
+  syncGroupFigures(groups, streams)
 
   // 72 Schedules (7x24 UTC heatmap)
   const schedules: FleetSchedule[] = Array.from({ length: 72 }, (_, i) => {
@@ -869,43 +1051,70 @@ function buildInitialFleetState(): FleetState {
     const kind = SERVICE_KINDS[i % SERVICE_KINDS.length]
     const hourUtc = (i * 5 + (i % 3) * 2) % 24
     const minute = (i * 15) % 60
-    const isWeekdayOnly = i % 3 === 0
-    const dayOfWeek = isWeekdayOnly ? [1, 2, 3, 4, 5] : [0, 1, 2, 3, 4, 5, 6]
-    const cron = isWeekdayOnly
-      ? `${minute} ${hourUtc} * * 1-5`
-      : i % 5 === 0
-        ? `*/30 * * * *`
-        : `${minute} ${hourUtc} * * *`
+    const [dayOfWeek, cronDays, rhythm, intervalLabel] =
+      i % 3 === 0
+        ? ([[1, 2, 3, 4, 5], "1-5", "weekdays", "Mon–Fri"] as const)
+        : i % 5 === 0
+          ? ([[1], "1", "weekly", "Mondays"] as const)
+          : ([[0, 1, 2, 3, 4, 5, 6], "*", "daily", "Daily"] as const)
 
     return {
       id: `sch-${String(i + 1).padStart(3, "0")}`,
-      name: `${service} (${isWeekdayOnly ? "weekdays" : "daily"})`,
+      name: `${service} (${rhythm})`,
       service,
       region,
       kind,
-      cron,
-      intervalLabel: i % 5 === 0 ? "Every 30m" : isWeekdayOnly ? "Mon–Fri" : "Daily",
+      cron: `${minute} ${hourUtc} * * ${cronDays}`,
+      intervalLabel,
       enabled: i % 11 !== 0,
-      nextRunAt: new Date(NOW_MS + (15 + i * 22) * 60_000).toISOString(),
-      lastStatus:
-        i % 13 === 0 ? "critical" : i % 6 === 0 ? "warn" : "ok",
+      nextRunAt: nextStart(dayOfWeek, hourUtc, minute),
+      lastStatus: i % 13 === 0 ? "critical" : i % 6 === 0 ? "warn" : "ok",
       avgDurationSec: Math.round(45 + rand() * 1400),
-      dayOfWeek,
+      dayOfWeek: [...dayOfWeek],
       hourUtc,
     }
   })
 
   // 1,200 Live Telemetry rows for the Live stream table
-  const telemetryMessages = [
-    "Partition checkpoint committed to object store",
-    "Batch validation passed with zero schema rejects",
-    "Upstream timeout on replica pool — switched to fallback",
-    "Retry budget exceeded threshold; routed message to DLQ",
-    "Watermark advanced cleanly across consumer group",
-    "Rate limiter smoothed burst traffic on edge gateway",
-    "Circuit breaker half-open probe succeeded",
-    "Cold-start worker joined pool and warmed caches",
-  ]
+  // What happened decides the level: a message always has the same one.
+  const telemetryMessages: Record<
+    StreamSeverity,
+    { message: string; code: number }[]
+  > = {
+    ok: [
+      { message: "Partition checkpoint committed to object store", code: 200 },
+      {
+        message: "Batch validation passed with zero schema rejects",
+        code: 200,
+      },
+      {
+        message: "Watermark advanced cleanly across consumer group",
+        code: 200,
+      },
+      { message: "Cold-start worker joined pool and warmed caches", code: 200 },
+    ],
+    info: [
+      {
+        message: "Rate limiter smoothed burst traffic on edge gateway",
+        code: 200,
+      },
+      { message: "Circuit breaker half-open probe succeeded", code: 200 },
+    ],
+    warn: [
+      {
+        message: "Upstream timeout on replica pool, switched to fallback",
+        code: 504,
+      },
+      {
+        message: "Retry budget exceeded threshold; routed message to DLQ",
+        code: 429,
+      },
+    ],
+    danger: [
+      { message: "All replicas unreachable, batch abandoned", code: 503 },
+      { message: "Partition write failed after 3 retries", code: 500 },
+    ],
+  }
   const telemetry: LiveTelemetryRow[] = Array.from({ length: 1200 }, (_, i) => {
     const r = rand()
     const severity: StreamSeverity =
@@ -919,14 +1128,8 @@ function buildInitialFleetState(): FleetState {
           ? 280 + rand() * 480
           : 18 + rand() * 190
     )
-    const code =
-      severity === "danger"
-        ? i % 2 === 0
-          ? 503
-          : 500
-        : severity === "warn"
-          ? 429
-          : 200
+    const pool = telemetryMessages[severity]
+    const { message, code } = pool[i % pool.length]
     return {
       id: `tel-${String(1200 - i).padStart(4, "0")}`,
       at: new Date(NOW_MS - i * 4_500).toISOString(),
@@ -936,7 +1139,7 @@ function buildInitialFleetState(): FleetState {
       traceId: `tr_${(0x100000 + i * 7919).toString(16).slice(0, 8)}`,
       latencyMs,
       code,
-      message: telemetryMessages[i % telemetryMessages.length],
+      message,
       payload: JSON.stringify(
         {
           trace_id: `tr_${(0x100000 + i * 7919).toString(16).slice(0, 8)}`,
@@ -963,10 +1166,21 @@ function buildInitialFleetState(): FleetState {
   ]
   const engineEvents: EngineEventRow[] = Array.from({ length: 120 }, (_, i) => {
     const kind = eventKinds[i % eventKinds.length]
-    const region = FLEET_REGIONS[i % FLEET_REGIONS.length]
-    const severity: StreamSeverity =
-      i % 15 === 0 ? "danger" : i % 5 === 0 ? "warn" : i % 2 === 0 ? "info" : "ok"
     const grp = groups[i % groups.length]
+    // Most engine events are routine; some warn and a few fail. The detail
+    // below says which.
+    const severity: StreamSeverity =
+      i % 13 === 0
+        ? "danger"
+        : i % 6 === 0
+          ? "warn"
+          : kind === "baseline_reset" || kind === "alert_sent"
+            ? "info"
+            : "ok"
+    const region =
+      grp.region === "ALL"
+        ? FLEET_REGIONS[i % FLEET_REGIONS.length]
+        : grp.region
     return {
       id: `ev-${String(120 - i).padStart(3, "0")}`,
       at: isoOffset(4 + i * 11),
@@ -974,28 +1188,11 @@ function buildInitialFleetState(): FleetState {
       severity,
       region,
       target: grp.name,
-      detail:
-        kind === "evaluation"
-          ? `Evaluated ${12 + (i % 20)} executions against ${grp.policyName}`
-          : kind === "policy_sync"
-            ? `Compiled inheritance tree for ${grp.policyName}`
-            : kind === "baseline_reset"
-              ? `Recomputed 14-day rolling baseline for ${grp.name}`
-              : kind === "alert_sent"
-                ? `Dispatched notification to ${grp.channels[0]}`
-                : `Re-evaluation job completed (${grp.matchedStreams} streams)`,
+      detail: engineDetail(kind, severity, grp, 12 + (i % 20)),
       durationMs: Math.round(14 + rand() * 820),
     }
   })
 
-  const auditActions: AuditLogRow["action"][] = [
-    "update",
-    "create",
-    "pause",
-    "resume",
-    "reset_baseline",
-    "delete",
-  ]
   const auditResources: AuditLogRow["resourceType"][] = [
     "group",
     "policy",
@@ -1003,26 +1200,68 @@ function buildInitialFleetState(): FleetState {
     "schedule",
     "settings",
   ]
+  const auditActions: AuditLogRow["action"][] = [
+    "update",
+    "pause",
+    "resume",
+    "create",
+  ]
   const auditLogs: AuditLogRow[] = Array.from({ length: 60 }, (_, i) => {
-    const action = auditActions[i % auditActions.length]
     const resourceType = auditResources[i % auditResources.length]
+    const turn = Math.floor(i / auditResources.length)
     const grp = groups[i % groups.length]
     const pol = policies[i % policies.length]
+    const stream = streams[i % streams.length]
+    const schedule = schedules[i % schedules.length]
+    const action = auditActions[turn % auditActions.length]
+    const verb = {
+      update: "Updated",
+      pause: "Paused",
+      resume: "Resumed",
+      create: "Created",
+      delete: "Deleted",
+      reset_baseline: "Reset",
+    }[action]
+    // The action, the ID and the sentence are about the same thing.
+    const what: Pick<AuditLogRow, "action" | "resourceId" | "summary"> =
+      resourceType === "group"
+        ? {
+            action,
+            resourceId: grp.id,
+            summary: `${verb} alert group ${grp.name}`,
+          }
+        : resourceType === "policy"
+          ? {
+              action: "update",
+              resourceId: pol.id,
+              summary: `Adjusted check thresholds on ${pol.name}`,
+            }
+          : resourceType === "execution"
+            ? {
+                action: "reset_baseline",
+                resourceId: stream.id,
+                summary: `Reset rolling baseline for ${stream.name} to ${stream.baselineVersion}`,
+              }
+            : resourceType === "schedule"
+              ? {
+                  action: action === "create" ? "create" : "update",
+                  resourceId: schedule.id,
+                  summary:
+                    action === "create"
+                      ? `Created schedule ${schedule.name}`
+                      : `Updated cron slot for ${schedule.name}`,
+                }
+              : {
+                  action: "update",
+                  resourceId: "workspace",
+                  summary: "Updated workspace settings",
+                }
     return {
       id: `aud-${String(60 - i).padStart(3, "0")}`,
       at: isoOffset(9 + i * 27),
       actor: ITEM_OWNERS[i % ITEM_OWNERS.length],
-      action,
       resourceType,
-      resourceId: resourceType === "policy" ? pol.id : grp.id,
-      summary:
-        resourceType === "policy"
-          ? `Adjusted check thresholds on ${pol.name}`
-          : resourceType === "group"
-            ? `${action === "pause" ? "Paused" : action === "resume" ? "Resumed" : "Updated"} alert group ${grp.name}`
-            : resourceType === "schedule"
-              ? `Updated cron slot for ${schedules[i % schedules.length].service}`
-              : `Recorded ${action.replace("_", " ")} on ${resourceType}`,
+      ...what,
     }
   })
 
@@ -1039,17 +1278,17 @@ function buildInitialFleetState(): FleetState {
   }
 }
 
-const g = globalThis as typeof globalThis & { __ashyFleetStore?: FleetState }
+const g = globalThis as typeof globalThis & { __ashyFleetStore2?: FleetState }
 
 function getStore(): FleetState {
-  if (!g.__ashyFleetStore) {
-    g.__ashyFleetStore = buildInitialFleetState()
+  if (!g.__ashyFleetStore2) {
+    g.__ashyFleetStore2 = buildInitialFleetState()
   }
-  return g.__ashyFleetStore
+  return g.__ashyFleetStore2
 }
 
 export function resetFleetStore(): void {
-  g.__ashyFleetStore = buildInitialFleetState()
+  g.__ashyFleetStore2 = buildInitialFleetState()
 }
 
 export function listExecutions(params: {
@@ -1057,6 +1296,8 @@ export function listExecutions(params: {
   level?: string
   region?: string
   group?: string
+  /** "all": an execution must be in every picked group; default any of them. */
+  groupMatch?: string
   source?: string
   unjudged?: boolean
   sort?: string
@@ -1066,35 +1307,29 @@ export function listExecutions(params: {
 }): ExecutionListResponse {
   const { executions } = getStore()
   const q = (params.q ?? "").trim().toLowerCase()
-  const levels = (params.level ?? "").split(",").filter(Boolean)
-  const regions = (params.region ?? "").split(",").filter(Boolean)
-  const group = (params.group ?? "").trim()
-  const source = (params.source ?? "").trim()
 
-  // Everything but the level filter: the Level facet counts what each level
-  // would add, so ticking one level does not zero (and disable) the others.
-  const besidesLevel = executions.filter((ex) => {
+  const found = executions.filter((ex) => {
     if (q) {
-      const hay = `${ex.key} ${ex.service} ${ex.region} ${ex.groupNames.join(" ")}`.toLowerCase()
+      const hay =
+        `${ex.key} ${ex.service} ${ex.region} ${ex.groupNames.join(" ")}`.toLowerCase()
       if (!hay.includes(q)) return false
     }
-    if (regions.length > 0 && !regions.includes(ex.region)) return false
-    if (group && !ex.groupIds.includes(group)) return false
-    if (source && ex.source !== source) return false
     if (params.unjudged && !ex.unjudged) return false
     return true
   })
-  let filtered =
-    levels.length > 0
-      ? besidesLevel.filter((ex) => levels.includes(ex.level))
-      : besidesLevel
+  const { rows, counts } = facet(found, {
+    level: { picked: picksOf(params.level), of: (ex) => ex.level },
+    region: { picked: picksOf(params.region), of: (ex) => ex.region },
+    source: { picked: picksOf(params.source), of: (ex) => ex.source },
+    group: {
+      picked: picksOf(params.group),
+      of: (ex) => ex.groupIds,
+      match: params.groupMatch === "all" ? "all" : "any",
+    },
+  })
+  let filtered = rows
 
-  const totals = {
-    critical: besidesLevel.filter((e) => e.level === "critical").length,
-    warn: besidesLevel.filter((e) => e.level === "warn").length,
-    ok: besidesLevel.filter((e) => e.level === "ok").length,
-    pending: besidesLevel.filter((e) => e.level === "pending").length,
-  }
+  const totals = { critical: 0, warn: 0, ok: 0, pending: 0, ...counts.level }
 
   const dir = params.dir === "asc" ? 1 : -1
   const sort = params.sort ?? "firedAt"
@@ -1119,6 +1354,7 @@ export function listExecutions(params: {
     page,
     pageSize,
     totals,
+    facets: counts,
   }
 }
 
@@ -1171,15 +1407,16 @@ export function listGroups(params?: {
 }): AlertGroup[] {
   const { groups } = getStore()
   const q = (params?.q ?? "").trim().toLowerCase()
-  const statuses = (params?.status ?? "").split(",").filter(Boolean)
-  const region = (params?.region ?? "").trim()
+  const statuses = picksOf(params?.status)
+  const regions = picksOf(params?.region)
   return groups.filter((g) => {
     if (q) {
-      const hay = `${g.name} ${g.description} ${g.policyName} ${g.owner}`.toLowerCase()
+      const hay =
+        `${g.name} ${g.description} ${g.policyName} ${g.owner}`.toLowerCase()
       if (!hay.includes(q)) return false
     }
     if (statuses.length > 0 && !statuses.includes(g.status)) return false
-    if (region && g.region !== region) return false
+    if (regions.length > 0 && !regions.includes(g.region)) return false
     return true
   })
 }
@@ -1198,19 +1435,28 @@ export function createGroup(
   }
   const store = getStore()
   const policyId =
-    typeof body.policyId === "string" && store.policies.some((p) => p.id === body.policyId)
+    typeof body.policyId === "string" &&
+    store.policies.some((p) => p.id === body.policyId)
       ? body.policyId
       : "pol-base"
   const policy = store.policies.find((p) => p.id === policyId)!
-  const id = `grp-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 24)}-${store.groups.length + 1}`
+  const id = `grp-${name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .slice(0, 24)}-${store.groups.length + 1}`
   const group: AlertGroup = {
     id,
     name,
-    description: typeof body.description === "string" ? body.description.trim() : "",
+    description:
+      typeof body.description === "string" ? body.description.trim() : "",
     status:
-      body.status === "paused" || body.status === "active" ? body.status : "active",
+      body.status === "paused" || body.status === "active"
+        ? body.status
+        : "active",
     region:
-      body.region === "US-EAST" || body.region === "EU-WEST" || body.region === "AP-SOUTH"
+      body.region === "US-EAST" ||
+      body.region === "EU-WEST" ||
+      body.region === "AP-SOUTH"
         ? body.region
         : "ALL",
     policyId,
@@ -1227,16 +1473,23 @@ export function createGroup(
     excludedServices: Array.isArray(body.excludedServices)
       ? body.excludedServices.filter((s): s is string => typeof s === "string")
       : [],
-    expiresAt: typeof body.expiresAt === "string" && body.expiresAt ? body.expiresAt : null,
-    matchedStreams: 4,
+    expiresAt:
+      typeof body.expiresAt === "string" && body.expiresAt
+        ? body.expiresAt
+        : null,
+    // No stream has been matched to a new group yet.
+    matchedStreams: 0,
     openIncidents: 0,
     healthPct: 100,
     updatedAt: DEMO_NOW,
-    reEvalJob: { id: `job-${id}`, progress: 100, status: "idle", startedAt: null },
+    reEvalJob: {
+      id: `job-${id}`,
+      progress: 100,
+      status: "idle",
+      startedAt: null,
+    },
   }
   store.groups.unshift(group)
-  policy.groupIds.push(group.id)
-  policy.groupNames.push(group.name)
   store.auditLogs.unshift({
     id: `aud-${Date.now()}`,
     at: DEMO_NOW,
@@ -1253,19 +1506,27 @@ export function updateGroup(
   id: string,
   body: Record<string, unknown>,
   actor: string
-): { ok: true; group: AlertGroup } | { ok: false; status: number; detail: string } {
+):
+  | { ok: true; group: AlertGroup }
+  | { ok: false; status: number; detail: string } {
   const store = getStore()
   const group = store.groups.find((g) => g.id === id)
   if (!group) return { ok: false, status: 404, detail: "Group not found." }
   if (typeof body.name === "string") {
     const trimmed = body.name.trim()
     if (trimmed.length < 2) {
-      return { ok: false, status: 422, detail: "Group name must be at least 2 characters." }
+      return {
+        ok: false,
+        status: 422,
+        detail: "Group name must be at least 2 characters.",
+      }
     }
     group.name = trimmed
   }
-  if (typeof body.description === "string") group.description = body.description.trim()
-  if (body.status === "active" || body.status === "paused") group.status = body.status
+  if (typeof body.description === "string")
+    group.description = body.description.trim()
+  if (body.status === "active" || body.status === "paused")
+    group.status = body.status
   if (
     body.region === "ALL" ||
     body.region === "US-EAST" ||
@@ -1281,9 +1542,12 @@ export function updateGroup(
       group.policyName = policy.name
     }
   }
-  if (typeof body.owner === "string" && body.owner.trim()) group.owner = body.owner.trim()
+  if (typeof body.owner === "string" && body.owner.trim())
+    group.owner = body.owner.trim()
   if (Array.isArray(body.channels)) {
-    group.channels = body.channels.filter((c): c is string => typeof c === "string")
+    group.channels = body.channels.filter(
+      (c): c is string => typeof c === "string"
+    )
   }
   if (Array.isArray(body.serviceKinds)) {
     group.serviceKinds = body.serviceKinds.filter((k): k is ServiceKind =>
@@ -1306,7 +1570,10 @@ export function updateGroup(
   return { ok: true, group }
 }
 
-export function triggerGroupReEval(id: string, actor: string): AlertGroup | null {
+export function triggerGroupReEval(
+  id: string,
+  actor: string
+): AlertGroup | null {
   const store = getStore()
   const group = store.groups.find((g) => g.id === id)
   if (!group) return null
@@ -1368,12 +1635,23 @@ export function bulkGroupStatus(
   return { updated }
 }
 
+/** The groups a policy is on, read from the groups: they move and get renamed. */
+function withItsGroups(policy: FleetPolicy): FleetPolicy {
+  const attached = getStore().groups.filter((g) => g.policyId === policy.id)
+  return {
+    ...policy,
+    groupIds: attached.map((g) => g.id),
+    groupNames: attached.map((g) => g.name),
+  }
+}
+
 export function listPolicies(): FleetPolicy[] {
-  return getStore().policies
+  return getStore().policies.map(withItsGroups)
 }
 
 export function getPolicy(id: string): FleetPolicy | undefined {
-  return getStore().policies.find((p) => p.id === id)
+  const policy = getStore().policies.find((p) => p.id === id)
+  return policy && withItsGroups(policy)
 }
 
 export function updatePolicyEntry(
@@ -1387,19 +1665,31 @@ export function updatePolicyEntry(
   if (!policy) return null
   const entry = policy.entries.find((e) => e.checkSlug === checkSlug)
   if (!entry) return null
-  if (body.mode === "strict" || body.mode === "warn" || body.mode === "disabled") {
+  if (
+    body.mode === "strict" ||
+    body.mode === "warn" ||
+    body.mode === "disabled"
+  ) {
     entry.mode = body.mode
   }
-  if (typeof body.warnThreshold === "number" && Number.isFinite(body.warnThreshold)) {
+  if (
+    typeof body.warnThreshold === "number" &&
+    Number.isFinite(body.warnThreshold)
+  ) {
     entry.warnThreshold = body.warnThreshold
   }
-  if (typeof body.criticalThreshold === "number" && Number.isFinite(body.criticalThreshold)) {
+  if (
+    typeof body.criticalThreshold === "number" &&
+    Number.isFinite(body.criticalThreshold)
+  ) {
     entry.criticalThreshold = body.criticalThreshold
   }
   entry.overridden = true
   entry.inheritedFrom = null
   policy.ownOverrides = policy.entries.filter((e) => e.overridden).length
-  policy.enabledCount = policy.entries.filter((e) => e.mode !== "disabled").length
+  policy.enabledCount = policy.entries.filter(
+    (e) => e.mode !== "disabled"
+  ).length
   policy.updatedAt = DEMO_NOW
   store.auditLogs.unshift({
     id: `aud-${Date.now()}`,
@@ -1431,7 +1721,9 @@ export function getReportsHub(): {
   const { groups, streams } = getStore()
   const summaries: ReportGroupSummary[] = groups.map((g) => {
     const memberStreams = streams.filter((s) => s.groupId === g.id)
-    const criticalStreams = memberStreams.filter((s) => s.level === "critical").length
+    const criticalStreams = memberStreams.filter(
+      (s) => s.level === "critical"
+    ).length
     const warnStreams = memberStreams.filter((s) => s.level === "warn").length
     const okStreams = memberStreams.filter((s) => s.level === "ok").length
     return {
@@ -1445,11 +1737,14 @@ export function getReportsHub(): {
       warnStreams,
       okStreams,
       healthPct: g.healthPct,
-      days: memberStreams[0]?.days.slice(-14) ?? [],
+      days: mergeDays(memberStreams).slice(-14),
     }
   })
 
-  const counts = new Map<string, { label: string; count: number; level: "critical" | "warn" }>()
+  const counts = new Map<
+    string,
+    { label: string; count: number; level: "critical" | "warn" }
+  >()
   for (const s of streams) {
     for (const c of s.topChecks) {
       const prev = counts.get(c.label)
@@ -1459,12 +1754,7 @@ export function getReportsHub(): {
   }
   const topChecks = [...counts.values()].sort((a, b) => b.count - a.count)
 
-  const avgHealthPct =
-    streams.length > 0
-      ? Math.round(
-          (streams.reduce((sum, s) => sum + s.healthPct, 0) / streams.length) * 10
-        ) / 10
-      : 100
+  const avgHealthPct = average(streams.map((s) => s.healthPct))
 
   return {
     groups: summaries,
@@ -1491,7 +1781,7 @@ export function getGroupReport(groupId: string): {
   return {
     group,
     streams,
-    days: streams[0]?.days ?? [],
+    days: mergeDays(streams),
   }
 }
 
@@ -1509,7 +1799,13 @@ export function resetStreamBaseline(
   const nextNum = Number(stream.baselineVersion.replace(/\D+/g, "") || "1") + 1
   stream.baselineVersion = `v${nextNum}`
   stream.baselineResetAt = DEMO_NOW
-  if (stream.level === "critical") stream.level = "warn"
+  // A critical stream is measured anew: its figures ease with its level.
+  if (stream.level === "critical") {
+    stream.level = "warn"
+    stream.healthPct = Math.max(stream.healthPct, 90.4)
+    stream.errorRate24h = Math.min(stream.errorRate24h, 3.9)
+    syncGroupFigures(store.groups, store.streams)
+  }
   store.auditLogs.unshift({
     id: `aud-${Date.now()}`,
     at: DEMO_NOW,
@@ -1529,17 +1825,15 @@ export function listSchedules(params?: {
 }): { items: FleetSchedule[]; heatmap: ScheduleHeatmapCell[] } {
   const { schedules } = getStore()
   const q = (params?.q ?? "").trim().toLowerCase()
-  const region = (params?.region ?? "").trim()
-  const kind = (params?.kind ?? "").trim()
-
-  const items = schedules.filter((s) => {
-    if (q && !`${s.name} ${s.service} ${s.cron}`.toLowerCase().includes(q)) {
-      return false
+  const { rows: items } = facet(
+    schedules.filter(
+      (s) => !q || `${s.name} ${s.service} ${s.cron}`.toLowerCase().includes(q)
+    ),
+    {
+      region: { picked: picksOf(params?.region), of: (s) => s.region },
+      kind: { picked: picksOf(params?.kind), of: (s) => s.kind },
     }
-    if (region && s.region !== region) return false
-    if (kind && s.kind !== kind) return false
-    return true
-  })
+  )
 
   const grid = new Map<string, number>()
   for (const s of items) {
@@ -1565,8 +1859,8 @@ export function listTelemetry(params?: {
 }): { items: LiveTelemetryRow[]; total: number } {
   const { telemetry } = getStore()
   const q = (params?.q ?? "").trim().toLowerCase()
-  const severities = (params?.severity ?? "").split(",").filter(Boolean)
-  const region = (params?.region ?? "").trim()
+  const severities = picksOf(params?.severity)
+  const regions = picksOf(params?.region)
 
   const items = telemetry.filter((row) => {
     if (
@@ -1580,7 +1874,7 @@ export function listTelemetry(params?: {
     if (severities.length > 0 && !severities.includes(row.severity)) {
       return false
     }
-    if (region && row.region !== region) return false
+    if (regions.length > 0 && !regions.includes(row.region)) return false
     return true
   })
   return { items, total: items.length }
@@ -1592,26 +1886,38 @@ export function listSystemEvents(params: {
   severity?: string
   page?: number
   pageSize?: number
-}): { items: EngineEventRow[]; total: number; page: number; pageSize: number } {
+}): {
+  items: EngineEventRow[]
+  total: number
+  page: number
+  pageSize: number
+  facets: Record<"region" | "severity", Record<string, number>>
+} {
   const { engineEvents } = getStore()
   const q = (params.q ?? "").trim().toLowerCase()
-  const region = (params.region ?? "").trim()
-  const severity = (params.severity ?? "").trim()
 
-  const filtered = engineEvents.filter((ev) => {
-    if (q && !`${ev.target} ${ev.detail} ${ev.kind}`.toLowerCase().includes(q)) {
-      return false
+  const { rows: filtered, counts: facets } = facet(
+    engineEvents.filter(
+      (ev) =>
+        !q || `${ev.target} ${ev.detail} ${ev.kind}`.toLowerCase().includes(q)
+    ),
+    {
+      region: { picked: picksOf(params.region), of: (ev) => ev.region },
+      severity: { picked: picksOf(params.severity), of: (ev) => ev.severity },
     }
-    if (region && ev.region !== region) return false
-    if (severity && ev.severity !== severity) return false
-    return true
-  })
+  )
   const pageSize = Math.min(200, Math.max(10, Number(params.pageSize) || 10))
   const total = filtered.length
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
   const page = Math.min(totalPages, Math.max(1, Number(params.page) || 1))
   const start = (page - 1) * pageSize
-  return { items: filtered.slice(start, start + pageSize), total, page, pageSize }
+  return {
+    items: filtered.slice(start, start + pageSize),
+    total,
+    page,
+    pageSize,
+    facets,
+  }
 }
 
 export function listSystemAudit(params: {
@@ -1619,29 +1925,43 @@ export function listSystemAudit(params: {
   resourceType?: string
   page?: number
   pageSize?: number
-}): { items: AuditLogRow[]; total: number; page: number; pageSize: number } {
+}): {
+  items: AuditLogRow[]
+  total: number
+  page: number
+  pageSize: number
+  facets: Record<"resourceType", Record<string, number>>
+} {
   const { auditLogs } = getStore()
   const q = (params.q ?? "").trim().toLowerCase()
-  const resourceType = (params.resourceType ?? "").trim()
 
-  const filtered = auditLogs.filter((row) => {
-    if (
-      q &&
-      !`${row.actor} ${row.summary} ${row.resourceId} ${row.action}`
-        .toLowerCase()
-        .includes(q)
-    ) {
-      return false
+  const { rows: filtered, counts: facets } = facet(
+    auditLogs.filter(
+      (row) =>
+        !q ||
+        `${row.actor} ${row.summary} ${row.resourceId} ${row.action}`
+          .toLowerCase()
+          .includes(q)
+    ),
+    {
+      resourceType: {
+        picked: picksOf(params.resourceType),
+        of: (row) => row.resourceType,
+      },
     }
-    if (resourceType && row.resourceType !== resourceType) return false
-    return true
-  })
+  )
   const pageSize = Math.min(200, Math.max(10, Number(params.pageSize) || 10))
   const total = filtered.length
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
   const page = Math.min(totalPages, Math.max(1, Number(params.page) || 1))
   const start = (page - 1) * pageSize
-  return { items: filtered.slice(start, start + pageSize), total, page, pageSize }
+  return {
+    items: filtered.slice(start, start + pageSize),
+    total,
+    page,
+    pageSize,
+    facets,
+  }
 }
 
 export { CHANNELS as FLEET_CHANNELS }

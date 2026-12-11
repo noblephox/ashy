@@ -1,5 +1,73 @@
-import { PageSkeleton } from "@/components/kit/states"
+import { CardStack } from "@/components/kit/layout"
+import {
+  BLANK_LINE,
+  blank,
+  LoadingFigures,
+} from "@/app/demo/(ashy)/_components/loading-figures"
+import { PageSkeleton, SkeletonFigure } from "@/components/kit/states"
+import { StatusText } from "@/components/kit/status-badge"
+import { Skeleton } from "@/components/ui/skeleton"
+import { ChartCard } from "@/components/widgets/chart-card"
+import { KpiCard, KpiCardGrid } from "@/components/widgets/kpi-card"
 
+/** The overview's shape; every other section has its own loading.tsx. */
 export default function DemoLoading() {
-  return <PageSkeleton actions stats filters={false} rows={4} />
+  return (
+    <PageSkeleton actions>
+      <CardStack>
+        <KpiCardGrid>
+          <KpiCard
+            label="Total items"
+            value={<SkeletonFigure />}
+            caption={BLANK_LINE}
+          />
+          <KpiCard
+            label="Needs attention"
+            value={<SkeletonFigure />}
+            caption={BLANK_LINE}
+          />
+          <KpiCard
+            label="Requests / min"
+            value={<SkeletonFigure />}
+            caption={blank("−23.8% from 1,830 a day ago")}
+          />
+          <KpiCard
+            label="Errors / min"
+            value={<SkeletonFigure />}
+            caption={blank("+14.3% from 28 a day ago")}
+          />
+        </KpiCardGrid>
+        <LoadingFigures
+          figures={[
+            {
+              label: "Active rules",
+              value: "10 / 14",
+              note: "2 muted · 2 draft",
+            },
+            { label: "Unread alerts", value: "2", note: "1 critical" },
+            {
+              label: "Runtime",
+              value: (
+                <StatusText figure look={{ tone: "warn", label: "Degraded" }} />
+              ),
+              note: "4 items failed",
+            },
+            { label: "Avg CPU", value: "47%", note: "Highest 97%" },
+            { label: "Avg memory", value: "56%", note: "Highest 96%" },
+          ]}
+        />
+        <div className="grid gap-2 lg:grid-cols-3">
+          <ChartCard className="lg:col-span-2" title="Request throughput (24h)">
+            <Skeleton className="h-84" />
+          </ChartCard>
+          <ChartCard title="Items by category">
+            <Skeleton className="h-81.5" />
+          </ChartCard>
+        </div>
+        <ChartCard title="Fleet capacity">
+          <Skeleton className="h-32 sm:h-8" />
+        </ChartCard>
+      </CardStack>
+    </PageSkeleton>
+  )
 }

@@ -99,6 +99,23 @@ describe("Pass #14 kit bug fixes (GEN-90..GEN-93)", () => {
     expect(statGridList?.className).not.toContain("sm:grid-flow-col")
   })
 
+  it("Facts sets numbers in fixed-width digits, and words in their own", () => {
+    render(
+      <Facts
+        items={[
+          { label: "Region", value: "AP-SOUTH" },
+          { label: "Tier", value: "tier-3" },
+          { label: "Latency", value: "270 ms" },
+          { label: "Invoice", value: "$1,240.50" },
+        ]}
+      />
+    )
+    for (const word of ["AP-SOUTH", "tier-3"])
+      expect(screen.getByText(word).className).not.toContain("tabular-nums")
+    for (const figure of ["270 ms", "$1,240.50"])
+      expect(screen.getByText(figure).className).toContain("tabular-nums")
+  })
+
   it("GEN-92: FILTER_BARE resets vertical padding with py-0", () => {
     expect(FILTER_BARE.split(/\s+/)).toContain("py-0")
   })

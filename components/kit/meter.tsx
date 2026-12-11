@@ -6,7 +6,9 @@ import { cn } from "@/lib/utils"
 /**
  * Usage against a ceiling: in-flight vs concurrency limit, pool size vs
  * target, a stability score. The bar is the point; a number alone does not
- * say how close to saturated it is.
+ * say how close to saturated it is. The bar is grey, like a BarList's, and
+ * coloured only from `warnAt`: never the theme's own colour, which in a red
+ * or orange theme would read as an alarm.
  */
 export function Meter({
   label,
@@ -38,6 +40,8 @@ export function Meter({
   const safeMax = max > 0 ? max : 1
   const fraction = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0
   const hot = max > 0 && value / max >= warnAt
+  // Out of 100 it is a percentage: "47%" says what "47/100" does.
+  const ofHundred = max === 100 && !format
   const valueNow = max > 0 ? Math.min(Math.max(value, 0), max) : 0
   const fillScale = max > 0 && value > 0 ? Math.max(fraction, 0.04) : 0
 
@@ -55,7 +59,7 @@ export function Meter({
       >
         <span
           id={id}
-          className="min-w-8 max-w-16 shrink-0 truncate text-[11px] leading-4 text-muted-foreground"
+          className="min-w-8 max-w-16 shrink-0 truncate text-xs leading-4 text-muted-foreground"
         >
           {label}
         </span>
@@ -71,15 +75,15 @@ export function Meter({
           <div
             className={cn(
               "h-full origin-left rounded-full transition-transform",
-              hot ? "bg-warn" : "bg-primary"
+              hot ? "bg-warn" : "bg-muted-foreground/60"
             )}
             style={{ transform: `scaleX(${fillScale})` }}
           />
         </div>
         <span
           className={cn(
-            "min-w-8 shrink-0 text-right text-[11px] leading-4 tabular-nums",
-            hot ? "font-medium text-warn-fg" : "text-foreground"
+            "min-w-8 shrink-0 text-right text-xs leading-4 font-medium tabular-nums",
+            hot ? "text-warn-fg" : "text-foreground"
           )}
         >
           {inlineValue}
@@ -91,14 +95,16 @@ export function Meter({
   return (
     <div data-slot="meter" className={cn("grid gap-1.5", className)}>
       <div className="flex items-center justify-between gap-2 text-sm">
-        <span id={id} className="truncate">
+        <span id={id} className="truncate font-medium">
           {label}
         </span>
         <span className="shrink-0 tabular-nums">
-          <span className={cn(hot && "font-medium text-warn-fg")}>
-            {fmt(value)}
+          <span className={cn("font-medium", hot && "text-warn-fg")}>
+            {ofHundred ? `${Math.round(value)}%` : fmt(value)}
           </span>
-          <span className="text-muted-foreground">/{fmt(max)}</span>
+          {ofHundred ? null : (
+            <span className="text-muted-foreground">/{fmt(max)}</span>
+          )}
         </span>
       </div>
       <div
@@ -113,7 +119,7 @@ export function Meter({
         <div
           className={cn(
             "h-full origin-left rounded-full transition-transform",
-            hot ? "bg-warn" : "bg-primary"
+            hot ? "bg-warn" : "bg-muted-foreground/60"
           )}
           // A floor keeps a non-zero value visible.
           style={{ transform: `scaleX(${fillScale})` }}
@@ -126,7 +132,8 @@ export function Meter({
 
 /**
  * Tight vertical stack (`gap-1`) for paired `<Meter variant="inline" />` bars
- * (e.g. CPU + Mem) inside table cells without inflating row height.
+ * (e.g. CPU + Memory) inside table cells without inflating row height. The
+ * bars share their columns, so they start and end together.
  */
 export function MeterStack({
   className,
@@ -136,7 +143,10 @@ export function MeterStack({
   children: React.ReactNode
 }) {
   return (
-    <div data-slot="meter-stack" className={cn("grid min-w-0 gap-1", className)}>
+    <div data-slot="meter-stack" className={cn(
+        "grid min-w-0 grid-cols-[auto_minmax(1rem,1fr)_auto] gap-1 *:col-span-full *:grid *:grid-cols-subgrid",
+        className
+      )}>
       {children}
     </div>
   )

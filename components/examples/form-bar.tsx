@@ -1,39 +1,49 @@
 "use client"
 
-import { useState } from "react"
-
 import { FormBar } from "@/components/kit/form-bar"
+import { FormField } from "@/components/kit/form-layout"
+import { useFormState } from "@/components/kit/form-state"
 import { LeaveGuardDialog, useLeaveGuard } from "@/components/kit/leave-guard"
 import { Button } from "@/components/ui/button"
-import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 
 /**
  * An editor: a `<form>` that the save bar ends (Enter and ⌘S submit), the
- * guard asks before leaving.
+ * guard asks before leaving. The bar counts the form's changes and names the
+ * fields to fix.
  */
 export function FormBarExample() {
-  const [saved, setSaved] = useState("Quarterly report")
-  const [title, setTitle] = useState(saved)
-  const dirty = title !== saved
-  const guard = useLeaveGuard(dirty)
+  const { form, formRef } = useFormState(
+    { title: "Quarterly report" },
+    {
+      title: {
+        label: "Title",
+        check: (value) => (value.trim() ? null : "Enter a title"),
+      },
+    }
+  )
+  const guard = useLeaveGuard(form.dirty)
   return (
     <form
+      ref={formRef}
+      noValidate
       className="grid gap-6"
       onSubmit={(event) => {
         event.preventDefault()
-        if (dirty) setSaved(title)
+        if (form.check()) form.saveAs(form.draft)
       }}
     >
-      <Field className="max-w-md">
-        <FieldLabel htmlFor="report-title">Title</FieldLabel>
-        <Input
-          id="report-title"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-        />
-      </Field>
-      <FormBar status={dirty ? "1 unsaved change" : "No changes"}>
+      <FormField form={form} name="title" id="report-title">
+        {({ id, value, onChange, invalid }) => (
+          <Input
+            id={id}
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+            aria-invalid={invalid}
+          />
+        )}
+      </FormField>
+      <FormBar form={form}>
         <Button
           type="button"
           variant="outline"
@@ -41,16 +51,14 @@ export function FormBarExample() {
         >
           Cancel
         </Button>
-        {/* Primary only while there is something to save. */}
-        <Button
-          type="submit"
-          variant={dirty ? "default" : "outline"}
-          disabled={!dirty}
-        >
+        <Button type="submit" disabled={!form.dirty}>
           Save
         </Button>
       </FormBar>
-      <LeaveGuardDialog guard={guard} />
+      <LeaveGuardDialog
+        guard={guard}
+        changes={form.changes.map((change) => change.label)}
+      />
     </form>
   )
 }

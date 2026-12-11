@@ -6,10 +6,18 @@ import { cn } from "@/lib/utils"
 
 /**
  * A UTC timestamp as the panel prints it, with the exact ISO in a tooltip.
+ * Every date a reader sees outside an input goes through it, in the text's
+ * own font (no `font-mono`): tables, definition lists, cards. A date inside a
+ * string (a chart's axis, a summary) uses `slot` or `day` from lib/format,
+ * which read the same.
  *
- * - `slot` (default): "3 Nov 09:05", always date and time (one shape per column);
- * - `ago`: "4m ago" against the panel's `now` (AshyProvider);
- * - `day`: "3 Nov"; `stamp`: "2026-11-03 09:05:00Z".
+ * - `slot` (default): "03 Nov 09:05", always date and time (one shape per
+ *   column); a date that has no time ("2026-11-03") is "03 Nov";
+ * - `ago`: "4m ago" against the panel's `now` (AshyProvider), for what
+ *   changed lately;
+ * - `day`: "03 Nov", when the time does not matter;
+ * - `stamp`: "2026-11-03 09:05:00Z", only where it is matched against a log:
+ *   elsewhere the tooltip has it.
  *
  * Missing → "—" (or `empty`). `precision: "minute"` for a time known only to
  * the minute (a source that drops seconds): the tooltip then reads "09:05Z (to the

@@ -35,6 +35,7 @@ export default async function DemoExecutionsPage({
   const level = one("level") ?? ""
   const region = one("region") ?? ""
   const group = one("group") ?? ""
+  const groupMatch = one("groupMatch") ?? ""
   const source = one("source") ?? ""
   const unjudged = one("unjudged") === "1"
   const sortField = one("sort") || "firedAt"
@@ -47,6 +48,7 @@ export default async function DemoExecutionsPage({
       level: level || undefined,
       region: region || undefined,
       group: group || undefined,
+      groupMatch: groupMatch || undefined,
       source: source || undefined,
       unjudged,
       sort: sortField,
@@ -57,7 +59,7 @@ export default async function DemoExecutionsPage({
     serverFleetApi.groups(),
   ])
 
-  const initialQueryKey = `${q}|${level}|${region}|${group}|${source}|${unjudged ? "1" : ""}|${sortField}|${sortDir}|${page}|${initial.pageSize}`
+  const initialQueryKey = `${q}|${level}|${region}|${group}|${groupMatch}|${source}|${unjudged ? "1" : ""}|${sortField}|${sortDir}|${page}|${initial.pageSize}`
   const groupOptions = allGroups.map((g) => ({ value: g.id, label: g.name }))
 
   return (

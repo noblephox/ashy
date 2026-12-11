@@ -1,10 +1,10 @@
 import { Suspense } from "react"
 import { cookies } from "next/headers"
 
+import Loading from "@/app/demo/(ashy)/schedules/loading"
 import { SchedulesScreen } from "@/app/demo/(ashy)/_components/schedules-screen"
 import { SCHEDULES_TABLE_KEY } from "@/app/demo/_lib/fleet-entities"
 import { serverFleetApi } from "@/app/demo/_lib/fleet-server-api"
-import { PageSkeleton } from "@/components/kit/states"
 import {
   PAGE_SIZE_PREFS_COOKIE,
   readPageSizeFromCookie,
@@ -25,7 +25,7 @@ export default async function DemoSchedulesPage() {
   )
 
   return (
-    <Suspense fallback={<PageSkeleton actions filters rows={8} />}>
+    <Suspense fallback={<Loading />}>
       <SchedulesScreen
         initial={initial}
         initialPageSize={cookiePageSize ?? 20}

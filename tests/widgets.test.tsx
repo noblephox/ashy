@@ -5,7 +5,11 @@ import { fireEvent, render, screen } from "@testing-library/react"
 import { HomeIcon } from "lucide-react"
 import { describe, expect, it } from "vitest"
 
-import { chartColor, ChartKey } from "@/components/widgets/chart-card"
+import {
+  CHART_TONE,
+  chartColor,
+  ChartKey,
+} from "@/components/widgets/chart-card"
 import { Countdown } from "@/components/widgets/countdown"
 import { Delta } from "@/components/widgets/delta"
 import { ItemList } from "@/components/widgets/item-list"
@@ -52,8 +56,7 @@ describe("widgets", () => {
     )
     expect(screen.getByText("Sessions")).toBeInTheDocument()
     expect(screen.getByText("248.6k")).toBeInTheDocument()
-    expect(screen.getByText("243.5k")).toBeInTheDocument()
-    expect(screen.getByText("last 4 weeks")).toBeInTheDocument()
+    expect(screen.getByText(/243.5k · last 4 weeks/)).toBeInTheDocument()
   })
 
   it("a chart key lists each part with its figure and share", () => {
@@ -85,6 +88,13 @@ describe("widgets", () => {
       /^color-mix\(in oklch, var\(--foreground\) \d+%/
     )
     expect(chartColor(5)).toBe("var(--chart-value)")
+  })
+
+  it("a chart colours only what is wrong: normal is grey, info is the ink", () => {
+    expect(CHART_TONE.ok).toMatch(/var\(--muted-foreground\)/)
+    expect(CHART_TONE.info).toBe(chartColor(0))
+    expect(CHART_TONE.warn).toBe("var(--warn)")
+    expect(CHART_TONE.danger).toBe("var(--destructive)")
   })
 
   it("every chart widget hides the picture and says it in words", () => {

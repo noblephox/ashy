@@ -28,21 +28,32 @@ import {
 } from "@tanstack/react-table"
 
 import { BulkBar, tableHome } from "@/components/kit/bulk-bar"
+import { contentWidth } from "@/components/kit/cell-width"
 import {
   ColumnsContextMenu,
   TableFooter,
   TableStrip,
+  type ColumnsMenuPoint,
 } from "@/components/kit/columns-menu"
 import {
   DEFAULT_PAGE_SIZE_OPTIONS,
   PageSizeSelect,
   Pager,
 } from "@/components/kit/pager"
+import { cutTextTitles } from "@/components/kit/cut-text"
 import { RowAction, RowLink } from "@/components/kit/row-link"
-import { SelectCell, SelectHead } from "@/components/kit/row-select"
+import {
+  RowSelectContext,
+  SelectCell,
+  SelectHead,
+  useSelectSlide,
+} from "@/components/kit/row-select"
 import { SortHead } from "@/components/kit/sort-head"
 import {
+  buildColumnWidthCss,
   buildTableBudgetCss,
+  columnCellPx,
+  columnHeadPx,
   columnHeadStyle,
   columnWrapContentClass,
   parseLegacyResponsiveVisibility,
@@ -68,6 +79,7 @@ import {
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { usePageSizePref } from "@/hooks/use-page-size-pref"
 import { useSearchState } from "@/hooks/use-search-state"
+import { useColumnWidthsSeen } from "@/hooks/use-column-widths-seen"
 import { useTableColumnBudget } from "@/hooks/use-table-column-budget"
 import type { RowSelection } from "@/hooks/use-row-selection"
 import { num } from "@/lib/format"
@@ -101,10 +113,11 @@ export const tableKit = tableFeatures({
     align?: "start" | "end"
     priority?: ColumnPriority
     wrap?: ColumnWrap
+    /** `"fit"` (as wide as its head and widest cell) or a width class; none: flexible. As `ListColumn.width`. */
     width?: string
     /** Minimum readable width floor in px enforced by the responsive column budget. */
     minWidth?: number
-    /** A flexible (widthless) column's share of the leftover width; default 1. */
+    /** A flexible (widthless) column's share of the room no column needs; default 1. */
     grow?: number
     className?: string
     /** The Columns menu's name for it, when `header` isn't a plain string. */
@@ -119,6 +132,9 @@ export const tableKit = tableFeatures({
 export type TableKit = typeof tableKit
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- columns hold mixed value types
 export type Columns<TData extends RowData> = ColumnDef<TableKit, TData, any>[]
+
+/** Rows looked at for the column widths; past that, the rest look like these. */
+const MEASURED_ROWS = 200
 
 const HIDDEN_TOKEN = /(^|\s)hidden(\s|$)/
 
@@ -194,6 +210,26 @@ export function hiddenByWidth(className: string | undefined) {
 }
 
 /**
+ * Draws a column's cell or header. `flexRender` makes the column's function
+ * the component type, so a `columns` array rebuilt on a state change remounts
+ * every cell: an open RowMenu snapped shut and lost the focus. Called from
+ * here instead, the cell keeps its place, as in ListTable.
+ */
+function ColumnSlot<P extends object>({
+  render,
+  context,
+}: {
+  render: unknown
+  context: P
+}): React.ReactNode {
+  const plain =
+    typeof render === "function" && !render.prototype?.isReactComponent
+  return plain
+    ? (render as (context: P) => React.ReactNode)(context)
+    : flexRender(render as React.ComponentType<P>, context)
+}
+
+/**
  * The list table every panel has: bordered, sortable headers, client-side
  * filter and pagination, rows that open a detail page as a whole, and an
  * empty row that says what to do.
@@ -232,7 +268,8 @@ export function hiddenByWidth(className: string | undefined) {
  *   BulkBar with `bulkActions` and a `Done` exit button. The head has no
  *   checkbox: the bar's chip has "Select this page" and "Select all N".
  *   `selectionMode="always"` keeps the checkboxes on screen instead. Needs
- *   `getRowId`.
+ *   `getRowId`. Where rows have a `RowMenu`, right-click opens that instead
+ *   and its "Select" item (added by the kit) enters Select Mode.
  */
 export function DataTable<TData extends RowData>(
   props: DataTableProps<TData>
@@ -335,6 +372,9 @@ export type DataTableProps<TData extends RowData> = {
   /** Above the table (`TableStrip`): a FilterBar. It stays when no
    *  rows match, so the filter that emptied the table can be cleared. */
   filters?: React.ReactNode
+  /** The footer stays as it is whatever the filters leave. On with `filters`;
+   *  set it where the filters stand outside the table. */
+  steady?: boolean
   /** The footer's count when everything fits on one page (defaults to
    *  "{total} items" when `showTotal` is true; a paged table shows its range). */
   summary?: React.ReactNode
@@ -385,6 +425,7 @@ function DataTableView<TData extends RowData>({
   columnsKey,
   defaultHidden,
   filters,
+  steady = Boolean(filters),
   summary,
   showTotal = true,
   selection,
@@ -399,17 +440,17 @@ function DataTableView<TData extends RowData>({
   view?: TableView
 }) {
   const [selectMode, setSelectMode] = useState(false)
-  const [headerMenu, setHeaderMenu] = useState<{ x: number; y: number } | null>(
-    null
-  )
+  const [headerMenu, setHeaderMenu] = useState<ColumnsMenuPoint | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const inSelectMode = Boolean(
     selection && selectionMode === "toggle" && selectMode
   )
   // The checkbox column: always, or only while selecting.
-  const showSelect = Boolean(
-    selection && (selectionMode === "always" || selectMode)
+  const select = useSelectSlide(
+    Boolean(selection && (selectionMode === "always" || selectMode)),
+    selectionMode === "toggle"
   )
+  const showSelect = Boolean(selection && select.mounted)
   const exitSelectMode = useCallback(() => {
     const hadFocusInTable =
       typeof document !== "undefined" &&
@@ -533,25 +574,6 @@ function DataTableView<TData extends RowData>({
     () => flattenTanStackLeafColumns(columns),
     [columns]
   )
-  const userBudgetItems = useMemo<ColumnBudgetItem[]>(() => {
-    const items: ColumnBudgetItem[] = []
-    for (const { id: colId, column } of leafColumns) {
-      if (visibility.hidden.has(colId)) continue
-      const meta = column.meta
-      items.push({
-        id: colId,
-        priority: meta?.priority,
-        width: meta?.width,
-        minWidth: meta?.minWidth,
-        className: meta?.className,
-        hideable: meta?.hideable !== false && column.enableHiding !== false,
-        cellKind: meta?.cellKind,
-        grow: meta?.grow,
-      })
-    }
-    return items
-  }, [leafColumns, visibility.hidden])
-
   const useFixedLayout =
     fixedLayout ??
     leafColumns.some(({ id: colId, column }) => {
@@ -561,43 +583,6 @@ function DataTableView<TData extends RowData>({
         m?.wrap || m?.width || m?.priority || m?.minWidth || m?.grow
       )
     })
-  const hasBudgetRules =
-    useFixedLayout ||
-    userBudgetItems.some((c) => {
-      const legacy = parseLegacyResponsiveVisibility(c.className)
-      return Boolean(
-        c.priority ||
-          c.minWidth ||
-          legacy.viewportMinPx !== null ||
-          legacy.containerMinPx !== null ||
-          legacy.alwaysHidden
-      )
-    })
-
-  const budgetScopeId = useId()
-  const budget = useTableColumnBudget(surfaceRef, userBudgetItems, {
-    selectColumn: showSelect,
-    enabled: hasBudgetRules,
-  })
-  const ssrBudgetCss = useMemo(
-    () =>
-      hasBudgetRules && !budget.measured
-        ? buildTableBudgetCss(budgetScopeId, userBudgetItems, {
-            selectColumn: showSelect,
-          })
-        : "",
-    [hasBudgetRules, budget.measured, budgetScopeId, userBudgetItems, showSelect]
-  )
-
-  const effectiveColumnVisibility = useMemo(() => {
-    if (!budget.measured || budget.hiddenIds.size === 0) {
-      return columnVisibility
-    }
-    const merged = new Set(visibility.hidden)
-    for (const colId of budget.hiddenIds) merged.add(colId)
-    return visibilityState(merged)
-  }, [budget.measured, budget.hiddenIds, columnVisibility, visibility.hidden])
-
   const table = useTable({
     features: tableKit,
     data,
@@ -606,7 +591,7 @@ function DataTableView<TData extends RowData>({
       sorting,
       globalFilter,
       pagination: effectivePagination,
-      columnVisibility: effectiveColumnVisibility,
+      columnVisibility,
     },
     onSortingChange: (updater) => {
       setView({
@@ -624,6 +609,114 @@ function DataTableView<TData extends RowData>({
     // Polls hand in a new array every time; that must not reset the page.
     autoResetPageIndex: false,
   })
+
+  // What the columns hold, worked out from the elements: no DOM, so the
+  // server's first paint has the widths (table-columns.ts). From every row,
+  // not just this page's: paging moves no column.
+  const sampleRows = table.getCoreRowModel().rows
+  const cellPx = useColumnWidthsSeen(
+    useMemo(() => {
+      const widest: Record<string, number> = {}
+      if (!useFixedLayout) return widest
+      const sample = sampleRows.slice(0, MEASURED_ROWS)
+      leafColumns.forEach(({ id: colId, column }, at) => {
+        if (!sample.length || column.meta?.cellKind === "menu") return
+        let width = 0
+        for (const row of sample) {
+          const cell = row
+            .getAllCells()
+            .find((candidate) => candidate.column.id === colId)
+          if (!cell) return
+          const def = cell.column.columnDef.cell
+          const content =
+            typeof def === "string"
+              ? contentWidth(def)
+              : typeof def === "function" && !def.prototype?.isReactComponent
+                ? contentWidth(
+                    (def as (context: unknown) => React.ReactNode)(
+                      cell.getContext()
+                    )
+                  )
+                : null
+          if (content === null) return
+          width = Math.max(width, content)
+        }
+        widest[colId] = columnCellPx(
+          width,
+          at === 0 || at === leafColumns.length - 1
+        )
+      })
+      return widest
+    }, [sampleRows, leafColumns, useFixedLayout])
+  )
+  const userBudgetItems = useMemo<ColumnBudgetItem[]>(() => {
+    const shown = leafColumns.filter(({ id: colId }) => !visibility.hidden.has(colId))
+    return shown.map(({ id: colId, column }, at) => {
+      const meta = column.meta
+      const headWidth = contentWidth(
+        typeof column.header === "string" ? column.header : meta?.label,
+        { size: 12, medium: true }
+      )
+      return {
+        id: colId,
+        priority: meta?.priority,
+        width: meta?.width,
+        minWidth: meta?.minWidth,
+        className: meta?.className,
+        hideable: meta?.hideable !== false && column.enableHiding !== false,
+        cellKind: meta?.cellKind,
+        wrap: meta?.wrap,
+        grow: meta?.grow,
+        headPx: headWidth
+          ? columnHeadPx(headWidth, {
+              sortable: table.getColumn(colId)?.getCanSort(),
+              edge: at === 0 || at === shown.length - 1,
+            })
+          : undefined,
+        cellPx: cellPx[colId],
+      }
+    })
+  }, [leafColumns, visibility.hidden, cellPx, table])
+  const hasBudgetRules =
+    useFixedLayout ||
+    userBudgetItems.some((c) => {
+      const legacy = parseLegacyResponsiveVisibility(c.className)
+      return Boolean(
+        c.priority ||
+          c.minWidth ||
+          legacy.viewportMinPx !== null ||
+          legacy.containerMinPx !== null ||
+          legacy.alwaysHidden
+      )
+    })
+
+  const budgetScopeId = useId()
+  const budget = useTableColumnBudget(surfaceRef, userBudgetItems, {
+    enabled: hasBudgetRules,
+  })
+  const hiddenIds = budget.measured ? budget.hiddenIds : undefined
+  const budgetCss = useMemo(
+    () =>
+      (useFixedLayout
+        ? buildColumnWidthCss(budgetScopeId, userBudgetItems, {
+            rootFontPx: budget.rootFontPx,
+            hiddenIds,
+          })
+        : "") +
+      (hasBudgetRules && !hiddenIds
+        ? buildTableBudgetCss(budgetScopeId, userBudgetItems)
+        : ""),
+    [
+      useFixedLayout,
+      hasBudgetRules,
+      hiddenIds,
+      budget.rootFontPx,
+      budgetScopeId,
+      userBudgetItems,
+    ]
+  )
+  // The columns the table has no room for stay out of the DOM.
+  const fits = (colId: string) => !hiddenIds?.has(colId)
 
   const rows = table.getRowModel().rows
   const total = table.getFilteredRowModel().rows.length
@@ -645,7 +738,9 @@ function DataTableView<TData extends RowData>({
   // Selected rows out of sight (other pages): counted in the BulkBar and
   // handed to bulkActions, so the confirm can say the action reaches them.
   const offPageIds = selection ? offPage(selection.ids, pageIds) : []
-  const visibleCols = table.getVisibleLeafColumns()
+  const visibleCols = table
+    .getVisibleLeafColumns()
+    .filter((column) => fits(column.id))
   const span = Math.max(1, visibleCols.length + (showSelect ? 1 : 0))
   const totalPages = Math.max(1, Math.ceil(total / safePageSize))
   const resolvedSummary =
@@ -660,12 +755,20 @@ function DataTableView<TData extends RowData>({
           )
         : null
   const showView =
-    rows.length > 0 || loading || inSelectMode || Boolean(filters)
+    rows.length > 0 || loading || inSelectMode || steady
 
   const openColumnsAtElement = useCallback((el: HTMLElement) => {
     const rect = el.getBoundingClientRect()
-    setHeaderMenu({ x: rect.left, y: rect.bottom + 4 })
+    // The element itself, with a gap: the menu goes under it, or over it
+    // where there is no room, and never covers it.
+    setHeaderMenu({ x: rect.left, y: rect.top - 4, height: rect.height + 8 })
   }, [])
+
+  const startSelecting = (rowId: string) => {
+    if (!selection) return
+    setSelectMode(true)
+    selection.toggle(rowId, true, { order: pageIds })
+  }
 
   const handleRowRightClick = (
     event: React.MouseEvent<HTMLElement>,
@@ -682,8 +785,7 @@ function DataTableView<TData extends RowData>({
       event.preventDefault()
       setHeaderMenu(null)
       if (selectionMode === "toggle" && !selectMode) {
-        setSelectMode(true)
-        selection.toggle(rowId, true, { order: pageIds })
+        startSelecting(rowId)
       } else {
         selection.toggle(rowId, !selection.isSelected(rowId), {
           range: event.shiftKey,
@@ -713,8 +815,7 @@ function DataTableView<TData extends RowData>({
       event.preventDefault()
       setHeaderMenu(null)
       if (selectionMode === "toggle" && !selectMode) {
-        setSelectMode(true)
-        selection.toggle(rowId, true, { order: pageIds })
+        startSelecting(rowId)
       } else {
         selection.toggle(rowId, !selection.isSelected(rowId), {
           order: pageIds,
@@ -740,22 +841,29 @@ function DataTableView<TData extends RowData>({
       <div className="min-w-0 overflow-clip surface">
         <div
           ref={surfaceRef}
-          data-table-budget={ssrBudgetCss ? budgetScopeId : undefined}
+          data-table-budget={budgetCss ? budgetScopeId : undefined}
           className="min-w-0 @container/table"
         >
-        {ssrBudgetCss ? <style>{ssrBudgetCss}</style> : null}
+        {budgetCss ? <style>{budgetCss}</style> : null}
         <Table
           aria-label={label}
           aria-busy={loading || undefined}
           tabIndex={-1}
           data-table-home=""
-          data-select-mode={inSelectMode ? "true" : undefined}
+          // Until the checkboxes have slid out: text tightened to one line
+          // for them must not wrap again before they are gone.
+          data-select-mode={
+            inSelectMode || select.slide === "out" ? "true" : undefined
+          }
+          data-select-slide={select.slide}
           data-overflow-fallback={
             useFixedLayout && budget.overflowFallback ? "true" : undefined
           }
           style={
             useFixedLayout && budget.minTableWidth
-              ? { minWidth: budget.minTableWidth }
+              ? {
+                  minWidth: `calc(${budget.minTableWidth}px + var(--select-col))`,
+                }
               : undefined
           }
           className={cn(
@@ -798,27 +906,29 @@ function DataTableView<TData extends RowData>({
                 ) : null}
                 {group.headers.map((header) => {
                   const meta = header.column.columnDef.meta
-                  const share =
-                    !header.isPlaceholder && header.colSpan === 1
-                      ? budget.flexShares.get(header.column.id)
-                      : undefined
+                  // A group's head spans the columns of it that fit.
+                  const colSpan = header
+                    .getLeafHeaders()
+                    .filter(
+                      (leaf) => !leaf.subHeaders.length && fits(leaf.column.id)
+                    ).length
+                  if (colSpan === 0) return null
                   const headStyle =
-                    !header.isPlaceholder && header.colSpan === 1
-                      ? columnHeadStyle(meta ?? {}, budget.rootFontPx, share?.width)
+                    !useFixedLayout && !header.isPlaceholder && colSpan === 1
+                      ? columnHeadStyle(meta ?? {}, budget.rootFontPx)
                       : undefined
                   return (
                     <SortHead
                       key={header.id}
                       colId={header.column.id}
                       style={headStyle}
-                      grow={share?.grow}
                       sorted={header.column.getIsSorted()}
                       align={meta?.align}
                       className={tableHeadClass({
                         ...(meta ?? {}),
                         omitPriority: budget.measured,
                       })}
-                      colSpan={header.colSpan > 1 ? header.colSpan : undefined}
+                      colSpan={colSpan > 1 ? colSpan : undefined}
                       onSort={
                         !header.isPlaceholder && header.column.getCanSort()
                           ? header.column.getToggleSortingHandler()
@@ -826,7 +936,10 @@ function DataTableView<TData extends RowData>({
                       }
                     >
                       {header.isPlaceholder ? null : (
-                        <table.FlexRender header={header} />
+                        <ColumnSlot
+                          render={header.column.columnDef.header}
+                          context={header.getContext()}
+                        />
                       )}
                     </SortHead>
                   )
@@ -835,6 +948,7 @@ function DataTableView<TData extends RowData>({
             ))}
           </TableHeader>
           <TableBody
+            {...cutTextTitles}
             className={cn(
               "transition-opacity",
               loading && rows.length > 0 && "opacity-50"
@@ -850,7 +964,9 @@ function DataTableView<TData extends RowData>({
               ))
             ) : rows.length ? (
               rows.map((row) => {
-                const cells = row.getVisibleCells()
+                const cells = row
+                  .getVisibleCells()
+                  .filter((cell) => fits(cell.column.id))
                 // The row link goes in the first cell that shows at every
                 // width (never the checkbox, never a `hidden md:...` column).
                 const linkAt = Math.max(
@@ -871,104 +987,124 @@ function DataTableView<TData extends RowData>({
                   : undefined
                 const interactive = Boolean(inSelectMode || href || onRowOpen)
                 return (
-                  <TableRow
+                  <RowSelectContext
                     key={row.id}
-                    {...rowEvents?.(row.original)}
-                    onContextMenu={(event) =>
-                      handleRowRightClick(event, row.original, row.id)
-                    }
-                    onKeyDown={(event) =>
-                      handleRowKeyDown(event, row.original, row.id)
-                    }
-                    className={cn(interactive && "row-host")}
-                    data-state={
-                      selection?.isSelected(row.id) ? "selected" : undefined
+                    value={
+                      selection && selectionMode === "toggle"
+                        ? () => startSelecting(row.id)
+                        : null
                     }
                   >
-                    {showSelect && selection ? (
-                      <SelectCell
-                        selection={selection}
-                        id={row.id}
-                        order={pageIds}
-                        label={selectLabel?.(row.original) ?? "Select row"}
-                      />
-                    ) : null}
-                    {cells.map((cell, at) => {
-                      const meta = cell.column.columnDef.meta
-                      const content = flexRender(
-                        cell.column.columnDef.cell,
-                        cell.getContext()
-                      )
-                      const rendered = meta?.wrap ? (
-                        <div
-                          data-cell-wrap={meta.wrap}
-                          inert={inSelectMode || undefined}
-                          className={cn(
-                            "min-w-0",
-                            columnWrapContentClass(meta.wrap)
-                          )}
-                        >
-                          {content}
-                        </div>
-                      ) : inSelectMode ? (
-                        <div inert className="contents">
-                          {content}
-                        </div>
-                      ) : (
-                        content
-                      )
-                      return (
-                        <TableCell
-                          key={cell.id}
-                          data-col-id={cell.column.id}
-                          data-cell={
-                            meta?.cellKind ??
-                            (typeof content === "string" ||
-                            typeof content === "number"
-                              ? "text"
-                              : undefined)
-                          }
-                          className={cn(
-                            meta?.align === "end" && "text-right tabular-nums",
-                            tableColumnClass({
-                              ...(meta ?? {}),
-                              omitPriority: budget.measured,
-                            })
-                          )}
-                        >
-                          {at === linkAt ? (
-                            inSelectMode && selection ? (
-                              <RowAction
-                                label={selectLabel?.(row.original) ?? "Select row"}
-                                pressed={selection.isSelected(row.id)}
-                                tabIndex={-1}
-                                ariaHidden
-                                preventShiftTextSelect
-                                onClick={(event) => {
-                                  selection.toggle(
-                                    row.id,
-                                    !selection.isSelected(row.id),
-                                    { range: event.shiftKey, order: pageIds }
-                                  )
-                                }}
-                              />
-                            ) : href ? (
-                              <RowLink
-                                href={href}
-                                label={rowLabel?.(row.original) ?? "Open row"}
-                              />
-                            ) : onRowOpen ? (
-                              <RowAction
-                                onClick={() => onRowOpen(row.original)}
-                                label={rowLabel?.(row.original) ?? "Open row"}
-                              />
-                            ) : null
-                          ) : null}
-                          {rendered}
-                        </TableCell>
-                      )
-                    })}
-                  </TableRow>
+                    <TableRow
+                      {...rowEvents?.(row.original)}
+                      onContextMenu={(event) =>
+                        handleRowRightClick(event, row.original, row.id)
+                      }
+                      onKeyDown={(event) =>
+                        handleRowKeyDown(event, row.original, row.id)
+                      }
+                      className={cn(interactive && "row-host")}
+                      data-state={
+                        selection?.isSelected(row.id) ? "selected" : undefined
+                      }
+                    >
+                      {showSelect && selection ? (
+                        <SelectCell
+                          selection={selection}
+                          id={row.id}
+                          order={pageIds}
+                          label={selectLabel?.(row.original) ?? "Select row"}
+                          leaving={select.slide === "out"}
+                        />
+                      ) : null}
+                      {cells.map((cell, at) => {
+                        const meta = cell.column.columnDef.meta
+                        const def = cell.column.columnDef.cell
+                        const content =
+                          typeof def === "string" ? (
+                            def
+                          ) : (
+                            <ColumnSlot render={def} context={cell.getContext()} />
+                          )
+                        // The menu cell goes inert as a whole: a wrapper would
+                        // remount the RowMenu that has just been used to enter
+                        // Select Mode, mid-close.
+                        const inertCell =
+                          inSelectMode &&
+                          meta?.cellKind === "menu" &&
+                          at !== linkAt
+                        const rendered = meta?.wrap ? (
+                          <div
+                            data-cell-wrap={meta.wrap}
+                            inert={inSelectMode || undefined}
+                            className={cn(
+                              "min-w-0",
+                              columnWrapContentClass(meta.wrap)
+                            )}
+                          >
+                            {content}
+                          </div>
+                        ) : inSelectMode && !inertCell ? (
+                          <div inert className="contents">
+                            {content}
+                          </div>
+                        ) : (
+                          content
+                        )
+                        return (
+                          <TableCell
+                            key={cell.id}
+                            data-col-id={cell.column.id}
+                            inert={inertCell || undefined}
+                            data-cell={
+                              meta?.cellKind ??
+                              (typeof content === "string" ||
+                              typeof content === "number"
+                                ? "text"
+                                : undefined)
+                            }
+                            className={cn(
+                              meta?.align === "end" && "text-right tabular-nums",
+                              tableColumnClass({
+                                ...(meta ?? {}),
+                                omitPriority: budget.measured,
+                              })
+                            )}
+                          >
+                            {at === linkAt ? (
+                              inSelectMode && selection ? (
+                                <RowAction
+                                  label={selectLabel?.(row.original) ?? "Select row"}
+                                  pressed={selection.isSelected(row.id)}
+                                  tabIndex={-1}
+                                  ariaHidden
+                                  preventShiftTextSelect
+                                  onClick={(event) => {
+                                    selection.toggle(
+                                      row.id,
+                                      !selection.isSelected(row.id),
+                                      { range: event.shiftKey, order: pageIds }
+                                    )
+                                  }}
+                                />
+                              ) : href ? (
+                                <RowLink
+                                  href={href}
+                                  label={rowLabel?.(row.original) ?? "Open row"}
+                                />
+                              ) : onRowOpen ? (
+                                <RowAction
+                                  onClick={() => onRowOpen(row.original)}
+                                  label={rowLabel?.(row.original) ?? "Open row"}
+                                />
+                              ) : null
+                            ) : null}
+                            {rendered}
+                          </TableCell>
+                        )
+                      })}
+                    </TableRow>
+                  </RowSelectContext>
                 )
               })
             ) : (
@@ -1004,7 +1140,7 @@ function DataTableView<TData extends RowData>({
               nextLabel="Next"
               summary={resolvedSummary}
               // A filtered list keeps its footer the same whatever is left.
-              steady={Boolean(filters)}
+              steady={steady}
               loading={loading}
             />
           ) : null
@@ -1013,7 +1149,7 @@ function DataTableView<TData extends RowData>({
           showView &&
           (showPageSize ??
             Boolean(
-              filters ||
+              steady ||
                 total >
                   Math.min(
                     safePageSize,

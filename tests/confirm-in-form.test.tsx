@@ -7,7 +7,7 @@ import { ConfirmDialog } from "@/components/kit/confirm-dialog"
  * A ConfirmDialog (and LeaveGuardDialog, built on it) is portaled out of the
  * page's DOM, but React passes synthetic events up the component tree, portals
  * included. Rendered inside a <form>, the dialog's own submit used to reach
- * that form's onSubmit: "Discard" on a create page's leave guard created the
+ * that form's onSubmit: "Discard changes" on a create page's leave guard created the
  * record it was meant to throw away.
  */
 describe("ConfirmDialog inside a form", () => {
@@ -20,14 +20,16 @@ describe("ConfirmDialog inside a form", () => {
         <ConfirmDialog
           open
           onOpenChange={() => {}}
-          title="Discard your changes?"
-          description="Your unsaved changes are lost if you leave this page."
-          action="Discard"
+          title="Leave without saving?"
+          description="1 change is lost: Name."
+          action="Discard changes"
           onConfirm={onConfirm}
         />
       </form>
     )
-    fireEvent.click(await screen.findByRole("button", { name: "Discard" }))
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Discard changes" })
+    )
     await vi.waitFor(() => expect(onConfirm).toHaveBeenCalledTimes(1))
     expect(onSubmit).not.toHaveBeenCalled()
   })

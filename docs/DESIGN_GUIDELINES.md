@@ -22,7 +22,7 @@ Loaded in `app/layout.tsx` via `next/font/google` with both `latin` and `cyrilli
 | Page title (`PageHeader` `h1`) | `text-2xl font-semibold tracking-tight` (`font-heading` or `font-mono`) | Mono titles automatically set `translate="no"` |
 | Section heading (`Section` `h2`) | `font-heading text-base font-semibold tracking-tight` | Paired with optional muted description and right-aligned actions |
 | Card / Dialog title (`h3`) | `font-heading text-base font-medium leading-none` | Never use raw `<h1>` inside cards |
-| Stat KPI value (`Stat`) | `text-2xl font-semibold leading-tight tracking-tight tabular-nums` | Aligned baselines across `StatGrid` |
+| Headline figure (`Stat`, `KpiCard`, `KpiStrip`) | one style, `FIGURE` in `components/kit/stat.tsx` (medium weight) | Aligned baselines across `StatGrid` |
 | Body & controls | `text-sm` (`14px`) | Standard text inside forms, tables, menus, and dialogs |
 | Secondary / helper / metadata | `text-xs text-muted-foreground` (`12px`) | `Definition` labels, `Stat` hints, timestamps, table headers |
 | Compact tag (`Tag` inside table) | `12px` (`--tag-text: 0.75rem`), the compact badge's size | Scales automatically to `13px` outside tables |
@@ -39,7 +39,7 @@ Loaded in `app/layout.tsx` via `next/font/google` with both `latin` and `cyrilli
 ### Shell Structure (`AppShell`)
 - Full viewport height (`h-dvh overflow-clip`) with a single vertical scroller (`#main`, `data-slot="main-scroll"`, `scrollbar-gutter: stable`).
 - Top header bar: `50px` (`--shell-bar-h: 3.125rem`), `border-b border-shell-line`, containing `SidebarTrigger`, vertical `Separator`, `ShellBreadcrumb`/`AshyBreadcrumb`, `CommandPalette` trigger (`⌘K`), optional page `actions`, and `ThemeSwitcher`.
-- Content column: `PAGE_CONTAINER` (`mx-auto grid w-full max-w-[96rem] gap-8 px-4 pt-6 pb-6 sm:px-6 lg:px-8 [&>*]:min-w-0`).
+- Content column: `PAGE_CONTAINER` (`mx-auto grid w-full max-w-[96rem] gap-6 p-4 sm:p-6 [&>*]:min-w-0`).
 - Pinned footer band (`#shell-foot`, `56px`, `--shell-foot-h`): hosts `FormBar` portaled out of forms so submit buttons stay visible while scrolling. A table's `BulkBar` does not fill the band: it floats above it.
 - Responsive sidebar & viewport floors (`VIEWPORT_FLOORS` in `components/kit/layout.tsx`):
   - **Minimum supported viewports:** `375px` mobile, `1024px` desktop; ultrawide scaling verified at `1920px`, `2560px`, and `3440px` (`PAGE_CONTAINER` caps at `96rem` / `1536px` centered so lines, `CardGrid`, `MainAside`, and tables keep balanced density).
@@ -53,7 +53,7 @@ Loaded in `app/layout.tsx` via `next/font/google` with both `latin` and `cyrilli
 |---|---|---|
 | `surface` | `rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10` | Standalone framed panels, tables, lists |
 | `surface-divided` | `grid gap-px overflow-clip rounded-xl bg-foreground/10 ring-1 ring-foreground/10` | Hairline-divided strips (`StatGrid`, `Facts`, `DefinitionList`) |
-| `shadow-popup` | Deeper in dark mode (`--popup-shadow`) | All floating overlays: dialogs, sheets, popovers, menus, tooltips, bulk bar, chart tooltips |
+| `shadow-popup` | No edge in dark (`--popup-edge`): a deep shadow (`--popup-shadow`) lifts it off what is under it | All floating overlays: dialogs, sheets, popovers, menus, tooltips, bulk bar, chart tooltips |
 | `shadow-toast` | Tight low-spread shadow (`--toast-shadow`) | Toasts floating over tables |
 | `bg-backdrop` | `oklch(0 0 0 / 0.22)` light, `0.58` dark | Dialog, AlertDialog, and Sheet backdrops |
 
@@ -63,9 +63,14 @@ Derived dynamically from `--radius` (`0.625rem` default) and clamped with `max(0
 
 ### Layout Density & Container Wrapping
 - **Never leave a left-aligned `max-w-*` form stranded inside `PAGE_CONTAINER` (`96rem`)** with a dead right-hand void. Use one of two layouts:
-  - **Form + Sticky Aside (`<MainAside width="sm|md">`, preferred):** Pair the form column with a useful sticky right-hand summary/diff card (matching `/demo/items/new`, `/demo/items/[id]/edit`, and `/demo/settings`) and a full-width `<FormBar>`.
+  - **New, Edit and Settings pages (`FormGrid`):** cards in two columns, 8px apart, down to one column when the page is narrow (under `60rem` of content); no side card. Use `useFormState` for the draft, its changes, errors and undo, `FormField` for each field: a changed field says "Was ..." with an undo, a wrong one says why, both in the hint's place. Optional fields say `optional`; required ones say nothing. What the page needs to say about the record (status, ID, updated) stands beside its title. The pinned `FormBar` says "3 changes" or "2 fields to fix: Name, Timeout". A value has one field: never also in a JSON box. A form in a dialog or sheet uses `useCloseGuard`.
   - **Centered Single Column (minimal 2–4 field forms only):** Apply `mx-auto w-full max-w-3xl` to **both** the form wrapper and `<FormBar contentClassName="mx-auto w-full max-w-3xl">`.
-- **Card height:** a card is as tall as its content; nothing gives it a height. In a sticky `MainAside` aside the kit caps it at the page area less the gap above and below, and past that its content scrolls inside. The gap between the two columns, above a stuck aside and under a capped one is one value: `24px` (`gap-6`, `STICKY_TOP`).
+- **Charts stay quiet**: normal is grey, info is the chart ink, and colour means something is wrong. Bars are 6px, a share of 0 is not drawn, a card's note sits at the right of its title line. Donuts keep their thick, rounded chunks.
+- **A timeline (`ActivityFeed`)** is for showing that things happened one after another. For a set of entities use rows (`EntityRow`), a table or `LinkCard`.
+- **Tabs** that switch the whole page stand on its title line (`PageHeader views`); tabs further down sit 8px above what they switch. Don't repeat the tab's name as a heading.
+- **Type in statistics**: label 12px muted; figure 14px/500 in a strip, 24px in a `KpiCard`; its note 12px muted, beside the figure in a strip and under it in a card; a state is a coloured word with its icon (`StatusText figure`), not a pill. Inter, never mono; fixed-width digits for numbers only.
+- **Neighbouring cards are one block**: `8px` apart inside it, across and down (`CardGrid`, `KpiCardGrid`, a row of chart cards: `gap-2`; rows of them in a `CardStack`; `MainAside`'s columns), the page's `24px` around it.
+- **Card height:** a card is as tall as its content; nothing gives it a height. In a sticky `MainAside` aside the kit caps it at the page area less the gap above and below, and past that its content scrolls inside. The gap above a stuck aside and under a capped one is `24px` (`STICKY_TOP`); the two columns are one block, `8px` apart.
 - **Never use viewport breakpoints (`sm:grid-cols-*`, `lg:grid-cols-*`) for dense grids inside narrow containers** (`MainAside` asides, `CardGrid` cells, `Sheet`s, `Dialog`s). Use container queries (`@container`) or explicit `columns={1}` / `columns={2}` on `DefinitionList`.
 - Use `span` on `Definition` items that hold tag lists, chips, or long notes so they occupy the full row instead of squeezing beside narrow key-value cells.
 - **Keep short atomic tokens unbroken**: IDs (`item-010`), slugs, dates, `<Tag>`, and `<StatusBadge>` must not wrap mid-token (`DefinitionList` only injects `<wbr />` into long unbroken identifiers > 20 chars).
@@ -167,6 +172,9 @@ A table never scrolls on its own. Long data is paged (`DataTable` in the browser
   - A `FilterField` pill shows its label while unset (`◎ Status ▾`) and its value, in the same pill, once set (`◎ Degraded +1 ×`): the pill *is* the applied-filter chip, its icon still says which filter it is, and its own × clears it. A `FilterToggle` is a checkbox pill for a yes/no.
   - A filter pill's option list is as wide as its longest option (label, `12px`, count): never narrower than the pill, `208px` at least when it holds a search box, `352px` at most. Don't pass it a width.
   - Filter pills start at `min-w-[104px]` and grow naturally to fit their applied value (no truncated dates/values), with uniform `14px` (`text-sm`) Inter typography and `h-8` (`32px`, `40px` on coarse touch) height. Reset (the circular arrow and the word, in the pills' frame) shows once any filter is set, pinned to the right end of the strip's first row; its place is kept, so a pill that would reach it wraps to the next row; dropdowns carry no redundant internal Clear / Select all footers. A filter is always a pill: never place `Tabs`, `ToggleGroup`, `Segmented` or any other switcher in or beside the filter row — use a `SelectField` dropdown inside `FilterField` instead.
+- **Any or All**: different filters always narrow together (AND). Picks inside one filter mean *any of these* (OR) when an entity has one value for it (status, level, region, owner). Where an entity has several (tags, groups), give `MultiSelect` a `match`: its options are drawn as labels and an `Any / All` switch heads the list. Don't use `match` for one-value properties: "all" would always find nothing.
+  - An option's count is what picking it would give with the other filters applied; a filter never counts itself (`lib/facets.ts`).
+  - Options that are states use `statusOptions` (the badge's own icon and colour).
 - **State survives a reload**: search, filters, sort and page are in the URL (`useSearchState`; `urlState` on a `DataTable`), hidden columns and page size in cookies. Reload, Back and a shared link show the list as it was left.
 - **3-zone bottom controls row** (`TableFooter`, drawn by `ListTable` / `DataTable`):
   - **Left**: single-click hidden-columns reset pill (`1 col hidden ↺`) when columns are hidden (or unpaged `summary`).
@@ -175,6 +183,7 @@ A table never scrolls on its own. Long data is paged (`DataTable` in the browser
 - **Columns & Selection**: right-clicking a table header opens `ColumnsContextMenu` (checkboxes only, persisted via `panel_cols` SSR cookie + `localStorage` for zero reload flash). Right-clicking any row enters Select Mode directly, revealing a checkbox on each row, turning row clicks into toggles, and opening the floating `BulkBar`: one content-sized bar centred on the page area, in three groups set apart by lines with equal space either side. First the selection chip ("3 items selected"), which opens `Select this page (N)`, `Select all N` (only when the table can name every row: `DataTable` always, `ListTable` with `selectAll`) and `Clear selection`; then the actions; then `Done` (`Esc` or `Done` exits). The table head has no select-all checkbox. `Select this page` adds the page, or narrows the selection to it when the page is all in. A bulk action leaves the selection as it is, so a second action needs no re-selecting; only a delete drops what it removed. `selectionMode="always"` keeps checkboxes visible for bulk-first tables.
 
 ### Column Sizing & Space Efficiency
+- **The kit works out widths**: it estimates the widest head and cell while rendering, on the server and in the browser alike, so a column is never narrower than its head and spare room goes to the column that cuts text. Give a `width` only to a column whose cells the kit can't read (a custom component), `width: "fit"` to make one hug its content.
 - Analyze every table's columns together under `table-fixed`: every column without an explicit `width` splits the leftover horizontal space equally, and `resolveTableColumnBudget` checks `flexCount * maxFlexFloor`. Leaving compact columns flexible leaves large empty voids next to badges/counts and causes the budget solver to shed other columns prematurely.
 - Size bounded columns tightly to their header and widest cell (`w-20`–`w-24` for counts, `w-24`–`w-32` for status/tags/scope/region, `w-32`–`w-40` for formatted outputs/durations/timestamps, `w-44`–`w-52` for single-chip links), and leave only 1–2 genuinely variable columns (primary name/notes, multi-chip `OverflowList`) flexible so all remaining width goes where it is actually used.
 - Flexible columns split the leftover width by `grow` (default `1`, so equally). Give the one column that needs more a small weight (`grow: 1.25`); it takes that width from the other flexible columns, and the table then needs room for every column's `minWidth` at its share, so keep weights small.
@@ -245,5 +254,7 @@ Admin panels are built for **repeat operators**, not first-time onboarding tours
 - **Omit `description`, `CardDescription`, and `FieldDescription` by default.** Only include one when it communicates a non-obvious constraint, side effect, unit/format rule, or live count — never to restate the heading or summarize fields already visible on screen.
 - **Never repeat metadata in prose subtitles.** If owner, category, status, or timestamps already appear in `PageHeader` `meta`, `Facts`, or `DefinitionList`, do not paraphrase them into a header subtitle.
 - **No `"e.g. ..."` sample-data placeholders** inside inputs; use short structural labels or omit the placeholder.
+- **One set of levels**: Normal, Info, Warning, Critical, and the thing is called Level everywhere.
+- **Dates**: `22 Nov`, with a time `22 Nov 12:00`, the year only when it isn't this one; the exact form is in the tooltip. Use `Time` or `slot()`.
 - **Three dots, never the ellipsis character**: write `...` ("Loading...", "Search..."); `tests/no-ellipsis-char.test.ts` fails on U+2026 in source. Cut-off text ends in three dots too (`app/kit.css`).
 - **No duplicate error + hint**: when a field is invalid, render `<FieldError>` in place of `<FieldDescription>`.
