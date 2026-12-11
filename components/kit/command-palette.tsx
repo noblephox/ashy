@@ -126,6 +126,7 @@ export function CommandPalette({
   commandGroups?: readonly string[]
 }) {
   const [open, setOpen] = useState(false)
+  const [resetKey, setResetKey] = useState(0)
   const [fetchedIndex, setFetchedIndex] = useState<
     readonly PaletteEntry[] | undefined
   >(undefined)
@@ -195,10 +196,16 @@ export function CommandPalette({
           <Kbd>K</Kbd>
         </KbdGroup>
       </Button>
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog
+        open={open}
+        onOpenChange={setOpen}
+        onOpenChangeComplete={(next) => {
+          if (!next) setResetKey((n) => n + 1)
+        }}
+      >
         <DialogContent
           showCloseButton={false}
-          className="top-[12dvh] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-lg"
+          className="top-[12dvh] max-h-[calc(88dvh-1.5rem)] origin-top translate-y-0 gap-0 overflow-clip p-0 sm:max-w-lg"
         >
           <DialogTitle className="sr-only">Command palette</DialogTitle>
           <DialogDescription className="sr-only">
@@ -211,6 +218,7 @@ export function CommandPalette({
               index: index ?? fetchedIndex,
               commandGroups,
               open,
+              resetKey,
               onClose: () => setOpen(false),
             })
           ) : (

@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import {
-  ChartColumnIcon,
+  BarChart3Icon,
   PauseIcon,
   PencilIcon,
   PlayIcon,
@@ -10,14 +10,18 @@ import {
 } from "lucide-react"
 
 import { fleetApi } from "@/app/demo/_lib/fleet-api"
-import { fleetEntities, GROUP_STATUS_MAP } from "@/app/demo/_lib/fleet-entities"
-import type { AlertGroup } from "@/app/demo/_lib/fleet-types"
+import {
+  fleetEntities,
+  FLEET_LEVEL_STATUSES,
+  GROUP_STATUS_MAP,
+} from "@/app/demo/_lib/fleet-entities"
+import type { AlertGroup, ReportStream } from "@/app/demo/_lib/fleet-types"
 import { SetCrumb } from "@/components/kit/crumbs"
 import { Definition, DefinitionList } from "@/components/kit/definition"
 import { Facts } from "@/components/kit/facts"
 import { CardStack, MainAside } from "@/components/kit/layout"
 import { LinkButton } from "@/components/kit/link-button"
-import { PageHeader } from "@/components/kit/page-header"
+import { PageHeader, Section } from "@/components/kit/page-header"
 import {
   StatusBadge,
   defineStatuses,
@@ -32,14 +36,15 @@ import {
   ProgressLabel,
   ProgressValue,
 } from "@/components/ui/progress"
+import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
+import { EntityRow } from "@/components/widgets/entity-row"
 import { describeError } from "@/lib/api"
-import { DASH, formatNumber } from "@/lib/format"
-import { cn } from "@/lib/utils"
+import { DASH, decimal, formatNumber, plural, withUnit } from "@/lib/format"
 
 const REEVAL_STATUS_MAP = defineStatuses<AlertGroup["reEvalJob"]["status"]>({
   idle: { label: "Idle", tone: "neutral" },
-  running: { label: "Running", tone: "info" },
+  running: { label: "Running", tone: "info", busy: true },
   done: { label: "Completed", tone: "ok" },
 })
 
@@ -48,7 +53,13 @@ const REEVAL_STATUS_MAP = defineStatuses<AlertGroup["reEvalJob"]["status"]>({
  * facts, `GroupFormScreen`'s fields in one card (less the name and status the
  * header shows), and the re-evaluation job at the side.
  */
-export function GroupDetailScreen({ initial }: { initial: AlertGroup }) {
+export function GroupDetailScreen({
+  initial,
+  streams = [],
+}: {
+  initial: AlertGroup
+  streams?: ReportStream[]
+}) {
   const [prevInitial, setPrevInitial] = useState(initial)
   const [group, setGroup] = useState<AlertGroup>(initial)
   if (initial !== prevInitial) {
@@ -105,7 +116,7 @@ export function GroupDetailScreen({ initial }: { initial: AlertGroup }) {
   const aside = (
     <Card>
       <CardHeader>
-        <CardTitle>Re-evaluation job</CardTitle>
+        <CardTitle as="h2">Re-evaluation job</CardTitle>
       </CardHeader>
       <CardContent className="grid gap-4">
         {job.status === "running" ? (
@@ -118,11 +129,11 @@ export function GroupDetailScreen({ initial }: { initial: AlertGroup }) {
           <Definition label="Job status">
             <StatusBadge look={statusOf(REEVAL_STATUS_MAP, job.status)} />
           </Definition>
-          <Definition label="Job ID" valueClassName="font-mono text-xs">
+          <Definition label="Job ID" valueClassName="font-mono">
             {job.id}
           </Definition>
           <Definition label="Last run">
-            <Time iso={job.startedAt} empty="Not yet run" />
+            <Time iso={job.startedAt} />
           </Definition>
         </DefinitionList>
       </CardContent>
@@ -138,51 +149,60 @@ export function GroupDetailScreen({ initial }: { initial: AlertGroup }) {
         meta={<StatusBadge look={statusOf(GROUP_STATUS_MAP, group.status)} />}
         actions={
           <>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={switching || group.status === "expired"}
-              onClick={() =>
-                void setStatus(group.status === "active" ? "paused" : "active")
-              }
-            >
-              {group.status === "active" ? (
-                <>
-                  <PauseIcon aria-hidden />
-                  Pause
-                </>
-              ) : (
-                <>
-                  <PlayIcon aria-hidden />
-                  Activate
-                </>
-              )}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={reEvaluating}
-              onClick={() => void handleReEval()}
-            >
-              <RefreshCwIcon
-                data-slot={reEvaluating ? "spinner" : undefined}
-                className={reEvaluating ? "animate-spin" : undefined}
-                aria-hidden
-              />
-              {reEvaluating ? "Re-evaluating..." : "Re-evaluate"}
-            </Button>
             <LinkButton
               href={`/demo/reports/groups/${group.id}`}
               variant="outline"
             >
-              <ChartColumnIcon aria-hidden />
+              <BarChart3Icon data-icon="inline-start" aria-hidden />
               Health report
             </LinkButton>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={reEvaluating}
+              focusableWhenDisabled
+              aria-busy={reEvaluating || undefined}
+              onClick={() => void handleReEval()}
+            >
+              {reEvaluating ? (
+                <Spinner data-icon="inline-start" aria-hidden />
+              ) : (
+                <RefreshCwIcon data-icon="inline-start" aria-hidden />
+              )}
+              {reEvaluating ? "Re-evaluating..." : "Re-evaluate"}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={switching || group.status === "expired"}
+              focusableWhenDisabled
+              aria-busy={switching || undefined}
+              onClick={() =>
+                void setStatus(group.status === "active" ? "paused" : "active")
+              }
+            >
+              {switching ? (
+                <>
+                  <Spinner data-icon="inline-start" aria-hidden />
+                  {group.status === "active" ? "Pausing..." : "Activating..."}
+                </>
+              ) : group.status === "active" ? (
+                <>
+                  <PauseIcon data-icon="inline-start" aria-hidden />
+                  Pause
+                </>
+              ) : (
+                <>
+                  <PlayIcon data-icon="inline-start" aria-hidden />
+                  Activate
+                </>
+              )}
+            </Button>
             <LinkButton
               href={`/demo/groups/${group.id}/edit`}
-              variant="outline"
+              variant="default"
             >
-              <PencilIcon aria-hidden />
+              <PencilIcon data-icon="inline-start" aria-hidden />
               Edit
             </LinkButton>
           </>
@@ -194,19 +214,13 @@ export function GroupDetailScreen({ initial }: { initial: AlertGroup }) {
           items={[
             {
               label: "Health",
-              value: (
-                <span
-                  className={cn(
-                    group.healthPct < 85
-                      ? "text-danger-fg"
-                      : group.healthPct < 95
-                        ? "text-warn-fg"
-                        : undefined
-                  )}
-                >
-                  {group.healthPct.toFixed(1)}%
-                </span>
-              ),
+              value: `${decimal(group.healthPct, 1)}%`,
+              tone:
+                group.healthPct < 85
+                  ? "danger"
+                  : group.healthPct < 95
+                    ? "warn"
+                    : "default",
             },
             {
               label: "Matched streams",
@@ -214,17 +228,8 @@ export function GroupDetailScreen({ initial }: { initial: AlertGroup }) {
             },
             {
               label: "Open incidents",
-              value: (
-                <span
-                  className={
-                    group.openIncidents > 0
-                      ? "text-danger-fg"
-                      : "text-muted-foreground"
-                  }
-                >
-                  {formatNumber(group.openIncidents)}
-                </span>
-              ),
+              value: formatNumber(group.openIncidents),
+              tone: group.openIncidents > 0 ? "danger" : "muted",
             },
             {
               label: "Updated",
@@ -236,15 +241,15 @@ export function GroupDetailScreen({ initial }: { initial: AlertGroup }) {
         <MainAside width="sm" aside={aside} label="Re-evaluation job">
           <Card>
             <CardHeader>
-              <CardTitle>Scope &amp; routing</CardTitle>
+              <CardTitle as="h2">Scope &amp; routing</CardTitle>
             </CardHeader>
             <CardContent>
-              <DefinitionList columns={2}>
+              <DefinitionList columns={3}>
                 <Definition label="Description" span>
                   {group.description || DASH}
                 </Definition>
                 <Definition label="Region">
-                  <Tag className="font-mono">
+                  <Tag mono={group.region !== "ALL"}>
                     {group.region === "ALL" ? "All regions" : group.region}
                   </Tag>
                 </Definition>
@@ -255,13 +260,12 @@ export function GroupDetailScreen({ initial }: { initial: AlertGroup }) {
                     {group.policyName}
                   </fleetEntities.Chip>
                 </Definition>
+                <Definition label="Owner">{group.owner}</Definition>
                 <Definition label="Service kinds">
                   {group.serviceKinds.length > 0 ? (
                     <div className="flex flex-wrap gap-1.5">
                       {group.serviceKinds.map((kind) => (
-                        <Tag key={kind} className="font-mono">
-                          {kind}
-                        </Tag>
+                        <Tag key={kind}>{kind}</Tag>
                       ))}
                     </div>
                   ) : (
@@ -272,7 +276,7 @@ export function GroupDetailScreen({ initial }: { initial: AlertGroup }) {
                   {group.channels.length > 0 ? (
                     <div className="flex flex-wrap gap-1.5">
                       {group.channels.map((channel) => (
-                        <Tag key={channel} className="font-mono">
+                        <Tag key={channel} mono>
                           {channel}
                         </Tag>
                       ))}
@@ -281,31 +285,64 @@ export function GroupDetailScreen({ initial }: { initial: AlertGroup }) {
                     DASH
                   )}
                 </Definition>
-                <Definition label="Excluded carve-outs">
-                  {group.excludedServices.length > 0 ? (
+                <Definition label="Expires (UTC)">
+                  <Time iso={group.expiresAt} />
+                </Definition>
+                {group.excludedServices.length > 0 ? (
+                  <Definition
+                    label="Excluded carve-outs"
+                    span={group.excludedServices.length > 4}
+                  >
                     <div className="flex flex-wrap gap-1.5">
                       {group.excludedServices.map((svc) => (
-                        <Tag key={svc} className="font-mono">
+                        <Tag key={svc} mono>
                           {svc}
                         </Tag>
                       ))}
                     </div>
-                  ) : (
-                    <span className="text-muted-foreground">None</span>
-                  )}
-                </Definition>
-                <Definition label="Expiry (UTC)">
-                  {group.expiresAt ? (
-                    <Time iso={group.expiresAt} />
-                  ) : (
-                    <span className="text-muted-foreground">No expiry</span>
-                  )}
-                </Definition>
-                <Definition label="Owner">{group.owner}</Definition>
+                  </Definition>
+                ) : null}
               </DefinitionList>
             </CardContent>
           </Card>
         </MainAside>
+
+        {streams.length > 0 ? (
+          <Section
+            title="Matched streams"
+            note={plural(streams.length, "stream")}
+          >
+            <ul className="min-w-0 divide-y divide-border overflow-clip surface">
+              {streams.map((stream) => (
+                <li key={stream.id}>
+                  <EntityRow
+                    href={`/demo/reports/streams/${stream.id}`}
+                    name={stream.name}
+                    mono
+                    badges={
+                      <>
+                        <StatusBadge
+                          look={statusOf(FLEET_LEVEL_STATUSES, stream.level)}
+                        />
+                        <Tag mono>{stream.region}</Tag>
+                        <Tag>{stream.kind}</Tag>
+                      </>
+                    }
+                    facts={[
+                      `${decimal(stream.errorRate24h, 2)}% errors`,
+                      `p95 ${withUnit(stream.p95Ms, "ms")}`,
+                      `${formatNumber(stream.records24h)} records`,
+                    ]}
+                  >
+                    <span className="text-sm font-medium tabular-nums">
+                      {decimal(stream.healthPct, 1)}%
+                    </span>
+                  </EntityRow>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        ) : null}
       </CardStack>
     </div>
   )

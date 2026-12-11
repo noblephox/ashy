@@ -49,10 +49,12 @@ export default async function DemoSystemPage({
   const evQ = one("ev_q") ?? ""
   const evRegion = one("ev_region") ?? ""
   const evSeverity = one("ev_severity") ?? ""
+  const evSort = one("ev_sort") || "-at"
   const evPage = Math.max(1, Number(one("ev_page")) || 1)
 
   const audQ = one("aud_q") ?? ""
   const audResourceType = one("aud_resourceType") ?? ""
+  const audSort = one("aud_sort") || "-at"
   const audPage = Math.max(1, Number(one("aud_page")) || 1)
 
   const auditFiltered = Boolean(audQ || audResourceType)
@@ -69,12 +71,14 @@ export default async function DemoSystemPage({
       q: evQ || undefined,
       region: evRegion || undefined,
       severity: evSeverity || undefined,
+      sort: evSort,
       page: evPage,
       pageSize: evUrlPageSize ?? evCookieSize,
     }),
     serverFleetApi.systemAudit({
       q: audQ || undefined,
       resourceType: audResourceType || undefined,
+      sort: audSort,
       page: audPage,
       pageSize: audUrlPageSize ?? audCookieSize,
     }),
@@ -93,8 +97,8 @@ export default async function DemoSystemPage({
     .sort((a, b) => b.at.localeCompare(a.at))
     .slice(0, 5)
 
-  const initialEventsQueryKey = `${evQ}|${evRegion}|${evSeverity}|${evPage}|${initialEvents.pageSize}`
-  const initialAuditQueryKey = `${audQ}|${audResourceType}|${audPage}|${initialAudit.pageSize}`
+  const initialEventsQueryKey = `${evQ}|${evRegion}|${evSeverity}|${evSort}|${evPage}|${initialEvents.pageSize}`
+  const initialAuditQueryKey = `${audQ}|${audResourceType}|${audSort}|${audPage}|${initialAudit.pageSize}`
 
   return (
     <Suspense fallback={<Loading />}>

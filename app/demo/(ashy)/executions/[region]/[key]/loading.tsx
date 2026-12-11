@@ -1,5 +1,33 @@
-import { PageSkeleton } from "@/components/kit/states"
+import { LoadingText } from "@/app/demo/(ashy)/_components/loading-figures"
+import { Facts } from "@/components/kit/facts"
+import { Section } from "@/components/kit/page-header"
+import {
+  PageSkeleton,
+  SkeletonCard,
+  SkeletonTable,
+} from "@/components/kit/states"
 
 export default function DemoExecutionDetailLoading() {
-  return <PageSkeleton variant="detail" />
+  return (
+    <PageSkeleton back actions>
+      <Facts
+        items={[
+          { label: "Region", value: <LoadingText>EU-WEST</LoadingText> },
+          { label: "Kind", value: <LoadingText>worker</LoadingText> },
+          { label: "Tier", value: <LoadingText>tier-1</LoadingText> },
+          { label: "Source", value: <LoadingText>scheduled</LoadingText> },
+          { label: "Records", value: <LoadingText>48,210</LoadingText> },
+          { label: "Error rate", value: <LoadingText>0.42%</LoadingText> },
+          { label: "Duration", value: <LoadingText>4m 12s</LoadingText> },
+          { label: "Fired", value: <LoadingText>18 Nov 09:05</LoadingText> },
+        ]}
+      />
+      <Section title="Fired check evidence">
+        <SkeletonCard className="h-64" />
+      </Section>
+      <Section title="Shard breakdown">
+        <SkeletonTable filters={false} rows={6} />
+      </Section>
+    </PageSkeleton>
+  )
 }

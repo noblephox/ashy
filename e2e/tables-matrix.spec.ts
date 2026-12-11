@@ -545,10 +545,16 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
       .getByRole("radio", { name: "Empty" })
       .click()
     await page.waitForTimeout(80)
-    expect((await measureHeaders(cardSel)).headers).toEqual(dataNormal.headers)
+    expect((await measureHeaders(cardSel)).headers).toEqual([])
     await expect(page.locator("#matrix-card-data-table")).toContainText(
       "No services"
     )
+    await cardSection
+      .getByRole("radiogroup", { name: "Card DataTable state" })
+      .getByRole("radio", { name: "Normal" })
+      .click()
+    await page.waitForTimeout(80)
+    expect((await measureHeaders(cardSel)).headers).toEqual(dataNormal.headers)
   })
 
   test("6. Clipping, descender clearance, long sortable header, and 1.5px multiline alignment", async ({

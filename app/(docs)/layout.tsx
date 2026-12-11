@@ -1,3 +1,4 @@
+import { cookies } from "next/headers"
 import Link from "next/link"
 import { ExternalLinkIcon } from "lucide-react"
 
@@ -14,16 +15,21 @@ import { kitConfig } from "@/kit.config"
 import "./docs.css"
 
 /** The showcase runs in the same shell it documents. */
-export default function DocsLayout({
+export default async function DocsLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
+  const cookieStore = await cookies()
+  const sidebarState = cookieStore.get("sidebar_state")?.value
+  const defaultOpen = sidebarState === undefined ? true : sidebarState === "true"
+
   return (
     <AppShell
       product={kitConfig.productName}
       icon={kitConfig.icon}
       nav={DOCS_NAV}
+      defaultOpen={defaultOpen}
       collapsible="offcanvas"
       // No icons, so no rail: on tablets the nav folds away entirely and the
       // top bar's toggle brings it back, so examples get the page's width.

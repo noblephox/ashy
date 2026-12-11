@@ -20,6 +20,6 @@ export default async function DemoGroupDetailPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
-  const group = await orNotFound(serverFleetApi.group(id))
-  return <GroupDetailScreen initial={group} />
+  const report = await orNotFound(serverFleetApi.groupReport(id))
+  return <GroupDetailScreen initial={report.group} streams={report.streams} />
 }

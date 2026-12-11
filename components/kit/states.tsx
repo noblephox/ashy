@@ -1,6 +1,8 @@
 import { CircleAlertIcon, RefreshCwIcon, type LucideIcon } from "lucide-react"
 
 import { CopyButton } from "@/components/kit/copy-button"
+import { FormGrid } from "@/components/kit/form-layout"
+import { CardStack } from "@/components/kit/layout"
 import {
   Empty,
   EmptyContent,
@@ -44,13 +46,27 @@ export function EmptyState({
   className?: string
 }) {
   return (
-    <Empty className={cn("border border-dashed", className)}>
+    <Empty
+      className={cn(
+        "border border-dashed in-[td,.surface,[data-slot=card]]:border-0 in-[td,.surface,[data-slot=card]]:p-4",
+        className
+      )}
+    >
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <Icon aria-hidden />
         </EmptyMedia>
         <EmptyTitle>
-          <Title className="text-sm font-medium">{title}</Title>
+          <Title
+            tabIndex={Title === "h1" ? -1 : undefined}
+            className={cn(
+              Title === "h1"
+                ? "text-lg font-semibold tracking-tight outline-none"
+                : "text-sm font-medium"
+            )}
+          >
+            {title}
+          </Title>
         </EmptyTitle>
         <EmptyDescription>{description}</EmptyDescription>
       </EmptyHeader>
@@ -109,6 +125,7 @@ export function ErrorState({
         aria-busy={retrying || undefined}
       >
         <RefreshCwIcon
+          data-slot={retrying ? "spinner" : undefined}
           data-icon="inline-start"
           className={cn(retrying && "animate-spin")}
           aria-hidden
@@ -124,24 +141,35 @@ export function ErrorState({
         className
       )}
     >
-      <div className="flex items-start gap-2">
-        <CircleAlertIcon
-          className="mt-0.5 size-4 shrink-0 text-danger-fg"
-          aria-hidden
-        />
-        <div className="grid min-w-0 flex-1 gap-1">
-          <p className="text-sm font-medium text-danger-fg">{title}</p>
-          <p className="text-sm break-words text-foreground/80">{text}</p>
-          {reference ? (
-            <p className="text-xs text-muted-foreground">
-              Reference{" "}
-              <span className="font-mono select-all" translate="no">
-                {reference}
-              </span>
-            </p>
-          ) : null}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+        <div className="flex min-w-0 flex-1 items-start gap-2">
+          <CircleAlertIcon
+            className="mt-0.5 size-4 shrink-0 text-danger-fg"
+            aria-hidden
+          />
+          <div className="grid min-w-0 flex-1 gap-1">
+            <p className="text-sm font-medium text-danger-fg">{title}</p>
+            <p className="text-sm break-words text-foreground/80">{text}</p>
+            {reference ? (
+              <p className="inline-flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                <span>Reference</span>
+                <span className="font-mono select-all" translate="no">
+                  {reference}
+                </span>
+                <CopyButton
+                  value={reference}
+                  label="error reference"
+                  size="icon-xs"
+                />
+              </p>
+            ) : null}
+          </div>
         </div>
-        {control}
+        {control ? (
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {control}
+          </div>
+        ) : null}
       </div>
     </div>
   )
@@ -291,8 +319,23 @@ export function SkeletonTable({
           </div>
         ))}
       </div>
-      <div className="flex items-center justify-end">
-        <Skeleton className="h-8 w-44" />
+      <div className="min-w-0 @container/foot">
+        <div
+          data-slot="table-foot"
+          className="flex min-h-8 min-w-0 flex-wrap items-center justify-between gap-2 @[520px]/foot:grid @[520px]/foot:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @[520px]/foot:items-center"
+        >
+          <div className="flex min-w-0 items-center @[520px]/foot:col-start-1 @[520px]/foot:justify-self-start">
+            <Skeleton className="h-4 w-24" />
+          </div>
+          <div className="flex shrink-0 items-center gap-1 @[520px]/foot:col-start-2 @[520px]/foot:justify-self-center">
+            <Skeleton className="size-8 rounded-lg pointer-coarse:size-10" />
+            <Skeleton className="h-8 w-24 rounded-lg pointer-coarse:h-10" />
+            <Skeleton className="size-8 rounded-lg pointer-coarse:size-10" />
+          </div>
+          <div className="flex shrink-0 items-center @[520px]/foot:col-start-3 @[520px]/foot:justify-self-end">
+            <Skeleton className="h-8 w-28 rounded-lg pointer-coarse:h-10" />
+          </div>
+        </div>
       </div>
     </div>
   )
@@ -338,7 +381,7 @@ export function PageSkeleton({
   rows?: number
   /** The content height inside each 44px row; two-line rows `h-9`. */
   rowHeight?: string
-  /** list: a table. detail: a facts strip plus a card. form: main form card + sticky aside. */
+  /** list: a table. detail: a facts strip plus a card. form: two-column FormGrid of form cards. */
   variant?: "list" | "detail" | "form"
   /**
    * CSS reveal delay in ms before fading in (default 150ms so warm/fast
@@ -354,10 +397,11 @@ export function PageSkeleton({
   return (
     <div
       data-slot="page-skeleton"
+      data-variant={variant}
       className={cn("grid gap-6 *:min-w-0", delay > 0 && "animate-skeleton-in")}
       style={
         delay > 0 && delay !== 150
-          ? { animationDelay: `${delay}ms` }
+          ? ({ "--skeleton-delay": `${delay}ms` } as React.CSSProperties)
           : undefined
       }
       role="status"
@@ -385,11 +429,7 @@ export function PageSkeleton({
           </div>
         </div>
       ) : null}
-      {stats ? (
-        <Skeleton className={STRIP} />
-      ) : variant === "detail" && !children ? (
-        <Skeleton className={STRIP} />
-      ) : null}
+      {stats ? <Skeleton className={STRIP} /> : null}
       {children ? (
         showFilters ? (
           // A filter row stands 8px over what it filters.
@@ -407,27 +447,49 @@ export function PageSkeleton({
           rowHeight={rowHeight}
         />
       ) : variant === "detail" ? (
-        <Skeleton className="h-64 rounded-xl" />
+        <CardStack>
+          {!stats ? <Skeleton className={STRIP} /> : null}
+          <Skeleton className="h-64 rounded-xl" />
+        </CardStack>
       ) : (
-        <div className="@container">
-          <div className="grid gap-2 @3xl:grid-cols-[minmax(0,1fr)_20rem] @3xl:items-start">
-            <div className="grid gap-5 p-6 surface">
-              {Array.from({ length: rows }, (_, index) => (
-                <div key={index} className="grid gap-2">
+        <FormGrid
+          left={
+            <div className="grid gap-3 p-4 surface">
+              {Array.from({ length: Math.ceil(rows / 2) }, (_, index) => (
+                <div key={index} className="grid gap-1.5">
                   <Skeleton className="h-4 w-32" />
                   <Skeleton className="h-8 w-full" />
                 </div>
               ))}
             </div>
-            <div className="grid gap-4 p-6 surface">
-              <Skeleton className="h-5 w-32" />
-              <Skeleton className="h-4 w-full" />
-              <Skeleton className="h-4 w-4/5" />
-              <Skeleton className="h-4 w-3/5" />
+          }
+          right={
+            <div className="grid gap-3 p-4 surface">
+              {Array.from(
+                { length: Math.max(1, Math.floor(rows / 2)) },
+                (_, index) => (
+                  <div key={index} className="grid gap-1.5">
+                    <Skeleton className="h-4 w-32" />
+                    <Skeleton className="h-8 w-full" />
+                  </div>
+                )
+              )}
             </div>
+          }
+        />
+      )}
+      {variant === "form" ? (
+        <div
+          data-slot="form-bar-skeleton"
+          className="flex h-14 items-center justify-between gap-3 border-t border-border/60"
+        >
+          <Skeleton className="h-4 w-28" />
+          <div className="ml-auto flex items-center gap-2">
+            <Skeleton className="h-8 w-20" />
+            <Skeleton className="h-8 w-24" />
           </div>
         </div>
-      )}
+      ) : null}
     </div>
   )
 }

@@ -40,7 +40,7 @@ export default function BadgesPage() {
           avoid={[
             {
               when: "A filter someone clicks to narrow a list.",
-              instead: "FilterChips",
+              instead: "FilterBar",
               href: "/components/tables#filter-bar",
             },
             {
@@ -176,7 +176,7 @@ export default function BadgesPage() {
             },
             {
               rule: "Badges are not buttons.",
-              why: "A pill is never clickable. A filter is a FilterChip, a link is an EntityChip.",
+              why: "A pill is never clickable. A filter belongs in a FilterBar, a link is an EntityChip.",
             },
           ]}
         />

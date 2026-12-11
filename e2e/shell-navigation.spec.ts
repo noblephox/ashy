@@ -131,7 +131,7 @@ for (const [path, title, back] of [
   test(`${path} says what is missing, inside the shell`, async ({ page }) => {
     await page.goto(path)
     await expect(page.getByRole("heading", { name: title })).toBeVisible()
-    await expect(page.locator("#main a")).toHaveAttribute("href", back)
+    await expect(page.locator("#main a").first()).toHaveAttribute("href", back)
     await expect(page.locator('[data-slot="sidebar-trigger"]')).toBeVisible()
   })
 }

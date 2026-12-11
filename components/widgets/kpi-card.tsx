@@ -53,7 +53,7 @@ export function KpiCard({
       data-slot="kpi-card"
       className={cn(
         href &&
-          "relative cursor-pointer transition-shadow hover:ring-foreground/25 has-[[data-row-link]:focus-visible]:ring-2 has-[[data-row-link]:focus-visible]:ring-ring",
+          "relative cursor-pointer transition-colors hover:bg-table-tint has-[[data-row-link]:focus-visible]:bg-table-tint",
         className
       )}
     >
@@ -62,10 +62,16 @@ export function KpiCard({
       ) : null}
       <CardContent className="grid gap-2">
         <div className="text-xs text-muted-foreground">{label}</div>
-        <div className="flex h-6 items-center justify-between gap-4">
-          <div className={cn(FIGURE, "leading-none")}>{value}</div>
+        <div className="flex min-h-6 items-center justify-between gap-4">
+          <div className={cn(FIGURE, "min-w-0 truncate leading-none")}>
+            {value}
+          </div>
           {trend ? (
-            <Sparkline data={trend} className="h-6 max-w-28 min-w-0 flex-1" />
+            <Sparkline
+              data={trend}
+              height={24}
+              className="h-6 max-w-28 min-w-0 flex-1"
+            />
           ) : null}
         </div>
         {delta || caption ? (
@@ -91,7 +97,7 @@ export function KpiCardGrid({
 }) {
   return (
     <div data-slot="kpi-card-grid" className={cn("@container/kpis", className)}>
-      <div className="grid grid-cols-2 gap-2 @5xl/kpis:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 @min-[56rem]/kpis:grid-cols-4">
         {children}
       </div>
     </div>

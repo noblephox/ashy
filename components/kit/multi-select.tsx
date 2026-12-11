@@ -15,6 +15,8 @@ import {
   filterTriggerClass,
   useFilterField,
 } from "@/components/kit/filter-context"
+import { formBarPadding } from "@/components/kit/form-bar"
+import { ClearButton } from "@/components/kit/search-input"
 import { Tag } from "@/components/kit/tag"
 import {
   SEGMENTED_IDLE,
@@ -171,6 +173,7 @@ export function MultiSelect({
   "aria-label": ariaLabel,
   describedBy,
   invalid,
+  disabled = false,
   options,
   value,
   onChange,
@@ -195,6 +198,7 @@ export function MultiSelect({
   "aria-label"?: string
   describedBy?: string
   invalid?: boolean
+  disabled?: boolean
   options: SelectOption[]
   value: string[]
   onChange: (value: string[]) => void
@@ -206,8 +210,20 @@ export function MultiSelect({
   const field = useFilterField()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState("")
+  const [collisionPadding, setCollisionPadding] = useState({
+    top: 8,
+    right: 8,
+    bottom: 8,
+    left: 8,
+  })
+  const syncPadding = () => {
+    const pad = formBarPadding()
+    setCollisionPadding((prev) => (prev.bottom === pad.bottom ? prev : pad))
+  }
   const popupRef = useRef<HTMLDivElement>(null)
+  const searchInputRef = useRef<HTMLInputElement>(null)
   const listId = useId()
+  const valueId = useId()
 
   const textByValue = useMemo(() => {
     const map = new Map<string, string>()
@@ -324,12 +340,18 @@ export function MultiSelect({
             ? `${textOf(value[0])} & ${textOf(value[1])}`
             : `${textOf(value[0])} & ${value.length - 1} more`
   const asTags = !field && multiple && value.length > 0
+  const standaloneValues =
+    !field && value.length > 0 ? value.map(textOf).join(", ") : ""
   const triggerAriaLabel =
     field && field.active && visibleSummary
       ? `${field.label}: ${visibleSummary}`
       : ariaLabel
   const triggerLabelledBy =
     field && field.active && visibleSummary ? undefined : labelledBy
+  const triggerDescribedBy =
+    [standaloneValues ? valueId : null, describedBy]
+      .filter(Boolean)
+      .join(" ") || undefined
 
   const needsScrollbarGutter = visibleCount > 7
   const searchPlaceholder = field?.label
@@ -353,7 +375,7 @@ export function MultiSelect({
           disabled={disabled}
           onClick={() => pick(option.value)}
           className={cn(
-            "flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm leading-5 transition-colors outline-none select-none hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-45",
+            "flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm leading-5 transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-45",
             selected && "bg-accent/60 text-accent-foreground"
           )}
         >
@@ -363,12 +385,17 @@ export function MultiSelect({
               data-checked={selected ? "true" : undefined}
               aria-hidden
               className={cn(
-                "flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-foreground/30 transition-colors dark:border-input dark:bg-input/30",
+                "flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-foreground/30 transition-[color,background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] dark:border-input dark:bg-input/30",
                 selected &&
                   "border-primary bg-primary text-primary-foreground dark:border-primary dark:bg-primary"
               )}
             >
-              {selected ? <CheckIcon className="size-3.5" /> : null}
+              <CheckIcon
+                className={cn(
+                  "size-3.5 transition-[scale,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                  selected ? "scale-100 opacity-100" : "scale-50 opacity-0"
+                )}
+              />
             </span>
           ) : null}
           <span className="flex min-w-0 flex-1 items-center overflow-hidden">
@@ -414,30 +441,39 @@ export function MultiSelect({
   return (
     <Popover
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={(next) => {
+        if (disabled) return
+        if (next) syncPadding()
+        setOpen(next)
+      }}
       onOpenChangeComplete={(next) => {
         if (!next) setQuery("")
       }}
     >
       <PopoverTrigger
         id={id}
+        disabled={disabled}
         aria-labelledby={triggerLabelledBy}
         aria-label={triggerAriaLabel}
-        aria-describedby={describedBy}
+        aria-describedby={triggerDescribedBy}
         aria-invalid={invalid || undefined}
         aria-haspopup="listbox"
+        data-slot="select-trigger"
         data-active={value.length > 0 ? "true" : undefined}
         onKeyDown={(event) => {
-          if (event.key === "ArrowDown" && !open) {
+          if (event.key === "ArrowDown" && !open && !disabled) {
             event.preventDefault()
+            syncPadding()
             setOpen(true)
           }
         }}
         className={cn(
-          "flex h-8 w-40 max-w-full cursor-pointer items-center justify-between gap-1.5 rounded-lg border border-input bg-background py-0 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:bg-input/30 dark:hover:bg-input/50",
+          "flex h-8 w-fit max-w-full cursor-pointer items-center justify-between gap-1.5 rounded-lg border border-input bg-background py-0 pr-2 pl-2.5 text-sm whitespace-nowrap transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:bg-input/30 dark:hover:bg-input/50 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40",
+          !field &&
+            "in-data-[slot=field]:bg-transparent dark:in-data-[slot=field]:bg-input/30",
           !field && TOUCH_FIELD,
           asTags &&
-            "h-auto min-h-8 pl-1 in-data-[slot=field]:max-sm:h-auto in-data-[slot=field]:max-sm:min-h-10 in-data-[slot=field]:pointer-coarse:h-auto in-data-[slot=field]:pointer-coarse:min-h-10",
+            "h-auto min-h-8 pr-2 pl-1.5 in-data-[slot=field]:max-sm:h-auto in-data-[slot=field]:max-sm:min-h-10 in-data-[slot=field]:pointer-coarse:h-auto in-data-[slot=field]:pointer-coarse:min-h-10",
           className,
           filterTriggerClass(field)
         )}
@@ -502,10 +538,16 @@ export function MultiSelect({
           aria-hidden
         />
       </PopoverTrigger>
+      {standaloneValues ? (
+        <span id={valueId} className="sr-only">
+          {standaloneValues}
+        </span>
+      ) : null}
       <PopoverContent
         ref={popupRef}
         align="start"
         sideOffset={6}
+        collisionPadding={collisionPadding}
         data-slot="select-content"
         initialFocus={
           showSearch
@@ -546,27 +588,43 @@ export function MultiSelect({
           />
         ) : null}
         {showSearch ? (
-          <div className="relative px-0.5 pt-0.5 pb-1">
-            <SearchIcon
-              className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
-              aria-hidden
-            />
-            <Input
-              // eslint-disable-next-line no-restricted-syntax -- MultiSelect internal filter
-              type="search"
-              // No intrinsic width: the list is sized by its options, not by
-              // the browser's default 20-character input.
-              size={1}
-              autoFocus
-              autoComplete="off"
-              spellCheck={false}
-              aria-label={`Search ${field?.label?.toLowerCase() ?? noun}`}
-              aria-controls={listId}
-              placeholder={searchPlaceholder}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              className="h-8 pl-8 text-base md:text-sm [&::-webkit-search-cancel-button]:hidden"
-            />
+          <div className="px-0.5 pt-0.5 pb-1">
+            <div className="relative">
+              <SearchIcon
+                className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
+                aria-hidden
+              />
+              <Input
+                ref={searchInputRef}
+                // eslint-disable-next-line no-restricted-syntax -- MultiSelect internal filter
+                type="search"
+                // No intrinsic width: the list is sized by its options, not by
+                // the browser's default 20-character input.
+                size={1}
+                autoFocus
+                autoComplete="off"
+                spellCheck={false}
+                aria-label={`Search ${field?.label?.toLowerCase() ?? noun}`}
+                aria-controls={listId}
+                placeholder={searchPlaceholder}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className={cn(
+                  "h-8 pl-8 text-sm pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden",
+                  query ? "pr-8" : "pr-2.5"
+                )}
+              />
+              {query ? (
+                <ClearButton
+                  aria-label="Clear search"
+                  onClick={() => {
+                    setQuery("")
+                    searchInputRef.current?.focus()
+                  }}
+                  className="absolute top-1/2 right-[3px] -translate-y-1/2"
+                />
+              ) : null}
+            </div>
           </div>
         ) : null}
 
@@ -588,7 +646,7 @@ export function MultiSelect({
                   aria-selected={value.length === 0}
                   onClick={() => pick("")}
                   className={cn(
-                    "flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm leading-5 text-muted-foreground transition-colors outline-none select-none hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                    "flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm leading-5 text-muted-foreground transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
                     value.length === 0 && "bg-accent/60 text-accent-foreground"
                   )}
                 >
@@ -617,7 +675,7 @@ export function MultiSelect({
           </ul>
           {shownPinned.length + shownRest.length === 0 ? (
             <p className="px-2 py-2 text-center text-xs text-muted-foreground">
-              No matches.
+              No matches
             </p>
           ) : null}
         </WidgetScroll>

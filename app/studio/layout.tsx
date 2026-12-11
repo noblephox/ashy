@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { cookies } from "next/headers"
 import { notFound } from "next/navigation"
 import {
   BookOpenIcon,
@@ -19,7 +20,7 @@ export const metadata: Metadata = { title: "Studio" }
  * A work page, not a product page: it is not served by a production build
  * (the showcase build, `SHOWCASE_MOCK=1`, keeps it for the e2e sweep).
  */
-export default function StudioLayout({
+export default async function StudioLayout({
   children,
 }: {
   children: React.ReactNode
@@ -29,10 +30,15 @@ export default function StudioLayout({
     process.env.SHOWCASE_MOCK !== "1"
   )
     notFound()
+  const cookieStore = await cookies()
+  const sidebarState = cookieStore.get("sidebar_state")?.value
+  const defaultOpen = sidebarState === undefined ? true : sidebarState === "true"
+
   return (
     <AppShell
       product={`${kitConfig.productName} Studio`}
       icon={kitConfig.icon}
+      defaultOpen={defaultOpen}
       nav={[
         {
           items: [

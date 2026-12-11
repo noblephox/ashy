@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react"
 
+import { formBarPadding } from "@/components/kit/form-bar"
 import {
   Combobox,
   ComboboxContent,
@@ -38,6 +39,7 @@ export function SearchSelect({
   onChange,
   placeholder,
   noun = "items",
+  disabled = false,
   invalid,
   describedBy,
   labelledBy,
@@ -49,8 +51,9 @@ export function SearchSelect({
   value: string
   onChange: (value: string) => void
   placeholder: string
-  /** Plural noun for "No <noun> match." */
+  /** Plural noun for "No <noun> match" */
   noun?: string
+  disabled?: boolean
   invalid?: boolean
   describedBy?: string
   labelledBy?: string
@@ -65,6 +68,12 @@ export function SearchSelect({
   // never become a filter (or the list would open with one row).
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState<string | null>(null)
+  const [collisionPadding, setCollisionPadding] = useState({
+    top: 8,
+    right: 8,
+    bottom: 8,
+    left: 8,
+  })
   const filtered = useMemo(() => {
     const q = query?.trim().toLowerCase()
     if (!q) return options
@@ -84,7 +93,8 @@ export function SearchSelect({
       filteredItems={filtered}
       value={selected}
       open={open}
-      inputValue={query ?? selected?.label ?? ""}
+      disabled={disabled}
+      inputValue={open ? (query ?? selected?.label ?? "") : (selected?.label ?? "")}
       onInputValueChange={(next, details) => {
         if (details.reason === "escape-key") {
           details.allowPropagation()
@@ -94,15 +104,24 @@ export function SearchSelect({
         else if (details.reason === "input-clear") setQuery("")
       }}
       onOpenChange={(next) => {
+        if (next && disabled) return
+        if (next) {
+          const pad = formBarPadding()
+          setCollisionPadding((prev) =>
+            prev.bottom === pad.bottom ? prev : pad
+          )
+          setQuery(null)
+        }
         setOpen(next)
-        setQuery(null)
+      }}
+      onOpenChangeComplete={(next) => {
+        if (!next) setQuery(null)
       }}
       onValueChange={(item, details) => {
         if (details.reason === "escape-key") {
           details.allowPropagation()
           return
         }
-        setQuery(null)
         if (item) onChange(item.value)
       }}
       // The input shows the name only; the detail is a second line in the
@@ -113,6 +132,7 @@ export function SearchSelect({
       <ComboboxInput
         groupRef={anchor}
         id={id}
+        disabled={disabled}
         aria-labelledby={labelledBy}
         aria-label={ariaLabel}
         aria-describedby={describedBy}
@@ -125,13 +145,17 @@ export function SearchSelect({
             : undefined
         }
         placeholder={placeholder}
-        className={cn("w-full min-w-0 [&_input]:truncate", className)}
+        className={cn(
+          "w-full min-w-0 transition-[color,background-color,border-color,box-shadow] duration-150 [&_input]:truncate",
+          className
+        )}
       />
       <ComboboxContent
         anchor={anchor}
+        collisionPadding={collisionPadding}
         className="w-(--anchor-width) max-w-[calc(100vw-2rem)] min-w-72"
       >
-        <ComboboxEmpty>No {noun} match.</ComboboxEmpty>
+        <ComboboxEmpty>No {noun} match</ComboboxEmpty>
         <ComboboxList>
           {(item: SearchSelectOption) => (
             <ComboboxItem key={item.value} value={item}>

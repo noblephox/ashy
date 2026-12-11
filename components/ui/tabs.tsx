@@ -8,10 +8,10 @@ import { cn } from "cn"
 // Where the track scrolls, the edge with more behind it fades (from the first
 // paint, and only in browsers that can tell there is more).
 export const SEGMENTED_TRACK =
-  "isolate supports-[animation-timeline:scroll()]:scroll-fade-x [--scroll-fade-reveal:--spacing(6)] inline-flex h-8 w-fit max-w-full shrink-0 items-center gap-0.5 overflow-x-auto rounded-lg bg-muted p-0.5 text-muted-foreground no-scrollbar pointer-coarse:h-10"
+  "isolate supports-[animation-timeline:scroll()]:scroll-fade-x [--scroll-fade-reveal:--spacing(6)] inline-flex h-8 w-fit max-w-full shrink-0 items-center gap-0.5 overflow-x-auto rounded-lg bg-muted p-[3px] text-muted-foreground no-scrollbar pointer-coarse:h-10 in-data-[slot=field]:max-sm:h-10 in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base"
 
 export const SEGMENTED_ITEM =
-  "relative inline-flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-md px-2.5 text-sm font-medium whitespace-nowrap transition-colors duration-100 outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50 pointer-coarse:h-9 [&_svg]:size-4 [&_svg]:shrink-0"
+  "relative inline-flex h-6.5 shrink-0 items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium whitespace-nowrap transition-colors duration-100 outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50 pointer-coarse:h-9 in-data-[slot=field]:max-sm:h-9 in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base [&_svg]:size-4 [&_svg]:shrink-0"
 
 /** The raised pill of the selected item: a plain fill, one step brighter than
  *  a hovered item's, no edge. */
@@ -49,7 +49,7 @@ function Tabs({
 
 /*
  * ONE tab style app-wide (docs/DESIGN_GUIDELINES.md §7 Shell and navigation): the segmented look, a muted
- * `h-8` track with `h-7` items, the active one a raised pill
+ * `h-8` track with `h-6.5` items, the active one a raised pill
  * (the same as `Segmented` next to it). `variant="line"` is kept only so old
  * call sites compile; it renders the same track. The track scrolls sideways
  * without a scrollbar when it can't fit, and fades at the edge with more.
@@ -93,7 +93,7 @@ function TabsList({
         data-slot="tabs-indicator"
         className={cn(
           SEGMENTED_PILL,
-          "pointer-events-none absolute top-(--active-tab-top) left-(--active-tab-left) z-0 h-(--active-tab-height) w-(--active-tab-width) transition-[left,top,width,height] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          "pointer-events-none absolute top-0 left-0 z-0 h-(--active-tab-height) w-(--active-tab-width) translate-x-(--active-tab-left) translate-y-(--active-tab-top) not-data-[activation-direction=none]:transition-[translate,transform,width,height] not-data-[activation-direction=none]:duration-150 not-data-[activation-direction=none]:ease-[cubic-bezier(0.22,1,0.36,1)]"
         )}
       />
     </TabsPrimitive.List>
@@ -123,7 +123,7 @@ function TabsContent({ className, ...props }: TabsPrimitive.Panel.Props) {
     <TabsPrimitive.Panel
       data-slot="tabs-content"
       className={cn(
-        "min-w-0 flex-1 rounded-md text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+        "min-w-0 flex-1 rounded-md text-sm transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:ring-3 focus-visible:ring-ring/50 data-starting-style:opacity-0",
         className
       )}
       {...props}

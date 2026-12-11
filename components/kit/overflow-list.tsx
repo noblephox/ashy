@@ -2,6 +2,7 @@
 
 import { Children, isValidElement, useId, useRef, useState } from "react"
 import { flushSync } from "react-dom"
+import { SearchIcon } from "lucide-react"
 
 import { FadeScroll } from "@/components/kit/capped-list"
 import { TAG_CLASS } from "@/components/kit/tag"
@@ -280,7 +281,7 @@ function MoreControl({
         suppressHydrationWarning
         className={cn(
           TAG_CLASS,
-          "cursor-default bg-label text-label-fg tabular-nums outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 aria-expanded:text-foreground",
+          "cursor-default bg-label text-label-fg tabular-nums transition-colors outline-none hover:bg-foreground/14 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 aria-expanded:bg-foreground/14 aria-expanded:text-foreground",
           className
         )}
         {...props}
@@ -336,12 +337,19 @@ function AllPopover({
       ([, i]) => !q || !texts || (texts[i] ?? "").toLowerCase().includes(q)
     )
   return (
-    <Popover onOpenChange={(open) => (open ? null : setQuery(""))}>
+    <Popover
+      onOpenChange={(open) => {
+        if (open) setQuery("")
+      }}
+      onOpenChangeComplete={(open) => {
+        if (!open) setQuery("")
+      }}
+    >
       <PopoverTrigger
         // A label is read, not pressed: pointing at it is enough to see the rest.
         openOnHover={kind === "label"}
-        delay={120}
-        closeDelay={120}
+        delay={250}
+        closeDelay={180}
         render={
           <MoreControl
             kind={kind}
@@ -369,22 +377,27 @@ function AllPopover({
       >
         <p
           id={`${id}-title`}
-          className="px-0.5 text-[11px] leading-4 text-muted-foreground"
+          className="px-0.5 text-xs leading-4 text-muted-foreground"
         >
           All {num(items.length)} {noun}
         </p>
         {searchable ? (
-          <Input
-            // eslint-disable-next-line no-restricted-syntax -- OverflowList internal filter
-            type="search"
-            autoComplete="off"
-            spellCheck={false}
-            aria-label={`Search ${noun}`}
-            placeholder="Part of a name"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="h-7"
-          />
+          <div className="relative">
+            <SearchIcon
+              className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
+            <Input
+              type="text"
+              autoComplete="off"
+              spellCheck={false}
+              aria-label={`Search ${noun}`}
+              placeholder={`Search ${noun}...`}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="h-8 pl-8"
+            />
+          </div>
         ) : null}
         <FadeScroll contain className="max-h-72" label={`All ${noun}`}>
           {shown.length ? (

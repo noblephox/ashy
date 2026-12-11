@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react"
 import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react"
 import { useTheme } from "next-themes"
 
+import { withInstantThemeSwitch } from "@/components/theme-provider"
 import { Button } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
 import {
@@ -54,11 +55,18 @@ export function ThemeToggle() {
             variant="ghost"
             size="icon"
             aria-label={label}
-            onClick={() => setTheme(next)}
+            onClick={() => withInstantThemeSwitch(() => setTheme(next))}
           />
         }
       >
-        <Icon aria-hidden />
+        {mounted ? (
+          <Icon aria-hidden />
+        ) : (
+          <>
+            <SunIcon className="dark:hidden" aria-hidden />
+            <MoonIcon className="hidden dark:block" aria-hidden />
+          </>
+        )}
       </TooltipTrigger>
       <TooltipContent side="bottom">
         {mounted ? LOOK[current].label : "Theme"}

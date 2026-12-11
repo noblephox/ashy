@@ -1,6 +1,11 @@
+import { Fragment } from "react"
+
 import { CutText } from "@/components/kit/cut-text"
 import { NameLine } from "@/components/kit/name-line"
 import { RowLink } from "@/components/kit/row-link"
+
+/** Non-hyphenated tokens containing digits (avoids widening hyphens in slugs like "tier-3"). */
+const isNumericFact = (fact: string) => /\d/.test(fact) && !fact.includes("-")
 
 /**
  * One thing in two lines: its name with its badges, a 12px line of facts
@@ -40,8 +45,21 @@ export function EntityRow({
         <NameLine mono={mono} className="text-sm" trailing={badges}>
           {name}
         </NameLine>
-        <CutText as="p" className="text-xs text-muted-foreground">
-          {facts.join(" · ")}
+        <CutText
+          as="p"
+          text={facts.join(" · ")}
+          className="text-xs text-muted-foreground"
+        >
+          {facts.map((fact, index) => (
+            <Fragment key={`${index}-${fact}`}>
+              {index > 0 ? " · " : null}
+              {isNumericFact(fact) ? (
+                <span className="tabular-nums">{fact}</span>
+              ) : (
+                fact
+              )}
+            </Fragment>
+          ))}
         </CutText>
       </div>
       {children ? (

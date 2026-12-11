@@ -722,11 +722,14 @@ export function ListTable<T>({
           ) : null}
           <TableBody
             {...cutTextTitles}
-            className={cn("transition-opacity", refreshing && "opacity-50")}
+            className={cn(
+              "transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+              refreshing ? "opacity-50 delay-100" : "delay-0"
+            )}
           >
             {showSkeleton ? (
               Array.from({ length: 8 }, (_, index) => (
-                <TableRow key={index}>
+                <TableRow key={index} className="animate-skeleton-in">
                   <TableCell colSpan={span}>
                     <Skeleton className={cn("w-full", skeletonClassName)} />
                   </TableCell>
@@ -781,17 +784,21 @@ export function ListTable<T>({
                           typeof content === "number"
                             ? "text"
                             : undefined)
-                        // The menu cell goes inert as a whole: a wrapper would
-                        // remount the RowMenu that has just been used to enter
-                        // Select Mode, mid-close.
+                        // Apply inert directly to non-link cells and keep a
+                        // persistent element tree for the link cell so toggling
+                        // Select Mode never unmounts or remounts cell subtrees.
                         const inertCell =
-                          inToggleSelectMode &&
-                          cellKind === "menu" &&
-                          at !== linkColumn
+                          inToggleSelectMode && at !== linkColumn
+                        const canToggleSelect = Boolean(
+                          selection && selectionMode === "toggle"
+                        )
                         const rendered = column.wrap ? (
                           <div
                             data-cell-wrap={column.wrap}
-                            inert={inToggleSelectMode || undefined}
+                            inert={
+                              (inToggleSelectMode && at === linkColumn) ||
+                              undefined
+                            }
                             className={cn(
                               "min-w-0",
                               columnWrapContentClass(column.wrap)
@@ -799,8 +806,11 @@ export function ListTable<T>({
                           >
                             {content}
                           </div>
-                        ) : inToggleSelectMode && !inertCell ? (
-                          <div inert className="contents">
+                        ) : at === linkColumn && canToggleSelect ? (
+                          <div
+                            inert={inToggleSelectMode || undefined}
+                            className="contents"
+                          >
                             {content}
                           </div>
                         ) : (
@@ -872,7 +882,7 @@ export function ListTable<T>({
         {mobileRow ? (
           <div className="min-w-0 sm:hidden">
           {showSkeleton ? (
-            <div className="grid gap-2 p-3" aria-busy="true">
+            <div className="grid animate-skeleton-in gap-2 p-3" aria-busy="true">
               {Array.from({ length: 5 }, (_, i) => (
                 <Skeleton key={i} className="h-12 w-full" />
               ))}
@@ -885,8 +895,8 @@ export function ListTable<T>({
               tabIndex={-1}
               data-table-home=""
               className={cn(
-                "divide-y transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-                refreshing && "opacity-50"
+                "divide-y transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                refreshing ? "opacity-50 delay-100" : "delay-0"
               )}
             >
               {rows.map((row, index) => {
@@ -915,7 +925,7 @@ export function ListTable<T>({
                       className={cn(
                         // minmax(0,1fr): a long name truncates instead of widening
                         // the track past the card (counts stay on screen).
-                        "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 px-4 py-2.5 text-sm data-[state=selected]:bg-muted",
+                        "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 px-4 py-2.5 text-sm transition-colors duration-150 not-data-[state=selected]:has-[[aria-expanded=true]]:bg-table-tint data-[state=selected]:bg-muted",
                         showSelectColumn &&
                           "grid-cols-[auto_minmax(0,1fr)] gap-x-3",
                         interactive && "row-host"
@@ -927,7 +937,7 @@ export function ListTable<T>({
                         <span
                           data-select-box=""
                           inert={select.slide === "out" || undefined}
-                          className="row-span-full flex items-start pt-1"
+                          className="row-span-full flex items-start overflow-hidden pt-1"
                         >
                           <SelectRowCheckbox
                             selection={selection}
@@ -982,7 +992,7 @@ export function ListTable<T>({
             <div
               tabIndex={-1}
               data-table-home=""
-              className="p-6 text-center text-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+              className="flex h-28 items-center justify-center p-4 text-center text-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
             >
               {empty}
             </div>

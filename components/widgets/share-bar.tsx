@@ -42,7 +42,7 @@ export function ShareBar({
             <div
               key={part.key}
               aria-hidden
-              className="min-w-1 rounded-full"
+              className="min-w-1 rounded-full transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
               style={{
                 backgroundColor: part.color ?? chartColor(index),
                 width: `${(part.share / total) * 100}%`,
@@ -51,7 +51,7 @@ export function ShareBar({
           ) : null
         )}
       </div>
-      {names ? (
+      {names && parts.some((part) => part.share > 0) ? (
         <ul className="flex flex-wrap gap-x-4 gap-y-1">
           {parts.map((part, index) =>
             part.share > 0 ? (

@@ -187,13 +187,17 @@ test("the upcoming list's columns line up from row to row", async ({
       .evaluateAll((all) =>
         all.map((row) =>
           [
-            "time",
-            "[data-slot=badge]",
-            ".font-mono.text-sm",
-            ".font-mono.text-xs",
+            ["time", "x"],
+            ["[data-slot=badge]", "right"],
+            [".font-mono.text-sm", "x"],
+            [".font-mono.text-xs", "x"],
           ]
-            .map((part) =>
-              Math.round(row.querySelector(part)!.getBoundingClientRect().x)
+            .map(([part, edge]) =>
+              Math.round(
+                row.querySelector(part)!.getBoundingClientRect()[
+                  edge as "x" | "right"
+                ]
+              )
             )
             .join()
         )

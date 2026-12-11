@@ -1,7 +1,13 @@
 "use client"
 
 import { useCallback, useMemo, useState } from "react"
-import { BracesIcon, SlidersHorizontalIcon } from "lucide-react"
+import {
+  BanIcon,
+  BracesIcon,
+  ShieldAlertIcon,
+  SlidersHorizontalIcon,
+  TriangleAlertIcon,
+} from "lucide-react"
 
 import { fleetApi } from "@/app/demo/_lib/fleet-api"
 import { CHECK_MODE_MAP, fleetEntities } from "@/app/demo/_lib/fleet-entities"
@@ -19,10 +25,10 @@ import { useFormErrors } from "@/components/kit/form-errors"
 import { LeaveGuardDialog, useCloseGuard } from "@/components/kit/leave-guard"
 import { NameLine } from "@/components/kit/name-line"
 import { NumberField } from "@/components/kit/number-field"
+import { OverflowList } from "@/components/kit/overflow-list"
 import { PageHeader, Section } from "@/components/kit/page-header"
 import { RowMenu, rowMenuOpeners } from "@/components/kit/row-menu"
 import { Segmented } from "@/components/kit/segmented"
-import { NoMatches } from "@/components/kit/states"
 import { StatusBadge, statusOf } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Button } from "@/components/ui/button"
@@ -41,16 +47,18 @@ import {
 } from "@/components/ui/field"
 import {
   Sheet,
+  SheetBody,
   SheetContent,
   SheetDescription,
   SheetFooter,
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
+import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { useRowSelection } from "@/hooks/use-row-selection"
 import { describeError } from "@/lib/api"
-import { formatNumber, plural } from "@/lib/format"
+import { DASH, formatNumber, num, plural, ratio, withUnit } from "@/lib/format"
 
 type ThresholdSpec = {
   unit: string
@@ -72,7 +80,7 @@ const THRESHOLDS: { words: string[]; spec: ThresholdSpec }[] = [
   },
   {
     words: ["records", "min"],
-    spec: { unit: "rec/m", min: 0, max: 50_000, step: 50 },
+    spec: { unit: "rec/min", min: 0, max: 50_000, step: 50 },
   },
   {
     words: ["runs"],
@@ -95,8 +103,10 @@ function thresholdSpecFor(unitLabel: string): ThresholdSpec {
 
 function formatThreshold(value: number, unitLabel: string): string {
   const { unit, one = unit } = thresholdSpecFor(unitLabel)
-  if (unit === "%" || unit === "x") return `${value}${unit}`
-  return plural(value, one, unit)
+  if (unit === "%") return `${num(value)}%`
+  if (unit === "x") return ratio(value)
+  if (one !== unit) return plural(value, one, unit)
+  return withUnit(value, unit)
 }
 
 const MODE_OPTIONS: { value: CheckMode; label: string }[] = [
@@ -104,6 +114,12 @@ const MODE_OPTIONS: { value: CheckMode; label: string }[] = [
   { value: "warn", label: "Warn only" },
   { value: "disabled", label: "Disabled" },
 ]
+
+const MODE_ICON: Record<CheckMode, React.ReactNode> = {
+  strict: <ShieldAlertIcon data-icon="inline-start" aria-hidden />,
+  warn: <TriangleAlertIcon data-icon="inline-start" aria-hidden />,
+  disabled: <BanIcon data-icon="inline-start" aria-hidden />,
+}
 
 export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
   const [prevInitial, setPrevInitial] = useState(initial)
@@ -243,7 +259,7 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
           row.original.overridden ? (
             <Tag>Override</Tag>
           ) : (
-            <span className="truncate text-xs text-muted-foreground">
+            <span className="truncate text-muted-foreground">
               Inherited from {row.original.inheritedFrom ?? "BasePolicy"}
             </span>
           ),
@@ -262,22 +278,16 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
         header: "Warning",
         enableGlobalFilter: false,
         meta: { align: "end", priority: 2, width: "fit" },
-        cell: ({ row }) => (
-          <span className="font-mono text-xs tabular-nums">
-            {formatThreshold(row.original.warnThreshold, row.original.unit)}
-          </span>
-        ),
+        cell: ({ row }) =>
+          formatThreshold(row.original.warnThreshold, row.original.unit),
       },
       {
         accessorKey: "criticalThreshold",
         header: "Critical",
         enableGlobalFilter: false,
         meta: { align: "end", priority: 2, width: "fit" },
-        cell: ({ row }) => (
-          <span className="font-mono text-xs tabular-nums">
-            {formatThreshold(row.original.criticalThreshold, row.original.unit)}
-          </span>
-        ),
+        cell: ({ row }) =>
+          formatThreshold(row.original.criticalThreshold, row.original.unit),
       },
       {
         id: "actions",
@@ -318,10 +328,10 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
     if (draftWarn === null || draftCritical === null) {
       refuse({
         ...(draftWarn === null && {
-          warnThreshold: "Enter a warning threshold.",
+          warnThreshold: "Enter a warning threshold",
         }),
         ...(draftCritical === null && {
-          criticalThreshold: "Enter a critical threshold.",
+          criticalThreshold: "Enter a critical threshold",
         }),
       })
       return
@@ -392,7 +402,7 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
           },
           {
             label: "Inheritance depth",
-            value: `Level ${policy.depth}`,
+            value: num(policy.depth),
           },
           {
             label: "Own overrides",
@@ -404,7 +414,35 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
           },
           {
             label: "Attached groups",
-            value: formatNumber(policy.groupIds.length),
+            tone: policy.groupIds.length === 0 ? "muted" : undefined,
+            value:
+              policy.groupIds.length === 0 ? (
+                DASH
+              ) : policy.groupIds.length === 1 ? (
+                <fleetEntities.Chip
+                  to={{ kind: "group", id: policy.groupIds[0] }}
+                >
+                  {policy.groupNames[0] ?? policy.groupIds[0]}
+                </fleetEntities.Chip>
+              ) : (
+                <OverflowList
+                  noun="groups"
+                  lines={1}
+                  className="w-full"
+                  texts={policy.groupIds.map(
+                    (gid, idx) => policy.groupNames[idx] ?? gid
+                  )}
+                >
+                  {policy.groupIds.map((gid, idx) => (
+                    <fleetEntities.Chip
+                      key={gid}
+                      to={{ kind: "group", id: gid }}
+                    >
+                      {policy.groupNames[idx] ?? gid}
+                    </fleetEntities.Chip>
+                  ))}
+                </OverflowList>
+              ),
           },
         ]}
       />
@@ -428,8 +466,9 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
               {MODE_OPTIONS.map((option) => (
                 <BulkButton
                   key={option.value}
+                  icon={MODE_ICON[option.value]}
                   busy={bulk.busy === option.value}
-                  blocked={bulk.busy !== null}
+                  blocked={bulk.busy !== null && bulk.busy !== option.value}
                   onClick={() => void setModeFor(slugs, option.value)}
                 >
                   {option.label}
@@ -442,7 +481,7 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
               setMenuOpenSlug(open ? entry.checkSlug : null)
             )
           }
-          empty={<NoMatches what="checks" />}
+          empty="No checks configured."
         />
       </Section>
 
@@ -455,7 +494,7 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
               Resolved checks for {policy.name} after inheritance.
             </SheetDescription>
           </SheetHeader>
-          <div className="min-h-0 flex-1 px-4 pb-4">
+          <SheetBody className="flex flex-col">
             <CodeBlock size="sm" className="max-h-full">
               <CodeBlockHeader>
                 <CodeBlockTitle>{policy.id}.json</CodeBlockTitle>
@@ -469,7 +508,7 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
               </CodeBlockHeader>
               <CodeBlockContent lineNumbers>{effectiveJson}</CodeBlockContent>
             </CodeBlock>
-          </div>
+          </SheetBody>
         </SheetContent>
       </Sheet>
 
@@ -493,66 +532,72 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
             ref={formRef}
             onSubmit={saveEntry}
             noValidate
-            className="flex flex-1 flex-col gap-5 px-4 pb-4"
+            className="flex min-h-0 flex-1 flex-col"
           >
-            <FieldGroup>
-              <Field>
-                <FieldLabel id="entry-mode-label">Mode</FieldLabel>
-                <Segmented<CheckMode>
-                  labelledBy="entry-mode-label"
-                  label="Check mode"
-                  value={draftMode}
-                  onChange={setDraftMode}
-                  options={MODE_OPTIONS}
-                />
-              </Field>
+            <SheetBody className="flex flex-col gap-4">
+              <FieldGroup>
+                <Field>
+                  <FieldLabel id="entry-mode-label">Mode</FieldLabel>
+                  <Segmented<CheckMode>
+                    labelledBy="entry-mode-label"
+                    label="Check mode"
+                    value={draftMode}
+                    onChange={setDraftMode}
+                    options={MODE_OPTIONS}
+                  />
+                </Field>
 
-              <Field data-invalid={Boolean(errors.warnThreshold) || undefined}>
-                <FieldLabel htmlFor="entry-warn-threshold">
-                  Warning threshold
-                </FieldLabel>
-                <NumberField
-                  id="entry-warn-threshold"
-                  value={draftWarn}
-                  onValueChange={clears("warnThreshold", setDraftWarn)}
-                  min={activeSpec.min}
-                  max={activeSpec.max}
-                  step={activeSpec.step}
-                  unit={activeSpec.unit}
-                  invalid={Boolean(errors.warnThreshold)}
-                />
-                {errors.warnThreshold ? (
-                  <FieldError>{errors.warnThreshold}</FieldError>
-                ) : null}
-              </Field>
+                <Field data-invalid={Boolean(errors.warnThreshold) || undefined}>
+                  <FieldLabel htmlFor="entry-warn-threshold">
+                    Warning threshold
+                  </FieldLabel>
+                  <NumberField
+                    id="entry-warn-threshold"
+                    value={draftWarn}
+                    onValueChange={clears("warnThreshold", setDraftWarn)}
+                    min={activeSpec.min}
+                    max={activeSpec.max}
+                    step={activeSpec.step}
+                    unit={activeSpec.unit}
+                    invalid={Boolean(errors.warnThreshold)}
+                  />
+                  <div className="min-h-[1.125rem]">
+                    {errors.warnThreshold ? (
+                      <FieldError>{errors.warnThreshold}</FieldError>
+                    ) : null}
+                  </div>
+                </Field>
 
-              <Field
-                data-invalid={Boolean(errors.criticalThreshold) || undefined}
-              >
-                <FieldLabel htmlFor="entry-critical-threshold">
-                  Critical threshold
-                </FieldLabel>
-                <NumberField
-                  id="entry-critical-threshold"
-                  value={draftCritical}
-                  onValueChange={clears("criticalThreshold", setDraftCritical)}
-                  min={activeSpec.min}
-                  max={activeSpec.max}
-                  step={activeSpec.step}
-                  unit={activeSpec.unit}
-                  invalid={Boolean(errors.criticalThreshold)}
-                />
-                {errors.criticalThreshold ? (
-                  <FieldError>{errors.criticalThreshold}</FieldError>
-                ) : null}
-              </Field>
-            </FieldGroup>
+                <Field
+                  data-invalid={Boolean(errors.criticalThreshold) || undefined}
+                >
+                  <FieldLabel htmlFor="entry-critical-threshold">
+                    Critical threshold
+                  </FieldLabel>
+                  <NumberField
+                    id="entry-critical-threshold"
+                    value={draftCritical}
+                    onValueChange={clears("criticalThreshold", setDraftCritical)}
+                    min={activeSpec.min}
+                    max={activeSpec.max}
+                    step={activeSpec.step}
+                    unit={activeSpec.unit}
+                    invalid={Boolean(errors.criticalThreshold)}
+                  />
+                  <div className="min-h-[1.125rem]">
+                    {errors.criticalThreshold ? (
+                      <FieldError>{errors.criticalThreshold}</FieldError>
+                    ) : null}
+                  </div>
+                </Field>
+              </FieldGroup>
 
-            {otherErrors.length ? (
-              <FieldError>{otherErrors.join(" ")}</FieldError>
-            ) : null}
+              {otherErrors.length ? (
+                <FieldError>{otherErrors.join(" ")}</FieldError>
+              ) : null}
+            </SheetBody>
 
-            <SheetFooter className="flex-row justify-end px-0 pb-0">
+            <SheetFooter>
               <Button
                 type="button"
                 variant="outline"
@@ -560,7 +605,19 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={savingEntry || !lastEntry}>
+              <Button
+                type="submit"
+                disabled={
+                  savingEntry ||
+                  !lastEntry ||
+                  (lastEntry.overridden && entryChanges.length === 0)
+                }
+                focusableWhenDisabled
+                aria-busy={savingEntry || undefined}
+              >
+                {savingEntry ? (
+                  <Spinner data-icon="inline-start" aria-hidden />
+                ) : null}
                 {savingEntry ? "Saving..." : "Save override"}
               </Button>
             </SheetFooter>

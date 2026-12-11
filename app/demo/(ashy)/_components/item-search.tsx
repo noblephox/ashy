@@ -1,6 +1,6 @@
 "use client"
 
-import { BoxIcon, ShieldAlertIcon } from "lucide-react"
+import { ListChecksIcon, ShieldAlertIcon } from "lucide-react"
 
 import { usePaletteSearch } from "@/hooks/use-commands"
 import { demoApi } from "@/app/demo/_lib/api"
@@ -10,7 +10,7 @@ export function ItemSearch() {
   usePaletteSearch({
     id: "workspace-items",
     name: "Items",
-    icon: <BoxIcon aria-hidden />,
+    icon: <ListChecksIcon aria-hidden />,
     listHref: (query) => `/demo/items?q=${encodeURIComponent(query)}`,
     search: async (query, signal) => {
       const res = await demoApi.items({ q: query, pageSize: 6 }, signal)

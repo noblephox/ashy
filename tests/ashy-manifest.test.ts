@@ -33,13 +33,23 @@ describe("Ashy manifest & versioning CLI", () => {
       expect(manifest.customizable).toContain(rel)
       expect(Object.hasOwn(manifest.files, rel)).toBe(false)
     }
-    // Includes both kit code and agentic instruction files
+    // Includes kit code, widgets (with MIT notice), and agentic instruction files
     expect(Object.hasOwn(manifest.files, "components/kit/list-table.tsx")).toBe(
+      true
+    )
+    expect(Object.hasOwn(manifest.files, "components/widgets/kpi-card.tsx")).toBe(
+      true
+    )
+    expect(Object.hasOwn(manifest.files, "components/widgets/NOTICE.md")).toBe(
       true
     )
     expect(Object.hasOwn(manifest.files, ".agents/skills/ashy/SKILL.md")).toBe(
       true
     )
+    expect(
+      Object.hasOwn(manifest.files, ".agents/skills/ashy-fix/SKILL.md")
+    ).toBe(false)
+    expect(Object.hasOwn(manifest.files, "lib/tokens.ts")).toBe(false)
     expect(Object.hasOwn(manifest.files, "IMPROVE.md")).toBe(true)
     expect(Object.hasOwn(manifest.files, "scripts/ashy.mjs")).toBe(true)
   })

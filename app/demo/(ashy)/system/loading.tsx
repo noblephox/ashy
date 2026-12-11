@@ -1,4 +1,4 @@
-import { CardStack } from "@/components/kit/layout"
+import { CardGrid, CardStack } from "@/components/kit/layout"
 import {
   BLANK_LINE,
   LoadingFigures,
@@ -26,14 +26,14 @@ export default function DemoSystemLoading() {
             { label: "Audit entries", value: "60", note: "All time" },
           ]}
         />
-        <div className="grid gap-2 lg:grid-cols-2">
-          <ChartCard title="Latest engine events" description="Newest first">
+        <CardGrid cols={2}>
+          <ChartCard title="Latest engine events">
             <Skeleton className="h-80.5 sm:h-63.5" />
           </ChartCard>
           <ChartCard title="Events by level" description={BLANK_LINE}>
             <Skeleton className="h-81.5 sm:h-63.5" />
           </ChartCard>
-        </div>
+        </CardGrid>
       </CardStack>
 
       <div className="grid gap-2">

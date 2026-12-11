@@ -1,4 +1,6 @@
-import { CutText } from "@/components/kit/cut-text"
+"use client"
+
+import { CutText, cutTextTitles } from "@/components/kit/cut-text"
 import {
   DEFINITION,
   DEFINITION_LABEL,
@@ -61,8 +63,9 @@ export function LinkCard({
     <div
       data-slot="link-card"
       data-badge-size="compact"
+      {...cutTextTitles}
       className={cn(
-        "row-host flex min-w-0 flex-col surface text-sm",
+        "row-host @container/card flex min-w-0 flex-col overflow-clip surface text-sm",
         className
       )}
     >
@@ -83,9 +86,8 @@ export function LinkCard({
         // At the bottom, so the hairlines of a row of cards line up.
         <div className="mt-auto grid grid-cols-[minmax(0,1fr)] gap-3 border-t px-4 py-3">
           {facts.length ? (
-            // Equal columns, so facts line up from card to card; one gives
-            // way only to a label that needs more.
-            <dl className="grid auto-cols-[minmax(max-content,1fr)] grid-flow-col gap-x-3">
+            // 2x2 wrap on narrow cards; equal single-row columns once wide enough.
+            <dl className="grid grid-cols-2 gap-x-3 gap-y-2 @[20rem]/card:auto-cols-[minmax(max-content,1fr)] @[20rem]/card:grid-flow-col @[20rem]/card:grid-cols-none">
               {facts.map((fact) => (
                 <div key={fact.label} className={DEFINITION}>
                   <dt className={cn(DEFINITION_LABEL, "whitespace-nowrap")}>

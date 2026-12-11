@@ -73,8 +73,25 @@ export default function UnifiedDateCalendar(props: UnifiedDateCalendarProps) {
     onApply,
   } = props
 
-  const [month, setMonth] = useState<Date>(defaultMonth)
+  const [monthNav, setMonthNav] = useState<{
+    month: Date
+    dir: -1 | 0 | 1
+    seq: number
+  }>(() => ({ month: defaultMonth, dir: 0, seq: 0 }))
   const [hoverDate, setHoverDate] = useState<Date | undefined>(undefined)
+
+  const handleMonthChange = (next: Date) => {
+    setMonthNav((prev) => {
+      const prevIdx = prev.month.getFullYear() * 12 + prev.month.getMonth()
+      const nextIdx = next.getFullYear() * 12 + next.getMonth()
+      if (prevIdx === nextIdx) return prev
+      return {
+        month: next,
+        dir: nextIdx > prevIdx ? 1 : -1,
+        seq: prev.seq + 1,
+      }
+    })
+  }
 
   useEffect(() => {
     const root = popup.current
@@ -123,7 +140,7 @@ export default function UnifiedDateCalendar(props: UnifiedDateCalendarProps) {
     <div
       data-slot="unified-calendar"
       data-mode={props.mode}
-      className="flex flex-col items-stretch overflow-hidden rounded-[inherit] sm:flex-row"
+      className="flex flex-col items-stretch overflow-clip rounded-[inherit] sm:flex-row"
     >
       {/* Sidemenu rail: left column on sm+, compact horizontal strip + Apply footer below grid on phones */}
       <div
@@ -143,7 +160,7 @@ export default function UnifiedDateCalendar(props: UnifiedDateCalendarProps) {
               onClick={() => {
                 preset.onSelect()
                 if (preset.focusMonth) {
-                  setMonth(
+                  handleMonthChange(
                     new Date(
                       preset.focusMonth.getFullYear(),
                       preset.focusMonth.getMonth(),
@@ -180,7 +197,8 @@ export default function UnifiedDateCalendar(props: UnifiedDateCalendarProps) {
 
       {/* Single-month calendar grid */}
       <div
-        className="order-1 w-[294px] shrink-0 sm:order-2"
+        data-picking-end={pickingEnd || undefined}
+        className="order-1 w-[294px] shrink-0 overflow-x-clip sm:order-2"
         onMouseLeave={() => {
           if (hoverDate) setHoverDate(undefined)
         }}
@@ -194,8 +212,9 @@ export default function UnifiedDateCalendar(props: UnifiedDateCalendarProps) {
             navStyle="double"
             fixedWeeks
             weekStartsOn={1}
-            month={month}
-            onMonthChange={setMonth}
+            month={monthNav.month}
+            onMonthChange={handleMonthChange}
+            monthTransition={{ seq: monthNav.seq, dir: monthNav.dir }}
             selected={props.selected}
             startMonth={startMonth}
             endMonth={endMonth}
@@ -211,8 +230,9 @@ export default function UnifiedDateCalendar(props: UnifiedDateCalendarProps) {
             navStyle="double"
             fixedWeeks
             weekStartsOn={1}
-            month={month}
-            onMonthChange={setMonth}
+            month={monthNav.month}
+            onMonthChange={handleMonthChange}
+            monthTransition={{ seq: monthNav.seq, dir: monthNav.dir }}
             selected={props.selected}
             startMonth={startMonth}
             endMonth={endMonth}

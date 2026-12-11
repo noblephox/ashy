@@ -5,6 +5,7 @@ import {
   CheckIcon,
   GlobeIcon,
   LayersIcon,
+  PlayCircleIcon,
   RotateCcwIcon,
   SignalIcon,
   ZapIcon,
@@ -31,6 +32,7 @@ import {
   FilterField,
   FilterToggle,
 } from "@/components/kit/filter-bar"
+import { Freshness } from "@/components/kit/freshness"
 import { ListTable, type ListColumn } from "@/components/kit/list-table"
 import { MultiSelect } from "@/components/kit/multi-select"
 import { NameLine } from "@/components/kit/name-line"
@@ -38,7 +40,7 @@ import { OverflowList } from "@/components/kit/overflow-list"
 import { PageHeader } from "@/components/kit/page-header"
 import { PageSizeSelect, Pager } from "@/components/kit/pager"
 import { SearchInput } from "@/components/kit/search-input"
-import { ErrorState, NoMatches } from "@/components/kit/states"
+import { EmptyState, ErrorState, NoMatches } from "@/components/kit/states"
 import { StatusBadge, statusOf } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
@@ -105,6 +107,7 @@ export function ExecutionsScreen({
 
   const [data, setData] = useState<ExecutionListResponse>(initial)
   const [loading, setLoading] = useState(false)
+  const [updatedAt, setUpdatedAt] = useState<number>(() => Date.now())
   const [error, setError] = useState<string | null>(null)
 
   const page = Math.max(1, Number(params.page) || 1)
@@ -149,6 +152,7 @@ export function ExecutionsScreen({
         if (seq === requestSeq.current) {
           loadedKey.current = queryKey
           setData(res)
+          setUpdatedAt(Date.now())
           setError(null)
         }
       } catch (err) {
@@ -275,7 +279,7 @@ export function ExecutionsScreen({
         header: "Region",
         priority: 2,
         width: "fit",
-        cell: (row) => <Tag>{row.region}</Tag>,
+        cell: (row) => <Tag mono>{row.region}</Tag>,
       },
       {
         id: "firedChecks",
@@ -387,6 +391,7 @@ export function ExecutionsScreen({
       prevLabel="Previous"
       nextLabel="Next"
       steady
+      loading={loading}
       onPrev={() => setParams({ page: String(Math.max(1, shownPage - 1)) })}
       onNext={() =>
         setParams({ page: String(Math.min(totalPages, shownPage + 1)) })
@@ -516,7 +521,17 @@ export function ExecutionsScreen({
 
   return (
     <div className="grid gap-6">
-      <PageHeader title="Executions" />
+      <PageHeader
+        title="Executions"
+        freshness={
+          <Freshness
+            updatedAt={updatedAt}
+            loading={loading}
+            error={error}
+            onRefresh={() => void loadList({ immediate: true })}
+          />
+        }
+      />
 
       {error && data.items.length === 0 ? filterBar : null}
 
@@ -550,8 +565,10 @@ export function ExecutionsScreen({
                 <StatusBadge look={statusOf(FLEET_LEVEL_STATUSES, row.level)} />
               </div>
               <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                <span className="truncate font-mono">
-                  {row.key} · {row.region} · {dur(row.durationSec)}
+                <span className="truncate tabular-nums">
+                  <span className="font-mono">{row.key}</span> ·{" "}
+                  <span className="font-mono">{row.region}</span> ·{" "}
+                  {dur(row.durationSec)}
                 </span>
                 <Time iso={row.firedAt} mode="slot" className="shrink-0" />
               </div>
@@ -602,7 +619,11 @@ export function ExecutionsScreen({
             activeFilters > 0 ? (
               <NoMatches what="executions" />
             ) : (
-              "No executions recorded yet."
+              <EmptyState
+                icon={PlayCircleIcon}
+                title="No executions yet"
+                description="Scheduled and triggered executions will appear here as they run."
+              />
             )
           }
           filters={filterBar}

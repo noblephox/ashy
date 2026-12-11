@@ -1,8 +1,10 @@
 import { render, screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 
+let mockPathname = "/certs/5f3a9c0d1e2b4a6f8c7d9e0f1a2b3c4d5e6f7a8b"
+
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/certs/5f3a9c0d1e2b4a6f8c7d9e0f1a2b3c4d5e6f7a8b",
+  usePathname: () => mockPathname,
   useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
 }))
@@ -10,11 +12,19 @@ vi.mock("next/navigation", () => ({
 import { ShellBreadcrumb } from "@/components/kit/shell-nav"
 
 const groups = [
-  { label: "Access", items: [{ href: "/certs", label: "Certificates" }] },
+  {
+    label: "Access",
+    items: [
+      { href: "/certs", label: "Certificates" },
+      { href: "/demo/executions", label: "Executions" },
+      { href: "/demo/groups", label: "Alert groups" },
+    ],
+  },
 ]
 
 describe("breadcrumb ids wait for their name (kit 3.0.2)", () => {
   it("holds a hex serial's place, invisible, until a page names it", () => {
+    mockPathname = "/certs/5f3a9c0d1e2b4a6f8c7d9e0f1a2b3c4d5e6f7a8b"
     const serial = "5f3a9c0d1e2b4a6f8c7d9e0f1a2b3c4d5e6f7a8b"
     const { rerender } = render(<ShellBreadcrumb groups={groups} home="/" />)
     const pending = screen.getByText(serial)
@@ -28,5 +38,34 @@ describe("breadcrumb ids wait for their name (kit 3.0.2)", () => {
       />
     )
     expect(screen.getByText("ops-laptop")).toBeVisible()
+  })
+
+  it("holds prefixed record slugs (run-0240, grp-us-ingest) pending until named", () => {
+    mockPathname = "/demo/executions/US-EAST/run-0240"
+    const { rerender, unmount } = render(
+      <ShellBreadcrumb
+        groups={groups}
+        home="/demo"
+        hidden={["/demo/executions/US-EAST"]}
+      />
+    )
+    const pendingRun = screen.getByText("run-0240")
+    expect(pendingRun.className).toContain("invisible")
+    rerender(
+      <ShellBreadcrumb
+        groups={groups}
+        home="/demo"
+        hidden={["/demo/executions/US-EAST"]}
+        labels={{ "run-0240": "ledger_core · run-0240" }}
+      />
+    )
+    expect(
+      document.querySelector('[data-slot="breadcrumb-page"]')
+    ).toHaveTextContent("ledger_core · run-0240")
+    unmount()
+
+    mockPathname = "/demo/groups/grp-us-ingest"
+    render(<ShellBreadcrumb groups={groups} home="/demo" />)
+    expect(screen.getByText("grp-us-ingest").className).toContain("invisible")
   })
 })

@@ -1,15 +1,18 @@
 "use client"
 
 import { useState } from "react"
-import { ActivityIcon, RefreshCwIcon, WrenchIcon } from "lucide-react"
+import { ListChecksIcon, RefreshCwIcon, WrenchIcon } from "lucide-react"
 
 import { LinkButton } from "@/components/kit/link-button"
 import { StatusChip } from "@/components/kit/status-chip"
 import { Time } from "@/components/kit/time"
 import { Button } from "@/components/ui/button"
+import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { describeError } from "@/lib/api"
+import { formatNumber, plural } from "@/lib/format"
 import { demoApi } from "@/app/demo/_lib/api"
+import { RUNTIME_STATUS_MAP, runtimeState } from "@/app/demo/_lib/levels"
 import type { SystemRuntimeStatus } from "@/app/demo/_lib/store"
 
 /**
@@ -23,31 +26,24 @@ export function DemoStatusChip({
   initial: SystemRuntimeStatus
 }) {
   const [runtime, setRuntime] = useState(initial)
-  const [busy, setBusy] = useState(false)
+  const [busyAction, setBusyAction] = useState<
+    "toggle-maintenance" | "health-check" | null
+  >(null)
   const [open, setOpen] = useState(false)
 
-  const tone = runtime.maintenanceMode
-    ? "warn"
-    : runtime.failed > 0
-      ? "danger"
-      : runtime.degraded > 0
-        ? "warn"
-        : "ok"
-
-  const label = runtime.maintenanceMode
-    ? "Maintenance"
-    : runtime.failed > 0
-      ? "Degraded"
-      : "Nominal"
+  const state = runtimeState(runtime)
+  const look = RUNTIME_STATUS_MAP[state]
+  const issueCount = runtime.failed + runtime.degraded
 
   const detail = runtime.maintenanceMode
     ? "writes paused"
-    : runtime.failed + runtime.degraded > 0
-      ? `${runtime.failed + runtime.degraded} issues`
-      : `${runtime.healthy} healthy`
+    : issueCount > 0
+      ? plural(issueCount, "issue")
+      : `${formatNumber(runtime.healthy)} healthy`
 
   async function runAction(action: "toggle-maintenance" | "health-check") {
-    setBusy(true)
+    if (busyAction) return
+    setBusyAction(action)
     try {
       const next = await demoApi.runtimeAction(action)
       setRuntime(next)
@@ -58,7 +54,10 @@ export function DemoStatusChip({
               ? "Maintenance mode enabled"
               : "Maintenance mode disabled"
             : "Health check completed",
-        type: action === "toggle-maintenance" && next.maintenanceMode ? "warning" : "success",
+        type:
+          action === "toggle-maintenance" && next.maintenanceMode
+            ? "warning"
+            : "success",
       })
     } catch (err) {
       toast.add({
@@ -67,19 +66,19 @@ export function DemoStatusChip({
         type: "error",
       })
     } finally {
-      setBusy(false)
+      setBusyAction(null)
     }
   }
 
   return (
     <StatusChip
-      tone={tone}
-      label={label}
+      tone={look.tone}
+      label={look.label}
       detail={detail}
-      busy={busy}
+      busy={busyAction !== null}
       open={open}
       onOpenChange={setOpen}
-      accessibleLabel={`Workspace runtime: ${label} (${detail}). Open controls.`}
+      accessibleLabel={`Workspace runtime: ${look.label} (${detail}). Open controls.`}
       title="Workspace runtime"
       description={
         <>
@@ -91,44 +90,64 @@ export function DemoStatusChip({
           <Button
             type="button"
             variant="outline"
-            disabled={busy}
+            disabled={busyAction !== null}
+            focusableWhenDisabled
+            aria-busy={busyAction === "health-check" || undefined}
             onClick={() => void runAction("health-check")}
           >
-            <RefreshCwIcon data-icon="inline-start" aria-hidden />
+            {busyAction === "health-check" ? (
+              <Spinner data-icon="inline-start" aria-hidden />
+            ) : (
+              <RefreshCwIcon data-icon="inline-start" aria-hidden />
+            )}
             Probe now
           </Button>
           <Button
             type="button"
             variant="outline"
-            disabled={busy}
+            disabled={busyAction !== null}
+            focusableWhenDisabled
+            aria-busy={busyAction === "toggle-maintenance" || undefined}
             onClick={() => void runAction("toggle-maintenance")}
           >
-            <WrenchIcon data-icon="inline-start" aria-hidden />
+            {busyAction === "toggle-maintenance" ? (
+              <Spinner data-icon="inline-start" aria-hidden />
+            ) : (
+              <WrenchIcon data-icon="inline-start" aria-hidden />
+            )}
             {runtime.maintenanceMode ? "End maintenance" : "Maintenance"}
           </Button>
           <LinkButton href="/demo/items?attention=1" variant="outline">
-            <ActivityIcon data-icon="inline-start" aria-hidden />
+            <ListChecksIcon data-icon="inline-start" aria-hidden />
             Issues
           </LinkButton>
         </>
       }
     >
-      <dl className="grid grid-cols-2 gap-2 rounded-lg border bg-muted/40 p-2.5 text-xs tabular-nums">
+      <dl className="grid grid-cols-2 gap-2 rounded-lg bg-muted/50 px-3 py-2 text-xs tabular-nums">
         <div className="flex items-center justify-between gap-2">
           <dt className="text-muted-foreground">Healthy</dt>
-          <dd className="font-medium text-foreground">{runtime.healthy}</dd>
+          <dd className="font-medium text-foreground">
+            {formatNumber(runtime.healthy)}
+          </dd>
         </div>
         <div className="flex items-center justify-between gap-2">
           <dt className="text-muted-foreground">Degraded</dt>
-          <dd className="font-medium text-warn-fg">{runtime.degraded}</dd>
+          <dd className="font-medium text-warn-fg">
+            {formatNumber(runtime.degraded)}
+          </dd>
         </div>
         <div className="flex items-center justify-between gap-2">
           <dt className="text-muted-foreground">Failed</dt>
-          <dd className="font-medium text-danger-fg">{runtime.failed}</dd>
+          <dd className="font-medium text-danger-fg">
+            {formatNumber(runtime.failed)}
+          </dd>
         </div>
         <div className="flex items-center justify-between gap-2">
           <dt className="text-muted-foreground">Paused</dt>
-          <dd className="font-medium text-muted-foreground">{runtime.paused}</dd>
+          <dd className="font-medium text-muted-foreground">
+            {formatNumber(runtime.paused)}
+          </dd>
         </div>
       </dl>
     </StatusChip>

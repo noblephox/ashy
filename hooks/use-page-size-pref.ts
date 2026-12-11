@@ -15,7 +15,7 @@ import {
 
 /**
  * Per-table rows-per-page preference persisted in `localStorage` and mirrored
- * to the `panel_page_sizes` SSR cookie (read by `TablePrefsProvider`) so hard
+ * to the `ashy_page_sizes_<slug>` SSR cookie (read by `TablePrefsProvider`) so hard
  * reloads and sidebar navigation preserve the chosen density with zero flash.
  */
 export function usePageSizePref(

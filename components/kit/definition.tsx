@@ -1,5 +1,6 @@
 import { Fragment } from "react"
 
+import { DASH } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 /*
@@ -96,8 +97,13 @@ export function Definition({
   span?: boolean
   className?: string
   valueClassName?: string
-  children: React.ReactNode
+  children?: React.ReactNode
 }) {
+  const empty =
+    children === null ||
+    children === undefined ||
+    children === "" ||
+    children === DASH
   return (
     <div
       data-badge-size="regular"
@@ -110,7 +116,13 @@ export function Definition({
         {label}
       </dt>
       <dd className={cn(DEFINITION_VALUE, valueClassName)}>
-        {typeof children === "string" ? withBreaks(children) : children}
+        {empty ? (
+          <span className="text-muted-foreground">{DASH}</span>
+        ) : typeof children === "string" ? (
+          withBreaks(children)
+        ) : (
+          children
+        )}
       </dd>
     </div>
   )

@@ -12,6 +12,7 @@ import {
   type MonthCaptionProps,
   type RootProps,
   type WeekNumberProps,
+  type WeeksProps,
 } from "react-day-picker"
 import {
   ChevronDownIcon,
@@ -32,6 +33,17 @@ import {
 
 const DEFAULT_START_MONTH = new Date(1970, 0, 1)
 const DEFAULT_END_MONTH = new Date(2050, 11, 31)
+
+type CalendarMonthTransition = {
+  seq: number
+  dir: -1 | 0 | 1
+}
+
+const DEFAULT_MONTH_TRANSITION: CalendarMonthTransition = { seq: 0, dir: 0 }
+
+const CalendarNavContext = React.createContext<CalendarMonthTransition>(
+  DEFAULT_MONTH_TRANSITION
+)
 
 function formatLocalDay(date: Date): string {
   const y = String(date.getFullYear()).padStart(4, "0")
@@ -91,6 +103,24 @@ function CalendarWeekNumber({ children, ...props }: WeekNumberProps) {
   )
 }
 
+function CalendarWeeks({ className, ...props }: WeeksProps) {
+  const { seq, dir } = React.useContext(CalendarNavContext)
+  return (
+    <tbody
+      key={seq}
+      className={cn(
+        "block",
+        dir !== 0 &&
+          "animate-in duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 motion-reduce:animate-none",
+        dir === 1 && "slide-in-from-right-2",
+        dir === -1 && "slide-in-from-left-2",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
 function EmptyNav() {
   return null
 }
@@ -105,6 +135,7 @@ function CalendarDoubleCaption({
   className,
   children,
 }: MonthCaptionProps) {
+  const { seq, dir } = React.useContext(CalendarNavContext)
   const { months, goToMonth, previousMonth, nextMonth, dayPickerProps } =
     useDayPicker()
   const navDisabled = Boolean(dayPickerProps.disableNavigation)
@@ -185,8 +216,19 @@ function CalendarDoubleCaption({
         <span className="inline-flex w-[58px] shrink-0" aria-hidden="true" />
       )}
 
-      <div className="min-w-0 truncate px-1 text-center text-sm font-medium tabular-nums select-none">
-        {children}
+      <div className="min-w-0 overflow-hidden px-1 text-center text-sm font-medium tabular-nums select-none">
+        <div
+          key={seq}
+          className={cn(
+            "truncate",
+            dir !== 0 &&
+              "animate-in duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 motion-reduce:animate-none",
+            dir === 1 && "slide-in-from-right-2",
+            dir === -1 && "slide-in-from-left-2"
+          )}
+        >
+          {children}
+        </div>
       </div>
 
       {isLast ? (
@@ -284,6 +326,7 @@ const DOUBLE_NAV_COMPONENTS = {
   Chevron: CalendarChevron,
   DayButton: CalendarDayButton,
   WeekNumber: CalendarWeekNumber,
+  Weeks: CalendarWeeks,
   MonthCaption: CalendarDoubleCaption,
   Nav: EmptyNav,
   Dropdown: CalendarDropdown,
@@ -294,6 +337,7 @@ const STANDARD_COMPONENTS = {
   Chevron: CalendarChevron,
   DayButton: CalendarDayButton,
   WeekNumber: CalendarWeekNumber,
+  Weeks: CalendarWeeks,
   Dropdown: CalendarDropdown,
 }
 
@@ -306,6 +350,7 @@ function Calendar({
   captionLayout = "label",
   navStyle = "double",
   buttonVariant = "ghost",
+  monthTransition,
   locale,
   formatters,
   components,
@@ -316,6 +361,8 @@ function Calendar({
   buttonVariant?: React.ComponentProps<typeof Button>["variant"]
   /** "double" renders `« ‹  Month YYYY  › »` (default when captionLayout="label"). */
   navStyle?: "double" | "arrows"
+  /** Optional directional slide+fade state when navigating between months. */
+  monthTransition?: CalendarMonthTransition
 }) {
   const defaultClassNames = getDefaultClassNames()
   const useDoubleNav =
@@ -339,14 +386,21 @@ function Calendar({
   const resolvedEndMonth =
     baseEnd && anchor && anchor > baseEnd ? anchor : baseEnd
   const localeCode = locale?.code ?? "en-US"
+  const transitionSeq = monthTransition?.seq ?? 0
+  const transitionDir = monthTransition?.dir ?? 0
+  const navTransition = React.useMemo<CalendarMonthTransition>(
+    () => ({ seq: transitionSeq, dir: transitionDir }),
+    [transitionSeq, transitionDir]
+  )
 
   return (
-    <DayPicker
+    <CalendarNavContext.Provider value={navTransition}>
+      <DayPicker
       showOutsideDays={showOutsideDays}
       fixedWeeks={fixedWeeks}
       weekStartsOn={weekStartsOn}
       className={cn(
-        "group/calendar bg-background p-3 [--cell-radius:0.5rem] [--cell-size:--spacing(9)] in-data-[slot=card-content]:bg-transparent in-data-[slot=popover-content]:bg-transparent",
+        "group/calendar bg-background p-3 [--cell-radius:var(--radius-md)] [--cell-size:--spacing(9)] in-data-[slot=card-content]:bg-transparent in-data-[slot=popover-content]:bg-transparent",
         String.raw`rtl:**:[.rdp-button\_next>svg]:rotate-180`,
         String.raw`rtl:**:[.rdp-button\_previous>svg]:rotate-180`,
         className
@@ -443,7 +497,7 @@ function Calendar({
           "rounded-(--cell-radius)",
           defaultClassNames.range_start
         ),
-        range_middle: cn("rounded-[6px]", defaultClassNames.range_middle),
+        range_middle: cn("rounded-sm", defaultClassNames.range_middle),
         range_end: cn(
           "rounded-(--cell-radius)",
           defaultClassNames.range_end
@@ -463,6 +517,7 @@ function Calendar({
       components={mergedComponents}
       {...props}
     />
+    </CalendarNavContext.Provider>
   )
 }
 
@@ -497,7 +552,7 @@ function CalendarDayButton({
       data-range-middle={modifiers.range_middle}
       data-range-preview={Boolean(modifiers.range_preview) || undefined}
       className={cn(
-        "relative isolate z-10 flex size-(--cell-size) flex-col gap-1 rounded-(--cell-radius) border border-transparent text-[13px] leading-none font-normal tabular-nums group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-ring/50 data-[today=true]:border-muted-foreground data-[today=true]:font-semibold data-[range-preview=true]:rounded-[6px] data-[range-preview=true]:bg-muted/75 data-[range-preview=true]:text-foreground data-[range-end=true]:rounded-(--cell-radius) data-[range-end=true]:bg-primary data-[range-end=true]:font-semibold data-[range-end=true]:text-primary-foreground data-[range-end=true]:hover:bg-primary/90 data-[range-end=true]:hover:text-primary-foreground data-[range-middle=true]:rounded-[6px] data-[range-middle=true]:bg-muted data-[range-middle=true]:text-foreground data-[range-start=true]:rounded-(--cell-radius) data-[range-start=true]:bg-primary data-[range-start=true]:font-semibold data-[range-start=true]:text-primary-foreground data-[range-start=true]:hover:bg-primary/90 data-[range-start=true]:hover:text-primary-foreground data-[selected-single=true]:border-transparent data-[selected-single=true]:bg-primary data-[selected-single=true]:font-semibold data-[selected-single=true]:text-primary-foreground data-[selected-single=true]:hover:bg-primary/90 data-[selected-single=true]:hover:text-primary-foreground [&>span]:text-xs [&>span]:opacity-70",
+        "relative isolate z-10 flex size-(--cell-size) flex-col gap-1 rounded-(--cell-radius) border border-transparent text-[13px] leading-none font-normal tabular-nums in-data-[picking-end=true]:transition-none group-has-data-[range-preview=true]/calendar:transition-none data-[today=true]:border-muted-foreground data-[today=true]:font-semibold data-[range-preview=true]:rounded-sm data-[range-preview=true]:bg-muted/75 data-[range-preview=true]:text-foreground data-[range-preview=true]:transition-none data-[range-end=true]:rounded-(--cell-radius) data-[range-end=true]:bg-primary data-[range-end=true]:font-semibold data-[range-end=true]:text-primary-foreground data-[range-end=true]:hover:bg-primary/90 data-[range-end=true]:hover:text-primary-foreground data-[range-middle=true]:rounded-sm data-[range-middle=true]:bg-muted data-[range-middle=true]:text-foreground data-[range-start=true]:rounded-(--cell-radius) data-[range-start=true]:bg-primary data-[range-start=true]:font-semibold data-[range-start=true]:text-primary-foreground data-[range-start=true]:hover:bg-primary/90 data-[range-start=true]:hover:text-primary-foreground data-[selected-single=true]:border-transparent data-[selected-single=true]:bg-primary data-[selected-single=true]:font-semibold data-[selected-single=true]:text-primary-foreground data-[selected-single=true]:hover:bg-primary/90 data-[selected-single=true]:hover:text-primary-foreground focus-visible:relative focus-visible:z-20 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 [&>span]:text-xs [&>span]:opacity-70",
         defaultClassNames.day,
         className
       )}

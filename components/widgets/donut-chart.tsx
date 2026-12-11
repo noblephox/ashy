@@ -4,9 +4,12 @@ import { useMemo } from "react"
 import { Label, Pie, PieChart } from "recharts"
 
 import {
+  CHART_ANIMATION_DURATION,
+  CHART_ANIMATION_EASING,
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
+  useChartAnimateOnce,
   type ChartConfig,
 } from "@/components/ui/chart"
 import {
@@ -19,16 +22,21 @@ import { useReducedMotion } from "@/components/widgets/sparkline"
 import { compact, percent } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
-/** The figure inside a ring: set like every headline figure, a step down when long. */
+/** The figure inside a ring: bold visual anchor for short totals, stepping down as length grows. */
 export function ringFigure(text: string) {
   return cn(
-    "fill-foreground font-medium tracking-tight tabular-nums",
-    text.length <= 8 ? "text-2xl" : "text-lg"
+    "fill-foreground tracking-tight tabular-nums",
+    text.length <= 5
+      ? "text-3xl font-semibold"
+      : text.length <= 8
+        ? "text-2xl font-medium"
+        : "text-lg font-medium"
   )
 }
 
 /** The ring of a total of 0: the empty track. */
 const EMPTY = [{ key: "none", value: 1, fill: "var(--muted)" }]
+const INITIAL_DIMENSION = { width: 200, height: 200 }
 
 /**
  * How a whole splits into parts: a thick ring of rounded chunks, clockwise
@@ -73,6 +81,11 @@ export function DonutChart({
       ),
     [rows]
   )
+  const signature = useMemo(
+    () => rows.map((row) => `${row.key}:${row.value}`).join("|"),
+    [rows]
+  )
+  const shouldAnimate = useChartAnimateOnce(signature, reduced)
   return (
     <figure
       data-slot="donut-chart"
@@ -84,6 +97,7 @@ export function DonutChart({
         <ChartContainer
           aria-hidden
           config={config}
+          initialDimension={INITIAL_DIMENSION}
           className="mx-auto aspect-square h-50"
         >
           <PieChart accessibilityLayer={false}>
@@ -106,6 +120,7 @@ export function DonutChart({
               )}
             />
             <Pie
+              key={rows.length > 0 ? "filled" : "empty"}
               data={rows.length ? rows : EMPTY}
               dataKey="value"
               nameKey="key"
@@ -121,10 +136,11 @@ export function DonutChart({
               stroke="none"
               // The ring is decorative (the key beside it is the text): no tab stop.
               rootTabIndex={-1}
-              isAnimationActive={!reduced}
+              isAnimationActive={shouldAnimate && rows.length > 0}
               // At once: a Pie waits 400ms by default, an empty hole on load.
               animationBegin={0}
-              animationDuration={700}
+              animationDuration={CHART_ANIMATION_DURATION}
+              animationEasing={CHART_ANIMATION_EASING}
             >
               <Label
                 content={({ viewBox }) => {
@@ -136,14 +152,14 @@ export function DonutChart({
                       <tspan
                         className={ringFigure(print(total))}
                         x={viewBox.cx}
-                        y={cy + 3}
+                        y={cy + 5}
                       >
                         {print(total)}
                       </tspan>
                       <tspan
                         className="fill-muted-foreground text-xs"
                         x={viewBox.cx}
-                        y={cy + 22}
+                        y={cy + 25}
                       >
                         {totalLabel}
                       </tspan>

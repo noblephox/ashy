@@ -1,4 +1,4 @@
-import { CardStack } from "@/components/kit/layout"
+import { CardGrid, CardStack } from "@/components/kit/layout"
 import {
   BLANK_LINE,
   blank,
@@ -39,17 +39,17 @@ export default function DemoReportsLoading() {
             caption={blank("Lowest 88.1%, EU Catalog & Search")}
           />
         </KpiCardGrid>
-        <div className="grid gap-2 lg:grid-cols-2">
+        <CardGrid cols={2}>
           <ChartCard title="Streams by level">
             <Skeleton className="h-74 sm:h-50" />
           </ChartCard>
           <ChartCard title="Top firing checks" description="Last 30 days">
             <Skeleton className="h-38" />
           </ChartCard>
-        </div>
+        </CardGrid>
       </CardStack>
 
-      <Section title="Group health" description={BLANK_LINE}>
+      <Section title="Group health" note={BLANK_LINE}>
         <SkeletonCard className="h-200.75" />
       </Section>
     </PageSkeleton>

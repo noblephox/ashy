@@ -128,8 +128,10 @@ export function StatusText({
       )}
     >
       <Icon
+        data-slot={look.busy ? "spinner" : undefined}
         className={cn(
           "size-3.5 shrink-0 self-center",
+          look.busy && "animate-spin",
           figure && (look.tone === "warn" || look.tone === "danger")
             ? undefined
             : TONE_INK[look.tone]
@@ -191,6 +193,7 @@ export function StatusBadge({
       className={cn(PILL_CLASS, TONE_CLASS[look.tone], className)}
     >
       <Icon
+        data-slot={look.busy ? "spinner" : undefined}
         className={cn(
           "size-(--pill-icon) shrink-0",
           look.busy && "animate-spin"

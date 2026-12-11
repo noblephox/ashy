@@ -14,8 +14,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { Spinner } from "@/components/ui/spinner"
 import { FadeScroll } from "@/components/kit/capped-list"
 import { CopyButton } from "@/components/kit/copy-button"
@@ -77,6 +77,14 @@ export function ConfirmDialog({
   const inputRef = useRef<HTMLInputElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
   const confirmRef = useRef<HTMLButtonElement>(null)
+  const [busy, setBusy] = useState(false)
+  const [typed, setTyped] = useState("")
+  const [error, setError] = useState<string | null>(null)
+  // the last try's outcome is unknown (ApiError.outcomeUnknown): confirm stays off
+  // until the dialog is closed and opened again, after a look at the current state
+  const [stuck, setStuck] = useState(false)
+  // Shown once a confirm was refused, or the text is as long as the phrase.
+  const [refused, setRefused] = useState(false)
   // What the dialog says is snapshotted once when `open` transitions
   // false → true, so inline JSX `description` props never re-trigger state
   // updates on parent re-renders and closing animations keep the snapshot.
@@ -92,6 +100,10 @@ export function ConfirmDialog({
     setWasOpen(open)
     if (open) {
       setShown({ title, description, action, typeToConfirm })
+      setTyped("")
+      setError(null)
+      setRefused(false)
+      setStuck(false)
     }
   }
   const activeShown = justOpened
@@ -101,14 +113,6 @@ export function ConfirmDialog({
   const firstFocus =
     initialFocus ??
     (phrase !== undefined ? inputRef : destructive ? cancelRef : confirmRef)
-  const [busy, setBusy] = useState(false)
-  const [typed, setTyped] = useState("")
-  const [error, setError] = useState<string | null>(null)
-  // the last try's outcome is unknown (ApiError.outcomeUnknown): confirm stays off
-  // until the dialog is closed and opened again, after a look at the current state
-  const [stuck, setStuck] = useState(false)
-  // Shown once a confirm was refused, or the text is as long as the phrase.
-  const [refused, setRefused] = useState(false)
   const blocked = phrase !== undefined && !confirmPhraseMatches(typed, phrase)
   const mismatch =
     blocked && (refused || typed.trim().length >= phrase.trim().length)
@@ -156,7 +160,6 @@ export function ConfirmDialog({
     try {
       await onConfirm()
       onOpenChange(false)
-      setTyped("")
     } catch (caught) {
       // A write that got no answer may have been done: no blind retry from here
       if (caught instanceof ApiError && caught.outcomeUnknown) setStuck(true)
@@ -175,13 +178,15 @@ export function ConfirmDialog({
       open={open}
       onOpenChange={(next) => {
         if (busy) return
+        onOpenChange(next)
+      }}
+      onOpenChangeComplete={(next) => {
         if (!next) {
           setTyped("")
           setError(null)
           setRefused(false)
           setStuck(false)
         }
-        onOpenChange(next)
       }}
     >
       <AlertDialogContent
@@ -208,20 +213,20 @@ export function ConfirmDialog({
           {phrase !== undefined ? (
             // The label on its own line, the name as a mono block that
             // breaks anywhere: a 60-character name never wraps mid-sentence.
-            <div className="grid min-w-0 gap-1.5">
-              <Label htmlFor={inputId} className="font-normal">
+            <Field data-invalid={mismatch || undefined} className="min-w-0">
+              <FieldLabel htmlFor={inputId} className="font-normal">
                 Type this to confirm:
-              </Label>
+              </FieldLabel>
               {/* The phrase reads like the field under it: the input's font
                   size and padding, a copy button at its end, and a clear
                   gap before the input, so "what to type" and "where" never
                   blur into one block. */}
-              <div className="mb-1.5 flex min-h-8 items-center gap-1 rounded-lg bg-muted pr-1 pl-2.5">
+              <div className="mb-1.5 flex min-h-8 items-center gap-1 rounded-lg bg-muted pr-1 pl-2.5 text-foreground">
                 <code
                   id={`${inputId}-name`}
                   // Typed back character for character: never machine-translated.
                   translate="no"
-                  className="min-w-0 flex-1 py-1 font-mono text-base break-all select-all md:text-sm"
+                  className="min-w-0 flex-1 py-1 font-mono text-sm break-all select-all in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base"
                 >
                   {phrase}
                 </code>
@@ -238,8 +243,7 @@ export function ConfirmDialog({
                 aria-invalid={mismatch || undefined}
                 autoComplete="off"
                 spellCheck={false}
-                // As tall as the buttons under it on touch screens.
-                className="font-mono pointer-coarse:h-10 pointer-coarse:text-base"
+                className="font-mono text-foreground"
                 value={typed}
                 onChange={(event) => {
                   setTyped(event.target.value)
@@ -247,16 +251,19 @@ export function ConfirmDialog({
                 }}
               />
               {/* Polite: it updates while typing. */}
-              <p
+              <div
                 id={`${inputId}-why`}
                 aria-live="polite"
-                className="min-h-4 text-xs text-danger-fg"
+                className="min-h-[1.125rem]"
               >
-                {mismatch
-                  ? "That doesn’t match the text above yet. Capitals and spaces at the ends don’t matter."
-                  : ""}
-              </p>
-            </div>
+                {mismatch ? (
+                  <FieldError role="status">
+                    That doesn’t match the text above yet. Capitals and spaces
+                    at the ends don’t matter.
+                  </FieldError>
+                ) : null}
+              </div>
+            </Field>
           ) : null}
           {error ? (
             <p
@@ -280,7 +287,7 @@ export function ConfirmDialog({
               aria-disabled={busy || blocked || stuck || undefined}
               aria-busy={busy || undefined}
             >
-              {busy ? <Spinner aria-hidden /> : null}
+              {busy ? <Spinner data-icon="inline-start" aria-hidden /> : null}
               {activeShown.action}
             </Button>
           </AlertDialogFooter>

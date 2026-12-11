@@ -1,28 +1,23 @@
 "use client"
 
-import { useSyncExternalStore } from "react"
+import { useMemo } from "react"
 import { Line, LineChart, YAxis } from "recharts"
 
-import { ChartContainer } from "@/components/ui/chart"
+import {
+  CHART_ANIMATION_DURATION,
+  CHART_ANIMATION_EASING,
+  ChartContainer,
+  useChartAnimateOnce,
+  usePrefersReducedMotion,
+} from "@/components/ui/chart"
 import { cn } from "@/lib/utils"
 
-const QUERY = "(prefers-reduced-motion: reduce)"
-// Some environments (older webviews, test DOMs) have no matchMedia.
-const media = () =>
-  typeof window.matchMedia === "function" ? window.matchMedia(QUERY) : null
-const subscribe = (notify: () => void) => {
-  const query = media()
-  query?.addEventListener("change", notify)
-  return () => query?.removeEventListener("change", notify)
-}
+const SPARKLINE_MARGIN = { top: 2, right: 0, bottom: 2, left: 0 }
+const SPARKLINE_DOMAIN: [string, string] = ["dataMin", "dataMax"]
 
 /** True when the reader asked for less motion: charts then draw at once. */
 export function useReducedMotion() {
-  return useSyncExternalStore(
-    subscribe,
-    () => media()?.matches ?? false,
-    () => false
-  )
+  return usePrefersReducedMotion()
 }
 
 /**
@@ -34,36 +29,55 @@ export function useReducedMotion() {
 export function Sparkline({
   data,
   tone = "neutral",
+  height = 40,
   className,
 }: {
   data: readonly number[]
   /** `good` and `bad` colour the line; `neutral` is grey. */
   tone?: "neutral" | "good" | "bad"
+  /** Initial SSR/first-paint height in pixels (matches the container height). */
+  height?: number
   className?: string
 }) {
   const reduced = useReducedMotion()
+
   const color =
     tone === "good"
       ? "var(--ok-fg)"
       : tone === "bad"
         ? "var(--danger-fg)"
         : "var(--muted-foreground)"
-  const points = data.map((value, index) => ({ index, value }))
+  const dataKey = data.join(",")
+  const shouldAnimate = useChartAnimateOnce(dataKey, reduced)
+  const points = useMemo(
+    () =>
+      dataKey
+        ? dataKey.split(",").map((v, index) => ({ index, value: Number(v) }))
+        : [],
+    [dataKey]
+  )
+  const config = useMemo(
+    () => ({ value: { label: "Value", color } }),
+    [color]
+  )
+  const initialDimension = useMemo(() => ({ width: 112, height }), [height])
+
   return (
     <ChartContainer
       aria-hidden
       data-slot="sparkline"
-      config={{ value: { label: "Value", color } }}
+      config={config}
+      initialDimension={initialDimension}
       className={cn("aspect-auto h-10 w-full", className)}
     >
       <LineChart
         data={points}
         // Room for the line's own thickness at its highest and lowest.
-        margin={{ top: 2, right: 0, bottom: 2, left: 0 }}
+        margin={SPARKLINE_MARGIN}
         // Decorative: no keyboard stop, no "application" role.
         accessibilityLayer={false}
       >
-        <YAxis hide domain={["dataMin", "dataMax"]} />
+        <YAxis hide domain={SPARKLINE_DOMAIN} />
         <Line
           dataKey="value"
           type="monotone"
@@ -71,8 +85,9 @@ export function Sparkline({
           strokeWidth={1.5}
           strokeLinecap="round"
           dot={false}
-          isAnimationActive={!reduced}
-          animationDuration={700}
+          isAnimationActive={shouldAnimate}
+          animationDuration={CHART_ANIMATION_DURATION}
+          animationEasing={CHART_ANIMATION_EASING}
         />
       </LineChart>
     </ChartContainer>

@@ -27,12 +27,12 @@ export const VIEWPORT_FLOORS = {
 } as const
 
 const ASIDE_WIDTH = {
-  sm: "lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_20rem]",
+  sm: "@min-[56rem]/page:grid-cols-[minmax(0,1fr)_18rem] @min-[72rem]/page:grid-cols-[minmax(0,1fr)_20rem]",
   // Fluid (a fixed 416px aside left a 495px form at 1280): the
   // editing column gets the width, the status column its share.
-  md: "lg:grid-cols-[minmax(0,1fr)_minmax(18rem,30%)]",
-  lg: "lg:grid-cols-[minmax(0,1fr)_minmax(22rem,36%)]",
-  half: "lg:grid-cols-2",
+  md: "@min-[56rem]/page:grid-cols-[minmax(0,1fr)_minmax(18rem,30%)]",
+  lg: "@min-[56rem]/page:grid-cols-[minmax(0,1fr)_minmax(22rem,36%)]",
+  half: "@min-[56rem]/page:grid-cols-2",
 } as const
 
 /**
@@ -57,7 +57,7 @@ const ASIDE_WIDTH = {
  * app-wide): 24px, the page's own margin, so a stuck aside stands as far from
  * the top bar as the page does. The two columns are one block: 8px apart.
  */
-export const STICKY_TOP = "lg:top-6"
+export const STICKY_TOP = "@min-[56rem]/page:top-6"
 
 /**
  * A sticky aside is never taller than the page area (`--page-area-h`,
@@ -65,7 +65,7 @@ export const STICKY_TOP = "lg:top-6"
  * a card shrinks to it and its content scrolls inside.
  */
 const ASIDE_CAP =
-  "lg:max-h-[calc(var(--page-area-h)-3rem)] lg:*:min-h-0 lg:[&_[data-slot=card-content]]:min-h-0 lg:[&_[data-slot=card-content]]:overflow-y-auto"
+  "@min-[56rem]/page:max-h-[calc(var(--page-area-h)-3rem)] @min-[56rem]/page:[&>[data-slot=card-stack]]:contents @min-[56rem]/page:*:min-h-0 @min-[56rem]/page:[&_[data-slot=card]]:min-h-0 @min-[56rem]/page:[&_[data-slot=card-header]]:shrink-0 @min-[56rem]/page:[&_[data-slot=card-content]]:min-h-0 @min-[56rem]/page:[&_[data-slot=card-content]]:overflow-y-auto"
 
 export function MainAside({
   children,
@@ -96,12 +96,17 @@ export function MainAside({
         // Dropped under a table or a titled section it starts a new block:
         // the page's gap (16px on a phone), not the pager's 8px. Under cards
         // it stays one block with them.
-        "max-lg:has-[>div_:is(section,[data-slot=data-table],[data-slot=list-table])]:gap-6 max-sm:has-[>div_:is(section,[data-slot=data-table],[data-slot=list-table])]:gap-4",
+        "sm:@max-[56rem]/page:has-[>div_:is(section,[data-slot=data-table],[data-slot=list-table])]:gap-6 max-sm:has-[>div_:is(section,[data-slot=data-table],[data-slot=list-table])]:gap-4",
         ASIDE_WIDTH[width],
         className
       )}
     >
-      <div className={cn("grid min-w-0 gap-2", asideFirst && "max-lg:order-2")}>
+      <div
+        className={cn(
+          "grid min-w-0 gap-2",
+          asideFirst && "@max-[56rem]/page:order-2"
+        )}
+      >
         {children}
       </div>
       <aside
@@ -109,8 +114,8 @@ export function MainAside({
         className={cn(
           // A column, so its children can give way under the cap.
           "flex min-w-0 flex-col gap-2",
-          sticky && cn("lg:sticky", STICKY_TOP, ASIDE_CAP),
-          asideFirst && "max-lg:order-1"
+          sticky && cn("@min-[56rem]/page:sticky", STICKY_TOP, ASIDE_CAP),
+          asideFirst && "@max-[56rem]/page:order-1"
         )}
       >
         {aside}
@@ -158,13 +163,14 @@ export function CardGrid({
       className={cn(
         "grid min-w-0 items-stretch gap-2 *:min-w-0",
         MIN_WIDTH[min],
-        // auto-fit with a cap: max(min, (100% - gaps) / cols) per column.
+        // auto-fill with a cap: max(min, (100% - gaps) / cols) per column so
+        // 1–2 filtered cards keep card proportions instead of stretching 100%.
         cols === 2 &&
-          "grid-cols-[repeat(auto-fit,minmax(min(100%,max(var(--card-min),calc((100%-0.5rem)/2))),1fr))]",
+          "grid-cols-[repeat(auto-fill,minmax(min(100%,max(var(--card-min),calc((100%-0.5rem)/2))),1fr))]",
         cols === 3 &&
-          "grid-cols-[repeat(auto-fit,minmax(min(100%,max(var(--card-min),calc((100%-1rem)/3))),1fr))]",
+          "grid-cols-[repeat(auto-fill,minmax(min(100%,max(var(--card-min),calc((100%-1rem)/3))),1fr))]",
         cols === 4 &&
-          "grid-cols-[repeat(auto-fit,minmax(min(100%,max(var(--card-min),calc((100%-1.5rem)/4))),1fr))]",
+          "grid-cols-[repeat(auto-fill,minmax(min(100%,max(var(--card-min),calc((100%-1.5rem)/4))),1fr))]",
         className
       )}
     >
@@ -195,7 +201,10 @@ export function CardStack({
   return (
     <div
       data-slot="card-stack"
-      className={cn("grid min-w-0 grid-cols-1 gap-2 *:min-w-0 [&>section:not(:first-child)]:mt-4", className)}
+      className={cn(
+        "grid min-w-0 grid-cols-1 gap-2 *:min-w-0 [&>section:not(:first-child)]:mt-2 sm:[&>section:not(:first-child)]:mt-4",
+        className
+      )}
     >
       {children}
     </div>

@@ -126,7 +126,7 @@ export function NumberField({
       data-slot="number-field"
       style={
         {
-          minWidth: autoMinWidth,
+          minWidth: autoMinWidth ? `min(100%, ${autoMinWidth})` : undefined,
           "--number-field-w": `max(10rem, ${autoMinWidth ?? "0px"})`,
         } as React.CSSProperties
       }
@@ -139,16 +139,16 @@ export function NumberField({
         data-slot="number-field-group"
         data-invalid={invalid || undefined}
         className={cn(
-          "flex h-8 w-full min-w-0 items-center overflow-clip rounded-lg border border-input bg-transparent transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 data-disabled:cursor-not-allowed data-disabled:bg-input/50 data-disabled:opacity-50 dark:bg-input/30 dark:data-disabled:bg-input/80",
+          "flex h-8 w-full min-w-0 items-center overflow-clip rounded-lg border border-input bg-transparent transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 data-disabled:cursor-not-allowed data-disabled:bg-input/50 data-disabled:opacity-50 data-readonly:bg-muted/30 dark:bg-input/30 dark:data-disabled:bg-input/80 dark:data-readonly:bg-muted/20",
           TOUCH_FIELD,
           invalid &&
-            "border-destructive ring-3 ring-destructive/20 focus-within:border-destructive focus-within:ring-destructive/20 dark:border-destructive/50 dark:ring-destructive/40"
+            "border-destructive ring-3 ring-destructive/20 focus-within:border-destructive focus-within:ring-destructive/20 dark:border-destructive/50 dark:ring-destructive/40 dark:focus-within:border-destructive/50 dark:focus-within:ring-destructive/40"
         )}
       >
         <NumberFieldPrimitive.Decrement
           data-slot="number-field-decrement"
           aria-label="Decrease"
-          className="inline-flex h-full w-8 shrink-0 items-center justify-center border-r border-input text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground active:bg-muted/80 disabled:pointer-events-none disabled:opacity-40"
+          className="inline-flex h-full w-8 shrink-0 items-center justify-center border-r border-input text-muted-foreground transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground active:bg-[color-mix(in_oklch,var(--muted),var(--foreground)_6%)] disabled:pointer-events-none disabled:opacity-40 data-readonly:pointer-events-none data-readonly:opacity-40 data-readonly:hover:bg-transparent data-readonly:hover:text-muted-foreground in-data-[slot=field]:max-sm:w-10 in-data-[slot=field]:pointer-coarse:w-10"
         >
           <MinusIcon className="size-3.5" aria-hidden />
         </NumberFieldPrimitive.Decrement>
@@ -160,7 +160,7 @@ export function NumberField({
           aria-label={ariaLabel}
           aria-labelledby={ariaLabelledBy}
           aria-describedby={ariaDescribedBy}
-          className="h-full w-0 min-w-0 flex-1 bg-transparent px-2.5 text-base text-foreground tabular-nums outline-none placeholder:text-muted-foreground md:text-sm in-data-[slot=field]:pointer-coarse:text-base"
+          className="h-full w-0 min-w-0 flex-1 bg-transparent px-2.5 text-sm text-foreground tabular-nums outline-none placeholder:text-muted-foreground in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base"
         />
 
         {unit ? (
@@ -175,7 +175,7 @@ export function NumberField({
         <NumberFieldPrimitive.Increment
           data-slot="number-field-increment"
           aria-label="Increase"
-          className="inline-flex h-full w-8 shrink-0 items-center justify-center border-l border-input text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground active:bg-muted/80 disabled:pointer-events-none disabled:opacity-40"
+          className="inline-flex h-full w-8 shrink-0 items-center justify-center border-l border-input text-muted-foreground transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground active:bg-[color-mix(in_oklch,var(--muted),var(--foreground)_6%)] disabled:pointer-events-none disabled:opacity-40 data-readonly:pointer-events-none data-readonly:opacity-40 data-readonly:hover:bg-transparent data-readonly:hover:text-muted-foreground in-data-[slot=field]:max-sm:w-10 in-data-[slot=field]:pointer-coarse:w-10"
         >
           <PlusIcon className="size-3.5" aria-hidden />
         </NumberFieldPrimitive.Increment>

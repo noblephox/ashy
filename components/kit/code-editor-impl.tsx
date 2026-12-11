@@ -38,6 +38,7 @@ export type CodeEditorImplProps = {
   label: string
   /** Id of the text that says which keys it takes. */
   describedBy?: string
+  invalid?: boolean
   minHeight?: string
   /** ⌘S / Ctrl-S inside the editor. */
   onSave?: () => void
@@ -185,6 +186,7 @@ export default function CodeEditorImpl({
   readOnly = false,
   label,
   describedBy,
+  invalid = false,
   minHeight = "16rem",
   onSave,
   completions,
@@ -212,6 +214,7 @@ export default function CodeEditorImpl({
       EditorView.contentAttributes.of({
         "aria-label": label,
         ...(describedBy ? { "aria-describedby": describedBy } : {}),
+        ...(invalid ? { "aria-invalid": "true" } : {}),
         // An explicit tab stop: read-only content isn't focusable at all, and
         // axe doesn't count contenteditable as focusable, so the sideways
         // scrolling area on phones read as unreachable by keyboard
@@ -243,7 +246,7 @@ export default function CodeEditorImpl({
           : []
       ),
     ],
-    [support, label, describedBy, hasCompletions, hasSave, mobile, token]
+    [support, label, describedBy, invalid, hasCompletions, hasSave, mobile, token]
   )
   return (
     <CodeMirror

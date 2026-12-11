@@ -629,16 +629,15 @@ test("Calendar popover has content-sized trigger, double-arrow header, and left-
   await expect(popover.getByRole("button", { name: "Clear", exact: true })).toHaveCount(0)
   await expect(popover.getByRole("button", { name: "Cancel", exact: true })).toHaveCount(0)
 
-  // Staging "In 7 days" does not commit until Apply; Escape discards, Apply saves.
-  await popover.getByRole("button", { name: "In 7 days", exact: true }).click()
-  await expect(trigger).toContainText("Nov 18, 2026")
+  // Selecting a calendar day stages until Apply (Escape discards); quick presets commit in 1 click.
+  await calendar.locator('button[data-day="2026-11-20"]').click()
+  await expect(trigger).toContainText("18 Nov 2026")
   await page.keyboard.press("Escape")
-  await expect(trigger).toContainText("Nov 18, 2026")
+  await expect(trigger).toContainText("18 Nov 2026")
 
   await trigger.click()
   await popover.getByRole("button", { name: "In 7 days", exact: true }).click()
-  await popover.getByRole("button", { name: "Apply", exact: true }).click()
-  await expect(trigger).toContainText("Nov 25, 2026")
+  await expect(trigger).toContainText("25 Nov 2026")
   const nextTrigBox = await trigger.boundingBox()
   expect(Math.abs(nextTrigBox!.width - initialTrigBox!.width)).toBeLessThanOrEqual(4)
 })
@@ -735,10 +734,9 @@ test("Responsive tables keep 0px horizontal overflow and the table's own control
   }
 
   // Every filter is always on screen: at 1024×800 every pill stays visible
-  // without hiding behind a "more" button (fits cleanly on 1+ compact rows).
+  // across 1+ compact wrapping rows.
   await page.setViewportSize({ width: 1024, height: 800 })
   await page.waitForTimeout(150)
-  await expect(page.locator('[data-slot="overflow-row-trigger"]')).toHaveCount(0)
   for (const pill of await page
     .locator('[data-slot="filter-field"], [data-slot="filter-toggle"]')
     .all()) {
@@ -788,7 +786,7 @@ test("DateRangeField renders unified single-month calendar with left-rail preset
   await expect(rangeCal.getByRole("button", { name: "Cancel", exact: true })).toHaveCount(0)
   await rangeCal.getByRole("button", { name: "Last 7d", exact: true }).click()
   await expect(rangeCal).toHaveCount(0)
-  await expect(trigger).toContainText("Nov 12 – 18, 2026")
+  await expect(trigger).toContainText("12–18 Nov 2026")
 })
 
 test("Table chrome: filters-only top strip, tight bottom pager, header right-click Columns, row right-click Select footer", async ({
@@ -1079,7 +1077,7 @@ test("Table chrome: filters-only top strip, tight bottom pager, header right-cli
   await expect(updatedCal).toBeVisible()
   await updatedCal.getByRole("button", { name: "Last 7d", exact: true }).click()
   await expect(updatedCal).toHaveCount(0)
-  await expect(page.locator("#demo-items-updated")).toContainText("Nov 29 – Dec 05, 2026")
+  await expect(page.locator("#demo-items-updated")).toContainText("29 Nov – 05 Dec 2026")
   const dateTruncated = await page.locator("#demo-items-updated .truncate").evaluate(
     (el) => el.scrollWidth > el.clientWidth + 1
   )

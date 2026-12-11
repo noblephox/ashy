@@ -24,9 +24,16 @@ export function NotFoundScreen({
         titleAs="h1"
         description={description}
         action={
-          <LinkButton href={back.href} variant="outline" size="sm">
-            Back to {back.label}
-          </LinkButton>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <LinkButton href={back.href} variant="default" size="default">
+              Back to {back.label}
+            </LinkButton>
+            {back.href !== "/demo" ? (
+              <LinkButton href="/demo" variant="outline" size="default">
+                Back to overview
+              </LinkButton>
+            ) : null}
+          </div>
         }
       />
     </>

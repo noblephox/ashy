@@ -1,10 +1,61 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { ArrowLeftIcon, ArrowRightIcon, StarIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+
+type Quote = {
+  key: string
+  author: string
+  text: string
+  /** Out of five. */
+  rating?: number
+}
+
+function QuoteSlide({
+  quote,
+  hasRatings,
+  inert = false,
+}: {
+  quote: Quote
+  hasRatings: boolean
+  inert?: boolean
+}) {
+  return (
+    <>
+      {hasRatings ? (
+        quote.rating !== undefined ? (
+          <div
+            role={inert ? undefined : "img"}
+            aria-label={inert ? undefined : `${quote.rating} out of 5`}
+            className="flex h-3.5 items-center gap-0.5"
+          >
+            {[1, 2, 3, 4, 5].map((star) => (
+              <StarIcon
+                key={star}
+                aria-hidden
+                className={cn(
+                  "size-3.5",
+                  star <= quote.rating!
+                    ? "fill-current"
+                    : "text-muted-foreground/40"
+                )}
+              />
+            ))}
+          </div>
+        ) : (
+          <div aria-hidden className="h-3.5" />
+        )
+      ) : null}
+      <div className="text-sm font-medium">{quote.author}</div>
+      <p className="line-clamp-3 min-h-[4.5em] text-sm text-muted-foreground">
+        {quote.text}
+      </p>
+    </>
+  )
+}
 
 /**
  * Reviews or comments, one at a time: the rating, who said it, what they
@@ -18,20 +69,44 @@ export function QuoteCarousel({
 }: {
   /** Names the region: "Customer reviews". */
   label: string
-  quotes: readonly {
-    key: string
-    author: string
-    text: string
-    /** Out of five. */
-    rating?: number
-  }[]
+  quotes: readonly Quote[]
   className?: string
 }) {
-  const [index, setIndex] = useState(0)
-  const quote = quotes[index]
+  const [state, setState] = useState<{
+    index: number
+    prev: number | null
+    dir: -1 | 0 | 1
+    seq: number
+  }>({
+    index: 0,
+    prev: null,
+    dir: 0,
+    seq: 0,
+  })
+  const quote = quotes[state.index]
+  const prevQuote = state.prev !== null ? quotes[state.prev] : undefined
+  const hasRatings = quotes.some((item) => item.rating !== undefined)
+
+  useEffect(() => {
+    if (state.prev === null) return
+    const timer = window.setTimeout(() => {
+      setState((current) =>
+        current.seq === state.seq ? { ...current, prev: null } : current
+      )
+    }, 240)
+    return () => window.clearTimeout(timer)
+  }, [state.prev, state.seq])
+
   if (!quote) return null
-  const step = (by: number) =>
-    setIndex((current) => (current + by + quotes.length) % quotes.length)
+  const step = (by: -1 | 1) => {
+    if (quotes.length <= 1) return
+    setState((current) => ({
+      index: (current.index + by + quotes.length) % quotes.length,
+      prev: current.index,
+      dir: by,
+      seq: current.seq + 1,
+    }))
+  }
   return (
     <section
       aria-label={label}
@@ -39,35 +114,40 @@ export function QuoteCarousel({
       className={className}
     >
       <div className="flex items-start justify-between gap-3">
-        <div
-          // Remounts on change, so the entrance animation replays.
-          key={quote.key}
-          className="flex min-w-0 animate-in flex-col gap-2 duration-300 fade-in-0 slide-in-from-right-2 motion-reduce:animate-none"
-        >
-          {quote.rating !== undefined ? (
+        <div className="grid min-w-0 flex-1 overflow-hidden">
+          {prevQuote ? (
             <div
-              role="img"
-              aria-label={`${quote.rating} out of 5`}
-              className="flex gap-0.5"
+              key={`out-${state.seq}-${prevQuote.key}`}
+              aria-hidden
+              className={cn(
+                "pointer-events-none col-start-1 row-start-1 flex min-w-0 flex-col gap-2 select-none animate-out duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] fade-out-0 fill-mode-forwards motion-reduce:hidden",
+                state.dir === 1 && "slide-out-to-left-2",
+                state.dir === -1 && "slide-out-to-right-2"
+              )}
+              onAnimationEnd={() =>
+                setState((current) =>
+                  current.seq === state.seq
+                    ? { ...current, prev: null }
+                    : current
+                )
+              }
             >
-              {[1, 2, 3, 4, 5].map((star) => (
-                <StarIcon
-                  key={star}
-                  aria-hidden
-                  className={cn(
-                    "size-3.5",
-                    star <= quote.rating!
-                      ? "fill-current"
-                      : "text-muted-foreground/40"
-                  )}
-                />
-              ))}
+              <QuoteSlide quote={prevQuote} hasRatings={hasRatings} inert />
             </div>
           ) : null}
-          <div className="text-sm font-medium">{quote.author}</div>
-          <p className="line-clamp-3 min-h-[4.5em] text-sm text-muted-foreground">
-            {quote.text}
-          </p>
+          <div
+            // Remounts on change, so the entrance animation replays.
+            key={`in-${state.seq}-${quote.key}`}
+            className={cn(
+              "col-start-1 row-start-1 flex min-w-0 flex-col gap-2",
+              state.dir !== 0 &&
+                "animate-in duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 motion-reduce:animate-none",
+              state.dir === 1 && "slide-in-from-right-2",
+              state.dir === -1 && "slide-in-from-left-2"
+            )}
+          >
+            <QuoteSlide quote={quote} hasRatings={hasRatings} />
+          </div>
         </div>
         <div className="flex shrink-0 gap-1">
           <Button
@@ -91,7 +171,7 @@ export function QuoteCarousel({
         </div>
       </div>
       <p aria-live="polite" className="sr-only">
-        {index + 1} of {quotes.length}
+        {state.index + 1} of {quotes.length}
       </p>
     </section>
   )

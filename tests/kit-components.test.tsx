@@ -633,24 +633,24 @@ describe("Pass #15 filter and select kit fixes", () => {
     fireEvent.click(screen.getByRole("button", { name: "Projects" }))
     const search = screen.getByRole("searchbox")
 
-    // Matches pinned option only: no "No matches." and no separator
+    // Matches pinned option only: no "No matches" and no separator
     fireEvent.change(search, { target: { value: "unass" } })
     expect(
       screen.getByRole("option", { name: "Unassigned" })
     ).toBeInTheDocument()
-    expect(screen.queryByText("No matches.")).toBeNull()
+    expect(screen.queryByText("No matches")).toBeNull()
     expect(screen.queryByRole("separator")).toBeNull()
 
-    // Matches rest option only: pinned option hidden, no separator, no "No matches."
+    // Matches rest option only: pinned option hidden, no separator, no "No matches"
     fireEvent.change(search, { target: { value: "beta" } })
     expect(screen.queryByRole("option", { name: "Unassigned" })).toBeNull()
     expect(screen.getByRole("option", { name: "Beta" })).toBeInTheDocument()
-    expect(screen.queryByText("No matches.")).toBeNull()
+    expect(screen.queryByText("No matches")).toBeNull()
     expect(screen.queryByRole("separator")).toBeNull()
 
-    // Matches neither pinned nor rest: shows "No matches."
+    // Matches neither pinned nor rest: shows "No matches"
     fireEvent.change(search, { target: { value: "zzzzz" } })
-    expect(screen.getByText("No matches.")).toBeInTheDocument()
+    expect(screen.getByText("No matches")).toBeInTheDocument()
   })
 
   it("GEN-113: SearchSelect omits native title on open option rows", () => {

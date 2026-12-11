@@ -55,8 +55,10 @@ when editing one, copy the exact change to the other two in the same commit.
   `app/layout.tsx`.
 - **Hydration & formatting**: never call `Date.now()` or `.toLocaleString()` during render; use
   `AshyProvider` / `useNow()` and `lib/format.ts`.
-- **Lean copyable examples**: `components/examples/*` holds short (≤ 120 LOC), self-contained
-  snippets; full interactive demo screens live under `app/demo/(ashy)/_components/`.
+- **Lean copyable examples & dashboard widgets**: `components/examples/*` holds short (~15–125 LOC), self-contained
+  snippets; full interactive demo screens live under `app/demo/(ashy)/_components/`; reusable dashboard
+  widgets (`KpiCard`, `KpiStrip`, `ChartCard`, `SeriesChart`, `DonutChart`, `GaugeChart`, `TreeList`, live
+  telemetry, feeds) live under `components/widgets/` (Layer 3.5 above `components/kit/`, gallery at `/widgets`).
 - **Kit-level improvements**: whenever a bug or repeated agent mistake belongs to the Ashy kit
   rather than one downstream project, follow `IMPROVE.md` (Code Bug vs. Instructions Bug flow)
   and keep `ashy.manifest.json` up to date via `npm run ashy:manifest`.

@@ -48,6 +48,7 @@ export function DemoBell({
         title: n.title,
         body: n.detail,
         at: n.at,
+        tone: n.tone,
         href: n.href,
         read: n.read,
       }))}

@@ -1,11 +1,12 @@
 "use client"
 
-import { Fragment, useEffect, useRef } from "react"
+import { Fragment, useRef } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
 import {
   Breadcrumb,
+  BreadcrumbEllipsis,
   BreadcrumbItem,
   BreadcrumbLink,
   BreadcrumbList,
@@ -13,6 +14,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
 import { titleWhenCut } from "@/components/kit/cut-text"
+import { hasPendingScrollRestore } from "@/components/kit/nav-trail"
 import { IntentLink } from "@/components/kit/row-link"
 import {
   SidebarGroup,
@@ -118,7 +120,7 @@ export function ShellNav({
                   }
                 >
                   {item.icon}
-                  <span className="truncate whitespace-nowrap transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:opacity-0">
+                  <span className="truncate whitespace-nowrap transition-opacity delay-75 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:text-clip! group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:delay-0 group-data-[collapsible=icon]:duration-75">
                     {item.label}
                   </span>
                   {hasBadge ? (
@@ -136,7 +138,7 @@ export function ShellNav({
                     <span
                       data-slot="sidebar-menu-dot"
                       aria-hidden
-                      className="pointer-events-none absolute top-1 left-5 size-2 rounded-full bg-warn opacity-0 ring-2 ring-sidebar transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:opacity-100 group-data-[collapsible=icon]:delay-75"
+                      className="pointer-events-none absolute top-1 left-5 size-2 rounded-full bg-warn opacity-0 ring-2 ring-sidebar transition-[opacity,box-shadow] delay-0 duration-75 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:opacity-100 group-data-[collapsible=icon]:delay-100 group-data-[collapsible=icon]:duration-100 peer-data-active/menu-button:ring-sidebar-accent"
                     />
                   </>
                 ) : null}
@@ -157,9 +159,14 @@ function decode(part: string) {
   }
 }
 
-/** Segments that are ids, not words: digits, 8+ hex characters, a UUID. */
+/**
+ * Segments that are record ids, not static section words: digits, 8+ hex chars,
+ * UUIDs, or prefixed record slugs (e.g. `run-0240`, `item-010`, `grp-us-ingest`,
+ * `pol-eu-payments`, `str-01`). Held pending until `<SetCrumb>` names them so
+ * breadcrumbs never flash a raw slug mid-flight during navigation.
+ */
 const ID_SEGMENT =
-  /^(\d+|[0-9a-f]{8,}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i
+  /^(\d+|[0-9a-f]{8,}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[a-z][a-z0-9]{0,7}[-_][a-z0-9_-]*\d[a-z0-9_-]*|(?:grp|pol|str|run|item|job|rule|svc|usr|org|env|node|evt|req)-[a-z0-9-]+)$/i
 
 /** Default names for path segments under a section. Anything else is shown decoded, as is. */
 const SEGMENT_LABELS: Record<string, string> = { new: "New", edit: "Edit" }
@@ -257,7 +264,7 @@ export function BreadcrumbTrail({
       <BreadcrumbList className="flex-nowrap text-sm">
         {group ? (
           <>
-            <BreadcrumbItem className="hidden lg:inline-flex">
+            <BreadcrumbItem className="hidden shrink-0 whitespace-nowrap lg:inline-flex">
               {group}
             </BreadcrumbItem>
             <BreadcrumbSeparator className="hidden lg:inline-flex" />
@@ -296,6 +303,14 @@ export function BreadcrumbTrail({
                 )}
               </BreadcrumbItem>
               {index < last ? <BreadcrumbSeparator className={shown} /> : null}
+              {index === 0 && crumbs.length > 2 ? (
+                <>
+                  <BreadcrumbItem className="hidden sm:inline-flex lg:hidden">
+                    <BreadcrumbEllipsis />
+                  </BreadcrumbItem>
+                  <BreadcrumbSeparator className="hidden sm:inline-flex lg:hidden" />
+                </>
+              ) : null}
             </Fragment>
           )
         })}
@@ -337,9 +352,11 @@ export function ShellScrollReset() {
   // The path focus was last placed for: the first load and React's dev
   // double-run of effects (same path) must not move focus to the h1.
   const handled = useRef(pathname)
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const main = document.getElementById("main")
-    main?.scrollTo({ top: 0 })
+    if (!hasPendingScrollRestore(pathname)) {
+      main?.scrollTo({ top: 0 })
+    }
     // A client navigation leaves focus on <body> (the link that had it is
     // gone): move it to the new page, so keyboard users start there instead
     // of tabbing through the shell again. Not on the first load (the

@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { BoxesIcon, SignalIcon, UserIcon } from "lucide-react"
+import { ActivityIcon, BoxesIcon, SignalIcon, UserIcon } from "lucide-react"
 
 import { demoApi } from "@/app/demo/_lib/api"
 import { demoEntities } from "@/app/demo/_lib/entities"
@@ -27,11 +27,12 @@ import { Freshness } from "@/components/kit/freshness"
 import { KeyValueGrid } from "@/components/kit/key-value-grid"
 import { ListTable, type ListColumn } from "@/components/kit/list-table"
 import { MultiSelect } from "@/components/kit/multi-select"
+import { NameLine } from "@/components/kit/name-line"
 import { PageHeader } from "@/components/kit/page-header"
 import { PageSizeSelect, Pager } from "@/components/kit/pager"
 import { SearchInput } from "@/components/kit/search-input"
 import { SelectField } from "@/components/kit/select-field"
-import { ErrorState, NoMatches } from "@/components/kit/states"
+import { EmptyState, ErrorState, NoMatches } from "@/components/kit/states"
 import { StatusBadge, statusOf } from "@/components/kit/status-badge"
 import { Time } from "@/components/kit/time"
 import {
@@ -53,6 +54,42 @@ const SCOPE_OPTIONS: { value: "errors" | "changes"; label: string }[] = [
   { value: "errors", label: "Errors" },
   { value: "changes", label: "Changes" },
 ]
+
+const METADATA_ORDER = [
+  "requestId",
+  "region",
+  "category",
+  "status",
+  "trigger",
+  "channel",
+  "latencyMs",
+  "timeoutMs",
+  "thresholdMs",
+  "concurrency",
+  "retries",
+  "checkedItems",
+  "maintenanceMode",
+  "verified",
+  "signature",
+] as const
+
+const METADATA_LABELS: Record<string, string> = {
+  requestId: "Request ID",
+  region: "Region",
+  category: "Category",
+  status: "Status",
+  trigger: "Trigger",
+  channel: "Channel",
+  latencyMs: "Latency (ms)",
+  timeoutMs: "Timeout (ms)",
+  thresholdMs: "Threshold (ms)",
+  concurrency: "Concurrency",
+  retries: "Retries",
+  checkedItems: "Checked items",
+  maintenanceMode: "Maintenance mode",
+  verified: "Verified",
+  signature: "Signature",
+}
 
 export function ActivityScreen({
   initial,
@@ -174,14 +211,9 @@ export function ActivityScreen({
         header: "Event",
         hideable: false,
         priority: 1,
-        wrap: "clamp-2",
+        wrap: "truncate",
         cell: (row) => (
-          <div className="min-w-0">
-            <div className="truncate font-medium">{row.summary}</div>
-            <div className="font-mono text-xs text-muted-foreground">
-              {row.action}
-            </div>
-          </div>
+          <NameLine secondary={row.action}>{row.summary}</NameLine>
         ),
       },
       {
@@ -274,9 +306,35 @@ export function ActivityScreen({
             setDialogOpen(true)
           }}
           rowLabel={(r) => `Inspect ${r.action}`}
+          mobileRow={(row) => (
+            <div className="min-w-0 space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate font-medium">{row.summary}</span>
+                <StatusBadge look={statusOf(LEVELS, row.severity)} />
+              </div>
+              <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                <span className="truncate font-mono">{row.action}</span>
+                <Time iso={row.at} mode="ago" className="shrink-0" />
+              </div>
+              <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                <span className="truncate">{row.actor}</span>
+                <span className="truncate font-mono">{row.targetLabel}</span>
+              </div>
+            </div>
+          )}
           loading={loading}
           columnsKey="demo-activity"
-          empty={<NoMatches what="events" />}
+          empty={
+            activeFilters > 0 ? (
+              <NoMatches what="events" />
+            ) : (
+              <EmptyState
+                icon={ActivityIcon}
+                title="No activity yet"
+                description="Workspace changes, rule updates, and audit events will appear here."
+              />
+            )
+          }
           filters={
             <FilterBar
               active={activeFilters}
@@ -386,6 +444,7 @@ export function ActivityScreen({
               hasPrev={shownPage > 1}
               hasNext={shownPage < totalPages}
               steady
+              loading={loading}
               onPrev={() =>
                 setParams({ page: String(Math.max(1, shownPage - 1)) })
               }
@@ -435,15 +494,25 @@ export function ActivityScreen({
           </DialogHeader>
           {inspected ? (
             <div className="grid gap-4">
-              <div className="flex items-center justify-between gap-2">
+              <div
+                data-badge-size="regular"
+                className="flex items-center justify-between gap-2"
+              >
                 <StatusBadge look={statusOf(LEVELS, inspected.severity)} />
                 <CopyButton
                   value={JSON.stringify(inspected.metadata, null, 2)}
                   label="payload JSON"
+                  text="Copy JSON"
+                  variant="outline"
+                  size="sm"
                 />
               </div>
               <p className="text-sm">{inspected.summary}</p>
-              <KeyValueGrid values={inspected.metadata} />
+              <KeyValueGrid
+                values={inspected.metadata}
+                order={METADATA_ORDER}
+                labels={METADATA_LABELS}
+              />
             </div>
           ) : null}
         </DialogContent>

@@ -7,14 +7,18 @@ import {
   BellDotIcon,
   BellIcon,
   CheckCheckIcon,
+  CheckCircle2Icon,
   CheckIcon,
   CircleAlertIcon,
+  InfoIcon,
   RefreshCwIcon,
+  TriangleAlertIcon,
   type LucideIcon,
 } from "lucide-react"
 
 import { FadeScroll } from "@/components/kit/capped-list"
 import { RowLink } from "@/components/kit/row-link"
+import type { Tone } from "@/components/kit/status-badge"
 import { Button } from "@/components/ui/button"
 import {
   Popover,
@@ -40,12 +44,27 @@ export type Notification = {
   read: boolean
   /** ISO time, leading the detail line; shown as "4m ago" when the bell has `now`, else a UTC stamp. */
   at?: string
+  tone?: Tone
   icon?: LucideIcon
   /** Where the change is: the whole row opens it. Same-origin paths only
    *  (`safeHref`); any other href leaves the row unlinked. */
   href?: string
   /** The verb in the link's name, "Open item: <title>"; default "Open". */
   hrefLabel?: string
+}
+
+const TONE_CHIP: Record<Exclude<Tone, "neutral">, string> = {
+  danger: "bg-danger-bg text-danger-fg",
+  warn: "bg-warn-bg text-warn-fg",
+  ok: "bg-ok-bg text-ok-fg",
+  info: "bg-info-bg text-info-fg",
+}
+
+const TONE_ICON: Record<Exclude<Tone, "neutral">, LucideIcon> = {
+  danger: CircleAlertIcon,
+  warn: TriangleAlertIcon,
+  ok: CheckCircle2Icon,
+  info: InfoIcon,
 }
 
 /**
@@ -134,7 +153,7 @@ export function NotificationsBell({
           />
         ) : null}
       </TooltipTrigger>
-      <TooltipContent side="bottom">{label}</TooltipContent>
+      {!open ? <TooltipContent side="bottom">{label}</TooltipContent> : null}
       </Tooltip>
       <PopoverContent
         align="end"
@@ -170,7 +189,10 @@ export function NotificationsBell({
         <FadeScroll
           contain
           label={`Latest ${label.toLowerCase()}`}
-          className="max-h-[min(26rem,60dvh)] min-h-48 min-w-0 rounded-none"
+          className={cn(
+            "max-h-[min(26rem,60dvh)] min-w-0 rounded-none",
+            sorted === null && "min-h-48"
+          )}
         >
           {sorted === null ? (
             <div
@@ -215,7 +237,9 @@ export function NotificationsBell({
             >
               {sorted.map((item) => {
                 const isUnread = !item.read
-                const Icon = item.icon ?? BellIcon
+                const tone =
+                  item.tone && item.tone !== "neutral" ? item.tone : null
+                const Icon = item.icon ?? (tone ? TONE_ICON[tone] : BellIcon)
                 const href = safeHref(item.href)
                 const time = item.at ? (
                   <time
@@ -245,7 +269,9 @@ export function NotificationsBell({
                       className={cn(
                         "flex size-6 shrink-0 items-center justify-center rounded-md",
                         isUnread
-                          ? "bg-primary/15 text-foreground"
+                          ? tone
+                            ? TONE_CHIP[tone]
+                            : "bg-primary/15 text-foreground"
                           : "bg-muted text-muted-foreground"
                       )}
                     >
@@ -253,7 +279,13 @@ export function NotificationsBell({
                     </span>
                     <div className="grid min-w-0 flex-1 justify-items-start gap-1">
                       <p
-                        title={item.title}
+                        onPointerEnter={(e) => {
+                          const el = e.currentTarget
+                          el.title =
+                            el.scrollHeight > el.clientHeight + 2
+                              ? item.title
+                              : ""
+                        }}
                         className={cn(
                           "line-clamp-3 text-sm leading-snug [overflow-wrap:anywhere]",
                           isUnread && "font-medium"
@@ -273,41 +305,49 @@ export function NotificationsBell({
                       ) : null}
                     </div>
                     {onMarkRead && (isUnread || markUnread) ? (
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        // Level with the title's first line.
-                        className="-my-0.5 shrink-0 text-muted-foreground"
-                        data-mark-read={isUnread ? "" : undefined}
-                        onClick={(event) => {
-                          // A read row loses its button when unread can't
-                          // be set back: hand focus to the next unread
-                          // row's button, else the scrolling list.
-                          if (isUnread && !markUnread) {
-                            const list = event.currentTarget.closest("ul")
-                            const others = Array.from(
-                              list?.querySelectorAll<HTMLElement>(
-                                "[data-mark-read]"
-                              ) ?? []
-                            ).filter((el) => el !== event.currentTarget)
-                            const next =
-                              others[0] ??
-                              list?.parentElement?.closest<HTMLElement>(
-                                "[tabindex]"
-                              )
-                            next?.focus()
+                      <Tooltip>
+                        <TooltipTrigger
+                          render={
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              // Level with the title's first line.
+                              className="-my-0.5 shrink-0 text-muted-foreground"
+                              data-mark-read={isUnread ? "" : undefined}
+                              onClick={(event) => {
+                                // A read row loses its button when unread can't
+                                // be set back: hand focus to the next unread
+                                // row's button, else the scrolling list.
+                                if (isUnread && !markUnread) {
+                                  const list = event.currentTarget.closest("ul")
+                                  const others = Array.from(
+                                    list?.querySelectorAll<HTMLElement>(
+                                      "[data-mark-read]"
+                                    ) ?? []
+                                  ).filter((el) => el !== event.currentTarget)
+                                  const next =
+                                    others[0] ??
+                                    list?.parentElement?.closest<HTMLElement>(
+                                      "[tabindex]"
+                                    )
+                                  next?.focus()
+                                }
+                                onMarkRead(item, isUnread)
+                              }}
+                              aria-label={isUnread ? "Mark read" : "Mark unread"}
+                            />
                           }
-                          onMarkRead(item, isUnread)
-                        }}
-                        aria-label={isUnread ? "Mark read" : "Mark unread"}
-                        title={isUnread ? "Mark read" : "Mark unread"}
-                      >
-                        {isUnread ? (
-                          <CheckIcon aria-hidden />
-                        ) : (
-                          <BellDotIcon aria-hidden />
-                        )}
-                      </Button>
+                        >
+                          {isUnread ? (
+                            <CheckIcon aria-hidden />
+                          ) : (
+                            <BellDotIcon aria-hidden />
+                          )}
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          {isUnread ? "Mark read" : "Mark unread"}
+                        </TooltipContent>
+                      </Tooltip>
                     ) : null}
                   </li>
                 )
@@ -316,7 +356,7 @@ export function NotificationsBell({
           )}
         </FadeScroll>
         {safeAllHref ? (
-          <div className="border-t p-1.5">
+          <div className="border-t px-3 py-2">
             <Button
               variant="outline"
               size="sm"

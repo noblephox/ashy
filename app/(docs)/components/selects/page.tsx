@@ -53,11 +53,6 @@ export default function SelectsPage() {
               instead: "Segmented",
               href: "/components/navigation#tabs",
             },
-            {
-              when: "A state filter whose counts summarise the list.",
-              instead: "FilterChips",
-              href: "/components/tables#filter-bar",
-            },
           ]}
         />
       </DocSection>

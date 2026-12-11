@@ -1,8 +1,8 @@
 import {
-  ActivityIcon,
   CalendarClockIcon,
   GitBranchIcon,
   LayersIcon,
+  PlayCircleIcon,
   ShieldCheckIcon,
 } from "lucide-react"
 
@@ -17,7 +17,7 @@ export const GROUP_STATUS_MAP = defineStatuses<GroupStatus>({
   active: { label: "Active", tone: "ok" },
   paused: { label: "Paused", tone: "neutral" },
   expired: { label: "Expired", tone: "warn" },
-  evaluating: { label: "Evaluating", tone: "info" },
+  evaluating: { label: "Evaluating", tone: "info", busy: true },
 })
 
 export const CHECK_MODE_MAP = defineStatuses<CheckMode>({
@@ -36,7 +36,7 @@ export const fleetEntities = defineEntities({
     href: (p: { id: string }) => `/demo/policies/${p.id}`,
   },
   execution: {
-    icon: ActivityIcon,
+    icon: PlayCircleIcon,
     href: (e: { region: string; key: string }) =>
       `/demo/executions/${e.region}/${e.key}`,
   },

@@ -54,7 +54,7 @@ const DEMO_NAV: NavGroup[] = [
     ],
   },
   {
-    label: "Fleet & Policies",
+    label: "Fleet & policies",
     items: [
       {
         href: "/demo/items",

@@ -399,23 +399,17 @@ export function Pager({
 
   const canJump = Boolean(onPageChange && resolvedTotalPages > 1)
 
-  useEffect(() => {
-    if (!jumpOpen) return
-    const timer = window.setTimeout(() => {
-      inputRef.current?.focus()
-      inputRef.current?.select()
-    }, 0)
-    return () => window.clearTimeout(timer)
-  }, [jumpOpen])
-
   if (!hasPrev && !hasNext && !steady)
     return summary && total > 0 ? (
       <span
+        ref={navRef}
         data-slot="table-summary"
         className="text-sm whitespace-nowrap text-muted-foreground tabular-nums"
       >
         {summary}
       </span>
+    ) : pageSize !== undefined ? (
+      <span ref={navRef} hidden aria-hidden="true" />
     ) : null
 
   const from = count === 0 ? 0 : offset + 1
@@ -504,8 +498,9 @@ export function Pager({
             side="top"
             align="center"
             sideOffset={6}
+            initialFocus={inputRef}
             data-slot="pager-jump-popover"
-            className="w-52 gap-2 p-2.5 text-sm"
+            className="w-52 gap-2 text-sm"
           >
             <form onSubmit={submitJump} className="grid gap-2">
               <div className="flex items-center justify-between gap-2 text-sm">
@@ -528,6 +523,7 @@ export function Pager({
                   pattern="[0-9]*"
                   autoComplete="off"
                   value={draftPage}
+                  onFocus={(event) => event.currentTarget.select()}
                   onChange={(event) => {
                     const digits = event.target.value.replace(/[^\d]/g, "")
                     setDraftPage(digits)

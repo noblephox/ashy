@@ -39,6 +39,7 @@
      where grey levels are linear). */
   --color-press: color-mix(in srgb, var(--foreground) 4.4%, var(--color-table-tint));
   --color-press-selected: color-mix(in srgb, var(--foreground) 4.4%, var(--muted));
+  --color-selected-hover: color-mix(in oklch, var(--muted) 92%, var(--foreground));
 }
 
 :root,
@@ -72,8 +73,9 @@
   --popup-shadow:
     0 12px 32px -4px oklch(0 0 0 / 0.5), 0 4px 12px 0 oklch(0 0 0 / 0.35);
   --toast-shadow: 0 4px 12px -4px oklch(0 0 0 / 0.45);
-  /* Plain: the shadow alone lifts a popup off the table under it. */
-  --popup-edge: 0%;
+  /* Crisp hairline edge paired with deep shadow so dark popups separate cleanly
+     over dark cards and tables (4-tier outline hierarchy in DESIGN_GUIDELINES §2). */
+  --popup-edge: 12%;
   --ok: oklch(0.76 0.15 155);
   --ok-fg: oklch(0.84 0.13 155);
   --ok-bg: oklch(0.76 0.15 155 / 0.15);
@@ -190,16 +192,24 @@
 }
 
 @utility animate-skeleton-in {
-  animation: skeleton-reveal 150ms ease-out 150ms both;
+  animation: skeleton-reveal 150ms cubic-bezier(0.22, 1, 0.36, 1)
+    var(--skeleton-delay, 150ms) both;
+}
+
+/* Delay child skeleton pulses until the route reveal fade finishes so bars
+   never pulse mid-fade-in. */
+.animate-skeleton-in [data-slot="skeleton"] {
+  animation-delay: calc(var(--skeleton-delay, 150ms) + 150ms);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *:not([data-slot="spinner"]):not(.animate-spin),
+  *:not([data-slot="spinner"]):not(.animate-spin):not(:-webkit-autofill),
   ::before,
   ::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }
 }
@@ -235,7 +245,8 @@
       [data-slot="table-container"],
       [data-slot="scroll-area-viewport"],
       [data-slot="main-aside"] > aside [data-slot="card-content"],
-      [data-slot="select-content"]
+      [data-slot="select-content"],
+      [data-slot="code-block-content"]
     ) {
       scrollbar-width: thin;
       scrollbar-color: var(--scrollbar) transparent;
@@ -246,7 +257,8 @@
       [data-slot="table-container"],
       [data-slot="scroll-area-viewport"],
       [data-slot="main-aside"] > aside [data-slot="card-content"],
-      [data-slot="select-content"]
+      [data-slot="select-content"],
+      [data-slot="code-block-content"]
     ):hover {
       scrollbar-color: var(--scrollbar-hover) transparent;
     }
@@ -317,13 +329,26 @@
   cursor: pointer;
   transition-property: background-color;
   transition-duration: 150ms;
-  &:hover,
-  &:has([data-row-link]:focus-visible) {
+  &:not([data-state="selected"]):hover,
+  &:not([data-state="selected"]):has([data-row-link]:focus-visible) {
     background-color: var(--color-table-tint);
   }
 }
 
-.surface .row-host:last-child [data-row-link] {
+[data-slot="table-row"][data-state="selected"]:is(
+  .row-host:hover,
+  .row-host:has([data-row-link]:focus-visible),
+  :has([aria-expanded="true"])
+),
+li.row-host[data-state="selected"]:is(
+  :hover,
+  :has([data-row-link]:focus-visible),
+  :has([aria-expanded="true"])
+) {
+  background-color: var(--color-selected-hover);
+}
+
+.surface .row-host:last-child:not([data-slot="tree-row"]) [data-row-link] {
   border-bottom-left-radius: max(0px, calc(var(--radius-xl) - 1px));
   border-bottom-right-radius: max(0px, calc(var(--radius-xl) - 1px));
 }
@@ -690,17 +715,40 @@ body[data-has-bulk-bar] {
     --bulk-bar-clearance: 4.5rem;
   }
 }
+/* Reserve the 56px FormBar band while a form route skeleton is mounted in the
+   page column so #shell-foot never pops from 0px to 56px when FormBar arrives. */
+[data-slot="sidebar-inset"]:has(
+    [data-slot="main-scroll"]
+      > [data-slot="page"]
+      > [data-slot="page-skeleton"][data-variant="form"]
+  )
+  > [data-slot="shell-foot"]:empty {
+  min-height: var(--shell-foot-h);
+  border-top: 1px solid var(--shell-line);
+  background-color: var(--background);
+}
+[data-slot="main-scroll"]
+  > [data-slot="page"]
+  > [data-slot="page-skeleton"][data-variant="form"]
+  > [data-slot="form-bar-skeleton"] {
+  display: none;
+}
+
 /* A table's floating BulkBar sits over the end of the page: give the page
    that much more to scroll, so its last rows and the pager clear the bar. */
+[data-slot="main-scroll"] {
+  transition: padding-bottom 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
 body[data-has-bulk-bar] [data-slot="main-scroll"] {
   padding-bottom: var(--bulk-bar-clearance);
 }
 [data-slot="toast-viewport"] {
-  transition: bottom 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: translate 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 body:is([data-has-form-bar], [data-has-bulk-bar])
   [data-slot="toast-viewport"] {
-  bottom: calc(1rem + var(--form-bar-clearance) + var(--bulk-bar-clearance));
+  translate: 0
+    calc((var(--form-bar-clearance) + var(--bulk-bar-clearance)) * -1);
 }
 
 [data-slot="table-head"][data-cell="select"],
@@ -864,6 +912,7 @@ body:is([data-has-form-bar], [data-has-bulk-bar])
   margin-block: -0.25rem;
 }
 
+[data-theme-switching],
 [data-theme-switching] *,
 [data-theme-switching] *::before,
 [data-theme-switching] *::after {
@@ -873,6 +922,63 @@ body:is([data-has-form-bar], [data-has-bulk-bar])
 [data-sidebar-instant] [data-slot="sidebar-gap"],
 [data-sidebar-instant] [data-slot="sidebar-container"],
 [data-sidebar-instant] [data-slot="sidebar"] * {
+  transition: none !important;
+}
+
+/* Pre-paint narrow-desktop auto-fold (768..1279px): start auto-collapsing
+   sidebars at rail/offcanvas width before React hydrates SidebarAutoCollapse. */
+html[data-sidebar-auto-fold="1"]
+  [data-slot="sidebar-wrapper"][data-auto-collapse="icon"]
+  :is([data-slot="sidebar-gap"], [data-slot="sidebar-container"]) {
+  width: var(--sidebar-width-icon);
+  transition: none !important;
+}
+html[data-sidebar-auto-fold="1"]
+  [data-slot="sidebar-wrapper"][data-auto-collapse="icon"]
+  [data-slot="sidebar-group-label"] {
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+html[data-sidebar-auto-fold="1"]
+  [data-slot="sidebar-wrapper"][data-auto-collapse="icon"]
+  :is(
+    [data-slot="sidebar-menu-button"] > span:not(.sr-only),
+    [data-slot="sidebar-menu-badge"],
+    [data-slot="sidebar-group-action"],
+    [data-slot="sidebar-menu-action"],
+    [data-slot="sidebar-brand-label"],
+    [data-slot="operator-label"]
+  ) {
+  opacity: 0;
+  pointer-events: none;
+}
+html[data-sidebar-auto-fold="1"]
+  [data-slot="sidebar-wrapper"][data-auto-collapse="icon"]
+  [data-slot="sidebar-menu-button"] {
+  padding-right: 0.5rem;
+}
+html[data-sidebar-auto-fold="1"]
+  [data-slot="sidebar-wrapper"][data-auto-collapse="icon"]
+  [data-slot="sidebar-menu-dot"] {
+  opacity: 1;
+}
+html[data-sidebar-auto-fold="1"]
+  [data-slot="sidebar-wrapper"][data-auto-collapse="offcanvas"]
+  [data-slot="sidebar-gap"] {
+  width: 0;
+  transition: none !important;
+}
+html[data-sidebar-auto-fold="1"]
+  [data-slot="sidebar-wrapper"][data-auto-collapse="offcanvas"]
+  [data-slot="sidebar-container"][data-side="left"] {
+  left: calc(var(--sidebar-width) * -1);
+  transition: none !important;
+}
+html[data-sidebar-auto-fold="1"]
+  [data-slot="sidebar-wrapper"][data-auto-collapse="offcanvas"]
+  [data-slot="sidebar-container"][data-side="right"] {
+  right: calc(var(--sidebar-width) * -1);
   transition: none !important;
 }
 

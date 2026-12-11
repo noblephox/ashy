@@ -13,7 +13,7 @@ import {
   type GroupStatus,
   type ServiceKind,
 } from "@/app/demo/_lib/fleet-types"
-import { DEMO_NOW, ITEM_OWNERS } from "@/app/demo/_lib/store"
+import { DEMO_NOW, ITEM_OWNERS, OWNER_ROLES } from "@/app/demo/_lib/store"
 import { DateTimeField } from "@/components/kit/date-field"
 import { FormBar } from "@/components/kit/form-bar"
 import {
@@ -31,11 +31,13 @@ import { SearchSelect } from "@/components/kit/search-select"
 import { SelectField } from "@/components/kit/select-field"
 import { StatusBadge, statusOf } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
+import { Time } from "@/components/kit/time"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
-import { num, slot } from "@/lib/format"
+import { num, plural, slot } from "@/lib/format"
 
 type GroupDraft = {
   name: string
@@ -88,6 +90,7 @@ export function GroupFormScreen({
   initial?: AlertGroup
   policies: FleetPolicy[]
 }) {
+  const [expiresTimeError, setExpiresTimeError] = useState<string | null>(null)
   const { form, formRef } = useFormState<GroupDraft>(
     {
       name: initial?.name ?? "",
@@ -119,6 +122,7 @@ export function GroupFormScreen({
       expiresAt: {
         label: "Expires (UTC)",
         show: (value) => (value ? slot(value, DEMO_NOW) : "empty"),
+        check: () => expiresTimeError,
       },
       region: { label: "Region", show: regionLabel },
       serviceKinds: {
@@ -154,7 +158,11 @@ export function GroupFormScreen({
   const ownerOptions = useMemo(() => {
     const set = new Set<string>(ITEM_OWNERS)
     if (initial?.owner) set.add(initial.owner)
-    return [...set].map((o) => ({ value: o, label: o }))
+    return [...set].map((o) => ({
+      value: o,
+      label: o,
+      detail: OWNER_ROLES[o],
+    }))
   }, [initial])
 
   const channelOptions = useMemo(() => {
@@ -218,6 +226,9 @@ export function GroupFormScreen({
             <>
               <StatusBadge look={statusOf(GROUP_STATUS_MAP, initial.status)} />
               <Tag mono>{initial.id}</Tag>
+              <span className="text-xs text-muted-foreground">
+                Updated <Time iso={initial.updatedAt} mode="ago" />
+              </span>
             </>
           ) : undefined
         }
@@ -260,20 +271,24 @@ export function GroupFormScreen({
 
               <FieldRow>
                 <FormField form={form} name="owner" id="group-owner">
-                  {({ id, value, onChange, invalid }) => (
-                    <SelectField
+                  {({ id, labelId, value, onChange, invalid }) => (
+                    <SearchSelect
                       id={id}
+                      labelledBy={labelId}
                       value={value}
-                      onValueChange={onChange}
-                      aria-invalid={invalid}
+                      onChange={onChange}
+                      placeholder="Select owner"
+                      noun="owners"
+                      invalid={invalid}
                       options={ownerOptions}
                     />
                   )}
                 </FormField>
                 <FormField form={form} name="status" id="group-status">
-                  {({ id, value, onChange, invalid }) => (
+                  {({ id, labelId, value, onChange, invalid }) => (
                     <SelectField
                       id={id}
+                      labelledBy={labelId}
                       value={value}
                       onValueChange={onChange}
                       aria-invalid={invalid}
@@ -287,16 +302,19 @@ export function GroupFormScreen({
                 form={form}
                 name="expiresAt"
                 id="group-expires-at"
+                error={expiresTimeError}
                 optional
               >
                 {({ id, value, onChange, invalid }) => (
                   <DateTimeField
                     id={id}
                     label="Expires (UTC)"
+                    placeholder="No date"
                     direction="future"
                     clearable
                     value={value}
                     onChange={onChange}
+                    onTimeErrorChange={setExpiresTimeError}
                     aria-invalid={invalid}
                   />
                 )}
@@ -307,9 +325,10 @@ export function GroupFormScreen({
             <>
               <FormCard title="Scope">
                 <FormField form={form} name="region" id="group-region">
-                  {({ id, value, onChange, invalid }) => (
+                  {({ id, labelId, value, onChange, invalid }) => (
                     <SelectField
                       id={id}
+                      labelledBy={labelId}
                       value={value}
                       onValueChange={onChange}
                       aria-invalid={invalid}
@@ -344,7 +363,7 @@ export function GroupFormScreen({
                   id="group-policy"
                   hint={
                     policy
-                      ? `${num(policy.enabledCount)} checks on, ${num(policy.ownOverrides)} overridden`
+                      ? `${plural(policy.enabledCount, "check")} on, ${num(policy.ownOverrides)} overridden`
                       : undefined
                   }
                 >
@@ -384,7 +403,13 @@ export function GroupFormScreen({
           <LinkButton href={parent} variant="outline" size="default">
             Cancel
           </LinkButton>
-          <Button type="submit" disabled={!form.dirty || saving}>
+          <Button
+            type="submit"
+            disabled={!form.dirty || saving}
+            focusableWhenDisabled
+            aria-busy={saving || undefined}
+          >
+            {saving ? <Spinner data-icon="inline-start" aria-hidden /> : null}
             {saving ? "Saving..." : initial ? "Save changes" : "Create group"}
           </Button>
         </FormBar>

@@ -168,8 +168,8 @@ const BASE_CHECKS: Omit<FleetCheck, "policyCount">[] = [
     state: "published",
     description:
       "Minimum sustained processing throughput across active workers.",
-    sampleReading: "840 rec/m",
-    code: `def evaluate(ctx):\n    mins = max(ctx.duration_sec / 60.0, 0.1)\n    return Metric(value=round(ctx.records_total / mins), unit="rec/m")`,
+    sampleReading: "840 rec/min",
+    code: `def evaluate(ctx):\n    mins = max(ctx.duration_sec / 60.0, 0.1)\n    return Metric(value=round(ctx.records_total / mins), unit="rec/min")`,
   },
   {
     slug: "empty_partition",
@@ -608,7 +608,7 @@ function buildInitialPolicies(): FleetPolicy[] {
 function withCheckUnit(slug: string, value: number): string {
   if (slug === "p95_latency") return `${value} ms`
   if (slug === "start_delay") return `${value} min`
-  if (slug === "throughput_floor") return `${value} rec/m`
+  if (slug === "throughput_floor") return `${value} rec/min`
   if (slug === "record_drop") return `-${value}%`
   return `${value}%`
 }
@@ -1884,6 +1884,7 @@ export function listSystemEvents(params: {
   q?: string
   region?: string
   severity?: string
+  sort?: string
   page?: number
   pageSize?: number
 }): {
@@ -1906,13 +1907,22 @@ export function listSystemEvents(params: {
       severity: { picked: picksOf(params.severity), of: (ev) => ev.severity },
     }
   )
+  const sortToken = params.sort || "-at"
+  const desc = sortToken.startsWith("-")
+  const field = desc ? sortToken.slice(1) : sortToken
+  const dir = desc ? -1 : 1
+  const sorted = [...filtered].sort((a, b) => {
+    if (field === "durationMs") return (a.durationMs - b.durationMs) * dir
+    if (field === "target") return a.target.localeCompare(b.target) * dir
+    return a.at.localeCompare(b.at) * dir
+  })
   const pageSize = Math.min(200, Math.max(10, Number(params.pageSize) || 10))
-  const total = filtered.length
+  const total = sorted.length
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
   const page = Math.min(totalPages, Math.max(1, Number(params.page) || 1))
   const start = (page - 1) * pageSize
   return {
-    items: filtered.slice(start, start + pageSize),
+    items: sorted.slice(start, start + pageSize),
     total,
     page,
     pageSize,
@@ -1923,6 +1933,7 @@ export function listSystemEvents(params: {
 export function listSystemAudit(params: {
   q?: string
   resourceType?: string
+  sort?: string
   page?: number
   pageSize?: number
 }): {
@@ -1950,13 +1961,22 @@ export function listSystemAudit(params: {
       },
     }
   )
+  const sortToken = params.sort || "-at"
+  const desc = sortToken.startsWith("-")
+  const field = desc ? sortToken.slice(1) : sortToken
+  const dir = desc ? -1 : 1
+  const sorted = [...filtered].sort((a, b) => {
+    if (field === "actor") return a.actor.localeCompare(b.actor) * dir
+    if (field === "action") return a.action.localeCompare(b.action) * dir
+    return a.at.localeCompare(b.at) * dir
+  })
   const pageSize = Math.min(200, Math.max(10, Number(params.pageSize) || 10))
-  const total = filtered.length
+  const total = sorted.length
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
   const page = Math.min(totalPages, Math.max(1, Number(params.page) || 1))
   const start = (page - 1) * pageSize
   return {
-    items: filtered.slice(start, start + pageSize),
+    items: sorted.slice(start, start + pageSize),
     total,
     page,
     pageSize,

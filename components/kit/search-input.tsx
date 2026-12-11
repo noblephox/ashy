@@ -5,7 +5,27 @@ import { SearchIcon, XIcon } from "lucide-react"
 
 import { Input } from "@/components/ui/input"
 import { isTypingTarget } from "@/lib/shortcuts"
+import { TOUCH_CLEAR } from "@/lib/touch-field"
 import { cn } from "@/lib/utils"
+
+/** Shared 14px inline clear (`×`) button for inputs, pickers and filter pills. */
+export function ClearButton({
+  className,
+  ...props
+}: Omit<React.ComponentProps<"button">, "type" | "children">) {
+  return (
+    <button
+      type="button"
+      className={cn(
+        "inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50",
+        className
+      )}
+      {...props}
+    >
+      <XIcon className="size-3.5" aria-hidden />
+    </button>
+  )
+}
 
 /**
  * The list search box: a glob or substring (`acme_*`), debounced, `/` focuses it from anywhere on the page, Esc clears.
@@ -131,25 +151,25 @@ export function SearchInput({
         // fit ends in an ellipsis instead of a clipped glyph.
         data-active={text ? "true" : undefined}
         className={cn(
-          "h-8 pl-8 text-ellipsis pointer-coarse:h-10 [&::-webkit-search-cancel-button]:hidden",
+          "h-8 pl-8 text-ellipsis pointer-coarse:h-10 pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden",
           text
             ? "border-foreground/30 bg-muted/60 pr-8 dark:border-foreground/30 dark:bg-input/55"
             : "pr-2.5"
         )}
       />
       {text ? (
-        <button
-          type="button"
+        <ClearButton
           aria-label="Clear search"
           onClick={() => {
             setText("")
             emit("")
             ref.current?.focus()
           }}
-          className="absolute top-1/2 right-[3px] flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:right-[5px] pointer-coarse:size-7"
-        >
-          <XIcon className="size-3.5" aria-hidden />
-        </button>
+          className={cn(
+            "absolute top-1/2 right-[3px] -translate-y-1/2 pointer-coarse:right-[5px] pointer-coarse:size-7",
+            TOUCH_CLEAR
+          )}
+        />
       ) : null}
     </div>
   )

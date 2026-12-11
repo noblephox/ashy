@@ -107,7 +107,9 @@ test("cut text says itself in full to the pointer, through the row's link", asyn
 }) => {
   await page.setViewportSize({ width: 1100, height: 900 })
   await page.goto("/demo/activity", { waitUntil: "networkidle" })
-  const cut = page.locator('td[data-col-id="summary"] .truncate').first()
+  const cut = page
+    .locator('td[data-col-id="summary"] [data-slot="name-line"] .truncate')
+    .first()
   const box = (await cut.boundingBox())!
   await page.mouse.move(box.x + 40, box.y + 6)
   await page.mouse.move(box.x + 44, box.y + 6)

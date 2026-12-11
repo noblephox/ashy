@@ -4,17 +4,19 @@ import {
   Children,
   isValidElement,
   useContext,
+  useEffect,
   useId,
   useMemo,
   useRef,
   useState,
 } from "react"
-import { ListFilterIcon, RotateCcwIcon, XIcon } from "lucide-react"
+import { ListFilterIcon, RotateCcwIcon } from "lucide-react"
 
 import {
   FilterFieldContext,
   FilterSheetContext,
 } from "@/components/kit/filter-context"
+import { ClearButton } from "@/components/kit/search-input"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -35,13 +37,15 @@ export {
   type FilterFieldState,
 } from "@/components/kit/filter-context"
 
+const RESET_EXIT_MS = 150
+
 /** The pill every filter shares: one h-8 frame (h-10 on coarse pointers), quiet while unset, filled when set. */
 const PILL =
-  "inline-flex h-8 max-w-full min-w-0 items-center rounded-lg border text-sm whitespace-nowrap transition-colors pointer-coarse:h-10"
+  "inline-flex h-8 max-w-full min-w-0 items-center rounded-lg border text-sm whitespace-nowrap transition-[color,background-color,border-color,box-shadow] duration-150 pointer-coarse:h-10"
 const PILL_OFF =
-  "border-input bg-background text-muted-foreground hover:bg-muted hover:text-foreground dark:bg-input/30 dark:hover:bg-input/50"
+  "border-input bg-background text-muted-foreground hover:bg-muted hover:text-foreground has-[[aria-expanded=true]]:bg-muted has-[[aria-expanded=true]]:text-foreground dark:bg-input/30 dark:hover:bg-input/50 dark:has-[[aria-expanded=true]]:bg-input/50"
 const PILL_ON =
-  "border-foreground/30 bg-muted/60 text-foreground hover:bg-muted/85 dark:border-foreground/30 dark:bg-input/55 dark:hover:bg-input/70"
+  "border-foreground/30 bg-muted/60 text-foreground hover:bg-muted/85 has-[[aria-expanded=true]]:bg-muted/85 dark:border-foreground/30 dark:bg-input/55 dark:hover:bg-input/70 dark:has-[[aria-expanded=true]]:bg-input/70"
 const PILL_FOCUS =
   "has-[:focus-visible]:border-ring has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50"
 
@@ -54,7 +58,7 @@ function CountBadge({ count }: { count: number }) {
   return (
     <span
       aria-hidden
-      className="absolute -top-1.5 -right-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground px-1 text-[0.6875rem] leading-none font-semibold text-background tabular-nums"
+      className="animate-in fade-in-0 zoom-in-95 duration-150 absolute -top-1.5 -right-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground px-1 text-[0.6875rem] leading-none font-semibold text-background tabular-nums"
     >
       {count}
     </span>
@@ -122,6 +126,20 @@ export function FilterBar({
   const fields = Children.toArray(children)
   const fieldsActive = fields.filter(isSet).length
   const effectiveActive = active ?? fieldsActive
+  const showReset = Boolean(onClear && effectiveActive >= 1)
+  const [resetRendered, setResetRendered] = useState(showReset)
+  if (showReset && !resetRendered) setResetRendered(true)
+  useEffect(() => {
+    if (showReset || !resetRendered) return
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    const timer = window.setTimeout(
+      () => setResetRendered(false),
+      reduced ? 0 : RESET_EXIT_MS
+    )
+    return () => window.clearTimeout(timer)
+  }, [showReset, resetRendered])
 
   const handleReset = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (!onClear) return
@@ -189,21 +207,27 @@ export function FilterBar({
           {children}
         </div>
       )}
-      {onClear && effectiveActive >= 1 ? (
+      {resetRendered ? (
         // The pills' own frame, icon and label, so it reads as one of the row.
         <button
           type="button"
           onClick={handleReset}
           data-slot="filter-reset"
+          data-state={showReset ? "open" : "closed"}
           aria-label="Reset filters"
+          aria-hidden={!showReset || undefined}
+          inert={!showReset || undefined}
           className={cn(
             PILL,
             PILL_OFF,
-            "absolute top-0 right-0 w-20 cursor-pointer justify-center gap-1.5 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:hidden"
+            "group absolute top-0 right-0 w-20 cursor-pointer justify-center gap-1.5 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:hidden",
+            showReset
+              ? "animate-in fade-in-0 zoom-in-95 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              : "pointer-events-none animate-out fade-out-0 zoom-out-95 fill-mode-forwards duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
           )}
         >
           <RotateCcwIcon
-            className="size-3.5 shrink-0 text-muted-foreground"
+            className="size-3.5 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground"
             aria-hidden
           />
           Reset
@@ -356,8 +380,7 @@ export function FilterField({
       </label>
       <FilterFieldContext value={state}>{children}</FilterFieldContext>
       {active && onClear ? (
-        <button
-          type="button"
+        <ClearButton
           data-slot="filter-clear"
           aria-label={`Clear ${label} filter`}
           onClick={() => {
@@ -369,14 +392,12 @@ export function FilterField({
           // h-8 (30px inner) -> size-6 (24px) with 3px all round;
           // h-10 (38px inner, sheet or coarse pointer) -> size-7 (28px) with 5px all round.
           className={cn(
-            "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:bg-foreground/10 focus-visible:text-foreground",
+            "animate-in fade-in-0 zoom-in-95 duration-150 focus-visible:bg-foreground/10 focus-visible:text-foreground",
             inSheet
               ? "mr-[5px] size-7"
-              : "mr-[3px] size-6 pointer-coarse:mr-[5px] pointer-coarse:size-7"
+              : "mr-[3px] pointer-coarse:mr-[5px] pointer-coarse:size-7"
           )}
-        >
-          <XIcon className="size-3.5" aria-hidden />
-        </button>
+        />
       ) : null}
     </div>
   )

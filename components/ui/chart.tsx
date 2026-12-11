@@ -18,6 +18,61 @@ const THEMES = { light: "", dark: ".dark" } as const
 
 const INITIAL_DIMENSION = { width: 320, height: 200 } as const
 type TooltipNameType = number | string
+type ChartAnimationEasing = NonNullable<
+  React.ComponentProps<typeof Tooltip>["animationEasing"]
+>
+
+// Recharts parses cubic-bezier(...) in both JS easing and tooltip CSS
+// transitions even though its AnimationTiming type only lists keywords.
+const CHART_ANIMATION_EASING =
+  "cubic-bezier(0.22, 1, 0.36, 1)" as ChartAnimationEasing
+const CHART_ANIMATION_DURATION = 400
+const CHART_TOOLTIP_DURATION = 120
+
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)"
+// Some environments (older webviews, test DOMs) have no matchMedia.
+const reducedMotionMedia = () =>
+  typeof window !== "undefined" && typeof window.matchMedia === "function"
+    ? window.matchMedia(REDUCED_MOTION_QUERY)
+    : null
+const subscribeReducedMotion = (notify: () => void) => {
+  const query = reducedMotionMedia()
+  query?.addEventListener("change", notify)
+  return () => query?.removeEventListener("change", notify)
+}
+
+function usePrefersReducedMotion() {
+  return React.useSyncExternalStore(
+    subscribeReducedMotion,
+    () => reducedMotionMedia()?.matches ?? false,
+    () => false
+  )
+}
+
+/**
+ * Returns true while a chart's current data `signature` is drawing in, then
+ * latches to false once the draw-in window completes so unrelated parent
+ * re-renders never replay Recharts' JavascriptAnimate.
+ */
+function useChartAnimateOnce(
+  signature: string,
+  reducedMotion?: boolean,
+  duration: number = CHART_ANIMATION_DURATION
+) {
+  const prefersReduced = usePrefersReducedMotion()
+  const reduced = reducedMotion ?? prefersReduced
+  const [settled, setSettled] = React.useState<string | null>(null)
+
+  React.useEffect(() => {
+    if (reduced || settled === signature) return
+    const timer = window.setTimeout(() => {
+      setSettled(signature)
+    }, duration + 100)
+    return () => window.clearTimeout(timer)
+  }, [signature, reduced, settled, duration])
+
+  return !reduced && settled !== signature
+}
 
 export type ChartConfig = Record<
   string,
@@ -133,7 +188,19 @@ ${colorConfig
   )
 })
 
-const ChartTooltip = Tooltip
+function ChartTooltip({
+  animationDuration = CHART_TOOLTIP_DURATION,
+  animationEasing = CHART_ANIMATION_EASING,
+  ...props
+}: React.ComponentProps<typeof Tooltip>) {
+  return (
+    <Tooltip
+      animationDuration={animationDuration}
+      animationEasing={animationEasing}
+      {...props}
+    />
+  )
+}
 
 function ChartTooltipContent({
   active,
@@ -385,10 +452,15 @@ function getPayloadConfigFromPayload(
 }
 
 export {
+  CHART_ANIMATION_DURATION,
+  CHART_ANIMATION_EASING,
+  CHART_TOOLTIP_DURATION,
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
   ChartLegend,
   ChartLegendContent,
   ChartStyle,
+  useChartAnimateOnce,
+  usePrefersReducedMotion,
 }

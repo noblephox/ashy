@@ -17,19 +17,26 @@ export function titleWhenCut(text: string | undefined) {
   }
 }
 
-/** The text under the pointer, if it is cut: what its tooltip should say. */
+/** The text or explicit title under the pointer, if cut or titled: what its tooltip should say. */
 function cutTextAt(event: React.PointerEvent<HTMLElement>): string | null {
   for (const hit of document.elementsFromPoint(event.clientX, event.clientY)) {
-    const cell = hit.closest("td")
-    if (!cell || !event.currentTarget.contains(cell)) continue
-    for (let el: Element | null = hit; el && el !== cell; el = el.parentElement) {
+    const scope = hit.closest("td, .row-host")
+    if (!scope || !event.currentTarget.contains(scope)) continue
+    for (
+      let el: Element | null = hit;
+      el && el !== scope;
+      el = el.parentElement
+    ) {
+      if (el.hasAttribute("data-row-link")) continue
+      const explicit = el.getAttribute("title")
+      if (explicit && !el.hasAttribute("data-cut-title")) return explicit
       const cut =
         el.scrollWidth > el.clientWidth + 1 ||
         // A two-line clamp is cut downwards.
         (el.scrollHeight > el.clientHeight + 4 &&
           getComputedStyle(el).webkitLineClamp !== "none")
       if (cut && getComputedStyle(el).overflowX !== "visible")
-        return el.textContent
+        return el.getAttribute("data-cut-text") || el.textContent
     }
   }
   return null
@@ -92,6 +99,7 @@ export function CutText({
   return (
     <Tag
       data-slot="cut-text"
+      data-cut-text={full}
       className={className ? `truncate ${className}` : "truncate"}
       onPointerEnter={titleWhenCut(full)}
       {...props}

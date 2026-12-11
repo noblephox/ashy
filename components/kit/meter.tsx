@@ -19,6 +19,7 @@ export function Meter({
   format,
   note,
   variant = "default",
+  hideLabel = false,
   className,
 }: {
   label: React.ReactNode
@@ -33,6 +34,8 @@ export function Meter({
    *   (stack pairs with `<MeterStack>`).
    */
   variant?: "default" | "inline"
+  /** Hide the visible label on inline meters while keeping `aria-labelledby` intact. */
+  hideLabel?: boolean
   className?: string
 }) {
   const id = useId()
@@ -59,7 +62,11 @@ export function Meter({
       >
         <span
           id={id}
-          className="min-w-8 max-w-16 shrink-0 truncate text-xs leading-4 text-muted-foreground"
+          className={cn(
+            hideLabel
+              ? "sr-only"
+              : "min-w-8 max-w-16 shrink-0 truncate text-xs leading-4 text-muted-foreground"
+          )}
         >
           {label}
         </span>
@@ -74,7 +81,7 @@ export function Meter({
         >
           <div
             className={cn(
-              "h-full origin-left rounded-full transition-transform",
+              "h-full origin-left rounded-full transition-[transform,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
               hot ? "bg-warn" : "bg-muted-foreground/60"
             )}
             style={{ transform: `scaleX(${fillScale})` }}
@@ -118,7 +125,7 @@ export function Meter({
       >
         <div
           className={cn(
-            "h-full origin-left rounded-full transition-transform",
+            "h-full origin-left rounded-full transition-[transform,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
             hot ? "bg-warn" : "bg-muted-foreground/60"
           )}
           // A floor keeps a non-zero value visible.

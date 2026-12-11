@@ -7,6 +7,7 @@ import { CheckCircle2Icon, PlusIcon } from "lucide-react"
 import { demoApi } from "@/app/demo/_lib/api"
 import { demoEntities } from "@/app/demo/_lib/entities"
 import { ITEM_STATUS } from "@/app/demo/_lib/filters"
+import { RUNTIME_STATUS_MAP, runtimeState } from "@/app/demo/_lib/levels"
 import {
   DEMO_NOW,
   type OverviewPayload,
@@ -26,7 +27,6 @@ import { EmptyState, ErrorState } from "@/components/kit/states"
 import {
   StatusBadge,
   StatusText,
-  defineStatuses,
   statusOf,
 } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
@@ -42,13 +42,7 @@ import { EntityRow } from "@/components/widgets/entity-row"
 import { KpiCard, KpiCardGrid } from "@/components/widgets/kpi-card"
 import { KpiStrip, KpiStripItem } from "@/components/widgets/kpi-strip"
 import { describeError } from "@/lib/api"
-import { decimal, formatNumber, plural } from "@/lib/format"
-
-const RUNTIME_STATUS = defineStatuses({
-  healthy: { tone: "ok", label: "Healthy" },
-  degraded: { tone: "warn", label: "Degraded" },
-  maintenance: { tone: "info", label: "Maintenance" },
-})
+import { decimal, formatNumber, plural, withUnit } from "@/lib/format"
 
 const TELEMETRY_SERIES = [
   {
@@ -114,24 +108,27 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
   const day = data.throughputSeries
   const first = day[0]
   const last = day[day.length - 1]
+  const throughputTrend = useMemo(
+    () => day.map((point) => point.throughput),
+    [day]
+  )
+  const errorTrend = useMemo(() => day.map((point) => point.errors), [day])
   const change = (now: number, then: number) => {
     const pct = then ? ((now - then) / then) * 100 : 0
     return { value: pct, text: `${pct > 0 ? "+" : ""}${decimal(pct, 1)}%` }
   }
 
-  const runtime = data.runtime.maintenanceMode
-    ? { look: RUNTIME_STATUS.maintenance, why: "Runs are paused" }
-    : data.totals.failed
-      ? {
-          look: RUNTIME_STATUS.degraded,
-          why: `${plural(data.totals.failed, "item")} failed`,
-        }
-      : data.totals.degraded
-        ? {
-            look: RUNTIME_STATUS.degraded,
-            why: `${plural(data.totals.degraded, "item")} degraded`,
-          }
-        : { look: RUNTIME_STATUS.healthy, why: "No failed items" }
+  const state = runtimeState(data.runtime)
+  const runtime = {
+    look: RUNTIME_STATUS_MAP[state],
+    why: data.runtime.maintenanceMode
+      ? "Runs are paused"
+      : data.totals.failed
+        ? `${plural(data.totals.failed, "item")} failed`
+        : data.totals.degraded
+          ? `${plural(data.totals.degraded, "item")} degraded`
+          : "No failed items",
+  }
 
   return (
     <div className="grid gap-6">
@@ -191,7 +188,7 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
                 ? `from ${formatNumber(first.throughput)} a day ago`
                 : undefined
             }
-            trend={day.map((point) => point.throughput)}
+            trend={throughputTrend}
           />
           <KpiCard
             label="Errors / min"
@@ -204,7 +201,7 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
             caption={
               first ? `from ${formatNumber(first.errors)} a day ago` : undefined
             }
-            trend={day.map((point) => point.errors)}
+            trend={errorTrend}
           />
         </KpiCardGrid>
 
@@ -236,19 +233,19 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
           />
           <KpiStripItem
             label="Avg CPU"
-            value={`${data.capacity.cpuPct}%`}
-            period={`Highest ${data.capacity.cpuMaxPct}%`}
+            value={`${formatNumber(data.capacity.cpuPct)}%`}
+            period={`Highest ${formatNumber(data.capacity.cpuMaxPct)}%`}
           />
           <KpiStripItem
             label="Avg memory"
-            value={`${data.capacity.memPct}%`}
-            period={`Highest ${data.capacity.memMaxPct}%`}
+            value={`${formatNumber(data.capacity.memPct)}%`}
+            period={`Highest ${formatNumber(data.capacity.memMaxPct)}%`}
           />
         </KpiStrip>
 
-        <div className="grid gap-2 lg:grid-cols-3">
+        <div className="grid gap-2 @min-[56rem]/page:grid-cols-3">
           <ChartCard
-            className="lg:col-span-2"
+            className="@min-[56rem]/page:col-span-2"
             title={`Request throughput${customRange.from ? "" : " (24h)"}`}
             action={
               <FilterField
@@ -295,32 +292,34 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
         </div>
 
         <ChartCard title="Fleet capacity">
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Meter
-              label="CPU"
-              value={data.capacity.cpuPct}
-              max={100}
-              warnAt={0.75}
-            />
-            <Meter
-              label="Memory"
-              value={data.capacity.memPct}
-              max={100}
-              warnAt={0.8}
-            />
-            <Meter
-              label="Queue"
-              value={data.capacity.queuePct}
-              max={100}
-              warnAt={0.75}
-            />
+          <div className="@container">
+            <div className="grid gap-4 @[32rem]:grid-cols-3">
+              <Meter
+                label="CPU"
+                value={data.capacity.cpuPct}
+                max={100}
+                warnAt={0.75}
+              />
+              <Meter
+                label="Memory"
+                value={data.capacity.memPct}
+                max={100}
+                warnAt={0.8}
+              />
+              <Meter
+                label="Queue"
+                value={data.capacity.queuePct}
+                max={100}
+                warnAt={0.75}
+              />
+            </div>
           </div>
         </ChartCard>
       </CardStack>
 
       <Section
         title="Needs attention"
-        description={`${formatNumber(data.attention.length)} degraded or failed items`}
+        note={plural(data.attention.length, "degraded or failed item")}
         actions={
           <LinkButton href="/demo/items?attention=1" variant="outline">
             View all
@@ -354,7 +353,7 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
                 // Why it is here first: a narrow line is cut at its end.
                 facts={[
                   `${decimal(item.errorRate, 2)}% errors`,
-                  `p95 ${formatNumber(item.latencyMs)} ms`,
+                  `p95 ${withUnit(item.latencyMs, "ms")}`,
                   `Owned by ${item.owner}`,
                 ]}
               >

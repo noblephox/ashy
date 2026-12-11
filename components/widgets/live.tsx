@@ -1,11 +1,36 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 
 import { useReducedMotion } from "@/components/widgets/sparkline"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { formatNumber } from "@/lib/format"
 import { cn } from "@/lib/utils"
+
+// Exact cubic-bezier(0.22, 1, 0.36, 1) easing curve (Ashy Motion Budget).
+function easeAshy(t: number): number {
+  if (t <= 0) return 0
+  if (t >= 1) return 1
+  const x1 = 0.22
+  const y1 = 1
+  const x2 = 0.36
+  const y2 = 1
+  const sampleX = (u: number) =>
+    ((1 - 3 * x2 + 3 * x1) * u + (3 * x2 - 6 * x1)) * u * u + 3 * x1 * u
+  const sampleY = (u: number) =>
+    ((1 - 3 * y2 + 3 * y1) * u + (3 * y2 - 6 * y1)) * u * u + 3 * y1 * u
+  const slopeX = (u: number) =>
+    (3 * (1 - 3 * x2 + 3 * x1) * u + 2 * (3 * x2 - 6 * x1)) * u + 3 * x1
+  let u = t
+  for (let i = 0; i < 6; i++) {
+    const err = sampleX(u) - t
+    if (Math.abs(err) < 1e-5) break
+    const d = slopeX(u)
+    if (Math.abs(d) < 1e-6) break
+    u = Math.max(0, Math.min(1, u - err / d))
+  }
+  return sampleY(u)
+}
 
 /**
  * "Live": a dot that pulses while data is arriving. The pulse stops under
@@ -60,19 +85,24 @@ export function TickerNumber({
   const reduced = useReducedMotion()
   const [shown, setShown] = useState(value)
   const from = useRef(value)
+  if (reduced && shown !== value) {
+    setShown(value)
+  }
   useEffect(() => {
-    // Under reduced motion nothing is stepped: the value itself is printed.
-    if (reduced) {
+    // Under reduced motion or when the figure hasn't moved (including first
+    // mount), nothing is stepped: skip the rAF loop.
+    if (reduced || from.current === value) {
       from.current = value
       return
     }
     const start = from.current
-    const began = performance.now()
+    let began: number | null = null
     let frame = 0
     const tick = (now: number) => {
-      const t = Math.min(1, (now - began) / 500)
-      const eased = 1 - (1 - t) ** 3
-      const next = start + (value - start) * eased
+      if (began === null) began = now
+      const t = Math.max(0, Math.min(1, (now - began) / 500))
+      const eased = easeAshy(t)
+      const next = t >= 1 ? value : start + (value - start) * eased
       from.current = next
       setShown(next)
       if (t < 1) frame = requestAnimationFrame(tick)
@@ -151,26 +181,29 @@ export function PulseBars({
     if (first === 0 || reduced) return
     const slide = row.current?.animate?.(
       [{ transform: `translateX(calc(${place}))` }, { transform: "none" }],
-      { duration: 300, easing: "ease-out" }
+      { duration: 300, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
     )
     return () => slide?.cancel()
   }, [first, reduced, place])
 
-  const bar = (value: number) => (
-    <div
-      className={cn(
-        "w-full origin-bottom rounded-xs transition-[height,opacity] duration-300 ease-out motion-reduce:transition-none",
-        value === 0
-          ? quietZero
-            ? "bg-muted-foreground/60"
-            : "bg-destructive"
-          : value >= top * 0.8
-            ? "bg-muted-foreground"
-            : "bg-muted-foreground/60"
-      )}
-      style={{ height: value === 0 ? 2 : `${(value / top) * 100}%` }}
-    />
-  )
+  const bar = (value: number) => {
+    const pct = Math.min(1, Math.max(0, value / top)) * 100
+    return (
+      <div
+        className={cn(
+          "w-full origin-bottom rounded-xs transition-[height,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+          value === 0
+            ? quietZero
+              ? "bg-muted-foreground/60"
+              : "bg-destructive"
+            : value >= top * 0.8
+              ? "bg-muted-foreground"
+              : "bg-muted-foreground/60"
+        )}
+        style={{ height: `max(2px, ${pct}%)` }}
+      />
+    )
+  }
   return (
     <div
       role="img"
@@ -206,6 +239,31 @@ export function PulseBars({
   )
 }
 
+function computeWaveformYs(
+  values: readonly number[],
+  lowBound?: number,
+  highBound?: number
+): number[] {
+  if (values.length === 0) return []
+  const low = lowBound ?? Math.min(...values)
+  const high = highBound ?? Math.max(...values)
+  const span = high - low || 1
+  return values.map(
+    (value) => 100 - ((Math.min(high, Math.max(low, value)) - low) / span) * 100
+  )
+}
+
+function sameNumbers(a: readonly number[], b: readonly number[]) {
+  return a.length === b.length && a.every((v, i) => v === b[i])
+}
+
+function waveformPoints(ys: readonly number[]) {
+  const step = ys.length > 1 ? 100 / (ys.length - 1) : 100
+  return ys
+    .map((y, index) => `${(index * step).toFixed(2)},${y.toFixed(2)}`)
+    .join(" ")
+}
+
 /**
  * A signal as a moving line: latency, load, a heartbeat. The newest reading
  * is on the right and the line redraws as readings arrive. The quiet grey by
@@ -225,17 +283,49 @@ export function Waveform({
   summary: string
   className?: string
 }) {
-  const low = domain?.[0] ?? Math.min(...values)
-  const high = domain?.[1] ?? Math.max(...values)
-  const span = high - low || 1
-  const step = values.length > 1 ? 100 / (values.length - 1) : 100
-  const points = values
-    .map((value, index) => {
-      const y =
-        100 - ((Math.min(high, Math.max(low, value)) - low) / span) * 100
-      return `${(index * step).toFixed(2)},${y.toFixed(2)}`
-    })
-    .join(" ")
+  const reduced = useReducedMotion()
+  const lowBound = domain?.[0]
+  const highBound = domain?.[1]
+  const targetYs = useMemo(
+    () => computeWaveformYs(values, lowBound, highBound),
+    [values, lowBound, highBound]
+  )
+  const [shownYs, setShownYs] = useState<number[]>(targetYs)
+  const currentYs = useRef<number[]>(targetYs)
+  if (
+    (reduced || shownYs.length !== targetYs.length) &&
+    !sameNumbers(shownYs, targetYs)
+  ) {
+    setShownYs(targetYs)
+  }
+  useEffect(() => {
+    if (
+      reduced ||
+      currentYs.current.length !== targetYs.length ||
+      sameNumbers(currentYs.current, targetYs)
+    ) {
+      currentYs.current = targetYs
+      return
+    }
+    const startYs = currentYs.current
+    let began: number | null = null
+    let frame = 0
+    const tick = (now: number) => {
+      if (began === null) began = now
+      const t = Math.max(0, Math.min(1, (now - began) / 300))
+      const eased = easeAshy(t)
+      const next =
+        t >= 1
+          ? targetYs
+          : targetYs.map((end, i) => startYs[i] + (end - startYs[i]) * eased)
+      currentYs.current = next
+      setShownYs(next)
+      if (t < 1) frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [targetYs, reduced])
+  const points = waveformPoints(reduced ? targetYs : shownYs)
   return (
     <svg
       role="img"
@@ -244,7 +334,7 @@ export function Waveform({
       viewBox="0 -4 100 108"
       preserveAspectRatio="none"
       className={cn(
-        "h-16 w-full",
+        "h-16 w-full transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
         tone === "ok"
           ? "text-ok"
           : tone === "warn"

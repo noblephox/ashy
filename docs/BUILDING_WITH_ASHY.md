@@ -24,13 +24,14 @@ This repository is a **self-contained GitHub template**. Start a new admin panel
    - `PROXY_SECRET` — **required in production** (fails closed if unset unless `ALLOW_UNAUTHENTICATED_PROXY=1` is explicitly set for local previews). Verifies requests came through your upstream proxy before trusting `X-(*-)Auth-Username` headers.
    - **Identity headers**: `ashy` does no auth itself and makes no assumption about what auth layer sits in front of it. By default `getOperator()` reads any header matching `X-(*-)Auth-Username` (e.g. `X-Auth-Username`, `X-mTLS-Auth-Username`, `X-stuff-Auth-Username`) and falls back to `"Anonymous"` via `getOperatorName()` / `<OperatorBadge />` when absent. Group headers are not checked by default (opt-in per project).
 5. **Define your typed API client**:
-   - Follow `lib/demo-api.ts`: write `createApi(fetcher: Fetcher)` once over `request` (browser → `/api/*`) and `backend` (`lib/server-api.ts`, RSC → `BACKEND_URL`).
-   - Define domain status badges once with `defineStatuses()` (see `lib/demo-filters.ts`).
-6. **Build your routes under `app/(panel)/`**:
-   - Copy `app/demo/(ashy)/layout.tsx`, `loading.tsx`, `error.tsx`, and `not-found.tsx` as your starting shell.
+   - Follow `app/demo/_lib/api.ts`: write `createApi(fetcher: Fetcher)` once over `request` (browser → `/api/*`) and `backend` (`lib/server-api.ts`, RSC → `BACKEND_URL`).
+   - Define domain status badges once with `defineStatuses()` (see `app/demo/_lib/filters.ts`).
+6. **Build your routes under `app/(your-app)/`**:
+   - Copy `app/demo/(ashy)/layout.tsx`, `app/demo/(ashy)/loading.tsx`, `app/demo/(ashy)/error.tsx`, and `app/demo/(ashy)/not-found.tsx` as your starting shell.
    - Once your real screens are wired up, clean out all template showcase/demo artifacts:
-     - Delete `app/(docs)/`, `app/demo/`, `app/mock-backend/`, `components/docs/`, `components/examples/`, `lib/demo-*.ts`.
-     - Delete demo/template-only tests (`tests/demo-store.test.ts`, `tests/neutrality.test.ts`) and replace the template Playwright specs (`e2e/*.spec.ts`, which target `/demo/*` and docs routes) with E2E tests for your own routes.
+     - Delete `app/(docs)/`, `app/demo/` (includes isolated `app/demo/_lib/`), `app/mock-backend/`, `components/docs/`, `components/examples/`.
+     - Delete demo/template-only tests (`tests/demo-store.test.ts`, `tests/demo-consistency.test.ts`, `tests/row-actions-rule.test.ts`, `tests/neutrality.test.ts`) and replace the template Playwright specs (`e2e/routes.ts` and `e2e/*.spec.ts`, which target `/demo/*` and docs routes) with E2E tests for your own routes.
+     - Keep `/studio` (`app/studio/`, `components/studio/`, `scripts/studio.mjs`): it is the kit's scratch page, not showcase.
      - Update `package.json` `dev` and `serve` scripts so `BACKEND_URL` points to your real backend (removing the `/mock-backend` fallback and `SHOWCASE_MOCK=1`), and remove `shiki` if unused.
 7. **Deploy with `deploy/Dockerfile` + `deploy/compose.yml`**:
    - Standalone Node 24 alpine image running as `nobody` (`65534:65534`), `read_only: true`, `cap_drop: [ALL]`, `/healthz` healthcheck decoupled from backend uptime.
@@ -57,36 +58,37 @@ This repository is a **self-contained GitHub template**. Start a new admin panel
 
 ## 3. Where to Grab Ready-to-Use Snippets
 
-Every kit pattern has both a **short, copyable snippet** (`components/examples/*`, all ≤ 118 LOC) and a **full interactive screen** (`app/demo/(ashy)/_components/*`).
+Every kit pattern has both a **short, copyable snippet** (`components/examples/*`, ~15–125 LOC) and a **full interactive screen** (`app/demo/(ashy)/_components/*`).
 
 ### Copyable Component Snippets (`components/examples/`)
-| Need | File | Live Docs Route |
+| Need | Files | Live Docs Route |
 |---|---|---|
 | Dynamic theme & mode switcher | `components/examples/theme-switcher.tsx` | `/foundations/themes` |
-| Buttons, link buttons & toggles | `components/examples/buttons.tsx`, `toggle-group.tsx` | `/components/buttons` |
-| Status badges, dots & tags | `components/examples/status-badges.tsx`, `tag.tsx`, `vocabulary.tsx` | `/components/badges` |
-| Inputs, number stepper, radio & editor | `components/examples/form-controls.tsx`, `search-input.tsx`, `number-field.tsx`, `radio-group.tsx`, `access-token.tsx`, `code-editor.tsx` | `/components/inputs` |
-| Single, searchable, multi selects & dates | `components/examples/select-field.tsx`, `search-select.tsx`, `multi-select.tsx`, `date-field.tsx`, `filter-bar.tsx` | `/components/selects` |
-| Lists, framed items & disclosures | `components/examples/overflow-list.tsx`, `capped-list.tsx`, `item-list.tsx`, `disclosure.tsx` | `/components/lists` |
-| Server-paged & client tables | `components/examples/list-table.tsx`, `data-table.tsx`, `bulk-actions.tsx`, `column-visibility.tsx` | `/components/tables` |
-| Dialogs, drawer, menus & context menu | `components/examples/dialogs.tsx`, `drawer.tsx`, `menus.tsx`, `row-menu.tsx`, `context-menu.tsx`, `command-palette.tsx` | `/components/overlays` |
-| Toasts, undo, alerts, bell & states | `components/examples/toasts.tsx`, `undo-toast.tsx`, `alerts.tsx`, `notifications-bell.tsx`, `freshness.tsx`, `states.tsx` | `/components/feedback` |
-| Stats, facts, avatars, accordion, code & panes | `components/examples/stats.tsx`, `facts.tsx`, `definition.tsx`, `key-value-grid.tsx`, `time.tsx`, `avatar.tsx`, `accordion.tsx`, `code-block.tsx`, `resizable-scroll.tsx` | `/components/data-display` |
-| Charts, bar lists & meters | `components/examples/time-series.tsx`, `bar-list.tsx`, `meters.tsx` | `/components/charts` |
-| Navigation, tabs, crumbs & operator badge | `components/examples/crumbs.tsx`, `tabs.tsx`, `entity-chip.tsx`, `operator-badge.tsx`, `layout.tsx` | `/components/navigation` |
-| Form bar & settings card | `components/examples/form-bar.tsx`, `settings-card.tsx` | `/patterns/create-edit` |
+| Buttons, link buttons & toggles | `components/examples/buttons.tsx`, `components/examples/toggle-group.tsx` | `/components/buttons` |
+| Status badges, tags & vocabulary | `components/examples/status-badges.tsx`, `components/examples/tag.tsx`, `components/examples/vocabulary.tsx` | `/components/badges` |
+| Inputs, search, number stepper, radio & editor | `components/examples/form-controls.tsx`, `components/examples/search-input.tsx`, `components/examples/number-field.tsx`, `components/examples/radio-group.tsx`, `components/examples/access-token.tsx`, `components/examples/code-editor.tsx` | `/components/inputs` |
+| Single, searchable, multi selects & dates | `components/examples/select-field.tsx`, `components/examples/search-select.tsx`, `components/examples/multi-select.tsx`, `components/examples/date-field.tsx` | `/components/selects` |
+| Lists, framed items & disclosures | `components/examples/overflow-list.tsx`, `components/examples/capped-list.tsx`, `components/examples/item-list.tsx`, `components/examples/disclosure.tsx` | `/components/lists` |
+| Server-paged & client tables, filters, bulk & names | `components/examples/list-table.tsx`, `components/examples/data-table.tsx`, `components/examples/filter-bar.tsx`, `components/examples/bulk-actions.tsx`, `components/examples/column-visibility.tsx`, `components/examples/name-line.tsx` | `/components/tables` |
+| Dialogs, drawer, menus & command palette | `components/examples/dialogs.tsx`, `components/examples/drawer.tsx`, `components/examples/menus.tsx`, `components/examples/row-menu.tsx`, `components/examples/context-menu.tsx`, `components/examples/command-palette.tsx` | `/components/overlays` |
+| Toasts, undo, alerts, bell, freshness, status chip & states | `components/examples/toasts.tsx`, `components/examples/undo-toast.tsx`, `components/examples/alerts.tsx`, `components/examples/notifications-bell.tsx`, `components/examples/freshness.tsx`, `components/examples/page-freshness.tsx`, `components/examples/status-chip.tsx`, `components/examples/states.tsx`, `components/examples/error-output.tsx` | `/components/feedback` |
+| Stats, facts, definitions, time, avatars, accordion, code & panes | `components/examples/stats.tsx`, `components/examples/facts.tsx`, `components/examples/definition.tsx`, `components/examples/key-value-grid.tsx`, `components/examples/time.tsx`, `components/examples/avatar.tsx`, `components/examples/accordion.tsx`, `components/examples/code-block.tsx`, `components/examples/resizable-scroll.tsx` | `/components/data-display` |
+| Charts, bar lists & meters | `components/examples/time-series.tsx`, `components/examples/bar-list.tsx`, `components/examples/meters.tsx` | `/components/charts` |
+| Dashboard widgets (KPIs, charts, feeds, live telemetry) | `components/examples/kpi-cards.tsx`, `components/examples/kpi-strip.tsx`, `components/examples/chart-cards.tsx`, `components/examples/chart-parts.tsx`, `components/examples/list-widgets.tsx`, `components/examples/item-widgets.tsx`, `components/examples/live-widgets.tsx` | `/widgets` |
+| Navigation, tabs, crumbs, rail & operator badge | `components/examples/crumbs.tsx`, `components/examples/tabs.tsx`, `components/examples/entity-chip.tsx`, `components/examples/operator-badge.tsx`, `components/examples/sidebar-auto-collapse.tsx`, `components/examples/layout.tsx` | `/components/navigation` |
+| Form grid, form bar & settings | `components/examples/form-grid.tsx`, `components/examples/form-bar.tsx`, `components/examples/settings-card.tsx` | `/patterns/create-edit`, `/patterns/settings` |
 
 ### Complete End-to-End Screen Templates (`app/demo/(ashy)/`)
 | Screen Pattern | Reference File |
 |---|---|
-| Shell, nav badges, breadcrumbs, bell, ⌘K search | `app/demo/(ashy)/layout.tsx`, `_components/demo-bell.tsx`, `_components/item-search.tsx` |
+| Shell, nav badges, breadcrumbs, bell, ⌘K search | `app/demo/(ashy)/layout.tsx`, `app/demo/(ashy)/_components/demo-bell.tsx`, `app/demo/(ashy)/_components/item-search.tsx` |
 | Overview dashboard (KPIs, chart, breakdown, attention list) | `app/demo/(ashy)/_components/overview-screen.tsx` |
 | Filterable, sortable, bulk-action list page | `app/demo/(ashy)/_components/items-screen.tsx` |
 | Detail page (header, facts, activity, metadata aside, delete) | `app/demo/(ashy)/_components/item-detail-screen.tsx` |
 | Create / Edit form (leave guard, 422 field errors, FormBar) | `app/demo/(ashy)/_components/item-form-screen.tsx` |
 | Settings screen (confirm dialog, switches, validation) | `app/demo/(ashy)/_components/settings-screen.tsx` |
-| Typed client & SSR fetch pattern | `lib/demo-api.ts`, `lib/api.ts`, `lib/server-api.ts` |
-| Loading, error boundary & 404 | `app/demo/(ashy)/{loading,error,not-found}.tsx` |
+| Typed client & SSR fetch pattern | `app/demo/_lib/api.ts`, `lib/api.ts`, `lib/server-api.ts` |
+| Loading, error boundary & 404 | `app/demo/(ashy)/loading.tsx`, `app/demo/(ashy)/error.tsx`, `app/demo/(ashy)/not-found.tsx` |
 
 ---
 
@@ -97,6 +99,9 @@ npm run dev                                  # Dev server on :3000 with mock bac
 npm run typecheck                            # Strict TypeScript check
 npm run lint                                 # ESLint + design-rule checks
 npm test                                     # Vitest + Testing Library unit suite
+npm run kit:check                            # Verify docs/KIT_MAP.md completeness
+npm run studio:check                         # Verify /studio scratch page is empty
+npm run ashy:verify                          # Verify ashy.manifest.json hashes
 NEXT_DIST_DIR=.next-check npx next build     # Production build check
 npm run serve                                # Standalone prod server on 127.0.0.1:3000
 npm run e2e                                  # Playwright + axe-core + optical row centring

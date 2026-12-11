@@ -46,7 +46,7 @@ export function Disclosure({
     >
       <CollapsibleTrigger className="group/trigger flex min-h-8 w-full cursor-pointer items-center gap-x-2 gap-y-1 rounded-lg border px-2.5 py-1 text-left text-sm transition-colors outline-none select-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30 dark:hover:bg-input/50">
         <ChevronRightIcon
-          className="size-4 shrink-0 text-muted-foreground transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-panel-open/trigger:rotate-90 motion-reduce:transition-none"
+          className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-panel-open/trigger:rotate-90 motion-reduce:transition-none"
           aria-hidden
         />
         <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5">
@@ -58,8 +58,8 @@ export function Disclosure({
           ) : null}
         </span>
       </CollapsibleTrigger>
-      <CollapsibleContent>
-        <div className={cn("pt-2 min-w-0", contentClassName)}>{children}</div>
+      <CollapsibleContent className={cn("pt-2", contentClassName)}>
+        {children}
       </CollapsibleContent>
     </Collapsible>
   )

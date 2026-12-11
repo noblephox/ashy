@@ -145,7 +145,7 @@ export function KeyValueGrid({
           <div key={key} className="contents">
             <dt
               className={cn(
-                "text-muted-foreground",
+                "text-xs leading-5 text-muted-foreground",
                 changed(key) && "font-medium text-foreground"
               )}
             >
@@ -168,7 +168,7 @@ export function KeyValueGrid({
         <Collapsible>
           <CollapsibleTrigger className={DISCLOSURE_ROW}>
             <ChevronRightIcon
-              className="size-4 text-muted-foreground transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[panel-open]:rotate-90"
+              className="size-4 text-muted-foreground transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[panel-open]:rotate-90"
               aria-hidden
             />
             Raw JSON

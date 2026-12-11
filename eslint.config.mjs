@@ -182,6 +182,28 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  {
+    files: ["components/widgets/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: [
+                "@/app/*",
+                "@/components/examples/*",
+                "@/components/docs/*",
+                "@/components/studio/*",
+              ],
+              message:
+                "Widgets never import screens, examples, docs or studio (docs/KIT_MAP.md).",
+            },
+          ],
+        },
+      ],
+    },
+  },
   // Link wrappers and stock UI primitives may wrap bare <a>/<Link>, but still
   // obey no-underline, semantic-color, text-danger-fg, and native-control rules.
   {

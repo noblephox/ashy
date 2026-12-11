@@ -12,11 +12,14 @@ import {
 } from "recharts"
 
 import {
+  CHART_ANIMATION_DURATION,
+  CHART_ANIMATION_EASING,
   ChartContainer,
   ChartLegend,
   ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
+  useChartAnimateOnce,
   type ChartConfig,
 } from "@/components/ui/chart"
 import {
@@ -28,6 +31,10 @@ import { useReducedMotion } from "@/components/widgets/sparkline"
 import { compact } from "@/lib/format"
 
 export type SeriesShape = "line" | "dashed" | "area" | "bar"
+
+const BAR_RADIUS: [number, number, number, number] = [4, 4, 0, 0]
+const CHART_MARGIN = { top: 8, right: 4, bottom: 0, left: 0 }
+const TOOLTIP_CURSOR = { fill: "var(--muted)", fillOpacity: 0.5 }
 
 /**
  * Figures over categories or time: any mix of lines, dashed lines, areas and
@@ -78,7 +85,27 @@ export function SeriesChart({
       ? `${unit?.prefix ?? ""}${compact(value)}${unit?.suffix ?? ""}`
       : String(value ?? "")
   const showLegend = legend ?? series.length > 1
-  const motion = { isAnimationActive: !reduced, animationDuration: 700 }
+  const signature = useMemo(() => {
+    const seriesSig = series
+      .map((item) => `${item.key}:${item.as ?? "line"}`)
+      .join(",")
+    const dataSig = data
+      .map((row) =>
+        [
+          String(row[xKey] ?? ""),
+          ...series.map((item) => String(row[item.key] ?? "")),
+        ].join(":")
+      )
+      .join("|")
+    return `${stacked ? 1 : 0};${seriesSig};${dataSig}`
+  }, [data, xKey, series, stacked])
+  const shouldAnimate = useChartAnimateOnce(signature, reduced)
+  const initialDimension = useMemo(() => ({ width: 320, height }), [height])
+  const motion = {
+    isAnimationActive: shouldAnimate,
+    animationDuration: CHART_ANIMATION_DURATION,
+    animationEasing: CHART_ANIMATION_EASING,
+  }
   return (
     <figure data-slot="series-chart" className={className}>
       <figcaption className="sr-only">{summary}</figcaption>
@@ -88,11 +115,11 @@ export function SeriesChart({
         className="aspect-auto w-full"
         style={{ height }}
         // Its real height before it is measured, so the legend starts in place.
-        initialDimension={{ width: 320, height }}
+        initialDimension={initialDimension}
       >
         <ComposedChart
           data={data as Record<string, string | number>[]}
-          margin={{ top: 8, right: 4, bottom: 0, left: 0 }}
+          margin={CHART_MARGIN}
           accessibilityLayer={false}
         >
           <CartesianGrid vertical={false} />
@@ -110,7 +137,7 @@ export function SeriesChart({
             tickFormatter={(value: number) => print(value)}
           />
           <ChartTooltip
-            cursor={{ fill: "var(--muted)", fillOpacity: 0.5 }}
+            cursor={TOOLTIP_CURSOR}
             content={({ active, payload, label }) => (
               <ChartTooltipContent
                 active={active}
@@ -146,7 +173,7 @@ export function SeriesChart({
                   stackId={stacked ? "stack" : undefined}
                   fill={color}
                   maxBarSize={24}
-                  radius={stacked ? 0 : [4, 4, 0, 0]}
+                  radius={stacked ? 0 : BAR_RADIUS}
                   {...motion}
                 />
               )

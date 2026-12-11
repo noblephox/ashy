@@ -487,6 +487,7 @@ async function handle(
             q: sp.get("q") ?? undefined,
             region: sp.get("region") ?? undefined,
             severity: sp.get("severity") ?? undefined,
+            sort: sp.get("sort") ?? undefined,
             page: sp.get("page") ? Number(sp.get("page")) : undefined,
             pageSize: sp.get("pageSize") ? Number(sp.get("pageSize")) : undefined,
           })
@@ -497,6 +498,7 @@ async function handle(
           listSystemAudit({
             q: sp.get("q") ?? undefined,
             resourceType: sp.get("resourceType") ?? undefined,
+            sort: sp.get("sort") ?? undefined,
             page: sp.get("page") ? Number(sp.get("page")) : undefined,
             pageSize: sp.get("pageSize") ? Number(sp.get("pageSize")) : undefined,
           })

@@ -12,6 +12,7 @@ import type { ReportStream } from "@/app/demo/_lib/fleet-types"
 import { DEMO_NOW } from "@/app/demo/_lib/store"
 import { BarList } from "@/components/kit/bar-list"
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
+import { CopyButton } from "@/components/kit/copy-button"
 import { SetCrumb } from "@/components/kit/crumbs"
 import { Definition, DefinitionList } from "@/components/kit/definition"
 import { Facts } from "@/components/kit/facts"
@@ -23,15 +24,9 @@ import { StatusBadge, statusOf } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { toast } from "@/components/ui/toast"
-import { CHART_TONE } from "@/components/widgets/chart-card"
+import { CHART_TONE, ChartCard } from "@/components/widgets/chart-card"
 import { SeriesChart } from "@/components/widgets/series-chart"
 import { day, decimal, formatNumber, withUnit } from "@/lib/format"
 
@@ -113,15 +108,20 @@ export function ReportStreamScreen({ initial }: { initial: ReportStream }) {
           <>
             <StatusBadge look={statusOf(FLEET_LEVEL_STATUSES, stream.level)} />
             <Tag>{stream.kind}</Tag>
+            <CopyButton
+              value={stream.name}
+              label="stream name"
+              size="icon-xs"
+            />
           </>
         }
         actions={
           <Button
             type="button"
-            variant="outline"
+            variant="destructive"
             onClick={() => setConfirmReset(true)}
           >
-            <RotateCcwIcon aria-hidden />
+            <RotateCcwIcon data-icon="inline-start" aria-hidden />
             Reset baseline
           </Button>
         }
@@ -136,7 +136,7 @@ export function ReportStreamScreen({ initial }: { initial: ReportStream }) {
               label: "24h error rate",
               value: `${decimal(stream.errorRate24h, 2)}%`,
             },
-            { label: "p95 latency", value: `${formatNumber(stream.p95Ms)} ms` },
+            { label: "p95 latency", value: withUnit(stream.p95Ms, "ms") },
           ]}
         />
 
@@ -144,10 +144,10 @@ export function ReportStreamScreen({ initial }: { initial: ReportStream }) {
           width="sm"
           label="Stream baseline and check triggers"
           aside={
-            <CardStack>
+            <>
               <Card>
                 <CardHeader>
-                  <CardTitle>Baseline &amp; metadata</CardTitle>
+                  <CardTitle as="h2">Baseline &amp; metadata</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <DefinitionList columns={1}>
@@ -168,7 +168,7 @@ export function ReportStreamScreen({ initial }: { initial: ReportStream }) {
                       </fleetEntities.Chip>
                     </Definition>
                     <Definition label="Region">
-                      <Tag>{stream.region}</Tag>
+                      <Tag mono>{stream.region}</Tag>
                     </Definition>
                     <Definition label="Service" valueClassName="font-mono">
                       {stream.service}
@@ -179,7 +179,7 @@ export function ReportStreamScreen({ initial }: { initial: ReportStream }) {
 
               <Card>
                 <CardHeader>
-                  <CardTitle id="stream-check-triggers-heading">
+                  <CardTitle as="h2" id="stream-check-triggers-heading">
                     Check triggers
                   </CardTitle>
                 </CardHeader>
@@ -195,60 +195,52 @@ export function ReportStreamScreen({ initial }: { initial: ReportStream }) {
                   />
                 </CardContent>
               </Card>
-            </CardStack>
+            </>
           }
         >
           <CardStack>
-            <Card>
-              <CardHeader>
-                <CardTitle className="min-w-0">14-day trend</CardTitle>
-                <CardAction>
-                  <FilterField id="stream-trend-metric" label="Metric" active>
-                    <SelectField
-                      id="stream-trend-metric"
-                      labelledBy="stream-trend-metric-label"
-                      icon={<ActivityIcon aria-hidden />}
-                      value={metric}
-                      onValueChange={(next) => {
-                        if (
-                          next === "records" ||
-                          next === "errorRate" ||
-                          next === "latencyMs"
-                        ) {
-                          setMetric(next)
-                        }
-                      }}
-                      options={METRIC_OPTIONS}
-                    />
-                  </FilterField>
-                </CardAction>
-              </CardHeader>
-              <CardContent>
-                <SeriesChart
-                  // One metric's animation never morphs into another's.
-                  key={metric}
-                  height={256}
-                  data={trend}
-                  xKey="day"
-                  series={METRIC_SERIES[metric]}
-                  unit={metric === "errorRate" ? { suffix: "%" } : undefined}
-                  format={METRIC_FORMAT[metric]}
-                  summary={`${METRIC_LABELS[metric]} for ${stream.name} over the last 14 days.`}
-                />
-              </CardContent>
-            </Card>
+            <ChartCard
+              title="14-day trend"
+              action={
+                <FilterField id="stream-trend-metric" label="Metric" active>
+                  <SelectField
+                    id="stream-trend-metric"
+                    labelledBy="stream-trend-metric-label"
+                    icon={<ActivityIcon aria-hidden />}
+                    value={metric}
+                    onValueChange={(next) => {
+                      if (
+                        next === "records" ||
+                        next === "errorRate" ||
+                        next === "latencyMs"
+                      ) {
+                        setMetric(next)
+                      }
+                    }}
+                    options={METRIC_OPTIONS}
+                  />
+                </FilterField>
+              }
+            >
+              <SeriesChart
+                // One metric's animation never morphs into another's.
+                key={metric}
+                height={256}
+                data={trend}
+                xKey="day"
+                series={METRIC_SERIES[metric]}
+                unit={metric === "errorRate" ? { suffix: "%" } : undefined}
+                format={METRIC_FORMAT[metric]}
+                summary={`${METRIC_LABELS[metric]} for ${stream.name} over the last 14 days.`}
+              />
+            </ChartCard>
 
-            <Card>
-              <CardHeader>
-                <CardTitle>30-day health calendar</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <DayStrip
-                  days={stream.days}
-                  label={`${stream.name} 30-day health`}
-                />
-              </CardContent>
-            </Card>
+            <ChartCard title="30-day health calendar">
+              <DayStrip
+                days={stream.days}
+                label={`${stream.name} 30-day health`}
+              />
+            </ChartCard>
           </CardStack>
         </MainAside>
       </CardStack>

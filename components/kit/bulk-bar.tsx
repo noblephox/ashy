@@ -142,23 +142,47 @@ export function BulkBar({
   }, [isFooter])
   const inBand = isFooter && band !== null
 
-  // For sticky mode, keep mounted briefly during exit animation; inline mode
-  // swaps synchronously with the table controls bar so there is no overlap.
+  // For floating modes (`sticky`, `footer`), keep mounted briefly during exit
+  // animation; inline mode swaps synchronously with the table controls bar so
+  // there is no overlap.
   const idle = count === 0
+  const hasTrailing = Boolean(trailing)
   const [rendered, setRendered] = useState(open)
-  const [snapshot, setSnapshot] = useState({ selected, off, idle })
+  const [wasOpen, setWasOpen] = useState(open)
+  const [snapshot, setSnapshot] = useState({
+    selected,
+    off,
+    idle,
+    hasTrailing,
+    busy,
+    trailing,
+    children,
+  })
+  const justOpened = open && !wasOpen
+  if (wasOpen !== open) setWasOpen(open)
   if (open && !rendered) setRendered(true)
   if (
     open &&
-    (snapshot.selected !== selected ||
+    (justOpened ||
+      snapshot.selected !== selected ||
       snapshot.off !== off ||
-      snapshot.idle !== idle)
+      snapshot.idle !== idle ||
+      snapshot.hasTrailing !== hasTrailing ||
+      snapshot.busy !== busy)
   ) {
-    setSnapshot({ selected, off, idle })
+    setSnapshot({
+      selected,
+      off,
+      idle,
+      hasTrailing,
+      busy,
+      trailing,
+      children,
+    })
   }
 
   useEffect(() => {
-    if (open || isInline || inBand) return
+    if (open || isInline) return
     const reduced =
       typeof window !== "undefined" &&
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
@@ -167,19 +191,21 @@ export function BulkBar({
       reduced ? 0 : EXIT_MS
     )
     return () => window.clearTimeout(timer)
-  }, [open, isInline, inBand])
+  }, [open, isInline])
 
   // Toggle body[data-has-bulk-bar] for floating sticky bars and footer-band
-  // bars alike so toasts lift cleanly above the active action footer.
+  // bars alike so toasts lift cleanly above the active action footer. Keyed on
+  // `open` rather than `rendered` so clearance and toasts glide back during
+  // the 150ms exit animation.
   useIsomorphicLayoutEffect(() => {
-    if (isInline || !(inBand ? open : rendered)) return
+    if (isInline || !open) return
     mountedBulkBars += 1
     document.body.dataset.hasBulkBar = "true"
     return () => {
       mountedBulkBars = Math.max(0, mountedBulkBars - 1)
       if (mountedBulkBars === 0) delete document.body.dataset.hasBulkBar
     }
-  }, [rendered, open, isInline, inBand])
+  }, [open, isInline])
 
   // The bar closes with its buttons: if focus was in it, hand it to the
   // table instead of dropping it to <body>.
@@ -198,8 +224,10 @@ export function BulkBar({
   const shownSelected = open ? selected : snapshot.selected
   const shownOff = open ? off : snapshot.off
   const shownIdle = open ? idle : snapshot.idle
+  const shownTrailing = open ? trailing : snapshot.trailing
+  const shownChildren = open ? children : snapshot.children
   const shownTitle = shownOff ? `${shownSelected} · ${shownOff}` : shownSelected
-  const shouldRender = isInline || inBand ? open : rendered
+  const shouldRender = isInline ? open : rendered
 
   const label = (
     <span
@@ -224,11 +252,11 @@ export function BulkBar({
     <div
       inert={shownIdle || undefined}
       className={cn(
-        "flex flex-wrap items-center gap-2",
+        "flex flex-wrap items-center gap-2 transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
         shownIdle && "opacity-50"
       )}
     >
-      {children}
+      {shownChildren}
     </div>
   )
   const clear = !shownIdle ? (
@@ -318,13 +346,11 @@ export function BulkBar({
           : cn(
               "mx-auto flex min-h-12 w-max flex-wrap items-center gap-y-2 rounded-xl border bg-popover px-2 py-1.5 text-sm text-popover-foreground shadow-popup duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none motion-reduce:transition-none max-sm:w-[calc(100%-2rem)]",
               inBand
-                ? "absolute inset-x-0 bottom-4 z-30 max-w-[calc(100%-2rem)] animate-in fade-in-0 slide-in-from-bottom-2"
-                : cn(
-                    "sticky bottom-3 z-20 max-w-full",
-                    open
-                      ? "animate-in fade-in-0 slide-in-from-bottom-2"
-                      : "pointer-events-none animate-out fade-out-0 fill-mode-forwards slide-out-to-bottom-2"
-                  )
+                ? "absolute inset-x-0 bottom-4 z-30 max-w-[calc(100%-2rem)]"
+                : "sticky bottom-3 z-20 max-w-full",
+              open
+                ? "animate-in fade-in-0 slide-in-from-bottom-2"
+                : "pointer-events-none animate-out fade-out-0 fill-mode-forwards slide-out-to-bottom-2"
             ),
         // Touch: match FormBar's 40px buttons (the chip and Done carry their
         // own data-slot, so match the element).
@@ -343,7 +369,7 @@ export function BulkBar({
             </div>
             <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
               {clear}
-              {trailing}
+              {shownTrailing}
             </div>
           </>
         ) : (
@@ -357,14 +383,14 @@ export function BulkBar({
             >
               {actions}
             </div>
-            {trailing ? (
+            {shownTrailing ? (
               <>
                 <Line />
                 <div
                   data-slot="bulk-trailing"
                   className="flex items-center gap-2 max-sm:order-2 max-sm:ml-auto"
                 >
-                  {trailing}
+                  {shownTrailing}
                 </div>
               </>
             ) : null}

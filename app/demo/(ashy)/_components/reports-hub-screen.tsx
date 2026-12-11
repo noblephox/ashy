@@ -1,4 +1,4 @@
-import { CardStack } from "@/components/kit/layout"
+import { CardGrid, CardStack } from "@/components/kit/layout"
 import { GROUP_STATUS_MAP } from "@/app/demo/_lib/fleet-entities"
 import type { ReportGroupSummary } from "@/app/demo/_lib/fleet-types"
 import { LEVELS, levelColor } from "@/app/demo/_lib/levels"
@@ -72,7 +72,7 @@ export function ReportsHubScreen({ hub }: { hub: ReportsHubPayload }) {
           />
         </KpiCardGrid>
 
-        <div className="grid gap-2 lg:grid-cols-2">
+        <CardGrid cols={2}>
           <ChartCard title="Streams by level">
             <DonutChart
               totalLabel="Streams"
@@ -113,16 +113,16 @@ export function ReportsHubScreen({ hub }: { hub: ReportsHubPayload }) {
               }))}
             />
           </ChartCard>
-        </div>
+        </CardGrid>
       </CardStack>
 
       <Section
         title="Group health"
-        description={`${plural(hub.groups.length, "alert group")}, each opening its report`}
+        note={plural(hub.groups.length, "alert group")}
       >
         <ul
           aria-label="Alert groups"
-          className="min-w-0 divide-y overflow-clip surface"
+          className="min-w-0 divide-y divide-border overflow-clip surface"
         >
           {hub.groups.map((group) => (
             <li key={group.groupId}>
@@ -139,9 +139,9 @@ export function ReportsHubScreen({ hub }: { hub: ReportsHubPayload }) {
 function GroupRow({ group }: { group: ReportGroupSummary }) {
   const { criticalStreams, warnStreams, okStreams } = group
   const counts = [
-    criticalStreams && `${criticalStreams} critical`,
-    warnStreams && `${warnStreams} warning`,
-    okStreams && `${okStreams} normal`,
+    criticalStreams && `${formatNumber(criticalStreams)} critical`,
+    warnStreams && `${formatNumber(warnStreams)} warning`,
+    okStreams && `${formatNumber(okStreams)} normal`,
   ].filter((text) => typeof text === "string")
   return (
     <EntityRow
@@ -151,7 +151,9 @@ function GroupRow({ group }: { group: ReportGroupSummary }) {
         <>
           <StatusBadge look={statusOf(GROUP_STATUS_MAP, group.status)} />
           <span className="contents max-sm:hidden">
-            <Tag>{group.region === "ALL" ? "All regions" : group.region}</Tag>
+            <Tag mono={group.region !== "ALL"}>
+              {group.region === "ALL" ? "All regions" : group.region}
+            </Tag>
           </span>
         </>
       }

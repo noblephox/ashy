@@ -8,6 +8,7 @@ import {
   CircleDotIcon,
   PencilIcon,
   PlusIcon,
+  ShieldAlertIcon,
   Trash2Icon,
   ZapIcon,
 } from "lucide-react"
@@ -28,6 +29,7 @@ import { DataTable, type Columns } from "@/components/kit/data-table"
 import { Definition, DefinitionList } from "@/components/kit/definition"
 import { FilterBar, FilterField } from "@/components/kit/filter-bar"
 import { useFormErrors } from "@/components/kit/form-errors"
+import { FieldRow } from "@/components/kit/form-layout"
 import { KeyValueGrid } from "@/components/kit/key-value-grid"
 import { LeaveGuardDialog, useCloseGuard } from "@/components/kit/leave-guard"
 import { MultiSelect } from "@/components/kit/multi-select"
@@ -45,7 +47,7 @@ import {
   type SearchSelectOption,
 } from "@/components/kit/search-select"
 import { SelectField } from "@/components/kit/select-field"
-import { NoMatches } from "@/components/kit/states"
+import { EmptyState, NoMatches } from "@/components/kit/states"
 import {
   StatusBadge,
   statusOf,
@@ -53,11 +55,11 @@ import {
 } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
+import { toastUndo } from "@/components/kit/undo-toast"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -70,20 +72,24 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { Separator } from "@/components/ui/separator"
 import {
   Sheet,
+  SheetBody,
   SheetContent,
   SheetDescription,
+  SheetFooter,
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
+import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { toast } from "@/components/ui/toast"
 import { useSearchState } from "@/hooks/use-search-state"
 import { useRowSelection } from "@/hooks/use-row-selection"
 import { describeError } from "@/lib/api"
 import { facet, picksOf } from "@/lib/facets"
-import { formatNumber } from "@/lib/format"
+import { formatNumber, plural, withUnit } from "@/lib/format"
 import { offPageNote } from "@/lib/selection"
 
 const TRIGGER_OPTIONS = RULE_TRIGGERS.map((t) => ({
@@ -169,8 +175,9 @@ export function RulesScreen({
   const [saved, setSaved] = useState<RuleDraft>(() => newRule(targetItems))
   const [draft, setDraft] = useState<RuleDraft>(saved)
   const [savingRule, setSavingRule] = useState(false)
+  const [togglingRuleId, setTogglingRuleId] = useState<string | null>(null)
   const { formRef, errors, otherErrors, refuse, fail, clear, reset } =
-    useFormErrors(["name", "targetItemId", "thresholdMs"])
+    useFormErrors(["name", "channel", "targetItemId", "thresholdMs"])
   const set = <K extends keyof RuleDraft>(field: K, value: RuleDraft[K]) => {
     setDraft((prev) => ({ ...prev, [field]: value }))
     if (field in errors) clear(field as keyof typeof errors)
@@ -217,6 +224,7 @@ export function RulesScreen({
   const toggleRuleStatus = useCallback(async (rule: RoutingRule) => {
     const nextStatus: RuleStatus =
       rule.status === "enabled" ? "muted" : "enabled"
+    setTogglingRuleId(rule.id)
     try {
       const updated = await demoApi.updateRule(rule.id, { status: nextStatus })
       setRules((prev) => prev.map((r) => (r.id === updated.id ? updated : r)))
@@ -231,6 +239,8 @@ export function RulesScreen({
         description: describeError(err),
         type: "error",
       })
+    } finally {
+      setTogglingRuleId(null)
     }
   }, [])
 
@@ -274,7 +284,7 @@ export function RulesScreen({
             setRules((prev) => prev.map((r) => updatedMap.get(r.id) ?? r))
           }
           toast.add({
-            title: `${ids.length} rule${ids.length === 1 ? "" : "s"} ${action === "delete" ? "deleted" : action === "enable" ? "enabled" : "muted"}`,
+            title: `${plural(ids.length, "rule")} ${action === "delete" ? "deleted" : action === "enable" ? "enabled" : "muted"}`,
             type: "success",
           })
         } catch (err) {
@@ -372,7 +382,7 @@ export function RulesScreen({
         header: "Threshold",
         enableGlobalFilter: false,
         meta: { align: "end", priority: 2, width: "fit" },
-        cell: ({ row }) => `${formatNumber(row.original.thresholdMs)} ms`,
+        cell: ({ row }) => withUnit(row.original.thresholdMs, "ms"),
       },
       {
         accessorKey: "matches24h",
@@ -431,16 +441,42 @@ export function RulesScreen({
   async function saveRule(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const { thresholdMs } = draft
-    if (thresholdMs === null) {
-      refuse({
-        thresholdMs: "Enter a threshold between 50 and 30,000 ms.",
-      })
+    const nextErrors: Partial<
+      Record<"name" | "channel" | "targetItemId" | "thresholdMs", string>
+    > = {}
+    const trimmedName = draft.name.trim()
+    if (!trimmedName) {
+      nextErrors.name = "Enter a rule name"
+    } else if (!/^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$/.test(trimmedName)) {
+      nextErrors.name = "Use 3 to 50 lowercase letters, digits or hyphens"
+    }
+    if (!draft.channel.trim()) {
+      nextErrors.channel = "Enter a channel"
+    }
+    if (!draft.targetItemId) {
+      nextErrors.targetItemId = "Select a target item"
+    }
+    if (
+      thresholdMs === null ||
+      !Number.isFinite(thresholdMs) ||
+      thresholdMs < 50 ||
+      thresholdMs > 30_000
+    ) {
+      nextErrors.thresholdMs = "Enter 50 to 30,000 ms"
+    }
+    if (Object.keys(nextErrors).length > 0) {
+      refuse(nextErrors)
       return
     }
     setSavingRule(true)
     reset()
     try {
-      const payload = { ...draft, thresholdMs }
+      const payload = {
+        ...draft,
+        name: trimmedName,
+        channel: draft.channel.trim(),
+        thresholdMs: thresholdMs!,
+      }
       if (editingRule) {
         const updated = await demoApi.updateRule(editingRule.id, payload)
         setRules((prev) => prev.map((r) => (r.id === updated.id ? updated : r)))
@@ -569,7 +605,23 @@ export function RulesScreen({
             </BulkButton>
           </>
         )}
-        empty={<NoMatches what="rules" />}
+        empty={
+          activeFilters > 0 ? (
+            <NoMatches what="rules" />
+          ) : (
+            <EmptyState
+              icon={ShieldAlertIcon}
+              title="No rules yet"
+              description="Create a routing rule to forward threshold or anomaly alerts to a channel."
+              action={
+                <Button type="button" variant="default" onClick={openCreate}>
+                  <PlusIcon aria-hidden />
+                  New rule
+                </Button>
+              }
+            />
+          )
+        }
       />
 
       {/* Compact, non-scrolling Sheet inspector (stays mounted during close) */}
@@ -581,50 +633,87 @@ export function RulesScreen({
             </SheetTitle>
             <SheetDescription>
               {inspected
-                ? `${RULE_STATUS[inspected.status].label} · ${inspected.trigger} trigger`
+                ? `${inspected.trigger[0].toUpperCase()}${inspected.trigger.slice(1)} trigger`
                 : "Rule details"}
             </SheetDescription>
           </SheetHeader>
           {inspected ? (
-            <div className="grid gap-5 px-4 pb-6">
-              <DefinitionList columns={1}>
-                <Definition label="Status">
-                  <StatusBadge look={statusOf(RULE_STATUS, inspected.status)} />
-                </Definition>
-                <Definition label="Target item">
-                  <demoEntities.Chip
-                    to={{ kind: "item", id: inspected.targetItemId }}
-                  >
-                    {inspected.targetItemName}
-                  </demoEntities.Chip>
-                </Definition>
-                <Definition
-                  label="Expression"
-                  valueClassName="font-mono text-xs"
-                >
-                  <span className="inline-flex items-center gap-1.5">
-                    <span>{inspected.expression}</span>
-                    <CopyButton
-                      value={inspected.expression}
-                      label="expression"
-                      size="icon-xs"
-                    />
-                  </span>
-                </Definition>
-              </DefinitionList>
-              <KeyValueGrid
-                values={{
-                  channel: inspected.channel,
-                  thresholdMs: `${formatNumber(inspected.thresholdMs)} ms`,
-                  autoEscalate: inspected.autoEscalate,
-                  matches24h: inspected.matches24h,
-                  owner: inspected.owner,
-                }}
-              />
-              <div className="flex items-center justify-end gap-2">
+            <>
+              <SheetBody className="grid content-start gap-4">
+                <DefinitionList columns={1}>
+                  <Definition label="Status">
+                    <StatusBadge look={statusOf(RULE_STATUS, inspected.status)} />
+                  </Definition>
+                  <Definition label="Target item">
+                    <demoEntities.Chip
+                      to={{ kind: "item", id: inspected.targetItemId }}
+                    >
+                      {inspected.targetItemName}
+                    </demoEntities.Chip>
+                  </Definition>
+                  <Definition label="Expression" valueClassName="font-mono">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span>{inspected.expression}</span>
+                      <CopyButton
+                        value={inspected.expression}
+                        label="expression"
+                        size="icon-xs"
+                      />
+                    </span>
+                  </Definition>
+                </DefinitionList>
+                <Separator />
+                <KeyValueGrid
+                  order={[
+                    "channel",
+                    "thresholdMs",
+                    "autoEscalate",
+                    "matches24h",
+                    "owner",
+                  ]}
+                  labels={{
+                    channel: "Channel",
+                    thresholdMs: "Threshold",
+                    autoEscalate: "Auto-escalate",
+                    matches24h: "Matches (24h)",
+                    owner: "Owner",
+                  }}
+                  values={{
+                    channel: inspected.channel,
+                    thresholdMs: withUnit(inspected.thresholdMs, "ms"),
+                    autoEscalate: inspected.autoEscalate,
+                    matches24h: inspected.matches24h,
+                    owner: inspected.owner,
+                  }}
+                />
+              </SheetBody>
+              <SheetFooter>
                 <Button
                   type="button"
                   variant="outline"
+                  disabled={togglingRuleId === inspected.id}
+                  focusableWhenDisabled
+                  aria-busy={togglingRuleId === inspected.id || undefined}
+                  onClick={() => void toggleRuleStatus(inspected)}
+                >
+                  {togglingRuleId === inspected.id ? (
+                    <Spinner data-icon="inline-start" aria-hidden />
+                  ) : inspected.status === "enabled" ? (
+                    <BellOffIcon data-icon="inline-start" aria-hidden />
+                  ) : (
+                    <BellRingIcon data-icon="inline-start" aria-hidden />
+                  )}
+                  {togglingRuleId === inspected.id
+                    ? inspected.status === "enabled"
+                      ? "Muting..."
+                      : "Enabling..."
+                    : inspected.status === "enabled"
+                      ? "Mute"
+                      : "Enable"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="default"
                   onClick={() => {
                     setSheetOpen(false)
                     openEdit(inspected)
@@ -633,15 +722,8 @@ export function RulesScreen({
                   <PencilIcon data-icon="inline-start" aria-hidden />
                   Edit
                 </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => void toggleRuleStatus(inspected)}
-                >
-                  {inspected.status === "enabled" ? "Mute" : "Enable"}
-                </Button>
-              </div>
-            </div>
+              </SheetFooter>
+            </>
           ) : null}
         </SheetContent>
       </Sheet>
@@ -651,11 +733,14 @@ export function RulesScreen({
         <DialogContent size="default">
           <DialogHeader>
             <DialogTitle>
-              {editingRule ? `Edit ${editingRule.name}` : "New routing rule"}
+              {editingRule ? (
+                <>
+                  Edit <span className="font-mono">{editingRule.name}</span>
+                </>
+              ) : (
+                "New routing rule"
+              )}
             </DialogTitle>
-            <DialogDescription>
-              Route alerts from a target item to an operational channel.
-            </DialogDescription>
           </DialogHeader>
           <form
             ref={formRef}
@@ -670,37 +755,47 @@ export function RulesScreen({
                   id="rule-name"
                   value={draft.name}
                   onChange={(e) => set("name", e.target.value)}
-                  placeholder="lowercase-rule-name"
                   className="font-mono"
                   aria-invalid={Boolean(errors.name) || undefined}
                 />
-                {errors.name ? <FieldError>{errors.name}</FieldError> : null}
+                <div className="min-h-[1.125rem]">
+                  {errors.name ? <FieldError>{errors.name}</FieldError> : null}
+                </div>
               </Field>
 
-              <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
+              <FieldRow>
                 <Field>
-                  <FieldLabel htmlFor="rule-trigger">Trigger</FieldLabel>
+                  <FieldLabel id="rule-trigger-label" htmlFor="rule-trigger">
+                    Trigger
+                  </FieldLabel>
                   <SelectField
                     id="rule-trigger"
+                    labelledBy="rule-trigger-label"
                     value={draft.trigger}
                     onValueChange={(next) =>
                       set("trigger", next as RuleTrigger)
                     }
                     options={TRIGGER_OPTIONS}
                   />
+                  <div className="min-h-[1.125rem]" />
                 </Field>
 
-                <Field>
+                <Field data-invalid={Boolean(errors.channel) || undefined}>
                   <FieldLabel htmlFor="rule-channel">Channel</FieldLabel>
                   <Input
                     id="rule-channel"
                     value={draft.channel}
                     onChange={(e) => set("channel", e.target.value)}
-                    placeholder="#channel"
                     className="font-mono"
+                    aria-invalid={Boolean(errors.channel) || undefined}
                   />
+                  <div className="min-h-[1.125rem]">
+                    {errors.channel ? (
+                      <FieldError>{errors.channel}</FieldError>
+                    ) : null}
+                  </div>
                 </Field>
-              </div>
+              </FieldRow>
 
               <Field data-invalid={Boolean(errors.targetItemId) || undefined}>
                 <FieldLabel id="rule-target-label" htmlFor="rule-target">
@@ -712,13 +807,15 @@ export function RulesScreen({
                   value={draft.targetItemId}
                   onChange={(next) => set("targetItemId", next)}
                   invalid={Boolean(errors.targetItemId)}
-                  placeholder="Pick target item"
+                  placeholder="Select target item"
                   noun="items"
                   options={targetItems}
                 />
-                {errors.targetItemId ? (
-                  <FieldError>{errors.targetItemId}</FieldError>
-                ) : null}
+                <div className="min-h-[1.125rem]">
+                  {errors.targetItemId ? (
+                    <FieldError>{errors.targetItemId}</FieldError>
+                  ) : null}
+                </div>
               </Field>
 
               <Field data-invalid={Boolean(errors.thresholdMs) || undefined}>
@@ -733,9 +830,11 @@ export function RulesScreen({
                   unit="ms"
                   invalid={Boolean(errors.thresholdMs)}
                 />
-                {errors.thresholdMs ? (
-                  <FieldError>{errors.thresholdMs}</FieldError>
-                ) : null}
+                <div className="min-h-[1.125rem]">
+                  {errors.thresholdMs ? (
+                    <FieldError>{errors.thresholdMs}</FieldError>
+                  ) : null}
+                </div>
               </Field>
 
               <Field orientation="horizontal" className="items-center!">
@@ -762,7 +861,17 @@ export function RulesScreen({
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={savingRule}>
+              <Button
+                type="submit"
+                disabled={
+                  savingRule || (Boolean(editingRule) && changes.length === 0)
+                }
+                focusableWhenDisabled
+                aria-busy={savingRule || undefined}
+              >
+                {savingRule ? (
+                  <Spinner data-icon="inline-start" aria-hidden />
+                ) : null}
                 {savingRule
                   ? "Saving..."
                   : editingRule
@@ -794,7 +903,24 @@ export function RulesScreen({
           setRules((prev) => prev.filter((r) => r.id !== target.id))
           if (inspected?.id === target.id) setSheetOpen(false)
           setConfirmDelete(null)
-          toast.add({ title: `Deleted ${target.name}`, type: "success" })
+          toastUndo({
+            title: `Deleted ${target.name}`,
+            type: "success",
+            onUndo: async () => {
+              const restored = await demoApi.createRule({
+                name: target.name,
+                status: target.status,
+                trigger: target.trigger,
+                targetItemId: target.targetItemId,
+                thresholdMs: target.thresholdMs,
+                channel: target.channel,
+                owner: target.owner,
+                autoEscalate: target.autoEscalate,
+                expression: target.expression,
+              })
+              setRules((prev) => [restored, ...prev])
+            },
+          })
         }}
       />
 
@@ -806,7 +932,7 @@ export function RulesScreen({
         returnFocus={() =>
           tableHome(document.getElementById("workspace-rules-table"))
         }
-        title={`Delete ${confirmBulkDelete?.ids.length ?? 0} selected rule${(confirmBulkDelete?.ids.length ?? 0) === 1 ? "" : "s"}?`}
+        title={`Delete ${plural(confirmBulkDelete?.ids.length ?? 0, "selected rule")}?`}
         description={
           confirmBulkDelete && confirmBulkDelete.offPage.length > 0
             ? `Alerts from these rules will stop immediately. ${offPageNote(confirmBulkDelete.offPage)}`

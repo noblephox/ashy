@@ -42,6 +42,7 @@ export function SidebarAutoCollapse({
   useIsomorphicLayoutEffect(() => {
     const maxPx = Math.max(768, Math.round(below) - 1)
     const mql = window.matchMedia(`(min-width: 768px) and (max-width: ${maxPx}px)`)
+    const root = document.documentElement
     const apply = () => {
       if (mql.matches) {
         if (saved.current === null) {
@@ -49,13 +50,14 @@ export function SidebarAutoCollapse({
           if (openRef.current) {
             // The server rendered it expanded (the cookie): fold it without
             // the 200ms width transition, so a reload shows no collapse flash.
-            const root = document.documentElement
             root.dataset.sidebarInstant = ""
-            requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              delete root.dataset.sidebarAutoFold
               requestAnimationFrame(() => delete root.dataset.sidebarInstant)
-            )
+            })
             setOpen(false)
             writeCookie(saved.current)
+            return
           }
         }
       } else if (saved.current !== null) {
@@ -63,6 +65,7 @@ export function SidebarAutoCollapse({
         saved.current = null
         if (restore !== openRef.current) setOpen(restore)
       }
+      delete root.dataset.sidebarAutoFold
     }
     apply()
     mql.addEventListener("change", apply)

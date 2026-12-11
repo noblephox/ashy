@@ -1,6 +1,6 @@
 # Design & Element Styling Guidelines
 
-This guide defines how every element in `panel` is styled, sized, spaced, and interacted with. All rules are enforced through semantic tokens (`app/themes.css`, `app/kit.css`), shared kit primitives (`components/kit/*`), ESLint (`eslint.config.mjs`), and automated tests (`tests/`, `e2e/`).
+This guide defines how every element in `ashy` is styled, sized, spaced, and interacted with. All rules are enforced through semantic tokens (`app/themes.css`, `app/kit.css`), shared kit primitives (`components/kit/*`), ESLint (`eslint.config.mjs`), and automated tests (`tests/`, `e2e/`).
 
 ---
 
@@ -19,9 +19,9 @@ Loaded in `app/layout.tsx` via `next/font/google` with both `latin` and `cyrilli
 ### Type Scale
 | Element | Classes | Notes |
 |---|---|---|
-| Page title (`PageHeader` `h1`) | `text-2xl font-semibold tracking-tight` (`font-heading` or `font-mono`) | Mono titles automatically set `translate="no"` |
-| Section heading (`Section` `h2`) | `font-heading text-base font-semibold tracking-tight` | Paired with optional muted description and right-aligned actions |
-| Card / Dialog title (`h3`) | `font-heading text-base font-medium leading-none` | Never use raw `<h1>` inside cards |
+| Page title (`PageHeader` `h1`) | `font-heading text-2xl font-semibold tracking-tight` (mono: `font-mono text-xl font-semibold tracking-normal`) | Mono titles automatically set `translate="no"` |
+| Section heading (`Section` `h2`) | `font-heading text-base font-semibold tracking-tight` | Paired with optional title-line `note`, muted description, and right-aligned actions |
+| Card / Dialog title (`h2` / `h3`) | `font-heading text-base font-medium leading-none` | `FormCard` and `ChartCard` default to `titleAs="h2"` for top-level landmark hierarchy; never use raw `<h1>` inside cards |
 | Headline figure (`Stat`, `KpiCard`, `KpiStrip`) | one style, `FIGURE` in `components/kit/stat.tsx` (medium weight) | Aligned baselines across `StatGrid` |
 | Body & controls | `text-sm` (`14px`) | Standard text inside forms, tables, menus, and dialogs |
 | Secondary / helper / metadata | `text-xs text-muted-foreground` (`12px`) | `Definition` labels, `Stat` hints, timestamps, table headers |
@@ -46,16 +46,23 @@ Loaded in `app/layout.tsx` via `next/font/google` with both `latin` and `cyrilli
   - `< 768px` (`< md`, mobile): off-canvas `Sheet` popover opened from the top bar.
   - `768px – 1279px` (`md` to `< xl`, tablet & narrow desktop): auto-collapses to the `48px` icon rail (`SidebarAutoCollapse`, configurable via `autoCollapseBelow`) so `TabsList`, `FilterBar`, `MainAside`, and tables never cramp or scroll tabs sideways.
   - `>= 1280px` (`xl+`, desktop → ultrawide): expanded `256px` sidebar, collapsible via `⌘B` / top-bar toggle, persisted in `sidebar_state` cookie (`SameSite=Lax`).
-- **Dialogs & popups:** `DialogContent` supports `size="sm" | "default" | "lg" | "xl"` (default `"default"` = `sm:max-w-lg` / `512px`) so inspection and form popups fit within the minimum desktop viewport without vertical scrollbars; `KeyValueGrid` uses `minmax(0, 1fr)` + `[overflow-wrap:anywhere]` so unspaced tokens never bleed past dialog borders.
+- **Dialogs & sheets:** `DialogContent` supports `size="sm" | "default" | "lg" | "xl"` (default `"default"` = `sm:max-w-lg` / `512px`) so inspection and form popups fit within the minimum desktop viewport without vertical scrollbars; `KeyValueGrid` uses `minmax(0, 1fr)` + `[overflow-wrap:anywhere]` so unspaced tokens never bleed past dialog borders. For moderate scrollable side inspections or quick forms, compose `<SheetContent>` with a scrollable `<SheetBody>` (`gap-4`, `overflow-y-auto`) and a pinned tinted `<SheetFooter>` (aligned with `DialogFooter`, 40px touch targets).
 
 ### Surfaces & Elevation
 | Utility / Token | Definition | When to use |
 |---|---|---|
 | `surface` | `rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10` | Standalone framed panels, tables, lists |
 | `surface-divided` | `grid gap-px overflow-clip rounded-xl bg-foreground/10 ring-1 ring-foreground/10` | Hairline-divided strips (`StatGrid`, `Facts`, `DefinitionList`) |
-| `shadow-popup` | No edge in dark (`--popup-edge`): a deep shadow (`--popup-shadow`) lifts it off what is under it | All floating overlays: dialogs, sheets, popovers, menus, tooltips, bulk bar, chart tooltips |
+| `shadow-popup` | Crisp hairline edge (`--popup-edge`: `6%` light, `12%` dark) + deep shadow (`--popup-shadow`) lifts it cleanly over dark cards and tables | All floating overlays: dialogs, sheets, popovers, menus, tooltips, bulk bar, chart tooltips |
 | `shadow-toast` | Tight low-spread shadow (`--toast-shadow`) | Toasts floating over tables |
 | `bg-backdrop` | `oklch(0 0 0 / 0.22)` light, `0.58` dark | Dialog, AlertDialog, and Sheet backdrops |
+
+### 4-Tier Outline Policy
+Every widget follows one consistent outline hierarchy:
+1. **Grounded panels** (`.surface`, `Card`, `Table`, `Facts`, `KpiCard`, `LinkCard`, `CodeBlock`): subtle hairline `ring-1 ring-foreground/10` (`10%`) separating static panels from the canvas.
+2. **Interactive controls** (`Input`, `Select`, `FilterField` pills, `Button outline`, `EntityChip`, `Checkbox`/`Radio`): stronger `border-input` (`15%` dark / `10%` light) or `border-action-line` (`18%`) so editable/pressable controls stand out from static surfaces.
+3. **Floating overlays** (`shadow-popup` — `Popover`, `DropdownMenu`, `Dialog`, `Sheet`, `BulkBar`, `ChartTooltip`): elevated `bg-popover` + deep `shadow-popup` + hairline `--popup-edge` (`6%` light, `12%` dark) for clean separation over dark cards/tables.
+4. **Passive / nested elements** (`Tag`, neutral `StatusBadge`, `TabsList`/`Segmented` tracks, ghost buttons, `RowMenu`): fill wash only (`bg-label`/`bg-muted`), no outer outline so they never compete with bordered controls. *(Colored `StatusBadge`s keep a soft `25–30%` tone-matched border for legibility on hover/selected rows.)*
 
 ### Radii
 Derived dynamically from `--radius` (`0.625rem` default) and clamped with `max(0px, ...)` so sharp (`0rem`) themes never produce negative radii:
@@ -67,12 +74,12 @@ Derived dynamically from `--radius` (`0.625rem` default) and clamped with `max(0
   - **Centered Single Column (minimal 2–4 field forms only):** Apply `mx-auto w-full max-w-3xl` to **both** the form wrapper and `<FormBar contentClassName="mx-auto w-full max-w-3xl">`.
 - **Charts stay quiet**: normal is grey, info is the chart ink, and colour means something is wrong. Bars are 6px, a share of 0 is not drawn, a card's note sits at the right of its title line. Donuts keep their thick, rounded chunks.
 - **A timeline (`ActivityFeed`)** is for showing that things happened one after another. For a set of entities use rows (`EntityRow`), a table or `LinkCard`.
-- **Tabs** that switch the whole page stand on its title line (`PageHeader views`); tabs further down sit 8px above what they switch. Don't repeat the tab's name as a heading.
-- **Type in statistics**: label 12px muted; figure 14px/500 in a strip, 24px in a `KpiCard`; its note 12px muted, beside the figure in a strip and under it in a card; a state is a coloured word with its icon (`StatusText figure`), not a pill. Inter, never mono; fixed-width digits for numbers only.
-- **Neighbouring cards are one block**: `8px` apart inside it, across and down (`CardGrid`, `KpiCardGrid`, a row of chart cards: `gap-2`; rows of them in a `CardStack`; `MainAside`'s columns), the page's `24px` around it.
-- **Card height:** a card is as tall as its content; nothing gives it a height. In a sticky `MainAside` aside the kit caps it at the page area less the gap above and below, and past that its content scrolls inside. The gap above a stuck aside and under a capped one is `24px` (`STICKY_TOP`); the two columns are one block, `8px` apart.
-- **Never use viewport breakpoints (`sm:grid-cols-*`, `lg:grid-cols-*`) for dense grids inside narrow containers** (`MainAside` asides, `CardGrid` cells, `Sheet`s, `Dialog`s). Use container queries (`@container`) or explicit `columns={1}` / `columns={2}` on `DefinitionList`.
-- Use `span` on `Definition` items that hold tag lists, chips, or long notes so they occupy the full row instead of squeezing beside narrow key-value cells.
+- **Tabs** that switch the whole page stand on its title line (`PageHeader views`, `16px` right of `<h1>` on desktop, `8px` below on mobile); tabs further down sit `8px` above what they switch (filters sit between `TabsList` and `TabsContent` at `8px` gaps). Never place tabs in a `FilterBar` or `CardHeader`, and never repeat the tab's name as a heading. One track geometry app-wide (`h-8`, `p-[3px]`, `h-6.5` pills with `px-3`).
+- **Type in statistics**: label 12px muted; figure 14px/500 in a strip, 24px in a `KpiCard`, `30px` (`text-3xl font-semibold`) for short totals inside `DonutChart`/`GaugeChart`; its note 12px muted, beside the figure in a strip and under it in a card; a state is a coloured word with its icon (`StatusText figure`), not a pill. Inter, never mono; fixed-width digits for numbers only.
+- **Neighbouring cards are one block**: `8px` apart inside it, across and down (`CardGrid`, `KpiCardGrid`, a row of chart cards: `gap-2`; rows of them in a `CardStack`; `MainAside`'s columns), the page's `24px` around it. `CardGrid` uses `auto-fill` (never `auto-fit`) so 1–2 filtered cards keep card proportions instead of stretching across the whole page width.
+- **Card height & density (no sparse voids):** a card is as tall as its content; nothing gives it a height. In a sticky `MainAside` aside the kit caps it at the page area less the gap above and below, and past that its content scrolls inside. Do not leave wide cards mostly empty: use `columns={3}` on `DefinitionList` inside wide main columns when values are short badges/tags/dates/owners, hide empty optional lists when appropriate, and pair detail metadata with operational content (e.g. matched streams or activity).
+- **Never use viewport breakpoints (`sm:grid-cols-*`, `lg:grid-cols-*`) for dense grids inside narrow containers** (`MainAside` asides, `CardGrid` cells, `Sheet`s, `Dialog`s). Use container queries (`@container`) or explicit `columns={1}` / `columns={2}` / `columns={3}` on `DefinitionList`.
+- Reserve `span` on `Definition` strictly for prose descriptions, long notes, or dense lists (5+ tags/chips) — never put `span` on 1–4 short tags or empty `—` values.
 - **Keep short atomic tokens unbroken**: IDs (`item-010`), slugs, dates, `<Tag>`, and `<StatusBadge>` must not wrap mid-token (`DefinitionList` only injects `<wbr />` into long unbroken identifiers > 20 chars).
 - Prefer `overflow-clip` over `overflow-hidden` on cards and framed surfaces so shadows/rings clip cleanly without creating accidental scroll containers.
 
@@ -101,13 +108,15 @@ Enforced by `eslint.config.mjs` (`no-restricted-syntax`) and `app/kit.css` (`a {
 | Size | Height | Typical Use |
 |---|---|---|
 | `xs` / `icon-xs` | `24px` (`h-6`) | Compact inline controls, code block copy button, table cell actions |
-| `sm` / `icon-sm` | `28px`–`32px` | `PageHeader` actions, toolbar buttons, `RowMenu` trigger (`28px`), top-bar controls (`32px`) |
-| `default` / `icon` | `32px`–`36px` | Primary form actions, `FormBar`, dialog footers |
+| `sm` / `icon-sm` | `28px` (`h-7`) | Compact toolbar/card actions, `RowMenu` trigger, `CopyButton` |
+| `default` / `icon` | `32px` (`h-8`) | `PageHeader` actions, top-bar controls, primary form actions, `FormBar`, dialog footers |
+| `lg` / `icon-lg` | `36px` (`h-9`) | Hero or prominent call-to-action buttons |
 
-### Icon Sizing
+### Icon Sizing & Copy Buttons
 - Standard controls & buttons: `size-4` (`16px`), always `aria-hidden` when paired with visible text.
 - Compact badges, tags & inline chips: `size-3`–`size-3.5` (`12px`–`14px`).
 - Standalone icon-only buttons **must** have an accessible `aria-label` (or `<span className="sr-only">`).
+- `CopyButton` automatically wraps icon-only buttons in a `<Tooltip>`, locks its label width via `inline-grid` (zero horizontal shift on copy), and cross-scales a `text-ok` checkmark (`CopyButton` / `CodeBlockCopyButton`).
 
 ---
 
@@ -142,13 +151,13 @@ Badges and `<Tag>` size automatically by container context (no manual prop guess
   - `SelectField` — single select over small lists.
   - `SearchSelect` — searchable single select (Base UI `Combobox`).
   - `MultiSelect` — searchable multi-select with token chips and keyboard arrow navigation.
-  - `DateField` / `DateTimeField` — locale-aware strict calendar input + popover picker.
+  - `DateField` / `DateRangeField` / `DateTimeField` — day-first triggers formatted via `lib/format.ts` (`05 Dec 2026`, `10–18 Nov 2026`), 1-click quick presets on `DateField`, and native `clearable` across all three (`DateTimeField` also supports `placeholder` and `onTimeErrorChange`).
   - `NumberField` (`components/kit/number-field.tsx`) — numeric stepper over Base UI `NumberField` (replaces raw `<input type="number">` OS steppers).
   - `RadioGroup` (`components/ui/radio-group.tsx`) — 2–5 mutually exclusive options that should stay visible.
   - `Slider` (`components/ui/slider.tsx`) — continuous or stepped range selection.
   - `SearchInput` (`components/kit/search-input.tsx`) — search boxes (never raw `<Input type="search">`).
-  - Native number spinners, WebKit search cancel buttons, and browser autofill fills are normalized globally in `app/kit.css`.
-- **Field structure (`components/ui/field.tsx`)**: wrap every input in `<Field data-invalid={Boolean(err) || undefined}>` with `<FieldLabel>`, control (`aria-invalid`), optional `<FieldDescription>`, and `<FieldError>` (styled with WCAG AA `text-danger-fg`). When a field has a validation error, replace its hint with `<FieldError>` instead of showing both.
+  - All 12 text and picker controls unify on `text-sm` + `TOUCH_FIELD` (`max-sm` / `pointer-coarse` 40px touch height from `lib/touch-field.ts`), `in-data-[slot=field]:bg-transparent`, shared `read-only:` styling, and normalized native spinners / autofill fills in `app/kit.css`.
+- **Field structure (`components/ui/field.tsx` & `FormField`)**: wrap every input in `<FormField>` (or `<Field data-invalid={Boolean(err) || undefined}>`) with `<FieldLabel>`, control (`aria-invalid`), optional `<FieldDescription>`, and `<FieldError>` (styled with WCAG AA `text-danger-fg`). `FormField` reserves a 1-line note track (`min-h-[1.125rem]`, including `layout="switch"`) so showing an edit notice ("Was ...") or validation error causes 0px vertical shift; when invalid, `<FieldError>` replaces the hint instead of showing both.
 - **Form submission & dirty state**:
   - End every create/edit/settings form with `<FormBar>` (portals into `#shell-foot`, binds `⌘S`, shows dirty status and form-level errors).
   - Guard unsaved edits with `const guard = useLeaveGuard(dirty, { onSave })` (pass `false` once saving succeeds) **and** render `<LeaveGuardDialog guard={guard} />` so in-app navigation shows the confirmation dialog instead of silently trapping the user.
@@ -179,8 +188,9 @@ A table never scrolls on its own. Long data is paged (`DataTable` in the browser
 - **3-zone bottom controls row** (`TableFooter`, drawn by `ListTable` / `DataTable`):
   - **Left**: single-click hidden-columns reset pill (`1 col hidden ↺`) when columns are hidden (or unpaged `summary`).
   - **Center**: `Pager` as `‹ 1–20 of 48 ›` (flanking arrows with `4px` gaps around a reserved max-width range so `<` / `>` never shift horizontally; clicking the range opens the "Go to page" popover; keyboard `ArrowLeft` / `ArrowRight` switch pages; scroll-anchored synchronously + via post-commit `ResizeObserver` so the footer stays stationary whenever the scroll range allows, even when the next page holds the same row count with taller/shorter wrapped rows). Pass `steady` on filtered lists so empty/single-page views keep their shape (`0 of 0`). Always feed `Pager` the loaded response's `page`/`pageSize` (never optimistic URL state) and never call `afterPageChange` on page switches.
-  - **Right**: `PageSizeSelect` (`10, 20, 50, 100, 200` `/ page`, persisted per table via `panel_page_sizes` SSR cookie + `localStorage` for zero reload flash).
-- **Columns & Selection**: right-clicking a table header opens `ColumnsContextMenu` (checkboxes only, persisted via `panel_cols` SSR cookie + `localStorage` for zero reload flash). Right-clicking any row enters Select Mode directly, revealing a checkbox on each row, turning row clicks into toggles, and opening the floating `BulkBar`: one content-sized bar centred on the page area, in three groups set apart by lines with equal space either side. First the selection chip ("3 items selected"), which opens `Select this page (N)`, `Select all N` (only when the table can name every row: `DataTable` always, `ListTable` with `selectAll`) and `Clear selection`; then the actions; then `Done` (`Esc` or `Done` exits). The table head has no select-all checkbox. `Select this page` adds the page, or narrows the selection to it when the page is all in. A bulk action leaves the selection as it is, so a second action needs no re-selecting; only a delete drops what it removed. `selectionMode="always"` keeps checkboxes visible for bulk-first tables.
+  - **Right**: `PageSizeSelect` (`10, 20, 50, 100, 200` `/ page`, persisted per table via `ashy_page_sizes_<slug>` SSR cookie + `localStorage` for zero reload flash).
+- **Columns & Selection**: right-clicking a table header opens `ColumnsContextMenu` (checkboxes only, persisted via `ashy_cols_<slug>` SSR cookie + `localStorage` for zero reload flash). Right-clicking any row enters Select Mode directly, revealing a checkbox on each row, turning row clicks into toggles, and opening the floating `BulkBar`: one content-sized bar centred on the page area, in three groups set apart by lines with equal space either side. First the selection chip ("3 items selected"), which opens `Select this page (N)`, `Select all N` (only when the table can name every row: `DataTable` always, `ListTable` with `selectAll`) and `Clear selection`; then the actions; then `Done` (`Esc` or `Done` exits). The table head has no select-all checkbox. `Select this page` adds the page, or narrows the selection to it when the page is all in. A bulk action leaves the selection as it is, so a second action needs no re-selecting; only a delete drops what it removed. `selectionMode="always"` keeps checkboxes visible for bulk-first tables.
+- **Empty & active states**: `DataTable` automatically hides `<thead>` when empty (rendering a borderless `EmptyState`/`NoMatches` inside the table surface) and supports `activeRowId` for synced inspector views (highlighted with a smooth inset `box-shadow` transition). Inline `Meter` cells support `hideLabel` for narrow columns.
 
 ### Column Sizing & Space Efficiency
 - **The kit works out widths**: it estimates the widest head and cell while rendering, on the server and in the browser alike, so a column is never narrower than its head and spare room goes to the column that cuts text. Give a `width` only to a column whose cells the kit can't read (a custom component), `width: "fit"` to make one hug its content.
@@ -240,11 +250,16 @@ Split route loading into three explicit tiers so warm navigations never strobe s
 3. **In-Page Updates (filter / sort / poll) — Keep mounted data:** Never swap mounted rows back to `PageSkeleton`; keep existing rows on screen with `aria-busy` and the `Freshness` spinner.
 
 ### Motion Budget
-- Unified easing: `cubic-bezier(0.22, 1, 0.36, 1)` across overlays, drawers, sidebars, and toasts.
-- Route skeletons: `PageSkeleton` uses `animate-skeleton-in` (`150ms` delay, `150ms ease-out` opacity-only fade-in); resolved pages mount crisply inside `PageFrame` with zero layout shift.
-- Popups, menus, selects, comboboxes, dialogs, alert dialogs, tooltips: Base UI `transition-[opacity,translate,scale]` (`120ms`–`150ms`) with symmetric `data-starting-style` / `data-ending-style` and `data-ending-style:pointer-events-none`. `TooltipProvider` defaults to a `300ms` hover-intent delay.
-- Sheets & Sidebar: `200ms` off-edge slide / rail collapse (`ease-[cubic-bezier(0.22,1,0.36,1)]`).
-- Reduced motion (`prefers-reduced-motion: reduce`): collapses all transitions/animations except `[data-slot="spinner"]` / `.animate-spin` so loading indicators remain legible while preserving the `150ms` skeleton reveal delay (warm routes still never flash).
+- **Unified easing**: `cubic-bezier(0.22, 1, 0.36, 1)` across overlays, drawers, sidebars, toasts, charts, and value bars.
+- **Pre-paint & theme swaps**: pre-paint `data-sidebar-auto-fold` inline script prevents the narrow-desktop (`768–1279px`) hydration jump; atomic `[data-theme-switching]` (layout flush + double-rAF via `withInstantThemeSwitch`) swaps both color themes and Light/Dark modes in a single frame with zero muddy mid-frame blending.
+- **Route skeletons**: `PageSkeleton` uses `animate-skeleton-in` (`150ms` delay, `150ms ease-out` opacity-only fade-in); resolved pages mount crisply inside `PageFrame` with zero layout shift.
+- **Popups, menus, dialogs & tooltips**: Base UI `transition-[opacity,translate,scale]` (`120ms`–`150ms`) with symmetric `data-starting-style` / `data-ending-style` and `data-ending-style:pointer-events-none`. `TooltipProvider` defaults to a `300ms` hover-intent delay and honors `data-instant` (`transition-none duration-0`) for warm-group skips. Defer internal state resets (`ConfirmDialog`, `CommandPalette`, `SearchSelect`, `OverflowList`, and custom overlays) to `onOpenChangeComplete` so exiting content never blanks mid-animation.
+- **Toasts**: `Toast` runs at `200ms` (`cubic-bezier(0.22, 1, 0.36, 1)`), `ToastContent` at `150ms`, with symmetric enter/exit and in-place `var(--offset-y)` preservation on `data-expanded` close.
+- **Sheets, Drawers & Sidebar**: `Sheet` and `Drawer` lock backdrop scrim and panel at `200ms` (`cubic-bezier(0.22, 1, 0.36, 1)`), with solid opaque `SheetContent`; `Sidebar` uses `200ms` rail collapse with asymmetric label/badge fade choreography.
+- **Tabs, Segmented & Tables**: `Segmented` and `Tabs` indicators animate with composited `translate` (no layout-thrashing `left`/`width` transitions); `TableBody` delays refresh dimming (`opacity-50`) by `100ms` so fast refetches never flash.
+- **Charts & value bars**: all charts (`TimeSeries`, `SeriesChart`, `DonutChart`, `GaugeChart`, `Sparkline`) share `CHART_ANIMATION_EASING` (`cubic-bezier(0.22, 1, 0.36, 1)`, `400ms`) and `useChartAnimateOnce` (data-signature latch preventing parent re-render replays); `ChartTooltip` uses `120ms`; all value bars (`BarList`, `Meter`, `Progress`, `ShareBar`, `RankedList`) unify on `300ms` with the budget curve.
+- **Interactive controls**: `Button` uses tonal-only `:active` fills (`scale: none`) and `not-aria-disabled:` hover guards; text inputs and triggers share `150ms` color/border/ring transitions.
+- **Reduced motion (`prefers-reduced-motion: reduce`)**: collapses all transitions/animations and sets `transition-delay: 0s`, excluding `[data-slot="spinner"]` / `.animate-spin` (loading indicators stay legible) and browser autofill animations, while preserving `animate-skeleton-in`'s `150ms` reveal delay (warm routes still never flash).
 
 ---
 

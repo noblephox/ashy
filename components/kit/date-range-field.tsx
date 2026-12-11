@@ -7,7 +7,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react"
-import { CalendarIcon, ChevronDownIcon, XIcon } from "lucide-react"
+import { CalendarIcon, ChevronDownIcon } from "lucide-react"
 import type { DateRange } from "react-day-picker"
 
 import {
@@ -31,6 +31,7 @@ import {
 } from "@/components/kit/date-field-days"
 import { filterTriggerClass, useFilterField } from "@/components/kit/filter-context"
 import { formBarPadding } from "@/components/kit/form-bar"
+import { ClearButton } from "@/components/kit/search-input"
 import { useNow } from "@/components/kit/ashy-context"
 import type { CalendarQuickAction } from "@/components/kit/unified-date-calendar"
 import { Button } from "@/components/ui/button"
@@ -39,7 +40,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
-import { kitConfig } from "@/kit.config"
+import { day as formatDayLabel } from "@/lib/format"
 import { TOUCH_CLEAR, TOUCH_FIELD } from "@/lib/touch-field"
 import { cn } from "@/lib/utils"
 
@@ -63,31 +64,24 @@ function localTodayIso(): string {
   return formatDay(new Date(now.getFullYear(), now.getMonth(), now.getDate()))
 }
 
-/** Smart compact range label ("Nov 10 – 18, 2026", "Oct 28 – Nov 04, 2026"). */
+/** Smart compact day-first range label ("10–18 Nov 2026", "10 Nov – 05 Dec 2026"). */
 export function formatDateRange(fromIso: string, toIso: string): string {
-  const locale = kitConfig.numbers.locale || "en-US"
   const rawFrom = parseDay(fromIso)
   const rawTo = parseDay(toIso)
   if (!rawFrom) return ""
-  const pad2 = (n: number) => String(n).padStart(2, "0")
-  const full = (d: Date) =>
-    d.toLocaleDateString(locale, {
-      month: "short",
-      day: "2-digit",
-      year: "numeric",
-    })
-  if (!rawTo || fromIso === toIso) return full(rawFrom)
-  const [from, to] = rawFrom <= rawTo ? [rawFrom, rawTo] : [rawTo, rawFrom]
+  if (!rawTo || fromIso === toIso) return formatDayLabel(fromIso)
+  const [from, to, aIso, bIso] =
+    rawFrom <= rawTo
+      ? [rawFrom, rawTo, fromIso, toIso]
+      : [rawTo, rawFrom, toIso, fromIso]
   if (from.getFullYear() === to.getFullYear()) {
     if (from.getMonth() === to.getMonth()) {
-      const month = from.toLocaleDateString(locale, { month: "short" })
-      return `${month} ${pad2(from.getDate())} – ${pad2(to.getDate())}, ${from.getFullYear()}`
+      const pad2 = (n: number) => String(n).padStart(2, "0")
+      return `${pad2(from.getDate())}–${formatDayLabel(bIso)}`
     }
-    const md = (d: Date) =>
-      d.toLocaleDateString(locale, { month: "short", day: "2-digit" })
-    return `${md(from)} – ${md(to)}, ${from.getFullYear()}`
+    return `${formatDayLabel(aIso, bIso)} – ${formatDayLabel(bIso)}`
   }
-  return `${full(from)} – ${full(to)}`
+  return `${formatDayLabel(aIso)} – ${formatDayLabel(bIso)}`
 }
 
 /**
@@ -317,10 +311,12 @@ export function DateRangeField({
           onPointerEnter={() => void loadUnifiedCalendar()}
           onFocus={() => void loadUnifiedCalendar()}
           className={cn(
-            "justify-start gap-2 text-sm font-normal tabular-nums",
+            "justify-start gap-2 border-input text-sm font-normal tabular-nums disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 dark:disabled:bg-input/80",
+            !field &&
+              "in-data-[slot=field]:bg-transparent dark:in-data-[slot=field]:bg-input/30",
             !field && size === "default" && TOUCH_FIELD,
             effectiveClearable ? "w-full min-w-0" : "w-auto",
-            showTriggerClear && "pr-8",
+            showTriggerClear ? "pr-8" : !field && "pr-2",
             !effectiveClearable && !field && DATE_FIELD_CAP,
             !effectiveClearable && className,
             filterTriggerClass(field),
@@ -329,14 +325,10 @@ export function DateRangeField({
         />
       }
     >
-      {field ? (
-        <CalendarIcon
-          className="size-3.5 shrink-0 text-muted-foreground"
-          aria-hidden="true"
-        />
-      ) : (
-        <CalendarIcon data-icon="inline-start" aria-hidden="true" />
-      )}
+      <CalendarIcon
+        className="size-3.5 shrink-0 text-muted-foreground"
+        aria-hidden="true"
+      />
       {field ? (
         <span className="min-w-0 flex-1 truncate text-left">
           {display || field.label}
@@ -344,18 +336,18 @@ export function DateRangeField({
       ) : (
         <span
           className={cn(
-            "truncate text-left",
+            "min-w-0 truncate text-left",
             !display && "text-muted-foreground"
           )}
         >
           {display || placeholder}
         </span>
       )}
-      {/* In a FilterField it opens like the selects beside it (last child:
-          the field's × hides it). */}
-      {field ? (
+      {/* Trailing chevron matches SelectField/MultiSelect; hidden when the inline ×
+          shows (and in a FilterField, last child is hidden by the pill's ×). */}
+      {!showTriggerClear ? (
         <ChevronDownIcon
-          className="ml-auto size-4 text-muted-foreground"
+          className="ml-auto size-4 shrink-0 text-muted-foreground"
           aria-hidden="true"
         />
       ) : null}
@@ -391,15 +383,14 @@ export function DateRangeField({
           className={cn(
             "relative inline-flex w-auto items-center text-sm",
             // Its cap is in characters of the text it holds.
-            "in-data-[slot=field]:pointer-coarse:text-base",
+            "in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base",
             DATE_FIELD_CAP,
             className
           )}
         >
           {triggerEl}
           {showTriggerClear ? (
-            <button
-              type="button"
+            <ClearButton
               aria-label={ariaLabel ? `Clear ${ariaLabel}` : "Clear date range"}
               onClick={() => {
                 setDraft(undefined)
@@ -408,12 +399,10 @@ export function DateRangeField({
                 triggerRef.current?.focus()
               }}
               className={cn(
-                "absolute right-[3px] inline-flex size-6 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                TOUCH_CLEAR
+                "absolute right-[3px]",
+                size === "default" && TOUCH_CLEAR
               )}
-            >
-              <XIcon className="size-3.5" aria-hidden="true" />
-            </button>
+            />
           ) : null}
         </div>
       ) : (

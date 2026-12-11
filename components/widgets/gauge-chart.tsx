@@ -9,7 +9,15 @@ import {
   RadialBarChart,
 } from "recharts"
 
-import { ChartContainer, type ChartConfig } from "@/components/ui/chart"
+import {
+  CHART_ANIMATION_DURATION,
+  CHART_ANIMATION_EASING,
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  useChartAnimateOnce,
+  type ChartConfig,
+} from "@/components/ui/chart"
 import {
   chartColor,
   ChartKey,
@@ -18,8 +26,11 @@ import {
 } from "@/components/widgets/chart-card"
 import { ringFigure } from "@/components/widgets/donut-chart"
 import { useReducedMotion } from "@/components/widgets/sparkline"
-import { compact } from "@/lib/format"
+import { compact, percent } from "@/lib/format"
 import { cn } from "@/lib/utils"
+
+const EMPTY_ROW = [{ none: 1 }]
+const INITIAL_DIMENSION = { width: 320, height: 176 }
 
 /**
  * A total split into a few states, as a half ring (the donut's chunks): the total in the middle,
@@ -46,10 +57,13 @@ export function GaugeChart({
   const total = parts.reduce((sum, part) => sum + part.value, 0)
   const rows = useMemo(
     () =>
-      parts.map((part, index) => ({
-        ...part,
-        fill: part.color ?? chartColor(index),
-      })),
+      parts
+        // Coloured first, so a part keeps its colour when another is empty.
+        .map((part, index) => ({
+          ...part,
+          fill: part.color ?? chartColor(index),
+        }))
+        .filter((part) => part.value > 0),
     [parts]
   )
   const config = useMemo<ChartConfig>(
@@ -60,9 +74,17 @@ export function GaugeChart({
     [rows]
   )
   const row = useMemo(
-    () => [Object.fromEntries(rows.map((r) => [r.key, r.value]))],
+    () =>
+      rows.length
+        ? [Object.fromEntries(rows.map((r) => [r.key, r.value]))]
+        : EMPTY_ROW,
     [rows]
   )
+  const signature = useMemo(
+    () => rows.map((r) => `${r.key}:${r.value}`).join("|"),
+    [rows]
+  )
+  const shouldAnimate = useChartAnimateOnce(signature, reduced)
   return (
     <figure
       data-slot="gauge-chart"
@@ -72,6 +94,7 @@ export function GaugeChart({
       <ChartContainer
         aria-hidden
         config={config}
+        initialDimension={INITIAL_DIMENSION}
         className="aspect-auto h-44 w-full"
       >
         <RadialBarChart
@@ -91,19 +114,48 @@ export function GaugeChart({
             tick={false}
             axisLine={false}
           />
-          {rows.map((part) => (
+          <ChartTooltip
+            cursor={false}
+            content={({ active, payload }) => (
+              <ChartTooltipContent
+                active={active && rows.length > 0}
+                hideLabel
+                className="min-w-40"
+                payload={payload?.map((item) => ({
+                  ...item,
+                  value:
+                    typeof item.value === "number"
+                      ? print(item.value)
+                      : item.value,
+                }))}
+              />
+            )}
+          />
+          {rows.length > 0 ? (
+            rows.map((part) => (
+              <RadialBar
+                key={part.key}
+                dataKey={part.key}
+                stackId="gauge"
+                fill={part.fill}
+                cornerRadius={6}
+                stroke="var(--card)"
+                strokeWidth={3}
+                isAnimationActive={shouldAnimate}
+                animationDuration={CHART_ANIMATION_DURATION}
+                animationEasing={CHART_ANIMATION_EASING}
+              />
+            ))
+          ) : (
             <RadialBar
-              key={part.key}
-              dataKey={part.key}
+              dataKey="none"
               stackId="gauge"
-              fill={part.fill}
+              fill="var(--muted)"
               cornerRadius={6}
-              stroke="var(--card)"
-              strokeWidth={3}
-              isAnimationActive={!reduced}
-              animationDuration={700}
+              stroke="none"
+              isAnimationActive={false}
             />
-          ))}
+          )}
           <PolarRadiusAxis tick={false} tickLine={false} axisLine={false}>
             <Label
               content={({ viewBox }) => {
@@ -139,6 +191,7 @@ export function GaugeChart({
           label: part.label,
           color: part.fill,
           value: print(part.value),
+          share: total ? percent(part.value / total, 0) : undefined,
         }))}
       />
     </figure>

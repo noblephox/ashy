@@ -10,7 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { readTokens, type Token } from "@/lib/tokens"
+import { readTokens, type Token } from "@/components/docs/tokens"
 
 export const metadata: Metadata = { title: "Color" }
 

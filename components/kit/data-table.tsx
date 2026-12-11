@@ -344,6 +344,8 @@ export type DataTableProps<TData extends RowData> = {
   rowHref?: (row: TData) => string
   /** Drawer/dialog row opener (accessible stretched `<button>` sibling to `rowHref`). */
   onRowOpen?: (row: TData) => void
+  /** Highlight the currently inspected row (matching `getRowId`). */
+  activeRowId?: string | null
   /** The row link/button's accessible name ("Open invoice 2041"); default "Open row". */
   rowLabel?: (row: TData) => string
   /** Handlers for each row, e.g. `rowMenuOpeners(...)`. */
@@ -413,6 +415,7 @@ function DataTableView<TData extends RowData>({
   loading = false,
   rowHref,
   onRowOpen,
+  activeRowId,
   rowLabel,
   rowEvents,
   fixedLayout,
@@ -754,6 +757,7 @@ function DataTableView<TData extends RowData>({
             </>
           )
         : null
+  const showHeader = (loading && rows.length === 0) || rows.length > 0
   const showView =
     rows.length > 0 || loading || inSelectMode || steady
 
@@ -871,92 +875,94 @@ function DataTableView<TData extends RowData>({
             useFixedLayout && "table-fixed"
           )}
         >
-          <TableHeader
-            onContextMenu={
-              columnsKey
-                ? (event) => {
-                    event.preventDefault()
-                    setHeaderMenu({ x: event.clientX, y: event.clientY })
-                  }
-                : undefined
-            }
-            onKeyDown={
-              columnsKey
-                ? (event) => {
-                    if (
-                      event.key !== "ContextMenu" &&
-                      !(event.key === "F10" && event.shiftKey)
-                    ) {
-                      return
+          {showHeader ? (
+            <TableHeader
+              onContextMenu={
+                columnsKey
+                  ? (event) => {
+                      event.preventDefault()
+                      setHeaderMenu({ x: event.clientX, y: event.clientY })
                     }
-                    event.preventDefault()
-                    const target =
-                      event.target instanceof HTMLElement
-                        ? event.target
-                        : event.currentTarget
-                    openColumnsAtElement(target)
-                  }
-                : undefined
-            }
-          >
-            {table.getHeaderGroups().map((group) => (
-              <TableRow key={group.id}>
-                {showSelect && selection ? (
-                  <SelectHead />
-                ) : null}
-                {group.headers.map((header) => {
-                  const meta = header.column.columnDef.meta
-                  // A group's head spans the columns of it that fit.
-                  const colSpan = header
-                    .getLeafHeaders()
-                    .filter(
-                      (leaf) => !leaf.subHeaders.length && fits(leaf.column.id)
-                    ).length
-                  if (colSpan === 0) return null
-                  const headStyle =
-                    !useFixedLayout && !header.isPlaceholder && colSpan === 1
-                      ? columnHeadStyle(meta ?? {}, budget.rootFontPx)
-                      : undefined
-                  return (
-                    <SortHead
-                      key={header.id}
-                      colId={header.column.id}
-                      style={headStyle}
-                      sorted={header.column.getIsSorted()}
-                      align={meta?.align}
-                      className={tableHeadClass({
-                        ...(meta ?? {}),
-                        omitPriority: budget.measured,
-                      })}
-                      colSpan={colSpan > 1 ? colSpan : undefined}
-                      onSort={
-                        !header.isPlaceholder && header.column.getCanSort()
-                          ? header.column.getToggleSortingHandler()
-                          : undefined
+                  : undefined
+              }
+              onKeyDown={
+                columnsKey
+                  ? (event) => {
+                      if (
+                        event.key !== "ContextMenu" &&
+                        !(event.key === "F10" && event.shiftKey)
+                      ) {
+                        return
                       }
-                    >
-                      {header.isPlaceholder ? null : (
-                        <ColumnSlot
-                          render={header.column.columnDef.header}
-                          context={header.getContext()}
-                        />
-                      )}
-                    </SortHead>
-                  )
-                })}
-              </TableRow>
-            ))}
-          </TableHeader>
+                      event.preventDefault()
+                      const target =
+                        event.target instanceof HTMLElement
+                          ? event.target
+                          : event.currentTarget
+                      openColumnsAtElement(target)
+                    }
+                  : undefined
+              }
+            >
+              {table.getHeaderGroups().map((group) => (
+                <TableRow key={group.id}>
+                  {showSelect && selection ? (
+                    <SelectHead />
+                  ) : null}
+                  {group.headers.map((header) => {
+                    const meta = header.column.columnDef.meta
+                    // A group's head spans the columns of it that fit.
+                    const colSpan = header
+                      .getLeafHeaders()
+                      .filter(
+                        (leaf) => !leaf.subHeaders.length && fits(leaf.column.id)
+                      ).length
+                    if (colSpan === 0) return null
+                    const headStyle =
+                      !useFixedLayout && !header.isPlaceholder && colSpan === 1
+                        ? columnHeadStyle(meta ?? {}, budget.rootFontPx)
+                        : undefined
+                    return (
+                      <SortHead
+                        key={header.id}
+                        colId={header.column.id}
+                        style={headStyle}
+                        sorted={header.column.getIsSorted()}
+                        align={meta?.align}
+                        className={tableHeadClass({
+                          ...(meta ?? {}),
+                          omitPriority: budget.measured,
+                        })}
+                        colSpan={colSpan > 1 ? colSpan : undefined}
+                        onSort={
+                          !header.isPlaceholder && header.column.getCanSort()
+                            ? header.column.getToggleSortingHandler()
+                            : undefined
+                        }
+                      >
+                        {header.isPlaceholder ? null : (
+                          <ColumnSlot
+                            render={header.column.columnDef.header}
+                            context={header.getContext()}
+                          />
+                        )}
+                      </SortHead>
+                    )
+                  })}
+                </TableRow>
+              ))}
+            </TableHeader>
+          ) : null}
           <TableBody
             {...cutTextTitles}
             className={cn(
-              "transition-opacity",
-              loading && rows.length > 0 && "opacity-50"
+              "transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+              loading && rows.length > 0 ? "opacity-50 delay-100" : "delay-0"
             )}
           >
             {loading && rows.length === 0 ? (
               Array.from({ length: Math.min(safePageSize, 6) }, (_, index) => (
-                <TableRow key={index}>
+                <TableRow key={index} className="animate-skeleton-in">
                   <TableCell colSpan={span}>
                     <Skeleton className="h-6 w-full" />
                   </TableCell>
@@ -986,6 +992,7 @@ function DataTableView<TData extends RowData>({
                   ? safeHref(rowHref(row.original))
                   : undefined
                 const interactive = Boolean(inSelectMode || href || onRowOpen)
+                const isActive = activeRowId != null && row.id === activeRowId
                 return (
                   <RowSelectContext
                     key={row.id}
@@ -1003,7 +1010,11 @@ function DataTableView<TData extends RowData>({
                       onKeyDown={(event) =>
                         handleRowKeyDown(event, row.original, row.id)
                       }
-                      className={cn(interactive && "row-host")}
+                      className={cn(
+                        interactive && "row-host",
+                        "transition-[background-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] [&>td:first-child]:transition-[box-shadow] [&>td:first-child]:duration-150 [&>td:first-child]:ease-[cubic-bezier(0.22,1,0.36,1)] data-[active=true]:bg-table-tint data-[active=true]:[&>td:first-child]:shadow-[inset_2px_0_0_var(--primary)]"
+                      )}
+                      data-active={isActive ? "true" : undefined}
                       data-state={
                         selection?.isSelected(row.id) ? "selected" : undefined
                       }
@@ -1026,17 +1037,17 @@ function DataTableView<TData extends RowData>({
                           ) : (
                             <ColumnSlot render={def} context={cell.getContext()} />
                           )
-                        // The menu cell goes inert as a whole: a wrapper would
-                        // remount the RowMenu that has just been used to enter
-                        // Select Mode, mid-close.
-                        const inertCell =
-                          inSelectMode &&
-                          meta?.cellKind === "menu" &&
-                          at !== linkAt
+                        // Apply inert directly to non-link cells and keep a
+                        // persistent element tree for the link cell so toggling
+                        // Select Mode never unmounts or remounts cell subtrees.
+                        const inertCell = inSelectMode && at !== linkAt
+                        const canToggleSelect = Boolean(
+                          selection && selectionMode === "toggle"
+                        )
                         const rendered = meta?.wrap ? (
                           <div
                             data-cell-wrap={meta.wrap}
-                            inert={inSelectMode || undefined}
+                            inert={(inSelectMode && at === linkAt) || undefined}
                             className={cn(
                               "min-w-0",
                               columnWrapContentClass(meta.wrap)
@@ -1044,8 +1055,11 @@ function DataTableView<TData extends RowData>({
                           >
                             {content}
                           </div>
-                        ) : inSelectMode && !inertCell ? (
-                          <div inert className="contents">
+                        ) : at === linkAt && canToggleSelect ? (
+                          <div
+                            inert={inSelectMode || undefined}
+                            className="contents"
+                          >
                             {content}
                           </div>
                         ) : (
@@ -1096,6 +1110,7 @@ function DataTableView<TData extends RowData>({
                                 <RowAction
                                   onClick={() => onRowOpen(row.original)}
                                   label={rowLabel?.(row.original) ?? "Open row"}
+                                  current={isActive}
                                 />
                               ) : null
                             ) : null}

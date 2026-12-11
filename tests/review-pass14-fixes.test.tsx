@@ -81,7 +81,7 @@ describe("Pass #14 kit bug fixes (GEN-90..GEN-93)", () => {
     const factsList = container.querySelector('[data-slot="facts-list"]')
     expect(facts?.className).toContain("@container/facts")
     expect(factsList?.parentElement).toBe(facts)
-    expect(factsList?.className).toContain("@[768px]/facts:grid-flow-col")
+    expect(factsList?.className).toContain("@[48rem]/facts:grid-flow-col")
     expect(factsList?.className).not.toContain("lg:grid-flow-col")
 
     const dt = screen.getByText("Active series")
@@ -95,7 +95,7 @@ describe("Pass #14 kit bug fixes (GEN-90..GEN-93)", () => {
     const statGridList = container.querySelector('[data-slot="stat-grid-list"]')
     expect(statGrid?.className).toContain("@container/stats")
     expect(statGridList?.parentElement).toBe(statGrid)
-    expect(statGridList?.className).toContain("@[540px]/stats:grid-flow-col")
+    expect(statGridList?.className).toContain("@[48rem]/stats:grid-flow-col")
     expect(statGridList?.className).not.toContain("sm:grid-flow-col")
   })
 

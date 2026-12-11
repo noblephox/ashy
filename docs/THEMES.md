@@ -1,6 +1,6 @@
 # Theme Guidelines (Dynamic Shadcn OKLCH Themes)
 
-`panel` ships with first-class dynamic shadcn v4 theming: **12 distinct OKLCH themes** with whisper-thin shadcn-grade surface undertones (`C ≈ 0.002` light / `0.0035` dark) — orthogonal to **Light / Dark / System** color mode, persisted with zero flash of unstyled content (FOUC) and full per-request CSP nonce compliance.
+`ashy` ships with first-class dynamic shadcn v4 theming: **12 distinct OKLCH themes** with whisper-thin shadcn-grade surface undertones (`C ≈ 0.002` light / `0.0035` dark) — orthogonal to **Light / Dark / System** color mode, persisted with zero flash of unstyled content (FOUC) and full per-request CSP nonce compliance.
 
 ---
 
@@ -69,7 +69,7 @@ All **12 ready-to-use themes** are live-previewable side-by-side in both Light a
 | **`neutral`** *(default)* | Pure monochrome (`C=0`) | Charcoal / Off-white | Multi-hue spectrum |
 | **`taupe`** | Warm earthy taupe (`H=46–50`) | Espresso / Sand-bronze | Warm umber |
 | **`amber`** | Warm sand (`H=62–84`) | Golden amber (`H=84`) | Honey & ochre |
-| **`orange`** | Warm apricot (`H=44–52`) | Burnt orange (`H=42`, gold `--warn`) | Tangerine & amber |
+| **`orange`** | Warm apricot (`H=44–52`) | Burnt orange (`H=42`) | Tangerine & amber |
 | **`rose`** | Soft blush (`H=12–14`) | Crimson rose (`H=16`) | Rose & coral |
 | **`pink`** | Soft petal (`H=336`) | Vivid magenta-pink (`H=338`) | Pink & berry |
 | **`violet`** | Soft lavender (`H=296`) | Electric violet (`H=294`) | Violet & orchid |
@@ -115,9 +115,9 @@ All **12 ready-to-use themes** are live-previewable side-by-side in both Light a
    ```
 2. **Register metadata in `lib/themes.ts`**: append `"ocean"` to `THEME_IDS` and its `{ id, label, description, surface, swatch }` entry to `THEMES`.
 3. **Optional custom fonts or radius**: override `--theme-font-sans`, `--theme-font-heading`, `--theme-font-mono`, or `--radius` inside `[data-theme="ocean"]`.
-4. **Verify**: run `npm test` (`tests/themes.test.tsx` validates every registered theme has both light and dark CSS blocks) and inspect `/foundations/themes` in both Light and Dark mode.
+4. **Verify**: run `npm test` (`tests/themes.test.tsx` validates every registered theme has both light and dark CSS blocks, and `tests/theme-colours.test.ts` checks chart-ink contrast and ensures no theme overrides status tones) and inspect `/foundations/themes` in both Light and Dark mode.
 
 ### Contrast Checklist for Custom Themes
 - `--primary-foreground` on `--primary`: **≥ 4.5:1** in both Light and Dark (also powers `Switch` thumb!).
 - `--muted-foreground` on `--muted` and `--card`: **≥ 4.5:1** (keep light `L ≤ 0.54`, dark `L ≥ 0.70`).
-- If `--primary` sits in the orange range (`H ≈ 30–55`), override `--warn` / `--warn-fg` / `--warn-bg` to a distinct yellow (`H ≈ 88–92`), as `orange` does.
+- **Never override semantic status tones** (`--ok*`, `--info*`, `--warn*`, `--danger*`) or `--chart-value` in theme blocks — status tones are owned by `app/kit.css` (identical in every theme) and `--chart-value` is derived automatically from `--chart-1` (enforced by `tests/theme-colours.test.ts`).

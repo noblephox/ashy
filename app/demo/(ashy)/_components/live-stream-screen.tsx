@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { GlobeIcon, RadioIcon, SignalIcon } from "lucide-react"
+import { GlobeIcon, PauseIcon, PlayIcon, RadioIcon, SignalIcon } from "lucide-react"
 
 import { fleetApi } from "@/app/demo/_lib/fleet-api"
 import { STREAM_TABLE_KEY } from "@/app/demo/_lib/fleet-entities"
@@ -20,10 +20,11 @@ import {
 import { CopyButton } from "@/components/kit/copy-button"
 import { type Columns, DataTable } from "@/components/kit/data-table"
 import { Definition, DefinitionList } from "@/components/kit/definition"
-import { FilterBar, FilterField } from "@/components/kit/filter-bar"
+import { FilterBar, Filtered, FilterField } from "@/components/kit/filter-bar"
 import { Freshness } from "@/components/kit/freshness"
 import { MainAside } from "@/components/kit/layout"
 import { MultiSelect } from "@/components/kit/multi-select"
+import { NameLine } from "@/components/kit/name-line"
 import { PageHeader } from "@/components/kit/page-header"
 import { SearchInput } from "@/components/kit/search-input"
 import { EmptyState, ErrorState, NoMatches } from "@/components/kit/states"
@@ -31,6 +32,7 @@ import { FIGURE } from "@/components/kit/stat"
 import { StatusBadge, statusOf } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   CodeBlock,
@@ -48,9 +50,10 @@ import {
   Waveform,
 } from "@/components/widgets/live"
 import { ShareBar } from "@/components/widgets/share-bar"
+import { useReducedMotion } from "@/components/widgets/sparkline"
 import { describeError } from "@/lib/api"
 import { facet, picksOf } from "@/lib/facets"
-import { formatNumber } from "@/lib/format"
+import { formatNumber, plural, withUnit } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 const telemetryRowId = (row: LiveTelemetryRow) => row.id
@@ -84,16 +87,16 @@ function LiveFigure({
   children: React.ReactNode
 }) {
   return (
-    <div className="flex min-w-0 items-end justify-between gap-6 p-4">
-      <div className="flex shrink-0 flex-col gap-3">
+    <div className="flex min-w-0 items-end justify-between gap-4 px-4 py-3">
+      <div className="flex shrink-0 flex-col gap-2">
         <div className="text-xs text-muted-foreground">{label}</div>
         <div className="flex items-baseline gap-1.5">
           <TickerNumber value={value} className={cn(FIGURE, "leading-none")} />
-          <span className="text-sm leading-none text-muted-foreground">
+          <span className="text-sm leading-none text-muted-foreground tabular-nums">
             {unit}
           </span>
         </div>
-        <div className="flex items-center gap-1 text-xs text-muted-foreground">
+        <div className="flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
           {caption}
         </div>
       </div>
@@ -143,15 +146,27 @@ export function LiveStreamScreen({
     }
   }, [])
 
+  const reducedMotion = useReducedMotion()
+  const [pausedOverride, setPausedOverride] = useState<boolean | null>(null)
+  const paused = pausedOverride ?? reducedMotion
+
   // The feed "arrives": a cursor walks the captured events, so the strip
   // above the table moves the way a live one would. It starts at zero, so
   // the server's paint and the first client paint agree.
   const [cursor, setCursor] = useState(0)
   useEffect(() => {
-    if (rows.length === 0) return
-    const timer = setInterval(() => setCursor((at) => at + 1), 1200)
+    if (paused || rows.length === 0) return
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        setCursor((at) => at + 1)
+      }
+    }, 1200)
     return () => clearInterval(timer)
-  }, [rows.length])
+  }, [paused, rows.length])
+  const maxLatency = useMemo(
+    () => Math.max(100, ...rows.map((row) => row.latencyMs)),
+    [rows]
+  )
   const live = useMemo(() => {
     const take = (count: number) =>
       Array.from(
@@ -204,13 +219,10 @@ export function LiveStreamScreen({
     )
   }, [rows, q, regions, severities])
 
-  const selected = useMemo(() => {
-    if (selectedId) {
-      const match = rows.find((r) => r.id === selectedId)
-      if (match) return match
-    }
-    return filtered[0] ?? null
-  }, [rows, filtered, selectedId])
+  const selected = useMemo(
+    () => filtered.find((r) => r.id === selectedId) ?? filtered[0] ?? null,
+    [filtered, selectedId]
+  )
 
   const columns = useMemo<Columns<LiveTelemetryRow>>(
     () => [
@@ -236,11 +248,7 @@ export function LiveStreamScreen({
           hideable: false,
           wrap: "truncate",
         },
-        cell: ({ row }) => (
-          <span className="font-mono text-xs font-medium">
-            {row.original.service}
-          </span>
-        ),
+        cell: ({ row }) => <NameLine mono>{row.original.service}</NameLine>,
       },
       {
         accessorKey: "traceId",
@@ -264,9 +272,7 @@ export function LiveStreamScreen({
           priority: 1,
           wrap: "truncate",
         },
-        cell: ({ row }) => (
-          <span className="text-xs">{row.original.message}</span>
-        ),
+        cell: ({ row }) => row.original.message,
       },
       {
         accessorKey: "region",
@@ -275,7 +281,7 @@ export function LiveStreamScreen({
           width: "w-24",
           priority: 4,
         },
-        cell: ({ row }) => <Tag>{row.original.region}</Tag>,
+        cell: ({ row }) => <Tag mono>{row.original.region}</Tag>,
       },
       {
         accessorKey: "code",
@@ -286,7 +292,7 @@ export function LiveStreamScreen({
           priority: 3,
         },
         cell: ({ row }) => (
-          <span className="font-mono text-xs">{row.original.code}</span>
+          <span className="font-mono">{row.original.code}</span>
         ),
       },
       {
@@ -297,7 +303,7 @@ export function LiveStreamScreen({
           align: "end",
           priority: 2,
         },
-        cell: ({ row }) => `${formatNumber(row.original.latencyMs)} ms`,
+        cell: ({ row }) => withUnit(row.original.latencyMs, "ms"),
       },
       {
         accessorKey: "at",
@@ -311,7 +317,7 @@ export function LiveStreamScreen({
           <Time
             iso={row.original.at}
             mode="slot"
-            className="text-xs text-muted-foreground"
+            className="text-muted-foreground"
           />
         ),
       },
@@ -389,6 +395,26 @@ export function LiveStreamScreen({
             onRefresh={() => void refresh()}
           />
         }
+        actions={
+          <Button
+            type="button"
+            variant="outline"
+            aria-pressed={paused}
+            onClick={() => setPausedOverride(!paused)}
+          >
+            {paused ? (
+              <>
+                <PlayIcon data-icon="inline-start" aria-hidden />
+                Resume
+              </>
+            ) : (
+              <>
+                <PauseIcon data-icon="inline-start" aria-hidden />
+                Pause
+              </>
+            )}
+          </Button>
+        }
       />
 
       {error ? (
@@ -404,10 +430,10 @@ export function LiveStreamScreen({
         <LiveFigure
           label="Warning or critical"
           value={live.noisy}
-          unit={`of ${live.total}`}
+          unit={`of ${formatNumber(live.total)}`}
           caption={
             <>
-              <LiveDot /> · Last {live.total} events
+              <LiveDot paused={paused} /> · Last {plural(live.total, "event")}
             </>
           }
         >
@@ -415,7 +441,7 @@ export function LiveStreamScreen({
             values={live.buckets}
             max={Math.max(4, ...live.buckets)}
             quietZero
-            summary={`Warning or critical events in each 8, over the last ${live.total}.`}
+            summary={`Warning or critical events in each 8, over the last ${formatNumber(live.total)}.`}
             className="h-14"
           />
         </LiveFigure>
@@ -423,11 +449,12 @@ export function LiveStreamScreen({
           label="Latency"
           value={live.now}
           unit="ms"
-          caption={`Last ${live.latency.length} events`}
+          caption={`Last ${plural(live.latency.length, "event")}`}
         >
           <Waveform
             values={live.latency}
-            summary={`Latency of the last ${live.latency.length} events.`}
+            domain={[0, maxLatency]}
+            summary={`Latency of the last ${plural(live.latency.length, "event")}.`}
             className="h-14"
           />
         </LiveFigure>
@@ -435,15 +462,18 @@ export function LiveStreamScreen({
           label="Events by level"
           value={live.normal}
           unit={LEVELS.ok.label.toLowerCase()}
-          caption={`Last ${live.total} events`}
+          caption={`Last ${plural(live.total, "event")}`}
         >
           <ShareBar
             summary={live.levels
-              .map((level) => `${LEVELS[level.severity].label} ${level.n}`)
+              .map(
+                (level) =>
+                  `${LEVELS[level.severity].label} ${formatNumber(level.n)}`
+              )
               .join(", ")}
             parts={live.levels.map((level) => ({
               key: level.severity,
-              label: `${LEVELS[level.severity].label} ${level.n}`,
+              label: `${LEVELS[level.severity].label} ${formatNumber(level.n)}`,
               share: level.n,
               color: levelColor(level.severity),
             }))}
@@ -453,30 +483,27 @@ export function LiveStreamScreen({
 
       {/* The filters run across both columns, so the table and the card
           beside it start level. */}
-      <div className="grid grid-cols-1 gap-2">
-        {filterBar}
+      <Filtered by={filterBar}>
         <MainAside
           width="md"
           label="Telemetry payload inspector"
           aside={
             <Card className="min-w-0">
-              <CardHeader className="flex flex-row items-center justify-between gap-2">
-                <CardTitle className="truncate">Payload inspector</CardTitle>
-                {selected ? (
-                  <CopyButton
-                    value={selected.payload}
-                    label="telemetry payload"
-                    size="icon-xs"
-                  />
-                ) : null}
+              <CardHeader>
+                <CardTitle as="h2" className="truncate">
+                  Payload inspector
+                </CardTitle>
               </CardHeader>
               <CardContent className="min-w-0">
                 {selected ? (
                   <div className="grid min-w-0 gap-4">
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div
+                      data-badge-size="regular"
+                      className="flex flex-wrap items-center gap-2"
+                    >
                       <StatusBadge look={statusOf(LEVELS, selected.severity)} />
-                      <Tag>{selected.region}</Tag>
-                      <Tag>HTTP {selected.code}</Tag>
+                      <Tag mono>{selected.region}</Tag>
+                      <Tag mono>HTTP {selected.code}</Tag>
                     </div>
 
                     <DefinitionList columns={1}>
@@ -487,7 +514,7 @@ export function LiveStreamScreen({
                         {selected.service}
                       </Definition>
                       <Definition label="Trace ID">
-                        <span className="inline-flex max-w-full items-center gap-1.5 font-mono text-xs">
+                        <span className="inline-flex max-w-full items-center gap-1.5 font-mono">
                           <span className="truncate">{selected.traceId}</span>
                           <CopyButton
                             value={selected.traceId}
@@ -496,8 +523,8 @@ export function LiveStreamScreen({
                           />
                         </span>
                       </Definition>
-                      <Definition label="Latency">
-                        {formatNumber(selected.latencyMs)} ms
+                      <Definition label="Latency" valueClassName="tabular-nums">
+                        {withUnit(selected.latencyMs, "ms")}
                       </Definition>
                       <Definition label="Captured">
                         <Time iso={selected.at} />
@@ -544,6 +571,7 @@ export function LiveStreamScreen({
             urlState
             getRowId={telemetryRowId}
             onRowOpen={(row) => setSelectedId(row.id)}
+            activeRowId={selected?.id ?? null}
             rowLabel={telemetryRowLabel}
             pageSize={20}
             columnsKey={STREAM_TABLE_KEY}
@@ -557,7 +585,7 @@ export function LiveStreamScreen({
             }
           />
         </MainAside>
-      </div>
+      </Filtered>
     </div>
   )
 }

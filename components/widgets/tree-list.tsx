@@ -3,8 +3,9 @@
 import { useMemo, useState } from "react"
 import { ChevronRightIcon } from "lucide-react"
 
-import { CutText } from "@/components/kit/cut-text"
+import { CutText, cutTextTitles } from "@/components/kit/cut-text"
 import { RowLink } from "@/components/kit/row-link"
+import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible"
 import { safeHref } from "@/lib/safe-href"
 import { cn } from "@/lib/utils"
 
@@ -84,7 +85,8 @@ export function TreeList({
     shown ? list.filter((node) => shown.has(node.key)) : list
   if (visible(roots).length === 0) return empty ? <>{empty}</> : null
   // While searching every branch on the path is open.
-  const isOpen = (key: string) => shown !== null || !closed.has(key)
+  const searching = shown !== null
+  const isOpen = (key: string) => searching || !closed.has(key)
 
   // The frame's corners: the first row and the last one shown.
   const firstKey = visible(roots)[0].key
@@ -105,7 +107,61 @@ export function TreeList({
           <li key={node.key}>
             <div
               data-slot="tree-row"
+              {...cutTextTitles}
               style={{ "--depth": depth } as React.CSSProperties}
+              onKeyDown={(event) => {
+                if (
+                  event.metaKey ||
+                  event.ctrlKey ||
+                  event.altKey ||
+                  (event.target as HTMLElement | null)?.closest(
+                    "input,textarea"
+                  )
+                ) {
+                  return
+                }
+                if (event.key === "ArrowRight") {
+                  if (kids.length === 0) return
+                  if (!open && !searching) {
+                    event.preventDefault()
+                    setClosed((current) => {
+                      const next = new Set(current)
+                      next.delete(node.key)
+                      return next
+                    })
+                  } else if (open) {
+                    const firstChildLink = event.currentTarget
+                      .closest("li")
+                      ?.querySelector<HTMLElement>(
+                        ':scope > [data-slot="collapsible"] > [data-slot="collapsible-content"] > div > ul > li > [data-slot="tree-row"] [data-row-link]'
+                      )
+                    if (firstChildLink) {
+                      event.preventDefault()
+                      firstChildLink.focus()
+                    }
+                  }
+                } else if (event.key === "ArrowLeft") {
+                  if (kids.length > 0 && open && !searching) {
+                    event.preventDefault()
+                    setClosed((current) => {
+                      const next = new Set(current)
+                      next.add(node.key)
+                      return next
+                    })
+                  } else if (node.parent) {
+                    const parentLink = event.currentTarget
+                      .closest("ul")
+                      ?.parentElement?.closest("li")
+                      ?.querySelector<HTMLElement>(
+                        ':scope > [data-slot="tree-row"] [data-row-link]'
+                      )
+                    if (parentLink) {
+                      event.preventDefault()
+                      parentLink.focus()
+                    }
+                  }
+                }
+              }}
               className={cn(
                 // The arrow's icon starts on the 16px line of a table's first
                 // cell; a level is 16px, 24px where there is room. The
@@ -124,23 +180,30 @@ export function TreeList({
               {kids.length > 0 ? (
                 <button
                   type="button"
+                  disabled={searching}
                   aria-expanded={open}
                   aria-label={`${open ? "Fold" : "Unfold"} ${node.title}`}
-                  onClick={() =>
+                  onClick={() => {
+                    if (searching) return
                     setClosed((current) => {
                       const next = new Set(current)
                       if (next.has(node.key)) next.delete(node.key)
                       else next.add(node.key)
                       return next
                     })
-                  }
+                  }}
                   // Above the row's link, so it folds instead of opening.
-                  className="relative z-[1] row-span-2 grid size-6 cursor-pointer place-items-center rounded-sm text-muted-foreground outline-none hover:bg-press hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                  className={cn(
+                    "relative z-[1] row-span-2 grid size-6 place-items-center rounded-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    searching
+                      ? "cursor-default opacity-40"
+                      : "cursor-pointer hover:bg-press hover:text-foreground"
+                  )}
                 >
                   <ChevronRightIcon
                     aria-hidden
                     className={cn(
-                      "size-4 transition-transform motion-reduce:transition-none",
+                      "size-4 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
                       open && "rotate-90"
                     )}
                   />
@@ -165,7 +228,11 @@ export function TreeList({
                 </div>
               ) : null}
             </div>
-            {kids.length > 0 && open ? branch(kids, depth + 1) : null}
+            {kids.length > 0 ? (
+              <Collapsible open={open}>
+                <CollapsibleContent>{branch(kids, depth + 1)}</CollapsibleContent>
+              </Collapsible>
+            ) : null}
           </li>
         )
       })}

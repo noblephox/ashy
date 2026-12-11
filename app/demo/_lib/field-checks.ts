@@ -60,7 +60,7 @@ export const policyIssue: Check<string> = (value) => {
 
 export const SETTINGS_CHECKS = {
   workspaceName: (value: string) => (value.trim() ? null : "Enter a name"),
-  refreshIntervalSec: between(5, 3600, "Enter 5 to 3,600 seconds"),
+  refreshIntervalSec: between(5, 3600, "Enter 5 to 3,600 s"),
   retentionDays: between(7, 365, "Enter 7 to 365 days"),
   exportBatchLimit: between(100, 10_000, "Enter 100 to 10,000 rows"),
   alertWebhook: (value: string) =>

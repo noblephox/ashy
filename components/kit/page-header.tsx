@@ -87,7 +87,7 @@ export function PageHeader({
       >
         <div
           className={cn(
-            "col-start-1 row-start-1 flex min-h-8 min-w-0 flex-wrap items-center gap-x-2",
+            "col-start-1 row-start-1 flex min-h-8 min-w-0 flex-wrap items-center gap-x-3",
             views ? "gap-y-2" : "gap-y-1"
           )}
         >
@@ -124,9 +124,7 @@ export function PageHeader({
           {liveLine ? (
             <div
               data-slot="page-status"
-              // Beside the title the line grows to the right: drop the
-              // width Freshness reserves for a right-aligned spot.
-              className="flex min-h-6 items-center pl-1 text-sm sm:[&>div>span:first-child]:min-w-0 sm:[&>div>span:first-child]:text-left"
+              className="flex min-h-6 items-center text-sm"
             >
               {liveLine}
             </div>
@@ -187,6 +185,7 @@ export function Section({
   id,
   title,
   description,
+  note,
   actions,
   children,
   className,
@@ -195,6 +194,8 @@ export function Section({
   id?: string
   title: string
   description?: React.ReactNode
+  /** Quiet metadata on the title row (count, cadence, range). */
+  note?: React.ReactNode
   actions?: React.ReactNode
   children: React.ReactNode
   className?: string
@@ -223,7 +224,7 @@ export function Section({
               (default, Segmented) actions both centre on it. */}
           <h2
             id={titleId}
-            className="font-heading text-base leading-8 font-semibold text-balance"
+            className="font-heading text-base leading-8 font-semibold tracking-tight text-balance"
           >
             {title}
           </h2>
@@ -233,7 +234,20 @@ export function Section({
             </p>
           ) : null}
         </div>
-        {actions ? (
+        {note && actions ? (
+          <div className="flex min-h-8 max-w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-2 sm:shrink-0">
+            <span className="text-xs leading-8 text-muted-foreground tabular-nums">
+              {note}
+            </span>
+            <div className="flex min-h-8 max-w-full min-w-0 flex-wrap items-center gap-2 sm:shrink-0">
+              {actions}
+            </div>
+          </div>
+        ) : note ? (
+          <span className="text-xs leading-8 text-muted-foreground tabular-nums sm:shrink-0">
+            {note}
+          </span>
+        ) : actions ? (
           <div className="flex min-h-8 max-w-full min-w-0 flex-wrap items-center gap-2 sm:shrink-0">
             {actions}
           </div>

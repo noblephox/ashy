@@ -7,6 +7,8 @@ import {
   filterTriggerClass,
   useFilterField,
 } from "@/components/kit/filter-context"
+import { formBarPadding } from "@/components/kit/form-bar"
+import { ClearButton } from "@/components/kit/search-input"
 import { Input } from "@/components/ui/input"
 import {
   Popover,
@@ -119,7 +121,18 @@ export function SelectField<V extends string = string>({
 
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState("")
+  const [collisionPadding, setCollisionPadding] = useState({
+    top: 8,
+    right: 8,
+    bottom: 8,
+    left: 8,
+  })
+  const syncPadding = () => {
+    const pad = formBarPadding()
+    setCollisionPadding((prev) => (prev.bottom === pad.bottom ? prev : pad))
+  }
   const popupRef = useRef<HTMLDivElement>(null)
+  const searchInputRef = useRef<HTMLInputElement>(null)
   const listId = useId()
 
   const usePopoverMenu = Boolean(field) || options.length > searchAt
@@ -192,6 +205,7 @@ export function SelectField<V extends string = string>({
           open={open}
           onOpenChange={(next) => {
             if (disabled) return
+            if (next) syncPadding()
             setOpen(next)
           }}
           onOpenChangeComplete={(next) => {
@@ -212,13 +226,16 @@ export function SelectField<V extends string = string>({
             onKeyDown={(event) => {
               if (event.key === "ArrowDown" && !open && !disabled) {
                 event.preventDefault()
+                syncPadding()
                 setOpen(true)
               }
             }}
             className={cn(
-              "flex w-fit min-w-0 cursor-pointer items-center justify-between gap-1.5 rounded-lg border border-input bg-background py-0 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40",
+              "flex w-fit min-w-0 cursor-pointer items-center justify-between gap-1.5 rounded-lg border border-input bg-background py-0 pr-2 pl-2.5 text-sm whitespace-nowrap transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:bg-input/30 dark:hover:bg-input/50 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40",
+              !field && !active &&
+                "in-data-[slot=field]:bg-transparent dark:in-data-[slot=field]:bg-input/30",
               !field && [
-                "data-[size=default]:h-8 data-[size=sm]:h-7",
+                "data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)]",
                 TOUCH_SELECT,
               ],
               mono && "font-mono",
@@ -257,6 +274,7 @@ export function SelectField<V extends string = string>({
             ref={popupRef}
             align="start"
             sideOffset={6}
+            collisionPadding={collisionPadding}
             data-slot="select-content"
             initialFocus={
               showSearch
@@ -284,27 +302,43 @@ export function SelectField<V extends string = string>({
             onKeyDown={onKeyDown}
           >
             {showSearch ? (
-              <div className="relative px-0.5 pt-0.5 pb-1">
-                <SearchIcon
-                  className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
-                  aria-hidden
-                />
-                <Input
-                  // eslint-disable-next-line no-restricted-syntax -- SelectField internal filter
-                  type="search"
-                  // No intrinsic width: the list is sized by its options, not
-                  // by the browser's default 20-character input.
-                  size={1}
-                  autoFocus
-                  autoComplete="off"
-                  spellCheck={false}
-                  aria-label={`Search ${field?.label?.toLowerCase() ?? "options"}`}
-                  aria-controls={listId}
-                  placeholder={searchPlaceholder}
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  className="h-8 pl-8 text-base md:text-sm [&::-webkit-search-cancel-button]:hidden"
-                />
+              <div className="px-0.5 pt-0.5 pb-1">
+                <div className="relative">
+                  <SearchIcon
+                    className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
+                    aria-hidden
+                  />
+                  <Input
+                    ref={searchInputRef}
+                    // eslint-disable-next-line no-restricted-syntax -- SelectField internal filter
+                    type="search"
+                    // No intrinsic width: the list is sized by its options, not
+                    // by the browser's default 20-character input.
+                    size={1}
+                    autoFocus
+                    autoComplete="off"
+                    spellCheck={false}
+                    aria-label={`Search ${field?.label?.toLowerCase() ?? "options"}`}
+                    aria-controls={listId}
+                    placeholder={searchPlaceholder}
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    className={cn(
+                      "h-8 pl-8 text-sm pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden",
+                      query ? "pr-8" : "pr-2.5"
+                    )}
+                  />
+                  {query ? (
+                    <ClearButton
+                      aria-label="Clear search"
+                      onClick={() => {
+                        setQuery("")
+                        searchInputRef.current?.focus()
+                      }}
+                      className="absolute top-1/2 right-[3px] -translate-y-1/2"
+                    />
+                  ) : null}
+                </div>
               </div>
             ) : null}
 
@@ -340,7 +374,7 @@ export function SelectField<V extends string = string>({
                             setOpen(false)
                           }}
                           className={cn(
-                            "flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm leading-5 transition-colors outline-none select-none hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-45",
+                            "flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm leading-5 transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-45",
                             mono && "font-mono text-xs",
                             selected && "bg-accent/60 text-accent-foreground"
                           )}
@@ -378,7 +412,7 @@ export function SelectField<V extends string = string>({
               </ul>
               {filtered.length === 0 ? (
                 <p className="px-2 py-2 text-center text-xs text-muted-foreground">
-                  No matches.
+                  No matches
                 </p>
               ) : null}
             </WidgetScroll>
@@ -393,6 +427,9 @@ export function SelectField<V extends string = string>({
       value={value}
       onValueChange={(next) => {
         if (next !== null) onValueChange(next)
+      }}
+      onOpenChange={(next) => {
+        if (next) syncPadding()
       }}
       disabled={disabled}
       name={name}
@@ -438,6 +475,7 @@ export function SelectField<V extends string = string>({
       </SelectTrigger>
       <SelectContent
         align="start"
+        collisionPadding={collisionPadding}
         className={cn(
           "w-max max-w-[min(30rem,calc(100vw-2rem))] min-w-(--anchor-width)",
           popupClassName

@@ -41,6 +41,7 @@ const CUSTOMIZABLE_SET = new Set(CUSTOMIZABLE_FILES)
 export const KIT_DIRECTORIES = [
   "components/kit",
   "components/ui",
+  "components/widgets",
   "hooks",
   "lib",
   ".agents/skills/ashy",

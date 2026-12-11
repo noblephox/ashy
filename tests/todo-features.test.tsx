@@ -33,7 +33,6 @@ import { ListTable } from "@/components/kit/list-table"
 import { Meter, MeterStack } from "@/components/kit/meter"
 import { MultiSelect } from "@/components/kit/multi-select"
 import { NumberField } from "@/components/kit/number-field"
-import { OverflowRow } from "@/components/kit/overflow-row"
 import { Section } from "@/components/kit/page-header"
 import { Pager } from "@/components/kit/pager"
 import { SearchInput } from "@/components/kit/search-input"
@@ -168,16 +167,16 @@ describe("Meter variant='inline' & MeterStack", () => {
 
 describe("DateField clearable & DateRangeField", () => {
   it("formats smart ranges compactly and normalizes inverted ranges", () => {
-    expect(formatDateRange("2026-11-10", "2026-11-18")).toBe("Nov 10 – 18, 2026")
-    expect(formatDateRange("2026-11-18", "2026-11-10")).toBe("Nov 10 – 18, 2026")
+    expect(formatDateRange("2026-11-10", "2026-11-18")).toBe("10–18 Nov 2026")
+    expect(formatDateRange("2026-11-18", "2026-11-10")).toBe("10–18 Nov 2026")
     expect(formatDateRange("2026-10-28", "2026-11-04")).toBe(
-      "Oct 28 – Nov 04, 2026"
+      "28 Oct – 04 Nov 2026"
     )
     expect(formatDateRange("2026-12-28", "2027-01-04")).toBe(
-      "Dec 28, 2026 – Jan 04, 2027"
+      "28 Dec 2026 – 04 Jan 2027"
     )
     expect(formatDateRange("2026-12-04", "2026-12-05")).toBe(
-      "Dec 04 – 05, 2026"
+      "04–05 Dec 2026"
     )
   })
 
@@ -192,7 +191,7 @@ describe("DateField clearable & DateRangeField", () => {
         onChange={onChange}
       />
     )
-    const trigger = screen.getByRole("button", { name: "Due: Nov 18, 2026" })
+    const trigger = screen.getByRole("button", { name: "Due: 18 Nov 2026" })
     const clearBtn = screen.getByRole("button", { name: "Clear Due" })
     expect(clearBtn.parentElement?.tagName).toBe("DIV")
     expect(clearBtn).toHaveClass("size-6")
@@ -212,7 +211,7 @@ describe("DateField clearable & DateRangeField", () => {
       />
     )
     const trigger = screen.getByRole("button", {
-      name: "Window: Nov 10 – 18, 2026",
+      name: "Window: 10–18 Nov 2026",
     })
     expect(trigger).toBeInTheDocument()
 
@@ -253,7 +252,7 @@ describe("DateField clearable & DateRangeField", () => {
       />
     )
     fireEvent.click(
-      screen.getByRole("button", { name: "Window: Nov 18, 2026" })
+      screen.getByRole("button", { name: "Window: 18 Nov 2026" })
     )
     const day18 = await waitFor(
       () => {
@@ -388,11 +387,11 @@ describe("DateField clearable & DateRangeField", () => {
       screen.queryByRole("button", { name: "Clear Required range" })
     ).toBeNull()
     const requiredDateTrigger = screen.getByRole("button", {
-      name: "Required date: Nov 18, 2026",
+      name: "Required date: 18 Nov 2026",
     })
     expect(requiredDateTrigger).toHaveAttribute("data-slot", "date-field")
     const requiredRangeTrigger = screen.getByRole("button", {
-      name: "Required range: Nov 10 – 18, 2026",
+      name: "Required range: 10–18 Nov 2026",
     })
     expect(requiredRangeTrigger).toHaveAttribute("data-slot", "date-range-field")
     expect(container.querySelectorAll('[data-slot="date-field"]')).toHaveLength(2)
@@ -402,77 +401,16 @@ describe("DateField clearable & DateRangeField", () => {
 
     // GEN-103: Active FilterField date controls announce both filter label and picked value.
     const ffDateBtn = document.getElementById("ff-date")!
-    expect(ffDateBtn).toHaveAttribute("aria-label", "Due: Nov 18, 2026")
+    expect(ffDateBtn).toHaveAttribute("aria-label", "Due: 18 Nov 2026")
     expect(ffDateBtn).not.toHaveAttribute("aria-labelledby")
     const ffRangeBtn = document.getElementById("ff-range")!
-    expect(ffRangeBtn).toHaveAttribute("aria-label", "Date: Nov 10 – 18, 2026")
+    expect(ffRangeBtn).toHaveAttribute("aria-label", "Date: 10–18 Nov 2026")
     expect(ffRangeBtn).not.toHaveAttribute("aria-labelledby")
 
     // Inactive FilterField keeps aria-labelledby pointing at the filter label.
     const ffEmptyBtn = document.getElementById("ff-range-empty")!
     expect(ffEmptyBtn).toHaveAttribute("aria-labelledby", "ff-range-empty-label")
     expect(ffEmptyBtn).not.toHaveAttribute("aria-label")
-  })
-})
-
-describe("OverflowRow", () => {
-  it("collapses trailing items into More (+N) when width tightens", () => {
-    const origClientWidth = Object.getOwnPropertyDescriptor(
-      HTMLElement.prototype,
-      "clientWidth"
-    )
-    const origRect = HTMLElement.prototype.getBoundingClientRect
-    Object.defineProperty(HTMLElement.prototype, "clientWidth", {
-      configurable: true,
-      get() {
-        return this.dataset?.slot === "overflow-row" ? 368 : 120
-      },
-    })
-    HTMLElement.prototype.getBoundingClientRect = function () {
-      const w =
-        this.dataset?.overflowItem !== undefined
-          ? 120
-          : this.dataset?.slot === "overflow-row-trigger"
-            ? 100
-            : 360
-      return {
-        width: w,
-        height: 32,
-        top: 0,
-        left: 0,
-        right: w,
-        bottom: 32,
-        x: 0,
-        y: 0,
-        toJSON: () => ({}),
-      }
-    }
-    try {
-      render(
-        <OverflowRow gap={8}>
-          <button type="button">Filter A</button>
-          <button type="button">Filter B</button>
-          <button type="button">Filter C</button>
-          <button type="button">Filter D</button>
-        </OverflowRow>
-      )
-      expect(screen.getByRole("button", { name: "Filter A" })).toBeInTheDocument()
-      expect(
-        screen.queryByRole("button", { name: "Filter D" })
-      ).not.toBeInTheDocument()
-      const more = screen.getByRole("button", { name: /More \(2 more\)/ })
-      fireEvent.click(more)
-      expect(screen.getByRole("button", { name: "Filter C" })).toBeInTheDocument()
-      expect(screen.getByRole("button", { name: "Filter D" })).toBeInTheDocument()
-    } finally {
-      if (origClientWidth)
-        Object.defineProperty(
-          HTMLElement.prototype,
-          "clientWidth",
-          origClientWidth
-        )
-      HTMLElement.prototype.getBoundingClientRect = origRect
-    }
   })
 })
 
@@ -712,11 +650,11 @@ describe("REVIEW.md Pass #10 structural fixes", () => {
     expect(msTrigger).not.toHaveAttribute("title")
 
     // 5. GEN-88 / TODO #1: Date controls are content-sized (w-auto, no fixed/min-w-36/40).
-    const dueTrigger = screen.getByRole("button", { name: "Due: Nov 18, 2026" })
+    const dueTrigger = screen.getByRole("button", { name: "Due: 18 Nov 2026" })
     expect(dueTrigger.closest('[data-slot="date-field"]')).toHaveClass("w-auto")
     expect(dueTrigger).not.toHaveClass("w-36", "min-w-36")
     const rangeTrigger = screen.getByRole("button", {
-      name: "Window: Nov 10 – 18, 2026",
+      name: "Window: 10–18 Nov 2026",
     })
     expect(rangeTrigger.closest('[data-slot="date-range-field"]')).toHaveClass(
       "w-auto"

@@ -13,6 +13,16 @@ export const FIGURE = "text-2xl font-medium tracking-tight tabular-nums"
 /** Starts with a digit, after a sign or a currency: "270 ms", "$1,240", "01:00". */
 const NUMERIC = /^[^\p{L}\d]*\d/u
 
+export type FigureTone = "default" | "ok" | "warn" | "danger" | "muted"
+
+const FIGURE_TONE: Record<FigureTone, string> = {
+  default: "",
+  ok: "text-ok-fg",
+  warn: "text-warn-fg",
+  danger: "text-danger-fg",
+  muted: "text-muted-foreground",
+}
+
 /**
  * The figure line of a strip's cell (Facts, Stat, KpiStripItem): the 14px
  * figure, then what is said about it at 12px on the same baseline. The note
@@ -23,11 +33,14 @@ const NUMERIC = /^[^\p{L}\d]*\d/u
 export function FigureLine({
   as: Line = "div",
   value,
+  tone = "default",
   change,
   note,
 }: {
   as?: "div" | "dd"
   value: React.ReactNode
+  /** Semantic color tone so colored strings keep primitive CutText + tabular-nums. */
+  tone?: FigureTone
   /** Between the two: a Delta. */
   change?: React.ReactNode
   note?: React.ReactNode
@@ -45,7 +58,8 @@ export function FigureLine({
           className={cn(
             DEFINITION_VALUE,
             "font-medium",
-            NUMERIC.test(String(value)) && "tabular-nums"
+            NUMERIC.test(String(value)) && "tabular-nums",
+            FIGURE_TONE[tone]
           )}
         >
           {value}
@@ -54,7 +68,8 @@ export function FigureLine({
         <span
           className={cn(
             DEFINITION_VALUE,
-            "flex flex-wrap items-center gap-1 font-medium"
+            "flex max-w-full flex-wrap items-center gap-1 font-medium",
+            FIGURE_TONE[tone]
           )}
         >
           {value}
@@ -78,6 +93,7 @@ export function FigureLine({
 export function Stat({
   label,
   value,
+  tone,
   hint,
   change,
   href: rawHref,
@@ -87,6 +103,7 @@ export function Stat({
 }: {
   label: string
   value: React.ReactNode
+  tone?: FigureTone
   /** A few words beside the value: a unit, a comparison. */
   hint?: React.ReactNode
   /** Between the two: a Delta. */
@@ -127,7 +144,7 @@ export function Stat({
       >
         {label}
       </CutText>
-      <FigureLine value={value} change={change} note={hint} />
+      <FigureLine value={value} tone={tone} change={change} note={hint} />
     </div>
   )
 }
@@ -135,7 +152,7 @@ export function Stat({
 /**
  * A strip of stats separated by hairlines rather than chopped into cards.
  * Children are <Stat>s; adapts to its own container (`@container/stats`):
- * two columns below 540px, one horizontal row from 540px up.
+ * two columns below 768px, one horizontal row from 768px up.
  */
 export function StatGrid({
   children,
@@ -151,7 +168,7 @@ export function StatGrid({
     >
       <div
         data-slot="stat-grid-list"
-        className="surface-divided grid-cols-2 *:bg-card *:px-4 *:py-3 [&>*:last-child:nth-child(odd)]:col-span-2 @[540px]/stats:auto-cols-fr @[540px]/stats:grid-flow-col @[540px]/stats:grid-cols-none @[540px]/stats:[&>*:last-child:nth-child(odd)]:col-span-1"
+        className="surface-divided grid-cols-2 *:bg-card *:px-4 *:py-3 [&>*:last-child:nth-child(odd)]:col-span-2 @[48rem]/stats:auto-cols-fr @[48rem]/stats:grid-flow-col @[48rem]/stats:grid-cols-none @[48rem]/stats:[&>*:last-child:nth-child(odd)]:col-span-1"
       >
         {children}
       </div>

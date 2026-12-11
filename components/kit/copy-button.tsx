@@ -5,6 +5,12 @@ import { CheckIcon, CopyIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { toast } from "@/components/ui/toast"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
+import { cn } from "@/lib/utils"
 
 /** Copies `value`; the icon turns into a check for 1.6s. */
 export function CopyButton({
@@ -47,19 +53,71 @@ export function CopyButton({
     timer.current = setTimeout(() => setCopied(false), 1600)
   }
 
+  const iconAttr = text ? "inline-start" : undefined
+  const button = (
+    <Button
+      variant={variant}
+      size={size ?? (text ? "sm" : "icon-sm")}
+      onClick={copy}
+      // Phones: a 40px hit area around the 28px button, same look.
+      className="relative max-sm:after:absolute max-sm:after:-inset-1.5"
+      aria-label={ariaLabel ?? (text ? undefined : `Copy ${label}`)}
+    >
+      <span
+        data-icon={iconAttr}
+        aria-hidden
+        className="inline-grid place-items-center"
+      >
+        <CopyIcon
+          className={cn(
+            "col-start-1 row-start-1 transition-[scale,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            copied ? "scale-50 opacity-0" : "scale-100 opacity-100"
+          )}
+        />
+        <CheckIcon
+          className={cn(
+            "col-start-1 row-start-1 text-ok transition-[scale,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            copied ? "scale-100 opacity-100" : "scale-50 opacity-0"
+          )}
+        />
+      </span>
+      {text ? (
+        <span className="inline-grid text-left">
+          <span
+            aria-hidden={copied || undefined}
+            className={cn(
+              "col-start-1 row-start-1 transition-[opacity,visibility] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+              copied && "invisible opacity-0"
+            )}
+          >
+            {text}
+          </span>
+          <span
+            aria-hidden={!copied || undefined}
+            className={cn(
+              "col-start-1 row-start-1 transition-[opacity,visibility] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+              !copied && "invisible opacity-0"
+            )}
+          >
+            Copied
+          </span>
+        </span>
+      ) : null}
+    </Button>
+  )
+
   return (
     <>
-      <Button
-        variant={variant}
-        size={size ?? (text ? "sm" : "icon-sm")}
-        onClick={copy}
-        // Phones: a 40px hit area around the 28px button, same look.
-        className="relative max-sm:after:absolute max-sm:after:-inset-1.5"
-        aria-label={ariaLabel ?? (text ? undefined : `Copy ${label}`)}
-      >
-        {copied ? <CheckIcon aria-hidden /> : <CopyIcon aria-hidden />}
-        {text ? (copied ? "Copied" : text) : null}
-      </Button>
+      {text ? (
+        button
+      ) : (
+        <Tooltip>
+          <TooltipTrigger render={button} />
+          <TooltipContent>
+            {copied ? "Copied" : `Copy ${label}`}
+          </TooltipContent>
+        </Tooltip>
+      )}
       {/* Outside the button: a labelled button’s contents are not read. */}
       <span className="sr-only" aria-live="polite">
         {copied ? `Copied ${label}` : ""}

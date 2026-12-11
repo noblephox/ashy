@@ -48,9 +48,10 @@ import {
   ItemTitle,
 } from "@/components/ui/item"
 import { Separator } from "@/components/ui/separator"
+import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { describeError } from "@/lib/api"
-import { DASH, formatNumber } from "@/lib/format"
+import { DASH, decimal, formatNumber, plural, withUnit } from "@/lib/format"
 
 const EVENT_DOT: Record<ItemEvent["kind"], string> = {
   ok: "bg-ok",
@@ -82,11 +83,11 @@ export function ItemDetailScreen({
 }) {
   const router = useRouter()
   const [item, setItem] = useState(initial)
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState<"pause" | "delete" | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
 
   async function togglePause() {
-    setBusy(true)
+    setBusy("pause")
     try {
       const next =
         item.status === "paused"
@@ -107,15 +108,14 @@ export function ItemDetailScreen({
         type: "error",
       })
     } finally {
-      setBusy(false)
+      setBusy(null)
     }
   }
 
   async function remove() {
-    setBusy(true)
+    setBusy("delete")
     try {
       await demoApi.deleteItem(item.id)
-      setConfirmDelete(false)
       toastUndo({
         title: `Deleted ${item.name}`,
         onUndo: async () => {
@@ -123,9 +123,9 @@ export function ItemDetailScreen({
           router.push(`/demo/items/${item.id}`)
         },
       })
-      router.push("/demo/items")
+      router.replace("/demo/items")
     } finally {
-      setBusy(false)
+      setBusy(null)
     }
   }
 
@@ -140,9 +140,9 @@ export function ItemDetailScreen({
         back={{ href: "/demo/items", label: "Items" }}
         meta={
           <>
-            <CopyButton value={item.name} label="name" size="icon-xs" />
             <StatusBadge look={statusOf(ITEM_STATUS, item.status)} />
             <Tag>{item.category}</Tag>
+            <CopyButton value={item.name} label="name" size="icon-xs" />
           </>
         }
         actions={
@@ -150,32 +150,45 @@ export function ItemDetailScreen({
             <Button
               type="button"
               variant="outline"
-              disabled={busy}
+              disabled={busy !== null}
+              focusableWhenDisabled
+              aria-busy={busy === "pause" || undefined}
               onClick={() => void togglePause()}
             >
-              {item.status === "paused" ? (
+              {busy === "pause" ? (
                 <>
-                  <PlayIcon aria-hidden />
+                  <Spinner data-icon="inline-start" aria-hidden />
+                  {item.status === "paused" ? "Resuming..." : "Pausing..."}
+                </>
+              ) : item.status === "paused" ? (
+                <>
+                  <PlayIcon data-icon="inline-start" aria-hidden />
                   Resume
                 </>
               ) : (
                 <>
-                  <PauseIcon aria-hidden />
+                  <PauseIcon data-icon="inline-start" aria-hidden />
                   Pause
                 </>
               )}
             </Button>
-            <LinkButton href={`/demo/items/${item.id}/edit`} variant="outline">
-              <PencilIcon aria-hidden />
+            <LinkButton href={`/demo/items/${item.id}/edit`} variant="default">
+              <PencilIcon data-icon="inline-start" aria-hidden />
               Edit
             </LinkButton>
             <Button
               type="button"
               variant="destructive"
-              disabled={busy}
+              disabled={busy !== null}
+              focusableWhenDisabled
+              aria-busy={busy === "delete" || undefined}
               onClick={() => setConfirmDelete(true)}
             >
-              <Trash2Icon aria-hidden />
+              {busy === "delete" ? (
+                <Spinner data-icon="inline-start" aria-hidden />
+              ) : (
+                <Trash2Icon data-icon="inline-start" aria-hidden />
+              )}
               Delete
             </Button>
           </>
@@ -191,9 +204,9 @@ export function ItemDetailScreen({
             },
             {
               label: "p95 latency",
-              value: `${formatNumber(item.latencyMs)} ms`,
+              value: withUnit(item.latencyMs, "ms"),
             },
-            { label: "Error rate", value: `${item.errorRate}%` },
+            { label: "Error rate", value: `${decimal(item.errorRate, 2)}%` },
             {
               label: "Updated",
               value: <Time iso={item.updatedAt} mode="ago" />,
@@ -203,94 +216,86 @@ export function ItemDetailScreen({
 
         <MainAside
           width="sm"
+          label="Item metadata"
           aside={
-            <CardStack>
-              <Card>
-                <CardHeader>
-                  <CardTitle>Metadata</CardTitle>
-                </CardHeader>
-                <CardContent className="grid gap-4">
-                  <DefinitionList columns={1}>
-                    <Definition
-                      label="ID"
-                      valueClassName="font-mono whitespace-nowrap"
-                    >
-                      {item.id}
-                    </Definition>
-                    <Definition label="Owner">
-                      <span className="inline-flex items-center gap-2">
-                        <Avatar size="sm">
-                          <AvatarFallback>
-                            {initials(item.owner)}
-                          </AvatarFallback>
-                        </Avatar>
-                        <span>{item.owner}</span>
+            <Card>
+              <CardHeader>
+                <CardTitle as="h2">Metadata</CardTitle>
+              </CardHeader>
+              <CardContent className="grid gap-4">
+                <DefinitionList columns={1}>
+                  <Definition
+                    label="ID"
+                    valueClassName="font-mono whitespace-nowrap"
+                  >
+                    {item.id}
+                  </Definition>
+                  <Definition label="Owner">
+                    <span className="inline-flex items-center gap-2">
+                      <Avatar size="sm">
+                        <AvatarFallback>
+                          {initials(item.owner)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <span>{item.owner}</span>
+                    </span>
+                  </Definition>
+                  <Definition label="Created">
+                    <Time iso={item.createdAt} />
+                  </Definition>
+                </DefinitionList>
+
+                <Separator />
+
+                <MeterStack>
+                  <Meter
+                    variant="inline"
+                    label="CPU"
+                    value={item.cpuPct}
+                    max={100}
+                    warnAt={0.75}
+                  />
+                  <Meter
+                    variant="inline"
+                    label="Memory"
+                    value={item.memPct}
+                    max={100}
+                    warnAt={0.8}
+                  />
+                </MeterStack>
+
+                {relatedRules.length > 0 ? (
+                  <>
+                    <Separator />
+                    <div className="grid gap-2">
+                      <span className="text-xs leading-4 text-muted-foreground">
+                        Attached rules
                       </span>
-                    </Definition>
-                    <Definition label="Created">
-                      <Time iso={item.createdAt} />
-                    </Definition>
-                  </DefinitionList>
-
-                  <Separator />
-
-                  <MeterStack>
-                    <Meter
-                      variant="inline"
-                      label="CPU"
-                      value={item.cpuPct}
-                      max={100}
-                      warnAt={0.75}
-                    />
-                    <Meter
-                      variant="inline"
-                      label="Mem"
-                      value={item.memPct}
-                      max={100}
-                      warnAt={0.8}
-                    />
-                  </MeterStack>
-
-                  {relatedRules.length > 0 ? (
-                    <>
-                      <Separator />
-                      <div className="grid gap-2">
-                        <span className="text-xs text-muted-foreground">
-                          Attached rules
-                        </span>
-                        <div className="flex flex-wrap gap-1.5">
-                          {relatedRules.map((rule) => (
-                            <demoEntities.Chip
-                              key={rule.id}
-                              to={{ kind: "rule", id: rule.id }}
-                            >
-                              {rule.name}
-                            </demoEntities.Chip>
-                          ))}
-                        </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {relatedRules.map((rule) => (
+                          <demoEntities.Chip
+                            key={rule.id}
+                            to={{ kind: "rule", id: rule.id }}
+                          >
+                            {rule.name}
+                          </demoEntities.Chip>
+                        ))}
                       </div>
-                    </>
-                  ) : null}
-                </CardContent>
-              </Card>
-            </CardStack>
+                    </div>
+                  </>
+                ) : null}
+              </CardContent>
+            </Card>
           }
         >
           <CardStack>
-            {/* Card 1: General & ownership (matches ItemFormScreen Card 1) */}
+            {/* Card 1: General (Name/Category live in header, Owner in aside) */}
             <Card>
               <CardHeader>
-                <CardTitle>General &amp; ownership</CardTitle>
+                <CardTitle as="h2">General</CardTitle>
               </CardHeader>
               <CardContent>
                 <DefinitionList columns={2}>
-                  <Definition label="Name" valueClassName="font-mono">
-                    {item.name}
-                  </Definition>
-                  <Definition label="Category">
-                    <Tag>{item.category}</Tag>
-                  </Definition>
-                  <Definition label="Owner">{item.owner}</Definition>
                   <Definition label="Tags" span>
                     {item.tags.length ? (
                       <div className="flex flex-wrap gap-1.5">
@@ -312,15 +317,15 @@ export function ItemDetailScreen({
             {/* Card 2: Runtime & scheduling (matches ItemFormScreen Card 2) */}
             <Card>
               <CardHeader>
-                <CardTitle>Runtime &amp; scheduling</CardTitle>
+                <CardTitle as="h2">Runtime &amp; scheduling</CardTitle>
               </CardHeader>
               <CardContent>
                 <DefinitionList columns={2}>
-                  <Definition label="Concurrency">
-                    {formatNumber(item.concurrency)} workers
+                  <Definition label="Concurrency" valueClassName="tabular-nums">
+                    {plural(item.concurrency, "worker")}
                   </Definition>
-                  <Definition label="Timeout">
-                    {formatNumber(item.timeoutMs)} ms
+                  <Definition label="Timeout" valueClassName="tabular-nums">
+                    {withUnit(item.timeoutMs, "ms")}
                   </Definition>
                   <Definition label="Sample rate">
                     <Meter
@@ -347,24 +352,30 @@ export function ItemDetailScreen({
             {/* Card 3: Credentials & JSON policy (strictly read-only in View mode) */}
             <Card>
               <CardHeader>
-                <CardTitle>Credentials &amp; JSON policy</CardTitle>
+                <CardTitle as="h2">Credentials &amp; JSON policy</CardTitle>
                 <CardAction>
-                  <CopyButton value={item.policyJson} label="JSON policy" />
+                  <CopyButton
+                    value={item.policyJson}
+                    label="JSON policy"
+                    text="Copy JSON"
+                    variant="outline"
+                    size="sm"
+                  />
                 </CardAction>
               </CardHeader>
               <CardContent className="grid gap-4">
                 <div className="grid gap-1.5">
-                  <span className="text-xs font-medium text-muted-foreground">
-                    Webhook signing secret
+                  <span className="text-xs leading-4 text-muted-foreground">
+                    Webhook secret
                   </span>
                   <SecretField
                     id="view-webhook-secret"
-                    label="Webhook signing secret"
+                    label="Webhook secret"
                     value={item.webhookSecret}
                   />
                 </div>
                 <div className="grid gap-1.5">
-                  <span className="text-xs font-medium text-muted-foreground">
+                  <span className="text-xs leading-4 text-muted-foreground">
                     Routing policy (read-only)
                   </span>
                   <CodeEditor
@@ -377,6 +388,13 @@ export function ItemDetailScreen({
                 </div>
                 <Disclosure summary="Runtime labels & checksums" meta="4 keys">
                   <KeyValueGrid
+                    order={["recordId", "category", "autoRetry", "checksum"]}
+                    labels={{
+                      recordId: "Record ID",
+                      category: "Category",
+                      autoRetry: "Auto-retry",
+                      checksum: "Checksum",
+                    }}
                     values={{
                       recordId: item.id,
                       category: item.category,
@@ -390,7 +408,7 @@ export function ItemDetailScreen({
 
             <Section
               title="Recent activity"
-              description={`${formatNumber(eventCount)} ${eventCount === 1 ? "event" : "events"}`}
+              note={plural(eventCount, "event")}
             >
               <CappedList<ItemEvent>
                 items={item.events}
@@ -398,7 +416,6 @@ export function ItemDetailScreen({
                 noun="events"
                 getKey={(ev) => ev.id}
                 aria-label="Recent events"
-                className="divide-y divide-border surface"
                 renderItem={(ev) => (
                   <Item size="sm" className="rounded-none border-0 px-4 py-3">
                     <ItemMedia>
@@ -411,9 +428,7 @@ export function ItemDetailScreen({
                       </Avatar>
                     </ItemMedia>
                     <ItemContent className="min-w-0">
-                      <ItemTitle className="font-normal">
-                        {ev.summary}
-                      </ItemTitle>
+                      <ItemTitle>{ev.summary}</ItemTitle>
                       <ItemDescription className="text-xs">
                         by {ev.actor}
                       </ItemDescription>
@@ -437,7 +452,12 @@ export function ItemDetailScreen({
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
         title={`Delete ${item.name}?`}
-        description="This removes the item from active workspace views."
+        description={
+          relatedRules.length > 0
+            ? `This removes the item from active workspace views and affects ${plural(relatedRules.length, "attached routing rule")} (${relatedRules.map((r) => r.name).join(", ")}).`
+            : "This removes the item from active workspace views."
+        }
+        typeToConfirm={relatedRules.length > 0 ? item.name : undefined}
         action="Delete"
         destructive
         onConfirm={remove}

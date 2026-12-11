@@ -1,4 +1,4 @@
-import { Stat } from "@/components/kit/stat"
+import { Stat, type FigureTone } from "@/components/kit/stat"
 import { Delta } from "@/components/widgets/delta"
 import type { KpiDelta } from "@/components/widgets/kpi-card"
 import { cn } from "@/lib/utils"
@@ -22,7 +22,7 @@ export function KpiStrip({
       data-slot="kpi-strip"
       className={cn("@container/strip min-w-0", className)}
     >
-      <div className="surface-divided grid-cols-2 @4xl/strip:auto-cols-fr @4xl/strip:grid-flow-col @4xl/strip:grid-cols-none [&>*:last-child:nth-child(odd)]:col-span-2 @4xl/strip:[&>*:last-child:nth-child(odd)]:col-span-1">
+      <div className="surface-divided grid-cols-2 @[48rem]/strip:auto-cols-fr @[48rem]/strip:grid-flow-col @[48rem]/strip:grid-cols-none [&>*:last-child:nth-child(odd)]:col-span-2 @[48rem]/strip:[&>*:last-child:nth-child(odd)]:col-span-1">
         {/* In two columns an odd last cell takes the whole row: no empty cell. */}
         {children}
       </div>
@@ -33,6 +33,7 @@ export function KpiStrip({
 export function KpiStripItem({
   label,
   value,
+  tone,
   delta,
   from,
   period,
@@ -42,6 +43,8 @@ export function KpiStripItem({
 }: {
   label: string
   value: React.ReactNode
+  /** Semantic color tone so colored strings keep primitive CutText + tabular-nums. */
+  tone?: FigureTone
   delta?: KpiDelta
   /** The previous figure: "from 207.3k". */
   from?: React.ReactNode
@@ -57,6 +60,7 @@ export function KpiStripItem({
       data-slot="kpi-strip-item"
       label={label}
       value={value}
+      tone={tone}
       change={
         delta ? <Delta {...delta} look="text" className="text-xs" /> : null
       }

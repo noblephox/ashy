@@ -1,11 +1,12 @@
 "use client"
 
-import { useCallback, useMemo } from "react"
+import { useCallback, useMemo, useState } from "react"
 import {
   CalendarClockIcon,
   DownloadIcon,
   GlobeIcon,
   ShapesIcon,
+  XIcon,
 } from "lucide-react"
 
 import {
@@ -20,7 +21,8 @@ import {
 } from "@/app/demo/_lib/fleet-types"
 import { CappedList } from "@/components/kit/capped-list"
 import { DataTable, type Columns } from "@/components/kit/data-table"
-import { FilterBar, FilterField } from "@/components/kit/filter-bar"
+import { FilterBar, FilterField, Filtered } from "@/components/kit/filter-bar"
+import { CardStack } from "@/components/kit/layout"
 import { MultiSelect } from "@/components/kit/multi-select"
 import { NameLine } from "@/components/kit/name-line"
 import { PageHeader } from "@/components/kit/page-header"
@@ -30,13 +32,14 @@ import { StatusBadge, statusOf } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { toast } from "@/components/ui/toast"
 import { useSearchState } from "@/hooks/use-search-state"
 import { facet, picksOf } from "@/lib/facets"
-import { dur, num, plural } from "@/lib/format"
+import { DASH, dur, num, plural } from "@/lib/format"
+import { ChartCard } from "@/components/widgets/chart-card"
 import { KpiStrip, KpiStripItem } from "@/components/widgets/kpi-strip"
+import { CARD_BLEED, CARD_INSET } from "@/components/widgets/ranked-list"
 import { cn } from "@/lib/utils"
 
 const SCHEDULE_FILTER_DEFAULTS = {
@@ -138,6 +141,10 @@ export function SchedulesScreen({
   initialPageSize?: number
 }) {
   const [params, setParams] = useSearchState(SCHEDULE_FILTER_DEFAULTS)
+  const [selectedSlot, setSelectedSlot] = useState<{
+    day: number
+    hour: number
+  } | null>(null)
 
   // The picture of the week first; the table is the last tab.
   const activeTab: "list" | "heatmap" | "upcoming" =
@@ -167,17 +174,23 @@ export function SchedulesScreen({
 
   const heatmapData = useMemo(() => {
     const grid = new Map<string, number>()
+    const slots = new Map<string, FleetSchedule[]>()
+    for (const s of filtered) {
+      if (!s.enabled) continue
+      for (const day of s.dayOfWeek) {
+        const key = `${day}:${s.hourUtc}`
+        const list = slots.get(key)
+        if (list) list.push(s)
+        else slots.set(key, [s])
+      }
+    }
     if (activeFilters === 0) {
       for (const cell of initial.heatmap) {
         grid.set(`${cell.day}:${cell.hour}`, cell.count)
       }
     } else {
-      for (const s of filtered) {
-        if (!s.enabled) continue
-        for (const day of s.dayOfWeek) {
-          const key = `${day}:${s.hourUtc}`
-          grid.set(key, (grid.get(key) ?? 0) + 1)
-        }
+      for (const [key, list] of slots) {
+        grid.set(key, list.length)
       }
     }
 
@@ -222,6 +235,7 @@ export function SchedulesScreen({
 
     return {
       grid,
+      slots,
       maxCount,
       totalWeeklyRuns,
       peakDay,
@@ -232,6 +246,12 @@ export function SchedulesScreen({
       busiestDayRuns,
     }
   }, [activeFilters, filtered, initial.heatmap])
+
+  const activeSlotSchedules = selectedSlot
+    ? (heatmapData.slots.get(`${selectedSlot.day}:${selectedSlot.hour}`) ?? [])
+    : []
+  const activeSlot =
+    selectedSlot && activeSlotSchedules.length > 0 ? selectedSlot : null
 
   const activeCount = useMemo(
     () => filtered.filter((s) => s.enabled).length,
@@ -323,7 +343,7 @@ export function SchedulesScreen({
       },
       {
         accessorKey: "lastStatus",
-        header: "Last status",
+        header: "Last level",
         meta: { width: "fit", priority: 1 },
         cell: ({ row }) => (
           <StatusBadge
@@ -343,7 +363,7 @@ export function SchedulesScreen({
               className="text-muted-foreground"
             />
           ) : (
-            <span className="text-muted-foreground">—</span>
+            <span className="text-muted-foreground">{DASH}</span>
           ),
       },
     ],
@@ -437,10 +457,8 @@ export function SchedulesScreen({
         }
       />
 
-      <div className="grid grid-cols-1 gap-2">
-        {/* They narrow every view, so they stand over all three. */}
-        {filterBar}
-
+      {/* They narrow every view, so they stand over all three. */}
+      <Filtered by={filterBar}>
         <TabsContent value="list">
           <DataTable<FleetSchedule>
             id="fleet-schedules-table"
@@ -457,54 +475,79 @@ export function SchedulesScreen({
               activeFilters > 0 ? (
                 <NoMatches what="schedules" />
               ) : (
-                "No schedules configured."
+                <EmptyState
+                  icon={CalendarClockIcon}
+                  title="No schedules configured"
+                  description="Configured cron jobs and their next run times will appear here."
+                />
               )
             }
           />
         </TabsContent>
 
         <TabsContent value="heatmap">
-          <div className="grid grid-cols-1 gap-2">
-            <KpiStrip>
-              <KpiStripItem
-                label="Active schedules"
-                value={num(activeCount)}
-                period={
-                  pausedCount > 0 ? `${num(pausedCount)} paused` : "All enabled"
-                }
+          {filtered.length === 0 ? (
+            activeFilters > 0 ? (
+              <NoMatches what="schedules" />
+            ) : (
+              <EmptyState
+                icon={CalendarClockIcon}
+                title="No schedules configured"
+                description="Configured cron jobs and their weekly run cadence will appear here."
               />
-              <KpiStripItem
-                label="Runs per week"
-                value={num(heatmapData.totalWeeklyRuns)}
-                period={`About ${num(Math.round(heatmapData.totalWeeklyRuns / 7))} a day`}
-              />
-              <KpiStripItem
-                label="Busiest hour (UTC)"
-                value={`${String(heatmapData.busiestHour).padStart(2, "0")}:00`}
-                period={`${plural(heatmapData.peakHourRuns, "run")} a week`}
-              />
-              <KpiStripItem
-                label="Most at once"
-                value={num(heatmapData.maxCount)}
-                period={
-                  heatmapData.maxCount > 0
-                    ? `${DAY_SHORT[heatmapData.peakDay]} ${String(heatmapData.peakHour).padStart(2, "0")}:00 UTC`
-                    : "No runs"
-                }
-              />
-            </KpiStrip>
+            )
+          ) : (
+            <CardStack>
+              <KpiStrip>
+                <KpiStripItem
+                  label="Active schedules"
+                  value={num(activeCount)}
+                  period={
+                    pausedCount > 0
+                      ? `${num(pausedCount)} paused`
+                      : "All enabled"
+                  }
+                />
+                <KpiStripItem
+                  label="Runs per week"
+                  value={num(heatmapData.totalWeeklyRuns)}
+                  period={`About ${num(Math.round(heatmapData.totalWeeklyRuns / 7))} a day`}
+                />
+                <KpiStripItem
+                  label="Busiest hour (UTC)"
+                  tone={heatmapData.peakHourRuns > 0 ? undefined : "muted"}
+                  value={
+                    heatmapData.peakHourRuns > 0
+                      ? `${String(heatmapData.busiestHour).padStart(2, "0")}:00`
+                      : DASH
+                  }
+                  period={
+                    heatmapData.peakHourRuns > 0
+                      ? `${plural(heatmapData.peakHourRuns, "run")} a week`
+                      : "No runs"
+                  }
+                />
+                <KpiStripItem
+                  label="Most at once"
+                  value={num(heatmapData.maxCount)}
+                  period={
+                    heatmapData.maxCount > 0
+                      ? `${DAY_SHORT[heatmapData.peakDay]} ${String(heatmapData.peakHour).padStart(2, "0")}:00 UTC`
+                      : "No runs"
+                  }
+                />
+              </KpiStrip>
 
-            <Card>
-              <CardHeader>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <CardTitle as="h2">Runs by hour (UTC)</CardTitle>
+              <ChartCard
+                title="Runs by hour (UTC)"
+                action={
                   <div
-                    className="flex items-center gap-1.5 text-xs text-muted-foreground"
+                    className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground"
                     aria-label="Runs in an hour, from none to the most"
                   >
                     <span>0</span>
                     <span
-                      className="size-3.5 rounded-xs border border-border bg-muted/40"
+                      className="size-3.5 rounded-xs bg-muted/40"
                       title="0 scheduled runs"
                     />
                     <span
@@ -513,11 +556,11 @@ export function SchedulesScreen({
                     />
                     <span
                       className={cn("size-3.5 rounded-xs", HEAT[1])}
-                      title="26-50% of the busiest hour"
+                      title="26–50% of the busiest hour"
                     />
                     <span
                       className={cn("size-3.5 rounded-xs", HEAT[2])}
-                      title="51-75% of the busiest hour"
+                      title="51–75% of the busiest hour"
                     />
                     <span
                       className={cn("size-3.5 rounded-xs", HEAT[3])}
@@ -527,9 +570,8 @@ export function SchedulesScreen({
                       {num(heatmapData.maxCount)}
                     </span>
                   </div>
-                </div>
-              </CardHeader>
-              <CardContent>
+                }
+              >
                 {/* The whole week fits at any width: where the cells are too
                     narrow for a number they show the tone alone, and the
                     hours are named every six. */}
@@ -542,7 +584,7 @@ export function SchedulesScreen({
                     <div role="row" className="contents">
                       <div
                         role="columnheader"
-                        className="pb-1 text-xs text-muted-foreground"
+                        className="h-4 pb-1 text-xs leading-none text-muted-foreground @2xl:h-auto"
                       >
                         UTC
                       </div>
@@ -550,11 +592,13 @@ export function SchedulesScreen({
                         <div
                           key={hour}
                           role="columnheader"
-                          className="relative min-w-0 pb-1 text-xs text-muted-foreground tabular-nums @2xl:text-center"
+                          className="relative h-4 min-w-0 pb-1 text-xs leading-none text-muted-foreground tabular-nums @2xl:h-auto @2xl:text-center"
                         >
                           <span
                             className={cn(
-                              hour % 6 !== 0 && "sr-only @2xl:not-sr-only"
+                              hour % 6 === 0
+                                ? "absolute top-0 left-0 whitespace-nowrap @2xl:static"
+                                : "sr-only @2xl:not-sr-only"
                             )}
                           >
                             {String(hour).padStart(2, "0")}
@@ -576,22 +620,46 @@ export function SchedulesScreen({
                             heatmapData.grid.get(`${day}:${hour}`) ?? 0
                           const hourLabel = `${String(hour).padStart(2, "0")}:00 UTC`
                           const label = `${DAY_LONG[day]} ${hourLabel} — ${plural(count, "scheduled run")}`
+                          const isSelected =
+                            activeSlot?.day === day &&
+                            activeSlot?.hour === hour
                           return (
-                            <div
-                              key={hour}
-                              role="gridcell"
-                              title={label}
-                              aria-label={label}
-                              className={cn(
-                                "flex h-6 items-center justify-center rounded-xs text-xs font-medium tabular-nums transition-colors @2xl:h-7 @2xl:rounded-sm",
-                                heatmapTone(count, heatmapData.maxCount)
-                              )}
-                            >
+                            <div key={hour} role="gridcell">
                               {count > 0 ? (
-                                <span className="hidden @2xl:inline">
-                                  {count}
-                                </span>
-                              ) : null}
+                                <button
+                                  type="button"
+                                  title={label}
+                                  aria-label={label}
+                                  aria-pressed={isSelected}
+                                  onClick={() =>
+                                    setSelectedSlot((cur) =>
+                                      cur &&
+                                      cur.day === day &&
+                                      cur.hour === hour
+                                        ? null
+                                        : { day, hour }
+                                    )
+                                  }
+                                  className={cn(
+                                    "flex h-6 w-full cursor-pointer items-center justify-center rounded-xs text-xs font-medium tabular-nums transition-colors outline-none hover:ring-1 hover:ring-foreground/35 focus-visible:ring-2 focus-visible:ring-ring @2xl:h-7 @2xl:rounded-sm",
+                                    heatmapTone(count, heatmapData.maxCount),
+                                    isSelected && "ring-2 ring-ring"
+                                  )}
+                                >
+                                  <span className="hidden @2xl:inline">
+                                    {count}
+                                  </span>
+                                </button>
+                              ) : (
+                                <div
+                                  title={label}
+                                  aria-label={label}
+                                  className={cn(
+                                    "flex h-6 items-center justify-center rounded-xs text-xs font-medium tabular-nums @2xl:h-7 @2xl:rounded-sm",
+                                    heatmapTone(0, heatmapData.maxCount)
+                                  )}
+                                />
+                              )}
                             </div>
                           )
                         })}
@@ -599,9 +667,67 @@ export function SchedulesScreen({
                     ))}
                   </div>
                 </div>
-              </CardContent>
-            </Card>
-          </div>
+
+                {activeSlot ? (
+                  <div
+                    data-slot="heatmap-slot-detail"
+                    className="mt-3 grid gap-2 border-t pt-3"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-medium text-foreground tabular-nums">
+                        {DAY_LONG[activeSlot.day]}{" "}
+                        {String(activeSlot.hour).padStart(2, "0")}:00 UTC{" "}
+                        <span className="font-normal text-muted-foreground">
+                          ({plural(activeSlotSchedules.length, "scheduled run")})
+                        </span>
+                      </p>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label="Clear selected slot"
+                        onClick={() => setSelectedSlot(null)}
+                      >
+                        <XIcon aria-hidden />
+                      </Button>
+                    </div>
+                    <ul
+                      className={cn("grid divide-y border-t text-sm", CARD_BLEED)}
+                    >
+                      {activeSlotSchedules.map((item) => (
+                        <li
+                          key={item.id}
+                          className={cn(
+                            "flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5",
+                            CARD_INSET
+                          )}
+                        >
+                          <div className="flex min-w-0 items-center gap-2">
+                            <span className="truncate font-mono font-medium">
+                              {item.service}
+                            </span>
+                            <Tag mono>{item.region}</Tag>
+                            <Tag>{item.kind}</Tag>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono text-xs text-muted-foreground">
+                              {item.cron}
+                            </span>
+                            <StatusBadge
+                              look={statusOf(
+                                FLEET_LEVEL_STATUSES,
+                                item.lastStatus
+                              )}
+                            />
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+              </ChartCard>
+            </CardStack>
+          )}
         </TabsContent>
 
         <TabsContent value="upcoming">
@@ -644,7 +770,7 @@ export function SchedulesScreen({
                         avg {dur(item.avgDurationSec)}
                       </span>
                     </div>
-                    <div className="col-start-3 row-start-1 justify-self-end @xl/upcoming:-col-start-2 @xl/upcoming:justify-self-start">
+                    <div className="col-start-3 row-start-1 justify-self-end @xl/upcoming:-col-start-2 @xl/upcoming:justify-self-end">
                       <StatusBadge
                         look={statusOf(FLEET_LEVEL_STATUSES, item.lastStatus)}
                       />
@@ -653,19 +779,17 @@ export function SchedulesScreen({
                 )}
               />
             </div>
+          ) : activeFilters > 0 ? (
+            <NoMatches what="upcoming starts" />
           ) : (
             <EmptyState
               icon={CalendarClockIcon}
               title="No upcoming starts"
-              description={
-                activeFilters > 0
-                  ? "No active schedules match the current filters."
-                  : "All schedules are currently paused."
-              }
+              description="All schedules are currently paused."
             />
           )}
         </TabsContent>
-      </div>
+      </Filtered>
     </Tabs>
   )
 }

@@ -56,8 +56,11 @@ export default function DemoLoading() {
             { label: "Avg memory", value: "56%", note: "Highest 96%" },
           ]}
         />
-        <div className="grid gap-2 lg:grid-cols-3">
-          <ChartCard className="lg:col-span-2" title="Request throughput (24h)">
+        <div className="grid gap-2 @min-[56rem]/page:grid-cols-3">
+          <ChartCard
+            className="@min-[56rem]/page:col-span-2"
+            title="Request throughput (24h)"
+          >
             <Skeleton className="h-84" />
           </ChartCard>
           <ChartCard title="Items by category">
@@ -65,7 +68,9 @@ export default function DemoLoading() {
           </ChartCard>
         </div>
         <ChartCard title="Fleet capacity">
-          <Skeleton className="h-32 sm:h-8" />
+          <div className="@container">
+            <Skeleton className="h-32 @[32rem]:h-8" />
+          </div>
         </ChartCard>
       </CardStack>
     </PageSkeleton>

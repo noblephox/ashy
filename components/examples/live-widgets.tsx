@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useSyncExternalStore } from "react"
 
 import { FIGURE } from "@/components/kit/stat"
 import { ChartCard } from "@/components/widgets/chart-card"
@@ -11,7 +11,17 @@ import {
   TickerNumber,
   Waveform,
 } from "@/components/widgets/live"
+import { useReducedMotion } from "@/components/widgets/sparkline"
 import { cn } from "@/lib/utils"
+
+const subscribeVisibility = (notify: () => void) => {
+  if (typeof document === "undefined") return () => {}
+  document.addEventListener("visibilitychange", notify)
+  return () => document.removeEventListener("visibilitychange", notify)
+}
+const readHidden = () =>
+  typeof document !== "undefined" && document.visibilityState === "hidden"
+const readServerHidden = () => false
 
 // A fixed starting shape, so the server and the first client paint agree;
 // new readings arrive only after mount.
@@ -28,8 +38,15 @@ export function LiveWidgetsExample() {
   const [visitors, setVisitors] = useState(SEED)
   const [signal, setSignal] = useState(WAVE)
   const [paused, setPaused] = useState(false)
+  const reduced = useReducedMotion()
+  const hidden = useSyncExternalStore(
+    subscribeVisibility,
+    readHidden,
+    readServerHidden
+  )
+  const idle = paused || reduced || hidden
   useEffect(() => {
-    if (paused) return
+    if (idle) return
     const timer = setInterval(() => {
       setVisitors((list) => [
         ...list.slice(1),
@@ -45,7 +62,7 @@ export function LiveWidgetsExample() {
       })
     }, 1200)
     return () => clearInterval(timer)
-  }, [paused])
+  }, [idle])
   const now = visitors[visitors.length - 1]
   return (
     <div className="grid gap-4 lg:grid-cols-3">

@@ -55,6 +55,7 @@ export type ValueUnit = { prefix?: string; suffix?: string }
  */
 export function ChartCard({
   title,
+  titleAs = "h2",
   description,
   action,
   footer,
@@ -62,6 +63,8 @@ export function ChartCard({
   className,
 }: {
   title: string
+  /** Heading level for the card title (default `h2`; pass `h3` inside a `Section`). */
+  titleAs?: "h2" | "h3"
   /** The note on the title's line. */
   description?: string
   /** In the header's corner: a period or metric pill. */
@@ -73,7 +76,9 @@ export function ChartCard({
   return (
     <Card data-slot="chart-card" className={cn("min-w-0", className)}>
       <CardHeader className="flex items-center gap-x-3">
-        <CardTitle className="min-w-0">{title}</CardTitle>
+        <CardTitle as={titleAs} className="min-w-0">
+          {title}
+        </CardTitle>
         {description ? (
           // Gives up all of its width before the title gives up any.
           <CutText className="ml-auto min-w-0 shrink-[9999] text-xs leading-6 text-muted-foreground">

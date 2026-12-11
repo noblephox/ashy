@@ -39,6 +39,7 @@ export function LinkButton({
     return (
       <span
         data-slot="button"
+        data-variant={variant}
         aria-disabled="true"
         aria-label={rest["aria-label"]}
         title={rest.title}
@@ -56,6 +57,7 @@ export function LinkButton({
     <Link
       href={safe}
       data-slot="button"
+      data-variant={variant}
       className={cn(buttonVariants({ variant, size }), className)}
       {...rest}
     >

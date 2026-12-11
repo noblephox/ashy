@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { PauseIcon, PlayIcon, RotateCcwIcon } from "lucide-react"
 
 import { FIGURE } from "@/components/kit/stat"
@@ -29,21 +29,34 @@ export function Countdown({
 }) {
   const [left, setLeft] = useState(seconds)
   const [running, setRunning] = useState(false)
+  const onDoneRef = useRef(onDone)
+  const onRunningChangeRef = useRef(onRunningChange)
+  useEffect(() => {
+    onDoneRef.current = onDone
+    onRunningChangeRef.current = onRunningChange
+  })
   useEffect(() => {
     if (!running) return
     const timer = setInterval(() => {
-      setLeft((current) => {
-        if (current > 1) return current - 1
-        setRunning(false)
-        onDone?.()
-        return 0
-      })
+      setLeft((current) => Math.max(0, current - 1))
     }, 1000)
     return () => clearInterval(timer)
-  }, [running, onDone])
+  }, [running])
   useEffect(() => {
-    onRunningChange?.(running)
-  }, [running, onRunningChange])
+    if (!running || left !== 0) return
+    let cancelled = false
+    queueMicrotask(() => {
+      if (cancelled) return
+      setRunning(false)
+      onDoneRef.current?.()
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [running, left])
+  useEffect(() => {
+    onRunningChangeRef.current?.(running)
+  }, [running])
   const mm = String(Math.floor(left / 60)).padStart(2, "0")
   const ss = String(left % 60).padStart(2, "0")
   return (

@@ -6,6 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation"
 import { ChevronLeftIcon } from "lucide-react"
 
 import { toastsOnPageChange } from "@/components/ui/toast"
+import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import {
   getServerTrailSnapshot,
   getTrailSnapshot,
@@ -42,6 +43,17 @@ const askRestore = (href: string) => {
   loadPositions()
   const url = pageUrl(href)
   asked = { url, top: positions[url] ?? 0, at: Date.now() }
+}
+
+/**
+ * Whether a Back/Forward scroll restoration is pending for `pathname`.
+ * `ShellScrollReset` checks this so it skips resetting `scrollTop = 0` on
+ * the frame before `NavTrailRecorder` restores the saved offset.
+ */
+export function hasPendingScrollRestore(pathname: string): boolean {
+  if (!asked || Date.now() - asked.at > 10_000) return false
+  const askedPath = asked.url.split(/[?#]/)[0]
+  return askedPath === pathname
 }
 
 function loadPositions() {
@@ -123,9 +135,11 @@ function restoreScroll(target: number, from: string | null) {
         a.getClientRects().length > 0
     )
   const hasRows = () => !!main.querySelector("a[data-row-link]")
+  const hasSkeleton = () => !!main.querySelector('[data-slot="page-skeleton"]')
 
   const attempt = () => {
     if (finished) return
+    if (hasSkeleton()) return
     if (!scrolled) {
       if (main.scrollHeight - main.clientHeight + 1 < target) return
       main.scrollTo({ top: target })
@@ -244,8 +258,8 @@ function useScrollMemory(url: string, pathname: string) {
       flush()
     }
   }, [])
-  // Arriving: restore when this is a way back.
-  useEffect(() => {
+  // Arriving: restore before first paint when this is a way back.
+  useIsomorphicLayoutEffect(() => {
     arrival.current = {
       from: arrival.current.path || null,
       path: pathname,

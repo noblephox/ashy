@@ -51,3 +51,25 @@ export function levelOptions<K extends LevelKey>(
 ) {
   return statusOptions<LevelKey>(LEVELS, levels, counts)
 }
+
+/**
+ * One vocabulary for workspace/engine runtime health across topbar chip,
+ * Overview, and System strips.
+ */
+export const RUNTIME_STATUS_MAP = defineStatuses({
+  healthy: { tone: "ok", label: "Healthy" },
+  degraded: { tone: "warn", label: "Degraded" },
+  maintenance: { tone: "info", label: "Maintenance" },
+})
+
+export type RuntimeStatusKey = keyof typeof RUNTIME_STATUS_MAP
+
+export function runtimeState(runtime: {
+  maintenanceMode: boolean
+  failed: number
+  degraded: number
+}): RuntimeStatusKey {
+  if (runtime.maintenanceMode) return "maintenance"
+  if (runtime.failed > 0 || runtime.degraded > 0) return "degraded"
+  return "healthy"
+}

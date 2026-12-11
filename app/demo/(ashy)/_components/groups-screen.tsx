@@ -152,7 +152,7 @@ export function GroupsScreen({ initial: groups }: { initial: AlertGroup[] }) {
                   />
                 }
                 tags={
-                  <Tag>
+                  <Tag mono={group.region !== "ALL"}>
                     {group.region === "ALL" ? "All regions" : group.region}
                   </Tag>
                 }

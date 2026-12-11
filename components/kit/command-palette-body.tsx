@@ -75,12 +75,18 @@ function useEntitySearch(
   sources: readonly PaletteSearch[],
   query: string,
   open: boolean,
+  resetKey: number,
   onResults: (
     source: PaletteSearch,
     items: readonly PaletteSearchItem[]
   ) => void
 ) {
   const [results, setResults] = useState<Record<string, SearchResult>>({})
+  const [seenReset, setSeenReset] = useState(resetKey)
+  if (seenReset !== resetKey) {
+    setSeenReset(resetKey)
+    setResults({})
+  }
   const latestOnResults = useRef(onResults)
   useEffect(() => {
     latestOnResults.current = onResults
@@ -130,7 +136,7 @@ function useEntitySearch(
       controller.abort()
     }
   }, [sources, text, open])
-  return open ? results : {}
+  return results
 }
 
 export type PaletteBodyProps = {
@@ -139,6 +145,8 @@ export type PaletteBodyProps = {
   commandGroups?: readonly string[]
   /** False while the dialog animates closed. */
   open: boolean
+  /** Incremented once the close animation finishes (`onOpenChangeComplete`). */
+  resetKey?: number
   /** Closes the palette (before a chosen row runs). */
   onClose: () => void
 }
@@ -148,15 +156,33 @@ export default function CommandPaletteBody({
   index,
   commandGroups,
   open,
+  resetKey,
   onClose,
 }: PaletteBodyProps) {
   const [query, setQuery] = useState("")
-  // A closing palette forgets what was typed (render-time reset, no effect).
+  // The highlighted row (cmdk's value), so a search's first result can
+  // take over from its "Search ... for" row: Enter opens that item directly.
+  const [selected, setSelected] = useState("")
+  // Defer clearing search text until the dialog close animation finishes
+  // (`resetKey` increments on `onOpenChangeComplete(false)`), or immediately
+  // if reopened before the exit finished.
+  const [seenReset, setSeenReset] = useState(resetKey ?? 0)
   const [wasOpen, setWasOpen] = useState(open)
+  const [reopenCount, setReopenCount] = useState(0)
   if (wasOpen !== open) {
     setWasOpen(open)
-    if (!open) setQuery("")
+    if (open) {
+      setQuery("")
+      setSelected("")
+      setReopenCount((n) => n + 1)
+    }
   }
+  if (resetKey !== undefined && seenReset !== resetKey) {
+    setSeenReset(resetKey)
+    setQuery("")
+    setSelected("")
+  }
+  const effectiveReset = (resetKey ?? 0) + reopenCount
   const push = useGuardedPush()
   const pathname = usePathname()
   const { theme, resolvedTheme, setTheme } = useTheme()
@@ -171,18 +197,21 @@ export default function CommandPaletteBody({
     getPaletteSearches,
     getServerPaletteSearches
   )
-  // The highlighted row (cmdk's value), so a search's first result can
-  // take over from its "Search ... for" row: Enter opens that item directly.
-  const [selected, setSelected] = useState("")
-  const results = useEntitySearch(sources, query, open, (source, items) => {
-    const listRow = `${SEARCH_PREFIX}${source.id}:*`
-    if (!items.length) return
-    setSelected((current) =>
-      current === listRow || current === ""
-        ? `${SEARCH_PREFIX}${source.id}:${items[0].id}`
-        : current
-    )
-  })
+  const results = useEntitySearch(
+    sources,
+    query,
+    open,
+    effectiveReset,
+    (source, items) => {
+      const listRow = `${SEARCH_PREFIX}${source.id}:*`
+      if (!items.length) return
+      setSelected((current) =>
+        current === listRow || current === ""
+          ? `${SEARCH_PREFIX}${source.id}:${items[0].id}`
+          : current
+      )
+    }
+  )
   const trail = useTrailEntries()
 
   // Opened before this code arrived, the dialog's initial focus found no
@@ -292,11 +321,13 @@ export default function CommandPaletteBody({
                   onSelect={() => go(item.href)}
                 >
                   {source.icon ?? <CornerDownRightIcon aria-hidden />}
-                  <span className="min-w-0 truncate">{item.label}</span>
+                  <span className="min-w-[40%] flex-1 truncate">
+                    {item.label}
+                  </span>
                   {item.detail ? (
                     <span
                       data-slot="command-shortcut"
-                      className="ml-auto truncate text-xs text-muted-foreground"
+                      className="ml-auto max-w-[50%] min-w-0 shrink truncate text-right text-xs text-muted-foreground"
                     >
                       {item.detail}
                     </span>

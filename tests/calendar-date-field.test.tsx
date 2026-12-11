@@ -132,14 +132,12 @@ describe("DateField & DateTimeField", () => {
     expect(trigger).toHaveAttribute("aria-expanded", "false")
     expect(onChange).not.toHaveBeenCalled()
 
-    // Re-open, stage Tomorrow preset, and commit with Apply.
+    // Re-open and click Tomorrow preset: commits and closes in 1 click.
     fireEvent.click(trigger)
     const tomorrowBtn = await waitFor(() =>
       screen.getByRole("button", { name: "Tomorrow" })
     )
     fireEvent.click(tomorrowBtn)
-    expect(onChange).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole("button", { name: "Apply" }))
     expect(onChange).toHaveBeenCalledWith("2026-11-19")
   })
 
@@ -154,8 +152,8 @@ describe("DateField & DateTimeField", () => {
       />
     )
     expect(
-      screen.getByRole("button", { name: "Due: Nov 04, 2026" })
-    ).toHaveTextContent("Nov 04, 2026")
+      screen.getByRole("button", { name: "Due: 04 Nov 2026" })
+    ).toHaveTextContent("04 Nov 2026")
     fireEvent.click(screen.getByRole("button", { name: /Due:/ }))
     const selectedCell = await waitFor(() => {
       const btn = document.querySelector<HTMLButtonElement>(

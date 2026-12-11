@@ -25,6 +25,8 @@ npm run dev                                  # http://localhost:3000 (with mock 
 npm run typecheck                            # tsc --noEmit
 npm run lint                                 # eslint
 npm test                                     # vitest run
+npm run kit:check                            # verify docs/KIT_MAP.md completeness
+npm run studio:check                         # verify /studio scratch page is empty
 npm run ashy:verify                          # verify ashy.manifest.json hashes
 npm run ashy:check                           # check latest GitHub release & local drift
 NEXT_DIST_DIR=.next-check npx next build     # standalone build check

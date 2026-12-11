@@ -122,6 +122,7 @@ export function RowAction({
   label,
   description,
   pressed,
+  current,
   tabIndex,
   ariaHidden,
   preventShiftTextSelect = false,
@@ -133,6 +134,8 @@ export function RowAction({
   description?: string | null
   /** Optional `aria-pressed` when used as a toggle (e.g. Select Mode). */
   pressed?: boolean
+  /** Marks the row as currently active/inspected (`aria-current="true"`). */
+  current?: boolean
   /** Optional `tabIndex` (e.g. `-1` in Select Mode where the row checkbox owns Tab focus). */
   tabIndex?: number
   /** Hide from assistive tech when a sibling control (e.g. SelectCell checkbox) owns row a11y. */
@@ -149,6 +152,7 @@ export function RowAction({
         aria-label={ariaHidden ? undefined : label}
         aria-describedby={!ariaHidden && description ? id : undefined}
         aria-pressed={ariaHidden ? undefined : pressed}
+        aria-current={ariaHidden ? undefined : current || undefined}
         aria-hidden={ariaHidden || undefined}
         tabIndex={ariaHidden ? -1 : tabIndex}
         data-row-link=""
@@ -184,9 +188,12 @@ function moveRowFocus(current: HTMLElement, step: 1 | -1): boolean {
   const host = hostOf(current)
   const list = host?.parentElement
   if (!host || !list) return false
-  const hosts = Array.from(list.children).filter((el) =>
-    el.classList.contains("row-host")
-  )
+  const tree = host.closest('[data-slot="tree-list"]')
+  const hosts = tree
+    ? Array.from(tree.querySelectorAll<HTMLElement>(".row-host"))
+    : Array.from(list.children).filter((el) =>
+        el.classList.contains("row-host")
+      )
   const next = hosts[hosts.indexOf(host) + step]
   const nextLink = next?.querySelector<HTMLElement>("[data-row-link]")
   if (!nextLink) return false

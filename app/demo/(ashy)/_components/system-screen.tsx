@@ -1,6 +1,6 @@
 "use client"
 
-import { CardStack } from "@/components/kit/layout"
+import { CardGrid, CardStack } from "@/components/kit/layout"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   ActivityIcon,
@@ -29,12 +29,15 @@ import {
   EVENT_LEVELS,
   EVENT_LEVELS_WORST_FIRST,
   LEVELS,
+  RUNTIME_STATUS_MAP,
   levelColor,
   levelOptions,
 } from "@/app/demo/_lib/levels"
 import { FilterBar, FilterField } from "@/components/kit/filter-bar"
+import { Freshness } from "@/components/kit/freshness"
 import { ListTable, type ListColumn } from "@/components/kit/list-table"
 import { MultiSelect } from "@/components/kit/multi-select"
+import { NameLine } from "@/components/kit/name-line"
 import { PageHeader } from "@/components/kit/page-header"
 import { PageSizeSelect, Pager } from "@/components/kit/pager"
 import { SearchInput } from "@/components/kit/search-input"
@@ -42,7 +45,6 @@ import { ErrorState, NoMatches } from "@/components/kit/states"
 import {
   StatusBadge,
   StatusText,
-  defineStatuses,
   statusOf,
 } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
@@ -106,12 +108,6 @@ const AUDIT_DEFAULTS = {
   sort: "-at",
 } as const
 
-/** Degraded as soon as one of the newest events is critical. */
-const ENGINE_STATUS = defineStatuses({
-  healthy: { tone: "ok", label: "Healthy" },
-  degraded: { tone: "warn", label: "Degraded" },
-})
-
 const EVENT_KIND_LABELS: Record<EngineEventRow["kind"], string> = {
   evaluation: "Evaluation",
   policy_sync: "Policy sync",
@@ -166,36 +162,6 @@ function clearUrlParam(key: string) {
   )
 }
 
-function sortEvents(
-  items: readonly EngineEventRow[],
-  sortToken: string
-): EngineEventRow[] {
-  if (!sortToken || sortToken === "-at") return [...items]
-  const desc = sortToken.startsWith("-")
-  const field = desc ? sortToken.slice(1) : sortToken
-  const dir = desc ? -1 : 1
-  return [...items].sort((a, b) => {
-    if (field === "durationMs") return (a.durationMs - b.durationMs) * dir
-    if (field === "target") return a.target.localeCompare(b.target) * dir
-    return a.at.localeCompare(b.at) * dir
-  })
-}
-
-function sortAudit(
-  items: readonly AuditLogRow[],
-  sortToken: string
-): AuditLogRow[] {
-  if (!sortToken || sortToken === "-at") return [...items]
-  const desc = sortToken.startsWith("-")
-  const field = desc ? sortToken.slice(1) : sortToken
-  const dir = desc ? -1 : 1
-  return [...items].sort((a, b) => {
-    if (field === "actor") return a.actor.localeCompare(b.actor) * dir
-    if (field === "action") return a.action.localeCompare(b.action) * dir
-    return a.at.localeCompare(b.at) * dir
-  })
-}
-
 export function SystemScreen({
   initialEvents,
   initialAudit,
@@ -235,11 +201,12 @@ export function SystemScreen({
   const [eventsData, setEventsData] = useState<EventsPageData>(initialEvents)
   const [eventsLoading, setEventsLoading] = useState(false)
   const [eventsError, setEventsError] = useState<string | null>(null)
+  const [updatedAt, setUpdatedAt] = useState<number>(() => Date.now())
 
   const evPage = Math.max(1, Number(evParams.page) || 1)
   const evPageSize = evOverrideSize ?? evPrefSize
   const evSort = evParams.sort || "-at"
-  const eventsQueryKey = `${evParams.q}|${evParams.region}|${evParams.severity}|${evPage}|${evPageSize}`
+  const eventsQueryKey = `${evParams.q}|${evParams.region}|${evParams.severity}|${evSort}|${evPage}|${evPageSize}`
   const eventsLoadedKey = useRef(initialEventsQueryKey ?? eventsQueryKey)
   const eventsReqId = useRef(0)
 
@@ -259,12 +226,14 @@ export function SystemScreen({
           q: evParams.q || undefined,
           region: evParams.region || undefined,
           severity: evParams.severity || undefined,
+          sort: evSort,
           page: evPage,
           pageSize: evPageSize,
         })
         if (eventsReqId.current === reqId) {
           eventsLoadedKey.current = eventsQueryKey
           setEventsData(res)
+          setUpdatedAt(Date.now())
           setEventsError(null)
         }
       } catch (err) {
@@ -280,6 +249,7 @@ export function SystemScreen({
       evParams.q,
       evParams.region,
       evParams.severity,
+      evSort,
       evPage,
       evPageSize,
       eventsQueryKey,
@@ -318,7 +288,7 @@ export function SystemScreen({
   const audPage = Math.max(1, Number(audParams.page) || 1)
   const audPageSize = audOverrideSize ?? audPrefSize
   const audSort = audParams.sort || "-at"
-  const auditQueryKey = `${audParams.q}|${audParams.resourceType}|${audPage}|${audPageSize}`
+  const auditQueryKey = `${audParams.q}|${audParams.resourceType}|${audSort}|${audPage}|${audPageSize}`
   const auditLoadedKey = useRef(initialAuditQueryKey ?? auditQueryKey)
   const auditReqId = useRef(0)
 
@@ -337,12 +307,14 @@ export function SystemScreen({
         const res = await fleetApi.systemAudit({
           q: audParams.q || undefined,
           resourceType: audParams.resourceType || undefined,
+          sort: audSort,
           page: audPage,
           pageSize: audPageSize,
         })
         if (auditReqId.current === reqId) {
           auditLoadedKey.current = auditQueryKey
           setAuditData(res)
+          setUpdatedAt(Date.now())
           setAuditError(null)
         }
       } catch (err) {
@@ -354,7 +326,14 @@ export function SystemScreen({
         if (auditReqId.current === reqId) setAuditLoading(false)
       }
     },
-    [audParams.q, audParams.resourceType, audPage, audPageSize, auditQueryKey]
+    [
+      audParams.q,
+      audParams.resourceType,
+      audSort,
+      audPage,
+      audPageSize,
+      auditQueryKey,
+    ]
   )
 
   useEffect(() => {
@@ -365,27 +344,18 @@ export function SystemScreen({
     }
   }, [auditQueryKey, loadAudit])
 
-  // ── Columns & derived rows ──────────────────────────────────────────────
-  const sortedEvents = useMemo(
-    () => sortEvents(eventsData.items, evSort),
-    [eventsData.items, evSort]
-  )
-
-  const sortedAudit = useMemo(
-    () => sortAudit(auditData.items, audSort),
-    [auditData.items, audSort]
-  )
+  // ── Columns ─────────────────────────────────────────────────────────────
 
   const eventColumns = useMemo<ListColumn<EngineEventRow>[]>(
     () => [
       {
-        id: "at",
-        header: "Time",
-        sort: "at",
-        sortFirst: "desc",
+        id: "detail",
+        header: "Event",
+        hideable: false,
         priority: 1,
-        width: "fit",
-        cell: (row) => <Time iso={row.at} className="text-muted-foreground" />,
+        minWidth: 200,
+        wrap: "clamp-2",
+        cell: (row) => <NameLine>{row.detail}</NameLine>,
       },
       {
         id: "severity",
@@ -393,6 +363,18 @@ export function SystemScreen({
         priority: 1,
         width: "fit",
         cell: (row) => <StatusBadge look={statusOf(LEVELS, row.severity)} />,
+      },
+      {
+        id: "target",
+        header: "Target",
+        sort: "target",
+        priority: 2,
+        width: "fit",
+        minWidth: 120,
+        wrap: "truncate",
+        cell: (row) => (
+          <span className="text-muted-foreground">{row.target}</span>
+        ),
       },
       {
         id: "kind",
@@ -409,27 +391,6 @@ export function SystemScreen({
         cell: (row) => <Tag mono>{row.region}</Tag>,
       },
       {
-        id: "target",
-        header: "Target",
-        sort: "target",
-        priority: 2,
-        width: "fit",
-        minWidth: 120,
-        wrap: "truncate",
-        cell: (row) => <span className="font-medium">{row.target}</span>,
-      },
-      {
-        id: "detail",
-        header: "Detail",
-        hideable: false,
-        priority: 1,
-        minWidth: 200,
-        wrap: "clamp-2",
-        cell: (row) => (
-          <span className="text-muted-foreground">{row.detail}</span>
-        ),
-      },
-      {
         id: "durationMs",
         header: "Duration",
         align: "end",
@@ -439,6 +400,16 @@ export function SystemScreen({
         width: "fit",
         cell: (row) => withUnit(row.durationMs, "ms"),
       },
+      {
+        id: "at",
+        header: "Time",
+        align: "end",
+        sort: "at",
+        sortFirst: "desc",
+        priority: 1,
+        width: "fit",
+        cell: (row) => <Time iso={row.at} className="text-muted-foreground" />,
+      },
     ],
     []
   )
@@ -446,23 +417,13 @@ export function SystemScreen({
   const auditColumns = useMemo<ListColumn<AuditLogRow>[]>(
     () => [
       {
-        id: "at",
-        header: "Time",
-        sort: "at",
-        sortFirst: "desc",
+        id: "summary",
+        header: "Summary",
+        hideable: false,
         priority: 1,
-        width: "fit",
-        cell: (row) => <Time iso={row.at} className="text-muted-foreground" />,
-      },
-      {
-        id: "actor",
-        header: "Actor",
-        sort: "actor",
-        priority: 2,
-        width: "fit",
-        minWidth: 100,
-        wrap: "truncate",
-        cell: (row) => <span className="font-medium">{row.actor}</span>,
+        minWidth: 200,
+        wrap: "clamp-2",
+        cell: (row) => <NameLine>{row.summary}</NameLine>,
       },
       {
         id: "action",
@@ -499,15 +460,26 @@ export function SystemScreen({
         ),
       },
       {
-        id: "summary",
-        header: "Summary",
-        hideable: false,
-        priority: 1,
-        minWidth: 200,
-        wrap: "clamp-2",
+        id: "actor",
+        header: "Actor",
+        sort: "actor",
+        priority: 2,
+        width: "fit",
+        minWidth: 100,
+        wrap: "truncate",
         cell: (row) => (
-          <span className="text-muted-foreground">{row.summary}</span>
+          <span className="text-muted-foreground">{row.actor}</span>
         ),
+      },
+      {
+        id: "at",
+        header: "Time",
+        align: "end",
+        sort: "at",
+        sortFirst: "desc",
+        priority: 1,
+        width: "fit",
+        cell: (row) => <Time iso={row.at} className="text-muted-foreground" />,
       },
     ],
     []
@@ -647,7 +619,20 @@ export function SystemScreen({
 
   return (
     <div className="grid gap-6">
-      <PageHeader title="System" />
+      <PageHeader
+        title="System"
+        freshness={
+          <Freshness
+            updatedAt={updatedAt}
+            loading={log === "events" ? eventsLoading : auditLoading}
+            error={log === "events" ? eventsError : auditError}
+            onRefresh={() => {
+              if (log === "events") void loadEvents({ immediate: true })
+              else void loadAudit({ immediate: true })
+            }}
+          />
+        }
+      />
 
       <CardStack>
         <KpiStrip>
@@ -658,8 +643,8 @@ export function SystemScreen({
                 figure
                 look={
                   board.levels.danger > 0
-                    ? ENGINE_STATUS.degraded
-                    : ENGINE_STATUS.healthy
+                    ? RUNTIME_STATUS_MAP.degraded
+                    : RUNTIME_STATUS_MAP.healthy
                 }
               />
             }
@@ -682,8 +667,8 @@ export function SystemScreen({
           />
         </KpiStrip>
 
-        <div className="grid gap-2 lg:grid-cols-2">
-          <ChartCard title="Latest engine events" description="Newest first">
+        <CardGrid cols={2}>
+          <ChartCard title="Latest engine events">
             <ActivityFeed
               label="Latest engine events"
               items={board.latest.map((event) => ({
@@ -704,12 +689,12 @@ export function SystemScreen({
             <DonutChart
               totalLabel="Events"
               summary={`The newest engine events by level: ${levelParts
-                .map((level) => `${level.label} ${level.value}`)
+                .map((level) => `${level.label} ${num(level.value)}`)
                 .join(", ")}.`}
               parts={levelParts}
             />
           </ChartCard>
-        </div>
+        </CardGrid>
       </CardStack>
 
       <Tabs
@@ -745,7 +730,7 @@ export function SystemScreen({
                 id="fleet-system-events-table"
                 label="Engine events"
                 columns={eventColumns}
-                rows={sortedEvents}
+                rows={eventsData.items}
                 getRowId={eventRowId}
                 sort={evSort}
                 sortOptions={[
@@ -754,7 +739,7 @@ export function SystemScreen({
                   { value: "-durationMs", label: "Slowest first" },
                   { value: "target", label: "Target (A–Z)" },
                 ]}
-                onSortChange={(next) => setEvParams({ sort: next })}
+                onSortChange={(next) => setEvParams({ sort: next, page: "1" })}
                 loading={eventsLoading}
                 columnsKey={SYSTEM_EVENTS_TABLE_KEY}
                 mobileRow={(row) => (
@@ -768,11 +753,13 @@ export function SystemScreen({
                     </p>
                     <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                       <span className="truncate">
-                        {row.region} · {EVENT_KIND_LABELS[row.kind] ?? row.kind}
+                        {row.region} · {EVENT_KIND_LABELS[row.kind] ?? row.kind}{" "}
+                        ·{" "}
+                        <span className="tabular-nums">
+                          {withUnit(row.durationMs, "ms")}
+                        </span>
                       </span>
-                      <span className="shrink-0 tabular-nums">
-                        {withUnit(row.durationMs, "ms")}
-                      </span>
+                      <Time iso={row.at} className="shrink-0" />
                     </div>
                   </div>
                 )}
@@ -797,6 +784,7 @@ export function SystemScreen({
                     prevLabel="Previous"
                     nextLabel="Next"
                     steady
+                    loading={eventsLoading}
                     onPrev={() =>
                       setEvParams({
                         page: String(Math.max(1, evShownPage - 1)),
@@ -847,7 +835,7 @@ export function SystemScreen({
                 id="fleet-system-audit-table"
                 label="Operator audit log"
                 columns={auditColumns}
-                rows={sortedAudit}
+                rows={auditData.items}
                 getRowId={auditRowId}
                 sort={audSort}
                 sortOptions={[
@@ -856,7 +844,7 @@ export function SystemScreen({
                   { value: "actor", label: "Actor (A–Z)" },
                   { value: "action", label: "Action (A–Z)" },
                 ]}
-                onSortChange={(next) => setAudParams({ sort: next })}
+                onSortChange={(next) => setAudParams({ sort: next, page: "1" })}
                 loading={auditLoading}
                 columnsKey={SYSTEM_AUDIT_TABLE_KEY}
                 mobileRow={(row) => (
@@ -897,6 +885,7 @@ export function SystemScreen({
                     prevLabel="Previous"
                     nextLabel="Next"
                     steady
+                    loading={auditLoading}
                     onPrev={() =>
                       setAudParams({
                         page: String(Math.max(1, audShownPage - 1)),

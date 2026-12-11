@@ -31,10 +31,11 @@ import { SelectField } from "@/components/kit/select-field"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Slider } from "@/components/ui/slider"
+import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { toast } from "@/components/ui/toast"
 import { describeError, fieldErrors } from "@/lib/api"
-import { num, slot } from "@/lib/format"
+import { plural, slot, withUnit } from "@/lib/format"
 
 type SettingsDraft = Omit<
   DemoSettings,
@@ -56,18 +57,18 @@ const FIELDS: FormSpec<SettingsDraft> = {
   },
   refreshIntervalSec: {
     label: "Refresh interval",
-    show: (value) => `${num(value)} sec`,
+    show: (value) => (value === null ? "empty" : withUnit(value, "s")),
     check: SETTINGS_CHECKS.refreshIntervalSec,
   },
   retentionDays: {
     label: "Audit retention",
-    show: (value) => `${num(value)} days`,
+    show: (value) => (value === null ? "empty" : plural(value, "day")),
     check: SETTINGS_CHECKS.retentionDays,
   },
   defaultCategory: { label: "Default category", show: categoryLabel },
   exportBatchLimit: {
     label: "Export batch limit",
-    show: (value) => `${num(value)} rows`,
+    show: (value) => (value === null ? "empty" : plural(value, "row")),
     check: SETTINGS_CHECKS.exportBatchLimit,
   },
   samplingThresholdPct: {
@@ -97,7 +98,14 @@ const CATEGORY_OPTIONS = ITEM_CATEGORIES.map((c) => ({
  * with the old and new values.
  */
 export function SettingsScreen({ initial }: { initial: DemoSettings }) {
-  const { form, formRef } = useFormState<SettingsDraft>(initial, FIELDS)
+  const [freezeTimeError, setFreezeTimeError] = useState<string | null>(null)
+  const { form, formRef } = useFormState<SettingsDraft>(initial, {
+    ...FIELDS,
+    scheduledFreezeAt: {
+      ...FIELDS.scheduledFreezeAt,
+      check: () => freezeTimeError,
+    },
+  })
   const [saving, setSaving] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const guard = useLeaveGuard(form.dirty)
@@ -168,7 +176,7 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
                         min={5}
                         max={3600}
                         step={5}
-                        unit="sec"
+                        unit="s"
                         invalid={invalid}
                       />
                     )}
@@ -197,10 +205,10 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
                   name="defaultCategory"
                   id="default-category"
                 >
-                  {({ id, value, onChange, invalid }) => (
+                  {({ id, labelId, value, onChange, invalid }) => (
                     <SelectField
                       id={id}
-                      className="sm:max-w-52"
+                      labelledBy={labelId}
                       value={value}
                       onValueChange={onChange}
                       aria-invalid={invalid}
@@ -236,7 +244,7 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
                     id="sampling-threshold"
                   >
                     {({ labelId, value, onChange }) => (
-                      <div className="flex min-h-8 items-center gap-3">
+                      <div className="flex min-h-8 items-center gap-3 in-data-[slot=field]:max-sm:min-h-10 in-data-[slot=field]:pointer-coarse:min-h-10">
                         <Slider
                           className="max-w-52"
                           aria-labelledby={labelId}
@@ -248,7 +256,9 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
                             onChange(Array.isArray(next) ? next[0] : next)
                           }
                         />
-                        <span className="tabular-nums">{value}%</span>
+                        <span className="min-w-[4ch] shrink-0 text-right text-sm tabular-nums">
+                          {value}%
+                        </span>
                       </div>
                     )}
                   </FormField>
@@ -278,16 +288,20 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
                     form={form}
                     name="scheduledFreezeAt"
                     id="settings-freeze-at"
+                    error={freezeTimeError}
                     optional
                   >
-                    {({ id, value, onChange }) => (
+                    {({ id, value, onChange, invalid }) => (
                       <DateTimeField
                         id={id}
                         label="Freeze (UTC)"
+                        placeholder="No date"
                         direction="future"
                         today={DEMO_NOW.slice(0, 10)}
                         value={value}
                         onChange={onChange}
+                        onTimeErrorChange={setFreezeTimeError}
+                        aria-invalid={invalid}
                       />
                     )}
                   </FormField>
@@ -389,6 +403,18 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
 
                 <Disclosure summary="Environment overrides" meta="read-only">
                   <KeyValueGrid
+                    order={[
+                      "region",
+                      "proxyTrust",
+                      "retentionFloorDays",
+                      "maxBatchRows",
+                    ]}
+                    labels={{
+                      region: "Region",
+                      proxyTrust: "Proxy trust",
+                      retentionFloorDays: "Retention floor (days)",
+                      maxBatchRows: "Max batch rows",
+                    }}
                     values={{
                       region: "eu-west-1",
                       proxyTrust: "header-verified",
@@ -411,7 +437,13 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
           >
             Discard
           </Button>
-          <Button type="submit" disabled={!form.dirty || saving}>
+          <Button
+            type="submit"
+            disabled={!form.dirty || saving}
+            focusableWhenDisabled
+            aria-busy={saving || undefined}
+          >
+            {saving ? <Spinner data-icon="inline-start" aria-hidden /> : null}
             {saving ? "Saving..." : "Save settings"}
           </Button>
         </FormBar>
@@ -420,11 +452,8 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        title={
-          changes.length === 1
-            ? "Save 1 change?"
-            : `Save ${changes.length} changes?`
-        }
+        className="data-[size=default]:sm:max-w-md"
+        title={`Save ${plural(changes.length, "change")}?`}
         description={
           <div className="pt-1">
             <ChangeList changes={changes} />

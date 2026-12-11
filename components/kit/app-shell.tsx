@@ -1,6 +1,7 @@
 import { Suspense, type ComponentType } from "react"
 
 import { CommandPalette } from "@/components/kit/command-palette"
+import { CutText } from "@/components/kit/cut-text"
 import { NavTrailRecorder } from "@/components/kit/nav-trail"
 import { PageFrame } from "@/components/kit/page-frame"
 
@@ -122,9 +123,11 @@ export function AppShell({
   effects?: React.ReactNode
   children: React.ReactNode
 }) {
+  const shouldAutoCollapse = autoCollapse ?? collapsible === "icon"
   return (
     <SidebarProvider
       defaultOpen={defaultOpen}
+      data-auto-collapse={shouldAutoCollapse ? collapsible : undefined}
       // overflow-clip, not -hidden: a hidden box is still a scroll container,
       // so a #hash jump would scroll it (and the top bar off screen) as well
       // as #main. A clipped box can't scroll; only #main does.
@@ -132,7 +135,7 @@ export function AppShell({
     >
       {/* The skip link is invisible until focused, then a pill: not clickable text. */}
       <SkipLink />
-      {(autoCollapse ?? collapsible === "icon") ? (
+      {shouldAutoCollapse ? (
         <SidebarAutoCollapse below={autoCollapseBelow} />
       ) : null}
       <Sidebar collapsible={collapsible}>
@@ -153,7 +156,7 @@ export function AppShell({
       <SidebarInset className="h-dvh min-w-0 overflow-clip">
         <header className="flex h-(--shell-bar-h) shrink-0 items-center gap-2 border-b border-shell-line bg-background px-3">
           {/* 32px like every other top-bar control (theme toggle, actions). */}
-          <SidebarTrigger className="size-8" />
+          <SidebarTrigger />
           <Separator
             orientation="vertical"
             className="mr-1 data-vertical:h-4 data-vertical:self-center"
@@ -230,13 +233,14 @@ export function ProductMark({
       <span className="flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
         <Icon className="size-4.5" aria-hidden />
       </span>
-      <span
+      <CutText
         // The product's name, never machine-translated.
+        data-slot="sidebar-brand-label"
         translate="no"
-        className="whitespace-nowrap text-base font-semibold tracking-tight transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:opacity-0"
+        className="min-w-0 text-base font-semibold tracking-tight transition-opacity delay-75 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:text-clip! group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:delay-0 group-data-[collapsible=icon]:duration-75"
       >
         {product}
-      </span>
+      </CutText>
     </div>
   )
 }

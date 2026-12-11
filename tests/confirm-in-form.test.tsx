@@ -72,6 +72,6 @@ describe("ConfirmDialog inside a form", () => {
     expect(
       await screen.findByRole("button", { name: /copy the text to type/i })
     ).toBeTruthy()
-    expect(screen.getByText("paimon-sync").className).toContain("md:text-sm")
+    expect(screen.getByText("paimon-sync").className).toContain("text-sm")
   })
 })

@@ -4,17 +4,23 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts"
 
 import {
+  CHART_ANIMATION_DURATION,
+  CHART_ANIMATION_EASING,
   ChartContainer,
   ChartLegend,
   ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
+  useChartAnimateOnce,
   type ChartConfig,
 } from "@/components/ui/chart"
 import { compact, day, hhmm } from "@/lib/format"
 
 const HOUR = 3_600_000
 const DAY = 86_400_000
+const CHART_MARGIN = { left: 4, right: 4, top: 8 }
+const X_DOMAIN: [string, string] = ["dataMin", "dataMax"]
+const ACTIVE_DOT = { r: 3.5 }
 
 /**
  * Time-axis ticks for a range in epoch ms: evenly spaced, on round UTC
@@ -148,6 +154,19 @@ export function TimeSeries<T extends { at: string }>({
     return timeTicks(first, last, last, most)
   }, [chartData, most])
 
+  const signature = useMemo(() => {
+    const keys = series.map((item) => item.key).join(",")
+    const points = chartData
+      .map(
+        (point) =>
+          `${point._t}=${series.map((item) => String(point[item.key] ?? "")).join(":")}`
+      )
+      .join("|")
+    return `${stacked ? 1 : 0};${keys};${points}`
+  }, [chartData, series, stacked])
+  const shouldAnimate = useChartAnimateOnce(signature)
+  const initialDimension = useMemo(() => ({ width: 320, height }), [height])
+
   if (!axis) {
     return (
       <figure ref={box}>
@@ -172,13 +191,13 @@ export function TimeSeries<T extends { at: string }>({
         className="aspect-auto w-full"
         style={{ height }}
         // Its real height before it is measured, so the legend starts in place.
-        initialDimension={{ width: 320, height }}
+        initialDimension={initialDimension}
       >
         {/* The figcaption is the accessible text and the chart is aria-hidden:
             Recharts' keyboard layer would put a focusable svg inside it. */}
         <AreaChart
           data={chartData}
-          margin={{ left: 4, right: 4, top: 8 }}
+          margin={CHART_MARGIN}
           accessibilityLayer={false}
         >
           <CartesianGrid vertical={false} />
@@ -186,7 +205,7 @@ export function TimeSeries<T extends { at: string }>({
             dataKey="_t"
             type="number"
             scale="time"
-            domain={["dataMin", "dataMax"]}
+            domain={X_DOMAIN}
             tickLine={false}
             axisLine={false}
             tickMargin={8}
@@ -227,8 +246,10 @@ export function TimeSeries<T extends { at: string }>({
               fill={`var(--color-${item.key})`}
               fillOpacity={0.12}
               strokeWidth={1.5}
-              activeDot={{ r: 3.5 }}
-              isAnimationActive={false}
+              activeDot={ACTIVE_DOT}
+              isAnimationActive={shouldAnimate}
+              animationDuration={CHART_ANIMATION_DURATION}
+              animationEasing={CHART_ANIMATION_EASING}
             />
           ))}
           {series.length > 1 ? (

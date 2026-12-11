@@ -18,6 +18,7 @@ import { SetCrumb } from "@/components/kit/crumbs"
 import { DataTable, type Columns } from "@/components/kit/data-table"
 import { Disclosure } from "@/components/kit/disclosure"
 import { Facts } from "@/components/kit/facts"
+import { NameLine } from "@/components/kit/name-line"
 import { PageHeader, Section } from "@/components/kit/page-header"
 import { EmptyState } from "@/components/kit/states"
 import { StatusBadge, statusOf } from "@/components/kit/status-badge"
@@ -38,9 +39,10 @@ import {
   CodeBlockHeader,
   CodeBlockTitle,
 } from "@/components/ui/code-block"
+import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { describeError } from "@/lib/api"
-import { decimal, dur, formatNumber, plural } from "@/lib/format"
+import { decimal, dur, formatNumber, plural, withUnit } from "@/lib/format"
 
 const shardRowId = (row: ExecutionShard) => row.id
 
@@ -95,7 +97,7 @@ export function ExecutionDetailScreen({
           hideable: false,
         },
         cell: ({ row }) => (
-          <span className="font-mono text-xs text-muted-foreground">
+          <span className="font-mono text-muted-foreground tabular-nums">
             #{row.original.partition}
           </span>
         ),
@@ -109,11 +111,7 @@ export function ExecutionDetailScreen({
           hideable: false,
           wrap: "truncate",
         },
-        cell: ({ row }) => (
-          <span className="font-mono text-xs font-medium">
-            {row.original.host}
-          </span>
-        ),
+        cell: ({ row }) => <NameLine mono>{row.original.host}</NameLine>,
       },
       {
         accessorKey: "status",
@@ -156,7 +154,7 @@ export function ExecutionDetailScreen({
           align: "end",
           priority: 3,
         },
-        cell: ({ row }) => `${formatNumber(row.original.p95Ms)} ms`,
+        cell: ({ row }) => withUnit(row.original.p95Ms, "ms"),
       },
       {
         accessorKey: "durationSec",
@@ -188,7 +186,7 @@ export function ExecutionDetailScreen({
             <StatusBadge
               look={statusOf(FLEET_LEVEL_STATUSES, execution.level)}
             />
-            <Tag>{execution.key}</Tag>
+            <Tag mono>{execution.key}</Tag>
             <CopyButton
               value={execution.key}
               label="execution key"
@@ -201,20 +199,36 @@ export function ExecutionDetailScreen({
             <Button
               type="button"
               variant="outline"
-              disabled={busy !== null || !execution.unjudged}
-              onClick={() => void act("ack")}
+              disabled={busy !== null}
+              focusableWhenDisabled
+              aria-busy={busy === "replay" || undefined}
+              onClick={() => void act("replay")}
             >
-              <CheckIcon aria-hidden />
-              {execution.unjudged ? "Acknowledge" : "Acknowledged"}
+              {busy === "replay" ? (
+                <Spinner data-icon="inline-start" aria-hidden />
+              ) : (
+                <RotateCcwIcon data-icon="inline-start" aria-hidden />
+              )}
+              {busy === "replay" ? "Queuing..." : "Queue replay"}
             </Button>
             <Button
               type="button"
-              variant="outline"
-              disabled={busy !== null}
-              onClick={() => void act("replay")}
+              variant="default"
+              disabled={busy !== null || !execution.unjudged}
+              focusableWhenDisabled
+              aria-busy={busy === "ack" || undefined}
+              onClick={() => void act("ack")}
             >
-              <RotateCcwIcon aria-hidden />
-              Queue replay
+              {busy === "ack" ? (
+                <Spinner data-icon="inline-start" aria-hidden />
+              ) : (
+                <CheckIcon data-icon="inline-start" aria-hidden />
+              )}
+              {busy === "ack"
+                ? "Acknowledging..."
+                : execution.unjudged
+                  ? "Acknowledge"
+                  : "Acknowledged"}
             </Button>
           </>
         }
@@ -241,7 +255,7 @@ export function ExecutionDetailScreen({
 
       <Section
         title="Fired check evidence"
-        description={
+        note={
           execution.firedChecks.length > 0
             ? plural(execution.firedChecks.length, "fired check")
             : undefined
@@ -261,7 +275,10 @@ export function ExecutionDetailScreen({
                 {execution.firedChecks.map((chk) => (
                   <AccordionItem key={chk.slug} value={chk.slug}>
                     <AccordionTrigger className="items-center gap-3 py-4">
-                      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                      <span
+                        data-badge-size="regular"
+                        className="flex min-w-0 flex-1 flex-wrap items-center gap-2"
+                      >
                         <StatusBadge
                           look={statusOf(FLEET_LEVEL_STATUSES, chk.level)}
                         />
@@ -303,11 +320,7 @@ export function ExecutionDetailScreen({
 
       <Section
         title="Shard breakdown"
-        actions={
-          <span className="text-xs text-muted-foreground tabular-nums">
-            {plural(execution.shards.length, "partition")}
-          </span>
-        }
+        note={plural(execution.shards.length, "partition")}
       >
         <DataTable<ExecutionShard>
           label="Execution shards"

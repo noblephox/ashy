@@ -274,7 +274,7 @@ export function RowMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align={align}
-        className="w-60"
+        className="min-w-44 max-w-60"
         finalFocus={() => {
           if (!selecting.current) return true
           selecting.current = false

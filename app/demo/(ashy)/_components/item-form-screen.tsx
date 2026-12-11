@@ -45,10 +45,11 @@ import { Time } from "@/components/kit/time"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Slider } from "@/components/ui/slider"
+import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
-import { num, slot } from "@/lib/format"
+import { plural, slot, withUnit } from "@/lib/format"
 
 type ItemDraft = Pick<
   WorkspaceItem,
@@ -94,21 +95,21 @@ const FIELDS: FormSpec<ItemDraft> = {
   webhookSecret: { label: "Webhook secret", show: () => "hidden" },
   concurrency: {
     label: "Concurrency",
-    show: (value) => `${num(value)} workers`,
+    show: (value) => (value === null ? "empty" : plural(value, "worker")),
     check: concurrencyIssue,
   },
   timeoutMs: {
     label: "Timeout",
-    show: (value) => `${num(value)} ms`,
+    show: (value) => (value === null ? "empty" : withUnit(value, "ms")),
     check: timeoutIssue,
   },
   sampleRate: { label: "Sample rate", show: (value) => `${value}%` },
-  maintenanceDate: { label: "Maintenance", show: dateText },
+  maintenanceDate: { label: "Maintenance date", show: dateText },
   nextRunAt: { label: "Next run (UTC)", show: dateText },
-  autoRetry: { label: "Retry on errors" },
+  autoRetry: { label: "Auto-retry" },
   policyJson: {
     label: "Routing policy",
-    show: (value) => `${value.split("\n").length} lines`,
+    show: (value) => plural(value.split("\n").length, "line"),
     check: policyIssue,
   },
 }
@@ -132,6 +133,7 @@ const TAG_OPTIONS = ITEM_TAGS.map((t) => ({ value: t, label: t }))
  * is wrong with it; the bar counts both.
  */
 export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
+  const [nextRunTimeError, setNextRunTimeError] = useState<string | null>(null)
   const { form, formRef } = useFormState<ItemDraft>(
     initial
       ? {
@@ -150,7 +152,13 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
           policyJson: initial.policyJson,
         }
       : NEW_ITEM,
-    FIELDS,
+    {
+      ...FIELDS,
+      nextRunAt: {
+        ...FIELDS.nextRunAt,
+        check: () => nextRunTimeError,
+      },
+    },
     { isNew: !initial }
   )
   const [saving, setSaving] = useState(false)
@@ -187,14 +195,22 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
   return (
     <div className="grid gap-6">
       <PageHeader
-        title={initial ? `Edit ${initial.name}` : "New item"}
+        title={
+          initial ? (
+            <>
+              Edit <span className="font-mono">{initial.name}</span>
+            </>
+          ) : (
+            "New item"
+          )
+        }
         back={{ href: parent, label: initial ? initial.name : "Items" }}
         meta={
           initial ? (
             <>
               <StatusBadge look={statusOf(ITEM_STATUS, initial.status)} />
               <Tag mono>{initial.id}</Tag>
-              <span className="text-sm text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 Updated <Time iso={initial.updatedAt} mode="ago" />
               </span>
             </>
@@ -229,9 +245,10 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
 
                 <FieldRow>
                   <FormField form={form} name="category" id="item-category">
-                    {({ id, value, onChange, invalid }) => (
+                    {({ id, labelId, value, onChange, invalid }) => (
                       <SelectField
                         id={id}
+                        labelledBy={labelId}
                         value={value}
                         onValueChange={onChange}
                         aria-invalid={invalid}
@@ -359,7 +376,7 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
 
                 <FormField form={form} name="sampleRate" id="item-sample">
                   {({ labelId, value, onChange }) => (
-                    <div className="flex min-h-8 items-center gap-3">
+                    <div className="flex min-h-8 items-center gap-3 in-data-[slot=field]:max-sm:min-h-10 in-data-[slot=field]:pointer-coarse:min-h-10">
                       <Slider
                         className="max-w-52"
                         aria-labelledby={labelId}
@@ -371,7 +388,9 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
                           onChange(Array.isArray(next) ? next[0] : next)
                         }
                       />
-                      <span className="tabular-nums">{value}%</span>
+                      <span className="min-w-[4ch] shrink-0 text-right text-sm tabular-nums">
+                        {value}%
+                      </span>
                     </div>
                   )}
                 </FormField>
@@ -400,16 +419,20 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
                     form={form}
                     name="nextRunAt"
                     id="item-next-run"
+                    error={nextRunTimeError}
                     optional
                   >
-                    {({ id, value, onChange }) => (
+                    {({ id, value, onChange, invalid }) => (
                       <DateTimeField
                         id={id}
                         label="Next run (UTC)"
+                        placeholder="No date"
                         direction="future"
                         today={DEMO_NOW.slice(0, 10)}
                         value={value}
                         onChange={onChange}
+                        onTimeErrorChange={setNextRunTimeError}
+                        aria-invalid={invalid}
                       />
                     )}
                   </FormField>
@@ -460,7 +483,13 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
           <LinkButton href={parent} variant="outline" size="default">
             Cancel
           </LinkButton>
-          <Button type="submit" disabled={!form.dirty || saving}>
+          <Button
+            type="submit"
+            disabled={!form.dirty || saving}
+            focusableWhenDisabled
+            aria-busy={saving || undefined}
+          >
+            {saving ? <Spinner data-icon="inline-start" aria-hidden /> : null}
             {saving ? "Saving..." : initial ? "Save changes" : "Create item"}
           </Button>
         </FormBar>

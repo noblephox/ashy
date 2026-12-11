@@ -18,6 +18,7 @@ const TONE = {
 export function ActivityFeed({
   label,
   items,
+  empty,
   className,
 }: {
   /** Names the list for assistive tech. */
@@ -31,8 +32,11 @@ export function ActivityFeed({
     when?: React.ReactNode
     tone?: keyof typeof TONE
   }[]
+  /** Shown when there are no items. */
+  empty?: React.ReactNode
   className?: string
 }) {
+  if (items.length === 0) return empty ? <>{empty}</> : null
   return (
     <ol
       aria-label={label}
@@ -59,7 +63,9 @@ export function ActivityFeed({
           </span>
           <div className="min-w-0 flex-1 pt-0.5">
             <div className="flex items-baseline justify-between gap-3">
-              <div className="min-w-0 text-sm font-medium">{item.title}</div>
+              <div className="min-w-0 text-sm font-medium break-words [overflow-wrap:anywhere]">
+                {item.title}
+              </div>
               {item.when ? (
                 <div className="shrink-0 text-xs text-muted-foreground tabular-nums">
                   {item.when}

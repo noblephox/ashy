@@ -45,6 +45,9 @@ export const viewport: Viewport = {
   ],
 }
 
+const SIDEBAR_AUTO_FOLD_SCRIPT =
+  "(function(){try{var w=window.innerWidth;if(w>=768&&w<1280&&!/(?:^|;\\s*)sidebar_state=false(?:;|$)/.test(document.cookie)){document.documentElement.dataset.sidebarAutoFold='1'}}catch(e){}})()"
+
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -78,6 +81,13 @@ export default async function RootLayout({
       )}
     >
       <body>
+        {/* Marks narrow-desktop viewports (768..1279px) before first paint so
+            auto-collapsing sidebars start at rail width and foldBeforePaint
+            measures against the real content column width. */}
+        <script
+          nonce={nonce}
+          dangerouslySetInnerHTML={{ __html: SIDEBAR_AUTO_FOLD_SCRIPT }}
+        />
         {/* Folds server-rendered chip lists before their first paint
             (components/kit/overflow-list.tsx), so they never collapse
             when the scripts arrive. */}

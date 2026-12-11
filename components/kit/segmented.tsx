@@ -17,7 +17,7 @@ const useIsomorphicLayoutEffect =
 /**
  * The segmented track: a muted rail with the selected item raised out of it.
  * The track is `h-8` (the height of an input or select next to it), items
- * `h-7`. It is as wide as its choices, in a form field too, and scrolls
+ * `h-6.5`. It is as wide as its choices, in a form field too, and scrolls
  * sideways on its own when they can't fit (no scrollbar drawn, the edge with
  * more behind it fades); focus rings are inset so the scroller never clips them.
  * Shared by Tabs-like view switches (time range, mode), so a panel never
@@ -58,7 +58,9 @@ export function Segmented<T extends string>({
   const trackRef = useRef<HTMLDivElement>(null)
   const [pill, setPill] = useState<{
     left: number
+    top: number
     width: number
+    height: number
     animate: boolean
   } | null>(null)
   const prevValue = useRef<T>(value)
@@ -77,18 +79,24 @@ export function Segmented<T extends string>({
     const trackRect = track.getBoundingClientRect()
     const activeRect = active.getBoundingClientRect()
     const left = activeRect.left - trackRect.left + track.scrollLeft
+    const top = activeRect.top - trackRect.top + track.scrollTop
     const width = activeRect.width
+    const height = activeRect.height
     setPill((prev) => {
       if (
         prev &&
         Math.abs(prev.left - left) < 0.05 &&
-        Math.abs(prev.width - width) < 0.05
+        Math.abs(prev.top - top) < 0.05 &&
+        Math.abs(prev.width - width) < 0.05 &&
+        Math.abs(prev.height - height) < 0.05
       ) {
         return prev
       }
       return {
         left,
+        top,
         width,
+        height,
         animate: shouldAnimate && prev !== null,
       }
     })
@@ -187,14 +195,15 @@ export function Segmented<T extends string>({
           aria-hidden
           data-slot="segmented-indicator"
           style={{
-            transform: `translate3d(${pill.left}px, 0, 0)`,
+            transform: `translate3d(${pill.left}px, ${pill.top}px, 0)`,
             width: `${pill.width}px`,
+            height: `${pill.height}px`,
           }}
           className={cn(
             SEGMENTED_PILL,
-            "pointer-events-none absolute top-0.5 bottom-0.5 left-0 z-0",
+            "pointer-events-none absolute top-0 left-0 z-0",
             pill.animate &&
-              "transition-[transform,width] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              "transition-[transform,width,height] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
           )}
         />
       ) : null}

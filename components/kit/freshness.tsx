@@ -1,10 +1,23 @@
 "use client"
 
-import { useCallback, useSyncExternalStore } from "react"
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react"
 import { RefreshCwIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)"
+const reducedMotionMedia = () =>
+  typeof window !== "undefined" && typeof window.matchMedia === "function"
+    ? window.matchMedia(REDUCED_MOTION_QUERY)
+    : null
+const subscribeReducedMotion = (notify: () => void) => {
+  const query = reducedMotionMedia()
+  query?.addEventListener("change", notify)
+  return () => query?.removeEventListener("change", notify)
+}
+const readReducedMotion = () => reducedMotionMedia()?.matches ?? false
+const readServerReducedMotion = () => false
 
 // One shared module-level ticker across all mounted <Freshness> instances.
 // Hidden tabs pause ticking; returning to visible immediately refreshes.
@@ -97,6 +110,23 @@ export function Freshness({
     updatedAt && now ? Math.max(0, now - Math.round(updatedAt / 1000)) : null
   const stale = seconds !== null && seconds > staleAfter
   const failed = !!error
+  const reduced = useSyncExternalStore(
+    subscribeReducedMotion,
+    readReducedMotion,
+    readServerReducedMotion
+  )
+  const [spinning, setSpinning] = useState(Boolean(loading))
+  if (loading && !spinning) {
+    setSpinning(true)
+  }
+  if (!loading && spinning && reduced) {
+    setSpinning(false)
+  }
+  useEffect(() => {
+    if (loading || !spinning) return
+    const fallback = window.setTimeout(() => setSpinning(false), 1100)
+    return () => window.clearTimeout(fallback)
+  }, [loading, spinning])
 
   return (
     <div
@@ -109,22 +139,33 @@ export function Freshness({
         className={cn(
           // Width reserved from sm (no jitter as the seconds tick); on phones
           // it may wrap under the title, where a right-aligned box looked indented.
-          "whitespace-nowrap tabular-nums sm:min-w-[6.5rem] sm:text-right",
+          // Beside a PageHeader title it grows to the right instead of reserving width.
+          "whitespace-nowrap tabular-nums sm:min-w-[6.5rem] sm:text-right in-data-[slot=page-status]:sm:min-w-0 in-data-[slot=page-status]:sm:text-left",
           stale && "text-warn-fg",
           failed && "text-danger-fg"
         )}
       >
-        {failed
-          ? updatedAt === null
-            ? "unavailable"
-            : seconds === null
-              ? "update failed"
-              : `update failed · ${age(seconds)} old`
-          : updatedAt === null
-            ? "loading..."
-            : seconds === null
-              ? "\u00A0"
-              : `updated ${age(seconds)} ago`}
+        {failed ? (
+          updatedAt === null ? (
+            "unavailable"
+          ) : seconds === null ? (
+            "update failed"
+          ) : (
+            `update failed · ${age(seconds)} old`
+          )
+        ) : updatedAt === null ? (
+          "loading..."
+        ) : seconds === null ? (
+          // Reserve "updated 0s ago" width on SSR so PageHeader actions never shift on hydration.
+          <span className="inline-grid">
+            <span aria-hidden className="invisible col-start-1 row-start-1">
+              updated 0s ago
+            </span>
+            <span className="col-start-1 row-start-1">{"\u00A0"}</span>
+          </span>
+        ) : (
+          `updated ${age(seconds)} ago`
+        )}
       </span>
       {/* Announce arrivals and failures, not the per-second tick. Guarded on
           `now` (0 during SSR) so wall-clock Date.now() never mismatches on hydration. */}
@@ -145,7 +186,14 @@ export function Freshness({
         focusableWhenDisabled
         aria-label="Refresh now"
       >
-        <RefreshCwIcon className={cn(loading && "animate-spin")} aria-hidden />
+        <RefreshCwIcon
+          data-slot={spinning ? "spinner" : undefined}
+          className={cn(spinning && "animate-spin")}
+          onAnimationIteration={() => {
+            if (!loading) setSpinning(false)
+          }}
+          aria-hidden
+        />
       </Button>
     </div>
   )

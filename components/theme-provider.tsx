@@ -34,16 +34,36 @@ function writeThemeCookie(theme: ThemeId) {
   }
 }
 
-function applyThemeAttribute(theme: ThemeId) {
+let switchFrame1 = 0
+let switchFrame2 = 0
+
+/**
+ * Applies a theme or color-mode change atomically on one frame: suppresses all
+ * CSS transitions (`[data-theme-switching]`), runs `apply`, forces a style
+ * flush while transitions are disabled, and lifts suppression after two rAFs.
+ */
+function withInstantThemeSwitch(apply: () => void) {
+  if (typeof document === "undefined") {
+    apply()
+    return
+  }
   const root = document.documentElement
+  window.cancelAnimationFrame(switchFrame1)
+  window.cancelAnimationFrame(switchFrame2)
   root.dataset.themeSwitching = ""
-  root.dataset.theme = theme
+  apply()
   // Flush styles while transitions are suppressed to avoid partial-frame flashes.
-  void window.getComputedStyle(root).color
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
+  void window.getComputedStyle(root).opacity
+  switchFrame1 = window.requestAnimationFrame(() => {
+    switchFrame2 = window.requestAnimationFrame(() => {
       delete root.dataset.themeSwitching
     })
+  })
+}
+
+function applyThemeAttribute(theme: ThemeId) {
+  withInstantThemeSwitch(() => {
+    document.documentElement.dataset.theme = theme
   })
 }
 
@@ -118,7 +138,7 @@ function ThemeProvider({
       attribute="class"
       defaultTheme="system"
       enableSystem
-      disableTransitionOnChange
+      disableTransitionOnChange={false}
       {...props}
     >
       <ColorThemeContext.Provider value={contextValue}>
@@ -132,6 +152,27 @@ function ThemeProvider({
 function ThemeEffects({ colorTheme }: { colorTheme: ThemeId }) {
   const { resolvedTheme, setTheme } = useTheme()
 
+  // Catch any light/dark class toggle from next-themes (ThemeSwitcher,
+  // CommandPalette, system preference, cross-tab storage) before paint so it
+  // flips atomically on one frame instead of next-themes' 1ms timer hack.
+  React.useEffect(() => {
+    if (typeof MutationObserver === "undefined") return
+    const root = document.documentElement
+    let wasDark = root.classList.contains("dark")
+    const observer = new MutationObserver(() => {
+      const isDark = root.classList.contains("dark")
+      if (isDark === wasDark) return
+      wasDark = isDark
+      if ("themeSwitching" in root.dataset) return
+      withInstantThemeSwitch(() => {})
+    })
+    observer.observe(root, {
+      attributes: true,
+      attributeFilter: ["class"],
+    })
+    return () => observer.disconnect()
+  }, [])
+
   // Keep browser chrome theme-color aligned with both mode and palette changes.
   React.useEffect(() => {
     const frame = requestAnimationFrame(syncBrowserThemeColor)
@@ -144,7 +185,9 @@ function ThemeEffects({ colorTheme }: { colorTheme: ThemeId }) {
       if (event.metaKey || event.ctrlKey || event.altKey) return
       if (event.key.toLowerCase() !== "d") return
       if (isTypingTarget(event.target)) return
-      setTheme(resolvedTheme === "dark" ? "light" : "dark")
+      withInstantThemeSwitch(() =>
+        setTheme(resolvedTheme === "dark" ? "light" : "dark")
+      )
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
@@ -157,4 +200,4 @@ function useColorTheme(): ColorThemeContextValue {
   return React.useContext(ColorThemeContext)
 }
 
-export { ThemeProvider, useColorTheme }
+export { ThemeProvider, useColorTheme, withInstantThemeSwitch }

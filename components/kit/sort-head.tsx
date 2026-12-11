@@ -1,4 +1,4 @@
-import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from "lucide-react"
+import { ArrowUpDownIcon, ArrowUpIcon } from "lucide-react"
 
 import { TableHead } from "@/components/ui/table"
 import { cn } from "@/lib/utils"
@@ -60,7 +60,7 @@ export function SortHead({
           type="button"
           onClick={onSort}
           className={cn(
-            "group/sort inline-flex h-6 max-w-[calc(100%+1.125rem)] min-w-0 items-center gap-0.5 rounded-md align-middle transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
+            "group/sort inline-flex h-6 max-w-[calc(100%+1.125rem)] min-w-0 cursor-pointer items-center gap-0.5 rounded-md align-middle transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
             align === "end"
               ? "-mr-1.5 -ml-3 flex-row-reverse pr-1.5 pl-1"
               : "-mr-3 -ml-1.5 pr-1 pl-1.5",
@@ -68,13 +68,17 @@ export function SortHead({
           )}
         >
           <span className="truncate">{children}</span>
-          {sorted === "asc" ? (
-            <ArrowUpIcon className="size-3 shrink-0" aria-hidden />
-          ) : sorted === "desc" ? (
-            <ArrowDownIcon className="size-3 shrink-0" aria-hidden />
+          {sorted ? (
+            <ArrowUpIcon
+              className={cn(
+                "size-3 shrink-0 transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                sorted === "desc" && "rotate-180"
+              )}
+              aria-hidden
+            />
           ) : (
             <ArrowUpDownIcon
-              className="size-3 shrink-0 opacity-(--idle-arrow,0.6) group-hover/sort:opacity-60 group-focus-visible/sort:opacity-60"
+              className="size-3 shrink-0 opacity-(--idle-arrow,0.5) transition-opacity duration-150 group-hover/sort:opacity-100 group-focus-visible/sort:opacity-100"
               aria-hidden
             />
           )}

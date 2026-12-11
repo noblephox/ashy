@@ -2,7 +2,7 @@
 
 import {
   ActivityIcon,
-  BoxIcon,
+  ListChecksIcon,
   SettingsIcon,
   ShieldAlertIcon,
 } from "lucide-react"
@@ -16,7 +16,7 @@ import { defineEntities } from "@/components/kit/entity-chip"
  */
 export const demoEntities = defineEntities({
   item: {
-    icon: BoxIcon,
+    icon: ListChecksIcon,
     href: (p: { id: string }) => `/demo/items/${p.id}`,
     mono: true,
   },

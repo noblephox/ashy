@@ -1,0 +1,115 @@
+import { existsSync, lstatSync, readFileSync, readdirSync } from "node:fs"
+import { join, relative } from "node:path"
+
+import { describe, expect, it } from "vitest"
+
+const ROOT = join(__dirname, "..")
+
+const AGENT_INSTRUCTION_FILES = ["AGENTS.md", "CLAUDE.md", "GEMINI.md"] as const
+
+const DEAD_NAMES = [
+  "panel_cols",
+  "panel_page_sizes",
+  "app/(panel)",
+  "lib/demo-",
+  "VirtualTable",
+  "@panel/",
+  "noblephox/panel",
+  "filter-chips",
+  "overflow-row",
+  "docs/archive/",
+  "lib/tokens.ts",
+] as const
+
+const PATH_CHECK_DOCS = [
+  ".agents/skills/ashy/SKILL.md",
+  "docs/BUILDING_WITH_ASHY.md",
+] as const
+
+const LOCAL_FILE_PATH_RE =
+  /(?:app|components|docs|hooks|lib|scripts|tests|e2e|\.agents)\/[A-Za-z0-9._/()[\]-]+\.(?:tsx|ts|css|mjs|md|json)\b/g
+
+function collectActiveDocs(): string[] {
+  const files = [
+    "README.md",
+    ...AGENT_INSTRUCTION_FILES,
+    "IMPROVE.md",
+  ].map((rel) => join(ROOT, rel))
+
+  const docsDir = join(ROOT, "docs")
+  for (const entry of readdirSync(docsDir, { withFileTypes: true })) {
+    if (entry.isFile() && entry.name.endsWith(".md")) {
+      files.push(join(docsDir, entry.name))
+    }
+  }
+
+  const skillsDir = join(ROOT, ".agents", "skills")
+  for (const entry of readdirSync(skillsDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue
+    const skillFile = join(skillsDir, entry.name, "SKILL.md")
+    if (existsSync(skillFile)) files.push(skillFile)
+  }
+
+  return files.sort()
+}
+
+function extractBacktickedPaths(markdown: string): string[] {
+  const found = new Set<string>()
+  for (const spanMatch of markdown.matchAll(/`([^`\n]+)`/g)) {
+    const span = spanMatch[1]
+    if (/[<>*{}]/.test(span) || span.includes("your-app")) continue
+    for (const pathMatch of span.matchAll(LOCAL_FILE_PATH_RE)) {
+      found.add(pathMatch[0])
+    }
+  }
+  return [...found].sort()
+}
+
+describe("active documentation drift guard (FIX-010)", () => {
+  it("keeps AGENTS.md, CLAUDE.md, and GEMINI.md as identical real files", () => {
+    const buffers = AGENT_INSTRUCTION_FILES.map((name) => {
+      const fullPath = join(ROOT, name)
+      const stat = lstatSync(fullPath)
+      expect(stat.isSymbolicLink(), `${name} must be a real file, not a symlink`).toBe(false)
+      expect(stat.isFile(), `${name} must be a regular file`).toBe(true)
+      return { name, buf: readFileSync(fullPath) }
+    })
+
+    const [canonical, ...copies] = buffers
+    for (const copy of copies) {
+      expect(
+        copy.buf.equals(canonical.buf),
+        `${copy.name} must be byte-for-byte identical to ${canonical.name}`
+      ).toBe(true)
+    }
+  })
+
+  it("contains zero stale or removed names across active docs", () => {
+    const violations: string[] = []
+    for (const file of collectActiveDocs()) {
+      const text = readFileSync(file, "utf8")
+      const rel = relative(ROOT, file)
+      for (const dead of DEAD_NAMES) {
+        if (text.includes(dead)) {
+          violations.push(`${rel}: contains dead name "${dead}"`)
+        }
+      }
+    }
+    expect(violations).toEqual([])
+  })
+
+  it("cites only existing local file paths in SKILL.md and BUILDING_WITH_ASHY.md", () => {
+    const missing: string[] = []
+    for (const rel of PATH_CHECK_DOCS) {
+      const text = readFileSync(join(ROOT, rel), "utf8")
+      const paths = extractBacktickedPaths(text)
+      expect(paths.length, `${rel} should cite at least one local file path`).toBeGreaterThan(0)
+      for (const cited of paths) {
+        if (!existsSync(join(ROOT, cited))) {
+          missing.push(`${rel}: missing cited file "${cited}"`)
+        }
+      }
+    }
+    expect(missing).toEqual([])
+  })
+})

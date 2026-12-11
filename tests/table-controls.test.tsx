@@ -16,7 +16,6 @@ import {
 import { Freshness } from "@/components/kit/freshness"
 import { ListTable, type ListColumn } from "@/components/kit/list-table"
 import { MultiSelect } from "@/components/kit/multi-select"
-import { OverflowRow } from "@/components/kit/overflow-row"
 import { PageHeader } from "@/components/kit/page-header"
 import { PageSizeSelect, Pager } from "@/components/kit/pager"
 import { SearchInput } from "@/components/kit/search-input"
@@ -67,53 +66,6 @@ function Table({ rows = ROWS }: { rows?: Row[] }) {
       }
     />
   )
-}
-
-/** Fake a 368px row of 120px items (jsdom lays nothing out). */
-function withRowLayout(run: () => void) {
-  const origClientWidth = Object.getOwnPropertyDescriptor(
-    HTMLElement.prototype,
-    "clientWidth"
-  )
-  const origRect = HTMLElement.prototype.getBoundingClientRect
-  Object.defineProperty(HTMLElement.prototype, "clientWidth", {
-    configurable: true,
-    get() {
-      return this.dataset?.slot === "overflow-row" ? 368 : 120
-    },
-  })
-  HTMLElement.prototype.getBoundingClientRect = function () {
-    const w =
-      this.dataset?.overflowItem !== undefined
-        ? 120
-        : this.dataset?.slot === "overflow-row-trigger"
-          ? 100
-          : this.dataset?.slot === "overflow-row-trailing"
-            ? 60
-            : 368
-    return {
-      width: w,
-      height: 32,
-      top: 0,
-      left: 0,
-      right: w,
-      bottom: 32,
-      x: 0,
-      y: 0,
-      toJSON: () => ({}),
-    }
-  }
-  try {
-    run()
-  } finally {
-    HTMLElement.prototype.getBoundingClientRect = origRect
-    if (origClientWidth)
-      Object.defineProperty(
-        HTMLElement.prototype,
-        "clientWidth",
-        origClientWidth
-      )
-  }
 }
 
 describe("Pager", () => {
@@ -900,85 +852,6 @@ describe("FilterBar pills", () => {
     rerender(<Bar errors onClear={onClear} />)
     fireEvent.click(screen.getByRole("button", { name: "Reset filters" }))
     expect(onClear).toHaveBeenCalledTimes(1)
-  })
-})
-
-describe("OverflowRow stability", () => {
-  it("collapses from the end only: an active item never trades places, the trigger counts it", () => {
-    withRowLayout(() => {
-      const { container } = render(
-        <OverflowRow
-          gap={8}
-          isActive={(_, index) => index === 3}
-          more={({ hidden, activeHidden }) => `more ${hidden}/${activeHidden}`}
-        >
-          <button type="button">Filter A</button>
-          <button type="button">Filter B</button>
-          <button type="button">Filter C</button>
-          <button type="button">Filter D</button>
-        </OverflowRow>
-      )
-      // 360px of room holds A, B and the trigger: C and D wait in the
-      // popover, in order, although D is the active one.
-      const shown = Array.from(
-        container.querySelectorAll("[data-overflow-item]")
-      ).map((node) => node.textContent)
-      expect(shown).toEqual(["Filter A", "Filter B"])
-      const trigger = container.querySelector<HTMLElement>(
-        '[data-slot="overflow-row-trigger"]'
-      )!
-      expect(trigger).toHaveTextContent("more 2/1")
-      expect(trigger).toHaveAttribute("data-active", "true")
-    })
-  })
-
-  it("holds the first item at its fixed width while the others collapse", () => {
-    withRowLayout(() => {
-      const { container } = render(
-        <OverflowRow gap={8} shrinkFirst firstWidth={120} minFirstWidth={80}>
-          <input aria-label="Search" />
-          <button type="button">Filter B</button>
-          <button type="button">Filter C</button>
-          <button type="button">Filter D</button>
-        </OverflowRow>
-      )
-      const first = container.querySelector<HTMLElement>(
-        '[data-overflow-item="0"]'
-      )!
-      // Not flexible: what follows it never moves as the row fills or empties.
-      expect(first.style.flex).toBe("0 0 120px")
-      expect(
-        container.querySelector('[data-slot="overflow-row"]')
-      ).toHaveAttribute("data-overflow-count", "2")
-    })
-  })
-
-  it("never gives a trailing control an item's place: it moves into the popover", () => {
-    withRowLayout(() => {
-      const { container } = render(
-        <OverflowRow gap={8} trailing={<button type="button">Reset</button>}>
-          <button type="button">Filter A</button>
-          <button type="button">Filter B</button>
-          <button type="button">Filter C</button>
-          <button type="button">Filter D</button>
-        </OverflowRow>
-      )
-      // The same two items as without a trailing control.
-      expect(
-        container.querySelector('[data-slot="overflow-row"]')
-      ).toHaveAttribute("data-overflow-count", "2")
-      expect(
-        container.querySelector('[data-slot="overflow-row-trailing"]')
-      ).toHaveClass("hidden")
-      fireEvent.click(
-        container.querySelector('[data-slot="overflow-row-trigger"]')!
-      )
-      expect(
-        document.querySelector(
-          '[data-slot="overflow-row-popover-trailing"] button'
-        )
-      ).toHaveTextContent("Reset")
-    })
   })
 })
 

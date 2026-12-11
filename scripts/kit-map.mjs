@@ -5,7 +5,7 @@
  * from the imports, so it cannot go stale.
  *
  *   node scripts/kit-map.mjs <name|path>   what a change to this file can reach
- *   node scripts/kit-map.mjs --check       every kit file is in one family and is used
+ *   node scripts/kit-map.mjs --check       every kit and widget file is in one family and is used
  */
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs"
 import { dirname, join, relative, resolve, sep } from "node:path"
@@ -63,6 +63,7 @@ function graph() {
 function layer(path) {
   if (path.startsWith("components/ui/")) return "ui"
   if (path.startsWith("components/kit/")) return "kit"
+  if (path.startsWith("components/widgets/")) return "widgets"
   if (path.startsWith("hooks/") || path.startsWith("lib/")) return "kit (hooks/lib)"
   if (path.startsWith("components/examples/")) return "examples"
   if (path.startsWith("components/docs/") || path.startsWith("app/(docs)/")) return "docs"
@@ -111,8 +112,14 @@ function find(query, files) {
   const named = paths.filter(
     (p) => !layer(p).startsWith("tests") && p.replace(/\.(ts|tsx)$/, "").endsWith(`/${stem}`)
   )
-  // A bare name means the kit's file, then the primitive, before an example of it.
-  for (const dir of ["components/kit/", "components/ui/", "hooks/", "lib/"]) {
+  // A bare name means the kit's file, then a widget, then the primitive, before an example of it.
+  for (const dir of [
+    "components/kit/",
+    "components/widgets/",
+    "components/ui/",
+    "hooks/",
+    "lib/",
+  ]) {
     const own = named.filter((p) => p.startsWith(dir))
     if (own.length) return own
   }
@@ -158,7 +165,7 @@ function show(query) {
 
   console.log(`${target}`)
   console.log(`  layer:  ${layer(target)}`)
-  console.log(`  family: ${family ?? "(none: not a kit component)"}`)
+  console.log(`  family: ${family ?? "(none: not a kit or widget component)"}`)
   if (family) {
     const siblings = all.get(family).filter((p) => p !== target)
     console.log(`\nFamily siblings (check each for the same defect):`)
@@ -181,9 +188,13 @@ function check() {
   const { importers, files } = graph()
   const all = families()
   const kit = files.map(rel).filter((p) => p.startsWith("components/kit/"))
+  const widgets = files
+    .map(rel)
+    .filter((p) => p.startsWith("components/widgets/") && p.endsWith(".tsx"))
+  const tracked = [...kit, ...widgets]
   const listed = [...all.values()].flat()
   const problems = []
-  for (const path of kit) {
+  for (const path of tracked) {
     const count = listed.filter((p) => p === path).length
     if (count === 0) problems.push(`${path}: in no family in ${MAP}`)
     if (count > 1) problems.push(`${path}: in ${count} families in ${MAP}`)
@@ -191,7 +202,7 @@ function check() {
   for (const path of listed)
     if (!existsSync(join(ROOT, path))) problems.push(`${path}: listed in ${MAP} but missing`)
   const parked = new Set(all.get("Parked") ?? [])
-  for (const path of kit) {
+  for (const path of tracked) {
     const users = [...(importers.get(join(ROOT, path)) ?? [])]
       .map(rel)
       .filter((p) => layer(p) !== "tests")
@@ -204,7 +215,9 @@ function check() {
     console.error(`Kit map check failed:\n  ${problems.join("\n  ")}`)
     process.exit(1)
   }
-  console.log(`Kit map is complete: ${kit.length} kit files in ${all.size} families.`)
+  console.log(
+    `Kit map is complete: ${kit.length} kit files and ${widgets.length} widget files in ${all.size} families.`
+  )
 }
 
 const arg = process.argv[2]

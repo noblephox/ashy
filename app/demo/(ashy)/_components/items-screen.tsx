@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   CircleDotIcon,
   HashIcon,
+  ListChecksIcon,
   PauseIcon,
   PlayIcon,
   PlusIcon,
@@ -30,6 +31,7 @@ import {
   FilterField,
   FilterToggle,
 } from "@/components/kit/filter-bar"
+import { Freshness } from "@/components/kit/freshness"
 import { LinkButton } from "@/components/kit/link-button"
 import { ListTable, type ListColumn } from "@/components/kit/list-table"
 import { Meter } from "@/components/kit/meter"
@@ -38,7 +40,7 @@ import { NameLine } from "@/components/kit/name-line"
 import { PageHeader } from "@/components/kit/page-header"
 import { PageSizeSelect, Pager } from "@/components/kit/pager"
 import { SearchInput } from "@/components/kit/search-input"
-import { ErrorState, NoMatches } from "@/components/kit/states"
+import { EmptyState, ErrorState, NoMatches } from "@/components/kit/states"
 import {
   StatusBadge,
   statusOf,
@@ -55,7 +57,7 @@ import {
 } from "@/hooks/use-search-state"
 import { describeError } from "@/lib/api"
 import { picksOf } from "@/lib/facets"
-import { formatNumber } from "@/lib/format"
+import { formatNumber, plural } from "@/lib/format"
 import { offPageNote } from "@/lib/selection"
 
 const itemRowId = (row: WorkspaceItem) => row.id
@@ -99,6 +101,7 @@ export function ItemsScreen({
   }
   const [data, setData] = useState<ListItemsResponse>(initial)
   const [loading, setLoading] = useState(false)
+  const [updatedAt, setUpdatedAt] = useState<number>(() => Date.now())
   const [error, setError] = useState<string | null>(null)
   const [confirmBulk, setConfirmBulk] = useState<{
     ids: readonly string[]
@@ -153,6 +156,7 @@ export function ItemsScreen({
         if (!signal?.aborted) {
           loadedKey.current = queryKey
           setData(res)
+          setUpdatedAt(Date.now())
           setError(null)
         }
       } catch (err) {
@@ -237,14 +241,14 @@ export function ItemsScreen({
         await loadList()
         if (res.failed.length > 0) {
           toast.add({
-            title: `${res.succeeded.length} updated, ${res.failed.length} skipped`,
+            title: `${formatNumber(res.succeeded.length)} updated, ${formatNumber(res.failed.length)} skipped`,
             description:
               res.failed[0]?.reason ?? "Some items could not be updated.",
             type: "warning",
           })
         } else {
           toast.add({
-            title: `${res.succeeded.length} item${res.succeeded.length === 1 ? "" : "s"} ${action === "delete" ? "deleted" : `${action}d`}`,
+            title: `${plural(res.succeeded.length, "item")} ${action === "delete" ? "deleted" : `${action}d`}`,
             type: "success",
           })
         }
@@ -289,6 +293,7 @@ export function ItemsScreen({
           <Meter
             variant="inline"
             label="CPU"
+            hideLabel
             value={row.cpuPct}
             max={100}
             warnAt={0.75}
@@ -320,7 +325,7 @@ export function ItemsScreen({
         sortFirst: "desc",
         priority: 2,
         width: "fit",
-        cell: (row) => `${formatNumber(row.throughput)}/m`,
+        cell: (row) => `${formatNumber(row.throughput)}/min`,
       },
       {
         id: "updatedAt",
@@ -373,6 +378,7 @@ export function ItemsScreen({
       prevLabel="Previous"
       nextLabel="Next"
       steady
+      loading={loading}
       onPrev={() => setParams({ page: String(Math.max(1, shownPage - 1)) })}
       onNext={() =>
         setParams({ page: String(Math.min(totalPages, shownPage + 1)) })
@@ -518,6 +524,14 @@ export function ItemsScreen({
     <div className="grid gap-6">
       <PageHeader
         title="Items"
+        freshness={
+          <Freshness
+            updatedAt={updatedAt}
+            loading={loading}
+            error={error}
+            onRefresh={() => void loadList({ immediate: true })}
+          />
+        }
         actions={
           <LinkButton href="/demo/items/new" variant="default">
             <PlusIcon aria-hidden />
@@ -563,7 +577,8 @@ export function ItemsScreen({
                   {row.category} · {row.owner}
                 </span>
                 <span className="shrink-0 tabular-nums">
-                  {formatNumber(row.throughput)}/m · CPU {row.cpuPct}%
+                  {formatNumber(row.throughput)}/min · CPU{" "}
+                  {formatNumber(row.cpuPct)}%
                 </span>
               </div>
             </div>
@@ -621,7 +636,17 @@ export function ItemsScreen({
             activeFilters > 0 ? (
               <NoMatches what="items" />
             ) : (
-              "No workspace items yet."
+              <EmptyState
+                icon={ListChecksIcon}
+                title="No workspace items yet"
+                description="Create your first item to track status, load, and throughput."
+                action={
+                  <LinkButton href="/demo/items/new" variant="default">
+                    <PlusIcon aria-hidden />
+                    New item
+                  </LinkButton>
+                }
+              />
             )
           }
           filters={filterBar}
@@ -659,7 +684,7 @@ export function ItemsScreen({
         returnFocus={() =>
           tableHome(document.getElementById("workspace-items-table"))
         }
-        title={`Delete ${confirmBulk?.ids.length ?? 0} selected item${(confirmBulk?.ids.length ?? 0) === 1 ? "" : "s"}?`}
+        title={`Delete ${plural(confirmBulk?.ids.length ?? 0, "selected item")}?`}
         description={
           confirmBulk && confirmBulk.offPage.length > 0
             ? `Selected items will be removed from the active workspace. ${offPageNote(confirmBulk.offPage)}`

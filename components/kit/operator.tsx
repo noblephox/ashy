@@ -1,6 +1,15 @@
+"use client"
+
 import { UserRoundIcon } from "lucide-react"
 
+import { CutText } from "@/components/kit/cut-text"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { useOptionalSidebar } from "@/components/ui/sidebar"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import { DEFAULT_OPERATOR_NAME } from "@/lib/ashy-meta"
 
 function initialsFor(name: string): string {
@@ -28,27 +37,48 @@ export function OperatorBadge({
 }) {
   const displayName = name?.trim() || DEFAULT_OPERATOR_NAME
   const isAnonymous = displayName === DEFAULT_OPERATOR_NAME
+  const sidebar = useOptionalSidebar()
+  const tooltipDisabled =
+    !sidebar || sidebar.state !== "collapsed" || sidebar.isMobile
+
   return (
-    <div className="flex h-8 min-w-0 items-center gap-2 overflow-hidden rounded-md">
-      <Avatar title={displayName} className="shrink-0 rounded-lg after:rounded-lg">
-        <AvatarFallback className="rounded-lg text-xs font-medium text-foreground">
-          {isAnonymous ? (
-            <UserRoundIcon className="size-4 text-muted-foreground" aria-hidden />
-          ) : (
-            initialsFor(displayName)
-          )}
-        </AvatarFallback>
-      </Avatar>
-      <span className="grid min-w-0 leading-tight transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:opacity-0">
-        <span className="whitespace-nowrap text-sm font-medium">
-          {displayName}
-        </span>
-        {detail ? (
-          <span className="whitespace-nowrap text-xs text-muted-foreground">
-            {detail}
-          </span>
-        ) : null}
-      </span>
-    </div>
+    <Tooltip disabled={tooltipDisabled}>
+      <TooltipTrigger
+        render={
+          <div className="flex h-8 min-w-0 items-center gap-2 overflow-hidden rounded-md">
+            <Avatar className="shrink-0 rounded-lg after:rounded-lg">
+              <AvatarFallback className="rounded-lg text-xs font-medium text-foreground">
+                {isAnonymous ? (
+                  <UserRoundIcon
+                    className="size-4 text-muted-foreground"
+                    aria-hidden
+                  />
+                ) : (
+                  initialsFor(displayName)
+                )}
+              </AvatarFallback>
+            </Avatar>
+            <span
+              data-slot="operator-label"
+              className="grid min-w-0 leading-tight transition-opacity delay-75 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:delay-0 group-data-[collapsible=icon]:duration-75"
+            >
+              <CutText className="text-sm font-medium group-data-[collapsible=icon]:text-clip!">
+                {displayName}
+              </CutText>
+              {detail ? (
+                <CutText className="text-xs text-muted-foreground group-data-[collapsible=icon]:text-clip!">
+                  {detail}
+                </CutText>
+              ) : null}
+            </span>
+          </div>
+        }
+      />
+      {!tooltipDisabled ? (
+        <TooltipContent side="right" align="center">
+          {detail ? `${displayName} · ${detail}` : displayName}
+        </TooltipContent>
+      ) : null}
+    </Tooltip>
   )
 }

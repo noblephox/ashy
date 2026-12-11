@@ -21,7 +21,7 @@ only (enforced by `eslint.config.mjs`).
 | 1 | Tokens & CSS | `app/themes.css`, `app/kit.css`, `app/globals.css` | Colour, type scale, radii, row height, badge and tag sizes |
 | 2 | Primitives | `components/ui/*` | One element's look and behaviour (Button, Popover, Table) |
 | 3 | Kit | `components/kit/*`, `hooks/*`, `lib/*` | A whole widget and its rules (ListTable, FilterBar, OverflowList) |
-| 3 | Widgets | `components/widgets/*` | Dashboard pieces adapted from Studio Admin (MIT, `NOTICE.md` in the folder): KPI cards, chart cards, feeds, boards. Same rank as the kit, lighter rules: theme tokens only, no page overflow, accessible, light and dark. Never a table, filter or shell (`tests/widgets.test.tsx`); gallery at `/widgets` |
+| 3.5 | Widgets | `components/widgets/*` | Dashboard pieces adapted from Studio Admin (MIT, `NOTICE.md` in the folder): KPI cards, chart cards, feeds, boards. Sits above `kit` (widgets may import `ui` and `kit`; neither may import `widgets`), lighter rules: theme tokens only, no page overflow, accessible, light and dark. Never a table, filter or shell (`tests/widgets.test.tsx`); gallery at `/widgets` |
 | 4 | Screens | `app/**` (not `app/(docs)`), `components/examples/*` | Which widgets, in what order, with what data |
 | 5 | Rules | `.agents/skills/ashy/SKILL.md`, `docs/DESIGN_GUIDELINES.md` | Choices no code can make for the author |
 
@@ -65,6 +65,7 @@ Related: `components/ui/table.tsx`, `hooks/use-table-column-budget.ts`, `hooks/u
 | A list keeps its search, filters, sort and page across a reload and Back (the URL), and its hidden columns and page size (cookies) | `e2e/reload-state.spec.ts` (every list screen), `tests/list-url-state.test.ts` (every screen file) |
 | The pager's scroll keeping gives way to any other scroll: it never pulls the page back | `e2e/pager-anchor.spec.ts` |
 | A table never scrolls on its own: long data is paged, the page is its only vertical scroller | `e2e/table-rules.spec.ts` (every route) |
+| `DataTable` hides `<thead>` when empty and transitions `activeRowId` cleanly; `TableBody` delays refresh dimming by 100ms; Select Mode sets `inert` on `<TableCell>` without remounting cell subtrees | `tests/kit-components.test.tsx`, `e2e/table-rules.spec.ts` |
 | `ListTable` and `DataTable` behave the same for the same column | Unguarded: two implementations (see ISSUES.md) |
 
 ### Filters
@@ -115,6 +116,8 @@ Related: `components/ui/field.tsx`, `components/ui/input.tsx`.
 | A number field is as wide as its range needs | `e2e/form-fields.spec.ts` |
 | A dirty form never loses edits silently | `tests/leave-guard-nav.test.tsx`, `e2e/layout.spec.ts` |
 | A confirm dialog never submits the form around it | `tests/confirm-in-form.test.tsx` |
+| `FormField` reserves a 1-line note track (`min-h-[1.125rem]`, including `layout="switch"`) for 0px shift on edit or error | `tests/form-errors.test.tsx`, `e2e/form-fields.spec.ts` |
+| Moderate scrollable sheets use `SheetBody` above a pinned `SheetFooter`; overlays (`ConfirmDialog`, `CommandPalette`, `SearchSelect`, `OverflowList`) defer state resets to `onOpenChangeComplete` | `tests/kit-components.test.tsx`, `e2e/dialog-forms.spec.ts` |
 | Controls in one row share one height | `e2e/layout.spec.ts` |
 
 ### Chips and badges
@@ -137,6 +140,7 @@ Files: `components/kit/facts.tsx`, `components/kit/stat.tsx`, `components/kit/de
 | Invariant | Guard |
 |---|---|
 | In every theme and mode the chart ink stays far from the status colours, and no theme changes a status colour | `tests/theme-colours.test.ts` |
+| Charts animate once per data signature (`useChartAnimateOnce`, `CHART_ANIMATION_EASING`) without replaying on parent re-renders | `tests/widgets.test.tsx`, `e2e/dashboard-widgets.spec.ts` |
 | A share of 0 is not drawn; a donut's key sits beside it when there is room; axis labels are readable | `tests/share-bar.test.tsx`, `e2e/dashboard-widgets.spec.ts` |
 | Nothing in a card, surface or aside reaches past it | `e2e/layout.spec.ts` (`assertLayoutIntegrity`) |
 | A native tooltip never repeats text that is readable in full; it shows cut-off text, or says something else | `e2e/cell-geometry.spec.ts` (`auditRepeatedTitles`, every route), `tests/cut-text.test.tsx` |
@@ -158,19 +162,29 @@ Related: `components/ui/sidebar.tsx`, `components/theme-provider.tsx`, `lib/them
 | Invariant | Guard |
 |---|---|
 | The top bar is 50px with the sidebar header level with it; the footer band is 56px | `e2e/shell-bars.spec.ts` |
+| `ShellBreadcrumb` holds prefixed record slugs (`run-*`, `item-*`, `grp-*`, `pol-*`, `str-*`) pending until `<SetCrumb>` resolves | `tests/crumbs-ids.test.tsx` |
+| `CardGrid` uses `auto-fill` so 1–2 filtered cards keep card proportions instead of stretching full width | `e2e/layout.spec.ts` |
 | Back and Forward return a list to where it was left; a page from the menu opens at its top | `e2e/shell-navigation.spec.ts` |
 | No demo page scrolls sideways at 360 or 390px | `e2e/demo-screens.spec.ts` |
 | The page margin is 24px on every side, the scrollbar's lane counted (16px on a phone) | `e2e/page-margins.spec.ts` |
 | Tabs sit 8px above what they switch | `e2e/tabs.spec.ts` |
 | The page never scrolls sideways | `e2e/layout.spec.ts`, `e2e/fleet-demo.spec.ts` |
 | A card in a sticky side column is as tall as its content, capped at the page area less 24px above and below; past the cap its content scrolls inside. The gap above a stuck column is 24px, between the columns 8px | `e2e/aside-card.spec.ts`; ESLint (no sized `ScrollArea` in a screen) |
+| `prefers-reduced-motion: reduce` collapses transitions and sets `transition-delay: 0s`, excluding `[data-slot="spinner"]` and autofill while preserving `animate-skeleton-in`'s 150ms delay | `tests/kit-components.test.tsx` |
 | No serious accessibility violation on any route | `e2e/a11y.spec.ts` (every route) |
 | The theme is right on first paint | `e2e/themes.spec.ts` |
 
-### Parked
-Files: `components/kit/filter-chips.tsx`, `components/kit/overflow-row.tsx`
+### Widgets
+Files: `components/widgets/activity-feed.tsx`, `components/widgets/chart-card.tsx`, `components/widgets/countdown.tsx`, `components/widgets/delta.tsx`, `components/widgets/donut-chart.tsx`, `components/widgets/entity-row.tsx`, `components/widgets/gauge-chart.tsx`, `components/widgets/item-list.tsx`, `components/widgets/kpi-card.tsx`, `components/widgets/kpi-strip.tsx`, `components/widgets/live.tsx`, `components/widgets/quote-carousel.tsx`, `components/widgets/ranked-list.tsx`, `components/widgets/series-chart.tsx`, `components/widgets/share-bar.tsx`, `components/widgets/sparkline.tsx`, `components/widgets/tree-list.tsx`
 
-Nothing imports these. Each has an entry in ISSUES.md: adopt it or delete it.
+Related: `components/widgets/NOTICE.md`, `components/ui/chart.tsx`.
+
+| Invariant | Guard |
+|---|---|
+| Widgets use theme tokens only, never include tables/filters/shell, and expose accessible summaries for every chart | `tests/widgets.test.tsx`, `e2e/a11y.spec.ts` |
+| Charts (`SeriesChart`, `DonutChart`, `GaugeChart`, `Sparkline`) share `CHART_ANIMATION_EASING` and `useChartAnimateOnce`; `ChartCard` defaults to `titleAs="h2"` | `tests/widgets.test.tsx`, `e2e/dashboard-widgets.spec.ts` |
+| Live telemetry (`LiveDot`, `TickerNumber`, `PulseBars`, `Waveform`, `Countdown`) respects reduced motion and visibility | `tests/live-widgets.test.tsx`, `e2e/dashboard-widgets.spec.ts` |
+| `ShareBar` and `GaugeChart` hide zero shares; value bars unify on 300ms budget transitions | `tests/share-bar.test.tsx`, `e2e/dashboard-widgets.spec.ts` |
 
 ## Studio
 

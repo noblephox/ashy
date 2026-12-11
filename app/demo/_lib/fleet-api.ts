@@ -144,6 +144,7 @@ export function createFleetApi(fetcher: Fetcher) {
       q?: string
       region?: string
       severity?: string
+      sort?: string
       page?: number
       pageSize?: number
     }) =>
@@ -158,6 +159,7 @@ export function createFleetApi(fetcher: Fetcher) {
     systemAudit: (params: {
       q?: string
       resourceType?: string
+      sort?: string
       page?: number
       pageSize?: number
     }) =>

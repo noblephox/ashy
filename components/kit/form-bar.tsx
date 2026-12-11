@@ -127,7 +127,7 @@ function FormStatus({ form }: { form: FormBarState }) {
               <button
                 type="button"
                 data-form-jump={problem.name}
-                className="rounded-sm outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="rounded-sm transition-[color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
                 onClick={(event) => {
                   const bar = event.currentTarget.closest<HTMLElement>(
                     "[data-slot=form-bar]"
@@ -182,9 +182,27 @@ function FormStatus({ form }: { form: FormBarState }) {
  */
 let mountedFormBars = 0
 
+function formStatusKey(
+  form: FormBarState | undefined,
+  status: React.ReactNode,
+  hasCustomStatus: boolean
+): string {
+  if (!hasCustomStatus && form) {
+    if (form.problems.length > 0) {
+      return `problems:${form.problems.map((p) => p.name).join(",")}`
+    }
+    if (form.isNew) return form.changes.length > 0 ? "new-dirty" : "new-clean"
+    return form.changes.length === 0 ? "clean" : `changes:${form.changes.length}`
+  }
+  if (typeof status === "string" || typeof status === "number") {
+    return `custom:${status}`
+  }
+  return status ? "custom-node" : "empty"
+}
+
 export function FormBar({
   form,
-  status = form ? <FormStatus form={form} /> : null,
+  status: statusProp,
   errors = form?.otherErrors,
   extra,
   children,
@@ -202,6 +220,21 @@ export function FormBar({
   className?: string
   contentClassName?: string
 }) {
+  const hasCustomStatus = statusProp !== undefined
+  const status = hasCustomStatus
+    ? statusProp
+    : form
+      ? <FormStatus form={form} />
+      : null
+  const statusKey = formStatusKey(form, status, hasCustomStatus)
+  const [statusAnim, setStatusAnim] = useState<{
+    key: string
+    animate: boolean
+  }>({ key: statusKey, animate: false })
+  if (statusAnim.key !== statusKey) {
+    setStatusAnim({ key: statusKey, animate: true })
+  }
+
   const ref = useRef<HTMLDivElement>(null)
   // Where the bar is rendered from: inside its form.
   const anchor = useRef<HTMLSpanElement>(null)
@@ -279,7 +312,8 @@ export function FormBar({
       data-badge-size="regular"
       className={cn(
         "flex min-h-(--shell-foot-h) flex-col justify-center border-t border-shell-line bg-background py-1 max-sm:py-2",
-        !band && "sticky bottom-0 z-10 -mx-4 px-4 sm:-mx-6 sm:px-6",
+        !band &&
+          "sticky bottom-0 z-10 mt-auto -mx-4 px-4 sm:-mx-6 sm:px-6 [[data-slot=sidebar-inset]_&:not([data-slot=example]_*)]:absolute [[data-slot=sidebar-inset]_&:not([data-slot=example]_*)]:inset-x-0 [[data-slot=sidebar-inset]_&:not([data-slot=example]_*)]:bottom-0 [[data-slot=sidebar-inset]_&:not([data-slot=example]_*)]:mx-0 [[data-slot=sidebar-inset]_&:not([data-slot=example]_*)]:px-0",
         className
       )}
     >
@@ -288,12 +322,17 @@ export function FormBar({
           (its right margin counts the scrollbar's lane, so none here). */}
       <div
         className={cn(
-          band && "mx-auto w-full max-w-[96rem] px-4 sm:px-6"
+          band
+            ? "mx-auto w-full max-w-[96rem] px-4 sm:px-6"
+            : "[[data-slot=sidebar-inset]_&:not([data-slot=example]_*)]:mx-auto [[data-slot=sidebar-inset]_&:not([data-slot=example]_*)]:w-full [[data-slot=sidebar-inset]_&:not([data-slot=example]_*)]:max-w-[96rem] [[data-slot=sidebar-inset]_&:not([data-slot=example]_*)]:px-4 [[data-slot=sidebar-inset]_&:not([data-slot=example]_*)]:sm:px-6"
         )}
       >
         <div className={cn("grid gap-2", contentClassName)}>
           {errors?.length ? (
-            <ul role="alert" className="grid gap-1 text-xs text-danger-fg">
+            <ul
+              role="alert"
+              className="grid animate-in gap-1 text-xs text-danger-fg duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none"
+            >
               {errors.map((line) => (
                 <li key={line} className="flex items-start gap-1.5">
                   <CircleAlertIcon
@@ -309,10 +348,21 @@ export function FormBar({
             <p
               data-slot="form-bar-status"
               tabIndex={-1}
-              className="min-w-0 rounded-sm text-xs text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:basis-full sm:flex-[1_1_14rem]"
+              className="min-w-0 rounded-sm text-xs text-muted-foreground transition-[color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:basis-full sm:flex-[1_1_14rem]"
               aria-live="polite"
             >
-              {status}
+              {status ? (
+                <span
+                  key={statusKey}
+                  className={cn(
+                    "block",
+                    statusAnim.animate &&
+                      "animate-in duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none"
+                  )}
+                >
+                  {status}
+                </span>
+              ) : null}
             </p>
             {extra}
             <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 pointer-coarse:*:data-[slot=button]:h-10 pointer-coarse:*:data-[slot=button]:px-4">

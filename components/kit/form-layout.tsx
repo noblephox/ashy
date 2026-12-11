@@ -91,18 +91,21 @@ export function FormSkeleton({
 /** A card of fields in a FormGrid. */
 export function FormCard({
   title,
+  titleAs = "h2",
   children,
 }: {
   title: string
+  /** Heading level for the card title (default `"h2"`). */
+  titleAs?: "h2" | "h3"
   children: React.ReactNode
 }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{title}</CardTitle>
+        <CardTitle as={titleAs}>{title}</CardTitle>
       </CardHeader>
       <CardContent>
-        <FieldGroup>{children}</FieldGroup>
+        <FieldGroup className="gap-3">{children}</FieldGroup>
       </CardContent>
     </Card>
   )
@@ -122,7 +125,7 @@ export function FieldRow({
   return (
     <div
       className={cn(
-        "grid items-start gap-x-4 gap-y-5",
+        "grid items-start gap-x-4 gap-y-3",
         wide
           ? "grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))]"
           : "grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]"
@@ -152,12 +155,21 @@ export function FieldNote({
   undoLabel?: string
   hint?: React.ReactNode
 }) {
-  if (error) return <FieldError>{error}</FieldError>
+  if (error)
+    return (
+      <FieldError
+        key={typeof error === "string" ? error : "error"}
+        className="animate-in duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"
+      >
+        {error}
+      </FieldError>
+    )
   if (was)
     return (
       <div
+        key={typeof was === "string" ? was : "was"}
         data-slot="field-was"
-        className="flex min-w-0 items-center gap-1 text-xs leading-normal font-normal text-muted-foreground"
+        className="flex min-w-0 animate-in items-center gap-1 text-xs leading-normal font-normal text-muted-foreground duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"
       >
         <span
           className="min-w-0 truncate"
@@ -223,6 +235,7 @@ export function FormField<T extends object, K extends keyof T & string>({
   name,
   id,
   hint,
+  error: errorOverride,
   optional,
   layout = "stack",
   hideLabel = false,
@@ -234,6 +247,8 @@ export function FormField<T extends object, K extends keyof T & string>({
   name: K
   id: string
   hint?: React.ReactNode
+  /** External control error (e.g. DateTimeField invalid time) shown in the note slot. */
+  error?: string | null
   optional?: boolean
   layout?: "stack" | "switch"
   hideLabel?: boolean
@@ -242,7 +257,7 @@ export function FormField<T extends object, K extends keyof T & string>({
   children: (field: FieldControl<T[K]>) => React.ReactNode
 }) {
   const { label } = form.fields[name]
-  const error = form.errors[name]
+  const error = errorOverride ?? form.errors[name]
   const before = form.was(name)
   const labelId = `${id}-label`
   const labelNode = hideLabel ? null : (
@@ -271,11 +286,12 @@ export function FormField<T extends object, K extends keyof T & string>({
       data-name={name}
       data-invalid={error ? true : undefined}
       orientation="horizontal"
-      className="items-center!"
     >
       <FieldContent>
         {labelNode}
-        {note}
+        <div data-slot="field-note" className="min-h-[1.125rem]">
+          {note}
+        </div>
       </FieldContent>
       {control}
     </Field>
@@ -285,11 +301,13 @@ export function FormField<T extends object, K extends keyof T & string>({
       data-invalid={error ? true : undefined}
       // In one wide column a line of text stops where a FieldRow's first
       // field does, not 900px away.
-      className="@min-[52rem]/form:@max-[60rem]/form:*:data-[slot=input]:max-w-[calc(50%-0.5rem)]"
+      className="@min-[52rem]/form:@max-[60rem]/form:*:data-[slot=input]:max-w-[calc(50%-0.5rem)] @min-[52rem]/form:@max-[60rem]/form:*:data-[slot=select-trigger]:max-w-[calc(50%-0.5rem)] @min-[52rem]/form:@max-[60rem]/form:*:data-[slot=input-group]:max-w-[calc(50%-0.5rem)]"
     >
       {labelNode}
       {control}
-      {note}
+      <div data-slot="field-note" className="min-h-[1.125rem]">
+        {note}
+      </div>
     </Field>
   )
 }
