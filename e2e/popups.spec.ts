@@ -114,7 +114,25 @@ test("a notice is a link as a whole, with its tick above it", async ({
   await expect(page).toHaveURL(/\/demo\/items\//)
 })
 
-test.describe("touch", () => {
+  test("the table's Select and Columns buttons keep their 32px height on keyboard focus", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto("/demo/reports/groups/grp-eu-core", {
+      waitUntil: "networkidle",
+    })
+    const lastLink = page
+      .locator('#fleet-group-streams-table tbody a[data-row-link]')
+      .last()
+    await lastLink.focus()
+    for (const slot of ["table-foot-select", "table-foot-columns"]) {
+      await page.keyboard.press("Tab")
+      const box = await page.locator(`[data-slot="${slot}"]`).boundingBox()
+      expect(box?.height, slot).toBe(32)
+    }
+  })
+
+  test.describe("touch", () => {
   test.use({ hasTouch: true })
   test("the table's Select and Columns buttons keep their side padding", async ({
     page,

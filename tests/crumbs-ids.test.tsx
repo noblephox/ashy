@@ -68,4 +68,36 @@ describe("breadcrumb ids wait for their name (kit 3.0.2)", () => {
     render(<ShellBreadcrumb groups={groups} home="/demo" />)
     expect(screen.getByText("grp-us-ingest").className).toContain("invisible")
   })
+
+  it("renders a labelled crumb (e.g. NotFoundCrumb) even when pathname matches no nav section", () => {
+    mockPathname = "/demo/nope"
+    const { rerender } = render(<ShellBreadcrumb groups={groups} home="/demo" />)
+    expect(document.querySelector('[data-slot="breadcrumb"]')).toBeNull()
+    rerender(
+      <ShellBreadcrumb
+        groups={groups}
+        home="/demo"
+        labels={{ nope: "Not found" }}
+      />
+    )
+    expect(
+      document.querySelector('[data-slot="breadcrumb-page"]')
+    ).toHaveTextContent("Not found")
+  })
+
+  it("matches hidden breadcrumb paths case-insensitively", () => {
+    mockPathname = "/demo/executions/eu-west/run-0221"
+    render(
+      <ShellBreadcrumb
+        groups={groups}
+        home="/demo"
+        hidden={["/demo/executions/EU-WEST"]}
+        labels={{ "run-0221": "quota_core · run-0221" }}
+      />
+    )
+    expect(screen.queryByText(/eu-west/i)).toBeNull()
+    expect(
+      document.querySelector('[data-slot="breadcrumb-page"]')
+    ).toHaveTextContent("quota_core · run-0221")
+  })
 })

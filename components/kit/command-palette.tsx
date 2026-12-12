@@ -3,6 +3,7 @@
 import {
   createElement,
   useEffect,
+  useRef,
   useState,
   useSyncExternalStore,
   type ComponentType,
@@ -130,8 +131,24 @@ export function CommandPalette({
   const [fetchedIndex, setFetchedIndex] = useState<
     readonly PaletteEntry[] | undefined
   >(undefined)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const popupRef = useRef<HTMLDivElement>(null)
+  const returnFocusRef = useRef<HTMLElement | null>(null)
   const Body = usePaletteBody(open)
   const mac = useSyncExternalStore(noop, isMac, () => true)
+
+  const captureReturnFocus = (fallback?: HTMLElement | null) => {
+    const active = document.activeElement
+    if (
+      active instanceof HTMLElement &&
+      active !== document.body &&
+      !popupRef.current?.contains(active)
+    ) {
+      returnFocusRef.current = active
+    } else {
+      returnFocusRef.current = fallback ?? null
+    }
+  }
 
   useEffect(() => {
     if (!open || !indexUrl || index !== undefined || fetchedIndex !== undefined)
@@ -153,7 +170,10 @@ export function CommandPalette({
       if (event.repeat || event.isComposing) return
       if (isPaletteShortcut(event)) {
         event.preventDefault()
-        setOpen((current) => !current)
+        setOpen((current) => {
+          if (!current) captureReturnFocus()
+          return !current
+        })
         return
       }
       // `/` is the page's search box where it has one (SearchInput); the
@@ -170,24 +190,36 @@ export function CommandPalette({
       if (Array.from(searchInputs).some((el) => el.getClientRects().length > 0))
         return
       event.preventDefault()
+      captureReturnFocus()
       setOpen(true)
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
   }, [])
-  useEffect(() => onOpenPalette(() => setOpen(true)), [])
+  useEffect(
+    () =>
+      onOpenPalette(() => {
+        captureReturnFocus()
+        setOpen(true)
+      }),
+    []
+  )
 
   return (
     <>
       {/* Ghost and 32px like every other top-bar control (the sidebar
           toggle, the theme toggle); icon-only on phones. */}
       <Button
+        ref={triggerRef}
         variant="ghost"
         className="text-muted-foreground max-sm:w-8 max-sm:px-0!"
         // Starts with the visible word, so voice control finds it (label in name).
         aria-label="Search pages and actions"
         aria-keyshortcuts="Meta+K Control+K"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          captureReturnFocus(triggerRef.current)
+          setOpen(true)
+        }}
       >
         <SearchIcon data-icon="inline-start" aria-hidden />
         <span className="max-sm:hidden">Search</span>
@@ -208,7 +240,20 @@ export function CommandPalette({
         }}
       >
         <DialogContent
+          ref={popupRef}
           showCloseButton={false}
+          finalFocus={() => {
+            const active = document.activeElement
+            if (
+              active &&
+              active !== document.body &&
+              !popupRef.current?.contains(active)
+            ) {
+              return false
+            }
+            const target = returnFocusRef.current
+            return target?.isConnected ? target : true
+          }}
           className="top-[12dvh] max-h-[calc(88dvh-1.5rem)] origin-top translate-y-0 gap-0 overflow-clip p-0 sm:max-w-lg"
         >
           <DialogTitle className="sr-only">Command palette</DialogTitle>

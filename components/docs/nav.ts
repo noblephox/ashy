@@ -6,7 +6,11 @@ export const DOCS_NAV: NavGroup[] = [
     label: "Start",
     items: [
       { href: "/", label: "Overview" },
-      { href: "/start", label: "New panel checklist" },
+      {
+        href: "/start",
+        label: "New panel checklist",
+        keywords: ["Quick start", "Quick start & project checklist"],
+      },
     ],
   },
   {

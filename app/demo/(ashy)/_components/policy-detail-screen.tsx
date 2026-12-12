@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useMemo, useState } from "react"
+import { useRouter } from "next/navigation"
 import {
   BanIcon,
   BracesIcon,
@@ -121,7 +122,20 @@ const MODE_ICON: Record<CheckMode, React.ReactNode> = {
   disabled: <BanIcon data-icon="inline-start" aria-hidden />,
 }
 
+const CHECK_SORT_OPTIONS = [
+  { value: "none", label: "Default" },
+  { value: "checkLabel", label: "Check (A–Z)" },
+  { value: "-checkLabel", label: "Check (Z–A)" },
+  { value: "source", label: "Source" },
+  { value: "mode", label: "Mode" },
+  { value: "-warnThreshold", label: "Warning (high)" },
+  { value: "warnThreshold", label: "Warning (low)" },
+  { value: "-criticalThreshold", label: "Critical (high)" },
+  { value: "criticalThreshold", label: "Critical (low)" },
+]
+
 export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
+  const router = useRouter()
   const [prevInitial, setPrevInitial] = useState(initial)
   const [policy, setPolicy] = useState<FleetPolicy>(initial)
   if (initial !== prevInitial) {
@@ -167,9 +181,9 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
     async (slugs: readonly string[], mode: CheckMode) => {
       if (!slugs.length) return
       await bulk.run(mode, async () => {
+        const bySlug = new Map(policy.entries.map((e) => [e.checkSlug, e]))
+        let updated: FleetPolicy | null = null
         try {
-          const bySlug = new Map(policy.entries.map((e) => [e.checkSlug, e]))
-          let updated: FleetPolicy | null = null
           for (const slug of slugs) {
             const entry = bySlug.get(slug)
             if (!entry) continue
@@ -179,7 +193,6 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
               criticalThreshold: entry.criticalThreshold,
             })
           }
-          if (updated) setPolicy(updated)
           toast.add({
             title: `Set ${plural(slugs.length, "check")} to ${CHECK_MODE_MAP[mode].label}`,
             type: "success",
@@ -190,10 +203,15 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
             description: describeError(err),
             type: "error",
           })
+        } finally {
+          if (updated) {
+            setPolicy(updated)
+            router.refresh()
+          }
         }
       })
     },
-    [bulk, policy.entries, policy.id]
+    [bulk, policy.entries, policy.id, router]
   )
 
   const openOverride = useCallback((entry: PolicyRuleEntry) => {
@@ -348,6 +366,7 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
       if (!updated) return
       setPolicy(updated)
       setEntryOpen(false)
+      router.refresh()
       toast.add({
         title: `Overrode ${lastEntry.checkLabel}`,
         description: `${CHECK_MODE_MAP[draftMode].label} · warn ${formatThreshold(draftWarn, lastEntry.unit)} / crit ${formatThreshold(draftCritical, lastEntry.unit)}`,
@@ -451,6 +470,7 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
           data={policy.entries}
           getRowId={(e) => e.checkSlug}
           urlState
+          sortOptions={CHECK_SORT_OPTIONS}
           pageSize={20}
           showPageSize={false}
           selection={selection}

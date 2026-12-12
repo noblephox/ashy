@@ -162,6 +162,46 @@ function useSlidingPill(
   return pill
 }
 
+/**
+ * Roving tabindex and arrow/Home/End keyboard navigation for a `role="radiogroup"`.
+ * Arrow keys move focus and select the next radio (matching `Segmented` and WAI-ARIA).
+ */
+function useRovingRadioGroup({
+  count,
+  activeIndex,
+  columns = 1,
+  disabled = false,
+  onSelect,
+}: {
+  count: number
+  activeIndex: number
+  columns?: number
+  disabled?: boolean
+  onSelect: (index: number) => void
+}) {
+  const refs = React.useRef<(HTMLButtonElement | null)[]>([])
+  const tabStop = disabled ? -1 : activeIndex >= 0 ? activeIndex : 0
+
+  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (disabled || count <= 0) return
+    const from = refs.current.findIndex((el) => el === document.activeElement)
+    if (from < 0) return
+    let next: number | null = null
+    if (event.key === "ArrowRight") next = (from + 1) % count
+    else if (event.key === "ArrowLeft") next = (from - 1 + count) % count
+    else if (event.key === "ArrowDown") next = (from + columns) % count
+    else if (event.key === "ArrowUp") next = (from - columns + count) % count
+    else if (event.key === "Home") next = 0
+    else if (event.key === "End") next = count - 1
+    if (next === null) return
+    event.preventDefault()
+    onSelect(next)
+    refs.current[next]?.focus()
+  }
+
+  return { refs, tabStop, onKeyDown }
+}
+
 /** Full-width Tabs/Segmented-matched 3-way radio strip with sliding pill. */
 function PillRadios<T extends string>({
   label,
@@ -179,6 +219,18 @@ function PillRadios<T extends string>({
   const trackRef = React.useRef<HTMLDivElement>(null)
   const activeKey = disabled ? null : value
   const pill = useSlidingPill(trackRef, activeKey)
+  const activeIndex = disabled
+    ? -1
+    : options.findIndex((o) => o.value === value)
+  const roving = useRovingRadioGroup({
+    count: options.length,
+    activeIndex,
+    disabled,
+    onSelect: (index) => {
+      const option = options[index]
+      if (option) onChange(option.value)
+    },
+  })
 
   return (
     <div
@@ -186,6 +238,7 @@ function PillRadios<T extends string>({
       role="radiogroup"
       aria-label={label}
       aria-disabled={disabled || undefined}
+      onKeyDown={roving.onKeyDown}
       className={cn(
         "relative isolate grid h-8 w-full grid-cols-3 items-center gap-0.5 rounded-lg bg-segment-track p-[3px] text-muted-foreground",
         disabled && "opacity-45"
@@ -207,15 +260,19 @@ function PillRadios<T extends string>({
           )}
         />
       ) : null}
-      {options.map((option) => {
+      {options.map((option, index) => {
         const selected = !disabled && value === option.value
         return (
           <button
             key={option.value}
+            ref={(el) => {
+              roving.refs.current[index] = el
+            }}
             type="button"
             role="radio"
             aria-checked={selected}
             aria-disabled={disabled || undefined}
+            tabIndex={index === roving.tabStop ? 0 : -1}
             onClick={() => !disabled && onChange(option.value)}
             className={cn(
               "relative z-10 inline-flex h-6.5 items-center justify-center gap-1.5 rounded-md px-2 text-xs font-medium whitespace-nowrap transition-colors duration-100 select-none",
@@ -252,6 +309,14 @@ function ContrastSteps({
   const trackRef = React.useRef<HTMLDivElement>(null)
   const pill = useSlidingPill(trackRef, value)
   const chosen = CONTRASTS.indexOf(value)
+  const roving = useRovingRadioGroup({
+    count: CONTRASTS.length,
+    activeIndex: chosen,
+    onSelect: (index) => {
+      const level = CONTRASTS[index]
+      if (level) onChange(level)
+    },
+  })
 
   return (
     <div className="flex items-center gap-2">
@@ -262,6 +327,7 @@ function ContrastSteps({
         ref={trackRef}
         role="radiogroup"
         aria-label="Contrast"
+        onKeyDown={roving.onKeyDown}
         className="relative isolate grid h-8 flex-1 grid-cols-7 items-center gap-0.5 rounded-lg bg-segment-track p-[3px]"
       >
         {pill ? (
@@ -285,10 +351,14 @@ function ContrastSteps({
           return (
             <button
               key={level}
+              ref={(el) => {
+                roving.refs.current[index] = el
+              }}
               type="button"
               role="radio"
               aria-checked={selected}
               aria-label={`${CONTRAST_LABELS[level]} contrast, ${index + 1} of ${CONTRASTS.length}`}
+              tabIndex={index === roving.tabStop ? 0 : -1}
               onClick={() => onChange(level)}
               className={cn(
                 "group/step relative z-10 flex h-6.5 items-end justify-center rounded-md pb-1 transition-colors duration-100",
@@ -556,6 +626,26 @@ export function ThemeSwitcher({ className }: { className?: string }) {
     )
   }
 
+  const accentRoving = useRovingRadioGroup({
+    count: themes.length,
+    activeIndex: themes.findIndex((item) => item.id === colorTheme),
+    columns: 6,
+    onSelect: (index) => {
+      const next = themes[index]
+      if (next) setColorTheme(next.id)
+    },
+  })
+
+  const surfaceRoving = useRovingRadioGroup({
+    count: BASE_GROUPS.length,
+    activeIndex: BASE_GROUPS.findIndex((g) => g.key === activeGroupKey),
+    columns: 5,
+    onSelect: (index) => {
+      const next = BASE_GROUPS[index]
+      if (next) handleGroupSelect(next)
+    },
+  })
+
   const handleTintSelect = (next: BaseTint) => {
     if (!activeBase.family) return
     setLastTint(next)
@@ -733,9 +823,10 @@ export function ThemeSwitcher({ className }: { className?: string }) {
                 <div
                   role="radiogroup"
                   aria-label="Color theme"
+                  onKeyDown={accentRoving.onKeyDown}
                   className="grid grid-cols-6 gap-1"
                 >
-                  {themes.map((item) => {
+                  {themes.map((item, index) => {
                     const selected = colorTheme === item.id
                     const dotColor = atIntensity(
                       isDark ? item.swatch.dark : item.swatch.light
@@ -743,11 +834,15 @@ export function ThemeSwitcher({ className }: { className?: string }) {
                     return (
                       <button
                         key={item.id}
+                        ref={(el) => {
+                          accentRoving.refs.current[index] = el
+                        }}
                         type="button"
                         role="radio"
                         aria-checked={selected}
                         aria-label={item.label}
                         title={item.label}
+                        tabIndex={index === accentRoving.tabStop ? 0 : -1}
                         onMouseEnter={() => setHoverTheme(item.label)}
                         onMouseLeave={() => setHoverTheme(null)}
                         onClick={() => setColorTheme(item.id)}
@@ -793,9 +888,10 @@ export function ThemeSwitcher({ className }: { className?: string }) {
                 <div
                   role="radiogroup"
                   aria-label="Surface base"
+                  onKeyDown={surfaceRoving.onKeyDown}
                   className="grid grid-cols-5 gap-1"
                 >
-                  {BASE_GROUPS.map((group) => {
+                  {BASE_GROUPS.map((group, index) => {
                     const selected = group.key === activeGroupKey
                     const dotColor = isDark
                       ? BASE_FAMILY_PREVIEW[group.key].dark
@@ -803,11 +899,15 @@ export function ThemeSwitcher({ className }: { className?: string }) {
                     return (
                       <button
                         key={group.key}
+                        ref={(el) => {
+                          surfaceRoving.refs.current[index] = el
+                        }}
                         type="button"
                         role="radio"
                         aria-checked={selected}
                         aria-label={group.label}
                         title={group.label}
+                        tabIndex={index === surfaceRoving.tabStop ? 0 : -1}
                         onMouseEnter={() => setHoverBase(group.label)}
                         onMouseLeave={() => setHoverBase(null)}
                         onClick={() => handleGroupSelect(group)}

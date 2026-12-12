@@ -8,6 +8,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react"
+import { useRouter } from "next/navigation"
 import {
   CircleDotIcon,
   HashIcon,
@@ -95,6 +96,7 @@ export function ItemsScreen({
   initialQueryKey?: string
   urlPageSize?: number
 }) {
+  const router = useRouter()
   const [params, setParams] = useSearchState(ITEM_FILTER_DEFAULTS)
   const [prefPageSize, setPrefPageSize] = usePageSizePref(
     "demo-items",
@@ -257,8 +259,27 @@ export function ItemsScreen({
         action,
         async () => {
           const res = await demoApi.bulkItems([...ids], action)
-          // The selection outlives an action; deleted rows have nothing left to select.
-          if (action === "delete") selection.clear()
+          // The selection outlives an action; drop rows deleted or filtered out by it.
+          if (action === "delete") {
+            selection.clear()
+          } else if (res.succeeded.length > 0) {
+            const nextStatus = action === "pause" ? "paused" : "active"
+            const activeStatuses = picksOf(params.status)
+            const today = DEMO_NOW.slice(0, 10)
+            const filteredOut =
+              params.attention === "1" ||
+              (activeStatuses.length > 0 &&
+                !activeStatuses.includes(nextStatus)) ||
+              Boolean(params.from && today < params.from) ||
+              Boolean(params.to && today > params.to)
+            if (filteredOut) {
+              const gone = new Set(res.succeeded)
+              const kept = ids.filter((id) => !gone.has(id))
+              if (kept.length === 0) selection.clear()
+              else selection.set(kept)
+            }
+          }
+          router.refresh()
           await loadList()
           if (res.failed.length > 0) {
             toast.add({
@@ -277,7 +298,16 @@ export function ItemsScreen({
         { failed }
       )
     },
-    [bulk, loadList, selection]
+    [
+      bulk,
+      loadList,
+      params.attention,
+      params.from,
+      params.status,
+      params.to,
+      router,
+      selection,
+    ]
   )
 
   const columns = useMemo<ListColumn<WorkspaceItem>[]>(

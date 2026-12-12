@@ -37,6 +37,20 @@ export const EVENT_LEVELS_WORST_FIRST = [
   "ok",
 ] as const
 
+const LEVEL_RANK: Record<LevelKey, number> = {
+  critical: 0,
+  danger: 0,
+  warn: 1,
+  info: 2,
+  ok: 3,
+  pending: 4,
+}
+
+/** Severity rank for sorting (worst first: Critical, Warning, Info, Normal, Pending). */
+export function levelRank(level: LevelKey): number {
+  return LEVEL_RANK[level]
+}
+
 /** A level's colour in a chart (the same in every theme). */
 export function levelColor(level: LevelKey): string {
   const { tone } = LEVELS[level]

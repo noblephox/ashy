@@ -54,6 +54,8 @@ export type ColumnLayout = {
   hideable?: boolean
   /** Explicit cell kind for CSS alignment without :has() selectors (e.g. "menu"). */
   cellKind?: "menu" | "text"
+  /** Marks a numeric column (e.g. left-aligned partition #) for phone Sort labels. */
+  numeric?: boolean
 }
 
 /** A `ListTable` column: its layout, head, cell and server sort field. */

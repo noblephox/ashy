@@ -405,6 +405,13 @@ function DataTableView<TData extends RowData>({
     autoResetPageIndex: false,
   })
 
+  // From every row, not just this page's: paging moves no column.
+  const coreRows = table.getCoreRowModel().rows
+  const measureRows = useMemo(
+    () => coreRows.slice(0, MEASURED_ROWS),
+    [coreRows]
+  )
+
   // The leaf columns as TableCore draws them: each cell through its
   // column's own `cell`, measured from what it returns (no DOM, so the
   // server's first paint has the widths).
@@ -416,14 +423,38 @@ function DataTableView<TData extends RowData>({
     .filter(({ id }) => table.getColumn(id)?.getCanSort())
     .map(({ id }) => id)
     .join("\n")
+  const numericKey = leaves
+    .filter(({ id, column }) => {
+      if (column.meta?.numeric !== undefined) return column.meta.numeric
+      if (column.meta?.align === "end") return true
+      let sawNumber = false
+      for (const row of measureRows) {
+        const value = row.getValue(id)
+        if (value === null || value === undefined) continue
+        if (typeof value !== "number" || !Number.isFinite(value)) return false
+        sawNumber = true
+      }
+      return sawNumber
+    })
+    .map(({ id }) => id)
+    .join("\n")
   const coreColumns = useMemo<CoreColumn<Row<TableKit, TData>>[]>(() => {
     const sortable = new Set(sortableKey.split("\n"))
+    const numeric = new Set(numericKey.split("\n"))
     return leaves.map(({ id, column }) => ({
       ...column.meta,
       id,
       header:
         typeof column.header === "string" ? column.header : column.meta?.label,
+      sort: sortable.has(id) ? id : undefined,
+      sortFirst:
+        column.sortDescFirst === true
+          ? "desc"
+          : column.sortDescFirst === false
+            ? "asc"
+            : undefined,
       sortable: sortable.has(id),
+      numeric: column.meta?.numeric ?? (numeric.has(id) ? true : undefined),
       hideable:
         column.meta?.hideable !== false && column.enableHiding !== false,
       cell: (row) => {
@@ -453,7 +484,7 @@ function DataTableView<TData extends RowData>({
         )
       },
     }))
-  }, [leaves, sortableKey])
+  }, [leaves, sortableKey, numericKey])
   const heads: HeadCell[][] = table.getHeaderGroups().map((group) =>
     group.headers.map((header) => ({
       key: header.id,
@@ -478,12 +509,6 @@ function DataTableView<TData extends RowData>({
     }))
   )
 
-  // From every row, not just this page's: paging moves no column.
-  const coreRows = table.getCoreRowModel().rows
-  const measureRows = useMemo(
-    () => coreRows.slice(0, MEASURED_ROWS),
-    [coreRows]
-  )
   const rows = table.getRowModel().rows
   const total = table.getFilteredRowModel().rows.length
   const { pageIndex } = effectivePagination

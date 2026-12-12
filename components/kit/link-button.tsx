@@ -33,7 +33,8 @@ export function LinkButton({
   title?: string
   /** next/link `scroll` (false: a same-page URL that keeps the scroll). */
   scroll?: boolean
-}) {
+  onClick?: React.MouseEventHandler<HTMLAnchorElement>
+} & { [key: `data-${string}`]: string | undefined }) {
   const safe = safeHref(target)
   if (!safe) {
     return (

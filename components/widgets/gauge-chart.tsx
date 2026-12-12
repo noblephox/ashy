@@ -93,7 +93,7 @@ export function GaugeChart({
         initialDimension={INITIAL_DIMENSION}
         className="aspect-auto h-44 w-full"
       >
-        <PieChart accessibilityLayer={false}>
+        <PieChart accessibilityLayer={false} cy="80%">
           <ChartTooltip
             cursor={false}
             content={({ active, payload }) => (

@@ -60,6 +60,18 @@ const telemetryRowId = (row: LiveTelemetryRow) => row.id
 const telemetryRowLabel = (row: LiveTelemetryRow) =>
   `Inspect ${row.service} ${row.traceId}`
 
+const TELEMETRY_SORT_OPTIONS = [
+  { value: "none", label: "Default" },
+  { value: "-at", label: "Newest first" },
+  { value: "at", label: "Oldest first" },
+  { value: "-latencyMs", label: "Latency (high)" },
+  { value: "latencyMs", label: "Latency (low)" },
+  { value: "service", label: "Service (A–Z)" },
+  { value: "-service", label: "Service (Z–A)" },
+  { value: "severity", label: "Level" },
+  { value: "-code", label: "Code (high)" },
+]
+
 /** The live figures in one low strip with hairlines between, so the table
  *  starts high on the page. One column on a phone. */
 function LiveStrip({ children }: { children: React.ReactNode }) {
@@ -127,6 +139,7 @@ export function LiveStreamScreen({
   const [selectedId, setSelectedId] = useState<string | null>(
     initial.items[0]?.id ?? null
   )
+  const inspectorRef = useRef<HTMLDivElement>(null)
   const requestSeq = useRef(0)
 
   const refresh = useCallback(async () => {
@@ -253,6 +266,7 @@ export function LiveStreamScreen({
       {
         accessorKey: "traceId",
         header: "Trace ID",
+        sortFn: "text",
         meta: {
           width: "fit",
           priority: 2,
@@ -489,7 +503,7 @@ export function LiveStreamScreen({
           width="md"
           label="Telemetry payload inspector"
           aside={
-            <Card className="min-w-0">
+            <Card ref={inspectorRef} className="min-w-0">
               <CardHeader>
                 <CardTitle as="h2" className="truncate">
                   Payload inspector
@@ -571,10 +585,42 @@ export function LiveStreamScreen({
             loading={loading}
             filterKey={`${q}|${params.region}|${params.level}`}
             urlState
+            sortOptions={TELEMETRY_SORT_OPTIONS}
             getRowId={telemetryRowId}
-            onRowOpen={(row) => setSelectedId(row.id)}
+            onRowOpen={(row) => {
+              setSelectedId(row.id)
+              const inspector = inspectorRef.current
+              if (inspector) {
+                const rect = inspector.getBoundingClientRect()
+                if (rect.top < 0 || rect.top >= window.innerHeight - 120) {
+                  inspector.scrollIntoView({
+                    behavior: reducedMotion ? "auto" : "smooth",
+                    block: "start",
+                  })
+                }
+              }
+            }}
             activeRowId={selected?.id ?? null}
             rowLabel={telemetryRowLabel}
+            mobileRow={(row) => (
+              <div className="min-w-0 space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate font-mono text-sm font-medium">
+                    {row.service}
+                  </span>
+                  <StatusBadge look={statusOf(LEVELS, row.severity)} />
+                </div>
+                <p className="line-clamp-2 text-xs text-muted-foreground">
+                  {row.message}
+                </p>
+                <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                  <span className="truncate font-mono">{row.traceId}</span>
+                  <span className="shrink-0 tabular-nums">
+                    {withUnit(row.latencyMs, "ms")}
+                  </span>
+                </div>
+              </div>
+            )}
             pageSize={20}
             columnsKey={STREAM_TABLE_KEY}
             steady

@@ -336,14 +336,42 @@ export function SkeletonCard({
   )
 }
 
-/** The filter row above a list. */
-export function SkeletonFilters() {
+/**
+ * The filter row above a list. Pass `pills` (default 2) when the real
+ * `FilterBar` carries more pills so the skeleton wraps onto the same rows
+ * on narrower desktops. `reset` (default true) reserves Reset's right-end
+ * lane (`pr-22`), matching `FilterBar` with `onClear`.
+ */
+export function SkeletonFilters({
+  pills = 2,
+  reset = true,
+}: {
+  /** Number of filter pills beside the search box (default 2). */
+  pills?: number
+  /** Reserve Reset's right-end lane on desktop (`FilterBar` with `onClear`). */
+  reset?: boolean
+} = {}) {
+  const count = Math.max(0, Math.floor(pills))
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div
+      data-slot="skeleton-filters"
+      className={cn(
+        "flex flex-wrap items-center gap-2",
+        reset &&
+          "sm:[@media_not_all_and_(max-height:500px)_and_(pointer:coarse)]:pr-22"
+      )}
+    >
       <Skeleton className="h-8 w-[312px] max-w-full max-sm:flex-1 pointer-coarse:h-10" />
-      <Skeleton className="h-8 w-20 sm:hidden pointer-coarse:h-10" />
-      <Skeleton className="h-8 w-28 max-sm:hidden pointer-coarse:h-10" />
-      <Skeleton className="h-8 w-28 max-sm:hidden pointer-coarse:h-10" />
+      {count > 0 ? (
+        <Skeleton className="h-8 w-20 sm:hidden pointer-coarse:h-10" />
+      ) : null}
+      {Array.from({ length: count }, (_, index) => (
+        <Skeleton
+          key={index}
+          data-slot="skeleton-filter-pill"
+          className="h-8 w-28 max-sm:hidden pointer-coarse:h-10"
+        />
+      ))}
     </div>
   )
 }
@@ -370,7 +398,8 @@ export function SkeletonTable({
   phoneList,
   pager = true,
 }: {
-  filters?: boolean
+  /** Filter row above the table: `true` for 2 pills, or a pill count. */
+  filters?: boolean | number
   rows?: number
   /** The count and pager under the rows; off when every row fits one page. */
   pager?: boolean
@@ -379,13 +408,15 @@ export function SkeletonTable({
   /** The table's phone list shape (`mobileRow`, `sortOptions`); default: the one built from its columns. */
   phoneList?: SkeletonPhoneList
 }) {
+  const filterPills =
+    typeof filters === "number" ? filters : filters ? 2 : null
   const phoneLines = Math.max(1, phoneList?.lines ?? 2)
   const phoneSort = phoneList ? (phoneList.sort ?? true) : false
   return (
     <div className="grid gap-2">
-      {filters || phoneSort ? (
+      {filterPills !== null || phoneSort ? (
         <div className="grid gap-2">
-          {filters ? <SkeletonFilters /> : null}
+          {filterPills !== null ? <SkeletonFilters pills={filterPills} /> : null}
           {phoneSort ? (
             <div
               data-slot="skeleton-phone-sort"
@@ -489,8 +520,8 @@ export function PageSkeleton({
   actions?: boolean
   /** Tabs beside the title (`PageHeader views`). */
   views?: boolean
-  /** A filter row (default: on for a `list` without `children`). */
-  filters?: boolean
+  /** A filter row (default: on for a `list` without `children`). Pass a number for the pill count. */
+  filters?: boolean | number
   /** A strip of four figures. */
   stats?: boolean
   rows?: number
@@ -516,6 +547,8 @@ export function PageSkeleton({
 }) {
   const showBack = back ?? variant === "detail"
   const showFilters = filters ?? (variant === "list" && !children)
+  const filterPills =
+    typeof showFilters === "number" ? showFilters : showFilters ? 2 : null
   return (
     <PageSkeletonFrame variant={variant} delay={delay}>
       {header ? (
@@ -541,10 +574,10 @@ export function PageSkeleton({
       ) : null}
       {stats ? <Skeleton className={STRIP} /> : null}
       {children ? (
-        showFilters ? (
+        filterPills !== null ? (
           // A filter row stands 8px over what it filters.
           <div className="grid gap-2 *:min-w-0">
-            <SkeletonFilters />
+            <SkeletonFilters pills={filterPills} />
             <div className="grid gap-6 *:min-w-0">{children}</div>
           </div>
         ) : (

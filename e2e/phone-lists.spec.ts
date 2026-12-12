@@ -11,7 +11,7 @@ test.skip(({ isMobile }) => !isMobile, "phone layout")
 
 for (const route of [
   "/demo/rules",
-  "/demo/stream",
+  "/demo/schedules?tab=list",
   "/demo/reports/groups/grp-eu-payments",
   "/demo/policies/pol-eu-payments",
 ]) {
@@ -122,4 +122,134 @@ test("the 30-day strip: a tap picks a day and says what happened", async ({
   await expect(detail).toBeVisible()
   await detail.getByRole("button", { name: "Clear selected day" }).click()
   await expect(detail).toHaveCount(0)
+})
+
+test("/demo/reports/groups/grp-eu-core: member streams can be sorted and keep Errors unclipped", async ({
+  page,
+}) => {
+  await page.goto("/demo/reports/groups/grp-eu-core", {
+    waitUntil: "networkidle",
+  })
+  const strip = page.locator('[data-slot="table-mobile-controls"]')
+  const sort = strip.getByRole("combobox")
+  await expect(sort).toBeVisible()
+
+  const clippedCount = () =>
+    page.evaluate(() =>
+      Array.from(
+        document.querySelectorAll('[data-slot="phone-row"] .overflow-x-clip')
+      ).filter((el) => el.scrollWidth > el.clientWidth + 1).length
+    )
+  expect(await clippedCount()).toBe(0)
+
+  await sort.click()
+  await page.getByRole("option", { name: "Errors (high)" }).click()
+  await expect(
+    page.locator('[data-slot="phone-row"] [data-slot="name-line"]').first()
+  ).toHaveText("dispatch_edge")
+
+  await strip.getByRole("button", { name: "Select", exact: true }).click()
+  expect(await clippedCount()).toBe(0)
+})
+
+test("/demo/rules: mobile Sort selector sorts rules and updates URL", async ({
+  page,
+}) => {
+  await page.goto("/demo/rules", { waitUntil: "networkidle" })
+  const strip = page.locator('[data-slot="table-mobile-controls"]')
+  const sort = strip.getByRole("combobox")
+  await expect(sort).toBeVisible()
+  await sort.click()
+  await page.getByRole("option", { name: "Rule (Z–A)" }).click()
+  await expect(page).toHaveURL(/[?&]sort=-name/)
+})
+
+test("/demo/activity: mobile rows include a link chip to each event target", async ({
+  page,
+}) => {
+  await page.goto("/demo/activity", { waitUntil: "networkidle" })
+  const firstChip = page.locator('[data-slot="entity-chip"]').first()
+  await expect(firstChip).toBeVisible()
+  const href = await firstChip.getAttribute("href")
+  expect(href).toMatch(/^\/demo\/(items\/|rules\?inspect=|settings)/)
+  await firstChip.click()
+  await expect(page).toHaveURL(new RegExp(href!.replace(/[?]/g, "\\?")))
+})
+
+test("/demo/reports/groups/grp-canary-shadow: Level sort puts Critical above Normal", async ({
+  page,
+}) => {
+  await page.goto("/demo/reports/groups/grp-canary-shadow", {
+    waitUntil: "networkidle",
+  })
+  const strip = page.locator('[data-slot="table-mobile-controls"]')
+  const sort = strip.getByRole("combobox")
+  // Reorder alphabetically first so a Normal stream starts at the top.
+  await sort.click()
+  await page.getByRole("option", { name: "Stream (A–Z)" }).click()
+  await expect(
+    page.locator('[data-slot="phone-row"] [data-slot="name-line"]').first()
+  ).toHaveText("audit_sync")
+  await expect(
+    page.locator('[data-slot="phone-row"] [data-slot="badge"]').first()
+  ).toHaveText("Normal")
+
+  await sort.click()
+  await page.getByRole("option", { name: "Level" }).click()
+  await expect(page).toHaveURL(/[?&]sort=level/)
+  await expect(
+    page.locator('[data-slot="phone-row"] [data-slot="name-line"]').first()
+  ).toHaveText("webhook_sync")
+  await expect(
+    page.locator('[data-slot="phone-row"] [data-slot="badge"]')
+  ).toHaveText(["Critical", "Normal", "Normal"])
+})
+
+test("/demo: Needs attention EntityRow hides secondary tags so names stay readable", async ({
+  page,
+}) => {
+  await page.goto("/demo", { waitUntil: "networkidle" })
+  const rows = page.locator('[data-slot="entity-row"]')
+  await expect(rows.first()).toBeVisible()
+  const stats = await rows.evaluateAll((els) =>
+    els.map((el) => {
+      const name = el.querySelector('[data-slot="name-line"] > span')
+      const tag = el.querySelector('[data-slot="tag"]')
+      return {
+        truncated: name ? name.scrollWidth > name.clientWidth + 1 : false,
+        tagVisible: tag
+          ? getComputedStyle(tag).display !== "none" &&
+            tag.getBoundingClientRect().width > 0
+          : false,
+      }
+    })
+  )
+  expect(stats.every((s) => !s.tagVisible)).toBe(true)
+  expect(stats.every((s) => !s.truncated)).toBe(true)
+})
+
+test("/demo/stream: phone rows show message, trace ID, and latency without clipping", async ({
+  page,
+}) => {
+  await page.goto("/demo/stream", { waitUntil: "networkidle" })
+  const table = page.locator('[data-slot="data-table"]').first()
+  await expect(table.locator("table")).toHaveCount(0)
+  const ok = await table.evaluate((el) => {
+    const card = el.getBoundingClientRect()
+    const row = el.querySelector("li")
+    if (!row) return false
+    const msg = row.querySelector("p")
+    const trace = Array.from(row.querySelectorAll("span")).find((s) =>
+      /^tr_/.test(s.textContent?.trim() ?? "")
+    )
+    const latency = Array.from(row.querySelectorAll("span")).find((s) =>
+      /^\d[\d,]*\s*ms$/.test(s.textContent?.trim() ?? "")
+    )
+    if (!msg || !trace || !latency) return false
+    return [msg, trace, latency].every((node) => {
+      const r = node.getBoundingClientRect()
+      return r.width > 0 && r.left >= card.left - 0.5 && r.right <= card.right + 0.5
+    })
+  })
+  expect(ok).toBe(true)
 })

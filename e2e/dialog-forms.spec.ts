@@ -55,6 +55,105 @@ test("a half-filled dialog asks before it closes, whichever way it is closed", a
   await expect(ask).toHaveCount(0)
 })
 
+test("a dirty dialog asks before ⌘K navigates to another route", async ({
+  page,
+}) => {
+  await page.goto("/demo/rules")
+  await page.waitForLoadState("networkidle")
+  await page.getByRole("button", { name: "New rule" }).click()
+  const name = page.locator("#rule-name")
+  await name.fill("my-half-typed-rule")
+
+  await page.keyboard.press("ControlOrMeta+k")
+  const search = page.getByRole("combobox", {
+    name: "Search pages and actions",
+  })
+  await expect(search).toBeVisible()
+  await search.fill("Activity")
+  await page.getByRole("option", { name: /^Activity$/ }).first().click()
+
+  const ask = page.getByRole("alertdialog")
+  await expect(ask).toContainText("Leave without saving?")
+  await expect(ask).toContainText("1 change is lost: Rule name.")
+  await expect(page).toHaveURL(/\/demo\/rules/)
+
+  await ask.getByRole("button", { name: "Keep editing" }).click()
+  await expect(ask).toHaveCount(0)
+  await expect(name).toHaveValue("my-half-typed-rule")
+
+  await page.keyboard.press("ControlOrMeta+k")
+  await expect(search).toBeVisible()
+  await search.fill("Activity")
+  await page.getByRole("option", { name: /^Activity$/ }).first().click()
+  await expect(ask).toBeVisible()
+  await ask.getByRole("button", { name: "Discard changes" }).click()
+  await expect(page).toHaveURL(/\/demo\/activity/)
+})
+
+test("a dirty dialog asks before Browser Back leaves", async ({
+  page,
+  isMobile,
+}) => {
+  // 1. URL-backed inspect dialog opened via ⌘K
+  await page.goto("/demo/rules")
+  await page.waitForLoadState("networkidle")
+  await page.keyboard.press("ControlOrMeta+k")
+  const search = page.getByRole("combobox", {
+    name: "Search pages and actions",
+  })
+  await expect(search).toBeVisible()
+  await search.fill("failed-batch-pager")
+  const match = page
+    .locator('[cmdk-item][data-value^="search:workspace-rules:rule-"]')
+    .first()
+  await expect(match).toBeVisible()
+  await match.click()
+  await expect(page).toHaveURL(/[?&]inspect=rule-002/)
+
+  const name = page.locator("#rule-name")
+  await expect(name).toBeVisible()
+  await name.fill("unsaved-edit-back-test")
+
+  await page.goBack()
+  const ask = page.getByRole("alertdialog")
+  await expect(ask).toContainText("Leave without saving?")
+  await expect(ask).toContainText("1 change is lost: Rule name.")
+  await expect(page).toHaveURL(/[?&]inspect=rule-002/)
+
+  await ask.getByRole("button", { name: "Keep editing" }).click()
+  await expect(ask).toHaveCount(0)
+  await expect(name).toHaveValue("unsaved-edit-back-test")
+
+  await page.goBack()
+  await expect(ask).toBeVisible()
+  await ask.getByRole("button", { name: "Discard changes" }).click()
+  await expect(page).not.toHaveURL(/inspect=/)
+  await expect(page.locator("[data-slot=dialog-content]")).toHaveCount(0)
+
+  // 2. New rule dialog after sidebar navigation from /demo/activity
+  await page.goto("/demo/activity")
+  await page.waitForLoadState("networkidle")
+  if (isMobile) {
+    await page.getByRole("button", { name: "Toggle Sidebar" }).click()
+  }
+  await page.getByRole("link", { name: "Rules" }).click()
+  await expect(page).toHaveURL(/\/demo\/rules/)
+  await page.getByRole("button", { name: "New rule" }).click()
+  await expect(name).toBeVisible()
+  await name.fill("half-typed-new-rule")
+
+  await page.goBack()
+  await expect(ask).toContainText("Leave without saving?")
+  await expect(page).toHaveURL(/\/demo\/rules/)
+  await ask.getByRole("button", { name: "Keep editing" }).click()
+  await expect(name).toHaveValue("half-typed-new-rule")
+
+  await page.goBack()
+  await expect(ask).toBeVisible()
+  await ask.getByRole("button", { name: "Discard changes" }).click()
+  await expect(page).toHaveURL(/\/demo\/activity/)
+})
+
 test("the check dialog: only the wrong field is marked; closing with edits asks", async ({
   page,
 }) => {

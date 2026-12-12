@@ -267,4 +267,26 @@ describe("DateField & DateTimeField", () => {
       screen.queryByRole("button", { name: "Clear From (UTC) day" })
     ).toBeNull()
   })
+
+  it("reports an invalid time on an empty DateTimeField without claiming defaultTime is still set", () => {
+    const onTimeErrorChange = vi.fn()
+    render(
+      <DateTimeField
+        id="freeze"
+        label="Freeze (UTC)"
+        value=""
+        today="2026-11-18"
+        onChange={() => {}}
+        onTimeErrorChange={onTimeErrorChange}
+      />
+    )
+    const timeInput = screen.getByRole("textbox", {
+      name: "Freeze (UTC) time, HH:MM",
+    })
+    fireEvent.change(timeInput, { target: { value: "99:99" } })
+    fireEvent.blur(timeInput)
+    expect(onTimeErrorChange).toHaveBeenLastCalledWith(
+      "Enter a time from 00:00 to 23:59."
+    )
+  })
 })

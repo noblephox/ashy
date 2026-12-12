@@ -1,5 +1,11 @@
 import * as React from "react"
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
 import {
@@ -150,6 +156,21 @@ describe("lib/filter-engine", () => {
     ])
   })
 
+  it("drops rules whose operator is not allowed by the field schema", () => {
+    const restricted: QueryFilterField<DemoRow>[] = [
+      { ...FIELDS[0] },
+      { ...FIELDS[1], operators: ["gt", "gte", "lt", "lte", "between", "eq"] },
+    ]
+    const decoded = parseFilterRules(
+      "cpu:neq:50;cpu:gt:50;status:gt:active;status:is:active",
+      restricted
+    )
+    expect(decoded.map((r) => [r.field, r.operator, r.values])).toEqual([
+      ["cpu", "gt", ["50"]],
+      ["status", "is", ["active"]],
+    ])
+  })
+
   it("computes self-excluding cross-facet option counts", () => {
     const counts = computeFieldFacetCounts(
       ROWS,
@@ -224,5 +245,98 @@ describe("QueryFilters UI", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reset filters" }))
     expect(screen.getByTestId("count")).toHaveTextContent("3")
     expect(document.querySelector('[data-slot="filter-chip"]')).toBeNull()
+  })
+
+  it("hides Negate when the inverse operator is excluded by the field schema", () => {
+    const restricted: QueryFilterField<DemoRow>[] = [
+      {
+        id: "cpu",
+        label: "CPU",
+        kind: "number",
+        unit: "%",
+        operators: ["gt", "lte", "eq"],
+      },
+    ]
+    const eqRule: FilterRule = {
+      id: "r1",
+      field: "cpu",
+      operator: "eq",
+      values: ["42"],
+    }
+    expect(negateRule(eqRule, restricted[0])).toBeNull()
+    expect(
+      negateRule({ ...eqRule, operator: "gt" }, restricted[0])?.operator
+    ).toBe("lte")
+
+    const { unmount } = render(
+      <QueryFilters fields={restricted} rules={[eqRule]} onChange={() => {}} />
+    )
+    fireEvent.click(screen.getByRole("button", { name: "CPU filter actions" }))
+    expect(screen.queryByRole("menuitem", { name: "Negate" })).toBeNull()
+    unmount()
+
+    render(
+      <QueryFilters
+        fields={restricted}
+        rules={[{ ...eqRule, operator: "gt" }]}
+        onChange={() => {}}
+      />
+    )
+    fireEvent.click(screen.getByRole("button", { name: "CPU filter actions" }))
+    expect(screen.getByRole("menuitem", { name: "Negate" })).toBeInTheDocument()
+  })
+
+  it("auto-opens range editor in a 2-column grid and marks incomplete ranges when switching from single to between", () => {
+    render(
+      <Harness
+        initial={[{ id: "r1", field: "cpu", operator: "gt", values: ["40"] }]}
+      />
+    )
+    fireEvent.click(screen.getByRole("button", { name: "CPU condition" }))
+    fireEvent.click(screen.getByRole("option", { name: "is between" }))
+
+    const editor = document.querySelector<HTMLElement>(
+      '[data-slot="filter-editor"]'
+    )
+    expect(editor).not.toBeNull()
+    expect(editor!.firstElementChild).toHaveClass(
+      "grid",
+      "grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"
+    )
+    expect(screen.getByRole("button", { name: "CPU value" })).toHaveTextContent(
+      "40 % – ..."
+    )
+  })
+
+  it("moves focus to the Filters add button when removing the last chip via keyboard or action menu", async () => {
+    const { unmount } = render(
+      <Harness
+        initial={[
+          { id: "r1", field: "status", operator: "is", values: ["active"] },
+        ]}
+      />
+    )
+    const chip = document.querySelector<HTMLElement>('[data-slot="filter-chip"]')!
+    chip.focus()
+    fireEvent.keyDown(chip, { key: "Delete" })
+    const addButton = document.querySelector<HTMLElement>(
+      '[data-slot="filters-add"]'
+    )!
+    await waitFor(() => expect(document.activeElement).toBe(addButton))
+    unmount()
+
+    render(
+      <Harness
+        initial={[
+          { id: "r1", field: "status", operator: "is", values: ["active"] },
+        ]}
+      />
+    )
+    fireEvent.click(screen.getByRole("button", { name: "Status filter actions" }))
+    fireEvent.click(screen.getByRole("menuitem", { name: "Remove" }))
+    const addButtonAfterMenu = document.querySelector<HTMLElement>(
+      '[data-slot="filters-add"]'
+    )!
+    await waitFor(() => expect(document.activeElement).toBe(addButtonAfterMenu))
   })
 })

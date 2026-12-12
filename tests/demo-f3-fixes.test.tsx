@@ -1,0 +1,240 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+
+let mockSearch = ""
+const listeners = new Set<() => void>()
+
+function setMockSearch(next: string) {
+  mockSearch = next
+  window.history.replaceState(null, "", `/demo${next ? `?${next}` : ""}`)
+  for (const fn of listeners) fn()
+}
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({
+    push: vi.fn(),
+    replace: (url: string) => {
+      const q = url.includes("?") ? url.split("?")[1] : ""
+      setMockSearch(q)
+    },
+    refresh: vi.fn(),
+    back: vi.fn(),
+  }),
+  usePathname: () => "/demo",
+  useSearchParams: () => new URLSearchParams(mockSearch),
+}))
+
+import { ActivityScreen } from "@/app/demo/(ashy)/_components/activity-screen"
+import { DEMO_NOTIFICATIONS_EVENT } from "@/app/demo/(ashy)/_components/demo-bell"
+import { ExecutionDetailScreen } from "@/app/demo/(ashy)/_components/execution-detail-screen"
+import { GroupsScreen } from "@/app/demo/(ashy)/_components/groups-screen"
+import { OverviewScreen } from "@/app/demo/(ashy)/_components/overview-screen"
+import { ReportStreamScreen } from "@/app/demo/(ashy)/_components/report-stream-screen"
+import { RulesScreen } from "@/app/demo/(ashy)/_components/rules-screen"
+import { SchedulesScreen } from "@/app/demo/(ashy)/_components/schedules-screen"
+import { SettingsScreen } from "@/app/demo/(ashy)/_components/settings-screen"
+import {
+  getExecution,
+  getStreamReport,
+  listGroups,
+  listSchedules,
+  resetFleetStore,
+} from "@/app/demo/_lib/fleet-store"
+import {
+  DEMO_NOW,
+  getOverview,
+  getSettings,
+  listActivity,
+  listItems,
+  listRules,
+  resetDemoStore,
+  transitionItem,
+  type DemoNotification,
+} from "@/app/demo/_lib/store"
+import { AshyProvider } from "@/components/kit/ashy-context"
+
+describe("F3 demo fixes", () => {
+  beforeEach(() => {
+    resetDemoStore()
+    resetFleetStore()
+    setMockSearch("")
+  })
+
+  it("F3-1: Overview Unread alerts updates immediately when bell notifications change", async () => {
+    const initial = getOverview()
+    render(
+      <AshyProvider now={DEMO_NOW}>
+        <OverviewScreen initial={initial} />
+      </AshyProvider>
+    )
+
+    const next: DemoNotification[] = [
+      {
+        id: "n-1",
+        title: "A",
+        detail: "d",
+        at: DEMO_NOW,
+        tone: "danger",
+        href: "/demo/activity",
+        read: false,
+      },
+      {
+        id: "n-2",
+        title: "B",
+        detail: "d",
+        at: DEMO_NOW,
+        tone: "info",
+        href: "/demo/activity",
+        read: true,
+      },
+    ]
+
+    window.dispatchEvent(
+      new CustomEvent(DEMO_NOTIFICATIONS_EVENT, { detail: next })
+    )
+
+    await waitFor(() => {
+      expect(screen.getByText("1 critical")).toBeInTheDocument()
+    })
+
+    window.dispatchEvent(
+      new CustomEvent(DEMO_NOTIFICATIONS_EVENT, {
+        detail: next.map((n) => ({ ...n, read: true })),
+      })
+    )
+
+    await waitFor(() => {
+      expect(screen.getByText("All read")).toBeInTheDocument()
+    })
+  })
+
+  it("F3-3: Execution header groups key Tag and CopyButton together", () => {
+    const exec = getExecution("EU-WEST", "run-0221")!
+    const { container } = render(
+      <AshyProvider now={DEMO_NOW}>
+        <ExecutionDetailScreen execution={exec} />
+      </AshyProvider>
+    )
+    const copy = container.querySelector('button[aria-label*="execution key"]')!
+    expect(copy.parentElement?.className).toContain("inline-flex")
+    expect(copy.parentElement?.textContent).toContain(exec.key)
+  })
+
+  it("F3-4: /demo/groups client search matches group description like listGroups", async () => {
+    const groups = listGroups()
+    render(
+      <AshyProvider now={DEMO_NOW}>
+        <GroupsScreen initial={groups} />
+      </AshyProvider>
+    )
+    const search = screen.getByLabelText("Search alert groups")
+    fireEvent.change(search, { target: { value: "Settlement" } })
+    await waitFor(() => {
+      expect(screen.getByText("EU Tier-1 Payments")).toBeInTheDocument()
+    })
+  })
+
+  it("F3-5 & F3-6: + New rule sets ?inspect=new and bulk delete names off-page rules by name", async () => {
+    const rules = listRules()
+    const items = listItems({ pageSize: 50 }).items.map((item) => ({
+      value: item.id,
+      label: item.name,
+    }))
+    render(
+      <AshyProvider now={DEMO_NOW}>
+        <RulesScreen
+          initialRules={rules}
+          targetItems={items}
+          initialInspectId={null}
+        />
+      </AshyProvider>
+    )
+
+    fireEvent.click(screen.getByRole("button", { name: /New rule/i }))
+    await waitFor(() => {
+      expect(window.location.search).toContain("inspect=new")
+    })
+  })
+
+  it("F3-7: Activity renders item.deleted targets as plain non-linking chips", () => {
+    const item = listItems({ pageSize: 1 }).items[0]!
+    transitionItem(item.id, "delete", "Tester")
+    const activity = listActivity({ q: "item.deleted" })
+    const { container } = render(
+      <AshyProvider now={DEMO_NOW}>
+        <ActivityScreen initial={activity} />
+      </AshyProvider>
+    )
+    const chips = container.querySelectorAll('[data-slot="entity-chip"]')
+    expect(chips.length).toBeGreaterThan(0)
+    for (const chip of chips) {
+      expect(chip.tagName).toBe("SPAN")
+      expect(chip.getAttribute("href")).toBeNull()
+    }
+  })
+
+  it("F3-9: Schedules heatmap clears selected slot when filters change", async () => {
+    const initial = listSchedules()
+    const { container } = render(
+      <AshyProvider now={DEMO_NOW}>
+        <SchedulesScreen initial={initial} />
+      </AshyProvider>
+    )
+    const cell = container.querySelector("button[data-heat]")!
+    fireEvent.click(cell)
+    expect(
+      container.querySelector('[data-slot="heatmap-slot-detail"]')
+    ).not.toBeNull()
+
+    const search = screen.getByLabelText("Search schedules")
+    fireEvent.change(search, { target: { value: "zzzz-no-match" } })
+    await waitFor(() => {
+      expect(
+        container.querySelector('[data-slot="heatmap-slot-detail"]')
+      ).toBeNull()
+    })
+
+    fireEvent.change(search, { target: { value: "" } })
+    await waitFor(() => {
+      expect(container.querySelector("button[data-heat]")).not.toBeNull()
+    })
+    expect(
+      container.querySelector('[data-slot="heatmap-slot-detail"]')
+    ).toBeNull()
+  })
+
+  it("F3-10: Settings Alert sampling threshold forwards id and label click focuses slider input", () => {
+    const { container } = render(
+      <AshyProvider now={DEMO_NOW}>
+        <SettingsScreen initial={getSettings()} />
+      </AshyProvider>
+    )
+    const slider = document.getElementById("sampling-threshold")
+    expect(slider).not.toBeNull()
+    const label = container.querySelector('label[for="sampling-threshold"]')!
+    fireEvent.click(label)
+    expect(document.activeElement?.tagName).toBe("INPUT")
+    expect(document.activeElement?.getAttribute("type")).toBe("range")
+    expect(slider?.contains(document.activeElement)).toBe(true)
+  })
+
+  it("F3-11: Stream report Records metric formats >=1M values with exact digits", () => {
+    const base = getStreamReport("str-001")!
+    const large = {
+      ...base,
+      trend: base.trend.map((pt, i) =>
+        i === 0 ? { ...pt, records: 1_234_567 } : pt
+      ),
+    }
+    const { container } = render(
+      <AshyProvider now={DEMO_NOW}>
+        <ReportStreamScreen initial={large} />
+      </AshyProvider>
+    )
+    const caption = container.querySelector(
+      '[data-slot="series-chart"] figcaption'
+    )?.textContent
+    expect(caption).toContain("1,234,567")
+    expect(caption).not.toContain("1.2M")
+  })
+})

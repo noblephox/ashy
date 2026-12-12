@@ -3,5 +3,5 @@ import { PageSkeleton } from "@/components/kit/states"
 
 export default async function RulesLoading() {
   const rows = await skeletonRows("demo-rules", 10)
-  return <PageSkeleton actions rows={rows} />
+  return <PageSkeleton actions rows={rows} phoneList={{}} />
 }

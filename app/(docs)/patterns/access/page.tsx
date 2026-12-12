@@ -78,7 +78,7 @@ export default function AccessPage() {
           items={[
             {
               rule: "No built-in auth, no assumed auth protocol.",
-              why: "Authentication lives in the layer in front of the panel and communicates solely through request headers (`X-(*-)Auth-Username`).",
+              why: "Authentication lives in the layer in front of the panel and communicates solely through request headers (X-(*-)Auth-Username).",
             },
             {
               rule: "Default to Anonymous when no username header is provided.",

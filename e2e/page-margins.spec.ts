@@ -94,3 +94,36 @@ test("a link card lights up and wears one ring, like a table row", async ({
   // The ring is the link's, inside the card: the card's own edge stays.
   expect(await card.evaluate((el) => getComputedStyle(el).boxShadow)).toBe(edge)
 })
+
+test("/layouts screen cards fit within the mobile column without horizontal overflow", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto("/layouts", { waitUntil: "networkidle" })
+  const report = await page.evaluate(() => {
+    const main = document.querySelector("#main")!
+    const ul = document.querySelector("#screens ul")!
+    const ulRect = ul.getBoundingClientRect()
+    const items = Array.from(ul.querySelectorAll(":scope > li"))
+    const maxLiOver = Math.max(
+      ...items.map((li) => li.getBoundingClientRect().right - ulRect.right)
+    )
+    const maxPreOver = Math.max(
+      ...items.map((li) => {
+        const pre = li.querySelector("pre")
+        if (!pre) return 0
+        return pre.getBoundingClientRect().right - li.getBoundingClientRect().right
+      })
+    )
+    return {
+      count: items.length,
+      mainOverflow: main.scrollWidth - main.clientWidth,
+      maxLiOver,
+      maxPreOver,
+    }
+  })
+  expect(report.count).toBeGreaterThan(0)
+  expect(report.mainOverflow).toBeLessThanOrEqual(0)
+  expect(report.maxLiOver).toBeLessThanOrEqual(0.5)
+  expect(report.maxPreOver).toBeLessThanOrEqual(0.5)
+})

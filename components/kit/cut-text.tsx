@@ -32,12 +32,18 @@ function cutTextAt(event: React.PointerEvent<HTMLElement>): string | null {
       if (el.hasAttribute("data-row-link")) continue
       const explicit = el.getAttribute("title")
       if (explicit && !el.hasAttribute("data-cut-title")) return explicit
+      const style = getComputedStyle(el)
+      const clamp = Number.parseInt(style.webkitLineClamp, 10)
+      const lineHeight = Number.parseFloat(style.lineHeight)
+      const verticalSlack = Number.isFinite(lineHeight)
+        ? Math.max(4, lineHeight * 0.85)
+        : 4
       const cut =
         el.scrollWidth > el.clientWidth + 1 ||
-        // A two-line clamp is cut downwards.
-        (el.scrollHeight > el.clientHeight + 4 &&
-          getComputedStyle(el).webkitLineClamp !== "none")
-      if (cut && getComputedStyle(el).overflowX !== "visible")
+        // A line-clamped box is cut downwards when at least one hidden line
+        // overflows (text-box-trim leaves ~0.5 line of slack on unclipped text).
+        (clamp > 0 && el.scrollHeight > el.clientHeight + verticalSlack)
+      if (cut && style.overflowX !== "visible")
         return el.getAttribute("data-cut-text") || el.textContent
     }
   }

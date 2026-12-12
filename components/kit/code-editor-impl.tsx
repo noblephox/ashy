@@ -43,6 +43,8 @@ export type CodeEditorImplProps = {
   /** ⌘S / Ctrl-S inside the editor. */
   onSave?: () => void
   completions?: CompletionSource
+  /** Fired synchronously once CodeMirror mounts its EditorView into the DOM. */
+  onReady?: () => void
 }
 
 const theme = EditorView.theme({
@@ -201,6 +203,7 @@ export default function CodeEditorImpl({
   minHeight = "16rem",
   onSave,
   completions,
+  onReady,
 }: CodeEditorImplProps & { support: LanguageSupport }) {
   const mobile = useIsMobile()
   const [token] = useState(() => ({}))
@@ -277,6 +280,7 @@ export default function CodeEditorImpl({
         autocompletion: false,
         searchKeymap: true,
       }}
+      onCreateEditor={onReady ? () => onReady() : undefined}
       extensions={extensions}
     />
   )

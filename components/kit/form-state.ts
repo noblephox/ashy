@@ -1,17 +1,63 @@
 "use client"
 
-import { useState } from "react"
+import {
+  createContext,
+  createElement,
+  useCallback,
+  useContext,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react"
 
 import type { Change } from "@/components/kit/change-list"
 import { useFormErrors } from "@/components/kit/form-errors"
+import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { num } from "@/lib/format"
+
+type ControlCheck = () => string | null | undefined
+type RegisterControlCheck = (check: ControlCheck | null) => void
+
+const FieldCheckContext = createContext<RegisterControlCheck | null>(null)
+
+/** Internal bridge from `FormField` to controls with unblurred local drafts (e.g. `DateTimeField`). */
+export function FormFieldCheckScope<K extends string>({
+  registerCheck,
+  name,
+  children,
+}: {
+  registerCheck: (name: K, check: ControlCheck | null) => void
+  name: K
+  children: ReactNode
+}) {
+  const register = useCallback<RegisterControlCheck>(
+    (check) => registerCheck(name, check),
+    [registerCheck, name]
+  )
+  return createElement(FieldCheckContext.Provider, { value: register }, children)
+}
+
+/** Register a synchronous control validator checked by `form.check()` on submit. */
+export function useFormFieldCheck(check: ControlCheck) {
+  const register = useContext(FieldCheckContext)
+  const latest = useRef(check)
+  useIsomorphicLayoutEffect(() => {
+    latest.current = check
+  })
+  useIsomorphicLayoutEffect(() => {
+    if (!register) return
+    const run: ControlCheck = () => latest.current()
+    register(run)
+    return () => register(null)
+  }, [register])
+}
 
 /** What a form knows about one value: its name, how to say it, when it is wrong. */
 export type FormFieldSpec<V> = {
   /** The field's label, and its name in the bar and the leave question. */
   label: string
   /** A value in words ("4 workers"): what "Was ..." and the change list say. */
-  show?: (value: V) => string
+  show?: (value: V, role?: "from" | "to") => string
   /** What is wrong with a value, or nothing. Every field's runs on one press of Save. */
   check?: (value: V) => string | null | undefined
 }
@@ -67,23 +113,46 @@ export function useFormState<T extends object>(
   const names = Object.keys(fields) as K[]
   const [saved, setSaved] = useState(initial)
   const [draft, setDraft] = useState(initial)
+  const [resetSeq, setResetSeq] = useState(0)
+  const [checkedFields, setCheckedFields] = useState<K[]>([])
+  const controlChecksRef = useRef<Partial<Record<K, ControlCheck>>>({})
+  const registerCheck = useCallback(
+    (name: K, check: ControlCheck | null) => {
+      if (check) controlChecksRef.current[name] = check
+      else delete controlChecksRef.current[name]
+    },
+    []
+  )
   const { formRef, errors, otherErrors, refuse, fail, clear, reset } =
     useFormErrors(names)
 
-  const inWords = <N extends K>(name: N, value: T[N]) =>
-    (fields[name].show ?? say)(value)
+  const resolved = checkedFields.filter(
+    (name) => errors[name] && !fields[name].check?.(draft[name])
+  )
+  if (resolved.length > 0) {
+    for (const name of resolved) clear(name)
+    setCheckedFields((prev) =>
+      prev.filter((name) => !resolved.includes(name))
+    )
+  }
+
+  const inWords = <N extends K>(name: N, value: T[N], role?: "from" | "to") =>
+    (fields[name].show ?? say)(value, role)
   const changed = (name: K) => !same(draft[name], saved[name])
   const changes: (Change & { name: K })[] = names
     .filter(changed)
     .map((name) => ({
       name,
       label: fields[name].label,
-      from: inWords(name, saved[name]),
-      to: inWords(name, draft[name]),
+      from: inWords(name, saved[name], "from"),
+      to: inWords(name, draft[name], "to"),
     }))
 
   const set = <N extends K>(name: N, value: T[N]) => {
     clear(name)
+    setCheckedFields((prev) =>
+      prev.includes(name) ? prev.filter((k) => k !== name) : prev
+    )
     setDraft((prev) => ({ ...prev, [name]: value }))
   }
 
@@ -92,6 +161,7 @@ export function useFormState<T extends object>(
     isNew,
     draft,
     saved,
+    resetSeq,
     errors,
     otherErrors,
     changes,
@@ -104,28 +174,46 @@ export function useFormState<T extends object>(
     undo: (name: K) => set(name, saved[name]),
     /** The saved value in words when the field was edited; never on a New page. */
     was: (name: K) =>
-      !isNew && changed(name) ? inWords(name, saved[name]) : null,
+      !isNew && changed(name) ? inWords(name, saved[name], "from") : null,
     /** False, with every wrong field marked, when something is wrong. */
     check: () => {
       const found: Partial<Record<K, string>> = {}
+      const checked: K[] = []
       for (const name of names) {
-        const issue = fields[name].check?.(draft[name])
-        if (issue) found[name] = issue
+        const fieldIssue = fields[name].check?.(draft[name])
+        const controlIssue = controlChecksRef.current[name]?.()
+        const issue = fieldIssue || controlIssue
+        if (issue) {
+          found[name] = issue
+          if (fields[name].check) checked.push(name)
+        }
       }
       if (Object.keys(found).length > 0) {
+        setCheckedFields(checked)
         refuse(found)
         return false
       }
+      setCheckedFields([])
       reset()
       return true
     },
-    refuse,
-    fail,
+    registerCheck,
+    refuse: (fields: Partial<Record<K, string>>, other?: string[]) => {
+      setCheckedFields([])
+      refuse(fields, other)
+    },
+    fail: (error: unknown) => {
+      setCheckedFields([])
+      fail(error)
+    },
     discard: () => {
+      setCheckedFields([])
       setDraft(saved)
+      setResetSeq((seq) => seq + 1)
       reset()
     },
     saveAs: (next: T) => {
+      setCheckedFields([])
       setSaved(next)
       setDraft(next)
       reset()

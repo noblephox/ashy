@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import { Label, Pie, PieChart } from "recharts"
 
 import {
@@ -13,8 +13,14 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart"
 import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
+import {
   chartColor,
   ChartKey,
+  KEY_MARK,
   type ChartSeries,
   type ValueUnit,
 } from "@/components/widgets/chart-card"
@@ -39,7 +45,12 @@ export function ringFigure(text: string) {
 export const DONUT_MAX_PARTS = 5
 
 type DonutPart = ChartSeries & { value: number }
-type DonutRow = DonutPart & { fill: string; folded?: string[] }
+type FoldedPart = { key: string; label: string; value: number }
+type DonutRow = DonutPart & {
+  fill: string
+  folded?: string[]
+  foldedParts?: readonly FoldedPart[]
+}
 
 /**
  * The parts as drawn: zeros left out; past `DONUT_MAX_PARTS`, the four
@@ -74,6 +85,7 @@ export function donutRows(parts: readonly DonutPart[]): DonutRow[] {
       value: rest.reduce((sum, row) => sum + row.value, 0),
       fill: chartColor(DONUT_MAX_PARTS - 1),
       folded: rest.map((row) => row.label),
+      foldedParts: rest.map(({ key, label, value }) => ({ key, label, value })),
     },
   ]
 }
@@ -81,6 +93,97 @@ export function donutRows(parts: readonly DonutPart[]): DonutRow[] {
 /** The ring of a total of 0: the empty track. */
 const EMPTY = [{ key: "none", value: 1, fill: "var(--color-track)" }]
 const INITIAL_DIMENSION = { width: 200, height: 200 }
+
+function FoldedBreakdown({
+  row,
+  exact,
+}: {
+  row: DonutRow
+  exact: (value: number) => string
+}) {
+  const folded = row.foldedParts
+  if (!folded?.length) return null
+  return (
+    <div className="grid w-full gap-1.5">
+      <div className="flex w-full items-center gap-2">
+        <span
+          aria-hidden
+          className={KEY_MARK}
+          style={{ backgroundColor: row.fill }}
+        />
+        <div className="flex flex-1 items-center justify-between gap-4 leading-none">
+          <span className="text-muted-foreground">{row.label}</span>
+          <span
+            data-slot="chart-tooltip-value"
+            className="font-medium text-foreground tabular-nums"
+          >
+            {exact(row.value)}
+          </span>
+        </div>
+      </div>
+      <ul
+        data-slot="donut-folded-list"
+        className="grid gap-1 border-t border-border/60 pt-1.5"
+      >
+        {folded.map((part) => (
+          <li
+            key={part.key}
+            className="flex items-center justify-between gap-4 leading-none"
+          >
+            <span className="min-w-0 truncate text-muted-foreground">
+              {part.label}
+            </span>
+            <span className="shrink-0 font-medium text-foreground tabular-nums">
+              {exact(part.value)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function FoldedKeyLabel({
+  row,
+  exact,
+}: {
+  row: DonutRow
+  exact: (value: number) => string
+}) {
+  const [open, setOpen] = useState(false)
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        openOnHover
+        delay={160}
+        closeDelay={180}
+        render={
+          <button
+            type="button"
+            data-slot="donut-other-trigger"
+            onFocus={(event) => {
+              if (event.currentTarget.matches(":focus-visible")) setOpen(true)
+            }}
+            onBlur={() => setOpen(false)}
+            className="relative touch-hit min-w-0 cursor-help truncate rounded-xs text-left transition-colors outline-none hover:text-foreground focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          />
+        }
+      >
+        {row.label}
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        side="top"
+        sideOffset={6}
+        initialFocus={false}
+        aria-label={row.label}
+        className="w-fit min-w-40 max-w-64 gap-1.5 rounded-lg border bg-popover px-2.5 py-1.5 text-xs text-popover-foreground shadow-toast"
+      >
+        <FoldedBreakdown row={row} exact={exact} />
+      </PopoverContent>
+    </Popover>
+  )
+}
 
 /**
  * How a whole splits into parts: a thick ring of rounded chunks, clockwise
@@ -148,22 +251,30 @@ export function DonutChart({
           <PieChart accessibilityLayer={false}>
             <ChartTooltip
               cursor={false}
-              content={({ active, payload }) => (
-                <ChartTooltipContent
-                  active={active && rows.length > 0}
-                  hideLabel
-                  nameKey="key"
-                  className="min-w-40"
-                  payload={payload?.map((item) => ({
-                    ...item,
-                    // Exact on hover: the ring and the key may say "1.2M".
-                    value:
-                      typeof item.value === "number"
-                        ? exact(item.value)
-                        : item.value,
-                  }))}
-                />
-              )}
+              content={({ active, payload }) => {
+                const hovered = payload?.[0]?.payload as DonutRow | undefined
+                return (
+                  <ChartTooltipContent
+                    active={active && rows.length > 0}
+                    hideLabel
+                    nameKey="key"
+                    className="min-w-40"
+                    formatter={
+                      hovered?.foldedParts?.length
+                        ? () => <FoldedBreakdown row={hovered} exact={exact} />
+                        : undefined
+                    }
+                    payload={payload?.map((item) => ({
+                      ...item,
+                      // Exact on hover: the ring and the key may say "1.2M".
+                      value:
+                        typeof item.value === "number"
+                          ? exact(item.value)
+                          : item.value,
+                    }))}
+                  />
+                )
+              }}
             />
             <Pie
               key={rows.length > 0 ? "filled" : "empty"}
@@ -220,12 +331,15 @@ export function DonutChart({
           <ChartKey
             items={rows.map((row) => ({
               key: row.key,
-              label: row.label,
+              label: row.foldedParts?.length ? (
+                <FoldedKeyLabel row={row} exact={exact} />
+              ) : (
+                row.label
+              ),
               color: row.fill,
               value: print(row.value),
               exact: isCompacted(row.value) ? exact(row.value) : undefined,
               share: total ? share(row.value / total) : undefined,
-              title: row.folded?.join(", "),
             }))}
           />
         ) : null}

@@ -146,7 +146,7 @@ export function OverflowList({
       data-fold-noun={noun}
       data-folded={measured ? "" : undefined}
       suppressHydrationWarning
-      className={cn("relative min-w-0", className)}
+      className={cn("relative w-full min-w-0", className)}
     >
       {/* The measuring copy: every item plus the widest button, invisible.
           The zero-height clip keeps it out of any ancestor's scroll size

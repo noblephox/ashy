@@ -10,6 +10,8 @@ import {
   UserIcon,
 } from "lucide-react"
 
+import { PAGE_CONTAINER } from "@/components/kit/app-shell"
+import { useNow } from "@/components/kit/ashy-context"
 import { BulkButton } from "@/components/kit/bulk-bar"
 import { DataTable, type Columns } from "@/components/kit/data-table"
 import { defineEntities } from "@/components/kit/entity-chip"
@@ -33,8 +35,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useRowSelection } from "@/hooks/use-row-selection"
-import { DEMO_NOW } from "@/app/demo/_lib/store"
 import { formatNumber } from "@/lib/format"
+import { cn } from "@/lib/utils"
 
 const MATRIX_STATUS = defineStatuses({
   ok: { label: "OK", tone: "ok" },
@@ -75,11 +77,14 @@ type StressRow = {
   }
 }
 
-const BASE_MS = Date.parse(DEMO_NOW)
-const isoOffset = (minsAgo: number) =>
-  new Date(BASE_MS - minsAgo * 60_000).toISOString()
+type StressRowSeed = Omit<StressRow, "updatedAt"> & {
+  updatedMinsAgo: number
+}
 
-const STRESS_ROWS: StressRow[] = [
+const isoOffset = (baseMs: number | null, minsAgo: number) =>
+  baseMs === null ? "" : new Date(baseMs - minsAgo * 60_000).toISOString()
+
+const STRESS_ROW_SEEDS: StressRowSeed[] = [
   {
     id: "item-001",
     shortId: "ID",
@@ -93,7 +98,7 @@ const STRESS_ROWS: StressRow[] = [
     ownerId: "elena",
     tags: ["search", "primary", "eu-west", "v4"],
     rps: 0,
-    updatedAt: isoOffset(2),
+    updatedMinsAgo: 2,
     notes: "Indexing pipeline healthy; zero lag across primary shards.",
     nested: { detail: "eu-west-1a · shard-01", score: 99 },
   },
@@ -110,7 +115,7 @@ const STRESS_ROWS: StressRow[] = [
     ownerId: "marcus",
     tags: ["mobile", "symbols", "gpu"],
     rps: 14_820,
-    updatedAt: isoOffset(18),
+    updatedMinsAgo: 18,
     notes:
       "Elevated queue latency during iOS symbol upload burst; auto-scaling workers.",
     nested: { detail: "us-east-1c · gpu-pool", score: 74 },
@@ -127,7 +132,7 @@ const STRESS_ROWS: StressRow[] = [
     ownerId: "priya",
     tags: ["postgres", "replication", "critical", "dr"],
     rps: 312,
-    updatedAt: isoOffset(65),
+    updatedMinsAgo: 65,
     notes:
       "Replica slot stalled on pg_live_8a2f_query g y p q _ descender check.",
     nested: { detail: "eu-central-1b · replica", score: 21 },
@@ -144,7 +149,7 @@ const STRESS_ROWS: StressRow[] = [
     ownerId: "amina",
     tags: ["billing", "pdf"],
     rps: 2_490,
-    updatedAt: isoOffset(180),
+    updatedMinsAgo: 180,
     notes:
       "Processes multi-currency settlement batches and renders signed PDF statements for EU, US, and APAC tenants.",
     nested: { detail: "global · settlement", score: 95 },
@@ -161,24 +166,38 @@ const STRESS_ROWS: StressRow[] = [
     ownerId: "tomasz",
     tags: ["audit", "archive", "cold-storage"],
     rps: 42,
-    updatedAt: isoOffset(420),
+    updatedMinsAgo: 420,
     notes: "Paused during cold-storage bucket migration window.",
     nested: { detail: "ap-south-1a · glacier", score: 60 },
   },
 ]
 
-const CARD_DATA_ROWS: StressRow[] = Array.from({ length: 12 }, (_, i) => {
-  const base = STRESS_ROWS[i % STRESS_ROWS.length]
-  if (i < STRESS_ROWS.length) return base
-  return {
-    ...base,
-    id: `item-${String(i + 1).padStart(3, "0")}`,
-    shortId: String(i + 1),
-    name: `${base.name} (Shard ${i + 1})`,
-    rps: base.rps + (i + 1) * 111,
-    updatedAt: isoOffset((i + 1) * 17),
-  }
-})
+const STRESS_ROW_IDS = STRESS_ROW_SEEDS.map((r) => r.id)
+
+function buildStressRows(baseMs: number | null): StressRow[] {
+  return STRESS_ROW_SEEDS.map(({ updatedMinsAgo, ...row }) => ({
+    ...row,
+    updatedAt: isoOffset(baseMs, updatedMinsAgo),
+  }))
+}
+
+function buildCardDataRows(
+  stressRows: StressRow[],
+  baseMs: number | null
+): StressRow[] {
+  return Array.from({ length: 12 }, (_, i) => {
+    const base = stressRows[i % stressRows.length]
+    if (i < stressRows.length) return base
+    return {
+      ...base,
+      id: `item-${String(i + 1).padStart(3, "0")}`,
+      shortId: String(i + 1),
+      name: `${base.name} (Shard ${i + 1})`,
+      rps: base.rps + (i + 1) * 111,
+      updatedAt: isoOffset(baseMs, (i + 1) * 17),
+    }
+  })
+}
 
 function sortStressRows(rows: StressRow[], sort: string): StressRow[] {
   const desc = sort.startsWith("-")
@@ -227,26 +246,53 @@ export function TablesMatrixScreen() {
     openSeqRef.current += 1
     setLastOpened(`${tag} #${openSeqRef.current}`)
   }, [])
-  const [contextRowId, setContextRowId] = useState<string | null>(null)
+  const [asideContextRowId, setAsideContextRowId] = useState<string | null>(
+    null
+  )
+  const [cardContextRowId, setCardContextRowId] = useState<string | null>(null)
   const [labMode, setLabMode] = useState<LabMode>("budget-list")
   const [labWidth, setLabWidth] = useState<number>(840)
+  const [labWidthDraft, setLabWidthDraft] = useState<string>("840")
+  const commitLabWidth = useCallback(() => {
+    const parsed = Number(labWidthDraft)
+    if (labWidthDraft.trim() === "" || !Number.isFinite(parsed)) {
+      setLabWidthDraft(String(labWidth))
+      return
+    }
+    const clamped = Math.min(1400, Math.max(200, Math.round(parsed)))
+    setLabWidth(clamped)
+    setLabWidthDraft(String(clamped))
+  }, [labWidth, labWidthDraft])
+
+  const now = useNow()
+  const nowMs = useMemo(() => {
+    if (!now) return null
+    const parsed = Date.parse(now)
+    return Number.isFinite(parsed) ? parsed : null
+  }, [now])
+
+  const stressRows = useMemo(() => buildStressRows(nowMs), [nowMs])
+  const cardDataRows = useMemo(
+    () => buildCardDataRows(stressRows, nowMs),
+    [stressRows, nowMs]
+  )
 
   const fullSelection = useRowSelection({
-    rowIds: STRESS_ROWS.map((r) => r.id),
+    rowIds: STRESS_ROW_IDS,
   })
   const asideSelection = useRowSelection({
-    rowIds: STRESS_ROWS.map((r) => r.id),
+    rowIds: STRESS_ROW_IDS,
   })
   const labSelection = useRowSelection({
-    rowIds: STRESS_ROWS.map((r) => r.id),
+    rowIds: STRESS_ROW_IDS,
   })
   const scaleSelection = useRowSelection({
-    rowIds: STRESS_ROWS.map((r) => r.id),
+    rowIds: STRESS_ROW_IDS,
   })
 
   const sortedStressRows = useMemo(
-    () => sortStressRows(STRESS_ROWS, sort),
-    [sort]
+    () => sortStressRows(stressRows, sort),
+    [stressRows, sort]
   )
 
   const listColumns = useMemo<ListColumn<StressRow>[]>(
@@ -398,8 +444,11 @@ export function TablesMatrixScreen() {
     [recordOpen]
   )
 
-  const dataColumns = useMemo<Columns<StressRow>>(
-    () => [
+  const buildDataColumns = useCallback(
+    (
+      openRowId: string | null,
+      setOpenRowId: (next: string | null) => void
+    ): Columns<StressRow> => [
       {
         accessorKey: "name",
         header: "Service",
@@ -457,9 +506,9 @@ export function TablesMatrixScreen() {
         cell: ({ row }) => (
           <RowMenu
             label={`Actions for ${row.original.name}`}
-            open={contextRowId === row.original.id}
+            open={openRowId === row.original.id}
             onOpenChange={(next) =>
-              setContextRowId(next ? row.original.id : null)
+              setOpenRowId(next ? row.original.id : null)
             }
             items={[
               {
@@ -478,7 +527,16 @@ export function TablesMatrixScreen() {
         ),
       },
     ],
-    [contextRowId, recordOpen]
+    [recordOpen]
+  )
+
+  const asideDataColumns = useMemo<Columns<StressRow>>(
+    () => buildDataColumns(asideContextRowId, setAsideContextRowId),
+    [asideContextRowId, buildDataColumns]
+  )
+  const cardDataColumns = useMemo<Columns<StressRow>>(
+    () => buildDataColumns(cardContextRowId, setCardContextRowId),
+    [buildDataColumns, cardContextRowId]
   )
 
   const infeasibleColumns = useMemo<ListColumn<StressRow>[]>(
@@ -778,11 +836,11 @@ export function TablesMatrixScreen() {
     listMode === "empty" || listMode === "loading" ? [] : sortedStressRows
   const isLoading = listMode === "loading" || listMode === "refreshing"
   const cardRows =
-    cardMode === "empty" || cardMode === "loading" ? [] : CARD_DATA_ROWS
+    cardMode === "empty" || cardMode === "loading" ? [] : cardDataRows
   const cardLoading = cardMode === "loading" || cardMode === "refreshing"
 
   return (
-    <div className="grid gap-8">
+    <div className={cn(PAGE_CONTAINER, "gap-8")}>
       <PageHeader
         title="Table Layout Matrix"
         description="Stress fixture covering ListTable and DataTable across container contexts, cell shapes, and Select Mode."
@@ -844,9 +902,9 @@ export function TablesMatrixScreen() {
           )}
           empty={<NoMatches what="services" />}
           mobileRow={(row) => (
-            <div className="grid min-w-0 gap-1">
-              <div className="flex items-center justify-between gap-2">
-                <span className="truncate font-medium">{row.name}</span>
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1">
+              <div className="flex min-w-0 items-center justify-between gap-2">
+                <span className="min-w-0 truncate font-medium">{row.name}</span>
                 <StatusBadge look={statusOf(MATRIX_STATUS, row.status)} />
               </div>
               <span className="truncate font-mono text-xs text-muted-foreground">
@@ -905,7 +963,7 @@ export function TablesMatrixScreen() {
                 id="matrix-aside-list-table"
                 label="MainAside ListTable"
                 columns={listColumns}
-                rows={STRESS_ROWS}
+                rows={stressRows}
                 getRowId={(r) => r.id}
                 onRowOpen={(r) => recordOpen(`drawer:${r.id}`)}
                 rowLabel={(r) => `Inspect ${r.name}`}
@@ -926,11 +984,14 @@ export function TablesMatrixScreen() {
               <DataTable
                 id="matrix-aside-data-table"
                 label="MainAside DataTable"
-                columns={dataColumns}
-                data={STRESS_ROWS}
+                columns={asideDataColumns}
+                data={stressRows}
                 getRowId={(r) => r.id}
                 onRowOpen={(r) => recordOpen(`data-drawer:${r.id}`)}
                 rowLabel={(r) => `Inspect ${r.name}`}
+                rowEvents={(r) =>
+                  rowMenuOpeners(() => setAsideContextRowId(r.id))
+                }
                 columnsKey="matrix-aside-data-v1"
                 empty={<NoMatches what="services" />}
               />
@@ -962,14 +1023,14 @@ export function TablesMatrixScreen() {
             <DataTable
               id="matrix-card-data-table"
               label="Card DataTable"
-              columns={dataColumns}
+              columns={cardDataColumns}
               data={cardRows}
               loading={cardLoading}
               pageSize={5}
               getRowId={(r) => r.id}
               rowHref={(r) => `/demo/items/${r.id}`}
               rowLabel={(r) => `Open ${r.name}`}
-              rowEvents={(r) => rowMenuOpeners(() => setContextRowId(r.id))}
+              rowEvents={(r) => rowMenuOpeners(() => setCardContextRowId(r.id))}
               columnsKey="matrix-card-data-v1"
               empty={<NoMatches what="services" />}
             />
@@ -983,7 +1044,7 @@ export function TablesMatrixScreen() {
         id="matrix-budget-lab"
         title="Container-Width & Stress Lab"
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2">
             <Segmented
               label="Lab fixture"
               value={labMode}
@@ -1004,12 +1065,21 @@ export function TablesMatrixScreen() {
                 type="number"
                 aria-label="Lab container width"
                 data-slot="lab-width-input"
-                value={labWidth}
+                value={labWidthDraft}
                 min={200}
                 max={1400}
                 onChange={(e) => {
-                  const next = Number(e.target.value)
-                  if (Number.isFinite(next) && next >= 200) setLabWidth(next)
+                  const raw = e.target.value
+                  setLabWidthDraft(raw)
+                  if (raw.trim() === "") return
+                  const next = Number(raw)
+                  if (Number.isFinite(next) && next >= 200 && next <= 1400) {
+                    setLabWidth(next)
+                  }
+                }}
+                onBlur={commitLabWidth}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") commitLabWidth()
                 }}
                 className="h-8 w-24 tabular-nums"
               />
@@ -1050,7 +1120,7 @@ export function TablesMatrixScreen() {
               id="lab-infeasible-table"
               label="Lab infeasible ListTable"
               columns={infeasibleColumns}
-              rows={STRESS_ROWS}
+              rows={stressRows}
               getRowId={(r) => r.id}
               empty={<NoMatches what="services" />}
             />
@@ -1071,7 +1141,7 @@ export function TablesMatrixScreen() {
                 id="lab-identity-data-table"
                 label="Lab identity DataTable"
                 columns={identityColumns}
-                data={STRESS_ROWS}
+                data={stressRows}
                 getRowId={(r) => r.id}
                 columnsKey="matrix-lab-identity-data-v1"
                 empty={<NoMatches what="services" />}
@@ -1097,7 +1167,7 @@ export function TablesMatrixScreen() {
                 id="lab-legacy-css-table"
                 label="Lab legacy CSS ListTable"
                 columns={legacyCssColumns}
-                rows={legacyMode === "normal" ? STRESS_ROWS : []}
+                rows={legacyMode === "normal" ? stressRows : []}
                 loading={legacyMode === "loading"}
                 getRowId={(r) => r.id}
                 empty={<NoMatches what="services" />}
@@ -1108,7 +1178,7 @@ export function TablesMatrixScreen() {
               id="lab-width-scale-table"
               label="Lab width & rem ListTable"
               columns={widthScaleColumns}
-              rows={STRESS_ROWS}
+              rows={stressRows}
               getRowId={(r) => r.id}
               selection={scaleSelection}
               selectionMode="toggle"
@@ -1127,7 +1197,7 @@ export function TablesMatrixScreen() {
               id="lab-all-responsive-table"
               label="Lab all-responsive ListTable"
               columns={allResponsiveColumns}
-              rows={STRESS_ROWS}
+              rows={stressRows}
               getRowId={(r) => r.id}
               rowHref={(r) => `/demo/items/${r.id}`}
               rowLabel={(r) => `Open ${r.name}`}

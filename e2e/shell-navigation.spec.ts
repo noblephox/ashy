@@ -67,6 +67,20 @@ test("Back returns to the place in the list, Forward to the place in the page", 
   await expect.poll(() => scrollTop(page)).toBe(600)
 })
 
+test("in-page BackButton restores list scroll position and row focus", async ({
+  page,
+}) => {
+  await openList(page, "/demo/items?pageSize=50")
+  await scrollTo(page, 600)
+  const href = await openRow(page)
+  await page.locator('a[aria-label="Back to Items"]').click()
+  await page.waitForURL("**/demo/items**")
+  await expect.poll(() => scrollTop(page)).toBe(600)
+  await expect(
+    page.locator(`#main a[href="${href}"]:visible`).first()
+  ).toBeFocused()
+})
+
 test("a page opened from the menu right after Back starts at the top", async ({
   page,
   isMobile,
@@ -133,6 +147,9 @@ for (const [path, title, back] of [
     await expect(page.getByRole("heading", { name: title })).toBeVisible()
     await expect(page.locator("#main a").first()).toHaveAttribute("href", back)
     await expect(page.locator('[data-slot="sidebar-trigger"]')).toBeVisible()
+    await expect(page.locator('[data-slot="breadcrumb-page"]')).toHaveText(
+      "Not found"
+    )
   })
 }
 

@@ -1,6 +1,12 @@
 "use client"
 
-import { useEffect, useRef, useTransition } from "react"
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+} from "react"
 import { useRouter } from "next/navigation"
 
 import { Freshness } from "@/components/kit/freshness"
@@ -22,7 +28,21 @@ const GIVE_UP_MS = 20_000
 export function PageFreshness({ every = 30_000 }: { every?: number }) {
   const router = useRouter()
   const [refreshing, startTransition] = useTransition()
-  const first = useRef(true)
+  // The first answer is the render this page arrived with; capture its mount
+  // time once on the client (never Date.now() during SSR/hydration).
+  const [mountStore] = useState(() => {
+    let at: number | null = null
+    return {
+      subscribe: () => () => {},
+      getSnapshot: () => (at ??= Date.now()),
+      getServerSnapshot: () => null as number | null,
+    }
+  })
+  const mountedAt = useSyncExternalStore(
+    mountStore.subscribe,
+    mountStore.getSnapshot,
+    mountStore.getServerSnapshot
+  )
   const landed = useRef<(() => void) | null>(null)
 
   // The transition ends when the new render has committed.
@@ -35,29 +55,28 @@ export function PageFreshness({ every = 30_000 }: { every?: number }) {
 
   const poll = usePoll(
     async (signal) => {
-      // The first answer is the render this page arrived with.
-      if (first.current) {
-        first.current = false
-        return
-      }
       await new Promise<void>((resolve, reject) => {
         const timer = setTimeout(
           () => reject(new Error("The page didn’t refresh.")),
           GIVE_UP_MS
         )
-        signal.addEventListener("abort", () => clearTimeout(timer))
-        landed.current = () => {
+        const onLand = () => {
           clearTimeout(timer)
           resolve()
         }
+        signal.addEventListener("abort", () => {
+          clearTimeout(timer)
+          if (landed.current === onLand) landed.current = null
+        })
+        landed.current = onLand
         startTransition(() => router.refresh())
       })
     },
-    { every }
+    { every, delayFirst: true }
   )
   return (
     <Freshness
-      updatedAt={poll.updatedAt}
+      updatedAt={poll.updatedAt ?? mountedAt}
       loading={poll.loading}
       error={poll.error}
       onRefresh={poll.reload}

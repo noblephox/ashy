@@ -17,6 +17,7 @@ import {
   listRules,
   markNotificationsRead,
   resetDemoStore,
+  throughputSeriesForRange,
   transitionItem,
   triggerRuntimeAction,
   updateItem,
@@ -37,6 +38,57 @@ describe("generic workspace demo store", () => {
     )
     expect(overview.byCategory).toHaveLength(4)
     expect(overview.throughputSeries).toHaveLength(24)
+  })
+
+  it("plots throughput points matching preset and custom date ranges", () => {
+    const overview = getOverview()
+    const days = (pts: { at: string }[]) => pts.map((p) => p.at.slice(0, 10))
+
+    // Unset and Last 24h both plot the 24h hourly series.
+    expect(throughputSeriesForRange(overview, { from: "", to: "" })).toEqual(
+      overview.throughputSeries
+    )
+    expect(
+      throughputSeriesForRange(overview, {
+        from: "2026-12-04",
+        to: "2026-12-05",
+      })
+    ).toEqual(overview.throughputSeries)
+
+    // Today plots only 2026-12-05 points.
+    const todayPts = throughputSeriesForRange(overview, {
+      from: "2026-12-05",
+      to: "2026-12-05",
+    })
+    expect(todayPts.length).toBeGreaterThanOrEqual(2)
+    expect(days(todayPts).every((d) => d === "2026-12-05")).toBe(true)
+
+    // Last 14d starts on 22 Nov and ends on 05 Dec.
+    const last14 = throughputSeriesForRange(overview, {
+      from: "2026-11-22",
+      to: "2026-12-05",
+    })
+    expect(last14[0]?.at.slice(0, 10)).toBe("2026-11-22")
+    expect(last14.at(-1)?.at.slice(0, 10)).toBe("2026-12-05")
+
+    // This month stays in December (no November points).
+    const thisMonth = throughputSeriesForRange(overview, {
+      from: "2026-12-01",
+      to: "2026-12-05",
+    })
+    expect(
+      days(thisMonth).every((d) => d >= "2026-12-01" && d <= "2026-12-05")
+    ).toBe(true)
+
+    // Custom past range stays strictly inside 04-06 Nov 2026.
+    const customNov = throughputSeriesForRange(overview, {
+      from: "2026-11-04",
+      to: "2026-11-06",
+    })
+    expect(customNov.length).toBeGreaterThanOrEqual(2)
+    expect(
+      days(customNov).every((d) => d >= "2026-11-04" && d <= "2026-11-06")
+    ).toBe(true)
   })
 
   it("filters, sorts, and pages items", () => {

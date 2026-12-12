@@ -2,7 +2,7 @@ import { useState } from "react"
 import { fireEvent, render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 
-import { FilterField } from "@/components/kit/filter-bar"
+import { FilterField, FilterSheetContext } from "@/components/kit/filter-bar"
 import { MultiSelect } from "@/components/kit/multi-select"
 import { defineStatuses, statusOptions } from "@/components/kit/status-badge"
 function Tags({ start }: { start: string[] }) {
@@ -53,6 +53,22 @@ describe("MultiSelect: picks mean any of them", () => {
     render(<Tags start={["canary", "audited", "nightly"]} />)
     expect(pill()).toHaveTextContent("canary+2")
     expect(pill()).not.toHaveTextContent("&")
+  })
+
+  it("stays open for multiple picks inside the phone Filters sheet", () => {
+    render(
+      <FilterSheetContext value={true}>
+        <Tags start={[]} />
+      </FilterSheetContext>
+    )
+    fireEvent.click(pill())
+    fireEvent.click(screen.getByRole("option", { name: /canary/ }))
+    expect(screen.getByRole("listbox")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("option", { name: /audited/ }))
+    expect(screen.getByRole("listbox")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("option", { name: /nightly/ }))
+    expect(screen.getByRole("listbox")).toBeInTheDocument()
+    expect(pill()).toHaveTextContent("canary+2")
   })
 })
 

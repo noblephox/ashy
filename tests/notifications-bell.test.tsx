@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 
@@ -74,6 +75,70 @@ describe("NotificationsBell", () => {
       screen.getByRole("link", { name: "Open: export-bundler failed" })
     )
     expect(onMarkRead).not.toHaveBeenCalled()
+  })
+
+  it("keeps focus inside the popover on per-row Mark read and Mark all read", async () => {
+    function StatefulBell({ delayMs = 0 }: { delayMs?: number }) {
+      const [items, setItems] = useState<Notification[]>(ITEMS)
+      const unread = items.filter((n) => !n.read).length
+      return (
+        <NotificationsBell
+          items={items}
+          unread={unread}
+          allHref="/activity"
+          allLabel="Open Activity"
+          onMarkRead={async (item, read) => {
+            if (delayMs) await new Promise((r) => setTimeout(r, delayMs))
+            setItems((prev) =>
+              prev.map((n) => (n.id === item.id ? { ...n, read } : n))
+            )
+          }}
+          onMarkAllRead={async () => {
+            if (delayMs) await new Promise((r) => setTimeout(r, delayMs))
+            setItems((prev) => prev.map((n) => ({ ...n, read: true })))
+          }}
+        />
+      )
+    }
+
+    render(<StatefulBell />)
+    fireEvent.click(screen.getByRole("button", { name: /^Notifications/ }))
+    const markRead = await screen.findByRole("button", { name: "Mark read" })
+    const popover = markRead.closest('[data-slot="popover-content"]')!
+
+    // Per-row Mark read keeps focus on the toggle during and after the async update.
+    markRead.focus()
+    fireEvent.click(markRead)
+    expect(markRead).toHaveAttribute("aria-disabled", "true")
+    expect(markRead).not.toHaveAttribute("disabled")
+    expect(popover.contains(document.activeElement)).toBe(true)
+
+    await vi.waitFor(
+      () => {
+        expect(markRead).toHaveAttribute("aria-label", "Mark unread")
+        expect(markRead).not.toHaveAttribute("aria-disabled", "true")
+      },
+      { timeout: 1500 }
+    )
+    expect(popover.contains(document.activeElement)).toBe(true)
+    expect(document.activeElement).toBe(markRead)
+
+    // Toggle back to unread, then test Mark all read.
+    fireEvent.click(markRead)
+    const markAll = screen.getByRole("button", { name: "Mark all read" })
+    await vi.waitFor(() => expect(markAll).not.toBeDisabled(), {
+      timeout: 1500,
+    })
+
+    markAll.focus()
+    fireEvent.click(markAll)
+    expect(markAll).toHaveAttribute("aria-disabled", "true")
+    expect(markAll).not.toHaveAttribute("disabled")
+    expect(document.activeElement).toBe(markAll)
+
+    await vi.waitFor(() => expect(markAll).toBeDisabled(), { timeout: 1500 })
+    expect(popover.contains(document.activeElement)).toBe(true)
+    expect(document.activeElement).not.toBe(document.body)
   })
 })
 

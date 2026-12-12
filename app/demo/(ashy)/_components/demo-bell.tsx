@@ -9,6 +9,16 @@ import { describeError } from "@/lib/api"
 import { demoApi } from "@/app/demo/_lib/api"
 import type { DemoNotification } from "@/app/demo/_lib/store"
 
+export const DEMO_NOTIFICATIONS_EVENT = "ashy:demo-notifications"
+
+function notifyBellChange(next: readonly DemoNotification[]) {
+  window.dispatchEvent(
+    new CustomEvent<readonly DemoNotification[]>(DEMO_NOTIFICATIONS_EVENT, {
+      detail: next,
+    })
+  )
+}
+
 export function DemoBell({
   initial,
 }: {
@@ -20,6 +30,7 @@ export function DemoBell({
     try {
       const next = await demoApi.notifications(signal)
       setItems(next)
+      notifyBellChange(next)
     } catch {
       // Keep the last known list on transient polling errors.
     }
@@ -65,6 +76,7 @@ export function DemoBell({
             read
           )
           setItems(next)
+          notifyBellChange(next)
         } catch (err) {
           toast.add({
             title: "Could not update notification",
@@ -77,6 +89,7 @@ export function DemoBell({
         try {
           const next = await demoApi.markNotificationsRead(undefined, true)
           setItems(next)
+          notifyBellChange(next)
         } catch (err) {
           toast.add({
             title: "Could not mark notifications read",

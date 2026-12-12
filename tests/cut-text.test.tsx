@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react"
 import { LayersIcon } from "lucide-react"
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { CutText } from "@/components/kit/cut-text"
+import { CutText, cutTextTitles } from "@/components/kit/cut-text"
 import { EntityChip } from "@/components/kit/entity-chip"
 
 /** jsdom has no layout: say how wide the text is and how much room it has. */
@@ -71,5 +71,98 @@ describe("EntityChip tooltip", () => {
       "title",
       "Owned by Payments"
     )
+  })
+})
+
+describe("cutTextTitles vertical line-clamp", () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    document.body.replaceChildren()
+  })
+
+  function mountClampedRow(opts: {
+    text: string
+    clientHeight: number
+    scrollHeight: number
+    lineHeight: string
+    webkitLineClamp: string
+  }) {
+    render(
+      <table>
+        <tbody {...cutTextTitles}>
+          <tr>
+            <td>
+              <div data-cell-wrap="clamp-2">
+                <div className="cell-line">
+                  <span style={{ overflow: "hidden" }}>{opts.text}</span>
+                </div>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    )
+    const span = screen.getByText(opts.text)
+    const td = span.closest("td")!
+    Object.defineProperty(span, "clientHeight", {
+      configurable: true,
+      value: opts.clientHeight,
+    })
+    Object.defineProperty(span, "scrollHeight", {
+      configurable: true,
+      value: opts.scrollHeight,
+    })
+    Object.defineProperty(span, "clientWidth", {
+      configurable: true,
+      value: 200,
+    })
+    Object.defineProperty(span, "scrollWidth", {
+      configurable: true,
+      value: 200,
+    })
+    const origGetComputedStyle = window.getComputedStyle
+    vi.spyOn(window, "getComputedStyle").mockImplementation((el) => {
+      const style = origGetComputedStyle(el)
+      if (el === span) {
+        return new Proxy(style, {
+          get(target, prop) {
+            if (prop === "webkitLineClamp") return opts.webkitLineClamp
+            if (prop === "lineHeight") return opts.lineHeight
+            if (prop === "overflowX") return "hidden"
+            const val = Reflect.get(target, prop)
+            return typeof val === "function" ? val.bind(target) : val
+          },
+        })
+      }
+      return style
+    })
+    document.elementsFromPoint = vi.fn(() => [span, td])
+    fireEvent.pointerMove(span, { pointerType: "mouse", buttons: 0 })
+    return { span, td }
+  }
+
+  it("sets a tooltip when line-clamped text overflows by at least a line", () => {
+    const { td } = mountClampedRow({
+      text: "Audit Digest Archiver (nightly snapshot compactor)",
+      clientHeight: 42,
+      scrollHeight: 69,
+      lineHeight: "24px",
+      webkitLineClamp: "2",
+    })
+    expect(td).toHaveAttribute(
+      "title",
+      "Audit Digest Archiver (nightly snapshot compactor)"
+    )
+  })
+
+  it("does not set a tooltip on unclipped text whose text-box-trim leaves sub-line slack", () => {
+    const { td } = mountClampedRow({
+      text: "Catalog Search Indexer",
+      clientHeight: 18,
+      scrollHeight: 28,
+      lineHeight: "24px",
+      webkitLineClamp: "2",
+    })
+    expect(td).not.toHaveAttribute("title")
   })
 })

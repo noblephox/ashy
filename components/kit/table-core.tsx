@@ -106,8 +106,11 @@ export type TableProps<T> = {
    * muted line, the row menu at the end. A table never scrolls sideways.
    */
   mobileRow?: (row: T) => React.ReactNode
-  /** The phone Sort select's choices (sort values, e.g. "-sessions"), where `mobileRow` takes over. */
-  sortOptions?: { value: string; label: string }[]
+  /**
+   * The phone Sort select's choices (sort values, e.g. "-sessions"). Omitted,
+   * built from the table's sortable columns; pass `[]` to hide it.
+   */
+  sortOptions?: SortOption[]
   /** Rows contain stacked lines (`leading-6`); stays middle-aligned unless `alignTop` is also set. */
   multiline?: boolean
   /** Opt-in top alignment for multi-paragraph prose tables (default stays `align-middle`). */
@@ -274,6 +277,61 @@ function nameCell<R>(cells: CellOf<R>[]) {
   return named.find((c) => c.column.hideable === false) ?? named[0]
 }
 
+export type SortOption = { value: string; label: string }
+
+/**
+ * Default phone Sort choices built from a table's sortable columns when a
+ * screen passes no `sortOptions`: each column contributes both directions
+ * from its header text (`(high)` / `(low)` for numeric or right-aligned
+ * figures, `(A–Z)` / `(Z–A)` for text, `(desc)` / `(asc)` when
+ * `sortFirst: "desc"` is set on a non-numeric column such as a timestamp).
+ */
+export function defaultSortOptions<R>(
+  columns: readonly CoreColumn<R>[],
+  options: { includeDefault?: boolean } = {}
+): SortOption[] {
+  const seen = new Set<string>()
+  const built: SortOption[] = []
+  for (const column of columns) {
+    if (!column.sortable) continue
+    const field = column.sort ?? column.id
+    if (!field || seen.has(field)) continue
+    const label = (
+      column.label ??
+      (typeof column.header === "string"
+        ? column.header
+        : nodeText(column.header))
+    ).trim()
+    if (!label) continue
+    seen.add(field)
+    const numeric = column.numeric ?? column.align === "end"
+    const descFirst =
+      column.sortFirst === "desc" || (numeric && column.sortFirst !== "asc")
+    const asc: SortOption = {
+      value: field,
+      label: numeric
+        ? `${label} (low)`
+        : column.sortFirst === "desc"
+          ? `${label} (asc)`
+          : `${label} (A–Z)`,
+    }
+    const desc: SortOption = {
+      value: `-${field}`,
+      label: numeric
+        ? `${label} (high)`
+        : column.sortFirst === "desc"
+          ? `${label} (desc)`
+          : `${label} (Z–A)`,
+    }
+    if (descFirst) built.push(desc, asc)
+    else built.push(asc, desc)
+  }
+  if (built.length === 0) return []
+  return options.includeDefault
+    ? [{ value: "none", label: "Default" }, ...built]
+    : built
+}
+
 /** "Select alert-router": the checkbox named after the row's name column. */
 export function rowName<R>(columns: CoreColumn<R>[], row: R, index: number) {
   const cell = nameCell(cellsOf(columns, row, index))
@@ -319,7 +377,7 @@ function PhoneRow<R>({
     .sort((a, b) => (a.column.priority ?? 1) - (b.column.priority ?? 1))
   return (
     <div data-slot="phone-row" className="flex min-w-0 items-center gap-2">
-      <div className="grid min-w-0 flex-1 gap-1">
+      <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-1">
         <div className="flex min-w-0 items-center justify-between gap-2">
           <div className="flex min-w-0 font-medium [&>*]:min-w-0">
             {name ? (
@@ -328,7 +386,9 @@ function PhoneRow<R>({
                 // truncates here (the row's height stays the list's).
                 cloneElement(name.read as NameLineElement, { wrap: false })
               ) : (
-                <span className="truncate">{name.content}</span>
+                <div className="min-w-0 truncate [&_.cell-line>*:not([data-slot=badge]):not([data-slot=tag]):not([data-slot=row-menu])]:min-w-0 [&_.cell-line>*:not([data-slot=badge]):not([data-slot=tag]):not([data-slot=row-menu])]:truncate">
+                  {name.content}
+                </div>
               )
             ) : null}
           </div>
@@ -336,7 +396,7 @@ function PhoneRow<R>({
         </div>
         {rest.length ? (
           // Cut sideways only: a chip's 40px touch area reaches over and under.
-          <div className="min-w-0 overflow-x-clip text-ellipsis whitespace-nowrap text-xs text-muted-foreground">
+          <div className="min-w-0 overflow-x-clip text-ellipsis whitespace-nowrap text-xs text-muted-foreground [&>div]:inline-flex [&>div]:min-h-0 [&>div]:items-center [&>div]:align-baseline [&>div]:leading-[inherit]">
             {rest.map((c, at) => (
               <Fragment key={c.column.id}>
                 {at > 0 ? " · " : null}
@@ -523,7 +583,7 @@ export function TableCore<T, R>({
           "input,textarea,[role=dialog],[role=alertdialog],[role=menu],[role=listbox],[data-slot=popover-content],[data-slot=select-content],[data-slot=combobox-content]"
         ) ||
         document.querySelector(
-          '[data-slot="popover-content"][data-open],[data-slot="select-content"][data-open],[data-slot="combobox-content"][data-open],[data-slot="dropdown-menu-content"][data-open],[data-slot="columns-context-menu"],[role="dialog"],[role="alertdialog"]'
+          '[data-slot="popover-content"][data-open],[data-slot="select-content"][data-open],[data-slot="combobox-content"][data-open],[data-slot="dropdown-menu-content"][data-open],[data-slot="columns-context-menu"],[role="dialog"]:not([data-slot="toast"]),[role="alertdialog"]:not([data-slot="toast"])'
         )
       ) {
         return
@@ -802,13 +862,22 @@ export function TableCore<T, R>({
   }
   // A phone's Sort row: the Sort select, and Select at its end (not after
   // a page of rows in the footer; a long-press on a row is a link preview).
-  const hasMobileSort = Boolean(sortOptions && onSortChange)
+  const includeDefaultSort = slot === "data-table" || sort === "none"
+  const resolvedSortOptions = useMemo(
+    () =>
+      sortOptions ??
+      (onSortChange
+        ? defaultSortOptions(columns, { includeDefault: includeDefaultSort })
+        : []),
+    [sortOptions, onSortChange, columns, includeDefaultSort]
+  )
+  const hasMobileSort = Boolean(resolvedSortOptions.length > 0 && onSortChange)
   const mobileView =
     showMobileList && (hasMobileSort || canToggleNow) ? (
       <>
-        {sortOptions && onSortChange ? (
+        {hasMobileSort && onSortChange ? (
           <MobileSort
-            options={sortOptions}
+            options={resolvedSortOptions}
             value={sort}
             onChange={onSortChange}
           />
@@ -906,14 +975,22 @@ export function TableCore<T, R>({
                         : undefined
                     }
                   >
-                    {heads.map((headRow, depth) => (
-                      <TableRow key={depth}>
-                        {showSelectColumn && selection ? <SelectHead /> : null}
-                        {headRow.map((head) => {
-                          // A group's head spans the columns of it that fit.
-                          const colSpan = head.leaves.filter(fits).length
-                          if (colSpan === 0) return null
-                          return (
+                    {heads.map((headRow, depth) => {
+                      const visibleHeads = headRow.flatMap((head) => {
+                        // A group's head spans the columns of it that fit.
+                        const colSpan = head.leaves.filter(fits).length
+                        return colSpan > 0 ? [{ head, colSpan }] : []
+                      })
+                      if (
+                        visibleHeads.length === 0 ||
+                        visibleHeads.every(({ head }) => head.placeholder)
+                      ) {
+                        return null
+                      }
+                      return (
+                        <TableRow key={depth}>
+                          {showSelectColumn && selection ? <SelectHead /> : null}
+                          {visibleHeads.map(({ head, colSpan }) => (
                             <SortHead
                               key={head.key}
                               colId={head.colId}
@@ -938,10 +1015,10 @@ export function TableCore<T, R>({
                             >
                               {head.content}
                             </SortHead>
-                          )
-                        })}
-                      </TableRow>
-                    ))}
+                          ))}
+                        </TableRow>
+                      )
+                    })}
                   </TableHeader>
                 ) : null}
                 <TableBody
@@ -1123,6 +1200,7 @@ export function TableCore<T, R>({
                       >
                         <li
                           {...rowHandlers(row, rowId)}
+                          data-active={isActive ? "true" : undefined}
                           data-state={
                             selection?.isSelected(rowId)
                               ? "selected"
@@ -1131,10 +1209,15 @@ export function TableCore<T, R>({
                           className={cn(
                             // minmax(0,1fr): a long name truncates instead of widening
                             // the track past the card (counts stay on screen).
-                            "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 px-4 py-2.5 text-sm transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] not-data-[state=selected]:has-[[aria-expanded=true]]:bg-table-tint data-[state=selected]:bg-muted",
+                            "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 px-4 py-2.5 text-sm transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] not-data-[state=selected]:has-[[aria-expanded=true]]:bg-table-tint not-data-[state=selected]:data-[active=true]:bg-primary-tint data-[state=selected]:bg-muted",
                             showSelectColumn &&
                               "grid-cols-[auto_minmax(0,1fr)] gap-x-3",
-                            interactive && "row-host"
+                            interactive && "row-host",
+                            marksActive &&
+                              interactive &&
+                              "not-data-[state=selected]:data-[active=true]:hover:bg-primary-tint-hover not-data-[state=selected]:data-[active=true]:has-[[data-row-link]:focus-visible]:bg-primary-tint-hover",
+                            marksActive &&
+                              "transition-[background-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] data-[active=true]:shadow-[inset_2px_0_0_var(--ring)]"
                           )}
                         >
                           {showSelectColumn && selection ? (
@@ -1160,7 +1243,7 @@ export function TableCore<T, R>({
                             inert={inSelectMode || undefined}
                             className={
                               showSelectColumn
-                                ? "grid min-w-0 gap-1"
+                                ? "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1"
                                 : "contents"
                             }
                           >

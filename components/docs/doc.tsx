@@ -176,31 +176,34 @@ export function UseWhen({
 }) {
   return (
     <div className="grid gap-px overflow-clip rounded-xl bg-foreground/10 ring-1 ring-foreground/10 sm:grid-cols-2">
-      <div className="grid content-start gap-2 bg-card p-4">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-2 bg-card p-4">
         <h3 className="flex items-center gap-2 text-sm font-medium">
           <CheckIcon className="size-4 text-ok-fg" aria-hidden />
           Use it for
         </h3>
-        <ul className="grid list-disc gap-1.5 pl-5 text-sm text-muted-foreground [&_code]:font-mono [&_code]:text-[0.8rem] [&_code]:text-foreground">
+        <ul className="grid min-w-0 grid-cols-[minmax(0,1fr)] list-disc gap-1.5 pl-5 text-sm text-muted-foreground [&_code]:font-mono [&_code]:text-[0.8rem] [&_code]:text-foreground">
           {use.map((item, index) => (
             <li key={index}>{item}</li>
           ))}
         </ul>
       </div>
-      <div className="grid content-start gap-2 bg-card p-4">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-2 bg-card p-4">
         <h3 className="flex items-center gap-2 text-sm font-medium">
           <XIcon className="size-4 text-danger-fg" aria-hidden />
           Not for
         </h3>
-        <ul className="grid gap-2.5 text-sm text-muted-foreground [&_code]:font-mono [&_code]:text-[0.8rem] [&_code]:text-foreground">
+        <ul className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2.5 text-sm text-muted-foreground [&_code]:font-mono [&_code]:text-[0.8rem] [&_code]:text-foreground">
           {avoid.map((item, index) => (
-            <li key={index} className="grid justify-items-start gap-1">
+            <li
+              key={index}
+              className="grid min-w-0 grid-cols-[minmax(0,1fr)] justify-items-start gap-1"
+            >
               <span>{item.when}</span>
               <LinkButton
                 href={item.href}
                 variant="ghost"
                 size="xs"
-                className="-ml-2"
+                className="-ml-2 h-auto min-h-6 max-w-[calc(100%+0.5rem)] justify-start py-0.5 text-left whitespace-normal"
               >
                 Use {item.instead}
                 <ChevronRightIcon data-icon="inline-end" aria-hidden />
@@ -281,7 +284,10 @@ export function DesignRef({ section }: { section: string }) {
 
 export function NextLink({ href, label }: { href: string; label: string }) {
   return (
-    <LinkButton href={href} className="w-fit">
+    <LinkButton
+      href={href}
+      className="h-auto min-h-8 w-fit max-w-full justify-between py-1 text-left whitespace-normal"
+    >
       {label}
       <ChevronRightIcon data-icon="inline-end" aria-hidden />
     </LinkButton>

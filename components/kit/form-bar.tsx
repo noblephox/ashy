@@ -287,6 +287,7 @@ export function FormBar({
       event.preventDefault()
       const submit = bar.querySelector<HTMLButtonElement>("button[type=submit]")
       const form = formOf(bar)
+      if (form?.closest('[data-route-phase="holding"]')) return
       if (
         !submit ||
         !form ||

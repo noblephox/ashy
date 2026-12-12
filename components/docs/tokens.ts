@@ -15,6 +15,8 @@ function parseSelectorTokens(
   css: string,
   targetSelector: string
 ): Map<string, string> {
+  const whereSelector = `:where(${targetSelector})`
+  const whereValues = new Map<string, string>()
   const values = new Map<string, string>()
   // Strip block comments before scanning selectors.
   const clean = css.replace(/\/\*[\s\S]*?\*\//g, "")
@@ -24,12 +26,15 @@ function parseSelectorTokens(
       .split(",")
       .map((s) => s.trim())
       .filter(Boolean)
-    if (!selectors.includes(targetSelector)) continue
+    const isDirect = selectors.includes(targetSelector)
+    const isWhere = selectors.includes(whereSelector)
+    if (!isDirect && !isWhere) continue
     for (const decl of match[2].matchAll(/--([\w-]+):\s*([^;]+);/g)) {
-      values.set(decl[1], decl[2].trim())
+      if (isWhere) whereValues.set(decl[1], decl[2].trim())
+      if (isDirect) values.set(decl[1], decl[2].trim())
     }
   }
-  return values
+  return new Map([...whereValues, ...values])
 }
 
 async function readThemeCssFiles() {

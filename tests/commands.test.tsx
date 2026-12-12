@@ -298,6 +298,7 @@ describe("CommandPalette entity search", () => {
           id: "item-010",
           label: "export-bundler",
           secondary: "item-010",
+          detail: "Failed · sync · Liam Gallagher",
           href: "/items/item-010",
         },
       ],
@@ -311,8 +312,156 @@ describe("CommandPalette entity search", () => {
       { timeout: 2000 }
     )
     expect(row).toHaveTextContent("export-bundleritem-010")
+    const detail = row.querySelector('[data-slot="command-shortcut"]')
+    expect(detail).not.toBeNull()
+    const tokens = detail!.className.split(/\s+/)
+    expect(tokens).toContain("group-data-selected/command-item:text-foreground")
+    expect(tokens).toContain("max-sm:hidden")
     await vi.waitFor(() => expect(selected()).toBe(row))
     off()
+  })
+
+  it("re-selects the first result and runs it on Enter after changing entity query", async () => {
+    const off = registerPaletteSearch({
+      id: "items",
+      name: "Items",
+      search: async (q) =>
+        q === "item-001"
+          ? [
+              {
+                id: "item-001",
+                label: "invoice-dispatcher",
+                secondary: "item-001",
+                href: "/items/item-001",
+              },
+            ]
+          : q === "item-002"
+            ? [
+                {
+                  id: "item-002",
+                  label: "tax-reconciler",
+                  secondary: "item-002",
+                  href: "/items/item-002",
+                },
+              ]
+            : [],
+      listHref: (q) => `/items?q=${q}`,
+    })
+    render(<Searching />)
+    const input = await typeInPalette("item-001")
+    const firstRow = await screen.findByRole(
+      "option",
+      { name: /invoice-dispatcher/ },
+      { timeout: 2000 }
+    )
+    await vi.waitFor(() => expect(selected()).toBe(firstRow))
+
+    fireEvent.change(input, { target: { value: "item-002" } })
+    const secondRow = await screen.findByRole(
+      "option",
+      { name: /tax-reconciler/ },
+      { timeout: 2000 }
+    )
+    await vi.waitFor(() => expect(selected()).toBe(secondRow))
+    fireEvent.keyDown(input, { key: "Enter" })
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/items/item-002"))
+    off()
+  })
+
+  it("clears stale entity results immediately when the query changes and never opens the old item on Enter", async () => {
+    let resolveSecond:
+      | ((items: { id: string; label: string; href: string }[]) => void)
+      | null = null
+    const off = registerPaletteSearch({
+      id: "items",
+      name: "Items",
+      search: (q) => {
+        if (q === "item-001") {
+          return Promise.resolve([
+            {
+              id: "item-001",
+              label: "invoice-dispatcher",
+              secondary: "item-001",
+              href: "/items/item-001",
+            },
+          ])
+        }
+        return new Promise((resolve) => {
+          resolveSecond = resolve
+        })
+      },
+      listHref: (q) => `/items?q=${q}`,
+    })
+    render(<Searching />)
+    const input = await typeInPalette("item-001")
+    const firstRow = await screen.findByRole(
+      "option",
+      { name: /invoice-dispatcher/ },
+      { timeout: 2000 }
+    )
+    await vi.waitFor(() => expect(selected()).toBe(firstRow))
+
+    // Change the query: stale item-001 disappears immediately (during debounce and mid-fetch).
+    fireEvent.change(input, { target: { value: "item-002" } })
+    expect(
+      screen.queryByRole("option", { name: /invoice-dispatcher/ })
+    ).toBeNull()
+    const listRow = await screen.findByRole(
+      "option",
+      { name: /Search items for “item-002”/ },
+      { timeout: 2000 }
+    )
+    await vi.waitFor(() => expect(selected()).toBe(listRow))
+
+    // Wait past debounce so the second request is in-flight; still no stale item-001.
+    await vi.waitFor(() => expect(resolveSecond).not.toBeNull(), {
+      timeout: 2000,
+    })
+    expect(
+      screen.queryByRole("option", { name: /invoice-dispatcher/ })
+    ).toBeNull()
+    expect(selected()).toBe(listRow)
+
+    // Pressing Enter mid-fetch runs the new query's list row, never /items/item-001.
+    fireEvent.keyDown(input, { key: "Enter" })
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/items?q=item-002"))
+    expect(push).not.toHaveBeenCalledWith("/items/item-001")
+
+    resolveSecond!([
+      { id: "item-002", label: "tax-reconciler", href: "/items/item-002" },
+    ])
+    off()
+  })
+
+  it("restores focus to the opener when closed with Escape", async () => {
+    render(<Page />)
+    const trigger = screen.getByRole("button", {
+      name: "Search pages and actions",
+    })
+    trigger.focus()
+    fireEvent.click(trigger)
+    const input = await screen.findByRole(
+      "combobox",
+      { name: "Search pages and actions" },
+      { timeout: 4000 }
+    )
+    input.focus()
+    fireEvent.keyDown(input, { key: "Escape" })
+    await vi.waitFor(() => expect(dialog()).toBeNull())
+    await vi.waitFor(() => expect(document.activeElement).toBe(trigger))
+
+    const search = screen.getByRole("searchbox")
+    search.focus()
+    fireEvent.keyDown(search, { key: "k", metaKey: true })
+    const input2 = await screen.findByRole(
+      "combobox",
+      { name: "Search pages and actions" },
+      { timeout: 4000 }
+    )
+    input2.focus()
+    fireEvent.keyDown(input2, { key: "Escape" })
+    await vi.waitFor(() => expect(dialog()).toBeNull())
+    await vi.waitFor(() => expect(document.activeElement).toBe(search))
   })
 })
 

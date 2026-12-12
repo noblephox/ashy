@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
+import { startRouteProgress } from "@/components/kit/route-progress"
+import { preserveUserHistoryState } from "@/hooks/use-search-state"
 import { plural } from "@/lib/format"
 
 /**
@@ -38,17 +40,29 @@ const BACK = "__back__"
 const MARK = "__kitLeaveGuard"
 
 /**
- * The editor that is dirty right now, if any. Kit code that navigates from a
+ * Dirty editors right now, outermost first. Kit code that navigates from a
  * script (the command palette, chart points, timeline marks) goes through
- * `useGuardedPush`, which asks it first: router.push alone skipped the guard.
+ * `useGuardedPush`, which asks the innermost guard first: router.push alone
+ * skipped the guard.
  */
-let activeGuard: ((to: string) => boolean) | null = null
+const activeGuards: ((to: string) => boolean)[] = []
+
+function registerActiveGuard(ask: (to: string) => boolean) {
+  activeGuards.push(ask)
+  return () => {
+    const index = activeGuards.lastIndexOf(ask)
+    if (index !== -1) activeGuards.splice(index, 1)
+  }
+}
 
 /** `push(to)` that asks a dirty editor first, like a link click would. */
 export function useGuardedPush() {
   const router = useRouter()
   return (to: string) => {
-    if (activeGuard?.(to)) return
+    for (let i = activeGuards.length - 1; i >= 0; i--) {
+      if (activeGuards[i](to)) return
+    }
+    startRouteProgress(to)
     router.push(to)
   }
 }
@@ -188,13 +202,13 @@ export function useLeaveGuard(when: boolean) {
       setLeaveTo(url.pathname + url.search + url.hash)
       return true
     }
-    activeGuard = ask
+    const unregisterGuard = registerActiveGuard(ask)
     window.addEventListener("beforeunload", onUnload)
     window.addEventListener("popstate", onPop)
     document.addEventListener("click", onClick, { capture: true })
     return () => {
       armed.current = false
-      if (activeGuard === ask) activeGuard = null
+      unregisterGuard()
       window.removeEventListener("beforeunload", onUnload)
       window.removeEventListener("popstate", onPop)
       document.removeEventListener("click", onClick, { capture: true })
@@ -261,7 +275,13 @@ export function useLeaveGuard(when: boolean) {
       } else router.replace(to)
     },
     /** Go to `to`, asking first while there are unsaved edits. */
-    leave: (to: string) => (when ? setLeaveTo(to) : router.push(to)),
+    leave: (to: string) => {
+      if (when) setLeaveTo(to)
+      else {
+        startRouteProgress(to)
+        router.push(to)
+      }
+    },
     cancel: () => setLeaveTo(null),
     confirm: () => {
       const to = leaveTo
@@ -273,8 +293,10 @@ export function useLeaveGuard(when: boolean) {
         window.history.go(guarded() ? -2 : -1)
       } else if (guarded()) {
         // Replace the spare entry, so Back from there returns here once.
+        startRouteProgress(to)
         router.replace(to)
       } else {
+        startRouteProgress(to)
         router.push(to)
       }
     },
@@ -305,24 +327,183 @@ export function useCloseGuard({
   onOpenChange: (open: boolean) => void
   dirty: boolean
 }) {
-  const [asking, setAsking] = useState(false)
+  const router = useRouter()
+  const [pending, setPending] = useState<"close" | string | null>(null)
+  const bypass = useRef(false)
+  const mounted = useRef(true)
+  const isArmed = useRef(false)
+  const skipPop = useRef(false)
+  const ownsSpare = useRef(false)
   // Closed while the question was up (a save that landed): it goes too, and
   // the next opening starts without it.
-  if (asking && !open) setAsking(false)
+  if (pending !== null && !open) setPending(null)
+  const armed = open && dirty
+
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!armed) return
+    bypass.current = false
+    isArmed.current = true
+    if (!guarded()) {
+      pushSpare()
+      ownsSpare.current = true
+    }
+    let lastHref = window.location.href
+    const onPop = () => {
+      if (skipPop.current) {
+        skipPop.current = false
+        lastHref = window.location.href
+        return
+      }
+      if (bypass.current) return
+      const here = window.location
+      const last = new URL(lastHref)
+      const hashOnly =
+        here.href !== lastHref &&
+        here.pathname === last.pathname &&
+        here.search === last.search
+      lastHref = here.href
+      if (hashOnly) return
+      // Back left the spare entry: put it back and ask.
+      pushSpare()
+      ownsSpare.current = true
+      lastHref = window.location.href
+      setPending(BACK)
+    }
+    const onUnload = (event: BeforeUnloadEvent) => event.preventDefault()
+    const onClick = (event: MouseEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.button ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return
+      const link = (event.target as Element | null)?.closest?.("a[href]")
+      if (
+        !(link instanceof HTMLAnchorElement) ||
+        link.target === "_blank" ||
+        link.hasAttribute("download")
+      )
+        return
+      const url = new URL(link.href, window.location.href)
+      if (
+        url.protocol === "blob:" ||
+        url.protocol === "data:" ||
+        url.origin !== window.location.origin ||
+        (url.pathname === window.location.pathname &&
+          url.search === window.location.search)
+      )
+        return
+      event.preventDefault()
+      event.stopPropagation()
+      setPending(url.pathname + url.search + url.hash)
+    }
+    const ask = (to: string) => {
+      const url = new URL(to, window.location.href)
+      if (
+        url.origin !== window.location.origin ||
+        (url.pathname === window.location.pathname &&
+          url.search === window.location.search &&
+          url.hash === window.location.hash)
+      )
+        return false
+      setPending(url.pathname + url.search + url.hash)
+      return true
+    }
+    const unregisterGuard = registerActiveGuard(ask)
+    window.addEventListener("beforeunload", onUnload)
+    window.addEventListener("popstate", onPop)
+    document.addEventListener("click", onClick, { capture: true })
+    return () => {
+      isArmed.current = false
+      unregisterGuard()
+      window.removeEventListener("beforeunload", onUnload)
+      window.removeEventListener("popstate", onPop)
+      document.removeEventListener("click", onClick, { capture: true })
+      // Saved, discarded or closed while still on the page: drop the spare
+      // entry we pushed, restoring any URL update made while closing (such as
+      // clearing `?inspect=...`) so popping the spare never reopens the dialog.
+      queueMicrotask(() => {
+        if (
+          mounted.current &&
+          !bypass.current &&
+          ownsSpare.current &&
+          guarded()
+        ) {
+          bypass.current = true
+          ownsSpare.current = false
+          const desiredHref = window.location.href
+          window.addEventListener(
+            "popstate",
+            () => {
+              if (isArmed.current) {
+                skipPop.current = true
+                if (!guarded()) {
+                  pushSpare()
+                  ownsSpare.current = true
+                }
+                return
+              }
+              if (window.location.href !== desiredHref) {
+                window.history.replaceState(
+                  preserveUserHistoryState(window.history.state),
+                  "",
+                  desiredHref
+                )
+              }
+            },
+            { once: true }
+          )
+          window.history.back()
+        }
+      })
+    }
+  }, [armed])
+
   const change = (next: boolean) => {
-    if (!next && dirty) setAsking(true)
+    if (!next && dirty) setPending("close")
     else onOpenChange(next)
   }
   return {
-    asking,
+    asking: pending !== null,
     /** For the Dialog's / Sheet's own `onOpenChange`. */
     onOpenChange: change,
     /** For the Cancel button. */
     close: () => change(false),
-    cancel: () => setAsking(false),
+    cancel: () => setPending(null),
     confirm: () => {
-      setAsking(false)
-      onOpenChange(false)
+      const target = pending
+      setPending(null)
+      if (!target || !mounted.current) return
+      if (target === BACK) {
+        bypass.current = true
+        const steps = guarded() ? -2 : -1
+        ownsSpare.current = false
+        onOpenChange(false)
+        window.history.go(steps)
+      } else if (target === "close") {
+        onOpenChange(false)
+      } else {
+        bypass.current = true
+        const replace = guarded()
+        ownsSpare.current = false
+        onOpenChange(false)
+        const targetUrl = new URL(target, window.location.href)
+        if (targetUrl.pathname !== window.location.pathname) {
+          startRouteProgress(target)
+        }
+        if (replace) router.replace(target)
+        else router.push(target)
+      }
     },
   }
 }

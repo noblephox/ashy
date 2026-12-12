@@ -3,18 +3,23 @@
 import { CardStack } from "@/components/kit/layout"
 import {
   useCallback,
+  useEffect,
   useMemo,
   useRef,
   useState,
   useSyncExternalStore,
 } from "react"
+import { useRouter } from "next/navigation"
 import { CheckCircle2Icon, PlusIcon } from "lucide-react"
 
+import { DEMO_NOTIFICATIONS_EVENT } from "@/app/demo/(ashy)/_components/demo-bell"
 import { demoApi } from "@/app/demo/_lib/api"
 import { ITEM_STATUS } from "@/app/demo/_lib/filters"
 import { RUNTIME_STATUS_MAP, runtimeState } from "@/app/demo/_lib/levels"
 import {
   DEMO_NOW,
+  throughputSeriesForRange,
+  type DemoNotification,
   type OverviewPayload,
   type WorkspaceItem,
 } from "@/app/demo/_lib/store"
@@ -65,6 +70,7 @@ const TELEMETRY_SERIES = [
 ]
 
 export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
+  const router = useRouter()
   const [data, setData] = useState(initial)
   const [inFlight, setInFlight] = useState(false)
   const { show: loading } = usePendingPhase(inFlight, {
@@ -95,6 +101,7 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
     to: "",
   })
   const abortRef = useRef<AbortController | null>(null)
+  const attentionRef = useRef(data.totals.attention)
 
   const refresh = useCallback(async () => {
     abortRef.current?.abort()
@@ -107,27 +114,39 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
         setData(next)
         setRefreshedAt(Date.now())
         setError(null)
+        if (next.totals.attention !== attentionRef.current) {
+          attentionRef.current = next.totals.attention
+          router.refresh()
+        }
       }
     } catch (err) {
       if (!controller.signal.aborted) setError(describeError(err))
     } finally {
       if (!controller.signal.aborted) setInFlight(false)
     }
+  }, [router])
+
+  useEffect(() => {
+    const onNotifications = (event: Event) => {
+      const next = (event as CustomEvent<readonly DemoNotification[]>).detail
+      if (!Array.isArray(next)) return
+      setData((prev) => ({
+        ...prev,
+        unreadNotifications: next.filter((n) => !n.read).length,
+        unreadCritical: next.filter((n) => !n.read && n.tone === "danger")
+          .length,
+      }))
+    }
+    window.addEventListener(DEMO_NOTIFICATIONS_EVENT, onNotifications)
+    return () =>
+      window.removeEventListener(DEMO_NOTIFICATIONS_EVENT, onNotifications)
   }, [])
 
-  // No range: the last 24 hours. A range picks the series by its length.
-  const rangeDays = customRange.from
-    ? Math.round(
-        (Date.parse(customRange.to || customRange.from) -
-          Date.parse(customRange.from)) /
-          86_400_000
-      ) + 1
-    : 0
-  const seriesData = useMemo(() => {
-    if (rangeDays > 7) return data.throughputSeries30d
-    if (rangeDays > 1) return data.throughputSeries7d
-    return data.throughputSeries
-  }, [data, rangeDays])
+  // No range: the last 24 hours. A picked range plots points inside [from, to].
+  const seriesData = useMemo(
+    () => throughputSeriesForRange(data, customRange),
+    [data, customRange]
+  )
 
   // The last 24 hours, as the headline figures: now, against the first hour.
   const day = data.throughputSeries

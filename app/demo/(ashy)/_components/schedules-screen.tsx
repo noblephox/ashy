@@ -73,6 +73,17 @@ const KIND_OPTIONS = SERVICE_KINDS.map((kind) => ({
 
 const scheduleRowId = (row: FleetSchedule) => row.id
 
+const SCHEDULE_SORT_OPTIONS = [
+  { value: "none", label: "Default" },
+  { value: "nextRunAt", label: "Soonest run" },
+  { value: "-nextRunAt", label: "Latest run" },
+  { value: "name", label: "Schedule (A–Z)" },
+  { value: "-name", label: "Schedule (Z–A)" },
+  { value: "region", label: "Region (A–Z)" },
+  { value: "kind", label: "Kind (A–Z)" },
+  { value: "lastStatus", label: "Last level" },
+]
+
 function csvCell(value: string | number | boolean): string {
   const str = String(value)
   if (/[",\r\n]/.test(str)) {
@@ -108,7 +119,7 @@ function buildCsv(rows: readonly FleetSchedule[]): string {
         row.intervalLabel,
         row.enabled ? "true" : "false",
         row.lastStatus,
-        row.nextRunAt,
+        row.enabled ? row.nextRunAt : "",
         row.avgDurationSec,
       ]
         .map(csvCell)
@@ -153,6 +164,12 @@ export function SchedulesScreen({
     day: number
     hour: number
   } | null>(null)
+  const filterKey = `${params.q}|${params.region}|${params.kind}`
+  const [seenFilterKey, setSeenFilterKey] = useState(filterKey)
+  if (seenFilterKey !== filterKey) {
+    setSeenFilterKey(filterKey)
+    setSelectedSlot(null)
+  }
 
   // The picture of the week first; the table is the last tab.
   const activeTab: "list" | "heatmap" | "upcoming" =
@@ -412,9 +429,11 @@ export function SchedulesScreen({
         ),
       },
       {
-        accessorKey: "nextRunAt",
+        id: "nextRunAt",
+        accessorFn: (row) => (row.enabled ? row.nextRunAt : undefined),
         header: "Next run",
         enableGlobalFilter: false,
+        sortUndefined: "last",
         meta: { width: "fit", align: "end", priority: 2 },
         cell: ({ row }) =>
           row.original.enabled ? (
@@ -525,9 +544,10 @@ export function SchedulesScreen({
             label="Fleet schedules"
             columns={columns}
             data={filtered}
-            filterKey={`${params.q}|${params.region}|${params.kind}`}
+            filterKey={filterKey}
             getRowId={scheduleRowId}
             urlState
+            sortOptions={SCHEDULE_SORT_OPTIONS}
             steady
             columnsKey={SCHEDULES_TABLE_KEY}
             pageSize={initialPageSize}

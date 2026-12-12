@@ -87,13 +87,15 @@ export default function LayoutPage() {
           {SPACE.map((item) => (
             <li
               key={item.token}
-              className="grid grid-cols-[7rem_3rem_minmax(0,1fr)] items-center gap-4 bg-card px-4 py-3 text-sm"
+              className="grid grid-cols-[5.5rem_2.75rem_minmax(0,1fr)] items-center gap-3 bg-card px-4 py-3 text-sm sm:grid-cols-[7rem_3rem_minmax(0,1fr)] sm:gap-4"
             >
               <code className="font-mono text-xs">{item.token}</code>
               <span className="text-muted-foreground tabular-nums">
                 {item.px}
               </span>
-              <span className="text-muted-foreground">{item.use}</span>
+              <span className="break-words text-muted-foreground">
+                {item.use}
+              </span>
             </li>
           ))}
         </ul>

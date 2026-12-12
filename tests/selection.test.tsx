@@ -509,4 +509,39 @@ describe("ListTable selection & Select Mode", () => {
     expect(checked("alpha")).toBe("false")
     expect(checked("beta")).toBe("false")
   })
+
+  it("Escape exits Select Mode while a toast is visible, but defers to a real modal dialog", () => {
+    const { container } = render(
+      <>
+        <Paged page={ROWS.slice(0, 2)} />
+        <div role="dialog" data-slot="toast">
+          Queued replay
+        </div>
+      </>
+    )
+    fireEvent.contextMenu(container.querySelector("tbody tr")!)
+    expect(
+      screen.getByRole("table", { name: "Rows" })
+    ).toHaveAttribute("data-select-mode", "true")
+
+    fireEvent.keyDown(document.body, { key: "Escape" })
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0)
+
+    // With a non-toast dialog open, Escape leaves Select Mode intact for the dialog.
+    const modal = document.createElement("div")
+    modal.setAttribute("role", "dialog")
+    document.body.appendChild(modal)
+    try {
+      fireEvent.contextMenu(container.querySelector("tbody tr")!)
+      expect(
+        screen.getByRole("table", { name: "Rows" })
+      ).toHaveAttribute("data-select-mode", "true")
+      fireEvent.keyDown(document.body, { key: "Escape" })
+      expect(
+        screen.getByRole("table", { name: "Rows" })
+      ).toHaveAttribute("data-select-mode", "true")
+    } finally {
+      modal.remove()
+    }
+  })
 })

@@ -1,7 +1,6 @@
 "use client"
 
-import { useState } from "react"
-import Link from "next/link"
+import { useRef, useState } from "react"
 import {
   ArrowRightIcon,
   BellDotIcon,
@@ -18,6 +17,7 @@ import {
 
 import { ActionButton } from "@/components/kit/action-button"
 import { FadeScroll } from "@/components/kit/capped-list"
+import { LinkButton } from "@/components/kit/link-button"
 import { LoadingGate } from "@/components/kit/loading-gate"
 import { RowLink } from "@/components/kit/row-link"
 import type { Tone } from "@/components/kit/status-badge"
@@ -34,6 +34,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { ago, fullStamp } from "@/lib/format"
 import { MIN_ACTION_MS, withMinDuration } from "@/lib/min-duration"
 import { safeHref } from "@/lib/safe-href"
@@ -69,6 +70,21 @@ const TONE_ICON: Record<Exclude<Tone, "neutral">, LucideIcon> = {
   warn: TriangleAlertIcon,
   ok: CheckCircle2Icon,
   info: InfoIcon,
+}
+
+function focusPopoverFallback(popover: HTMLElement | null) {
+  if (!popover) return
+  const target =
+    popover.querySelector<HTMLElement>('[data-slot="fade-scroll"][tabindex]') ??
+    popover.querySelector<HTMLElement>(
+      '[data-slot="fade-scroll"] [data-row-link]'
+    ) ??
+    popover.querySelector<HTMLElement>("[data-bell-all]") ??
+    popover.querySelector<HTMLElement>(
+      '[data-slot="fade-scroll"] [data-mark-toggle]:not([disabled]):not([aria-disabled="true"])'
+    ) ??
+    popover
+  target.focus({ preventScroll: true })
 }
 
 /**
@@ -127,6 +143,12 @@ export function NotificationsBell({
   const [pendingIds, setPendingIds] = useState<ReadonlySet<Notification["id"]>>(
     () => new Set()
   )
+  const popoverRef = useRef<HTMLDivElement>(null)
+  const markAllRef = useRef<HTMLButtonElement>(null)
+  const unreadRef = useRef(unread)
+  const openRef = useRef(open)
+  const markAllHadFocusRef = useRef(false)
+  const focusedRowIdRef = useRef<Notification["id"] | null>(null)
   // Only animate the unread dot when transitioning 0 -> >0 after initial mount
   // so SSR / hard reloads with existing unread items never pop on paint.
   const [prevUnread, setPrevUnread] = useState(unread)
@@ -135,6 +157,38 @@ export function NotificationsBell({
     setPrevUnread(unread)
     setAnimateDot(prevUnread === 0 && unread > 0)
   }
+  useIsomorphicLayoutEffect(() => {
+    unreadRef.current = unread
+    openRef.current = open
+    if (!open) {
+      markAllHadFocusRef.current = false
+      focusedRowIdRef.current = null
+      return
+    }
+    const popover = popoverRef.current
+    if (!popover) return
+    if (!unread && !markingAll && markAllHadFocusRef.current) {
+      markAllHadFocusRef.current = false
+      if (
+        document.activeElement === markAllRef.current ||
+        !popover.contains(document.activeElement)
+      ) {
+        focusPopoverFallback(popover)
+      }
+    }
+    const rowId = focusedRowIdRef.current
+    if (rowId !== null && !popover.contains(document.activeElement)) {
+      const row = Array.from(
+        popover.querySelectorAll<HTMLElement>("li[data-id]")
+      ).find((el) => el.getAttribute("data-id") === String(rowId))
+      const btn = row?.querySelector<HTMLElement>("[data-mark-toggle]")
+      if (btn) btn.focus({ preventScroll: true })
+      else {
+        focusedRowIdRef.current = null
+        focusPopoverFallback(popover)
+      }
+    }
+  }, [open, unread, markingAll, items, pendingIds])
   const change = (next: boolean) => {
     setOpen(next)
     onOpenChange?.(next)
@@ -145,6 +199,14 @@ export function NotificationsBell({
     try {
       await withMinDuration(() => onMarkAllRead(), MIN_ACTION_MS)
     } finally {
+      if (
+        openRef.current &&
+        unreadRef.current === 0 &&
+        document.activeElement === markAllRef.current
+      ) {
+        markAllHadFocusRef.current = false
+        focusPopoverFallback(popoverRef.current)
+      }
       setMarkingAll(false)
     }
   }
@@ -207,9 +269,17 @@ export function NotificationsBell({
       </TooltipContent>
       </Tooltip>
       <PopoverContent
+        ref={popoverRef}
         align="end"
         aria-label={label}
         collisionPadding={16}
+        onPointerDown={(event) => {
+          const target = event.target as HTMLElement
+          if (!target.closest("[data-mark-toggle]"))
+            focusedRowIdRef.current = null
+          if (!markAllRef.current?.contains(target))
+            markAllHadFocusRef.current = false
+        }}
         className="w-[min(24rem,calc(100vw-2rem))] gap-0 overflow-clip rounded-xl p-0"
       >
         <div className="flex items-center justify-between gap-2 border-b bg-overlay-band px-3 py-2.5">
@@ -228,10 +298,18 @@ export function NotificationsBell({
           </div>
           {onMarkAllRead ? (
             <Button
+              ref={markAllRef}
               variant="outline"
               size="sm"
               onClick={() => void handleMarkAllRead()}
+              onFocus={() => {
+                markAllHadFocusRef.current = true
+              }}
+              onBlur={(event) => {
+                if (event.relatedTarget) markAllHadFocusRef.current = false
+              }}
               disabled={!unread || markingAll}
+              focusableWhenDisabled={markingAll}
               aria-busy={markingAll || undefined}
             >
               {markingAll ? (
@@ -403,25 +481,31 @@ export function NotificationsBell({
                                 // Level with the title's first line.
                                 className="-my-0.5 shrink-0 text-muted-foreground not-aria-disabled:hover:bg-foreground/12 not-aria-disabled:hover:text-foreground dark:not-aria-disabled:hover:bg-foreground/15"
                                 data-mark-read={isUnread ? "" : undefined}
+                                data-mark-toggle=""
                                 disabled={isPending || markingAll}
+                                focusableWhenDisabled
                                 aria-busy={isPending || undefined}
+                                onFocus={() => {
+                                  focusedRowIdRef.current = item.id
+                                }}
+                                onBlur={(event) => {
+                                  if (event.relatedTarget)
+                                    focusedRowIdRef.current = null
+                                }}
                                 onClick={(event) => {
                                   // A read row loses its button when unread can't
                                   // be set back: hand focus to the next unread
-                                  // row's button, else the scrolling list.
+                                  // row's button, else inside the popover.
                                   if (isUnread && !markUnread) {
+                                    focusedRowIdRef.current = null
                                     const list = event.currentTarget.closest("ul")
                                     const others = Array.from(
                                       list?.querySelectorAll<HTMLElement>(
                                         "[data-mark-read]"
                                       ) ?? []
                                     ).filter((el) => el !== event.currentTarget)
-                                    const next =
-                                      others[0] ??
-                                      list?.parentElement?.closest<HTMLElement>(
-                                        "[tabindex]"
-                                      )
-                                    next?.focus()
+                                    if (others[0]) others[0].focus()
+                                    else focusPopoverFallback(popoverRef.current)
                                   }
                                   void handleMarkRead(item, isUnread)
                                 }}
@@ -451,18 +535,17 @@ export function NotificationsBell({
         </FadeScroll>
         {safeAllHref ? (
           <div className="border-t bg-overlay-band px-3 py-2">
-            <Button
+            <LinkButton
+              href={safeAllHref}
               variant="outline"
               size="sm"
+              data-bell-all=""
               className="w-full justify-center"
-              nativeButton={false}
-              render={
-                <Link href={safeAllHref} onClick={() => change(false)} />
-              }
+              onClick={() => change(false)}
             >
               {allLabel}
               <ArrowRightIcon data-icon="inline-end" aria-hidden />
-            </Button>
+            </LinkButton>
           </div>
         ) : null}
       </PopoverContent>

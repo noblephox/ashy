@@ -822,13 +822,20 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
 
       // Zero page overflow, and no table at all: below sm every table is a
       // list of phone rows (its mobileRow, else built from its columns).
-      const docOverflow = await page.evaluate(() =>
-        Math.max(
-          0,
-          Math.round(document.documentElement.scrollWidth - window.innerWidth)
-        )
-      )
-      expect(docOverflow, `${vp.width}x${vp.height} page overflow`).toBeLessThanOrEqual(1)
+      const overflow = await page.evaluate(() => {
+        const main = document.querySelector("#main")
+        return {
+          doc: Math.max(
+            0,
+            Math.round(document.documentElement.scrollWidth - window.innerWidth)
+          ),
+          main: main
+            ? Math.max(0, Math.round(main.scrollWidth - main.clientWidth))
+            : 0,
+        }
+      })
+      expect(overflow.doc, `${vp.width}x${vp.height} page overflow`).toBeLessThanOrEqual(1)
+      expect(overflow.main, `${vp.width}x${vp.height} #main overflow`).toBeLessThanOrEqual(1)
       expect(
         await auditTables(page),
         `${vp.width}x${vp.height} visible mobile tables`
@@ -885,16 +892,19 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
     const dtSel = '#lab-identity-data-table table[data-slot="table"]'
 
     // At 300px: priority-2 dotted accessor (nested_detail) and group leaf (nested_score) hide;
-    // header-derived accessorFn ("Service") keeps >= 140px floor with zero overflow.
+    // header-derived accessorFn ("Service") keeps >= 140px floor with zero overflow,
+    // and the now-empty Metrics group header row is omitted.
     await setLabWidth(page, 300)
     const [dt300] = await auditTables(page, dtSel)
     expectCleanAudits([dt300], "Identity DataTable 300px")
     expect(dt300.colIds).toEqual(["Service", "explicitStatus"])
+    await expect(page.locator("#lab-identity-data-table thead tr")).toHaveCount(1)
 
     // At 600px: all four leaf columns show (including dotted accessor & grouped leaf).
     await setLabWidth(page, 600)
     const [dt600] = await auditTables(page, dtSel)
     expectCleanAudits([dt600], "Identity DataTable 600px")
+    await expect(page.locator("#lab-identity-data-table thead tr")).toHaveCount(2)
     expect(dt600.colIds).toEqual([
       "Service",
       "nested_detail",
@@ -1084,5 +1094,79 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
     const [above] = await auditTables(page, sel)
     expectCleanAudits([above], "All Responsive 620px")
     expect(above.colIds).toEqual(["name", "status"])
+  })
+
+  test("13. clamp-2 .cell-line ellipsis & hover tooltip, independent DataTable RowMenu state, and Lab Width keyboard editing", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "desktop matrix interaction guards")
+
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto("/components/tables/matrix")
+    await page.waitForLoadState("networkidle")
+
+    // S9-2-1: clamp-2 .cell-line uses -webkit-line-clamp: 2 and sets hover tooltip only when clipped.
+    const c1 = page.locator("#matrix-full-list-table")
+    const clippedSpan = c1
+      .locator('[data-cell-wrap="clamp-2"] > .cell-line > span', {
+        hasText: "Multi-region Billing",
+      })
+      .first()
+    expect(
+      await clippedSpan.evaluate((el) => getComputedStyle(el).webkitLineClamp)
+    ).toBe("2")
+    const clippedBox = (await clippedSpan.boundingBox())!
+    await page.mouse.move(clippedBox.x + 12, clippedBox.y + 6)
+    await expect(
+      clippedSpan.locator("xpath=ancestor::tr//a[@data-row-link]")
+    ).toHaveAttribute(
+      "title",
+      "Multi-region Billing Reconciliation Pipeline & Invoice PDF Generator"
+    )
+
+    const unclippedSpan = c1
+      .locator('[data-cell-wrap="clamp-2"] > .cell-line > span', {
+        hasText: "Catalog Search Indexer",
+      })
+      .first()
+    const unclippedBox = (await unclippedSpan.boundingBox())!
+    await page.mouse.move(unclippedBox.x + 12, unclippedBox.y + 6)
+    await expect(
+      unclippedSpan.locator("xpath=ancestor::tr//a[@data-row-link]")
+    ).not.toHaveAttribute("title")
+
+    // S9-2-2: Card DataTable RowMenu opens independently from MainAside DataTable.
+    const aside = page.locator("#matrix-main-aside")
+    await aside.scrollIntoViewIfNeeded()
+    await aside.getByRole("tab", { name: "DataTable" }).click()
+    const card = page.locator("#matrix-card-data-table")
+    await card.scrollIntoViewIfNeeded()
+    await card
+      .getByRole("button", { name: "Actions for Catalog Search Indexer" })
+      .click()
+    await expect(page.locator('[role="menu"]')).toHaveCount(1)
+    await page.keyboard.press("Escape")
+    await expect(page.locator('[role="menu"]')).toHaveCount(0)
+
+    // S9-2-3: Lab Width input allows Backspace, typing "560", and clamps min/max on commit.
+    const lab = page.locator("#matrix-budget-lab")
+    await lab.scrollIntoViewIfNeeded()
+    const widthInput = page.locator('[data-slot="lab-width-input"]')
+    await widthInput.click()
+    await page.keyboard.press("End")
+    await page.keyboard.press("Backspace")
+    await expect(widthInput).toHaveValue("84")
+    await widthInput.selectText()
+    await page.keyboard.type("560")
+    await expect(widthInput).toHaveValue("560")
+    await expect(page.locator('[data-slot="lab-container"]')).toHaveCSS(
+      "width",
+      "560px"
+    )
+    await widthInput.selectText()
+    await page.keyboard.type("9999")
+    await page.keyboard.press("Enter")
+    await expect(widthInput).toHaveValue("1400")
   })
 })

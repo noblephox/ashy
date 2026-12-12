@@ -108,6 +108,27 @@ test("clicking a rule opens its dialog, kept in the URL across a reload", async 
   await page.keyboard.press("Escape")
   await expect(page.getByRole("dialog")).toHaveCount(0)
   await expect(page).not.toHaveURL(/inspect=/)
+
+  // Reopening the same rule via ⌘K (?inspect=<id>) opens the dialog again,
+  // and Browser Back closes it when ?inspect is cleared.
+  await page.getByRole("button", { name: "Search pages and actions" }).click()
+  const search = page.getByRole("combobox", {
+    name: "Search pages and actions",
+  })
+  await search.fill(name)
+  const match = page
+    .locator('[cmdk-item][data-value^="search:workspace-rules:rule-"]')
+    .first()
+  await expect(match).toBeVisible()
+  await match.click()
+  await expect(page).toHaveURL(/[?&]inspect=/)
+  await expect(page.getByRole("dialog").getByRole("heading")).toContainText(
+    name
+  )
+
+  await page.goBack()
+  await expect(page).not.toHaveURL(/inspect=/)
+  await expect(page.getByRole("dialog")).toHaveCount(0)
 })
 
 test("a live stream row has nothing but its opener: no menu on right-click", async ({

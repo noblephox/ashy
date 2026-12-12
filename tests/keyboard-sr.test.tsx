@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest"
 import { FormField, FormGrid } from "@/components/kit/form-layout"
 import { useFormState } from "@/components/kit/form-state"
 import { Pager } from "@/components/kit/pager"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Field,
   FieldDescription,
@@ -12,6 +13,7 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Slider } from "@/components/ui/slider"
+import { Switch } from "@/components/ui/switch"
 import { partsCaption, seriesCaption, trendCaption } from "@/lib/chart-caption"
 
 beforeAll(() => {
@@ -122,6 +124,40 @@ describe("FormField ties its note to the control", () => {
     expect(input).toHaveValue("alpha")
     expect(input).toHaveAccessibleDescription("Lowercase")
   })
+
+  it("attaches aria-describedby to the interactive switch, not its hidden input", () => {
+    function SwitchForm() {
+      const { form } = useFormState(
+        { digestEnabled: true },
+        { digestEnabled: { label: "Daily summary digest" } }
+      )
+      return (
+        <FormField
+          form={form}
+          name="digestEnabled"
+          id="digest-enabled"
+          layout="switch"
+          hint="Send one daily rollup"
+        >
+          {({ id, value, onChange }) => (
+            <Switch id={id} checked={value} onCheckedChange={onChange} />
+          )}
+        </FormField>
+      )
+    }
+
+    const { container } = render(<SwitchForm />)
+    const sw = screen.getByRole("switch")
+    const hidden = container.querySelector("input[aria-hidden='true']")!
+    expect(sw).toHaveAttribute("aria-describedby", "digest-enabled-note")
+    expect(sw).toHaveAccessibleDescription("Send one daily rollup")
+    expect(hidden).not.toHaveAttribute("aria-describedby")
+
+    fireEvent.click(sw)
+    expect(sw).toHaveAttribute("aria-describedby", "digest-enabled-note")
+    expect(sw).toHaveAccessibleDescription("Was on")
+    expect(hidden).not.toHaveAttribute("aria-describedby")
+  })
 })
 
 describe("Slider", () => {
@@ -222,5 +258,29 @@ describe("Field ties its error and hint to the control", () => {
     expect(input).toHaveAccessibleDescription(
       "Shown in the list Lowercase, with dashes."
     )
+  })
+
+  it("ties FieldDescription to Switch and Checkbox controls instead of their hidden inputs", () => {
+    const { container } = render(
+      <>
+        <Field orientation="horizontal">
+          <FieldLabel htmlFor="sw-opt">Digest</FieldLabel>
+          <FieldDescription>Daily summary</FieldDescription>
+          <Switch id="sw-opt" />
+        </Field>
+        <Field orientation="horizontal">
+          <FieldLabel htmlFor="cb-opt">Notify</FieldLabel>
+          <FieldDescription>Alert on failure</FieldDescription>
+          <Checkbox id="cb-opt" />
+        </Field>
+      </>
+    )
+    const sw = screen.getByRole("switch")
+    const cb = screen.getByRole("checkbox")
+    expect(sw).toHaveAccessibleDescription("Daily summary")
+    expect(cb).toHaveAccessibleDescription("Alert on failure")
+    for (const hidden of container.querySelectorAll("input[aria-hidden='true']")) {
+      expect(hidden).not.toHaveAttribute("aria-describedby")
+    }
   })
 })

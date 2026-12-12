@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { useState } from "react"
 import { beforeAll, describe, expect, it, vi } from "vitest"
 
+import { DateTimeField } from "@/components/kit/date-field"
 import { FormBar } from "@/components/kit/form-bar"
 import { useFormErrors } from "@/components/kit/form-errors"
 import { FormField } from "@/components/kit/form-layout"
@@ -222,5 +223,277 @@ describe("useFormState", () => {
     type("name", "beta")
     expect(screen.queryByText(/^Was /)).toBeNull()
     expect(bar()).toBe("Not created yet")
+  })
+
+  it("discard resets DateTimeField invalid time drafts and clears external errors", () => {
+    function FreezeForm() {
+      const [freezeErr, setFreezeErr] = useState<string | null>(null)
+      const { form, formRef } = useFormState(
+        { name: "Workspace", freezeAt: "2026-12-19T02:00" },
+        {
+          name: { label: "Name" },
+          freezeAt: { label: "Freeze (UTC)", check: () => freezeErr },
+        }
+      )
+      return (
+        <form
+          ref={formRef}
+          onSubmit={(e) => {
+            e.preventDefault()
+            form.check()
+          }}
+        >
+          <FormField form={form} name="name" id="f-name">
+            {({ id, value, onChange }) => (
+              <input
+                id={id}
+                value={value}
+                onChange={(e) => onChange(e.target.value)}
+              />
+            )}
+          </FormField>
+          <FormField
+            form={form}
+            name="freezeAt"
+            id="f-freeze"
+            error={freezeErr}
+          >
+            {({ id, value, onChange, invalid }) => (
+              <DateTimeField
+                id={id}
+                label="Freeze (UTC)"
+                value={value}
+                onChange={onChange}
+                onTimeErrorChange={setFreezeErr}
+                aria-invalid={invalid}
+              />
+            )}
+          </FormField>
+          <FormBar form={form}>
+            <button type="button" onClick={form.discard}>
+              Discard
+            </button>
+            <button type="submit">Save</button>
+          </FormBar>
+        </form>
+      )
+    }
+
+    render(<FreezeForm />)
+    const timeInput = screen.getByRole("textbox", {
+      name: "Freeze (UTC) time, HH:MM",
+    })
+    fireEvent.change(timeInput, { target: { value: "99:99" } })
+    fireEvent.blur(timeInput)
+    expect(
+      screen.getByText("A time from 00:00 to 23:59; 02:00 is still set.")
+    ).toBeInTheDocument()
+
+    type("f-name", "Other Change")
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }))
+
+    const resetTimeInput = screen.getByRole("textbox", {
+      name: "Freeze (UTC) time, HH:MM",
+    })
+    expect(resetTimeInput).toHaveValue("02:00")
+    expect(
+      screen.queryByText(/A time from 00:00 to 23:59/)
+    ).not.toBeInTheDocument()
+  })
+
+  it("clears a refused external check error as soon as the invalid time draft is reverted", () => {
+    function FreezeForm() {
+      const [freezeErr, setFreezeErr] = useState<string | null>(null)
+      const { form, formRef } = useFormState(
+        { name: "Workspace", freezeAt: "2026-12-19T02:00" },
+        {
+          name: { label: "Name" },
+          freezeAt: { label: "Freeze (UTC)", check: () => freezeErr },
+        }
+      )
+      return (
+        <form
+          ref={formRef}
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault()
+            form.check()
+          }}
+        >
+          <FormField form={form} name="name" id="f2-name">
+            {({ id, value, onChange }) => (
+              <input
+                id={id}
+                value={value}
+                onChange={(e) => onChange(e.target.value)}
+              />
+            )}
+          </FormField>
+          <FormField
+            form={form}
+            name="freezeAt"
+            id="f2-freeze"
+            error={freezeErr}
+          >
+            {({ id, value, onChange, invalid }) => (
+              <DateTimeField
+                id={id}
+                label="Freeze (UTC)"
+                value={value}
+                onChange={onChange}
+                onTimeErrorChange={setFreezeErr}
+                aria-invalid={invalid}
+              />
+            )}
+          </FormField>
+          <FormBar form={form}>
+            <button type="submit">Save</button>
+          </FormBar>
+        </form>
+      )
+    }
+
+    render(<FreezeForm />)
+    type("f2-name", "Valid Edit")
+    const timeInput = screen.getByRole("textbox", {
+      name: "Freeze (UTC) time, HH:MM",
+    })
+    fireEvent.change(timeInput, { target: { value: "99:99" } })
+    fireEvent.blur(timeInput)
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+    expect(bar()).toBe("1 field to fix: Freeze (UTC)")
+
+    fireEvent.change(timeInput, { target: { value: "" } })
+    fireEvent.blur(timeInput)
+    expect(timeInput).toHaveValue("02:00")
+    expect(
+      screen.queryByText(/A time from 00:00 to 23:59/)
+    ).not.toBeInTheDocument()
+    expect(
+      document.querySelector("[data-name='freezeAt']")
+    ).not.toHaveAttribute("data-invalid")
+    expect(bar()).toBe("1 change")
+  })
+
+  it("refuses submit when DateTimeField holds an unblurred invalid time draft", () => {
+    const onSave = vi.fn()
+    function UnblurredFreezeForm() {
+      const [freezeErr, setFreezeErr] = useState<string | null>(null)
+      const { form, formRef } = useFormState(
+        { name: "Workspace", freezeAt: "2026-12-19T02:00" },
+        {
+          name: { label: "Name" },
+          freezeAt: { label: "Freeze (UTC)", check: () => freezeErr },
+        }
+      )
+      return (
+        <form
+          ref={formRef}
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (form.check()) onSave(form.draft)
+          }}
+        >
+          <FormField form={form} name="name" id="f3-name">
+            {({ id, value, onChange }) => (
+              <input
+                id={id}
+                value={value}
+                onChange={(e) => onChange(e.target.value)}
+              />
+            )}
+          </FormField>
+          <FormField
+            form={form}
+            name="freezeAt"
+            id="f3-freeze"
+            error={freezeErr}
+          >
+            {({ id, value, onChange, invalid }) => (
+              <DateTimeField
+                id={id}
+                label="Freeze (UTC)"
+                value={value}
+                onChange={onChange}
+                onTimeErrorChange={setFreezeErr}
+                aria-invalid={invalid}
+              />
+            )}
+          </FormField>
+          <FormBar form={form}>
+            <button type="submit">Save</button>
+          </FormBar>
+        </form>
+      )
+    }
+
+    render(<UnblurredFreezeForm />)
+    type("f3-name", "Direct Submit")
+    const timeInput = screen.getByRole("textbox", {
+      name: "Freeze (UTC) time, HH:MM",
+    })
+    fireEvent.change(timeInput, { target: { value: "99:99" } })
+
+    // Submit without blurring timeInput first (matches Enter / Ctrl+S / direct Save click).
+    fireEvent.submit(timeInput.closest("form")!)
+    expect(onSave).not.toHaveBeenCalled()
+    expect(bar()).toBe("1 field to fix: Freeze (UTC)")
+    expect(
+      screen.getByText("A time from 00:00 to 23:59; 02:00 is still set.")
+    ).toBeInTheDocument()
+    expect(document.querySelector("[data-name='freezeAt']")).toHaveAttribute(
+      "data-invalid",
+      "true"
+    )
+
+    // Clearing the invalid draft and submitting immediately reverts and saves cleanly.
+    fireEvent.change(timeInput, { target: { value: "" } })
+    fireEvent.submit(timeInput.closest("form")!)
+    expect(timeInput).toHaveValue("02:00")
+    expect(onSave).toHaveBeenCalledWith({
+      name: "Direct Submit",
+      freezeAt: "2026-12-19T02:00",
+    })
+  })
+
+  it("passes from/to role to show so secret fields distinguish old and new values in changes", () => {
+    const onSave = vi.fn()
+    function SecretForm() {
+      const { form } = useFormState(
+        { signingKey: "wk_old" },
+        {
+          signingKey: {
+            label: "Webhook signing key",
+            show: (_value, role) => (role === "to" ? "new key" : "current"),
+          },
+        }
+      )
+      return (
+        <div>
+          <button
+            type="button"
+            onClick={() => form.set("signingKey", "wk_new")}
+          >
+            Rotate
+          </button>
+          <button type="button" onClick={() => onSave(form.changes)}>
+            Inspect
+          </button>
+        </div>
+      )
+    }
+
+    render(<SecretForm />)
+    fireEvent.click(screen.getByRole("button", { name: "Rotate" }))
+    fireEvent.click(screen.getByRole("button", { name: "Inspect" }))
+    expect(onSave).toHaveBeenCalledWith([
+      {
+        name: "signingKey",
+        label: "Webhook signing key",
+        from: "current",
+        to: "new key",
+      },
+    ])
   })
 })

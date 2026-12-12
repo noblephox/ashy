@@ -139,3 +139,85 @@ for (const route of DEMO_ROUTES) {
     })
   })
 }
+
+test("form skeleton ghost hides inline form-bar-skeleton and syncs #shell-foot FormBar", async ({
+  page,
+}) => {
+  test.skip(test.info().project.name !== "desktop", "desktop widths only")
+  let throttle = false
+  await page.route("**/*", async (route) => {
+    if (throttle && route.request().headers()["rsc"] === "1") {
+      await new Promise((r) => setTimeout(r, 260))
+    }
+    await route.continue()
+  })
+
+  await page.goto("/demo/groups", { waitUntil: "networkidle" })
+  throttle = true
+
+  // Read styles inside the same frame where [data-route-phase="holding"] is
+  // active so IPC latency cannot cross the short hold window into "exiting".
+  const holdSnapshotPromise = page.waitForFunction(
+    () => {
+      if (!document.querySelector('[data-route-phase="holding"]')) return null
+      const inlineBarSkel = document.querySelector(
+        '[data-slot="page-ghost"] [data-slot="form-bar-skeleton"]'
+      )
+      const body = document.querySelector('[data-slot="page-body"]')
+      const formBar = document.querySelector(
+        '#shell-foot > [data-slot="form-bar"]'
+      )
+      if (!formBar) return null
+      const inner = formBar.firstElementChild
+      return {
+        inlineDisplay: inlineBarSkel
+          ? getComputedStyle(inlineBarSkel).display
+          : null,
+        inlineHeight: inlineBarSkel
+          ? Math.round(inlineBarSkel.getBoundingClientRect().height)
+          : 0,
+        bodyOpacity: body ? getComputedStyle(body).opacity : null,
+        formBarPointerEvents: getComputedStyle(formBar).pointerEvents,
+        formBarInnerOpacity: inner ? getComputedStyle(inner).opacity : null,
+        shellFootHeight: Math.round(
+          document.getElementById("shell-foot")?.getBoundingClientRect()
+            .height ?? 0
+        ),
+      }
+    },
+    null,
+    { timeout: 10_000, polling: "raf" }
+  )
+  await page.locator('a[href="/demo/groups/new"]').first().click()
+  const duringHold = await holdSnapshotPromise.then((h) => h.jsonValue())
+
+  expect(duringHold).not.toBeNull()
+  expect(duringHold!.inlineDisplay).toBe("none")
+  expect(duringHold!.inlineHeight).toBe(0)
+  expect(duringHold!.bodyOpacity).toBe("0")
+  expect(duringHold!.formBarPointerEvents).toBe("none")
+  expect(duringHold!.formBarInnerOpacity).toBe("0")
+  expect(duringHold!.shellFootHeight).toBe(56)
+
+  await page.waitForFunction(
+    () => !document.querySelector("[data-route-phase]"),
+    null,
+    { timeout: 10_000, polling: "raf" }
+  )
+
+  const settled = await page.evaluate(() => {
+    const body = document.querySelector('[data-slot="page-body"]')
+    const formBar = document.querySelector('#shell-foot > [data-slot="form-bar"]')
+    const inner = formBar?.firstElementChild
+    return {
+      bodyOpacity: body ? getComputedStyle(body).opacity : null,
+      formBarPointerEvents: formBar
+        ? getComputedStyle(formBar).pointerEvents
+        : null,
+      formBarInnerOpacity: inner ? getComputedStyle(inner).opacity : null,
+    }
+  })
+  expect(settled.bodyOpacity).toBe("1")
+  expect(settled.formBarPointerEvents).toBe("auto")
+  expect(settled.formBarInnerOpacity).toBe("1")
+})

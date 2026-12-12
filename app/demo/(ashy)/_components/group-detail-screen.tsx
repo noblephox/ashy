@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { useRouter } from "next/navigation"
 import {
   BarChart3Icon,
   PauseIcon,
@@ -69,6 +70,7 @@ export function GroupDetailScreen({
   initial: AlertGroup
   streams?: ReportStream[]
 }) {
+  const router = useRouter()
   const [prevInitial, setPrevInitial] = useState(initial)
   const [group, setGroup] = useState<AlertGroup>(initial)
   if (initial !== prevInitial) {
@@ -87,6 +89,7 @@ export function GroupDetailScreen({
       })
       if (!updated) return
       setGroup(updated)
+      router.refresh()
       toast.add({
         title: `${target === "active" ? "Activated" : "Paused"} ${updated.name}`,
         type: "success",
@@ -107,6 +110,7 @@ export function GroupDetailScreen({
       )
       if (!updated) return
       setGroup(updated)
+      router.refresh()
       toast.add({
         title: `Re-evaluated ${updated.name}`,
         description: `${formatNumber(updated.matchedStreams)} streams evaluated under ${updated.policyName}.`,
@@ -170,7 +174,10 @@ export function GroupDetailScreen({
               variant="outline"
               icon={<RefreshCwIcon />}
               busy={action.busy === "reeval"}
-              disabled={action.busy !== null && action.busy !== "reeval"}
+              disabled={
+                group.status === "expired" ||
+                (action.busy !== null && action.busy !== "reeval")
+              }
               onClick={() => void handleReEval()}
             >
               Re-evaluate

@@ -1,3 +1,4 @@
+import fs from "node:fs"
 import { expect, test, type Page } from "@playwright/test"
 
 import { DEMO_ROUTES } from "./routes"
@@ -50,4 +51,23 @@ test("searching the System log leaves the cards above it alone", async ({
 
   await expect(feed.getByRole("listitem")).toHaveCount(5)
   expect(await card.locator('[data-slot="chart-key"]').innerText()).toBe(levels)
+})
+
+test("schedules Export CSV leaves next_run_at empty for paused rows", async ({
+  page,
+}) => {
+  await page.goto("/demo/schedules?tab=list", { waitUntil: "networkidle" })
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Export CSV" }).click(),
+  ])
+  const csvPath = await download.path()
+  expect(csvPath).toBeTruthy()
+  const lines = fs.readFileSync(csvPath!, "utf8").trim().split(/\r?\n/)
+  const data = lines.slice(1).map((line) => line.split(","))
+  const paused = data.filter((cols) => cols[7] === "false")
+  const active = data.filter((cols) => cols[7] === "true")
+  expect(paused.length).toBeGreaterThan(0)
+  expect(paused.every((cols) => cols[9] === "")).toBe(true)
+  expect(active.every((cols) => cols[9] !== "")).toBe(true)
 })

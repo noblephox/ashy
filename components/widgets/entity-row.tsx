@@ -42,7 +42,11 @@ export function EntityRow({
     >
       <RowLink href={href} label={`Open ${name}`} />
       <div className="grid min-w-0 flex-1 gap-0.5">
-        <NameLine mono={mono} className="text-sm" trailing={badges}>
+        <NameLine
+          mono={mono}
+          className="text-sm max-sm:[&>[data-slot=badge]~[data-slot=tag]]:hidden"
+          trailing={badges}
+        >
           {name}
         </NameLine>
         <CutText

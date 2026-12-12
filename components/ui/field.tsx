@@ -74,7 +74,7 @@ const fieldVariants = cva(
 
 /** What a field's control is: the element its label names, or the first one. */
 const FIELD_CONTROL =
-  "input:not([type=hidden]):not([aria-hidden=true]),textarea,select,[contenteditable=true],[role=switch],[role=combobox],button:not([data-slot=field-undo])"
+  "input:not([type=hidden]):not([aria-hidden=true]),textarea,select,[contenteditable=true],[role=switch],[role=checkbox],[role=combobox],button:not([data-slot=field-undo])"
 /** On the control: the ids Field added to its `aria-describedby`. */
 const DESCRIBED = "data-field-describes"
 let noteSeq = 0
@@ -96,14 +96,14 @@ function describeFieldControl(field: HTMLElement | null) {
     field.querySelectorAll<HTMLLabelElement>("label[for]")
   ).find(own)
   const named = label?.htmlFor ? document.getElementById(label.htmlFor) : null
+  const owned = named && field.contains(named) ? named : null
   const control =
-    named && field.contains(named)
-      ? named.matches(FIELD_CONTROL)
-        ? named
-        : (named.querySelector<HTMLElement>(FIELD_CONTROL) ?? named)
-      : Array.from(field.querySelectorAll<HTMLElement>(FIELD_CONTROL)).find(
-          own
-        )
+    (owned &&
+      (owned.matches(FIELD_CONTROL)
+        ? owned
+        : owned.querySelector<HTMLElement>(FIELD_CONTROL))) ??
+    Array.from(field.querySelectorAll<HTMLElement>(FIELD_CONTROL)).find(own) ??
+    (owned?.getAttribute("aria-hidden") === "true" ? null : owned)
   if (!control) return
   for (const note of notes) note.id ||= `field-note-${++noteSeq}`
   const ids = notes.map((note) => note.id)
@@ -200,6 +200,15 @@ function FieldLabel({
           return
         }
         onClick?.(event)
+        if (!event.defaultPrevented && htmlFor) {
+          const target = document.getElementById(htmlFor)
+          if (
+            target &&
+            !target.matches("button,input,select,textarea,meter,output,progress")
+          ) {
+            target.querySelector<HTMLElement>(FIELD_CONTROL)?.focus()
+          }
+        }
       }}
       className={cn(
         "group/field-label peer/field-label flex w-fit gap-2 leading-snug transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[disabled=true]/field:opacity-50 has-data-checked:border-primary/30 has-data-checked:bg-primary-tint has-[>[data-slot=field]]:rounded-lg has-[>[data-slot=field]]:border has-[>[data-slot=field]]:not-has-[:disabled,[data-disabled]]:hover:bg-muted/50 has-[>[data-slot=field]]:has-[:focus-visible]:border-ring has-[>[data-slot=field]]:has-[:focus-visible]:ring-3 has-[>[data-slot=field]]:has-[:focus-visible]:ring-ring/50 *:data-[slot=field]:p-2.5 dark:has-data-checked:border-primary/20",

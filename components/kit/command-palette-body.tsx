@@ -124,7 +124,10 @@ function useEntitySearch(
           next[source.id] = {
             query: text,
             status: "loading",
-            items: current[source.id]?.items ?? [],
+            items:
+              current[source.id]?.query === text
+                ? current[source.id].items
+                : [],
           }
         return next
       })
@@ -245,21 +248,25 @@ export default function CommandPaletteBody({
       const listId = inputRef.current?.getAttribute("aria-controls")
       const list = listId ? document.getElementById(listId) : null
       if (!list) return
-      const first = list
-        .querySelector<HTMLElement>("[cmdk-item]:not([aria-disabled=true])")
-        ?.getAttribute("data-value")
+      const items = list.querySelectorAll<HTMLElement>(
+        "[cmdk-item]:not([aria-disabled=true])"
+      )
+      const first = items[0]?.getAttribute("data-value") ?? ""
+      const current = selectedRef.current
+      const currentEl = current
+        ? Array.from(items).find(
+            (el) => el.getAttribute("data-value") === current
+          )
+        : undefined
       const value =
-        first && !isListRow(first) && isListRow(selectedRef.current)
+        !currentEl || (first && !isListRow(first) && isListRow(current))
           ? first
-          : selectedRef.current
-      if (value !== selectedRef.current) setSelected(value)
+          : current
+      if (value !== current) setSelected(value)
       // The groups just moved: bring the highlighted row back in view, and
       // the top of the list (its heading) when it is the first row.
       if (value === first) list.scrollTop = 0
-      else
-        list
-          .querySelector(`[cmdk-item][data-value="${CSS.escape(value)}"]`)
-          ?.scrollIntoView({ block: "nearest" })
+      else currentEl?.scrollIntoView({ block: "nearest" })
     })
     return () => window.cancelAnimationFrame(frame)
   }, [query, results])
@@ -303,10 +310,10 @@ export default function CommandPaletteBody({
   const searching = sources.filter(
     (source) => text.length >= (source.minLength ?? 2)
   )
-  const found = searching.reduce(
-    (n, source) => n + (results[source.id]?.items.length ?? 0),
-    0
-  )
+  const found = searching.reduce((n, source) => {
+    const res = results[source.id]
+    return n + (res && res.query === text ? res.items.length : 0)
+  }, 0)
   const busy = searching.some((source) => {
     const res = results[source.id]
     return !res || res.query !== text || res.status === "loading"
@@ -401,13 +408,14 @@ export default function CommandPaletteBody({
         <CommandEmpty>Nothing matches.</CommandEmpty>
         {[
           ...searching.map((source) => {
-            const result = results[source.id]
-            const status: SearchResult["status"] =
-              result && result.query === text ? result.status : "idle"
+            const raw = results[source.id]
+            const result = raw && raw.query === text ? raw : undefined
+            const status: SearchResult["status"] = result?.status ?? "idle"
+            const items = result?.items ?? []
             return block(
-              result?.items.length ? RESULT_SCORE : LIST_ROW_SCORE,
+              items.length ? RESULT_SCORE : LIST_ROW_SCORE,
               <CommandGroup key={source.id} heading={source.name}>
-                {(result?.items ?? []).map((item) => (
+                {items.map((item) => (
                   <CommandItem
                     key={item.id}
                     value={`${SEARCH_PREFIX}${source.id}:${item.id}`}
@@ -432,7 +440,7 @@ export default function CommandPaletteBody({
                     {item.detail ? (
                       <span
                         data-slot="command-shortcut"
-                        className={`ml-auto max-w-[50%] min-w-0 shrink truncate text-right text-xs text-muted-foreground group-data-selected/command-item:text-foreground${item.secondary ? "max-sm:hidden" : ""}`}
+                        className={`ml-auto max-w-[50%] min-w-0 shrink truncate text-right text-xs text-muted-foreground group-data-selected/command-item:text-foreground${item.secondary ? " max-sm:hidden" : ""}`}
                       >
                         {item.detail}
                       </span>
@@ -451,13 +459,13 @@ export default function CommandPaletteBody({
                     </span>
                     <SearchState
                       status={status}
-                      empty={!result?.items.length}
+                      empty={!items.length}
                     />
                   </CommandItem>
                 ) : (
                   <SearchState
                     status={status}
-                    empty={!result?.items.length}
+                    empty={!items.length}
                     row
                   />
                 )}
@@ -505,6 +513,38 @@ export default function CommandPaletteBody({
                 ),
               ]
             : []),
+          ...nav.map((group, index) =>
+            block(
+              rankOf(
+                group.items.map((item) => [
+                  item.label,
+                  group.label ?? "",
+                  ...(item.keywords ?? []),
+                ])
+              ),
+              <CommandGroup
+                key={group.label ?? index}
+                heading={group.label ?? "Pages"}
+              >
+                {group.items.map((item) => (
+                  <CommandItem
+                    key={item.href}
+                    value={`nav:${item.href}`}
+                    keywords={[
+                      item.label,
+                      group.label ?? "",
+                      ...(item.keywords ?? []),
+                    ]}
+                    data-checked={item.href === pathname || undefined}
+                    onSelect={() => go(item.href)}
+                  >
+                    {item.icon ?? <CornerDownRightIcon aria-hidden />}
+                    {item.label}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )
+          ),
           // The index is long: listed once the reader types.
           ...(text ? [...indexGroups] : []).map(([heading, entries]) =>
             block(
@@ -525,30 +565,6 @@ export default function CommandPaletteBody({
                   >
                     <FileTextIcon aria-hidden />
                     <span className="min-w-0 truncate">{entry.label}</span>
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            )
-          ),
-          ...nav.map((group, index) =>
-            block(
-              rankOf(
-                group.items.map((item) => [item.label, group.label ?? ""])
-              ),
-              <CommandGroup
-                key={group.label ?? index}
-                heading={group.label ?? "Pages"}
-              >
-                {group.items.map((item) => (
-                  <CommandItem
-                    key={item.href}
-                    value={`nav:${item.href}`}
-                    keywords={[item.label, group.label ?? ""]}
-                    data-checked={item.href === pathname || undefined}
-                    onSelect={() => go(item.href)}
-                  >
-                    {item.icon ?? <CornerDownRightIcon aria-hidden />}
-                    {item.label}
                   </CommandItem>
                 ))}
               </CommandGroup>

@@ -233,7 +233,7 @@ export default function NavigationPage() {
             ["Tab", "The skip link comes first and jumps to the content."],
             [
               "← / → / ↑ / ↓",
-              "Move and select inside Tabs and Segmented; Home and End jump to the ends of Segmented.",
+              "Move focus inside Tabs (Enter or Space selects); move and select inside Segmented (Home and End jump to the ends).",
             ],
           ]}
         />

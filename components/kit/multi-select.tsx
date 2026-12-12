@@ -1,11 +1,8 @@
 "use client"
 
-import { useContext, useId, useMemo } from "react"
+import { useId, useMemo } from "react"
 
-import {
-  FilterSheetContext,
-  useFilterField,
-} from "@/components/kit/filter-context"
+import { useFilterField } from "@/components/kit/filter-context"
 import {
   OptionList,
   OptionRow,
@@ -93,7 +90,6 @@ export function MultiSelect({
   multiple?: boolean
   className?: string
 }) {
-  const inSheet = useContext(FilterSheetContext)
   const field = useFilterField()
   const list = useOptionList({ holdWidth: true })
   const valueId = useId()
@@ -117,7 +113,6 @@ export function MultiSelect({
       onChange(
         selectedSet.has(v) ? value.filter((x) => x !== v) : [...value, v]
       )
-      if (inSheet) list.setOpen(false)
     } else {
       onChange(v ? [v] : [])
       list.setOpen(false)

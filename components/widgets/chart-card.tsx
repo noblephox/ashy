@@ -130,7 +130,7 @@ export function ChartKey({
 }: {
   items: readonly {
     key: string
-    label: string
+    label: React.ReactNode
     color: string
     value: React.ReactNode
     /** The exact figure when `value` is compact ("1.2M"): on hover. */
@@ -169,7 +169,11 @@ export function ChartKey({
               className={cn(KEY_MARK, "self-center")}
               style={{ backgroundColor: item.color }}
             />
-            <span className="truncate">{item.label}</span>
+            {typeof item.label === "string" ? (
+              <span className="truncate">{item.label}</span>
+            ) : (
+              item.label
+            )}
           </dt>
           <dd className="text-end font-medium tabular-nums" title={item.exact}>
             {item.exact ? (

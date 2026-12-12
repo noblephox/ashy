@@ -816,6 +816,111 @@ export const DEMO_THROUGHPUT_SERIES_30D: ReadonlyArray<{
   }
 })
 
+type ThroughputPoint = { at: string; throughput: number; errors: number }
+
+function sampleThroughputAt(ms: number, refMs: number): ThroughputPoint {
+  const hours = (ms - refMs) / 3_600_000
+  const wave = Math.sin(hours * 0.19) * 380 + Math.cos(hours * 0.07) * 210
+  return {
+    at: new Date(ms).toISOString(),
+    throughput: Math.round(1680 + wave),
+    errors: Math.max(
+      5,
+      Math.round(28 + Math.sin(hours * 0.23) * 14 + Math.cos(hours * 0.11) * 7)
+    ),
+  }
+}
+
+/**
+ * Throughput points covering the picked `[from, to]` calendar dates (UTC).
+ * Unset range or "Last 24h" (`[yesterday, today]`) uses the 24h hourly series;
+ * "Today" slices today's hours from it; "Last 7d" uses the 7d series; every
+ * other preset or custom range plots deterministic points strictly inside
+ * `[from, to]`.
+ */
+export function throughputSeriesForRange(
+  data: Pick<
+    OverviewPayload,
+    "now" | "throughputSeries" | "throughputSeries7d" | "throughputSeries30d"
+  >,
+  range: { from: string; to: string }
+): ThroughputPoint[] {
+  if (!range.from) return data.throughputSeries
+  const fromDay = range.from
+  const toDay = range.to || range.from
+  const [startDay, endDay] =
+    fromDay <= toDay ? [fromDay, toDay] : [toDay, fromDay]
+
+  const refMs = Date.parse(data.now)
+  if (!Number.isFinite(refMs)) return data.throughputSeries
+  const HOUR = 3_600_000
+  const DAY = 86_400_000
+  const todayDay = data.now.slice(0, 10)
+  const yesterdayDay = new Date(refMs - DAY).toISOString().slice(0, 10)
+  const sevenDaysStart = new Date(refMs - 6 * DAY).toISOString().slice(0, 10)
+
+  if (startDay === yesterdayDay && endDay === todayDay) {
+    return data.throughputSeries
+  }
+
+  if (startDay === todayDay && endDay === todayDay) {
+    const todayPoints = data.throughputSeries.filter(
+      (point) => point.at.slice(0, 10) === todayDay
+    )
+    if (todayPoints.length >= 2) return todayPoints
+  }
+
+  if (startDay === sevenDaysStart && endDay === todayDay) {
+    return data.throughputSeries7d
+  }
+
+  const startMs = Date.parse(`${startDay}T00:00:00.000Z`)
+  const endDayMs = Date.parse(`${endDay}T00:00:00.000Z`)
+  if (!Number.isFinite(startMs) || !Number.isFinite(endDayMs)) {
+    return data.throughputSeries
+  }
+
+  const rangeDays = Math.round((endDayMs - startMs) / DAY) + 1
+
+  if (rangeDays <= 2) {
+    const stepMs = rangeDays === 1 ? HOUR : 2 * HOUR
+    const endCap =
+      endDay === todayDay
+        ? refMs
+        : endDayMs + (rangeDays === 1 ? 23 * HOUR : 22 * HOUR)
+    const points: ThroughputPoint[] = []
+    for (let t = startMs; t <= endCap; t += stepMs) {
+      points.push(sampleThroughputAt(t, refMs))
+    }
+    return points
+  }
+
+  if (rangeDays <= 7) {
+    const stepMs = 12 * HOUR
+    const endCap = endDay === todayDay ? refMs : endDayMs + 12 * HOUR
+    const points: ThroughputPoint[] = []
+    for (let t = startMs; t <= endCap; t += stepMs) {
+      points.push(sampleThroughputAt(t, refMs))
+    }
+    return points
+  }
+
+  const stepDays = rangeDays <= 31 ? 1 : Math.ceil(rangeDays / 30)
+  const stepMs = stepDays * DAY
+  const anchorOffset = endDay === todayDay ? refMs - endDayMs : 12 * HOUR
+  const endCap = endDayMs + anchorOffset
+  const firstAt = startMs + anchorOffset
+  const points: ThroughputPoint[] = []
+  for (let t = firstAt; t <= endCap; t += stepMs) {
+    points.push(sampleThroughputAt(t, refMs))
+  }
+  const endIso = new Date(endCap).toISOString()
+  if (points.length === 0 || points[points.length - 1].at !== endIso) {
+    points.push(sampleThroughputAt(endCap, refMs))
+  }
+  return points
+}
+
 type DemoStoreState = {
   items: WorkspaceItem[]
   rules: RoutingRule[]

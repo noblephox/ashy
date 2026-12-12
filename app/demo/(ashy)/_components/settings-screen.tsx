@@ -83,7 +83,11 @@ const FIELDS: FormSpec<SettingsDraft> = {
     label: "Alert webhook URL",
     check: SETTINGS_CHECKS.alertWebhook,
   },
-  signingKey: { label: "Webhook signing key", show: () => "hidden" },
+  signingKey: {
+    label: "Webhook signing key",
+    show: (value, role) =>
+      value ? (role === "to" ? "new key" : "current") : "empty",
+  },
   maintenanceMode: { label: "Workspace maintenance mode" },
 }
 
@@ -243,9 +247,10 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
                     name="samplingThresholdPct"
                     id="sampling-threshold"
                   >
-                    {({ labelId, value, onChange }) => (
+                    {({ id, labelId, value, onChange }) => (
                       <div className="flex min-h-8 items-center gap-3 in-data-[slot=field]:max-sm:min-h-10 in-data-[slot=field]:pointer-coarse:min-h-10">
                         <Slider
+                          id={id}
                           className="max-w-52"
                           aria-labelledby={labelId}
                           min={10}

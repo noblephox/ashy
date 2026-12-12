@@ -296,7 +296,7 @@ function InputEditor<Row>({
         unit={field.unit}
         placeholder={field.placeholder}
         aria-label={label}
-        className="min-w-0 flex-1"
+        className={range ? "w-full min-w-0" : "min-w-0 flex-1"}
       />
     ) : (
       <Input
@@ -308,7 +308,11 @@ function InputEditor<Row>({
         }
         placeholder={field.placeholder ?? `Enter ${field.label.toLowerCase()}...`}
         aria-label={label}
-        className="h-8 min-w-0 flex-1 pointer-coarse:h-10"
+        className={
+          range
+            ? "h-8 w-full min-w-0 pointer-coarse:h-10"
+            : "h-8 min-w-0 flex-1 pointer-coarse:h-10"
+        }
       />
     )
   return (
@@ -322,7 +326,13 @@ function InputEditor<Row>({
         onClose()
       }}
     >
-      <div className="flex items-center gap-2">
+      <div
+        className={
+          range
+            ? "grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2"
+            : "flex items-center gap-2"
+        }
+      >
         {input(0, range ? `${field.label} from` : field.label)}
         {range ? (
           <>
@@ -424,9 +434,18 @@ function FilterChip<Row>({
       return <span className="text-muted-foreground">{field.placeholder ?? "pick..."}</span>
     }
     if (op?.arity === "range") {
+      if (!rule.values[0]?.trim() || !rule.values[1]?.trim()) {
+        return (
+          <span className="text-muted-foreground tabular-nums">
+            {rule.values[0]?.trim()
+              ? `${show(rule.values[0])} – ...`
+              : (field.placeholder ?? "pick...")}
+          </span>
+        )
+      }
       return (
         <span className="font-medium text-foreground tabular-nums">
-          {show(rule.values[0])} – {show(rule.values[1] ?? "")}
+          {show(rule.values[0])} – {show(rule.values[1])}
         </span>
       )
     }
@@ -459,6 +478,7 @@ function FilterChip<Row>({
   }
 
   const commit = (values: string[]) => onUpdate({ ...rule, values })
+  const negated = negateRule(rule, field)
   const dateState: FilterFieldState = {
     label: field.placeholder ?? "pick a date",
     active: set,
@@ -536,9 +556,10 @@ function FilterChip<Row>({
                 label={next.label}
                 onSelect={() => {
                   const values = coerceValues(rule.values, next.arity)
-                  onUpdate({ ...rule, operator: next.id, values })
+                  const updated = { ...rule, operator: next.id, values }
+                  onUpdate(updated)
                   setOpOpen(false)
-                  if (next.arity !== "none" && values.length === 0)
+                  if (next.arity !== "none" && !isRuleActive(updated))
                     onAutoOpen("value")
                 }}
               />
@@ -601,7 +622,14 @@ function FilterChip<Row>({
                     valPopup.current?.querySelector<HTMLElement>(
                       'input[type="search"]'
                     ) ?? firstOption(valPopup.current)
-                : true
+                : () => {
+                    const inputs = Array.from(
+                      valPopup.current?.querySelectorAll<HTMLInputElement>(
+                        'input[data-slot="number-field-input"], input:not([type="hidden"]):not([type="number"])'
+                      ) ?? []
+                    )
+                    return inputs.find((el) => !el.value) ?? inputs[0] ?? true
+                  }
             }
             className={LIST_POPUP}
           >
@@ -653,13 +681,8 @@ function FilterChip<Row>({
             <CopyIcon aria-hidden />
             Duplicate
           </DropdownMenuItem>
-          {op?.negatesTo ? (
-            <DropdownMenuItem
-              onClick={() => {
-                const negated = negateRule(rule)
-                if (negated) onUpdate(negated)
-              }}
-            >
+          {negated ? (
+            <DropdownMenuItem onClick={() => onUpdate(negated)}>
               <ArrowLeftRightIcon aria-hidden />
               Negate
             </DropdownMenuItem>
@@ -680,10 +703,12 @@ function AddFilter<Row>({
   fields,
   label,
   onPick,
+  triggerRef,
 }: {
   fields: readonly QueryFilterField<Row>[]
   label: string
   onPick: (field: QueryFilterField<Row>) => void
+  triggerRef?: React.RefObject<HTMLButtonElement | null>
 }) {
   const inSheet = React.useContext(FilterSheetContext)
   const [open, setOpen] = React.useState(false)
@@ -705,6 +730,7 @@ function AddFilter<Row>({
       <PopoverTrigger
         render={
           <button
+            ref={triggerRef}
             type="button"
             data-slot="filters-add"
             aria-haspopup="listbox"
@@ -859,6 +885,7 @@ export function QueryFilters<Row = Record<string, unknown>>({
   } | null>(null)
   const [focusedIndex, setFocusedIndex] = React.useState(0)
   const toolbarRef = React.useRef<HTMLDivElement>(null)
+  const addRef = React.useRef<HTMLButtonElement>(null)
 
   const fieldMap = React.useMemo(
     () => new Map(fields.map((f) => [f.id, f])),
@@ -871,13 +898,15 @@ export function QueryFilters<Row = Record<string, unknown>>({
 
   const focusChip = (at: number) => {
     setFocusedIndex(at)
-    requestAnimationFrame(() =>
-      toolbarRef.current
-        ?.querySelector<HTMLElement>(
+    requestAnimationFrame(() => {
+      const target =
+        (
+          addRef.current?.parentElement ?? toolbarRef.current
+        )?.querySelector<HTMLElement>(
           `[data-slot="filter-chip"][data-index="${at}"]`
-        )
-        ?.focus()
-    )
+        ) ?? addRef.current
+      target?.focus()
+    })
   }
 
   const addAttribute = (field: QueryFilterField<Row>) => {
@@ -897,7 +926,12 @@ export function QueryFilters<Row = Record<string, unknown>>({
     const at = rules.findIndex((r) => r.id === id)
     const next = rules.filter((r) => r.id !== id)
     onChange(next)
-    if (next.length > 0) focusChip(Math.min(at, next.length - 1))
+    if (next.length > 0) {
+      focusChip(Math.min(at, next.length - 1))
+    } else {
+      setFocusedIndex(0)
+      requestAnimationFrame(() => addRef.current?.focus())
+    }
   }
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -977,7 +1011,12 @@ export function QueryFilters<Row = Record<string, unknown>>({
             />
           )
         })}
-        <AddFilter fields={fields} label={addLabel} onPick={addAttribute} />
+        <AddFilter
+          fields={fields}
+          label={addLabel}
+          onPick={addAttribute}
+          triggerRef={addRef}
+        />
       </FilterBar>
       {trailing ? (
         <div className="flex shrink-0 items-center gap-2">{trailing}</div>

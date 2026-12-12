@@ -1,6 +1,7 @@
 "use client"
 
 import {
+  useCallback,
   useEffect,
   useId,
   useMemo,
@@ -28,6 +29,7 @@ import {
   useFilterField,
 } from "@/components/kit/filter-context"
 import { formBarPadding } from "@/components/kit/form-bar"
+import { useFormFieldCheck } from "@/components/kit/form-state"
 import { LoadingGate } from "@/components/kit/loading-gate"
 import { ClearButton } from "@/components/kit/search-input"
 import { useNow } from "@/components/kit/ashy-context"
@@ -42,6 +44,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { Skeleton } from "@/components/ui/skeleton"
+import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { day as formatDayLabel } from "@/lib/format"
 import { TOUCH_CLEAR, TOUCH_FIELD } from "@/lib/touch-field"
 import { cn } from "@/lib/utils"
@@ -520,6 +523,12 @@ export function DateField({
 /** 24-hour "HH:MM". */
 const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/
 
+function invalidTimeMessage(committedTime: string): string {
+  return committedTime
+    ? `A time from 00:00 to 23:59; ${committedTime} is still set.`
+    : "Enter a time from 00:00 to 23:59."
+}
+
 /**
  * A UTC day + time: `DateField` and a 5-character `HH:MM` text input, one
  * row, both the same height. Value `"YYYY-MM-DDTHH:MM"`, `""` = none.
@@ -588,16 +597,54 @@ export function DateTimeField({
     setTimeError(false)
   }
 
-  const timeErrorMessage = timeError
-    ? `A time from 00:00 to 23:59; ${time || defaultTime} is still set.`
-    : null
+  const timeErrorMessage = timeError ? invalidTimeMessage(time) : null
+  const draftRef = useRef<string | null>(null)
+  const timeRef = useRef(time)
   const latestOnTimeErrorChange = useRef(onTimeErrorChange)
-  useEffect(() => {
+  const lastReportedError = useRef<string | null | undefined>(undefined)
+
+  useIsomorphicLayoutEffect(() => {
+    draftRef.current = draft
+    timeRef.current = time
     latestOnTimeErrorChange.current = onTimeErrorChange
   })
+
+  const reportTimeError = useCallback((next: string | null) => {
+    if (lastReportedError.current === next) return
+    lastReportedError.current = next
+    latestOnTimeErrorChange.current?.(next)
+  }, [])
+
   useEffect(() => {
-    latestOnTimeErrorChange.current?.(timeErrorMessage)
-  }, [timeErrorMessage])
+    reportTimeError(timeErrorMessage)
+  }, [reportTimeError, timeErrorMessage])
+  useEffect(
+    () => () => {
+      lastReportedError.current = null
+      latestOnTimeErrorChange.current?.(null)
+    },
+    []
+  )
+
+  useFormFieldCheck(() => {
+    const currentDraft = draftRef.current
+    if (currentDraft === null || currentDraft === "") {
+      if (currentDraft === "") {
+        draftRef.current = null
+        setDraft(null)
+      }
+      setTimeError(false)
+      reportTimeError(null)
+      return null
+    }
+    if (!TIME.test(currentDraft)) {
+      const message = invalidTimeMessage(timeRef.current)
+      setTimeError(true)
+      reportTimeError(message)
+      return message
+    }
+    return null
+  })
 
   const errorId = useId()
   const timeDescribedBy =
@@ -631,16 +678,20 @@ export function DateTimeField({
           className="w-full"
           onChange={(next) => {
             if (!next) {
+              draftRef.current = null
               setDraft(null)
               setTimeError(false)
+              reportTimeError(null)
               onChange("")
               return
             }
             const pickedTime =
               draft !== null && TIME.test(draft) ? draft : time || defaultTime
             if (draft !== null && TIME.test(draft)) {
+              draftRef.current = null
               setDraft(null)
               setTimeError(false)
+              reportTimeError(null)
             }
             onChange(`${next}T${pickedTime}`)
           }}
@@ -658,20 +709,34 @@ export function DateTimeField({
           aria-invalid={invalid || timeError || undefined}
           onChange={(event) => {
             const text = event.target.value
+            draftRef.current = text
             setDraft(text)
             const targetDay = day || todayIso
             if (TIME.test(text) && targetDay) {
+              draftRef.current = null
               setDraft(null)
               setTimeError(false)
+              reportTimeError(null)
               onChange(`${targetDay}T${text}`)
-            } else if (timeError && TIME.test(text)) setTimeError(false)
+            } else if (timeError && (text === "" || TIME.test(text))) {
+              setTimeError(false)
+              reportTimeError(null)
+            }
           }}
           onBlur={() => {
-            if (draft === null || draft === "") {
+            const currentDraft = draftRef.current
+            if (currentDraft === null || currentDraft === "") {
+              draftRef.current = null
               setDraft(null)
               setTimeError(false)
-            } else if (!TIME.test(draft)) setTimeError(true)
-            else if (day) setDraft(null)
+              reportTimeError(null)
+            } else if (!TIME.test(currentDraft)) {
+              setTimeError(true)
+              reportTimeError(invalidTimeMessage(timeRef.current))
+            } else if (day) {
+              draftRef.current = null
+              setDraft(null)
+            }
           }}
           className={cn(
             "w-20 shrink-0 px-2 tabular-nums",

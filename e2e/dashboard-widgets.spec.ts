@@ -233,3 +233,28 @@ test("a table on one page has no footer on desktop, until a key opens it", async
   await expect(columns).toBeFocused()
   expect(await under()).toBeGreaterThan(30)
 })
+
+test("GaugeChart center total sits inside the hollow below the half-ring arc", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/widgets", { waitUntil: "networkidle" })
+  const gauge = page.locator("[data-slot=gauge-chart]").first()
+  await gauge.scrollIntoViewIfNeeded()
+  await expect(gauge.locator("svg text tspan").first()).toBeVisible()
+  const geometry = await gauge.evaluate((el) => {
+    const sectors = Array.from(
+      el.querySelectorAll(".recharts-pie-sector path")
+    ).map((p) => p.getBoundingClientRect())
+    const arcTop = Math.min(...sectors.map((s) => s.top))
+    const arcBottom = Math.max(...sectors.map((s) => s.bottom))
+    // outerRadius=110, innerRadius=86 -> ring thickness is 24px
+    const innerTop = arcTop + 24
+    const [total, caption] = Array.from(
+      el.querySelectorAll("svg text tspan")
+    ).map((t) => t.getBoundingClientRect())
+    return { innerTop, arcBottom, totalTop: total.top, captionBottom: caption.bottom }
+  })
+  expect(geometry.totalTop).toBeGreaterThan(geometry.innerTop)
+  expect(geometry.captionBottom).toBeLessThanOrEqual(geometry.arcBottom)
+})

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { fireEvent, render, screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 
 let mockPathname = "/demo/reports/streams/str-001"
@@ -95,6 +95,19 @@ describe("donut: top 4 + Other, tiny shares read <1%", () => {
     expect(share(0.001)).toBe("<1%")
     expect(share(0)).toBe("0%")
     expect(share(0.42)).toBe("42%")
+  })
+
+  it("exposes folded Other (n) parts via a focusable button and popover", () => {
+    const rows = donutRows(parts)
+    expect(rows.at(-1)?.foldedParts).toHaveLength(8)
+    render(<DonutChart parts={parts} summary="Items by category." />)
+    const trigger = screen.getByRole("button", { name: "Other (8)" })
+    expect(trigger.closest("dt")).not.toHaveAttribute("title")
+    fireEvent.click(trigger)
+    const list = document.querySelector('[data-slot="donut-folded-list"]')
+    expect(list).not.toBeNull()
+    expect(list).toHaveTextContent("Cat 3")
+    expect(list).toHaveTextContent("Cat 11")
   })
 })
 

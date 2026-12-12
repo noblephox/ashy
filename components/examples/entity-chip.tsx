@@ -6,10 +6,15 @@ import { EntityChip, defineEntities } from "@/components/kit/entity-chip"
 const entities = defineEntities({
   project: {
     icon: FolderIcon,
-    href: (p: { slug: string }) => `/projects/${p.slug}`,
+    href: (p: { slug: string }) =>
+      `/components/navigation?project=${p.slug}#entity-chip`,
     mono: true,
   },
-  user: { icon: UserIcon, href: (p: { id: number }) => `/users/${p.id}` },
+  user: {
+    icon: UserIcon,
+    href: (p: { id: number }) =>
+      `/components/navigation?user=${p.id}#entity-chip`,
+  },
 })
 const Chip = entities.Chip
 
@@ -24,7 +29,10 @@ export function EntityChipExample() {
         old-site
       </Chip>
       {/* A section rather than an entity: any icon and href. */}
-      <EntityChip icon={ListIcon} href="/jobs?state=failed">
+      <EntityChip
+        icon={ListIcon}
+        href="/components/navigation?state=failed#entity-chip"
+      >
         Failed jobs
       </EntityChip>
     </div>

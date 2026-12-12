@@ -89,6 +89,19 @@ const TRIGGER_OPTIONS = RULE_TRIGGERS.map((t) => ({
   label: t[0].toUpperCase() + t.slice(1),
 }))
 
+const RULE_SORT_OPTIONS = [
+  { value: "none", label: "Default" },
+  { value: "name", label: "Rule (A–Z)" },
+  { value: "-name", label: "Rule (Z–A)" },
+  { value: "status", label: "Status" },
+  { value: "targetItemName", label: "Target item (A–Z)" },
+  { value: "channel", label: "Channel (A–Z)" },
+  { value: "-thresholdMs", label: "Threshold (high)" },
+  { value: "thresholdMs", label: "Threshold (low)" },
+  { value: "-matches24h", label: "Matches (high)" },
+  { value: "-updatedAt", label: "Recently updated" },
+]
+
 /** The rule form: what it edits (an emptied threshold is `null`). */
 type RuleDraft = Pick<
   RoutingRule,
@@ -229,7 +242,7 @@ export function RulesScreen({
       setDraft(from)
       reset()
       setDialogOpen(true)
-      setParams({ inspect: rule?.id ?? "" })
+      setParams({ inspect: rule?.id ?? "new" })
     },
     // `reset` only calls state setters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -241,21 +254,35 @@ export function RulesScreen({
     [openForm]
   )
   // The same link followed while the page is open (⌘K on /demo/rules)
-  // opens its dialog too.
+  // opens its dialog too; Back clearing `?inspect` closes it.
   const [seenInspect, setSeenInspect] = useState(initialInspectId ?? "")
   if (params.inspect !== seenInspect) {
     setSeenInspect(params.inspect)
-    const rule =
-      params.inspect && params.inspect !== editingId
-        ? rules.find((r) => r.id === params.inspect)
-        : undefined
-    if (params.inspect === "new" || rule) {
-      const from = rule ? draftOf(rule) : newRule(targetItems)
-      setEditingId(rule?.id ?? null)
-      setSaved(from)
-      setDraft(from)
-      reset()
-      setDialogOpen(true)
+    if (!params.inspect) {
+      setDialogOpen(false)
+    } else if (params.inspect === "new") {
+      if (!dialogOpen || editingId !== null) {
+        const from = newRule(targetItems)
+        setEditingId(null)
+        setSaved(from)
+        setDraft(from)
+        reset()
+        setDialogOpen(true)
+      }
+    } else {
+      const rule = rules.find((r) => r.id === params.inspect)
+      if (rule) {
+        if (!dialogOpen || params.inspect !== editingId) {
+          const from = draftOf(rule)
+          setEditingId(rule.id)
+          setSaved(from)
+          setDraft(from)
+          reset()
+          setDialogOpen(true)
+        }
+      } else {
+        setDialogOpen(false)
+      }
     }
   }
 
@@ -551,6 +578,7 @@ export function RulesScreen({
         data={filtered}
         filterKey={filterKey}
         urlState
+        sortOptions={RULE_SORT_OPTIONS}
         getRowId={(r) => r.id}
         onRowOpen={openEdit}
         rowLabel={(rule) => `Edit ${rule.name}`}
@@ -916,7 +944,11 @@ export function RulesScreen({
         title={`Delete ${plural(confirmBulkDelete?.ids.length ?? 0, "selected rule")}?`}
         description={
           confirmBulkDelete && confirmBulkDelete.offPage.length > 0
-            ? `Alerts from these rules will stop immediately. ${offPageNote(confirmBulkDelete.offPage)}`
+            ? `Alerts from these rules will stop immediately. ${offPageNote(
+                confirmBulkDelete.offPage.map(
+                  (id) => rules.find((r) => r.id === id)?.name ?? id
+                )
+              )}`
             : "Alerts from these rules will stop immediately."
         }
         action="Delete selected"

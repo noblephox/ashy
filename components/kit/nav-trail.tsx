@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useSyncExternalStore } from "react"
 import Link from "next/link"
-import { usePathname, useSearchParams } from "next/navigation"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { ChevronLeftIcon } from "lucide-react"
 
 import { toastsOnPageChange } from "@/components/ui/toast"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
+import { onApiWrite } from "@/lib/api"
 import {
   getServerTrailSnapshot,
   getTrailSnapshot,
@@ -288,8 +289,21 @@ function useScrollMemory(url: string, pathname: string) {
 /** Mount once inside the shell: records every in-app page this tab visits. */
 export function NavTrailRecorder() {
   const pathname = usePathname()
+  const router = useRouter()
   const search = useSearchParams().toString()
   const firstPath = useRef(true)
+  const routerRef = useRef(router)
+  const wroteSinceNav = useRef(false)
+  useEffect(() => {
+    routerRef.current = router
+  }, [router])
+  useEffect(
+    () =>
+      onApiWrite(() => {
+        wroteSinceNav.current = true
+      }),
+    []
+  )
   useScrollMemory(search ? `${pathname}?${search}` : pathname, pathname)
   useEffect(() => {
     if (firstPath.current) {
@@ -297,6 +311,10 @@ export function NavTrailRecorder() {
       return
     }
     toastsOnPageChange()
+    if (wroteSinceNav.current) {
+      wroteSinceNav.current = false
+      routerRef.current.refresh?.()
+    }
   }, [pathname])
   useEffect(() => {
     const url = search ? `${pathname}?${search}` : pathname
@@ -377,6 +395,7 @@ export function BackButton({
     // eslint-disable-next-line no-restricted-syntax -- the back link is the documented exception to "no clickable text"
     <Link
       href={target.href}
+      scroll={false}
       aria-label={`Back to ${target.label}`}
       title={`Back to ${target.label}`}
       // A way back: the list returns at the place you left it.

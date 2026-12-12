@@ -188,12 +188,14 @@ export function ExecutionDetailScreen({
             <StatusBadge
               look={statusOf(FLEET_LEVEL_STATUSES, execution.level)}
             />
-            <Tag mono>{execution.key}</Tag>
-            <CopyButton
-              value={execution.key}
-              label="execution key"
-              size="icon-xs"
-            />
+            <span className="inline-flex max-w-full min-w-0 items-center gap-1.5">
+              <Tag mono>{execution.key}</Tag>
+              <CopyButton
+                value={execution.key}
+                label="execution key"
+                size="icon-xs"
+              />
+            </span>
           </>
         }
         actions={

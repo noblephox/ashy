@@ -9,6 +9,16 @@ const REVEAL_DELAY_MS = 80
 const COMPLETE_MS = 160
 const SAFETY_TIMEOUT_MS = 8000
 
+const startListeners = new Set<(href: string) => void>()
+
+/**
+ * Notify `RouteProgress` that a programmatic navigation to `href` is starting
+ * (e.g. `router.push` from `CommandPalette` / `useGuardedPush`).
+ */
+export function startRouteProgress(href: string) {
+  for (const listener of startListeners) listener(href)
+}
+
 /**
  * Lightweight 2px top-edge route progress bar for `AppShell`.
  *
@@ -57,8 +67,21 @@ export function RouteProgress({ className }: { className?: string }) {
     if (phase === "loading") {
       setPhase("finishing")
       setProgress(1)
+    } else if (phase === "finishing") {
+      setPhase("idle")
+      setProgress(0)
     }
   }
+
+  // Clear pending navigation timers whenever pathname commits (< 80ms fast nav,
+  // including one started during the previous route's finishing fade).
+  useEffect(() => {
+    void pathname
+    if (pendingRef.current) {
+      pendingRef.current = false
+      clearTimers()
+    }
+  }, [pathname])
 
   useEffect(() => {
     if (phase !== "finishing") return
@@ -78,35 +101,11 @@ export function RouteProgress({ className }: { className?: string }) {
     }
   }, [phase])
 
-  // Clear pending flag on pathname change even when route finished < 80ms.
   useEffect(() => {
-    if (pendingRef.current && phase === "idle") {
-      pendingRef.current = false
-      clearTimers()
-    }
-  }, [pathname, phase])
-
-  useEffect(() => {
-    const handleClick = (event: MouseEvent) => {
-      if (
-        event.defaultPrevented ||
-        event.button !== 0 ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey
-      ) {
-        return
-      }
-      const target = event.target as Element | null
-      const anchor = target?.closest?.("a[href]") as HTMLAnchorElement | null
-      if (!anchor) return
-      if (anchor.target && anchor.target !== "_self") return
-      if (anchor.hasAttribute("download")) return
-
+    const beginForHref = (href: string) => {
       let nextUrl: URL
       try {
-        nextUrl = new URL(anchor.href, window.location.href)
+        nextUrl = new URL(href, window.location.href)
       } catch {
         return
       }
@@ -115,6 +114,8 @@ export function RouteProgress({ className }: { className?: string }) {
 
       clearTimers()
       pendingRef.current = true
+      setPhase((current) => (current === "finishing" ? "idle" : current))
+      setProgress((current) => (current === 1 ? 0 : current))
       timersRef.current.reveal = window.setTimeout(() => {
         timersRef.current.reveal = null
         if (!pendingRef.current) return
@@ -135,9 +136,44 @@ export function RouteProgress({ className }: { className?: string }) {
       }, SAFETY_TIMEOUT_MS)
     }
 
-    document.addEventListener("click", handleClick)
+    const handleClick = (event: MouseEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return
+      }
+      const target = event.target as Element | null
+      const anchor = target?.closest?.("a[href]") as HTMLAnchorElement | null
+      if (!anchor) return
+      if (anchor.target && anchor.target !== "_self") return
+      if (anchor.hasAttribute("download")) return
+      if (
+        anchor.getAttribute("aria-disabled") === "true" ||
+        anchor.closest('[aria-disabled="true"], [inert]')
+      ) {
+        return
+      }
+
+      beginForHref(anchor.href)
+    }
+
+    startListeners.add(beginForHref)
+    // Capture on documentElement so Next.js <Link>'s bubble-phase preventDefault
+    // doesn't hide link clicks, while useLeaveGuard's document capture listener
+    // (with stopPropagation) still blocks progress on dirty forms.
+    document.documentElement.addEventListener("click", handleClick, {
+      capture: true,
+    })
     return () => {
-      document.removeEventListener("click", handleClick)
+      startListeners.delete(beginForHref)
+      document.documentElement.removeEventListener("click", handleClick, {
+        capture: true,
+      })
       clearTimers()
     }
   }, [])

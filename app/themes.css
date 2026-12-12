@@ -263,10 +263,10 @@
   --background: oklch(
     var(--base-l) calc(0.0112 * var(--base-t) * var(--base-w)) var(--base-h)
   );
-  /* Body text follows the contrast step a little (11.7:1 on cards at 5,
-     12.6:1 at 7, >= 7:1 on every fill at 1): readable, never a glow. */
+  /* Body text follows the contrast step a little. 0.92 at step 5 (it was
+     0.875: the page read grey): white enough to read at a glance. */
   --foreground: oklch(
-    calc(0.875 - (var(--base-l) - 0.18) * 0.15)
+    calc(0.92 - (var(--base-l) - 0.18) * 0.15)
       calc(0.004 * var(--base-t) * var(--base-w)) var(--base-h)
   );
   --card: oklch(

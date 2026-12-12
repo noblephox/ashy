@@ -115,6 +115,9 @@ export function FigureLine({
           className={cn(
             DEFINITION_VALUE,
             "flex max-w-full flex-wrap items-center gap-1 font-medium",
+            !change && !note
+              ? "w-full"
+              : "has-[[data-slot=overflow-wrap]]:flex-1",
             FIGURE_TONE[tone]
           )}
         >

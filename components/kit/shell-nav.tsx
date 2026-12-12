@@ -60,6 +60,8 @@ export type NavItem = {
   badgeLabel?: React.ReactNode
   /** Optional nested links rendered inside a collapsible `SidebarMenuSub` rail. */
   children?: readonly NavSubItem[]
+  /** Extra words the command palette can find this nav item by. */
+  keywords?: readonly string[]
 }
 
 export type NavGroup = { label?: string; items: NavItem[] }
@@ -369,9 +371,21 @@ export function ShellBreadcrumb({
     .find((entry) => entry.item.href === activeHref)
   const group = match?.group
   const item = match?.item
-  if (!group || !item) return null
+  if (!group || !item) {
+    // Unknown routes outside any nav section (e.g. /demo/nope) may still
+    // register a crumb via <NotFoundCrumb /> or <SetCrumb />.
+    const last = pathname.split("/").filter(Boolean).at(-1)
+    if (last && labels && Object.hasOwn(labels, last) && labels[last] !== "") {
+      return (
+        <BreadcrumbTrail
+          crumbs={[{ href: pathname, label: labels[last], pending: false }]}
+        />
+      )
+    }
+    return null
+  }
 
-  const hiddenSet = new Set(hidden)
+  const hiddenSet = new Set(hidden.map((entry) => entry.toLowerCase()))
   const names = { ...SEGMENT_LABELS, ...labels }
   const rest =
     item.href === home
@@ -381,7 +395,8 @@ export function ShellBreadcrumb({
     { href: item.href, label: item.label, pending: false },
     ...rest.flatMap((part, index) => {
       const href = `${item.href}/${rest.slice(0, index + 1).join("/")}`
-      if (hiddenSet.has(part) || hiddenSet.has(href)) return []
+      if (hiddenSet.has(part.toLowerCase()) || hiddenSet.has(href.toLowerCase()))
+        return []
       const named = Object.hasOwn(names, part)
       const label = named ? names[part] : decode(part)
       if (label === "") return []

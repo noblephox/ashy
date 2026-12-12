@@ -581,12 +581,16 @@ describe("ListTable layout, right-click menus and bottom pager", () => {
     expect(colsBtn).toHaveClass(
       "sr-only",
       "focus-visible:not-sr-only",
-      "pointer-coarse:not-sr-only"
+      "focus-visible:h-8",
+      "pointer-coarse:not-sr-only",
+      "pointer-coarse:h-10"
     )
     expect(selectBtn).toHaveClass(
       "sr-only",
       "focus-visible:not-sr-only",
-      "pointer-coarse:not-sr-only"
+      "focus-visible:h-8",
+      "pointer-coarse:not-sr-only",
+      "pointer-coarse:h-10"
     )
 
     // Footer Columns trigger opens ColumnsContextMenu, focuses first enabled checkbox,

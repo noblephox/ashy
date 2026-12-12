@@ -988,9 +988,10 @@ body[data-has-bulk-bar] {
     --bulk-bar-clearance: 4.5rem;
   }
 }
-/* Reserve the 56px FormBar band while a form route skeleton is mounted in the
-   page column so #shell-foot never pops from 0px to 56px when FormBar arrives.
-   Uses --shell-bar (matching FormBar) and the same 150ms reveal delay. */
+/* Reserve the 56px FormBar band while a form route skeleton (or its held
+   ghost) is mounted in the page column so #shell-foot never pops from 0px to
+   56px when FormBar arrives. Uses --shell-bar (matching FormBar) and the same
+   150ms reveal delay. */
 [data-slot="sidebar-inset"]:has(
     [data-slot="main-scroll"]
       [data-slot="page-skeleton"][data-variant="form"]
@@ -1002,10 +1003,96 @@ body[data-has-bulk-bar] {
   animation: skeleton-reveal 150ms cubic-bezier(0.22, 1, 0.36, 1)
     var(--skeleton-delay, 150ms) both;
 }
+[data-slot="sidebar-inset"]:has(
+    [data-slot="main-scroll"]
+      [data-route-phase="holding"]
+      [data-slot="page-skeleton-ghost"][data-variant="form"]
+  )
+  > [data-slot="shell-foot"]:empty {
+  min-height: var(--shell-foot-h);
+  border-top: 1px solid var(--shell-line);
+  background-color: var(--shell-bar);
+}
+[data-slot="sidebar-inset"]:has(
+    [data-slot="main-scroll"]
+      [data-route-phase="exiting"]
+      [data-slot="page-skeleton-ghost"][data-variant="form"]
+  )
+  > [data-slot="shell-foot"]:empty {
+  min-height: var(--shell-foot-h);
+  border-top: 1px solid var(--shell-line);
+  background-color: var(--shell-bar);
+  opacity: 0;
+  transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
 [data-slot="main-scroll"]
-  [data-slot="page-skeleton"][data-variant="form"]
+  :is(
+    [data-slot="page-skeleton"],
+    [data-slot="page-skeleton-ghost"]
+  )[data-variant="form"]
   > [data-slot="form-bar-skeleton"] {
   display: none;
+}
+/* Coordinate a portaled FormBar in #shell-foot with PageFrame's ghost-hold
+   and cross-fade: while page-body is held at opacity 0, keep the reserved
+   56px band seamless for form ghosts and fade FormBar's content in together
+   with page-body on exit (or fade the whole bar when the ghost had no band). */
+[data-slot="sidebar-inset"]:has(
+    [data-slot="main-scroll"]
+      [data-route-phase="holding"]
+      [data-slot="page-skeleton-ghost"][data-variant="form"]
+  )
+  > [data-slot="shell-foot"]
+  > [data-slot="form-bar"] {
+  pointer-events: none;
+}
+[data-slot="sidebar-inset"]:has(
+    [data-slot="main-scroll"]
+      [data-route-phase="holding"]
+      [data-slot="page-skeleton-ghost"][data-variant="form"]
+  )
+  > [data-slot="shell-foot"]
+  > [data-slot="form-bar"]
+  > * {
+  opacity: 0;
+}
+[data-slot="sidebar-inset"]:has(
+    [data-slot="main-scroll"]
+      [data-route-phase="exiting"]
+      [data-slot="page-skeleton-ghost"][data-variant="form"]
+  )
+  > [data-slot="shell-foot"]
+  > [data-slot="form-bar"]
+  > * {
+  opacity: 1;
+  transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-slot="sidebar-inset"]:has(
+    [data-slot="main-scroll"]
+      [data-route-phase="holding"]
+      [data-slot="page-skeleton-ghost"]:not([data-variant="form"])
+  )
+  > [data-slot="shell-foot"]
+  > [data-slot="form-bar"] {
+  opacity: 0;
+  pointer-events: none;
+}
+[data-slot="sidebar-inset"]:has(
+    [data-slot="main-scroll"]
+      [data-route-phase="exiting"]
+      [data-slot="page-skeleton-ghost"]:not([data-variant="form"])
+  )
+  > [data-slot="shell-foot"]
+  > [data-slot="form-bar"] {
+  opacity: 1;
+  transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-slot="sidebar-inset"]:has(
+    [data-slot="main-scroll"] [data-slot="page-body"].animate-page-enter
+  )
+  > [data-slot="shell-foot"]
+  > [data-slot="form-bar"] {
+  animation: skeleton-reveal 120ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* A table's floating BulkBar sits over the end of the page: give the page
@@ -1138,10 +1225,13 @@ body:is([data-has-form-bar], [data-has-bulk-bar])
 }
 [data-cell-wrap="clamp-2"]
   > .cell-line
-  > :not([data-slot="badge"], [data-slot="tag"], [data-slot="row-menu"]) {
-  max-height: 3rem;
+  > :not([data-slot="badge"], [data-slot="tag"], [data-slot="row-menu"], svg) {
+  display: -webkit-box;
   overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow-wrap: anywhere;
+  text-overflow: "...";
 }
 
 /* The dots of cut text take the colour and size of the element that cuts it:
@@ -1180,11 +1270,13 @@ body:is([data-has-form-bar], [data-has-bulk-bar])
 [data-select-mode="true"]
   [data-cell-wrap]
   .cell-line
-  > :not([data-slot="badge"], [data-slot="tag"], [data-slot="row-menu"]) {
+  > :not([data-slot="badge"], [data-slot="tag"], [data-slot="row-menu"], svg) {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   text-overflow: "...";
   white-space: nowrap;
+  -webkit-line-clamp: unset;
   padding-block: 0.25rem;
   margin-block: -0.25rem;
 }

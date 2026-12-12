@@ -222,13 +222,13 @@ export default function LayoutsPage() {
         title="The screens"
         description="Open any screen, resize the window, switch themes, tab through controls, or press ⌘K. Each card links to the pattern page explaining how it is built."
       >
-        <ul className="grid gap-4 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {SCREENS.map((screen) => (
             <li
               key={screen.href}
               // A column whose body takes the spare height, so the href and the
               // "How it’s built" footer sit at the bottom of every card in a row.
-              className="group row-host flex h-full flex-col gap-3 surface p-4"
+              className="group row-host flex h-full min-w-0 flex-col gap-3 surface p-4"
             >
               <RowLink
                 href={screen.href}

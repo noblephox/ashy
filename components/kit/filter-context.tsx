@@ -2,11 +2,7 @@
 
 import { createContext, useContext } from "react"
 
-/**
- * True inside FilterBar's phone filter sheet. MultiSelect closes on each pick
- * there: its list would otherwise cover the sheet's Reset / Done (a short
- * sheet flips it upwards over them).
- */
+/** True inside FilterBar's phone filter sheet. */
 export const FilterSheetContext = createContext(false)
 
 /**

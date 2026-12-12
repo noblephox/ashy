@@ -51,7 +51,7 @@ export function GroupsScreen({ initial: groups }: { initial: AlertGroup[] }) {
     const needle = q.trim().toLowerCase()
     return facet(
       groups.filter((group) =>
-        `${group.name} ${group.policyName} ${group.owner}`
+        `${group.name} ${group.description} ${group.policyName} ${group.owner}`
           .toLowerCase()
           .includes(needle)
       ),

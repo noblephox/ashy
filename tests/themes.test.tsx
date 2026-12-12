@@ -422,4 +422,79 @@ describe("theme and base registry and CSS coverage", () => {
       modeText(LOOKS[0].description, false)
     )
   })
+
+  it("gives all Customize radio groups roving tabindex and arrow-key navigation", () => {
+    render(
+      <ThemeProvider initialTheme={DEFAULT_THEME} initialBase={DEFAULT_BASE}>
+        <TooltipProvider>
+          <ThemeSwitcher />
+        </TooltipProvider>
+      </ThemeProvider>
+    )
+    fireEvent.click(screen.getByRole("button", { name: /^Appearance/ }))
+    fireEvent.click(screen.getByRole("button", { name: /^Customize/ }))
+
+    const groupRadios = (name: string) =>
+      Array.from(
+        screen
+          .getByRole("radiogroup", { name })
+          .querySelectorAll<HTMLButtonElement>('[role="radio"]')
+      )
+
+    for (const name of [
+      "Color mode",
+      "Color theme",
+      "Accent intensity",
+      "Surface base",
+      "Contrast",
+    ]) {
+      const radios = groupRadios(name)
+      expect(
+        radios.filter((r) => r.tabIndex === 0),
+        `${name} has 1 tab stop`
+      ).toHaveLength(1)
+    }
+    // Tint is disabled on Monochrome: 0 tab stops until a color family is chosen.
+    expect(
+      groupRadios("Tint").filter((r) => r.tabIndex === 0)
+    ).toHaveLength(0)
+
+    // Color theme (6-column grid): ArrowRight + ArrowDown
+    const accents = groupRadios("Color theme")
+    accents[0].focus()
+    fireEvent.keyDown(accents[0], { key: "ArrowRight" })
+    expect(document.activeElement).toBe(accents[1])
+    expect(document.documentElement.dataset.theme).toBe(THEMES[1].id)
+    fireEvent.keyDown(accents[1], { key: "ArrowDown" })
+    expect(document.activeElement).toBe(accents[7])
+    expect(document.documentElement.dataset.theme).toBe(THEMES[7].id)
+
+    // Accent intensity (1D strip)
+    const intensities = groupRadios("Accent intensity")
+    intensities[1].focus()
+    fireEvent.keyDown(intensities[1], { key: "ArrowLeft" })
+    expect(document.activeElement).toBe(intensities[0])
+    expect(document.documentElement.dataset.intensity).toBe("soft")
+
+    // Surface base (5-column grid) -> enables Tint
+    const bases = groupRadios("Surface base")
+    bases[0].focus()
+    fireEvent.keyDown(bases[0], { key: "ArrowRight" })
+    expect(document.activeElement).toBe(bases[1])
+    expect(document.documentElement.dataset.base).toBe("stone-haze")
+
+    const tints = groupRadios("Tint")
+    expect(tints.filter((r) => r.tabIndex === 0)).toHaveLength(1)
+    tints[1].focus()
+    fireEvent.keyDown(tints[1], { key: "ArrowRight" })
+    expect(document.activeElement).toBe(tints[2])
+    expect(document.documentElement.dataset.base).toBe("stone-deep")
+
+    // Contrast (7-step strip)
+    const contrasts = groupRadios("Contrast")
+    contrasts[4].focus()
+    fireEvent.keyDown(contrasts[4], { key: "End" })
+    expect(document.activeElement).toBe(contrasts[6])
+    expect(document.documentElement.dataset.contrast).toBe("7")
+  })
 })

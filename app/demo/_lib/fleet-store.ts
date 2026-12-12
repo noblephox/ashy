@@ -1567,11 +1567,20 @@ export function updateGroup(
 export function triggerGroupReEval(
   id: string,
   actor: string
-): AlertGroup | null {
+):
+  | { ok: true; group: AlertGroup }
+  | { ok: false; status: number; detail: string } {
   const store = getStore()
   const group = store.groups.find((g) => g.id === id)
-  if (!group) return null
-  group.status = "active"
+  if (!group) return { ok: false, status: 404, detail: "Group not found." }
+  if (group.status === "expired") {
+    return {
+      ok: false,
+      status: 409,
+      detail: "Expired alert groups cannot be re-evaluated.",
+    }
+  }
+  if (group.status === "evaluating") group.status = "active"
   group.reEvalJob = {
     id: `job-${id}-${Date.now()}`,
     progress: 100,
@@ -1598,7 +1607,7 @@ export function triggerGroupReEval(
     resourceId: group.id,
     summary: `Triggered re-evaluation for ${group.name}`,
   })
-  return group
+  return { ok: true, group }
 }
 
 export function bulkGroupStatus(
@@ -1694,7 +1703,7 @@ export function updatePolicyEntry(
     resourceId: policy.id,
     summary: `Overrode ${entry.checkLabel} on ${policy.name} (${entry.mode})`,
   })
-  return policy
+  return withItsGroups(policy)
 }
 
 export function listChecks(): FleetCheck[] {
@@ -1799,6 +1808,13 @@ export function resetStreamBaseline(
     stream.healthPct = Math.max(stream.healthPct, 90.4)
     stream.errorRate24h = Math.min(stream.errorRate24h, 3.9)
     syncGroupFigures(store.groups, store.streams)
+  }
+  const latestTrend = stream.trend.at(-1)
+  if (latestTrend && latestTrend.errorRate !== stream.errorRate24h) {
+    stream.trend = [
+      ...stream.trend.slice(0, -1),
+      { ...latestTrend, errorRate: stream.errorRate24h },
+    ]
   }
   store.auditLogs.unshift({
     id: `aud-${Date.now()}`,

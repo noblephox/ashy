@@ -150,11 +150,9 @@ function GroupRow({ group }: { group: ReportGroupSummary }) {
       badges={
         <>
           <StatusBadge look={statusOf(GROUP_STATUS_MAP, group.status)} />
-          <span className="contents max-sm:hidden">
-            <Tag mono={group.region !== "ALL"}>
-              {group.region === "ALL" ? "All regions" : group.region}
-            </Tag>
-          </span>
+          <Tag mono={group.region !== "ALL"}>
+            {group.region === "ALL" ? "All regions" : group.region}
+          </Tag>
         </>
       }
       facts={[

@@ -225,9 +225,13 @@ export default function InputsPage() {
             ],
             [
               "Tab",
+              "Leaves CodeEditor and moves focus to the next field.",
+            ],
+            [
+              "⌘+] / Ctrl+]",
               <>
-                In CodeEditor indents; press <code>Esc</code> first to move
-                focus on.
+                In CodeEditor indents; <code>⌘+[</code> / <code>Ctrl+[</code>{" "}
+                outdents.
               </>,
             ],
             [

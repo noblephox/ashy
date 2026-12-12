@@ -220,16 +220,14 @@ export function Section({
         className
       )}
     >
-      {/* Title left, actions right and top-aligned with the title; the
-          actions never wrap under the description at sm and up. Below sm
-          they take their own line and may wrap (never wider than the page). */}
+      {/* Title left, actions right and top-aligned with the title; the title
+          claims 12rem so descriptions never push actions down, while wide
+          actions drop onto their own line instead of overflowing the page. */}
       <div
         data-badge-size="regular"
-        className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 sm:flex-nowrap"
+        className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2"
       >
-        {/* On phones the title claims 12rem before the actions may share its
-            line, so long actions drop below instead of squeezing it. */}
-        <div className="grid min-w-0 flex-[1_1_12rem] gap-0.5 sm:basis-0">
+        <div className="grid min-w-0 flex-[1_1_12rem] gap-0.5">
           {/* A 32px line, the actions' row height: 28px (sm) and 32px
               (default, Segmented) actions both centre on it. */}
           <h2
@@ -245,11 +243,11 @@ export function Section({
           ) : null}
         </div>
         {note && actions ? (
-          <div className="flex min-h-8 max-w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-2 sm:shrink-0">
+          <div className="flex min-h-8 max-w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
             <span className="text-xs leading-8 text-muted-foreground tabular-nums">
               {note}
             </span>
-            <div className="flex min-h-8 max-w-full min-w-0 flex-wrap items-center gap-2 sm:shrink-0">
+            <div className="flex min-h-8 max-w-full min-w-0 flex-wrap items-center gap-2">
               {actions}
             </div>
           </div>
@@ -258,7 +256,7 @@ export function Section({
             {note}
           </span>
         ) : actions ? (
-          <div className="flex min-h-8 max-w-full min-w-0 flex-wrap items-center gap-2 sm:shrink-0">
+          <div className="flex min-h-8 max-w-full min-w-0 flex-wrap items-center gap-2">
             {actions}
           </div>
         ) : null}

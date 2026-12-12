@@ -25,6 +25,7 @@ import {
 } from "@/app/demo/_lib/store"
 import { CopyButton } from "@/components/kit/copy-button"
 import { DateRangeField } from "@/components/kit/date-range-field"
+import { EntityChip } from "@/components/kit/entity-chip"
 import {
   FilterBar,
   FilterField,
@@ -100,6 +101,41 @@ const METADATA_LABELS: Record<string, string> = {
   maintenanceMode: "Maintenance mode",
   verified: "Verified",
   signature: "Signature",
+}
+
+function renderTargetChip(row: AuditEntry) {
+  if (row.action === "item.deleted" || row.action === "rule.deleted") {
+    const def = demoEntities.defs[row.targetKind]
+    return (
+      <EntityChip
+        href=""
+        icon={demoEntities.iconFor(row.targetKind)}
+        mono={"mono" in def && def.mono}
+        muted
+      >
+        {row.targetLabel}
+      </EntityChip>
+    )
+  }
+  if (row.targetKind === "item") {
+    return (
+      <demoEntities.Chip to={{ kind: "item", id: row.targetId }}>
+        {row.targetLabel}
+      </demoEntities.Chip>
+    )
+  }
+  if (row.targetKind === "rule") {
+    return (
+      <demoEntities.Chip to={{ kind: "rule", id: row.targetId }}>
+        {row.targetLabel}
+      </demoEntities.Chip>
+    )
+  }
+  return (
+    <demoEntities.Chip to={{ kind: "settings" }}>
+      {row.targetLabel}
+    </demoEntities.Chip>
+  )
 }
 
 export function ActivityScreen({
@@ -251,20 +287,7 @@ export function ActivityScreen({
         priority: 2,
         width: "fit",
         wrap: "truncate",
-        cell: (row) =>
-          row.targetKind === "item" ? (
-            <demoEntities.Chip to={{ kind: "item", id: row.targetId }}>
-              {row.targetLabel}
-            </demoEntities.Chip>
-          ) : row.targetKind === "rule" ? (
-            <demoEntities.Chip to={{ kind: "rule", id: row.targetId }}>
-              {row.targetLabel}
-            </demoEntities.Chip>
-          ) : (
-            <demoEntities.Chip to={{ kind: "settings" }}>
-              {row.targetLabel}
-            </demoEntities.Chip>
-          ),
+        cell: (row) => renderTargetChip(row),
       },
       {
         id: "actor",
@@ -341,8 +364,8 @@ export function ActivityScreen({
                 <Time iso={row.at} mode="ago" className="shrink-0" />
               </div>
               <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                <span className="truncate">{row.actor}</span>
-                <span className="truncate font-mono">{row.targetLabel}</span>
+                <span className="min-w-0 truncate">{row.actor}</span>
+                {renderTargetChip(row)}
               </div>
             </div>
           )}

@@ -46,7 +46,7 @@ export default function SelectsPage() {
             {
               when: "Two to four options that should all be visible.",
               instead: "RadioGroup",
-              href: "/components/inputs#form-controls",
+              href: "/components/inputs#radio-group",
             },
             {
               when: "Switching a view or a time range.",

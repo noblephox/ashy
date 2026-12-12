@@ -174,13 +174,16 @@ export function AppShell({
           <SidebarTrigger />
           <Separator
             orientation="vertical"
-            className="mr-1 data-vertical:h-4 data-vertical:self-center"
+            className="mr-1 data-vertical:h-4 data-vertical:self-center has-[+[data-slot=shell-actions]]:hidden"
           />
           {breadcrumb ?? (
             <ShellBreadcrumb groups={nav} home={home} labels={crumbs} />
           )}
           {/* Touch: 8px apart, so the icons' 40px hit areas don't overlap. */}
-          <div className="ml-auto flex items-center gap-1 pointer-coarse:gap-2">
+          <div
+            data-slot="shell-actions"
+            className="ml-auto flex items-center gap-1 pointer-coarse:gap-2"
+          >
             {commandPalette ? (
               <CommandPalette
                 nav={nav}

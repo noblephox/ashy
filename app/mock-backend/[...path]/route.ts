@@ -371,14 +371,14 @@ async function handle(
         return NextResponse.json(res.group)
       }
       if (arg1 && arg2 === "reeval" && method === "POST") {
-        const grp = triggerGroupReEval(arg1, actorFromRequest(request))
-        if (!grp) {
+        const res = triggerGroupReEval(arg1, actorFromRequest(request))
+        if (!res.ok) {
           return NextResponse.json(
-            { detail: "Group not found." },
-            { status: 404 }
+            { detail: res.detail },
+            { status: res.status }
           )
         }
-        return NextResponse.json(grp)
+        return NextResponse.json(res.group)
       }
     }
 

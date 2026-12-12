@@ -83,17 +83,24 @@ export function ItemDetailScreen({
   relatedRules?: RoutingRule[]
 }) {
   const router = useRouter()
+  const [prevInitial, setPrevInitial] = useState(initial)
   const [item, setItem] = useState(initial)
+  if (initial !== prevInitial) {
+    setPrevInitial(initial)
+    setItem(initial)
+  }
   const action = useActionBusy()
   const [confirmDelete, setConfirmDelete] = useState(false)
 
   async function togglePause() {
     try {
-      const next = await action.run("pause", () =>
-        item.status === "paused"
+      const next = await action.run("pause", async () => {
+        const updated = await (item.status === "paused"
           ? demoApi.resumeItem(item.id)
-          : demoApi.pauseItem(item.id)
-      )
+          : demoApi.pauseItem(item.id))
+        router.refresh()
+        return updated
+      })
       if (!next) return
       setItem(next)
       toast.add({
@@ -121,9 +128,11 @@ export function ItemDetailScreen({
           title: `Deleted ${item.name}`,
           onUndo: async () => {
             await demoApi.restoreItem(item.id)
+            router.refresh()
             router.push(`/demo/items/${item.id}`)
           },
         })
+        router.refresh()
         router.replace("/demo/items")
       },
       // ConfirmDialog already enforces MIN_ACTION_MS around onConfirm.

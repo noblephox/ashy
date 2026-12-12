@@ -29,7 +29,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { toast } from "@/components/ui/toast"
 import { CHART_TONE, ChartCard } from "@/components/widgets/chart-card"
 import { SeriesChart } from "@/components/widgets/series-chart"
-import { compact, day, decimal, withUnit } from "@/lib/format"
+import { compact, day, decimal, num, withUnit } from "@/lib/format"
 
 type MetricView = "records" | "errorRate" | "latencyMs"
 
@@ -52,7 +52,7 @@ const METRIC_SERIES: Record<
 }
 
 const METRIC_FORMAT: Record<MetricView, (value: number) => string> = {
-  records: (value) => compact(value),
+  records: (value) => num(value),
   errorRate: (value) => `${decimal(value, 2)}%`,
   latencyMs: (value) => withUnit(value, "ms"),
 }

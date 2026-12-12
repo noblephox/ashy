@@ -220,10 +220,18 @@ export function coerceValues(
   return prevValues.filter((v) => v !== "")
 }
 
-/** Flips a rule's operator to its semantic inverse while keeping all values intact. */
-export function negateRule(rule: FilterRule): FilterRule | null {
+/** Flips a rule's operator to its semantic inverse while keeping all values intact.
+ *  When `field` is given, returns `null` if the inverse operator is not allowed by the field. */
+export function negateRule<Row = Record<string, unknown>>(
+  rule: FilterRule,
+  field?: FilterFieldSchema<Row>
+): FilterRule | null {
   const op = getOperator(rule.operator)
   if (!op?.negatesTo) return null
+  if (field) {
+    const allowed = field.operators ?? DEFAULT_OPERATORS_BY_KIND[field.kind]
+    if (!allowed.includes(op.negatesTo)) return null
+  }
   return { ...rule, operator: op.negatesTo }
 }
 
@@ -449,7 +457,7 @@ export function parseFilterRules<Row = Record<string, unknown>>(
   fields?: readonly FilterFieldSchema<Row>[]
 ): FilterRule[] {
   if (!raw || !raw.trim()) return []
-  const allowedFields = fields ? new Set(fields.map((f) => f.id)) : null
+  const fieldById = fields ? new Map(fields.map((f) => [f.id, f])) : null
   const out: FilterRule[] = []
   let seq = 0
 
@@ -465,9 +473,15 @@ export function parseFilterRules<Row = Record<string, unknown>>(
     } catch {
       continue
     }
-    if (allowedFields && !allowedFields.has(field)) continue
+    const schema = fieldById?.get(field)
+    if (fieldById && !schema) continue
     const op = getOperator(opRaw)
     if (!op) continue
+    if (schema) {
+      const allowedOps =
+        schema.operators ?? DEFAULT_OPERATORS_BY_KIND[schema.kind]
+      if (!allowedOps.includes(op.id)) continue
+    }
 
     let values: string[] = []
     if (parts.length >= 3 && parts[2] !== "") {

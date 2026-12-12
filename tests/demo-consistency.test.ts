@@ -15,7 +15,7 @@ import {
   resetFleetStore,
   resetStreamBaseline,
 } from "@/app/demo/_lib/fleet-store"
-import { LEVELS, levelOptions } from "@/app/demo/_lib/levels"
+import { LEVELS, levelOptions, levelRank } from "@/app/demo/_lib/levels"
 import {
   DEMO_NOW,
   getItem,
@@ -66,7 +66,9 @@ describe("demo data agrees with itself", () => {
       .flatMap((g) => getGroupReport(g.id)!.streams)
       .find((s) => s.level === "critical")!
     resetStreamBaseline(critical.id, "Elena Vance")
-    expect(getStreamReport(critical.id)!.level).toBe("warn")
+    const after = getStreamReport(critical.id)!
+    expect(after.level).toBe("warn")
+    expect(after.trend.at(-1)!.errorRate).toBe(after.errorRate24h)
     expectGroupsAgree()
   })
 
@@ -151,6 +153,12 @@ describe("one word for each level", () => {
     expect(
       levelOptions(["danger", "warn", "info", "ok"]).map((o) => o.text)
     ).toEqual(["Critical", "Warning", "Info", "Normal"])
+    expect(levelRank("critical")).toBe(levelRank("danger"))
+    expect(
+      [...(["ok", "pending", "warn", "info", "critical"] as const)].sort(
+        (a, b) => levelRank(a) - levelRank(b)
+      )
+    ).toEqual(["critical", "warn", "info", "ok", "pending"])
   })
 
   it("no demo screen has level words of its own", () => {

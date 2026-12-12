@@ -2,13 +2,18 @@ import { act, renderHook } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 
 const push = vi.fn()
+const replace = vi.fn()
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push, replace: vi.fn(), back: vi.fn() }),
+  useRouter: () => ({ push, replace, back: vi.fn() }),
   usePathname: () => "/edit",
   useSearchParams: () => new URLSearchParams(),
 }))
 
-import { useGuardedPush, useLeaveGuard } from "@/components/kit/leave-guard"
+import {
+  useCloseGuard,
+  useGuardedPush,
+  useLeaveGuard,
+} from "@/components/kit/leave-guard"
 import { useSearchState } from "@/hooks/use-search-state"
 
 describe("guarded navigation from code (C3)", () => {
@@ -27,6 +32,71 @@ describe("guarded navigation from code (C3)", () => {
     rerender({ dirty: false })
     act(() => result.current.go("/nodes"))
     expect(push).toHaveBeenCalledWith("/nodes")
+  })
+
+  it("asks a dirty dialog (useCloseGuard) before navigating via useGuardedPush", () => {
+    window.history.replaceState(null, "", "/demo/rules")
+    push.mockClear()
+    replace.mockClear()
+    const onOpenChange = vi.fn()
+    const { result, rerender } = renderHook(
+      ({ open, dirty }) => ({
+        guard: useCloseGuard({ open, onOpenChange, dirty }),
+        go: useGuardedPush(),
+      }),
+      { initialProps: { open: true, dirty: true } }
+    )
+
+    act(() => result.current.go("/demo/activity"))
+    expect(push).not.toHaveBeenCalled()
+    expect(replace).not.toHaveBeenCalled()
+    expect(result.current.guard.asking).toBe(true)
+
+    act(() => result.current.guard.cancel())
+    expect(result.current.guard.asking).toBe(false)
+    expect(onOpenChange).not.toHaveBeenCalled()
+
+    act(() => result.current.go("/demo/activity"))
+    expect(result.current.guard.asking).toBe(true)
+    act(() => result.current.guard.confirm())
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+    expect(replace).toHaveBeenCalledWith("/demo/activity")
+
+    push.mockClear()
+    replace.mockClear()
+    rerender({ open: true, dirty: false })
+    act(() => result.current.go("/demo/activity"))
+    expect(push).toHaveBeenCalledWith("/demo/activity")
+  })
+
+  it("asks a dirty dialog (useCloseGuard) on Browser Back (popstate)", () => {
+    window.history.replaceState(null, "", "/demo/rules?inspect=rule-002")
+    const goSpy = vi.spyOn(window.history, "go").mockImplementation(() => {})
+    const onOpenChange = vi.fn()
+    const { result, unmount } = renderHook(() =>
+      useCloseGuard({ open: true, onOpenChange, dirty: true })
+    )
+    expect(window.history.state).toMatchObject({ __kitLeaveGuard: true })
+
+    act(() => {
+      window.dispatchEvent(new PopStateEvent("popstate"))
+    })
+    expect(result.current.asking).toBe(true)
+    expect(onOpenChange).not.toHaveBeenCalled()
+
+    act(() => result.current.cancel())
+    expect(result.current.asking).toBe(false)
+
+    act(() => {
+      window.dispatchEvent(new PopStateEvent("popstate"))
+    })
+    expect(result.current.asking).toBe(true)
+    act(() => result.current.confirm())
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+    expect(goSpy).toHaveBeenCalledWith(-2)
+
+    goSpy.mockRestore()
+    unmount()
   })
 })
 

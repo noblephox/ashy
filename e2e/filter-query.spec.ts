@@ -146,6 +146,12 @@ test.describe("desktop", () => {
     await expect(chips(page)).toHaveCount(2)
     await expect(page).not.toHaveURL(/source/)
     await expect(chips(page).nth(1)).toBeFocused()
+    await page.keyboard.press("Backspace")
+    await expect(chips(page)).toHaveCount(1)
+    await expect(chips(page).first()).toBeFocused()
+    await page.keyboard.press("Delete")
+    await expect(chips(page)).toHaveCount(0)
+    await expect(page.locator('[data-slot="filters-add"]')).toBeFocused()
   })
 })
 

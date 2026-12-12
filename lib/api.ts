@@ -256,6 +256,20 @@ export const segment = (value: string) => encodeURIComponent(value)
  */
 export type RequestOptions = RequestInit & { timeoutMs?: number }
 
+const writeListeners = new Set<() => void>()
+
+/**
+ * Subscribe to successful browser-side API writes (`POST`, `PATCH`, `PUT`,
+ * `DELETE`). Used by `NavTrailRecorder` to invalidate stale Router Cache
+ * entries after a mutation so returning to a list shows fresh data.
+ */
+export function onApiWrite(listener: () => void): () => void {
+  writeListeners.add(listener)
+  return () => {
+    writeListeners.delete(listener)
+  }
+}
+
 /**
  * Like `request`, but returns the raw `Response` without parsing JSON — for
  * CSV exports, binary downloads, or streaming responses. Still applies the
@@ -298,6 +312,10 @@ export async function requestRaw(
     throw write && NO_ANSWER.has(response.status)
       ? unknownOutcome(error)
       : error
+  }
+
+  if (write) {
+    for (const listener of writeListeners) listener()
   }
 
   return response

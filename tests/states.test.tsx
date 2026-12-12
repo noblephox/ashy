@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import {
   ErrorState,
   PageSkeleton,
+  SkeletonFilters,
   SkeletonTable,
 } from "@/components/kit/states"
 
@@ -73,5 +74,26 @@ describe("route skeletons", () => {
     const rows = container.querySelectorAll('[data-slot="skeleton-phone-row"]')
     expect(rows).toHaveLength(2)
     expect(rows[0].children).toHaveLength(2)
+  })
+
+  it("SkeletonFilters draws the requested pill count and reserves Reset's desktop lane", () => {
+    const { container } = render(<PageSkeleton filters={6} rows={2} delay={0} />)
+    const bar = container.querySelector('[data-slot="skeleton-filters"]')!
+    expect(bar).not.toBeNull()
+    expect(bar.className).toContain("pr-22")
+    expect(
+      container.querySelectorAll('[data-slot="skeleton-filter-pill"]')
+    ).toHaveLength(6)
+  })
+
+  it("SkeletonFilters supports search-only (pills={0}) and reset={false}", () => {
+    const { container } = render(<SkeletonFilters pills={0} reset={false} />)
+    const bar = container.querySelector('[data-slot="skeleton-filters"]')!
+    expect(bar.className).not.toContain("pr-22")
+    expect(
+      container.querySelectorAll('[data-slot="skeleton-filter-pill"]')
+    ).toHaveLength(0)
+    // Only the search box skeleton is rendered when pills is 0.
+    expect(bar.children).toHaveLength(1)
   })
 })

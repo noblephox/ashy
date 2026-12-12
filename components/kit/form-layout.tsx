@@ -1,7 +1,10 @@
 import { Undo2Icon } from "lucide-react"
 
 import { focusField } from "@/components/kit/form-bar"
-import type { FormState } from "@/components/kit/form-state"
+import {
+  FormFieldCheckScope,
+  type FormState,
+} from "@/components/kit/form-state"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
@@ -223,7 +226,7 @@ export function FieldNote({
 
 /** What a control under a FormField is: the element its id names, or the first focusable one inside it. */
 const CONTROL =
-  "input:not([type=hidden]):not([aria-hidden=true]),textarea,select,[contenteditable=true],[role=switch],[role=combobox],button:not([data-slot=field-undo])"
+  "input:not([type=hidden]):not([aria-hidden=true]),textarea,select,[contenteditable=true],[role=switch],[role=checkbox],[role=combobox],button:not([data-slot=field-undo])"
 
 /**
  * Points the field's control at its note line (`aria-describedby`), so a
@@ -234,9 +237,12 @@ function describeControl(field: HTMLElement | null, id: string, noteId: string |
   if (!field) return
   const named = field.querySelector<HTMLElement>(`[id="${id.replace(/["\\]/g, "\\$&")}"]`)
   const control =
-    named && named.matches(CONTROL)
-      ? named
-      : ((named ?? field).querySelector<HTMLElement>(CONTROL) ?? named)
+    (named &&
+      (named.matches(CONTROL)
+        ? named
+        : named.querySelector<HTMLElement>(CONTROL))) ??
+    field.querySelector<HTMLElement>(CONTROL) ??
+    (named?.getAttribute("aria-hidden") === "true" ? null : named)
   if (!control) return
   const own = `${id}-note`
   const tokens = (control.getAttribute("aria-describedby") ?? "")
@@ -324,13 +330,21 @@ export function FormField<T extends object, K extends keyof T & string>({
       hint={hint}
     />
   )
-  const control = children({
-    id,
-    labelId,
-    value: form.draft[name],
-    onChange: (value) => form.set(name, value),
-    invalid: error ? true : undefined,
-  })
+  const control = (
+    <FormFieldCheckScope
+      key={form.resetSeq}
+      registerCheck={form.registerCheck}
+      name={name}
+    >
+      {children({
+        id,
+        labelId,
+        value: form.draft[name],
+        onChange: (value) => form.set(name, value),
+        invalid: error ? true : undefined,
+      })}
+    </FormFieldCheckScope>
+  )
   return layout === "switch" ? (
     <Field
       ref={describe}

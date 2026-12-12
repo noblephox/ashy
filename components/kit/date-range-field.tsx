@@ -176,7 +176,7 @@ export function DateRangeField({
   const committedRange = useMemo<DateRange | undefined>(() => {
     const from = parseDay(activeValue.from)
     if (!from) return undefined
-    const to = parseDay(activeValue.to) ?? from
+    const to = parseDay(activeValue.to)
     return { from, to }
   }, [activeValue.from, activeValue.to])
 
@@ -254,10 +254,13 @@ export function DateRangeField({
     return isValidSpan(draft.from, end)
   })()
 
+  const incomplete = Boolean(committedRange?.from && !committedRange?.to)
   const display = activeValue.from
-    ? dayRange(activeValue.from, activeValue.to)
+    ? activeValue.to
+      ? dayRange(activeValue.from, activeValue.to)
+      : `${dayRange(activeValue.from, activeValue.from)} – ...`
     : ""
-  const hasValue = Boolean(committedRange?.from)
+  const hasValue = Boolean(committedRange?.from && committedRange?.to)
   const cap = dateFieldCap(
     Math.max(2 * longestDayLength() + " – ".length, placeholder.length)
   )
@@ -315,14 +318,19 @@ export function DateRangeField({
         aria-hidden="true"
       />
       {field ? (
-        <span className="min-w-0 flex-1 truncate text-left">
+        <span
+          className={cn(
+            "min-w-0 flex-1 truncate text-left",
+            incomplete && "text-muted-foreground"
+          )}
+        >
           {display || field.label}
         </span>
       ) : (
         <span
           className={cn(
             "min-w-0 truncate text-left",
-            !display && "text-muted-foreground"
+            (!display || incomplete) && "text-muted-foreground"
           )}
         >
           {display || placeholder}
@@ -350,7 +358,7 @@ export function DateRangeField({
         if (next) {
           setOpenSeq((seq) => seq + 1)
           setDraft(committedRange)
-          setPickingEnd(false)
+          setPickingEnd(Boolean(committedRange?.from && !committedRange?.to))
           const pad = formBarPadding()
           setCollisionPadding((prev) =>
             prev.bottom === pad.bottom ? prev : pad

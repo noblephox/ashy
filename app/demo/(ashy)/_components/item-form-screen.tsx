@@ -92,7 +92,11 @@ const FIELDS: FormSpec<ItemDraft> = {
   owner: { label: "Owner" },
   tags: { label: "Tags" },
   description: { label: "Description" },
-  webhookSecret: { label: "Webhook secret", show: () => "hidden" },
+  webhookSecret: {
+    label: "Webhook secret",
+    show: (value, role) =>
+      value ? (role === "to" ? "new secret" : "current") : "empty",
+  },
   concurrency: {
     label: "Concurrency",
     show: (value) => (value === null ? "empty" : plural(value, "worker")),

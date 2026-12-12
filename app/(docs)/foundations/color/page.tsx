@@ -11,6 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { readTokens, type Token } from "@/components/docs/tokens"
+import { DEFAULT_THEME } from "@/lib/themes"
 
 export const metadata: Metadata = { title: "Color" }
 
@@ -114,12 +115,26 @@ function TokenRow({ token }: { token: Token }) {
         </code>
       </TableCell>
       <TableCell>
-        <Swatch value={token.light} label={`${token.name} light`} />
+        {/* Scoped .light container so light tokens resolve to light-mode values
+            and sit on the default light background even when the page is dark. */}
+        <div
+          className="light rounded-md bg-background p-0.5"
+          data-theme={DEFAULT_THEME}
+        >
+          <Swatch
+            value={token.light}
+            label={`${token.name} light`}
+            className="h-5 rounded-sm"
+          />
+        </div>
       </TableCell>
       <TableCell>
-        {/* Scoped .dark container so the dark swatch sits on the active theme’s
+        {/* Scoped .dark container so the dark swatch sits on the default
             dark background token rather than a hard-coded color. */}
-        <div className="dark rounded-md bg-background p-0.5">
+        <div
+          className="dark rounded-md bg-background p-0.5"
+          data-theme={DEFAULT_THEME}
+        >
           <Swatch
             value={token.dark}
             label={`${token.name} dark`}

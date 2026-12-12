@@ -16,7 +16,12 @@ import type {
   DayHealthCell,
   ReportStream,
 } from "@/app/demo/_lib/fleet-types"
-import { LEVELS, healthClass, healthTone } from "@/app/demo/_lib/levels"
+import {
+  LEVELS,
+  healthClass,
+  healthTone,
+  levelRank,
+} from "@/app/demo/_lib/levels"
 import { DEMO_NOW } from "@/app/demo/_lib/store"
 import { BulkButton, tableHome } from "@/components/kit/bulk-bar"
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
@@ -247,6 +252,7 @@ const STREAM_COLUMNS: Columns<ReportStream> = [
   {
     accessorKey: "level",
     header: "Level",
+    sortFn: (a, b) => levelRank(a.original.level) - levelRank(b.original.level),
     meta: {
       width: "fit",
       priority: 1,
@@ -293,7 +299,7 @@ const STREAM_COLUMNS: Columns<ReportStream> = [
     meta: {
       width: "w-28",
       align: "end",
-      priority: 2,
+      priority: 3,
     },
     cell: ({ row }) => <BigNumber value={row.original.records24h} />,
   },
@@ -303,7 +309,7 @@ const STREAM_COLUMNS: Columns<ReportStream> = [
     meta: {
       width: "w-24",
       align: "end",
-      priority: 2,
+      priority: 1,
     },
     cell: ({ row }) => `${decimal(row.original.errorRate24h, 2)}%`,
   },
@@ -317,6 +323,17 @@ const STREAM_COLUMNS: Columns<ReportStream> = [
     },
     cell: ({ row }) => withUnit(row.original.p95Ms, "ms"),
   },
+]
+
+const STREAM_SORT_OPTIONS = [
+  { value: "none", label: "Default" },
+  { value: "healthPct", label: "Health (low)" },
+  { value: "-healthPct", label: "Health (high)" },
+  { value: "-errorRate24h", label: "Errors (high)" },
+  { value: "-records24h", label: "Records (high)" },
+  { value: "-p95Ms", label: "p95 (high)" },
+  { value: "level", label: "Level" },
+  { value: "service", label: "Stream (A–Z)" },
 ]
 
 export function ReportGroupScreen({ report }: { report: GroupReportPayload }) {
@@ -398,6 +415,7 @@ export function ReportGroupScreen({ report }: { report: GroupReportPayload }) {
           data={streams}
           getRowId={streamRowId}
           urlState
+          sortOptions={STREAM_SORT_OPTIONS}
           rowHref={streamRowHref}
           rowLabel={streamRowLabel}
           columnsKey="demo-fleet-report-streams"

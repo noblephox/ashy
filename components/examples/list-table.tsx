@@ -24,23 +24,13 @@ const JOB_STATES = defineStatuses({
   running: { tone: "info", label: "running", busy: true },
 })
 
-const PAGES: Record<string, { items: Job[]; next: string | null }> = {
-  first: {
-    next: "c2",
-    items: [
-      { id: "j7", name: "nightly-backup", state: "running", started: "2026-11-18T10:02:00Z", seconds: 1080 },
-      { id: "j6", name: "catalogue-sync", state: "failed", started: "2026-11-18T09:30:00Z", seconds: 252 },
-      { id: "j5", name: "invoice-export", state: "done", started: "2026-11-18T09:00:00Z", seconds: 75 },
-    ],
-  },
-  c2: {
-    next: null,
-    items: [
-      { id: "j4", name: "cleanup", state: "done", started: "2026-11-18T08:00:00Z", seconds: 31 },
-      { id: "j3", name: "nightly-backup", state: "done", started: "2026-11-17T10:00:00Z", seconds: 1140 },
-    ],
-  },
-}
+const JOBS: Job[] = [
+  { id: "j7", name: "nightly-backup", state: "running", started: "2026-11-18T10:02:00Z", seconds: 1080 },
+  { id: "j6", name: "catalogue-sync", state: "failed", started: "2026-11-18T09:30:00Z", seconds: 252 },
+  { id: "j5", name: "invoice-export", state: "done", started: "2026-11-18T09:00:00Z", seconds: 75 },
+  { id: "j4", name: "cleanup", state: "done", started: "2026-11-18T08:00:00Z", seconds: 31 },
+  { id: "j3", name: "nightly-backup", state: "done", started: "2026-11-17T10:00:00Z", seconds: 1140 },
+]
 
 const columns: ListColumn<Job>[] = [
   { id: "name", header: "Job", cell: (job) => <span className="font-mono text-xs">{job.name}</span> },
@@ -52,7 +42,11 @@ const columns: ListColumn<Job>[] = [
 export function ListTableExample() {
   const [sort, setSort] = useState("-started")
   const pager = useCursorPager(sort)
-  const page = PAGES[pager.cursor ?? "first"]
+  const ordered = sort === "started" ? [...JOBS].reverse() : JOBS
+  const page =
+    pager.cursor === "c2"
+      ? { items: ordered.slice(3), next: null }
+      : { items: ordered.slice(0, 3), next: "c2" }
   return (
     <ListTable
       label="Jobs"

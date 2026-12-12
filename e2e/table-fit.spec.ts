@@ -120,3 +120,27 @@ test("cut text says itself in full to the pointer, through the row's link", asyn
   await page.mouse.move(5, 5)
   await expect(page.locator("[data-cut-title]")).toHaveCount(0)
 })
+
+test("/demo/activity Target column fits its EntityChip labels", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/demo/activity", { waitUntil: "networkidle" })
+  const target = await page.evaluate(() => {
+    const th = document.querySelector('th[data-col-id="target"]')
+    const cuts = [
+      ...document.querySelectorAll(
+        'td[data-col-id="target"] [data-slot="entity-chip"] [data-slot="cut-text"]'
+      ),
+    ]
+    return {
+      thWidth: th ? Math.round(th.getBoundingClientRect().width) : 0,
+      count: cuts.length,
+      zeroWidth: cuts.filter((el) => el.getBoundingClientRect().width < 20)
+        .length,
+    }
+  })
+  expect(target.count).toBeGreaterThan(0)
+  expect(target.thWidth).toBeGreaterThan(100)
+  expect(target.zeroWidth).toBe(0)
+})
