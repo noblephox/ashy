@@ -698,9 +698,7 @@ export function SystemScreen({
           >
             <DonutChart
               totalLabel="Events"
-              summary={`The newest engine events by level: ${levelParts
-                .map((level) => `${level.label} ${num(level.value)}`)
-                .join(", ")}.`}
+              summary="The newest engine events by level."
               parts={levelParts}
             />
           </ChartCard>
@@ -726,7 +724,8 @@ export function SystemScreen({
 
             {eventsError ? (
               <ErrorState
-                title="Could not load engine events"
+                what="engine events"
+                stale={eventsData.items.length > 0}
                 message={eventsError}
                 retrying={eventsLoading}
                 onRetry={() => loadEvents()}
@@ -829,7 +828,8 @@ export function SystemScreen({
 
             {auditError ? (
               <ErrorState
-                title="Could not load operator audit log"
+                what="operator audit log"
+                stale={auditData.items.length > 0}
                 message={auditError}
                 retrying={auditLoading}
                 onRetry={() => loadAudit()}

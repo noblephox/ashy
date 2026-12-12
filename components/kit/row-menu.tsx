@@ -283,11 +283,11 @@ export function RowMenu({
             size={size}
             aria-label={label}
             data-slot="row-menu"
-            // Phones: a 44px hit slop around the button, so a near miss
-            // opens the menu, not the row link under it.
+            // Touch: Button's 40px hit area, so a near miss opens the
+            // menu, not the row link under it.
             className={cn(
               variant === "ghost" && "text-muted-foreground",
-              "in-data-[slot=table-cell]:-mr-1.5 max-sm:relative max-sm:after:absolute max-sm:after:-inset-2 max-sm:after:content-['']",
+              "in-data-[slot=table-cell]:-mr-1.5",
               className
             )}
           />

@@ -95,6 +95,18 @@ export function percent(ratio: Maybe<number>, places = 1): string {
   return `${decimal(ratio * 100, places)}%`
 }
 
+/**
+ * A part's share of a whole in whole percent: 0.42 → "42%". A part that is
+ * there but rounds to nothing reads "<1%", never "0%" (and one just short of
+ * the whole ">99%", never "100%").
+ */
+export function share(ratio: Maybe<number>): string {
+  if (missing(ratio) || !Number.isFinite(ratio)) return DASH
+  if (ratio > 0 && ratio < 0.005) return "<1%"
+  if (ratio < 1 && ratio >= 0.995) return ">99%"
+  return percent(ratio, 0)
+}
+
 /** 0.123 → "0.12×": a ratio read as "times the usual". */
 export function ratio(value: Maybe<number>, places = 2): string {
   if (missing(value)) return DASH
@@ -102,10 +114,27 @@ export function ratio(value: Maybe<number>, places = 2): string {
   return `${decimal(value, places)}×`
 }
 
-/** 1 234 567 → "1.2M". For stat cells whose exact figure is in a tooltip. */
-export function compact(value: Maybe<number>): string {
+/** From here up a number a reader sees is compact ("1.2M"); below, full digits. */
+export const COMPACT_FROM = 1_000_000
+
+/** Whether `compact` abbreviates this value (so its exact form belongs on hover). */
+export function isCompacted(value: Maybe<number>): value is number {
+  return (
+    !missing(value) && Number.isFinite(value) && Math.abs(value) >= COMPACT_FROM
+  )
+}
+
+/**
+ * The one way a reader sees a big number, anywhere outside an input (tables,
+ * KPIs, strips, charts, phone lines): from 1,000,000 up compact, "1.2M",
+ * "143M", "4.5B"; below, full digits with separators, "999,999", "12,000".
+ * When it abbreviates, put the exact number (`num`) on hover and in the
+ * accessible name: `<BigNumber>` (components/kit/stat) does both.
+ */
+export function compact(value: Maybe<number>, maxPlaces = 2): string {
   if (missing(value)) return DASH
   if (!Number.isFinite(value)) return infinity(value)
+  if (!isCompacted(value)) return num(value, maxPlaces)
   return formatNumber(value, {
     notation: "compact",
     maximumFractionDigits: 1,
@@ -322,24 +351,39 @@ export function fullStamp(
   )
 }
 
-/** "18 Oct–16 Nov" (UTC; one day: "3 Nov"). Missing ends → "—". */
+/**
+ * The kit's one range of days (UTC), day first and compact; the ends may come
+ * in either order. The year shows where `day` would show it (not `now`'s, or
+ * no `now`): "10–18 Nov", "28 Oct – 04 Nov", "28 Dec 2026 – 04 Jan 2027".
+ * One day, or no end: that day ("03 Nov"). No start → "—".
+ */
 export function dayRange(
   from: Maybe<string>,
   to: Maybe<string>,
   now?: Maybe<string | number>
 ): string {
-  if (!parse(from) || !parse(to)) return DASH
-  const a = day(from, now)
-  const b = day(to, now)
-  return a === b ? a : `${a}–${b}`
+  const a = parse(from)
+  const b = parse(to)
+  if (!a) return DASH
+  if (!b || day(from, now) === day(to, now)) return day(from, now)
+  const [start, end, startIso, endIso] =
+    a <= b ? [a, b, from, to] : [b, a, to, from]
+  if (start.getUTCFullYear() !== end.getUTCFullYear())
+    return `${day(startIso, now)} – ${day(endIso, now)}`
+  if (start.getUTCMonth() !== end.getUTCMonth())
+    return `${day(startIso, endIso)} – ${day(endIso, now)}`
+  return `${pad(start.getUTCDate())}–${day(endIso, now)}`
 }
 
 /**
  * "just now", "4m ago", "2h ago", "3d ago", "in 12m": the same unit letters
  * as `dur` ("4m 12s"), so a page has one way to write a span of time.
  * "never" when missing; "—" when `now` is missing or unparseable (useNow:
- * null until the page has a clock).
+ * null until the page has a clock). From `AGO_MAX_DAYS` away it is the date
+ * instead (`day`): "03 Nov", "01 Jan 1999".
  */
+export const AGO_MAX_DAYS = 30
+
 export function ago(iso: Maybe<string>, now: Maybe<string | number>): string {
   const date = parse(iso)
   if (!date) return "never"
@@ -349,6 +393,9 @@ export function ago(iso: Maybe<string>, now: Maybe<string | number>): string {
   const future = seconds < 0
   const s = Math.abs(seconds)
   if (s < 30) return "just now"
+  // Past AGO_MAX_DAYS a count of days reads worse than the date it stands
+  // for ("10201d ago"): show the day ("03 Nov", with the year when not now's).
+  if (s >= AGO_MAX_DAYS * 86400) return day(iso, now)
   const text =
     s < 3600
       ? `${Math.max(1, Math.round(s / 60))}m`

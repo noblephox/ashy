@@ -11,8 +11,9 @@ import { cn } from "cn"
 export const SEGMENTED_TRACK =
   "isolate supports-[animation-timeline:scroll()]:scroll-fade-x [--scroll-fade-reveal:--spacing(6)] inline-flex h-8 w-fit max-w-full shrink-0 items-center gap-0.5 overflow-x-auto rounded-lg bg-segment-track p-[3px] text-muted-foreground no-scrollbar pointer-coarse:h-10 in-data-[slot=field]:max-sm:h-10 in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base"
 
+// Touch: a 36px item gets a 40px hit area (`touch-hit`), as tall as the track.
 export const SEGMENTED_ITEM =
-  "relative inline-flex h-6.5 shrink-0 items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium whitespace-nowrap transition-colors duration-100 outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50 pointer-coarse:h-9 in-data-[slot=field]:max-sm:h-9 in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base [&_svg]:size-4 [&_svg]:shrink-0"
+  "touch-hit relative inline-flex h-6.5 shrink-0 items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium whitespace-nowrap transition-colors duration-100 outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50 pointer-coarse:h-9 in-data-[slot=field]:max-sm:h-9 in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base [&_svg]:size-4 [&_svg]:shrink-0"
 
 /** The raised pill of the selected item: a plain fill, one step brighter than
  *  a hovered item's, no edge. */

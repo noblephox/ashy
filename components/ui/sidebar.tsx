@@ -605,7 +605,10 @@ function SidebarMenu({ className, ...props }: React.ComponentProps<"ul">) {
     <ul
       data-slot="sidebar-menu"
       data-sidebar="menu"
-      className={cn("flex w-full min-w-0 flex-col gap-0.5", className)}
+      className={cn(
+        "flex w-full min-w-0 flex-col gap-0.5 pointer-coarse:gap-2",
+        className
+      )}
       {...props}
     />
   )
@@ -623,9 +626,11 @@ function SidebarMenuItem({ className, ...props }: React.ComponentProps<"li">) {
 }
 
 // Hover is half the current page's fill, so pointing at a link never looks
-// like a second current page.
+// like a second current page. Touch: a 40px hit area (`touch-hit`; nothing
+// clips it, the label truncates itself) and 8px between the rows, so two
+// never overlap.
 const sidebarMenuButtonVariants = cva(
-  "peer/menu-button group/menu-button flex w-full items-center gap-2 overflow-hidden rounded-lg p-2 text-left text-sm font-normal whitespace-nowrap text-sidebar-foreground/75 ring-sidebar-ring outline-hidden transition-[width,height,padding,color,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-has-data-[sidebar=menu-badge]/menu-item:pr-8 group-data-[collapsible=icon]:pr-2 group-data-[collapsible=icon]:group-has-data-[sidebar=menu-action]/menu-item:pr-2 group-data-[collapsible=icon]:group-has-data-[sidebar=menu-badge]/menu-item:pr-2 not-data-active:hover:bg-sidebar-accent/50 not-data-active:hover:text-sidebar-foreground/90 focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-open:hover:bg-sidebar-accent data-open:hover:text-sidebar-accent-foreground data-active:bg-card data-active:font-medium data-active:text-sidebar-accent-foreground data-active:shadow-control data-active:not-focus-visible:ring-1 data-active:not-focus-visible:ring-border/70 dark:data-active:bg-sidebar-accent dark:data-active:shadow-none dark:data-active:not-focus-visible:ring-0 [&_svg]:size-4 [&_svg]:shrink-0 [&>span:not(.sr-only)]:truncate [&>span:not(.sr-only)]:whitespace-nowrap group-data-[collapsible=icon]:[&>span:not(.sr-only)]:text-clip!",
+  "peer/menu-button group/menu-button touch-hit relative flex w-full items-center gap-2 overflow-hidden rounded-lg p-2 text-left text-sm font-normal whitespace-nowrap text-sidebar-foreground/75 ring-sidebar-ring outline-hidden transition-[width,height,padding,color,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-has-data-[sidebar=menu-badge]/menu-item:pr-8 group-data-[collapsible=icon]:pr-2 group-data-[collapsible=icon]:group-has-data-[sidebar=menu-action]/menu-item:pr-2 group-data-[collapsible=icon]:group-has-data-[sidebar=menu-badge]/menu-item:pr-2 not-data-active:hover:bg-sidebar-accent/50 not-data-active:hover:text-sidebar-foreground/90 focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 pointer-coarse:overflow-visible data-open:hover:bg-sidebar-accent data-open:hover:text-sidebar-accent-foreground data-active:bg-card data-active:font-medium data-active:text-sidebar-accent-foreground data-active:shadow-control data-active:not-focus-visible:ring-1 data-active:not-focus-visible:ring-border/70 dark:data-active:bg-sidebar-accent dark:data-active:shadow-none dark:data-active:not-focus-visible:ring-0 [&_svg]:size-4 [&_svg]:shrink-0 [&>span:not(.sr-only)]:truncate [&>span:not(.sr-only)]:whitespace-nowrap group-data-[collapsible=icon]:[&>span:not(.sr-only)]:text-clip!",
   {
     variants: {
       variant: {
@@ -786,7 +791,7 @@ function SidebarMenuSub({ className, ...props }: React.ComponentProps<"ul">) {
       data-slot="sidebar-menu-sub"
       data-sidebar="menu-sub"
       className={cn(
-        "mx-3.5 flex min-w-0 translate-x-px flex-col gap-1 border-l border-sidebar-border px-2.5 py-0.5 group-data-[collapsible=icon]:hidden",
+        "mx-3.5 flex min-w-0 translate-x-px flex-col gap-1 border-l border-sidebar-border px-2.5 py-0.5 group-data-[collapsible=icon]:hidden pointer-coarse:gap-3",
         className
       )}
       {...props}
@@ -824,7 +829,7 @@ function SidebarMenuSubButton({
     props: mergeProps<"a">(
       {
         className: cn(
-          "flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-lg px-2 font-normal text-sidebar-foreground/75 ring-sidebar-ring outline-hidden group-data-[collapsible=icon]:hidden not-data-active:hover:bg-sidebar-accent/50 not-data-active:hover:text-sidebar-foreground/90 focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[size=md]:text-sm data-[size=sm]:text-xs data-active:bg-card data-active:font-medium data-active:text-sidebar-accent-foreground data-active:shadow-control data-active:not-focus-visible:ring-1 data-active:not-focus-visible:ring-border/70 dark:data-active:bg-sidebar-accent dark:data-active:shadow-none dark:data-active:not-focus-visible:ring-0 [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-sidebar-accent-foreground",
+          "touch-hit relative flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-lg px-2 font-normal text-sidebar-foreground/75 ring-sidebar-ring outline-hidden group-data-[collapsible=icon]:hidden not-data-active:hover:bg-sidebar-accent/50 not-data-active:hover:text-sidebar-foreground/90 focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[size=md]:text-sm data-[size=sm]:text-xs pointer-coarse:overflow-visible data-active:bg-card data-active:font-medium data-active:text-sidebar-accent-foreground data-active:shadow-control data-active:not-focus-visible:ring-1 data-active:not-focus-visible:ring-border/70 dark:data-active:bg-sidebar-accent dark:data-active:shadow-none dark:data-active:not-focus-visible:ring-0 [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-sidebar-accent-foreground",
           className
         ),
       },

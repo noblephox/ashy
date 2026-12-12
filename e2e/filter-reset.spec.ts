@@ -47,10 +47,10 @@ test("no filter set: no Reset; one set: Reset at the strip's right end, content 
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto("/demo/executions", { waitUntil: "networkidle" })
+  await page.goto("/demo/items", { waitUntil: "networkidle" })
   await expect(reset(page)).toHaveCount(0)
 
-  await page.goto("/demo/executions?level=critical", { waitUntil: "networkidle" })
+  await page.goto("/demo/items?status=failed", { waitUntil: "networkidle" })
   await expect(reset(page)).toBeVisible()
   await expect(reset(page)).toHaveAccessibleName("Reset filters")
   const at = await geometry(page)
@@ -66,7 +66,7 @@ test("no filter set: no Reset; one set: Reset at the strip's right end, content 
   await expect(reset(page)).toHaveCount(0)
   // Focus stays with the filters, but the search box is not opened for typing.
   await expect(page.locator('[data-slot="filter-bar"]')).toBeFocused()
-  await expect(page).not.toHaveURL(/level=/)
+  await expect(page).not.toHaveURL(/status=/)
 })
 
 for (const width of [760, 900, 1024, 1180]) {
@@ -75,7 +75,7 @@ for (const width of [760, 900, 1024, 1180]) {
   }) => {
     await page.setViewportSize({ width, height: 900 })
     await page.goto(
-      "/demo/executions?level=critical,warning&region=eu-west&source=schedule&unjudged=1",
+      "/demo/items?status=failed,degraded&category=billing,sync&owner=Elena%20Vance,Marcus%20Chen&tags=canary&attention=1",
       { waitUntil: "networkidle" }
     )
     await expect(reset(page)).toBeVisible()

@@ -22,42 +22,47 @@
 /* ── Contrast (data-contrast: 1..7, 5 standard) ──────────────────────────
    The canvas lightness, the same for every base: a base sets only hue and
    tint, so switching family never changes how bright the page is. Even
-   steps (dark 0.0175). Set as inherited --contrast-* values so nested
-   previews follow the page. */
-:root {
-  --contrast-light: 0.96;
-  --card-light: 0.99;
-  --contrast-dark: 0.155;
+   steps (light ~0.0085, dark 0.015). Set as inherited --contrast-* values
+   so nested previews follow the page.
+   Light is "paper": the card (the work plane) sits a notch under white
+   (0.975 at 5) and moves less than the canvas, so low steps get a calmer
+   frame without a dingy card and high steps stay crisp. Dark is "graphite":
+   canvas 0.18 at 5 (GitHub dark / Grafana), never a near-black hole. */
+:root,
+[data-contrast="5"] {
+  --contrast-light: 0.95;
+  --card-light: 0.975;
+  --contrast-dark: 0.18;
 }
 [data-contrast="1"] {
-  --contrast-light: 0.918;
-  --card-light: 0.974;
-  --contrast-dark: 0.225;
+  --contrast-light: 0.915;
+  --card-light: 0.969;
+  --contrast-dark: 0.24;
 }
 [data-contrast="2"] {
-  --contrast-light: 0.928;
-  --card-light: 0.979;
-  --contrast-dark: 0.2075;
+  --contrast-light: 0.924;
+  --card-light: 0.971;
+  --contrast-dark: 0.225;
 }
 [data-contrast="3"] {
-  --contrast-light: 0.938;
-  --card-light: 0.983;
-  --contrast-dark: 0.19;
+  --contrast-light: 0.933;
+  --card-light: 0.972;
+  --contrast-dark: 0.21;
 }
 [data-contrast="4"] {
-  --contrast-light: 0.949;
-  --card-light: 0.986;
-  --contrast-dark: 0.1725;
+  --contrast-light: 0.941;
+  --card-light: 0.973;
+  --contrast-dark: 0.195;
 }
 [data-contrast="6"] {
-  --contrast-light: 0.968;
-  --card-light: 0.993;
-  --contrast-dark: 0.1375;
+  --contrast-light: 0.958;
+  --card-light: 0.979;
+  --contrast-dark: 0.165;
 }
 [data-contrast="7"] {
-  --contrast-light: 0.975;
-  --card-light: 0.995;
-  --contrast-dark: 0.12;
+  --contrast-light: 0.966;
+  --card-light: 0.983;
+  --contrast-dark: 0.15;
 }
 
 /* ── Base parameters (default: mono — no tint) ───────────────────────────── */
@@ -76,7 +81,7 @@
   --base-h: 0;
   --base-w: 1;
   --base-t: 0;
-  --destructive: oklch(0.69 0.175 22);
+  --destructive: oklch(0.665 0.15 22);
 }
 
 [data-base="mono"] {
@@ -194,15 +199,16 @@
     var(--base-l) calc(0.012 * var(--base-t) * var(--base-w)) var(--base-h)
   );
   --foreground: oklch(
-    0.205 calc(0.012 * var(--base-t) * var(--base-w)) var(--base-h)
+    0.235 calc(0.012 * var(--base-t) * var(--base-w)) var(--base-h)
   );
   --card: oklch(
     var(--card-l) calc(0.0042 * var(--base-t) * var(--base-w)) var(--base-h)
   );
   --card-foreground: var(--foreground);
+  /* Popups stay the brightest plane, clearly over the paper card. */
   --popover: oklch(
-    calc(var(--card-l) + 0.004) calc(0.003 * var(--base-t) * var(--base-w))
-      var(--base-h)
+    min(calc(var(--card-l) + 0.018), 0.997)
+      calc(0.003 * var(--base-t) * var(--base-w)) var(--base-h)
   );
   --popover-foreground: var(--foreground);
   --secondary: oklch(
@@ -215,8 +221,16 @@
       var(--base-h)
   );
   --muted-foreground: oklch(
-    0.45 calc(0.014 * var(--base-t) * var(--base-w)) var(--base-h)
+    0.465 calc(0.014 * var(--base-t) * var(--base-w)) var(--base-h)
   );
+  /* Placeholder: a step under muted text, so an empty field never reads as
+     filled (>= 4.5:1 on the card at every contrast step). */
+  --placeholder: oklch(
+    0.545 calc(0.012 * var(--base-t) * var(--base-w)) var(--base-h)
+  );
+  /* Focus ring lightness ceiling: >= 3:1 on every light surface. */
+  --ring-l-lo: 0;
+  --ring-l-hi: 0.56;
   --accent: oklch(
     calc(var(--base-l) - 0.044) calc(0.017 * var(--base-t) * var(--base-w))
       var(--base-h)
@@ -230,9 +244,9 @@
     calc(var(--base-l) - 0.135) calc(0.018 * var(--base-t) * var(--base-w))
       var(--base-h)
   );
+  /* Canvas and sidebar are one calm frame tone. */
   --sidebar: oklch(
-    calc(var(--base-l) - 0.018) calc(0.015 * var(--base-t) * var(--base-w))
-      var(--base-h)
+    var(--base-l) calc(0.015 * var(--base-t) * var(--base-w)) var(--base-h)
   );
   --sidebar-foreground: var(--foreground);
   --sidebar-accent: oklch(
@@ -249,8 +263,11 @@
   --background: oklch(
     var(--base-l) calc(0.0112 * var(--base-t) * var(--base-w)) var(--base-h)
   );
+  /* Body text follows the contrast step a little (11.7:1 on cards at 5,
+     12.6:1 at 7, >= 7:1 on every fill at 1): readable, never a glow. */
   --foreground: oklch(
-    0.93 calc(0.004 * var(--base-t) * var(--base-w)) var(--base-h)
+    calc(0.875 - (var(--base-l) - 0.18) * 0.15)
+      calc(0.004 * var(--base-t) * var(--base-w)) var(--base-h)
   );
   --card: oklch(
     calc(var(--base-l) + 0.045) calc(0.012 * var(--base-t) * var(--base-w))
@@ -271,9 +288,19 @@
     calc(var(--base-l) + 0.104) calc(0.012 * var(--base-t) * var(--base-w))
       var(--base-h)
   );
+  /* Muted text rises a little at the low steps, where the surfaces are
+     brighter, so it keeps >= 4.5:1 on selected rows and popups at every step. */
   --muted-foreground: oklch(
-    0.75 calc(0.0072 * var(--base-t) * var(--base-w)) var(--base-h)
+    calc(0.705 + (var(--base-l) - 0.18) * 0.45)
+      calc(0.0072 * var(--base-t) * var(--base-w)) var(--base-h)
   );
+  --placeholder: oklch(
+    calc(0.635 + (var(--base-l) - 0.18) * 0.3)
+      calc(0.0064 * var(--base-t) * var(--base-w)) var(--base-h)
+  );
+  /* Focus ring lightness floor: >= 3:1 on every dark surface. */
+  --ring-l-lo: 0.64;
+  --ring-l-hi: 1;
   --accent: oklch(
     calc(var(--base-l) + 0.12) calc(0.0128 * var(--base-t) * var(--base-w))
       var(--base-h)
@@ -302,9 +329,9 @@
 :root,
 .light,
 [data-theme="ash"] {
-  --theme-primary: oklch(0.21 0 0);
+  --theme-primary: oklch(0.29 0 0);
   --primary-foreground: oklch(0.99 0 0);
-  --theme-ring: oklch(0.54 0 0);
+  --theme-ring: oklch(0.38 0 0);
   --theme-chart-1: oklch(0.62 0.19 255);
   --theme-chart-2: oklch(0.6 0.118 168);
   --theme-chart-3: oklch(0.63 0.13 75);
@@ -603,7 +630,8 @@
 :where(:root),
 :where([data-theme]) {
   --primary: oklch(from var(--theme-primary) l calc(c * var(--intensity)) h);
-  --ring: oklch(from var(--theme-ring) l calc(c * var(--intensity)) h);
+  /* Ring lightness is held inside the mode's 3:1 band (--ring-l-lo/hi). */
+  --ring: oklch(from var(--theme-ring) clamp(var(--ring-l-lo), l, var(--ring-l-hi)) calc(c * var(--intensity)) h);
   --chart-1: oklch(from var(--theme-chart-1) l calc(c * var(--chart-intensity)) h);
   --chart-2: oklch(from var(--theme-chart-2) l calc(c * var(--chart-intensity)) h);
   --chart-3: oklch(from var(--theme-chart-3) l calc(c * var(--chart-intensity)) h);

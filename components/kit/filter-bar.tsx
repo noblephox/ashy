@@ -40,21 +40,32 @@ export {
 
 const RESET_EXIT_MS = 150
 const SM_QUERY = "(min-width: 640px)"
+/**
+ * A phone held sideways (844x390): wide, but too short for rows of pills
+ * over the table. It gets the phone strip too: search and Filters. The
+ * classes below spell the same query: `[@media(max-height:500px)_and_(pointer:coarse)]:`.
+ */
+const SHORT_QUERY = "(max-height: 500px) and (pointer: coarse)"
 
 function subscribeSm(onChange: () => void) {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
     return () => {}
   }
-  const mql = window.matchMedia(SM_QUERY)
-  mql.addEventListener("change", onChange)
-  return () => mql.removeEventListener("change", onChange)
+  const queries = [SM_QUERY, SHORT_QUERY].map((q) => window.matchMedia(q))
+  queries.forEach((mql) => mql.addEventListener("change", onChange))
+  return () =>
+    queries.forEach((mql) => mql.removeEventListener("change", onChange))
 }
 
+/** Room for the pills: `sm` and up, and not a short touch screen. */
 function getSmSnapshot() {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
     return true
   }
-  return window.matchMedia(SM_QUERY).matches
+  return (
+    window.matchMedia(SM_QUERY).matches &&
+    !window.matchMedia(SHORT_QUERY).matches
+  )
 }
 
 function getSmServerSnapshot() {
@@ -118,10 +129,9 @@ function isSet(child: React.ReactNode) {
  *   grow to fit their selected value.
  * - Below `sm` (a phone) the bar is the search and a "Filters" button, which
  *   counts the set filters and opens them all in a bottom sheet.
- * - Different filters narrow together (AND). Several picks in one filter mean
- *   OR, for something a row has one of (a status, an owner): all of those
- *   are the same `MultiSelect`. For something a row has several of (tags),
- *   pass MultiSelect's `match`: its list looks different and offers "All".
+ * - Different filters narrow together (AND); several picks in one filter mean
+ *   any of them (OR). There is no Any / All switch: a list that needs
+ *   precise queries uses `QueryFilters` (it can sit in this bar's place).
  *   `lib/facets.ts` filters and counts that way.
  * - A filter is always a pill. No `Tabs`, `ToggleGroup`, `Segmented` or other
  *   switcher in or beside the filter row: a list to pick from is a
@@ -212,20 +222,21 @@ export function FilterBar({
       className={cn(
         "relative flex w-full min-w-0 flex-wrap items-center gap-2 outline-none",
         // Reset's place at the right end (its 80px and the 8px gap).
-        onClear && "sm:pr-22",
+        onClear &&
+          "sm:[@media_not_all_and_(max-height:500px)_and_(pointer:coarse)]:pr-22",
         className
       )}
     >
       {search ? (
         <div
           data-slot="filter-search"
-          className="w-[312px] max-w-full min-w-0 max-sm:w-auto max-sm:flex-1 [&_[data-slot=search-input]]:w-full"
+          className="w-[312px] max-w-full min-w-0 max-sm:w-auto max-sm:flex-1 [&_[data-slot=search-input]]:w-full [@media(max-height:500px)_and_(pointer:coarse)]:w-auto [@media(max-height:500px)_and_(pointer:coarse)]:flex-1"
         >
           {search}
         </div>
       ) : null}
       {fields.length ? (
-        // Below sm: opens every field in a bottom sheet.
+        // Below sm (and on a short touch screen): every field in a bottom sheet.
         <Button
           type="button"
           variant="outline"
@@ -239,7 +250,7 @@ export function FilterBar({
             setOpen(true)
           }}
           className={cn(
-            "relative shrink-0 sm:hidden pointer-coarse:h-10",
+            "relative shrink-0 pointer-coarse:h-10 sm:[@media_not_all_and_(max-height:500px)_and_(pointer:coarse)]:hidden",
             fieldsActive > 0 &&
               "border-foreground/18 bg-muted text-foreground dark:border-foreground/20 dark:bg-input/55 dark:hover:bg-input/65 dark:has-[[aria-expanded=true]]:bg-input/65"
           )}
@@ -251,7 +262,10 @@ export function FilterBar({
       ) : null}
       {/* From sm up: every pill, wrapping onto as many rows as it takes. */}
       {isDesktop && !drawerMounted ? (
-        <div data-slot="filter-pills" className="contents max-sm:hidden">
+        <div
+          data-slot="filter-pills"
+          className="contents max-sm:hidden [@media(max-height:500px)_and_(pointer:coarse)]:hidden"
+        >
           {children}
         </div>
       ) : null}
@@ -267,7 +281,7 @@ export function FilterBar({
           inert={!showReset || undefined}
           className={cn(
             PILL,
-            "group absolute top-0 right-0 w-20 cursor-pointer justify-center gap-1.5 border-dashed border-input bg-transparent text-muted-foreground outline-none hover:border-solid hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:hidden dark:bg-transparent dark:hover:bg-input/45",
+            "group absolute top-0 right-0 w-20 cursor-pointer justify-center gap-1.5 border-dashed border-input bg-transparent text-muted-foreground outline-none hover:border-solid hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:hidden dark:bg-transparent dark:hover:bg-input/45 [@media(max-height:500px)_and_(pointer:coarse)]:hidden",
             showReset
               ? animateResetIn &&
                   "animate-in fade-in-0 zoom-in-95 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"

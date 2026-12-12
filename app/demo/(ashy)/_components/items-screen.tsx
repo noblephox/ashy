@@ -32,6 +32,7 @@ import {
 } from "@/app/demo/_lib/store"
 import { BulkButton, tableHome, useBulkRunner } from "@/components/kit/bulk-bar"
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
+import { CutText } from "@/components/kit/cut-text"
 import { DateRangeField } from "@/components/kit/date-range-field"
 import {
   FilterBar,
@@ -66,6 +67,7 @@ import {
 import { describeError } from "@/lib/api"
 import { picksOf } from "@/lib/facets"
 import { formatNumber, plural } from "@/lib/format"
+import { BigNumber } from "@/components/kit/stat"
 import { offPageNote } from "@/lib/selection"
 
 const itemRowId = (row: WorkspaceItem) => row.id
@@ -139,7 +141,7 @@ export function ItemsScreen({
   const sortField = params.sort || "name"
   const sortDir: "asc" | "desc" = params.dir === "desc" ? "desc" : "asc"
   const sortToken = sortDir === "desc" ? `-${sortField}` : sortField
-  const queryKey = `${params.q}|${params.status}|${params.category}|${params.owner}|${params.tags}|${params.tagsMatch}|${params.from}|${params.to}|${params.attention}|${sortField}|${sortDir}|${page}|${pageSize}`
+  const queryKey = `${params.q}|${params.status}|${params.category}|${params.owner}|${params.tags}|${params.from}|${params.to}|${params.attention}|${sortField}|${sortDir}|${page}|${pageSize}`
 
   const resetParams = useCallback(() => {
     setParams({ ...ITEM_FILTER_DEFAULTS })
@@ -158,7 +160,6 @@ export function ItemsScreen({
             category: params.category || undefined,
             owner: params.owner || undefined,
             tags: params.tags || undefined,
-            tagsMatch: params.tagsMatch || undefined,
             from: params.from || undefined,
             to: params.to || undefined,
             attention: params.attention === "1",
@@ -187,7 +188,6 @@ export function ItemsScreen({
       params.category,
       params.owner,
       params.tags,
-      params.tagsMatch,
       params.from,
       params.to,
       params.attention,
@@ -208,7 +208,7 @@ export function ItemsScreen({
     }
   }, [loadList, queryKey])
 
-  const filterKey = `${params.q}|${params.status}|${params.category}|${params.owner}|${params.tags}|${params.tagsMatch}|${params.from}|${params.to}|${params.attention}`
+  const filterKey = `${params.q}|${params.status}|${params.category}|${params.owner}|${params.tags}|${params.from}|${params.to}|${params.attention}`
   const selection = useRowSelection({ resetKey: filterKey })
   const bulk = useBulkRunner()
 
@@ -224,7 +224,6 @@ export function ItemsScreen({
           category: params.category || undefined,
           owner: params.owner || undefined,
           tags: params.tags || undefined,
-          tagsMatch: params.tagsMatch || undefined,
           from: params.from || undefined,
           to: params.to || undefined,
           attention: params.attention === "1",
@@ -249,25 +248,34 @@ export function ItemsScreen({
   const runBulk = useCallback(
     async (ids: readonly string[], action: "pause" | "resume" | "delete") => {
       if (!ids.length) return
-      await bulk.run(action, async () => {
-        const res = await demoApi.bulkItems([...ids], action)
-        // The selection outlives an action; deleted rows have nothing left to select.
-        if (action === "delete") selection.clear()
-        await loadList()
-        if (res.failed.length > 0) {
-          toast.add({
-            title: `${formatNumber(res.succeeded.length)} updated, ${formatNumber(res.failed.length)} skipped`,
-            description:
-              res.failed[0]?.reason ?? "Some items could not be updated.",
-            type: "warning",
-          })
-        } else {
-          toast.add({
-            title: `${plural(res.succeeded.length, "item")} ${action === "delete" ? "deleted" : `${action}d`}`,
-            type: "success",
-          })
-        }
-      })
+      // Pause and resume fail as a toast; delete's error shows in its dialog.
+      const failed =
+        action === "delete"
+          ? undefined
+          : `Could not ${action} ${plural(ids.length, "item")}`
+      await bulk.run(
+        action,
+        async () => {
+          const res = await demoApi.bulkItems([...ids], action)
+          // The selection outlives an action; deleted rows have nothing left to select.
+          if (action === "delete") selection.clear()
+          await loadList()
+          if (res.failed.length > 0) {
+            toast.add({
+              title: `${formatNumber(res.succeeded.length)} updated, ${formatNumber(res.failed.length)} skipped`,
+              description:
+                res.failed[0]?.reason ?? "Some items could not be updated.",
+              type: "warning",
+            })
+          } else {
+            toast.add({
+              title: `${plural(res.succeeded.length, "item")} ${action === "delete" ? "deleted" : `${action}d`}`,
+              type: "success",
+            })
+          }
+        },
+        { failed }
+      )
     },
     [bulk, loadList, selection]
   )
@@ -329,7 +337,7 @@ export function ItemsScreen({
         width: "fit",
         wrap: "truncate",
         cell: (row) => (
-          <span className="text-muted-foreground">{row.owner}</span>
+          <CutText className="text-muted-foreground">{row.owner}</CutText>
         ),
       },
       {
@@ -340,7 +348,7 @@ export function ItemsScreen({
         sortFirst: "desc",
         priority: 2,
         width: "fit",
-        cell: (row) => `${formatNumber(row.throughput)}/min`,
+        cell: (row) => <BigNumber value={row.throughput} suffix="/min" />,
       },
       {
         id: "updatedAt",
@@ -477,22 +485,16 @@ export function ItemsScreen({
           }))}
         />
       </FilterField>
-      {/* An item has several tags, so this one asks: any of them, or all? */}
       <FilterField
         id="demo-items-tags"
         label="Tags"
         active={selectedTags.length > 0}
-        onClear={() => setParams({ tags: "", tagsMatch: "", page: "1" })}
+        onClear={() => setParams({ tags: "", page: "1" })}
       >
         <MultiSelect
           id="demo-items-tags"
           labelledBy="demo-items-tags-label"
           icon={<HashIcon aria-hidden />}
-          match={{
-            value: params.tagsMatch === "all" ? "all" : "any",
-            onChange: (next) =>
-              setParams({ tagsMatch: next === "all" ? "all" : "", page: "1" }),
-          }}
           value={selectedTags}
           onChange={(next) => setParams({ tags: next.join(","), page: "1" })}
           options={ITEM_TAGS.map((tag) => ({
@@ -560,7 +562,8 @@ export function ItemsScreen({
 
       {error ? (
         <ErrorState
-          title="Could not load items"
+          what="items"
+          stale={data.items.length > 0}
           message={error}
           retrying={loading}
           onRetry={() => loadList()}
@@ -587,10 +590,10 @@ export function ItemsScreen({
               </div>
               <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                 <span className="truncate">
-                  {row.category} · {row.owner}
+                  {[row.category, row.owner].filter(Boolean).join(" · ")}
                 </span>
                 <span className="shrink-0 tabular-nums">
-                  {formatNumber(row.throughput)}/min · CPU{" "}
+                  <BigNumber value={row.throughput} suffix="/min" /> · CPU{" "}
                   {formatNumber(row.cpuPct)}%
                 </span>
               </div>
@@ -615,6 +618,7 @@ export function ItemsScreen({
           columnsKey="demo-items"
           selection={selection}
           selectionNoun={{ one: "item", other: "items" }}
+          selectLabel={(row) => `Select ${row.name}`}
           bulkBusy={bulk.busy !== null}
           bulkActions={(ids, { offPage }) => (
             <>

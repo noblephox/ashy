@@ -21,23 +21,12 @@ Families and invariants: `docs/KIT_MAP.md`.
 - **Layer / family / owner:** ui · Overlays · `components/ui/popover.tsx` (menus, select and combobox already cap at `--available-height`; `PopoverContent` does not).
 - **Proposed fix class:** fix the owner: cap `PopoverContent` and let it scroll, checking the 9 consumers (date fields' calendars, notifications bell, multi-select, pager, select-field, status-chip, overflow-list) for flex children that would shrink.
 
-### FIX-006 · Two table components, one behaviour written twice
-- **Layer / family / owner:** kit · Tables · `data-table.tsx`, `list-table.tsx`
-- **Scope:** Select Mode and Escape handling, row right-click, cell rendering and the column budget are near-identical copies; two column models (`ListColumn` and TanStack `meta`) declare the same fields. Features have drifted (`mobileRow`, `multiline` exist only on `ListTable`). `VirtualTable`, the third copy, was deleted in FIX-028.
-- **Proposed fix class:** promote: one shared core (column model, row interaction, cell renderer) under the two.
-- **Why it is open:** largest change in the kit; do it before polishing any single table further.
-
 ### FIX-007 · Status column width is a guess
 - **Seen:** `w-24` status columns were 6px narrower than a "Degraded" badge on `/demo/items` and the tables matrix.
 - **Layer / family / owner:** kit · Tables · column model
 - **Scope:** every badge or meter column sized by a width class.
 - **Done so far:** the four columns are `w-28`; `e2e/cell-geometry.spec.ts` now fails on any cell whose content is wider than it.
 - **Proposed fix class:** fix the owner: a column sized from its content kind (its status map's widest label) instead of a class. Depends on FIX-006.
-
-### FIX-009 · Select and date families repeat themselves
-- **Layer / family:** kit · Selects, Dates
-- **Scope:** `select-field` and `multi-select` each hand-build the same searchable listbox and keyboard handler, beside `search-select` on `ui/combobox`; date ranges are formatted three ways (`date-field`, `date-range-field`, `lib/format.ts`).
-- **Proposed fix class:** promote one listbox and one range formatter.
 
 ### FIX-011 · Tests that assert class names
 - **Scope:** about 70 assertions across `tests/todo-features.test.tsx`, `tests/kit-components.test.tsx`, `tests/table-controls.test.tsx`, `tests/review-pass14-fixes.test.tsx`; two files are named after review passes, not behaviour.
@@ -61,7 +50,42 @@ Families and invariants: `docs/KIT_MAP.md`.
 
 ## Fixed
 
-### FIX-045 · Base brightness and tint were one control
+### FIX-050 · Round B: keyboard, screen reader, phone and tablet, top bar (24 findings)
+- **Phone and touch:** a table with no `mobileRow` gets a phone row built from its columns, so no table scrolls sideways; every pressable control under 40px has an invisible 40px touch area (`touch-hit`), option and menu rows grow to 40px; Select sits in the phone's Sort row; a short landscape screen gets the phone filter strip; the health day strip opens a day by tap or keys; phone page tabs span the row; FormGrid has two columns from 52rem (tablet landscape).
+- **Keyboard and screen reader:** QueryFilters' lists work with arrows, Enter and Tab; the pager's arrow keys never act while another widget uses arrows; a field's hint, change and error are its description (`FormField`, and `Field` for dialog forms); the slider shows its focus ring; charts get captions with their figures from the data (`lib/chart-caption.ts`, a chart's `summary` names it only); the week heatmap is one Tab stop with arrows inside; row checkboxes are named after their row; Tab never lands under the bulk bar.
+- **Top bar:** the palette ranks page names first and an empty search row never takes the highlight (cmdk does not reorder groups; the palette does), finds executions, alert groups and policies by name and id, shows ids (`secondary`), has New actions (`useCommands`), and uses the menu's words (Mode / Look / Accent) with the D shortcut shown; opening a notice marks it read (`markReadOnOpen`) and notices appear in Activity.
+- **Skeletons:** a section's list page and its skeleton moved into a `(list)` route group (items, groups, policies, reports, executions), so opening a record never flashes the list's skeleton; skeletons draw the phone list below `sm`.
+- **Guards:** `e2e/touch-targets`, `phone-lists`, `keyboard-sr`, `route-skeletons`; `tests/keyboard-sr`, `table-phone-rows`, `notifications-bell`, `commands`.
+- **Left open:** under heavy parallel load on the dev server some specs time out (they pass alone); real-device long-press was not checked.
+
+### FIX-048 · Round A: details, states, data at scale (23 findings)
+- **States:** the demo's root `loading.tsx` is a neutral title skeleton (the Overview's own moved to `(overview)/`), so a slow section never flashes the Overview; skeletons match their pages, phone lists included, row count from the page-size cookie (`e2e/route-skeletons.spec.ts`); a failed refresh with data on screen is a one-line "Could not refresh ..." strip (`ErrorState stale`); a failed bulk action says so once and keeps the selection (`useBulkRunner ... { failed }`); busy buttons show a spinner in place of their icon, `busyLabel` is gone; empty Groups and Policies show an EmptyState; the demo stamps changes with its own clock (`demoNow()`).
+- **Tables at scale:** a cuttable `fit` column stops at 240px (`MAX_FIT_PX`) so the name keeps its room; the cell-width memo no longer re-runs on every live tick (`tests/table-widths.test.tsx`); time columns fit dates from other years and `ago` turns into a date after 30 days; cut text follows its own direction (RTL); a missing value reads "—"; counts in the bulk bar have separators.
+- **Details:** `KeyValueGrid` values are plain, mono only for the keys in `mono`; numbers from 1M up are compact with the exact value on hover (`compact`, `BigNumber`); donuts fold to the top 4 plus "Other (n)", tiny shares read "<1%" (`share`); check modes are grey pills; health figures share one colour rule (`healthTone`); Reset baseline is an outline button with a plain confirm; the stream breadcrumb includes its group (`SetCrumb parents`); rows stop repeating their line's facts.
+- **Kept by choice:** warm accents keep their filled primary (option A).
+- **Left open:** on routes whose data arrives in one piece React renders without the section skeleton (only the neutral one can show); a cut target chip leaves a gap before its arrow; very long item names clamp to two lines without "...".
+
+### FIX-047 · Colours for everyday use (17 findings)
+- **How:** three reviewers (dark, light, accents and states) measured every text role on every surface and drew options on real pages; the user picked in the studio: Graphite dark, Paper light, the grey pill for a healthy state, four named looks, a crisp light focus ring.
+- **Owners:** `app/themes.css`, `app/kit.css` (tokens and derivations, so every accent, base and contrast step follows), `status-badge.tsx`, `meter.tsx`, `theme-switcher.tsx`, `lib/themes.ts`, `lib/ashy-meta.ts` (default intensity is Medium; it shipped Vivid).
+- **Guards:** `tests/theme-colours.test.ts` (text, grey, warn and ring contrast on every base and step; warn lighter than critical; ash ink neutral), `tests/themes.test.tsx` (first look equals the defaults), `e2e/themes.spec.ts`.
+- **Left open:** the 16% ash focus halo is one CSS rule over `ring-ring/50` written in about 30 components (a halo token would be cleaner); copper, moss, coral and garnet are only marked "not for status-heavy panels", their hues were not moved; the 3rd and 4th chart greys are hard to tell apart (fold into "Other").
+
+### FIX-046 · Four browser tests had gone stale
+- **Seen (2026-12-12):** each fails the same way on a fresh server at `2b98b63`, so none comes from the merge (FIX-045): `e2e/row-actions` "acknowledges it" (Acknowledge is disabled) and "pauses and activates it" (the button's name now includes its hidden pending label, "ActivateActivating..."), `e2e/popups` "a limit shows its own unit" (the cell reads "320 ms" but the `\d ms` pattern misses: likely a narrow space), `e2e/dialog-forms` check sheet (15px under the heading, 16 expected).
+- **Likely cause:** `ActionButton`, the unit formatter and sheet padding changed in `2b98b63` without these specs.
+
+- **Fix class:** the tests, not the app: each followed a deliberate change. Executions' unjudged filter is a `QueryFilters` rule now (`filter=unjudged:is:true`); a busy button's text includes its hidden label (read `innerText`); a number and its unit are joined by a no-break space (match `\s`); a sheet's heading is a band with a line, and content starts 16px below that line; error messages end without a full stop.
+- **Checked:** the five specs these live in pass (27 tests).
+
+### FIX-045 · Duplicates merged (tables, selects, filters)
+- **Tables (was FIX-006):** `DataTable` and `ListTable` are thin wrappers over `TableCore` (`table-core.tsx`): one column model (`ColumnLayout`), one row interaction, one cell renderer, one width path, phone list, footer and bulk bar. `mobileRow`, `sortOptions`, `multiline` now work on both. 531 lines fewer. Guard: `tests/table-parity.test.tsx`.
+- **Selects (was FIX-009):** `SelectField` and `MultiSelect` share `option-list.tsx`; one range formatter (`dayRange`). 250 lines fewer. `SearchSelect` stays on the combobox: focus stays in its input, a different keyboard model.
+- **Filters:** the Any / All switch is gone (picks in a filter mean any). `QueryFilters` stays for precise queries and is the filter of `/demo/executions`, filtered and counted by the mock backend, rules in one URL param. `lib/facets.ts` is a thin wrapper over `filterRows` (`lib/filter-engine.ts`).
+- **Checked:** every route before and after, 1440 dark, light and phone: only Executions' filters changed (other differences were demo data reset by a server restart).
+- **Left open:** a `DataTable` cell that returns a bare string misses the 1px optical centring `ListTable` text gets; status columns still sized by class (FIX-007); form widths of the two lists (208px vs at least 208px, FIX-015).
+
+### FIX-049 · Base brightness and tint were one control
 - **Asked for (2026-12-12):** Monochrome's Flavour changed brightness while every family's Flavour changed tint; and families were not equally bright (dark canvas: Nord 0.185, Midnight 0.14, Flint 0.14, the rest 0.155).
 - **Layer / family / owner:** tokens · themes · `app/themes.css`, `lib/themes.ts`, `components/theme-provider.tsx`, `components/kit/theme-switcher.tsx`, `app/layout.tsx`.
 - **Fix class:** fix the owner. New `data-contrast` axis (low / standard / high; cookie `ashy_contrast`, `ashyMeta.defaultContrast`) owns the canvas lightness for every base (light 0.932 / 0.96 / 0.98, dark 0.19 / 0.155 / 0.12); bases set only hue and tint. The three neutrals became one `mono` base (28 bases). Switcher: Base, Tint (disabled on Monochrome; a family keeps the last tint), Contrast. Legacy `smoke` / `flint` / `carbon` read as `mono` at low / standard / high (`readBase`).

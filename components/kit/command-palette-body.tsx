@@ -14,6 +14,7 @@ import {
   MoonIcon,
   SearchIcon,
   SunIcon,
+  SwatchBookIcon,
 } from "lucide-react"
 import { useTheme } from "next-themes"
 
@@ -46,23 +47,46 @@ import {
   type PaletteSearchItem,
 } from "@/lib/commands"
 import { safeHref } from "@/lib/safe-href"
-import { atIntensity } from "@/lib/themes"
+import { LOOKS, atIntensity, findLook, modeText } from "@/lib/themes"
 import { useGuardedPush } from "@/components/kit/leave-guard"
 import { usePendingPhase } from "@/hooks/use-pending-phase"
 
+// The appearance menu's words (ThemeSwitcher): Mode, Look, Accent.
 const MODES = [
-  { value: "light", label: "Light mode", icon: SunIcon },
-  { value: "dark", label: "Dark mode", icon: MoonIcon },
-  { value: "system", label: "Follow system mode", icon: MonitorIcon },
+  { value: "light", label: "Mode: Light", words: "light mode", icon: SunIcon },
+  { value: "dark", label: "Mode: Dark", words: "dark mode", icon: MoonIcon },
+  {
+    value: "system",
+    label: "Mode: Device",
+    words: "system follow device mode",
+    icon: MonitorIcon,
+  },
 ] as const
 
 const RECENT_LIMIT = 5
 const SEARCH_DEBOUNCE_MS = 200
 
-/** Entity results are the source's own matches: never filtered again. */
+/**
+ * Entity results are the source's own matches: never filtered again. They
+ * rank just under a page or command whose label starts with the text, so
+ * "rules" + Enter opens the Rules page; a source's "Search items for ..."
+ * row ranks last, so a search that finds nothing sinks to the end.
+ */
 const SEARCH_PREFIX = "search:"
-const filter = (value: string, search: string, keywords?: string[]) =>
-  value.startsWith(SEARCH_PREFIX) ? 1 : paletteFilter(value, search, keywords)
+const LIST_ROW_SCORE = 0.1
+const RESULT_SCORE = 0.85
+const isListRow = (value: string) =>
+  value.startsWith(SEARCH_PREFIX) && value.endsWith(":*")
+export const paletteScore = (
+  value: string,
+  search: string,
+  keywords?: string[]
+) =>
+  value.startsWith(SEARCH_PREFIX)
+    ? isListRow(value)
+      ? LIST_ROW_SCORE
+      : RESULT_SCORE
+    : paletteFilter(value, search, keywords)
 
 type SearchResult = {
   query: string
@@ -79,11 +103,7 @@ function useEntitySearch(
   sources: readonly PaletteSearch[],
   query: string,
   open: boolean,
-  resetKey: number,
-  onResults: (
-    source: PaletteSearch,
-    items: readonly PaletteSearchItem[]
-  ) => void
+  resetKey: number
 ) {
   const [results, setResults] = useState<Record<string, SearchResult>>({})
   const [seenReset, setSeenReset] = useState(resetKey)
@@ -91,10 +111,6 @@ function useEntitySearch(
     setSeenReset(resetKey)
     setResults({})
   }
-  const latestOnResults = useRef(onResults)
-  useEffect(() => {
-    latestOnResults.current = onResults
-  })
   const text = query.trim()
   useEffect(() => {
     if (!open) return
@@ -120,7 +136,6 @@ function useEntitySearch(
               ...current,
               [source.id]: { query: text, status: "done", items },
             }))
-            latestOnResults.current(source, items)
           },
           () => {
             if (controller.signal.aborted) return
@@ -187,7 +202,22 @@ export default function CommandPaletteBody({
   const push = useGuardedPush()
   const pathname = usePathname()
   const { theme, resolvedTheme, setTheme } = useTheme()
-  const { colorTheme, setColorTheme, themes: colorThemes } = useColorTheme()
+  const {
+    colorTheme,
+    setColorTheme,
+    themes: colorThemes,
+    colorBase,
+    colorIntensity,
+    colorContrast,
+    setLook,
+  } = useColorTheme()
+  const activeLookId =
+    findLook({
+      theme: colorTheme,
+      base: colorBase,
+      intensity: colorIntensity,
+      contrast: colorContrast,
+    })?.id ?? null
   const commands = useSyncExternalStore(
     subscribeCommands,
     getCommands,
@@ -198,24 +228,41 @@ export default function CommandPaletteBody({
     getPaletteSearches,
     getServerPaletteSearches
   )
-  const results = useEntitySearch(
-    sources,
-    query,
-    open,
-    effectiveReset,
-    (source, items) => {
-      const listRow = `${SEARCH_PREFIX}${source.id}:*`
-      if (!items.length) return
-      setSelected((current) =>
-        current === listRow || current === ""
-          ? `${SEARCH_PREFIX}${source.id}:${items[0].id}`
-          : current
-      )
-    }
-  )
+  const results = useEntitySearch(sources, query, open, effectiveReset)
   const trail = useTrailEntries()
 
   const inputRef = useRef<HTMLInputElement>(null)
+  // A "Search ... for" row never keeps the highlight from a better row: once
+  // the rows for this text (and each search's results) are in and ranked,
+  // it moves to the first row, a matching page or the first result. Arrowing
+  // onto it afterwards is left alone.
+  const selectedRef = useRef(selected)
+  useEffect(() => {
+    selectedRef.current = selected
+  })
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      const listId = inputRef.current?.getAttribute("aria-controls")
+      const list = listId ? document.getElementById(listId) : null
+      if (!list) return
+      const first = list
+        .querySelector<HTMLElement>("[cmdk-item]:not([aria-disabled=true])")
+        ?.getAttribute("data-value")
+      const value =
+        first && !isListRow(first) && isListRow(selectedRef.current)
+          ? first
+          : selectedRef.current
+      if (value !== selectedRef.current) setSelected(value)
+      // The groups just moved: bring the highlighted row back in view, and
+      // the top of the list (its heading) when it is the first row.
+      if (value === first) list.scrollTop = 0
+      else
+        list
+          .querySelector(`[cmdk-item][data-value="${CSS.escape(value)}"]`)
+          ?.scrollIntoView({ block: "nearest" })
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [query, results])
   // Opened before this code arrived, the dialog's initial focus found no
   // input: take it here. Normally the dialog has already given it.
   useEffect(() => {
@@ -283,22 +330,62 @@ export default function CommandPaletteBody({
       return { ...entry, label: filters ? `${title} · ${filters}` : title }
     })
 
+  // Groups are listed best match first: cmdk ranks the rows inside a group
+  // but not the groups (its group sort never finds them), so the first row,
+  // the one Enter opens, is the best match of all.
+  const rankOf = (rows: readonly (readonly string[])[]) =>
+    text
+      ? Math.max(0, ...rows.map((kw) => paletteFilter("", text, [...kw])))
+      : 1
+  const block = (rank: number, node: React.ReactElement) => ({ rank, node })
+  const dark = resolvedTheme === "dark"
+  const modeKeywords = (mode: (typeof MODES)[number]) => [
+    mode.label,
+    mode.words,
+    "theme",
+    "appearance",
+  ]
+  const lookKeywords = (look: (typeof LOOKS)[number]) => [
+    `Look: ${modeText(look.label, dark)}`,
+    modeText(look.label, false),
+    modeText(look.label, true),
+    "look",
+    "theme",
+    "appearance",
+  ]
+  const accentKeywords = (preset: (typeof colorThemes)[number]) => [
+    `Accent: ${preset.label}`,
+    preset.label,
+    preset.id,
+    "accent",
+    "theme",
+    "color",
+    "palette",
+    "appearance",
+  ]
+
   // vimBindings off: Ctrl+K is the palette's own toggle.
   return (
     <Command
       label="Search pages and actions"
-      filter={filter}
+      filter={paletteScore}
       value={selected}
       onValueChange={setSelected}
       loop
       vimBindings={false}
-      className="rounded-none!"
+      // min-w-0: a grid item, so a long row truncates instead of widening
+      // the dialog past a phone's edge.
+      className="min-w-0 rounded-none!"
     >
       <CommandInput
         ref={inputRef}
         placeholder={
           sources.length
-            ? `Search pages, actions, ${sources.map((s) => s.name.toLowerCase()).join(", ")}...`
+            ? // The first two searches: the line stays whole on a phone too.
+              `Search pages, actions, ${sources
+                .slice(0, 2)
+                .map((s) => s.name.toLowerCase())
+                .join(", ")}...`
             : "Search pages and actions..."
         }
         value={query}
@@ -312,171 +399,233 @@ export default function CommandPaletteBody({
       </p>
       <CommandList className="h-[min(var(--cmdk-list-height),24rem,60dvh)] max-h-[min(24rem,60dvh)]">
         <CommandEmpty>Nothing matches.</CommandEmpty>
-        {searching.map((source) => {
-          const result = results[source.id]
-          const status: SearchResult["status"] =
-            result && result.query === text ? result.status : "idle"
-          return (
-            <CommandGroup key={source.id} heading={source.name}>
-              {(result?.items ?? []).map((item) => (
-                <CommandItem
-                  key={item.id}
-                  value={`${SEARCH_PREFIX}${source.id}:${item.id}`}
-                  keywords={[item.label, ...(item.keywords ?? [])]}
-                  onSelect={() => go(item.href)}
-                >
-                  {source.icon ?? <CornerDownRightIcon aria-hidden />}
-                  <span className="min-w-[40%] flex-1 truncate">
-                    {item.label}
-                  </span>
-                  {item.detail ? (
-                    <span
-                      data-slot="command-shortcut"
-                      className="ml-auto max-w-[50%] min-w-0 shrink truncate text-right text-xs text-muted-foreground group-data-selected/command-item:text-foreground"
-                    >
-                      {item.detail}
+        {[
+          ...searching.map((source) => {
+            const result = results[source.id]
+            const status: SearchResult["status"] =
+              result && result.query === text ? result.status : "idle"
+            return block(
+              result?.items.length ? RESULT_SCORE : LIST_ROW_SCORE,
+              <CommandGroup key={source.id} heading={source.name}>
+                {(result?.items ?? []).map((item) => (
+                  <CommandItem
+                    key={item.id}
+                    value={`${SEARCH_PREFIX}${source.id}:${item.id}`}
+                    keywords={[
+                      item.label,
+                      ...(item.secondary ? [item.secondary] : []),
+                      ...(item.keywords ?? []),
+                    ]}
+                    onSelect={() => go(item.href)}
+                  >
+                    {source.icon ?? <CornerDownRightIcon aria-hidden />}
+                    {/* NameLine's rule: the id stays whole, the name truncates. */}
+                    <span className="flex min-w-[40%] flex-1 items-baseline gap-1.5">
+                      <span className="min-w-0 truncate">{item.label}</span>
+                      {item.secondary ? (
+                        <span className="shrink-0 font-mono text-xs text-muted-foreground group-data-selected/command-item:text-foreground/70">
+                          {item.secondary}
+                        </span>
+                      ) : null}
                     </span>
-                  ) : null}
+                    {/* On a phone a row with an id has no room for the hint too. */}
+                    {item.detail ? (
+                      <span
+                        data-slot="command-shortcut"
+                        className={`ml-auto max-w-[50%] min-w-0 shrink truncate text-right text-xs text-muted-foreground group-data-selected/command-item:text-foreground${item.secondary ? "max-sm:hidden" : ""}`}
+                      >
+                        {item.detail}
+                      </span>
+                    ) : null}
+                  </CommandItem>
+                ))}
+                {source.listHref ? (
+                  <CommandItem
+                    value={`${SEARCH_PREFIX}${source.id}:*`}
+                    keywords={[`Search ${source.name}`]}
+                    onSelect={() => go(source.listHref?.(text) ?? "")}
+                  >
+                    <SearchIcon aria-hidden />
+                    <span className="min-w-0 truncate">
+                      Search {source.name.toLowerCase()} for “{text}”
+                    </span>
+                    <SearchState
+                      status={status}
+                      empty={!result?.items.length}
+                    />
+                  </CommandItem>
+                ) : (
+                  <SearchState
+                    status={status}
+                    empty={!result?.items.length}
+                    row
+                  />
+                )}
+              </CommandGroup>
+            )
+          }),
+          ...[...groups].map(([heading, items]) =>
+            block(
+              rankOf(items.map((c) => [c.label, ...(c.keywords ?? [])])),
+              <CommandGroup key={heading} heading={heading}>
+                {items.map((command) => (
+                  <CommandItem
+                    key={command.id}
+                    value={`cmd:${command.id}`}
+                    keywords={[command.label, ...(command.keywords ?? [])]}
+                    onSelect={() => runCommand(command)}
+                  >
+                    {command.icon ?? <CornerDownRightIcon aria-hidden />}
+                    {command.label}
+                    {command.shortcut ? (
+                      <CommandShortcut>{command.shortcut}</CommandShortcut>
+                    ) : null}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )
+          ),
+          ...(recent.length
+            ? [
+                block(
+                  rankOf(recent.map((entry) => [entry.label, entry.path])),
+                  <CommandGroup key="recent" heading="Recent">
+                    {recent.map((entry) => (
+                      <CommandItem
+                        key={entry.path}
+                        value={`recent:${entry.url}`}
+                        keywords={[entry.label, entry.path]}
+                        onSelect={() => go(entry.url)}
+                      >
+                        <HistoryIcon aria-hidden />
+                        <span className="min-w-0 truncate">{entry.label}</span>
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                ),
+              ]
+            : []),
+          // The index is long: listed once the reader types.
+          ...(text ? [...indexGroups] : []).map(([heading, entries]) =>
+            block(
+              rankOf(
+                entries.map((entry) => [
+                  entry.label,
+                  heading,
+                  ...(entry.keywords ?? []),
+                ])
+              ),
+              <CommandGroup key={`index:${heading}`} heading={heading}>
+                {entries.map((entry) => (
+                  <CommandItem
+                    key={entry.href}
+                    value={`index:${entry.href}`}
+                    keywords={[entry.label, heading, ...(entry.keywords ?? [])]}
+                    onSelect={() => go(entry.href)}
+                  >
+                    <FileTextIcon aria-hidden />
+                    <span className="min-w-0 truncate">{entry.label}</span>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )
+          ),
+          ...nav.map((group, index) =>
+            block(
+              rankOf(
+                group.items.map((item) => [item.label, group.label ?? ""])
+              ),
+              <CommandGroup
+                key={group.label ?? index}
+                heading={group.label ?? "Pages"}
+              >
+                {group.items.map((item) => (
+                  <CommandItem
+                    key={item.href}
+                    value={`nav:${item.href}`}
+                    keywords={[item.label, group.label ?? ""]}
+                    data-checked={item.href === pathname || undefined}
+                    onSelect={() => go(item.href)}
+                  >
+                    {item.icon ?? <CornerDownRightIcon aria-hidden />}
+                    {item.label}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )
+          ),
+          block(
+            rankOf([
+              ...MODES.map(modeKeywords),
+              ...LOOKS.map(lookKeywords),
+              ...colorThemes.map(accentKeywords),
+            ]),
+            <CommandGroup key="appearance" heading="Appearance">
+              {MODES.map((mode) => {
+                const { value, label, icon: Icon } = mode
+                return (
+                  <CommandItem
+                    key={value}
+                    value={`mode:${value}`}
+                    keywords={modeKeywords(mode)}
+                    data-checked={theme === value || undefined}
+                    onSelect={() => choose(() => setTheme(value))}
+                  >
+                    <Icon aria-hidden />
+                    {label}
+                    {/* D flips light and dark (ThemeProvider): shown on the row it goes to. */}
+                    {value === (resolvedTheme === "dark" ? "light" : "dark") ? (
+                      <CommandShortcut aria-hidden>D</CommandShortcut>
+                    ) : null}
+                  </CommandItem>
+                )
+              })}
+              {LOOKS.map((look) => {
+                const label = modeText(look.label, resolvedTheme === "dark")
+                return (
+                  <CommandItem
+                    key={look.id}
+                    value={`look:${look.id}`}
+                    keywords={lookKeywords(look)}
+                    data-checked={activeLookId === look.id || undefined}
+                    onSelect={() => choose(() => setLook(look))}
+                  >
+                    <SwatchBookIcon aria-hidden />
+                    Look: {label}
+                  </CommandItem>
+                )
+              })}
+              {colorThemes.map((preset) => (
+                <CommandItem
+                  key={preset.id}
+                  value={`color-theme:${preset.id}`}
+                  keywords={accentKeywords(preset)}
+                  data-checked={colorTheme === preset.id || undefined}
+                  onSelect={() => choose(() => setColorTheme(preset.id))}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex size-4 items-center justify-center"
+                  >
+                    <span
+                      className="size-2.5 rounded-full ring-1 ring-foreground/20"
+                      style={{
+                        backgroundColor: atIntensity(
+                          resolvedTheme === "dark"
+                            ? preset.swatch.dark
+                            : preset.swatch.light
+                        ),
+                      }}
+                    />
+                  </span>
+                  Accent: {preset.label}
                 </CommandItem>
               ))}
-              {source.listHref ? (
-                <CommandItem
-                  value={`${SEARCH_PREFIX}${source.id}:*`}
-                  keywords={[`Search ${source.name}`]}
-                  onSelect={() => go(source.listHref?.(text) ?? "")}
-                >
-                  <SearchIcon aria-hidden />
-                  <span className="min-w-0 truncate">
-                    Search {source.name.toLowerCase()} for “{text}”
-                  </span>
-                  <SearchState status={status} empty={!result?.items.length} />
-                </CommandItem>
-              ) : (
-                <SearchState
-                  status={status}
-                  empty={!result?.items.length}
-                  row
-                />
-              )}
             </CommandGroup>
-          )
-        })}
-        {[...groups].map(([heading, items]) => (
-          <CommandGroup key={heading} heading={heading}>
-            {items.map((command) => (
-              <CommandItem
-                key={command.id}
-                value={`cmd:${command.id}`}
-                keywords={[command.label, ...(command.keywords ?? [])]}
-                onSelect={() => runCommand(command)}
-              >
-                {command.icon ?? <CornerDownRightIcon aria-hidden />}
-                {command.label}
-                {command.shortcut ? (
-                  <CommandShortcut>{command.shortcut}</CommandShortcut>
-                ) : null}
-              </CommandItem>
-            ))}
-          </CommandGroup>
-        ))}
-        {recent.length ? (
-          <CommandGroup heading="Recent">
-            {recent.map((entry) => (
-              <CommandItem
-                key={entry.path}
-                value={`recent:${entry.url}`}
-                keywords={[entry.label, entry.path]}
-                onSelect={() => go(entry.url)}
-              >
-                <HistoryIcon aria-hidden />
-                <span className="min-w-0 truncate">{entry.label}</span>
-              </CommandItem>
-            ))}
-          </CommandGroup>
-        ) : null}
-        {/* The index is long: listed once the reader types. */}
-        {(text ? [...indexGroups] : []).map(([heading, entries]) => (
-          <CommandGroup key={`index:${heading}`} heading={heading}>
-            {entries.map((entry) => (
-              <CommandItem
-                key={entry.href}
-                value={`index:${entry.href}`}
-                keywords={[entry.label, heading, ...(entry.keywords ?? [])]}
-                onSelect={() => go(entry.href)}
-              >
-                <FileTextIcon aria-hidden />
-                <span className="min-w-0 truncate">{entry.label}</span>
-              </CommandItem>
-            ))}
-          </CommandGroup>
-        ))}
-        {nav.map((group, index) => (
-          <CommandGroup
-            key={group.label ?? index}
-            heading={group.label ?? "Pages"}
-          >
-            {group.items.map((item) => (
-              <CommandItem
-                key={item.href}
-                value={`nav:${item.href}`}
-                keywords={[item.label, group.label ?? ""]}
-                data-checked={item.href === pathname || undefined}
-                onSelect={() => go(item.href)}
-              >
-                {item.icon ?? <CornerDownRightIcon aria-hidden />}
-                {item.label}
-              </CommandItem>
-            ))}
-          </CommandGroup>
-        ))}
-        <CommandGroup heading="Appearance">
-          {MODES.map(({ value, label, icon: Icon }) => (
-            <CommandItem
-              key={value}
-              value={`mode:${value}`}
-              keywords={[label, "theme", "appearance", "mode"]}
-              data-checked={theme === value || undefined}
-              onSelect={() => choose(() => setTheme(value))}
-            >
-              <Icon aria-hidden />
-              {label}
-            </CommandItem>
-          ))}
-          {colorThemes.map((preset) => (
-            <CommandItem
-              key={preset.id}
-              value={`color-theme:${preset.id}`}
-              keywords={[
-                `Theme: ${preset.label}`,
-                preset.label,
-                preset.id,
-                "theme",
-                "color",
-                "palette",
-                "appearance",
-              ]}
-              data-checked={colorTheme === preset.id || undefined}
-              onSelect={() => choose(() => setColorTheme(preset.id))}
-            >
-              <span
-                aria-hidden="true"
-                className="inline-flex size-4 items-center justify-center"
-              >
-                <span
-                  className="size-2.5 rounded-full ring-1 ring-foreground/20"
-                  style={{
-                    backgroundColor: atIntensity(
-                      resolvedTheme === "dark"
-                        ? preset.swatch.dark
-                        : preset.swatch.light
-                    ),
-                  }}
-                />
-              </span>
-              Theme: {preset.label}
-            </CommandItem>
-          ))}
-        </CommandGroup>
+          ),
+        ]
+          .toSorted((a, b) => b.rank - a.rank)
+          .map((entry) => entry.node)}
       </CommandList>
       <div
         aria-hidden="true"

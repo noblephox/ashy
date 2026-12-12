@@ -29,12 +29,8 @@ export function createFleetApi(fetcher: Fetcher) {
   return {
     executions: (params: {
       q?: string
-      level?: string
-      region?: string
-      group?: string
-      groupMatch?: string
-      source?: string
-      unjudged?: boolean
+      /** Query rules (`serializeFilterRules`). */
+      filter?: string
       sort?: string
       dir?: "asc" | "desc"
       page?: number

@@ -1,0 +1,525 @@
+"use client"
+
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react"
+import { CheckIcon, ChevronDownIcon, SearchIcon } from "lucide-react"
+
+import {
+  filterTriggerClass,
+  type FilterFieldState,
+} from "@/components/kit/filter-context"
+import { formBarPadding } from "@/components/kit/form-bar"
+import { ClearButton } from "@/components/kit/search-input"
+import { Input } from "@/components/ui/input"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
+import { WidgetScroll } from "@/components/ui/scroll-area"
+import { num } from "@/lib/format"
+import { cn } from "@/lib/utils"
+
+/**
+ * The kit's one searchable listbox: the trigger, the popup, the search box,
+ * the option rows and the keyboard, shared by `SelectField` (its popup form)
+ * and `MultiSelect`. Not a public component: use those two.
+ *
+ * - Keyboard: ArrowDown on the trigger opens; in the list ArrowUp/ArrowDown
+ *   move, Home/End jump, ArrowUp past the first row goes back to the search
+ *   box; Enter/Space pick; Escape and Tab close and focus returns to the
+ *   trigger (Base UI Popover).
+ * - Width: in a `FilterField` the list fits its longest option, never
+ *   narrower than its pill, 208px at least with a search box, 352px at most.
+ *   As a form field the caller gives its width (`formWidth`). `holdWidth`
+ *   keeps the list from shrinking while it stays open (picks, typing).
+ * - Search shows past `searchAt` options (the caller decides); more than 8
+ *   rows reserve the scrollbar's gutter so counts are never covered.
+ * - A rule (`separator`) between groups; a row whose count is 0 is greyed
+ *   and disabled unless picked.
+ */
+
+export type OptionItem<O> = {
+  option: O
+  text: string
+  search: string
+  /** Bumped at every option that has `separator`. */
+  group: number
+}
+
+/** Options with their plain text and group, filtered by the query. */
+export function useOptionItems<O extends { separator?: boolean }>(
+  options: readonly O[],
+  textOf: (option: O) => string,
+  q: string
+): OptionItem<O>[] {
+  const indexed = useMemo(() => {
+    let group = 0
+    return options.map((option, i) => {
+      if (i > 0 && option.separator) group++
+      const text = textOf(option)
+      return { option, text, search: text.toLowerCase(), group }
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [options])
+  return useMemo(
+    () => (q ? indexed.filter((item) => item.search.includes(q)) : indexed),
+    [indexed, q]
+  )
+}
+
+export function useOptionList({ holdWidth = false } = {}) {
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState("")
+  const [minWidth, setMinWidth] = useState<number | null>(null)
+  const [collisionPadding, setCollisionPadding] = useState({
+    top: 8,
+    right: 8,
+    bottom: 8,
+    left: 8,
+  })
+  const popupRef = useRef<HTMLDivElement>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
+  const listId = useId()
+  const syncPadding = () => {
+    const pad = formBarPadding()
+    setCollisionPadding((prev) => (prev.bottom === pad.bottom ? prev : pad))
+  }
+  /** Keep the open list at least as wide as it is now. */
+  const hold = () => {
+    if (!holdWidth) return
+    const width = popupRef.current?.offsetWidth ?? 0
+    if (width > 0)
+      setMinWidth((prev) => (prev !== null && prev >= width ? prev : width))
+  }
+  useEffect(() => {
+    if (!open || !holdWidth) return
+    const raf = window.requestAnimationFrame(() => {
+      const width = popupRef.current?.offsetWidth ?? 0
+      if (width > 0)
+        setMinWidth((prev) => (prev !== null && prev >= width ? prev : width))
+    })
+    return () => window.cancelAnimationFrame(raf)
+  }, [open, holdWidth])
+  return {
+    open,
+    setOpen,
+    query,
+    setQuery,
+    q: query.trim().toLowerCase(),
+    minWidth,
+    setMinWidth,
+    collisionPadding,
+    syncPadding,
+    popupRef,
+    searchRef,
+    listId,
+    hold,
+  }
+}
+
+export type OptionListState = ReturnType<typeof useOptionList>
+
+const TRIGGER =
+  "flex w-fit cursor-pointer items-center justify-between gap-1.5 rounded-lg border border-input bg-card py-0 pr-2 pl-2.5 text-sm whitespace-nowrap transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60 aria-expanded:bg-muted aria-expanded:text-foreground aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:bg-input/30 dark:hover:bg-input/50 dark:disabled:bg-muted/40 dark:aria-expanded:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40"
+
+const RULE = <li role="separator" className="-mx-1 my-1 h-px bg-border" />
+
+export function OptionList({
+  list,
+  field,
+  disabled,
+  id,
+  labelledBy,
+  "aria-label": ariaLabel,
+  describedBy,
+  invalid,
+  size,
+  active,
+  triggerClassName,
+  icon,
+  iconLit,
+  children,
+  formWidth,
+  popupClassName,
+  search,
+  noun,
+  listLabel = noun,
+  searchPlaceholder = `Search ${noun}...`,
+  multiselectable,
+  summary,
+  count,
+  empty,
+  rows,
+}: {
+  list: OptionListState
+  field: FilterFieldState | null
+  disabled?: boolean
+  id?: string
+  labelledBy?: string
+  "aria-label"?: string
+  describedBy?: string
+  invalid?: boolean
+  size?: string
+  /** `data-active` on the trigger. */
+  active?: boolean
+  /** The caller's trigger classes (before the filter pill's). */
+  triggerClassName?: Parameters<typeof cn>[number]
+  icon?: React.ReactNode
+  /** The icon at full strength (a value is set, the list is open...). */
+  iconLit?: boolean
+  /** What the trigger shows. */
+  children: React.ReactNode
+  /** The popup's width outside a `FilterField`. */
+  formWidth: string
+  popupClassName?: string
+  search: boolean
+  /** Plural noun for the search box and the list's name ("projects"). */
+  noun: string
+  listLabel?: string
+  searchPlaceholder?: string
+  multiselectable?: boolean
+  /** The value as text: in an active filter it names the trigger. */
+  summary: string
+  /** Rows shown: past 8 the scrollbar's gutter is kept. */
+  count: number
+  /** Nothing matches the query. */
+  empty: boolean
+  rows: React.ReactNode
+}) {
+  const {
+    open,
+    setOpen,
+    query,
+    setQuery,
+    minWidth,
+    setMinWidth,
+    collisionPadding,
+    syncPadding,
+    popupRef,
+    searchRef,
+    listId,
+    hold,
+  } = list
+  const fieldLabel = field?.label?.toLowerCase()
+  const named = Boolean(field?.active && summary)
+
+  const onKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (
+      event.key !== "ArrowDown" &&
+      event.key !== "ArrowUp" &&
+      event.key !== "Home" &&
+      event.key !== "End"
+    )
+      return
+    const ul = document.getElementById(listId)
+    if (!ul) return
+    const all = Array.from(
+      ul.querySelectorAll<HTMLButtonElement>("button:not([disabled])")
+    )
+    if (!all.length) return
+    const at = document.activeElement as HTMLElement | null
+    const inList = at instanceof HTMLButtonElement && ul.contains(at)
+    if (!inList && (event.key === "Home" || event.key === "End")) return
+    event.preventDefault()
+    const index = inList ? all.indexOf(at) : -1
+    const next =
+      event.key === "Home"
+        ? all[0]
+        : event.key === "End"
+          ? all[all.length - 1]
+          : event.key === "ArrowDown"
+            ? all[Math.min(all.length - 1, index + 1)]
+            : index > 0
+              ? all[index - 1]
+              : search
+                ? searchRef.current
+                : all[0]
+    next?.focus()
+  }
+
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        if (disabled) return
+        if (next) syncPadding()
+        setOpen(next)
+      }}
+      onOpenChangeComplete={(next) => {
+        if (!next) {
+          setQuery("")
+          setMinWidth(null)
+        }
+      }}
+    >
+      <PopoverTrigger
+        id={id}
+        disabled={disabled}
+        aria-labelledby={named ? undefined : labelledBy}
+        aria-label={named ? `${field!.label}: ${summary}` : ariaLabel}
+        aria-describedby={describedBy}
+        aria-invalid={invalid || undefined}
+        aria-haspopup="listbox"
+        data-slot="select-trigger"
+        data-size={size}
+        data-active={active ? "true" : undefined}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown" && !open && !disabled) {
+            event.preventDefault()
+            syncPadding()
+            setOpen(true)
+          }
+        }}
+        className={cn(TRIGGER, triggerClassName, filterTriggerClass(field))}
+      >
+        <span className="flex min-w-0 flex-1 items-center gap-1.5 text-left">
+          {icon ? (
+            <span
+              className={cn(
+                "inline-flex shrink-0 text-muted-foreground transition-colors duration-150 [&>svg]:size-3.5",
+                (iconLit || open) && "text-foreground/75"
+              )}
+              aria-hidden
+            >
+              {icon}
+            </span>
+          ) : null}
+          {children}
+        </span>
+        {/* Last child: a FilterField with its own × hides it. */}
+        <ChevronDownIcon
+          className={cn(
+            "pointer-events-none size-4 shrink-0 text-muted-foreground transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            open && "rotate-180"
+          )}
+          aria-hidden
+        />
+      </PopoverTrigger>
+      <PopoverContent
+        ref={popupRef}
+        anchor={field?.anchorRef}
+        align="start"
+        sideOffset={6}
+        collisionPadding={collisionPadding}
+        data-slot="select-content"
+        initialFocus={
+          search
+            ? searchRef
+            : () =>
+                popupRef.current?.querySelector<HTMLElement>(
+                  'button[role="option"][aria-selected="true"]:not([disabled]), button[role="option"]:not([disabled])'
+                ) ?? true
+        }
+        style={
+          minWidth
+            ? {
+                minWidth:
+                  field && search
+                    ? `max(var(--anchor-width), 13rem, ${minWidth}px)`
+                    : `max(var(--anchor-width), ${minWidth}px)`,
+              }
+            : undefined
+        }
+        className={cn(
+          "gap-1 p-1",
+          field
+            ? cn(
+                "w-max max-w-[min(22rem,calc(100vw-2rem))]",
+                search
+                  ? "min-w-[max(var(--anchor-width),13rem)]"
+                  : "min-w-(--anchor-width)"
+              )
+            : formWidth,
+          popupClassName
+        )}
+        onKeyDown={onKeyDown}
+      >
+        {search ? (
+          <div
+            data-slot="select-header"
+            className="-mx-1 mb-0.5 flex flex-col gap-1.5 border-b border-border px-1.5 pt-0.5 pb-1.5"
+          >
+            <div className="relative">
+              <SearchIcon
+                className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
+                aria-hidden
+              />
+              <Input
+                ref={searchRef}
+                // eslint-disable-next-line no-restricted-syntax -- the list's own filter
+                type="search"
+                // No intrinsic width: the list is sized by its options, not
+                // by the browser's default 20-character input.
+                size={1}
+                autoComplete="off"
+                spellCheck={false}
+                aria-label={`Search ${fieldLabel ?? noun}`}
+                aria-controls={listId}
+                placeholder={
+                  fieldLabel ? `Search ${fieldLabel}...` : searchPlaceholder
+                }
+                value={query}
+                onChange={(e) => {
+                  hold()
+                  setQuery(e.target.value)
+                }}
+                className={cn(
+                  "h-8 border-border/80 bg-muted/50 pl-8 text-sm shadow-none dark:border-border dark:bg-background/35 pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden",
+                  query ? "pr-8" : "pr-2.5"
+                )}
+              />
+              <ClearButton
+                aria-label="Clear search"
+                aria-hidden={!query || undefined}
+                tabIndex={query ? 0 : -1}
+                onClick={() => {
+                  if (!query) return
+                  setQuery("")
+                  searchRef.current?.focus()
+                }}
+                className={cn(
+                  "absolute top-1/2 right-[3px] -translate-y-1/2",
+                  query
+                    ? "scale-100 opacity-100"
+                    : "pointer-events-none scale-75 opacity-0"
+                )}
+              />
+            </div>
+          </div>
+        ) : null}
+        <WidgetScroll scrollable={count > 8}>
+          <ul
+            id={listId}
+            role="listbox"
+            aria-multiselectable={multiselectable || undefined}
+            aria-labelledby={labelledBy}
+            aria-label={
+              labelledBy ? undefined : (ariaLabel ?? field?.label ?? listLabel)
+            }
+            className="grid gap-0.5"
+          >
+            {rows}
+          </ul>
+          {empty ? (
+            <p className="px-3 py-5 text-center text-xs text-muted-foreground">
+              No matches
+            </p>
+          ) : null}
+        </WidgetScroll>
+      </PopoverContent>
+    </Popover>
+  )
+}
+
+/** Rows with a rule wherever the group changes. */
+export function OptionRows<O>({
+  items,
+  render,
+}: {
+  items: OptionItem<O>[]
+  render: (item: OptionItem<O>) => React.ReactNode
+}) {
+  return items.map((item, index) => (
+    <Fragment key={(item.option as { value: string }).value}>
+      {index > 0 && item.group !== items[index - 1].group ? RULE : null}
+      {render(item)}
+    </Fragment>
+  ))
+}
+
+/**
+ * One option: a checkbox (`mark="box"`, several picks) or a trailing tick
+ * (`mark="tick"`, one pick), the label, and a muted count or hint at the end.
+ * The tick keeps its place, so every hint ends in one column.
+ */
+export function OptionRow({
+  selected,
+  disabled,
+  onSelect,
+  label,
+  "aria-label": ariaLabel,
+  mark,
+  hint,
+  mono,
+  quiet,
+}: {
+  selected: boolean
+  disabled?: boolean
+  onSelect: () => void
+  label: React.ReactNode
+  "aria-label"?: string
+  mark: "box" | "tick"
+  /** A count (formatted) or a short note. */
+  hint?: React.ReactNode
+  mono?: boolean
+  /** The "no pick" row ("Any"): muted, its tick's place always kept. */
+  quiet?: boolean
+}) {
+  const tick = mark === "tick"
+  return (
+    <li role="presentation">
+      <button
+        type="button"
+        role="option"
+        tabIndex={-1}
+        aria-selected={selected}
+        aria-label={ariaLabel}
+        disabled={disabled}
+        onClick={onSelect}
+        className={cn(
+          "group/option flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm leading-5 transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none not-disabled:hover:bg-accent not-disabled:hover:text-accent-foreground focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-45",
+          quiet && "text-muted-foreground",
+          mono && "font-mono text-xs",
+          selected && "bg-accent/60 text-accent-foreground"
+        )}
+      >
+        {tick ? null : (
+          <span
+            data-slot="option-checkbox"
+            data-checked={selected ? "true" : undefined}
+            aria-hidden
+            className={cn(
+              "flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-foreground/30 transition-[color,background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] dark:border-input dark:bg-input/30",
+              selected &&
+                "border-primary-edge bg-primary text-primary-foreground dark:border-primary-edge dark:bg-primary"
+            )}
+          >
+            <CheckIcon
+              className={cn(
+                "size-3.5 transition-[scale,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                selected ? "scale-100 opacity-100" : "scale-50 opacity-0"
+              )}
+            />
+          </span>
+        )}
+        <span className="flex min-w-0 flex-1 items-center overflow-hidden">
+          {typeof label === "string" ? (
+            <span className="truncate">{label}</span>
+          ) : (
+            label
+          )}
+        </span>
+        {hint !== undefined || (tick && (selected || quiet)) ? (
+          // `pl-3`: in a list as wide as its longest option, the hint still
+          // stands clear of the label.
+          <span className="ml-auto flex shrink-0 items-center gap-1.5 pl-3">
+            {hint !== undefined ? (
+              <span className="font-sans text-xs leading-none text-muted-foreground tabular-nums group-not-disabled/option:group-hover/option:text-accent-foreground group-focus-visible/option:text-accent-foreground">
+                {typeof hint === "number" ? num(hint) : hint}
+              </span>
+            ) : null}
+            {tick ? (
+              <span className="flex size-3.5 shrink-0" aria-hidden>
+                {selected ? (
+                  <CheckIcon
+                    className={cn("size-3.5", quiet && "text-foreground")}
+                  />
+                ) : null}
+              </span>
+            ) : null}
+          </span>
+        ) : null}
+      </button>
+    </li>
+  )
+}

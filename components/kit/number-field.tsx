@@ -160,7 +160,7 @@ export function NumberField({
           aria-label={ariaLabel}
           aria-labelledby={ariaLabelledBy}
           aria-describedby={ariaDescribedBy}
-          className="h-full w-0 min-w-0 flex-1 bg-transparent px-2.5 text-sm text-foreground tabular-nums outline-none placeholder:text-muted-foreground in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base"
+          className="h-full w-0 min-w-0 flex-1 bg-transparent px-2.5 text-sm text-foreground tabular-nums outline-none placeholder:text-placeholder in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base"
         />
 
         {unit ? (

@@ -23,11 +23,13 @@ import { CommandPalette } from "@/components/kit/command-palette"
 import { SearchInput } from "@/components/kit/search-input"
 import { ThemeProvider } from "@/components/theme-provider"
 import { useCommands } from "@/hooks/use-commands"
+import { paletteScore } from "@/components/kit/command-palette-body"
 import {
   getCommands,
   openCommandPalette,
   paletteFilter,
   registerCommands,
+  registerPaletteSearch,
   type Command,
 } from "@/lib/commands"
 import { isPaletteShortcut, isTypingTarget } from "@/lib/shortcuts"
@@ -141,7 +143,9 @@ describe("shortcuts", () => {
   })
 })
 
-const NAV = [{ label: "Workspace", items: [{ href: "/items", label: "Items" }] }]
+const NAV = [
+  { label: "Workspace", items: [{ href: "/items", label: "Items" }] },
+]
 
 function Page({ commands = [] }: { commands?: Command[] }) {
   useCommands(commands)
@@ -217,7 +221,122 @@ describe("CommandPalette", () => {
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/items"))
 
     act(() => openCommandPalette())
-    fireEvent.click(await screen.findByRole("option", { name: "Dark mode" }))
+    fireEvent.click(await screen.findByRole("option", { name: "Mode: Dark" }))
     await vi.waitFor(() => expect(setTheme).toHaveBeenCalledWith("dark"))
+  })
+})
+
+describe("palette ranking", () => {
+  it("a page whose label starts with the text beats entity results; the list row is last", () => {
+    const page = paletteScore("nav:/rules", "rules", ["Rules", "Fleet"])
+    const result = paletteScore("search:items:item-1", "rules", ["x"])
+    const listRow = paletteScore("search:items:*", "rules", ["Search Items"])
+    const keywordOnly = paletteScore("nav:/x", "rules", ["Other", "rules"])
+    expect(page).toBeGreaterThan(result)
+    expect(result).toBeGreaterThan(keywordOnly)
+    expect(keywordOnly).toBeGreaterThan(listRow)
+    expect(listRow).toBeGreaterThan(0)
+  })
+})
+
+describe("CommandPalette entity search", () => {
+  const RULES_NAV = [
+    {
+      label: "Fleet",
+      items: [
+        { href: "/items", label: "Items" },
+        { href: "/rules", label: "Rules" },
+      ],
+    },
+  ]
+  function Searching() {
+    return (
+      <ThemeProvider>
+        <CommandPalette nav={RULES_NAV} />
+      </ThemeProvider>
+    )
+  }
+  const selected = () =>
+    screen
+      .getAllByRole("option")
+      .find((row) => row.getAttribute("aria-selected") === "true")
+  async function typeInPalette(text: string) {
+    act(() => openCommandPalette())
+    const input = await screen.findByRole(
+      "combobox",
+      { name: "Search pages and actions" },
+      { timeout: 4000 }
+    )
+    fireEvent.change(input, { target: { value: text } })
+    return input
+  }
+
+  it("an empty search never takes the highlight from a matching page", async () => {
+    const off = registerPaletteSearch({
+      id: "items",
+      name: "Items",
+      search: async () => [],
+      listHref: (q) => `/items?q=${q}`,
+    })
+    render(<Searching />)
+    const input = await typeInPalette("rules")
+    expect(
+      await screen.findByText("No matches", {}, { timeout: 2000 })
+    ).toBeInTheDocument()
+    expect(selected()).toHaveAccessibleName("Rules")
+    fireEvent.keyDown(input, { key: "Enter" })
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/rules"))
+    off()
+  })
+
+  it("results take the highlight from the list row and show their id", async () => {
+    const off = registerPaletteSearch({
+      id: "items",
+      name: "Items",
+      search: async () => [
+        {
+          id: "item-010",
+          label: "export-bundler",
+          secondary: "item-010",
+          href: "/items/item-010",
+        },
+      ],
+      listHref: (q) => `/items?q=${q}`,
+    })
+    render(<Searching />)
+    await typeInPalette("item-01")
+    const row = await screen.findByRole(
+      "option",
+      { name: /export-bundler/ },
+      { timeout: 2000 }
+    )
+    expect(row).toHaveTextContent("export-bundleritem-010")
+    await vi.waitFor(() => expect(selected()).toBe(row))
+    off()
+  })
+})
+
+describe("CommandPalette appearance rows", () => {
+  it("use the menu's words and show D on the mode it switches to", async () => {
+    render(<Page />)
+    act(() => openCommandPalette())
+    const dark = await screen.findByRole(
+      "option",
+      { name: "Mode: Dark" },
+      { timeout: 4000 }
+    )
+    // Light now (mocked): D goes to dark.
+    expect(dark).toHaveTextContent("Mode: DarkD")
+    expect(screen.getByRole("option", { name: "Mode: Device" })).toBeVisible()
+    expect(
+      screen
+        .getAllByRole("option")
+        .some((row) => /^Accent: /.test(row.textContent ?? ""))
+    ).toBe(true)
+    expect(
+      screen
+        .getAllByRole("option")
+        .some((row) => /^Theme: /.test(row.textContent ?? ""))
+    ).toBe(false)
   })
 })

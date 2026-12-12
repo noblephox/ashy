@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react"
 
+import { useNow } from "@/components/kit/ashy-context"
 import { NotificationsBell } from "@/components/kit/notifications-bell"
 import { toast } from "@/components/ui/toast"
 import { describeError } from "@/lib/api"
 import { demoApi } from "@/app/demo/_lib/api"
-import { DEMO_NOW, type DemoNotification } from "@/app/demo/_lib/store"
+import type { DemoNotification } from "@/app/demo/_lib/store"
 
 export function DemoBell({
   initial,
@@ -38,11 +39,14 @@ export function DemoBell({
   }, [refresh])
 
   const unread = items.filter((n) => !n.read).length
+  // The demo clock (AshyProvider), so a notice reads the same age here as
+  // its event does in Activity.
+  const now = useNow()
 
   return (
     <NotificationsBell
       unread={unread}
-      now={DEMO_NOW}
+      now={now}
       items={items.map((n) => ({
         id: n.id,
         title: n.title,
@@ -53,10 +57,13 @@ export function DemoBell({
         read: n.read,
       }))}
       allHref="/demo/activity"
-      allLabel="Open activity log"
+      allLabel="Open Activity"
       onMarkRead={async (item, read) => {
         try {
-          const next = await demoApi.markNotificationsRead(String(item.id), read)
+          const next = await demoApi.markNotificationsRead(
+            String(item.id),
+            read
+          )
           setItems(next)
         } catch (err) {
           toast.add({

@@ -4,7 +4,7 @@
  * hydration always agree with zero flicker.
  */
 
-import { DEMO_NOW, ITEM_OWNERS } from "@/app/demo/_lib/store"
+import { DEMO_NOW, demoNow, ITEM_OWNERS } from "@/app/demo/_lib/store"
 import {
   FLEET_REGIONS,
   SERVICE_KINDS,
@@ -33,7 +33,13 @@ import {
   type ServiceKind,
   type StreamSeverity,
 } from "@/app/demo/_lib/fleet-types"
+import { EXECUTION_FILTER_FIELDS } from "@/app/demo/_lib/execution-filters"
 import { facet, picksOf } from "@/lib/facets"
+import {
+  filterRows,
+  parseFilterRules,
+  type FilterFieldSchema,
+} from "@/lib/filter-engine"
 
 const NOW_MS = Date.parse(DEMO_NOW)
 
@@ -1293,13 +1299,8 @@ export function resetFleetStore(): void {
 
 export function listExecutions(params: {
   q?: string
-  level?: string
-  region?: string
-  group?: string
-  /** "all": an execution must be in every picked group; default any of them. */
-  groupMatch?: string
-  source?: string
-  unjudged?: boolean
+  /** Query rules (`serializeFilterRules`, fields in execution-filters.ts). */
+  filter?: string
   sort?: string
   dir?: "asc" | "desc"
   page?: number
@@ -1308,32 +1309,25 @@ export function listExecutions(params: {
   const { executions } = getStore()
   const q = (params.q ?? "").trim().toLowerCase()
 
-  const found = executions.filter((ex) => {
-    if (q) {
-      const hay =
-        `${ex.key} ${ex.service} ${ex.region} ${ex.groupNames.join(" ")}`.toLowerCase()
-      if (!hay.includes(q)) return false
-    }
-    if (params.unjudged && !ex.unjudged) return false
-    return true
-  })
-  const { rows, counts } = facet(found, {
-    level: { picked: picksOf(params.level), of: (ex) => ex.level },
-    region: { picked: picksOf(params.region), of: (ex) => ex.region },
-    source: { picked: picksOf(params.source), of: (ex) => ex.source },
-    group: {
-      picked: picksOf(params.group),
-      of: (ex) => ex.groupIds,
-      match: params.groupMatch === "all" ? "all" : "any",
-    },
-  })
-  let filtered = rows
-
+  const found = q
+    ? executions.filter((ex) =>
+        `${ex.key} ${ex.service} ${ex.region} ${ex.groupNames.join(" ")}`
+          .toLowerCase()
+          .includes(q)
+      )
+    : executions
+  const fields: readonly FilterFieldSchema<FleetExecution>[] =
+    EXECUTION_FILTER_FIELDS
+  const { rows, counts } = filterRows(
+    found,
+    parseFilterRules(params.filter, fields),
+    fields
+  )
   const totals = { critical: 0, warn: 0, ok: 0, pending: 0, ...counts.level }
 
   const dir = params.dir === "asc" ? 1 : -1
   const sort = params.sort ?? "firedAt"
-  filtered = [...filtered].sort((a, b) => {
+  const filtered = [...rows].sort((a, b) => {
     if (sort === "service") return a.service.localeCompare(b.service) * dir
     if (sort === "level") return a.level.localeCompare(b.level) * dir
     if (sort === "records") return (a.records - b.records) * dir
@@ -1382,14 +1376,14 @@ export function bulkMarkExecutions(
       if (ex.level === "pending") ex.level = "ok"
     } else {
       ex.source = "replay"
-      ex.firedAt = DEMO_NOW
+      ex.firedAt = demoNow()
     }
     updated++
   }
   if (updated > 0) {
     store.auditLogs.unshift({
       id: `aud-${Date.now()}`,
-      at: DEMO_NOW,
+      at: demoNow(),
       actor,
       action: "update",
       resourceType: "execution",
@@ -1481,7 +1475,7 @@ export function createGroup(
     matchedStreams: 0,
     openIncidents: 0,
     healthPct: 100,
-    updatedAt: DEMO_NOW,
+    updatedAt: demoNow(),
     reEvalJob: {
       id: `job-${id}`,
       progress: 100,
@@ -1492,7 +1486,7 @@ export function createGroup(
   store.groups.unshift(group)
   store.auditLogs.unshift({
     id: `aud-${Date.now()}`,
-    at: DEMO_NOW,
+    at: demoNow(),
     actor,
     action: "create",
     resourceType: "group",
@@ -1557,10 +1551,10 @@ export function updateGroup(
   if (body.expiresAt === null || typeof body.expiresAt === "string") {
     group.expiresAt = body.expiresAt || null
   }
-  group.updatedAt = DEMO_NOW
+  group.updatedAt = demoNow()
   store.auditLogs.unshift({
     id: `aud-${Date.now()}`,
-    at: DEMO_NOW,
+    at: demoNow(),
     actor,
     action: "update",
     resourceType: "group",
@@ -1582,12 +1576,12 @@ export function triggerGroupReEval(
     id: `job-${id}-${Date.now()}`,
     progress: 100,
     status: "done",
-    startedAt: DEMO_NOW,
+    startedAt: demoNow(),
   }
-  group.updatedAt = DEMO_NOW
+  group.updatedAt = demoNow()
   store.engineEvents.unshift({
     id: `ev-${Date.now()}`,
-    at: DEMO_NOW,
+    at: demoNow(),
     kind: "job_finish",
     severity: "ok",
     region: group.region === "ALL" ? "US-EAST" : group.region,
@@ -1597,7 +1591,7 @@ export function triggerGroupReEval(
   })
   store.auditLogs.unshift({
     id: `aud-${Date.now()}`,
-    at: DEMO_NOW,
+    at: demoNow(),
     actor,
     action: "update",
     resourceType: "group",
@@ -1618,13 +1612,13 @@ export function bulkGroupStatus(
   for (const g of store.groups) {
     if (!set.has(g.id) || g.status === "expired") continue
     g.status = action
-    g.updatedAt = DEMO_NOW
+    g.updatedAt = demoNow()
     updated++
   }
   if (updated > 0) {
     store.auditLogs.unshift({
       id: `aud-${Date.now()}`,
-      at: DEMO_NOW,
+      at: demoNow(),
       actor,
       action: action === "paused" ? "pause" : "resume",
       resourceType: "group",
@@ -1690,10 +1684,10 @@ export function updatePolicyEntry(
   policy.enabledCount = policy.entries.filter(
     (e) => e.mode !== "disabled"
   ).length
-  policy.updatedAt = DEMO_NOW
+  policy.updatedAt = demoNow()
   store.auditLogs.unshift({
     id: `aud-${Date.now()}`,
-    at: DEMO_NOW,
+    at: demoNow(),
     actor,
     action: "update",
     resourceType: "policy",
@@ -1798,7 +1792,7 @@ export function resetStreamBaseline(
   if (!stream) return null
   const nextNum = Number(stream.baselineVersion.replace(/\D+/g, "") || "1") + 1
   stream.baselineVersion = `v${nextNum}`
-  stream.baselineResetAt = DEMO_NOW
+  stream.baselineResetAt = demoNow()
   // A critical stream is measured anew: its figures ease with its level.
   if (stream.level === "critical") {
     stream.level = "warn"
@@ -1808,7 +1802,7 @@ export function resetStreamBaseline(
   }
   store.auditLogs.unshift({
     id: `aud-${Date.now()}`,
-    at: DEMO_NOW,
+    at: demoNow(),
     actor,
     action: "reset_baseline",
     resourceType: "execution",

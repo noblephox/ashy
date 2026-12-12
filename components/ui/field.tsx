@@ -1,12 +1,13 @@
 "use client"
 
-import { useMemo, useRef } from "react"
+import { useCallback, useMemo, useRef } from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 import { CircleAlertIcon } from "lucide-react"
 
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
+import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 
 function FieldSet({ className, ...props }: React.ComponentProps<"fieldset">) {
   return (
@@ -71,13 +72,76 @@ const fieldVariants = cva(
   }
 )
 
+/** What a field's control is: the element its label names, or the first one. */
+const FIELD_CONTROL =
+  "input:not([type=hidden]):not([aria-hidden=true]),textarea,select,[contenteditable=true],[role=switch],[role=combobox],button:not([data-slot=field-undo])"
+/** On the control: the ids Field added to its `aria-describedby`. */
+const DESCRIBED = "data-field-describes"
+let noteSeq = 0
+
+/**
+ * Local edit: points the field's control at its error and hint
+ * (`aria-describedby`), so a screen reader reads why with the field, in any
+ * form (FormField's own note included). Runs after every render.
+ */
+function describeFieldControl(field: HTMLElement | null) {
+  if (!field) return
+  const own = (el: Element) => el.closest("[data-slot=field]") === field
+  const notes = Array.from(
+    field.querySelectorAll<HTMLElement>(
+      "[data-slot=field-error],[data-slot=field-description]"
+    )
+  ).filter(own)
+  const label = Array.from(
+    field.querySelectorAll<HTMLLabelElement>("label[for]")
+  ).find(own)
+  const named = label?.htmlFor ? document.getElementById(label.htmlFor) : null
+  const control =
+    named && field.contains(named)
+      ? named.matches(FIELD_CONTROL)
+        ? named
+        : (named.querySelector<HTMLElement>(FIELD_CONTROL) ?? named)
+      : Array.from(field.querySelectorAll<HTMLElement>(FIELD_CONTROL)).find(
+          own
+        )
+  if (!control) return
+  for (const note of notes) note.id ||= `field-note-${++noteSeq}`
+  const ids = notes.map((note) => note.id)
+  // What Field added before goes once its element is gone (an id another
+  // owner reuses, as FormField's note line does, stays).
+  const added = (control.getAttribute(DESCRIBED) ?? "").split(/\s+/)
+  const kept = (control.getAttribute("aria-describedby") ?? "")
+    .split(/\s+/)
+    .filter(
+      (token) =>
+        token && (!added.includes(token) || document.getElementById(token))
+    )
+  const tokens = [...new Set([...kept, ...ids])]
+  if (tokens.length) control.setAttribute("aria-describedby", tokens.join(" "))
+  else control.removeAttribute("aria-describedby")
+  if (ids.length) control.setAttribute(DESCRIBED, ids.join(" "))
+  else control.removeAttribute(DESCRIBED)
+}
+
 function Field({
   className,
   orientation = "vertical",
+  ref,
   ...props
 }: React.ComponentProps<"div"> & VariantProps<typeof fieldVariants>) {
+  const own = useRef<HTMLDivElement | null>(null)
+  useIsomorphicLayoutEffect(() => describeFieldControl(own.current))
+  const setRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      own.current = node
+      if (typeof ref === "function") ref(node)
+      else if (ref) ref.current = node
+    },
+    [ref]
+  )
   return (
     <div
+      ref={setRef}
       role="group"
       data-slot="field"
       data-orientation={orientation}

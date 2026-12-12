@@ -179,7 +179,8 @@ export function AppShell({
           {breadcrumb ?? (
             <ShellBreadcrumb groups={nav} home={home} labels={crumbs} />
           )}
-          <div className="ml-auto flex items-center gap-1">
+          {/* Touch: 8px apart, so the icons' 40px hit areas don't overlap. */}
+          <div className="ml-auto flex items-center gap-1 pointer-coarse:gap-2">
             {commandPalette ? (
               <CommandPalette
                 nav={nav}

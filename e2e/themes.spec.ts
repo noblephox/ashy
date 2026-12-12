@@ -9,6 +9,7 @@ test("switches themes via ThemeSwitcher, persists zero-FOUC via SSR cookie, and 
 
   await page.getByRole("button", { name: /^Appearance/ }).click()
   await page.getByRole("radio", { name: "Dark" }).click()
+  await page.getByRole("button", { name: /^Customize/ }).click()
   await page.getByRole("radio", { name: "Lagoon" }).click()
   await page.getByRole("radio", { name: "Tide" }).click()
   await page.getByRole("radio", { name: /Deep/ }).click()
@@ -41,10 +42,59 @@ test("switches themes via ThemeSwitcher, persists zero-FOUC via SSR cookie, and 
     const combo = page.getByRole("combobox", {
       name: "Search pages and actions",
     })
-    await combo.fill("Theme: Saffron")
+    await combo.fill("Accent: Saffron")
     await page
-      .getByRole("option", { name: "Theme: Saffron", exact: true })
+      .getByRole("option", { name: "Accent: Saffron", exact: true })
       .click()
     await expect(page.locator("html")).toHaveAttribute("data-theme", "saffron")
+
+    // ⌘K applies a named look (all four axes).
+    await page.keyboard.press("Control+k")
+    await combo.fill("Look: Slate")
+    await page.getByRole("option", { name: "Look: Slate", exact: true }).click()
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "frost")
+    await expect(page.locator("html")).toHaveAttribute("data-base", "nord-haze")
+    await expect(page.locator("html")).toHaveAttribute("data-contrast", "5")
   }
+})
+
+test("starts on the default look at Medium and applies a named look before first paint", async ({
+  page,
+  context,
+}) => {
+  await context.clearCookies()
+  const first = await page.goto("/demo")
+  const html = await first!.text()
+  // No cookie: the shell defaults, which are the first look (Medium intensity).
+  expect(html).toContain('data-theme="ash"')
+  expect(html).toContain('data-base="mono"')
+  expect(html).toContain('data-intensity="medium"')
+  expect(html).toContain('data-contrast="5"')
+
+  await page.emulateMedia({ colorScheme: "dark" })
+  const trigger = page.getByRole("button", { name: /^Appearance/ })
+  await expect(trigger).toHaveAccessibleName(/^Appearance \(Graphite,/)
+  await trigger.click()
+  const looks = page.getByRole("radiogroup", { name: "Look" })
+  await expect(looks.getByRole("radio", { name: "Graphite" })).toHaveAttribute(
+    "aria-checked",
+    "true"
+  )
+  // Keyboard: arrows move between looks, Enter applies, Escape closes.
+  await looks.getByRole("radio", { name: "Graphite" }).focus()
+  await page.keyboard.press("ArrowRight")
+  await expect(looks.getByRole("radio", { name: "Night" })).toBeFocused()
+  await page.keyboard.press("Enter")
+  await expect(page.locator("html")).toHaveAttribute("data-base", "stone-mist")
+  await expect(page.locator("html")).toHaveAttribute("data-contrast", "2")
+  await page.keyboard.press("Escape")
+  await expect(looks).toBeHidden()
+
+  const again = await page.goto("/demo")
+  const stamped = await again!.text()
+  expect(stamped).toContain('data-base="stone-mist"')
+  expect(stamped).toContain('data-contrast="2"')
+  await expect(
+    page.getByRole("button", { name: /^Appearance \(Night,/ })
+  ).toBeVisible()
 })

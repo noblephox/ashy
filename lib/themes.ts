@@ -122,14 +122,17 @@ export const CONTRAST_CANVAS: Record<
   Contrast,
   { readonly light: number; readonly dark: number }
 > = {
-  "1": { light: 0.918, dark: 0.225 },
-  "2": { light: 0.928, dark: 0.2075 },
-  "3": { light: 0.938, dark: 0.19 },
-  "4": { light: 0.949, dark: 0.1725 },
-  "5": { light: 0.96, dark: 0.155 },
-  "6": { light: 0.968, dark: 0.1375 },
-  "7": { light: 0.975, dark: 0.12 },
+  "1": { light: 0.915, dark: 0.24 },
+  "2": { light: 0.924, dark: 0.225 },
+  "3": { light: 0.933, dark: 0.21 },
+  "4": { light: 0.941, dark: 0.195 },
+  "5": { light: 0.95, dark: 0.18 },
+  "6": { light: 0.958, dark: 0.165 },
+  "7": { light: 0.966, dark: 0.15 },
 }
+
+/** Light card ("paper") lightness at the standard contrast (app/themes.css `--card-light`). */
+const LIGHT_CARD = 0.975
 
 export const DEFAULT_CONTRAST: Contrast = "5"
 export const CONTRAST_COOKIE = "ashy_contrast"
@@ -242,7 +245,7 @@ export const BASES: readonly BaseMeta[] = [
     swatch: {
       backgroundLight: `oklch(${STANDARD.light.toFixed(3)} 0 0)`,
       backgroundDark: `oklch(${STANDARD.dark.toFixed(3)} 0 0)`,
-      cardLight: "oklch(0.990 0 0)",
+      cardLight: `oklch(${LIGHT_CARD.toFixed(3)} 0 0)`,
       cardDark: `oklch(${(STANDARD.dark + DARK_CARD_STEP).toFixed(3)} 0 0)`,
     },
     preview: BASE_FAMILY_PREVIEW_MONO,
@@ -266,7 +269,7 @@ export const BASES: readonly BaseMeta[] = [
         swatch: {
           backgroundLight: `oklch(${STANDARD.light.toFixed(3)} ${cBgL} ${f.hueLight})`,
           backgroundDark: `oklch(${STANDARD.dark.toFixed(3)} ${cBgD} ${f.hueDark})`,
-          cardLight: `oklch(0.990 ${cCardL} ${f.hueLight})`,
+          cardLight: `oklch(${LIGHT_CARD.toFixed(3)} ${cCardL} ${f.hueLight})`,
           cardDark: `oklch(${(STANDARD.dark + DARK_CARD_STEP).toFixed(3)} ${cCardD} ${f.hueDark})`,
         },
         preview: {
@@ -371,10 +374,10 @@ export const THEMES: readonly ThemeMeta[] = [
     surface: "neutral",
     families: ["nord", "stone", "dusk"],
     swatch: {
-      light: "oklch(0.210 0 0)",
+      light: "oklch(0.290 0 0)",
       dark: "oklch(0.930 0 0)",
-      surfaceLight: "oklch(0.960 0 0)",
-      surfaceDark: "oklch(0.155 0 0)",
+      surfaceLight: "oklch(0.950 0 0)",
+      surfaceDark: "oklch(0.180 0 0)",
     },
   },
   {
@@ -386,8 +389,8 @@ export const THEMES: readonly ThemeMeta[] = [
     swatch: {
       light: "oklch(0.550 0.115 234)",
       dark: "oklch(0.770 0.105 240)",
-      surfaceLight: "oklch(0.960 0.0095 246)",
-      surfaceDark: "oklch(0.155 0.0065 249)",
+      surfaceLight: "oklch(0.950 0.0095 246)",
+      surfaceDark: "oklch(0.180 0.0065 249)",
     },
   },
   {
@@ -400,8 +403,8 @@ export const THEMES: readonly ThemeMeta[] = [
     swatch: {
       light: "oklch(0.645 0.105 212)",
       dark: "oklch(0.780 0.128 205)",
-      surfaceLight: "oklch(0.960 0.0095 205)",
-      surfaceDark: "oklch(0.155 0.0065 205)",
+      surfaceLight: "oklch(0.950 0.0095 205)",
+      surfaceDark: "oklch(0.180 0.0065 205)",
     },
   },
   {
@@ -414,21 +417,22 @@ export const THEMES: readonly ThemeMeta[] = [
     swatch: {
       light: "oklch(0.648 0.118 176)",
       dark: "oklch(0.805 0.130 178)",
-      surfaceLight: "oklch(0.960 0.0095 156)",
-      surfaceDark: "oklch(0.155 0.0065 160)",
+      surfaceLight: "oklch(0.950 0.0095 156)",
+      surfaceDark: "oklch(0.180 0.0065 160)",
     },
   },
   {
     id: "moss",
     label: "Moss",
-    description: "Clean leaf green: deep in Light, bright in Dark.",
+    description:
+      "Clean leaf green; near the Normal green, so not for status-heavy panels.",
     surface: "warm",
     families: ["olive", "tide", "clay"],
     swatch: {
       light: "oklch(0.540 0.148 132)",
       dark: "oklch(0.800 0.170 126)",
-      surfaceLight: "oklch(0.960 0.0095 116)",
-      surfaceDark: "oklch(0.155 0.0065 112)",
+      surfaceLight: "oklch(0.950 0.0095 116)",
+      surfaceDark: "oklch(0.180 0.0065 112)",
     },
   },
   {
@@ -441,8 +445,8 @@ export const THEMES: readonly ThemeMeta[] = [
     swatch: {
       light: "oklch(0.845 0.155 90)",
       dark: "oklch(0.865 0.152 92)",
-      surfaceLight: "oklch(0.960 0.0077 282)",
-      surfaceDark: "oklch(0.155 0.0106 280)",
+      surfaceLight: "oklch(0.950 0.0077 282)",
+      surfaceDark: "oklch(0.180 0.0106 280)",
     },
   },
   {
@@ -454,49 +458,50 @@ export const THEMES: readonly ThemeMeta[] = [
     swatch: {
       light: "oklch(0.800 0.164 76)",
       dark: "oklch(0.805 0.155 74)",
-      surfaceLight: "oklch(0.960 0.0095 246)",
-      surfaceDark: "oklch(0.155 0.0065 249)",
+      surfaceLight: "oklch(0.950 0.0095 246)",
+      surfaceDark: "oklch(0.180 0.0065 249)",
     },
   },
   {
     id: "copper",
     label: "Copper",
     description:
-      "Burnished bronze-copper: warm and earthy without reading as a warning.",
+      "Burnished bronze-copper; sits between Warning and Critical, so not for status-heavy panels.",
     surface: "warm",
     families: ["stone", "tide", "rosewood"],
     swatch: {
       light: "oklch(0.560 0.145 40)",
       dark: "oklch(0.665 0.152 42)",
-      surfaceLight: "oklch(0.960 0.0090 72)",
-      surfaceDark: "oklch(0.155 0.0059 68)",
+      surfaceLight: "oklch(0.950 0.0090 72)",
+      surfaceDark: "oklch(0.180 0.0059 68)",
     },
   },
   {
     id: "coral",
     label: "Coral",
-    description: "Sunset pink-orange: crisp dark ink in both Light & Dark.",
+    description:
+      "Sunset pink-orange; near Critical red, so not for status-heavy panels.",
     surface: "warm",
     families: ["rosewood", "midnight", "stone"],
     swatch: {
       light: "oklch(0.695 0.165 20)",
       dark: "oklch(0.780 0.125 22)",
-      surfaceLight: "oklch(0.960 0.0084 8)",
-      surfaceDark: "oklch(0.155 0.0062 8)",
+      surfaceLight: "oklch(0.950 0.0084 8)",
+      surfaceDark: "oklch(0.180 0.0062 8)",
     },
   },
   {
     id: "garnet",
     label: "Garnet",
     description:
-      "Deep wine in Light, luminous ruby-garnet in Dark — stays apart from error red.",
+      "Deep wine in Light, ruby in Dark; near Critical red, so not for status-heavy panels.",
     surface: "warm",
     families: ["clay", "dusk", "nord"],
     swatch: {
       light: "oklch(0.480 0.185 8)",
       dark: "oklch(0.625 0.185 2)",
-      surfaceLight: "oklch(0.960 0.0071 42)",
-      surfaceDark: "oklch(0.155 0.0079 38)",
+      surfaceLight: "oklch(0.950 0.0071 42)",
+      surfaceDark: "oklch(0.180 0.0079 38)",
     },
   },
   {
@@ -508,8 +513,8 @@ export const THEMES: readonly ThemeMeta[] = [
     swatch: {
       light: "oklch(0.565 0.190 355)",
       dark: "oklch(0.735 0.162 352)",
-      surfaceLight: "oklch(0.960 0.0084 318)",
-      surfaceDark: "oklch(0.155 0.0104 316)",
+      surfaceLight: "oklch(0.950 0.0084 318)",
+      surfaceDark: "oklch(0.180 0.0104 316)",
     },
   },
   {
@@ -522,8 +527,8 @@ export const THEMES: readonly ThemeMeta[] = [
     swatch: {
       light: "oklch(0.555 0.195 295)",
       dark: "oklch(0.700 0.176 295)",
-      surfaceLight: "oklch(0.960 0.0077 282)",
-      surfaceDark: "oklch(0.155 0.0106 280)",
+      surfaceLight: "oklch(0.950 0.0077 282)",
+      surfaceDark: "oklch(0.180 0.0106 280)",
     },
   },
 ] as const
@@ -576,4 +581,118 @@ export function resolveBaseForTheme(
     return `${leadFamily}-${current.tint}`
   }
   return DEFAULT_BASE
+}
+
+/** Text that may read differently in Light and Dark ("Paper" / "Graphite"). */
+export type ModeText =
+  string | { readonly light: string; readonly dark: string }
+
+export function modeText(text: ModeText, dark: boolean): string {
+  return typeof text === "string" ? text : dark ? text.dark : text.light
+}
+
+/**
+ * A named look: one eye-tested combination of the four colour axes, shown
+ * first in the top-bar switcher (Customize opens the axes themselves). Every
+ * look works in both modes; its name and line may differ per mode.
+ */
+export interface LookMeta {
+  readonly id: string
+  readonly label: ModeText
+  readonly description: ModeText
+  readonly theme: ThemeId
+  readonly intensity: Intensity
+  readonly base: BaseId
+  readonly contrast: Contrast
+}
+
+/**
+ * The looks the switcher offers, default first: the first look must equal the
+ * defaults (DEFAULT_THEME, DEFAULT_INTENSITY, DEFAULT_BASE, DEFAULT_CONTRAST and
+ * `ashyMeta.default*`; tests/themes.test.tsx checks it). A downstream project
+ * changes its looks here. Keep accents that read as status colours (copper,
+ * moss, coral, garnet; saffron and marigold sit near Warning) out of looks.
+ */
+export const LOOKS: readonly LookMeta[] = [
+  {
+    id: "graphite",
+    label: { light: "Paper", dark: "Graphite" },
+    description: "Neutral greys, the default",
+    theme: DEFAULT_THEME,
+    intensity: DEFAULT_INTENSITY,
+    base: DEFAULT_BASE,
+    contrast: DEFAULT_CONTRAST,
+  },
+  {
+    id: "night",
+    label: { light: "Linen", dark: "Night" },
+    description: { light: "Warm, dimmer page", dark: "Warm, lower contrast" },
+    theme: "ash",
+    intensity: "medium",
+    base: "stone-mist",
+    contrast: "2",
+  },
+  {
+    id: "slate",
+    label: "Slate",
+    description: "Cool blue-grey, steel-blue accent",
+    theme: "frost",
+    intensity: "medium",
+    base: "nord-haze",
+    contrast: "5",
+  },
+  {
+    id: "high-contrast",
+    label: "High contrast",
+    description: {
+      light: "Brightest page, darkest ink",
+      dark: "Darkest page, brightest ink",
+    },
+    theme: "ash",
+    intensity: "medium",
+    base: "mono",
+    contrast: "7",
+  },
+]
+
+export type LookAxes = Pick<
+  LookMeta,
+  "theme" | "intensity" | "base" | "contrast"
+>
+
+/** The look these axes make, or null ("Custom"). */
+export function findLook(axes: LookAxes): LookMeta | null {
+  return (
+    LOOKS.find(
+      (look) =>
+        look.theme === axes.theme &&
+        look.intensity === axes.intensity &&
+        look.base === axes.base &&
+        look.contrast === axes.contrast
+    ) ?? null
+  )
+}
+
+/**
+ * The shell's starting axes: `ashyMeta.default*` where valid, else the DEFAULT_*
+ * constants (legacy base and contrast names read as in `readBase` / `readContrast`).
+ * app/layout.tsx stamps these when there is no cookie; LOOKS[0] must equal them.
+ */
+export function resolveDefaults(meta: {
+  defaultTheme?: string
+  defaultBase?: string
+  defaultContrast?: string
+  defaultIntensity?: string
+}): LookAxes {
+  const theme = isThemeId(meta.defaultTheme) ? meta.defaultTheme : DEFAULT_THEME
+  const stored = readBase(meta.defaultBase) ?? { base: DEFAULT_BASE }
+  return {
+    theme,
+    base: resolveBaseForTheme(theme, stored.base),
+    contrast:
+      stored.contrast ?? readContrast(meta.defaultContrast) ?? DEFAULT_CONTRAST,
+    intensity: isIntensity(meta.defaultIntensity)
+      ? meta.defaultIntensity
+      : DEFAULT_INTENSITY,
+  }
 }

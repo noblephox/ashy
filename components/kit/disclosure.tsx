@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils"
  * (rotate it 90° when open), hover fill. Same as `Disclosure`'s summary.
  */
 export const DISCLOSURE_ROW =
-  "group flex min-h-8 w-full cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-left text-sm text-foreground transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30 dark:hover:bg-input/50"
+  "group touch-hit relative flex min-h-8 w-full cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-left text-sm text-foreground transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30 dark:hover:bg-input/50"
 
 /**
  * A disclosure row: a full-width `h-8` bordered row with a leading chevron
@@ -44,7 +44,8 @@ export function Disclosure({
       defaultOpen={defaultOpen}
       className={cn("group/disclosure min-w-0", className)}
     >
-      <CollapsibleTrigger className="group/trigger flex min-h-8 w-full cursor-pointer items-center gap-x-2 gap-y-1 rounded-lg border px-2.5 py-1 text-left text-sm transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30 dark:hover:bg-input/50">
+      {/* Touch: a 40px hit area (`touch-hit`), same look. */}
+      <CollapsibleTrigger className="group/trigger touch-hit relative flex min-h-8 w-full cursor-pointer items-center gap-x-2 gap-y-1 rounded-lg border px-2.5 py-1 text-left text-sm transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30 dark:hover:bg-input/50">
         <ChevronRightIcon
           className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-panel-open/trigger:rotate-90 motion-reduce:transition-none"
           aria-hidden

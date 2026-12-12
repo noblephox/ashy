@@ -1,10 +1,12 @@
 "use client"
 
+import { GitBranchIcon } from "lucide-react"
+
 import type { FleetPolicy } from "@/app/demo/_lib/fleet-types"
 import { FilterBar, Filtered } from "@/components/kit/filter-bar"
 import { PageHeader } from "@/components/kit/page-header"
 import { SearchInput } from "@/components/kit/search-input"
-import { NoMatches } from "@/components/kit/states"
+import { EmptyState, NoMatches } from "@/components/kit/states"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
 import {
@@ -71,8 +73,14 @@ export function PoliciesScreen({ initial }: { initial: FleetPolicy[] }) {
       >
         {found ? (
           <TreeList label="Policies" query={q} nodes={nodes} />
-        ) : (
+        ) : q ? (
           <NoMatches what="policies" />
+        ) : (
+          <EmptyState
+            icon={GitBranchIcon}
+            title="No policies yet"
+            description="A policy sets the checks a group runs; one policy can inherit from another."
+          />
         )}
       </Filtered>
     </div>

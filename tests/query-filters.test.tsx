@@ -167,7 +167,9 @@ describe("QueryFilters UI", () => {
     expect(screen.getByTestId("count")).toHaveTextContent("3")
 
     // 1. Open Filters cascader and pick Status
-    fireEvent.click(screen.getByRole("button", { name: "Filters" }))
+    fireEvent.click(
+      document.querySelector<HTMLElement>('[data-slot="filters-add"]')!
+    )
     fireEvent.click(screen.getByRole("option", { name: "Status" }))
 
     // 2. Incomplete chip mounts and Operator popover auto-opens
@@ -204,5 +206,23 @@ describe("QueryFilters UI", () => {
     fireEvent.keyDown(chip!, { key: "Delete" })
     expect(document.querySelector('[data-slot="filter-chip"]')).toBeNull()
     expect(screen.getByTestId("count")).toHaveTextContent("3")
+  })
+
+  it("Reset clears every rule; zero-count options are ruled out only where they narrow", () => {
+    render(
+      <Harness
+        initial={[
+          { id: "r1", field: "cpu", operator: "gt", values: ["30"] },
+          { id: "r2", field: "status", operator: "is", values: ["active"] },
+        ]}
+      />
+    )
+    expect(screen.getByTestId("count")).toHaveTextContent("1")
+    fireEvent.click(screen.getByRole("button", { name: "Status value" }))
+    // Paused has 0 rows under "CPU > 30": "is" cannot pick it.
+    expect(screen.getByRole("option", { name: /Paused, 0/ })).toBeDisabled()
+    fireEvent.click(screen.getByRole("button", { name: "Reset filters" }))
+    expect(screen.getByTestId("count")).toHaveTextContent("3")
+    expect(document.querySelector('[data-slot="filter-chip"]')).toBeNull()
   })
 })

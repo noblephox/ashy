@@ -7,7 +7,7 @@ export function ChartPartsExample() {
     <div className="grid gap-4 lg:grid-cols-2">
       <ChartCard title="Account allocation" description="4 accounts">
         <DonutChart
-          summary="Balance by account: checking 42%, savings 31%, brokerage 19%, cash 8%."
+          summary="Balance by account."
           unit={{ prefix: "$" }}
           parts={[
             { key: "checking", label: "Checking", value: 53900 },
@@ -20,7 +20,7 @@ export function ChartPartsExample() {
 
       <ChartCard title="Overtime" description="This month">
         <GaugeChart
-          summary="182 overtime hours submitted: 126 approved, 38 pending, 18 rejected."
+          summary="Overtime hours submitted, by state."
           caption="Submitted overtime"
           unit={{ suffix: " h" }}
           parts={[

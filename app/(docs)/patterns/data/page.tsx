@@ -84,7 +84,7 @@ export default function DataPage() {
         useLive(fetch, { key, initial, every: 30_000 })    →  polls /api/items...
         <Freshness updatedAt loading onRefresh />`}
         />
-        <Source file="app/demo/(ashy)/items/page.tsx" />
+        <Source file="app/demo/(ashy)/items/(list)/page.tsx" />
         <NextLink href="/patterns/list-page" label="List page pattern" />
       </DocSection>
 

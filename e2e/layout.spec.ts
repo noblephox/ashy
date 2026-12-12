@@ -116,7 +116,9 @@ async function assertLayoutIntegrity(page: Page, route: string) {
     }
 
     // 3. Short atomic tokens (<Tag> and <StatusBadge>) must stay on a single line
-    const tags = document.querySelectorAll('[data-slot="tag"], [data-slot="badge"]')
+    const tags = document.querySelectorAll(
+      '[data-slot="tag"], [data-slot="badge"]'
+    )
     for (const tag of tags) {
       const style = getComputedStyle(tag)
       if (style.display === "none" || style.visibility === "hidden") continue
@@ -173,7 +175,9 @@ for (const theme of ["ash", "saffron", "garnet"] as const) {
         await page.waitForLoadState("networkidle")
         await expect(page.locator("html")).toHaveAttribute("data-theme", theme)
         const results = await new AxeBuilder({
-          page: page as unknown as ConstructorParameters<typeof AxeBuilder>[0]["page"],
+          page: page as unknown as ConstructorParameters<
+            typeof AxeBuilder
+          >[0]["page"],
         }).analyze()
         const serious = results.violations.filter((v) =>
           ["serious", "critical"].includes(v.impact ?? "")
@@ -259,9 +263,10 @@ test("overlays reserve title clearance and transition real CSS translate/scale p
   await page.goto("/components/overlays")
   await page.waitForLoadState("networkidle")
 
-  // Sheet title must not overlap its close button and must transition `translate`.
-  await page.getByRole("button", { name: "Open details sheet" }).click()
-  const sheet = page.locator('[data-slot="sheet-content"]')
+  // The one Sheet left is the phone sidebar: it slides (`translate`).
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole("button", { name: "Toggle Sidebar" }).first().click()
+  const sheet = page.locator('[data-slot="sidebar"][data-mobile="true"]')
   await expect(sheet).toBeVisible()
   const sheetTransition = await sheet.evaluate((el) => ({
     prop: getComputedStyle(el).transitionProperty,
@@ -269,22 +274,9 @@ test("overlays reserve title clearance and transition real CSS translate/scale p
   }))
   expect(sheetTransition.prop).toContain("translate")
   expect(sheetTransition.dur).toBeGreaterThanOrEqual(150)
-
-  const sheetTitle = sheet.locator('[data-slot="sheet-title"]')
-  const sheetClose = sheet.locator('[data-slot="sheet-close"]').first()
-  const [tBox, cBox] = await Promise.all([
-    sheetTitle.boundingBox(),
-    sheetClose.boundingBox(),
-  ])
-  expect(tBox).not.toBeNull()
-  expect(cBox).not.toBeNull()
-  expect(tBox!.x + tBox!.width).toBeLessThanOrEqual(cBox!.x + 1)
-  // SheetTitle and SheetClose share the same vertical center line.
-  const tCenterY = tBox!.y + tBox!.height / 2
-  const cCenterY = cBox!.y + cBox!.height / 2
-  expect(Math.abs(tCenterY - cCenterY)).toBeLessThanOrEqual(1.5)
   await page.keyboard.press("Escape")
   await expect(sheet).toBeHidden()
+  await page.setViewportSize({ width: 1440, height: 900 })
 
   // Real Dialog with visible close button: title never overlaps close button and aligns vertically.
   await page.getByRole("button", { name: "Open dialog" }).click()
@@ -302,7 +294,9 @@ test("overlays reserve title clearance and transition real CSS translate/scale p
   expect(dTitleBox!.x + dTitleBox!.width).toBeLessThanOrEqual(dCloseBox!.x + 1)
   expect(
     Math.abs(
-      dTitleBox!.y + dTitleBox!.height / 2 - (dCloseBox!.y + dCloseBox!.height / 2)
+      dTitleBox!.y +
+        dTitleBox!.height / 2 -
+        (dCloseBox!.y + dCloseBox!.height / 2)
     )
   ).toBeLessThanOrEqual(2)
   await page.keyboard.press("Escape")
@@ -363,10 +357,17 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
   // 1b. Expanded ProductMark & OperatorBadge sit 16px from the left edge; in the
   // collapsed 48px icon rail they glide to 8px centered without cropping or remounting nav buttons.
   const expandedPositions = await page.evaluate(() => {
-    const logo = document.querySelector<HTMLElement>('[data-slot="sidebar-header"] .size-8')
-    const avatar = document.querySelector<HTMLElement>('[data-slot="sidebar-footer"] [data-slot="avatar"]')
-    const navBtn = document.querySelector<HTMLElement>('[data-slot="sidebar-menu-button"]')
-    if (navBtn) (window as unknown as Record<string, unknown>).__navBtnRef = navBtn
+    const logo = document.querySelector<HTMLElement>(
+      '[data-slot="sidebar-header"] .size-8'
+    )
+    const avatar = document.querySelector<HTMLElement>(
+      '[data-slot="sidebar-footer"] [data-slot="avatar"]'
+    )
+    const navBtn = document.querySelector<HTMLElement>(
+      '[data-slot="sidebar-menu-button"]'
+    )
+    if (navBtn)
+      (window as unknown as Record<string, unknown>).__navBtnRef = navBtn
     return {
       logoX: logo?.getBoundingClientRect().x ?? 0,
       avatarX: avatar?.getBoundingClientRect().x ?? 0,
@@ -385,7 +386,9 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
       '[data-slot="sidebar-footer"] [data-slot="avatar"]'
     )
     const avatarParent = avatarChild?.parentElement ?? null
-    const navBtn = document.querySelector<HTMLElement>('[data-slot="sidebar-menu-button"]')
+    const navBtn = document.querySelector<HTMLElement>(
+      '[data-slot="sidebar-menu-button"]'
+    )
     if (!logoChild || !logoParent || !avatarChild || !avatarParent) return null
     const lc = logoChild.getBoundingClientRect()
     const lp = logoParent.getBoundingClientRect()
@@ -458,7 +461,9 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
   await page.locator("tbody tr [data-row-link]").nth(1).click()
   await expect(bulkBar).toContainText("2 items selected")
   // Filters and table head have not moved or resized.
-  const stripAfter = await page.locator('[data-slot="table-strip"]').boundingBox()
+  const stripAfter = await page
+    .locator('[data-slot="table-strip"]')
+    .boundingBox()
   expect(stripAfter).toEqual(stripBox)
   expect(
     Math.abs((await page.locator("thead").boundingBox())!.y - tableTop)
@@ -481,7 +486,9 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
   expect(Math.abs(saveRight - formRight)).toBeLessThanOrEqual(1.5)
 
   // 3b. Two-line Switch rows on /demo/settings vertically center the Switch.
-  const switchRow = page.locator('[data-slot="field"]', { hasText: "Daily summary digest" }).first()
+  const switchRow = page
+    .locator('[data-slot="field"]', { hasText: "Daily summary digest" })
+    .first()
   const switchControl = switchRow.locator('[data-slot="switch"]').first()
   const [rowBox, swBox] = await Promise.all([
     switchRow.boundingBox(),
@@ -505,7 +512,9 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
   expect(cancelBox).not.toBeNull()
   expect(createBox).not.toBeNull()
   expect(createFormBox).not.toBeNull()
-  expect(Math.abs(cancelBox!.height - createBox!.height)).toBeLessThanOrEqual(0.5)
+  expect(Math.abs(cancelBox!.height - createBox!.height)).toBeLessThanOrEqual(
+    0.5
+  )
   expect(
     Math.abs(
       createBox!.x +
@@ -625,8 +634,12 @@ test("Calendar popover has content-sized trigger, double-arrow header, and left-
       popover.getByRole("button", { name: label, exact: true })
     ).toBeVisible()
   }
-  await expect(popover.getByRole("button", { name: "Clear", exact: true })).toHaveCount(0)
-  await expect(popover.getByRole("button", { name: "Cancel", exact: true })).toHaveCount(0)
+  await expect(
+    popover.getByRole("button", { name: "Clear", exact: true })
+  ).toHaveCount(0)
+  await expect(
+    popover.getByRole("button", { name: "Cancel", exact: true })
+  ).toHaveCount(0)
 
   // Selecting a calendar day stages until Apply (Escape discards); quick presets commit in 1 click.
   await calendar.locator('button[data-day="2026-11-20"]').click()
@@ -638,7 +651,9 @@ test("Calendar popover has content-sized trigger, double-arrow header, and left-
   await popover.getByRole("button", { name: "In 7 days", exact: true }).click()
   await expect(trigger).toContainText("25 Nov 2026")
   const nextTrigBox = await trigger.boundingBox()
-  expect(Math.abs(nextTrigBox!.width - initialTrigBox!.width)).toBeLessThanOrEqual(4)
+  expect(
+    Math.abs(nextTrigBox!.width - initialTrigBox!.width)
+  ).toBeLessThanOrEqual(4)
 })
 
 test("Segmented indicator retains 150ms slide transition on value change", async ({
@@ -775,14 +790,20 @@ test("DateRangeField renders unified single-month calendar with left-rail preset
   await trigger.scrollIntoViewIfNeeded()
 
   await trigger.click()
-  const rangeCal = page.locator('[data-slot="unified-calendar"][data-mode="range"]').first()
+  const rangeCal = page
+    .locator('[data-slot="unified-calendar"][data-mode="range"]')
+    .first()
   await expect(rangeCal).toBeVisible()
   // Single calendar widget (1 month header, not 2 side-by-side calendars).
   await expect(rangeCal.locator('[data-slot="calendar-header"]')).toHaveCount(1)
 
   // A ready-made range applies and closes at once (no Clear/Cancel buttons in rail).
-  await expect(rangeCal.getByRole("button", { name: "Clear", exact: true })).toHaveCount(0)
-  await expect(rangeCal.getByRole("button", { name: "Cancel", exact: true })).toHaveCount(0)
+  await expect(
+    rangeCal.getByRole("button", { name: "Clear", exact: true })
+  ).toHaveCount(0)
+  await expect(
+    rangeCal.getByRole("button", { name: "Cancel", exact: true })
+  ).toHaveCount(0)
   await rangeCal.getByRole("button", { name: "Last 7d", exact: true }).click()
   await expect(rangeCal).toHaveCount(0)
   await expect(trigger).toContainText("12–18 Nov 2026")
@@ -814,7 +835,15 @@ test("Table chrome: filters-only top strip, tight bottom pager, header right-cli
     const pageSize = foot?.querySelector<HTMLElement>(
       '[data-slot="page-size-select"]'
     )
-    if (!strip || !filterBar || !surface || !head || !foot || !pager || !pageSize)
+    if (
+      !strip ||
+      !filterBar ||
+      !surface ||
+      !head ||
+      !foot ||
+      !pager ||
+      !pageSize
+    )
       return null
     const f = foot.getBoundingClientRect()
     const s = surface.getBoundingClientRect()
@@ -829,8 +858,12 @@ test("Table chrome: filters-only top strip, tight bottom pager, header right-cli
     return {
       stripInSurface: surface.contains(strip),
       footInSurface: surface.contains(foot),
-      topHasSelect: Boolean(strip.querySelector('[data-slot="select-mode-toggle"]')),
-      topHasColumns: Boolean(strip.querySelector('[data-slot="columns-trigger"]')),
+      topHasSelect: Boolean(
+        strip.querySelector('[data-slot="select-mode-toggle"]')
+      ),
+      topHasColumns: Boolean(
+        strip.querySelector('[data-slot="columns-trigger"]')
+      ),
       topHasPager: Boolean(strip.querySelector('[data-slot="pager"]')),
       headOffset: Math.round(head.getBoundingClientRect().top - s.top),
       filterPillGap:
@@ -934,8 +967,13 @@ test("Table chrome: filters-only top strip, tight bottom pager, header right-cli
   await expect(page.locator("[data-pager-jump]")).toContainText("1–20 of 48")
 
   // 3. Right-click table header -> Columns-only context menu matching filter font size.
-  await page.evaluate(() => document.getElementById("main")?.scrollTo({ top: 0 }))
-  await page.locator('[data-slot="list-table"] thead th').first().click({ button: "right" })
+  await page.evaluate(() =>
+    document.getElementById("main")?.scrollTo({ top: 0 })
+  )
+  await page
+    .locator('[data-slot="list-table"] thead th')
+    .first()
+    .click({ button: "right" })
   const colsMenu = page.locator('[data-slot="columns-context-menu"]')
   await expect(colsMenu).toBeVisible()
   await expect(colsMenu).toContainText("Show columns")
@@ -953,7 +991,10 @@ test("Table chrome: filters-only top strip, tight bottom pager, header right-cli
 
   // 4. Right-click any row -> directly selects row and opens the floating BulkBar
   // (selection chip, then the actions, then Done).
-  await page.locator('[data-slot="list-table"] tbody tr').first().click({ button: "right" })
+  await page
+    .locator('[data-slot="list-table"] tbody tr')
+    .first()
+    .click({ button: "right" })
   const bulkBar = page.locator('#shell-foot [data-slot="bulk-bar"]')
   await expect(bulkBar).toBeVisible()
   await expect(bulkBar).toContainText("1 item selected")
@@ -980,7 +1021,9 @@ test("Table chrome: filters-only top strip, tight bottom pager, header right-cli
 
   // 5. Filter pills use min-104px + auto sizing, dropdown menus that fit their options with
   //    left checks, auto-search (>6 options), and equal × insets.
-  await page.evaluate(() => document.getElementById("main")?.scrollTo({ top: 0 }))
+  await page.evaluate(() =>
+    document.getElementById("main")?.scrollTo({ top: 0 })
+  )
   await expect(page.locator('[data-slot="filter-reset"]')).toHaveCount(0)
   const togglePill = page.locator('[data-slot="filter-toggle"]')
   const toggleBox = togglePill.getByRole("checkbox")
@@ -1050,16 +1093,24 @@ test("Table chrome: filters-only top strip, tight bottom pager, header right-cli
   await page.locator("#demo-items-status").click()
   const statusList = page.locator('[data-slot="select-content"][data-open]')
   await expect(statusList).toBeVisible()
-  await expect(statusList.locator('[data-slot="option-checkbox"]')).toHaveCount(4)
-  await expect(statusList.getByRole("button", { name: "Select all" })).toHaveCount(0)
-  await expect(statusList.getByRole("button", { name: "Clear status" })).toHaveCount(0)
+  await expect(statusList.locator('[data-slot="option-checkbox"]')).toHaveCount(
+    4
+  )
+  await expect(
+    statusList.getByRole("button", { name: "Select all" })
+  ).toHaveCount(0)
+  await expect(
+    statusList.getByRole("button", { name: "Clear status" })
+  ).toHaveCount(0)
   await page.keyboard.press("Escape")
 
   // Owner dropdown (12 owners -> triggers auto-search + always-visible DOM scrollbar thumb, no Clear footer).
   await page.locator("#demo-items-owner").click()
   const ownerList = page.locator('[data-slot="select-content"][data-open]')
   await expect(ownerList).toBeVisible()
-  await expect(ownerList.getByRole("searchbox", { name: "Search owner" })).toBeVisible()
+  await expect(
+    ownerList.getByRole("searchbox", { name: "Search owner" })
+  ).toBeVisible()
   await expect(ownerList.locator('[role="option"]')).toHaveCount(12)
   const ownerThumb = ownerList.locator('[data-slot="scroll-area-thumb"]')
   await expect(ownerThumb).toBeVisible()
@@ -1076,10 +1127,12 @@ test("Table chrome: filters-only top strip, tight bottom pager, header right-cli
   await expect(updatedCal).toBeVisible()
   await updatedCal.getByRole("button", { name: "Last 7d", exact: true }).click()
   await expect(updatedCal).toHaveCount(0)
-  await expect(page.locator("#demo-items-updated")).toContainText("29 Nov – 05 Dec 2026")
-  const dateTruncated = await page.locator("#demo-items-updated .truncate").evaluate(
-    (el) => el.scrollWidth > el.clientWidth + 1
+  await expect(page.locator("#demo-items-updated")).toContainText(
+    "29 Nov – 05 Dec 2026"
   )
+  const dateTruncated = await page
+    .locator("#demo-items-updated .truncate")
+    .evaluate((el) => el.scrollWidth > el.clientWidth + 1)
   expect(dateTruncated).toBe(false)
   await page.getByRole("button", { name: "Clear Updated filter" }).click()
 
@@ -1141,7 +1194,9 @@ test("Above-table controls hold together on every desktop width, set or unset", 
                 b.top < a.bottom - 1
             )
           ).length,
-          footHeight: foot ? Math.round(foot.getBoundingClientRect().height) : 0,
+          footHeight: foot
+            ? Math.round(foot.getBoundingClientRect().height)
+            : 0,
           searchWidth: Math.round(search.getBoundingClientRect().width),
           pageOverflow:
             document.documentElement.scrollWidth -

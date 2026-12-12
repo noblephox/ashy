@@ -198,7 +198,6 @@ async function handle(
           category: sp.get("category") ?? undefined,
           owner: sp.get("owner") ?? undefined,
           tags: sp.get("tags") ?? undefined,
-          tagsMatch: sp.get("tagsMatch") ?? undefined,
           from: sp.get("from") ?? undefined,
           to: sp.get("to") ?? undefined,
           attention: sp.get("attention") === "1",
@@ -292,12 +291,7 @@ async function handle(
         return NextResponse.json(
           listExecutions({
             q: sp.get("q") ?? undefined,
-            level: sp.get("level") ?? undefined,
-            region: sp.get("region") ?? undefined,
-            group: sp.get("group") ?? undefined,
-            groupMatch: sp.get("groupMatch") ?? undefined,
-            source: sp.get("source") ?? undefined,
-            unjudged: sp.get("unjudged") === "1",
+            filter: sp.get("filter") ?? undefined,
             sort: sp.get("sort") ?? undefined,
             dir: sp.get("dir") === "asc" ? "asc" : "desc",
             page: sp.get("page") ? Number(sp.get("page")) : undefined,

@@ -309,7 +309,7 @@ export default function LayoutsPage() {
     items/new/page.tsx           create form
     items/[id]/page.tsx          detail page
     items/[id]/edit/page.tsx     edit form
-    rules/page.tsx               client-paged rules with Sheet & Dialog
+    rules/page.tsx               client-paged rules, a row opens its Dialog
     activity/page.tsx            audit log stream with detail inspection
     settings/page.tsx            grouped settings`}
         />

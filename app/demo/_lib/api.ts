@@ -31,7 +31,6 @@ export const demoApi = {
         category: params.category || undefined,
         owner: params.owner || undefined,
         tags: params.tags || undefined,
-        tagsMatch: params.tagsMatch || undefined,
         from: params.from || undefined,
         to: params.to || undefined,
         attention: params.attention ? "1" : undefined,

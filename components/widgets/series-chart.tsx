@@ -28,7 +28,9 @@ import {
   type ValueUnit,
 } from "@/components/widgets/chart-card"
 import { useReducedMotion } from "@/components/widgets/sparkline"
-import { compact } from "@/lib/format"
+import { valueAxisWidth } from "@/components/kit/time-series"
+import { seriesCaption } from "@/lib/chart-caption"
+import { compact, num } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 export type SeriesShape = "line" | "dashed" | "area" | "bar"
@@ -44,7 +46,8 @@ const LINE_CURSOR = { stroke: "var(--chart-cursor)", strokeWidth: 1 }
  * each series reads its `key` from the row and `xKey` names the label.
  * Bars stack when `stacked`. It draws in on load (not under reduced motion).
  *
- * `summary` is what a screen reader hears instead of the picture.
+ * A screen reader hears `summary` (what the chart is) and then the figures,
+ * from the data: the range, and each series' latest, high and low.
  */
 export function SeriesChart({
   data,
@@ -86,6 +89,17 @@ export function SeriesChart({
     typeof value === "number"
       ? `${unit?.prefix ?? ""}${compact(value)}${unit?.suffix ?? ""}`
       : String(value ?? "")
+  // The tooltip names the exact figure; the axis may say "1.2M".
+  const exact = (value: unknown) =>
+    typeof value === "number"
+      ? `${unit?.prefix ?? ""}${num(value)}${unit?.suffix ?? ""}`
+      : String(value ?? "")
+  const caption = `${summary} ${seriesCaption(
+    data,
+    xKey,
+    series,
+    (value, key) => (format ? format(value, key) : exact(value))
+  )}`
   const showLegend = legend ?? series.length > 1
   const signature = useMemo(() => {
     const seriesSig = series
@@ -115,7 +129,7 @@ export function SeriesChart({
         data-slot="series-chart"
         className={cn("min-w-0 overflow-hidden", className)}
       >
-        <figcaption className="sr-only">{summary}</figcaption>
+        <figcaption className="sr-only">{caption}</figcaption>
         <div
           aria-hidden
           style={{ height }}
@@ -131,7 +145,7 @@ export function SeriesChart({
       data-slot="series-chart"
       className={cn("min-w-0 overflow-hidden", className)}
     >
-      <figcaption className="sr-only">{summary}</figcaption>
+      <figcaption className="sr-only">{caption}</figcaption>
       <ChartContainer
         aria-hidden
         config={config}
@@ -156,7 +170,12 @@ export function SeriesChart({
           <YAxis
             tickLine={false}
             axisLine={false}
-            width={44}
+            width={valueAxisWidth(
+              data as Record<string, unknown>[],
+              series.map((item) => item.key),
+              (value) => print(value),
+              { stacked, min: 44 }
+            )}
             tickFormatter={(value: number) => print(value)}
           />
           <ChartTooltip
@@ -172,7 +191,7 @@ export function SeriesChart({
                   value:
                     format && typeof item.value === "number"
                       ? format(item.value, String(item.dataKey))
-                      : print(item.value),
+                      : exact(item.value),
                 }))}
               />
             )}

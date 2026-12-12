@@ -28,7 +28,7 @@ export default function DemoPolicyDetailLoading() {
         ]}
       />
       <Section title="Effective checks">
-        <SkeletonTable filters={false} rows={10} />
+        <SkeletonTable filters={false} rows={12} pager={false} />
       </Section>
     </PageSkeleton>
   )

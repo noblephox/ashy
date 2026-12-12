@@ -19,11 +19,11 @@ export default function DemoGroupDetailLoading() {
             { label: "Updated", value: <LoadingText>18m ago</LoadingText> },
           ]}
         />
-        <MainAside width="sm" aside={<SkeletonCard className="h-52" />}>
-          <SkeletonCard className="h-60" />
+        <MainAside width="sm" aside={<SkeletonCard className="h-59" />}>
+          <SkeletonCard className="h-81.5" />
         </MainAside>
         <Section title="Matched streams">
-          <SkeletonCard className="h-52" />
+          <SkeletonCard className="h-50" />
         </Section>
       </CardStack>
     </PageSkeleton>

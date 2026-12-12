@@ -35,6 +35,9 @@ import {
   BULK_TYPE_THRESHOLD,
   bulkConfirmPhrase,
   isOnlyPage,
+  namesSummary,
+  offPageCount,
+  offPageNote,
   pageState,
   prune,
   selectPage,
@@ -46,6 +49,15 @@ const ORDER = ["a", "b", "c", "d", "e"]
 const set = (...ids: string[]) => new Set(ids)
 
 describe("selection logic", () => {
+  it("writes counts with the thousands separator", () => {
+    expect(offPageCount(4980)).toBe("4,980 on other pages")
+    const off = Array.from({ length: 1205 }, (_, i) => `x${i}`)
+    expect(offPageNote(off, 2)).toBe(
+      "1,205 of them are on other pages: x0, x1 and 1,203 more."
+    )
+    expect(namesSummary(off, 1)).toBe("x0 +1,204")
+  })
+
   it("toggles one id", () => {
     expect([...toggleOne(set(), "a", true)]).toEqual(["a"])
     expect([...toggleOne(set("a"), "a", false)]).toEqual([])

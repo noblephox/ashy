@@ -136,7 +136,7 @@ describe("3-tier loading & anti-blink state machine", () => {
   it("ActionButton guards double-clicks and holds minBusyMs on fast actions", async () => {
     const onAction = vi.fn().mockResolvedValue(undefined)
     render(
-      <ActionButton busyLabel="Re-evaluating..." minBusyMs={350} onAction={onAction}>
+      <ActionButton minBusyMs={350} onAction={onAction}>
         Re-evaluate
       </ActionButton>
     )
@@ -158,6 +158,25 @@ describe("3-tier loading & anti-blink state machine", () => {
       await vi.advanceTimersByTimeAsync(200)
     })
     expect(button).not.toHaveAttribute("aria-busy")
+  })
+
+  it("ActionButton keeps its label while busy: the spinner takes the icon's slot", async () => {
+    const onAction = vi.fn(() => new Promise<void>(() => {}))
+    render(
+      <ActionButton icon={<svg data-testid="icon" />} onAction={onAction}>
+        Pause
+      </ActionButton>
+    )
+    const button = screen.getByRole("button")
+    fireEvent.click(button)
+    expect(button).toHaveAttribute("aria-busy", "true")
+    // Same name busy or not; the spinner lives inside the icon slot.
+    expect(button).toHaveAccessibleName("Pause")
+    expect(button.textContent).toBe("Pause")
+    const slot = button.querySelector('[data-icon="inline-start"]')
+    expect(slot?.querySelector('[data-slot="spinner"]')).not.toBeNull()
+    expect(slot?.querySelector('[data-testid="icon"]')).not.toBeNull()
+    expect(button.querySelectorAll('[data-slot="spinner"]')).toHaveLength(1)
   })
 
   it("LoadingGate suppresses fallback on fast loads and cross-fades slow loads", async () => {

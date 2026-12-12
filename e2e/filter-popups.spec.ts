@@ -8,8 +8,8 @@ import { expect, test } from "@playwright/test"
  */
 test.skip(({ isMobile }) => isMobile, "filters open in a sheet on a phone")
 
+// Executions filters with QueryFilters (e2e/filter-query.spec.ts).
 const ROUTES = [
-  "/demo/executions",
   "/demo/items",
   "/demo/rules",
   "/demo/groups",
@@ -151,7 +151,7 @@ for (const route of [...ROUTES, "/demo/activity"]) {
   })
 }
 
-test("a match list: All narrows to what has every pick, and lives in the URL", async ({
+test("a tags list means any of its picks: no switch, and the list never shrinks", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -163,17 +163,14 @@ test("a match list: All narrows to what has every pick, and lives in the URL", a
   await pill.click()
   const popup = page.locator('[data-slot="select-content"][data-open]')
   await page.waitForTimeout(220)
+  await expect(popup.getByRole("radio")).toHaveCount(0)
   const width = (await popup.boundingBox())!.width
-  await popup.getByRole("radio", { name: "Has all of them" }).click()
-  await expect(page).toHaveURL(/tagsMatch=all/)
-  await expect(pill).toHaveText(/canary\s*&\s*rate-limited/)
-  // Every count is now within what is picked; the list never shrinks.
-  await expect(
-    popup.getByRole("option", { name: /^priority, 0$/ })
-  ).toBeDisabled()
+  await popup.getByRole("option", { name: /^canary\b/ }).click()
+  await expect(pill).toHaveText(/rate-limited/)
   expect((await popup.boundingBox())!.width).toBeGreaterThanOrEqual(width - 1)
   await page.reload({ waitUntil: "networkidle" })
-  await expect(pill).toHaveText(/canary\s*&\s*rate-limited/)
+  await expect(pill).toHaveText(/rate-limited/)
+  expect(page.url()).not.toMatch(/Match=/)
 })
 
 test("a long list opens on whole rows", async ({ page }) => {

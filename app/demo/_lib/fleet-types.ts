@@ -110,8 +110,9 @@ export type ExecutionListResponse = {
     ok: number
     pending: number
   }
-  /** What picking each option of a filter would give (lib/facets.ts). */
-  facets: Record<"level" | "region" | "source" | "group", Record<string, number>>
+  /** Per option field of the query (execution-filters.ts), what picking each
+   *  option would give (`filterRows` in lib/filter-engine.ts). */
+  facets: Record<string, Record<string, number>>
 }
 
 export type PolicyRuleEntry = {

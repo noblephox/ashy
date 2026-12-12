@@ -90,7 +90,7 @@ describe("widgets", () => {
   })
 
   it("a chart colours only what is wrong: normal is grey, info is the ink", () => {
-    expect(CHART_TONE.ok).toMatch(/var\(--muted-foreground\)/)
+    expect(CHART_TONE.ok).toBe("var(--chart-grey)")
     expect(CHART_TONE.info).toBe(chartColor(0))
     expect(CHART_TONE.warn).toBe("var(--warn)")
     expect(CHART_TONE.danger).toBe("var(--destructive)")
@@ -103,8 +103,10 @@ describe("widgets", () => {
     for (const name of charts) {
       const source = readFileSync(join(dir, name), "utf8")
       expect(source, name).toMatch(
-        /<figcaption className="sr-only">\{summary\}/
+        /<figcaption className="sr-only">\s*\{(summary|caption)\}/
       )
+      // The words carry the figures, built from the data (lib/chart-caption).
+      expect(source, name).toMatch(/\b(seriesCaption|partsCaption)\(/)
       expect(source, name).toMatch(/accessibilityLayer=\{false\}/)
       expect(source, name).toMatch(/useReducedMotion\(\)/)
     }

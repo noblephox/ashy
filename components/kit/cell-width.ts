@@ -1,6 +1,6 @@
 import { Children, Fragment, isValidElement, type ReactNode } from "react"
 
-import { CutText } from "@/components/kit/cut-text"
+import { CutText, isMissing } from "@/components/kit/cut-text"
 import { EntityChip } from "@/components/kit/entity-chip"
 import { Meter } from "@/components/kit/meter"
 import { NameLine } from "@/components/kit/name-line"
@@ -8,6 +8,7 @@ import { OverflowList } from "@/components/kit/overflow-list"
 import { StatusBadge } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { RelativeTime, Time } from "@/components/kit/time"
+import { AGO_MAX_DAYS, DASH } from "@/lib/format"
 import { textWidth, type TextLook } from "@/lib/text-width"
 
 /**
@@ -33,7 +34,11 @@ export function contentWidth(
   const { type } = node
   if (type === Fragment) return contentWidth(props.children, look)
   if (typeof type === "string") return hostWidth(props, look)
-  if (type === CutText) return hostWidth(props, look)
+  if (type === CutText)
+    return hostWidth(
+      isMissing(props.children) ? { ...props, children: DASH } : props,
+      look
+    )
   if (type === Tag)
     return plus(
       contentWidth(props.children, {
@@ -77,12 +82,13 @@ export function contentWidth(
     return width
   }
   // A time's width is its shape's, not this minute's: "4m ago" must not move
-  // the columns when it becomes "14m ago".
+  // the columns when it becomes "14m ago". The shape is the one this date
+  // takes: with the year when it is not now's, a date for an old "ago".
   if (type === Time || type === RelativeTime) {
     const mode =
       type === RelativeTime ? "ago" : ((props.mode as string) ?? "slot")
     const font = withClasses(look, props.className)
-    return textWidth(TIME_SHAPE[mode] ?? TIME_SHAPE.slot, font)
+    return textWidth(timeShape(mode, props.iso), font)
   }
   if (type === Meter && props.variant === "inline")
     return plus(
@@ -112,6 +118,48 @@ const TIME_SHAPE: Record<string, string> = {
   day: "28 Nov",
   slot: "28 Nov 00:00",
   stamp: "2000-00-00 00:00:00Z",
+}
+const YEAR = " 2000"
+
+/**
+ * The `now` (epoch ms; NaN: unknown) times are measured against: the
+ * panel's (AshyProvider), set by `measuringAt` around a table's measure.
+ * Unknown, `Time` prints the year, so the shape has it too.
+ */
+let measureNow = Number.NaN
+
+/**
+ * Runs `measure` with times shaped against `now` (the panel's ISO `now`, or
+ * null). Synchronous, so a render on the server never sees another's `now`.
+ */
+export function measuringAt<T>(now: string | null, measure: () => T): T {
+  const before = measureNow
+  measureNow = now ? Date.parse(now) : Number.NaN
+  try {
+    return measure()
+  } finally {
+    measureNow = before
+  }
+}
+
+/** The widest text `<Time mode={mode} iso={iso}>` prints (lib/format.ts). */
+function timeShape(mode: string, iso: unknown): string {
+  if (mode === "stamp") return TIME_SHAPE.stamp
+  const at = typeof iso === "string" ? Date.parse(iso) : Number.NaN
+  if (!Number.isFinite(at)) return TIME_SHAPE[mode] ?? TIME_SHAPE.slot
+  const otherYear =
+    !Number.isFinite(measureNow) ||
+    new Date(at).getUTCFullYear() !== new Date(measureNow).getUTCFullYear()
+  const day = TIME_SHAPE.day + (otherYear ? YEAR : "")
+  if (mode === "day") return day
+  if (mode === "ago") {
+    // ago() is a date from AGO_MAX_DAYS away; unknown `now` prints "—".
+    const far =
+      Number.isFinite(measureNow) &&
+      Math.abs(measureNow - at) >= AGO_MAX_DAYS * 86_400_000
+    return far ? day : TIME_SHAPE.ago
+  }
+  return `${day} 00:00`
 }
 
 function plus(width: number | null, more: number): number | null {

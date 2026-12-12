@@ -59,10 +59,14 @@ export function PageHeader({
   const liveLine = freshness ?? status
   return (
     // Off-row badges (status, region, tags by the title) take the regular
-    // size (docs/DESIGN_GUIDELINES.md §6 Badges).
+    // size (docs/DESIGN_GUIDELINES.md §6 Badges). The back link (its only
+    // direct link) gets the 40px touch hit area of a button.
     <header
       data-badge-size="regular"
-      className={cn("grid grid-cols-[minmax(0,1fr)] gap-3", className)}
+      className={cn(
+        "grid grid-cols-[minmax(0,1fr)] gap-3 [&>a]:touch-hit [&>a]:relative",
+        className
+      )}
     >
       {back ? (
         // Retraces the journey (the page this tab came from, with its
@@ -88,7 +92,12 @@ export function PageHeader({
         <div
           className={cn(
             "col-start-1 row-start-1 flex min-h-8 min-w-0 flex-wrap items-center gap-x-3",
-            views ? "gap-y-2" : "gap-y-1"
+            views ? "gap-y-2" : "gap-y-1",
+            // Phone: the tabs take a row of their own across the header,
+            // under the title and its action (not only the title's column).
+            views &&
+              actions &&
+              "max-sm:col-span-full max-sm:grid max-sm:grid-cols-subgrid"
           )}
         >
           {/* tabIndex -1 is rendered, not set later: route changes and the
@@ -105,8 +114,9 @@ export function PageHeader({
               mono
                 ? "font-mono text-xl tracking-normal"
                 : "font-heading text-2xl tracking-tight",
-              // 16px to the tabs, without indenting them when they drop.
-              views && "mr-2"
+              // 16px to the tabs (this 4px and the line's 12px gap),
+              // without indenting them when they drop.
+              views && "mr-1"
             )}
           >
             {typeof title === "string" ? withBreaks(title) : title}
@@ -115,7 +125,7 @@ export function PageHeader({
             <div
               data-slot="page-views"
               // A touch tablet's taller track never makes the title line taller.
-              className="flex max-w-full min-w-0 max-sm:basis-full sm:pointer-coarse:-my-1"
+              className="flex max-w-full min-w-0 max-sm:col-span-full max-sm:basis-full sm:pointer-coarse:-my-1"
             >
               {views}
             </div>
@@ -124,7 +134,7 @@ export function PageHeader({
           {liveLine ? (
             <div
               data-slot="page-status"
-              className="flex min-h-6 items-center text-sm"
+              className="flex min-h-6 items-center text-sm max-sm:col-span-full"
             >
               {liveLine}
             </div>

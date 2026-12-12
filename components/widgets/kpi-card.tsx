@@ -1,4 +1,4 @@
-import { FIGURE } from "@/components/kit/stat"
+import { BigNumber, FIGURE } from "@/components/kit/stat"
 import { Delta } from "@/components/widgets/delta"
 import { Sparkline } from "@/components/widgets/sparkline"
 import { Card, CardContent } from "@/components/ui/card"
@@ -28,6 +28,8 @@ export function KpiCard({
   className,
 }: {
   label: string
+  /** The figure. A plain number is a count: compact from 1M ("143M"),
+   *  exact on hover and for screen readers. */
   value: React.ReactNode
   /** The change, coloured text before the caption. */
   delta?: KpiDelta
@@ -44,7 +46,7 @@ export function KpiCard({
         <div className="text-xs text-muted-foreground">{label}</div>
         <div className="flex min-h-6 flex-wrap items-center justify-between gap-x-3 gap-y-2 @[12.5rem]/kpi:flex-nowrap">
           <div className={cn(FIGURE, "min-w-0 truncate leading-none")}>
-            {value}
+            {typeof value === "number" ? <BigNumber value={value} /> : value}
           </div>
           {trend ? (
             <Sparkline

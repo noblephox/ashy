@@ -15,9 +15,10 @@ import {
 
 const ORDER = ["system", "light", "dark"] as const
 const LOOK = {
-  system: { icon: MonitorIcon, label: "Theme: system" },
-  light: { icon: SunIcon, label: "Theme: light" },
-  dark: { icon: MoonIcon, label: "Theme: dark" },
+  // The appearance menu's words (ThemeSwitcher, the palette's Mode rows).
+  system: { icon: MonitorIcon, label: "Mode: Device", name: "device" },
+  light: { icon: SunIcon, label: "Mode: Light", name: "light" },
+  dark: { icon: MoonIcon, label: "Mode: Dark", name: "dark" },
 }
 
 const noop = () => () => {}
@@ -42,8 +43,8 @@ export function ThemeToggle() {
   const next = ORDER[(ORDER.indexOf(current) + 1) % ORDER.length]
   // Until hydration the stored choice is unknown: say nothing wrong about it.
   const label = mounted
-    ? `${LOOK[current].label}. Switch to ${next}.`
-    : "Change theme"
+    ? `${LOOK[current].label}. Switch to ${LOOK[next].name}.`
+    : "Change mode"
 
   return (
     <Tooltip>
@@ -55,6 +56,7 @@ export function ThemeToggle() {
             variant="ghost"
             size="icon"
             aria-label={label}
+            aria-keyshortcuts="D"
             onClick={() => withInstantThemeSwitch(() => setTheme(next))}
           />
         }
@@ -69,7 +71,7 @@ export function ThemeToggle() {
         )}
       </TooltipTrigger>
       <TooltipContent side="bottom">
-        {mounted ? LOOK[current].label : "Theme"}
+        {mounted ? LOOK[current].label : "Mode"}
         <Kbd>D</Kbd>
       </TooltipContent>
     </Tooltip>

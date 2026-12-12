@@ -135,9 +135,17 @@ describe("format: time", () => {
     expect(slot("2026-11-03T09:05", now)).toBe("03 Nov 09:05")
     expect(hhmm("2026-11-03T09:05:00Z")).toBe("09:05")
     expect(utcDay("2026-11-03T23:59:00Z")).toBe("2026-11-03")
+    // One range shape, also for timestamps: the year only where it differs.
     expect(dayRange("2026-10-18T00:00:00Z", "2026-11-16T00:00:00Z", now)).toBe(
-      "18 Oct–16 Nov"
+      "18 Oct – 16 Nov"
     )
+    expect(dayRange("2026-11-16T08:00:00Z", "2026-11-10T00:00:00Z", now)).toBe(
+      "10–16 Nov"
+    )
+    expect(dayRange("2026-11-03T01:00:00Z", "2026-11-03T22:00:00Z", now)).toBe(
+      "03 Nov"
+    )
+    expect(dayRange(null, "2026-11-03", now)).toBe("—")
     expect(ago("2026-11-03T11:56:00Z", now)).toBe("4m ago")
     expect(ago("2026-11-03T14:00:00Z", now)).toBe("in 2h")
   })
@@ -153,6 +161,10 @@ describe("format: time", () => {
   it("relative and absolute forms against a fixed clock", () => {
     expect(ago(before(312), NOW)).toBe("5m ago")
     expect(ago(before(2), NOW)).toBe("just now")
+    // Past 30 days a day count reads worse than the date: "10201d ago" was one.
+    expect(ago(before(29 * 86400), NOW)).toBe("29d ago")
+    expect(ago("1999-01-01T00:00:00Z", NOW)).toBe("01 Jan 1999")
+    expect(ago("2031-06-30T00:00:00Z", NOW)).toBe("30 Jun 2031")
     expect(until(before(-250), NOW)).toBe("in 4m")
     expect(until(before(-10), NOW)).toBe("in under a minute")
     expect(until(before(5), NOW)).toBe("due")

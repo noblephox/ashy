@@ -19,10 +19,6 @@ import { ashyMeta } from "@/lib/ashy-meta"
 import {
   BASE_COOKIE,
   CONTRAST_COOKIE,
-  DEFAULT_BASE,
-  DEFAULT_CONTRAST,
-  DEFAULT_INTENSITY,
-  DEFAULT_THEME,
   INTENSITY_COOKIE,
   THEME_COOKIE,
   isIntensity,
@@ -30,6 +26,7 @@ import {
   readContrast,
   isThemeId,
   resolveBaseForTheme,
+  resolveDefaults,
 } from "@/lib/themes"
 import { cn } from "@/lib/utils"
 
@@ -54,8 +51,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+    { media: "(prefers-color-scheme: light)", color: "#eeeeee" },
+    { media: "(prefers-color-scheme: dark)", color: "#121212" },
   ],
 }
 
@@ -70,30 +67,27 @@ export default async function RootLayout({
   // Per-request CSP nonce for next-themes' no-flash script and Base UI styles.
   const nonce = (await headers()).get(NONCE_HEADER) ?? undefined
   const cookieStore = await cookies()
+  // No cookie: the shell defaults (ashyMeta.default*, else DEFAULT_*), which
+  // are also the first look in the switcher (lib/themes.ts LOOKS).
+  const defaults = resolveDefaults(ashyMeta)
   const cookieTheme = cookieStore.get(THEME_COOKIE)?.value
-  const fallbackTheme = isThemeId(ashyMeta.defaultTheme)
-    ? ashyMeta.defaultTheme
-    : DEFAULT_THEME
-  const initialTheme = isThemeId(cookieTheme) ? cookieTheme : fallbackTheme
+  const initialTheme = isThemeId(cookieTheme) ? cookieTheme : defaults.theme
   // readBase also accepts the legacy neutral ids (smoke, flint, carbon):
   // Monochrome at low, standard or high contrast.
-  const storedBase =
-    readBase(cookieStore.get(BASE_COOKIE)?.value) ??
-    readBase(ashyMeta.defaultBase) ?? { base: DEFAULT_BASE }
-  const initialBase = resolveBaseForTheme(initialTheme, storedBase.base)
+  const cookieBase = readBase(cookieStore.get(BASE_COOKIE)?.value)
+  const initialBase = resolveBaseForTheme(
+    initialTheme,
+    cookieBase?.base ?? defaults.base
+  )
   // readContrast also accepts the three-level names (low, standard, high).
   const initialContrast =
     readContrast(cookieStore.get(CONTRAST_COOKIE)?.value) ??
-    storedBase.contrast ??
-    readContrast(ashyMeta.defaultContrast) ??
-    DEFAULT_CONTRAST
+    cookieBase?.contrast ??
+    defaults.contrast
   const cookieIntensity = cookieStore.get(INTENSITY_COOKIE)?.value
-  const fallbackIntensity = isIntensity(ashyMeta.defaultIntensity)
-    ? ashyMeta.defaultIntensity
-    : DEFAULT_INTENSITY
   const initialIntensity = isIntensity(cookieIntensity)
     ? cookieIntensity
-    : fallbackIntensity
+    : defaults.intensity
   const initialColumns = parseColumnPrefsCookie(
     cookieStore.get(COLUMN_PREFS_COOKIE)?.value
   )

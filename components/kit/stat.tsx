@@ -1,6 +1,43 @@
 import { CutText } from "@/components/kit/cut-text"
 import { DEFINITION_LABEL, DEFINITION_VALUE } from "@/components/kit/definition"
+import { compact, isCompacted, num } from "@/lib/format"
 import { cn } from "@/lib/utils"
+
+/**
+ * A count as a reader sees it (`compact`): full digits below 1,000,000,
+ * "1.2M" / "4.5B" from there, with the exact number on hover (`title`) and
+ * as the accessible text. `prefix`/`suffix` ride along ("/min", "$").
+ * Strips, KPIs and Facts take a plain `number` value and do this for you;
+ * use it directly in table cells and running text.
+ *
+ *   <BigNumber value={row.throughput} suffix="/min" />
+ */
+export function BigNumber({
+  value,
+  prefix = "",
+  suffix = "",
+  className,
+}: {
+  value: number | null | undefined
+  prefix?: string
+  suffix?: string
+  className?: string
+}) {
+  const shown = `${prefix}${compact(value)}${suffix}`
+  if (!isCompacted(value))
+    return <span className={cn("tabular-nums", className)}>{shown}</span>
+  const exact = `${prefix}${num(value)}${suffix}`
+  return (
+    <span
+      data-slot="big-number"
+      title={exact}
+      className={cn("tabular-nums", className)}
+    >
+      <span aria-hidden>{shown}</span>
+      <span className="sr-only">{exact}</span>
+    </span>
+  )
+}
 
 /**
  * How a headline figure is set, wherever one leads: a KpiCard, a live figure,
@@ -49,8 +86,19 @@ export function FigureLine({
       className="flex min-w-0 flex-wrap items-baseline gap-x-2"
     >
       {/* Text truncates (its full text is a tooltip while it is cut); chips
-          and other nodes wrap, so their focus rings are never clipped. */}
-      {typeof value === "string" || typeof value === "number" ? (
+          and other nodes wrap, so their focus rings are never clipped. A
+          plain number is a count: compact from 1M, exact on hover. */}
+      {typeof value === "number" ? (
+        <span
+          className={cn(
+            DEFINITION_VALUE,
+            "truncate font-medium",
+            FIGURE_TONE[tone]
+          )}
+        >
+          <BigNumber value={value} />
+        </span>
+      ) : typeof value === "string" ? (
         <CutText
           text={String(value)}
           className={cn(

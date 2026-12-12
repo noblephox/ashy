@@ -16,6 +16,7 @@ import {
   GROUP_STATUS_MAP,
 } from "@/app/demo/_lib/fleet-entities"
 import type { AlertGroup, ReportStream } from "@/app/demo/_lib/fleet-types"
+import { healthClass, healthTone } from "@/app/demo/_lib/levels"
 import { ActionButton } from "@/components/kit/action-button"
 import { SetCrumb } from "@/components/kit/crumbs"
 import { Definition, DefinitionList } from "@/components/kit/definition"
@@ -40,7 +41,15 @@ import { toast } from "@/components/ui/toast"
 import { EntityRow } from "@/components/widgets/entity-row"
 import { useActionBusy } from "@/hooks/use-pending-phase"
 import { describeError } from "@/lib/api"
-import { DASH, decimal, formatNumber, plural, withUnit } from "@/lib/format"
+import {
+  DASH,
+  compact,
+  decimal,
+  formatNumber,
+  plural,
+  withUnit,
+} from "@/lib/format"
+import { cn } from "@/lib/utils"
 
 const REEVAL_STATUS_MAP = defineStatuses<AlertGroup["reEvalJob"]["status"]>({
   idle: { label: "Idle", tone: "neutral" },
@@ -161,7 +170,6 @@ export function GroupDetailScreen({
               variant="outline"
               icon={<RefreshCwIcon />}
               busy={action.busy === "reeval"}
-              busyLabel="Re-evaluating..."
               disabled={action.busy !== null && action.busy !== "reeval"}
               onClick={() => void handleReEval()}
             >
@@ -172,9 +180,6 @@ export function GroupDetailScreen({
               variant="outline"
               icon={group.status === "active" ? <PauseIcon /> : <PlayIcon />}
               busy={action.busy === "status"}
-              busyLabel={
-                group.status === "active" ? "Pausing..." : "Activating..."
-              }
               disabled={
                 group.status === "expired" ||
                 (action.busy !== null && action.busy !== "status")
@@ -202,20 +207,15 @@ export function GroupDetailScreen({
             {
               label: "Health",
               value: `${decimal(group.healthPct, 1)}%`,
-              tone:
-                group.healthPct < 85
-                  ? "danger"
-                  : group.healthPct < 95
-                    ? "warn"
-                    : "default",
+              tone: healthTone(group.healthPct),
             },
             {
               label: "Matched streams",
-              value: formatNumber(group.matchedStreams),
+              value: group.matchedStreams,
             },
             {
               label: "Open incidents",
-              value: formatNumber(group.openIncidents),
+              value: group.openIncidents,
               tone: group.openIncidents > 0 ? "danger" : "muted",
             },
             {
@@ -311,17 +311,23 @@ export function GroupDetailScreen({
                         <StatusBadge
                           look={statusOf(FLEET_LEVEL_STATUSES, stream.level)}
                         />
-                        <Tag mono>{stream.region}</Tag>
+                        {/* The region is already the name's first word. */}
                         <Tag>{stream.kind}</Tag>
                       </>
                     }
                     facts={[
                       `${decimal(stream.errorRate24h, 2)}% errors`,
                       `p95 ${withUnit(stream.p95Ms, "ms")}`,
-                      `${formatNumber(stream.records24h)} records`,
+                      `${compact(stream.records24h)} records`,
                     ]}
                   >
-                    <span className="text-sm font-medium tabular-nums">
+                    <span
+                      className={cn(
+                        "text-sm font-medium tabular-nums",
+                        healthClass(stream.healthPct)
+                      )}
+                    >
+                      <span className="sr-only">Health </span>
                       {decimal(stream.healthPct, 1)}%
                     </span>
                   </EntityRow>

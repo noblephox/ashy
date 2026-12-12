@@ -10,6 +10,8 @@ import {
   useChartAnimateOnce,
   usePrefersReducedMotion,
 } from "@/components/ui/chart"
+import { trendCaption } from "@/lib/chart-caption"
+import { num } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 const SPARKLINE_MARGIN = { top: 2, right: 0, bottom: 2, left: 0 }
@@ -23,8 +25,9 @@ export function useReducedMotion() {
 /**
  * A trend with no axes: the shape of a figure over time, a thin grey line
  * beside the figure itself. It draws in on first paint (not when the reader
- * prefers reduced motion). Decorative: the figure and its Delta say the
- * same thing in words, so it is hidden from assistive tech.
+ * prefers reduced motion). The line is hidden from assistive tech; a screen
+ * reader hears its shape in words instead (from, to, low and high), after
+ * the figure beside it.
  */
 export function Sparkline({
   data,
@@ -46,7 +49,7 @@ export function Sparkline({
       ? "var(--ok-fg)"
       : tone === "bad"
         ? "var(--danger-fg)"
-        : "var(--muted-foreground)"
+        : "var(--chart-ink-2)"
   const dataKey = data.join(",")
   const shouldAnimate = useChartAnimateOnce(dataKey, reduced)
   const points = useMemo(
@@ -56,41 +59,41 @@ export function Sparkline({
         : [],
     [dataKey]
   )
-  const config = useMemo(
-    () => ({ value: { label: "Value", color } }),
-    [color]
-  )
+  const config = useMemo(() => ({ value: { label: "Value", color } }), [color])
   const initialDimension = useMemo(() => ({ width: 112, height }), [height])
 
   return (
-    <ChartContainer
-      aria-hidden
-      data-slot="sparkline"
-      config={config}
-      initialDimension={initialDimension}
-      className={cn("pointer-events-none aspect-auto h-10 w-full", className)}
-    >
-      <LineChart
-        data={points}
-        // Room for the line's own thickness at its highest and lowest.
-        margin={SPARKLINE_MARGIN}
-        // Decorative: no keyboard stop, no "application" role.
-        accessibilityLayer={false}
+    <>
+      <span className="sr-only">{trendCaption(data, (v) => num(v))}</span>
+      <ChartContainer
+        aria-hidden
+        data-slot="sparkline"
+        config={config}
+        initialDimension={initialDimension}
+        className={cn("pointer-events-none aspect-auto h-10 w-full", className)}
       >
-        <YAxis hide domain={SPARKLINE_DOMAIN} />
-        <Line
-          dataKey="value"
-          type="monotone"
-          stroke={color}
-          strokeWidth={1.5}
-          strokeLinecap="round"
-          dot={false}
-          activeDot={false}
-          isAnimationActive={shouldAnimate}
-          animationDuration={CHART_ANIMATION_DURATION}
-          animationEasing={CHART_ANIMATION_EASING}
-        />
-      </LineChart>
-    </ChartContainer>
+        <LineChart
+          data={points}
+          // Room for the line's own thickness at its highest and lowest.
+          margin={SPARKLINE_MARGIN}
+          // Decorative: no keyboard stop, no "application" role.
+          accessibilityLayer={false}
+        >
+          <YAxis hide domain={SPARKLINE_DOMAIN} />
+          <Line
+            dataKey="value"
+            type="monotone"
+            stroke={color}
+            strokeWidth={1.5}
+            strokeLinecap="round"
+            dot={false}
+            activeDot={false}
+            isAnimationActive={shouldAnimate}
+            animationDuration={CHART_ANIMATION_DURATION}
+            animationEasing={CHART_ANIMATION_EASING}
+          />
+        </LineChart>
+      </ChartContainer>
+    </>
   )
 }

@@ -820,7 +820,8 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
       await page.setViewportSize(vp)
       await page.waitForTimeout(120)
 
-      // Zero page overflow AND zero internal horizontal overflow on non-mobileRow tables.
+      // Zero page overflow, and no table at all: below sm every table is a
+      // list of phone rows (its mobileRow, else built from its columns).
       const docOverflow = await page.evaluate(() =>
         Math.max(
           0,
@@ -828,10 +829,10 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
         )
       )
       expect(docOverflow, `${vp.width}x${vp.height} page overflow`).toBeLessThanOrEqual(1)
-      expectCleanAudits(
+      expect(
         await auditTables(page),
         `${vp.width}x${vp.height} visible mobile tables`
-      )
+      ).toHaveLength(0)
 
       const fullTable = page.locator("#matrix-full-list-table")
       const mobileItems = fullTable.locator(
@@ -937,13 +938,14 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
 
     const legacySel = '#lab-legacy-css-table table[data-slot="table"]'
 
-    // At 390px viewport (< md 768px) with 300px container: Details is hidden, zero overflow,
-    // and Loading skeleton spans exact 2 visible columns without crushing Service.
-    await page.setViewportSize({ width: 390, height: 844 })
+    // At 700px viewport (< md 768px; below sm every table is a phone list) with 300px
+    // container: Details is hidden, zero overflow, and Loading skeleton spans exact 2
+    // visible columns without crushing Service.
+    await page.setViewportSize({ width: 700, height: 844 })
     await page.waitForTimeout(120)
-    const [pop390] = await auditTables(page, legacySel)
-    expectCleanAudits([pop390], "Legacy CSS 390px viewport Normal")
-    expect(pop390.colIds).toEqual(["name", "status"])
+    const [pop700] = await auditTables(page, legacySel)
+    expectCleanAudits([pop700], "Legacy CSS 700px viewport Normal")
+    expect(pop700.colIds).toEqual(["name", "status"])
 
     const serviceWNormal = await page.evaluate(() =>
       Math.round(
@@ -954,8 +956,8 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
     )
     await lab.getByRole("radio", { name: "Loading" }).click()
     await page.waitForTimeout(80)
-    const [load390] = await auditTables(page, legacySel)
-    expectCleanAudits([load390], "Legacy CSS 390px viewport Loading")
+    const [load700] = await auditTables(page, legacySel)
+    expectCleanAudits([load700], "Legacy CSS 700px viewport Loading")
     const serviceWLoading = await page.evaluate(() =>
       Math.round(
         document

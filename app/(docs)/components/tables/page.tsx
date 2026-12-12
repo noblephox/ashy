@@ -141,13 +141,17 @@ export default function TablesPage() {
         title="QueryFilters"
         description={
           <>
-            Progressive-disclosure structured filters for operator-heavy
-            querying (negation, numeric ranges, empty checks). At rest, one{" "}
-            <code>Filters</code> button; active rules become joined 4-segment
-            chips (<code>Field | Operator | Value | ⋮</code>) with
-            auto-advancing popovers, live self-excluding facet counts, roving
-            toolbar keyboard navigation, and URI-safe serialization via{" "}
-            <code>lib/filter-engine.ts</code>.
+            For a list that needs precise questions (is not, none of,
+            numbers and ranges, dates, is empty); everything else uses a{" "}
+            <code>FilterBar</code>. A <code>FilterBar</code> of joined chips (
+            <code>Field | Operator | Value | ⋮</code>) in the pills&apos;
+            frame, with the bar&apos;s Reset and phone sheet: one quiet{" "}
+            <code>Filters</code> pill at rest, then the operator and the value
+            open in turn. Rules on different fields narrow together; one
+            rule&apos;s picks widen. <code>filterRows</code> in{" "}
+            <code>lib/filter-engine.ts</code> filters and counts (in the
+            browser, or on the server as on the demo&apos;s Executions), and{" "}
+            <code>serializeFilterRules</code> keeps the rules in one URL param.
           </>
         }
       >

@@ -419,7 +419,8 @@ export function LiveStreamScreen({
 
       {error ? (
         <ErrorState
-          title="Could not refresh telemetry stream"
+          what="telemetry stream"
+          stale={rows.length > 0}
           message={error}
           retrying={loading}
           onRetry={() => void refresh()}

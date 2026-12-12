@@ -1,10 +1,9 @@
 "use client"
 
-import { useCallback, useMemo, useState } from "react"
+import { useCallback, useMemo, useRef, useState } from "react"
 import {
   BellOffIcon,
   BellRingIcon,
-  EyeIcon,
   CircleDotIcon,
   PencilIcon,
   PlusIcon,
@@ -31,7 +30,6 @@ import { Definition, DefinitionList } from "@/components/kit/definition"
 import { FilterBar, FilterField } from "@/components/kit/filter-bar"
 import { useFormErrors } from "@/components/kit/form-errors"
 import { FieldRow } from "@/components/kit/form-layout"
-import { KeyValueGrid } from "@/components/kit/key-value-grid"
 import { LeaveGuardDialog, useCloseGuard } from "@/components/kit/leave-guard"
 import { MultiSelect } from "@/components/kit/multi-select"
 import { NameLine } from "@/components/kit/name-line"
@@ -61,6 +59,7 @@ import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -74,15 +73,6 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
-import {
-  Sheet,
-  SheetBody,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet"
 import { Switch } from "@/components/ui/switch"
 import { toast } from "@/components/ui/toast"
 import { useActionBusy } from "@/hooks/use-pending-phase"
@@ -91,6 +81,7 @@ import { useRowSelection } from "@/hooks/use-row-selection"
 import { describeError } from "@/lib/api"
 import { facet, picksOf } from "@/lib/facets"
 import { formatNumber, plural, withUnit } from "@/lib/format"
+import { BigNumber } from "@/components/kit/stat"
 import { offPageNote } from "@/lib/selection"
 
 const TRIGGER_OPTIONS = RULE_TRIGGERS.map((t) => ({
@@ -114,6 +105,16 @@ const RULE_FIELDS: [keyof RuleDraft, string][] = [
   ["autoEscalate", "Auto-escalate"],
 ]
 
+/** What an existing rule's form opens with. */
+const draftOf = (rule: RoutingRule): RuleDraft => ({
+  name: rule.name,
+  trigger: rule.trigger,
+  targetItemId: rule.targetItemId,
+  thresholdMs: rule.thresholdMs,
+  channel: rule.channel,
+  autoEscalate: rule.autoEscalate,
+})
+
 const newRule = (targetItems: SearchSelectOption[]): RuleDraft => ({
   name: "",
   trigger: "threshold",
@@ -134,8 +135,12 @@ function matchesSearch(rule: RoutingRule, q: string) {
  * Simple-entity client-paged table (`/demo/rules`).
  * Demonstrates the complementary half of SKILL.md §4:
  * - No dedicated full-page detail route -> uses `DataTable` + `RowMenu` +
- *   whole-row right-click (`rowEvents={rowMenuOpeners(...)}`) + compact
- *   non-scrolling `Sheet` quick inspector + compact non-scrolling `Dialog` editor.
+ *   whole-row right-click (`rowEvents={rowMenuOpeners(...)}`) + one centred
+ *   `Dialog`. A row opens it (`onRowOpen`) for that rule: what the rule is
+ *   (status, matches, owner, expression) as read-only definitions above the
+ *   form that edits it, Mute/Enable as the footer's secondary action. No side
+ *   sheet: a record is previewed and edited in the same dialog.
+ * - `?inspect=<id>` (entity links, reload, Back) opens that rule's dialog.
  */
 export function RulesScreen({
   initialRules,
@@ -148,7 +153,12 @@ export function RulesScreen({
 }) {
   const [rules, setRules] = useState<RoutingRule[]>(initialRules)
   // Filters live in the URL, so reload, Back and a shared link keep them.
-  const [params, setParams] = useSearchState({ q: "", status: "", trigger: "" })
+  const [params, setParams] = useSearchState({
+    q: "",
+    status: "",
+    trigger: "",
+    inspect: "",
+  })
   const q = params.q
   const statuses = useMemo(() => picksOf(params.status), [params.status])
   const triggers = useMemo(() => picksOf(params.trigger), [params.trigger])
@@ -161,20 +171,38 @@ export function RulesScreen({
     offPage: readonly string[]
   } | null>(null)
 
-  // Keep last inspected rule mounted while `sheetOpen` is false so Sheet exit
-  // animation finishes smoothly (SKILL.md §5 #6).
-  const initialInspect = initialInspectId
+  // `?inspect=<id>` opens that rule's dialog on first paint; `?inspect=new`
+  // the empty one (⌘K "New rule").
+  const initialRule = initialInspectId
     ? (initialRules.find((r) => r.id === initialInspectId) ?? null)
     : null
-  const [inspected, setInspected] = useState<RoutingRule | null>(initialInspect)
-  const [sheetOpen, setSheetOpen] = useState(Boolean(initialInspect))
 
-  // Compact non-scrolling Create/Edit Dialog state.
-  const [dialogOpen, setDialogOpen] = useState(false)
-  const [editingRule, setEditingRule] = useState<RoutingRule | null>(null)
+  // The one Create/Edit Dialog. The rule stays set while it closes, so the
+  // exit transition keeps its content (SKILL.md §5 #6).
+  const [dialogOpen, setDialogOpen] = useState(
+    Boolean(initialRule) || initialInspectId === "new"
+  )
+  const [editingId, setEditingId] = useState<string | null>(
+    initialRule?.id ?? null
+  )
   // `saved`: what the form opened with, so it knows what has been changed.
-  const [saved, setSaved] = useState<RuleDraft>(() => newRule(targetItems))
+  const [saved, setSaved] = useState<RuleDraft>(() =>
+    initialRule ? draftOf(initialRule) : newRule(targetItems)
+  )
   const [draft, setDraft] = useState<RuleDraft>(saved)
+  // Focus lands on the form, past the read-only facts and their copy button.
+  const nameRef = useRef<HTMLInputElement>(null)
+  // The rule as it is now (Mute/Enable from the dialog updates the list).
+  const editingRule = editingId
+    ? (rules.find((r) => r.id === editingId) ?? null)
+    : null
+  const showDialog = useCallback(
+    (open: boolean) => {
+      setDialogOpen(open)
+      if (!open) setParams({ inspect: "" })
+    },
+    [setParams]
+  )
   const saveAction = useActionBusy()
   const toggleAction = useActionBusy()
   const { formRef, errors, otherErrors, refuse, fail, clear, reset } =
@@ -188,39 +216,48 @@ export function RulesScreen({
   ).map(([, label]) => label)
   const closeGuard = useCloseGuard({
     open: dialogOpen,
-    onOpenChange: setDialogOpen,
+    onOpenChange: showDialog,
     dirty: changes.length > 0,
   })
 
   const [confirmDelete, setConfirmDelete] = useState<RoutingRule | null>(null)
 
-  const openForm = useCallback((rule: RoutingRule | null, from: RuleDraft) => {
-    setEditingRule(rule)
-    setSaved(from)
-    setDraft(from)
-    reset()
-    setDialogOpen(true)
+  const openForm = useCallback(
+    (rule: RoutingRule | null, from: RuleDraft) => {
+      setEditingId(rule?.id ?? null)
+      setSaved(from)
+      setDraft(from)
+      reset()
+      setDialogOpen(true)
+      setParams({ inspect: rule?.id ?? "" })
+    },
     // `reset` only calls state setters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+    [setParams]
+  )
   const openCreate = () => openForm(null, newRule(targetItems))
   const openEdit = useCallback(
-    (rule: RoutingRule) =>
-      openForm(rule, {
-        name: rule.name,
-        trigger: rule.trigger,
-        targetItemId: rule.targetItemId,
-        thresholdMs: rule.thresholdMs,
-        channel: rule.channel,
-        autoEscalate: rule.autoEscalate,
-      }),
+    (rule: RoutingRule) => openForm(rule, draftOf(rule)),
     [openForm]
   )
-
-  const openInspect = useCallback((rule: RoutingRule) => {
-    setInspected(rule)
-    setSheetOpen(true)
-  }, [])
+  // The same link followed while the page is open (⌘K on /demo/rules)
+  // opens its dialog too.
+  const [seenInspect, setSeenInspect] = useState(initialInspectId ?? "")
+  if (params.inspect !== seenInspect) {
+    setSeenInspect(params.inspect)
+    const rule =
+      params.inspect && params.inspect !== editingId
+        ? rules.find((r) => r.id === params.inspect)
+        : undefined
+    if (params.inspect === "new" || rule) {
+      const from = rule ? draftOf(rule) : newRule(targetItems)
+      setEditingId(rule?.id ?? null)
+      setSaved(from)
+      setDraft(from)
+      reset()
+      setDialogOpen(true)
+    }
+  }
 
   const toggleRuleStatus = useCallback(
     async (rule: RoutingRule) => {
@@ -232,7 +269,6 @@ export function RulesScreen({
         )
         if (!updated) return
         setRules((prev) => prev.map((r) => (r.id === updated.id ? updated : r)))
-        setInspected((prev) => (prev?.id === updated.id ? updated : prev))
         toast.add({
           title: `${updated.name} ${nextStatus}`,
           type: "success",
@@ -270,8 +306,14 @@ export function RulesScreen({
   const runBulk = useCallback(
     async (ids: readonly string[], action: "enable" | "mute" | "delete") => {
       if (!ids.length) return
-      await bulk.run(action, async () => {
-        try {
+      // Enable and mute fail as a toast; delete's error shows in its dialog.
+      const failed =
+        action === "delete"
+          ? undefined
+          : `Could not ${action} ${plural(ids.length, "rule")}`
+      await bulk.run(
+        action,
+        async () => {
           if (action === "delete") {
             for (const id of ids) {
               await demoApi.deleteRule(id)
@@ -291,26 +333,15 @@ export function RulesScreen({
             title: `${plural(ids.length, "rule")} ${action === "delete" ? "deleted" : action === "enable" ? "enabled" : "muted"}`,
             type: "success",
           })
-        } catch (err) {
-          toast.add({
-            title: `Could not ${action} selected rules`,
-            description: describeError(err),
-            type: "error",
-          })
-          throw err
-        }
-      })
+        },
+        { failed }
+      )
     },
     [bulk]
   )
 
   const menuItemsFor = useCallback(
     (rule: RoutingRule): RowMenuItem[] => [
-      {
-        label: "Quick inspect",
-        icon: EyeIcon,
-        onSelect: () => openInspect(rule),
-      },
       {
         label: "Edit rule",
         icon: PencilIcon,
@@ -334,7 +365,7 @@ export function RulesScreen({
         onSelect: () => setConfirmDelete(rule),
       },
     ],
-    [openEdit, openInspect, toggleRuleStatus]
+    [openEdit, toggleRuleStatus, setConfirmDelete]
   )
 
   const columns = useMemo<Columns<RoutingRule>>(
@@ -362,7 +393,7 @@ export function RulesScreen({
       {
         accessorKey: "targetItemName",
         header: "Target item",
-        meta: { priority: 2, width: "fit" },
+        meta: { priority: 2, width: "fit", wrap: "truncate" },
         cell: ({ row }) => (
           <demoEntities.Chip
             to={{ kind: "item", id: row.original.targetItemId }}
@@ -393,7 +424,7 @@ export function RulesScreen({
         header: "Matches (24h)",
         enableGlobalFilter: false,
         meta: { align: "end", priority: 2, width: "fit" },
-        cell: ({ row }) => formatNumber(row.original.matches24h),
+        cell: ({ row }) => <BigNumber value={row.original.matches24h} />,
       },
       {
         accessorKey: "updatedAt",
@@ -486,7 +517,6 @@ export function RulesScreen({
         )
         if (!updated) return
         setRules((prev) => prev.map((r) => (r.id === updated.id ? updated : r)))
-        setInspected((prev) => (prev?.id === updated.id ? updated : prev))
         toast.add({ title: `Saved ${updated.name}`, type: "success" })
       } else {
         const created = await saveAction.run("save", () =>
@@ -496,7 +526,7 @@ export function RulesScreen({
         setRules((prev) => [created, ...prev])
         toast.add({ title: `Created ${created.name}`, type: "success" })
       }
-      setDialogOpen(false)
+      showDialog(false)
     } catch (err) {
       fail(err)
     }
@@ -522,6 +552,9 @@ export function RulesScreen({
         filterKey={filterKey}
         urlState
         getRowId={(r) => r.id}
+        onRowOpen={openEdit}
+        rowLabel={(rule) => `Edit ${rule.name}`}
+        activeRowId={dialogOpen ? editingId : null}
         rowEvents={(rule) =>
           rowMenuOpeners((open) => setMenuOpenId(open ? rule.id : null))
         }
@@ -582,6 +615,7 @@ export function RulesScreen({
         }
         selection={selection}
         selectionNoun={{ one: "rule", other: "rules" }}
+        selectLabel={(rule) => `Select ${rule.name}`}
         bulkBusy={bulk.busy !== null}
         bulkActions={(ids, { offPage }) => (
           <>
@@ -631,108 +665,9 @@ export function RulesScreen({
         }
       />
 
-      {/* Compact, non-scrolling Sheet inspector (stays mounted during close) */}
-      <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-        <SheetContent>
-          <SheetHeader>
-            <SheetTitle className="font-mono">
-              {inspected?.name ?? "Rule"}
-            </SheetTitle>
-            <SheetDescription>
-              {inspected
-                ? `${inspected.trigger[0].toUpperCase()}${inspected.trigger.slice(1)} trigger`
-                : "Rule details"}
-            </SheetDescription>
-          </SheetHeader>
-          {inspected ? (
-            <>
-              <SheetBody className="grid content-start gap-4">
-                <DefinitionList columns={1}>
-                  <Definition label="Status">
-                    <StatusBadge look={statusOf(RULE_STATUS, inspected.status)} />
-                  </Definition>
-                  <Definition label="Target item">
-                    <demoEntities.Chip
-                      to={{ kind: "item", id: inspected.targetItemId }}
-                    >
-                      {inspected.targetItemName}
-                    </demoEntities.Chip>
-                  </Definition>
-                  <Definition label="Expression" valueClassName="font-mono">
-                    <span className="inline-flex items-center gap-1.5">
-                      <span>{inspected.expression}</span>
-                      <CopyButton
-                        value={inspected.expression}
-                        label="expression"
-                        size="icon-xs"
-                      />
-                    </span>
-                  </Definition>
-                </DefinitionList>
-                <Separator />
-                <KeyValueGrid
-                  order={[
-                    "channel",
-                    "thresholdMs",
-                    "autoEscalate",
-                    "matches24h",
-                    "owner",
-                  ]}
-                  labels={{
-                    channel: "Channel",
-                    thresholdMs: "Threshold",
-                    autoEscalate: "Auto-escalate",
-                    matches24h: "Matches (24h)",
-                    owner: "Owner",
-                  }}
-                  values={{
-                    channel: inspected.channel,
-                    thresholdMs: withUnit(inspected.thresholdMs, "ms"),
-                    autoEscalate: inspected.autoEscalate,
-                    matches24h: inspected.matches24h,
-                    owner: inspected.owner,
-                  }}
-                />
-              </SheetBody>
-              <SheetFooter>
-                <ActionButton
-                  type="button"
-                  variant="outline"
-                  icon={
-                    inspected.status === "enabled" ? (
-                      <BellOffIcon />
-                    ) : (
-                      <BellRingIcon />
-                    )
-                  }
-                  busy={toggleAction.busy === inspected.id}
-                  busyLabel={
-                    inspected.status === "enabled" ? "Muting..." : "Enabling..."
-                  }
-                  onClick={() => void toggleRuleStatus(inspected)}
-                >
-                  {inspected.status === "enabled" ? "Mute" : "Enable"}
-                </ActionButton>
-                <Button
-                  type="button"
-                  variant="default"
-                  onClick={() => {
-                    setSheetOpen(false)
-                    openEdit(inspected)
-                  }}
-                >
-                  <PencilIcon data-icon="inline-start" aria-hidden />
-                  Edit
-                </Button>
-              </SheetFooter>
-            </>
-          ) : null}
-        </SheetContent>
-      </Sheet>
-
-      {/* Compact, non-scrolling Dialog for creating / editing simple rules */}
+      {/* The one rule Dialog: a row opens it for that rule, "New rule" empty */}
       <Dialog open={dialogOpen} onOpenChange={closeGuard.onOpenChange}>
-        <DialogContent size="default">
+        <DialogContent size="default" initialFocus={nameRef}>
           <DialogHeader>
             <DialogTitle>
               {editingRule ? (
@@ -743,7 +678,43 @@ export function RulesScreen({
                 "New routing rule"
               )}
             </DialogTitle>
+            {editingRule ? (
+              <DialogDescription>
+                {TRIGGER_OPTIONS.find((t) => t.value === editingRule.trigger)
+                  ?.label ?? editingRule.trigger}{" "}
+                trigger · updated{" "}
+                <Time iso={editingRule.updatedAt} mode="ago" />
+              </DialogDescription>
+            ) : null}
           </DialogHeader>
+          {editingRule ? (
+            <>
+              <DefinitionList columns={2}>
+                <Definition label="Status">
+                  <StatusBadge
+                    look={statusOf(RULE_STATUS, editingRule.status)}
+                  />
+                </Definition>
+                <Definition label="Matches (24h)">
+                  {formatNumber(editingRule.matches24h)}
+                </Definition>
+                <Definition label="Owner">{editingRule.owner}</Definition>
+                <Definition label="Expression" valueClassName="font-mono">
+                  <span className="inline-flex max-w-full items-center gap-1.5">
+                    <span className="min-w-0 break-all">
+                      {editingRule.expression}
+                    </span>
+                    <CopyButton
+                      value={editingRule.expression}
+                      label="expression"
+                      size="icon-xs"
+                    />
+                  </span>
+                </Definition>
+              </DefinitionList>
+              <Separator />
+            </>
+          ) : null}
           <form
             ref={formRef}
             onSubmit={saveRule}
@@ -754,6 +725,7 @@ export function RulesScreen({
               <Field data-invalid={Boolean(errors.name) || undefined}>
                 <FieldLabel htmlFor="rule-name">Rule name</FieldLabel>
                 <Input
+                  ref={nameRef}
                   id="rule-name"
                   value={draft.name}
                   onChange={(e) => set("name", e.target.value)}
@@ -856,6 +828,24 @@ export function RulesScreen({
             ) : null}
 
             <DialogFooter>
+              {editingRule ? (
+                <ActionButton
+                  type="button"
+                  variant="outline"
+                  className="sm:mr-auto"
+                  icon={
+                    editingRule.status === "enabled" ? (
+                      <BellOffIcon />
+                    ) : (
+                      <BellRingIcon />
+                    )
+                  }
+                  busy={toggleAction.busy === editingRule.id}
+                  onClick={() => void toggleRuleStatus(editingRule)}
+                >
+                  {editingRule.status === "enabled" ? "Mute" : "Enable"}
+                </ActionButton>
+              ) : null}
               <Button
                 type="button"
                 variant="outline"
@@ -866,7 +856,6 @@ export function RulesScreen({
               <ActionButton
                 type="submit"
                 busy={saveAction.busy === "save"}
-                busyLabel="Saving..."
                 disabled={Boolean(editingRule) && changes.length === 0}
               >
                 {editingRule ? "Save rule" : "Create rule"}
@@ -894,7 +883,6 @@ export function RulesScreen({
           const target = confirmDelete
           await demoApi.deleteRule(target.id)
           setRules((prev) => prev.filter((r) => r.id !== target.id))
-          if (inspected?.id === target.id) setSheetOpen(false)
           setConfirmDelete(null)
           toastUndo({
             title: `Deleted ${target.name}`,

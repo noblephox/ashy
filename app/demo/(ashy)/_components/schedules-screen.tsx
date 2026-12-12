@@ -1,6 +1,11 @@
 "use client"
 
-import { useCallback, useMemo, useState } from "react"
+import {
+  useCallback,
+  useMemo,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react"
 import {
   CalendarClockIcon,
   DownloadIcon,
@@ -255,6 +260,58 @@ export function SchedulesScreen({
     : []
   const activeSlot =
     selectedSlot && activeSlotSchedules.length > 0 ? selectedSlot : null
+
+  // The week is one Tab stop (roving tabindex): the arrows move between its
+  // busy hours, Home / End to the ends of the day; an open slot follows.
+  const [heatCursor, setHeatCursor] = useState<{
+    day: number
+    hour: number
+  } | null>(null)
+  const isBusy = (day: number, hour: number) =>
+    (heatmapData.grid.get(`${day}:${hour}`) ?? 0) > 0
+  const firstBusy = (() => {
+    for (let day = 0; day < DAY_SHORT.length; day++)
+      for (const hour of HOURS) if (isBusy(day, hour)) return { day, hour }
+    return null
+  })()
+  const cursor =
+    heatCursor && isBusy(heatCursor.day, heatCursor.hour)
+      ? heatCursor
+      : (activeSlot ?? firstBusy)
+  const onHeatKey = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (!cursor || event.altKey || event.metaKey || event.ctrlKey) return
+    const steps: Record<string, [number, number]> = {
+      ArrowRight: [0, 1],
+      ArrowLeft: [0, -1],
+      ArrowDown: [1, 0],
+      ArrowUp: [-1, 0],
+    }
+    let next: { day: number; hour: number } | null = null
+    if (event.key === "Home" || event.key === "End") {
+      const row = HOURS.filter((hour) => isBusy(cursor.day, hour))
+      const hour = event.key === "Home" ? row[0] : row[row.length - 1]
+      if (hour !== undefined) next = { day: cursor.day, hour }
+    } else if (steps[event.key]) {
+      const [dd, dh] = steps[event.key]
+      let { day, hour } = cursor
+      for (;;) {
+        day += dd
+        hour += dh
+        if (day < 0 || day >= DAY_SHORT.length || hour < 0 || hour >= 24) break
+        if (isBusy(day, hour)) {
+          next = { day, hour }
+          break
+        }
+      }
+    } else return
+    event.preventDefault()
+    if (!next) return
+    setHeatCursor(next)
+    if (activeSlot) setSelectedSlot(next)
+    event.currentTarget
+      .querySelector<HTMLElement>(`[data-heat="${next.day}:${next.hour}"]`)
+      ?.focus()
+  }
 
   const activeCount = useMemo(
     () => filtered.filter((s) => s.enabled).length,
@@ -582,6 +639,7 @@ export function SchedulesScreen({
                   <div
                     role="grid"
                     aria-label="Runs by day and hour, UTC"
+                    onKeyDown={onHeatKey}
                     className="grid grid-cols-[2rem_repeat(24,minmax(0,1fr))] gap-0.5 @2xl:grid-cols-[3rem_repeat(24,minmax(0,1fr))] @2xl:gap-1"
                   >
                     <div role="row" className="contents">
@@ -631,6 +689,13 @@ export function SchedulesScreen({
                               {count > 0 ? (
                                 <button
                                   type="button"
+                                  data-heat={`${day}:${hour}`}
+                                  tabIndex={
+                                    cursor?.day === day && cursor?.hour === hour
+                                      ? 0
+                                      : -1
+                                  }
+                                  onFocus={() => setHeatCursor({ day, hour })}
                                   title={label}
                                   aria-label={label}
                                   aria-pressed={isSelected}

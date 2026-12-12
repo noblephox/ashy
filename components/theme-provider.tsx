@@ -28,6 +28,7 @@ import {
   type BaseMeta,
   type Contrast,
   type Intensity,
+  type LookAxes,
   type ThemeId,
   type ThemeMeta,
 } from "@/lib/themes"
@@ -45,6 +46,8 @@ type ColorThemeContextValue = {
   /** How far the canvas sits from the cards (`data-contrast`), the same for every base. */
   colorContrast: Contrast
   setColorContrast: (contrast: Contrast) => void
+  /** Sets all four colour axes at once (a named look from lib/themes.ts LOOKS), in one frame. */
+  setLook: (look: LookAxes) => void
 }
 
 const ColorThemeContext = React.createContext<ColorThemeContextValue>({
@@ -58,7 +61,17 @@ const ColorThemeContext = React.createContext<ColorThemeContextValue>({
   setColorIntensity: () => {},
   colorContrast: DEFAULT_CONTRAST,
   setColorContrast: () => {},
+  setLook: () => {},
 })
+
+function writeStored(cookie: string, key: string, value: string) {
+  writeCookie(cookie, value)
+  try {
+    window.localStorage.setItem(key, value)
+  } catch {
+    // Ignore storage errors in private browsing.
+  }
+}
 
 function writeCookie(name: string, value: string) {
   try {
@@ -205,6 +218,27 @@ function ThemeProvider({
     }
   }, [])
 
+  const setLook = React.useCallback((look: LookAxes) => {
+    const base = resolveBaseForTheme(look.theme, look.base)
+    colorThemeRef.current = look.theme
+    colorBaseRef.current = base
+    setColorThemeState(look.theme)
+    setColorBaseState(base)
+    setColorIntensityState(look.intensity)
+    setColorContrastState(look.contrast)
+    withInstantThemeSwitch(() => {
+      const root = document.documentElement.dataset
+      root.theme = look.theme
+      root.base = base
+      root.intensity = look.intensity
+      root.contrast = look.contrast
+    })
+    writeStored(THEME_COOKIE, THEME_STORAGE_KEY, look.theme)
+    writeStored(BASE_COOKIE, BASE_STORAGE_KEY, base)
+    writeStored(INTENSITY_COOKIE, INTENSITY_STORAGE_KEY, look.intensity)
+    writeStored(CONTRAST_COOKIE, CONTRAST_STORAGE_KEY, look.contrast)
+  }, [])
+
   // Keep DOM attributes synced on mount / state changes; ThemeEffects handles
   // browser chrome theme-color in a single rAF pass.
   React.useEffect(() => {
@@ -278,8 +312,10 @@ function ThemeProvider({
       setColorIntensity,
       colorContrast,
       setColorContrast,
+      setLook,
     }),
     [
+      setLook,
       colorContrast,
       setColorContrast,
       colorTheme,

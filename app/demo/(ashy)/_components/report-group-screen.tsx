@@ -3,7 +3,7 @@
 import { CardStack } from "@/components/kit/layout"
 import { useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
-import { RotateCcwIcon } from "lucide-react"
+import { RotateCcwIcon, XIcon } from "lucide-react"
 
 import { fleetApi } from "@/app/demo/_lib/fleet-api"
 import {
@@ -16,7 +16,7 @@ import type {
   DayHealthCell,
   ReportStream,
 } from "@/app/demo/_lib/fleet-types"
-import { LEVELS } from "@/app/demo/_lib/levels"
+import { LEVELS, healthClass, healthTone } from "@/app/demo/_lib/levels"
 import { DEMO_NOW } from "@/app/demo/_lib/store"
 import { BulkButton, tableHome } from "@/components/kit/bulk-bar"
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
@@ -24,9 +24,10 @@ import { SetCrumb } from "@/components/kit/crumbs"
 import { DataTable, type Columns } from "@/components/kit/data-table"
 import { NameLine } from "@/components/kit/name-line"
 import { PageHeader, Section } from "@/components/kit/page-header"
-import { Stat, StatGrid } from "@/components/kit/stat"
+import { BigNumber, Stat, StatGrid } from "@/components/kit/stat"
 import { StatusBadge, statusOf } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
+import { Button } from "@/components/ui/button"
 import {
   Tooltip,
   TooltipContent,
@@ -41,7 +42,7 @@ import { cn } from "@/lib/utils"
 const DAY_TONE: Record<DayHealthCell["status"], string> = {
   // Grey, as in every chart: colour is for what went wrong.
   ok: "bg-muted-foreground/70 dark:bg-muted-foreground/60",
-  warn: "bg-warn-fg dark:bg-warn",
+  warn: "bg-warn",
   danger: "bg-destructive",
   none: "bg-track",
 }
@@ -67,7 +68,10 @@ export function DayStrip({
   className?: string
 }) {
   const [activeIndex, setActiveIndex] = useState(0)
-  const cellRefs = useRef<(HTMLSpanElement | null)[]>([])
+  // The day a tap or Enter picked: its summary shows on the line below (a
+  // tooltip never opens on touch), as the schedules heatmap does.
+  const [picked, setPicked] = useState<number | null>(null)
+  const cellRefs = useRef<(HTMLButtonElement | null)[]>([])
 
   if (days.length === 0) {
     return (
@@ -78,6 +82,7 @@ export function DayStrip({
   }
 
   const safeActive = Math.min(activeIndex, days.length - 1)
+  const pickedCell = picked === null ? null : (days[picked] ?? null)
   const firstDate = day(days[0]?.date, DEMO_NOW)
   const lastDate = day(days[days.length - 1]?.date, DEMO_NOW)
   const hasNone = days.some((cell) => cell.status === "none")
@@ -93,62 +98,70 @@ export function DayStrip({
         className="grid auto-cols-fr grid-flow-col gap-0.5 sm:gap-1"
       >
         {days.map((cell, index) => {
-          const date = day(cell.date, DEMO_NOW)
-          const counts = [
-            plural(cell.total, "execution"),
-            cell.critical > 0
-              ? `${formatNumber(cell.critical)} critical`
-              : null,
-            cell.warn > 0 ? `${formatNumber(cell.warn)} warning` : null,
-          ].filter(Boolean)
+          const { date, counts } = dayFacts(cell)
           const summary = `${date}: ${DAY_LABEL[cell.status]}, ${counts.join(", ")}`
+          const isPicked = picked === index
           return (
-            <Tooltip key={cell.date}>
-              <TooltipTrigger
-                render={
-                  <span
-                    ref={(el) => {
-                      cellRefs.current[index] = el
-                    }}
-                    role="listitem"
-                    tabIndex={index === safeActive ? 0 : -1}
-                    aria-label={summary}
-                    onFocus={() => setActiveIndex(index)}
-                    onKeyDown={(event) => {
-                      let next = index
-                      if (event.key === "ArrowRight") {
-                        next = Math.min(days.length - 1, index + 1)
-                      } else if (event.key === "ArrowLeft") {
-                        next = Math.max(0, index - 1)
-                      } else if (event.key === "Home") {
-                        next = 0
-                      } else if (event.key === "End") {
-                        next = days.length - 1
-                      } else {
-                        return
-                      }
-                      if (next !== index) {
-                        event.preventDefault()
-                        setActiveIndex(next)
-                        cellRefs.current[next]?.focus()
-                      }
-                    }}
-                    className={cn(
-                      "block h-8 w-full rounded-sm transition-opacity outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-card",
-                      DAY_TONE[cell.status]
-                    )}
-                  />
-                }
-              />
-              <TooltipContent side="top">
-                <div className="grid gap-0.5 tabular-nums">
-                  <span className="font-medium">
-                    {date} · {DAY_LABEL[cell.status]}
-                  </span>
-                  <span>{counts.join(" · ")}</span>
-                </div>
-              </TooltipContent>
-            </Tooltip>
+            <div key={cell.date} role="listitem" className="min-w-0">
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <button
+                      type="button"
+                      ref={(el) => {
+                        cellRefs.current[index] = el
+                      }}
+                      data-day={cell.date}
+                      tabIndex={index === safeActive ? 0 : -1}
+                      aria-label={summary}
+                      aria-pressed={isPicked}
+                      onFocus={() => setActiveIndex(index)}
+                      onClick={() => setPicked(isPicked ? null : index)}
+                      onKeyDown={(event) => {
+                        let next = index
+                        if (event.key === "ArrowRight") {
+                          next = Math.min(days.length - 1, index + 1)
+                        } else if (event.key === "ArrowLeft") {
+                          next = Math.max(0, index - 1)
+                        } else if (event.key === "Home") {
+                          next = 0
+                        } else if (event.key === "End") {
+                          next = days.length - 1
+                        } else if (event.key === "Escape" && picked !== null) {
+                          event.preventDefault()
+                          setPicked(null)
+                          return
+                        } else {
+                          return
+                        }
+                        if (next !== index) {
+                          event.preventDefault()
+                          setActiveIndex(next)
+                          // With a day picked, the arrows carry the pick.
+                          if (picked !== null) setPicked(next)
+                          cellRefs.current[next]?.focus()
+                        }
+                      }}
+                      className={cn(
+                        "block h-8 w-full cursor-pointer rounded-sm transition-[opacity,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-card",
+                        DAY_TONE[cell.status],
+                        isPicked &&
+                          "ring-2 ring-ring ring-offset-1 ring-offset-card",
+                        picked !== null && !isPicked && "opacity-40"
+                      )}
+                    />
+                  }
+                />
+                <TooltipContent side="top">
+                  <div className="grid gap-0.5 tabular-nums">
+                    <span className="font-medium">
+                      {date} · {DAY_LABEL[cell.status]}
+                    </span>
+                    <span>{counts.join(" · ")}</span>
+                  </div>
+                </TooltipContent>
+              </Tooltip>
+            </div>
           )
         })}
       </div>
@@ -165,8 +178,48 @@ export function DayStrip({
         </div>
         <span className="tabular-nums">{lastDate}</span>
       </div>
+      <div aria-live="polite" className="empty:hidden">
+        {pickedCell ? (
+          <div
+            key={pickedCell.date}
+            data-slot="day-strip-detail"
+            className="flex animate-in items-center justify-between gap-2 border-t pt-3 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"
+          >
+            <p className="min-w-0 text-xs text-muted-foreground tabular-nums">
+              <span className="font-medium text-foreground">
+                {dayFacts(pickedCell).date} · {DAY_LABEL[pickedCell.status]}
+              </span>{" "}
+              · {dayFacts(pickedCell).counts.join(" · ")}
+            </p>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label="Clear selected day"
+              onClick={() => {
+                setPicked(null)
+                cellRefs.current[safeActive]?.focus()
+              }}
+            >
+              <XIcon aria-hidden />
+            </Button>
+          </div>
+        ) : null}
+      </div>
     </div>
   )
+}
+
+/** A day's date and its counts ("12 executions", "2 critical"). */
+function dayFacts(cell: DayHealthCell) {
+  return {
+    date: day(cell.date, DEMO_NOW),
+    counts: [
+      plural(cell.total, "execution"),
+      cell.critical > 0 ? `${formatNumber(cell.critical)} critical` : null,
+      cell.warn > 0 ? `${formatNumber(cell.warn)} warning` : null,
+    ].filter(Boolean),
+  }
 }
 
 type GroupReportPayload = {
@@ -228,7 +281,11 @@ const STREAM_COLUMNS: Columns<ReportStream> = [
       align: "end",
       priority: 1,
     },
-    cell: ({ row }) => `${decimal(row.original.healthPct, 1)}%`,
+    cell: ({ row }) => (
+      <span className={healthClass(row.original.healthPct)}>
+        {decimal(row.original.healthPct, 1)}%
+      </span>
+    ),
   },
   {
     accessorKey: "records24h",
@@ -238,7 +295,7 @@ const STREAM_COLUMNS: Columns<ReportStream> = [
       align: "end",
       priority: 2,
     },
-    cell: ({ row }) => formatNumber(row.original.records24h),
+    cell: ({ row }) => <BigNumber value={row.original.records24h} />,
   },
   {
     accessorKey: "errorRate24h",
@@ -299,6 +356,7 @@ export function ReportGroupScreen({ report }: { report: GroupReportPayload }) {
             <Tag mono={group.region !== "ALL"}>
               {group.region === "ALL" ? "All regions" : group.region}
             </Tag>
+            {/* The way to the group's policy, even when it shares its name. */}
             <fleetEntities.Chip to={{ kind: "policy", id: group.policyId }}>
               {group.policyName}
             </fleetEntities.Chip>
@@ -310,22 +368,19 @@ export function ReportGroupScreen({ report }: { report: GroupReportPayload }) {
         <StatGrid>
           <Stat
             label="Member streams"
-            value={formatNumber(streams.length)}
+            value={streams.length}
             hint={okCount ? `${formatNumber(okCount)} normal` : "None normal"}
           />
           <Stat
             label="Critical"
-            value={formatNumber(criticalCount)}
+            value={criticalCount}
             hint={worst("critical")}
           />
-          <Stat
-            label="Warning"
-            value={formatNumber(warnCount)}
-            hint={worst("warn")}
-          />
+          <Stat label="Warning" value={warnCount} hint={worst("warn")} />
           <Stat
             label="Group health"
             value={`${decimal(group.healthPct, 1)}%`}
+            tone={healthTone(group.healthPct)}
             hint="30-day average"
           />
         </StatGrid>
@@ -349,10 +404,10 @@ export function ReportGroupScreen({ report }: { report: GroupReportPayload }) {
           pageSize={20}
           selection={selection}
           selectionNoun={{ one: "stream", other: "streams" }}
+          selectLabel={(row) => `Select ${row.name}`}
           bulkActions={(ids) => (
             <BulkButton
               icon={<RotateCcwIcon data-icon="inline-start" aria-hidden />}
-              destructive
               onClick={() => setConfirmReset(ids)}
             >
               Reset baseline
@@ -369,9 +424,9 @@ export function ReportGroupScreen({ report }: { report: GroupReportPayload }) {
           tableHome(document.getElementById("fleet-group-streams-table"))
         }
         title={`Reset baseline for ${plural(confirmReset?.length ?? 0, "stream")}?`}
-        description="This advances each stream's rolling 14-day baseline and re-anchors volume and error-rate drift calculations from the latest window."
+        description="Starts a new baseline for each stream from the last 14 days. Volume and error-rate drift are measured against it from now on."
         action="Reset baseline"
-        destructive
+        destructive={false}
         onConfirm={async () => {
           const ids = confirmReset ?? []
           await Promise.all(ids.map((id) => fleetApi.resetStreamBaseline(id)))

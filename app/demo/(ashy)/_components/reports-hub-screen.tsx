@@ -1,7 +1,7 @@
 import { CardGrid, CardStack } from "@/components/kit/layout"
 import { GROUP_STATUS_MAP } from "@/app/demo/_lib/fleet-entities"
 import type { ReportGroupSummary } from "@/app/demo/_lib/fleet-types"
-import { LEVELS, levelColor } from "@/app/demo/_lib/levels"
+import { LEVELS, healthClass, levelColor } from "@/app/demo/_lib/levels"
 import { PageHeader, Section } from "@/components/kit/page-header"
 import { StatusBadge, statusOf } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
@@ -11,7 +11,7 @@ import { EntityRow } from "@/components/widgets/entity-row"
 import { KpiCard, KpiCardGrid } from "@/components/widgets/kpi-card"
 import { RankedList } from "@/components/widgets/ranked-list"
 import { ShareBar } from "@/components/widgets/share-bar"
-import { decimal, formatNumber, plural } from "@/lib/format"
+import { compact, decimal, formatNumber, plural } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 type ReportsHubPayload = {
@@ -48,17 +48,17 @@ export function ReportsHubScreen({ hub }: { hub: ReportsHubPayload }) {
         <KpiCardGrid>
           <KpiCard
             label="Total streams"
-            value={formatNumber(totals.streams)}
+            value={totals.streams}
             caption={`${formatNumber(totals.ok)} normal`}
           />
           <KpiCard
             label="Critical"
-            value={formatNumber(totals.critical)}
+            value={totals.critical}
             caption={inGroups("criticalStreams")}
           />
           <KpiCard
             label="Warning"
-            value={formatNumber(totals.warn)}
+            value={totals.warn}
             caption={inGroups("warnStreams")}
           />
           <KpiCard
@@ -76,7 +76,7 @@ export function ReportsHubScreen({ hub }: { hub: ReportsHubPayload }) {
           <ChartCard title="Streams by level">
             <DonutChart
               totalLabel="Streams"
-              summary={`${plural(totals.streams, "stream")}: ${formatNumber(totals.ok)} normal, ${formatNumber(totals.warn)} warning, ${formatNumber(totals.critical)} critical.`}
+              summary="Streams by level."
               parts={[
                 {
                   key: "ok",
@@ -109,7 +109,7 @@ export function ReportsHubScreen({ hub }: { hub: ReportsHubPayload }) {
                 name: check.label,
                 badge: <StatusBadge look={LEVELS[check.level]} />,
                 share: check.count / mostFired,
-                values: [formatNumber(check.count)],
+                values: [compact(check.count)],
               }))}
             />
           </ChartCard>
@@ -193,11 +193,7 @@ function GroupRow({ group }: { group: ReportGroupSummary }) {
       <span
         className={cn(
           "min-w-14 text-end text-sm font-medium tabular-nums",
-          group.healthPct < 85
-            ? "text-danger-fg"
-            : group.healthPct < 95
-              ? "text-warn-fg"
-              : undefined
+          healthClass(group.healthPct)
         )}
       >
         <span className="sr-only">Health </span>

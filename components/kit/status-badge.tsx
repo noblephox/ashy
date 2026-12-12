@@ -18,8 +18,15 @@ import { cn } from "@/lib/utils"
  */
 export type Tone = "ok" | "warn" | "danger" | "info" | "neutral"
 
+/**
+ * What is normal goes quiet: the ok tone (Normal, Active, Enabled, Healthy)
+ * wears the same grey pill as neutral, so in a table colour is left for what
+ * needs a look (warn, danger, info). Its icon (a check, not the neutral dashed
+ * circle) still tells it apart without colour. Charts agree: ok is the grey of
+ * `--chart-grey` (`CHART_TONE.ok`), not green.
+ */
 export const TONE_CLASS: Record<Tone, string> = {
-  ok: "border-ok/25 bg-ok-bg text-ok-fg",
+  ok: "border-transparent bg-label text-label-fg",
   warn: "border-warn/30 bg-warn-bg text-warn-fg",
   danger: "border-destructive/25 bg-danger-bg text-danger-fg",
   info: "border-info/25 bg-info-bg text-info-fg",
@@ -27,7 +34,7 @@ export const TONE_CLASS: Record<Tone, string> = {
 }
 
 export const TONE_DOT: Record<Tone, string> = {
-  ok: "bg-ok",
+  ok: "bg-chart-grey",
   warn: "bg-warn",
   danger: "bg-destructive",
   info: "bg-info",
@@ -94,7 +101,7 @@ export type BadgeSize = "compact" | "regular"
 
 /** The state's icon on its own, in its colour: what the badge shows, without the pill. */
 const TONE_INK: Record<Tone, string> = {
-  ok: "text-ok-fg",
+  ok: "text-muted-foreground",
   warn: "text-warn-fg",
   danger: "text-danger-fg",
   info: "text-info-fg",

@@ -73,3 +73,31 @@ export function runtimeState(runtime: {
   if (runtime.failed > 0 || runtime.degraded > 0) return "degraded"
   return "healthy"
 }
+
+/**
+ * A health figure's level: below 85% Critical, below 95% Warning, else
+ * Normal. The one rule for every health number (facts, stats, rows, tables),
+ * so the same figure has the same colour on every page.
+ */
+export function healthLevel(pct: number): "critical" | "warn" | "ok" {
+  if (pct < 85) return "critical"
+  if (pct < 95) return "warn"
+  return "ok"
+}
+
+/** A health figure's text tone (`Facts`/`Stat` `tone`), from the level's
+ *  tone in `LEVELS`; Normal stays plain (grey for healthy). */
+export function healthTone(pct: number): "danger" | "warn" | "default" {
+  const { tone } = LEVELS[healthLevel(pct)]
+  return tone === "danger" || tone === "warn" ? tone : "default"
+}
+
+/** The same as a text class, for a figure outside `Facts`/`Stat`. */
+export function healthClass(pct: number): string | undefined {
+  const tone = healthTone(pct)
+  return tone === "danger"
+    ? "text-danger-fg"
+    : tone === "warn"
+      ? "text-warn-fg"
+      : undefined
+}

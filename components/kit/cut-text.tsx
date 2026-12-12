@@ -1,5 +1,7 @@
 "use client"
 
+import { DASH } from "@/lib/format"
+
 /**
  * A native tooltip only when it tells you something: the element's full text
  * while that text is cut off (truncated), and nothing when it is readable.
@@ -77,7 +79,8 @@ export const cutTextTitles = {
 
 /**
  * One line of text that truncates, with its full text in a tooltip only while
- * it is cut. Server Components can render it (`as` is a tag name).
+ * it is cut. Server Components can render it (`as` is a tag name). No text
+ * (null, undefined, "") is "—", the kit's missing value, never a blank.
  *
  *   <CutText className="text-xs text-muted-foreground">{label}</CutText>
  *   <CutText as="dt" text={label}>{label}</CutText>
@@ -93,7 +96,8 @@ export function CutText({
   /** The full text, when `children` is not a plain string. */
   text?: string
   className?: string
-  children: React.ReactNode
+  /** The text; missing (null, undefined, "") shows "—". */
+  children?: React.ReactNode
 } & Omit<React.HTMLAttributes<HTMLElement>, "title">) {
   const full = text ?? (typeof children === "string" ? children : undefined)
   return (
@@ -104,7 +108,12 @@ export function CutText({
       onPointerEnter={titleWhenCut(full)}
       {...props}
     >
-      {children}
+      {isMissing(children) ? DASH : children}
     </Tag>
   )
+}
+
+/** A cell or line part with nothing in it: null, undefined, false or "". */
+export function isMissing(node: React.ReactNode): boolean {
+  return node === null || node === undefined || node === false || node === ""
 }

@@ -9,15 +9,23 @@ import {
   useSyncExternalStore,
 } from "react"
 import {
+  CalendarIcon,
   CheckIcon,
+  CircleDashedIcon,
   GlobeIcon,
+  HashIcon,
   LayersIcon,
+  PercentIcon,
   PlayCircleIcon,
   RotateCcwIcon,
+  ServerIcon,
+  ShieldAlertIcon,
   SignalIcon,
+  TimerIcon,
   ZapIcon,
 } from "lucide-react"
 
+import { EXECUTION_FILTER_FIELDS } from "@/app/demo/_lib/execution-filters"
 import { fleetApi } from "@/app/demo/_lib/fleet-api"
 import {
   EXECUTIONS_TABLE_KEY,
@@ -31,24 +39,21 @@ import {
   type ExecutionListResponse,
   type FleetExecution,
 } from "@/app/demo/_lib/fleet-types"
-import { levelOptions } from "@/app/demo/_lib/levels"
+import { LEVELS } from "@/app/demo/_lib/levels"
 import { BulkButton, useBulkRunner } from "@/components/kit/bulk-bar"
-import { EntityChip } from "@/components/kit/entity-chip"
-import {
-  FilterBar,
-  FilterField,
-  FilterToggle,
-} from "@/components/kit/filter-bar"
 import { Freshness } from "@/components/kit/freshness"
 import { ListTable, type ListColumn } from "@/components/kit/list-table"
-import { MultiSelect } from "@/components/kit/multi-select"
 import { NameLine } from "@/components/kit/name-line"
 import { OverflowList } from "@/components/kit/overflow-list"
 import { PageHeader } from "@/components/kit/page-header"
 import { PageSizeSelect, Pager } from "@/components/kit/pager"
+import {
+  QueryFilters,
+  type QueryFilterField,
+} from "@/components/kit/query-filters"
 import { SearchInput } from "@/components/kit/search-input"
 import { EmptyState, ErrorState, NoMatches } from "@/components/kit/states"
-import { StatusBadge, statusOf } from "@/components/kit/status-badge"
+import { StatusBadge, statusOf, TONE_DOT } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
 import { toast } from "@/components/ui/toast"
@@ -60,26 +65,42 @@ import {
   useSearchState,
 } from "@/hooks/use-search-state"
 import { describeError } from "@/lib/api"
-import { picksOf } from "@/lib/facets"
-import { DASH, dur, formatNumber, plural } from "@/lib/format"
+import {
+  isRuleActive,
+  parseFilterRules,
+  serializeFilterRules,
+  type FilterOption,
+  type FilterRule,
+} from "@/lib/filter-engine"
+import { DASH, dur, plural } from "@/lib/format"
+import { BigNumber } from "@/components/kit/stat"
 
+// The list's query is one URL param, `filter` (serializeFilterRules); links
+// with the old per-filter params still open (they are ignored).
 const EXECUTION_FILTER_DEFAULTS = {
   q: "",
-  level: "",
-  region: "",
-  group: "",
-  groupMatch: "",
-  source: "",
-  unjudged: "",
+  filter: "",
   sort: "firedAt",
   dir: "desc",
   page: "1",
 }
 
-const SOURCE_OPTIONS = EXECUTION_SOURCES.map((src) => ({
-  value: src,
-  label: src[0].toUpperCase() + src.slice(1),
-}))
+const FIELD_ICONS: Record<string, React.ReactNode> = {
+  service: <ServerIcon aria-hidden />,
+  level: <SignalIcon aria-hidden />,
+  region: <GlobeIcon aria-hidden />,
+  group: <LayersIcon aria-hidden />,
+  check: <ShieldAlertIcon aria-hidden />,
+  source: <ZapIcon aria-hidden />,
+  records: <HashIcon aria-hidden />,
+  duration: <TimerIcon aria-hidden />,
+  errorRate: <PercentIcon aria-hidden />,
+  firedAt: <CalendarIcon aria-hidden />,
+  unjudged: <CircleDashedIcon aria-hidden />,
+}
+
+const readRules = (filter: string) =>
+  parseFilterRules(filter, EXECUTION_FILTER_FIELDS)
 
 const executionRowId = (row: FleetExecution) => row.key
 const executionRowHref = (row: FleetExecution) =>
@@ -90,11 +111,13 @@ const executionRowLabel = (row: FleetExecution) =>
 export function ExecutionsScreen({
   initial,
   groupOptions,
+  checkOptions,
   initialQueryKey,
   urlPageSize,
 }: {
   initial: ExecutionListResponse
   groupOptions: { value: string; label: string }[]
+  checkOptions: { value: string; label: string }[]
   initialQueryKey?: string
   urlPageSize?: number
 }) {
@@ -141,12 +164,30 @@ export function ExecutionsScreen({
   const sortField = params.sort || "firedAt"
   const sortDir: "asc" | "desc" = params.dir === "asc" ? "asc" : "desc"
   const sortToken = sortDir === "desc" ? `-${sortField}` : sortField
-  const queryKey = `${params.q}|${params.level}|${params.region}|${params.group}|${params.groupMatch}|${params.source}|${params.unjudged}|${sortField}|${sortDir}|${page}|${pageSize}`
+  const queryKey = `${params.q}|${params.filter}|${sortField}|${sortDir}|${page}|${pageSize}`
+
+  // The chips, incomplete ones included; the URL keeps the complete rules.
+  // Back, reload or a shared link bring the URL's rules back.
+  const [rules, setRules] = useState<FilterRule[]>(() =>
+    readRules(params.filter)
+  )
+  const [seenFilter, setSeenFilter] = useState(params.filter)
+  if (params.filter !== seenFilter) {
+    setSeenFilter(params.filter)
+    if (serializeFilterRules(rules) !== params.filter)
+      setRules(readRules(params.filter))
+  }
+  const changeRules = (next: FilterRule[]) => {
+    setRules(next)
+    const filter = serializeFilterRules(next)
+    if (filter !== params.filter) setParams({ filter, page: "1" })
+  }
 
   const loadedKey = useRef(initialQueryKey ?? queryKey)
   const requestSeq = useRef(0)
 
   const resetParams = useCallback(() => {
+    setRules([])
     setParams({ ...EXECUTION_FILTER_DEFAULTS })
   }, [setParams])
 
@@ -156,12 +197,7 @@ export function ExecutionsScreen({
     try {
       const res = await fleetApi.executions({
         q: params.q || undefined,
-        level: params.level || undefined,
-        region: params.region || undefined,
-        group: params.group || undefined,
-        groupMatch: params.groupMatch || undefined,
-        source: params.source || undefined,
-        unjudged: params.unjudged === "1",
+        filter: params.filter || undefined,
         sort: sortField,
         dir: sortDir,
         page,
@@ -180,12 +216,7 @@ export function ExecutionsScreen({
     }
   }, [
       params.q,
-      params.level,
-      params.region,
-      params.group,
-      params.groupMatch,
-      params.source,
-      params.unjudged,
+      params.filter,
       sortField,
       sortDir,
       page,
@@ -202,7 +233,7 @@ export function ExecutionsScreen({
     }
   }, [loadList, queryKey])
 
-  const filterKey = `${params.q}|${params.level}|${params.region}|${params.group}|${params.groupMatch}|${params.source}|${params.unjudged}`
+  const filterKey = `${params.q}|${params.filter}`
   const selection = useRowSelection({ resetKey: filterKey })
   const bulk = useBulkRunner()
 
@@ -214,12 +245,7 @@ export function ExecutionsScreen({
       for (let at = 1; ; at++) {
         const res = await fleetApi.executions({
           q: params.q || undefined,
-          level: params.level || undefined,
-          region: params.region || undefined,
-          group: params.group || undefined,
-          groupMatch: params.groupMatch || undefined,
-          source: params.source || undefined,
-          unjudged: params.unjudged === "1",
+          filter: params.filter || undefined,
           sort: sortField,
           dir: sortDir,
           page: at,
@@ -241,8 +267,10 @@ export function ExecutionsScreen({
   const runBulk = useCallback(
     async (keys: readonly string[], action: "ack" | "replay") => {
       if (!keys.length) return
-      await bulk.run(action, async () => {
-        try {
+      const what = plural(keys.length, "execution")
+      await bulk.run(
+        action,
+        async () => {
           const res = await fleetApi.bulkExecutions([...keys], action)
           await loadList()
           toast.add({
@@ -252,14 +280,14 @@ export function ExecutionsScreen({
                 : `Queued replay for ${plural(res.updated, "execution")}`,
             type: "success",
           })
-        } catch (err) {
-          toast.add({
-            title: "Bulk action failed",
-            description: describeError(err),
-            type: "error",
-          })
+        },
+        {
+          failed:
+            action === "ack"
+              ? `Could not acknowledge ${what}`
+              : `Could not replay ${what}`,
         }
-      })
+      )
     },
     [bulk, loadList]
   )
@@ -345,7 +373,7 @@ export function ExecutionsScreen({
         sortFirst: "desc",
         priority: 2,
         width: "fit",
-        cell: (row) => formatNumber(row.records),
+        cell: (row) => <BigNumber value={row.records} />,
       },
       {
         id: "durationSec",
@@ -377,18 +405,49 @@ export function ExecutionsScreen({
     []
   )
 
-  const selectedLevels = picksOf(params.level)
-  const selectedRegions = picksOf(params.region)
-  const selectedGroups = picksOf(params.group)
-  const selectedSources = picksOf(params.source)
+  const activeFilters = (params.q ? 1 : 0) + rules.filter(isRuleActive).length
 
-  const activeFilters =
-    (params.q ? 1 : 0) +
-    (selectedLevels.length > 0 ? 1 : 0) +
-    (selectedRegions.length > 0 ? 1 : 0) +
-    (selectedGroups.length > 0 ? 1 : 0) +
-    (selectedSources.length > 0 ? 1 : 0) +
-    (params.unjudged === "1" ? 1 : 0)
+  // The schema the backend filters with, plus icons, option words and the
+  // counts the backend sends with every page.
+  const fields = useMemo<QueryFilterField<FleetExecution>[]>(() => {
+    const counted = (
+      id: string,
+      options: readonly { value: string; label: string; dotClass?: string }[]
+    ): FilterOption[] =>
+      options.map((o) => ({ ...o, count: data.facets[id]?.[o.value] ?? 0 }))
+    const options: Record<string, FilterOption[]> = {
+      level: counted(
+        "level",
+        FLEET_LEVELS.map((level) => ({
+          value: level,
+          label: LEVELS[level].label,
+          dotClass: TONE_DOT[LEVELS[level].tone],
+        }))
+      ),
+      region: counted(
+        "region",
+        FLEET_REGIONS.map((region) => ({ value: region, label: region }))
+      ),
+      group: counted("group", groupOptions),
+      check: counted("check", checkOptions),
+      source: counted(
+        "source",
+        EXECUTION_SOURCES.map((src) => ({
+          value: src,
+          label: src[0].toUpperCase() + src.slice(1),
+        }))
+      ),
+      unjudged: counted("unjudged", [
+        { value: "true", label: "Yes" },
+        { value: "false", label: "No" },
+      ]),
+    }
+    return EXECUTION_FILTER_FIELDS.map((field) => ({
+      ...field,
+      icon: FIELD_ICONS[field.id],
+      options: options[field.id],
+    }))
+  }, [data.facets, groupOptions, checkOptions])
 
   const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize))
   const shownPage = Math.min(totalPages, Math.max(1, data.page))
@@ -417,10 +476,13 @@ export function ExecutionsScreen({
   )
 
   const filterBar = (
-    <FilterBar
+    <QueryFilters
+      fields={fields}
+      rules={rules}
+      onChange={changeRules}
       active={activeFilters}
       onClear={resetParams}
-      search={
+      leading={
         <SearchInput
           id="fleet-executions-search"
           aria-label="Search executions"
@@ -429,110 +491,7 @@ export function ExecutionsScreen({
           placeholder="Search executions"
         />
       }
-    >
-      <FilterField
-        id="fleet-executions-level"
-        label="Level"
-        active={selectedLevels.length > 0}
-        onClear={() => setParams({ level: "", page: "1" })}
-      >
-        <MultiSelect
-          id="fleet-executions-level"
-          labelledBy="fleet-executions-level-label"
-          icon={<SignalIcon aria-hidden />}
-          value={selectedLevels}
-          onChange={(next) => setParams({ level: next.join(","), page: "1" })}
-          options={levelOptions(FLEET_LEVELS, data.facets.level)}
-        />
-      </FilterField>
-
-      <FilterField
-        id="fleet-executions-region"
-        label="Region"
-        active={selectedRegions.length > 0}
-        onClear={() => setParams({ region: "", page: "1" })}
-      >
-        <MultiSelect
-          id="fleet-executions-region"
-          labelledBy="fleet-executions-region-label"
-          icon={<GlobeIcon aria-hidden />}
-          value={selectedRegions}
-          onChange={(next) => setParams({ region: next.join(","), page: "1" })}
-          options={FLEET_REGIONS.map((region) => ({
-            value: region,
-            label: region,
-            count: data.facets.region[region] ?? 0,
-          }))}
-        />
-      </FilterField>
-
-      {/* An execution is in several groups, so this one asks: any of them,
-          or all? Its options look like the column's chips. */}
-      <FilterField
-        id="fleet-executions-group"
-        label="Group"
-        active={selectedGroups.length > 0}
-        onClear={() => setParams({ group: "", groupMatch: "", page: "1" })}
-      >
-        <MultiSelect
-          id="fleet-executions-group"
-          labelledBy="fleet-executions-group-label"
-          icon={<LayersIcon aria-hidden />}
-          noun="groups"
-          match={{
-            value: params.groupMatch === "all" ? "all" : "any",
-            onChange: (next) =>
-              setParams({ groupMatch: next === "all" ? "all" : "", page: "1" }),
-          }}
-          value={selectedGroups}
-          onChange={(next) => setParams({ group: next.join(","), page: "1" })}
-          options={groupOptions.map((group) => ({
-            value: group.value,
-            text: group.label,
-            // No link: the column's chip, without its arrow.
-            label: (
-              <EntityChip
-                icon={fleetEntities.iconFor("group")}
-                href=""
-                className="text-foreground"
-              >
-                {group.label}
-              </EntityChip>
-            ),
-            count: data.facets.group[group.value] ?? 0,
-          }))}
-        />
-      </FilterField>
-
-      <FilterField
-        id="fleet-executions-source"
-        label="Source"
-        active={selectedSources.length > 0}
-        onClear={() => setParams({ source: "", page: "1" })}
-      >
-        <MultiSelect
-          id="fleet-executions-source"
-          labelledBy="fleet-executions-source-label"
-          icon={<ZapIcon aria-hidden />}
-          value={selectedSources}
-          onChange={(next) => setParams({ source: next.join(","), page: "1" })}
-          options={SOURCE_OPTIONS.map((option) => ({
-            ...option,
-            count: data.facets.source[option.value] ?? 0,
-          }))}
-        />
-      </FilterField>
-
-      <FilterToggle
-        id="fleet-executions-unjudged"
-        checked={params.unjudged === "1"}
-        onCheckedChange={(checked) =>
-          setParams({ unjudged: checked ? "1" : "", page: "1" })
-        }
-      >
-        Unjudged only
-      </FilterToggle>
-    </FilterBar>
+    />
   )
 
   return (
@@ -553,7 +512,8 @@ export function ExecutionsScreen({
 
       {error ? (
         <ErrorState
-          title="Could not load executions"
+          what="executions"
+          stale={data.items.length > 0}
           message={error}
           retrying={loading}
           onRetry={() => loadList()}
@@ -608,6 +568,7 @@ export function ExecutionsScreen({
           columnsKey={EXECUTIONS_TABLE_KEY}
           selection={selection}
           selectionNoun={{ one: "execution", other: "executions" }}
+          selectLabel={(row) => `Select ${row.service} (${row.key})`}
           bulkBusy={bulk.busy !== null}
           bulkActions={(keys) => (
             <>

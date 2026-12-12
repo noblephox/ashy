@@ -491,7 +491,6 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
           <ActionButton
             type="submit"
             busy={saving}
-            busyLabel="Saving..."
             disabled={!form.dirty}
           >
             {initial ? "Save changes" : "Create item"}

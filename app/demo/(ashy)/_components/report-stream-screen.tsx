@@ -9,6 +9,7 @@ import {
   fleetEntities,
 } from "@/app/demo/_lib/fleet-entities"
 import type { ReportStream } from "@/app/demo/_lib/fleet-types"
+import { healthTone } from "@/app/demo/_lib/levels"
 import { DEMO_NOW } from "@/app/demo/_lib/store"
 import { BarList } from "@/components/kit/bar-list"
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
@@ -28,7 +29,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { toast } from "@/components/ui/toast"
 import { CHART_TONE, ChartCard } from "@/components/widgets/chart-card"
 import { SeriesChart } from "@/components/widgets/series-chart"
-import { day, decimal, formatNumber, withUnit } from "@/lib/format"
+import { compact, day, decimal, withUnit } from "@/lib/format"
 
 type MetricView = "records" | "errorRate" | "latencyMs"
 
@@ -51,7 +52,7 @@ const METRIC_SERIES: Record<
 }
 
 const METRIC_FORMAT: Record<MetricView, (value: number) => string> = {
-  records: (value) => formatNumber(value),
+  records: (value) => compact(value),
   errorRate: (value) => `${decimal(value, 2)}%`,
   latencyMs: (value) => withUnit(value, "ms"),
 }
@@ -93,17 +94,23 @@ export function ReportStreamScreen({ initial }: { initial: ReportStream }) {
     [stream.trend]
   )
 
+  // What a reset starts: the next baseline version.
+  const nextBaseline = `v${Number(stream.baselineVersion.replace(/\D+/g, "") || "0") + 1}`
+  const groupReport = `/demo/reports/groups/${stream.groupId}`
+
   return (
     <div className="grid gap-6">
-      <SetCrumb segment={stream.id} label={stream.name} />
+      {/* The breadcrumb names the group report too, like the back link. */}
+      <SetCrumb
+        segment={stream.id}
+        label={stream.name}
+        parents={[{ href: groupReport, label: stream.groupName }]}
+      />
 
       <PageHeader
         title={stream.name}
         mono
-        back={{
-          href: `/demo/reports/groups/${stream.groupId}`,
-          label: stream.groupName,
-        }}
+        back={{ href: groupReport, label: stream.groupName }}
         meta={
           <>
             <StatusBadge look={statusOf(FLEET_LEVEL_STATUSES, stream.level)} />
@@ -116,9 +123,10 @@ export function ReportStreamScreen({ initial }: { initial: ReportStream }) {
           </>
         }
         actions={
+          // Nothing is lost (the baseline moves on): outline, not red.
           <Button
             type="button"
-            variant="destructive"
+            variant="outline"
             onClick={() => setConfirmReset(true)}
           >
             <RotateCcwIcon data-icon="inline-start" aria-hidden />
@@ -130,8 +138,12 @@ export function ReportStreamScreen({ initial }: { initial: ReportStream }) {
       <CardStack>
         <Facts
           items={[
-            { label: "Health", value: `${decimal(stream.healthPct, 1)}%` },
-            { label: "24h records", value: formatNumber(stream.records24h) },
+            {
+              label: "Health",
+              value: `${decimal(stream.healthPct, 1)}%`,
+              tone: healthTone(stream.healthPct),
+            },
+            { label: "24h records", value: stream.records24h },
             {
               label: "24h error rate",
               value: `${decimal(stream.errorRate24h, 2)}%`,
@@ -147,14 +159,11 @@ export function ReportStreamScreen({ initial }: { initial: ReportStream }) {
             <>
               <Card>
                 <CardHeader>
-                  <CardTitle as="h2">Baseline &amp; metadata</CardTitle>
+                  <CardTitle as="h2">Baseline</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <DefinitionList columns={1}>
-                    <Definition
-                      label="Baseline version"
-                      valueClassName="font-mono font-medium"
-                    >
+                    <Definition label="Baseline version">
                       {stream.baselineVersion}
                     </Definition>
                     <Definition label="Last reset">
@@ -167,12 +176,8 @@ export function ReportStreamScreen({ initial }: { initial: ReportStream }) {
                         {stream.groupName}
                       </fleetEntities.Chip>
                     </Definition>
-                    <Definition label="Region">
-                      <Tag mono>{stream.region}</Tag>
-                    </Definition>
-                    <Definition label="Service" valueClassName="font-mono">
-                      {stream.service}
-                    </Definition>
+                    {/* Region and service are the title ("EU-WEST ·
+                        ledger_core"): not repeated here. */}
                   </DefinitionList>
                 </CardContent>
               </Card>
@@ -190,7 +195,7 @@ export function ReportStreamScreen({ initial }: { initial: ReportStream }) {
                       key: chk.label,
                       label: chk.label,
                       share: chk.count / maxCheckCount,
-                      value: formatNumber(chk.count),
+                      value: compact(chk.count),
                     }))}
                   />
                 </CardContent>
@@ -248,10 +253,10 @@ export function ReportStreamScreen({ initial }: { initial: ReportStream }) {
       <ConfirmDialog
         open={confirmReset}
         onOpenChange={setConfirmReset}
-        title={`Reset baseline for ${stream.service}?`}
-        description={`This advances the rolling 14-day baseline past ${stream.baselineVersion} and re-anchors volume and error-rate drift calculations from the latest window.`}
+        title={`Reset the baseline for ${stream.service}?`}
+        description={`Starts baseline ${nextBaseline} from the last 14 days. Volume and error-rate drift are measured against it from now on; ${stream.baselineVersion} is no longer used.`}
         action="Reset baseline"
-        destructive
+        destructive={false}
         onConfirm={async () => {
           const updated = await fleetApi.resetStreamBaseline(stream.id)
           setStream(updated)

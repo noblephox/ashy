@@ -4,7 +4,10 @@ import { PageSkeleton } from "@/components/kit/states"
 export default function DemoItemNewLoading() {
   return (
     <PageSkeleton variant="form" back>
-      <FormSkeleton left={["h-107", "h-23"]} right={["h-87", "h-58"]} />
+      <FormSkeleton
+        left={["h-116.25", "h-23"]}
+        right={["h-121 @min-[68rem]/page:h-97.75", "h-64.5"]}
+      />
     </PageSkeleton>
   )
 }

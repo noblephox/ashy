@@ -335,15 +335,18 @@ export async function auditRowCursors(page: Page): Promise<string[]> {
       document.querySelectorAll('[data-slot="table"] tbody tr')
     )) {
       if (!row.checkVisibility()) continue
-      check(row, "row", "default")
+      // A row that opens shows the hand all over; a plain row the arrow.
+      const opens = row.classList.contains("row-host")
+      const rowCursor = opens ? "pointer" : "default"
+      check(row, opens ? "opening row" : "plain row", rowCursor)
       const all = (selector: string) =>
         Array.from(row.querySelectorAll(selector))
       for (const el of all("[data-row-link]"))
-        check(el, "row target", "default")
+        check(el, "row target", "pointer")
       for (const el of all(
         '[data-slot="tag"], [data-slot="badge"], [data-overflow-more="label"]'
       ))
-        check(el, "label or badge", "default")
+        check(el, "label or badge", rowCursor)
       for (const el of all(
         '[data-slot="row-menu"], [data-slot="row-action"], a[data-slot="entity-chip"], [data-overflow-more="button"], [data-slot="button"]'
       ))

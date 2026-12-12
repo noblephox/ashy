@@ -37,7 +37,7 @@ Each family lists its files, what must always hold, and what proves it.
 "Unguarded" is a known gap, not a licence.
 
 ### Tables
-Files: `components/kit/data-table.tsx`, `components/kit/list-table.tsx`, `components/kit/table-columns.ts`, `components/kit/cell-width.ts`, `components/kit/table-prefs-provider.tsx`, `components/kit/columns-menu.tsx`, `components/kit/sort-head.tsx`, `components/kit/pager.tsx`, `components/kit/row-link.tsx`, `components/kit/row-select.tsx`, `components/kit/row-menu.tsx`, `components/kit/bulk-bar.tsx`
+Files: `components/kit/table-core.tsx`, `components/kit/data-table.tsx`, `components/kit/list-table.tsx`, `components/kit/table-columns.ts`, `components/kit/cell-width.ts`, `components/kit/table-prefs-provider.tsx`, `components/kit/columns-menu.tsx`, `components/kit/sort-head.tsx`, `components/kit/pager.tsx`, `components/kit/row-link.tsx`, `components/kit/row-select.tsx`, `components/kit/row-menu.tsx`, `components/kit/bulk-bar.tsx`
 
 Related: `components/ui/table.tsx`, `hooks/use-table-column-budget.ts`, `hooks/use-column-visibility.ts`, `hooks/use-page-size-pref.ts`, `hooks/use-row-selection.ts`, the table block of `app/kit.css`.
 
@@ -57,7 +57,7 @@ Related: `components/ui/table.tsx`, `hooks/use-table-column-budget.ts`, `hooks/u
 | No screen builds its own right-click menu in a cell | `tests/row-actions-rule.test.ts` |
 | "Select this page" adds the page, or narrows to it when it is all in; "Select all N" only where every row id is known | `tests/selection.test.tsx` |
 | A row lights up while its menu is open | `e2e/table-rows.spec.ts` |
-| In a row the hand is only over buttons and chips; the row, labels and badges show the arrow | `e2e/cell-geometry.spec.ts` (`auditRowCursors`, every route) |
+| Every data row lights up on hover; the hand over a row that opens and over buttons and chips, the arrow over a row that does not open | `e2e/cell-geometry.spec.ts` (`auditRowCursors`, every route) |
 | No row changes height in any frame while the sidebar opens or closes | `e2e/table-resize.spec.ts` |
 | No horizontal scroll on desktop; headers never collide; columns keep their floor | `e2e/tables-matrix.spec.ts` |
 | Cell content is vertically centred; a row is 44px | `e2e/row-centring.spec.ts`, `e2e/tables-matrix.spec.ts` |
@@ -66,7 +66,7 @@ Related: `components/ui/table.tsx`, `hooks/use-table-column-budget.ts`, `hooks/u
 | The pager's scroll keeping gives way to any other scroll: it never pulls the page back | `e2e/pager-anchor.spec.ts` |
 | A table never scrolls on its own: long data is paged, the page is its only vertical scroller | `e2e/table-rules.spec.ts` (every route) |
 | `DataTable` hides `<thead>` when empty and transitions `activeRowId` cleanly; `TableBody` delays refresh dimming by 100ms; Select Mode sets `inert` on `<TableCell>` without remounting cell subtrees | `tests/kit-components.test.tsx`, `e2e/table-rules.spec.ts` |
-| `ListTable` and `DataTable` behave the same for the same column | Unguarded: two implementations (see ISSUES.md) |
+| `ListTable` and `DataTable` behave the same for the same column: both are thin wrappers over `TableCore` | `tests/table-parity.test.tsx` |
 
 ### Filters
 Files: `components/kit/filter-bar.tsx`, `components/kit/filter-context.tsx`, `components/kit/search-input.tsx`, `components/kit/query-filters.tsx`
@@ -80,16 +80,18 @@ Related: `lib/filter-engine.ts`, `lib/facets.ts`, `components/ui/button-group.ts
 | An option's count is what picking it would give with every other filter applied | `tests/facets.test.ts` |
 | Picks in one filter mean "any"; a filter over a property an entity has several of says Any or All, and looks different | `tests/multi-select-match.test.tsx`, `e2e/filter-popups.spec.ts` |
 | Reset shows once any filter is set, at the right end of the strip's first row, its icon and label centred; no pill sits under it | `e2e/filter-reset.spec.ts` |
+| Picks in one filter mean any of them; there is no Any / All switch | `tests/multi-select-match.test.tsx` |
+| `FilterBar` counts and `QueryFilters` match through one engine (`filterRows`) | `tests/facets.test.ts`, `tests/query-filters.test.tsx` |
 | Structured `QueryFilters` chips preserve `Field | Operator | Value | ⋮`, coerce values cleanly across operators, support semantic negation, compute cross-facet counts, and serialize URI-safely | `tests/query-filters.test.tsx` |
 
 ### Selects
-Files: `components/kit/select-field.tsx`, `components/kit/search-select.tsx`, `components/kit/multi-select.tsx`, `components/kit/segmented.tsx`
+Files: `components/kit/option-list.tsx`, `components/kit/select-field.tsx`, `components/kit/search-select.tsx`, `components/kit/multi-select.tsx`, `components/kit/segmented.tsx`
 
 Related: `components/ui/select.tsx`, `components/ui/combobox.tsx`, `components/ui/tabs.tsx` (owns the segmented look).
 
 | Invariant | Guard |
 |---|---|
-| Arrow, Home, End and type-to-search work the same in all three | `tests/kit-components.test.tsx` (partly) |
+| `SelectField` and `MultiSelect` share one list (`option-list.tsx`): search, keyboard, rows, widths. `SearchSelect` stays on the combobox (focus stays in its input); type-ahead only on the Base UI paths | `tests/kit-components.test.tsx`, `e2e/filter-popups.spec.ts` |
 | A trigger in a row is the row's control height (32px) | `e2e/layout.spec.ts` |
 | A table's filters are a `FilterBar` and nothing else: search and pills, no tabs, toggle groups or segmented switches | `e2e/table-rules.spec.ts` (every route) |
 | What a card shows (a chart's window, its metric) is picked with pills in its header, never a switcher | `e2e/table-rules.spec.ts` (every route but the tables matrix fixture) |
@@ -114,13 +116,13 @@ Related: `components/ui/field.tsx`, `components/ui/input.tsx`.
 | Invariant | Guard |
 |---|---|
 | A refused save shows the first wrong field and focuses it; editing a field clears its error | `tests/form-errors.test.tsx`, `e2e/form-fields.spec.ts` |
-| A half-filled dialog or sheet asks before it closes; untouched, it closes | `e2e/dialog-forms.spec.ts` |
+| A half-filled dialog asks before it closes; untouched, it closes | `e2e/dialog-forms.spec.ts` |
 | Tab leaves the code editor | `e2e/dialog-forms.spec.ts` |
 | A number field is as wide as its range needs | `e2e/form-fields.spec.ts` |
 | A dirty form never loses edits silently | `tests/leave-guard-nav.test.tsx`, `e2e/layout.spec.ts` |
 | A confirm dialog never submits the form around it | `tests/confirm-in-form.test.tsx` |
 | `FormField` reserves a 1-line note track (`min-h-[1.125rem]`, including `layout="switch"`) for 0px shift on edit or error | `tests/form-errors.test.tsx`, `e2e/form-fields.spec.ts` |
-| Moderate scrollable sheets use `SheetBody` above a pinned `SheetFooter`; overlays (`ConfirmDialog`, `CommandPalette`, `SearchSelect`, `OverflowList`) defer state resets to `onOpenChangeComplete` | `tests/kit-components.test.tsx`, `e2e/dialog-forms.spec.ts` |
+| Overlays (`ConfirmDialog`, `CommandPalette`, `SearchSelect`, `OverflowList`) defer state resets to `onOpenChangeComplete` | `tests/kit-components.test.tsx`, `e2e/dialog-forms.spec.ts` |
 | Controls in one row share one height | `e2e/layout.spec.ts` |
 
 ### Chips and badges

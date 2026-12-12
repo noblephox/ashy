@@ -99,3 +99,33 @@ for (const route of ["/demo/executions", "/demo/items"]) {
     expect(pager!.y + pager!.height).toBeLessThanOrEqual(floating!.y)
   })
 }
+
+test("/demo/items: in Select Mode no Tab stop hides under the bar", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/demo/items", { waitUntil: "networkidle" })
+  await page.getByRole("button", { name: "Select", exact: true }).focus()
+  await page.keyboard.press("Enter")
+  await expect(bar(page)).toBeVisible()
+  await page.waitForTimeout(250)
+  // The footer's controls (Columns, the pager, rows per page) come next.
+  for (let i = 0; i < 5; i++) {
+    await page.keyboard.press("Tab")
+    await page.waitForTimeout(100)
+    const seen = await page.evaluate(() => {
+      const el = document.activeElement as HTMLElement
+      if (el.closest('[data-slot="bulk-bar"]')) return "bar"
+      const r = el.getBoundingClientRect()
+      const top = document.elementFromPoint(
+        r.x + r.width / 2,
+        r.y + r.height / 2
+      )
+      return el.contains(top)
+        ? "seen"
+        : (el.getAttribute("aria-label") ?? el.textContent)
+    })
+    if (seen === "bar") break
+    expect(seen).toBe("seen")
+  }
+})

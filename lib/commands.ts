@@ -115,8 +115,13 @@ export function paletteFilter(
 export type PaletteSearchItem = {
   /** Unique within its source: the entity's id or name. */
   id: string
-  /** What the row says: "item-07". */
+  /** What the row says: the entity's name, "export-bundler". */
   label: string
+  /**
+   * The entity's id, quiet and mono right after the label ("item-010"), as
+   * NameLine `secondary`: it stays whole, the label truncates. Found by it too.
+   */
+  secondary?: string
   /** Where Enter goes: "/items/item-07". */
   href: string
   /** A short muted hint at the row's end: "paused · group A". */

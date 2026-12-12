@@ -19,7 +19,7 @@ import {
 import { DemoBell } from "@/app/demo/(ashy)/_components/demo-bell"
 import { ItemSearch } from "@/app/demo/(ashy)/_components/item-search"
 import { serverDemoApi } from "@/app/demo/_lib/server-api"
-import { DEMO_NOW } from "@/app/demo/_lib/store"
+import { demoNow } from "@/app/demo/_lib/store"
 import { AppShell, type NavGroup } from "@/components/kit/app-shell"
 import { AshyProvider } from "@/components/kit/ashy-context"
 import { AshyBreadcrumb } from "@/components/kit/crumbs"
@@ -167,7 +167,7 @@ export default async function DemoLayout({
   }))
 
   return (
-    <AshyProvider now={DEMO_NOW}>
+    <AshyProvider now={demoNow()}>
       <AppShell
         product="Ashy Fleet"
         icon={LayoutGridIcon}

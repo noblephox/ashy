@@ -15,6 +15,7 @@ export function KeyValueGridExample() {
         values={ARGS}
         order={["mode", "limit"]}
         labels={{ dry_run: "Dry run", regions: "Regions", retry: "Retry" }}
+        mono={["regions"]}
         compare={{ ...ARGS, limit: 100 }}
         raw={ARGS}
       />

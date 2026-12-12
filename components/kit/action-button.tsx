@@ -11,18 +11,19 @@ import { cn } from "@/lib/utils"
 type ButtonProps = React.ComponentProps<typeof Button>
 
 /**
- * Width-locked, anti-blink action button for click-triggered async mutations
+ * Anti-blink action button for click-triggered async mutations
  * (`Re-evaluate`, `Pause`, `Acknowledge`, `Save`, `Retry`, `Probe now`).
  *
- * - Reserves the wider of `children` and `busyLabel` via `inline-grid` so
- *   neighboring buttons in `PageHeader`, `FormBar`, or footers never shift.
- * - Cross-fades `icon` <-> `<Spinner />` over 150ms.
+ * - The label never changes: busy is the `<Spinner />` in the icon's slot
+ *   (cross-faded over 150ms) plus `aria-busy`, so the button keeps its own
+ *   natural width and nothing beside it moves. There is no busy label.
+ * - Without an `icon`, the spinner stands over the middle of the label while
+ *   the label fades out, so the width still holds.
  * - Guarantees at least `minBusyMs` (default 350ms) visible progress whether
  *   driven by `onAction` (atomic settle) or an external `busy` boolean.
  */
 export function ActionButton({
   busy: externalBusy = false,
-  busyLabel,
   icon,
   onAction,
   minBusyMs = MIN_ACTION_MS,
@@ -34,9 +35,7 @@ export function ActionButton({
 }: Omit<ButtonProps, "children"> & {
   /** External busy flag; latched to at least `minBusyMs` so fast responses never blink. */
   busy?: boolean
-  /** Optional label while busy (width-locked against `children`). */
-  busyLabel?: React.ReactNode
-  /** Resting leading icon; cross-fades cleanly with `<Spinner />` when busy. */
+  /** Resting leading icon; cross-fades with `<Spinner />` when busy. */
   icon?: React.ReactNode
   /** Async handler wrapped in `withMinDuration(..., minBusyMs)` with double-click guard. */
   onAction?: () => Promise<unknown> | unknown
@@ -69,8 +68,6 @@ export function ActionButton({
       if (mountedRef.current) setInternalBusy(false)
     })
   }
-
-  const hasBusyLabel = busyLabel !== undefined && busyLabel !== null
 
   return (
     <Button
@@ -105,38 +102,32 @@ export function ActionButton({
             )}
           />
         </span>
-      ) : isBusy ? (
-        <Spinner
-          data-icon="inline-start"
-          aria-hidden="true"
-          role={undefined}
-          aria-label={undefined}
-        />
       ) : null}
 
-      {hasBusyLabel ? (
+      {icon ? (
+        children
+      ) : (
+        // No icon slot: the spinner stands over the label, which keeps its
+        // width (and its accessible name) while it fades.
         <span className="inline-grid place-items-center">
           <span
-            aria-hidden={isBusy || undefined}
             className={cn(
               "col-start-1 row-start-1 transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
-              isBusy ? "invisible opacity-0" : "opacity-100"
+              isBusy ? "opacity-0" : "opacity-100"
             )}
           >
             {children}
           </span>
-          <span
-            aria-hidden={!isBusy || undefined}
+          <Spinner
+            aria-hidden="true"
+            role={undefined}
+            aria-label={undefined}
             className={cn(
-              "col-start-1 row-start-1 transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
-              isBusy ? "opacity-100" : "invisible opacity-0"
+              "col-start-1 row-start-1 size-4 transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+              isBusy ? "opacity-100" : "opacity-0"
             )}
-          >
-            {busyLabel}
-          </span>
+          />
         </span>
-      ) : (
-        children
       )}
     </Button>
   )

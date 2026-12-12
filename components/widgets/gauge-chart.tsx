@@ -20,7 +20,8 @@ import {
 } from "@/components/widgets/chart-card"
 import { ringFigure } from "@/components/widgets/donut-chart"
 import { useReducedMotion } from "@/components/widgets/sparkline"
-import { compact, percent } from "@/lib/format"
+import { partsCaption } from "@/lib/chart-caption"
+import { compact, num, percent } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 const EMPTY = [{ key: "none", value: 1, fill: "var(--color-track)" }]
@@ -77,7 +78,15 @@ export function GaugeChart({
       data-slot="gauge-chart"
       className={cn("m-auto flex w-full max-w-80 flex-col gap-4", className)}
     >
-      <figcaption className="sr-only">{summary}</figcaption>
+      <figcaption className="sr-only">
+        {summary}{" "}
+        {partsCaption(
+          parts,
+          (value) => `${unit?.prefix ?? ""}${num(value)}${unit?.suffix ?? ""}`,
+          (ratio) => percent(ratio, 0),
+          caption
+        )}
+      </figcaption>
       <ChartContainer
         aria-hidden
         config={config}

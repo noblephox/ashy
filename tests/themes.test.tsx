@@ -22,6 +22,7 @@ beforeEach(() => {
 import { ThemeSwitcher } from "@/components/kit/theme-switcher"
 import { ThemeProvider, useColorTheme } from "@/components/theme-provider"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { ashyMeta } from "@/lib/ashy-meta"
 import {
   BASE_COOKIE,
   BASE_FAMILIES,
@@ -33,20 +34,27 @@ import {
   CONTRASTS,
   CONTRAST_CANVAS,
   DEFAULT_CONTRAST,
+  DEFAULT_INTENSITY,
   DEFAULT_THEME,
+  LOOKS,
   MONO_BASE,
   THEME_COOKIE,
   THEME_IDS,
   THEME_STORAGE_KEY,
   THEMES,
   basesForTheme,
+  findLook,
   getBaseMeta,
   getThemeMeta,
   isBaseId,
+  isContrast,
+  isIntensity,
   isThemeId,
+  modeText,
   readBase,
   readContrast,
   resolveBaseForTheme,
+  resolveDefaults,
 } from "@/lib/themes"
 
 afterEach(() => {
@@ -54,6 +62,7 @@ afterEach(() => {
   delete document.documentElement.dataset.theme
   delete document.documentElement.dataset.base
   delete document.documentElement.dataset.contrast
+  delete document.documentElement.dataset.intensity
   window.localStorage.clear()
 })
 
@@ -131,7 +140,7 @@ describe("theme and base registry and CSS coverage", () => {
     for (const level of CONTRASTS) {
       const selector =
         level === DEFAULT_CONTRAST
-          ? ":root {\n  --contrast-light"
+          ? ':root,\n[data-contrast="5"] {\n  --contrast-light'
           : `[data-contrast="${level}"] {`
       const block = css.slice(
         css.indexOf(selector),
@@ -232,6 +241,7 @@ describe("theme and base registry and CSS coverage", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /^Appearance/ }))
     expect(screen.getByRole("radio", { name: "Device" })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: /^Customize/ }))
     expect(screen.getByRole("radio", { name: "Monochrome" })).toHaveAttribute(
       "aria-checked",
       "true"
@@ -270,6 +280,7 @@ describe("theme and base registry and CSS coverage", () => {
     )
 
     fireEvent.click(screen.getByRole("button", { name: /^Appearance/ }))
+    fireEvent.click(screen.getByRole("button", { name: /^Customize/ }))
     expect(screen.getByRole("radio", { name: "Medium" })).toHaveAttribute(
       "aria-checked",
       "true"
@@ -279,5 +290,136 @@ describe("theme and base registry and CSS coverage", () => {
     expect(document.documentElement.dataset.intensity).toBe("soft")
     expect(window.localStorage.getItem("ashy:intensity")).toBe("soft")
     expect(document.cookie).toContain("ashy_intensity=soft")
+  })
+
+  it("starts on the default look: Medium, and ashyMeta matches the defaults", () => {
+    expect(DEFAULT_INTENSITY).toBe("medium")
+    const [first] = LOOKS
+    const defaults = {
+      theme: DEFAULT_THEME,
+      intensity: DEFAULT_INTENSITY,
+      base: DEFAULT_BASE,
+      contrast: DEFAULT_CONTRAST,
+    }
+    expect({
+      theme: first.theme,
+      intensity: first.intensity,
+      base: first.base,
+      contrast: first.contrast,
+    }).toEqual(defaults)
+    // Nothing in the shell config silently overrides them.
+    expect(resolveDefaults(ashyMeta)).toEqual(defaults)
+    expect(findLook(defaults)?.id).toBe(first.id)
+  })
+
+  it("offers valid, distinct looks without status-like accents", () => {
+    expect(LOOKS.length).toBeGreaterThanOrEqual(2)
+    const ids = new Set(LOOKS.map((look) => look.id))
+    expect(ids.size).toBe(LOOKS.length)
+    const combos = new Set(
+      LOOKS.map((l) => [l.theme, l.intensity, l.base, l.contrast].join(" "))
+    )
+    expect(combos.size).toBe(LOOKS.length)
+    for (const look of LOOKS) {
+      expect(isThemeId(look.theme), look.id).toBe(true)
+      expect(isIntensity(look.intensity), look.id).toBe(true)
+      expect(isBaseId(look.base), look.id).toBe(true)
+      expect(isContrast(look.contrast), look.id).toBe(true)
+      expect([
+        "copper",
+        "moss",
+        "coral",
+        "garnet",
+        "saffron",
+        "marigold",
+      ]).not.toContain(look.theme)
+      for (const dark of [false, true]) {
+        expect(modeText(look.label, dark).length).toBeGreaterThan(0)
+        expect(modeText(look.description, dark).length).toBeGreaterThan(0)
+      }
+    }
+  })
+
+  it("applies a named look to all four axes and says Custom after a tweak", () => {
+    render(
+      <ThemeProvider initialTheme={DEFAULT_THEME} initialBase={DEFAULT_BASE}>
+        <TooltipProvider>
+          <ThemeSwitcher />
+        </TooltipProvider>
+      </ThemeProvider>
+    )
+    const first = modeText(LOOKS[0].label, false)
+    const trigger = screen.getByRole("button", { name: /^Appearance/ })
+    expect(trigger).toHaveAccessibleName(`Appearance (${first}, system)`)
+    fireEvent.click(trigger)
+    expect(screen.getByRole("radio", { name: first })).toHaveAttribute(
+      "aria-checked",
+      "true"
+    )
+
+    const target = LOOKS[2]
+    fireEvent.click(
+      screen.getByRole("radio", { name: modeText(target.label, false) })
+    )
+    const root = document.documentElement.dataset
+    expect(root.theme).toBe(target.theme)
+    expect(root.base).toBe(target.base)
+    expect(root.intensity).toBe(target.intensity)
+    expect(root.contrast).toBe(target.contrast)
+    expect(document.cookie).toContain(`ashy_theme=${target.theme}`)
+    expect(document.cookie).toContain(`ashy_base=${target.base}`)
+    expect(document.cookie).toContain(`ashy_intensity=${target.intensity}`)
+    expect(document.cookie).toContain(`ashy_contrast=${target.contrast}`)
+    expect(window.localStorage.getItem("ashy:contrast")).toBe(target.contrast)
+
+    fireEvent.click(screen.getByRole("button", { name: /^Customize/ }))
+    fireEvent.click(screen.getByRole("radio", { name: "Ultraviolet" }))
+    expect(screen.getByText("Custom")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Looks" }))
+    for (const radio of screen
+      .getByRole("radiogroup", { name: "Look" })
+      .querySelectorAll('[role="radio"]'))
+      expect(radio).toHaveAttribute("aria-checked", "false")
+    expect(
+      screen.getByRole("button", { name: /^Appearance \(Custom: Ultraviolet/ })
+    ).toBeInTheDocument()
+  })
+
+  it("moves across looks with the arrow keys and applies with Enter", () => {
+    render(
+      <ThemeProvider initialTheme={DEFAULT_THEME} initialBase={DEFAULT_BASE}>
+        <TooltipProvider>
+          <ThemeSwitcher />
+        </TooltipProvider>
+      </ThemeProvider>
+    )
+    fireEvent.click(screen.getByRole("button", { name: /^Appearance/ }))
+    const radios = Array.from(
+      screen
+        .getByRole("radiogroup", { name: "Look" })
+        .querySelectorAll<HTMLButtonElement>('[role="radio"]')
+    )
+    // One tab stop: the chosen look.
+    expect(radios.map((r) => r.tabIndex)).toEqual(
+      LOOKS.map((_, i) => (i === 0 ? 0 : -1))
+    )
+    radios[0].focus()
+    fireEvent.keyDown(radios[0], { key: "ArrowRight" })
+    expect(document.activeElement).toBe(radios[1])
+    fireEvent.keyDown(radios[1], { key: "ArrowLeft" })
+    expect(document.activeElement).toBe(radios[0])
+    fireEvent.keyDown(radios[0], { key: "End" })
+    expect(document.activeElement).toBe(radios[LOOKS.length - 1])
+    // Arrows only move focus; Enter (a native button click) applies.
+    expect(document.documentElement.dataset.contrast).not.toBe(
+      LOOKS[LOOKS.length - 1].contrast
+    )
+    fireEvent.click(radios[LOOKS.length - 1])
+    expect(document.documentElement.dataset.contrast).toBe(
+      LOOKS[LOOKS.length - 1].contrast
+    )
+    expect(radios[0]).toHaveAccessibleDescription(
+      modeText(LOOKS[0].description, false)
+    )
   })
 })

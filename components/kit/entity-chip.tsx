@@ -139,7 +139,8 @@ export function EntityChip({
       onClick={onClick}
       data-slot="entity-chip"
       className={cn(
-        "group/chip inline-flex h-6 w-fit max-w-full min-w-0 items-center gap-1 rounded-md border border-action-line bg-transparent px-1.5 align-middle text-xs leading-4 font-medium whitespace-nowrap text-foreground no-underline transition-colors outline-none hover:border-foreground/20 hover:bg-foreground/[0.08] focus-visible:ring-3 focus-visible:ring-ring/50",
+        // Touch: the 24px pill keeps its look, with a 40px hit area.
+        "group/chip touch-hit relative inline-flex h-6 w-fit max-w-full min-w-0 items-center gap-1 rounded-md border border-action-line bg-transparent px-1.5 align-middle text-xs leading-4 font-medium whitespace-nowrap text-foreground no-underline transition-colors outline-none hover:border-foreground/20 hover:bg-foreground/[0.08] focus-visible:ring-3 focus-visible:ring-ring/50",
         muted && "border-dashed text-muted-foreground",
         className
       )}

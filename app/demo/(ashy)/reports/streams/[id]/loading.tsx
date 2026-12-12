@@ -22,7 +22,7 @@ export default function DemoReportStreamLoading() {
           width="sm"
           aside={
             <CardStack>
-              <SkeletonCard className="h-89" />
+              <SkeletonCard className="h-59" />
               <SkeletonCard className="h-48.5" />
             </CardStack>
           }

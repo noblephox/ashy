@@ -15,11 +15,37 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
-import { compact, day, hhmm } from "@/lib/format"
+import { seriesCaption } from "@/lib/chart-caption"
+import { compact, day, hhmm, num } from "@/lib/format"
 
 const HOUR = 3_600_000
 const DAY = 86_400_000
 const CHART_MARGIN = { left: 4, right: 4, top: 8 }
+
+/**
+ * A value axis wide enough for its longest label, known before the chart
+ * draws (no shift): labels are `compact`, full digits below 1M ("250,000"),
+ * so a fixed 40px cut them. `rows` are the points; `keys` the plotted fields
+ * (summed per row when stacked).
+ */
+export function valueAxisWidth(
+  rows: readonly Record<string, unknown>[],
+  keys: readonly string[],
+  print: (value: number) => string,
+  { stacked = false, min = 40 }: { stacked?: boolean; min?: number } = {}
+) {
+  let max = 0
+  for (const row of rows) {
+    const values = keys.map((key) => Math.abs(Number(row[key]) || 0))
+    const top = stacked
+      ? values.reduce((sum, v) => sum + v, 0)
+      : Math.max(0, ...values)
+    if (top > max) max = top
+  }
+  // The top tick can round past the data ("2,200" over 2,140): a little room.
+  const label = print(max * 1.25)
+  return Math.max(min, Math.ceil(label.length * 7) + 6)
+}
 const X_DOMAIN: [string, string] = ["dataMin", "dataMax"]
 const ACTIVE_DOT = { r: 3.5 }
 
@@ -112,7 +138,8 @@ export function TimeSeries<T extends { at: string }>({
   series: { key: keyof T & string; label: string; color: string }[]
   height?: number
   stacked?: boolean
-  /** Text alternative: range and peaks, read instead of the chart. */
+  /** What the chart is, read first; the range, latest, high and low of
+   *  each series follow it, from the data. */
   summary: string
   /**
    * Axis tick from the ISO `at`. Default: `timeTicks` (round hours with the
@@ -166,12 +193,19 @@ export function TimeSeries<T extends { at: string }>({
     return `${stacked ? 1 : 0};${keys};${points}`
   }, [chartData, series, stacked])
   const shouldAnimate = useChartAnimateOnce(signature)
+  const caption = `${summary} ${seriesCaption(
+    data,
+    "at",
+    series,
+    (value) => num(value),
+    (at) => labelFormat(String(at))
+  )}`
   const initialDimension = useMemo(() => ({ width: 320, height }), [height])
 
   if (!axis) {
     return (
       <figure ref={box}>
-        <figcaption className="sr-only">{summary}</figcaption>
+        <figcaption className="sr-only">{caption}</figcaption>
         <div
           aria-hidden
           style={{ height }}
@@ -185,7 +219,7 @@ export function TimeSeries<T extends { at: string }>({
 
   return (
     <figure ref={box} className="min-w-0 overflow-hidden">
-      <figcaption className="sr-only">{summary}</figcaption>
+      <figcaption className="sr-only">{caption}</figcaption>
       <ChartContainer
         aria-hidden
         config={config}
@@ -222,7 +256,12 @@ export function TimeSeries<T extends { at: string }>({
           <YAxis
             tickLine={false}
             axisLine={false}
-            width={40}
+            width={valueAxisWidth(
+              chartData,
+              series.map((item) => item.key),
+              (value) => compact(value),
+              { stacked }
+            )}
             tickFormatter={(value: number) => compact(value)}
           />
           <ChartTooltip

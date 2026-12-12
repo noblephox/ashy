@@ -82,7 +82,7 @@ export function Meter({
           <div
             className={cn(
               "h-full rounded-full transition-[width,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-              hot ? "bg-warn-fg dark:bg-warn" : "bg-muted-foreground/90"
+              hot ? "bg-warn" : "bg-chart-grey"
             )}
             style={{ width: `${pct}%` }}
           />
@@ -131,7 +131,7 @@ export function Meter({
         <div
           className={cn(
             "h-full rounded-full transition-[width,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-            hot ? "bg-warn-fg dark:bg-warn" : "bg-muted-foreground/90"
+            hot ? "bg-warn" : "bg-chart-grey"
           )}
           // A floor keeps a non-zero value visible.
           style={{ width: `${pct}%` }}

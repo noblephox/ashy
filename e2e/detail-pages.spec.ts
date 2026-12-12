@@ -11,7 +11,10 @@ test("a card title sits at one height, with or without a control beside it", asy
   ]) {
     await page.goto(route, { waitUntil: "networkidle" })
     const tops = await page
-      .locator('[data-slot="card"]:has([data-slot="card-title"])')
+      // Cards and chart cards (a ChartCard is a Card with its own slot name).
+      .locator(
+        ':is([data-slot="card"], [data-slot="chart-card"]):has([data-slot="card-title"])'
+      )
       .evaluateAll((cards) =>
         cards.map((card) => {
           const title = card.querySelector('[data-slot="card-title"]')!

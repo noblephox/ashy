@@ -270,7 +270,7 @@ export function PageSkeletonFrame({
   delay,
   children,
 }: {
-  variant: "list" | "detail" | "form"
+  variant: "list" | "detail" | "form" | "title"
   delay: number
   children: React.ReactNode
 }) {

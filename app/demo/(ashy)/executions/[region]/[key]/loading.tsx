@@ -6,7 +6,9 @@ import {
   SkeletonCard,
   SkeletonTable,
 } from "@/components/kit/states"
+import { Skeleton } from "@/components/ui/skeleton"
 
+/** As the execution's page: facts, evidence, shards, groups, raw metrics. */
 export default function DemoExecutionDetailLoading() {
   return (
     <PageSkeleton back actions>
@@ -23,11 +25,15 @@ export default function DemoExecutionDetailLoading() {
         ]}
       />
       <Section title="Fired check evidence">
-        <SkeletonCard className="h-64" />
+        <SkeletonCard className="h-81.5" />
       </Section>
       <Section title="Shard breakdown">
-        <SkeletonTable filters={false} rows={6} />
+        <SkeletonTable filters={false} rows={1} pager={false} />
       </Section>
+      <Section title="Alert groups">
+        <Skeleton className="h-6 w-32" />
+      </Section>
+      <Skeleton className="h-8 rounded-lg" />
     </PageSkeleton>
   )
 }

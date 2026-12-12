@@ -1,3 +1,5 @@
+import type { ReactNode } from "react"
+
 import { cn } from "@/lib/utils"
 
 /**
@@ -18,6 +20,52 @@ export type ColumnPriority = 1 | 2 | 3 | 4
  * checkbox column shrinks text cleanly without increasing row height.
  */
 export type ColumnWrap = "clamp-2" | "truncate" | "wrap"
+
+/**
+ * How a column is laid out: the same fields on a `ListColumn` and in a
+ * `DataTable` column's `meta`, read by one table core (table-core.tsx).
+ */
+export type ColumnLayout = {
+  align?: "start" | "end"
+  /** Responsive visibility priority by table width (see `ColumnPriority`). */
+  priority?: ColumnPriority
+  /** Cell wrapping in normal mode; tightens to single-line truncate in Select Mode. */
+  wrap?: ColumnWrap
+  /**
+   * `"fit"`: as wide as its head and the widest cell (text, Tag,
+   * StatusBadge, EntityChip, NameLine, Time; components/kit/cell-width.ts).
+   * Or a width class ("w-28"), never narrower than that. None: the column is
+   * flexible and takes the room left.
+   */
+  width?: string
+  /** Minimum readable width floor in px enforced by the responsive column budget. */
+  minWidth?: number
+  /**
+   * A flexible (widthless) column's share of the room no column needs;
+   * default 1. Room that is needed goes by need: each flexible column up to
+   * its widest cell.
+   */
+  grow?: number
+  /** On th and td: widths and responsive hiding, e.g. "hidden lg:table-cell". */
+  className?: string
+  /** The Columns menu's name for it, when `header` isn't a plain string. */
+  label?: string
+  /** false: always shown, the menu can't hide it (the name column). */
+  hideable?: boolean
+  /** Explicit cell kind for CSS alignment without :has() selectors (e.g. "menu"). */
+  cellKind?: "menu" | "text"
+}
+
+/** A `ListTable` column: its layout, head, cell and server sort field. */
+export type ListColumn<T> = ColumnLayout & {
+  id: string
+  header: ReactNode
+  cell: (row: T, ctx: { index: number }) => ReactNode
+  /** Server sort field; makes the header a sort button. */
+  sort?: string
+  /** First click sorts this way (default "asc"; times and severities want "desc"). */
+  sortFirst?: "asc" | "desc"
+}
 
 export const PRIORITY_MIN_WIDTH: Record<ColumnPriority, number> = {
   1: 0,
@@ -222,6 +270,12 @@ export const FIT_WIDTH = "fit"
 export const MAX_HEAD_PX = 176
 /** Past this a column's longest text is a paragraph, not a name to show whole. */
 const MAX_CELL_PX = 640
+/**
+ * What a cut name (`fit` + truncate) grows to at most. One long owner or
+ * target is an outlier: it is cut at this, so the flexible name column keeps
+ * its room instead of every row's name wrapping.
+ */
+export const MAX_FIT_PX = 240
 /** A cell's side padding (`px-3`), and what the table's first and last columns add (`pl-4`, `pr-4`). */
 const CELL_PAD_PX = 24
 const EDGE_PAD_PX = 4
@@ -343,7 +397,7 @@ function sizeColumns(
         kind = "fit"
         if (isFit && col.minWidth === undefined)
           floorPx = Math.max(floorPx, Math.min(cellPx, DEFAULT_FLEX_MIN_WIDTH))
-        needPx = Math.max(floorPx, cellPx)
+        needPx = Math.max(floorPx, Math.min(cellPx, MAX_FIT_PX * scale))
       } else {
         kind = "fixed"
         // Wrapping text in a sized column wraps at the size it was given.
@@ -452,7 +506,7 @@ const part = (value: number, of: number) => {
  * 1. fixed columns take their width;
  * 2. every other column takes its floor;
  * 3. what is left goes first to the names that would be cut (`fit`), up to
- *    what they need, then to the flexible columns, each by what it still
+ *    what they need (at most `MAX_FIT_PX`), then to the flexible columns, each by what it still
  *    needs, and what nobody needs to the flexible columns by `grow`.
  *
  * `100cqw` is the `@container/table` surface and `--select-col` the Select

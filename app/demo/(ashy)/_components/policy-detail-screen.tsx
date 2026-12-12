@@ -47,14 +47,13 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import {
-  Sheet,
-  SheetBody,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet"
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { toast } from "@/components/ui/toast"
 import { useActionBusy } from "@/hooks/use-pending-phase"
 import { useRowSelection } from "@/hooks/use-row-selection"
@@ -133,9 +132,9 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
   const [previewOpen, setPreviewOpen] = useState(false)
   const [menuOpenSlug, setMenuOpenSlug] = useState<string | null>(null)
 
-  // Keep last selected entry mounted while sheet is closed so the exit
+  // Keep last selected entry mounted while the dialog is closed so the exit
   // transition finishes cleanly (SKILL.md §5 #6).
-  const [entrySheetOpen, setEntrySheetOpen] = useState(false)
+  const [entryOpen, setEntryOpen] = useState(false)
   const [lastEntry, setLastEntry] = useState<PolicyRuleEntry | null>(null)
   const [draftMode, setDraftMode] = useState<CheckMode>("strict")
   const [draftWarn, setDraftWarn] = useState<number | null>(0)
@@ -151,8 +150,8 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
       ].filter((label) => label !== false)
     : []
   const entryGuard = useCloseGuard({
-    open: entrySheetOpen,
-    onOpenChange: setEntrySheetOpen,
+    open: entryOpen,
+    onOpenChange: setEntryOpen,
     dirty: entryChanges.length > 0,
   })
 
@@ -203,7 +202,7 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
     setDraftWarn(entry.warnThreshold)
     setDraftCritical(entry.criticalThreshold)
     reset()
-    setEntrySheetOpen(true)
+    setEntryOpen(true)
     // `reset` only calls state setters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -348,7 +347,7 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
       )
       if (!updated) return
       setPolicy(updated)
-      setEntrySheetOpen(false)
+      setEntryOpen(false)
       toast.add({
         title: `Overrode ${lastEntry.checkLabel}`,
         description: `${CHECK_MODE_MAP[draftMode].label} · warn ${formatThreshold(draftWarn, lastEntry.unit)} / crit ${formatThreshold(draftCritical, lastEntry.unit)}`,
@@ -482,119 +481,118 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
         />
       </Section>
 
-      {/* Compact PreviewSheet (kept mounted so close transition completes smoothly) */}
-      <Sheet open={previewOpen} onOpenChange={setPreviewOpen}>
-        <SheetContent className="sm:max-w-lg">
-          <SheetHeader>
-            <SheetTitle>Effective policy JSON</SheetTitle>
-            <SheetDescription>
+      {/* Effective JSON: a wide dialog; the code scrolls inside it, the
+          dialog never grows past the viewport (kept mounted for the exit). */}
+      <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
+        <DialogContent
+          size="lg"
+          className="grid-rows-[auto_minmax(0,1fr)] overflow-hidden"
+        >
+          <DialogHeader>
+            <DialogTitle>Effective policy JSON</DialogTitle>
+            <DialogDescription>
               Resolved checks for {policy.name} after inheritance.
-            </SheetDescription>
-          </SheetHeader>
-          <SheetBody className="flex flex-col">
-            <CodeBlock size="sm" className="max-h-full">
-              <CodeBlockHeader>
-                <CodeBlockTitle>{policy.id}.json</CodeBlockTitle>
-                <CodeBlockActions>
-                  <CopyButton
-                    value={effectiveJson}
-                    label="effective policy JSON"
-                    size="icon-xs"
-                  />
-                </CodeBlockActions>
-              </CodeBlockHeader>
-              <CodeBlockContent lineNumbers>{effectiveJson}</CodeBlockContent>
-            </CodeBlock>
-          </SheetBody>
-        </SheetContent>
-      </Sheet>
+            </DialogDescription>
+          </DialogHeader>
+          <CodeBlock size="sm" className="min-h-0">
+            <CodeBlockHeader>
+              <CodeBlockTitle>{policy.id}.json</CodeBlockTitle>
+              <CodeBlockActions>
+                <CopyButton
+                  value={effectiveJson}
+                  label="effective policy JSON"
+                  size="icon-xs"
+                />
+              </CodeBlockActions>
+            </CodeBlockHeader>
+            <CodeBlockContent lineNumbers>{effectiveJson}</CodeBlockContent>
+          </CodeBlock>
+        </DialogContent>
+      </Dialog>
 
-      {/* Compact, non-scrolling EntrySheet (kept mounted while open={false}) */}
-      <Sheet open={entrySheetOpen} onOpenChange={entryGuard.onOpenChange}>
-        <SheetContent>
-          <SheetHeader>
-            <SheetTitle>
+      {/* The check override: a centred dialog (kept mounted while closed) */}
+      <Dialog open={entryOpen} onOpenChange={entryGuard.onOpenChange}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
               {lastEntry?.checkLabel ?? "Override threshold"}
-            </SheetTitle>
-            <SheetDescription>
+            </DialogTitle>
+            <DialogDescription>
               {lastEntry
                 ? lastEntry.overridden
                   ? `Set on ${policy.name}`
                   : `Inherited from ${lastEntry.inheritedFrom ?? "BasePolicy"}`
                 : "Configure threshold override"}
-            </SheetDescription>
-          </SheetHeader>
+            </DialogDescription>
+          </DialogHeader>
 
           <form
             ref={formRef}
             onSubmit={saveEntry}
             noValidate
-            className="flex min-h-0 flex-1 flex-col"
+            className="grid gap-4"
           >
-            <SheetBody className="flex flex-col gap-4">
-              <FieldGroup>
-                <Field>
-                  <FieldLabel id="entry-mode-label">Mode</FieldLabel>
-                  <Segmented<CheckMode>
-                    labelledBy="entry-mode-label"
-                    label="Check mode"
-                    value={draftMode}
-                    onChange={setDraftMode}
-                    options={MODE_OPTIONS}
-                  />
-                </Field>
+            <FieldGroup>
+              <Field>
+                <FieldLabel id="entry-mode-label">Mode</FieldLabel>
+                <Segmented<CheckMode>
+                  labelledBy="entry-mode-label"
+                  label="Check mode"
+                  value={draftMode}
+                  onChange={setDraftMode}
+                  options={MODE_OPTIONS}
+                />
+              </Field>
 
-                <Field data-invalid={Boolean(errors.warnThreshold) || undefined}>
-                  <FieldLabel htmlFor="entry-warn-threshold">
-                    Warning threshold
-                  </FieldLabel>
-                  <NumberField
-                    id="entry-warn-threshold"
-                    value={draftWarn}
-                    onValueChange={clears("warnThreshold", setDraftWarn)}
-                    min={activeSpec.min}
-                    max={activeSpec.max}
-                    step={activeSpec.step}
-                    unit={activeSpec.unit}
-                    invalid={Boolean(errors.warnThreshold)}
-                  />
-                  <div className="min-h-[1.125rem]">
-                    {errors.warnThreshold ? (
-                      <FieldError>{errors.warnThreshold}</FieldError>
-                    ) : null}
-                  </div>
-                </Field>
+              <Field data-invalid={Boolean(errors.warnThreshold) || undefined}>
+                <FieldLabel htmlFor="entry-warn-threshold">
+                  Warning threshold
+                </FieldLabel>
+                <NumberField
+                  id="entry-warn-threshold"
+                  value={draftWarn}
+                  onValueChange={clears("warnThreshold", setDraftWarn)}
+                  min={activeSpec.min}
+                  max={activeSpec.max}
+                  step={activeSpec.step}
+                  unit={activeSpec.unit}
+                  invalid={Boolean(errors.warnThreshold)}
+                />
+                <div className="min-h-[1.125rem]">
+                  {errors.warnThreshold ? (
+                    <FieldError>{errors.warnThreshold}</FieldError>
+                  ) : null}
+                </div>
+              </Field>
 
-                <Field
-                  data-invalid={Boolean(errors.criticalThreshold) || undefined}
-                >
-                  <FieldLabel htmlFor="entry-critical-threshold">
-                    Critical threshold
-                  </FieldLabel>
-                  <NumberField
-                    id="entry-critical-threshold"
-                    value={draftCritical}
-                    onValueChange={clears("criticalThreshold", setDraftCritical)}
-                    min={activeSpec.min}
-                    max={activeSpec.max}
-                    step={activeSpec.step}
-                    unit={activeSpec.unit}
-                    invalid={Boolean(errors.criticalThreshold)}
-                  />
-                  <div className="min-h-[1.125rem]">
-                    {errors.criticalThreshold ? (
-                      <FieldError>{errors.criticalThreshold}</FieldError>
-                    ) : null}
-                  </div>
-                </Field>
-              </FieldGroup>
+              <Field
+                data-invalid={Boolean(errors.criticalThreshold) || undefined}
+              >
+                <FieldLabel htmlFor="entry-critical-threshold">
+                  Critical threshold
+                </FieldLabel>
+                <NumberField
+                  id="entry-critical-threshold"
+                  value={draftCritical}
+                  onValueChange={clears("criticalThreshold", setDraftCritical)}
+                  min={activeSpec.min}
+                  max={activeSpec.max}
+                  step={activeSpec.step}
+                  unit={activeSpec.unit}
+                  invalid={Boolean(errors.criticalThreshold)}
+                />
+                <div className="min-h-[1.125rem]">
+                  {errors.criticalThreshold ? (
+                    <FieldError>{errors.criticalThreshold}</FieldError>
+                  ) : null}
+                </div>
+              </Field>
+            </FieldGroup>
 
-              {otherErrors.length ? (
-                <FieldError>{otherErrors.join(" ")}</FieldError>
-              ) : null}
-            </SheetBody>
-
-            <SheetFooter>
+            {otherErrors.length ? (
+              <FieldError>{otherErrors.join(" ")}</FieldError>
+            ) : null}
+            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
@@ -605,7 +603,6 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
               <ActionButton
                 type="submit"
                 busy={saveAction.busy === "entry"}
-                busyLabel="Saving..."
                 disabled={
                   !lastEntry ||
                   (lastEntry.overridden && entryChanges.length === 0)
@@ -613,11 +610,11 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
               >
                 Save override
               </ActionButton>
-            </SheetFooter>
+            </DialogFooter>
           </form>
           <LeaveGuardDialog guard={entryGuard} changes={entryChanges} />
-        </SheetContent>
-      </Sheet>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

@@ -104,13 +104,13 @@ test.describe("Operations Fleet multi-layer showcase", () => {
     await expect(page).toHaveURL(/aud_page=2/)
   })
 
-  test("interactive multi-layer flows: Policy EntrySheet, Schedules Heatmap tab, Stream table, Reports Reset Baseline", async ({
+  test("interactive multi-layer flows: Policy JSON dialog, Schedules Heatmap tab, Stream table, Reports Reset Baseline", async ({
     page,
   }) => {
     test.setTimeout(60_000)
     await page.setViewportSize({ width: 1440, height: 900 })
 
-    // 1. Policy detail: open Preview effective JSON sheet & close cleanly
+    // 1. Policy detail: open Preview effective JSON dialog & close cleanly
     await page.goto("/demo/policies/pol-eu-payments", {
       waitUntil: "networkidle",
     })
@@ -158,7 +158,9 @@ test.describe("Operations Fleet multi-layer showcase", () => {
     await expect(popup).toBeHidden()
 
     const button = page
-      .locator('tbody [data-slot="overflow-list"] [data-overflow-more="button"]')
+      .locator(
+        'tbody [data-slot="overflow-list"] [data-overflow-more="button"]'
+      )
       .first()
     await button.hover()
     await page.waitForTimeout(400)

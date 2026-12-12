@@ -1,7 +1,6 @@
 "use client"
 
 import { TimeSeries } from "@/components/kit/time-series"
-import { num } from "@/lib/format"
 
 const SERIES = [
   { at: "2026-12-05T01:00:00Z", records: 1_240, webhooks: 310 },
@@ -18,14 +17,11 @@ const SERIES = [
   { at: "2026-12-05T12:00:00Z", records: 3_620, webhooks: 910 },
 ]
 
-const peak = (key: "records" | "webhooks") =>
-  num(Math.max(...SERIES.map((point) => point[key])))
-
 export function TimeSeriesExample() {
   return (
     <TimeSeries
       data={SERIES}
-      summary={`Hourly workspace throughput over 12 hours. Records peak at ${peak("records")}, webhooks at ${peak("webhooks")}.`}
+      summary="Hourly workspace throughput over 12 hours."
       series={[
         { key: "records", label: "Records", color: "var(--chart-value)" },
         { key: "webhooks", label: "Webhooks", color: "var(--chart-2)" },

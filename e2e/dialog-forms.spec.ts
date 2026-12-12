@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test"
 
-/** Opens the first check's override sheet. */
+/** Opens the first check's override dialog. */
 async function openCheck(page: Page) {
   await page.goto("/demo/policies/pol-base")
   await page.waitForLoadState("networkidle")
@@ -9,9 +9,9 @@ async function openCheck(page: Page) {
     .first()
     .click()
   await page.getByRole("menuitem", { name: "Override threshold" }).click()
-  const sheet = page.locator("[data-slot=sheet-content]")
-  await expect(sheet).toBeVisible()
-  return sheet
+  const dialog = page.locator("[data-slot=dialog-content]")
+  await expect(dialog).toBeVisible()
+  return dialog
 }
 
 test("a half-filled dialog asks before it closes, whichever way it is closed", async ({
@@ -55,29 +55,58 @@ test("a half-filled dialog asks before it closes, whichever way it is closed", a
   await expect(ask).toHaveCount(0)
 })
 
-test("the check sheet: only the wrong field is marked; closing with edits asks", async ({
+test("the check dialog: only the wrong field is marked; closing with edits asks", async ({
   page,
 }) => {
-  const sheet = await openCheck(page)
-  // 16px under the heading.
-  const header = (await sheet
-    .locator("[data-slot=sheet-description]")
+  const dialog = await openCheck(page)
+  // A centred dialog, not a side panel.
+  const box = (await dialog.boundingBox())!
+  const viewport = page.viewportSize()!
+  expect(
+    Math.abs(box.x + box.width / 2 - viewport.width / 2)
+  ).toBeLessThanOrEqual(1)
+  // The form starts 16px under the heading.
+  const header = (await dialog
+    .locator("[data-slot=dialog-header]")
     .boundingBox())!
-  const form = (await sheet.locator("form").boundingBox())!
+  const form = (await dialog.locator("form > *").first().boundingBox())!
   expect(Math.round(form.y - header.y - header.height)).toBe(16)
 
   const warning = page.locator("#entry-warn-threshold")
   await warning.fill("")
-  await sheet.getByRole("button", { name: "Save override" }).click()
-  await expect(sheet.getByRole("alert")).toHaveText([
-    "Enter a warning threshold.",
+  await dialog.getByRole("button", { name: "Save override" }).click()
+  await expect(dialog.getByRole("alert")).toHaveText([
+    "Enter a warning threshold",
   ])
   await expect(
-    sheet.locator("[data-slot=field][data-invalid=true]")
+    dialog.locator("[data-slot=field][data-invalid=true]")
   ).toHaveCount(1)
   await expect(warning).toBeFocused()
+  // A screen reader hears why with the field (Field ties its error).
+  await expect(warning).toHaveAccessibleDescription(/Enter a warning threshold/)
   await page.keyboard.press("Escape")
   await expect(page.getByRole("alertdialog")).toContainText("Warning threshold")
+})
+
+test("the rule dialog: each refused field is described by its error", async ({
+  page,
+}) => {
+  await page.goto("/demo/rules")
+  await page.waitForLoadState("networkidle")
+  await page.getByRole("button", { name: "New rule" }).click()
+  const dialog = page.locator("[data-slot=dialog-content]")
+  await expect(dialog).toBeVisible()
+  const name = page.locator("#rule-name")
+  await expect(name).not.toHaveAttribute("aria-describedby", /./)
+  await dialog.getByRole("button", { name: /^(Create|Save)/ }).click()
+  await expect(name).toBeFocused()
+  const message = await dialog
+    .locator("[data-slot=field]:has(#rule-name) [data-slot=field-error]")
+    .innerText()
+  await expect(name).toHaveAccessibleDescription(message.trim())
+  // Edited: the error goes, and so does the reference.
+  await name.fill("p99-guard")
+  await expect(name).not.toHaveAttribute("aria-describedby", /./)
 })
 
 test("Tab leaves the code editor and reaches Save, changing nothing", async ({

@@ -20,10 +20,7 @@ import { FolderIcon } from "lucide-react"
 
 import { DataTable, type Columns } from "@/components/kit/data-table"
 import { DateField } from "@/components/kit/date-field"
-import {
-  DateRangeField,
-  formatDateRange,
-} from "@/components/kit/date-range-field"
+import { DateRangeField } from "@/components/kit/date-range-field"
 import { defineEntities } from "@/components/kit/entity-chip"
 import { FilterBar, FilterField, FilterToggle } from "@/components/kit/filter-bar"
 import { KeyValueGrid } from "@/components/kit/key-value-grid"
@@ -43,6 +40,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useLive } from "@/hooks/use-live"
 import { usePoll } from "@/hooks/use-poll"
 import { ApiError } from "@/lib/api"
+import { dayRange } from "@/lib/format"
 import { orNotFound } from "@/lib/server-api"
 
 afterEach(() => {
@@ -167,15 +165,15 @@ describe("Meter variant='inline' & MeterStack", () => {
 
 describe("DateField clearable & DateRangeField", () => {
   it("formats smart ranges compactly and normalizes inverted ranges", () => {
-    expect(formatDateRange("2026-11-10", "2026-11-18")).toBe("10–18 Nov 2026")
-    expect(formatDateRange("2026-11-18", "2026-11-10")).toBe("10–18 Nov 2026")
-    expect(formatDateRange("2026-10-28", "2026-11-04")).toBe(
+    expect(dayRange("2026-11-10", "2026-11-18")).toBe("10–18 Nov 2026")
+    expect(dayRange("2026-11-18", "2026-11-10")).toBe("10–18 Nov 2026")
+    expect(dayRange("2026-10-28", "2026-11-04")).toBe(
       "28 Oct – 04 Nov 2026"
     )
-    expect(formatDateRange("2026-12-28", "2027-01-04")).toBe(
+    expect(dayRange("2026-12-28", "2027-01-04")).toBe(
       "28 Dec 2026 – 04 Jan 2027"
     )
-    expect(formatDateRange("2026-12-04", "2026-12-05")).toBe(
+    expect(dayRange("2026-12-04", "2026-12-05")).toBe(
       "04–05 Dec 2026"
     )
   })

@@ -20,7 +20,6 @@ export const ITEM_FILTER_DEFAULTS = {
   category: "",
   owner: "",
   tags: "",
-  tagsMatch: "",
   from: "",
   to: "",
   attention: "",

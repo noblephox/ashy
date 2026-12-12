@@ -415,6 +415,7 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
                       retentionFloorDays: "Retention floor (days)",
                       maxBatchRows: "Max batch rows",
                     }}
+                    mono={["region"]}
                     values={{
                       region: "eu-west-1",
                       proxyTrust: "header-verified",
@@ -440,7 +441,6 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
           <ActionButton
             type="submit"
             busy={saving}
-            busyLabel="Saving..."
             disabled={!form.dirty}
           >
             Save settings

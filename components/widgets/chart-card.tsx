@@ -21,8 +21,11 @@ export type ChartSeries = {
 /**
  * The nth series' colour. Charts here are drawn in one ink, like the kit's
  * own (`TimeSeries`, `BarList`, `Meter`): the first series is the theme's
- * `--chart-value`, followed by mode-aware neutral steps (`--chart-ink-2..4`)
- * and `--chart-2` as a 5th-series fallback so every step clears 3:1 on `--card`.
+ * `--chart-value` (in the default Ash accent a neutral: dark grey in Light,
+ * near-white in Dark), followed by mode-aware neutral steps (`--chart-ink-2..4`,
+ * each lighter than the last in Light and dimmer in Dark, all >= 3:1 on
+ * `--card`) and `--chart-2` as a 5th-series fallback. Past the ink and two
+ * greys, steps get hard to tell apart: fold the rest into "Other".
  * Colour is kept for meaning: pass `CHART_TONE` for a state.
  */
 const CHART_INK = [
@@ -40,11 +43,12 @@ export function chartColor(index: number) {
 /**
  * Colours for a series that is a state (late, failed, approved). A chart has
  * colour only where something is wrong: what is normal is the grey of a
- * `BarList` or `Meter` bar, information is the chart ink, and only a warning
- * or a failure takes its status colour. (Badges keep their green.)
+ * `BarList` or `Meter` bar (`--chart-grey`, the same grey as a normal
+ * badge), information is the chart ink, and only a warning or a failure takes
+ * its status colour.
  */
 export const CHART_TONE = {
-  ok: "color-mix(in oklch, var(--muted-foreground) 70%, var(--card))",
+  ok: "var(--chart-grey)",
   warn: "var(--warn)",
   danger: "var(--destructive)",
   info: "var(--chart-value)",
@@ -129,7 +133,11 @@ export function ChartKey({
     label: string
     color: string
     value: React.ReactNode
+    /** The exact figure when `value` is compact ("1.2M"): on hover. */
+    exact?: string
     share?: string
+    /** More on hover of the name: the parts an "Other (n)" folds. */
+    title?: string
   }[]
   className?: string
 }) {
@@ -149,7 +157,13 @@ export function ChartKey({
           key={item.key}
           className="col-span-full grid grid-cols-subgrid items-baseline text-sm"
         >
-          <dt className="flex min-w-0 items-baseline gap-2 text-muted-foreground">
+          <dt
+            className={cn(
+              "flex min-w-0 items-baseline gap-2 text-muted-foreground",
+              item.title && "cursor-help"
+            )}
+            title={item.title}
+          >
             <span
               aria-hidden
               className={cn(KEY_MARK, "self-center")}
@@ -157,7 +171,16 @@ export function ChartKey({
             />
             <span className="truncate">{item.label}</span>
           </dt>
-          <dd className="text-end font-medium tabular-nums">{item.value}</dd>
+          <dd className="text-end font-medium tabular-nums" title={item.exact}>
+            {item.exact ? (
+              <>
+                <span aria-hidden>{item.value}</span>
+                <span className="sr-only">{item.exact}</span>
+              </>
+            ) : (
+              item.value
+            )}
+          </dd>
           {item.share ? (
             <dd className="text-end text-xs text-muted-foreground tabular-nums">
               {item.share}

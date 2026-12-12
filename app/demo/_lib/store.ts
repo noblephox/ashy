@@ -18,6 +18,21 @@ import { facet, picksOf } from "@/lib/facets"
 export const DEMO_NOW = "2026-12-05T12:00:00.000Z"
 const NOW_MS = Date.parse(DEMO_NOW)
 
+/** When this server process started its demo clock (kept across hot reloads). */
+const CLOCK_KEY = Symbol.for("noblephox.panel.demo-clock-start")
+
+/**
+ * The demo clock: DEMO_NOW plus the time since the server started. Writes
+ * stamp this (never the real date, which is days past the seeded data) and
+ * the panel layout seeds `AshyProvider now` with it, so a change made just
+ * now reads "just now". Ids may still use Date.now() for uniqueness.
+ */
+export function demoNow(): string {
+  const g = globalThis as Record<symbol, number | undefined>
+  const start = (g[CLOCK_KEY] ??= Date.now())
+  return new Date(NOW_MS + Math.max(0, Date.now() - start)).toISOString()
+}
+
 export type ItemStatus = "active" | "degraded" | "paused" | "failed"
 export type ItemCategory = "billing" | "catalog" | "sync" | "webhook"
 export type RuleStatus = "enabled" | "muted" | "draft"
@@ -712,6 +727,34 @@ function seedNotifications(items: WorkspaceItem[]): DemoNotification[] {
   ]
 }
 
+/** Each notice's event in the activity log, at the notice's own time. */
+function noticeActivity(
+  notices: DemoNotification[],
+  items: WorkspaceItem[]
+): AuditEntry[] {
+  return notices.map((notice) => {
+    const item = items.find((each) => notice.href === `/demo/items/${each.id}`)
+    return {
+      id: `act-${notice.id}`,
+      at: notice.at,
+      severity: notice.tone,
+      action:
+        notice.tone === "danger"
+          ? "item.failed"
+          : notice.tone === "warn"
+            ? "item.degraded"
+            : "retention.verified",
+      summary: `${notice.title}. ${notice.detail}`,
+      actor: "system",
+      targetKind: item ? "item" : "settings",
+      targetId: item?.id ?? "settings",
+      targetLabel: item?.name ?? "Workspace settings",
+      highImpact: notice.tone === "danger" || notice.tone === "warn",
+      metadata: { notification: notice.id },
+    }
+  })
+}
+
 const DEFAULT_SETTINGS: DemoSettings = {
   workspaceName: "Workspace",
   refreshIntervalSec: 30,
@@ -790,20 +833,25 @@ const MAX_ITEMS = 200
 const MAX_DELETED = 50
 const MAX_EVENTS = 50
 
-const STORE_KEY = Symbol.for("noblephox.panel.demo-store.v5")
+const STORE_KEY = Symbol.for("noblephox.panel.demo-store.v6")
 
 function getStore(): DemoStoreState {
   const g = globalThis as Record<symbol, DemoStoreState | undefined>
   if (!g[STORE_KEY]) {
     const items = seedItems()
     const rules = seedRules(items)
-    const activity = seedActivity(items, rules)
+    const notifications = seedNotifications(items)
+    // The bell's notices are events too: Activity lists them, newest first.
+    const activity = [
+      ...noticeActivity(notifications, items),
+      ...seedActivity(items, rules),
+    ].sort((a, b) => b.at.localeCompare(a.at))
     g[STORE_KEY] = {
       items,
       rules,
       activity,
       deleted: new Map(),
-      notifications: seedNotifications(items),
+      notifications,
       settings: { ...DEFAULT_SETTINGS },
       lastHealthCheckAt: DEMO_NOW,
       seq: items.length + 1,
@@ -826,7 +874,7 @@ function recordActivity(
   const id = `act-${String(store.actSeq++).padStart(3, "0")}`
   store.activity.unshift({
     id,
-    at: new Date().toISOString(),
+    at: demoNow(),
     ...entry,
   })
   if (store.activity.length > 200) store.activity.length = 200
@@ -875,7 +923,7 @@ export function triggerRuntimeAction(
       metadata: { maintenanceMode: store.settings.maintenanceMode },
     })
   } else {
-    store.lastHealthCheckAt = new Date().toISOString()
+    store.lastHealthCheckAt = demoNow()
     recordActivity(store, {
       severity: "info",
       action: "runtime.health_check",
@@ -956,8 +1004,6 @@ export type ListItemsQuery = {
   category?: string
   owner?: string
   tags?: string
-  /** "all": an item must have every picked tag; default any of them. */
-  tagsMatch?: string
   from?: string
   to?: string
   attention?: boolean
@@ -1015,11 +1061,7 @@ export function listItems(query: ListItemsQuery = {}): ListItemsResponse {
     },
     category: { picked: picksOf(query.category), of: (item) => item.category },
     owner: { picked: picksOf(query.owner), of: (item) => item.owner },
-    tags: {
-      picked: picksOf(query.tags),
-      of: (item) => item.tags,
-      match: query.tagsMatch === "all" ? "all" : "any",
-    },
+    tags: { picked: picksOf(query.tags), of: (item) => item.tags },
   })
 
   const dir = query.dir === "desc" ? -1 : 1
@@ -1132,7 +1174,7 @@ export function createItem(
 
   const store = getStore()
   const id = `item-${String(store.seq++).padStart(3, "0")}`
-  const now = new Date().toISOString()
+  const now = demoNow()
   const concurrency = input.concurrency ?? 8
   const timeoutMs = input.timeoutMs ?? 3000
   const sampleRate = input.sampleRate ?? 50
@@ -1203,7 +1245,7 @@ export function updateItem(
   const issues = validateItemInput(merged, id)
   if (issues.length) return { ok: false, issues }
 
-  const now = new Date().toISOString()
+  const now = demoNow()
   const updated: WorkspaceItem = {
     ...existing,
     name: merged.name.trim(),
@@ -1301,7 +1343,7 @@ export function transitionItem(
   }
 
   const nextStatus: ItemStatus = action === "pause" ? "paused" : "active"
-  const now = new Date().toISOString()
+  const now = demoNow()
   const updated: WorkspaceItem = {
     ...item,
     status: nextStatus,
@@ -1402,7 +1444,7 @@ export function createRule(
     owner: input.owner?.trim() || actor,
     autoEscalate: Boolean(input.autoEscalate),
     matches24h: 0,
-    updatedAt: new Date().toISOString(),
+    updatedAt: demoNow(),
     expression:
       input.expression?.trim() || `p95_ms > ${input.thresholdMs ?? 350} for 5m`,
   }
@@ -1440,7 +1482,7 @@ export function updateRule(
     ...input,
     targetItemId: target?.id ?? existing.targetItemId,
     targetItemName: target?.name ?? existing.targetItemName,
-    updatedAt: new Date().toISOString(),
+    updatedAt: demoNow(),
   }
   store.rules[idx] = updated
   recordActivity(store, {

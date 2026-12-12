@@ -55,7 +55,7 @@ export default function DashboardPattern() {
           </>
         }
       >
-        <Source file="app/demo/(ashy)/page.tsx" />
+        <Source file="app/demo/(ashy)/(overview)/page.tsx" />
         <Example file="components/examples/page-freshness.tsx">
           <PageFreshness />
         </Example>

@@ -1,9 +1,10 @@
 "use client"
 
 import { useMemo } from "react"
-import { CircleDotIcon, GlobeIcon, PlusIcon } from "lucide-react"
+import { CircleDotIcon, GlobeIcon, LayersIcon, PlusIcon } from "lucide-react"
 
 import { GROUP_STATUS_MAP } from "@/app/demo/_lib/fleet-entities"
+import { healthClass } from "@/app/demo/_lib/levels"
 import {
   FLEET_REGIONS,
   GROUP_STATUSES,
@@ -16,7 +17,7 @@ import { LinkCard } from "@/components/kit/link-card"
 import { MultiSelect } from "@/components/kit/multi-select"
 import { PageHeader } from "@/components/kit/page-header"
 import { SearchInput } from "@/components/kit/search-input"
-import { NoMatches } from "@/components/kit/states"
+import { EmptyState, NoMatches } from "@/components/kit/states"
 import {
   StatusBadge,
   statusOf,
@@ -138,7 +139,21 @@ export function GroupsScreen({ initial: groups }: { initial: AlertGroup[] }) {
         }
       >
         {filtered.length === 0 ? (
-          <NoMatches what="alert groups" />
+          activeFilters > 0 ? (
+            <NoMatches what="alert groups" />
+          ) : (
+            <EmptyState
+              icon={LayersIcon}
+              title="No alert groups yet"
+              description="A group watches a set of streams under one policy."
+              action={
+                <LinkButton href="/demo/groups/new" variant="default">
+                  <PlusIcon aria-hidden />
+                  New group
+                </LinkButton>
+              }
+            />
+          )
         ) : (
           <CardGrid cols={3}>
             {filtered.map((group) => (
@@ -161,15 +176,7 @@ export function GroupsScreen({ initial: groups }: { initial: AlertGroup[] }) {
                   {
                     label: "Health",
                     value: (
-                      <span
-                        className={
-                          group.healthPct < 85
-                            ? "text-danger-fg"
-                            : group.healthPct < 95
-                              ? "text-warn-fg"
-                              : undefined
-                        }
-                      >
+                      <span className={healthClass(group.healthPct)}>
                         {decimal(group.healthPct, 1)}%
                       </span>
                     ),

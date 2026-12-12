@@ -42,7 +42,8 @@ import {
 import { toast } from "@/components/ui/toast"
 import { useActionBusy } from "@/hooks/use-pending-phase"
 import { describeError } from "@/lib/api"
-import { decimal, dur, formatNumber, plural, withUnit } from "@/lib/format"
+import { decimal, dur, plural, withUnit } from "@/lib/format"
+import { BigNumber } from "@/components/kit/stat"
 
 const shardRowId = (row: ExecutionShard) => row.id
 
@@ -135,7 +136,7 @@ export function ExecutionDetailScreen({
           align: "end",
           priority: 2,
         },
-        cell: ({ row }) => formatNumber(row.original.records),
+        cell: ({ row }) => <BigNumber value={row.original.records} />,
       },
       {
         accessorKey: "errorRate",
@@ -202,7 +203,6 @@ export function ExecutionDetailScreen({
               variant="outline"
               icon={<RotateCcwIcon />}
               busy={action.busy === "replay"}
-              busyLabel="Queuing..."
               disabled={action.busy !== null && action.busy !== "replay"}
               onClick={() => void act("replay")}
             >
@@ -213,7 +213,6 @@ export function ExecutionDetailScreen({
               variant="default"
               icon={<CheckIcon />}
               busy={action.busy === "ack"}
-              busyLabel="Acknowledging..."
               disabled={
                 !execution.unjudged ||
                 (action.busy !== null && action.busy !== "ack")
@@ -232,7 +231,7 @@ export function ExecutionDetailScreen({
           { label: "Kind", value: execution.kind },
           { label: "Tier", value: execution.tier },
           { label: "Source", value: execution.source },
-          { label: "Records", value: formatNumber(execution.records) },
+          { label: "Records", value: execution.records },
           {
             label: "Error rate",
             value: `${decimal(execution.errorRate, 2)}%`,
@@ -277,7 +276,7 @@ export function ExecutionDetailScreen({
                         <span className="truncate font-medium">
                           {chk.label}
                         </span>
-                        <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                        <span className="text-xs text-muted-foreground tabular-nums">
                           {chk.reading} ({chk.threshold})
                         </span>
                       </span>

@@ -336,11 +336,15 @@ export function ShellBreadcrumb({
   groups,
   home,
   labels,
+  parents = {},
   hidden = [],
 }: {
   groups: NavGroup[]
   home: string
   labels?: Record<string, string>
+  /** Ancestors to draw before a segment that the path skips (a stream
+   *  under its group's report): SetCrumb `parents`. */
+  parents?: Record<string, readonly { href: string; label: string }[]>
   /**
    * Segments or path prefixes with no page of their own, omitted from the
    * breadcrumb even when also named in `labels`:
@@ -381,7 +385,9 @@ export function ShellBreadcrumb({
       const named = Object.hasOwn(names, part)
       const label = named ? names[part] : decode(part)
       if (label === "") return []
+      const before = Object.hasOwn(parents, part) ? parents[part] : []
       return [
+        ...before.map((link) => ({ ...link, pending: false })),
         {
           href,
           label,
@@ -450,13 +456,18 @@ export function BreadcrumbTrail({
                 ) : (
                   // An ancestor is a muted crumb that brightens on hover (no
                   // surface, no underline); the focus ring marks it for the
-                  // keyboard.
+                  // keyboard. Touch: a 40px hit area (`touch-hit`), so the
+                  // name is cut inside it, not by the link.
                   <BreadcrumbLink
                     render={<Link href={crumb.href} />}
-                    className="max-w-48 truncate rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-                    onPointerEnter={titleWhenCut(crumb.label)}
+                    className="touch-hit relative flex max-w-48 min-w-0 rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                   >
-                    {crumb.label}
+                    <span
+                      className="min-w-0 truncate"
+                      onPointerEnter={titleWhenCut(crumb.label)}
+                    >
+                      {crumb.label}
+                    </span>
                   </BreadcrumbLink>
                 )}
               </BreadcrumbItem>

@@ -21,6 +21,8 @@
  *   other pages stay selected until cleared.
  */
 
+import { num } from "@/lib/format"
+
 export type SelectionSet = ReadonlySet<string>
 
 export function toggleOne(
@@ -138,7 +140,7 @@ export function offPage(
 /** "1 on another page" / "3 on other pages"; "" when none. */
 export function offPageCount(count: number): string {
   if (count <= 0) return ""
-  return count === 1 ? "1 on another page" : `${count} on other pages`
+  return count === 1 ? "1 on another page" : `${num(count)} on other pages`
 }
 
 /**
@@ -148,10 +150,10 @@ export function offPageCount(count: number): string {
 export function offPageNote(off: readonly string[], max = 10): string {
   if (!off.length) return ""
   const named = off.slice(0, max).join(", ")
-  const more = off.length > max ? ` and ${off.length - max} more` : ""
+  const more = off.length > max ? ` and ${num(off.length - max)} more` : ""
   return off.length === 1
     ? `1 of them is on another page: ${named}.`
-    : `${off.length} of them are on other pages: ${named}${more}.`
+    : `${num(off.length)} of them are on other pages: ${named}${more}.`
 }
 
 /** What DataTable / ListTable pass `bulkActions` after the ids. */
@@ -179,5 +181,5 @@ export function bulkNeedsConfirm(
  */
 export function namesSummary(ids: readonly string[], max = 3): string {
   const named = ids.slice(0, max).join(", ")
-  return ids.length > max ? `${named} +${ids.length - max}` : named
+  return ids.length > max ? `${named} +${num(ids.length - max)}` : named
 }

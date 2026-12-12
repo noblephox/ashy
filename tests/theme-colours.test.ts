@@ -90,20 +90,54 @@ function tokensOf(
 
 type Oklch = [l: number, c: number, h: number]
 
+/** Evaluates CSS math: numbers, + - * /, parentheses, calc(), min(), max(), clamp(). */
 function evalCalc(expr: string): number {
-  const clean = expr.trim()
-  if (/^-?[\d.]+$/.test(clean)) return Number(clean)
-  const addSub = clean.match(/^(-?[\d.]+)\s*([+-])\s*(-?[\d.]+)$/)
-  if (addSub) {
-    const a = Number(addSub[1])
-    const b = Number(addSub[3])
-    return addSub[2] === "+" ? a + b : a - b
+  const tokens = expr.match(/-?\d*\.?\d+(?:e-?\d+)?|[a-z]+\(|[()+*/,-]/g) ?? []
+  if (tokens.join("") !== expr.replace(/\s+/g, ""))
+    throw new Error(`cannot evaluate calc(${expr})`)
+  let i = 0
+  const peek = () => tokens[i]
+  const next = () => tokens[i++]
+  const primary = (): number => {
+    const t = next()
+    if (t === "(" || t === "calc(") {
+      const v = sum()
+      if (next() !== ")") throw new Error(`cannot evaluate calc(${expr})`)
+      return v
+    }
+    if (t === "min(" || t === "max(" || t === "clamp(") {
+      const args = [sum()]
+      while (peek() === ",") {
+        next()
+        args.push(sum())
+      }
+      if (next() !== ")") throw new Error(`cannot evaluate calc(${expr})`)
+      if (t === "min(") return Math.min(...args)
+      if (t === "max(") return Math.max(...args)
+      return Math.min(Math.max(args[0], args[1]), args[2])
+    }
+    if (t === "-") return -primary()
+    if (t !== undefined && /^-?[\d.]/.test(t)) return Number(t)
+    throw new Error(`cannot evaluate calc(${expr})`)
   }
-  const factors = clean.split(/\s*\*\s*/)
-  if (factors.length > 1 && factors.every((f) => /^-?[\d.]+$/.test(f))) {
-    return factors.reduce((acc, f) => acc * Number(f), 1)
+  const product = (): number => {
+    let v = primary()
+    while (peek() === "*" || peek() === "/")
+      v = next() === "*" ? v * primary() : v / primary()
+    return v
   }
-  throw new Error(`cannot evaluate calc(${expr})`)
+  const sum = (): number => {
+    let v = product()
+    while (peek() === "+" || peek() === "-" || /^-\d|^-\./.test(peek() ?? ""))
+      if (peek() === "+" || peek() === "-")
+        v = next() === "+" ? v + product() : v - product()
+      // "0.25 -0.18": the tokenizer glued the minus to the number.
+      else v += product()
+    return v
+  }
+  const value = sum()
+  if (i !== tokens.length) throw new Error(`cannot evaluate calc(${expr})`)
+  return value
 }
 
 /** Splits on spaces outside parentheses: "var(--x) l calc(c * 0.6) h" -> 4 parts. */
@@ -125,23 +159,32 @@ function splitTop(text: string): string[] {
 
 const num = (n: number) => n.toFixed(6)
 
+/** Substitutes var(--x) and var(--x, fallback) (the fallback when the token is unset). */
+function withVars(text: string, token: (name: string) => string): string {
+  return text.replace(
+    /var\((--[\w-]+)(?:\s*,\s*([^()]+))?\)/g,
+    (_, name: string, fallback?: string) => {
+      try {
+        return token(name)
+      } catch (error) {
+        if (fallback !== undefined) return fallback.trim()
+        throw error
+      }
+    }
+  )
+}
+
 /** One channel of a relative colour: a number, l/c/h, calc(...) or min(...). */
 function channel(
   expr: string,
   [l, c, h]: Oklch,
   token: (name: string) => string
 ): number {
-  const e = expr
-    .replace(/var\((--[\w-]+)\)/g, (_, name) => token(name))
+  const e = withVars(expr, token)
     .replace(/\bl\b/g, num(l))
     .replace(/\bc\b/g, num(c))
     .replace(/\bh\b/g, num(h))
-  if (/^-?[\d.]+$/.test(e)) return Number(e)
-  const calc = e.match(/^calc\((.+)\)$/)
-  if (calc) return evalCalc(calc[1])
-  const min = e.match(/^min\(([^,]+),([^)]+)\)$/)
-  if (min) return Math.min(Number(min[1]), Number(min[2]))
-  throw new Error(`cannot read the channel ${expr}`)
+  return evalCalc(e)
 }
 
 function resolve(value: string, token: (name: string) => string): Oklch {
@@ -163,22 +206,20 @@ function resolve(value: string, token: (name: string) => string): Oklch {
     const h = a[1] > 0 ? a[2] : b[2]
     return [l, c, h]
   }
-  if (text.startsWith("oklch(from ")) {
-    const [source, ...channels] = splitTop(text.slice(11, -1))
+  const relative = text.match(/^oklch\(\s*from\s+(.*)\)$/)
+  if (relative) {
+    const [source, ...channels] = splitTop(relative[1].trim())
     const from = resolve(source, token)
     const [l, c, h] = channels.map((expr) => channel(expr, from, token))
     return [l, c, h]
   }
-  const flat = text.replace(/var\((--[\w-]+)\)/g, (_, name) => token(name))
+  const flat = withVars(text, token)
   if (flat !== text) return resolve(flat, token)
-  const evaluated = text.replace(/calc\(([^()]+)\)/g, (_, inner) =>
-    String(evalCalc(inner))
-  )
-  const plain = evaluated.match(
-    /^oklch\(\s*(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s*\)$/
-  )
-  if (!plain) throw new Error(`cannot read the colour ${value}`)
-  return [Number(plain[1]), Number(plain[2]), Number(plain[3])]
+  const plain = text.match(/^oklch\((.*)\)$/)
+  const parts = plain ? splitTop(plain[1].trim()) : []
+  if (parts.length !== 3) throw new Error(`cannot read the colour ${value}`)
+  const [l, c, h] = parts.map((part) => evalCalc(part))
+  return [l, c, h]
 }
 
 function lab([l, c, h]: Oklch) {
@@ -349,7 +390,8 @@ describe("theme colours", () => {
 
   it("the ink stays clear of every status whatever hue a theme picks", () => {
     for (const mode of MODES) {
-      const token = tokensOf(DEFAULT_THEME, mode)
+      // Any hued accent: Ash draws a neutral ink and ignores --chart-1.
+      const token = tokensOf("frost", mode)
       for (let hue = 0; hue < 360; hue += 5) {
         const tinted = (name: string) =>
           name === "--chart-1" ? `oklch(0.6 0.25 ${hue})` : token(name)
@@ -362,6 +404,52 @@ describe("theme colours", () => {
       }
     }
   })
+
+  it.each(MODES)(
+    "%s: Ash draws a neutral chart ink, a clear step from the chart greys, and every grey and status mark clears 3:1",
+    (mode) => {
+      for (const base of BASE_IDS)
+        for (const level of CONTRASTS) {
+          const token = tokensOf(DEFAULT_THEME, mode, base, DEFAULT_INTENSITY, level)
+          const card = resolve(token("--card"), token)
+          const ink = resolve(token("--chart-value"), token)
+          const fg = resolve(token("--foreground"), token)
+          const where = `${base}/${level} ${mode}`
+          // Neutral: no more colour than the text colour itself.
+          expect(ink[1], `${where}: ink chroma`).toBeLessThanOrEqual(
+            Math.max(fg[1], card[1]) + 1e-6
+          )
+          const greys = ["--chart-ink-2", "--chart-ink-3", "--chart-ink-4"].map(
+            (name) => resolve(token(name), token)
+          )
+          let previous = ink
+          for (const [i, grey] of greys.entries()) {
+            expect(contrast(grey, card), `${where}: ink-${i + 2} vs card`).toBeGreaterThanOrEqual(3)
+            expect(
+              Math.abs(grey[0] - previous[0]),
+              `${where}: ink-${i + 2} step`
+            ).toBeGreaterThanOrEqual(i === 0 ? 0.09 : 0.045)
+            previous = grey
+          }
+          for (const name of ["--warn", "--destructive"])
+            expect(
+              contrast(resolve(token(name), token), card),
+              `${where}: ${name} vs card`
+            ).toBeGreaterThanOrEqual(3)
+        }
+    }
+  )
+
+  it.each(MODES)(
+    "%s: Warning sits a clear lightness step from Critical",
+    (mode) => {
+      const token = tokensOf(DEFAULT_THEME, mode)
+      const warn = resolve(token("--warn"), token)
+      const danger = resolve(token("--destructive"), token)
+      expect(warn[0] - danger[0]).toBeGreaterThanOrEqual(0.08)
+      expect(distance(warn, danger)).toBeGreaterThan(0.15)
+    }
+  )
 
   it("no theme or base sets a status colour or its own chart ink", () => {
     const own = THEME_RULES.filter((rule) =>

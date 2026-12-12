@@ -109,9 +109,9 @@ function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
 }
 
 /**
- * No hover by default (≠ shadcn): only a row that opens something lights up,
- * and it says so with `row-host` + a RowLink (components/kit/row-link.tsx,
- * docs/DESIGN_GUIDELINES.md › Rows that open). A plain row is not a target.
+ * Every data row lights up on hover (app/kit.css), so a long row is easy to
+ * follow. A row that opens something adds `row-host` + a RowLink
+ * (components/kit/row-link.tsx): it also shows the hand cursor.
  */
 function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
   return (

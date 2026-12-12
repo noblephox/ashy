@@ -74,8 +74,9 @@ const TONE_ICON: Record<Exclude<Tone, "neutral">, LucideIcon> = {
 /**
  * The header bell: an unread dot on the icon, and a popover with the latest
  * notifications, unread first. A row with an `href` opens it as a whole
- * (RowLink). Read / unread is explicit (each row's tick, "Mark all read");
- * opening a row only navigates. Props-driven: the
+ * (RowLink), and opening an unread row marks it read (`onMarkRead(item,
+ * true)`; `markReadOnOpen={false}` leaves it to the tick). Each row's tick
+ * and "Mark all read" set it by hand. Props-driven: the
  * panel fetches `items` (e.g. on `onOpenChange(true)`) and owns read state.
  */
 export function NotificationsBell({
@@ -85,6 +86,7 @@ export function NotificationsBell({
   onRetry,
   onMarkRead,
   markUnread = true,
+  markReadOnOpen = true,
   onMarkAllRead,
   onOpenChange,
   allHref,
@@ -104,6 +106,11 @@ export function NotificationsBell({
    * only mark read: read rows then show no button.
    */
   markUnread?: boolean
+  /**
+   * Following an unread row's link marks it read (default): whoever opened
+   * it has seen it. False when only the tick should clear it.
+   */
+  markReadOnOpen?: boolean
   onMarkAllRead?: () => Promise<void> | void
   onOpenChange?: (open: boolean) => void
   /** The full list's page. */
@@ -201,6 +208,7 @@ export function NotificationsBell({
       </Tooltip>
       <PopoverContent
         align="end"
+        aria-label={label}
         collisionPadding={16}
         className="w-[min(24rem,calc(100vw-2rem))] gap-0 overflow-clip rounded-xl p-0"
       >
@@ -276,7 +284,6 @@ export function NotificationsBell({
                     variant="outline"
                     size="sm"
                     icon={<RefreshCwIcon />}
-                    busyLabel="Retrying..."
                     onAction={onRetry}
                   >
                     Retry
@@ -291,10 +298,17 @@ export function NotificationsBell({
               <ul
                 className="divide-y"
                 onClick={(event) => {
+                  const target = event.target as HTMLElement
+                  const link = target.closest("[data-row-link]")
+                  if (!link) return
+                  // Opening an unread row (here or in a new tab) reads it.
+                  const id = link.closest("li")?.getAttribute("data-id")
+                  const item = sorted.find((each) => String(each.id) === id)
+                  if (markReadOnOpen && onMarkRead && item && !item.read)
+                    void Promise.resolve(onMarkRead(item, true)).catch(() => {})
                   // Following a row closes the panel; a new tab leaves it.
                   if (event.metaKey || event.ctrlKey || event.shiftKey) return
-                  const target = event.target as HTMLElement
-                  if (target.closest("[data-row-link]")) change(false)
+                  change(false)
                 }}
               >
                 {sorted.map((item) => {
@@ -316,6 +330,7 @@ export function NotificationsBell({
                   return (
                     <li
                       key={item.id}
+                      data-id={String(item.id)}
                       data-unread={isUnread ? "true" : undefined}
                       className={cn(
                         "flex items-start gap-2.5 px-3 py-2.5 transition-colors duration-150",

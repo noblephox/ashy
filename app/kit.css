@@ -29,8 +29,11 @@
   --color-danger-fg: var(--danger-fg);
   --color-danger-bg: var(--danger-bg);
   --color-chart-value: var(--chart-value);
+  --color-chart-grey: var(--chart-grey);
   --color-chart-cursor: var(--chart-cursor);
   --color-surface-line: var(--surface-line);
+  /* Empty-field hint text, a step under muted (app/themes.css). */
+  --color-placeholder: var(--placeholder);
   --color-primary-hover: var(--primary-hover);
   --color-primary-edge: var(--primary-edge);
   --color-primary-tint: var(--primary-tint);
@@ -67,8 +70,9 @@
   --shell-bar-h: 3.125rem;
   --shell-foot-h: 3.5rem;
   --shell-line: var(--border);
-  /* Gently stepped topbar & pinned FormBar band so chrome separates from canvas without a C1 seam cliff. */
-  --shell-bar: color-mix(in oklch, var(--background) 22%, var(--card));
+  /* The top bar & pinned FormBar band share the canvas and sidebar's one
+     frame tone; the shell line separates them. */
+  --shell-bar: var(--background);
   /* Canvas-anchored thin hairline so cards keep a uniform, hue-matched edge across Light C1..C7. */
   --surface-line: color-mix(in oklch, var(--foreground) 7%, var(--background));
   /* Distinct table header band, quieter than row hover (--table-tint). */
@@ -88,10 +92,14 @@
   /* Quiet interactive hover cursor for charts + theme-invariant purple function token. */
   --chart-cursor: color-mix(in oklch, var(--foreground) 22%, transparent);
   --syntax-fn: oklch(0.44 0.14 295);
-  /* Mode-aware monochrome chart series steps (all >= 3:1 on --card and clear of --chart-value). */
-  --chart-ink-2: color-mix(in oklch, var(--foreground) 56%, var(--card));
-  --chart-ink-3: color-mix(in oklch, var(--foreground) 46%, var(--card));
-  --chart-ink-4: color-mix(in oklch, var(--foreground) 39%, var(--card));
+  /* Mode-aware monochrome chart series steps, neutral and clean (a wash of the
+     text colour on the card): each >= 3:1 on --card, stepping lighter away
+     from --chart-value. --chart-grey is what is normal: the bar of a BarList
+     or Meter, the "Normal" arc and dot, the "ok" tone in a chart. */
+  --chart-ink-2: color-mix(in oklch, var(--foreground) 62%, var(--card));
+  --chart-ink-3: color-mix(in oklch, var(--foreground) 53%, var(--card));
+  --chart-ink-4: color-mix(in oklch, var(--foreground) 45%, var(--card));
+  --chart-grey: var(--chart-ink-3);
   /* Restrained micro-elevation on Light cards and outlined controls only;
      Dark stays flat so hairlines stay crisp without beveled top rims. */
   --surface-shadow: 0 1px 2px oklch(0 0 0 / 0.035);
@@ -105,9 +113,11 @@
   --ok: oklch(0.56 0.13 155);
   --ok-fg: oklch(0.43 0.105 155);
   --ok-bg: oklch(0.56 0.13 155 / 0.1);
-  --warn: oklch(0.62 0.165 58);
-  --warn-fg: oklch(0.44 0.11 54);
-  --warn-bg: oklch(0.7 0.165 58 / 0.13);
+  /* Warning is amber, a clear lightness step above Critical's red, so the two
+     differ for colour-weak readers too (not only by icon). */
+  --warn: oklch(0.645 0.145 70);
+  --warn-fg: oklch(0.47 0.1 66);
+  --warn-bg: oklch(0.78 0.155 80 / 0.18);
   --info: oklch(0.56 0.17 263);
   --info-fg: oklch(0.44 0.15 264);
   --info-bg: oklch(0.56 0.17 263 / 0.1);
@@ -130,9 +140,9 @@
   --ghost-hover: color-mix(in oklch, var(--muted) 50%, transparent);
   --chart-cursor: color-mix(in oklch, var(--foreground) 22%, transparent);
   --syntax-fn: oklch(0.83 0.11 295);
-  --chart-ink-2: color-mix(in oklch, var(--foreground) 72%, var(--card));
-  --chart-ink-3: color-mix(in oklch, var(--foreground) 58%, var(--card));
-  --chart-ink-4: color-mix(in oklch, var(--foreground) 46%, var(--card));
+  --chart-ink-2: color-mix(in oklch, var(--foreground) 66%, var(--card));
+  --chart-ink-3: color-mix(in oklch, var(--foreground) 57%, var(--card));
+  --chart-ink-4: color-mix(in oklch, var(--foreground) 48%, var(--card));
   /* Use a 0px transparent layer (never `none`): Tailwind v4 combines shadow-*
      and ring-* into one comma-separated box-shadow, so `none` invalidates the
      whole declaration and drops ring-1 / focus-visible:ring-3 in Dark mode. */
@@ -149,9 +159,9 @@
   --ok: oklch(0.76 0.15 155);
   --ok-fg: oklch(0.84 0.13 155);
   --ok-bg: oklch(0.76 0.15 155 / 0.15);
-  --warn: oklch(0.75 0.16 50);
-  --warn-fg: oklch(0.85 0.095 55);
-  --warn-bg: oklch(0.75 0.16 50 / 0.15);
+  --warn: oklch(0.82 0.13 78);
+  --warn-fg: oklch(0.89 0.1 85);
+  --warn-bg: oklch(0.82 0.13 78 / 0.13);
   --info: oklch(0.7 0.14 262);
   --info-fg: oklch(0.84 0.079 262);
   --info-bg: oklch(0.7 0.14 262 / 0.15);
@@ -170,6 +180,22 @@
     transparent
   );
   border-color: var(--tw-ring-color);
+}
+
+/* Ash's Light focus ring is ink (9:1): the 1px ring-coloured border carries
+   focus, so the 3px halo of `ring-ring/50` drops to a quiet 16% (at 50% an ink
+   halo reads as pressed). Chromatic accents keep their 50% halo. Invalid
+   controls keep their red halo; floating edges keep --popup-edge. */
+.light[data-theme="ash"]
+  [class*="ring-ring/50"]:not(
+    [aria-invalid="true"],
+    [data-invalid],
+    :has([aria-invalid="true"]),
+    [aria-invalid="true"] *,
+    .shadow-popup,
+    .shadow-toast:not(:focus-visible)
+  ) {
+  --tw-ring-color: color-mix(in oklab, var(--ring) 16%, transparent);
 }
 
 /* In the dark, what floats steps above cards; fills used inside floating
@@ -199,7 +225,7 @@
 .light:not([data-theme]),
 [data-theme="ash"],
 .light[data-theme="ash"] {
-  --primary-hover: color-mix(in oklch, var(--primary) 88%, white);
+  --primary-hover: color-mix(in oklch, var(--primary) 93%, white);
 }
 [data-theme="marigold"],
 .light[data-theme="marigold"],
@@ -227,14 +253,17 @@
 }
 
 /* The chart ink: the theme's hue, taken from its lead chart colour, at a fixed
-   lightness and capped chroma. Warm yellow/amber/copper accents lift slightly
-   in Light so they stay gold/amber rather than olive-brown while staying >=4.8:1
-   on --card and >0.13 OKLab away from every status colour. */
+   lightness and capped chroma (calm, never brighter than text in Dark, and
+   > 0.1 OKLab from every status colour whatever the hue). Warm yellow/amber/
+   copper accents lift slightly in Light so they stay gold rather than
+   olive-brown. Ash, the neutral default, draws in a neutral ink instead: a
+   dark grey in Light, a near-white in Dark, a clear lightness step from the
+   --chart-ink-* greys and nothing like Info's blue. */
 :root,
 [data-theme],
 .light,
 .light[data-theme] {
-  --chart-value: oklch(from var(--chart-1) 0.45 min(c, 0.08) h);
+  --chart-value: oklch(from var(--chart-1) 0.46 min(c, 0.1) h);
 }
 [data-theme="marigold"],
 .light[data-theme="marigold"],
@@ -246,7 +275,17 @@
 }
 .dark,
 .dark[data-theme] {
-  --chart-value: oklch(from var(--chart-1) 0.85 min(c, 0.075) h);
+  --chart-value: oklch(from var(--chart-1) 0.75 min(c, 0.045) h);
+}
+:root:not([data-theme]),
+.light:not([data-theme]),
+[data-theme="ash"],
+.light[data-theme="ash"] {
+  --chart-value: color-mix(in oklch, var(--foreground) 76%, var(--card));
+}
+.dark:not([data-theme]),
+.dark[data-theme="ash"] {
+  --chart-value: color-mix(in oklch, var(--foreground) 90%, var(--card));
 }
 
 @layer base {
@@ -368,6 +407,40 @@
   @apply grid gap-px overflow-clip rounded-xl bg-surface-line text-card-foreground shadow-surface ring-1 ring-surface-line;
   & > * {
     background-color: var(--card);
+  }
+}
+
+/* Touch hit area (coarse pointers): a control under 40px keeps its look and
+   gets an invisible `::after`, 40px on its short sides.
+   The control must be positioned (Button is `relative`). Neighbours keep
+   8px apart (or 40px pitch) so two hit areas never overlap; guarded by
+   e2e/touch-targets.spec.ts. */
+@utility touch-hit {
+  @media (pointer: coarse) {
+    &::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      /* Centred on the control, its border counted: 40px, or the control. */
+      width: max(100%, 2.5rem);
+      height: max(100%, 2.5rem);
+      translate: -50% -50%;
+    }
+  }
+}
+
+/* Touch: rows stacked in a list (options, menu items) are 2px apart, so an
+   invisible hit area would overlap the next row's; they grow to 40px
+   instead, like the fields. Unlayered: it outranks the rows' own `h-8`. */
+@media (pointer: coarse) {
+  :is(
+      [role="option"],
+      [role="menuitem"],
+      [role="menuitemcheckbox"],
+      [role="menuitemradio"]
+    ) {
+    min-height: 2.5rem;
   }
 }
 
@@ -720,13 +793,27 @@ ul.surface > :is(.row-host:first-child, li:first-child > .row-host) [data-row-li
   background-color: var(--color-wash);
 }
 
-/* Cursor inside a table row: the hand is only over what you press in the row
-   (the row menu, an inline button, a chip). The row itself and the labels,
-   badges and text in it keep the arrow, even when the row opens on click:
-   the row says so by lighting up. */
+/* Every data row lights up under the pointer, so a long row is easy to follow
+   across (a message row, an empty "no matches" row or a skeleton has one
+   cell and stays still). The cursor says whether pressing does something: the
+   hand over a row that opens (row-host) and over buttons and chips in any row;
+   the arrow over a row that does not open, and its labels and text. */
+[data-slot="table"] tbody tr:has(> td:nth-child(2)):not([data-state="selected"]):hover {
+  background-color: var(--color-table-tint);
+}
+[data-slot="table"] tbody tr:has(> td:nth-child(2))[data-state="selected"]:hover {
+  background-color: var(--color-selected-hover);
+}
 [data-slot="table"] tbody tr,
 [data-slot="table"] tbody tr :is([data-row-link], [data-overflow-more="label"]) {
   cursor: default;
+}
+[data-slot="table"] tbody tr.row-host,
+[data-slot="table"]
+  tbody
+  tr.row-host
+  :is([data-row-link], [data-overflow-more="label"], td, [data-slot="tag"], [data-slot="badge"]) {
+  cursor: pointer;
 }
 [data-slot="table"]
   tbody
@@ -1234,5 +1321,16 @@ html[data-sidebar-auto-fold="1"]
 .text-ellipsis,
 .line-clamp-1 {
   text-overflow: "...";
+}
+
+/* Cut text takes its direction from its own first letter, so an Arabic or
+   Hebrew name keeps its first words and loses its last ones, as a Latin
+   name does (and its dots sit at its logical end). */
+.truncate,
+.text-ellipsis,
+.line-clamp-1,
+[data-cell-wrap="truncate"] > :is(span, time):only-child,
+[data-select-mode="true"] [data-cell-wrap] {
+  unicode-bidi: plaintext;
 }
 

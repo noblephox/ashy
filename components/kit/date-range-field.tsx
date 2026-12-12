@@ -40,7 +40,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
-import { day as formatDayLabel } from "@/lib/format"
+import { dayRange } from "@/lib/format"
 import { TOUCH_CLEAR, TOUCH_FIELD } from "@/lib/touch-field"
 import { cn } from "@/lib/utils"
 
@@ -62,26 +62,6 @@ const noop = () => () => {}
 function localTodayIso(): string {
   const now = new Date()
   return formatDay(new Date(now.getFullYear(), now.getMonth(), now.getDate()))
-}
-
-/** Smart compact day-first range label ("10–18 Nov 2026", "10 Nov – 05 Dec 2026"). */
-export function formatDateRange(fromIso: string, toIso: string): string {
-  const rawFrom = parseDay(fromIso)
-  const rawTo = parseDay(toIso)
-  if (!rawFrom) return ""
-  if (!rawTo || fromIso === toIso) return formatDayLabel(fromIso)
-  const [from, to, aIso, bIso] =
-    rawFrom <= rawTo
-      ? [rawFrom, rawTo, fromIso, toIso]
-      : [rawTo, rawFrom, toIso, fromIso]
-  if (from.getFullYear() === to.getFullYear()) {
-    if (from.getMonth() === to.getMonth()) {
-      const pad2 = (n: number) => String(n).padStart(2, "0")
-      return `${pad2(from.getDate())}–${formatDayLabel(bIso)}`
-    }
-    return `${formatDayLabel(aIso, bIso)} – ${formatDayLabel(bIso)}`
-  }
-  return `${formatDayLabel(aIso)} – ${formatDayLabel(bIso)}`
 }
 
 /**
@@ -274,7 +254,9 @@ export function DateRangeField({
     return isValidSpan(draft.from, end)
   })()
 
-  const display = formatDateRange(activeValue.from, activeValue.to)
+  const display = activeValue.from
+    ? dayRange(activeValue.from, activeValue.to)
+    : ""
   const hasValue = Boolean(committedRange?.from)
   const cap = dateFieldCap(
     Math.max(2 * longestDayLength() + " – ".length, placeholder.length)

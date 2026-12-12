@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation"
 
-import { useAshy } from "@/components/kit/ashy-context"
+import { useAshy, type CrumbLink } from "@/components/kit/ashy-context"
 import { ShellBreadcrumb, type NavGroup } from "@/components/kit/shell-nav"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 
@@ -11,28 +11,42 @@ import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
  * a record id with its name: `<SetCrumb segment="78" label="Nightly backup" />`.
  * Renders nothing; the name goes away when the page unmounts. Needs a
  * AshyProvider and `AppShell breadcrumb={<AshyBreadcrumb ... />}`.
+ *
+ * `parents`: the levels a nested page sits under that its path skips, drawn
+ * before it, so the breadcrumb agrees with the page's back link:
+ *
+ *   <SetCrumb segment={stream.id} label={stream.name}
+ *     parents={[{ href: `/reports/groups/${g.id}`, label: g.name }]} />
  */
 export function SetCrumb({
   segment,
   label,
+  parents,
 }: {
   segment: string
   label: string
+  parents?: readonly CrumbLink[]
 }) {
   const { setCrumb } = useAshy()
+  // One string, so a new array literal each render doesn't re-run the effect.
+  const parentsKey = parents?.length ? JSON.stringify(parents) : ""
   // Before paint: on client navigation the raw segment (an id) never shows
   // for a frame before its name. Keep the label across detail <-> edit
   // transitions while the URL still contains `segment` (AshyProvider prunes
   // stale segments as soon as the pathname moves away).
   useIsomorphicLayoutEffect(() => {
-    setCrumb(segment, label)
+    setCrumb(
+      segment,
+      label,
+      parentsKey ? (JSON.parse(parentsKey) as CrumbLink[]) : undefined
+    )
     return () => {
       const stillInPath =
         typeof window !== "undefined" &&
         window.location.pathname.split("/").filter(Boolean).includes(segment)
       if (!stillInPath) setCrumb(segment, null)
     }
-  }, [segment, label, setCrumb])
+  }, [segment, label, parentsKey, setCrumb])
   return null
 }
 
@@ -66,12 +80,13 @@ export function AshyBreadcrumb({
   labels?: Record<string, string>
   hidden?: readonly string[]
 }) {
-  const { crumbs } = useAshy()
+  const { crumbs, parents } = useAshy()
   return (
     <ShellBreadcrumb
       groups={groups}
       home={home}
       labels={{ ...labels, ...crumbs }}
+      parents={parents}
       hidden={hidden}
     />
   )

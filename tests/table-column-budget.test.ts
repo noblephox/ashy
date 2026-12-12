@@ -8,6 +8,7 @@ import {
   type Columns,
 } from "@/components/kit/data-table"
 import {
+  MAX_FIT_PX,
   SELECT_COLUMN_WIDTH,
   buildColumnWidthCss,
   buildTableBudgetCss,
@@ -483,6 +484,16 @@ describe("columns as wide as what they hold", () => {
     // Nothing is cut any more; what is left is split evenly.
     expect(at(936).get("name")).toBeCloseTo(270, 0)
     expect(at(936).get("owner")).toBe(140)
+  })
+
+  it("cuts one long owner at MAX_FIT_PX so the name keeps its room", () => {
+    // One 50-char owner measured 384px: it took the room the name needed.
+    const outlier = COLUMNS.map((col) =>
+      col.id === "owner" ? { ...col, cellPx: 384 } : col
+    )
+    const at = widthsAt(outlier, 1000)
+    expect(at.get("owner")).toBe(MAX_FIT_PX)
+    expect(at.get("name")).toBeGreaterThanOrEqual(220)
   })
 
   it("lets what the cells hold change widths, never which columns show", () => {

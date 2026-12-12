@@ -190,8 +190,11 @@ export function Pager({
 
       const target = event.target instanceof HTMLElement ? event.target : null
       if (target) {
+        // The page's arrows are a fallback: they act only when nothing
+        // focused uses arrows itself (text fields, and every composite
+        // widget, toolbars included: QueryFilters moves between its chips).
         const blockedEditableOrWidget = target.closest(
-          "input, textarea, select, [contenteditable='true'], [role='textbox'], [role='searchbox'], [role='spinbutton'], [role='combobox'][aria-expanded='true'], [role='slider'], [role='radiogroup'], [role='tablist'], [role='menubar'], [role='grid'], [role='tree'], [data-slot='table-container'][tabindex='0'], [data-slot='virtual-table-scroll'], [data-slot='virtual-table-mobile-scroll']"
+          "input, textarea, select, [contenteditable='true'], [aria-activedescendant], [role='textbox'], [role='searchbox'], [role='spinbutton'], [role='combobox'][aria-expanded='true'], [role='slider'], [role='scrollbar'], [role='radiogroup'], [role='radio'], [role='tablist'], [role='tab'], [role='toolbar'], [role='menu'], [role='menubar'], [role='menuitem'], [role='menuitemcheckbox'], [role='menuitemradio'], [role='listbox'], [role='option'], [role='grid'], [role='treegrid'], [role='tree'], [role='treeitem'], [data-slot='table-container'][tabindex='0'], [data-slot='virtual-table-scroll'], [data-slot='virtual-table-mobile-scroll']"
         )
         if (target.isContentEditable || blockedEditableOrWidget) return
         const popupAncestor = target.closest(

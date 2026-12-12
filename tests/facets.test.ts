@@ -11,13 +11,12 @@ const ROWS = [
 const run = (
   status: string[] = [],
   kind: string[] = [],
-  tags: string[] = [],
-  match: "any" | "all" = "any"
+  tags: string[] = []
 ) => {
   const out = facet(ROWS, {
     status: { picked: status, of: (r) => r.status },
     kind: { picked: kind, of: (r) => r.kind },
-    tags: { picked: tags, of: (r) => r.tags, match },
+    tags: { picked: tags, of: (r) => r.tags },
   })
   return { ids: out.rows.map((r) => r.id), counts: out.counts }
 }
@@ -40,23 +39,23 @@ describe("facet", () => {
     expect(counts.tags).toEqual({ canary: 2, audited: 2, nightly: 1 })
   })
 
-  it("all: rows with every pick; counts are within what is picked", () => {
-    const { ids, counts } = run([], [], ["canary", "audited"], "all")
-    expect(ids).toEqual([1])
-    expect(counts.tags).toEqual({ canary: 1, audited: 1 })
-    // The other filters count within it too.
-    expect(counts.status).toEqual({ failed: 1 })
+  it("several picks over several values: any of them (OR)", () => {
+    const { ids, counts } = run([], [], ["canary", "nightly"])
+    expect(ids).toEqual([1, 2, 3])
+    // The tags' own picks do not count against them; the others do.
+    expect(counts.tags).toEqual({ canary: 2, audited: 2, nightly: 1 })
+    expect(counts.status).toEqual({ failed: 2, paused: 1 })
   })
 
   it("every count is the number of rows picking that option alone gives", () => {
-    const base = run(["failed", "paused"], ["sync"], ["audited"], "all")
+    const base = run(["failed", "paused"], ["sync"], ["audited"])
     for (const kind of ["sync", "billing"])
       expect(base.counts.kind[kind] ?? 0).toBe(
-        run(["failed", "paused"], [kind], ["audited"], "all").ids.length
+        run(["failed", "paused"], [kind], ["audited"]).ids.length
       )
     for (const tag of ["canary", "nightly"])
       expect(base.counts.tags[tag] ?? 0).toBe(
-        run(["failed", "paused"], ["sync"], ["audited", tag], "all").ids.length
+        run(["failed", "paused"], ["sync"], [tag]).ids.length
       )
   })
 

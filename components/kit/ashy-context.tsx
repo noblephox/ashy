@@ -10,10 +10,20 @@ import {
 } from "react"
 import { usePathname } from "next/navigation"
 
+/** A breadcrumb ancestor a page adds that its path doesn't hold. */
+export type CrumbLink = { href: string; label: string }
+
 type CrumbContextValue = {
   /** Breadcrumb names for path segments, set by pages (SetCrumb). */
   crumbs: Record<string, string>
-  setCrumb: (segment: string, label: string | null) => void
+  /** Ancestors drawn before a segment (SetCrumb `parents`): the levels a
+   *  nested page sits under that its path skips. */
+  parents: Record<string, readonly CrumbLink[]>
+  setCrumb: (
+    segment: string,
+    label: string | null,
+    parents?: readonly CrumbLink[]
+  ) => void
 }
 
 type AshyContextValue = CrumbContextValue & {
@@ -32,6 +42,7 @@ type AshyContextValue = CrumbContextValue & {
 const NowContext = createContext<string | null>(null)
 const CrumbContext = createContext<CrumbContextValue>({
   crumbs: {},
+  parents: {},
   setCrumb: () => {},
 })
 
@@ -50,6 +61,9 @@ export function AshyProvider({
 }) {
   const pathname = usePathname() ?? ""
   const [crumbs, setCrumbs] = useState<Record<string, string>>({})
+  const [parents, setParents] = useState<Record<string, readonly CrumbLink[]>>(
+    {}
+  )
   const [seenPathname, setSeenPathname] = useState(pathname)
   if (seenPathname !== pathname) {
     setSeenPathname(pathname)
@@ -60,25 +74,46 @@ export function AshyProvider({
       if (kept.length !== entries.length) {
         setCrumbs(Object.fromEntries(kept))
       }
+      const parentEntries = Object.entries(parents)
+      const keptParents = parentEntries.filter(([segment]) =>
+        segments.has(segment)
+      )
+      if (keptParents.length !== parentEntries.length) {
+        setParents(Object.fromEntries(keptParents))
+      }
     }
   }
   // Stable, so a page's SetCrumb effect runs once per label, not per change.
-  const setCrumb = useCallback((segment: string, label: string | null) => {
-    setCrumbs((current) => {
-      if (label === null) {
-        if (!(segment in current)) return current
-        const next = { ...current }
-        delete next[segment]
-        return next
-      }
-      return current[segment] === label
-        ? current
-        : { ...current, [segment]: label }
-    })
-  }, [])
+  const setCrumb = useCallback(
+    (segment: string, label: string | null, links?: readonly CrumbLink[]) => {
+      setCrumbs((current) => {
+        if (label === null) {
+          if (!(segment in current)) return current
+          const next = { ...current }
+          delete next[segment]
+          return next
+        }
+        return current[segment] === label
+          ? current
+          : { ...current, [segment]: label }
+      })
+      setParents((current) => {
+        if (label === null || !links?.length) {
+          if (!(segment in current)) return current
+          const next = { ...current }
+          delete next[segment]
+          return next
+        }
+        return JSON.stringify(current[segment]) === JSON.stringify(links)
+          ? current
+          : { ...current, [segment]: links }
+      })
+    },
+    []
+  )
   const crumbValue = useMemo<CrumbContextValue>(
-    () => ({ crumbs, setCrumb }),
-    [crumbs, setCrumb]
+    () => ({ crumbs, parents, setCrumb }),
+    [crumbs, parents, setCrumb]
   )
   return (
     <NowContext value={now}>
@@ -143,6 +178,9 @@ export function useNow(): string | null {
 
 export function useAshy(): AshyContextValue {
   const now = useContext(NowContext)
-  const { crumbs, setCrumb } = useContext(CrumbContext)
-  return useMemo(() => ({ now, crumbs, setCrumb }), [now, crumbs, setCrumb])
+  const { crumbs, parents, setCrumb } = useContext(CrumbContext)
+  return useMemo(
+    () => ({ now, crumbs, parents, setCrumb }),
+    [now, crumbs, parents, setCrumb]
+  )
 }

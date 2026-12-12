@@ -7,8 +7,9 @@ import { ALL_ROUTES } from "./routes"
  *
  * 1. A table never scrolls on its own. Long data is paged; the page is the
  *    only vertical scroller.
- * 2. A table's filters are a FilterBar: search plus pills. No tabs, toggle
- *    groups, segmented switches or anything else beside it.
+ * 2. A table's filters are a FilterBar (search plus pills) or a QueryFilters
+ *    (a FilterBar of query chips). No tabs, toggle groups, segmented
+ *    switches or anything else beside it.
  * 3. A card's header picks what the card shows (a chart's window or metric)
  *    with pills too, never a switcher.
  */
@@ -54,7 +55,11 @@ for (const route of ALL_ROUTES) {
         for (const control of strip.querySelectorAll(
           "button, input, [role=tab], [role=radio], [role=switch], [role=tablist], [role=radiogroup]"
         )) {
-          if (!control.closest('[data-slot="filter-bar"]')) {
+          if (
+            !control.closest(
+              '[data-slot="filter-bar"], [data-slot="query-filters"]'
+            )
+          ) {
             strays.push(
               `${describe(control)} "${(control.textContent ?? "").trim().slice(0, 30)}"`
             )

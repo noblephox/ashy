@@ -3,6 +3,7 @@
 import { useState } from "react"
 
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
+import { Definition, DefinitionList } from "@/components/kit/definition"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -13,14 +14,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet"
 import { toast } from "@/components/ui/toast"
 
 export function DialogsExample() {
@@ -75,22 +68,29 @@ export function DialogsExample() {
         </DialogContent>
       </Dialog>
 
-      <Sheet>
-        <SheetTrigger render={<Button variant="outline" />}>
-          Open details sheet
-        </SheetTrigger>
-        <SheetContent>
-          <SheetHeader>
-            <SheetTitle>
+      {/* A record is previewed in a centred dialog, never a side sheet:
+          read-only definitions first, its form (if any) under them. */}
+      <Dialog>
+        <DialogTrigger render={<Button variant="outline" />}>
+          Preview record
+        </DialogTrigger>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
               Event <span className="font-mono">40129</span>
-            </SheetTitle>
-            <SheetDescription>
-              Sheets show a record without leaving the list. Use them for
-              read-mostly details. Edits get their own page.
-            </SheetDescription>
-          </SheetHeader>
-        </SheetContent>
-      </Sheet>
+            </DialogTitle>
+            <DialogDescription>
+              Delivered to the billing webhook after one retry.
+            </DialogDescription>
+          </DialogHeader>
+          <DefinitionList columns={3}>
+            <Definition label="Status">Delivered</Definition>
+            <Definition label="Attempts">2</Definition>
+            <Definition label="Owner">billing</Definition>
+          </DefinitionList>
+          <DialogFooter showCloseButton />
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

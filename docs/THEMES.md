@@ -4,6 +4,17 @@
 
 ---
 
+## 0. Looks first, axes underneath
+
+The top bar's switcher opens on named **looks** (`LOOKS` in `lib/themes.ts`): Graphite / Paper (the default: ash, medium, mono, contrast 5), Night / Linen, Slate, High contrast. A look only sets the five axes below; "Customize accent, surface, contrast" opens them, and any other combination shows as "Custom". The first look must equal the defaults (`resolveDefaults(ashyMeta)`, `tests/themes.test.tsx`). `setLook()` and the ⌘K "Look: ..." actions apply one. Accents that read as status colours (copper, moss, coral, garnet; also saffron and marigold, close to Warning in dark) stay out of the looks.
+
+**Everyday comfort (2026-12-12 colour round, `ISSUES.md` FIX-047):**
+- Dark "Graphite": canvas 0.18, card 0.225, popover 0.268 at contrast 5; body text 0.875 (about 12:1 on cards), muted 0.705. Contrast steps run canvas 0.24 to 0.15 in even 0.015 gaps; body text follows them a little, muted text rises at the low steps so it stays 4.5:1 on fills.
+- Light "Paper": canvas and sidebar 0.95 (one tone, the top bar too), card 0.975, popover 0.993; body text 0.235, muted 0.465. The card moves less than the canvas across the contrast steps.
+- `--placeholder` is its own token (lighter than muted). The focus ring is clamped per mode (light at most L 0.56, dark at least 0.64), so it is at least 3:1 on any surface; ash light has a crisp dark ring with a 16% halo. Checkbox and radio edges are at least 3:1.
+- States: a healthy state (Normal, Active, Enabled) is the neutral grey pill; Warning is amber (hue 70 to 80), lighter than Critical, so colour-blind readers tell them apart; solid warn and danger fills are calmer in dark. Meters above their warning level use `bg-warn`.
+- Charts: ash's ink is a neutral (dark grey in light, light grey in dark); other accents use a calmed ink of their hue. Normal is `--chart-grey`; the grey steps are clean neutrals, at least 3:1 on cards. Show the ink and two greys at most, and fold the rest into "Other".
+
 ## 1. Architecture Overview
 
 Theming is split into **five independent axes** on `<html>`:
@@ -58,7 +69,7 @@ app/globals.css   → Tailwind v4 + tw-animate-css + Base UI state variants + @t
 | Tint strengths | `Mist (0.38)`, `Haze (0.68)`, `Deep (1.0)` across 9 hue families | Same 3 tint strengths at 0.4× the light chroma (background `≤ 0.0096 × weight`): in the dark a tint fills the eye for hours, so it stays near the edge of notice |
 | Borders & Inputs | Solid light neutral/tinted borders (`-0.088` border, `-0.122` input) | Translucent luminance borders (`9%` border, `20%` input) |
 | Primary Button | Every accent guarantees `>= 4.5:1` `--primary-foreground` on `--primary` | Luminous accents with dark ink (`>= 4.5:1`) |
-| Accent intensity | `data-intensity`: Soft (accent chroma ×0.6, charts ×0.75), Medium (×0.8, ×0.875), Vivid (×1, default) | Same |
+| Accent intensity | `data-intensity`: Soft (accent chroma ×0.6, charts ×0.75), Medium (×0.8, ×0.875, default), Vivid (×1) | Same |
 | Switch Thumb | `data-checked:bg-primary-foreground` | Same token (`data-checked:bg-primary-foreground`), unchecked thumb uses `bg-foreground` |
 | Status Text (`-fg`) | Darkened (`L=0.44–0.50`) over `10%–13%` tint `-bg` (clears WCAG AA 4.5:1) | Lightened (`L=0.79–0.84`) over `15%–16%` tint `-bg` |
 

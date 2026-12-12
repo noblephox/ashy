@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 
-/** Menus, sheets and the palette: size and focus, measured in the demo. */
+/** Menus, dialogs and the palette: size and focus, measured in the demo. */
 test.skip(({ isMobile }) => isMobile, "desktop layout")
 
 test.beforeEach(async ({ page }) => {
@@ -57,15 +57,36 @@ test("the palette opens at its full height the first time", async ({
   expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(8)
 })
 
-test("a sheet takes the width its screen gives it", async ({ page }) => {
+test("the JSON dialog is wide enough for the code and scrolls it inside", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 600 })
   await page.goto("/demo/policies/pol-eu-payments", {
     waitUntil: "networkidle",
   })
   await page.getByRole("button", { name: /JSON/ }).click()
-  const sheet = page.locator("[data-slot=sheet-content]")
+  const dialog = page.getByRole("dialog", { name: "Effective policy JSON" })
+  await expect(dialog).toBeVisible()
+  // The wide preset, centred.
   await expect
-    .poll(() => sheet.evaluate((el: HTMLElement) => el.offsetWidth))
-    .toBe(512)
+    .poll(() => dialog.evaluate((el: HTMLElement) => el.offsetWidth))
+    .toBe(672)
+  const geometry = () =>
+    dialog.evaluate((el: HTMLElement) => {
+      const code = el.querySelector<HTMLElement>(
+        "[data-slot=code-block-content]"
+      )!
+      return {
+        height: el.getBoundingClientRect().height,
+        dialogScrolls: el.scrollHeight > el.clientHeight + 1,
+        codeScrolls: code.scrollHeight > code.clientHeight + 1,
+      }
+    })
+  await expect.poll(async () => (await geometry()).codeScrolls).toBe(true)
+  const { height, dialogScrolls } = await geometry()
+  // Never taller than the viewport (16px margin each side); only the code scrolls.
+  expect(height).toBeLessThanOrEqual(600 - 32 + 1)
+  expect(dialogScrolls).toBe(false)
 })
 
 test("a limit shows its own unit", async ({ page }) => {
@@ -74,9 +95,9 @@ test("a limit shows its own unit", async ({ page }) => {
   })
   const row = (name: string) =>
     page.locator("tbody tr").filter({ hasText: name })
-  await expect(row("count (msgs)")).toContainText(/\d msgs/)
-  await expect(row("count (msgs)")).not.toContainText(/\d ms(?!gs)/)
-  await expect(row("duration (ms)")).toContainText(/\d ms/)
+  await expect(row("count (msgs)")).toContainText(/\d\smsgs/)
+  await expect(row("count (msgs)")).not.toContainText(/\d\sms(?!gs)/)
+  await expect(row("duration (ms)")).toContainText(/\d\sms/)
 })
 
 test("a notice is a link as a whole, with its tick above it", async ({

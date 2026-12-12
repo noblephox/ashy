@@ -154,7 +154,7 @@ export default function ChartsPage() {
             },
             {
               rule: "Every chart has a text equivalent.",
-              why: "Provide a summary prop or caption that states the takeaway figures for screen readers and quick scanning.",
+              why: "The summary says what the chart is (\"Items by category.\"); the kit adds the figures after it from the chart's data, so the summary never repeats them.",
             },
             {
               rule: "Highlight one series; keep context muted.",

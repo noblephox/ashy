@@ -411,7 +411,6 @@ export function GroupFormScreen({
           <ActionButton
             type="submit"
             busy={saving}
-            busyLabel="Saving..."
             disabled={!form.dirty}
           >
             {initial ? "Save changes" : "Create group"}

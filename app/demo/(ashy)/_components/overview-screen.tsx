@@ -28,6 +28,7 @@ import { Freshness } from "@/components/kit/freshness"
 import { LinkButton } from "@/components/kit/link-button"
 import { Meter, MeterStack } from "@/components/kit/meter"
 import { PageHeader, Section } from "@/components/kit/page-header"
+import { BigNumber } from "@/components/kit/stat"
 import { EmptyState, ErrorState } from "@/components/kit/states"
 import {
   StatusBadge,
@@ -48,7 +49,7 @@ import { KpiCard, KpiCardGrid } from "@/components/widgets/kpi-card"
 import { KpiStrip, KpiStripItem } from "@/components/widgets/kpi-strip"
 import { usePendingPhase } from "@/hooks/use-pending-phase"
 import { describeError } from "@/lib/api"
-import { decimal, formatNumber, plural, withUnit } from "@/lib/format"
+import { compact, decimal, formatNumber, plural, withUnit } from "@/lib/format"
 
 const TELEMETRY_SERIES = [
   {
@@ -176,7 +177,8 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
 
       {error ? (
         <ErrorState
-          title="Could not refresh overview"
+          what="overview"
+          stale
           message={error}
           retrying={loading}
           onRetry={() => void refresh()}
@@ -187,39 +189,55 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
         <KpiCardGrid>
           <KpiCard
             label="Total items"
-            value={formatNumber(data.totals.all)}
-            caption={`${formatNumber(data.totals.active)} active · ${formatNumber(data.totals.paused)} paused`}
+            value={data.totals.all}
+            caption={
+              <>
+                <BigNumber value={data.totals.active} /> active ·{" "}
+                <BigNumber value={data.totals.paused} /> paused
+              </>
+            }
           />
           <KpiCard
             label="Needs attention"
-            value={formatNumber(data.totals.attention)}
-            caption={`${formatNumber(data.totals.failed)} failed · ${formatNumber(data.totals.degraded)} degraded`}
+            value={data.totals.attention}
+            caption={
+              <>
+                <BigNumber value={data.totals.failed} /> failed ·{" "}
+                <BigNumber value={data.totals.degraded} /> degraded
+              </>
+            }
           />
           <KpiCard
             label="Requests / min"
-            value={last ? formatNumber(last.throughput) : "0"}
+            value={last ? last.throughput : 0}
             delta={
               first && last
                 ? change(last.throughput, first.throughput)
                 : undefined
             }
             caption={
-              first
-                ? `from ${formatNumber(first.throughput)} a day ago`
-                : undefined
+              first ? (
+                <>
+                  from <BigNumber value={first.throughput} /> a day ago
+                </>
+              ) : undefined
             }
             trend={throughputTrend}
           />
           <KpiCard
             label="Errors / min"
-            value={last ? formatNumber(last.errors) : "0"}
+            value={last ? last.errors : 0}
             delta={
               first && last
                 ? { ...change(last.errors, first.errors), goodWhen: "down" }
                 : undefined
             }
             caption={
-              first ? `from ${formatNumber(first.errors)} a day ago` : undefined
+              first ? (
+                <>
+                  from <BigNumber value={first.errors} /> a day ago
+                </>
+              ) : undefined
             }
             trend={errorTrend}
           />
@@ -228,12 +246,12 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
         <KpiStrip>
           <KpiStripItem
             label="Active rules"
-            value={`${formatNumber(data.totals.rulesEnabled)} / ${formatNumber(data.totals.rulesTotal)}`}
+            value={`${compact(data.totals.rulesEnabled)} / ${compact(data.totals.rulesTotal)}`}
             period={`${formatNumber(data.totals.rulesMuted)} muted · ${formatNumber(data.totals.rulesDraft)} draft`}
           />
           <KpiStripItem
             label="Unread alerts"
-            value={formatNumber(data.unreadNotifications)}
+            value={data.unreadNotifications}
             period={
               !data.unreadNotifications
                 ? "All read"
@@ -296,9 +314,8 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
           <ChartCard title="Items by category">
             <DonutChart
               totalLabel="Items"
-              summary={`${plural(data.totals.all, "item")} by category: ${data.byCategory
-                .map((entry) => `${entry.label} ${formatNumber(entry.count)}`)
-                .join(", ")}.`}
+              // The figures follow in the chart's own caption.
+              summary="Items by category."
               parts={data.byCategory.map((entry) => ({
                 key: entry.category,
                 label: entry.label,

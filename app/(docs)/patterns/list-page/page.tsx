@@ -138,7 +138,7 @@ export default function ListPagePattern() {
           </>
         }
       >
-        <Source file="app/demo/(ashy)/items/page.tsx" />
+        <Source file="app/demo/(ashy)/items/(list)/page.tsx" />
         <Source file="app/demo/_lib/filters.ts" />
       </DocSection>
 

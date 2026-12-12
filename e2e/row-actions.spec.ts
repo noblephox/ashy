@@ -14,7 +14,10 @@ test.beforeEach(async ({ page }) => {
 test("an execution's page acknowledges it and queues a replay", async ({
   page,
 }) => {
-  await page.goto("/demo/executions?unjudged=1", { waitUntil: "networkidle" })
+  // A run nobody has judged yet (QueryFilters rule in the URL).
+  await page.goto("/demo/executions?filter=unjudged:is:true", {
+    waitUntil: "networkidle",
+  })
   await page.locator("tbody tr a[data-row-link]").first().click()
   await expect(page).toHaveURL(/\/demo\/executions\/.+\/run-/)
 
@@ -36,7 +39,8 @@ test("an alert group's page pauses and activates it", async ({ page }) => {
   })
   const header = page.locator('[data-slot="page-actions"]')
   const toggle = header.getByRole("button", { name: /^(Pause|Activate)$/ })
-  const first = (await toggle.textContent())!.trim()
+  // innerText: the button also holds its hidden "...ing" label.
+  const first = (await toggle.innerText()).trim()
   const second = first === "Pause" ? "Activate" : "Pause"
   await toggle.click()
   await expect(header.getByRole("button", { name: second })).toBeVisible()
@@ -68,6 +72,42 @@ test("right-clicking a rule opens its row menu", async ({ page }) => {
   await page.locator("tbody tr").nth(1).click({ button: "right" })
   await expect(page.getByRole("menu")).toBeVisible()
   await expect(page.getByRole("menuitem").first()).toBeVisible()
+})
+
+test("clicking a rule opens its dialog, kept in the URL across a reload", async ({
+  page,
+}) => {
+  await page.goto("/demo/rules", { waitUntil: "networkidle" })
+  const row = page.locator("tbody tr").nth(1)
+  const name = (await row.locator("td").nth(0).innerText())
+    .split("\n")[0]
+    .trim()
+  // A row that opens something lights up and shows a hand.
+  await row.hover()
+  expect(await row.evaluate((el) => getComputedStyle(el).cursor)).toBe(
+    "pointer"
+  )
+  await row.click({ position: { x: 400, y: 10 } })
+  const dialog = page.getByRole("dialog")
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole("heading")).toContainText(name)
+  // What the rule is, read-only, above the form; no side sheet.
+  await expect(dialog).toContainText("Expression")
+  await expect(dialog).toContainText("Matches (24h)")
+  await expect(dialog).toContainText("Owner")
+  await expect(page.locator("[data-slot=sheet-content]")).toHaveCount(0)
+  await expect(
+    dialog.getByRole("button", { name: /^(Mute|Enable)$/ })
+  ).toBeVisible()
+  await expect(page).toHaveURL(/[?&]inspect=/)
+
+  await page.reload({ waitUntil: "networkidle" })
+  await expect(page.getByRole("dialog").getByRole("heading")).toContainText(
+    name
+  )
+  await page.keyboard.press("Escape")
+  await expect(page.getByRole("dialog")).toHaveCount(0)
+  await expect(page).not.toHaveURL(/inspect=/)
 })
 
 test("a live stream row has nothing but its opener: no menu on right-click", async ({

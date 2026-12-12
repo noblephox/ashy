@@ -1,5 +1,7 @@
 import {
+  BellIcon,
   CalendarClockIcon,
+  CircleOffIcon,
   GitBranchIcon,
   LayersIcon,
   PlayCircleIcon,
@@ -20,10 +22,12 @@ export const GROUP_STATUS_MAP = defineStatuses<GroupStatus>({
   evaluating: { label: "Evaluating", tone: "info", busy: true },
 })
 
+/** A check's mode is a setting, not a state: the same grey pill for all
+ *  three (colour is for what went wrong), told apart by word and icon. */
 export const CHECK_MODE_MAP = defineStatuses<CheckMode>({
-  strict: { label: "Strict", tone: "danger" },
-  warn: { label: "Warn only", tone: "warn" },
-  disabled: { label: "Disabled", tone: "neutral" },
+  strict: { label: "Strict", tone: "neutral", icon: ShieldCheckIcon },
+  warn: { label: "Warn only", tone: "neutral", icon: BellIcon },
+  disabled: { label: "Disabled", tone: "neutral", icon: CircleOffIcon },
 })
 
 export const fleetEntities = defineEntities({

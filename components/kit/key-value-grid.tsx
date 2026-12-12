@@ -44,7 +44,16 @@ export function orderedKeys(values: Values, order: readonly string[] = []) {
   ]
 }
 
-function Value({ label, value }: { label: string; value: unknown }) {
+function Value({
+  label,
+  value,
+  mono,
+}: {
+  label: string
+  value: unknown
+  /** An identifier, code or hash: monospace. Words and numbers stay plain. */
+  mono: boolean
+}) {
   if (isEmpty(value))
     return <span className="text-muted-foreground">{DASH}</span>
   if (Array.isArray(value)) {
@@ -58,7 +67,7 @@ function Value({ label, value }: { label: string; value: unknown }) {
         className="w-full py-0.5"
       >
         {texts.map((text, i) => (
-          <Tag key={`${i}-${text}`} mono>
+          <Tag key={`${i}-${text}`} mono={mono}>
             {text}
           </Tag>
         ))}
@@ -67,12 +76,18 @@ function Value({ label, value }: { label: string; value: unknown }) {
   }
   if (typeof value === "object")
     return (
-      <code translate="no" className="break-all">
+      <code translate="no" className="font-mono text-xs break-all">
         {valueText(value)}
       </code>
     )
   return (
-    <span className="min-w-0 [overflow-wrap:anywhere] tabular-nums">
+    <span
+      translate={mono ? "no" : undefined}
+      className={cn(
+        "min-w-0 [overflow-wrap:anywhere] tabular-nums",
+        mono && "font-mono text-xs"
+      )}
+    >
       {valueText(value)}
     </span>
   )
@@ -81,17 +96,20 @@ function Value({ label, value }: { label: string; value: unknown }) {
 /**
  * Arguments, options or any flat key → value record as a definition grid:
  * the keys in `order` first, then the rest A–Z; lists as tags (two lines,
- * then "+N more"); booleans as Yes/No; numbers through `num`; nested objects as JSON. A "Raw
+ * then "+N more"); booleans as Yes/No; numbers through `num`; nested objects as JSON.
+ * Values are plain text (names, Yes/No and numbers are words); only the keys
+ * in `mono` (identifiers, codes, hashes) and nested JSON are monospace. A "Raw
  * JSON" disclosure when `raw` is given. `compare` marks the keys whose value
  * differs from it (before → after diffs in a history).
  *
  *   <KeyValueGrid values={job.args} order={["mode", "limit"]}
- *     labels={{ dry_run: "Dry run" }} raw={job.args_raw} />
+ *     labels={{ dry_run: "Dry run" }} mono={["job_id"]} raw={job.args_raw} />
  */
 export function KeyValueGrid({
   values,
   order,
   labels = {},
+  mono = [],
   raw,
   compare,
   inline = false,
@@ -103,6 +121,8 @@ export function KeyValueGrid({
   order?: readonly string[]
   /** Display names; a key without one shows as is. */
   labels?: Record<string, string>
+  /** Keys whose values are identifiers, codes or hashes: set in mono. */
+  mono?: readonly string[]
   raw?: Values | null
   compare?: Values | null
   /** One line, "mode full · limit 500 · ...", for headers and table cells. */
@@ -151,15 +171,19 @@ export function KeyValueGrid({
             >
               {labelOf(key)}
             </dt>
-            {/* One value style: mono xs, centred on the label's 20px line
-                whether text or tags. */}
+            {/* One value style: plain text on the label's 20px line,
+                whether text or tags; mono only for `mono` keys and JSON. */}
             <dd
               className={cn(
-                "flex min-h-5 min-w-0 items-start pt-px font-mono text-xs leading-5",
+                "flex min-h-5 min-w-0 items-start text-sm leading-5",
                 changed(key) && "rounded-sm bg-info-bg px-1"
               )}
             >
-              <Value label={labelOf(key)} value={values[key]} />
+              <Value
+                label={labelOf(key)}
+                value={values[key]}
+                mono={mono.includes(key)}
+              />
             </dd>
           </div>
         ))}

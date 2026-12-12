@@ -1,10 +1,14 @@
 import { beforeEach, describe, expect, it } from "vitest"
 
+import { listExecutions, bulkMarkExecutions } from "@/app/demo/_lib/fleet-store"
+
 import {
   bulkActionItems,
   createItem,
   createRule,
+  DEMO_NOW,
   deleteRule,
+  demoNow,
   getItem,
   getOverview,
   getSettings,
@@ -42,7 +46,11 @@ describe("generic workspace demo store", () => {
   })
 
   it("validates create/update and rejects duplicate or malformed slugs", () => {
-    const invalid = createItem({ name: "Bad Name!", category: "sync", owner: "Elena Vance" })
+    const invalid = createItem({
+      name: "Bad Name!",
+      category: "sync",
+      owner: "Elena Vance",
+    })
     expect(invalid.ok).toBe(false)
 
     const created = createItem({
@@ -61,7 +69,9 @@ describe("generic workspace demo store", () => {
     })
     expect(dup.ok).toBe(false)
 
-    const updated = updateItem(created.item.id, { description: "Updated summary" })
+    const updated = updateItem(created.item.id, {
+      description: "Updated summary",
+    })
     expect(updated.ok).toBe(true)
     expect(getItem(created.item.id)?.description).toBe("Updated summary")
   })
@@ -96,10 +106,16 @@ describe("generic workspace demo store", () => {
   })
 
   it("validates settings and marks notifications read", () => {
-    const bad = updateSettings({ refreshIntervalSec: 1, alertWebhook: "ftp://bad" })
+    const bad = updateSettings({
+      refreshIntervalSec: 1,
+      alertWebhook: "ftp://bad",
+    })
     expect(bad.ok).toBe(false)
 
-    const good = updateSettings({ workspaceName: "Acme Ops", retentionDays: 60 })
+    const good = updateSettings({
+      workspaceName: "Acme Ops",
+      retentionDays: 60,
+    })
     expect(good.ok).toBe(true)
     expect(getSettings().workspaceName).toBe("Acme Ops")
 
@@ -107,20 +123,43 @@ describe("generic workspace demo store", () => {
     expect(afterRead.every((n) => n.read)).toBe(true)
   })
 
-  it("a filter's count is what picking it gives (tags: any, or all)", () => {
+  it("a filter's count is what picking it gives", () => {
     const base = { status: "failed,paused" }
     const { facets } = listItems(base)
     for (const [category, count] of Object.entries(facets.category))
       expect(listItems({ ...base, category }).total).toBe(count)
-    const one = listItems({ tags: "canary", tagsMatch: "all" })
+    const one = listItems({ tags: "canary" })
     for (const [tag, count] of Object.entries(one.facets.tags))
-      expect(
-        listItems({ tags: `canary,${tag}`, tagsMatch: "all" }).total
-      ).toBe(count)
+      expect(listItems({ tags: tag }).total).toBe(count)
+    // Tags are OR: two picks give at least as many as either.
     expect(
       listItems({ tags: "canary,rate-limited" }).total
-    ).toBeGreaterThan(
-      listItems({ tags: "canary,rate-limited", tagsMatch: "all" }).total
+    ).toBeGreaterThanOrEqual(listItems({ tags: "canary" }).total)
+  })
+
+  it("executions: query rules filter on the server, counts leave out their own field", () => {
+    const all = listExecutions({ pageSize: 200 })
+    const rules = "level:any_of:critical|warn;records:gt:20000"
+    const res = listExecutions({ filter: rules, pageSize: 200 })
+    expect(res.total).toBeGreaterThan(0)
+    expect(res.total).toBeLessThan(all.total)
+    for (const ex of res.items) {
+      expect(["critical", "warn"]).toContain(ex.level)
+      expect(ex.records).toBeGreaterThan(20000)
+    }
+    // A level's count is what picking it alone (with the other rules) gives.
+    for (const [level, count] of Object.entries(res.facets.level))
+      expect(
+        listExecutions({ filter: `level:is:${level};records:gt:20000` }).total
+      ).toBe(count)
+    // "is empty" and "is not" on fields a row has several of.
+    const quiet = listExecutions({ filter: "check:empty", pageSize: 200 })
+    expect(quiet.items.every((ex) => ex.firedChecks.length === 0)).toBe(true)
+    const notOk = listExecutions({ filter: "level:is_not:ok", pageSize: 200 })
+    expect(notOk.items.some((ex) => ex.level === "ok")).toBe(false)
+    // Old links: unknown params are not even read; a bad rule is dropped.
+    expect(listExecutions({ filter: "nope:is:x;level:bogus:1" }).total).toBe(
+      all.total
     )
   })
 
@@ -154,5 +193,23 @@ describe("generic workspace demo store", () => {
         (e) => e.severity === "danger" || e.severity === "warn"
       )
     ).toBe(true)
+  })
+  it("writes stamp the demo clock, so a fresh change reads 'just now'", () => {
+    const at = Date.parse(demoNow())
+    // The demo clock runs from DEMO_NOW, never from the real date.
+    expect(at).toBeGreaterThanOrEqual(Date.parse(DEMO_NOW))
+    expect(at - Date.parse(DEMO_NOW)).toBeLessThan(86_400_000)
+    const id = listItems({ pageSize: 1 }).items[0]!.id
+    const paused = transitionItem(id, "pause")
+    expect(paused.ok).toBe(true)
+    if (!paused.ok) return
+    const stamped = Date.parse(paused.item.updatedAt)
+    expect(Math.abs(stamped - Date.parse(demoNow()))).toBeLessThan(5_000)
+    const key = listExecutions({}).items[0]!.key
+    bulkMarkExecutions([key], "replay", "Test")
+    const fired = listExecutions({}).items.find((e) => e.key === key)!
+    expect(
+      Math.abs(Date.parse(fired.firedAt) - Date.parse(demoNow()))
+    ).toBeLessThan(5_000)
   })
 })

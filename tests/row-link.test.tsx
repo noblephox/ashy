@@ -105,6 +105,10 @@ describe("rows that open (docs/DESIGN_GUIDELINES.md › Rows that open)", () => 
   it("a table row is not a hover target unless it opens something", () => {
     const table = readFileSync("components/ui/table.tsx", "utf8")
     const row = table.slice(table.indexOf("function TableRow"))
-    expect(row.slice(0, row.indexOf("}\n"))).not.toMatch(/\bhover:bg-/)
+    // Only the current row (`activeRowId`, a row that opens a drawer) lights up.
+    const plain = row
+      .slice(0, row.indexOf("}\n"))
+      .replaceAll("data-[active=true]:hover:bg-", "")
+    expect(plain).not.toMatch(/\bhover:bg-/)
   })
 })

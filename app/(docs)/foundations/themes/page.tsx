@@ -43,12 +43,12 @@ export default function ThemesPage() {
   return (
     <DocPage
       title="Themes"
-      lead="12 curated OKLCH accents paired with 28 surface bases at 7 contrast steps, built from one unified lightness ladder, orthogonal Light/Dark mode, and zero-FOUC SSR cookies."
+      lead="Four named looks up front, each a tested preset of 12 curated OKLCH accents, 3 intensities, 28 surface bases and 7 contrast steps, built from one unified lightness ladder, orthogonal Light/Dark mode, and zero-FOUC SSR cookies."
     >
       <DocSection
         id="switcher"
         title="Live switcher"
-        description="Color mode (Light / Dark / System via next-themes) and 12 distinct themes (data-theme on <html>) switch independently from the top bar or the command palette (⌘K)."
+        description="The top-bar switcher opens on Light / Dark / Device and four named looks; Customize opens the free accent, intensity, surface and contrast controls. Looks, modes and accents are also in the command palette (⌘K)."
       >
         <Example file="components/examples/theme-switcher.tsx">
           <ThemeSwitcherExample />
@@ -73,6 +73,10 @@ export default function ThemesPage() {
             {
               rule: "Zero-FOUC SSR via cookies",
               why: "app/layout.tsx reads the ashy_theme, ashy_base, ashy_intensity and ashy_contrast cookies on the server and stamps data-theme, data-base, data-intensity and data-contrast onto <html> before first paint — every base shares one unified OKLCH lightness ladder.",
+            },
+            {
+              rule: "Named looks are presets, not a fifth axis",
+              why: "A look (lib/themes.ts LOOKS) sets accent, intensity, surface and contrast at once through setLook(); it has a light and a dark name and follows the mode. The first look must equal the shell defaults (lib/ashy-meta.ts default*, Medium intensity). Any other combination reads Custom. A project changes its looks in that one list; keep status-like accents (copper, moss, coral, garnet, saffron, marigold) out of it.",
             },
             {
               rule: "Orthogonal mode, accent, and base",

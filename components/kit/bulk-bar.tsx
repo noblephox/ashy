@@ -20,8 +20,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Spinner } from "@/components/ui/spinner"
+import { toast } from "@/components/ui/toast"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { useMinimumBusy } from "@/hooks/use-pending-phase"
+import { describeError } from "@/lib/api"
 import { num } from "@/lib/format"
 import { MIN_ACTION_MS, withMinDuration } from "@/lib/min-duration"
 import { offPageCount } from "@/lib/selection"
@@ -261,6 +263,38 @@ export function BulkBar({
     return () => observer.disconnect()
   }, [isInline, rendered, inBand, selected, off, hasTrailing])
 
+  // No Tab stop hides under the floating bar: whatever takes focus behind
+  // it (the pager, the last rows) scrolls clear of it, 8px above.
+  useEffect(() => {
+    if (isInline || !open) return
+    let frame = 0
+    const onFocusIn = (event: FocusEvent) => {
+      const target = event.target
+      if (!(target instanceof HTMLElement)) return
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        const bar = barRef.current
+        if (!bar || bar.contains(target) || !target.isConnected) return
+        const b = bar.getBoundingClientRect()
+        const r = target.getBoundingClientRect()
+        const over = r.bottom - (b.top - 8)
+        if (
+          over <= 0 ||
+          r.top >= b.bottom ||
+          r.right <= b.left ||
+          r.left >= b.right
+        )
+          return
+        scrollerOf(target)?.scrollBy({ top: over })
+      })
+    }
+    document.addEventListener("focusin", onFocusIn)
+    return () => {
+      cancelAnimationFrame(frame)
+      document.removeEventListener("focusin", onFocusIn)
+    }
+  }, [isInline, open])
+
   // The bar closes with its buttons: if focus was in it, hand it to the
   // table instead of dropping it to <body>.
   useEffect(() => {
@@ -485,18 +519,34 @@ export function BulkBar({
 /**
  * One bulk action at a time, guarded inside the action (not only on the
  * button), so a ⌘K command or a double click can't send it twice.
- * `run` rethrows, so a ConfirmDialog's `onConfirm` keeps its error.
+ *
+ * A failure must say so. Give `failed` ("Could not pause 3 items": always
+ * "Could not <verb> <what>") and a failure is one error toast with that
+ * title and the reason; the selection stays, so the operator can retry.
+ * Without it `run` rethrows, for a ConfirmDialog's `onConfirm`, which shows
+ * the error inside the dialog.
  */
 export function useBulkRunner() {
   const running = useRef<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const run = useCallback(
-    async (name: string, action: () => Promise<unknown> | unknown) => {
+    async (
+      name: string,
+      action: () => Promise<unknown> | unknown,
+      options?: { failed?: string }
+    ) => {
       if (running.current) return
       running.current = name
       setBusy(name)
       try {
         await withMinDuration(() => action(), MIN_ACTION_MS)
+      } catch (err) {
+        if (!options?.failed) throw err
+        toast.add({
+          title: options.failed,
+          description: describeError(err),
+          type: "error",
+        })
       } finally {
         running.current = null
         setBusy(null)
@@ -552,6 +602,19 @@ export function BulkButton({
       {children}
     </Button>
   )
+}
+
+/** The nearest ancestor of `el` that scrolls vertically (else the page). */
+function scrollerOf(el: HTMLElement): Element | null {
+  for (let node = el.parentElement; node; node = node.parentElement) {
+    const { overflowY } = getComputedStyle(node)
+    if (
+      (overflowY === "auto" || overflowY === "scroll") &&
+      node.scrollHeight > node.clientHeight
+    )
+      return node
+  }
+  return document.scrollingElement
 }
 
 /**

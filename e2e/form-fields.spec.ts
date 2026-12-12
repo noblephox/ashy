@@ -103,7 +103,8 @@ for (const route of [
         }
       })
     }
-    for (const width of [1440, 1280]) {
+    // Two columns from 52rem of form: a 1024px landscape tablet too.
+    for (const width of [1440, 1280, 1024]) {
       const { grid, columns, clipped } = await layout(width)
       const [left, right] = columns
       expect(right[0].y).toBe(left[0].y)
@@ -115,7 +116,7 @@ for (const route of [
         })
       expect(clipped).toEqual([])
     }
-    for (const width of [1024, 768, 390]) {
+    for (const width of [768, 390]) {
       const { grid, columns, clipped } = await layout(width)
       const cards = columns.flat()
       cards.forEach((card, i) => {

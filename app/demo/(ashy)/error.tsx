@@ -33,7 +33,6 @@ export default function DemoError({
             size="sm"
             icon={<RefreshCwIcon />}
             busy={showRetrying}
-            busyLabel="Retrying..."
             minBusyMs={MIN_ACTION_MS}
             onAction={() => {
               startTransition(() => {

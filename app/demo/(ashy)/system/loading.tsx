@@ -1,3 +1,5 @@
+import { skeletonRows } from "@/app/demo/(ashy)/_components/skeleton-rows"
+import { SYSTEM_EVENTS_TABLE_KEY } from "@/app/demo/_lib/fleet-entities"
 import { CardGrid, CardStack } from "@/components/kit/layout"
 import {
   BLANK_LINE,
@@ -8,7 +10,8 @@ import { StatusText } from "@/components/kit/status-badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ChartCard } from "@/components/widgets/chart-card"
 
-export default function DemoSystemLoading() {
+export default async function DemoSystemLoading() {
+  const rows = await skeletonRows(SYSTEM_EVENTS_TABLE_KEY, 10)
   return (
     <PageSkeleton>
       <CardStack>
@@ -38,7 +41,7 @@ export default function DemoSystemLoading() {
 
       <div className="grid gap-2">
         <Skeleton className="h-8 w-64 pointer-coarse:h-10" />
-        <SkeletonTable rows={10} />
+        <SkeletonTable rows={rows} phoneList={{ lines: 3 }} />
       </div>
     </PageSkeleton>
   )

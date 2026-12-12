@@ -81,6 +81,9 @@ const METADATA_ORDER = [
   "signature",
 ] as const
 
+// Identifiers and codes: the only values set in mono.
+const METADATA_MONO = ["requestId", "region", "signature"] as const
+
 const METADATA_LABELS: Record<string, string> = {
   requestId: "Request ID",
   region: "Region",
@@ -247,6 +250,7 @@ export function ActivityScreen({
         header: "Target",
         priority: 2,
         width: "fit",
+        wrap: "truncate",
         cell: (row) =>
           row.targetKind === "item" ? (
             <demoEntities.Chip to={{ kind: "item", id: row.targetId }}>
@@ -306,7 +310,8 @@ export function ActivityScreen({
 
       {error ? (
         <ErrorState
-          title="Could not load activity"
+          what="activity"
+          stale={data.entries.length > 0}
           message={error}
           retrying={loading}
           onRetry={() => load()}
@@ -531,6 +536,7 @@ export function ActivityScreen({
                 values={inspected.metadata}
                 order={METADATA_ORDER}
                 labels={METADATA_LABELS}
+                mono={METADATA_MONO}
               />
             </div>
           ) : null}

@@ -59,8 +59,6 @@ export function CopyButton({
       variant={variant}
       size={size ?? (text ? "sm" : "icon-sm")}
       onClick={copy}
-      // Phones: a 40px hit area around the 28px button, same look.
-      className="relative max-sm:after:absolute max-sm:after:-inset-1.5"
       aria-label={ariaLabel ?? (text ? undefined : `Copy ${label}`)}
     >
       <span

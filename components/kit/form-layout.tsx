@@ -51,11 +51,11 @@ export function FormGrid({
 }) {
   return (
     <div className={cn("@container/form min-w-0", className)}>
-      {/* 60rem, not 64: a 1280px window keeps two columns with the sidebar
-          open as well as folded, so opening it doesn't rebuild the form. */}
+      {/* 52rem of form: a 1024px tablet in landscape (and any window from
+          about 1024 with the rail) gets two columns, a 768px portrait one. */}
       <div
         data-slot="form-grid"
-        className="grid min-w-0 grid-cols-1 items-start gap-2 @min-[60rem]/form:grid-cols-2"
+        className="grid min-w-0 grid-cols-1 items-start gap-2 @min-[52rem]/form:grid-cols-2"
       >
         <div className="grid min-w-0 grid-cols-1 gap-2">{left}</div>
         {right ? (
@@ -139,15 +139,20 @@ export function FieldRow({
 /**
  * The line under a field: what is wrong, else what it was before the edit
  * (with the way back), else its hint. One takes the other's place, so an edit
- * or a mistake moves nothing below a field that has a hint.
+ * or a mistake moves nothing below a field that has a hint. An edited field
+ * that is also wrong keeps its undo beside the error: that is when it helps.
+ * `id` goes on the message itself (not the undo), for the control's
+ * `aria-describedby`.
  */
 export function FieldNote({
+  id,
   error,
   was,
   onUndo,
   undoLabel,
   hint,
 }: {
+  id?: string
   error?: React.ReactNode
   was?: React.ReactNode
   onUndo?: () => void
@@ -155,15 +160,47 @@ export function FieldNote({
   undoLabel?: string
   hint?: React.ReactNode
 }) {
-  if (error)
-    return (
+  const undo =
+    was && onUndo ? (
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-xs"
+        data-slot="field-undo"
+        aria-label={undoLabel ?? "Undo"}
+        title={undoLabel ?? "Undo"}
+        // Taller than its line, which it must not stretch.
+        className="relative -my-1 shrink-0 after:absolute after:-inset-1.5"
+        onClick={(event) => {
+          // The button goes away with the change: the cursor goes to the field.
+          focusField(
+            event.currentTarget.closest<HTMLElement>("[data-slot=field]")
+          )
+          onUndo()
+        }}
+      >
+        <Undo2Icon aria-hidden />
+      </Button>
+    ) : null
+  if (error) {
+    const message = (
       <FieldError
+        id={id}
         key={typeof error === "string" ? error : "error"}
-        className="animate-in duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"
+        className="min-w-0 animate-in duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"
       >
         {error}
       </FieldError>
     )
+    return undo ? (
+      <div data-slot="field-error-row" className="flex min-w-0 items-start gap-1">
+        {message}
+        {undo}
+      </div>
+    ) : (
+      message
+    )
+  }
   if (was)
     return (
       <div
@@ -172,35 +209,42 @@ export function FieldNote({
         className="flex min-w-0 animate-in items-center gap-1 text-xs leading-normal font-normal text-muted-foreground duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"
       >
         <span
+          id={id}
           className="min-w-0 truncate"
           title={typeof was === "string" ? was : undefined}
         >
           {was}
         </span>
-        {onUndo ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            data-slot="field-undo"
-            aria-label={undoLabel ?? "Undo"}
-            title={undoLabel ?? "Undo"}
-            // Taller than its line, which it must not stretch.
-            className="relative -my-1 after:absolute after:-inset-1.5"
-            onClick={(event) => {
-              // The button goes away with the change: the cursor goes to the field.
-              focusField(
-                event.currentTarget.closest<HTMLElement>("[data-slot=field]")
-              )
-              onUndo()
-            }}
-          >
-            <Undo2Icon aria-hidden />
-          </Button>
-        ) : null}
+        {undo}
       </div>
     )
-  return hint ? <FieldDescription>{hint}</FieldDescription> : null
+  return hint ? <FieldDescription id={id}>{hint}</FieldDescription> : null
+}
+
+/** What a control under a FormField is: the element its id names, or the first focusable one inside it. */
+const CONTROL =
+  "input:not([type=hidden]):not([aria-hidden=true]),textarea,select,[contenteditable=true],[role=switch],[role=combobox],button:not([data-slot=field-undo])"
+
+/**
+ * Points the field's control at its note line (`aria-describedby`), so a
+ * screen reader reads the error, the old value or the hint with the field.
+ * A ref, not an effect: it runs after every render, whatever the control.
+ */
+function describeControl(field: HTMLElement | null, id: string, noteId: string | null) {
+  if (!field) return
+  const named = field.querySelector<HTMLElement>(`[id="${id.replace(/["\\]/g, "\\$&")}"]`)
+  const control =
+    named && named.matches(CONTROL)
+      ? named
+      : ((named ?? field).querySelector<HTMLElement>(CONTROL) ?? named)
+  if (!control) return
+  const own = `${id}-note`
+  const tokens = (control.getAttribute("aria-describedby") ?? "")
+    .split(/\s+/)
+    .filter((t) => t && t !== own)
+  if (noteId) tokens.push(noteId)
+  if (tokens.length) control.setAttribute("aria-describedby", tokens.join(" "))
+  else control.removeAttribute("aria-describedby")
 }
 
 /** What a FormField hands its control. */
@@ -265,10 +309,16 @@ export function FormField<T extends object, K extends keyof T & string>({
       {label}
     </FieldLabel>
   )
+  const noteId = `${id}-note`
+  const wasLine = before === null ? null : (was ?? `Was ${before}`)
+  const hasNote = Boolean(error || wasLine || hint)
+  const describe = (field: HTMLDivElement | null) =>
+    describeControl(field, id, hasNote ? noteId : null)
   const note = (
     <FieldNote
+      id={noteId}
       error={error}
-      was={before === null ? null : (was ?? `Was ${before}`)}
+      was={wasLine}
       onUndo={undo ? () => form.undo(name) : undefined}
       undoLabel={`Undo ${label}`}
       hint={hint}
@@ -283,6 +333,7 @@ export function FormField<T extends object, K extends keyof T & string>({
   })
   return layout === "switch" ? (
     <Field
+      ref={describe}
       data-name={name}
       data-invalid={error ? true : undefined}
       orientation="horizontal"
@@ -296,13 +347,7 @@ export function FormField<T extends object, K extends keyof T & string>({
       {control}
     </Field>
   ) : (
-    <Field
-      data-name={name}
-      data-invalid={error ? true : undefined}
-      // In one wide column a line of text stops where a FieldRow's first
-      // field does, not 900px away.
-      className="@min-[52rem]/form:@max-[60rem]/form:*:data-[slot=input]:max-w-[calc(50%-0.5rem)] @min-[52rem]/form:@max-[60rem]/form:*:data-[slot=select-trigger]:max-w-[calc(50%-0.5rem)] @min-[52rem]/form:@max-[60rem]/form:*:data-[slot=input-group]:max-w-[calc(50%-0.5rem)]"
-    >
+    <Field ref={describe} data-name={name} data-invalid={error ? true : undefined}>
       {labelNode}
       {control}
       <div data-slot="field-note" className="min-h-[1.125rem]">

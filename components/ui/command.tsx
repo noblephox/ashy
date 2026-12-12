@@ -80,7 +80,7 @@ function CommandInput({
         ref={ref}
         data-slot="command-input"
         className={cn(
-          "flex h-11 w-full bg-transparent text-sm outline-hidden placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50",
+          "flex h-11 w-full bg-transparent text-sm outline-hidden placeholder:text-placeholder disabled:cursor-not-allowed disabled:opacity-50",
           className
         )}
         {...props}

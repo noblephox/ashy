@@ -6,7 +6,8 @@
  * - Typed field schema (`text`, `select`, `multiselect`, `number`, `date`, `boolean`)
  * - Complete operator matrix with semantic inverse pairs (`negatesTo`)
  * - Value coercion across operator switches (`multi -> single`, `range -> single`, `* -> none`)
- * - Client-side row evaluator & self-excluding cross-facet option counter
+ * - One filter-and-count pass (`filterRows`): the rows left, and each option's
+ *   self-excluding count. `facet` (lib/facets.ts, FilterBar lists) is built on it.
  * - URI-safe compact URL codec immune to commas/delimiters in option values
  */
 
@@ -339,22 +340,64 @@ function readFieldValue<Row>(
   return (row as Record<string, unknown>)[field.id]
 }
 
-/** Evaluates all active rules against a row (logical AND across rules). */
-export function matchesFilterRules<Row>(
+/** Field kinds whose values are options, and so have counts. */
+const COUNTED_KINDS: ReadonlySet<FilterFieldKind> = new Set([
+  "select",
+  "multiselect",
+  "boolean",
+])
+
+/**
+ * The one filter-and-count pass (used by `QueryFilters`, the mock backend and
+ * `facet` in lib/facets.ts). Rules on different fields narrow together (AND);
+ * an `any_of` rule's picks widen (OR).
+ *
+ * `counts[field][value]`: how many rows would be left with that value, under
+ * every active rule on the OTHER fields (a field never counts against its own
+ * rules, so picking one option never zeroes the others). Counted fields
+ * default to the option kinds (`select`, `multiselect`, `boolean`).
+ */
+export function filterRows<Row>(
+  rows: readonly Row[],
   rules: readonly FilterRule[],
-  row: Row,
-  fields: readonly FilterFieldSchema<Row>[]
-): boolean {
+  fields: readonly FilterFieldSchema<Row>[],
+  counted: readonly FilterFieldSchema<Row>[] = fields.filter((f) =>
+    COUNTED_KINDS.has(f.kind)
+  )
+): { rows: Row[]; counts: Record<string, Record<string, number>> } {
   const fieldMap = new Map(fields.map((f) => [f.id, f]))
-  for (const rule of rules) {
-    if (!isRuleActive(rule)) continue
+  const active = rules.flatMap((rule) => {
     const field = fieldMap.get(rule.field)
-    if (!field) continue
-    if (!matchesFilterRule(rule, readFieldValue(row, field), field.kind)) {
-      return false
+    return field && isRuleActive(rule) ? [{ rule, field }] : []
+  })
+  const counts: Record<string, Record<string, number>> = Object.fromEntries(
+    counted.map((f) => [f.id, {}])
+  )
+  const left: Row[] = []
+  for (const row of rows) {
+    // The one field whose rules turn the row away, or "*" for several.
+    let failed: string | null = null
+    for (const { rule, field } of active) {
+      if (matchesFilterRule(rule, readFieldValue(row, field), field.kind)) {
+        continue
+      }
+      if (failed !== null && failed !== field.id) {
+        failed = "*"
+        break
+      }
+      failed = field.id
+    }
+    if (failed === "*") continue
+    if (failed === null) left.push(row)
+    for (const field of counted) {
+      if (failed !== null && failed !== field.id) continue
+      const count = counts[field.id]
+      for (const v of new Set(toStringList(readFieldValue(row, field)))) {
+        count[v] = (count[v] ?? 0) + 1
+      }
     }
   }
-  return true
+  return { rows: left, counts }
 }
 
 /** Compiles active rules into a reusable predicate for client-side tables. */
@@ -362,42 +405,26 @@ export function compileClientFilter<Row>(
   rules: readonly FilterRule[],
   fields: readonly FilterFieldSchema<Row>[]
 ): (row: Row) => boolean {
-  const active = rules.filter(isRuleActive)
-  if (active.length === 0) return () => true
-  const fieldMap = new Map(fields.map((f) => [f.id, f]))
-  return (row) => {
-    for (const rule of active) {
-      const field = fieldMap.get(rule.field)
-      if (!field) continue
-      if (!matchesFilterRule(rule, readFieldValue(row, field), field.kind)) {
-        return false
-      }
-    }
-    return true
-  }
+  return (row) => filterRows([row], rules, fields, []).rows.length > 0
 }
 
-/**
- * Self-excluding cross-facet option counts: counts matching rows for each
- * option of `targetField` after applying every OTHER active rule.
- */
+/** Evaluates all active rules against a row (logical AND across rules). */
+export function matchesFilterRules<Row>(
+  rules: readonly FilterRule[],
+  row: Row,
+  fields: readonly FilterFieldSchema<Row>[]
+): boolean {
+  return compileClientFilter(rules, fields)(row)
+}
+
+/** `filterRows`' counts for one field. */
 export function computeFieldFacetCounts<Row>(
   rows: readonly Row[],
   rules: readonly FilterRule[],
   targetField: FilterFieldSchema<Row>,
   fields: readonly FilterFieldSchema<Row>[]
 ): Record<string, number> {
-  const otherRules = rules.filter((r) => r.field !== targetField.id)
-  const predicate = compileClientFilter(otherRules, fields)
-  const counts: Record<string, number> = {}
-  for (const row of rows) {
-    if (!predicate(row)) continue
-    const vals = toStringList(readFieldValue(row, targetField))
-    for (const v of vals) {
-      counts[v] = (counts[v] ?? 0) + 1
-    }
-  }
-  return counts
+  return filterRows(rows, rules, fields, [targetField]).counts[targetField.id]
 }
 
 /**

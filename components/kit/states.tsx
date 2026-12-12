@@ -82,7 +82,15 @@ export function EmptyState({
  * retry. Keeps whatever data was already on screen; render it above or
  * below, not instead.
  *
- *   {poll.error ? <ErrorState title="Couldn’t load jobs" message={poll.error} onRetry={poll.reload} /> : null}
+ *   {poll.error ? <ErrorState what="jobs" stale={rows.length > 0} message={poll.error} onRetry={poll.reload} /> : null}
+ *
+ * Two looks, one owner:
+ *   - nothing could load: the full box (title, the reason under it, Retry);
+ *   - `stale` (a refresh failed and the last data is still on screen): a
+ *     one-line 48px strip, "Could not refresh <what>", the reason beside it
+ *     and Retry, so the data it sits over moves as little as possible.
+ * `what` writes the title ("Could not load items" / "Could not refresh
+ * items"); `title` replaces it.
  *
  * Pass `error` instead of `message` for a thrown value (an error boundary, a
  * caught ApiError): describeError (lib/api.ts) turns it into operator copy,
@@ -91,6 +99,8 @@ export function EmptyState({
  */
 export function ErrorState({
   title,
+  what,
+  stale = false,
   message,
   error,
   reference,
@@ -99,7 +109,12 @@ export function ErrorState({
   action,
   className,
 }: {
-  title: string
+  /** What went wrong, in full. Wins over `what`. */
+  title?: string
+  /** What failed to arrive, plural ("items"): the title says "Could not load" or, when `stale`, "Could not refresh" it. */
+  what?: string
+  /** The last data is still on screen: a one-line strip instead of the box. */
+  stale?: boolean
   /** The line to show. Wins over `error`. */
   message?: string
   /** A thrown value, described with describeError when `message` is unset. */
@@ -115,6 +130,8 @@ export function ErrorState({
   className?: string
 }) {
   const text = message ?? describeError(error)
+  const heading =
+    title ?? `Could not ${stale ? "refresh" : "load"} ${what ?? "this page"}`
   const control =
     action ??
     (onRetry ? (
@@ -123,16 +140,48 @@ export function ErrorState({
         size="sm"
         icon={<RefreshCwIcon />}
         busy={retrying}
-        busyLabel="Retrying..."
         minBusyMs={MIN_ACTION_MS}
         onAction={onRetry}
       >
         Retry
       </ActionButton>
     ) : null)
+  if (stale) {
+    return (
+      <div
+        role="alert"
+        data-slot="error-strip"
+        className={cn(
+          "flex min-h-12 items-center gap-2 rounded-xl border border-destructive/25 bg-danger-bg py-1.5 pr-2 pl-3",
+          className
+        )}
+      >
+        <CircleAlertIcon
+          className="size-4 shrink-0 text-danger-fg"
+          aria-hidden
+        />
+        <p className="min-w-0 flex-1 text-sm break-words">
+          <span className="font-medium text-danger-fg">{heading}</span>{" "}
+          <span className="text-foreground/80">{text}</span>
+          {reference ? (
+            <span
+              className="ml-1 font-mono text-xs text-muted-foreground select-all"
+              translate="no"
+            >
+              {reference}
+            </span>
+          ) : null}
+        </p>
+        {control ? (
+          <div className="flex shrink-0 items-center gap-2">{control}</div>
+        ) : null}
+      </div>
+    )
+  }
   return (
     <div
       role="alert"
+      data-slot="error-state"
       className={cn(
         "grid gap-2 rounded-xl border border-destructive/25 bg-danger-bg p-4",
         className
@@ -145,7 +194,7 @@ export function ErrorState({
             aria-hidden
           />
           <div className="grid min-w-0 flex-1 gap-1">
-            <p className="text-sm font-medium text-danger-fg">{title}</p>
+            <p className="text-sm font-medium text-danger-fg">{heading}</p>
             <p className="text-sm break-words text-foreground/80">{text}</p>
             {reference ? (
               <p className="inline-flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
@@ -299,50 +348,109 @@ export function SkeletonFilters() {
   )
 }
 
+/**
+ * How a table draws below `sm` (every table is a phone list there): no
+ * header, a "Sort" row under the filters when it has `sortOptions`, and rows
+ * of `lines` text lines (a 20px title, then 16px lines, 4px apart, 10px
+ * above and below). Without it, the list a table builds from its columns:
+ * two lines, no Sort row.
+ */
+export type SkeletonPhoneList = {
+  /** Text lines in each phone row (default 2). */
+  lines?: number
+  /** The table has a phone Sort select (`sortOptions`; default true). */
+  sort?: boolean
+}
+
 /** A table still loading: its filter row, header, rows and pager. */
 export function SkeletonTable({
   filters = true,
   rows = 6,
   rowHeight = "h-6",
+  phoneList,
+  pager = true,
 }: {
   filters?: boolean
   rows?: number
+  /** The count and pager under the rows; off when every row fits one page. */
+  pager?: boolean
   /** The content height inside each 44px row; two-line rows `h-9`. */
   rowHeight?: string
+  /** The table's phone list shape (`mobileRow`, `sortOptions`); default: the one built from its columns. */
+  phoneList?: SkeletonPhoneList
 }) {
+  const phoneLines = Math.max(1, phoneList?.lines ?? 2)
+  const phoneSort = phoneList ? (phoneList.sort ?? true) : false
   return (
     <div className="grid gap-2">
-      {filters ? <SkeletonFilters /> : null}
+      {filters || phoneSort ? (
+        <div className="grid gap-2">
+          {filters ? <SkeletonFilters /> : null}
+          {phoneSort ? (
+            <div
+              data-slot="skeleton-phone-sort"
+              className="flex items-center gap-2 sm:hidden"
+            >
+              <Skeleton className="h-3 w-7" />
+              <Skeleton className="h-8 w-40 pointer-coarse:h-10" />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
       <div className="overflow-clip surface">
-        <div className="h-9 border-b bg-table-tint" />
+        <div className="h-9 border-b bg-table-tint max-sm:hidden" />
         {Array.from({ length: rows }, (_, index) => (
           <div
             key={index}
             // 44px with its hairline, as a table's row.
-            className="flex min-h-11 items-center border-b px-4 pt-2.5 pb-[9px] last:border-b-0"
+            className="flex min-h-11 items-center border-b px-4 pt-2.5 pb-[9px] last:border-b-0 max-sm:hidden"
           >
             <Skeleton className={cn("w-full", rowHeight)} />
           </div>
         ))}
+        {Array.from({ length: rows }, (_, index) => (
+          <div
+            key={`phone-${index}`}
+            data-slot="skeleton-phone-row"
+            // As the phone list's row: py-2.5, lines 4px apart, a hairline.
+            className="grid gap-1 border-b px-4 py-2.5 last:border-b-0 sm:hidden"
+          >
+            {Array.from({ length: phoneLines }, (_, line) => (
+              <div
+                key={line}
+                className={cn(
+                  "flex items-center",
+                  line === 0 ? "h-5" : "h-4"
+                )}
+              >
+                <Skeleton
+                  className={cn(line === 0 ? "h-3.5 w-1/2" : "h-3 w-4/5")}
+                />
+              </div>
+            ))}
+          </div>
+        ))}
       </div>
-      <div className="min-w-0 @container/foot">
-        <div
-          data-slot="table-foot"
-          className="flex min-h-8 min-w-0 flex-wrap items-center justify-between gap-2 @[520px]/foot:grid @[520px]/foot:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @[520px]/foot:items-center"
-        >
-          <div className="flex min-w-0 items-center @[520px]/foot:col-start-1 @[520px]/foot:justify-self-start">
-            <Skeleton className="h-4 w-24" />
-          </div>
-          <div className="flex shrink-0 items-center gap-1 @[520px]/foot:col-start-2 @[520px]/foot:justify-self-center">
-            <Skeleton className="size-8 rounded-lg pointer-coarse:size-10" />
-            <Skeleton className="h-8 w-24 rounded-lg pointer-coarse:h-10" />
-            <Skeleton className="size-8 rounded-lg pointer-coarse:size-10" />
-          </div>
-          <div className="flex shrink-0 items-center @[520px]/foot:col-start-3 @[520px]/foot:justify-self-end">
-            <Skeleton className="h-8 w-28 rounded-lg pointer-coarse:h-10" />
+      {pager ? (
+        <div className="min-w-0 @container/foot">
+          <div
+            data-slot="table-foot"
+            className="flex min-h-8 min-w-0 flex-wrap items-center justify-between gap-2 @[520px]/foot:grid @[520px]/foot:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @[520px]/foot:items-center"
+          >
+            <div className="flex min-w-0 items-center @[520px]/foot:col-start-1 @[520px]/foot:justify-self-start">
+              <Skeleton className="h-4 w-24" />
+            </div>
+            <div className="flex shrink-0 items-center gap-1 @[520px]/foot:col-start-2 @[520px]/foot:justify-self-center">
+              <Skeleton className="size-8 rounded-lg pointer-coarse:size-10" />
+              <Skeleton className="h-8 w-24 rounded-lg pointer-coarse:h-10" />
+              <Skeleton className="size-8 rounded-lg pointer-coarse:size-10" />
+            </div>
+            <div className="flex shrink-0 items-center @[520px]/foot:col-start-3 @[520px]/foot:justify-self-end">
+              <Skeleton className="h-8 w-28 rounded-lg pointer-coarse:h-10" />
+            </div>
           </div>
         </div>
-      </div>
+      ) : null}
     </div>
   )
 }
@@ -368,6 +476,7 @@ export function PageSkeleton({
   stats = false,
   rows = 6,
   rowHeight = "h-6",
+  phoneList,
   variant = "list",
   delay = 150,
   children,
@@ -387,8 +496,15 @@ export function PageSkeleton({
   rows?: number
   /** The content height inside each 44px row; two-line rows `h-9`. */
   rowHeight?: string
-  /** list: a table. detail: a facts strip plus a card. form: two-column FormGrid of form cards. */
-  variant?: "list" | "detail" | "form"
+  /** The list's `mobileRow` shape below `sm` (SkeletonTable `phoneList`). */
+  phoneList?: SkeletonPhoneList
+  /**
+   * list: a table. detail: a facts strip plus a card. form: two-column
+   * FormGrid of form cards. title: the title block only, for a route
+   * group's loading.tsx, which stands in for every child route that has
+   * none of its own and must not look like any one of them.
+   */
+  variant?: "list" | "detail" | "form" | "title"
   /**
    * CSS reveal delay in ms before fading in (default 150ms so warm/fast
    * navigations under 150ms never flash a skeleton frame). Pass `0` for
@@ -434,11 +550,12 @@ export function PageSkeleton({
         ) : (
           children
         )
-      ) : variant === "list" ? (
+      ) : variant === "title" ? null : variant === "list" ? (
         <SkeletonTable
           filters={showFilters}
           rows={rows}
           rowHeight={rowHeight}
+          phoneList={phoneList}
         />
       ) : variant === "detail" ? (
         <CardStack>

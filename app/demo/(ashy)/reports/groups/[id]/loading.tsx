@@ -23,7 +23,7 @@ export default function DemoReportGroupLoading() {
         <SkeletonCard className="h-32.5" />
       </CardStack>
       <Section title="Member streams">
-        <SkeletonTable filters={false} rows={3} />
+        <SkeletonTable filters={false} rows={3} pager={false} />
       </Section>
     </PageSkeleton>
   )

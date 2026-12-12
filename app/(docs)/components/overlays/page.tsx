@@ -23,7 +23,7 @@ export default function OverlaysPage() {
   return (
     <DocPage
       title="Overlays"
-      lead="Things that float above the page: confirm dialogs, sheets, menus, tooltips and the command palette. Each one is a portal with focus trapped inside and Esc to leave."
+      lead="Things that float above the page: dialogs, menus, tooltips and the command palette. Each one is a portal with focus trapped inside and Esc to leave."
     >
       <DocSection id="when" title="When to use">
         <UseWhen
@@ -33,8 +33,8 @@ export default function OverlaysPage() {
               <code>ConfirmDialog</code>.
             </>,
             <>
-              Reading a record without leaving the list: a right-side{" "}
-              <code>Sheet</code>.
+              Reading a record without leaving the list: a centred{" "}
+              <code>Dialog</code> (never a side sheet).
             </>,
             <>
               A row’s or card’s actions: <code>RowMenu</code> (⋯).
@@ -69,7 +69,7 @@ export default function OverlaysPage() {
 
       <DocSection
         id="dialogs"
-        title="ConfirmDialog and Sheet"
+        title="ConfirmDialog and Dialog"
         description={
           <>
             ConfirmDialog names the thing in the title, says what happens, and
@@ -77,7 +77,9 @@ export default function OverlaysPage() {
             <code>onConfirm</code> resolves; if it throws, the server’s message
             shows inside and the dialog stays. <code>typeToConfirm</code> asks
             for the name before a delete that can’t be undone.{" "}
-            <code>destructive={"{false}"}</code> for a review-and-save.
+            <code>destructive={"{false}"}</code> for a review-and-save. A record
+            is previewed in a centred <code>Dialog</code>: read-only definitions
+            first, its form under them, never a right-side sheet.
           </>
         }
       >

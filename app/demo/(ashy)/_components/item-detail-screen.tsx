@@ -21,6 +21,7 @@ import { SetCrumb } from "@/components/kit/crumbs"
 import { Definition, DefinitionList } from "@/components/kit/definition"
 import { Disclosure } from "@/components/kit/disclosure"
 import { Facts } from "@/components/kit/facts"
+import { BigNumber } from "@/components/kit/stat"
 import { KeyValueGrid } from "@/components/kit/key-value-grid"
 import { CardStack, MainAside } from "@/components/kit/layout"
 import { LinkButton } from "@/components/kit/link-button"
@@ -51,7 +52,7 @@ import { Separator } from "@/components/ui/separator"
 import { toast } from "@/components/ui/toast"
 import { useActionBusy } from "@/hooks/use-pending-phase"
 import { describeError } from "@/lib/api"
-import { DASH, decimal, formatNumber, plural, withUnit } from "@/lib/format"
+import { DASH, decimal, plural, withUnit } from "@/lib/format"
 
 const EVENT_DOT: Record<ItemEvent["kind"], string> = {
   ok: "bg-ok",
@@ -153,7 +154,6 @@ export function ItemDetailScreen({
               variant="outline"
               icon={item.status === "paused" ? <PlayIcon /> : <PauseIcon />}
               busy={action.busy === "pause"}
-              busyLabel={item.status === "paused" ? "Resuming..." : "Pausing..."}
               disabled={action.busy !== null && action.busy !== "pause"}
               onClick={() => void togglePause()}
             >
@@ -182,7 +182,7 @@ export function ItemDetailScreen({
           items={[
             {
               label: "Throughput",
-              value: `${formatNumber(item.throughput)}/min`,
+              value: <BigNumber value={item.throughput} suffix="/min" />,
             },
             {
               label: "p95 latency",
@@ -215,9 +215,7 @@ export function ItemDetailScreen({
                   <Definition label="Owner">
                     <span className="inline-flex items-center gap-2">
                       <Avatar size="sm">
-                        <AvatarFallback>
-                          {initials(item.owner)}
-                        </AvatarFallback>
+                        <AvatarFallback>{initials(item.owner)}</AvatarFallback>
                       </Avatar>
                       <span>{item.owner}</span>
                     </span>
@@ -368,19 +366,15 @@ export function ItemDetailScreen({
                     value={item.policyJson}
                   />
                 </div>
-                <Disclosure summary="Runtime labels & checksums" meta="4 keys">
+                {/* Only facts the page doesn't already show (ID, category
+                    and auto-retry are in the header, Metadata and Runtime). */}
+                <Disclosure summary="Runtime labels & checksums" meta="2 keys">
                   <KeyValueGrid
-                    order={["recordId", "category", "autoRetry", "checksum"]}
-                    labels={{
-                      recordId: "Record ID",
-                      category: "Category",
-                      autoRetry: "Auto-retry",
-                      checksum: "Checksum",
-                    }}
+                    order={["runtime", "checksum"]}
+                    labels={{ runtime: "Runtime", checksum: "Checksum" }}
+                    mono={["runtime", "checksum"]}
                     values={{
-                      recordId: item.id,
-                      category: item.category,
-                      autoRetry: item.autoRetry,
+                      runtime: "worker-3.2 · linux/amd64",
                       checksum: `sha256:9d4f2c8b7a1e305f6a82d1c4e9b703a5f2d8e1c6b4a907d3${item.id.slice(-3)}`,
                     }}
                   />
@@ -388,10 +382,7 @@ export function ItemDetailScreen({
               </CardContent>
             </Card>
 
-            <Section
-              title="Recent activity"
-              note={plural(eventCount, "event")}
-            >
+            <Section title="Recent activity" note={plural(eventCount, "event")}>
               <CappedList<ItemEvent>
                 items={item.events}
                 cap={5}
