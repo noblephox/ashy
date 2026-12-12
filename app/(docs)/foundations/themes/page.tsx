@@ -34,13 +34,16 @@ const CUSTOM_THEME_SNIPPET = `/* 1. Paste a preset from https://ui.shadcn.com/cr
   --chart-1: oklch(0.72 0.15 210);
 }
 
+/* To let the accent follow Soft / Medium / Vivid, rename --primary, --ring and
+   --chart-1..5 to --theme-primary, --theme-ring and --theme-chart-1..5. */
+
 /* 2. Register "ocean" in lib/themes.ts (THEME_IDS + THEMES). */`
 
 export default function ThemesPage() {
   return (
     <DocPage
       title="Themes"
-      lead="12 distinct shadcn v4 OKLCH themes with whisper-thin surface undertones, harmonized chart palettes, orthogonal Light/Dark mode, and zero-FOUC SSR cookies."
+      lead="12 curated OKLCH accents paired with 28 surface bases at 7 contrast steps, built from one unified lightness ladder, orthogonal Light/Dark mode, and zero-FOUC SSR cookies."
     >
       <DocSection
         id="switcher"
@@ -68,16 +71,20 @@ export default function ThemesPage() {
         <Rules
           items={[
             {
-              rule: "Zero-FOUC SSR via cookie",
-              why: "app/layout.tsx reads the ashy_theme cookie on the server and stamps data-theme onto <html> before first paint — subtle shadcn-grade OKLCH undertones (C ≈ 0.002–0.005) add character without recoloring the canvas.",
+              rule: "Zero-FOUC SSR via cookies",
+              why: "app/layout.tsx reads the ashy_theme, ashy_base, ashy_intensity and ashy_contrast cookies on the server and stamps data-theme, data-base, data-intensity and data-contrast onto <html> before first paint — every base shares one unified OKLCH lightness ladder.",
             },
             {
-              rule: "Orthogonal light/dark mode",
-              why: "next-themes owns the .dark class and the D shortcut; useColorTheme() owns data-theme, cookie persistence, cross-tab sync, and browser theme-color.",
+              rule: "Orthogonal mode, accent, and base",
+              why: "next-themes owns the .dark class and the D shortcut; useColorTheme() owns data-theme, data-base, data-intensity, data-contrast, cookie persistence, cross-tab sync, and browser theme-color.",
+            },
+            {
+              rule: "Accent intensity (Soft, Medium, Vivid)",
+              why: "data-intensity scales the chroma of --primary, --ring and --chart-1..5 from each theme's raw --theme-* tokens, keeping lightness and hue, so button ink contrast holds; status tones are never scaled. Persisted in the ashy_intensity cookie.",
             },
             {
               rule: "Contrast-safe semantic tones",
-              why: "Status tones (ok, warn, info, danger) stay semantic across every theme; warm themes like orange shift --warn so warnings never collide with the brand accent.",
+              why: "Status tones (ok, warn, info, danger) stay semantic and identical across every theme, owned exclusively by app/kit.css.",
             },
             {
               rule: "Charts and code follow automatically",

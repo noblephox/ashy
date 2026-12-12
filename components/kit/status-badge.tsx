@@ -23,7 +23,7 @@ export const TONE_CLASS: Record<Tone, string> = {
   warn: "border-warn/30 bg-warn-bg text-warn-fg",
   danger: "border-destructive/25 bg-danger-bg text-danger-fg",
   info: "border-info/25 bg-info-bg text-info-fg",
-  neutral: "border-transparent bg-label text-muted-foreground",
+  neutral: "border-transparent bg-label text-label-fg",
 }
 
 export const TONE_DOT: Record<Tone, string> = {
@@ -31,7 +31,7 @@ export const TONE_DOT: Record<Tone, string> = {
   warn: "bg-warn",
   danger: "bg-destructive",
   info: "bg-info",
-  neutral: "bg-muted-foreground/50",
+  neutral: "bg-muted-foreground/65",
 }
 
 const TONE_ICON: Record<Tone, LucideIcon> = {
@@ -94,10 +94,10 @@ export type BadgeSize = "compact" | "regular"
 
 /** The state's icon on its own, in its colour: what the badge shows, without the pill. */
 const TONE_INK: Record<Tone, string> = {
-  ok: "text-ok",
-  warn: "text-warn",
-  danger: "text-destructive",
-  info: "text-info",
+  ok: "text-ok-fg",
+  warn: "text-warn-fg",
+  danger: "text-danger-fg",
+  info: "text-info-fg",
   neutral: "text-muted-foreground",
 }
 

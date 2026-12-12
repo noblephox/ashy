@@ -28,6 +28,11 @@ const CHART_ANIMATION_EASING =
   "cubic-bezier(0.22, 1, 0.36, 1)" as ChartAnimationEasing
 const CHART_ANIMATION_DURATION = 400
 const CHART_TOOLTIP_DURATION = 120
+// Hover-intent delay on cold entry so sweeping the pointer across a donut or
+// chart never blinks tooltips; moving across adjacent slices within the warm
+// window stays instant.
+const CHART_TOOLTIP_OPEN_DELAY = 160
+const CHART_TOOLTIP_WARM_WINDOW = 260
 
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)"
 // Some environments (older webviews, test DOMs) have no matchMedia.
@@ -101,12 +106,16 @@ function useChart() {
   return context
 }
 
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? React.useLayoutEffect : React.useEffect
+
 function ChartContainer({
   id,
   className,
   children,
   config,
   initialDimension = INITIAL_DIMENSION,
+  ref,
   ...props
 }: React.ComponentProps<"div"> & {
   config: ChartConfig
@@ -120,22 +129,55 @@ function ChartContainer({
   // Only selector-safe characters, so the attribute and ChartStyle agree.
   const chartId = `chart-${id ?? uniqueId}`.replace(/[^A-Za-z0-9_-]/g, "")
   const contextValue = React.useMemo(() => ({ config }), [config])
+  const hostRef = React.useRef<HTMLDivElement | null>(null)
+  const [measured, setMeasured] = React.useState<{
+    width: number
+    height: number
+  } | null>(null)
+  const initialWidth = initialDimension.width
+  const initialHeight = initialDimension.height
+
+  const setRefs = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      hostRef.current = node
+      if (typeof ref === "function") {
+        ref(node)
+      } else if (ref && "current" in ref) {
+        ref.current = node
+      }
+    },
+    [ref]
+  )
+
+  useIsomorphicLayoutEffect(() => {
+    const el = hostRef.current
+    if (!el) return
+    const rect = el.getBoundingClientRect()
+    const next = {
+      width: rect.width > 0 ? Math.round(rect.width) : initialWidth,
+      height: rect.height > 0 ? Math.round(rect.height) : initialHeight,
+    }
+    setMeasured((prev) => (prev !== null ? prev : next))
+  }, [initialWidth, initialHeight])
 
   return (
     <ChartContext.Provider value={contextValue}>
       <div
+        ref={setRefs}
         data-slot="chart"
         data-chart={chartId}
         className={cn(
-          "flex aspect-video min-w-0 justify-center overflow-hidden text-xs [&_.recharts-cartesian-axis-tick-value]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-border/50 [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-layer]:outline-hidden [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-border [&_.recharts-radial-bar-background-sector]:fill-muted [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted [&_.recharts-reference-line_[stroke='#ccc']]:stroke-border [&_.recharts-sector]:outline-hidden [&_.recharts-sector[stroke='#fff']]:stroke-transparent [&_.recharts-surface]:outline-hidden",
+          "flex aspect-video min-w-0 justify-center overflow-visible text-xs [&_.recharts-cartesian-axis-tick-value]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-surface-line [&_.recharts-curve.recharts-tooltip-cursor]:stroke-(--chart-cursor) [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-layer]:outline-hidden [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-border [&_.recharts-radial-bar-background-sector]:fill-muted [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted [&_.recharts-reference-line_[stroke='#ccc']]:stroke-border [&_.recharts-sector]:outline-hidden [&_.recharts-sector[stroke='#fff']]:stroke-transparent [&_.recharts-surface]:outline-hidden",
           className
         )}
         {...props}
       >
         <ChartStyle id={chartId} config={config} />
-        <ResponsiveContainer debounce={50} initialDimension={initialDimension}>
-          {children}
-        </ResponsiveContainer>
+        {measured ? (
+          <ResponsiveContainer debounce={0} initialDimension={measured}>
+            {children}
+          </ResponsiveContainer>
+        ) : null}
       </div>
     </ChartContext.Provider>
   )
@@ -265,7 +307,34 @@ function ChartTooltipContent({
     labelKey,
   ])
 
-  if (!active || !payload?.length) {
+  const isActive = Boolean(active && payload?.length)
+  const [shown, setShown] = React.useState(false)
+  const shownRef = React.useRef(false)
+  const warmUntilRef = React.useRef(0)
+
+  React.useEffect(() => {
+    if (isActive) {
+      if (shownRef.current) return
+      if (Date.now() < warmUntilRef.current) {
+        shownRef.current = true
+        const frame = window.requestAnimationFrame(() => setShown(true))
+        return () => window.cancelAnimationFrame(frame)
+      }
+      const timer = window.setTimeout(() => {
+        shownRef.current = true
+        setShown(true)
+      }, CHART_TOOLTIP_OPEN_DELAY)
+      return () => window.clearTimeout(timer)
+    }
+    if (shownRef.current) {
+      shownRef.current = false
+      warmUntilRef.current = Date.now() + CHART_TOOLTIP_WARM_WINDOW
+      const frame = window.requestAnimationFrame(() => setShown(false))
+      return () => window.cancelAnimationFrame(frame)
+    }
+  }, [isActive])
+
+  if (!isActive || !shown || !payload?.length) {
     return null
   }
 
@@ -274,7 +343,7 @@ function ChartTooltipContent({
   return (
     <div
       className={cn(
-        "grid min-w-32 items-start gap-1.5 rounded-lg border border-border/50 bg-popover px-2.5 py-1.5 text-xs text-popover-foreground shadow-popup",
+        "animate-in fade-in-0 zoom-in-95 grid min-w-32 items-start gap-1.5 rounded-lg border bg-popover px-2.5 py-1.5 text-xs text-popover-foreground shadow-toast duration-120 motion-reduce:animate-none",
         className
       )}
     >
@@ -306,6 +375,8 @@ function ChartTooltipContent({
                         <div
                           className={cn(
                             "shrink-0 rounded-xs border-(--color-border) bg-(--color-bg)",
+                            indicator !== "dashed" &&
+                              "ring-1 ring-inset ring-foreground/12",
                             {
                               "size-2": indicator === "dot",
                               "w-1": indicator === "line",
@@ -397,16 +468,18 @@ function ChartLegendContent({
                 "flex items-center gap-1.5 [&>svg]:h-3 [&>svg]:w-3 [&>svg]:text-muted-foreground"
               )}
             >
-              {itemConfig?.icon && !hideIcon ? (
-                <itemConfig.icon />
-              ) : (
-                <div
-                  className="size-2 shrink-0 rounded-xs"
-                  style={{
-                    backgroundColor: item.color,
-                  }}
-                />
-              )}
+              {!hideIcon ? (
+                itemConfig?.icon ? (
+                  <itemConfig.icon />
+                ) : (
+                  <div
+                    className="size-2 shrink-0 rounded-xs ring-1 ring-inset ring-foreground/12"
+                    style={{
+                      backgroundColor: item.color,
+                    }}
+                  />
+                )
+              ) : null}
               {itemConfig?.label}
             </div>
           )

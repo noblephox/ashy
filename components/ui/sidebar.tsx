@@ -6,6 +6,7 @@ import { useRender } from "@base-ui/react/use-render"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
+import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -78,6 +79,9 @@ function SidebarProvider({
 }) {
   const isMobile = useIsMobile()
   const [openMobile, setOpenMobile] = React.useState(false)
+  if (!isMobile && openMobile) {
+    setOpenMobile(false)
+  }
 
   // This is the internal state of the sidebar.
   // We use openProp and setOpenProp for control from outside the component.
@@ -129,6 +133,43 @@ function SidebarProvider({
   // We add a state so that we can do data-state="expanded" or "collapsed".
   // This makes it easier to style the sidebar with Tailwind classes.
   const state = open ? "expanded" : "collapsed"
+  const wrapperRef = React.useRef<HTMLDivElement>(null)
+  const prevOpenRef = React.useRef(open)
+
+  // Local edit: mark the wrapper during the 200ms desktop rail slide so heavy
+  // table column-budget ResizeObservers defer column mount/unmount until settle.
+  React.useEffect(() => {
+    const changed = prevOpenRef.current !== open
+    prevOpenRef.current = open
+    if (!changed || isMobile) return
+    const wrapper = wrapperRef.current
+    if (!wrapper) return
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return
+
+    wrapper.dataset.sidebarTransitioning = "true"
+    let settled = false
+    const finish = () => {
+      if (settled) return
+      settled = true
+      delete wrapper.dataset.sidebarTransitioning
+      window.dispatchEvent(new Event("ashy:sidebar-settled"))
+    }
+    const gap = wrapper.querySelector<HTMLElement>('[data-slot="sidebar-gap"]')
+    const onEnd = (event: TransitionEvent) => {
+      if (event.target === gap && event.propertyName === "width") {
+        finish()
+      }
+    }
+    gap?.addEventListener("transitionend", onEnd)
+    const timer = window.setTimeout(finish, 230)
+    return () => {
+      gap?.removeEventListener("transitionend", onEnd)
+      window.clearTimeout(timer)
+      if (!settled) {
+        delete wrapper.dataset.sidebarTransitioning
+      }
+    }
+  }, [open, isMobile])
 
   const contextValue = React.useMemo<SidebarContextProps>(
     () => ({
@@ -146,6 +187,7 @@ function SidebarProvider({
   return (
     <SidebarContext.Provider value={contextValue}>
       <div
+        ref={wrapperRef}
         data-slot="sidebar-wrapper"
         style={
           {
@@ -185,13 +227,19 @@ function Sidebar({
     return (
       <div
         data-slot="sidebar"
+        data-sidebar="sidebar"
         className={cn(
           "flex h-full w-(--sidebar-width) flex-col bg-sidebar text-sidebar-foreground",
           className
         )}
         {...props}
       >
-        {children}
+        <div
+          data-slot="sidebar-inner"
+          className="flex size-full flex-col"
+        >
+          {children}
+        </div>
       </div>
     )
   }
@@ -216,7 +264,12 @@ function Sidebar({
             <SheetTitle>Sidebar</SheetTitle>
             <SheetDescription>Displays the mobile sidebar.</SheetDescription>
           </SheetHeader>
-          <div className="flex h-full w-full flex-col">{children}</div>
+          <div
+            data-slot="sidebar-inner"
+            className="flex h-full w-full flex-col"
+          >
+            {children}
+          </div>
         </SheetContent>
       </Sheet>
     )
@@ -355,7 +408,7 @@ function SidebarInput({
     <Input
       data-slot="sidebar-input"
       data-sidebar="input"
-      className={cn("h-8 w-full bg-background shadow-none", className)}
+      className={cn("h-8 w-full bg-card shadow-none dark:bg-input/30", className)}
       {...props}
     />
   )
@@ -366,7 +419,10 @@ function SidebarHeader({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="sidebar-header"
       data-sidebar="header"
-      className={cn("flex flex-col gap-2 p-2", className)}
+      className={cn(
+        "flex flex-col gap-2 border-b border-transparent p-2 transition-[padding,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]",
+        className
+      )}
       {...props}
     />
   )
@@ -377,7 +433,10 @@ function SidebarFooter({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="sidebar-footer"
       data-sidebar="footer"
-      className={cn("flex flex-col gap-2 p-2", className)}
+      className={cn(
+        "flex flex-col gap-2 border-t border-transparent p-2 transition-[padding,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]",
+        className
+      )}
       {...props}
     />
   )
@@ -397,13 +456,70 @@ function SidebarSeparator({
   )
 }
 
-function SidebarContent({ className, ...props }: React.ComponentProps<"div">) {
+function SidebarContent({
+  className,
+  onScroll,
+  ref,
+  ...props
+}: React.ComponentProps<"div">) {
+  const localRef = React.useRef<HTMLDivElement | null>(null)
+
+  const syncScrollEdges = React.useCallback((el: HTMLDivElement | null) => {
+    if (!el) return
+    const canUp = el.scrollTop > 2
+    const canDown = el.scrollHeight - el.scrollTop - el.clientHeight > 2
+    if (canUp) el.dataset.canScrollUp = "true"
+    else delete el.dataset.canScrollUp
+    if (canDown) el.dataset.canScrollDown = "true"
+    else delete el.dataset.canScrollDown
+  }, [])
+
+  const setRefs = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      localRef.current = node
+      if (typeof ref === "function") ref(node)
+      else if (ref) ref.current = node
+    },
+    [ref]
+  )
+
+  useIsomorphicLayoutEffect(() => {
+    const el = localRef.current
+    if (!el) return
+    const update = () => syncScrollEdges(el)
+    update()
+
+    const ro =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(update)
+        : null
+    ro?.observe(el)
+    const mo =
+      typeof MutationObserver !== "undefined"
+        ? new MutationObserver(update)
+        : null
+    mo?.observe(el, { childList: true, subtree: true })
+    el.addEventListener("transitionend", update)
+    window.addEventListener("resize", update)
+    return () => {
+      ro?.disconnect()
+      mo?.disconnect()
+      el.removeEventListener("transitionend", update)
+      window.removeEventListener("resize", update)
+    }
+  }, [syncScrollEdges])
+
   return (
     <div
+      ref={setRefs}
       data-slot="sidebar-content"
       data-sidebar="content"
+      onScroll={(event) => {
+        syncScrollEdges(event.currentTarget)
+        onScroll?.(event)
+      }}
       className={cn(
-        "no-scrollbar flex min-h-0 flex-1 flex-col gap-0 overflow-auto group-data-[collapsible=icon]:overflow-hidden",
+        "no-scrollbar flex min-h-0 flex-1 flex-col gap-0 overflow-x-hidden overflow-y-auto",
         className
       )}
       {...props}
@@ -432,7 +548,7 @@ function SidebarGroupLabel({
     props: mergeProps<"div">(
       {
         className: cn(
-          "flex h-8 shrink-0 items-center overflow-hidden rounded-md px-2 text-xs font-medium whitespace-nowrap text-sidebar-foreground/70 ring-sidebar-ring outline-hidden transition-[height,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:h-0 group-data-[collapsible=icon]:opacity-0 focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",
+          "flex h-8 shrink-0 items-center overflow-hidden rounded-md px-2 text-xs font-medium whitespace-nowrap text-sidebar-foreground/70 ring-sidebar-ring outline-hidden [transition:height_200ms_cubic-bezier(0.22,1,0.36,1),opacity_150ms_cubic-bezier(0.22,1,0.36,1)_75ms] group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:h-0 group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:[transition:height_200ms_cubic-bezier(0.22,1,0.36,1),opacity_75ms_cubic-bezier(0.22,1,0.36,1)_0ms] focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",
           className
         ),
       },
@@ -509,13 +625,13 @@ function SidebarMenuItem({ className, ...props }: React.ComponentProps<"li">) {
 // Hover is half the current page's fill, so pointing at a link never looks
 // like a second current page.
 const sidebarMenuButtonVariants = cva(
-  "peer/menu-button group/menu-button flex w-full items-center gap-2 overflow-hidden rounded-lg p-2 text-left text-sm font-normal whitespace-nowrap text-sidebar-foreground/75 ring-sidebar-ring outline-hidden transition-[width,height,padding,color,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-has-data-[sidebar=menu-badge]/menu-item:pr-8 group-data-[collapsible=icon]:pr-2 group-data-[collapsible=icon]:group-has-data-[sidebar=menu-action]/menu-item:pr-2 group-data-[collapsible=icon]:group-has-data-[sidebar=menu-badge]/menu-item:pr-2 not-data-active:hover:bg-sidebar-accent/50 not-data-active:hover:text-sidebar-foreground/90 focus-visible:ring-2 not-data-active:active:bg-sidebar-accent/75 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-open:hover:bg-sidebar-accent data-open:hover:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:font-medium data-active:text-sidebar-accent-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&>span:not(.sr-only)]:truncate [&>span:not(.sr-only)]:whitespace-nowrap group-data-[collapsible=icon]:[&>span:not(.sr-only)]:text-clip!",
+  "peer/menu-button group/menu-button flex w-full items-center gap-2 overflow-hidden rounded-lg p-2 text-left text-sm font-normal whitespace-nowrap text-sidebar-foreground/75 ring-sidebar-ring outline-hidden transition-[width,height,padding,color,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-has-data-[sidebar=menu-badge]/menu-item:pr-8 group-data-[collapsible=icon]:pr-2 group-data-[collapsible=icon]:group-has-data-[sidebar=menu-action]/menu-item:pr-2 group-data-[collapsible=icon]:group-has-data-[sidebar=menu-badge]/menu-item:pr-2 not-data-active:hover:bg-sidebar-accent/50 not-data-active:hover:text-sidebar-foreground/90 focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-open:hover:bg-sidebar-accent data-open:hover:text-sidebar-accent-foreground data-active:bg-card data-active:font-medium data-active:text-sidebar-accent-foreground data-active:shadow-control data-active:not-focus-visible:ring-1 data-active:not-focus-visible:ring-border/70 dark:data-active:bg-sidebar-accent dark:data-active:shadow-none dark:data-active:not-focus-visible:ring-0 [&_svg]:size-4 [&_svg]:shrink-0 [&>span:not(.sr-only)]:truncate [&>span:not(.sr-only)]:whitespace-nowrap group-data-[collapsible=icon]:[&>span:not(.sr-only)]:text-clip!",
   {
     variants: {
       variant: {
         default: "",
         outline:
-          "bg-background shadow-[0_0_0_1px_var(--sidebar-border)] hover:shadow-[0_0_0_1px_var(--sidebar-accent)]",
+          "bg-card shadow-[0_0_0_1px_var(--sidebar-border)] hover:shadow-[0_0_0_1px_var(--sidebar-accent)]",
       },
       size: {
         default: "h-8 text-sm",
@@ -575,9 +691,7 @@ function SidebarMenuButton({
   return (
     <Tooltip disabled={tooltipDisabled}>
       {comp}
-      {!tooltipDisabled ? (
-        <TooltipContent side="right" align="center" {...tooltipProps} />
-      ) : null}
+      <TooltipContent side="right" align="center" {...tooltipProps} />
     </Tooltip>
   )
 }
@@ -710,7 +824,7 @@ function SidebarMenuSubButton({
     props: mergeProps<"a">(
       {
         className: cn(
-          "flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-lg px-2 font-normal text-sidebar-foreground/75 ring-sidebar-ring outline-hidden group-data-[collapsible=icon]:hidden not-data-active:hover:bg-sidebar-accent/50 not-data-active:hover:text-sidebar-foreground/90 focus-visible:ring-2 not-data-active:active:bg-sidebar-accent/75 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[size=md]:text-sm data-[size=sm]:text-xs data-active:bg-sidebar-accent data-active:font-medium data-active:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-sidebar-accent-foreground",
+          "flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-lg px-2 font-normal text-sidebar-foreground/75 ring-sidebar-ring outline-hidden group-data-[collapsible=icon]:hidden not-data-active:hover:bg-sidebar-accent/50 not-data-active:hover:text-sidebar-foreground/90 focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[size=md]:text-sm data-[size=sm]:text-xs data-active:bg-card data-active:font-medium data-active:text-sidebar-accent-foreground data-active:shadow-control data-active:not-focus-visible:ring-1 data-active:not-focus-visible:ring-border/70 dark:data-active:bg-sidebar-accent dark:data-active:shadow-none dark:data-active:not-focus-visible:ring-0 [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-sidebar-accent-foreground",
           className
         ),
       },

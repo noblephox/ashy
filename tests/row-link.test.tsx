@@ -29,7 +29,6 @@ vi.mock("next/link", () => ({
 
 import { DataTable, type Columns } from "@/components/kit/data-table"
 import { LinkButton } from "@/components/kit/link-button"
-import { Stat } from "@/components/kit/stat"
 
 type Row = { name: string; owner: string }
 const ROWS: Row[] = [
@@ -101,12 +100,6 @@ describe("rows that open (docs/DESIGN_GUIDELINES.md › Rows that open)", () => 
     const table = screen.getByRole("table")
     expect(within(table).queryByRole("link", { name: /^Open / })).toBeNull()
     expect(document.querySelector(".row-host")).toBeNull()
-  })
-
-  it("a stat with href is a whole-cell link", () => {
-    render(<Stat label="Failed today" value="3" href="/items?state=failed" />)
-    const link = screen.getByRole("link", { name: "Open Failed today" })
-    expect(link.getAttribute("href")).toBe("/items?state=failed")
   })
 
   it("a table row is not a hover target unless it opens something", () => {

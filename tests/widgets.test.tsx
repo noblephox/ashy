@@ -84,9 +84,8 @@ describe("widgets", () => {
     expect(screen.getByText("42%")).toBeInTheDocument()
     // One ink: the theme's value colour, then steps of the text colour.
     expect(chartColor(0)).toBe("var(--chart-value)")
-    expect(chartColor(1)).toMatch(
-      /^color-mix\(in oklch, var\(--foreground\) \d+%/
-    )
+    expect(chartColor(1)).toBe("var(--chart-ink-2)")
+    expect(chartColor(4)).toBe("var(--chart-2)")
     expect(chartColor(5)).toBe("var(--chart-value)")
   })
 

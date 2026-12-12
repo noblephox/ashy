@@ -35,7 +35,7 @@ export function ringFigure(text: string) {
 }
 
 /** The ring of a total of 0: the empty track. */
-const EMPTY = [{ key: "none", value: 1, fill: "var(--muted)" }]
+const EMPTY = [{ key: "none", value: 1, fill: "var(--color-track)" }]
 const INITIAL_DIMENSION = { width: 200, height: 200 }
 
 /**
@@ -93,7 +93,13 @@ export function DonutChart({
     >
       <figcaption className="sr-only">{summary}</figcaption>
       {/* Inside the container: an element cannot size itself by its own query. */}
-      <div className="grid items-center gap-4 @sm/donut:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)]">
+      <div
+        className={cn(
+          "grid items-center gap-4",
+          rows.length > 0 &&
+            "@[26rem]/donut:grid-cols-[12.5rem_minmax(0,1fr)]"
+        )}
+      >
         <ChartContainer
           aria-hidden
           config={config}
@@ -170,15 +176,17 @@ export function DonutChart({
             </Pie>
           </PieChart>
         </ChartContainer>
-        <ChartKey
-          items={rows.map((row) => ({
-            key: row.key,
-            label: row.label,
-            color: row.fill,
-            value: print(row.value),
-            share: total ? percent(row.value / total, 0) : undefined,
-          }))}
-        />
+        {rows.length > 0 ? (
+          <ChartKey
+            items={rows.map((row) => ({
+              key: row.key,
+              label: row.label,
+              color: row.fill,
+              value: print(row.value),
+              share: total ? percent(row.value / total, 0) : undefined,
+            }))}
+          />
+        ) : null}
       </div>
     </figure>
   )

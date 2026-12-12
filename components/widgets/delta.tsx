@@ -58,7 +58,7 @@ export function Delta({
       className={cn(
         "inline-flex h-5 shrink-0 items-center gap-0.5 rounded-full px-1.5 text-xs font-medium whitespace-nowrap tabular-nums",
         good === null
-          ? "bg-muted text-muted-foreground"
+          ? "bg-label text-muted-foreground"
           : good
             ? "bg-ok-bg text-ok-fg"
             : "bg-danger-bg text-danger-fg",

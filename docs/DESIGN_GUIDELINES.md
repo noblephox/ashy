@@ -243,22 +243,37 @@ Every data-driven screen must handle all 5 states (`components/kit/states.tsx`):
 4. **No filter matches**: `NoMatches` paired with clear-filters affordance.
 5. **Failure**: `ErrorState` with `describeError(err)` and `onRetry` (using `startTransition(() => { router.refresh(); reset() })` in `error.tsx`).
 
-### Route Transition & Loading Thresholds
-Split route loading into three explicit tiers so warm navigations never strobe skeletons and cold loads never jump:
-1. **Fast / Warm Route (`< 150ms`) — No skeleton, crisp swap:** `PageSkeleton` defaults to a CSS-only `150ms` reveal delay (`animate-skeleton-in`: `animation: skeleton-reveal 150ms ease-out 150ms both`), keeping `opacity: 0` during the first `150ms`. Any navigation resolving under `150ms` never paints a skeleton frame, and `PageFrame` swaps resolved content crisply without replaying an `opacity: 0 → 1` fade blink.
-2. **Cold / Slow Route (`≥ 150ms`) — Delayed, shape-matched `PageSkeleton`:** Past `150ms`, `PageSkeleton` fades in (`150ms ease-out`) without layout shift. Every route with a distinct layout must provide its own `loading.tsx` matched to the destination shape (`list` with `filters`, `detail` with `back`, `form` with form card + sticky aside, or dashboard `stats`) — never one shared mismatched skeleton across unrelated routes. Pass `delay={0}` only for static docs/showcase previews.
-3. **In-Page Updates (filter / sort / poll) — Keep mounted data:** Never swap mounted rows back to `PageSkeleton`; keep existing rows on screen with `aria-busy` and the `Freshness` spinner.
+### Loading & In-Progress Anti-Blink Rules (3-Tier Hysteresis)
+
+No spinner, dimming overlay, or skeleton may ever flash for 1–3 frames (< 300ms visible). Every loading state obeys one of three tiers via `lib/min-duration.ts`, `hooks/use-pending-phase.ts`, `ActionButton`, `LoadingGate`, and `PageFrame`:
+
+1. **Tier 1 — Click-Triggered Actions (`delay: 0ms`, `minDuration: 350ms`):**
+   - Explicit clicks (`ActionButton`, `BulkButton`, `ConfirmDialog`, `Retry`, `Mark all read`, `Save` on error) acknowledge immediately (`delayMs = 0`) and settle atomically via `withMinDuration(task, 350)` so spinner, state update, toast, and dialog close land together (never fire a toast while the button still spins).
+   - Action buttons lock their width across idle and busy labels (`inline-grid` in `ActionButton`) so neighboring controls never jump horizontally.
+   - `ConfirmDialog` resets `busy` in `onOpenChangeComplete`, never mid-close.
+   - `Freshness` manual clicks spin immediately for one full crisp `500ms` turn (`disabled` matched to the spin latch); passive background polls stay silent `< 150ms` and complete one `500ms` turn if `>= 150ms`.
+
+2. **Tier 2 — Inline Refreshes, Popovers & Async Widgets (`delay: 150ms`, `minVisible: 300–350ms`, `fadeOut: 150ms`):**
+   - Passive fetches, table refetches, search spinners (starting *after* typing debounce), `LoadingState`, `NotificationsBell` initial fetch, and `next/dynamic` fallbacks (`CodeEditor`, `DateField`) use `usePendingPhase` / `LoadingGate`.
+   - Requests finishing `< 150ms` never paint a skeleton, spinner, or dim overlay.
+   - Once visible (`>= 150ms`), table dimming holds `>= 300ms` and inline skeletons/spinners hold `>= 350ms` before cross-fading (`150ms`, `cubic-bezier(0.22, 1, 0.36, 1)`) into resolved content. Keep `aria-busy` tied to the real request for `Pager` scroll-anchoring.
+
+3. **Tier 3 — Route & Layout Loads (`delay: 150ms`, `minVisible: 250ms`, `crossFade: 150ms`):**
+   - **Instant / cached (`loading.tsx` never mounted):** crisp swap with zero `opacity: 0` flash; `RouteProgress` stays silent under `80ms`.
+   - **Fast async (`< 150ms`, `loading.tsx` stayed hidden):** no skeleton painted; `PageFrame` plays a short `120ms` fade-in (`animate-page-enter`, `cubic-bezier(0.22, 1, 0.36, 1)`).
+   - **Slow / cold (`>= 150ms`, `PageSkeleton` revealed):** `PageFrame` captures a sanitized static ghost on `PageSkeleton` unmount, holds it until `>= 250ms` visible dwell is met, then cross-fades (`150ms`) into the resolved page — eliminating the Suspense blink trap and hard cut across both contained panel pages and docs layouts. Every route with a distinct layout must provide a shape-matched `loading.tsx`.
+   - Under `prefers-reduced-motion: reduce`, `delayMs` (`150ms`) and anti-strobe dwell remain intact while fade durations collapse to `0ms`.
 
 ### Motion Budget
-- **Unified easing**: `cubic-bezier(0.22, 1, 0.36, 1)` across overlays, drawers, sidebars, toasts, charts, and value bars.
+- **Scale-separated easing & timing**: micro-overlays (`Popover`, `DropdownMenu`, `Select`, `Combobox`, `ContextMenu`) run at **`100ms`** (`cubic-bezier(0.22, 1, 0.36, 1)`) with `6px` directional travel from `origin-(--transform-origin)` so chained filter/menu clicks feel immediate; standard chrome/hover/tabs/toasts run at `150–200ms` (`cubic-bezier(0.22, 1, 0.36, 1)`); macro sliding panels (`Sheet`, `Drawer`) lock backdrop and panel at **`250ms`** with an ease-out decelerating tail (`cubic-bezier(0.32, 0.72, 0, 1)`).
 - **Pre-paint & theme swaps**: pre-paint `data-sidebar-auto-fold` inline script prevents the narrow-desktop (`768–1279px`) hydration jump; atomic `[data-theme-switching]` (layout flush + double-rAF via `withInstantThemeSwitch`) swaps both color themes and Light/Dark modes in a single frame with zero muddy mid-frame blending.
-- **Route skeletons**: `PageSkeleton` uses `animate-skeleton-in` (`150ms` delay, `150ms ease-out` opacity-only fade-in); resolved pages mount crisply inside `PageFrame` with zero layout shift.
-- **Popups, menus, dialogs & tooltips**: Base UI `transition-[opacity,translate,scale]` (`120ms`–`150ms`) with symmetric `data-starting-style` / `data-ending-style` and `data-ending-style:pointer-events-none`. `TooltipProvider` defaults to a `300ms` hover-intent delay and honors `data-instant` (`transition-none duration-0`) for warm-group skips. Defer internal state resets (`ConfirmDialog`, `CommandPalette`, `SearchSelect`, `OverflowList`, and custom overlays) to `onOpenChangeComplete` so exiting content never blanks mid-animation.
+- **Route skeletons & progress**: `RouteProgress` shows a subtle `2px` accent bar along the top edge after `80ms` on real route hops; `PageSkeleton` uses `animate-skeleton-in` (`150ms` delay, `150ms ease-out` opacity-only fade-in); resolved pages mount crisply inside `PageFrame` with zero layout shift.
+- **Popups, menus, dialogs & tooltips**: Base UI `transition-[opacity,translate,scale]` (`100ms` on menus/popovers/selects, `120ms`–`150ms` on tooltips/dialogs) with symmetric `data-starting-style` / `data-ending-style` and `data-ending-style:pointer-events-none`. `PopoverContent` caps height at `max-h-(--available-height)`. `TooltipProvider` defaults to a `300ms` hover-intent delay and honors `data-instant` (`transition-none duration-0`) for warm-group skips. Defer internal state resets (`ConfirmDialog`, `CommandPalette`, `SearchSelect`, `OverflowList`, `QueryFilters`, and custom overlays) to `onOpenChangeComplete` so exiting content never blanks mid-animation.
 - **Toasts**: `Toast` runs at `200ms` (`cubic-bezier(0.22, 1, 0.36, 1)`), `ToastContent` at `150ms`, with symmetric enter/exit and in-place `var(--offset-y)` preservation on `data-expanded` close.
-- **Sheets, Drawers & Sidebar**: `Sheet` and `Drawer` lock backdrop scrim and panel at `200ms` (`cubic-bezier(0.22, 1, 0.36, 1)`), with solid opaque `SheetContent`; `Sidebar` uses `200ms` rail collapse with asymmetric label/badge fade choreography.
+- **Sheets, Drawers & Sidebar**: `Sheet` and `Drawer` lock backdrop scrim and panel at `250ms` (`cubic-bezier(0.32, 0.72, 0, 1)`), with solid opaque `SheetContent`; `Sidebar` uses `200ms` rail collapse with asymmetric label/badge fade choreography and stamps `data-sidebar-transitioning="true"` so `useTableColumnBudget` defers column re-solves until the slide settles.
 - **Tabs, Segmented & Tables**: `Segmented` and `Tabs` indicators animate with composited `translate` (no layout-thrashing `left`/`width` transitions); `TableBody` delays refresh dimming (`opacity-50`) by `100ms` so fast refetches never flash.
 - **Charts & value bars**: all charts (`TimeSeries`, `SeriesChart`, `DonutChart`, `GaugeChart`, `Sparkline`) share `CHART_ANIMATION_EASING` (`cubic-bezier(0.22, 1, 0.36, 1)`, `400ms`) and `useChartAnimateOnce` (data-signature latch preventing parent re-render replays); `ChartTooltip` uses `120ms`; all value bars (`BarList`, `Meter`, `Progress`, `ShareBar`, `RankedList`) unify on `300ms` with the budget curve.
-- **Interactive controls**: `Button` uses tonal-only `:active` fills (`scale: none`) and `not-aria-disabled:` hover guards; text inputs and triggers share `150ms` color/border/ring transitions.
+- **Interactive controls**: `Button` keeps hover steady on click (no `:active` brightness flash or scale) with `not-aria-disabled:` hover guards; text inputs and triggers share `150ms` color/border/ring transitions.
 - **Reduced motion (`prefers-reduced-motion: reduce`)**: collapses all transitions/animations and sets `transition-delay: 0s`, excluding `[data-slot="spinner"]` / `.animate-spin` (loading indicators stay legible) and browser autofill animations, while preserving `animate-skeleton-in`'s `150ms` reveal delay (warm routes still never flash).
 
 ---

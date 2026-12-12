@@ -16,6 +16,7 @@ import {
   GROUP_STATUS_MAP,
 } from "@/app/demo/_lib/fleet-entities"
 import type { AlertGroup, ReportStream } from "@/app/demo/_lib/fleet-types"
+import { ActionButton } from "@/components/kit/action-button"
 import { SetCrumb } from "@/components/kit/crumbs"
 import { Definition, DefinitionList } from "@/components/kit/definition"
 import { Facts } from "@/components/kit/facts"
@@ -29,16 +30,15 @@ import {
 } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
-import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Progress,
   ProgressLabel,
   ProgressValue,
 } from "@/components/ui/progress"
-import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { EntityRow } from "@/components/widgets/entity-row"
+import { useActionBusy } from "@/hooks/use-pending-phase"
 import { describeError } from "@/lib/api"
 import { DASH, decimal, formatNumber, plural, withUnit } from "@/lib/format"
 
@@ -67,34 +67,36 @@ export function GroupDetailScreen({
     setGroup(initial)
   }
 
-  const [reEvaluating, setReEvaluating] = useState(false)
+  const action = useActionBusy()
+
   // The list's bulk actions, for this one group.
-  const [switching, setSwitching] = useState(false)
-  async function setStatus(action: "active" | "paused") {
-    setSwitching(true)
+  async function setStatus(target: "active" | "paused") {
     try {
-      await fleetApi.bulkGroups([group.id], action)
-      const updated = await fleetApi.group(group.id)
+      const updated = await action.run("status", async () => {
+        await fleetApi.bulkGroups([group.id], target)
+        return fleetApi.group(group.id)
+      })
+      if (!updated) return
       setGroup(updated)
       toast.add({
-        title: `${action === "active" ? "Activated" : "Paused"} ${updated.name}`,
+        title: `${target === "active" ? "Activated" : "Paused"} ${updated.name}`,
         type: "success",
       })
     } catch (err) {
       toast.add({
-        title: `Could not ${action === "active" ? "activate" : "pause"} the group`,
+        title: `Could not ${target === "active" ? "activate" : "pause"} the group`,
         description: describeError(err),
         type: "error",
       })
-    } finally {
-      setSwitching(false)
     }
   }
 
   async function handleReEval() {
-    setReEvaluating(true)
     try {
-      const updated = await fleetApi.reEvalGroup(group.id)
+      const updated = await action.run("reeval", () =>
+        fleetApi.reEvalGroup(group.id)
+      )
+      if (!updated) return
       setGroup(updated)
       toast.add({
         title: `Re-evaluated ${updated.name}`,
@@ -107,8 +109,6 @@ export function GroupDetailScreen({
         description: describeError(err),
         type: "error",
       })
-    } finally {
-      setReEvaluating(false)
     }
   }
 
@@ -156,48 +156,35 @@ export function GroupDetailScreen({
               <BarChart3Icon data-icon="inline-start" aria-hidden />
               Health report
             </LinkButton>
-            <Button
+            <ActionButton
               type="button"
               variant="outline"
-              disabled={reEvaluating}
-              focusableWhenDisabled
-              aria-busy={reEvaluating || undefined}
+              icon={<RefreshCwIcon />}
+              busy={action.busy === "reeval"}
+              busyLabel="Re-evaluating..."
+              disabled={action.busy !== null && action.busy !== "reeval"}
               onClick={() => void handleReEval()}
             >
-              {reEvaluating ? (
-                <Spinner data-icon="inline-start" aria-hidden />
-              ) : (
-                <RefreshCwIcon data-icon="inline-start" aria-hidden />
-              )}
-              {reEvaluating ? "Re-evaluating..." : "Re-evaluate"}
-            </Button>
-            <Button
+              Re-evaluate
+            </ActionButton>
+            <ActionButton
               type="button"
               variant="outline"
-              disabled={switching || group.status === "expired"}
-              focusableWhenDisabled
-              aria-busy={switching || undefined}
+              icon={group.status === "active" ? <PauseIcon /> : <PlayIcon />}
+              busy={action.busy === "status"}
+              busyLabel={
+                group.status === "active" ? "Pausing..." : "Activating..."
+              }
+              disabled={
+                group.status === "expired" ||
+                (action.busy !== null && action.busy !== "status")
+              }
               onClick={() =>
                 void setStatus(group.status === "active" ? "paused" : "active")
               }
             >
-              {switching ? (
-                <>
-                  <Spinner data-icon="inline-start" aria-hidden />
-                  {group.status === "active" ? "Pausing..." : "Activating..."}
-                </>
-              ) : group.status === "active" ? (
-                <>
-                  <PauseIcon data-icon="inline-start" aria-hidden />
-                  Pause
-                </>
-              ) : (
-                <>
-                  <PlayIcon data-icon="inline-start" aria-hidden />
-                  Activate
-                </>
-              )}
-            </Button>
+              {group.status === "active" ? "Pause" : "Activate"}
+            </ActionButton>
             <LinkButton
               href={`/demo/groups/${group.id}/edit`}
               variant="default"

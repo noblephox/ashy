@@ -113,6 +113,7 @@ export function DateRangeField({
   maxDays,
   today,
   size = "default",
+  align = "start",
   "aria-label": ariaLabel,
   labelledBy,
   "aria-describedby": describedBy,
@@ -142,6 +143,8 @@ export function DateRangeField({
   /** Server-supplied today (`"YYYY-MM-DD"`). */
   today?: string
   size?: "default" | "sm"
+  /** Horizontal alignment of the calendar popover against its trigger. */
+  align?: "start" | "center" | "end"
   "aria-label"?: string
   labelledBy?: string
   "aria-describedby"?: string
@@ -149,6 +152,7 @@ export function DateRangeField({
   className?: string
 }) {
   const [open, setOpen] = useState(false)
+  const [openSeq, setOpenSeq] = useState(0)
   const [draft, setDraft] = useState<DateRange | undefined>(undefined)
   const [pickingEnd, setPickingEnd] = useState(false)
   const [collisionPadding, setCollisionPadding] = useState({
@@ -241,6 +245,7 @@ export function DateRangeField({
         disabled: !valid,
         // Ready-made, so there is nothing to confirm: applied, and closed.
         onSelect: () => {
+          setDraft({ from: clampedFrom, to: safeTo })
           commit({ from: formatDay(clampedFrom), to: formatDay(safeTo) })
           setPickingEnd(false)
           setOpen(false)
@@ -311,9 +316,7 @@ export function DateRangeField({
           onPointerEnter={() => void loadUnifiedCalendar()}
           onFocus={() => void loadUnifiedCalendar()}
           className={cn(
-            "justify-start gap-2 border-input text-sm font-normal tabular-nums disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 dark:disabled:bg-input/80",
-            !field &&
-              "in-data-[slot=field]:bg-transparent dark:in-data-[slot=field]:bg-input/30",
+            "justify-start gap-2 border-input text-sm font-normal tabular-nums disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60 dark:disabled:bg-muted/40",
             !field && size === "default" && TOUCH_FIELD,
             effectiveClearable ? "w-full min-w-0" : "w-auto",
             showTriggerClear ? "pr-8" : !field && "pr-2",
@@ -347,7 +350,10 @@ export function DateRangeField({
           shows (and in a FilterField, last child is hidden by the pill's ×). */}
       {!showTriggerClear ? (
         <ChevronDownIcon
-          className="ml-auto size-4 shrink-0 text-muted-foreground"
+          className={cn(
+            "ml-auto size-4 shrink-0 text-muted-foreground transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            open && "rotate-180"
+          )}
           aria-hidden="true"
         />
       ) : null}
@@ -360,6 +366,7 @@ export function DateRangeField({
       onOpenChange={(next) => {
         if (next && isDisabled) return
         if (next) {
+          setOpenSeq((seq) => seq + 1)
           setDraft(committedRange)
           setPickingEnd(false)
           const pad = formBarPadding()
@@ -409,15 +416,18 @@ export function DateRangeField({
         triggerEl
       )}
       <PopoverContent
-        align="start"
+        align={align}
+        anchor={field?.anchorRef}
         sideOffset={6}
         collisionPadding={collisionPadding}
-        className="w-auto rounded-lg p-0 transition-[opacity,translate] will-change-[opacity,translate] data-ending-style:scale-100 data-starting-style:scale-100"
+        className="w-auto rounded-lg p-0 transition-[opacity,translate] data-ending-style:scale-100 data-ending-style:will-change-[opacity,translate] data-starting-style:scale-100 data-starting-style:will-change-[opacity,translate]"
         ref={popup}
         initialFocus={() => dayToFocus(popup.current)}
       >
         <LazyUnifiedCalendar
           mode="range"
+          open={open}
+          openSeq={openSeq}
           popup={popup}
           selected={draft}
           pickingEnd={pickingEnd}

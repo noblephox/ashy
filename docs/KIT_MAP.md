@@ -69,7 +69,9 @@ Related: `components/ui/table.tsx`, `hooks/use-table-column-budget.ts`, `hooks/u
 | `ListTable` and `DataTable` behave the same for the same column | Unguarded: two implementations (see ISSUES.md) |
 
 ### Filters
-Files: `components/kit/filter-bar.tsx`, `components/kit/filter-context.tsx`, `components/kit/search-input.tsx`
+Files: `components/kit/filter-bar.tsx`, `components/kit/filter-context.tsx`, `components/kit/search-input.tsx`, `components/kit/query-filters.tsx`
+
+Related: `lib/filter-engine.ts`, `lib/facets.ts`, `components/ui/button-group.tsx`.
 
 | Invariant | Guard |
 |---|---|
@@ -78,6 +80,7 @@ Files: `components/kit/filter-bar.tsx`, `components/kit/filter-context.tsx`, `co
 | An option's count is what picking it would give with every other filter applied | `tests/facets.test.ts` |
 | Picks in one filter mean "any"; a filter over a property an entity has several of says Any or All, and looks different | `tests/multi-select-match.test.tsx`, `e2e/filter-popups.spec.ts` |
 | Reset shows once any filter is set, at the right end of the strip's first row, its icon and label centred; no pill sits under it | `e2e/filter-reset.spec.ts` |
+| Structured `QueryFilters` chips preserve `Field | Operator | Value | ⋮`, coerce values cleanly across operators, support semantic negation, compute cross-facet counts, and serialize URI-safely | `tests/query-filters.test.tsx` |
 
 ### Selects
 Files: `components/kit/select-field.tsx`, `components/kit/search-select.tsx`, `components/kit/multi-select.tsx`, `components/kit/segmented.tsx`
@@ -148,14 +151,15 @@ Files: `components/kit/facts.tsx`, `components/kit/stat.tsx`, `components/kit/de
 | Time is never formatted during render | `tests/format.test.ts` (formatters only); otherwise unguarded |
 
 ### States and feedback
-Files: `components/kit/states.tsx`, `components/kit/undo-toast.ts`
+Files: `components/kit/states.tsx`, `components/kit/undo-toast.ts`, `components/kit/action-button.tsx`, `components/kit/loading-gate.tsx`
 
 | Invariant | Guard |
 |---|---|
 | A skeleton has the shape of the page it stands in for | Unguarded |
+| Click-triggered actions (`ActionButton`, `withMinDuration`), inline loaders (`LoadingGate`, `usePendingPhase`), and route skeletons (`PageFrame` ghost-hold) obey the 3-tier anti-blink hysteresis rules | `tests/loading-anti-blink.test.tsx` |
 
 ### Shell and navigation
-Files: `components/kit/app-shell.tsx`, `components/kit/shell-nav.tsx`, `components/kit/nav-trail.tsx`, `components/kit/crumbs.tsx`, `components/kit/page-frame.tsx`, `components/kit/page-header.tsx`, `components/kit/layout.tsx`, `components/kit/sidebar-auto-collapse.tsx`, `components/kit/command-palette.tsx`, `components/kit/command-palette-body.tsx`, `components/kit/notifications-bell.tsx`, `components/kit/operator.tsx`, `components/kit/ashy-context.tsx`, `components/kit/theme-switcher.tsx`, `components/kit/theme-toggle.tsx`
+Files: `components/kit/app-shell.tsx`, `components/kit/shell-nav.tsx`, `components/kit/nav-trail.tsx`, `components/kit/crumbs.tsx`, `components/kit/page-frame.tsx`, `components/kit/page-header.tsx`, `components/kit/route-progress.tsx`, `components/kit/layout.tsx`, `components/kit/sidebar-auto-collapse.tsx`, `components/kit/command-palette.tsx`, `components/kit/command-palette-body.tsx`, `components/kit/notifications-bell.tsx`, `components/kit/operator.tsx`, `components/kit/ashy-context.tsx`, `components/kit/theme-switcher.tsx`, `components/kit/theme-toggle.tsx`
 
 Related: `components/ui/sidebar.tsx`, `components/theme-provider.tsx`, `lib/themes.ts`.
 
@@ -173,6 +177,10 @@ Related: `components/ui/sidebar.tsx`, `components/theme-provider.tsx`, `lib/them
 | `prefers-reduced-motion: reduce` collapses transitions and sets `transition-delay: 0s`, excluding `[data-slot="spinner"]` and autofill while preserving `animate-skeleton-in`'s 150ms delay | `tests/kit-components.test.tsx` |
 | No serious accessibility violation on any route | `e2e/a11y.spec.ts` (every route) |
 | The theme is right on first paint | `e2e/themes.spec.ts` |
+| Every accent clears button ink 4.5:1, ring 3:1 and chart ink 4.5:1 on all 28 bases at every contrast step and intensity, in light and dark | `tests/theme-colours.test.ts` |
+| Only contrast sets the canvas lightness: every base at the same contrast is equally bright | `tests/theme-colours.test.ts`, `tests/themes.test.tsx` |
+| Intensity scales only the accent and chart chroma (lightness and hue kept, status colours untouched), by the factors `INTENSITY_SCALE` names | `tests/theme-colours.test.ts` |
+| A nested `data-theme` element draws its own accent, not the page's | Unguarded (seen in `/foundations/themes`) |
 
 ### Widgets
 Files: `components/widgets/activity-feed.tsx`, `components/widgets/chart-card.tsx`, `components/widgets/countdown.tsx`, `components/widgets/delta.tsx`, `components/widgets/donut-chart.tsx`, `components/widgets/entity-row.tsx`, `components/widgets/gauge-chart.tsx`, `components/widgets/item-list.tsx`, `components/widgets/kpi-card.tsx`, `components/widgets/kpi-strip.tsx`, `components/widgets/live.tsx`, `components/widgets/quote-carousel.tsx`, `components/widgets/ranked-list.tsx`, `components/widgets/series-chart.tsx`, `components/widgets/share-bar.tsx`, `components/widgets/sparkline.tsx`, `components/widgets/tree-list.tsx`

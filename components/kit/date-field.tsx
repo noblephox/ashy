@@ -28,6 +28,7 @@ import {
   useFilterField,
 } from "@/components/kit/filter-context"
 import { formBarPadding } from "@/components/kit/form-bar"
+import { LoadingGate } from "@/components/kit/loading-gate"
 import { ClearButton } from "@/components/kit/search-input"
 import { useNow } from "@/components/kit/ashy-context"
 import type UnifiedDateCalendarType from "@/components/kit/unified-date-calendar"
@@ -47,13 +48,21 @@ import { cn } from "@/lib/utils"
 
 export type { DateDirection, SingleDatePreset }
 
-export function UnifiedCalendarSkeleton() {
+export function UnifiedCalendarSkeleton({
+  delayed = true,
+}: {
+  /** Apply CSS 150ms reveal delay when rendered standalone outside LoadingGate. */
+  delayed?: boolean
+} = {}) {
   return (
     <div
       aria-busy="true"
-      className="flex w-[294px] animate-skeleton-in flex-col sm:h-[338px] sm:w-[430px] sm:flex-row"
+      className={cn(
+        "flex w-[294px] flex-col overflow-clip rounded-[inherit] sm:h-[337px] sm:w-[430px] sm:flex-row",
+        delayed && "animate-skeleton-in"
+      )}
     >
-      <div className="order-2 flex w-[294px] shrink-0 flex-col gap-1.5 border-t border-border px-2.5 py-2 sm:order-1 sm:w-[136px] sm:justify-between sm:gap-2 sm:border-t-0 sm:border-r sm:p-2">
+      <div className="order-2 flex w-[294px] shrink-0 flex-col gap-1.5 border-t border-border bg-muted/50 px-2.5 py-2 sm:order-1 sm:w-[136px] sm:justify-between sm:gap-2 sm:border-t-0 sm:border-r sm:p-2 dark:bg-background/35">
         <div className="flex flex-row flex-wrap gap-1 sm:flex-col sm:flex-nowrap sm:gap-0.5">
           {Array.from({ length: 6 }, (_, i) => (
             <Skeleton key={i} className="h-7 w-14 rounded-md sm:h-8 sm:w-full" />
@@ -112,15 +121,44 @@ export function getLoadedUnifiedCalendar() {
  */
 export const DynamicUnifiedCalendar = dynamic(loadUnifiedCalendar, {
   ssr: false,
-  loading: UnifiedCalendarSkeleton,
+  loading: () => <UnifiedCalendarSkeleton />,
 })
 
-/** Renders the preloaded calendar synchronously when available, else dynamic with fixed skeleton. */
+/**
+ * Renders the preloaded calendar synchronously when already cached, or loads it
+ * through `LoadingGate` under one stable component identity so the popover's
+ * focused node never unmounts mid-open when the module finishes loading.
+ */
 export function LazyUnifiedCalendar(
   props: React.ComponentProps<typeof UnifiedDateCalendarType>
 ) {
-  const Panel = loadedCalendar ?? DynamicUnifiedCalendar
-  return <Panel {...props} />
+  const [Panel, setPanel] = useState<ComponentType<
+    React.ComponentProps<typeof UnifiedDateCalendarType>
+  > | null>(() => loadedCalendar)
+
+  useEffect(() => {
+    if (Panel) return
+    let active = true
+    void loadUnifiedCalendar().then((mod) => {
+      if (active) setPanel(() => mod.default)
+    })
+    return () => {
+      active = false
+    }
+  }, [Panel])
+
+  return (
+    <LoadingGate
+      loading={!Panel}
+      fallback={<UnifiedCalendarSkeleton delayed={false} />}
+      delayMs={150}
+      minVisibleMs={350}
+      fadeOutMs={150}
+      className="min-h-[337px] w-[294px] sm:w-[430px]"
+    >
+      {Panel ? <Panel {...props} /> : null}
+    </LoadingGate>
+  )
 }
 
 const noop = () => () => {}
@@ -186,6 +224,7 @@ export function DateField({
   max,
   today,
   size = "default",
+  align = "start",
   "aria-label": ariaLabel,
   labelledBy,
   "aria-describedby": describedBy,
@@ -211,6 +250,8 @@ export function DateField({
   /** The day marked as today (and default when uncontrolled), `"YYYY-MM-DD"`. */
   today?: string
   size?: "default" | "sm"
+  /** Horizontal alignment of the calendar popover against its trigger. */
+  align?: "start" | "center" | "end"
   "aria-label"?: string
   labelledBy?: string
   "aria-describedby"?: string
@@ -218,6 +259,7 @@ export function DateField({
   className?: string
 }) {
   const [open, setOpen] = useState(false)
+  const [openSeq, setOpenSeq] = useState(0)
   const [draft, setDraft] = useState<Date | undefined>(undefined)
   const [collisionPadding, setCollisionPadding] = useState<{
     top: number
@@ -289,8 +331,8 @@ export function DateField({
         label: preset.label,
         active: !outOfBounds && draftIso === formatDay(target),
         disabled: outOfBounds,
-        focusMonth: target,
         onSelect: () => {
+          setDraft(target)
           commit(formatDay(target))
           setOpen(false)
         },
@@ -347,9 +389,7 @@ export function DateField({
           className={cn(
             effectiveClearable ? "w-full min-w-0" : "w-auto",
             showTriggerClear ? "pr-8" : !field && "pr-2",
-            "justify-start gap-2 border-input text-sm font-normal tabular-nums disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 dark:disabled:bg-input/80",
-            !field &&
-              "in-data-[slot=field]:bg-transparent dark:in-data-[slot=field]:bg-input/30",
+            "justify-start gap-2 border-input text-sm font-normal tabular-nums disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60 dark:disabled:bg-muted/40",
             !field && size === "default" && TOUCH_FIELD,
             !effectiveClearable && !field && DATE_FIELD_CAP,
             !effectiveClearable && className,
@@ -381,7 +421,10 @@ export function DateField({
           shows (and in a FilterField, last child is hidden by the pill's ×). */}
       {!showTriggerClear ? (
         <ChevronDownIcon
-          className="ml-auto size-4 shrink-0 text-muted-foreground"
+          className={cn(
+            "ml-auto size-4 shrink-0 text-muted-foreground transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            open && "rotate-180"
+          )}
           aria-hidden="true"
         />
       ) : null}
@@ -394,6 +437,7 @@ export function DateField({
       onOpenChange={(next) => {
         if (next && isDisabled) return
         if (next) {
+          setOpenSeq((seq) => seq + 1)
           setDraft(committedDate)
           const pad = formBarPadding()
           setCollisionPadding((prev) =>
@@ -438,15 +482,18 @@ export function DateField({
         triggerEl
       )}
       <PopoverContent
-        align="start"
+        align={align}
+        anchor={field?.anchorRef}
         sideOffset={6}
         collisionPadding={collisionPadding}
-        className="w-auto rounded-lg p-0 transition-[opacity,translate] will-change-[opacity,translate] data-ending-style:scale-100 data-starting-style:scale-100"
+        className="w-auto rounded-lg p-0 transition-[opacity,translate] data-ending-style:scale-100 data-ending-style:will-change-[opacity,translate] data-starting-style:scale-100 data-starting-style:will-change-[opacity,translate]"
         ref={popup}
         initialFocus={() => dayToFocus(popup.current)}
       >
         <LazyUnifiedCalendar
           mode="single"
+          open={open}
+          openSeq={openSeq}
           popup={popup}
           selected={draft}
           defaultMonth={committedDate ?? clampedTodayDate}
@@ -491,6 +538,7 @@ export function DateTimeField({
   today,
   defaultTime = "00:00",
   size = "default",
+  align,
   onTimeErrorChange,
   "aria-describedby": describedBy,
   "aria-invalid": invalid,
@@ -515,6 +563,8 @@ export function DateTimeField({
   /** The time a freshly picked day gets. */
   defaultTime?: string
   size?: "default" | "sm"
+  /** Horizontal alignment of the calendar popover against its trigger. */
+  align?: "start" | "center" | "end"
   /** Called when the HH:MM input enters or leaves an invalid-time state so forms can block submit and render one FieldError. */
   onTimeErrorChange?: (error: string | null) => void
   "aria-describedby"?: string
@@ -573,6 +623,7 @@ export function DateTimeField({
           max={max}
           today={today}
           size={size}
+          align={align}
           aria-label={`${label} day`}
           aria-describedby={describedBy}
           aria-invalid={invalid}

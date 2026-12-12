@@ -8,6 +8,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react"
+import { usePathname } from "next/navigation"
 
 type CrumbContextValue = {
   /** Breadcrumb names for path segments, set by pages (SetCrumb). */
@@ -47,7 +48,20 @@ export function AshyProvider({
   now?: string | null
   children: React.ReactNode
 }) {
+  const pathname = usePathname() ?? ""
   const [crumbs, setCrumbs] = useState<Record<string, string>>({})
+  const [seenPathname, setSeenPathname] = useState(pathname)
+  if (seenPathname !== pathname) {
+    setSeenPathname(pathname)
+    if (pathname) {
+      const segments = new Set(pathname.split("/").filter(Boolean))
+      const entries = Object.entries(crumbs)
+      const kept = entries.filter(([segment]) => segments.has(segment))
+      if (kept.length !== entries.length) {
+        setCrumbs(Object.fromEntries(kept))
+      }
+    }
+  }
   // Stable, so a page's SetCrumb effect runs once per label, not per change.
   const setCrumb = useCallback((segment: string, label: string | null) => {
     setCrumbs((current) => {

@@ -4,11 +4,12 @@ import { useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { RefreshCwIcon } from "lucide-react"
 
+import { ActionButton } from "@/components/kit/action-button"
 import { LinkButton } from "@/components/kit/link-button"
 import { ErrorState } from "@/components/kit/states"
-import { Button } from "@/components/ui/button"
+import { useMinimumBusy } from "@/hooks/use-pending-phase"
 import { describeError } from "@/lib/api"
-import { cn } from "@/lib/utils"
+import { MIN_ACTION_MS } from "@/lib/min-duration"
 
 export default function DemoError({
   error,
@@ -19,6 +20,7 @@ export default function DemoError({
 }) {
   const router = useRouter()
   const [retrying, startTransition] = useTransition()
+  const showRetrying = useMinimumBusy(retrying, MIN_ACTION_MS)
   return (
     <ErrorState
       title="Could not load workspace view"
@@ -26,27 +28,22 @@ export default function DemoError({
       reference={error.digest}
       action={
         <>
-          <Button
+          <ActionButton
             variant="outline"
             size="sm"
-            onClick={() => {
+            icon={<RefreshCwIcon />}
+            busy={showRetrying}
+            busyLabel="Retrying..."
+            minBusyMs={MIN_ACTION_MS}
+            onAction={() => {
               startTransition(() => {
                 router.refresh()
                 reset()
               })
             }}
-            disabled={retrying}
-            focusableWhenDisabled
-            aria-busy={retrying || undefined}
           >
-            <RefreshCwIcon
-              data-slot={retrying ? "spinner" : undefined}
-              data-icon="inline-start"
-              className={cn(retrying && "animate-spin")}
-              aria-hidden
-            />
-            {retrying ? "Retrying..." : "Retry"}
-          </Button>
+            Retry
+          </ActionButton>
           <LinkButton href="/demo" variant="outline" size="sm">
             Back to overview
           </LinkButton>

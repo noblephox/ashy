@@ -21,7 +21,9 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Spinner } from "@/components/ui/spinner"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
+import { useMinimumBusy } from "@/hooks/use-pending-phase"
 import { num } from "@/lib/format"
+import { MIN_ACTION_MS, withMinDuration } from "@/lib/min-duration"
 import { offPageCount } from "@/lib/selection"
 import { cn } from "@/lib/utils"
 
@@ -33,15 +35,18 @@ const EXIT_MS = 150
  * edge (a Button clips its fill inside its transparent 1px border).
  */
 const CHIP =
-  "max-w-full min-w-0 shrink gap-1 bg-label bg-clip-border pr-2 pl-2.5 font-medium text-label-fg tabular-nums hover:bg-foreground/18 hover:text-foreground aria-expanded:bg-foreground/18 dark:hover:bg-foreground/18 dark:aria-expanded:bg-foreground/18"
+  "max-w-full min-w-0 shrink gap-1 bg-label bg-clip-border pr-2 pl-2.5 font-medium text-label-fg tabular-nums not-aria-disabled:hover:bg-foreground/16 not-aria-disabled:hover:text-foreground aria-expanded:bg-foreground/16 sm:min-w-[9.5rem] sm:justify-between dark:not-aria-disabled:hover:bg-foreground/16 dark:aria-expanded:bg-foreground/16"
 
 /** Between the bar's groups: the same space on both sides. */
-function Line() {
+function Line({ hidden }: { hidden?: boolean }) {
   return (
     <span
       aria-hidden
       data-slot="bulk-line"
-      className="mx-3 h-5 w-px shrink-0 bg-action-line max-sm:hidden"
+      className={cn(
+        "mx-3 h-5 w-px shrink-0 bg-action-line max-md:hidden",
+        hidden && "hidden"
+      )}
     />
   )
 }
@@ -149,6 +154,13 @@ export function BulkBar({
   const hasTrailing = Boolean(trailing)
   const [rendered, setRendered] = useState(open)
   const [wasOpen, setWasOpen] = useState(open)
+  const [dotAnimated, setDotAnimated] = useState(false)
+  const [prevCount, setPrevCount] = useState(count)
+  const [wrapped, setWrapped] = useState(false)
+  if (count !== prevCount) {
+    setPrevCount(count)
+    setDotAnimated(prevCount === 0 && count > 0)
+  }
   const [snapshot, setSnapshot] = useState({
     selected,
     off,
@@ -182,7 +194,7 @@ export function BulkBar({
   }
 
   useEffect(() => {
-    if (open || isInline) return
+    if (open || isInline || !rendered) return
     const reduced =
       typeof window !== "undefined" &&
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
@@ -191,14 +203,15 @@ export function BulkBar({
       reduced ? 0 : EXIT_MS
     )
     return () => window.clearTimeout(timer)
-  }, [open, isInline])
+  }, [open, isInline, rendered])
 
   // Toggle body[data-has-bulk-bar] for floating sticky bars and footer-band
   // bars alike so toasts lift cleanly above the active action footer. Keyed on
   // `open` rather than `rendered` so clearance and toasts glide back during
-  // the 150ms exit animation.
+  // the 150ms exit animation. Never shift page layout/toasts from docs examples.
   useIsomorphicLayoutEffect(() => {
-    if (isInline || !open) return
+    if (isInline || !open || anchor.current?.closest("[data-slot=example]"))
+      return
     mountedBulkBars += 1
     document.body.dataset.hasBulkBar = "true"
     return () => {
@@ -206,6 +219,47 @@ export function BulkBar({
       if (mountedBulkBars === 0) delete document.body.dataset.hasBulkBar
     }
   }, [open, isInline])
+
+  // Hide vertical dividers whenever the floating bar cannot fit on one row so
+  // a `|` never hangs orphaned at narrow/mid widths (e.g. 640-850px). Measure
+  // each group's intrinsic width independently of `<Line />` to avoid any
+  // toggle oscillation.
+  useIsomorphicLayoutEffect(() => {
+    if (isInline || !rendered) return
+    const bar = barRef.current
+    const parent = bar?.parentElement
+    if (!bar || !parent) return
+    const check = () => {
+      const parentW = parent.clientWidth
+      const avail = inBand ? parentW - 32 : parentW
+      if (avail <= 0) return
+      const chipEl = bar.querySelector<HTMLElement>('[data-slot="bulk-select"]')
+      const actionsRow = bar.querySelector<HTMLElement>(
+        '[data-slot="bulk-actions"] > div'
+      )
+      const trailingEl = bar.querySelector<HTMLElement>(
+        '[data-slot="bulk-trailing"]'
+      )
+      const chipW = chipEl?.getBoundingClientRect().width ?? 0
+      const actionChildren = actionsRow ? Array.from(actionsRow.children) : []
+      const actionsW =
+        actionChildren.reduce(
+          (sum, child) => sum + child.getBoundingClientRect().width,
+          0
+        ) +
+        Math.max(0, actionChildren.length - 1) * 8
+      const trailingW = trailingEl?.getBoundingClientRect().width ?? 0
+      const dividers = (trailingEl ? 2 : 1) * 25
+      const needed = chipW + actionsW + trailingW + dividers + 18
+      setWrapped(needed > avail + 1)
+    }
+    check()
+    if (typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(check)
+    observer.observe(parent)
+    observer.observe(bar)
+    return () => observer.disconnect()
+  }, [isInline, rendered, inBand, selected, off, hasTrailing])
 
   // The bar closes with its buttons: if focus was in it, hand it to the
   // table instead of dropping it to <body>.
@@ -218,7 +272,8 @@ export function BulkBar({
       active === document.body ||
       !active.isConnected ||
       Boolean(barRef.current?.contains(active))
-    if (insideOrLost) tableHome(status.current)?.focus()
+    if (insideOrLost)
+      tableHome(status.current)?.focus({ preventScroll: true })
   }, [open, count])
 
   const shownSelected = open ? selected : snapshot.selected
@@ -265,7 +320,7 @@ export function BulkBar({
       variant="ghost"
       aria-label="Clear selection"
       onClick={onClear}
-      className="h-8 px-2 font-normal text-muted-foreground hover:text-foreground"
+      className="h-8 px-2 font-normal text-muted-foreground not-aria-disabled:hover:bg-foreground/10 not-aria-disabled:hover:text-foreground dark:not-aria-disabled:hover:bg-foreground/10"
     >
       <XIcon data-icon="inline-start" aria-hidden />
       Clear
@@ -281,17 +336,32 @@ export function BulkBar({
             type="button"
             variant="ghost"
             data-slot="bulk-select"
-            className={CHIP}
+            className={cn(CHIP, shownIdle && "text-muted-foreground")}
           />
         }
       >
-        <span className="min-w-0 truncate">
-          {shownSelected}
-          {shownOff ? (
-            <span className="font-normal text-muted-foreground">{` · ${shownOff}`}</span>
+        <span className="flex min-w-0 items-center gap-1.5 truncate">
+          {!shownIdle ? (
+            <span
+              aria-hidden
+              className={cn(
+                "size-1.5 shrink-0 rounded-full bg-primary inset-ring inset-ring-primary-edge",
+                dotAnimated &&
+                  "animate-in fade-in-0 zoom-in-50 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              )}
+            />
           ) : null}
+          <span className="min-w-0 truncate">
+            {shownSelected}
+            {shownOff ? (
+              <span className="font-normal text-label-fg group-hover/button:text-foreground">{` · ${shownOff}`}</span>
+            ) : null}
+          </span>
         </span>
-        <ChevronDownIcon aria-hidden className="text-muted-foreground" />
+        <ChevronDownIcon
+          aria-hidden
+          className="text-muted-foreground transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-aria-expanded/button:rotate-180"
+        />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" side="top" sideOffset={10}>
         {page ? (
@@ -342,15 +412,16 @@ export function BulkBar({
       }}
       className={cn(
         isInline
-          ? "flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-muted py-0.5 pr-1 pl-3 text-sm text-foreground"
+          ? "flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-muted py-0.5 pr-1 pl-3 text-sm text-foreground animate-in fade-in-0 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none"
           : cn(
-              "mx-auto flex min-h-12 w-max flex-wrap items-center gap-y-2 rounded-xl border bg-popover px-2 py-1.5 text-sm text-popover-foreground shadow-popup duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none motion-reduce:transition-none max-sm:w-[calc(100%-2rem)]",
+              "mx-auto flex min-h-12 w-max flex-wrap items-center gap-y-2 rounded-xl border border-foreground/10 bg-popover/95 px-2 py-1.5 text-sm text-popover-foreground shadow-popup backdrop-blur-md duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] [--popup-edge:10%] motion-reduce:animate-none motion-reduce:transition-none max-md:gap-x-3 max-sm:w-[calc(100%-2rem)] dark:border-foreground/14 dark:bg-[color-mix(in_oklch,var(--popover)_92%,var(--foreground))] dark:[--popup-edge:14%]",
+              wrapped && "gap-x-3",
               inBand
                 ? "absolute inset-x-0 bottom-4 z-30 max-w-[calc(100%-2rem)]"
                 : "sticky bottom-3 z-20 max-w-full",
               open
-                ? "animate-in fade-in-0 slide-in-from-bottom-2"
-                : "pointer-events-none animate-out fade-out-0 fill-mode-forwards slide-out-to-bottom-2"
+                ? "animate-in fade-in-0 zoom-in-[0.98] slide-in-from-bottom-3"
+                : "pointer-events-none animate-out fade-out-0 zoom-out-[0.98] fill-mode-forwards slide-out-to-bottom-3"
             ),
         // Touch: match FormBar's 40px buttons (the chip and Done carry their
         // own data-slot, so match the element).
@@ -376,7 +447,7 @@ export function BulkBar({
           // Phone: the chip and Done share the first line, the actions wrap under.
           <>
             {chip}
-            <Line />
+            <Line hidden={wrapped} />
             <div
               data-slot="bulk-actions"
               className="flex min-w-0 max-sm:order-3 max-sm:basis-full"
@@ -385,7 +456,7 @@ export function BulkBar({
             </div>
             {shownTrailing ? (
               <>
-                <Line />
+                <Line hidden={wrapped} />
                 <div
                   data-slot="bulk-trailing"
                   className="flex items-center gap-2 max-sm:order-2 max-sm:ml-auto"
@@ -425,7 +496,7 @@ export function useBulkRunner() {
       running.current = name
       setBusy(name)
       try {
-        await action()
+        await withMinDuration(() => action(), MIN_ACTION_MS)
       } finally {
         running.current = null
         setBusy(null)
@@ -457,7 +528,8 @@ export function BulkButton({
   onClick: () => void
   children: React.ReactNode
 }) {
-  const inert = busy || blocked
+  const shownBusy = useMinimumBusy(Boolean(busy), MIN_ACTION_MS)
+  const inert = shownBusy || blocked
   const inline = useContext(BulkBarVariant) === "inline"
   return (
     <Button
@@ -465,16 +537,18 @@ export function BulkButton({
       variant={inline ? "ghost" : "outline"}
       size={inline ? "sm" : "default"}
       className={cn(
-        inline && "hover:bg-foreground/10 dark:hover:bg-foreground/10",
-        destructive && "text-danger-fg hover:text-danger-fg"
+        inline &&
+          "not-aria-disabled:hover:bg-foreground/10 dark:not-aria-disabled:hover:bg-foreground/10",
+        destructive &&
+          "text-danger-fg hover:border-destructive/30 hover:bg-danger-bg hover:text-danger-fg dark:hover:border-destructive/35 dark:hover:bg-danger-bg"
       )}
       aria-disabled={inert || undefined}
-      aria-busy={busy || undefined}
+      aria-busy={shownBusy || undefined}
       onClick={() => {
         if (!inert) onClick()
       }}
     >
-      {busy ? <Spinner data-icon="inline-start" aria-hidden /> : icon}
+      {shownBusy ? <Spinner data-icon="inline-start" aria-hidden /> : icon}
       {children}
     </Button>
   )

@@ -9,6 +9,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react"
 import { ListFilterIcon, RotateCcwIcon } from "lucide-react"
 
@@ -38,14 +39,39 @@ export {
 } from "@/components/kit/filter-context"
 
 const RESET_EXIT_MS = 150
+const SM_QUERY = "(min-width: 640px)"
+
+function subscribeSm(onChange: () => void) {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return () => {}
+  }
+  const mql = window.matchMedia(SM_QUERY)
+  mql.addEventListener("change", onChange)
+  return () => mql.removeEventListener("change", onChange)
+}
+
+function getSmSnapshot() {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return true
+  }
+  return window.matchMedia(SM_QUERY).matches
+}
+
+function getSmServerSnapshot() {
+  return true
+}
+
+function useIsSmUp() {
+  return useSyncExternalStore(subscribeSm, getSmSnapshot, getSmServerSnapshot)
+}
 
 /** The pill every filter shares: one h-8 frame (h-10 on coarse pointers), quiet while unset, filled when set. */
 const PILL =
-  "inline-flex h-8 max-w-full min-w-0 items-center rounded-lg border text-sm whitespace-nowrap transition-[color,background-color,border-color,box-shadow] duration-150 pointer-coarse:h-10"
+  "inline-flex h-8 max-w-full min-w-0 items-center rounded-lg border text-sm whitespace-nowrap transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] pointer-coarse:h-10"
 const PILL_OFF =
-  "border-input bg-background text-muted-foreground hover:bg-muted hover:text-foreground has-[[aria-expanded=true]]:bg-muted has-[[aria-expanded=true]]:text-foreground dark:bg-input/30 dark:hover:bg-input/50 dark:has-[[aria-expanded=true]]:bg-input/50"
+  "border-input bg-card text-muted-foreground hover:bg-table-tint hover:text-foreground has-[[aria-expanded=true]]:bg-table-tint has-[[aria-expanded=true]]:text-foreground dark:bg-input/30 dark:hover:bg-input/45 dark:has-[[aria-expanded=true]]:bg-input/50"
 const PILL_ON =
-  "border-foreground/30 bg-muted/60 text-foreground hover:bg-muted/85 has-[[aria-expanded=true]]:bg-muted/85 dark:border-foreground/30 dark:bg-input/55 dark:hover:bg-input/70 dark:has-[[aria-expanded=true]]:bg-input/70"
+  "border-foreground/18 bg-muted font-medium text-foreground hover:bg-accent has-[[aria-expanded=true]]:bg-accent dark:border-foreground/20 dark:bg-input/55 dark:hover:bg-input/65 dark:has-[[aria-expanded=true]]:bg-input/70"
 const PILL_FOCUS =
   "has-[:focus-visible]:border-ring has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50"
 
@@ -55,12 +81,20 @@ const PILL_FOCUS =
  * the button's width (nothing beside it moves).
  */
 function CountBadge({ count }: { count: number }) {
+  const active = count > 0
+  const [lastCount, setLastCount] = useState(count)
+  if (active && count !== lastCount) setLastCount(count)
+  const shownCount = active ? count : lastCount
   return (
     <span
       aria-hidden
-      className="animate-in fade-in-0 zoom-in-95 duration-150 absolute -top-1.5 -right-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground px-1 text-[0.6875rem] leading-none font-semibold text-background tabular-nums"
+      data-state={active ? "open" : "closed"}
+      className={cn(
+        "pointer-events-none absolute -top-1.5 -right-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground px-1 text-[0.6875rem] leading-none font-semibold text-background tabular-nums transition-[scale,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+        active ? "scale-100 opacity-100" : "scale-50 opacity-0"
+      )}
     >
-      {count}
+      {shownCount > 0 ? shownCount : null}
     </span>
   )
 }
@@ -122,13 +156,27 @@ export function FilterBar({
   // Stay true through the drawer's 200ms exit transition so the row does not
   // remount duplicate DOM IDs while the portal is still animating out.
   const [drawerMounted, setDrawerMounted] = useState(false)
+  const isDesktop = useIsSmUp()
+  const [prevIsDesktop, setPrevIsDesktop] = useState(isDesktop)
+  if (isDesktop !== prevIsDesktop) {
+    setPrevIsDesktop(isDesktop)
+    if (isDesktop && open) setOpen(false)
+  }
   const title = useRef<HTMLHeadingElement>(null)
   const fields = Children.toArray(children)
   const fieldsActive = fields.filter(isSet).length
   const effectiveActive = active ?? fieldsActive
   const showReset = Boolean(onClear && effectiveActive >= 1)
   const [resetRendered, setResetRendered] = useState(showReset)
-  if (showReset && !resetRendered) setResetRendered(true)
+  const [animateResetIn, setAnimateResetIn] = useState(false)
+  const [prevShowReset, setPrevShowReset] = useState(showReset)
+  if (showReset !== prevShowReset) {
+    setPrevShowReset(showReset)
+    if (showReset) {
+      setResetRendered(true)
+      setAnimateResetIn(true)
+    }
+  }
   useEffect(() => {
     if (showReset || !resetRendered) return
     const reduced =
@@ -193,20 +241,20 @@ export function FilterBar({
           className={cn(
             "relative shrink-0 sm:hidden pointer-coarse:h-10",
             fieldsActive > 0 &&
-              "border-foreground/30 bg-muted/60 text-foreground dark:border-foreground/30 dark:bg-input/55"
+              "border-foreground/18 bg-muted text-foreground dark:border-foreground/20 dark:bg-input/55 dark:hover:bg-input/65 dark:has-[[aria-expanded=true]]:bg-input/65"
           )}
         >
           <ListFilterIcon data-icon="inline-start" aria-hidden />
           Filters
-          {fieldsActive > 0 ? <CountBadge count={fieldsActive} /> : null}
+          <CountBadge count={fieldsActive} />
         </Button>
       ) : null}
       {/* From sm up: every pill, wrapping onto as many rows as it takes. */}
-      {drawerMounted ? null : (
+      {isDesktop && !drawerMounted ? (
         <div data-slot="filter-pills" className="contents max-sm:hidden">
           {children}
         </div>
-      )}
+      ) : null}
       {resetRendered ? (
         // The pills' own frame, icon and label, so it reads as one of the row.
         <button
@@ -219,15 +267,15 @@ export function FilterBar({
           inert={!showReset || undefined}
           className={cn(
             PILL,
-            PILL_OFF,
-            "group absolute top-0 right-0 w-20 cursor-pointer justify-center gap-1.5 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:hidden",
+            "group absolute top-0 right-0 w-20 cursor-pointer justify-center gap-1.5 border-dashed border-input bg-transparent text-muted-foreground outline-none hover:border-solid hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:hidden dark:bg-transparent dark:hover:bg-input/45",
             showReset
-              ? "animate-in fade-in-0 zoom-in-95 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              ? animateResetIn &&
+                  "animate-in fade-in-0 zoom-in-95 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
               : "pointer-events-none animate-out fade-out-0 zoom-out-95 fill-mode-forwards duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
           )}
         >
           <RotateCcwIcon
-            className="size-3.5 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground"
+            className="size-3.5 shrink-0 text-muted-foreground transition-[color,rotate] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-rotate-45 group-hover:text-foreground"
             aria-hidden
           />
           Reset
@@ -357,13 +405,22 @@ export function FilterField({
   className?: string
 }) {
   const inSheet = useContext(FilterSheetContext)
+  const fieldRef = useRef<HTMLDivElement>(null)
   const clearable = Boolean(onClear)
+  const showClear = Boolean(active && onClear)
+  const [animateClearIn, setAnimateClearIn] = useState(false)
+  const [prevShowClear, setPrevShowClear] = useState(showClear)
+  if (showClear !== prevShowClear) {
+    setPrevShowClear(showClear)
+    setAnimateClearIn(showClear)
+  }
   const state = useMemo(
-    () => ({ label, active, clearable, onClear }),
+    () => ({ label, active, clearable, onClear, anchorRef: fieldRef }),
     [label, active, clearable, onClear]
   )
   return (
     <div
+      ref={fieldRef}
       data-slot="filter-field"
       data-active={active ? "true" : undefined}
       className={cn(
@@ -379,12 +436,12 @@ export function FilterField({
         {label}
       </label>
       <FilterFieldContext value={state}>{children}</FilterFieldContext>
-      {active && onClear ? (
+      {showClear ? (
         <ClearButton
           data-slot="filter-clear"
           aria-label={`Clear ${label} filter`}
           onClick={() => {
-            onClear()
+            onClear?.()
             // The × goes away with the value: focus stays on the pill.
             window.setTimeout(() => document.getElementById(id)?.focus(), 0)
           }}
@@ -392,7 +449,9 @@ export function FilterField({
           // h-8 (30px inner) -> size-6 (24px) with 3px all round;
           // h-10 (38px inner, sheet or coarse pointer) -> size-7 (28px) with 5px all round.
           className={cn(
-            "animate-in fade-in-0 zoom-in-95 duration-150 focus-visible:bg-foreground/10 focus-visible:text-foreground",
+            animateClearIn &&
+              "animate-in fade-in-0 zoom-in-95 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            "focus-visible:bg-foreground/10 focus-visible:text-foreground",
             inSheet
               ? "mr-[5px] size-7"
               : "mr-[3px] pointer-coarse:mr-[5px] pointer-coarse:size-7"

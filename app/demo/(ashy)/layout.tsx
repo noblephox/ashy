@@ -24,7 +24,6 @@ import { AppShell, type NavGroup } from "@/components/kit/app-shell"
 import { AshyProvider } from "@/components/kit/ashy-context"
 import { AshyBreadcrumb } from "@/components/kit/crumbs"
 import { OperatorBadge } from "@/components/kit/operator"
-import { ThemeToggle } from "@/components/kit/theme-toggle"
 import { getOperatorName } from "@/lib/operator"
 
 const DEMO_NAV: NavGroup[] = [
@@ -185,12 +184,7 @@ export default async function DemoLayout({
             hidden={HIDDEN_CRUMB_PATHS}
           />
         }
-        actions={
-          <>
-            <DemoBell initial={notifications} />
-            <ThemeToggle />
-          </>
-        }
+        actions={<DemoBell initial={notifications} />}
         footer={<OperatorBadge name={operator} />}
         effects={<ItemSearch />}
       >

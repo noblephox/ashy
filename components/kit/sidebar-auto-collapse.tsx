@@ -41,20 +41,24 @@ export function SidebarAutoCollapse({
   // Layout effect: fold before the first client paint after hydration.
   useIsomorphicLayoutEffect(() => {
     const maxPx = Math.max(768, Math.round(below) - 1)
-    const mql = window.matchMedia(`(min-width: 768px) and (max-width: ${maxPx}px)`)
+    const mql = window.matchMedia(`(max-width: ${maxPx}px)`)
     const root = document.documentElement
-    const apply = () => {
+    const apply = (instant: boolean) => {
       if (mql.matches) {
         if (saved.current === null) {
           saved.current = openRef.current
           if (openRef.current) {
-            // The server rendered it expanded (the cookie): fold it without
-            // the 200ms width transition, so a reload shows no collapse flash.
-            root.dataset.sidebarInstant = ""
-            requestAnimationFrame(() => {
+            if (instant) {
+              // The server rendered it expanded (the cookie): fold it without
+              // the 200ms width transition, so a reload shows no collapse flash.
+              root.dataset.sidebarInstant = ""
+              requestAnimationFrame(() => {
+                delete root.dataset.sidebarAutoFold
+                requestAnimationFrame(() => delete root.dataset.sidebarInstant)
+              })
+            } else {
               delete root.dataset.sidebarAutoFold
-              requestAnimationFrame(() => delete root.dataset.sidebarInstant)
-            })
+            }
             setOpen(false)
             writeCookie(saved.current)
             return
@@ -67,9 +71,10 @@ export function SidebarAutoCollapse({
       }
       delete root.dataset.sidebarAutoFold
     }
-    apply()
-    mql.addEventListener("change", apply)
-    return () => mql.removeEventListener("change", apply)
+    apply(true)
+    const onChange = () => apply(false)
+    mql.addEventListener("change", onChange)
+    return () => mql.removeEventListener("change", onChange)
   }, [setOpen, below])
 
   return null

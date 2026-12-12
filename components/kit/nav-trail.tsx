@@ -53,7 +53,7 @@ const askRestore = (href: string) => {
 export function hasPendingScrollRestore(pathname: string): boolean {
   if (!asked || Date.now() - asked.at > 10_000) return false
   const askedPath = asked.url.split(/[?#]/)[0]
-  return askedPath === pathname
+  return asked.top > 0 && askedPath === pathname
 }
 
 function loadPositions() {
@@ -229,11 +229,14 @@ function useScrollMemory(url: string, pathname: string) {
     // mounts (it streams in with the shell) and scroll events don't bubble.
     const onScroll = (event: Event) => {
       const main = event.target
-      if (!(main instanceof HTMLElement) || main.id !== "main" || frame) return
+      if (!(main instanceof HTMLElement) || main.id !== "main") return
       const url = currentUrl()
+      const top = main.scrollTop
+      if (frame) window.cancelAnimationFrame(frame)
       frame = window.requestAnimationFrame(() => {
         frame = 0
-        positions[url] = main.scrollTop
+        if (currentUrl() !== url) return
+        positions[url] = top
         scheduleSave()
       })
     }

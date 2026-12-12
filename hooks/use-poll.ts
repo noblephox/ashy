@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 
+import { usePendingPhase } from "@/hooks/use-pending-phase"
 import { visibleText } from "@/lib/visible-text"
 
 export type PollState<T> = {
@@ -81,9 +82,7 @@ export function usePoll<T>(
   } = {}
 ): PollState<T> {
   const [snapshot, setSnapshot] = useState<Snapshot<T>>(() => fresh(key))
-  // Aligned with the 150ms slow-request threshold: only true once a request
-  // has been in flight for longer than 150ms.
-  const [loading, setLoading] = useState(false)
+  const [inFlight, setInFlight] = useState(false)
   // Tracks whether any real fetch has run and which (key, every) was delayed
   // on initial mount, so React StrictMode's double-effect run preserves delayFirst.
   const hasFetched = useRef(false)
@@ -110,12 +109,20 @@ export function usePoll<T>(
     : snapshot
   if (keyChanged) {
     setSnapshot(current)
-    if (loading) setLoading(false)
+    if (inFlight) setInFlight(false)
   }
+
+  // Aligned with the 150ms slow-request threshold + 300ms minimum dwell so
+  // 151-280ms fetches never blink indicators or dimmed tables.
+  const { show: loading } = usePendingPhase(keyChanged ? false : inFlight, {
+    delayMs: 150,
+    minVisibleMs: 300,
+    fadeOutMs: 0,
+  })
 
   // A tick never aborts an answer still on its way: with a backend slower
   // than `every`, aborting on every tick meant no answer ever landed.
-  const inFlight = useRef(false)
+  const inFlightRef = useRef(false)
   // Failures in a row, and the ticks still to skip before the next try.
   const misses = useRef(0)
   const skip = useRef(0)
@@ -123,14 +130,12 @@ export function usePoll<T>(
   const run = useCallback(async () => {
     hasFetched.current = true
     const mine = ++generation.current
-    inFlight.current = true
+    inFlightRef.current = true
+    setInFlight(true)
     controller.current?.abort()
     const abort = new AbortController()
     controller.current = abort
     const requestedAt = Date.now()
-    const slow = setTimeout(() => {
-      if (mine === generation.current) setLoading(true)
-    }, 150)
     try {
       const value = await latest.current(abort.signal)
       if (mine !== generation.current) return
@@ -158,10 +163,9 @@ export function usePoll<T>(
         initial: false,
       }))
     } finally {
-      clearTimeout(slow)
       if (mine === generation.current) {
-        setLoading(false)
-        inFlight.current = false
+        inFlightRef.current = false
+        setInFlight(false)
       }
     }
   }, [key])
@@ -197,12 +201,12 @@ export function usePoll<T>(
     }
     const stop = () => {
       generation.current++
-      inFlight.current = false
+      inFlightRef.current = false
       controller.current?.abort()
     }
     if (!every) return stop
     const tick = () => {
-      if (document.visibilityState !== "visible" || inFlight.current) return
+      if (document.visibilityState !== "visible" || inFlightRef.current) return
       if (skip.current > 0) {
         skip.current--
         return

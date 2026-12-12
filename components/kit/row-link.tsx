@@ -98,7 +98,7 @@ export function RowLink({
         data-row-link=""
         onKeyDown={onRowLinkKey}
         className={cn(
-          "absolute inset-0 rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+          "absolute inset-0 rounded-[inherit] outline-none transition-[box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
           className
         )}
       />
@@ -166,7 +166,7 @@ export function RowAction({
         onClick={onClick}
         onKeyDown={onRowArrowKey}
         className={cn(
-          "absolute inset-0 cursor-pointer rounded-[inherit] border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+          "absolute inset-0 cursor-pointer rounded-[inherit] border-0 bg-transparent p-0 outline-none transition-[box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
           className
         )}
       />

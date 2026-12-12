@@ -13,11 +13,11 @@ This repository is a **self-contained GitHub template**. Start a new admin panel
    npm install
    ```
 2. **Set product identity (`lib/ashy-meta.ts` + `kit.config.ts`)**:
-   - Edit `lib/ashy-meta.ts` (server-safe metadata: `productName`, `description`, `defaultTheme`, `operatorHeader`, `stripTrailingSlash`, `numbers`, optional `brand: { tile, glyph }` for `/icon` & `/apple-icon`).
+   - Edit `lib/ashy-meta.ts` (server-safe metadata: `productName`, `description`, `defaultTheme`, `defaultBase`, `defaultContrast`, `defaultIntensity`, `operatorHeader`, `stripTrailingSlash`, `numbers`, optional `brand: { tile, glyph }` for `/icon` & `/apple-icon`).
    - Edit `kit.config.ts` to pick your `icon` from `lucide-react` (or a custom SVG component matching `ProductIcon`).
    - Keep pure metadata in `lib/ashy-meta.ts` so server routes and `lib/utils.ts` (`cn`) never import React or `lucide-react`.
 3. **Choose default theme (`lib/ashy-meta.ts`, `app/themes.css`)**:
-   - Set `defaultTheme` to any of the 12 distinct built-in themes (`neutral`, `taupe`, `amber`, `orange`, `rose`, `pink`, `violet`, `blue`, `sky`, `teal`, `emerald`, `olive`), or paste a preset from `https://ui.shadcn.com/create` into `app/themes.css` + `lib/themes.ts` (see [docs/THEMES.md](./THEMES.md)).
+   - Set `defaultTheme` to any of the 12 built-in accents (`ash`, `frost`, `lagoon`, `spearmint`, `moss`, `marigold`, `saffron`, `copper`, `coral`, `garnet`, `peony`, `ultraviolet`) optional `defaultBase` (`mono` or `<family>-<mist|haze|deep>`), `defaultContrast` (`"1"`..`"7"`, `"5"` standard) and `defaultIntensity` (`soft`, `medium`, `vivid`), or paste a custom preset into `app/themes.css` + `lib/themes.ts` (see [docs/THEMES.md](./THEMES.md)).
 4. **Configure runtime environment**:
    - `BACKEND_URL` — upstream API origin reachable from the Next.js container (e.g. `http://api:8000`).
    - `BACKEND_TOKEN` *(optional)* — server-only Bearer token attached by `/api/*` and `lib/server-api.ts`.

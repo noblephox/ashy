@@ -1,9 +1,10 @@
 "use client"
 
-import { Fragment, useContext, useRef } from "react"
+import { Fragment, useContext, useRef, useState } from "react"
 import Link from "next/link"
 import { ListChecksIcon, MoreHorizontalIcon, type LucideIcon } from "lucide-react"
 
+import { formBarPadding } from "@/components/kit/form-bar"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -23,6 +24,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { cn } from "@/lib/utils"
 import { safeHref } from "@/lib/safe-href"
 
@@ -150,6 +152,19 @@ export function RowMenu({
   const trigger = useRef<HTMLButtonElement>(null)
   // The row's checkbox takes the focus after "Select": this button is inert then.
   const selecting = useRef(false)
+  const [collisionPadding, setCollisionPadding] = useState({
+    top: 8,
+    right: 8,
+    bottom: 8,
+    left: 8,
+  })
+  const syncPadding = () => {
+    const pad = formBarPadding()
+    setCollisionPadding((prev) => (prev.bottom === pad.bottom ? prev : pad))
+  }
+  useIsomorphicLayoutEffect(() => {
+    if (open) syncPadding()
+  }, [open])
   if (items.length === 0) return null
   const safe = items.filter((item) => !item.destructive)
   const destructive = items.filter((item) => item.destructive)
@@ -161,7 +176,9 @@ export function RowMenu({
         {item.hint ? (
           <span className="grid min-w-0">
             <span>{item.label}</span>
-            <span className="text-xs text-muted-foreground">{item.hint}</span>
+            <span className="text-xs text-muted-foreground group-focus/dropdown-menu-item:text-accent-foreground/75">
+              {item.hint}
+            </span>
           </span>
         ) : (
           item.label
@@ -251,7 +268,13 @@ export function RowMenu({
     )
   }
   return (
-    <DropdownMenu open={open} onOpenChange={onOpenChange}>
+    <DropdownMenu
+      open={open}
+      onOpenChange={(next) => {
+        if (next) syncPadding()
+        onOpenChange?.(next)
+      }}
+    >
       <DropdownMenuTrigger
         render={
           <Button
@@ -274,6 +297,7 @@ export function RowMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align={align}
+        collisionPadding={collisionPadding}
         className="min-w-44 max-w-60"
         finalFocus={() => {
           if (!selecting.current) return true

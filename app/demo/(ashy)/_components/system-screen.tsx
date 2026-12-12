@@ -1,7 +1,14 @@
 "use client"
 
 import { CardGrid, CardStack } from "@/components/kit/layout"
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react"
 import {
   ActivityIcon,
   BellRingIcon,
@@ -50,6 +57,7 @@ import {
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
 import { usePageSizePref } from "@/hooks/use-page-size-pref"
+import { usePendingPhase } from "@/hooks/use-pending-phase"
 import {
   preserveUserHistoryState,
   useSearchState,
@@ -199,9 +207,27 @@ export function SystemScreen({
     setEvOverrideSize(eventsUrlPageSize ?? null)
   }
   const [eventsData, setEventsData] = useState<EventsPageData>(initialEvents)
-  const [eventsLoading, setEventsLoading] = useState(false)
+  const [eventsInFlight, setEventsInFlight] = useState(false)
+  const { show: eventsLoading } = usePendingPhase(eventsInFlight, {
+    delayMs: 150,
+    minVisibleMs: 300,
+  })
   const [eventsError, setEventsError] = useState<string | null>(null)
-  const [updatedAt, setUpdatedAt] = useState<number>(() => Date.now())
+  const [mountStore] = useState(() => {
+    let at: number | null = null
+    return {
+      subscribe: () => () => {},
+      getSnapshot: () => (at ??= Date.now()),
+      getServerSnapshot: () => null as number | null,
+    }
+  })
+  const mountedAt = useSyncExternalStore(
+    mountStore.subscribe,
+    mountStore.getSnapshot,
+    mountStore.getServerSnapshot
+  )
+  const [refreshedAt, setRefreshedAt] = useState<number | null>(null)
+  const updatedAt = refreshedAt ?? mountedAt ?? 0
 
   const evPage = Math.max(1, Number(evParams.page) || 1)
   const evPageSize = evOverrideSize ?? evPrefSize
@@ -210,42 +236,32 @@ export function SystemScreen({
   const eventsLoadedKey = useRef(initialEventsQueryKey ?? eventsQueryKey)
   const eventsReqId = useRef(0)
 
-  const loadEvents = useCallback(
-    async ({ immediate = false }: { immediate?: boolean } = {}) => {
-      const reqId = ++eventsReqId.current
-      let slowTimer: number | null = null
-      if (immediate) {
-        setEventsLoading(true)
-      } else {
-        slowTimer = window.setTimeout(() => {
-          if (eventsReqId.current === reqId) setEventsLoading(true)
-        }, 150)
+  const loadEvents = useCallback(async () => {
+    const reqId = ++eventsReqId.current
+    setEventsInFlight(true)
+    try {
+      const res = await fleetApi.systemEvents({
+        q: evParams.q || undefined,
+        region: evParams.region || undefined,
+        severity: evParams.severity || undefined,
+        sort: evSort,
+        page: evPage,
+        pageSize: evPageSize,
+      })
+      if (eventsReqId.current === reqId) {
+        eventsLoadedKey.current = eventsQueryKey
+        setEventsData(res)
+        setRefreshedAt(Date.now())
+        setEventsError(null)
       }
-      try {
-        const res = await fleetApi.systemEvents({
-          q: evParams.q || undefined,
-          region: evParams.region || undefined,
-          severity: evParams.severity || undefined,
-          sort: evSort,
-          page: evPage,
-          pageSize: evPageSize,
-        })
-        if (eventsReqId.current === reqId) {
-          eventsLoadedKey.current = eventsQueryKey
-          setEventsData(res)
-          setUpdatedAt(Date.now())
-          setEventsError(null)
-        }
-      } catch (err) {
-        if (eventsReqId.current === reqId) {
-          setEventsError(describeError(err))
-        }
-      } finally {
-        if (slowTimer !== null) window.clearTimeout(slowTimer)
-        if (eventsReqId.current === reqId) setEventsLoading(false)
+    } catch (err) {
+      if (eventsReqId.current === reqId) {
+        setEventsError(describeError(err))
       }
-    },
-    [
+    } finally {
+      if (eventsReqId.current === reqId) setEventsInFlight(false)
+    }
+  }, [
       evParams.q,
       evParams.region,
       evParams.severity,
@@ -282,7 +298,11 @@ export function SystemScreen({
     setAudOverrideSize(auditUrlPageSize ?? null)
   }
   const [auditData, setAuditData] = useState<AuditPageData>(initialAudit)
-  const [auditLoading, setAuditLoading] = useState(false)
+  const [auditInFlight, setAuditInFlight] = useState(false)
+  const { show: auditLoading } = usePendingPhase(auditInFlight, {
+    delayMs: 150,
+    minVisibleMs: 300,
+  })
   const [auditError, setAuditError] = useState<string | null>(null)
 
   const audPage = Math.max(1, Number(audParams.page) || 1)
@@ -292,41 +312,31 @@ export function SystemScreen({
   const auditLoadedKey = useRef(initialAuditQueryKey ?? auditQueryKey)
   const auditReqId = useRef(0)
 
-  const loadAudit = useCallback(
-    async ({ immediate = false }: { immediate?: boolean } = {}) => {
-      const reqId = ++auditReqId.current
-      let slowTimer: number | null = null
-      if (immediate) {
-        setAuditLoading(true)
-      } else {
-        slowTimer = window.setTimeout(() => {
-          if (auditReqId.current === reqId) setAuditLoading(true)
-        }, 150)
+  const loadAudit = useCallback(async () => {
+    const reqId = ++auditReqId.current
+    setAuditInFlight(true)
+    try {
+      const res = await fleetApi.systemAudit({
+        q: audParams.q || undefined,
+        resourceType: audParams.resourceType || undefined,
+        sort: audSort,
+        page: audPage,
+        pageSize: audPageSize,
+      })
+      if (auditReqId.current === reqId) {
+        auditLoadedKey.current = auditQueryKey
+        setAuditData(res)
+        setRefreshedAt(Date.now())
+        setAuditError(null)
       }
-      try {
-        const res = await fleetApi.systemAudit({
-          q: audParams.q || undefined,
-          resourceType: audParams.resourceType || undefined,
-          sort: audSort,
-          page: audPage,
-          pageSize: audPageSize,
-        })
-        if (auditReqId.current === reqId) {
-          auditLoadedKey.current = auditQueryKey
-          setAuditData(res)
-          setUpdatedAt(Date.now())
-          setAuditError(null)
-        }
-      } catch (err) {
-        if (auditReqId.current === reqId) {
-          setAuditError(describeError(err))
-        }
-      } finally {
-        if (slowTimer !== null) window.clearTimeout(slowTimer)
-        if (auditReqId.current === reqId) setAuditLoading(false)
+    } catch (err) {
+      if (auditReqId.current === reqId) {
+        setAuditError(describeError(err))
       }
-    },
-    [
+    } finally {
+      if (auditReqId.current === reqId) setAuditInFlight(false)
+    }
+  }, [
       audParams.q,
       audParams.resourceType,
       audSort,
@@ -627,8 +637,8 @@ export function SystemScreen({
             loading={log === "events" ? eventsLoading : auditLoading}
             error={log === "events" ? eventsError : auditError}
             onRefresh={() => {
-              if (log === "events") void loadEvents({ immediate: true })
-              else void loadAudit({ immediate: true })
+              if (log === "events") void loadEvents()
+              else void loadAudit()
             }}
           />
         }
@@ -719,9 +729,7 @@ export function SystemScreen({
                 title="Could not load engine events"
                 message={eventsError}
                 retrying={eventsLoading}
-                onRetry={() => {
-                  void loadEvents({ immediate: true })
-                }}
+                onRetry={() => loadEvents()}
               />
             ) : null}
 
@@ -824,9 +832,7 @@ export function SystemScreen({
                 title="Could not load operator audit log"
                 message={auditError}
                 retrying={auditLoading}
-                onRetry={() => {
-                  void loadAudit({ immediate: true })
-                }}
+                onRetry={() => loadAudit()}
               />
             ) : null}
 

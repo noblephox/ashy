@@ -76,7 +76,7 @@ export function CopyButton({
         />
         <CheckIcon
           className={cn(
-            "col-start-1 row-start-1 text-ok transition-[scale,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            "col-start-1 row-start-1 text-ok-fg transition-[scale,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
             copied ? "scale-100 opacity-100" : "scale-50 opacity-0"
           )}
         />

@@ -40,7 +40,7 @@ function QuoteSlide({
                   "size-3.5",
                   star <= quote.rating!
                     ? "fill-current"
-                    : "text-muted-foreground/40"
+                    : "text-muted-foreground/55"
                 )}
               />
             ))}

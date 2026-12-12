@@ -1,6 +1,13 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react"
 import { ActivityIcon, BoxesIcon, SignalIcon, UserIcon } from "lucide-react"
 
 import { demoApi } from "@/app/demo/_lib/api"
@@ -43,6 +50,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { usePageSizePref } from "@/hooks/use-page-size-pref"
+import { usePendingPhase } from "@/hooks/use-pending-phase"
 import {
   preserveUserHistoryState,
   useSearchState,
@@ -115,12 +123,30 @@ export function ActivityScreen({
     setOverridePageSize(urlPageSize ?? null)
   }
   const [data, setData] = useState(initial)
-  const [loading, setLoading] = useState(false)
+  const [inFlight, setInFlight] = useState(false)
+  const { show: loading } = usePendingPhase(inFlight, {
+    delayMs: 150,
+    minVisibleMs: 300,
+  })
   const [error, setError] = useState<string | null>(null)
   // Freshness counts on the real clock, from when this screen mounted with
   // its server-fetched data (the demo data's own clock, DEMO_NOW, is fixed:
   // counting from it would always read as stale).
-  const [updatedAt, setUpdatedAt] = useState<number>(() => Date.now())
+  const [mountStore] = useState(() => {
+    let at: number | null = null
+    return {
+      subscribe: () => () => {},
+      getSnapshot: () => (at ??= Date.now()),
+      getServerSnapshot: () => null as number | null,
+    }
+  })
+  const mountedAt = useSyncExternalStore(
+    mountStore.subscribe,
+    mountStore.getSnapshot,
+    mountStore.getServerSnapshot
+  )
+  const [refreshedAt, setRefreshedAt] = useState<number | null>(null)
+  const updatedAt = refreshedAt ?? mountedAt ?? 0
   const [inspected, setInspected] = useState<AuditEntry | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
 
@@ -134,14 +160,8 @@ export function ActivityScreen({
   const loadedKey = useRef(initialQueryKey ?? queryKey)
 
   const load = useCallback(
-    async (signal?: AbortSignal, immediate = false) => {
-      let slowTimer: number | null = null
-      if (immediate) setLoading(true)
-      else {
-        slowTimer = window.setTimeout(() => {
-          if (!signal?.aborted) setLoading(true)
-        }, 150)
-      }
+    async (signal?: AbortSignal) => {
+      setInFlight(true)
       try {
         const res = await demoApi.activity(
           {
@@ -160,14 +180,13 @@ export function ActivityScreen({
         if (!signal?.aborted) {
           loadedKey.current = queryKey
           setData(res)
-          setUpdatedAt(Date.now())
+          setRefreshedAt(Date.now())
           setError(null)
         }
       } catch (err) {
         if (!signal?.aborted) setError(describeError(err))
       } finally {
-        if (slowTimer !== null) window.clearTimeout(slowTimer)
-        if (!signal?.aborted) setLoading(false)
+        if (!signal?.aborted) setInFlight(false)
       }
     },
     [
@@ -280,7 +299,7 @@ export function ActivityScreen({
             updatedAt={updatedAt}
             loading={loading}
             error={error}
-            onRefresh={() => void load(undefined, true)}
+            onRefresh={() => void load()}
           />
         }
       />
@@ -290,7 +309,7 @@ export function ActivityScreen({
           title="Could not load activity"
           message={error}
           retrying={loading}
-          onRetry={() => void load(undefined, true)}
+          onRetry={() => load()}
         />
       ) : null}
 

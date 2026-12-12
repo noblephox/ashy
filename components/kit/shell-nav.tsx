@@ -1,8 +1,9 @@
 "use client"
 
-import { Fragment, useRef } from "react"
+import { Fragment, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { ChevronRightIcon } from "lucide-react"
 
 import {
   Breadcrumb,
@@ -13,9 +14,13 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible"
 import { titleWhenCut } from "@/components/kit/cut-text"
 import { hasPendingScrollRestore } from "@/components/kit/nav-trail"
-import { IntentLink } from "@/components/kit/row-link"
 import {
   SidebarGroup,
   SidebarGroupContent,
@@ -24,10 +29,18 @@ import {
   SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
   useSidebar,
 } from "@/components/ui/sidebar"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { cn } from "@/lib/utils"
+
+export type NavSubItem = {
+  href: string
+  label: string
+}
 
 export type NavItem = {
   href: string
@@ -45,14 +58,16 @@ export type NavItem = {
    * ("Jobs · 32 need attention"), where the count itself is a dot.
    */
   badgeLabel?: React.ReactNode
+  /** Optional nested links rendered inside a collapsible `SidebarMenuSub` rail. */
+  children?: readonly NavSubItem[]
 }
 
 export type NavGroup = { label?: string; items: NavItem[] }
 
 /**
- * The one active href: the longest nav link the path sits under. Sidebar
- * links are sections; create, edit and detail pages live under their
- * section’s path (/jobs/new, /jobs/2041) and keep it lit.
+ * The one active href: the longest nav link (top-level or nested child) the
+ * path sits under. Sidebar links are sections; create, edit and detail pages
+ * live under their section’s path (/jobs/new, /jobs/2041) and keep it lit.
  */
 function useActiveHref(groups: NavGroup[], home: string) {
   const pathname = usePathname()
@@ -61,7 +76,12 @@ function useActiveHref(groups: NavGroup[], home: string) {
       ? pathname === href
       : pathname === href || pathname.startsWith(`${href}/`)
   return groups
-    .flatMap((group) => group.items.map((item) => item.href))
+    .flatMap((group) =>
+      group.items.flatMap((item) => [
+        item.href,
+        ...(item.children?.map((child) => child.href) ?? []),
+      ])
+    )
     .filter(matches)
     .sort((x, y) => y.length - x.length)[0]
 }
@@ -74,8 +94,71 @@ export function ShellNav({
   groups: NavGroup[]
   home: string
 }) {
+  const pathname = usePathname()
   const activeHref = useActiveHref(groups, home)
   const { setOpenMobile } = useSidebar()
+  // Optimistically hold the clicked section active while Next.js resolves the
+  // route so the button transitions hover -> active in one step instead of
+  // blinking hover -> press -> hover -> active on click. Auto-expires the
+  // instant `pathname` changes (no effect needed) and falls back if aborted.
+  const [pendingNav, setPendingNav] = useState<{
+    href: string
+    fromPathname: string
+  } | null>(null)
+  const clearTimerRef = useRef<number | null>(null)
+
+  if (pendingNav && pendingNav.fromPathname !== pathname) {
+    setPendingNav(null)
+  }
+
+  useEffect(() => {
+    if (pendingNav === null && clearTimerRef.current !== null) {
+      window.clearTimeout(clearTimerRef.current)
+      clearTimerRef.current = null
+    }
+  }, [pendingNav])
+
+  useEffect(() => {
+    return () => {
+      if (clearTimerRef.current !== null) {
+        window.clearTimeout(clearTimerRef.current)
+      }
+    }
+  }, [])
+
+  const visualActiveHref =
+    pendingNav && pendingNav.fromPathname === pathname
+      ? pendingNav.href
+      : activeHref
+
+  const startOptimisticNav = (
+    event: React.MouseEvent<HTMLAnchorElement>,
+    href: string
+  ) => {
+    setOpenMobile(false)
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      href === activeHref
+    ) {
+      return
+    }
+    setPendingNav({
+      href,
+      fromPathname: pathname,
+    })
+    if (clearTimerRef.current !== null) {
+      window.clearTimeout(clearTimerRef.current)
+    }
+    clearTimerRef.current = window.setTimeout(() => {
+      setPendingNav(null)
+      clearTimerRef.current = null
+    }, 4000)
+  }
 
   return groups.map((group, index) => (
     <SidebarGroup key={group.label ?? index}>
@@ -85,7 +168,12 @@ export function ShellNav({
       <SidebarGroupContent>
         <SidebarMenu>
           {group.items.map((item) => {
-            const active = item.href === activeHref
+            const subItems = item.children
+            const childActive = Boolean(
+              subItems?.some((child) => child.href === visualActiveHref)
+            )
+            const committedActive = item.href === activeHref
+            const visualActive = item.href === visualActiveHref
             const hasBadge =
               item.badge !== undefined &&
               item.badge !== null &&
@@ -94,10 +182,68 @@ export function ShellNav({
               item.badge !== "0" &&
               !(typeof item.badge === "string" && item.badge.trim() === "")
             const badgeText = hasBadge ? (item.badgeLabel ?? item.badge) : null
+
+            if (subItems && subItems.length > 0) {
+              return (
+                <Collapsible
+                  key={item.href}
+                  defaultOpen={visualActive || childActive}
+                  className="group/collapsible"
+                  render={<SidebarMenuItem />}
+                >
+                  <CollapsibleTrigger
+                    render={
+                      <SidebarMenuButton
+                        isActive={visualActive || childActive}
+                        tooltip={item.label}
+                      />
+                    }
+                  >
+                    {item.icon}
+                    <span className="truncate whitespace-nowrap transition-opacity delay-75 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:text-clip! group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:delay-0 group-data-[collapsible=icon]:duration-75">
+                      {item.label}
+                    </span>
+                    <ChevronRightIcon
+                      aria-hidden="true"
+                      className="ml-auto size-3.5 shrink-0 text-sidebar-foreground/60 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:hidden group-data-[open]/collapsible:rotate-90"
+                    />
+                  </CollapsibleTrigger>
+                  <CollapsibleContent>
+                    <SidebarMenuSub>
+                      {subItems.map((sub) => {
+                        const subCommitted = sub.href === activeHref
+                        const subVisual = sub.href === visualActiveHref
+                        return (
+                          <SidebarMenuSubItem key={sub.href}>
+                            <SidebarMenuSubButton
+                              isActive={subVisual}
+                              render={
+                                <Link
+                                  href={sub.href}
+                                  aria-current={
+                                    subCommitted ? "page" : undefined
+                                  }
+                                  onClick={(event) =>
+                                    startOptimisticNav(event, sub.href)
+                                  }
+                                />
+                              }
+                            >
+                              <span>{sub.label}</span>
+                            </SidebarMenuSubButton>
+                          </SidebarMenuSubItem>
+                        )
+                      })}
+                    </SidebarMenuSub>
+                  </CollapsibleContent>
+                </Collapsible>
+              )
+            }
+
             return (
               <SidebarMenuItem key={item.href}>
                 <SidebarMenuButton
-                  isActive={active}
+                  isActive={visualActive}
                   tooltip={
                     hasBadge
                       ? {
@@ -110,12 +256,13 @@ export function ShellNav({
                       : item.label
                   }
                   render={
-                    // On intent, not on sight: the sidebar re-renders on
-                    // every refresh of a polled page (IntentLink).
-                    <IntentLink
+                    // Static sidebar sections use Next.js default viewport
+                    // prefetching so sidebar switches feel instant; polled row
+                    // links keep IntentLink (prefetch on hover/focus).
+                    <Link
                       href={item.href}
-                      aria-current={active ? "page" : undefined}
-                      onClick={() => setOpenMobile(false)}
+                      aria-current={committedActive ? "page" : undefined}
+                      onClick={(event) => startOptimisticNav(event, item.href)}
                     />
                   }
                 >
@@ -138,7 +285,7 @@ export function ShellNav({
                     <span
                       data-slot="sidebar-menu-dot"
                       aria-hidden
-                      className="pointer-events-none absolute top-1 left-5 size-2 rounded-full bg-warn opacity-0 ring-2 ring-sidebar transition-[opacity,box-shadow] delay-0 duration-75 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:opacity-100 group-data-[collapsible=icon]:delay-100 group-data-[collapsible=icon]:duration-100 peer-data-active/menu-button:ring-sidebar-accent"
+                      className="pointer-events-none absolute top-1 left-5 size-2 rounded-full bg-warn-fg opacity-0 ring-2 ring-sidebar transition-[opacity,box-shadow] delay-0 duration-75 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:opacity-100 group-data-[collapsible=icon]:delay-100 group-data-[collapsible=icon]:duration-100 peer-hover/menu-button:not-peer-data-active/menu-button:ring-[color-mix(in_oklch,var(--sidebar-accent)_50%,var(--sidebar))] peer-data-active/menu-button:ring-card dark:bg-warn dark:peer-data-active/menu-button:ring-sidebar-accent"
                     />
                   </>
                 ) : null}
@@ -205,8 +352,19 @@ export function ShellBreadcrumb({
 }) {
   const pathname = usePathname()
   const activeHref = useActiveHref(groups, home)
-  const group = groups.find((g) => g.items.some((i) => i.href === activeHref))
-  const item = group?.items.find((i) => i.href === activeHref)
+  const match = groups
+    .flatMap((g) =>
+      g.items.flatMap((i) => [
+        { group: g, item: { href: i.href, label: i.label } },
+        ...(i.children?.map((c) => ({
+          group: g,
+          item: { href: c.href, label: c.label },
+        })) ?? []),
+      ])
+    )
+    .find((entry) => entry.item.href === activeHref)
+  const group = match?.group
+  const item = match?.item
   if (!group || !item) return null
 
   const hiddenSet = new Set(hidden)
@@ -302,13 +460,25 @@ export function BreadcrumbTrail({
                   </BreadcrumbLink>
                 )}
               </BreadcrumbItem>
-              {index < last ? <BreadcrumbSeparator className={shown} /> : null}
+              {index < last ? (
+                <BreadcrumbSeparator
+                  className={cn(
+                    shown,
+                    index + 1 === last && crumbs[index + 1]?.pending && "invisible"
+                  )}
+                />
+              ) : null}
               {index === 0 && crumbs.length > 2 ? (
                 <>
                   <BreadcrumbItem className="hidden sm:inline-flex lg:hidden">
                     <BreadcrumbEllipsis />
                   </BreadcrumbItem>
-                  <BreadcrumbSeparator className="hidden sm:inline-flex lg:hidden" />
+                  <BreadcrumbSeparator
+                    className={cn(
+                      "hidden sm:inline-flex lg:hidden",
+                      crumbs[last]?.pending && "invisible"
+                    )}
+                  />
                 </>
               ) : null}
             </Fragment>
@@ -441,7 +611,7 @@ export function SkipLink() {
         target.focus({ preventScroll: true })
         target.scrollIntoView({ block: "nearest" })
       }}
-      className="sr-only z-50 rounded-md bg-background px-3 py-2 text-sm focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:ring-3 focus:ring-ring/50"
+      className="sr-only z-50 rounded-md border bg-popover px-3 py-2 text-sm font-medium text-popover-foreground shadow-popup focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:ring-3 focus:ring-ring/50"
     >
       Skip to content
     </button>

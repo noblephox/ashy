@@ -1,7 +1,5 @@
 import { CutText } from "@/components/kit/cut-text"
 import { DEFINITION_LABEL, DEFINITION_VALUE } from "@/components/kit/definition"
-import { RowLink } from "@/components/kit/row-link"
-import { safeHref } from "@/lib/safe-href"
 import { cn } from "@/lib/utils"
 
 /**
@@ -88,16 +86,14 @@ export function FigureLine({
   )
 }
 
-/** A labelled figure in two lines: the 12px label, then the figure with its
- *  note beside it. Use in a row of 2–5, inside a Card or a StatGrid. */
+/** A labelled, read-only figure in two lines: the 12px label, then the figure
+ *  with its note beside it. Use in a row of 2–5, inside a Card or a StatGrid. */
 export function Stat({
   label,
   value,
   tone,
   hint,
   change,
-  href: rawHref,
-  hrefLabel,
   className,
   ...props
 }: {
@@ -108,18 +104,9 @@ export function Stat({
   hint?: React.ReactNode
   /** Between the two: a Delta. */
   change?: React.ReactNode
-  /** Opens the filtered list behind the number: the whole cell is the link
-   *  (hover fill, pointer, inset focus ring; no chevron, docs/DESIGN_GUIDELINES.md › Rows
-   *  that open). Same-origin paths only (`safeHref`); anything else
-   *  renders the stat without a link. */
-  href?: string
-  /** The link's accessible name, e.g. "Open today's critical runs". */
-  hrefLabel?: string
   className?: string
   "data-slot"?: string
 }) {
-  // Data-supplied: an off-site or malformed href renders as a plain stat.
-  const href = safeHref(rawHref)
   return (
     <div
       {...props}
@@ -128,15 +115,9 @@ export function Stat({
         // gap-1: the same rhythm as the Facts strip. min-w-0: a long value
         // never widens its column past the strip's share.
         "grid min-w-0 content-start gap-1",
-        // Opaque fill (the strip's hairlines show through a translucent one).
-        href &&
-          "relative cursor-pointer transition-colors hover:bg-table-tint has-[[data-row-link]:focus-visible]:bg-table-tint",
         className
       )}
     >
-      {href ? (
-        <RowLink href={href} label={hrefLabel ?? `Open ${label}`} />
-      ) : null}
       {/* One line, so every value in a row starts at the same y. */}
       <CutText
         text={typeof label === "string" ? label : undefined}
@@ -168,7 +149,7 @@ export function StatGrid({
     >
       <div
         data-slot="stat-grid-list"
-        className="surface-divided grid-cols-2 *:bg-card *:px-4 *:py-3 [&>*:last-child:nth-child(odd)]:col-span-2 @[48rem]/stats:auto-cols-fr @[48rem]/stats:grid-flow-col @[48rem]/stats:grid-cols-none @[48rem]/stats:[&>*:last-child:nth-child(odd)]:col-span-1"
+        className="surface-divided grid-cols-2 *:px-4 *:py-3 [&>*:last-child:nth-child(odd)]:col-span-2 @[48rem]/stats:auto-cols-fr @[48rem]/stats:grid-flow-col @[48rem]/stats:grid-cols-none @[48rem]/stats:[&>*:last-child:nth-child(odd)]:col-span-1"
       >
         {children}
       </div>

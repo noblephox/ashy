@@ -627,7 +627,12 @@ describe("ListTable layout, right-click menus and bottom pager", () => {
 
     // Clicking the reset pill restores defaultHidden and clears customised state.
     fireEvent.click(resetPill)
-    expect(foot.querySelector('[data-slot="columns-hidden-pill"]')).toBeNull()
+    expect(
+      foot.querySelector('[data-slot="columns-hidden-pill"][data-state="open"]')
+    ).toBeNull()
+    await waitFor(() =>
+      expect(foot.querySelector('[data-slot="columns-hidden-pill"]')).toBeNull()
+    )
 
     // Shift+F10 on TableHeader opens ColumnsContextMenu; outside click closes and restores focus.
     const thead = container.querySelector("thead")!

@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Columns3Icon, ListChecksIcon, RotateCcwIcon } from "lucide-react"
 
+import { tableHome } from "@/components/kit/bulk-bar"
+import { formBarPadding } from "@/components/kit/form-bar"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -15,6 +17,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import type { ColumnVisibility } from "@/hooks/use-column-visibility"
+import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { cn } from "@/lib/utils"
 
 /**
@@ -29,8 +32,22 @@ export function ColumnsMenu({
   className?: string
 }) {
   const hiddenCount = visibility.hidden.size
+  const [collisionPadding, setCollisionPadding] = useState({
+    top: 8,
+    right: 8,
+    bottom: 8,
+    left: 8,
+  })
   return (
-    <DropdownMenu>
+    <DropdownMenu
+      onOpenChange={(next) => {
+        if (!next) return
+        const pad = formBarPadding()
+        setCollisionPadding((prev) =>
+          prev.bottom === pad.bottom ? prev : pad
+        )
+      }}
+    >
       <DropdownMenuTrigger
         render={
           <Button
@@ -40,7 +57,7 @@ export function ColumnsMenu({
             className={cn(
               "shrink-0",
               hiddenCount > 0 &&
-                "border-foreground/30 bg-muted/60 text-foreground dark:border-foreground/30 dark:bg-input/55",
+                "border-foreground/18 bg-muted text-foreground hover:bg-accent aria-expanded:bg-accent dark:border-foreground/20 dark:bg-input/55 dark:hover:bg-input/65 dark:aria-expanded:bg-input/70",
               className
             )}
             aria-label={
@@ -54,9 +71,14 @@ export function ColumnsMenu({
         <Columns3Icon data-icon="inline-start" aria-hidden />
         Columns
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-52">
+      <DropdownMenuContent
+        align="end"
+        collisionPadding={collisionPadding}
+        className="w-52"
+      >
         <DropdownMenuGroup>
           <DropdownMenuLabel>Show columns</DropdownMenuLabel>
+          <DropdownMenuSeparator />
           <ColumnItems visibility={visibility} />
         </DropdownMenuGroup>
         {visibility.customised ? (
@@ -116,21 +138,58 @@ export function ColumnsContextMenu({
     [point]
   )
   const isOpen = Boolean(open && visibility.columns.length > 0)
+  const [collisionPadding, setCollisionPadding] = useState({
+    top: 8,
+    right: 8,
+    bottom: 8,
+    left: 8,
+  })
+  useIsomorphicLayoutEffect(() => {
+    if (!isOpen) return
+    const pad = formBarPadding()
+    setCollisionPadding((prev) => (prev.bottom === pad.bottom ? prev : pad))
+  }, [isOpen, point])
 
   const latestOnClose = useRef(onClose)
   useEffect(() => {
     latestOnClose.current = onClose
   })
   // It is pinned to a point of the screen, not to the table: scrolling the
-  // page away from under it closes it.
+  // page away from under it or resizing the viewport/main column closes it.
   useEffect(() => {
     if (!isOpen) return
     const onScroll = (event: Event) => {
       if (popup.current?.contains(event.target as Node)) return
       latestOnClose.current()
     }
+    const onResize = () => {
+      latestOnClose.current()
+    }
     window.addEventListener("scroll", onScroll, true)
-    return () => window.removeEventListener("scroll", onScroll, true)
+    window.addEventListener("resize", onResize)
+    let observer: ResizeObserver | null = null
+    const main = document.getElementById("main")
+    if (main && typeof ResizeObserver !== "undefined") {
+      let lastWidth: number | null = null
+      observer = new ResizeObserver((entries) => {
+        const nextWidth = entries[0]?.contentRect.width
+        if (nextWidth === undefined) return
+        if (lastWidth === null) {
+          lastWidth = nextWidth
+          return
+        }
+        if (Math.abs(nextWidth - lastWidth) > 0.5) {
+          lastWidth = nextWidth
+          latestOnClose.current()
+        }
+      })
+      observer.observe(main)
+    }
+    return () => {
+      window.removeEventListener("scroll", onScroll, true)
+      window.removeEventListener("resize", onResize)
+      observer?.disconnect()
+    }
   }, [isOpen])
 
   return (
@@ -149,6 +208,8 @@ export function ColumnsContextMenu({
         data-slot="columns-context-menu"
         anchor={anchor}
         sideOffset={0}
+        collisionPadding={collisionPadding}
+        className="w-52"
         // Opened from the keyboard, start on the first box, not the frame.
         onFocus={(event) => {
           if (event.target !== event.currentTarget) return
@@ -168,6 +229,7 @@ export function ColumnsContextMenu({
       >
         <DropdownMenuGroup>
           <DropdownMenuLabel>Show columns</DropdownMenuLabel>
+          <DropdownMenuSeparator />
           <ColumnItems visibility={visibility} role="checkbox" />
         </DropdownMenuGroup>
       </DropdownMenuContent>
@@ -236,6 +298,8 @@ export function TableStrip({
   )
 }
 
+const RESET_PILL_EXIT_MS = 150
+
 /**
  * What sits directly under a table's `.surface` card — a balanced 3-zone row:
  * - Left: columns reset pill (plus optional `summary` for unpaged tables, and
@@ -274,11 +338,38 @@ export function TableFooter({
 }) {
   const hiddenCount = visibility?.hidden.size ?? 0
   const showResetPill = Boolean(visibility?.customised)
+  const [resetPillRendered, setResetPillRendered] = useState(showResetPill)
+  const [animateResetIn, setAnimateResetIn] = useState(false)
+  const [prevShowReset, setPrevShowReset] = useState(showResetPill)
+  const [lastHiddenCount, setLastHiddenCount] = useState(hiddenCount)
+  if (showResetPill !== prevShowReset) {
+    setPrevShowReset(showResetPill)
+    if (showResetPill) {
+      setResetPillRendered(true)
+      setAnimateResetIn(true)
+    }
+  }
+  if (showResetPill && hiddenCount !== lastHiddenCount) {
+    setLastHiddenCount(hiddenCount)
+  }
+  useEffect(() => {
+    if (showResetPill || !resetPillRendered) return
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    const timer = window.setTimeout(
+      () => setResetPillRendered(false),
+      reduced ? 0 : RESET_PILL_EXIT_MS
+    )
+    return () => window.clearTimeout(timer)
+  }, [showResetPill, resetPillRendered])
+
+  const shownHiddenCount = showResetPill ? hiddenCount : lastHiddenCount
   const showColumnsAction = Boolean(
     onOpenColumns && visibility && visibility.columns.length > 0
   )
   const showSelectAction = Boolean(onToggleSelect)
-  const hasVisibleLeft = Boolean(summary || showResetPill)
+  const hasVisibleLeft = Boolean(summary || resetPillRendered)
   const hasAnyLeft = Boolean(
     hasVisibleLeft || showColumnsAction || showSelectAction
   )
@@ -310,6 +401,9 @@ export function TableFooter({
             "flex min-w-0 flex-wrap items-center gap-2 @[520px]/foot:col-start-1 @[520px]/foot:justify-self-start",
             !hasAnyLeft && "hidden @[520px]/foot:flex",
             hasAnyLeft &&
+              !hasVisibleLeft &&
+              "@max-[520px]/foot:pointer-fine:not-focus-within:sr-only",
+            hasAnyLeft &&
               !summary &&
               !showSelectAction &&
               hideColumnsOnMobile &&
@@ -324,19 +418,30 @@ export function TableFooter({
               {summary}
             </span>
           ) : null}
-          {showResetPill ? (
+          {resetPillRendered ? (
             <button
               type="button"
               data-slot="columns-hidden-pill"
-              onClick={visibility?.reset}
+              data-state={showResetPill ? "open" : "closed"}
+              aria-hidden={!showResetPill || undefined}
+              inert={!showResetPill || undefined}
+              onClick={(event) => {
+                const home = tableHome(event.currentTarget)
+                visibility?.reset()
+                home?.focus({ preventScroll: true })
+              }}
               aria-label={
-                hiddenCount > 0
-                  ? `Reset columns (${hiddenCount} ${hiddenCount === 1 ? "column" : "columns"} hidden)`
+                shownHiddenCount > 0
+                  ? `Reset columns (${shownHiddenCount} ${shownHiddenCount === 1 ? "column" : "columns"} hidden)`
                   : "Reset columns to default"
               }
               title="Reset columns to default"
               className={cn(
-                "inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-foreground/30 bg-muted/60 px-2.5 text-sm whitespace-nowrap text-foreground transition-colors outline-none hover:bg-muted/85 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:border-foreground/30 dark:bg-input/55 dark:hover:bg-input/70 pointer-coarse:h-10",
+                "group inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-foreground/30 bg-muted px-2.5 text-sm whitespace-nowrap text-foreground transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:bg-accent focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:border-foreground/30 dark:bg-input/60 dark:hover:bg-input/75 pointer-coarse:h-10",
+                showResetPill
+                  ? animateResetIn &&
+                      "animate-in fade-in-0 zoom-in-95 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                  : "pointer-events-none animate-out fade-out-0 zoom-out-95 fill-mode-forwards duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
                 hideColumnsOnMobile && "max-sm:hidden"
               )}
             >
@@ -345,12 +450,12 @@ export function TableFooter({
                 aria-hidden
               />
               <span className="tabular-nums">
-                {hiddenCount > 0
-                  ? `${hiddenCount} ${hiddenCount === 1 ? "col" : "cols"} hidden`
+                {shownHiddenCount > 0
+                  ? `${shownHiddenCount} ${shownHiddenCount === 1 ? "col" : "cols"} hidden`
                   : "Default columns"}
               </span>
               <RotateCcwIcon
-                className="size-3.5 shrink-0 text-muted-foreground"
+                className="size-3.5 shrink-0 text-muted-foreground transition-[color,rotate] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-rotate-45 group-hover:text-foreground"
                 aria-hidden
               />
             </button>
@@ -360,19 +465,20 @@ export function TableFooter({
               type="button"
               data-slot="table-foot-select"
               aria-pressed={selectMode}
+              aria-label={selectMode ? "Exit select mode" : selectLabel}
               onClick={onToggleSelect}
               className={cn(
                 // not-sr-only also zeroes the padding: restated after it.
-                "sr-only inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-input bg-background px-2.5 text-sm whitespace-nowrap text-foreground transition-colors outline-none hover:bg-muted focus-visible:not-sr-only focus-visible:px-2.5 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30 dark:hover:bg-input/50 pointer-coarse:not-sr-only pointer-coarse:h-10 pointer-coarse:px-2.5",
+                "sr-only inline-flex h-8 min-w-[5.25rem] cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-input bg-card px-2.5 text-sm whitespace-nowrap text-foreground transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:bg-muted focus-visible:not-sr-only focus-visible:px-2.5 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30 dark:hover:bg-input/50 pointer-coarse:not-sr-only pointer-coarse:h-10 pointer-coarse:px-2.5",
                 selectMode &&
-                  "border-foreground/30 bg-muted/60 dark:border-foreground/30 dark:bg-input/55"
+                  "border-foreground/30 bg-muted hover:bg-accent dark:border-foreground/30 dark:bg-input/60 dark:hover:bg-input/75"
               )}
             >
               <ListChecksIcon
                 className="size-4 shrink-0 text-muted-foreground"
                 aria-hidden
               />
-              <span>{selectMode ? "Exit select mode" : selectLabel}</span>
+              <span>{selectMode ? "Done" : selectLabel}</span>
             </button>
           ) : null}
           {showColumnsAction ? (
@@ -382,7 +488,7 @@ export function TableFooter({
               aria-haspopup="dialog"
               onClick={(event) => onOpenColumns?.(event.currentTarget)}
               className={cn(
-                "sr-only inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-input bg-background px-2.5 text-sm whitespace-nowrap text-foreground transition-colors outline-none hover:bg-muted focus-visible:not-sr-only focus-visible:px-2.5 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30 dark:hover:bg-input/50 pointer-coarse:not-sr-only pointer-coarse:h-10 pointer-coarse:px-2.5",
+                "sr-only inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-input bg-card px-2.5 text-sm whitespace-nowrap text-foreground transition-colors outline-none hover:bg-muted focus-visible:not-sr-only focus-visible:px-2.5 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30 dark:hover:bg-input/50 pointer-coarse:not-sr-only pointer-coarse:h-10 pointer-coarse:px-2.5",
                 hideColumnsOnMobile && "max-sm:hidden"
               )}
             >

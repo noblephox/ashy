@@ -293,16 +293,9 @@ export default function DataDisplayPage() {
           items={[
             [
               "Tab",
-              <>
-                Reaches a Stat with <code>href</code> (the whole cell is one
-                link), copy buttons, reveal toggles, and KeyValueGrid’s JSON
-                disclosure.
-              </>,
+              "Reaches copy buttons, reveal toggles, and KeyValueGrid’s JSON disclosure.",
             ],
-            [
-              "Enter / Space",
-              "Opens the JSON disclosure; Enter follows a Stat link.",
-            ],
+            ["Enter / Space", "Opens the JSON disclosure or activates a button."],
           ]}
         />
       </DocSection>

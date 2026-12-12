@@ -3,6 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react"
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 
+import { formBarPadding } from "@/components/kit/form-bar"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -152,6 +153,12 @@ export function Pager({
   const inputId = useId()
   const [jumpOpen, setJumpOpen] = useState(false)
   const [draftPage, setDraftPage] = useState("")
+  const [jumpCollisionPadding, setJumpCollisionPadding] = useState({
+    top: 8,
+    right: 8,
+    bottom: 8,
+    left: 8,
+  })
   const navRef = useRef<HTMLElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const navStateRef = useRef({ hasPrev, hasNext, onPrev, onNext })
@@ -470,7 +477,7 @@ export function Pager({
             onPrev()
           }
         }}
-        className="text-muted-foreground pointer-coarse:size-10"
+        className="border-input text-muted-foreground pointer-coarse:size-10"
       >
         <ChevronLeftIcon className="size-4" aria-hidden />
       </Button>
@@ -478,7 +485,13 @@ export function Pager({
         <Popover
           open={jumpOpen}
           onOpenChange={(next) => {
-            if (next) setDraftPage(String(resolvedPage))
+            if (next) {
+              setDraftPage(String(resolvedPage))
+              const pad = formBarPadding()
+              setJumpCollisionPadding((prev) =>
+                prev.bottom === pad.bottom ? prev : pad
+              )
+            }
             setJumpOpen(next)
           }}
         >
@@ -488,7 +501,7 @@ export function Pager({
                 type="button"
                 data-pager-jump=""
                 aria-label={`${range}, page ${resolvedPage} of ${resolvedTotalPages}. Jump to page`}
-                className="inline-flex h-8 cursor-pointer items-center justify-center rounded-lg px-2 text-sm whitespace-nowrap text-muted-foreground tabular-nums transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:bg-muted aria-expanded:text-foreground pointer-coarse:h-10"
+                className="inline-flex h-8 cursor-pointer items-center justify-center rounded-lg px-2 text-sm whitespace-nowrap text-muted-foreground tabular-nums transition-[color,background-color,box-shadow] duration-150 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:bg-muted aria-expanded:text-foreground aria-expanded:ring-1 aria-expanded:ring-border dark:hover:bg-muted/50 dark:aria-expanded:bg-input/45 pointer-coarse:h-10"
               />
             }
           >
@@ -498,6 +511,7 @@ export function Pager({
             side="top"
             align="center"
             sideOffset={6}
+            collisionPadding={jumpCollisionPadding}
             initialFocus={inputRef}
             data-slot="pager-jump-popover"
             className="w-52 gap-2 text-sm"
@@ -510,7 +524,7 @@ export function Pager({
                 >
                   Go to page
                 </label>
-                <span className="text-muted-foreground tabular-nums">
+                <span className="text-xs text-muted-foreground tabular-nums">
                   1–{num(resolvedTotalPages)}
                 </span>
               </div>
@@ -563,7 +577,7 @@ export function Pager({
             onNext()
           }
         }}
-        className="text-muted-foreground pointer-coarse:size-10"
+        className="border-input text-muted-foreground pointer-coarse:size-10"
       >
         <ChevronRightIcon className="size-4" aria-hidden />
       </Button>
@@ -590,6 +604,12 @@ export function PageSizeSelect({
   className?: string
 }) {
   const triggerRef = useRef<HTMLButtonElement>(null)
+  const [collisionPadding, setCollisionPadding] = useState({
+    top: 8,
+    right: 8,
+    bottom: 8,
+    left: 8,
+  })
   const sizes = useMemo(() => {
     const set = new Set<number>(options)
     if (Number.isFinite(value) && value > 0) set.add(value)
@@ -599,6 +619,13 @@ export function PageSizeSelect({
   return (
     <Select
       value={String(value)}
+      onOpenChange={(next) => {
+        if (!next) return
+        const pad = formBarPadding()
+        setCollisionPadding((prev) =>
+          prev.bottom === pad.bottom ? prev : pad
+        )
+      }}
       onValueChange={(next) => {
         if (!next) return
         const parsed = Number.parseInt(next, 10)
@@ -613,7 +640,7 @@ export function PageSizeSelect({
         aria-label={label}
         data-slot="page-size-select"
         className={cn(
-          "gap-1.5 pr-2 pl-2.5 text-sm text-muted-foreground hover:text-foreground pointer-coarse:h-10!",
+          "gap-1.5 pr-2 pl-2.5 text-sm text-muted-foreground hover:text-foreground aria-expanded:text-foreground data-popup-open:text-foreground pointer-coarse:h-10!",
           className
         )}
       >
@@ -623,6 +650,7 @@ export function PageSizeSelect({
         side="top"
         align="end"
         sideOffset={6}
+        collisionPadding={collisionPadding}
         className="min-w-[7.75rem]"
       >
         {sizes.map((size) => (

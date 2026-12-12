@@ -9,40 +9,37 @@ const useIsomorphicLayoutEffect =
 function Table({ className, ...props }: React.ComponentProps<"table">) {
   // Local edit: a table wider than its frame scrolls inside it
   // (docs/DESIGN_GUIDELINES.md §5): then the frame is focusable and named (arrow keys
-  // scroll it) and its right edge fades while more columns are hidden.
+  // scroll it) and its overflowing edge(s) fade while more columns sit out of view.
   const ref = React.useRef<HTMLDivElement>(null)
-  const [scroll, setScroll] = React.useState<"none" | "more" | "end">("none")
+  const [fade, setFade] = React.useState<"none" | "left" | "right" | "both">(
+    "none"
+  )
   useIsomorphicLayoutEffect(() => {
     const el = ref.current
     if (!el) return
     const update = () => {
       const wide = el.scrollWidth - el.clientWidth > 1
-      setScroll(
-        !wide
-          ? "none"
-          : el.scrollLeft + el.clientWidth < el.scrollWidth - 1
-            ? "more"
-            : "end"
-      )
+      if (!wide) {
+        setFade("none")
+        return
+      }
+      const left = el.scrollLeft > 0.5
+      const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 0.5
+      setFade(left && right ? "both" : left ? "left" : right ? "right" : "none")
     }
     update()
     el.addEventListener("scroll", update, { passive: true })
     if (typeof ResizeObserver === "undefined")
       return () => el.removeEventListener("scroll", update)
-    let raf = 0
-    const observer = new ResizeObserver(() => {
-      cancelAnimationFrame(raf)
-      raf = requestAnimationFrame(update)
-    })
+    const observer = new ResizeObserver(update)
     observer.observe(el)
     if (el.firstElementChild) observer.observe(el.firstElementChild)
     return () => {
-      cancelAnimationFrame(raf)
       el.removeEventListener("scroll", update)
       observer.disconnect()
     }
   }, [])
-  const scrolls = scroll !== "none"
+  const scrolls = fade !== "none"
   return (
     <div
       ref={ref}
@@ -56,7 +53,9 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
       tabIndex={scrolls ? 0 : undefined}
       className={cn(
         "relative w-full overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-        scroll === "more" && "scroll-fade-r"
+        fade === "right" && "scroll-fade-r",
+        fade === "left" && "scroll-fade-l",
+        fade === "both" && "scroll-fade-x"
       )}
     >
       <table
@@ -77,7 +76,7 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
   return (
     <thead
       data-slot="table-header"
-      className={cn("bg-table-tint [&>tr>th]:border-b", className)}
+      className={cn("bg-table-head [&>tr>th]:border-b", className)}
       {...props}
     />
   )
@@ -119,7 +118,7 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
     <tr
       data-slot="table-row"
       className={cn(
-        "transition-colors not-data-[state=selected]:has-[[aria-expanded=true]]:bg-table-tint data-[state=selected]:bg-muted",
+        "transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] not-data-[state=selected]:has-[[aria-expanded=true]]:bg-table-tint not-data-[state=selected]:data-[active=true]:bg-primary-tint not-data-[state=selected]:data-[active=true]:hover:bg-primary-tint-hover data-[state=selected]:bg-table-selected",
         className
       )}
       {...props}

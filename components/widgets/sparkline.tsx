@@ -68,7 +68,7 @@ export function Sparkline({
       data-slot="sparkline"
       config={config}
       initialDimension={initialDimension}
-      className={cn("aspect-auto h-10 w-full", className)}
+      className={cn("pointer-events-none aspect-auto h-10 w-full", className)}
     >
       <LineChart
         data={points}
@@ -85,6 +85,7 @@ export function Sparkline({
           strokeWidth={1.5}
           strokeLinecap="round"
           dot={false}
+          activeDot={false}
           isAnimationActive={shouldAnimate}
           animationDuration={CHART_ANIMATION_DURATION}
           animationEasing={CHART_ANIMATION_EASING}

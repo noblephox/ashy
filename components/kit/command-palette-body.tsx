@@ -20,6 +20,7 @@ import { useTheme } from "next-themes"
 import { useColorTheme } from "@/components/theme-provider"
 import { trailLabel, useTrailEntries } from "@/components/kit/nav-trail"
 import type { NavGroup } from "@/components/kit/shell-nav"
+import { Kbd } from "@/components/ui/kbd"
 import { Spinner } from "@/components/ui/spinner"
 import {
   Command,
@@ -45,7 +46,9 @@ import {
   type PaletteSearchItem,
 } from "@/lib/commands"
 import { safeHref } from "@/lib/safe-href"
+import { atIntensity } from "@/lib/themes"
 import { useGuardedPush } from "@/components/kit/leave-guard"
+import { usePendingPhase } from "@/hooks/use-pending-phase"
 
 const MODES = [
   { value: "light", label: "Light mode", icon: SunIcon },
@@ -63,13 +66,14 @@ const filter = (value: string, search: string, keywords?: string[]) =>
 
 type SearchResult = {
   query: string
-  status: "loading" | "done" | "failed"
+  status: "idle" | "loading" | "done" | "failed"
   items: readonly PaletteSearchItem[]
 }
 
 /**
  * Runs every registered entity search for `query`, debounced; a newer
  * query or closing the palette aborts the requests still running.
+ * Never flips into `"loading"` during the idle typing debounce window.
  */
 function useEntitySearch(
   sources: readonly PaletteSearch[],
@@ -96,8 +100,8 @@ function useEntitySearch(
     if (!open) return
     const controller = new AbortController()
     const active = sources.filter((s) => text.length >= (s.minLength ?? 2))
-    // Mark them loading at once (the list keeps the last answer meanwhile).
-    const start = window.setTimeout(() => {
+    if (!active.length) return
+    const timer = window.setTimeout(() => {
       setResults((current) => {
         const next: Record<string, SearchResult> = {}
         for (const source of active)
@@ -108,8 +112,6 @@ function useEntitySearch(
           }
         return next
       })
-    }, 0)
-    const timer = window.setTimeout(() => {
       for (const source of active) {
         source.search(text, controller.signal).then(
           (items) => {
@@ -131,7 +133,6 @@ function useEntitySearch(
       }
     }, SEARCH_DEBOUNCE_MS)
     return () => {
-      window.clearTimeout(start)
       window.clearTimeout(timer)
       controller.abort()
     }
@@ -214,12 +215,11 @@ export default function CommandPaletteBody({
   )
   const trail = useTrailEntries()
 
+  const inputRef = useRef<HTMLInputElement>(null)
   // Opened before this code arrived, the dialog's initial focus found no
   // input: take it here. Normally the dialog has already given it.
   useEffect(() => {
-    const input = document.querySelector<HTMLInputElement>(
-      "[data-slot=command-input]"
-    )
+    const input = inputRef.current
     if (input && document.activeElement !== input) input.focus()
   }, [])
 
@@ -260,7 +260,10 @@ export default function CommandPaletteBody({
     (n, source) => n + (results[source.id]?.items.length ?? 0),
     0
   )
-  const busy = searching.some((source) => results[source.id]?.status !== "done")
+  const busy = searching.some((source) => {
+    const res = results[source.id]
+    return !res || res.query !== text || res.status === "loading"
+  })
 
   // The latest distinct pages before this one, newest first, that have a
   // title. One that is just a nav link (no filters) is left to the nav.
@@ -292,6 +295,7 @@ export default function CommandPaletteBody({
       className="rounded-none!"
     >
       <CommandInput
+        ref={inputRef}
         placeholder={
           sources.length
             ? `Search pages, actions, ${sources.map((s) => s.name.toLowerCase()).join(", ")}...`
@@ -306,11 +310,12 @@ export default function CommandPaletteBody({
           ? `${found} ${found === 1 ? "result" : "results"} found`
           : ""}
       </p>
-      <CommandList className="max-h-[min(24rem,60dvh)]">
+      <CommandList className="h-[min(var(--cmdk-list-height),24rem,60dvh)] max-h-[min(24rem,60dvh)]">
         <CommandEmpty>Nothing matches.</CommandEmpty>
         {searching.map((source) => {
           const result = results[source.id]
-          const status = result?.status ?? "loading"
+          const status: SearchResult["status"] =
+            result && result.query === text ? result.status : "idle"
           return (
             <CommandGroup key={source.id} heading={source.name}>
               {(result?.items ?? []).map((item) => (
@@ -327,7 +332,7 @@ export default function CommandPaletteBody({
                   {item.detail ? (
                     <span
                       data-slot="command-shortcut"
-                      className="ml-auto max-w-[50%] min-w-0 shrink truncate text-right text-xs text-muted-foreground"
+                      className="ml-auto max-w-[50%] min-w-0 shrink truncate text-right text-xs text-muted-foreground group-data-selected/command-item:text-foreground"
                     >
                       {item.detail}
                     </span>
@@ -346,11 +351,13 @@ export default function CommandPaletteBody({
                   </span>
                   <SearchState status={status} empty={!result?.items.length} />
                 </CommandItem>
-              ) : status !== "done" || !result?.items.length ? (
-                <div className="flex items-center gap-2 px-2 py-1.5 text-sm text-muted-foreground">
-                  <SearchState status={status} empty={!result?.items.length} />
-                </div>
-              ) : null}
+              ) : (
+                <SearchState
+                  status={status}
+                  empty={!result?.items.length}
+                  row
+                />
+              )}
             </CommandGroup>
           )
         })}
@@ -458,10 +465,11 @@ export default function CommandPaletteBody({
                 <span
                   className="size-2.5 rounded-full ring-1 ring-foreground/20"
                   style={{
-                    backgroundColor:
+                    backgroundColor: atIntensity(
                       resolvedTheme === "dark"
                         ? preset.swatch.dark
-                        : preset.swatch.light,
+                        : preset.swatch.light
+                    ),
                   }}
                 />
               </span>
@@ -470,43 +478,79 @@ export default function CommandPaletteBody({
           ))}
         </CommandGroup>
       </CommandList>
+      <div
+        aria-hidden="true"
+        className="hidden items-center justify-between border-t bg-overlay-band px-3 py-1.5 text-xs text-muted-foreground sm:flex pointer-coarse:hidden"
+      >
+        <div className="flex items-center gap-3">
+          <span className="inline-flex items-center gap-1">
+            <Kbd className="bg-card dark:bg-foreground/[0.09]">↑</Kbd>
+            <Kbd className="bg-card dark:bg-foreground/[0.09]">↓</Kbd>
+            Navigate
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <Kbd className="bg-card dark:bg-foreground/[0.09]">↵</Kbd>
+            Open
+          </span>
+        </div>
+        <span className="inline-flex items-center gap-1">
+          <Kbd className="bg-card dark:bg-foreground/[0.09]">Esc</Kbd>
+          Close
+        </span>
+      </div>
     </Command>
   )
 }
 
-/** The end of an entity search's row: searching, failed, or nothing found. */
+/** The end of an entity search's row: searching (anti-blink), failed, or nothing found. */
 function SearchState({
   status,
   empty,
+  row = false,
 }: {
   status: SearchResult["status"]
   empty: boolean
+  row?: boolean
 }) {
-  if (status === "loading")
-    return (
+  const { show: showLoading } = usePendingPhase(status === "loading", {
+    delayMs: 150,
+    minVisibleMs: 350,
+  })
+  let content: React.ReactNode = null
+  if (showLoading) {
+    content = (
       <span
         data-slot="command-shortcut"
-        className="ml-auto flex items-center gap-1 text-xs text-muted-foreground"
+        className="ml-auto flex items-center gap-1 text-xs text-muted-foreground group-data-selected/command-item:text-foreground"
       >
         <Spinner className="size-3.5" aria-hidden />
         Searching...
       </span>
     )
-  if (status === "failed")
-    return (
+  } else if (status === "failed") {
+    content = (
       <span
         data-slot="command-shortcut"
-        className="ml-auto text-xs text-muted-foreground"
+        className="ml-auto text-xs text-muted-foreground group-data-selected/command-item:text-foreground"
       >
         Search failed
       </span>
     )
-  return empty ? (
-    <span
-      data-slot="command-shortcut"
-      className="ml-auto text-xs text-muted-foreground"
-    >
-      No matches
-    </span>
-  ) : null
+  } else if (status === "done" && empty) {
+    content = (
+      <span
+        data-slot="command-shortcut"
+        className="ml-auto text-xs text-muted-foreground group-data-selected/command-item:text-foreground"
+      >
+        No matches
+      </span>
+    )
+  }
+  if (!content) return null
+  if (!row) return content
+  return (
+    <div className="flex items-center gap-2 px-2 py-1.5 text-sm text-muted-foreground">
+      {content}
+    </div>
+  )
 }

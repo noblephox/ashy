@@ -22,6 +22,7 @@ import {
   type RuleStatus,
   type RuleTrigger,
 } from "@/app/demo/_lib/store"
+import { ActionButton } from "@/components/kit/action-button"
 import { BulkButton, tableHome, useBulkRunner } from "@/components/kit/bulk-bar"
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
 import { CopyButton } from "@/components/kit/copy-button"
@@ -82,9 +83,9 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
-import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { toast } from "@/components/ui/toast"
+import { useActionBusy } from "@/hooks/use-pending-phase"
 import { useSearchState } from "@/hooks/use-search-state"
 import { useRowSelection } from "@/hooks/use-row-selection"
 import { describeError } from "@/lib/api"
@@ -174,8 +175,8 @@ export function RulesScreen({
   // `saved`: what the form opened with, so it knows what has been changed.
   const [saved, setSaved] = useState<RuleDraft>(() => newRule(targetItems))
   const [draft, setDraft] = useState<RuleDraft>(saved)
-  const [savingRule, setSavingRule] = useState(false)
-  const [togglingRuleId, setTogglingRuleId] = useState<string | null>(null)
+  const saveAction = useActionBusy()
+  const toggleAction = useActionBusy()
   const { formRef, errors, otherErrors, refuse, fail, clear, reset } =
     useFormErrors(["name", "channel", "targetItemId", "thresholdMs"])
   const set = <K extends keyof RuleDraft>(field: K, value: RuleDraft[K]) => {
@@ -221,28 +222,31 @@ export function RulesScreen({
     setSheetOpen(true)
   }, [])
 
-  const toggleRuleStatus = useCallback(async (rule: RoutingRule) => {
-    const nextStatus: RuleStatus =
-      rule.status === "enabled" ? "muted" : "enabled"
-    setTogglingRuleId(rule.id)
-    try {
-      const updated = await demoApi.updateRule(rule.id, { status: nextStatus })
-      setRules((prev) => prev.map((r) => (r.id === updated.id ? updated : r)))
-      setInspected((prev) => (prev?.id === updated.id ? updated : prev))
-      toast.add({
-        title: `${updated.name} ${nextStatus}`,
-        type: "success",
-      })
-    } catch (err) {
-      toast.add({
-        title: "Could not update rule",
-        description: describeError(err),
-        type: "error",
-      })
-    } finally {
-      setTogglingRuleId(null)
-    }
-  }, [])
+  const toggleRuleStatus = useCallback(
+    async (rule: RoutingRule) => {
+      const nextStatus: RuleStatus =
+        rule.status === "enabled" ? "muted" : "enabled"
+      try {
+        const updated = await toggleAction.run(rule.id, () =>
+          demoApi.updateRule(rule.id, { status: nextStatus })
+        )
+        if (!updated) return
+        setRules((prev) => prev.map((r) => (r.id === updated.id ? updated : r)))
+        setInspected((prev) => (prev?.id === updated.id ? updated : prev))
+        toast.add({
+          title: `${updated.name} ${nextStatus}`,
+          type: "success",
+        })
+      } catch (err) {
+        toast.add({
+          title: "Could not update rule",
+          description: describeError(err),
+          type: "error",
+        })
+      }
+    },
+    [toggleAction]
+  )
 
   const { rows: filtered, counts } = useMemo(
     () =>
@@ -468,7 +472,6 @@ export function RulesScreen({
       refuse(nextErrors)
       return
     }
-    setSavingRule(true)
     reset()
     try {
       const payload = {
@@ -478,20 +481,24 @@ export function RulesScreen({
         thresholdMs: thresholdMs!,
       }
       if (editingRule) {
-        const updated = await demoApi.updateRule(editingRule.id, payload)
+        const updated = await saveAction.run("save", () =>
+          demoApi.updateRule(editingRule.id, payload)
+        )
+        if (!updated) return
         setRules((prev) => prev.map((r) => (r.id === updated.id ? updated : r)))
         setInspected((prev) => (prev?.id === updated.id ? updated : prev))
         toast.add({ title: `Saved ${updated.name}`, type: "success" })
       } else {
-        const created = await demoApi.createRule(payload)
+        const created = await saveAction.run("save", () =>
+          demoApi.createRule(payload)
+        )
+        if (!created) return
         setRules((prev) => [created, ...prev])
         toast.add({ title: `Created ${created.name}`, type: "success" })
       }
       setDialogOpen(false)
     } catch (err) {
       fail(err)
-    } finally {
-      setSavingRule(false)
     }
   }
 
@@ -688,29 +695,24 @@ export function RulesScreen({
                 />
               </SheetBody>
               <SheetFooter>
-                <Button
+                <ActionButton
                   type="button"
                   variant="outline"
-                  disabled={togglingRuleId === inspected.id}
-                  focusableWhenDisabled
-                  aria-busy={togglingRuleId === inspected.id || undefined}
+                  icon={
+                    inspected.status === "enabled" ? (
+                      <BellOffIcon />
+                    ) : (
+                      <BellRingIcon />
+                    )
+                  }
+                  busy={toggleAction.busy === inspected.id}
+                  busyLabel={
+                    inspected.status === "enabled" ? "Muting..." : "Enabling..."
+                  }
                   onClick={() => void toggleRuleStatus(inspected)}
                 >
-                  {togglingRuleId === inspected.id ? (
-                    <Spinner data-icon="inline-start" aria-hidden />
-                  ) : inspected.status === "enabled" ? (
-                    <BellOffIcon data-icon="inline-start" aria-hidden />
-                  ) : (
-                    <BellRingIcon data-icon="inline-start" aria-hidden />
-                  )}
-                  {togglingRuleId === inspected.id
-                    ? inspected.status === "enabled"
-                      ? "Muting..."
-                      : "Enabling..."
-                    : inspected.status === "enabled"
-                      ? "Mute"
-                      : "Enable"}
-                </Button>
+                  {inspected.status === "enabled" ? "Mute" : "Enable"}
+                </ActionButton>
                 <Button
                   type="button"
                   variant="default"
@@ -861,23 +863,14 @@ export function RulesScreen({
               >
                 Cancel
               </Button>
-              <Button
+              <ActionButton
                 type="submit"
-                disabled={
-                  savingRule || (Boolean(editingRule) && changes.length === 0)
-                }
-                focusableWhenDisabled
-                aria-busy={savingRule || undefined}
+                busy={saveAction.busy === "save"}
+                busyLabel="Saving..."
+                disabled={Boolean(editingRule) && changes.length === 0}
               >
-                {savingRule ? (
-                  <Spinner data-icon="inline-start" aria-hidden />
-                ) : null}
-                {savingRule
-                  ? "Saving..."
-                  : editingRule
-                    ? "Save rule"
-                    : "Create rule"}
-              </Button>
+                {editingRule ? "Save rule" : "Create rule"}
+              </ActionButton>
             </DialogFooter>
           </form>
           <LeaveGuardDialog guard={closeGuard} changes={changes} />

@@ -24,6 +24,7 @@ import { DateTimeField } from "@/components/kit/date-field"
 import { FormField } from "@/components/kit/form-layout"
 import { useFormState } from "@/components/kit/form-state"
 import { MultiSelect } from "@/components/kit/multi-select"
+import { SidebarContent } from "@/components/ui/sidebar"
 import { Switch } from "@/components/ui/switch"
 import { TreeList, type TreeNode } from "@/components/widgets/tree-list"
 import { useRowSelection } from "@/hooks/use-row-selection"
@@ -333,5 +334,43 @@ describe("Round 4 regression invariants", () => {
     expect(plainTrigger).toHaveAccessibleDescription(
       "#data-pipelines, #platform-alerts"
     )
+  })
+
+  it("S-05: SidebarContent toggles data-can-scroll-up and data-can-scroll-down symmetrically", () => {
+    const { container } = render(
+      <SidebarContent>
+        <div>Nav items</div>
+      </SidebarContent>
+    )
+    const content = container.querySelector<HTMLDivElement>(
+      '[data-slot="sidebar-content"]'
+    )!
+
+    // Non-overflowing nav: neither top nor bottom hairline is shown
+    Object.defineProperty(content, "clientHeight", { configurable: true, value: 400 })
+    Object.defineProperty(content, "scrollHeight", { configurable: true, value: 300 })
+    Object.defineProperty(content, "scrollTop", { configurable: true, writable: true, value: 0 })
+    fireEvent.scroll(content)
+    expect(content).not.toHaveAttribute("data-can-scroll-up")
+    expect(content).not.toHaveAttribute("data-can-scroll-down")
+
+    // Overflowing nav at top: bottom hairline on, top off
+    Object.defineProperty(content, "scrollHeight", { configurable: true, value: 600 })
+    content.scrollTop = 0
+    fireEvent.scroll(content)
+    expect(content).not.toHaveAttribute("data-can-scroll-up")
+    expect(content).toHaveAttribute("data-can-scroll-down", "true")
+
+    // Scrolled mid-way: both hairlines on
+    content.scrollTop = 80
+    fireEvent.scroll(content)
+    expect(content).toHaveAttribute("data-can-scroll-up", "true")
+    expect(content).toHaveAttribute("data-can-scroll-down", "true")
+
+    // Scrolled to bottom: top hairline on, bottom disappears
+    content.scrollTop = 200
+    fireEvent.scroll(content)
+    expect(content).toHaveAttribute("data-can-scroll-up", "true")
+    expect(content).not.toHaveAttribute("data-can-scroll-down")
   })
 })

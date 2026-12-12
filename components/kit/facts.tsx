@@ -62,7 +62,7 @@ export function Facts({
           singleRow
             ? "@[48rem]/facts:auto-cols-fr @[48rem]/facts:grid-flow-col @[48rem]/facts:grid-cols-none"
             : "@[48rem]/facts:grid-cols-4",
-          "*:bg-card *:px-4 *:py-3"
+          "*:px-4 *:py-3"
         )}
       >
         {items.map((fact, index) => (

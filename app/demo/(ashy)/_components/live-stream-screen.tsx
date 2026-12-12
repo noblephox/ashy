@@ -567,6 +567,7 @@ export function LiveStreamScreen({
             label="Live telemetry stream"
             columns={columns}
             data={filtered}
+            loading={loading}
             filterKey={`${q}|${params.region}|${params.level}`}
             urlState
             getRowId={telemetryRowId}

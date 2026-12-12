@@ -18,7 +18,10 @@ export type { CodeLanguage, CompletionSource } from "./code-editor-impl"
  * moves when CodeMirror arrives.
  */
 const loading = () => (
-  <div role="status" className="grid content-start gap-2 p-3">
+  <div
+    role="status"
+    className="grid animate-skeleton-in content-start gap-2 p-3"
+  >
     {/* A live region reads its contents, not its label. */}
     <span className="sr-only">Loading the editor...</span>
     <Skeleton className="h-3 w-2/3" />
@@ -86,8 +89,9 @@ export function CodeEditor({
     <div
       style={{ minHeight: reserve }}
       className={cn(
-        "relative grid min-w-0 grid-cols-[minmax(0,1fr)] overflow-clip rounded-lg border border-input bg-transparent transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 dark:bg-input/30",
-        readOnly && "bg-muted/30 dark:bg-muted/20",
+        "relative grid min-w-0 grid-cols-[minmax(0,1fr)] overflow-clip rounded-lg border border-input bg-well transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50",
+        readOnly &&
+          "border-border/80 bg-foreground/[0.045] dark:bg-background/75",
         invalid &&
           "border-destructive ring-3 ring-destructive/20 focus-within:border-destructive focus-within:ring-destructive/20 dark:border-destructive/50 dark:ring-destructive/40 dark:focus-within:border-destructive/50 dark:focus-within:ring-destructive/40",
         className

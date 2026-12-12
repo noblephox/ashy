@@ -1,11 +1,16 @@
 "use client"
 
 import { CardStack } from "@/components/kit/layout"
-import { useCallback, useMemo, useRef, useState } from "react"
+import {
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react"
 import { CheckCircle2Icon, PlusIcon } from "lucide-react"
 
 import { demoApi } from "@/app/demo/_lib/api"
-import { demoEntities } from "@/app/demo/_lib/entities"
 import { ITEM_STATUS } from "@/app/demo/_lib/filters"
 import { RUNTIME_STATUS_MAP, runtimeState } from "@/app/demo/_lib/levels"
 import {
@@ -41,6 +46,7 @@ import { DonutChart } from "@/components/widgets/donut-chart"
 import { EntityRow } from "@/components/widgets/entity-row"
 import { KpiCard, KpiCardGrid } from "@/components/widgets/kpi-card"
 import { KpiStrip, KpiStripItem } from "@/components/widgets/kpi-strip"
+import { usePendingPhase } from "@/hooks/use-pending-phase"
 import { describeError } from "@/lib/api"
 import { decimal, formatNumber, plural, withUnit } from "@/lib/format"
 
@@ -59,11 +65,29 @@ const TELEMETRY_SERIES = [
 
 export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
   const [data, setData] = useState(initial)
-  const [loading, setLoading] = useState(false)
+  const [inFlight, setInFlight] = useState(false)
+  const { show: loading } = usePendingPhase(inFlight, {
+    delayMs: 150,
+    minVisibleMs: 300,
+  })
   // Freshness counts on the real clock, from when this screen mounted with
   // its server-fetched data (the demo data's own clock, DEMO_NOW, is fixed:
   // counting from it would always read as stale).
-  const [updatedAt, setUpdatedAt] = useState<number>(() => Date.now())
+  const [mountStore] = useState(() => {
+    let at: number | null = null
+    return {
+      subscribe: () => () => {},
+      getSnapshot: () => (at ??= Date.now()),
+      getServerSnapshot: () => null as number | null,
+    }
+  })
+  const mountedAt = useSyncExternalStore(
+    mountStore.subscribe,
+    mountStore.getSnapshot,
+    mountStore.getServerSnapshot
+  )
+  const [refreshedAt, setRefreshedAt] = useState<number | null>(null)
+  const updatedAt = refreshedAt ?? mountedAt ?? 0
   const [error, setError] = useState<string | null>(null)
   const [customRange, setCustomRange] = useState<DateRangeValue>({
     from: "",
@@ -75,18 +99,18 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
     abortRef.current?.abort()
     const controller = new AbortController()
     abortRef.current = controller
-    setLoading(true)
+    setInFlight(true)
     try {
       const next = await demoApi.overview(controller.signal)
       if (!controller.signal.aborted) {
         setData(next)
-        setUpdatedAt(Date.now())
+        setRefreshedAt(Date.now())
         setError(null)
       }
     } catch (err) {
       if (!controller.signal.aborted) setError(describeError(err))
     } finally {
-      if (!controller.signal.aborted) setLoading(false)
+      if (!controller.signal.aborted) setInFlight(false)
     }
   }, [])
 
@@ -165,15 +189,11 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
             label="Total items"
             value={formatNumber(data.totals.all)}
             caption={`${formatNumber(data.totals.active)} active · ${formatNumber(data.totals.paused)} paused`}
-            href="/demo/items"
-            hrefLabel="Open all items"
           />
           <KpiCard
             label="Needs attention"
             value={formatNumber(data.totals.attention)}
             caption={`${formatNumber(data.totals.failed)} failed · ${formatNumber(data.totals.degraded)} degraded`}
-            href="/demo/items?attention=1"
-            hrefLabel="Open items needing attention"
           />
           <KpiCard
             label="Requests / min"
@@ -210,8 +230,6 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
             label="Active rules"
             value={`${formatNumber(data.totals.rulesEnabled)} / ${formatNumber(data.totals.rulesTotal)}`}
             period={`${formatNumber(data.totals.rulesMuted)} muted · ${formatNumber(data.totals.rulesDraft)} draft`}
-            href="/demo/rules"
-            hrefLabel="Open routing rules"
           />
           <KpiStripItem
             label="Unread alerts"
@@ -223,8 +241,6 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
                   ? `${formatNumber(data.unreadCritical)} critical`
                   : "None critical"
             }
-            href="/demo/activity"
-            hrefLabel="Open activity log"
           />
           <KpiStripItem
             label="Runtime"
@@ -257,6 +273,7 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
                 <DateRangeField
                   id="overview-range"
                   labelledBy="overview-range-label"
+                  align="end"
                   direction="past"
                   today={DEMO_NOW.slice(0, 10)}
                   value={customRange}
@@ -382,22 +399,6 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
             )}
           />
         )}
-      </Section>
-
-      <Section title="Shortcuts">
-        <div className="flex flex-wrap items-center gap-2">
-          {data.attention.slice(0, 3).map((item) => (
-            <demoEntities.Chip key={item.id} to={{ kind: "item", id: item.id }}>
-              {item.name}
-            </demoEntities.Chip>
-          ))}
-          <demoEntities.Chip to={{ kind: "activity" }}>
-            Audit log
-          </demoEntities.Chip>
-          <demoEntities.Chip to={{ kind: "settings" }}>
-            Workspace settings
-          </demoEntities.Chip>
-        </div>
       </Section>
     </div>
   )

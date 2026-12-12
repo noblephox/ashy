@@ -139,14 +139,23 @@ export function SelectField<V extends string = string>({
   const showSearch = options.length > searchAt
   const q = query.trim().toLowerCase()
 
-  const filtered = useMemo(() => {
-    if (!q) return options
-    return options.filter((o) => textOf(o).toLowerCase().includes(q))
+  const indexed = useMemo(() => {
+    let group = 0
+    return options.map((option, i) => {
+      if (i > 0 && option.separator) group++
+      const text = textOf(option)
+      return { option, text, search: text.toLowerCase(), group }
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [options, q])
+  }, [options])
+
+  const filtered = useMemo(
+    () => (q ? indexed.filter((item) => item.search.includes(q)) : indexed),
+    [indexed, q]
+  )
 
   if (usePopoverMenu) {
-    const needsScrollbarGutter = filtered.length > 7
+    const needsScrollbarGutter = filtered.length > 8
     const searchPlaceholder = field?.label
       ? `Search ${field.label.toLowerCase()}...`
       : "Search..."
@@ -231,9 +240,7 @@ export function SelectField<V extends string = string>({
               }
             }}
             className={cn(
-              "flex w-fit min-w-0 cursor-pointer items-center justify-between gap-1.5 rounded-lg border border-input bg-background py-0 pr-2 pl-2.5 text-sm whitespace-nowrap transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:bg-input/30 dark:hover:bg-input/50 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40",
-              !field && !active &&
-                "in-data-[slot=field]:bg-transparent dark:in-data-[slot=field]:bg-input/30",
+              "flex w-fit min-w-0 cursor-pointer items-center justify-between gap-1.5 rounded-lg border border-input bg-card py-0 pr-2 pl-2.5 text-sm whitespace-nowrap transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60 aria-expanded:bg-muted aria-expanded:text-foreground aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:bg-input/30 dark:hover:bg-input/50 dark:disabled:bg-muted/40 dark:aria-expanded:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40",
               !field && [
                 "data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)]",
                 TOUCH_SELECT,
@@ -241,7 +248,7 @@ export function SelectField<V extends string = string>({
               mono && "font-mono",
               active &&
                 !field &&
-                "border-foreground/30 bg-muted/60 text-foreground dark:border-foreground/30 dark:bg-input/55",
+                "border-foreground/18 bg-muted text-foreground dark:border-foreground/20 dark:bg-input/55",
               className,
               filterTriggerClass(field)
             )}
@@ -249,7 +256,10 @@ export function SelectField<V extends string = string>({
             <span className="flex min-w-0 flex-1 items-center gap-1.5 text-left">
               {icon ? (
                 <span
-                  className="inline-flex shrink-0 text-muted-foreground [&>svg]:size-3.5"
+                  className={cn(
+                    "inline-flex shrink-0 text-muted-foreground transition-colors duration-150 [&>svg]:size-3.5",
+                    (field?.active || active || open) && "text-foreground/75"
+                  )}
                   aria-hidden
                 >
                   {icon}
@@ -266,19 +276,23 @@ export function SelectField<V extends string = string>({
               </span>
             </span>
             <ChevronDownIcon
-              className="pointer-events-none size-4 shrink-0 text-muted-foreground"
+              className={cn(
+                "pointer-events-none size-4 shrink-0 text-muted-foreground transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                open && "rotate-180"
+              )}
               aria-hidden
             />
           </PopoverTrigger>
           <PopoverContent
             ref={popupRef}
+            anchor={field?.anchorRef}
             align="start"
             sideOffset={6}
             collisionPadding={collisionPadding}
             data-slot="select-content"
             initialFocus={
               showSearch
-                ? undefined
+                ? searchInputRef
                 : () =>
                     popupRef.current?.querySelector<HTMLElement>(
                       'button[role="option"][aria-selected="true"]:not([disabled]), button[role="option"]:not([disabled])'
@@ -302,7 +316,10 @@ export function SelectField<V extends string = string>({
             onKeyDown={onKeyDown}
           >
             {showSearch ? (
-              <div className="px-0.5 pt-0.5 pb-1">
+              <div
+                data-slot="select-header"
+                className="-mx-1 mb-0.5 flex flex-col gap-1.5 border-b border-border px-1.5 pt-0.5 pb-1.5"
+              >
                 <div className="relative">
                   <SearchIcon
                     className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
@@ -315,7 +332,6 @@ export function SelectField<V extends string = string>({
                     // No intrinsic width: the list is sized by its options, not
                     // by the browser's default 20-character input.
                     size={1}
-                    autoFocus
                     autoComplete="off"
                     spellCheck={false}
                     aria-label={`Search ${field?.label?.toLowerCase() ?? "options"}`}
@@ -324,20 +340,26 @@ export function SelectField<V extends string = string>({
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     className={cn(
-                      "h-8 pl-8 text-sm pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden",
+                      "h-8 border-border/80 bg-muted/50 pl-8 text-sm shadow-none pointer-coarse:text-base dark:border-border dark:bg-background/35 [&::-webkit-search-cancel-button]:hidden",
                       query ? "pr-8" : "pr-2.5"
                     )}
                   />
-                  {query ? (
-                    <ClearButton
-                      aria-label="Clear search"
-                      onClick={() => {
-                        setQuery("")
-                        searchInputRef.current?.focus()
-                      }}
-                      className="absolute top-1/2 right-[3px] -translate-y-1/2"
-                    />
-                  ) : null}
+                  <ClearButton
+                    aria-label="Clear search"
+                    aria-hidden={!query || undefined}
+                    tabIndex={query ? 0 : -1}
+                    onClick={() => {
+                      if (!query) return
+                      setQuery("")
+                      searchInputRef.current?.focus()
+                    }}
+                    className={cn(
+                      "absolute top-1/2 right-[3px] -translate-y-1/2",
+                      query
+                        ? "scale-100 opacity-100"
+                        : "pointer-events-none scale-75 opacity-0"
+                    )}
+                  />
                 </div>
               </div>
             ) : null}
@@ -352,15 +374,21 @@ export function SelectField<V extends string = string>({
                 }
                 className="grid gap-0.5"
               >
-                {filtered.map((option) => {
+                {filtered.map((item, index) => {
+                  const { option } = item
                   const selected = value === option.value
                   const isZeroDisabled =
                     option.disabled ||
                     (option.hint === 0 && !selected)
+                  const showSeparator =
+                    index > 0 && item.group !== filtered[index - 1].group
                   return (
                     <Fragment key={option.value}>
-                      {option.separator ? (
-                        <li role="separator" className="my-1 h-px bg-border" />
+                      {showSeparator ? (
+                        <li
+                          role="separator"
+                          className="-mx-1 my-1 h-px bg-border"
+                        />
                       ) : null}
                       <li role="presentation">
                         <button
@@ -374,7 +402,7 @@ export function SelectField<V extends string = string>({
                             setOpen(false)
                           }}
                           className={cn(
-                            "flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm leading-5 transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-45",
+                            "group/option flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm leading-5 transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none not-disabled:hover:bg-accent not-disabled:hover:text-accent-foreground focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-45",
                             mono && "font-mono text-xs",
                             selected && "bg-accent/60 text-accent-foreground"
                           )}
@@ -389,7 +417,7 @@ export function SelectField<V extends string = string>({
                           {option.hint !== undefined || selected ? (
                             <span className="ml-auto flex shrink-0 items-center gap-1.5 pl-3">
                               {option.hint !== undefined ? (
-                                <span className="font-sans text-xs leading-none text-muted-foreground tabular-nums">
+                                <span className="font-sans text-xs leading-none text-muted-foreground tabular-nums group-not-disabled/option:group-hover/option:text-accent-foreground group-focus-visible/option:text-accent-foreground">
                                   {typeof option.hint === "number"
                                     ? num(option.hint)
                                     : option.hint}
@@ -411,7 +439,7 @@ export function SelectField<V extends string = string>({
                 })}
               </ul>
               {filtered.length === 0 ? (
-                <p className="px-2 py-2 text-center text-xs text-muted-foreground">
+                <p className="px-3 py-5 text-center text-xs text-muted-foreground">
                   No matches
                 </p>
               ) : null}
@@ -447,14 +475,17 @@ export function SelectField<V extends string = string>({
           "min-w-0",
           mono && "font-mono",
           active &&
-            "border-foreground/30 bg-muted/60 text-foreground dark:border-foreground/30 dark:bg-input/55",
+            "border-foreground/18 bg-muted text-foreground dark:border-foreground/20 dark:bg-input/55",
           className
         )}
       >
         <span className="flex min-w-0 flex-1 items-center gap-1.5">
           {icon ? (
             <span
-              className="inline-flex shrink-0 text-muted-foreground [&>svg]:size-3.5"
+              className={cn(
+                "inline-flex shrink-0 text-muted-foreground transition-colors duration-150 [[aria-expanded=true]_&]:text-foreground/75 [[data-popup-open]_&]:text-foreground/75 [&>svg]:size-3.5",
+                active && "text-foreground/75"
+              )}
               aria-hidden
             >
               {icon}

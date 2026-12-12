@@ -3,20 +3,20 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground not-aria-disabled:hover:bg-primary/80 not-aria-disabled:active:bg-primary/70 focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 aria-disabled:bg-muted aria-disabled:text-muted-foreground aria-disabled:opacity-100",
+          "border-primary-edge bg-primary text-primary-foreground not-aria-disabled:hover:bg-primary-hover focus-visible:border-primary-edge focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-foreground focus-visible:ring-0 disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 aria-disabled:border-transparent aria-disabled:bg-muted aria-disabled:text-muted-foreground aria-disabled:opacity-100",
         outline:
-          "border-border bg-background not-aria-disabled:hover:bg-muted not-aria-disabled:hover:text-foreground not-aria-disabled:active:bg-[color-mix(in_oklch,var(--muted),var(--foreground)_6%)] aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:not-aria-disabled:hover:bg-input/50 dark:not-aria-disabled:active:bg-input/70 dark:aria-expanded:bg-input/50",
+          "border-input bg-card shadow-control not-aria-disabled:hover:bg-table-tint not-aria-disabled:hover:text-foreground aria-expanded:bg-table-tint aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:not-aria-disabled:hover:bg-input/50 dark:aria-expanded:bg-input/50",
         secondary:
-          "bg-secondary text-secondary-foreground not-aria-disabled:hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] not-aria-disabled:active:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_10%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
+          "bg-secondary text-secondary-foreground not-aria-disabled:hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:
-          "not-aria-disabled:hover:bg-muted not-aria-disabled:hover:text-foreground not-aria-disabled:active:bg-[color-mix(in_oklch,var(--muted),var(--foreground)_6%)] aria-expanded:bg-muted aria-expanded:text-foreground dark:not-aria-disabled:hover:bg-muted/50 dark:not-aria-disabled:active:bg-muted/80 dark:aria-expanded:bg-muted/50",
+          "not-aria-disabled:hover:bg-(--ghost-hover) not-aria-disabled:hover:text-foreground aria-expanded:bg-(--ghost-hover) aria-expanded:text-foreground",
         destructive:
-          "bg-destructive/10 text-danger-fg not-aria-disabled:hover:bg-destructive/20 not-aria-disabled:active:bg-destructive/30 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 aria-disabled:bg-muted aria-disabled:text-muted-foreground aria-disabled:opacity-100 dark:bg-destructive/20 dark:not-aria-disabled:hover:bg-destructive/30 dark:not-aria-disabled:active:bg-destructive/40 dark:focus-visible:ring-destructive/40",
+          "bg-destructive/10 text-danger-fg not-aria-disabled:hover:bg-destructive/15 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 aria-disabled:bg-muted aria-disabled:text-muted-foreground aria-disabled:opacity-100 dark:bg-destructive/15 dark:not-aria-disabled:hover:bg-destructive/21 dark:focus-visible:ring-destructive/40",
       },
       size: {
         default:

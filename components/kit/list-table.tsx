@@ -1,6 +1,14 @@
 "use client"
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react"
 
 import { BulkBar, tableHome } from "@/components/kit/bulk-bar"
 import { contentWidth } from "@/components/kit/cell-width"
@@ -53,6 +61,7 @@ import {
   type ColumnOption,
 } from "@/hooks/use-column-visibility"
 import { useColumnWidthsSeen } from "@/hooks/use-column-widths-seen"
+import { usePendingPhase } from "@/hooks/use-pending-phase"
 import { useTableColumnBudget } from "@/hooks/use-table-column-budget"
 import type { RowSelection } from "@/hooks/use-row-selection"
 import { safeHref } from "@/lib/safe-href"
@@ -111,6 +120,32 @@ export function listColumnOptions<T>(columns: ListColumn<T>[]): ColumnOption[] {
       ? [{ id: column.id, label, hideable: column.hideable !== false }]
       : []
   })
+}
+
+const SM_QUERY = "(min-width: 640px)"
+
+function subscribeSm(onChange: () => void) {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return () => {}
+  }
+  const mql = window.matchMedia(SM_QUERY)
+  mql.addEventListener("change", onChange)
+  return () => mql.removeEventListener("change", onChange)
+}
+
+function getSmSnapshot() {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return true
+  }
+  return window.matchMedia(SM_QUERY).matches
+}
+
+function getSmServerSnapshot() {
+  return true
+}
+
+function useIsSmUp() {
+  return useSyncExternalStore(subscribeSm, getSmSnapshot, getSmServerSnapshot)
 }
 
 function nextSort(
@@ -307,6 +342,10 @@ export function ListTable<T>({
 }) {
   const [uncontrolledSelectMode, setUncontrolledSelectMode] = useState(false)
   const [headerMenu, setHeaderMenu] = useState<ColumnsMenuPoint | null>(null)
+  const isDesktop = useIsSmUp()
+  const showDesktopTable = !mobileRow || isDesktop
+  const showMobileList = Boolean(mobileRow && !isDesktop)
+  if (showMobileList && headerMenu) setHeaderMenu(null)
   const isSelectModeControlled = controlledSelectMode !== undefined
   const selectModeActive = isSelectModeControlled
     ? controlledSelectMode
@@ -339,7 +378,7 @@ export function ListTable<T>({
     setSelectMode(false)
     if (hadFocusInTable) {
       window.setTimeout(() => {
-        tableHome(root.current)?.focus()
+        tableHome(root.current)?.focus({ preventScroll: true })
       }, 0)
     }
   }, [selection, setSelectMode])
@@ -398,9 +437,14 @@ export function ListTable<T>({
     rowHref ? safeHref(rowHref(row)) : undefined
   )
   const showSkeleton = loading && rows.length === 0
-  // Stale rows under a pending answer: dimmed and busy, never passed off as
-  // the new result.
+  // Stale rows under a pending answer: dimmed with hysteresis so fast (<150ms)
+  // refreshes never flash, while aria-busy stays immediate for Pager anchoring.
   const refreshing = loading && rows.length > 0
+  const refreshDim = usePendingPhase(refreshing, {
+    delayMs: 150,
+    minVisibleMs: 300,
+    fadeOutMs: 0,
+  }).show
   const root = useRef<HTMLDivElement>(null)
   const surfaceRef = useRef<HTMLDivElement>(null)
   // An empty result is a message, not a table with no rows under a header.
@@ -470,7 +514,7 @@ export function ListTable<T>({
   )
   const budgetScopeId = useId()
   const budget = useTableColumnBudget(surfaceRef, budgetItems, {
-    enabled: hasBudgetRules,
+    enabled: hasBudgetRules && showDesktopTable,
   })
   const hiddenIds = budget.measured ? budget.hiddenIds : undefined
   const budgetCss = useMemo(
@@ -591,7 +635,7 @@ export function ListTable<T>({
   const showView =
     rows.length > 0 || loading || inToggleSelectMode || steady
   const mobileSort =
-    mobileRow && sortOptions && onSortChange ? (
+    showMobileList && sortOptions && onSortChange ? (
       <MobileSort
         className="sm:hidden"
         options={sortOptions}
@@ -611,6 +655,7 @@ export function ListTable<T>({
       <TableStrip filters={filters} view={mobileSort} />
       <div className="grid min-w-0 gap-2">
       <div className="min-w-0 overflow-clip surface">
+        {showDesktopTable ? (
         <div
           ref={surfaceRef}
           data-table-budget={budgetCss ? budgetScopeId : undefined}
@@ -724,7 +769,7 @@ export function ListTable<T>({
             {...cutTextTitles}
             className={cn(
               "transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
-              refreshing ? "opacity-50 delay-100" : "delay-0"
+              refreshDim && "opacity-50"
             )}
           >
             {showSkeleton ? (
@@ -879,7 +924,8 @@ export function ListTable<T>({
           </TableBody>
         </Table>
         </div>
-        {mobileRow ? (
+        ) : null}
+        {showMobileList && mobileRow ? (
           <div className="min-w-0 sm:hidden">
           {showSkeleton ? (
             <div className="grid animate-skeleton-in gap-2 p-3" aria-busy="true">
@@ -896,7 +942,7 @@ export function ListTable<T>({
               data-table-home=""
               className={cn(
                 "divide-y transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-                refreshing ? "opacity-50 delay-100" : "delay-0"
+                refreshDim && "opacity-50"
               )}
             >
               {rows.map((row, index) => {
@@ -925,7 +971,7 @@ export function ListTable<T>({
                       className={cn(
                         // minmax(0,1fr): a long name truncates instead of widening
                         // the track past the card (counts stay on screen).
-                        "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 px-4 py-2.5 text-sm transition-colors duration-150 not-data-[state=selected]:has-[[aria-expanded=true]]:bg-table-tint data-[state=selected]:bg-muted",
+                        "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 px-4 py-2.5 text-sm transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] not-data-[state=selected]:has-[[aria-expanded=true]]:bg-table-tint data-[state=selected]:bg-muted",
                         showSelectColumn &&
                           "grid-cols-[auto_minmax(0,1fr)] gap-x-3",
                         interactive && "row-host"
@@ -937,7 +983,7 @@ export function ListTable<T>({
                         <span
                           data-select-box=""
                           inert={select.slide === "out" || undefined}
-                          className="row-span-full flex items-start overflow-hidden pt-1"
+                          className="row-span-full flex items-start pt-1"
                         >
                           <SelectRowCheckbox
                             selection={selection}

@@ -20,6 +20,8 @@ import { Spinner } from "@/components/ui/spinner"
 import { FadeScroll } from "@/components/kit/capped-list"
 import { CopyButton } from "@/components/kit/copy-button"
 import { ApiError } from "@/lib/api"
+import { MIN_ACTION_MS, withMinDuration } from "@/lib/min-duration"
+import { cn } from "@/lib/utils"
 import { visibleText } from "@/lib/visible-text"
 
 /**
@@ -100,6 +102,7 @@ export function ConfirmDialog({
     setWasOpen(open)
     if (open) {
       setShown({ title, description, action, typeToConfirm })
+      setBusy(false)
       setTyped("")
       setError(null)
       setRefused(false)
@@ -158,7 +161,8 @@ export function ConfirmDialog({
     setBusy(true)
     setError(null)
     try {
-      await onConfirm()
+      await withMinDuration(() => onConfirm(), MIN_ACTION_MS)
+      // Keep `busy` true while the dialog animates closed; reset in onOpenChangeComplete.
       onOpenChange(false)
     } catch (caught) {
       // A write that got no answer may have been done: no blind retry from here
@@ -168,7 +172,6 @@ export function ConfirmDialog({
           ? visibleText(caught.message)
           : "That didn’t work. Try again."
       )
-    } finally {
       setBusy(false)
     }
   }
@@ -182,6 +185,7 @@ export function ConfirmDialog({
       }}
       onOpenChangeComplete={(next) => {
         if (!next) {
+          setBusy(false)
           setTyped("")
           setError(null)
           setRefused(false)
@@ -221,7 +225,7 @@ export function ConfirmDialog({
                   size and padding, a copy button at its end, and a clear
                   gap before the input, so "what to type" and "where" never
                   blur into one block. */}
-              <div className="mb-1.5 flex min-h-8 items-center gap-1 rounded-lg bg-muted pr-1 pl-2.5 text-foreground">
+              <div className="mb-1.5 flex min-h-8 items-center gap-1 rounded-lg border border-border/80 bg-overlay-band pr-1 pl-2.5 text-foreground">
                 <code
                   id={`${inputId}-name`}
                   // Typed back character for character: never machine-translated.
@@ -254,12 +258,11 @@ export function ConfirmDialog({
               <div
                 id={`${inputId}-why`}
                 aria-live="polite"
-                className="min-h-[1.125rem]"
+                className="min-h-5"
               >
                 {mismatch ? (
                   <FieldError role="status">
-                    That doesn’t match the text above yet. Capitals and spaces
-                    at the ends don’t matter.
+                    Doesn&apos;t match yet (case and outer spaces ignored).
                   </FieldError>
                 ) : null}
               </div>
@@ -268,7 +271,7 @@ export function ConfirmDialog({
           {error ? (
             <p
               role="alert"
-              className="rounded-lg border border-destructive/25 bg-danger-bg px-3 py-2 text-sm text-danger-fg"
+              className="animate-in fade-in-0 duration-150 rounded-lg border border-destructive/25 bg-danger-bg px-3 py-2 text-sm text-danger-fg"
             >
               {error}
             </p>
@@ -287,8 +290,32 @@ export function ConfirmDialog({
               aria-disabled={busy || blocked || stuck || undefined}
               aria-busy={busy || undefined}
             >
-              {busy ? <Spinner data-icon="inline-start" aria-hidden /> : null}
-              {activeShown.action}
+              <span className="inline-grid place-items-center">
+                <span
+                  aria-hidden={busy || undefined}
+                  className={cn(
+                    "col-start-1 row-start-1 inline-flex items-center gap-1.5 transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                    busy ? "invisible opacity-0" : "opacity-100"
+                  )}
+                >
+                  {activeShown.action}
+                </span>
+                <span
+                  aria-hidden={!busy || undefined}
+                  className={cn(
+                    "col-start-1 row-start-1 inline-flex items-center gap-1.5 transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                    busy ? "opacity-100" : "invisible opacity-0"
+                  )}
+                >
+                  <Spinner
+                    data-icon="inline-start"
+                    aria-hidden="true"
+                    role={undefined}
+                    aria-label={undefined}
+                  />
+                  {activeShown.action}
+                </span>
+              </span>
             </Button>
           </AlertDialogFooter>
         </form>

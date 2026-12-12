@@ -5,6 +5,7 @@ import { flushSync } from "react-dom"
 import { SearchIcon } from "lucide-react"
 
 import { FadeScroll } from "@/components/kit/capped-list"
+import { ClearButton } from "@/components/kit/search-input"
 import { TAG_CLASS } from "@/components/kit/tag"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -328,6 +329,7 @@ function AllPopover({
   searchAt: number
 }) {
   const [query, setQuery] = useState("")
+  const searchInputRef = useRef<HTMLInputElement>(null)
   const id = useId()
   const searchable = !!texts && items.length > searchAt
   const q = query.trim().toLowerCase()
@@ -375,30 +377,55 @@ function AllPopover({
           searchable ? "w-[min(24rem,calc(100vw-2rem))]" : "w-fit"
         )}
       >
-        <p
-          id={`${id}-title`}
-          className="px-0.5 text-xs leading-4 text-muted-foreground"
+        <div
+          data-slot="overflow-popover-header"
+          className="-mx-2 flex flex-col gap-1.5 border-b border-border px-2 pb-1.5"
         >
-          All {num(items.length)} {noun}
-        </p>
-        {searchable ? (
-          <div className="relative">
-            <SearchIcon
-              className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
-              aria-hidden
-            />
-            <Input
-              type="text"
-              autoComplete="off"
-              spellCheck={false}
-              aria-label={`Search ${noun}`}
-              placeholder={`Search ${noun}...`}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              className="h-8 pl-8"
-            />
-          </div>
-        ) : null}
+          <p
+            id={`${id}-title`}
+            className="px-0.5 text-xs leading-4 text-muted-foreground"
+          >
+            All {num(items.length)} {noun}
+          </p>
+          {searchable ? (
+            <div className="relative">
+              <SearchIcon
+                className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
+                aria-hidden
+              />
+              <Input
+                ref={searchInputRef}
+                type="text"
+                autoComplete="off"
+                spellCheck={false}
+                aria-label={`Search ${noun}`}
+                placeholder={`Search ${noun}...`}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className={cn(
+                  "h-8 border-border/80 bg-muted/50 pl-8 shadow-none dark:border-border dark:bg-background/35",
+                  query ? "pr-8" : "pr-2.5"
+                )}
+              />
+              <ClearButton
+                aria-label="Clear search"
+                aria-hidden={!query || undefined}
+                tabIndex={query ? 0 : -1}
+                onClick={() => {
+                  if (!query) return
+                  setQuery("")
+                  searchInputRef.current?.focus()
+                }}
+                className={cn(
+                  "absolute top-1/2 right-[3px] -translate-y-1/2",
+                  query
+                    ? "scale-100 opacity-100"
+                    : "pointer-events-none scale-75 opacity-0"
+                )}
+              />
+            </div>
+          ) : null}
+        </div>
         <FadeScroll contain className="max-h-72" label={`All ${noun}`}>
           {shown.length ? (
             // One item per row: long names read in full width,
@@ -414,8 +441,8 @@ function AllPopover({
               ))}
             </ul>
           ) : (
-            <p className="py-2 text-xs text-muted-foreground">
-              No {noun} match.
+            <p className="px-3 py-5 text-center text-xs text-muted-foreground">
+              No {noun} match
             </p>
           )}
         </FadeScroll>

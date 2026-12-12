@@ -29,12 +29,14 @@ import {
 } from "@/components/widgets/chart-card"
 import { useReducedMotion } from "@/components/widgets/sparkline"
 import { compact } from "@/lib/format"
+import { cn } from "@/lib/utils"
 
 export type SeriesShape = "line" | "dashed" | "area" | "bar"
 
 const BAR_RADIUS: [number, number, number, number] = [4, 4, 0, 0]
 const CHART_MARGIN = { top: 8, right: 4, bottom: 0, left: 0 }
-const TOOLTIP_CURSOR = { fill: "var(--muted)", fillOpacity: 0.5 }
+const BAR_CURSOR = { fill: "var(--foreground)", fillOpacity: 0.06 }
+const LINE_CURSOR = { stroke: "var(--chart-cursor)", strokeWidth: 1 }
 
 /**
  * Figures over categories or time: any mix of lines, dashed lines, areas and
@@ -101,13 +103,34 @@ export function SeriesChart({
   }, [data, xKey, series, stacked])
   const shouldAnimate = useChartAnimateOnce(signature, reduced)
   const initialDimension = useMemo(() => ({ width: 320, height }), [height])
+  const hasBars = series.some((s) => s.as === "bar")
   const motion = {
     isAnimationActive: shouldAnimate,
     animationDuration: CHART_ANIMATION_DURATION,
     animationEasing: CHART_ANIMATION_EASING,
   }
+  if (data.length === 0) {
+    return (
+      <figure
+        data-slot="series-chart"
+        className={cn("min-w-0 overflow-hidden", className)}
+      >
+        <figcaption className="sr-only">{summary}</figcaption>
+        <div
+          aria-hidden
+          style={{ height }}
+          className="flex w-full items-center justify-center rounded-lg border border-dashed text-xs text-muted-foreground"
+        >
+          No data
+        </div>
+      </figure>
+    )
+  }
   return (
-    <figure data-slot="series-chart" className={className}>
+    <figure
+      data-slot="series-chart"
+      className={cn("min-w-0 overflow-hidden", className)}
+    >
       <figcaption className="sr-only">{summary}</figcaption>
       <ChartContainer
         aria-hidden
@@ -137,7 +160,7 @@ export function SeriesChart({
             tickFormatter={(value: number) => print(value)}
           />
           <ChartTooltip
-            cursor={TOOLTIP_CURSOR}
+            cursor={hasBars ? BAR_CURSOR : LINE_CURSOR}
             content={({ active, payload, label }) => (
               <ChartTooltipContent
                 active={active}

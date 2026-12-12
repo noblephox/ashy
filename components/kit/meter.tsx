@@ -46,7 +46,7 @@ export function Meter({
   // Out of 100 it is a percentage: "47%" says what "47/100" does.
   const ofHundred = max === 100 && !format
   const valueNow = max > 0 ? Math.min(Math.max(value, 0), max) : 0
-  const fillScale = max > 0 && value > 0 ? Math.max(fraction, 0.04) : 0
+  const pct = max > 0 && value > 0 ? Math.max(fraction * 100, 4) : 0
 
   if (variant === "inline") {
     const inlineValue = format
@@ -77,19 +77,19 @@ export function Meter({
           aria-valuenow={valueNow}
           aria-labelledby={id}
           aria-valuetext={`${fmt(value)} of ${fmt(max)}`}
-          className="h-1.5 min-w-4 flex-1 overflow-hidden rounded-full bg-muted"
+          className="h-1.5 min-w-4 flex-1 overflow-hidden rounded-full bg-track"
         >
           <div
             className={cn(
-              "h-full origin-left rounded-full transition-[transform,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-              hot ? "bg-warn" : "bg-muted-foreground/60"
+              "h-full rounded-full transition-[width,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+              hot ? "bg-warn-fg dark:bg-warn" : "bg-muted-foreground/90"
             )}
-            style={{ transform: `scaleX(${fillScale})` }}
+            style={{ width: `${pct}%` }}
           />
         </div>
         <span
           className={cn(
-            "min-w-8 shrink-0 text-right text-xs leading-4 font-medium tabular-nums",
+            "min-w-8 shrink-0 text-right text-xs leading-4 font-medium tabular-nums transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
             hot ? "text-warn-fg" : "text-foreground"
           )}
         >
@@ -106,7 +106,12 @@ export function Meter({
           {label}
         </span>
         <span className="shrink-0 tabular-nums">
-          <span className={cn("font-medium", hot && "text-warn-fg")}>
+          <span
+            className={cn(
+              "font-medium transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+              hot && "text-warn-fg"
+            )}
+          >
             {ofHundred ? `${Math.round(value)}%` : fmt(value)}
           </span>
           {ofHundred ? null : (
@@ -121,15 +126,15 @@ export function Meter({
         aria-valuenow={valueNow}
         aria-labelledby={id}
         aria-valuetext={`${fmt(value)} of ${fmt(max)}`}
-        className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
+        className="h-1.5 w-full overflow-hidden rounded-full bg-track"
       >
         <div
           className={cn(
-            "h-full origin-left rounded-full transition-[transform,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-            hot ? "bg-warn" : "bg-muted-foreground/60"
+            "h-full rounded-full transition-[width,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+            hot ? "bg-warn-fg dark:bg-warn" : "bg-muted-foreground/90"
           )}
           // A floor keeps a non-zero value visible.
-          style={{ transform: `scaleX(${fillScale})` }}
+          style={{ width: `${pct}%` }}
         />
       </div>
       {note ? <p className="text-xs text-muted-foreground">{note}</p> : null}

@@ -4,6 +4,7 @@ import { CommandPalette } from "@/components/kit/command-palette"
 import { CutText } from "@/components/kit/cut-text"
 import { NavTrailRecorder } from "@/components/kit/nav-trail"
 import { PageFrame } from "@/components/kit/page-frame"
+import { RouteProgress } from "@/components/kit/route-progress"
 
 import {
   ShellBreadcrumb,
@@ -27,7 +28,7 @@ import {
 import type { PaletteEntry } from "@/lib/commands"
 import { cn } from "@/lib/utils"
 
-export type { NavGroup, NavItem } from "@/components/kit/shell-nav"
+export type { NavGroup, NavItem, NavSubItem } from "@/components/kit/shell-nav"
 
 /**
  * The product icon: a Lucide icon or any custom SVG component accepting
@@ -66,6 +67,7 @@ export function AppShell({
   nav,
   footer,
   actions,
+  variant = "sidebar",
   collapsible = "icon",
   contained = true,
   defaultOpen = true,
@@ -90,6 +92,8 @@ export function AppShell({
   footer?: React.ReactNode
   /** Right side of the top bar, before the appearance switcher. */
   actions?: React.ReactNode
+  /** Sidebar framing: flat edge-to-edge `"sidebar"` (default), framed `"inset"` workspace, or `"floating"`. */
+  variant?: "sidebar" | "inset" | "floating"
   collapsible?: "icon" | "offcanvas"
   /** Expanded on first render; pass the `sidebar_state` cookie to restore it. */
   defaultOpen?: boolean
@@ -138,23 +142,34 @@ export function AppShell({
       {shouldAutoCollapse ? (
         <SidebarAutoCollapse below={autoCollapseBelow} />
       ) : null}
-      <Sidebar collapsible={collapsible}>
-        {/* No lines around header and footer; shadcn's p-2 around the
-            product mark and the operator, so both sit 16px in (8px in the
-            icon rail, the padding animated with the fold). */}
-        <SidebarHeader className="h-(--shell-bar-h) justify-center px-2 py-0">
+      <Sidebar variant={variant} collapsible={collapsible}>
+        {/* S-05 rhythm: 16px horizontal / generous vertical breathing at rest
+            (collapsing cleanly to 8px in the 48px icon rail). Scroll-aware
+            hairlines fade in only when nav items overflow under header/footer. */}
+        <SidebarHeader className="justify-center px-4 py-3.5 group-data-[collapsible=icon]:px-2 group-data-[collapsible=icon]:py-3">
           <ProductMark product={product} icon={Icon} />
         </SidebarHeader>
-        <SidebarContent>
+        <SidebarContent className="py-2">
           <ShellNav groups={nav} home={home} />
         </SidebarContent>
-        {footer ? <SidebarFooter>{footer}</SidebarFooter> : null}
+        {footer ? (
+          <SidebarFooter className="px-4 py-3.5 group-data-[collapsible=icon]:px-2 group-data-[collapsible=icon]:py-3">
+            {footer}
+          </SidebarFooter>
+        ) : null}
         {/* No SidebarRail: the sidebar folds only from the top bar's toggle
             (or ⌘B), never from a hover strip along its edge. */}
       </Sidebar>
       {/* min-w-0: a flex item, or wide code and tables would widen the page. */}
-      <SidebarInset className="h-dvh min-w-0 overflow-clip">
-        <header className="flex h-(--shell-bar-h) shrink-0 items-center gap-2 border-b border-shell-line bg-background px-3">
+      <SidebarInset
+        className={cn(
+          "h-dvh min-w-0 overflow-clip",
+          variant === "inset" &&
+            "md:peer-data-[variant=inset]:h-[calc(100dvh-1rem)] md:peer-data-[variant=inset]:ring-1 md:peer-data-[variant=inset]:ring-surface-line"
+        )}
+      >
+        <RouteProgress />
+        <header className="flex h-(--shell-bar-h) shrink-0 items-center gap-2 border-b border-shell-line bg-shell-bar px-3">
           {/* 32px like every other top-bar control (theme toggle, actions). */}
           <SidebarTrigger />
           <Separator
@@ -229,8 +244,8 @@ export function ProductMark({
   icon: ProductIcon
 }) {
   return (
-    <div className="flex h-8 min-w-0 items-center gap-2 overflow-hidden">
-      <span className="flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+    <div className="flex h-8 min-w-0 items-center gap-2.5 overflow-hidden">
+      <span className="flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground ring-1 ring-inset ring-primary-edge">
         <Icon className="size-4.5" aria-hidden />
       </span>
       <CutText

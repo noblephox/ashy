@@ -14,6 +14,7 @@ import {
   type ServiceKind,
 } from "@/app/demo/_lib/fleet-types"
 import { DEMO_NOW, ITEM_OWNERS, OWNER_ROLES } from "@/app/demo/_lib/store"
+import { ActionButton } from "@/components/kit/action-button"
 import { DateTimeField } from "@/components/kit/date-field"
 import { FormBar } from "@/components/kit/form-bar"
 import {
@@ -32,12 +33,11 @@ import { SelectField } from "@/components/kit/select-field"
 import { StatusBadge, statusOf } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
-import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { num, plural, slot } from "@/lib/format"
+import { MIN_ACTION_MS } from "@/lib/min-duration"
 
 type GroupDraft = {
   name: string
@@ -192,6 +192,7 @@ export function GroupFormScreen({
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!form.check()) return
+    const startedAt = performance.now()
     setSaving(true)
     try {
       const { draft } = form
@@ -211,6 +212,10 @@ export function GroupFormScreen({
       })
       guard.done(`/demo/groups/${saved.id}`)
     } catch (err) {
+      const remaining = MIN_ACTION_MS - (performance.now() - startedAt)
+      if (remaining > 0) {
+        await new Promise<void>((resolve) => setTimeout(resolve, remaining))
+      }
       form.fail(err)
       setSaving(false)
     }
@@ -403,15 +408,14 @@ export function GroupFormScreen({
           <LinkButton href={parent} variant="outline" size="default">
             Cancel
           </LinkButton>
-          <Button
+          <ActionButton
             type="submit"
-            disabled={!form.dirty || saving}
-            focusableWhenDisabled
-            aria-busy={saving || undefined}
+            busy={saving}
+            busyLabel="Saving..."
+            disabled={!form.dirty}
           >
-            {saving ? <Spinner data-icon="inline-start" aria-hidden /> : null}
-            {saving ? "Saving..." : initial ? "Save changes" : "Create group"}
-          </Button>
+            {initial ? "Save changes" : "Create group"}
+          </ActionButton>
         </FormBar>
       </form>
       <LeaveGuardDialog

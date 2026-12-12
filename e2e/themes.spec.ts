@@ -9,16 +9,27 @@ test("switches themes via ThemeSwitcher, persists zero-FOUC via SSR cookie, and 
 
   await page.getByRole("button", { name: /^Appearance/ }).click()
   await page.getByRole("radio", { name: "Dark" }).click()
-  await page.getByRole("radio", { name: "Teal" }).click()
+  await page.getByRole("radio", { name: "Lagoon" }).click()
+  await page.getByRole("radio", { name: "Tide" }).click()
+  await page.getByRole("radio", { name: /Deep/ }).click()
+  await page.getByRole("radio", { name: "Soft" }).click()
+  await page.getByRole("radio", { name: /^Highest contrast/ }).click()
 
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "teal")
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "lagoon")
+  await expect(page.locator("html")).toHaveAttribute("data-base", "tide-deep")
+  await expect(page.locator("html")).toHaveAttribute("data-intensity", "soft")
+  await expect(page.locator("html")).toHaveAttribute("data-contrast", "7")
   await expect(page.locator("html")).toHaveClass(/\bdark\b/)
 
-  // Reload and assert SSR HTML already carries data-theme="teal" (zero FOUC).
+  // Reload and assert SSR HTML already carries data-theme="lagoon" and data-base="tide-deep" (zero FOUC).
   const response = await page.goto("/demo")
   const html = await response!.text()
-  expect(html).toContain('data-theme="teal"')
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "teal")
+  expect(html).toContain('data-theme="lagoon"')
+  expect(html).toContain('data-base="tide-deep"')
+  expect(html).toContain('data-intensity="soft"')
+  expect(html).toContain('data-contrast="7"')
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "lagoon")
+  await expect(page.locator("html")).toHaveAttribute("data-base", "tide-deep")
 
   if (!isMobile) {
     // D hotkey toggles dark -> light.
@@ -30,10 +41,10 @@ test("switches themes via ThemeSwitcher, persists zero-FOUC via SSR cookie, and 
     const combo = page.getByRole("combobox", {
       name: "Search pages and actions",
     })
-    await combo.fill("Theme: Amber")
+    await combo.fill("Theme: Saffron")
     await page
-      .getByRole("option", { name: "Theme: Amber", exact: true })
+      .getByRole("option", { name: "Theme: Saffron", exact: true })
       .click()
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "amber")
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "saffron")
   }
 })

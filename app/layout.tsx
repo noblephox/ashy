@@ -16,7 +16,21 @@ import {
   parsePageSizePrefsCookie,
 } from "@/lib/page-size-prefs"
 import { ashyMeta } from "@/lib/ashy-meta"
-import { DEFAULT_THEME, THEME_COOKIE, isThemeId } from "@/lib/themes"
+import {
+  BASE_COOKIE,
+  CONTRAST_COOKIE,
+  DEFAULT_BASE,
+  DEFAULT_CONTRAST,
+  DEFAULT_INTENSITY,
+  DEFAULT_THEME,
+  INTENSITY_COOKIE,
+  THEME_COOKIE,
+  isIntensity,
+  readBase,
+  readContrast,
+  isThemeId,
+  resolveBaseForTheme,
+} from "@/lib/themes"
 import { cn } from "@/lib/utils"
 
 // Cyrillic is loaded alongside Latin for international names, logs, and notes.
@@ -61,6 +75,25 @@ export default async function RootLayout({
     ? ashyMeta.defaultTheme
     : DEFAULT_THEME
   const initialTheme = isThemeId(cookieTheme) ? cookieTheme : fallbackTheme
+  // readBase also accepts the legacy neutral ids (smoke, flint, carbon):
+  // Monochrome at low, standard or high contrast.
+  const storedBase =
+    readBase(cookieStore.get(BASE_COOKIE)?.value) ??
+    readBase(ashyMeta.defaultBase) ?? { base: DEFAULT_BASE }
+  const initialBase = resolveBaseForTheme(initialTheme, storedBase.base)
+  // readContrast also accepts the three-level names (low, standard, high).
+  const initialContrast =
+    readContrast(cookieStore.get(CONTRAST_COOKIE)?.value) ??
+    storedBase.contrast ??
+    readContrast(ashyMeta.defaultContrast) ??
+    DEFAULT_CONTRAST
+  const cookieIntensity = cookieStore.get(INTENSITY_COOKIE)?.value
+  const fallbackIntensity = isIntensity(ashyMeta.defaultIntensity)
+    ? ashyMeta.defaultIntensity
+    : DEFAULT_INTENSITY
+  const initialIntensity = isIntensity(cookieIntensity)
+    ? cookieIntensity
+    : fallbackIntensity
   const initialColumns = parseColumnPrefsCookie(
     cookieStore.get(COLUMN_PREFS_COOKIE)?.value
   )
@@ -72,6 +105,9 @@ export default async function RootLayout({
     <html
       lang="en"
       data-theme={initialTheme}
+      data-base={initialBase}
+      data-intensity={initialIntensity}
+      data-contrast={initialContrast}
       suppressHydrationWarning
       className={cn(
         "antialiased",
@@ -96,7 +132,13 @@ export default async function RootLayout({
           dangerouslySetInnerHTML={{ __html: foldBeforePaintScript() }}
         />
         <CSPProvider nonce={nonce}>
-          <ThemeProvider nonce={nonce} initialTheme={initialTheme}>
+          <ThemeProvider
+            nonce={nonce}
+            initialTheme={initialTheme}
+            initialBase={initialBase}
+            initialIntensity={initialIntensity}
+            initialContrast={initialContrast}
+          >
             <TablePrefsProvider
               initialColumns={initialColumns}
               initialPageSizes={initialPageSizes}

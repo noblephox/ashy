@@ -26,32 +26,39 @@ export function ShareBar({
   className?: string
 }) {
   const total = parts.reduce((sum, part) => sum + part.share, 0) || 1
+  const firstActiveIndex = parts.findIndex((part) => part.share > 0)
   return (
     <div data-slot="share-bar" className={cn("flex flex-col gap-2", className)}>
       <div
         role="img"
         aria-label={summary}
         className={cn(
-          "flex h-1.5 gap-0.5",
+          "flex h-1.5",
           // Nothing to split: the empty track.
-          parts.every((part) => !(part.share > 0)) && "rounded-full bg-muted"
+          firstActiveIndex === -1 && "rounded-full bg-track"
         )}
       >
-        {parts.map((part, index) =>
-          part.share > 0 ? (
+        {parts.map((part, index) => {
+          const active = part.share > 0
+          return (
             <div
               key={part.key}
               aria-hidden
-              className="min-w-1 rounded-full transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+              data-empty={active ? undefined : ""}
+              className={cn(
+                "rounded-full transition-[width,opacity,margin-left] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+                active ? "min-w-1 opacity-100" : "min-w-0 opacity-0",
+                active && index > firstActiveIndex && "ml-0.5"
+              )}
               style={{
                 backgroundColor: part.color ?? chartColor(index),
-                width: `${(part.share / total) * 100}%`,
+                width: active ? `${(part.share / total) * 100}%` : "0%",
               }}
             />
-          ) : null
-        )}
+          )
+        })}
       </div>
-      {names && parts.some((part) => part.share > 0) ? (
+      {names && firstActiveIndex !== -1 ? (
         <ul className="flex flex-wrap gap-x-4 gap-y-1">
           {parts.map((part, index) =>
             part.share > 0 ? (

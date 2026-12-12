@@ -311,7 +311,7 @@ export function FormBar({
       // Off-row badges (the "v2 draft" tag next to the status) are regular.
       data-badge-size="regular"
       className={cn(
-        "flex min-h-(--shell-foot-h) flex-col justify-center border-t border-shell-line bg-background py-1 max-sm:py-2",
+        "flex min-h-(--shell-foot-h) flex-col justify-center border-t border-shell-line bg-shell-bar py-1 max-sm:py-2",
         !band &&
           "sticky bottom-0 z-10 mt-auto -mx-4 px-4 sm:-mx-6 sm:px-6 [[data-slot=sidebar-inset]_&:not([data-slot=example]_*)]:absolute [[data-slot=sidebar-inset]_&:not([data-slot=example]_*)]:inset-x-0 [[data-slot=sidebar-inset]_&:not([data-slot=example]_*)]:bottom-0 [[data-slot=sidebar-inset]_&:not([data-slot=example]_*)]:mx-0 [[data-slot=sidebar-inset]_&:not([data-slot=example]_*)]:px-0",
         className

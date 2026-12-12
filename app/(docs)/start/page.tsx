@@ -29,7 +29,8 @@ export const ashyMeta: AshyMeta = {
   description: "Internal operations panel.",
   numbers: { locale: "en-US", groupSeparator: null },
   operatorHeader: "X-Auth-Username",
-  defaultTheme: "blue",
+  defaultTheme: "frost",
+  defaultBase: "nord-haze",
   stripTrailingSlash: false,
 }
 
@@ -47,7 +48,7 @@ export const kitConfig: KitConfig = {
     id: "theme",
     title: "3. Pick or add your default theme",
     description:
-      "Twelve distinct OKLCH themes ship in app/themes.css and lib/themes.ts (neutral, taupe, amber, orange, rose, pink, violet, blue, sky, teal, emerald, olive), each with a subtle surface undertone and harmonized chart ramp. Set defaultTheme in lib/ashy-meta.ts, or paste a preset from ui.shadcn.com/create into app/themes.css and register its id in lib/themes.ts.",
+      "Twelve curated OKLCH accents ship in app/themes.css and lib/themes.ts (ash, frost, lagoon, spearmint, moss, marigold, saffron, copper, coral, garnet, peony, ultraviolet), paired with 28 surface bases (Monochrome + 9 tinted families) at 7 contrast steps, all on one lightness ladder. Set defaultTheme and optional defaultBase, defaultContrast and defaultIntensity in lib/ashy-meta.ts, or add a custom preset in app/themes.css and lib/themes.ts.",
     code: `/* app/themes.css */
 [data-theme="ocean"] {
   --primary: oklch(0.52 0.16 215);

@@ -45,9 +45,9 @@ export function OperatorBadge({
     <Tooltip disabled={tooltipDisabled}>
       <TooltipTrigger
         render={
-          <div className="flex h-8 min-w-0 items-center gap-2 overflow-hidden rounded-md">
+          <div className="flex h-8 min-w-0 items-center gap-2.5 overflow-hidden rounded-md">
             <Avatar className="shrink-0 rounded-lg after:rounded-lg">
-              <AvatarFallback className="rounded-lg text-xs font-medium text-foreground">
+              <AvatarFallback className="rounded-lg bg-sidebar-accent text-xs font-medium text-foreground">
                 {isAnonymous ? (
                   <UserRoundIcon
                     className="size-4 text-muted-foreground"
@@ -74,11 +74,9 @@ export function OperatorBadge({
           </div>
         }
       />
-      {!tooltipDisabled ? (
-        <TooltipContent side="right" align="center">
-          {detail ? `${displayName} · ${detail}` : displayName}
-        </TooltipContent>
-      ) : null}
+      <TooltipContent side="right" align="center">
+        {detail ? `${displayName} · ${detail}` : displayName}
+      </TooltipContent>
     </Tooltip>
   )
 }

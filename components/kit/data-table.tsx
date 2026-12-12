@@ -80,6 +80,7 @@ import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { usePageSizePref } from "@/hooks/use-page-size-pref"
 import { useSearchState } from "@/hooks/use-search-state"
 import { useColumnWidthsSeen } from "@/hooks/use-column-widths-seen"
+import { usePendingPhase } from "@/hooks/use-pending-phase"
 import { useTableColumnBudget } from "@/hooks/use-table-column-budget"
 import type { RowSelection } from "@/hooks/use-row-selection"
 import { num } from "@/lib/format"
@@ -465,7 +466,7 @@ function DataTableView<TData extends RowData>({
     setSelectMode(false)
     if (hadFocusInTable) {
       window.setTimeout(() => {
-        tableHome(rootRef.current)?.focus()
+        tableHome(rootRef.current)?.focus({ preventScroll: true })
       }, 0)
     }
   }, [selection])
@@ -758,6 +759,11 @@ function DataTableView<TData extends RowData>({
           )
         : null
   const showHeader = (loading && rows.length === 0) || rows.length > 0
+  const refreshDim = usePendingPhase(Boolean(loading && rows.length > 0), {
+    delayMs: 150,
+    minVisibleMs: 300,
+    fadeOutMs: 0,
+  }).show
   const showView =
     rows.length > 0 || loading || inSelectMode || steady
 
@@ -957,7 +963,7 @@ function DataTableView<TData extends RowData>({
             {...cutTextTitles}
             className={cn(
               "transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
-              loading && rows.length > 0 ? "opacity-50 delay-100" : "delay-0"
+              refreshDim && "opacity-50"
             )}
           >
             {loading && rows.length === 0 ? (
@@ -1011,8 +1017,9 @@ function DataTableView<TData extends RowData>({
                         handleRowKeyDown(event, row.original, row.id)
                       }
                       className={cn(
-                        interactive && "row-host",
-                        "transition-[background-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] [&>td:first-child]:transition-[box-shadow] [&>td:first-child]:duration-150 [&>td:first-child]:ease-[cubic-bezier(0.22,1,0.36,1)] data-[active=true]:bg-table-tint data-[active=true]:[&>td:first-child]:shadow-[inset_2px_0_0_var(--primary)]"
+                        interactive &&
+                          "row-host not-data-[state=selected]:data-[active=true]:hover:bg-primary-tint-hover not-data-[state=selected]:data-[active=true]:has-[[data-row-link]:focus-visible]:bg-primary-tint-hover",
+                        "transition-[background-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] [&>td:first-child]:transition-[box-shadow] [&>td:first-child]:duration-150 [&>td:first-child]:ease-[cubic-bezier(0.22,1,0.36,1)] data-[active=true]:[&>td:first-child]:shadow-[inset_2px_0_0_var(--ring)]"
                       )}
                       data-active={isActive ? "true" : undefined}
                       data-state={

@@ -21,10 +21,17 @@ export function SetCrumb({
 }) {
   const { setCrumb } = useAshy()
   // Before paint: on client navigation the raw segment (an id) never shows
-  // for a frame before its name.
+  // for a frame before its name. Keep the label across detail <-> edit
+  // transitions while the URL still contains `segment` (AshyProvider prunes
+  // stale segments as soon as the pathname moves away).
   useIsomorphicLayoutEffect(() => {
     setCrumb(segment, label)
-    return () => setCrumb(segment, null)
+    return () => {
+      const stillInPath =
+        typeof window !== "undefined" &&
+        window.location.pathname.split("/").filter(Boolean).includes(segment)
+      if (!stillInPath) setCrumb(segment, null)
+    }
   }, [segment, label, setCrumb])
   return null
 }

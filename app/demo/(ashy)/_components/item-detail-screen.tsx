@@ -12,6 +12,7 @@ import type {
   RoutingRule,
   WorkspaceItem,
 } from "@/app/demo/_lib/store"
+import { ActionButton } from "@/components/kit/action-button"
 import { CappedList } from "@/components/kit/capped-list"
 import { CodeEditor } from "@/components/kit/code-editor"
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
@@ -31,7 +32,6 @@ import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
 import { toastUndo } from "@/components/kit/undo-toast"
 import { Avatar, AvatarBadge, AvatarFallback } from "@/components/ui/avatar"
-import { Button } from "@/components/ui/button"
 import {
   Card,
   CardAction,
@@ -48,8 +48,8 @@ import {
   ItemTitle,
 } from "@/components/ui/item"
 import { Separator } from "@/components/ui/separator"
-import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
+import { useActionBusy } from "@/hooks/use-pending-phase"
 import { describeError } from "@/lib/api"
 import { DASH, decimal, formatNumber, plural, withUnit } from "@/lib/format"
 
@@ -83,16 +83,17 @@ export function ItemDetailScreen({
 }) {
   const router = useRouter()
   const [item, setItem] = useState(initial)
-  const [busy, setBusy] = useState<"pause" | "delete" | null>(null)
+  const action = useActionBusy()
   const [confirmDelete, setConfirmDelete] = useState(false)
 
   async function togglePause() {
-    setBusy("pause")
     try {
-      const next =
+      const next = await action.run("pause", () =>
         item.status === "paused"
-          ? await demoApi.resumeItem(item.id)
-          : await demoApi.pauseItem(item.id)
+          ? demoApi.resumeItem(item.id)
+          : demoApi.pauseItem(item.id)
+      )
+      if (!next) return
       setItem(next)
       toast.add({
         title:
@@ -107,26 +108,26 @@ export function ItemDetailScreen({
         description: describeError(err),
         type: "error",
       })
-    } finally {
-      setBusy(null)
     }
   }
 
   async function remove() {
-    setBusy("delete")
-    try {
-      await demoApi.deleteItem(item.id)
-      toastUndo({
-        title: `Deleted ${item.name}`,
-        onUndo: async () => {
-          await demoApi.restoreItem(item.id)
-          router.push(`/demo/items/${item.id}`)
-        },
-      })
-      router.replace("/demo/items")
-    } finally {
-      setBusy(null)
-    }
+    await action.run(
+      "delete",
+      async () => {
+        await demoApi.deleteItem(item.id)
+        toastUndo({
+          title: `Deleted ${item.name}`,
+          onUndo: async () => {
+            await demoApi.restoreItem(item.id)
+            router.push(`/demo/items/${item.id}`)
+          },
+        })
+        router.replace("/demo/items")
+      },
+      // ConfirmDialog already enforces MIN_ACTION_MS around onConfirm.
+      { minMs: 0 }
+    )
   }
 
   const eventCount = item.events.length
@@ -147,50 +148,31 @@ export function ItemDetailScreen({
         }
         actions={
           <>
-            <Button
+            <ActionButton
               type="button"
               variant="outline"
-              disabled={busy !== null}
-              focusableWhenDisabled
-              aria-busy={busy === "pause" || undefined}
+              icon={item.status === "paused" ? <PlayIcon /> : <PauseIcon />}
+              busy={action.busy === "pause"}
+              busyLabel={item.status === "paused" ? "Resuming..." : "Pausing..."}
+              disabled={action.busy !== null && action.busy !== "pause"}
               onClick={() => void togglePause()}
             >
-              {busy === "pause" ? (
-                <>
-                  <Spinner data-icon="inline-start" aria-hidden />
-                  {item.status === "paused" ? "Resuming..." : "Pausing..."}
-                </>
-              ) : item.status === "paused" ? (
-                <>
-                  <PlayIcon data-icon="inline-start" aria-hidden />
-                  Resume
-                </>
-              ) : (
-                <>
-                  <PauseIcon data-icon="inline-start" aria-hidden />
-                  Pause
-                </>
-              )}
-            </Button>
+              {item.status === "paused" ? "Resume" : "Pause"}
+            </ActionButton>
             <LinkButton href={`/demo/items/${item.id}/edit`} variant="default">
               <PencilIcon data-icon="inline-start" aria-hidden />
               Edit
             </LinkButton>
-            <Button
+            <ActionButton
               type="button"
               variant="destructive"
-              disabled={busy !== null}
-              focusableWhenDisabled
-              aria-busy={busy === "delete" || undefined}
+              icon={<Trash2Icon />}
+              busy={action.busy === "delete"}
+              disabled={action.busy !== null && action.busy !== "delete"}
               onClick={() => setConfirmDelete(true)}
             >
-              {busy === "delete" ? (
-                <Spinner data-icon="inline-start" aria-hidden />
-              ) : (
-                <Trash2Icon data-icon="inline-start" aria-hidden />
-              )}
               Delete
-            </Button>
+            </ActionButton>
           </>
         }
       />

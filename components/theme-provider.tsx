@@ -5,30 +5,64 @@ import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes"
 
 import { isTypingTarget } from "@/lib/shortcuts"
 import {
+  BASE_COOKIE,
+  BASE_STORAGE_KEY,
+  BASES,
+  CONTRAST_COOKIE,
+  CONTRAST_STORAGE_KEY,
+  DEFAULT_BASE,
+  DEFAULT_CONTRAST,
+  DEFAULT_INTENSITY,
   DEFAULT_THEME,
+  INTENSITY_COOKIE,
+  INTENSITY_STORAGE_KEY,
   THEME_COOKIE,
   THEME_STORAGE_KEY,
   THEMES,
+  isBaseId,
+  isContrast,
+  isIntensity,
   isThemeId,
+  resolveBaseForTheme,
+  type BaseId,
+  type BaseMeta,
+  type Contrast,
+  type Intensity,
   type ThemeId,
   type ThemeMeta,
 } from "@/lib/themes"
 
 type ColorThemeContextValue = {
   colorTheme: ThemeId
-  setColorTheme: (theme: ThemeId) => void
+  setColorTheme: (theme: ThemeId, base?: BaseId) => void
   themes: readonly ThemeMeta[]
+  colorBase: BaseId
+  setColorBase: (base: BaseId) => void
+  bases: readonly BaseMeta[]
+  /** How strongly the accent and charts are drawn (`data-intensity`). */
+  colorIntensity: Intensity
+  setColorIntensity: (intensity: Intensity) => void
+  /** How far the canvas sits from the cards (`data-contrast`), the same for every base. */
+  colorContrast: Contrast
+  setColorContrast: (contrast: Contrast) => void
 }
 
 const ColorThemeContext = React.createContext<ColorThemeContextValue>({
   colorTheme: DEFAULT_THEME,
   setColorTheme: () => {},
   themes: THEMES,
+  colorBase: DEFAULT_BASE,
+  setColorBase: () => {},
+  bases: BASES,
+  colorIntensity: DEFAULT_INTENSITY,
+  setColorIntensity: () => {},
+  colorContrast: DEFAULT_CONTRAST,
+  setColorContrast: () => {},
 })
 
-function writeThemeCookie(theme: ThemeId) {
+function writeCookie(name: string, value: string) {
   try {
-    document.cookie = `${THEME_COOKIE}=${theme}; path=/; max-age=31536000; SameSite=Lax`
+    document.cookie = `${name}=${value}; path=/; max-age=31536000; SameSite=Lax`
   } catch {
     // Ignore cookie errors in restricted contexts.
   }
@@ -61,9 +95,10 @@ function withInstantThemeSwitch(apply: () => void) {
   })
 }
 
-function applyThemeAttribute(theme: ThemeId) {
+function applyAppearanceAttributes(theme: ThemeId, base: BaseId) {
   withInstantThemeSwitch(() => {
     document.documentElement.dataset.theme = theme
+    document.documentElement.dataset.base = base
   })
 }
 
@@ -87,41 +122,144 @@ export type ThemeProviderProps = React.ComponentProps<
   typeof NextThemesProvider
 > & {
   initialTheme?: ThemeId
+  initialBase?: BaseId
+  initialIntensity?: Intensity
+  initialContrast?: Contrast
 }
 
 function ThemeProvider({
   children,
   initialTheme = DEFAULT_THEME,
+  initialBase = DEFAULT_BASE,
+  initialIntensity = DEFAULT_INTENSITY,
+  initialContrast = DEFAULT_CONTRAST,
   ...props
 }: ThemeProviderProps) {
   const [colorTheme, setColorThemeState] = React.useState<ThemeId>(initialTheme)
+  const [colorBase, setColorBaseState] = React.useState<BaseId>(() =>
+    resolveBaseForTheme(initialTheme, initialBase)
+  )
+  const [colorIntensity, setColorIntensityState] =
+    React.useState<Intensity>(initialIntensity)
+  const [colorContrast, setColorContrastState] =
+    React.useState<Contrast>(initialContrast)
+  const colorThemeRef = React.useRef(colorTheme)
+  const colorBaseRef = React.useRef(colorBase)
+  React.useEffect(() => {
+    colorThemeRef.current = colorTheme
+    colorBaseRef.current = colorBase
+  }, [colorTheme, colorBase])
 
-  const setColorTheme = React.useCallback((next: ThemeId) => {
+  const setColorTheme = React.useCallback((next: ThemeId, explicitBase?: BaseId) => {
+    const resolvedBase = explicitBase ?? resolveBaseForTheme(next, colorBaseRef.current)
+    colorThemeRef.current = next
+    colorBaseRef.current = resolvedBase
     setColorThemeState(next)
-    applyThemeAttribute(next)
-    writeThemeCookie(next)
+    setColorBaseState(resolvedBase)
+    applyAppearanceAttributes(next, resolvedBase)
+    writeCookie(THEME_COOKIE, next)
+    writeCookie(BASE_COOKIE, resolvedBase)
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, next)
+      window.localStorage.setItem(BASE_STORAGE_KEY, resolvedBase)
     } catch {
       // Ignore storage errors in private browsing.
     }
   }, [])
 
-  // Keep DOM attribute synced on mount / state changes; ThemeEffects handles
+  const setColorBase = React.useCallback((next: BaseId) => {
+    colorBaseRef.current = next
+    setColorBaseState(next)
+    applyAppearanceAttributes(colorThemeRef.current, next)
+    writeCookie(BASE_COOKIE, next)
+    try {
+      window.localStorage.setItem(BASE_STORAGE_KEY, next)
+    } catch {
+      // Ignore storage errors in private browsing.
+    }
+  }, [])
+
+  const setColorIntensity = React.useCallback((next: Intensity) => {
+    setColorIntensityState(next)
+    withInstantThemeSwitch(() => {
+      document.documentElement.dataset.intensity = next
+    })
+    writeCookie(INTENSITY_COOKIE, next)
+    try {
+      window.localStorage.setItem(INTENSITY_STORAGE_KEY, next)
+    } catch {
+      // Ignore storage errors in private browsing.
+    }
+  }, [])
+
+  const setColorContrast = React.useCallback((next: Contrast) => {
+    setColorContrastState(next)
+    withInstantThemeSwitch(() => {
+      document.documentElement.dataset.contrast = next
+    })
+    writeCookie(CONTRAST_COOKIE, next)
+    try {
+      window.localStorage.setItem(CONTRAST_STORAGE_KEY, next)
+    } catch {
+      // Ignore storage errors in private browsing.
+    }
+  }, [])
+
+  // Keep DOM attributes synced on mount / state changes; ThemeEffects handles
   // browser chrome theme-color in a single rAF pass.
   React.useEffect(() => {
     if (document.documentElement.dataset.theme !== colorTheme) {
       document.documentElement.dataset.theme = colorTheme
     }
-  }, [colorTheme])
+    if (document.documentElement.dataset.base !== colorBase) {
+      document.documentElement.dataset.base = colorBase
+    }
+    if (document.documentElement.dataset.intensity !== colorIntensity) {
+      document.documentElement.dataset.intensity = colorIntensity
+    }
+    if (document.documentElement.dataset.contrast !== colorContrast) {
+      document.documentElement.dataset.contrast = colorContrast
+    }
+  }, [colorTheme, colorBase, colorIntensity, colorContrast])
 
   React.useEffect(() => {
     function onStorage(event: StorageEvent) {
-      if (event.key !== THEME_STORAGE_KEY) return
-      if (isThemeId(event.newValue)) {
-        setColorThemeState(event.newValue)
-        applyThemeAttribute(event.newValue)
-        writeThemeCookie(event.newValue)
+      if (event.key === THEME_STORAGE_KEY && isThemeId(event.newValue)) {
+        const nextTheme = event.newValue
+        const resolvedBase = resolveBaseForTheme(nextTheme, colorBaseRef.current)
+        colorThemeRef.current = nextTheme
+        colorBaseRef.current = resolvedBase
+        setColorThemeState(nextTheme)
+        setColorBaseState(resolvedBase)
+        applyAppearanceAttributes(nextTheme, resolvedBase)
+        writeCookie(THEME_COOKIE, nextTheme)
+        writeCookie(BASE_COOKIE, resolvedBase)
+      } else if (event.key === BASE_STORAGE_KEY && isBaseId(event.newValue)) {
+        const nextBase = event.newValue
+        colorBaseRef.current = nextBase
+        setColorBaseState(nextBase)
+        applyAppearanceAttributes(colorThemeRef.current, nextBase)
+        writeCookie(BASE_COOKIE, nextBase)
+      } else if (
+        event.key === INTENSITY_STORAGE_KEY &&
+        isIntensity(event.newValue)
+      ) {
+        const next = event.newValue
+        setColorIntensityState(next)
+        withInstantThemeSwitch(() => {
+          document.documentElement.dataset.intensity = next
+        })
+        writeCookie(INTENSITY_COOKIE, next)
+      } else if (
+        event.key === CONTRAST_STORAGE_KEY &&
+        isContrast(event.newValue)
+      ) {
+        const next = event.newValue
+        setColorContrastState(next)
+        withInstantThemeSwitch(() => {
+          document.documentElement.dataset.contrast = next
+        })
+        writeCookie(CONTRAST_COOKIE, next)
       }
     }
     window.addEventListener("storage", onStorage)
@@ -129,8 +267,28 @@ function ThemeProvider({
   }, [])
 
   const contextValue = React.useMemo<ColorThemeContextValue>(
-    () => ({ colorTheme, setColorTheme, themes: THEMES }),
-    [colorTheme, setColorTheme]
+    () => ({
+      colorTheme,
+      setColorTheme,
+      themes: THEMES,
+      colorBase,
+      setColorBase,
+      bases: BASES,
+      colorIntensity,
+      setColorIntensity,
+      colorContrast,
+      setColorContrast,
+    }),
+    [
+      colorContrast,
+      setColorContrast,
+      colorTheme,
+      setColorTheme,
+      colorBase,
+      setColorBase,
+      colorIntensity,
+      setColorIntensity,
+    ]
   )
 
   return (
@@ -142,14 +300,29 @@ function ThemeProvider({
       {...props}
     >
       <ColorThemeContext.Provider value={contextValue}>
-        <ThemeEffects colorTheme={colorTheme} />
+        <ThemeEffects
+          colorTheme={colorTheme}
+          colorBase={colorBase}
+          colorIntensity={colorIntensity}
+          colorContrast={colorContrast}
+        />
         {children}
       </ColorThemeContext.Provider>
     </NextThemesProvider>
   )
 }
 
-function ThemeEffects({ colorTheme }: { colorTheme: ThemeId }) {
+function ThemeEffects({
+  colorTheme,
+  colorBase,
+  colorIntensity,
+  colorContrast,
+}: {
+  colorTheme: ThemeId
+  colorBase: BaseId
+  colorIntensity: Intensity
+  colorContrast: Contrast
+}) {
   const { resolvedTheme, setTheme } = useTheme()
 
   // Catch any light/dark class toggle from next-themes (ThemeSwitcher,
@@ -173,11 +346,11 @@ function ThemeEffects({ colorTheme }: { colorTheme: ThemeId }) {
     return () => observer.disconnect()
   }, [])
 
-  // Keep browser chrome theme-color aligned with both mode and palette changes.
+  // Keep browser chrome theme-color aligned with mode, accent, and base changes.
   React.useEffect(() => {
     const frame = requestAnimationFrame(syncBrowserThemeColor)
     return () => cancelAnimationFrame(frame)
-  }, [resolvedTheme, colorTheme])
+  }, [resolvedTheme, colorTheme, colorBase, colorIntensity, colorContrast])
 
   React.useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {

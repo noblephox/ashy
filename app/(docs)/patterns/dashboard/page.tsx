@@ -22,7 +22,7 @@ export default function DashboardPattern() {
   return (
     <DocPage
       title="Dashboard"
-      lead="The overview answers two questions in order: is anything wrong, and where. Start with a stat strip whose cells open filtered lists, highlight what needs attention, then show charts that add context."
+      lead="The overview answers two questions in order: is anything wrong, and where. Start with a quiet stat strip, highlight what needs attention, then show charts that add context."
     >
       <DocSection
         id="screen"
@@ -30,10 +30,9 @@ export default function DashboardPattern() {
         description={
           <>
             Open the Workspace demo’s overview (<code>/demo</code>), rendered
-            from one <code>/overview</code> payload. Stat cells link straight to
-            filtered item lists (such as <code>?status=failed</code> or{" "}
-            <code>?attention=1</code>). The attention list comes before the
-            supporting charts.
+            from one <code>/overview</code> payload. KPI cards and stat strips
+            stay read-only telemetry; the attention list and supporting charts
+            sit directly beneath them.
           </>
         }
       >
@@ -97,8 +96,8 @@ export default function DashboardPattern() {
               why: "Four figures read at a glance beat one oversized card; each explains what it counts in its hint.",
             },
             {
-              rule: "A stat that has a list opens it.",
-              why: "Make the whole cell a link (Stat href) directly to the matching filtered list.",
+              rule: "KPI tiles stay read-only.",
+              why: "Infographic cards and stat strips are scannable readouts; keep navigation in the sidebar, explicit buttons, and LinkCards.",
             },
             {
               rule: "Print the scale and limits as text.",

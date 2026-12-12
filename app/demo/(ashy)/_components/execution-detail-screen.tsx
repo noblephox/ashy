@@ -13,6 +13,7 @@ import type {
   ExecutionShard,
   FleetExecution,
 } from "@/app/demo/_lib/fleet-types"
+import { ActionButton } from "@/components/kit/action-button"
 import { CopyButton } from "@/components/kit/copy-button"
 import { SetCrumb } from "@/components/kit/crumbs"
 import { DataTable, type Columns } from "@/components/kit/data-table"
@@ -30,7 +31,6 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion"
-import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import {
   CodeBlock,
@@ -39,8 +39,8 @@ import {
   CodeBlockHeader,
   CodeBlockTitle,
 } from "@/components/ui/code-block"
-import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
+import { useActionBusy } from "@/hooks/use-pending-phase"
 import { describeError } from "@/lib/api"
 import { decimal, dur, formatNumber, plural, withUnit } from "@/lib/format"
 
@@ -58,15 +58,18 @@ export function ExecutionDetailScreen({
     setExecution(initial)
   }
   // The list's bulk actions, for this one execution.
-  const [busy, setBusy] = useState<"ack" | "replay" | null>(null)
-  async function act(action: "ack" | "replay") {
-    setBusy(action)
+  const action = useActionBusy()
+  async function act(kind: "ack" | "replay") {
     try {
-      await fleetApi.bulkExecutions([execution.key], action)
-      setExecution(await fleetApi.execution(execution.region, execution.key))
+      const updated = await action.run(kind, async () => {
+        await fleetApi.bulkExecutions([execution.key], kind)
+        return fleetApi.execution(execution.region, execution.key)
+      })
+      if (!updated) return
+      setExecution(updated)
       toast.add({
         title:
-          action === "ack"
+          kind === "ack"
             ? `Acknowledged ${execution.key}`
             : `Queued replay for ${execution.key}`,
         type: "success",
@@ -74,12 +77,10 @@ export function ExecutionDetailScreen({
     } catch (err) {
       toast.add({
         title:
-          action === "ack" ? "Could not acknowledge" : "Could not queue replay",
+          kind === "ack" ? "Could not acknowledge" : "Could not queue replay",
         description: describeError(err),
         type: "error",
       })
-    } finally {
-      setBusy(null)
     }
   }
   const metricCount = useMemo(
@@ -196,40 +197,31 @@ export function ExecutionDetailScreen({
         }
         actions={
           <>
-            <Button
+            <ActionButton
               type="button"
               variant="outline"
-              disabled={busy !== null}
-              focusableWhenDisabled
-              aria-busy={busy === "replay" || undefined}
+              icon={<RotateCcwIcon />}
+              busy={action.busy === "replay"}
+              busyLabel="Queuing..."
+              disabled={action.busy !== null && action.busy !== "replay"}
               onClick={() => void act("replay")}
             >
-              {busy === "replay" ? (
-                <Spinner data-icon="inline-start" aria-hidden />
-              ) : (
-                <RotateCcwIcon data-icon="inline-start" aria-hidden />
-              )}
-              {busy === "replay" ? "Queuing..." : "Queue replay"}
-            </Button>
-            <Button
+              Queue replay
+            </ActionButton>
+            <ActionButton
               type="button"
               variant="default"
-              disabled={busy !== null || !execution.unjudged}
-              focusableWhenDisabled
-              aria-busy={busy === "ack" || undefined}
+              icon={<CheckIcon />}
+              busy={action.busy === "ack"}
+              busyLabel="Acknowledging..."
+              disabled={
+                !execution.unjudged ||
+                (action.busy !== null && action.busy !== "ack")
+              }
               onClick={() => void act("ack")}
             >
-              {busy === "ack" ? (
-                <Spinner data-icon="inline-start" aria-hidden />
-              ) : (
-                <CheckIcon data-icon="inline-start" aria-hidden />
-              )}
-              {busy === "ack"
-                ? "Acknowledging..."
-                : execution.unjudged
-                  ? "Acknowledge"
-                  : "Acknowledged"}
-            </Button>
+              {execution.unjudged ? "Acknowledge" : "Acknowledged"}
+            </ActionButton>
           </>
         }
       />

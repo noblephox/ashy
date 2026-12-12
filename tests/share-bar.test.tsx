@@ -14,9 +14,12 @@ describe("ShareBar", () => {
         ]}
       />
     )
-    expect(
-      screen.getByRole("img", { name: "3 normal." }).children
-    ).toHaveLength(1)
+    const img = screen.getByRole("img", { name: "3 normal." })
+    expect(img.querySelectorAll(":scope > :not([data-empty])")).toHaveLength(1)
+    const empty = img.querySelector<HTMLElement>("[data-empty]")
+    expect(empty).not.toBeNull()
+    expect(empty?.style.width).toBe("0%")
+    expect(empty).toHaveClass("min-w-0", "opacity-0")
     expect(screen.getByText("3 normal")).toBeInTheDocument()
     expect(screen.queryByText("0 critical")).toBeNull()
   })

@@ -40,10 +40,10 @@ import { cn } from "@/lib/utils"
 
 const DAY_TONE: Record<DayHealthCell["status"], string> = {
   // Grey, as in every chart: colour is for what went wrong.
-  ok: "bg-muted-foreground/60",
-  warn: "bg-warn",
+  ok: "bg-muted-foreground/70 dark:bg-muted-foreground/60",
+  warn: "bg-warn-fg dark:bg-warn",
   danger: "bg-destructive",
-  none: "bg-muted",
+  none: "bg-track",
 }
 
 const DAY_LABEL: Record<DayHealthCell["status"], string> = {

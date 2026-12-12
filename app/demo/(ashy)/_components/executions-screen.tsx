@@ -1,6 +1,13 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react"
 import {
   CheckIcon,
   GlobeIcon,
@@ -46,6 +53,7 @@ import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
 import { toast } from "@/components/ui/toast"
 import { usePageSizePref } from "@/hooks/use-page-size-pref"
+import { usePendingPhase } from "@/hooks/use-pending-phase"
 import { useRowSelection } from "@/hooks/use-row-selection"
 import {
   preserveUserHistoryState,
@@ -106,8 +114,26 @@ export function ExecutionsScreen({
   }
 
   const [data, setData] = useState<ExecutionListResponse>(initial)
-  const [loading, setLoading] = useState(false)
-  const [updatedAt, setUpdatedAt] = useState<number>(() => Date.now())
+  const [inFlight, setInFlight] = useState(false)
+  const { show: loading } = usePendingPhase(inFlight, {
+    delayMs: 150,
+    minVisibleMs: 300,
+  })
+  const [mountStore] = useState(() => {
+    let at: number | null = null
+    return {
+      subscribe: () => () => {},
+      getSnapshot: () => (at ??= Date.now()),
+      getServerSnapshot: () => null as number | null,
+    }
+  })
+  const mountedAt = useSyncExternalStore(
+    mountStore.subscribe,
+    mountStore.getSnapshot,
+    mountStore.getServerSnapshot
+  )
+  const [refreshedAt, setRefreshedAt] = useState<number | null>(null)
+  const updatedAt = refreshedAt ?? mountedAt ?? 0
   const [error, setError] = useState<string | null>(null)
 
   const page = Math.max(1, Number(params.page) || 1)
@@ -124,45 +150,35 @@ export function ExecutionsScreen({
     setParams({ ...EXECUTION_FILTER_DEFAULTS })
   }, [setParams])
 
-  const loadList = useCallback(
-    async ({ immediate = false }: { immediate?: boolean } = {}) => {
-      const seq = ++requestSeq.current
-      let slowTimer: number | null = null
-      if (immediate) {
-        setLoading(true)
-      } else {
-        slowTimer = window.setTimeout(() => {
-          if (seq === requestSeq.current) setLoading(true)
-        }, 150)
+  const loadList = useCallback(async () => {
+    const seq = ++requestSeq.current
+    setInFlight(true)
+    try {
+      const res = await fleetApi.executions({
+        q: params.q || undefined,
+        level: params.level || undefined,
+        region: params.region || undefined,
+        group: params.group || undefined,
+        groupMatch: params.groupMatch || undefined,
+        source: params.source || undefined,
+        unjudged: params.unjudged === "1",
+        sort: sortField,
+        dir: sortDir,
+        page,
+        pageSize,
+      })
+      if (seq === requestSeq.current) {
+        loadedKey.current = queryKey
+        setData(res)
+        setRefreshedAt(Date.now())
+        setError(null)
       }
-      try {
-        const res = await fleetApi.executions({
-          q: params.q || undefined,
-          level: params.level || undefined,
-          region: params.region || undefined,
-          group: params.group || undefined,
-          groupMatch: params.groupMatch || undefined,
-          source: params.source || undefined,
-          unjudged: params.unjudged === "1",
-          sort: sortField,
-          dir: sortDir,
-          page,
-          pageSize,
-        })
-        if (seq === requestSeq.current) {
-          loadedKey.current = queryKey
-          setData(res)
-          setUpdatedAt(Date.now())
-          setError(null)
-        }
-      } catch (err) {
-        if (seq === requestSeq.current) setError(describeError(err))
-      } finally {
-        if (slowTimer !== null) window.clearTimeout(slowTimer)
-        if (seq === requestSeq.current) setLoading(false)
-      }
-    },
-    [
+    } catch (err) {
+      if (seq === requestSeq.current) setError(describeError(err))
+    } finally {
+      if (seq === requestSeq.current) setInFlight(false)
+    }
+  }, [
       params.q,
       params.level,
       params.region,
@@ -528,7 +544,7 @@ export function ExecutionsScreen({
             updatedAt={updatedAt}
             loading={loading}
             error={error}
-            onRefresh={() => void loadList({ immediate: true })}
+            onRefresh={() => void loadList()}
           />
         }
       />
@@ -540,9 +556,7 @@ export function ExecutionsScreen({
           title="Could not load executions"
           message={error}
           retrying={loading}
-          onRetry={() => {
-            void loadList({ immediate: true })
-          }}
+          onRetry={() => loadList()}
         />
       ) : null}
 

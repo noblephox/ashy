@@ -10,6 +10,7 @@ import {
   type DemoSettings,
   type ItemCategory,
 } from "@/app/demo/_lib/store"
+import { ActionButton } from "@/components/kit/action-button"
 import { ChangeList } from "@/components/kit/change-list"
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
 import { DateField, DateTimeField } from "@/components/kit/date-field"
@@ -31,7 +32,6 @@ import { SelectField } from "@/components/kit/select-field"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Slider } from "@/components/ui/slider"
-import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { toast } from "@/components/ui/toast"
 import { describeError, fieldErrors } from "@/lib/api"
@@ -437,15 +437,14 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
           >
             Discard
           </Button>
-          <Button
+          <ActionButton
             type="submit"
-            disabled={!form.dirty || saving}
-            focusableWhenDisabled
-            aria-busy={saving || undefined}
+            busy={saving}
+            busyLabel="Saving..."
+            disabled={!form.dirty}
           >
-            {saving ? <Spinner data-icon="inline-start" aria-hidden /> : null}
-            {saving ? "Saving..." : "Save settings"}
-          </Button>
+            Save settings
+          </ActionButton>
         </FormBar>
       </form>
 

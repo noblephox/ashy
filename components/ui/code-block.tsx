@@ -14,9 +14,9 @@ const codeBlockVariants = cva(
     variants: {
       variant: {
         default:
-          "border border-input text-foreground has-[>[data-slot=code-block-content]:focus-visible]:border-ring dark:bg-input/30",
+          "border border-input bg-well text-foreground has-[>[data-slot=code-block-content]:focus-visible]:border-ring",
         destructive:
-          "border border-destructive/30 text-danger-fg dark:border-destructive/40",
+          "border border-destructive/30 bg-danger-bg text-danger-fg dark:border-destructive/40",
       },
     },
     defaultVariants: {
@@ -77,7 +77,7 @@ function CodeBlockActions({
     <div
       data-slot="code-block-actions"
       className={cn(
-        "-my-1 ms-auto -me-1.5 flex shrink-0 items-center gap-1 [[data-slot=code-block]>&]:absolute [[data-slot=code-block]>&]:end-2 [[data-slot=code-block]>&]:top-2 [[data-slot=code-block]>&]:z-10 [[data-slot=code-block]>&]:m-0 [[data-slot=code-block]>&]:opacity-0 [[data-slot=code-block]>&]:transition-opacity [[data-slot=code-block]>&]:group-focus-within/code-block:opacity-100 [[data-slot=code-block]>&]:group-hover/code-block:opacity-100 group-data-[size=sm]/code-block:[[data-slot=code-block]>&]:end-1.5 group-data-[size=sm]/code-block:[[data-slot=code-block]>&]:top-1.5 [[data-slot=code-block]>&]:pointer-coarse:opacity-100 [[data-slot=code-block]>&]:*:[button]:bg-background [[data-slot=code-block]>&]:*:[button]:ring-1 [[data-slot=code-block]>&]:*:[button]:ring-foreground/10",
+        "-my-1 ms-auto -me-1.5 flex shrink-0 items-center gap-1 [[data-slot=code-block]>&]:absolute [[data-slot=code-block]>&]:end-2 [[data-slot=code-block]>&]:top-2 [[data-slot=code-block]>&]:z-10 [[data-slot=code-block]>&]:m-0 [[data-slot=code-block]>&]:opacity-0 [[data-slot=code-block]>&]:transition-opacity [[data-slot=code-block]>&]:group-focus-within/code-block:opacity-100 [[data-slot=code-block]>&]:group-hover/code-block:opacity-100 group-data-[size=sm]/code-block:[[data-slot=code-block]>&]:end-1.5 group-data-[size=sm]/code-block:[[data-slot=code-block]>&]:top-1.5 [[data-slot=code-block]>&]:pointer-coarse:opacity-100 [[data-slot=code-block]>&]:*:[button]:bg-card [[data-slot=code-block]>&]:*:[button]:ring-1 [[data-slot=code-block]>&]:*:[button]:ring-foreground/10",
         className
       )}
       {...props}
@@ -131,7 +131,7 @@ function CodeBlockCopyButton({
           />
           <CheckIcon
             className={cn(
-              "col-start-1 row-start-1 text-ok transition-[scale,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+              "col-start-1 row-start-1 text-ok-fg transition-[scale,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
               copied ? "scale-100 opacity-100" : "scale-50 opacity-0"
             )}
           />
@@ -189,15 +189,17 @@ function CodeBlockContent({
 }
 
 const codeBlockLineVariants = cva(
-  "relative -mx-3 block min-h-lh px-3 group-data-[size=sm]/code-block:-mx-2.5 group-data-[size=sm]/code-block:px-2.5 before:min-w-6 before:text-end before:text-muted-foreground after:absolute after:start-1 after:top-0 after:text-muted-foreground after:select-none in-data-numbered:col-span-2 in-data-numbered:grid in-data-numbered:grid-cols-subgrid in-data-numbered:gap-x-3 in-data-numbered:[counter-increment:line] in-data-numbered:before:content-[counter(line)] in-data-numbered:before:select-none in-data-numbered:supports-[content:counter(line)_/_'']:before:content-[counter(line)_/_'']",
+  "relative -mx-3 block min-h-lh px-3 group-data-[size=sm]/code-block:-mx-2.5 group-data-[size=sm]/code-block:px-2.5 before:min-w-6 before:text-end before:text-muted-foreground/65 after:absolute after:start-1 after:top-0 after:text-muted-foreground after:select-none in-data-numbered:col-span-2 in-data-numbered:grid in-data-numbered:grid-cols-subgrid in-data-numbered:gap-x-3 in-data-numbered:[counter-increment:line] in-data-numbered:before:content-[counter(line)] in-data-numbered:before:select-none in-data-numbered:supports-[content:counter(line)_/_'']:before:content-[counter(line)_/_'']",
   {
     variants: {
       variant: {
         default: "",
         // Local edit: semantic ok/danger diff line tones.
-        added: "bg-ok-bg after:text-ok-fg after:content-['+']",
-        removed: "bg-danger-bg after:text-danger-fg after:content-['−']",
-        highlighted: "bg-muted",
+        added:
+          "bg-ok-bg not-in-data-numbered:ps-5 group-data-[size=sm]/code-block:not-in-data-numbered:ps-5 after:text-ok-fg after:content-['+']",
+        removed:
+          "bg-danger-bg not-in-data-numbered:ps-5 group-data-[size=sm]/code-block:not-in-data-numbered:ps-5 after:text-danger-fg after:content-['−']",
+        highlighted: "bg-foreground/[0.06] dark:bg-foreground/[0.08]",
       },
     },
     defaultVariants: {

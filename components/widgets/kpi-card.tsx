@@ -1,9 +1,7 @@
-import { RowLink } from "@/components/kit/row-link"
 import { FIGURE } from "@/components/kit/stat"
 import { Delta } from "@/components/widgets/delta"
 import { Sparkline } from "@/components/widgets/sparkline"
 import { Card, CardContent } from "@/components/ui/card"
-import { safeHref } from "@/lib/safe-href"
 import { cn } from "@/lib/utils"
 
 export type KpiDelta = {
@@ -16,9 +14,9 @@ export type KpiDelta = {
 }
 
 /**
- * One headline figure as a quiet card: the label, the figure with its trend
- * as a grey line beside it, and one 12px line with the change and a second
- * fact. A card with a trend is no taller than one without.
+ * One headline figure as a quiet, read-only card: the label, the figure with
+ * its trend as a grey line beside it, and one 12px line with the change and a
+ * second fact. A card with a trend is no taller than one without.
  * Use two to four in a `KpiCardGrid` at the top of a dashboard.
  */
 export function KpiCard({
@@ -27,8 +25,6 @@ export function KpiCard({
   delta,
   caption,
   trend,
-  href: rawHref,
-  hrefLabel,
   className,
 }: {
   label: string
@@ -40,29 +36,13 @@ export function KpiCard({
   caption?: React.ReactNode
   /** The figure over time, oldest first: draws a sparkline beside it. */
   trend?: readonly number[]
-  /** Opens the list behind the figure: the whole card is the link
-   *  (same-origin paths only, as for `Stat`). */
-  href?: string
-  /** The link's accessible name: "Open all items". */
-  hrefLabel?: string
   className?: string
 }) {
-  const href = safeHref(rawHref)
   return (
-    <Card
-      data-slot="kpi-card"
-      className={cn(
-        href &&
-          "relative cursor-pointer transition-colors hover:bg-table-tint has-[[data-row-link]:focus-visible]:bg-table-tint",
-        className
-      )}
-    >
-      {href ? (
-        <RowLink href={href} label={hrefLabel ?? `Open ${label}`} />
-      ) : null}
+    <Card data-slot="kpi-card" className={cn("@container/kpi", className)}>
       <CardContent className="grid gap-2">
         <div className="text-xs text-muted-foreground">{label}</div>
-        <div className="flex min-h-6 items-center justify-between gap-4">
+        <div className="flex min-h-6 flex-wrap items-center justify-between gap-x-3 gap-y-2 @[12.5rem]/kpi:flex-nowrap">
           <div className={cn(FIGURE, "min-w-0 truncate leading-none")}>
             {value}
           </div>
@@ -70,7 +50,7 @@ export function KpiCard({
             <Sparkline
               data={trend}
               height={24}
-              className="h-6 max-w-28 min-w-0 flex-1"
+              className="h-6 w-full max-w-28 min-w-14 flex-1 @max-[12.5rem]/kpi:max-w-none"
             />
           ) : null}
         </div>

@@ -1,5 +1,6 @@
 "use client"
 
+import * as React from "react"
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
@@ -8,7 +9,7 @@ import { cn } from "cn"
 // Where the track scrolls, the edge with more behind it fades (from the first
 // paint, and only in browsers that can tell there is more).
 export const SEGMENTED_TRACK =
-  "isolate supports-[animation-timeline:scroll()]:scroll-fade-x [--scroll-fade-reveal:--spacing(6)] inline-flex h-8 w-fit max-w-full shrink-0 items-center gap-0.5 overflow-x-auto rounded-lg bg-muted p-[3px] text-muted-foreground no-scrollbar pointer-coarse:h-10 in-data-[slot=field]:max-sm:h-10 in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base"
+  "isolate supports-[animation-timeline:scroll()]:scroll-fade-x [--scroll-fade-reveal:--spacing(6)] inline-flex h-8 w-fit max-w-full shrink-0 items-center gap-0.5 overflow-x-auto rounded-lg bg-segment-track p-[3px] text-muted-foreground no-scrollbar pointer-coarse:h-10 in-data-[slot=field]:max-sm:h-10 in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base"
 
 export const SEGMENTED_ITEM =
   "relative inline-flex h-6.5 shrink-0 items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium whitespace-nowrap transition-colors duration-100 outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50 pointer-coarse:h-9 in-data-[slot=field]:max-sm:h-9 in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base [&_svg]:size-4 [&_svg]:shrink-0"
@@ -16,11 +17,11 @@ export const SEGMENTED_ITEM =
 /** The raised pill of the selected item: a plain fill, one step brighter than
  *  a hovered item's, no edge. */
 export const SEGMENTED_PILL =
-  "rounded-md bg-background dark:bg-foreground/10"
+  "rounded-md bg-segment-pill shadow-control"
 export const SEGMENTED_SELECTED = `${SEGMENTED_PILL} text-foreground`
 /** Not selected: hover is a hint, never as bright as the selected item. */
 export const SEGMENTED_IDLE =
-  "hover:bg-foreground/4 hover:text-foreground/70 dark:hover:bg-foreground/5 dark:hover:text-foreground/80"
+  "hover:bg-foreground/4 hover:text-foreground/70 dark:hover:bg-foreground/4 dark:hover:text-foreground/80"
 
 /*
  * The strip belongs to what it switches: it stands 8px above it, the gap a
@@ -78,10 +79,72 @@ function TabsList({
   className,
   variant = "default",
   children,
+  ref,
   ...props
 }: TabsPrimitive.List.Props & VariantProps<typeof tabsListVariants>) {
+  const listRef = React.useRef<HTMLDivElement | null>(null)
+  const setRefs = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      listRef.current = node
+      if (typeof ref === "function") {
+        ref(node)
+      } else if (ref && "current" in ref) {
+        ref.current = node
+      }
+    },
+    [ref]
+  )
+
+  React.useEffect(() => {
+    const el = listRef.current
+    if (!el || typeof ResizeObserver === "undefined") return
+    let raf = 0
+    const prevSizes = new WeakMap<Element, string>()
+    const observer = new ResizeObserver((entries) => {
+      let resized = false
+      for (const entry of entries) {
+        const size = `${Math.round(entry.contentRect.width * 10)}x${Math.round(entry.contentRect.height * 10)}`
+        const prev = prevSizes.get(entry.target)
+        prevSizes.set(entry.target, size)
+        if (prev !== undefined && prev !== size) {
+          resized = true
+        }
+      }
+      if (!resized) return
+      el.dataset.resizing = "true"
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(() => {
+        raf = requestAnimationFrame(() => {
+          delete el.dataset.resizing
+        })
+      })
+    })
+    const observeAll = () => {
+      observer.disconnect()
+      observer.observe(el)
+      for (const tab of Array.from(
+        el.querySelectorAll<HTMLElement>('[role="tab"]')
+      )) {
+        observer.observe(tab)
+      }
+    }
+    observeAll()
+    const mutations =
+      typeof MutationObserver === "undefined"
+        ? null
+        : new MutationObserver(observeAll)
+    mutations?.observe(el, { childList: true })
+    return () => {
+      cancelAnimationFrame(raf)
+      observer.disconnect()
+      mutations?.disconnect()
+      delete el.dataset.resizing
+    }
+  }, [])
+
   return (
     <TabsPrimitive.List
+      ref={setRefs}
       data-slot="tabs-list"
       data-variant={variant}
       className={cn("relative", tabsListVariants({ variant }), className)}
@@ -93,7 +156,7 @@ function TabsList({
         data-slot="tabs-indicator"
         className={cn(
           SEGMENTED_PILL,
-          "pointer-events-none absolute top-0 left-0 z-0 h-(--active-tab-height) w-(--active-tab-width) translate-x-(--active-tab-left) translate-y-(--active-tab-top) not-data-[activation-direction=none]:transition-[translate,transform,width,height] not-data-[activation-direction=none]:duration-150 not-data-[activation-direction=none]:ease-[cubic-bezier(0.22,1,0.36,1)]"
+          "pointer-events-none absolute top-0 left-0 z-0 h-(--active-tab-height) w-(--active-tab-width) translate-x-(--active-tab-left) translate-y-(--active-tab-top) not-data-[activation-direction=none]:transition-[translate,transform,width,height] not-data-[activation-direction=none]:duration-150 not-data-[activation-direction=none]:ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[resizing=true]/tabs-list:transition-none!"
         )}
       />
     </TabsPrimitive.List>
@@ -106,11 +169,11 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
       data-slot="tabs-trigger"
       className={cn(
         SEGMENTED_ITEM,
-        "not-data-active:hover:bg-foreground/4 not-data-active:hover:text-foreground/70 dark:not-data-active:hover:bg-foreground/5 dark:not-data-active:hover:text-foreground/80",
+        "not-data-active:hover:bg-foreground/4 not-data-active:hover:text-foreground/70 dark:not-data-active:hover:bg-foreground/4 dark:not-data-active:hover:text-foreground/80",
         "z-10 group-data-vertical/tabs:w-full group-data-vertical/tabs:justify-start has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-disabled:pointer-events-none aria-disabled:opacity-50",
         // Fallback pill on SSR / pre-hydration while Base UI Indicator is [hidden],
         // seamlessly handed off to the gliding indicator once hydrated.
-        "data-active:text-foreground group-has-[[data-slot=tabs-indicator][hidden]]/tabs-list:data-active:bg-background dark:group-has-[[data-slot=tabs-indicator][hidden]]/tabs-list:data-active:bg-foreground/10",
+        "data-active:text-foreground group-has-[[data-slot=tabs-indicator][hidden]]/tabs-list:data-active:bg-segment-pill group-has-[[data-slot=tabs-indicator][hidden]]/tabs-list:data-active:shadow-control",
         className
       )}
       {...props}
@@ -123,7 +186,7 @@ function TabsContent({ className, ...props }: TabsPrimitive.Panel.Props) {
     <TabsPrimitive.Panel
       data-slot="tabs-content"
       className={cn(
-        "min-w-0 flex-1 rounded-md text-sm transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:ring-3 focus-visible:ring-ring/50 data-starting-style:opacity-0",
+        "min-w-0 flex-1 rounded-md text-sm transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:ring-3 focus-visible:ring-ring/50 data-starting-style:opacity-0 data-ending-style:hidden",
         className
       )}
       {...props}

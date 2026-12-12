@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts"
 
 import {
@@ -14,6 +14,7 @@ import {
   useChartAnimateOnce,
   type ChartConfig,
 } from "@/components/ui/chart"
+import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { compact, day, hhmm } from "@/lib/format"
 
 const HOUR = 3_600_000
@@ -70,7 +71,7 @@ export function useTickBudget(
   space: number
 ) {
   const [budget, setBudget] = useState(6)
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const el = ref.current
     if (!el || typeof ResizeObserver === "undefined") return
     const update = () => {

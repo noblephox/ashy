@@ -124,9 +124,15 @@ export function Freshness({
   }
   useEffect(() => {
     if (loading || !spinning) return
-    const fallback = window.setTimeout(() => setSpinning(false), 1100)
+    const fallback = window.setTimeout(() => setSpinning(false), 560)
     return () => window.clearTimeout(fallback)
   }, [loading, spinning])
+
+  const handleRefresh = () => {
+    if (spinning || loading) return
+    if (!reduced) setSpinning(true)
+    onRefresh()
+  }
 
   return (
     <div
@@ -137,35 +143,33 @@ export function Freshness({
     >
       <span
         className={cn(
-          // Width reserved from sm (no jitter as the seconds tick); on phones
-          // it may wrap under the title, where a right-aligned box looked indented.
-          // Beside a PageHeader title it grows to the right instead of reserving width.
-          "whitespace-nowrap tabular-nums sm:min-w-[6.5rem] sm:text-right in-data-[slot=page-status]:sm:min-w-0 in-data-[slot=page-status]:sm:text-left",
+          // Reserve "updated 59s ago" width in every slot (including page-status)
+          // so the Refresh button never nudges across 9s -> 10s or hydration.
+          "inline-grid whitespace-nowrap tabular-nums sm:text-right in-data-[slot=page-status]:sm:text-left",
           stale && "text-warn-fg",
           failed && "text-danger-fg"
         )}
       >
-        {failed ? (
-          updatedAt === null ? (
-            "unavailable"
+        <span aria-hidden className="invisible col-start-1 row-start-1">
+          updated 59s ago
+        </span>
+        <span className="col-start-1 row-start-1">
+          {failed ? (
+            updatedAt === null ? (
+              "unavailable"
+            ) : seconds === null ? (
+              "update failed"
+            ) : (
+              `update failed · ${age(seconds)} old`
+            )
+          ) : updatedAt === null ? (
+            "loading..."
           ) : seconds === null ? (
-            "update failed"
+            "\u00A0"
           ) : (
-            `update failed · ${age(seconds)} old`
-          )
-        ) : updatedAt === null ? (
-          "loading..."
-        ) : seconds === null ? (
-          // Reserve "updated 0s ago" width on SSR so PageHeader actions never shift on hydration.
-          <span className="inline-grid">
-            <span aria-hidden className="invisible col-start-1 row-start-1">
-              updated 0s ago
-            </span>
-            <span className="col-start-1 row-start-1">{"\u00A0"}</span>
-          </span>
-        ) : (
-          `updated ${age(seconds)} ago`
-        )}
+            `updated ${age(seconds)} ago`
+          )}
+        </span>
       </span>
       {/* Announce arrivals and failures, not the per-second tick. Guarded on
           `now` (0 during SSR) so wall-clock Date.now() never mismatches on hydration. */}
@@ -179,8 +183,9 @@ export function Freshness({
       <Button
         variant="ghost"
         size="icon-sm"
-        onClick={onRefresh}
-        disabled={loading}
+        onClick={handleRefresh}
+        disabled={spinning || Boolean(loading)}
+        aria-busy={spinning || loading || undefined}
         // Disabled while refreshing, but it keeps keyboard focus (Base UI):
         // a refresh never drops the focused button's place to <body>.
         focusableWhenDisabled
@@ -189,6 +194,7 @@ export function Freshness({
         <RefreshCwIcon
           data-slot={spinning ? "spinner" : undefined}
           className={cn(spinning && "animate-spin")}
+          style={spinning ? { animationDuration: "500ms" } : undefined}
           onAnimationIteration={() => {
             if (!loading) setSpinning(false)
           }}

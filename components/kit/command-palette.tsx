@@ -192,8 +192,12 @@ export function CommandPalette({
         <SearchIcon data-icon="inline-start" aria-hidden />
         <span className="max-sm:hidden">Search</span>
         <KbdGroup className="ml-1 max-sm:hidden" aria-hidden>
-          <Kbd>{mac ? "⌘" : "Ctrl"}</Kbd>
-          <Kbd>K</Kbd>
+          <Kbd className="transition-colors duration-150 group-hover/button:bg-card group-hover/button:text-foreground/80 dark:group-hover/button:bg-foreground/[0.09]">
+            {mac ? "⌘" : "Ctrl"}
+          </Kbd>
+          <Kbd className="transition-colors duration-150 group-hover/button:bg-card group-hover/button:text-foreground/80 dark:group-hover/button:bg-foreground/[0.09]">
+            K
+          </Kbd>
         </KbdGroup>
       </Button>
       <Dialog
@@ -223,8 +227,11 @@ export function CommandPalette({
             })
           ) : (
             // Opened before the list arrived: hold its full height (the
-            // search row plus CommandList's own max), so it doesn't jump.
-            <div className="h-[calc(min(24rem,60dvh)+2.75rem)]" aria-busy />
+            // search row, CommandList's max, and the desktop hints footer), so it doesn't jump.
+            <div
+              className="h-[calc(min(24rem,60dvh)+2.75rem)] sm:h-[calc(min(24rem,60dvh)+4.8125rem)] pointer-coarse:h-[calc(min(24rem,60dvh)+2.75rem)]"
+              aria-busy
+            />
           )}
         </DialogContent>
       </Dialog>

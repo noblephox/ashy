@@ -16,6 +16,11 @@ Families and invariants: `docs/KIT_MAP.md`.
 - Resolved: `"1 fires"` on a stream report (`FIX-039`), `/demo/schedules` and `/demo/system` first-load skeletons (`FIX-039`), and form `MultiSelect` screen-reader value announcement (`FIX-042`).
 - Declined by the user: two-line rule rows on a phone; widening the top bar's side padding.
 
+### FIX-044 · A tall popover can run off a short screen
+- **Seen (2026-12-12):** the appearance switcher (609px with all 10 base groups) ran 14px past a 600px-tall viewport; fixed in the switcher itself (`max-h-(--available-height)`, scrolls).
+- **Layer / family / owner:** ui · Overlays · `components/ui/popover.tsx` (menus, select and combobox already cap at `--available-height`; `PopoverContent` does not).
+- **Proposed fix class:** fix the owner: cap `PopoverContent` and let it scroll, checking the 9 consumers (date fields' calendars, notifications bell, multi-select, pager, select-field, status-chip, overflow-list) for flex children that would shrink.
+
 ### FIX-006 · Two table components, one behaviour written twice
 - **Layer / family / owner:** kit · Tables · `data-table.tsx`, `list-table.tsx`
 - **Scope:** Select Mode and Escape handling, row right-click, cell rendering and the column budget are near-identical copies; two column models (`ListColumn` and TanStack `meta`) declare the same fields. Features have drifted (`mobileRow`, `multiline` exist only on `ListTable`). `VirtualTable`, the third copy, was deleted in FIX-028.
@@ -55,6 +60,22 @@ Families and invariants: `docs/KIT_MAP.md`.
 - **Scope:** four UI primitives (`ContextMenu`, `Resizable`, `ScrollArea`, `ToggleGroup`) are not yet exercised on a `/demo` screen (`GEN-94`..`GEN-113`, `ANIM-15`, and `GUIDE-08` from the 2026-12-07 review are fixed and pruned).
 
 ## Fixed
+
+### FIX-045 · Base brightness and tint were one control
+- **Asked for (2026-12-12):** Monochrome's Flavour changed brightness while every family's Flavour changed tint; and families were not equally bright (dark canvas: Nord 0.185, Midnight 0.14, Flint 0.14, the rest 0.155).
+- **Layer / family / owner:** tokens · themes · `app/themes.css`, `lib/themes.ts`, `components/theme-provider.tsx`, `components/kit/theme-switcher.tsx`, `app/layout.tsx`.
+- **Fix class:** fix the owner. New `data-contrast` axis (low / standard / high; cookie `ashy_contrast`, `ashyMeta.defaultContrast`) owns the canvas lightness for every base (light 0.932 / 0.96 / 0.98, dark 0.19 / 0.155 / 0.12); bases set only hue and tint. The three neutrals became one `mono` base (28 bases). Switcher: Base, Tint (disabled on Monochrome; a family keeps the last tint), Contrast. Legacy `smoke` / `flint` / `carbon` read as `mono` at low / standard / high (`readBase`).
+- **Five steps (2026-12-12, follow-up):** three levels jumped 0.035 in the dark; contrast is now 5 even steps over the same range (`"1"`..`"5"`, 3 standard; dark 0.19 / 0.1725 / 0.155 / 0.1375 / 0.12, light 0.932 / 0.946 / 0.96 / 0.97 / 0.98), shown as a stepped level-meter row between "Low" and "High".
+- **Seven steps (2026-12-12, follow-up):** the top stays (dark 0.12, light 0.98) and the low end reaches further: `"1"`..`"7"`, 5 standard (unchanged canvas 0.155 / 0.96); dark 0.225 / 0.2075 / 0.19 / 0.1725 / 0.155 / 0.1375 / 0.12 (even 0.0175), light 0.912 / 0.922 / 0.932 / 0.946 / 0.96 / 0.97 / 0.98 (light step 1 is capped by muted-foreground AA on `--sidebar-accent`; 0.904 failed at 4.44:1). `readContrast` reads `low` / `standard` / `high` as 3 / 5 / 7 and legacy neutrals map to 3 / 5 / 7, the same canvases as before.
+- **Guard:** `tests/theme-colours.test.ts` (every accent × 28 bases × 7 contrast steps × 3 intensities × 2 modes; equal canvas per step), `tests/themes.test.tsx` (no base sets `--base-l`, even steps, CSS matches `CONTRAST_CANVAS`, legacy ids and names, switcher), `e2e/themes.spec.ts` (contrast on first paint).
+
+### FIX-043 · Calm dark surfaces, Carbon lift, accent intensity
+- **Asked for (2026-12-12):** dark mode was tiring after a while (tinted canvas, bright card layer, saturated accents); judged in `/studio` against the shipped look on the real Overview screen.
+- **Layer / family / owner:** tokens · themes · `app/themes.css` (dark ladder, intensity rules), `lib/themes.ts` (levels, swatches), `components/theme-provider.tsx` (`colorIntensity`), `components/kit/theme-switcher.tsx` (Soft / Medium / Vivid row).
+- **Scope:** every screen in dark mode (surfaces); every screen at a non-default intensity (accent, ring, charts). Light surfaces unchanged.
+- **Fix class:** fix the owner. Dark ladder: tint chroma ×0.4, canvas −0.02 (Carbon raised 0.085 → 0.12 instead: it read as pure black), cards +0.045 (was +0.072), popovers +0.097, sidebar +0.024; the Carbon sidebar special case is gone. New `data-intensity` axis (cookie `ashy_intensity`, `ashyMeta.defaultIntensity`, default `vivid` = the old look): themes set raw `--theme-primary`, `--theme-ring`, `--theme-chart-1..5`; one shared rule scales their chroma into `--primary`, `--ring`, `--chart-*` (accent ×0.6 / 0.8 / 1, charts ×0.75 / 0.875 / 1). Status colours are not scaled. Peony light primary L 0.58 → 0.57 so its white ink holds 4.5:1 at Soft.
+- **Guard:** `tests/theme-colours.test.ts` now checks every accent on all 30 bases at all 3 intensities, and that intensity scales chroma only; `tests/themes.test.tsx` (switcher + persistence); `e2e/themes.spec.ts` (intensity on first paint).
+- **Pairings (decided 2026-12-12):** reviewed every accent × base in `/studio` (all pass contrast; with the calm dark tint the family barely shows in dark, and in light it shows as the canvas rim). Every accent now offers all 30 bases (`basesForTheme`), its 3 suggested families listed first and the rest under "Other bases" (`familiesForTheme`); switching accent keeps the base.
 
 ### FIX-042 · Cleanup & alignment (governance, docs/skills, tracker & regression guards)
 - **Governance (`scripts/ashy.mjs`, `scripts/kit-map.mjs`, `eslint.config.mjs`):** brought `components/widgets/` under the same kit-map and lint governance as `components/kit/`; relocated `lib/tokens.ts` out of runtime `lib/` into `components/docs/`.

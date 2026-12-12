@@ -1,518 +1,627 @@
 /*
- * Dynamic shadcn v4 OKLCH themes.
+ * Dynamic shadcn v4 OKLCH themes: 12 accents (data-theme) x 28 bases (data-base) x 7 contrast steps (data-contrast).
  *
- * 12 curated, visually distinct themes around the color wheel, each pairing a
- * whisper-thin shadcn-grade surface undertone (`C ≈ 0.002` light / `0.0035` dark)
- * with a harmonized primary accent and 5-stop `--chart-1..5` scale.
+ * All bases share one unified lightness ladder driven by four custom properties:
+ *   --base-l  canvas lightness, from data-contrast (same for every base)
+ *   --base-h  surface undertone hue
+ *   --base-w  per-hue chroma balance weight
+ *   --base-t  tint strength (0 mono, 0.38 mist, 0.68 haze, 1 deep)
+ *
+ * Accents: each theme sets raw --theme-* tokens; data-intensity (soft, medium,
+ * vivid) scales their chroma into --primary, --ring and --chart-1..5 (bottom).
  *
  * Pure CSS custom properties — zero runtime style injection, strict CSP-safe.
- * Adding a custom theme (from https://ui.shadcn.com/create or tweakcn):
- *   1. Add `[data-theme="my-theme"]` / `.light[data-theme="my-theme"]` and
- *      `.dark[data-theme="my-theme"]` blocks below.
- *   2. Register its id and metadata in `lib/themes.ts`.
- * A theme sets no status colour (ok, warn, danger, info: the same in every
- * theme) and no `--chart-value` (kit.css derives it from `--chart-1`).
+ * A theme sets no status colour (ok, warn, danger, info: owned by app/kit.css,
+ * identical in every theme) and no --chart-value (kit.css derives it from --chart-1).
  */
 
 :root {
-  --theme-h-light: 0;
-  --theme-h-dark: 0;
-  --theme-c: 0;
   --radius: 0.625rem;
 }
 
-/* ── Shared OKLCH surface formulas (shadcn-grade subtle undertone) ─────── */
-:root,
-.light,
-[data-theme] {
-  --background: oklch(0.994 calc(0.002 * var(--theme-c)) var(--theme-h-light));
-  --foreground: oklch(0.155 calc(0.005 * var(--theme-c)) var(--theme-h-light));
-  --card: oklch(1 0 0);
-  --card-foreground: var(--foreground);
-  --popover: var(--card);
-  --popover-foreground: var(--foreground);
-  --secondary: oklch(0.962 calc(0.004 * var(--theme-c)) var(--theme-h-light));
-  --secondary-foreground: oklch(
-    0.21 calc(0.006 * var(--theme-c)) var(--theme-h-light)
-  );
-  --muted: oklch(0.964 calc(0.004 * var(--theme-c)) var(--theme-h-light));
-  --muted-foreground: oklch(
-    0.49 calc(0.008 * var(--theme-c)) var(--theme-h-light)
-  );
-  --accent: oklch(0.955 calc(0.005 * var(--theme-c)) var(--theme-h-light));
-  --accent-foreground: oklch(
-    0.205 calc(0.007 * var(--theme-c)) var(--theme-h-light)
-  );
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.91 calc(0.005 * var(--theme-c)) var(--theme-h-light));
-  --input: oklch(0.9 calc(0.005 * var(--theme-c)) var(--theme-h-light));
-  --sidebar: oklch(0.98 calc(0.0035 * var(--theme-c)) var(--theme-h-light));
-  --sidebar-foreground: var(--foreground);
-  --sidebar-accent: oklch(
-    0.948 calc(0.005 * var(--theme-c)) var(--theme-h-light)
-  );
-  --sidebar-accent-foreground: var(--accent-foreground);
-  --sidebar-border: var(--border);
+/* ── Contrast (data-contrast: 1..7, 5 standard) ──────────────────────────
+   The canvas lightness, the same for every base: a base sets only hue and
+   tint, so switching family never changes how bright the page is. Even
+   steps (dark 0.0175). Set as inherited --contrast-* values so nested
+   previews follow the page. */
+:root {
+  --contrast-light: 0.96;
+  --card-light: 0.99;
+  --contrast-dark: 0.155;
+}
+[data-contrast="1"] {
+  --contrast-light: 0.918;
+  --card-light: 0.974;
+  --contrast-dark: 0.225;
+}
+[data-contrast="2"] {
+  --contrast-light: 0.928;
+  --card-light: 0.979;
+  --contrast-dark: 0.2075;
+}
+[data-contrast="3"] {
+  --contrast-light: 0.938;
+  --card-light: 0.983;
+  --contrast-dark: 0.19;
+}
+[data-contrast="4"] {
+  --contrast-light: 0.949;
+  --card-light: 0.986;
+  --contrast-dark: 0.1725;
+}
+[data-contrast="6"] {
+  --contrast-light: 0.968;
+  --card-light: 0.993;
+  --contrast-dark: 0.1375;
+}
+[data-contrast="7"] {
+  --contrast-light: 0.975;
+  --card-light: 0.995;
+  --contrast-dark: 0.12;
 }
 
-.dark,
-.dark[data-theme] {
-  --background: oklch(0.145 calc(0.0035 * var(--theme-c)) var(--theme-h-dark));
-  --foreground: oklch(0.982 calc(0.002 * var(--theme-c)) var(--theme-h-dark));
-  --card: oklch(0.198 calc(0.005 * var(--theme-c)) var(--theme-h-dark));
-  --card-foreground: var(--foreground);
-  --popover: var(--card);
-  --popover-foreground: var(--foreground);
-  --secondary: oklch(0.262 calc(0.006 * var(--theme-c)) var(--theme-h-dark));
-  --secondary-foreground: var(--foreground);
-  --muted: oklch(0.258 calc(0.006 * var(--theme-c)) var(--theme-h-dark));
-  --muted-foreground: oklch(
-    0.72 calc(0.007 * var(--theme-c)) var(--theme-h-dark)
+/* ── Base parameters (default: mono — no tint) ───────────────────────────── */
+:root,
+.light {
+  --base-l: var(--contrast-light);
+  --card-l: var(--card-light);
+  --base-h: 0;
+  --base-w: 1;
+  --base-t: 0;
+  --destructive: oklch(0.56 0.205 26);
+}
+
+.dark {
+  --base-l: var(--contrast-dark);
+  --base-h: 0;
+  --base-w: 1;
+  --base-t: 0;
+  --destructive: oklch(0.69 0.175 22);
+}
+
+[data-base="mono"] {
+  --base-h: 0;
+  --base-w: 1;
+  --base-t: 0;
+}
+
+/* Tinted base families (each available in -mist, -haze, -deep) */
+[data-base^="stone-"] {
+  --base-h: 78;
+  --base-w: 0.84;
+}
+.dark[data-base^="stone-"] {
+  --base-h: 74;
+  --base-w: 0.9;
+}
+
+[data-base^="olive-"] {
+  --base-h: 126;
+  --base-w: 0.92;
+}
+.dark[data-base^="olive-"] {
+  --base-h: 126;
+  --base-w: 0.95;
+}
+
+[data-base^="sage-"] {
+  --base-h: 158;
+  --base-w: 0.96;
+}
+.dark[data-base^="sage-"] {
+  --base-h: 160;
+  --base-w: 1.05;
+}
+
+[data-base^="tide-"] {
+  --base-h: 205;
+  --base-w: 0.94;
+}
+.dark[data-base^="tide-"] {
+  --base-h: 205;
+  --base-w: 0.92;
+}
+
+[data-base^="nord-"] {
+  --base-h: 246;
+  --base-w: 0.88;
+}
+.dark[data-base^="nord-"] {
+  --base-h: 249;
+  --base-w: 0.94;
+}
+
+[data-base^="midnight-"] {
+  --base-h: 282;
+  --base-w: 0.92;
+}
+.dark[data-base^="midnight-"] {
+  --base-h: 280;
+  --base-w: 1.28;
+}
+
+[data-base^="dusk-"] {
+  --base-h: 318;
+  --base-w: 1;
+}
+.dark[data-base^="dusk-"] {
+  --base-h: 316;
+  --base-w: 1.25;
+}
+
+[data-base^="rosewood-"] {
+  --base-h: 8;
+  --base-w: 0.84;
+}
+.dark[data-base^="rosewood-"] {
+  --base-h: 8;
+  --base-w: 1.08;
+}
+
+[data-base^="clay-"] {
+  --base-h: 42;
+  --base-w: 0.84;
+}
+.dark[data-base^="clay-"] {
+  --base-h: 38;
+  --base-w: 0.95;
+}
+
+/* Tint strengths (Dark Mist/Haze lifted slightly so 8-bit dark canvases keep visible tint) */
+[data-base$="-mist"] {
+  --base-t: 0.4;
+}
+.dark[data-base$="-mist"] {
+  --base-t: 0.48;
+}
+[data-base$="-haze"] {
+  --base-t: 0.7;
+}
+.dark[data-base$="-haze"] {
+  --base-t: 0.74;
+}
+[data-base$="-deep"] {
+  --base-t: 1;
+}
+
+/* ── Shared OKLCH surface ladder ────────────────────────────────────────── */
+:root,
+.light,
+[data-base] {
+  --base-l: var(--contrast-light);
+  --card-l: var(--card-light);
+  --background: oklch(
+    var(--base-l) calc(0.012 * var(--base-t) * var(--base-w)) var(--base-h)
   );
-  --accent: oklch(0.266 calc(0.007 * var(--theme-c)) var(--theme-h-dark));
+  --foreground: oklch(
+    0.205 calc(0.012 * var(--base-t) * var(--base-w)) var(--base-h)
+  );
+  --card: oklch(
+    var(--card-l) calc(0.0042 * var(--base-t) * var(--base-w)) var(--base-h)
+  );
+  --card-foreground: var(--foreground);
+  --popover: oklch(
+    calc(var(--card-l) + 0.004) calc(0.003 * var(--base-t) * var(--base-w))
+      var(--base-h)
+  );
+  --popover-foreground: var(--foreground);
+  --secondary: oklch(
+    calc(var(--base-l) - 0.028) calc(0.014 * var(--base-t) * var(--base-w))
+      var(--base-h)
+  );
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(
+    calc(var(--base-l) - 0.034) calc(0.015 * var(--base-t) * var(--base-w))
+      var(--base-h)
+  );
+  --muted-foreground: oklch(
+    0.45 calc(0.014 * var(--base-t) * var(--base-w)) var(--base-h)
+  );
+  --accent: oklch(
+    calc(var(--base-l) - 0.044) calc(0.017 * var(--base-t) * var(--base-w))
+      var(--base-h)
+  );
   --accent-foreground: var(--foreground);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(0.95 calc(0.006 * var(--theme-c)) var(--theme-h-dark) / 12%);
-  --input: oklch(0.95 calc(0.006 * var(--theme-c)) var(--theme-h-dark) / 17%);
-  --sidebar: oklch(0.176 calc(0.0045 * var(--theme-c)) var(--theme-h-dark));
+  --border: oklch(
+    calc(var(--base-l) - 0.074) calc(0.016 * var(--base-t) * var(--base-w))
+      var(--base-h)
+  );
+  --input: oklch(
+    calc(var(--base-l) - 0.135) calc(0.018 * var(--base-t) * var(--base-w))
+      var(--base-h)
+  );
+  --sidebar: oklch(
+    calc(var(--base-l) - 0.018) calc(0.015 * var(--base-t) * var(--base-w))
+      var(--base-h)
+  );
   --sidebar-foreground: var(--foreground);
   --sidebar-accent: oklch(
-    0.25 calc(0.006 * var(--theme-c)) var(--theme-h-dark)
+    calc(var(--base-l) - 0.056) calc(0.02 * var(--base-t) * var(--base-w))
+      var(--base-h)
   );
   --sidebar-accent-foreground: var(--foreground);
   --sidebar-border: var(--border);
 }
 
-/* ── 1. Neutral (default — pure zero-chroma monochrome) ────────────────── */
+.dark,
+.dark[data-base] {
+  --base-l: var(--contrast-dark);
+  --background: oklch(
+    var(--base-l) calc(0.0112 * var(--base-t) * var(--base-w)) var(--base-h)
+  );
+  --foreground: oklch(
+    0.93 calc(0.004 * var(--base-t) * var(--base-w)) var(--base-h)
+  );
+  --card: oklch(
+    calc(var(--base-l) + 0.045) calc(0.012 * var(--base-t) * var(--base-w))
+      var(--base-h)
+  );
+  --card-foreground: var(--foreground);
+  --popover: oklch(
+    calc(var(--base-l) + 0.088) calc(0.012 * var(--base-t) * var(--base-w))
+      var(--base-h)
+  );
+  --popover-foreground: var(--foreground);
+  --secondary: oklch(
+    calc(var(--base-l) + 0.098) calc(0.012 * var(--base-t) * var(--base-w))
+      var(--base-h)
+  );
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(
+    calc(var(--base-l) + 0.104) calc(0.012 * var(--base-t) * var(--base-w))
+      var(--base-h)
+  );
+  --muted-foreground: oklch(
+    0.75 calc(0.0072 * var(--base-t) * var(--base-w)) var(--base-h)
+  );
+  --accent: oklch(
+    calc(var(--base-l) + 0.12) calc(0.0128 * var(--base-t) * var(--base-w))
+      var(--base-h)
+  );
+  --accent-foreground: var(--foreground);
+  --border: oklch(
+    0.93 calc(0.0064 * var(--base-t) * var(--base-w)) var(--base-h) / 9%
+  );
+  --input: oklch(
+    0.93 calc(0.0064 * var(--base-t) * var(--base-w)) var(--base-h) / 26%
+  );
+  --sidebar: oklch(
+    calc(var(--base-l) + 0.022) calc(0.0112 * var(--base-t) * var(--base-w))
+      var(--base-h)
+  );
+  --sidebar-foreground: var(--foreground);
+  --sidebar-accent: oklch(
+    calc(var(--base-l) + 0.078) calc(0.012 * var(--base-t) * var(--base-w))
+      var(--base-h)
+  );
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+}
+
+/* ── 1. Ash (default — pure monochrome ink primary) ─────────────────────── */
 :root,
 .light,
-[data-theme="neutral"] {
-  --theme-h-light: 0;
-  --theme-h-dark: 0;
-  --theme-c: 0;
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --ring: oklch(0.66 0 0);
-  --chart-1: oklch(0.546 0.215 262.881);
-  --chart-2: oklch(0.58 0.155 164);
-  --chart-3: oklch(0.646 0.175 41.116);
-  --chart-4: oklch(0.585 0.195 293);
-  --chart-5: oklch(0.605 0.205 16.4);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-ring: var(--ring);
+[data-theme="ash"] {
+  --theme-primary: oklch(0.21 0 0);
+  --primary-foreground: oklch(0.99 0 0);
+  --theme-ring: oklch(0.54 0 0);
+  --theme-chart-1: oklch(0.62 0.19 255);
+  --theme-chart-2: oklch(0.6 0.118 168);
+  --theme-chart-3: oklch(0.63 0.13 75);
+  --theme-chart-4: oklch(0.62 0.215 295);
+  --theme-chart-5: oklch(0.67 0.205 12);
 }
 
 .dark,
-.dark[data-theme="neutral"] {
-  --theme-h-light: 0;
-  --theme-h-dark: 0;
-  --theme-c: 0;
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.195 0 0);
-  --ring: oklch(0.58 0 0);
-  --chart-1: oklch(0.68 0.18 259.815);
-  --chart-2: oklch(0.72 0.16 162.48);
-  --chart-3: oklch(0.769 0.175 70.08);
-  --chart-4: oklch(0.71 0.19 303.9);
-  --chart-5: oklch(0.7 0.2 16.439);
+.dark[data-theme="ash"] {
+  --theme-primary: oklch(0.93 0 0);
+  --primary-foreground: oklch(0.16 0 0);
+  --theme-ring: oklch(0.66 0 0);
+  --theme-chart-1: oklch(0.69 0.16 255);
+  --theme-chart-2: oklch(0.74 0.15 165);
+  --theme-chart-3: oklch(0.8 0.15 80);
+  --theme-chart-4: oklch(0.71 0.17 295);
+  --theme-chart-5: oklch(0.72 0.175 15);
+}
+
+/* ── 2. Frost ───────────────────────────────────────────────────────────── */
+.light[data-theme="frost"],
+[data-theme="frost"] {
+  --theme-primary: oklch(0.55 0.115 234);
+  --primary-foreground: oklch(0.99 0.004 234);
+  --theme-ring: oklch(0.54 0.095 235);
+  --theme-chart-1: oklch(0.63 0.13 236);
+  --theme-chart-2: oklch(0.63 0.13 75);
+  --theme-chart-3: oklch(0.62 0.215 295);
+  --theme-chart-4: oklch(0.6 0.118 168);
+  --theme-chart-5: oklch(0.665 0.205 355);
+}
+
+.dark[data-theme="frost"] {
+  --theme-primary: oklch(0.77 0.105 240);
+  --primary-foreground: oklch(0.17 0.03 235);
+  --theme-ring: oklch(0.68 0.1 240);
+  --theme-chart-1: oklch(0.77 0.105 240);
+  --theme-chart-2: oklch(0.805 0.14 80);
+  --theme-chart-3: oklch(0.715 0.165 295);
+  --theme-chart-4: oklch(0.75 0.13 165);
+  --theme-chart-5: oklch(0.735 0.16 352);
+}
+
+/* ── 3. Lagoon ──────────────────────────────────────────────────────────── */
+.light[data-theme="lagoon"],
+[data-theme="lagoon"] {
+  --theme-primary: oklch(0.645 0.105 212);
+  --primary-foreground: oklch(0.15 0.024 212);
+  --theme-ring: oklch(0.53 0.09 205);
+  --theme-chart-1: oklch(0.6 0.098 207);
+  --theme-chart-2: oklch(0.63 0.13 75);
+  --theme-chart-3: oklch(0.62 0.215 295);
+  --theme-chart-4: oklch(0.62 0.19 255);
+  --theme-chart-5: oklch(0.6 0.118 168);
+}
+
+.dark[data-theme="lagoon"] {
+  --theme-primary: oklch(0.78 0.128 205);
+  --primary-foreground: oklch(0.15 0.025 205);
+  --theme-ring: oklch(0.68 0.116 205);
+  --theme-chart-1: oklch(0.775 0.125 205);
+  --theme-chart-2: oklch(0.805 0.14 80);
+  --theme-chart-3: oklch(0.715 0.166 295);
+  --theme-chart-4: oklch(0.765 0.145 165);
+  --theme-chart-5: oklch(0.705 0.155 255);
+}
+
+/* ── 4. Spearmint ───────────────────────────────────────────────────────── */
+.light[data-theme="spearmint"],
+[data-theme="spearmint"] {
+  --theme-primary: oklch(0.648 0.118 176);
+  --primary-foreground: oklch(0.15 0.028 176);
+  --theme-ring: oklch(0.53 0.092 176);
+  --theme-chart-1: oklch(0.6 0.118 168);
+  --theme-chart-2: oklch(0.63 0.13 75);
+  --theme-chart-3: oklch(0.62 0.19 255);
+  --theme-chart-4: oklch(0.665 0.205 355);
+  --theme-chart-5: oklch(0.6 0.098 207);
+}
+
+.dark[data-theme="spearmint"] {
+  --theme-primary: oklch(0.805 0.13 178);
+  --primary-foreground: oklch(0.15 0.028 178);
+  --theme-ring: oklch(0.69 0.122 178);
+  --theme-chart-1: oklch(0.8 0.128 178);
+  --theme-chart-2: oklch(0.805 0.14 80);
+  --theme-chart-3: oklch(0.72 0.12 215);
+  --theme-chart-4: oklch(0.705 0.155 255);
+  --theme-chart-5: oklch(0.74 0.15 352);
+}
+
+/* ── 5. Moss ────────────────────────────────────────────────────────────── */
+.light[data-theme="moss"],
+[data-theme="moss"] {
+  --theme-primary: oklch(0.54 0.148 132);
+  --primary-foreground: oklch(0.99 0.004 132);
+  --theme-ring: oklch(0.56 0.118 130);
+  --theme-chart-1: oklch(0.61 0.155 130);
+  --theme-chart-2: oklch(0.6 0.098 207);
+  --theme-chart-3: oklch(0.63 0.13 75);
+  --theme-chart-4: oklch(0.62 0.215 295);
+  --theme-chart-5: oklch(0.63 0.175 44);
+}
+
+.dark[data-theme="moss"] {
+  --theme-primary: oklch(0.8 0.17 126);
+  --primary-foreground: oklch(0.17 0.03 128);
+  --theme-ring: oklch(0.7 0.15 126);
+  --theme-chart-1: oklch(0.8 0.165 126);
+  --theme-chart-2: oklch(0.765 0.12 200);
+  --theme-chart-3: oklch(0.805 0.14 80);
+  --theme-chart-4: oklch(0.715 0.165 295);
+  --theme-chart-5: oklch(0.74 0.15 45);
+}
+
+/* ── 6. Marigold ────────────────────────────────────────────────────────── */
+.light[data-theme="marigold"],
+[data-theme="marigold"] {
+  --theme-primary: oklch(0.845 0.155 90);
+  --primary-foreground: oklch(0.16 0.03 90);
+  --theme-ring: oklch(0.56 0.11 86);
+  --theme-chart-1: oklch(0.64 0.128 88);
+  --theme-chart-2: oklch(0.62 0.19 255);
+  --theme-chart-3: oklch(0.63 0.175 44);
+  --theme-chart-4: oklch(0.6 0.098 207);
+  --theme-chart-5: oklch(0.62 0.215 295);
+}
+
+.dark[data-theme="marigold"] {
+  --theme-primary: oklch(0.865 0.152 92);
+  --primary-foreground: oklch(0.16 0.03 92);
+  --theme-ring: oklch(0.74 0.148 92);
+  --theme-chart-1: oklch(0.865 0.152 92);
+  --theme-chart-2: oklch(0.7 0.155 255);
+  --theme-chart-3: oklch(0.74 0.15 45);
+  --theme-chart-4: oklch(0.765 0.12 200);
+  --theme-chart-5: oklch(0.715 0.165 295);
+}
+
+/* ── 7. Saffron ─────────────────────────────────────────────────────────── */
+.light[data-theme="saffron"],
+[data-theme="saffron"] {
+  --theme-primary: oklch(0.8 0.164 76);
+  --primary-foreground: oklch(0.175 0.036 62);
+  --theme-ring: oklch(0.56 0.115 72);
+  --theme-chart-1: oklch(0.63 0.13 75);
+  --theme-chart-2: oklch(0.6 0.098 207);
+  --theme-chart-3: oklch(0.63 0.175 44);
+  --theme-chart-4: oklch(0.61 0.155 130);
+  --theme-chart-5: oklch(0.67 0.205 12);
+}
+
+.dark[data-theme="saffron"] {
+  --theme-primary: oklch(0.805 0.155 74);
+  --primary-foreground: oklch(0.175 0.038 62);
+  --theme-ring: oklch(0.71 0.145 74);
+  --theme-chart-1: oklch(0.805 0.155 74);
+  --theme-chart-2: oklch(0.76 0.125 205);
+  --theme-chart-3: oklch(0.74 0.165 45);
+  --theme-chart-4: oklch(0.765 0.14 130);
+  --theme-chart-5: oklch(0.72 0.165 15);
+}
+
+/* ── 8. Copper ──────────────────────────────────────────────────────────── */
+.light[data-theme="copper"],
+[data-theme="copper"] {
+  --theme-primary: oklch(0.56 0.145 40);
+  --primary-foreground: oklch(0.99 0.004 42);
+  --theme-ring: oklch(0.56 0.145 40);
+  --theme-chart-1: oklch(0.62 0.155 41);
+  --theme-chart-2: oklch(0.6 0.098 207);
+  --theme-chart-3: oklch(0.63 0.13 75);
+  --theme-chart-4: oklch(0.62 0.215 295);
+  --theme-chart-5: oklch(0.61 0.155 130);
+}
+
+.dark[data-theme="copper"] {
+  --theme-primary: oklch(0.665 0.152 42);
+  --primary-foreground: oklch(0.15 0.03 42);
+  --theme-ring: oklch(0.66 0.135 42);
+  --theme-chart-1: oklch(0.68 0.148 42);
+  --theme-chart-2: oklch(0.765 0.12 200);
+  --theme-chart-3: oklch(0.86 0.12 88);
+  --theme-chart-4: oklch(0.715 0.165 295);
+  --theme-chart-5: oklch(0.765 0.14 145);
+}
+
+/* ── 9. Coral ───────────────────────────────────────────────────────────── */
+.light[data-theme="coral"],
+[data-theme="coral"] {
+  --theme-primary: oklch(0.695 0.165 20);
+  --primary-foreground: oklch(0.16 0.03 20);
+  --theme-ring: oklch(0.54 0.13 20);
+  --theme-chart-1: oklch(0.65 0.17 20);
+  --theme-chart-2: oklch(0.6 0.098 207);
+  --theme-chart-3: oklch(0.63 0.13 75);
+  --theme-chart-4: oklch(0.62 0.215 295);
+  --theme-chart-5: oklch(0.61 0.155 130);
+}
+
+.dark[data-theme="coral"] {
+  --theme-primary: oklch(0.78 0.125 22);
+  --primary-foreground: oklch(0.16 0.03 22);
+  --theme-ring: oklch(0.74 0.095 22);
+  --theme-chart-1: oklch(0.78 0.125 22);
+  --theme-chart-2: oklch(0.765 0.12 200);
+  --theme-chart-3: oklch(0.805 0.14 80);
+  --theme-chart-4: oklch(0.715 0.165 295);
+  --theme-chart-5: oklch(0.765 0.14 145);
+}
+
+/* ── 10. Garnet ─────────────────────────────────────────────────────────── */
+.light[data-theme="garnet"],
+[data-theme="garnet"] {
+  --theme-primary: oklch(0.48 0.185 8);
+  --primary-foreground: oklch(0.99 0.005 17);
+  --theme-ring: oklch(0.48 0.09 10);
+  --theme-chart-1: oklch(0.54 0.195 7);
+  --theme-chart-2: oklch(0.6 0.098 207);
+  --theme-chart-3: oklch(0.63 0.13 75);
+  --theme-chart-4: oklch(0.62 0.215 295);
+  --theme-chart-5: oklch(0.61 0.155 130);
+}
+
+.dark[data-theme="garnet"] {
+  --theme-primary: oklch(0.625 0.185 2);
+  --primary-foreground: oklch(0.13 0.03 2);
+  --theme-ring: oklch(0.7 0.125 4);
+  --theme-chart-1: oklch(0.66 0.18 4);
+  --theme-chart-2: oklch(0.765 0.12 200);
+  --theme-chart-3: oklch(0.805 0.14 80);
+  --theme-chart-4: oklch(0.715 0.165 295);
+  --theme-chart-5: oklch(0.765 0.14 145);
+}
+
+/* ── 11. Peony ──────────────────────────────────────────────────────────── */
+.light[data-theme="peony"],
+[data-theme="peony"] {
+  --theme-primary: oklch(0.565 0.19 355);
+  --primary-foreground: oklch(0.99 0.004 352);
+  --theme-ring: oklch(0.55 0.155 352);
+  --theme-chart-1: oklch(0.64 0.205 355);
+  --theme-chart-2: oklch(0.6 0.098 207);
+  --theme-chart-3: oklch(0.63 0.13 75);
+  --theme-chart-4: oklch(0.62 0.19 255);
+  --theme-chart-5: oklch(0.62 0.215 295);
+}
+
+.dark[data-theme="peony"] {
+  --theme-primary: oklch(0.735 0.162 352);
+  --primary-foreground: oklch(0.155 0.032 352);
+  --theme-ring: oklch(0.675 0.155 352);
+  --theme-chart-1: oklch(0.735 0.16 352);
+  --theme-chart-2: oklch(0.76 0.125 198);
+  --theme-chart-3: oklch(0.805 0.14 80);
+  --theme-chart-4: oklch(0.7 0.155 255);
+  --theme-chart-5: oklch(0.715 0.165 295);
+}
+
+/* ── 12. Ultraviolet ────────────────────────────────────────────────────── */
+.light[data-theme="ultraviolet"],
+[data-theme="ultraviolet"] {
+  --theme-primary: oklch(0.555 0.195 295);
+  --primary-foreground: oklch(0.99 0.004 295);
+  --theme-ring: oklch(0.55 0.165 295);
+  --theme-chart-1: oklch(0.6 0.205 295);
+  --theme-chart-2: oklch(0.63 0.13 75);
+  --theme-chart-3: oklch(0.6 0.098 207);
+  --theme-chart-4: oklch(0.62 0.19 255);
+  --theme-chart-5: oklch(0.665 0.205 355);
+}
+
+.dark[data-theme="ultraviolet"] {
+  --theme-primary: oklch(0.7 0.176 295);
+  --primary-foreground: oklch(0.15 0.035 295);
+  --theme-ring: oklch(0.65 0.185 295);
+  --theme-chart-1: oklch(0.7 0.176 295);
+  --theme-chart-2: oklch(0.8 0.145 80);
+  --theme-chart-3: oklch(0.76 0.125 205);
+  --theme-chart-4: oklch(0.7 0.159 255);
+  --theme-chart-5: oklch(0.735 0.162 352);
+}
+
+/* ── Accent intensity (data-intensity: soft | medium | vivid) ────────────
+   A theme sets its raw accent (--theme-primary, --theme-ring,
+   --theme-chart-1..5); the intensity scales their chroma at the same
+   lightness and hue, so ink contrast holds. Defaults to calm `medium`
+   (0.82/0.90) for long-session comfort; `vivid` lifts to full chroma (1.0). */
+:root {
+  --intensity: 0.82;
+  --chart-intensity: 0.9;
+}
+/* On every element that sets a theme, so nested previews (docs theme matrix)
+   draw their own accent, not the page's. Zero specificity: a pasted preset
+   that sets --primary/--ring/--chart-* itself keeps them (at every intensity). */
+:where(:root),
+:where([data-theme]) {
+  --primary: oklch(from var(--theme-primary) l calc(c * var(--intensity)) h);
+  --ring: oklch(from var(--theme-ring) l calc(c * var(--intensity)) h);
+  --chart-1: oklch(from var(--theme-chart-1) l calc(c * var(--chart-intensity)) h);
+  --chart-2: oklch(from var(--theme-chart-2) l calc(c * var(--chart-intensity)) h);
+  --chart-3: oklch(from var(--theme-chart-3) l calc(c * var(--chart-intensity)) h);
+  --chart-4: oklch(from var(--theme-chart-4) l calc(c * var(--chart-intensity)) h);
+  --chart-5: oklch(from var(--theme-chart-5) l calc(c * var(--chart-intensity)) h);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
   --sidebar-ring: var(--ring);
 }
-
-/* ── 2. Taupe (warm earthy neutral + espresso / sand-bronze) ───────────── */
-.light[data-theme="taupe"],
-[data-theme="taupe"] {
-  --theme-h-light: 50;
-  --theme-h-dark: 46;
-  --theme-c: 1;
-  --primary: oklch(0.34 0.045 48);
-  --primary-foreground: oklch(0.985 0.008 62);
-  --ring: oklch(0.55 0.055 50);
-  --chart-1: oklch(0.46 0.075 48);
-  --chart-2: oklch(0.6 0.105 68);
-  --chart-3: oklch(0.52 0.055 32);
-  --chart-4: oklch(0.66 0.08 82);
-  --chart-5: oklch(0.42 0.045 60);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-ring: var(--ring);
+[data-intensity="vivid"] {
+  --intensity: 1;
+  --chart-intensity: 1;
 }
-
-.dark[data-theme="taupe"] {
-  --theme-h-light: 50;
-  --theme-h-dark: 46;
-  --theme-c: 1;
-  --primary: oklch(0.8 0.058 62);
-  --primary-foreground: oklch(0.18 0.022 46);
-  --ring: oklch(0.68 0.055 56);
-  --chart-1: oklch(0.78 0.07 62);
-  --chart-2: oklch(0.74 0.105 78);
-  --chart-3: oklch(0.7 0.085 38);
-  --chart-4: oklch(0.84 0.055 88);
-  --chart-5: oklch(0.65 0.05 52);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-ring: var(--ring);
+[data-intensity="medium"] {
+  --intensity: 0.82;
+  --chart-intensity: 0.9;
 }
-
-/* ── 3. Amber (golden yellow-amber · H=84) ─────────────────────────────── */
-.light[data-theme="amber"],
-[data-theme="amber"] {
-  --theme-h-light: 84;
-  --theme-h-dark: 62;
-  --theme-c: 1;
-  --primary: oklch(0.815 0.182 82);
-  --primary-foreground: oklch(0.24 0.068 48);
-  --ring: oklch(0.71 0.16 74);
-  --chart-1: oklch(0.65 0.175 58);
-  --chart-2: oklch(0.76 0.182 74);
-  --chart-3: oklch(0.54 0.16 44);
-  --chart-4: oklch(0.82 0.185 88);
-  --chart-5: oklch(0.5 0.13 34);
-  --sidebar-primary: oklch(0.75 0.18 76);
-  --sidebar-primary-foreground: oklch(0.22 0.062 48);
-  --sidebar-ring: var(--ring);
-}
-
-.dark[data-theme="amber"] {
-  --theme-h-light: 84;
-  --theme-h-dark: 62;
-  --theme-c: 1;
-  --primary: oklch(0.8 0.182 84);
-  --primary-foreground: oklch(0.22 0.062 48);
-  --ring: oklch(0.7 0.165 72);
-  --chart-1: oklch(0.825 0.186 84);
-  --chart-2: oklch(0.765 0.182 68);
-  --chart-3: oklch(0.68 0.162 52);
-  --chart-4: oklch(0.875 0.162 94);
-  --chart-5: oklch(0.65 0.175 38);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-ring: var(--ring);
-}
-
-/* ── 4. Orange (burnt / tangerine orange · H=42) ───────────────────────── */
-.light[data-theme="orange"],
-[data-theme="orange"] {
-  --theme-h-light: 52;
-  --theme-h-dark: 44;
-  --theme-c: 1;
-  --primary: oklch(0.515 0.205 38);
-  --primary-foreground: oklch(0.985 0.01 48);
-  --ring: oklch(0.63 0.2 42);
-  --chart-1: oklch(0.58 0.21 40);
-  --chart-2: oklch(0.68 0.19 56);
-  --chart-3: oklch(0.54 0.2 26);
-  --chart-4: oklch(0.76 0.175 74);
-  --chart-5: oklch(0.48 0.155 34);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-ring: var(--ring);
-}
-
-.dark[data-theme="orange"] {
-  --theme-h-light: 52;
-  --theme-h-dark: 44;
-  --theme-c: 1;
-  --primary: oklch(0.72 0.195 48);
-  --primary-foreground: oklch(0.18 0.042 42);
-  --ring: oklch(0.68 0.19 46);
-  --chart-1: oklch(0.74 0.195 48);
-  --chart-2: oklch(0.79 0.175 68);
-  --chart-3: oklch(0.69 0.2 30);
-  --chart-4: oklch(0.84 0.155 84);
-  --chart-5: oklch(0.66 0.175 38);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-ring: var(--ring);
-}
-
-/* ── 5. Rose (crimson red-rose · H=16) ─────────────────────────────────── */
-.light[data-theme="rose"],
-[data-theme="rose"] {
-  --theme-h-light: 14;
-  --theme-h-dark: 12;
-  --theme-c: 1;
-  --primary: oklch(0.54 0.222 16);
-  --primary-foreground: oklch(0.985 0.012 16);
-  --ring: oklch(0.63 0.23 16);
-  --chart-1: oklch(0.56 0.235 17);
-  --chart-2: oklch(0.64 0.225 352);
-  --chart-3: oklch(0.64 0.205 42);
-  --chart-4: oklch(0.5 0.21 16);
-  --chart-5: oklch(0.7 0.185 10);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-ring: var(--ring);
-}
-
-.dark[data-theme="rose"] {
-  --theme-h-light: 14;
-  --theme-h-dark: 12;
-  --theme-c: 1;
-  --primary: oklch(0.68 0.21 16);
-  --primary-foreground: oklch(0.165 0.048 14);
-  --ring: oklch(0.6 0.21 16);
-  --chart-1: oklch(0.715 0.195 14);
-  --chart-2: oklch(0.72 0.2 350);
-  --chart-3: oklch(0.75 0.18 55);
-  --chart-4: oklch(0.65 0.23 17);
-  --chart-5: oklch(0.81 0.12 12);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-ring: var(--ring);
-}
-
-/* ── 6. Pink (vivid magenta-pink · H=336) ──────────────────────────────── */
-.light[data-theme="pink"],
-[data-theme="pink"] {
-  --theme-h-light: 336;
-  --theme-h-dark: 336;
-  --theme-c: 1;
-  --primary: oklch(0.52 0.225 338);
-  --primary-foreground: oklch(0.985 0.012 338);
-  --ring: oklch(0.62 0.22 338);
-  --chart-1: oklch(0.54 0.23 338);
-  --chart-2: oklch(0.62 0.22 358);
-  --chart-3: oklch(0.57 0.21 312);
-  --chart-4: oklch(0.68 0.185 344);
-  --chart-5: oklch(0.47 0.195 332);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-ring: var(--ring);
-}
-
-.dark[data-theme="pink"] {
-  --theme-h-light: 336;
-  --theme-h-dark: 336;
-  --theme-c: 1;
-  --primary: oklch(0.725 0.195 338);
-  --primary-foreground: oklch(0.165 0.046 336);
-  --ring: oklch(0.64 0.2 338);
-  --chart-1: oklch(0.735 0.2 338);
-  --chart-2: oklch(0.74 0.195 358);
-  --chart-3: oklch(0.71 0.19 312);
-  --chart-4: oklch(0.81 0.145 344);
-  --chart-5: oklch(0.66 0.19 330);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-ring: var(--ring);
-}
-
-/* ── 7. Violet (electric violet · H=294) ───────────────────────────────── */
-.light[data-theme="violet"],
-[data-theme="violet"] {
-  --theme-h-light: 296;
-  --theme-h-dark: 296;
-  --theme-c: 1;
-  --primary: oklch(0.525 0.24 293);
-  --primary-foreground: oklch(0.985 0.012 295);
-  --ring: oklch(0.61 0.22 293);
-  --chart-1: oklch(0.525 0.24 293);
-  --chart-2: oklch(0.615 0.25 308);
-  --chart-3: oklch(0.575 0.225 276);
-  --chart-4: oklch(0.64 0.23 326);
-  --chart-5: oklch(0.48 0.225 290);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-ring: var(--ring);
-}
-
-.dark[data-theme="violet"] {
-  --theme-h-light: 296;
-  --theme-h-dark: 296;
-  --theme-c: 1;
-  --primary: oklch(0.695 0.195 294);
-  --primary-foreground: oklch(0.16 0.052 294);
-  --ring: oklch(0.62 0.205 294);
-  --chart-1: oklch(0.715 0.2 305);
-  --chart-2: oklch(0.685 0.2 293);
-  --chart-3: oklch(0.675 0.18 276);
-  --chart-4: oklch(0.745 0.205 324);
-  --chart-5: oklch(0.805 0.12 294);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-ring: var(--ring);
-}
-
-/* ── 8. Blue (classic cobalt blue · H=260) ─────────────────────────────── */
-.light[data-theme="blue"],
-[data-theme="blue"] {
-  --theme-h-light: 254;
-  --theme-h-dark: 258;
-  --theme-c: 1;
-  --primary: oklch(0.51 0.238 263);
-  --primary-foreground: oklch(0.985 0.01 255);
-  --ring: oklch(0.6 0.21 260);
-  --chart-1: oklch(0.51 0.238 263);
-  --chart-2: oklch(0.61 0.19 242);
-  --chart-3: oklch(0.66 0.155 218);
-  --chart-4: oklch(0.47 0.22 276);
-  --chart-5: oklch(0.71 0.145 198);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-ring: var(--ring);
-}
-
-.dark[data-theme="blue"] {
-  --theme-h-light: 254;
-  --theme-h-dark: 258;
-  --theme-c: 1;
-  --primary: oklch(0.695 0.18 258);
-  --primary-foreground: oklch(0.15 0.045 260);
-  --ring: oklch(0.63 0.185 258);
-  --chart-1: oklch(0.7 0.18 258);
-  --chart-2: oklch(0.75 0.155 232);
-  --chart-3: oklch(0.64 0.205 270);
-  --chart-4: oklch(0.79 0.145 208);
-  --chart-5: oklch(0.62 0.21 286);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-ring: var(--ring);
-}
-
-/* ── 9. Sky (glacier sky blue · H=226) ─────────────────────────────────── */
-.light[data-theme="sky"],
-[data-theme="sky"] {
-  --theme-h-light: 226;
-  --theme-h-dark: 228;
-  --theme-c: 1;
-  --primary: oklch(0.49 0.165 228);
-  --primary-foreground: oklch(0.985 0.008 226);
-  --ring: oklch(0.61 0.155 226);
-  --chart-1: oklch(0.51 0.165 228);
-  --chart-2: oklch(0.62 0.145 210);
-  --chart-3: oklch(0.56 0.15 248);
-  --chart-4: oklch(0.69 0.125 198);
-  --chart-5: oklch(0.46 0.12 238);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-ring: var(--ring);
-}
-
-.dark[data-theme="sky"] {
-  --theme-h-light: 226;
-  --theme-h-dark: 228;
-  --theme-c: 1;
-  --primary: oklch(0.755 0.145 222);
-  --primary-foreground: oklch(0.16 0.036 228);
-  --ring: oklch(0.66 0.14 224);
-  --chart-1: oklch(0.76 0.145 222);
-  --chart-2: oklch(0.79 0.13 200);
-  --chart-3: oklch(0.7 0.155 248);
-  --chart-4: oklch(0.83 0.105 212);
-  --chart-5: oklch(0.66 0.125 238);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-ring: var(--ring);
-}
-
-/* ── 10. Teal (ocean lagoon teal · H=192) ──────────────────────────────── */
-.light[data-theme="teal"],
-[data-theme="teal"] {
-  --theme-h-light: 194;
-  --theme-h-dark: 196;
-  --theme-c: 1;
-  --primary: oklch(0.49 0.135 192);
-  --primary-foreground: oklch(0.985 0.01 192);
-  --ring: oklch(0.6 0.14 192);
-  --chart-1: oklch(0.5 0.14 192);
-  --chart-2: oklch(0.6 0.145 174);
-  --chart-3: oklch(0.56 0.15 220);
-  --chart-4: oklch(0.67 0.13 186);
-  --chart-5: oklch(0.46 0.125 238);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-ring: var(--ring);
-}
-
-.dark[data-theme="teal"] {
-  --theme-h-light: 194;
-  --theme-h-dark: 196;
-  --theme-c: 1;
-  --primary: oklch(0.725 0.142 190);
-  --primary-foreground: oklch(0.16 0.038 198);
-  --ring: oklch(0.64 0.14 190);
-  --chart-1: oklch(0.735 0.145 190);
-  --chart-2: oklch(0.76 0.145 170);
-  --chart-3: oklch(0.71 0.15 220);
-  --chart-4: oklch(0.82 0.12 186);
-  --chart-5: oklch(0.66 0.155 244);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-ring: var(--ring);
-}
-
-/* ── 11. Emerald (fresh emerald green · H=158) ─────────────────────────── */
-.light[data-theme="emerald"],
-[data-theme="emerald"] {
-  --theme-h-light: 158;
-  --theme-h-dark: 160;
-  --theme-c: 1;
-  --primary: oklch(0.495 0.15 154);
-  --primary-foreground: oklch(0.985 0.012 156);
-  --ring: oklch(0.6 0.165 154);
-  --chart-1: oklch(0.51 0.155 152);
-  --chart-2: oklch(0.63 0.165 166);
-  --chart-3: oklch(0.58 0.135 186);
-  --chart-4: oklch(0.44 0.125 145);
-  --chart-5: oklch(0.69 0.14 198);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-ring: var(--ring);
-}
-
-.dark[data-theme="emerald"] {
-  --theme-h-light: 158;
-  --theme-h-dark: 160;
-  --theme-c: 1;
-  --primary: oklch(0.705 0.168 158);
-  --primary-foreground: oklch(0.165 0.044 160);
-  --ring: oklch(0.62 0.15 158);
-  --chart-1: oklch(0.72 0.17 158);
-  --chart-2: oklch(0.77 0.15 180);
-  --chart-3: oklch(0.65 0.17 146);
-  --chart-4: oklch(0.84 0.14 164);
-  --chart-5: oklch(0.69 0.14 196);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-ring: var(--ring);
-}
-
-/* ── 12. Olive (botanical olive-moss · H=124) ──────────────────────────── */
-.light[data-theme="olive"],
-[data-theme="olive"] {
-  --theme-h-light: 120;
-  --theme-h-dark: 124;
-  --theme-c: 1;
-  --primary: oklch(0.47 0.132 126);
-  --primary-foreground: oklch(0.985 0.014 120);
-  --ring: oklch(0.58 0.145 126);
-  --chart-1: oklch(0.5 0.138 126);
-  --chart-2: oklch(0.62 0.155 112);
-  --chart-3: oklch(0.55 0.135 150);
-  --chart-4: oklch(0.66 0.145 86);
-  --chart-5: oklch(0.46 0.095 138);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-ring: var(--ring);
-}
-
-.dark[data-theme="olive"] {
-  --theme-h-light: 120;
-  --theme-h-dark: 124;
-  --theme-c: 1;
-  --primary: oklch(0.755 0.165 124);
-  --primary-foreground: oklch(0.175 0.044 126);
-  --ring: oklch(0.66 0.155 124);
-  --chart-1: oklch(0.765 0.168 124);
-  --chart-2: oklch(0.81 0.155 104);
-  --chart-3: oklch(0.71 0.145 150);
-  --chart-4: oklch(0.77 0.15 82);
-  --chart-5: oklch(0.68 0.11 138);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-ring: var(--ring);
+[data-intensity="soft"] {
+  --intensity: 0.65;
+  --chart-intensity: 0.78;
 }

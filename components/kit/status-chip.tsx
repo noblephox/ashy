@@ -13,6 +13,8 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { Spinner } from "@/components/ui/spinner"
+import { useMinimumBusy } from "@/hooks/use-pending-phase"
+import { MIN_ACTION_MS } from "@/lib/min-duration"
 import { cn } from "@/lib/utils"
 
 /**
@@ -59,6 +61,8 @@ export function StatusChip({
   open?: boolean
   onOpenChange?: (open: boolean) => void
 }) {
+  const showBusy = useMinimumBusy(busy, MIN_ACTION_MS)
+
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger
@@ -72,14 +76,27 @@ export function StatusChip({
           />
         }
       >
-        {busy ? (
-          <Spinner className="size-3.5" aria-hidden />
-        ) : (
+        <span
+          aria-hidden
+          className="inline-grid size-3.5 shrink-0 place-items-center"
+        >
           <span
-            aria-hidden
-            className={cn("size-2 shrink-0 rounded-full", TONE_DOT[tone])}
+            className={cn(
+              "col-start-1 row-start-1 size-2 rounded-full transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+              TONE_DOT[tone],
+              showBusy ? "opacity-0" : "opacity-100"
+            )}
           />
-        )}
+          <Spinner
+            aria-hidden="true"
+            role={undefined}
+            aria-label={undefined}
+            className={cn(
+              "col-start-1 row-start-1 size-3.5 transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+              showBusy ? "opacity-100" : "opacity-0"
+            )}
+          />
+        </span>
         <span className="text-xs">
           {label}
           {detail ? <span className="max-sm:hidden"> {detail}</span> : null}

@@ -57,12 +57,22 @@ export function useTableColumnBudget(
     const el = containerRef.current
     if (!el) return
 
+    // Cache root font size outside ResizeObserver so sidebar collapse/expand
+    // frames never trigger synchronous getComputedStyle recalculations.
+    let cachedRootFontPx =
+      parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+    let deferredDuringSidebar = false
+
+    const refreshRootFont = () => {
+      cachedRootFontPx =
+        parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+    }
+
     const measure = (force: boolean) => {
       // clientWidth excludes the surface's border, matching the exact inner
       // width available to `<table>`.
       const cw = el.clientWidth
-      const rf =
-        parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+      const rf = cachedRootFontPx
       const vw = typeof window !== "undefined" ? window.innerWidth : null
       const now = inputs.current
       const result = resolveTableColumnBudget(now.columns, cw, {
@@ -92,26 +102,45 @@ export function useTableColumnBudget(
     measure(true)
     const resizeObserver =
       typeof ResizeObserver !== "undefined"
-        ? new ResizeObserver(() => measure(false))
+        ? new ResizeObserver(() => {
+            if (el.closest('[data-sidebar-transitioning="true"]')) {
+              deferredDuringSidebar = true
+              return
+            }
+            measure(false)
+          })
         : null
     resizeObserver?.observe(el)
 
     // Watch root font-size changes (e.g. accessibility text scaling or theme zoom).
     const mutationObserver =
       typeof MutationObserver !== "undefined"
-        ? new MutationObserver(() => measure(false))
+        ? new MutationObserver(() => {
+            refreshRootFont()
+            measure(false)
+          })
         : null
     mutationObserver?.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ["style", "class"],
     })
 
-    const onResize = () => measure(false)
+    const onResize = () => {
+      refreshRootFont()
+      measure(false)
+    }
+    const onSidebarSettled = () => {
+      if (!deferredDuringSidebar) return
+      deferredDuringSidebar = false
+      measure(false)
+    }
     window.addEventListener("resize", onResize, { passive: true })
+    window.addEventListener("ashy:sidebar-settled", onSidebarSettled)
     return () => {
       resizeObserver?.disconnect()
       mutationObserver?.disconnect()
       window.removeEventListener("resize", onResize)
+      window.removeEventListener("ashy:sidebar-settled", onSidebarSettled)
     }
   }, [containerRef, enabled])
 

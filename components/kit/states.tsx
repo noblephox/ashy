@@ -1,8 +1,10 @@
 import { CircleAlertIcon, RefreshCwIcon, type LucideIcon } from "lucide-react"
 
+import { ActionButton } from "@/components/kit/action-button"
 import { CopyButton } from "@/components/kit/copy-button"
 import { FormGrid } from "@/components/kit/form-layout"
 import { CardStack } from "@/components/kit/layout"
+import { PageSkeletonFrame } from "@/components/kit/page-frame"
 import {
   Empty,
   EmptyContent,
@@ -11,10 +13,10 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
-import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { describeError } from "@/lib/api"
+import { MIN_ACTION_MS } from "@/lib/min-duration"
 import { cn } from "@/lib/utils"
 
 /*
@@ -105,7 +107,7 @@ export function ErrorState({
   /** An id to quote when reporting it ("digest 3244499291"). */
   reference?: string | null
   /** Adds an outline "Retry" button. */
-  onRetry?: () => void
+  onRetry?: () => Promise<unknown> | void
   /** A retry is in flight: the button spins and waits (it keeps focus). */
   retrying?: boolean
   /** Any other control in the Retry slot (a reset, a link); wins over `onRetry`. */
@@ -116,22 +118,17 @@ export function ErrorState({
   const control =
     action ??
     (onRetry ? (
-      <Button
+      <ActionButton
         variant="outline"
         size="sm"
-        onClick={onRetry}
-        disabled={retrying}
-        focusableWhenDisabled
-        aria-busy={retrying || undefined}
+        icon={<RefreshCwIcon />}
+        busy={retrying}
+        busyLabel="Retrying..."
+        minBusyMs={MIN_ACTION_MS}
+        onAction={onRetry}
       >
-        <RefreshCwIcon
-          data-slot={retrying ? "spinner" : undefined}
-          data-icon="inline-start"
-          className={cn(retrying && "animate-spin")}
-          aria-hidden
-        />
-        {retrying ? "Retrying..." : "Retry"}
-      </Button>
+        Retry
+      </ActionButton>
     ) : null)
   return (
     <div
@@ -182,9 +179,12 @@ export function ErrorState({
  */
 export function LoadingState({
   label = "Loading...",
+  delay = 150,
   className,
 }: {
   label?: string
+  /** CSS reveal delay in ms before fading in (default 150ms; 0 for immediate). */
+  delay?: number
   className?: string
 }) {
   return (
@@ -193,8 +193,14 @@ export function LoadingState({
       aria-live="polite"
       className={cn(
         "flex items-center gap-2 py-6 text-sm text-muted-foreground",
+        delay > 0 && "animate-skeleton-in",
         className
       )}
+      style={
+        delay > 0 && delay !== 150
+          ? ({ "--skeleton-delay": `${delay}ms` } as React.CSSProperties)
+          : undefined
+      }
     >
       <Spinner aria-hidden />
       {label}
@@ -395,19 +401,7 @@ export function PageSkeleton({
   const showBack = back ?? variant === "detail"
   const showFilters = filters ?? (variant === "list" && !children)
   return (
-    <div
-      data-slot="page-skeleton"
-      data-variant={variant}
-      className={cn("grid gap-6 *:min-w-0", delay > 0 && "animate-skeleton-in")}
-      style={
-        delay > 0 && delay !== 150
-          ? ({ "--skeleton-delay": `${delay}ms` } as React.CSSProperties)
-          : undefined
-      }
-      role="status"
-      aria-busy="true"
-      aria-label="Loading..."
-    >
+    <PageSkeletonFrame variant={variant} delay={delay}>
       {header ? (
         <div className="grid gap-3">
           {showBack ? <Skeleton className="h-5 w-24" /> : null}
@@ -481,7 +475,7 @@ export function PageSkeleton({
       {variant === "form" ? (
         <div
           data-slot="form-bar-skeleton"
-          className="flex h-14 items-center justify-between gap-3 border-t border-border/60"
+          className="flex h-14 items-center justify-between gap-3 border-t border-shell-line"
         >
           <Skeleton className="h-4 w-28" />
           <div className="ml-auto flex items-center gap-2">
@@ -490,6 +484,6 @@ export function PageSkeleton({
           </div>
         </div>
       ) : null}
-    </div>
+    </PageSkeletonFrame>
   )
 }

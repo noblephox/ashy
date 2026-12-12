@@ -3,12 +3,12 @@
 import { useState } from "react"
 import { ListChecksIcon, RefreshCwIcon, WrenchIcon } from "lucide-react"
 
+import { ActionButton } from "@/components/kit/action-button"
 import { LinkButton } from "@/components/kit/link-button"
 import { StatusChip } from "@/components/kit/status-chip"
 import { Time } from "@/components/kit/time"
-import { Button } from "@/components/ui/button"
-import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
+import { useActionBusy } from "@/hooks/use-pending-phase"
 import { describeError } from "@/lib/api"
 import { formatNumber, plural } from "@/lib/format"
 import { demoApi } from "@/app/demo/_lib/api"
@@ -26,9 +26,7 @@ export function DemoStatusChip({
   initial: SystemRuntimeStatus
 }) {
   const [runtime, setRuntime] = useState(initial)
-  const [busyAction, setBusyAction] = useState<
-    "toggle-maintenance" | "health-check" | null
-  >(null)
+  const action = useActionBusy()
   const [open, setOpen] = useState(false)
 
   const state = runtimeState(runtime)
@@ -41,21 +39,20 @@ export function DemoStatusChip({
       ? plural(issueCount, "issue")
       : `${formatNumber(runtime.healthy)} healthy`
 
-  async function runAction(action: "toggle-maintenance" | "health-check") {
-    if (busyAction) return
-    setBusyAction(action)
+  async function runAction(kind: "toggle-maintenance" | "health-check") {
     try {
-      const next = await demoApi.runtimeAction(action)
+      const next = await action.run(kind, () => demoApi.runtimeAction(kind))
+      if (!next) return
       setRuntime(next)
       toast.add({
         title:
-          action === "toggle-maintenance"
+          kind === "toggle-maintenance"
             ? next.maintenanceMode
               ? "Maintenance mode enabled"
               : "Maintenance mode disabled"
             : "Health check completed",
         type:
-          action === "toggle-maintenance" && next.maintenanceMode
+          kind === "toggle-maintenance" && next.maintenanceMode
             ? "warning"
             : "success",
       })
@@ -65,8 +62,6 @@ export function DemoStatusChip({
         description: describeError(err),
         type: "error",
       })
-    } finally {
-      setBusyAction(null)
     }
   }
 
@@ -75,7 +70,7 @@ export function DemoStatusChip({
       tone={look.tone}
       label={look.label}
       detail={detail}
-      busy={busyAction !== null}
+      busy={action.busy !== null}
       open={open}
       onOpenChange={setOpen}
       accessibleLabel={`Workspace runtime: ${look.label} (${detail}). Open controls.`}
@@ -87,36 +82,28 @@ export function DemoStatusChip({
       }
       actions={
         <>
-          <Button
+          <ActionButton
             type="button"
             variant="outline"
-            disabled={busyAction !== null}
-            focusableWhenDisabled
-            aria-busy={busyAction === "health-check" || undefined}
+            icon={<RefreshCwIcon />}
+            busy={action.busy === "health-check"}
+            disabled={action.busy !== null && action.busy !== "health-check"}
             onClick={() => void runAction("health-check")}
           >
-            {busyAction === "health-check" ? (
-              <Spinner data-icon="inline-start" aria-hidden />
-            ) : (
-              <RefreshCwIcon data-icon="inline-start" aria-hidden />
-            )}
             Probe now
-          </Button>
-          <Button
+          </ActionButton>
+          <ActionButton
             type="button"
             variant="outline"
-            disabled={busyAction !== null}
-            focusableWhenDisabled
-            aria-busy={busyAction === "toggle-maintenance" || undefined}
+            icon={<WrenchIcon />}
+            busy={action.busy === "toggle-maintenance"}
+            disabled={
+              action.busy !== null && action.busy !== "toggle-maintenance"
+            }
             onClick={() => void runAction("toggle-maintenance")}
           >
-            {busyAction === "toggle-maintenance" ? (
-              <Spinner data-icon="inline-start" aria-hidden />
-            ) : (
-              <WrenchIcon data-icon="inline-start" aria-hidden />
-            )}
             {runtime.maintenanceMode ? "End maintenance" : "Maintenance"}
-          </Button>
+          </ActionButton>
           <LinkButton href="/demo/items?attention=1" variant="outline">
             <ListChecksIcon data-icon="inline-start" aria-hidden />
             Issues

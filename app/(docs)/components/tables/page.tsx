@@ -17,6 +17,7 @@ import { DataTableExample } from "@/components/examples/data-table"
 import { FilterBarExample } from "@/components/examples/filter-bar"
 import { ListTableExample } from "@/components/examples/list-table"
 import { NameLineExample } from "@/components/examples/name-line"
+import { QueryFiltersExample } from "@/components/examples/query-filters"
 
 export const metadata: Metadata = { title: "Tables" }
 
@@ -132,6 +133,26 @@ export default function TablesPage() {
       >
         <Example file="components/examples/filter-bar.tsx">
           <FilterBarExample />
+        </Example>
+      </DocSection>
+
+      <DocSection
+        id="query-filters"
+        title="QueryFilters"
+        description={
+          <>
+            Progressive-disclosure structured filters for operator-heavy
+            querying (negation, numeric ranges, empty checks). At rest, one{" "}
+            <code>Filters</code> button; active rules become joined 4-segment
+            chips (<code>Field | Operator | Value | ⋮</code>) with
+            auto-advancing popovers, live self-excluding facet counts, roving
+            toolbar keyboard navigation, and URI-safe serialization via{" "}
+            <code>lib/filter-engine.ts</code>.
+          </>
+        }
+      >
+        <Example file="components/examples/query-filters.tsx">
+          <QueryFiltersExample />
         </Example>
       </DocSection>
 

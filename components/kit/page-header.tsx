@@ -73,10 +73,10 @@ export function PageHeader({
       ) : null}
       {/* Title + meta left, actions right on the title's 32px line, the
           description under both (full width). One action stays on the
-          title line at every width; below lg two or more go below the
-          description (below lg, so a tablet never squeezes the title into
-          a column), so the description never gets pushed away from its
-          title. */}
+          title line at every width; below 56rem (@container/page) two or more
+          go below the description (so a tablet or collapsed-aside page never
+          squeezes the title into a column), so the description never gets
+          pushed away from its title. */}
       <div
         className={cn(
           "grid gap-x-3 gap-y-1 sm:gap-x-6",
@@ -135,8 +135,8 @@ export function PageHeader({
             data-slot="page-actions"
             className={cn(
               "col-start-2 row-start-1 flex min-h-8 max-w-full flex-wrap items-center justify-end gap-2 self-start",
-              "max-lg:has-[>:nth-child(2)]:col-span-2 max-lg:has-[>:nth-child(2)]:col-start-1 max-lg:has-[>:nth-child(2)]:row-start-3 max-lg:has-[>:nth-child(2)]:mt-2 max-lg:has-[>:nth-child(2)]:justify-start",
-              "max-lg:has-[>div>:nth-child(2)]:col-span-2 max-lg:has-[>div>:nth-child(2)]:col-start-1 max-lg:has-[>div>:nth-child(2)]:row-start-3 max-lg:has-[>div>:nth-child(2)]:mt-2 max-lg:has-[>div>:nth-child(2)]:justify-start"
+              "@max-[56rem]/page:has-[>:nth-child(2)]:col-span-2 @max-[56rem]/page:has-[>:nth-child(2)]:col-start-1 @max-[56rem]/page:has-[>:nth-child(2)]:row-start-3 @max-[56rem]/page:has-[>:nth-child(2)]:mt-2 @max-[56rem]/page:has-[>:nth-child(2)]:justify-start",
+              "@max-[56rem]/page:has-[>div>:nth-child(2)]:col-span-2 @max-[56rem]/page:has-[>div>:nth-child(2)]:col-start-1 @max-[56rem]/page:has-[>div>:nth-child(2)]:row-start-3 @max-[56rem]/page:has-[>div>:nth-child(2)]:mt-2 @max-[56rem]/page:has-[>div>:nth-child(2)]:justify-start"
             )}
           >
             {actions}

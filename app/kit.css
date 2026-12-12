@@ -8,7 +8,13 @@
 @theme inline {
   --shadow-popup: var(--popup-shadow);
   --shadow-toast: var(--toast-shadow);
+  --shadow-surface: var(--surface-shadow);
+  --shadow-control: var(--control-shadow);
   --color-shell-line: var(--shell-line);
+  --color-shell-bar: var(--shell-bar);
+  --color-table-head: var(--table-head);
+  --color-well: var(--well);
+  --color-overlay-band: var(--overlay-band);
   --color-backdrop: var(--backdrop);
   /* Semantic status tones. Components use these, never raw Tailwind palettes. */
   --color-ok: var(--ok);
@@ -23,9 +29,21 @@
   --color-danger-fg: var(--danger-fg);
   --color-danger-bg: var(--danger-bg);
   --color-chart-value: var(--chart-value);
+  --color-chart-cursor: var(--chart-cursor);
+  --color-surface-line: var(--surface-line);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-edge: var(--primary-edge);
+  --color-primary-tint: var(--primary-tint);
+  --color-primary-tint-hover: var(--primary-tint-hover);
+  --color-table-selected: var(--table-selected);
+  --color-segment-track: var(--segment-track);
+  --color-segment-pill: var(--segment-pill);
+  /* Translucent empty track for meters, bar lists, progress, sliders, and empty rings:
+     steps evenly off cards, hovered rows, and selected rows across all 28 bases. */
+  --color-track: color-mix(in oklch, var(--foreground) 10%, transparent);
   /* Opaque mixed table tint: prevents GPU compositing seam artifacts on
      translucent rows with positioned children (buttons, sr-only links). */
-  --color-table-tint: color-mix(in oklch, var(--muted) 55%, var(--card));
+  --color-table-tint: var(--table-tint);
   /* What sits in a row (docs/DESIGN_GUIDELINES.md §6, "What Sits in a Cell").
      Read-only fills are a wash of the text colour: translucent, so a label is
      the same step off a resting, hovered or selected row. */
@@ -38,8 +56,8 @@
      colour (table-tint), and this, 10 grey levels above it (mixed in sRGB,
      where grey levels are linear). */
   --color-press: color-mix(in srgb, var(--foreground) 4.4%, var(--color-table-tint));
-  --color-press-selected: color-mix(in srgb, var(--foreground) 4.4%, var(--muted));
-  --color-selected-hover: color-mix(in oklch, var(--muted) 92%, var(--foreground));
+  --color-selected-hover: color-mix(in oklch, var(--table-selected) 96%, var(--foreground));
+  --color-press-selected: color-mix(in srgb, var(--foreground) 4.4%, var(--color-selected-hover));
 }
 
 :root,
@@ -49,30 +67,82 @@
   --shell-bar-h: 3.125rem;
   --shell-foot-h: 3.5rem;
   --shell-line: var(--border);
+  /* Gently stepped topbar & pinned FormBar band so chrome separates from canvas without a C1 seam cliff. */
+  --shell-bar: color-mix(in oklch, var(--background) 22%, var(--card));
+  /* Canvas-anchored thin hairline so cards keep a uniform, hue-matched edge across Light C1..C7. */
+  --surface-line: color-mix(in oklch, var(--foreground) 7%, var(--background));
+  /* Distinct table header band, quieter than row hover (--table-tint). */
+  --table-head: color-mix(in oklch, var(--foreground) 2%, var(--card));
+  /* Light table hover & selected tints: card-anchored so C1..C7 & Deep bases stay calm and AA-safe. */
+  --table-tint: color-mix(in oklch, var(--foreground) 3.2%, var(--card));
+  --table-selected: color-mix(in oklch, var(--foreground) 6.5%, var(--card));
+  /* Recessed well for code blocks and JSON editors inside cards (steady across Light C1..C7). */
+  --well: color-mix(in oklch, var(--foreground) 3.5%, var(--card));
+  /* Recessed header/footer band for dialogs, sheets, drawers, bell, palette. */
+  --overlay-band: color-mix(in oklch, var(--muted) 45%, var(--popover));
+  /* Segmented / Tabs track & raised pill. */
+  --segment-track: color-mix(in oklch, var(--foreground) 6.5%, var(--card));
+  --segment-pill: var(--card);
+  /* Ghost button hover token (overridden cleanly inside dark popups without unlayered rules). */
+  --ghost-hover: var(--muted);
+  /* Quiet interactive hover cursor for charts + theme-invariant purple function token. */
+  --chart-cursor: color-mix(in oklch, var(--foreground) 22%, transparent);
+  --syntax-fn: oklch(0.44 0.14 295);
+  /* Mode-aware monochrome chart series steps (all >= 3:1 on --card and clear of --chart-value). */
+  --chart-ink-2: color-mix(in oklch, var(--foreground) 56%, var(--card));
+  --chart-ink-3: color-mix(in oklch, var(--foreground) 46%, var(--card));
+  --chart-ink-4: color-mix(in oklch, var(--foreground) 39%, var(--card));
+  /* Restrained micro-elevation on Light cards and outlined controls only;
+     Dark stays flat so hairlines stay crisp without beveled top rims. */
+  --surface-shadow: 0 1px 2px oklch(0 0 0 / 0.035);
+  --control-shadow: 0 1px 1px oklch(0 0 0 / 0.04);
   --backdrop: oklch(0 0 0 / 0.22);
   --popup-shadow:
     0 16px 48px -8px oklch(0 0 0 / 0.22), 0 4px 16px -2px oklch(0 0 0 / 0.12);
-  --toast-shadow: 0 2px 10px -2px oklch(0 0 0 / 0.12);
-  --popup-edge: 6%;
+  --toast-shadow:
+    0 10px 28px -6px oklch(0 0 0 / 0.16), 0 2px 8px -1px oklch(0 0 0 / 0.08);
+  --popup-edge: 8%;
   --ok: oklch(0.56 0.13 155);
-  --ok-fg: oklch(0.44 0.11 155);
+  --ok-fg: oklch(0.43 0.105 155);
   --ok-bg: oklch(0.56 0.13 155 / 0.1);
-  --warn: oklch(0.64 0.18 45);
-  --warn-fg: oklch(0.49 0.15 42);
-  --warn-bg: oklch(0.64 0.18 45 / 0.11);
-  --info: oklch(0.56 0.15 250);
-  --info-fg: oklch(0.46 0.14 252);
-  --info-bg: oklch(0.56 0.15 250 / 0.1);
-  --danger-fg: oklch(0.49 0.2 27);
+  --warn: oklch(0.62 0.165 58);
+  --warn-fg: oklch(0.44 0.11 54);
+  --warn-bg: oklch(0.7 0.165 58 / 0.13);
+  --info: oklch(0.56 0.17 263);
+  --info-fg: oklch(0.44 0.15 264);
+  --info-bg: oklch(0.56 0.17 263 / 0.1);
+  --danger-fg: oklch(0.42 0.168 27);
   --danger-bg: color-mix(in oklch, var(--destructive) 10%, transparent);
 }
 
 .dark {
-  --shell-line: color-mix(in oklch, var(--foreground) 11%, var(--background));
+  --shell-line: var(--border);
+  --shell-bar: var(--sidebar);
+  --surface-line: color-mix(in oklch, var(--foreground) 8.5%, var(--card));
+  --table-head: color-mix(in oklch, var(--foreground) 3%, var(--card));
+  --table-tint: color-mix(in oklch, var(--foreground) 5%, var(--card));
+  --table-selected: color-mix(in oklch, var(--foreground) 9%, var(--card));
+  --well: color-mix(in oklch, var(--background) 60%, var(--card));
+  /* Uniform recessed band across all 28 dark bases (boosts footer contrast). */
+  --overlay-band: color-mix(in oklch, var(--background) 38%, var(--popover));
+  --segment-track: color-mix(in oklch, var(--background) 65%, var(--card));
+  --segment-pill: color-mix(in oklch, var(--card) 85%, var(--foreground));
+  --ghost-hover: color-mix(in oklch, var(--muted) 50%, transparent);
+  --chart-cursor: color-mix(in oklch, var(--foreground) 22%, transparent);
+  --syntax-fn: oklch(0.83 0.11 295);
+  --chart-ink-2: color-mix(in oklch, var(--foreground) 72%, var(--card));
+  --chart-ink-3: color-mix(in oklch, var(--foreground) 58%, var(--card));
+  --chart-ink-4: color-mix(in oklch, var(--foreground) 46%, var(--card));
+  /* Use a 0px transparent layer (never `none`): Tailwind v4 combines shadow-*
+     and ring-* into one comma-separated box-shadow, so `none` invalidates the
+     whole declaration and drops ring-1 / focus-visible:ring-3 in Dark mode. */
+  --surface-shadow: 0 0 #0000;
+  --control-shadow: 0 0 #0000;
   --backdrop: oklch(0 0 0 / 0.58);
   --popup-shadow:
     0 12px 32px -4px oklch(0 0 0 / 0.5), 0 4px 12px 0 oklch(0 0 0 / 0.35);
-  --toast-shadow: 0 4px 12px -4px oklch(0 0 0 / 0.45);
+  --toast-shadow:
+    0 12px 28px -4px oklch(0 0 0 / 0.55), 0 2px 8px 0 oklch(0 0 0 / 0.35);
   /* Crisp hairline edge paired with deep shadow so dark popups separate cleanly
      over dark cards and tables (4-tier outline hierarchy in DESIGN_GUIDELINES §2). */
   --popup-edge: 12%;
@@ -80,13 +150,13 @@
   --ok-fg: oklch(0.84 0.13 155);
   --ok-bg: oklch(0.76 0.15 155 / 0.15);
   --warn: oklch(0.75 0.16 50);
-  --warn-fg: oklch(0.84 0.12 55);
+  --warn-fg: oklch(0.85 0.095 55);
   --warn-bg: oklch(0.75 0.16 50 / 0.15);
-  --info: oklch(0.72 0.13 245);
-  --info-fg: oklch(0.83 0.09 245);
-  --info-bg: oklch(0.72 0.13 245 / 0.15);
-  --danger-fg: oklch(0.79 0.15 22);
-  --danger-bg: color-mix(in oklch, var(--destructive) 16%, transparent);
+  --info: oklch(0.7 0.14 262);
+  --info-fg: oklch(0.84 0.079 262);
+  --info-bg: oklch(0.7 0.14 262 / 0.15);
+  --danger-fg: oklch(0.855 0.078 22);
+  --danger-bg: color-mix(in oklch, var(--destructive) 14%, transparent);
 }
 
 /* The edge of everything that floats (lists, menus, dialogs, sheets, the bulk
@@ -102,31 +172,81 @@
   border-color: var(--tw-ring-color);
 }
 
-/* In the dark what floats is a step brighter than the cards under it, and the
-   fills used inside it (a hovered option, a switch's track) step up with it.
-   Derived, so every theme gets it. */
+/* In the dark, what floats steps above cards; fills used inside floating
+   surfaces step up from --popover while keeping mobile Sidebar on --sidebar. */
+.dark :is(.shadow-popup, .shadow-toast):not([data-mobile="true"]) {
+  --accent: color-mix(in oklch, var(--popover) 90%, var(--foreground));
+  --muted: color-mix(in oklch, var(--popover) 94%, var(--foreground));
+  --secondary: color-mix(in oklch, var(--popover) 92%, var(--foreground));
+  --table-tint: color-mix(in oklch, var(--popover) 93%, var(--foreground));
+  --segment-track: color-mix(in oklch, var(--background) 55%, var(--popover));
+  --segment-pill: var(--accent);
+  --ghost-hover: var(--accent);
+}
+
+/* Opaque primary hover ramp + hue-matched primary boundary + lightness-normalized
+   surface tints across all 12 accents x 3 intensities. */
+:root,
+.light,
+[data-theme] {
+  --primary-hover: color-mix(in oklch, var(--primary) 93%, black);
+  --primary-edge: var(--primary);
+  --primary-tint: oklch(from var(--primary) 0.58 min(c, 0.14) h / 8%);
+  --primary-tint-hover: oklch(from var(--primary) 0.58 min(c, 0.14) h / 12%);
+  --code-selection: oklch(from var(--ring) 0.56 c h / 26%);
+}
+:root:not([data-theme]),
+.light:not([data-theme]),
+[data-theme="ash"],
+.light[data-theme="ash"] {
+  --primary-hover: color-mix(in oklch, var(--primary) 88%, white);
+}
+[data-theme="marigold"],
+.light[data-theme="marigold"],
+[data-theme="saffron"],
+.light[data-theme="saffron"],
+[data-theme="coral"],
+.light[data-theme="coral"],
+[data-theme="lagoon"],
+.light[data-theme="lagoon"],
+[data-theme="spearmint"],
+.light[data-theme="spearmint"] {
+  --primary-edge: color-mix(in oklch, var(--primary) 70%, var(--primary-foreground));
+}
 .dark,
 .dark[data-theme] {
-  --popover: color-mix(in oklch, var(--card) 94%, var(--foreground));
+  --primary-hover: color-mix(in oklch, var(--primary) 90%, white);
+  --primary-edge: var(--primary);
+  --primary-tint: oklch(from var(--primary) 0.72 min(c, 0.14) h / 11%);
+  --primary-tint-hover: oklch(from var(--primary) 0.72 min(c, 0.14) h / 15%);
+  --code-selection: oklch(from var(--ring) 0.64 c h / 30%);
 }
-.dark .shadow-popup {
-  --accent: color-mix(in oklch, var(--popover) 92%, var(--foreground));
-  --muted: color-mix(in oklch, var(--popover) 93%, var(--foreground));
+.dark:not([data-theme]),
+.dark[data-theme="ash"] {
+  --primary-hover: color-mix(in oklch, var(--primary) 90%, black);
 }
 
 /* The chart ink: the theme's hue, taken from its lead chart colour, at a fixed
-   lightness and capped chroma. However saturated a theme is, its ink stays far
-   from the status colours and legible on a card. `[data-theme]` is there so
-   that a theme block cannot override it (tests/theme-colours.test.ts). */
+   lightness and capped chroma. Warm yellow/amber/copper accents lift slightly
+   in Light so they stay gold/amber rather than olive-brown while staying >=4.8:1
+   on --card and >0.13 OKLab away from every status colour. */
 :root,
 [data-theme],
 .light,
 .light[data-theme] {
   --chart-value: oklch(from var(--chart-1) 0.45 min(c, 0.08) h);
 }
+[data-theme="marigold"],
+.light[data-theme="marigold"],
+[data-theme="saffron"],
+.light[data-theme="saffron"],
+[data-theme="copper"],
+.light[data-theme="copper"] {
+  --chart-value: oklch(from var(--chart-1) 0.52 min(c, 0.115) h);
+}
 .dark,
 .dark[data-theme] {
-  --chart-value: oklch(from var(--chart-1) 0.84 min(c, 0.05) h);
+  --chart-value: oklch(from var(--chart-1) 0.85 min(c, 0.075) h);
 }
 
 @layer base {
@@ -173,7 +293,7 @@
   input:-webkit-autofill:focus,
   textarea:-webkit-autofill {
     -webkit-text-fill-color: var(--foreground);
-    -webkit-box-shadow: 0 0 0 1000px var(--background) inset;
+    -webkit-box-shadow: 0 0 0 1000px var(--card) inset;
     caret-color: var(--foreground);
     transition: background-color 9999s ease-in-out 0s;
   }
@@ -196,6 +316,30 @@
     var(--skeleton-delay, 150ms) both;
 }
 
+/* Crisp short fade-in after a fast (< 150ms) dynamic route load whose
+   loading.tsx never painted a skeleton frame. Never plays on initial SSR or
+   instant cached navigations. */
+@utility animate-page-enter {
+  animation: skeleton-reveal 120ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Route-loading ghost hold + cross-fade coordinated by PageFrame: when
+   PageSkeleton unmounts shortly after revealing (150-400ms), PageFrame mounts a
+   static sanitized clone in [data-slot="page-ghost"] until min dwell (250ms)
+   elapses, then cross-fades smoothly into the resolved page. */
+[data-route-phase="holding"] > [data-slot="page-body"] {
+  opacity: 0;
+  pointer-events: none;
+}
+[data-route-phase="exiting"] > [data-slot="page-body"] {
+  opacity: 1;
+  transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-route-phase="exiting"] > [data-slot="page-ghost"] {
+  opacity: 0;
+  transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 /* Delay child skeleton pulses until the route reveal fade finishes so bars
    never pulse mid-fade-in. */
 .animate-skeleton-in [data-slot="skeleton"] {
@@ -216,15 +360,28 @@
 
 /* Framed surfaces (cards, tables, stat strips, lists). */
 @utility surface {
-  @apply rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10;
+  @apply rounded-xl bg-card text-card-foreground shadow-surface ring-1 ring-surface-line;
 }
 
 /* A surface split into cells by 1px hairlines (stat strips, definition lists). */
 @utility surface-divided {
-  @apply grid gap-px overflow-clip rounded-xl bg-foreground/10 text-card-foreground ring-1 ring-foreground/10;
+  @apply grid gap-px overflow-clip rounded-xl bg-surface-line text-card-foreground shadow-surface ring-1 ring-surface-line;
   & > * {
     background-color: var(--card);
   }
+}
+
+/* Cross-browser overflow-driven scroll edge fade for Base UI ScrollArea viewports.
+   Never clips short non-scrolling lists in Safari/Firefox because --scroll-area-overflow-y-*
+   stays 0px when content fits. */
+@utility scroll-area-fade-y {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    black min(var(--scroll-fade-size, 0.75rem), var(--scroll-area-overflow-y-start, 0px)),
+    black calc(100% - min(var(--scroll-fade-size, 0.75rem), var(--scroll-area-overflow-y-end, 0px))),
+    transparent
+  );
 }
 
 /* Token-colored scrollbars matching the active theme & color scheme. */
@@ -246,7 +403,14 @@
       [data-slot="scroll-area-viewport"],
       [data-slot="main-aside"] > aside [data-slot="card-content"],
       [data-slot="select-content"],
-      [data-slot="code-block-content"]
+      [data-slot="code-block-content"],
+      .code-block,
+      .cm-scroller,
+      [data-slot="dialog-content"],
+      [data-slot="alert-dialog-content"],
+      [data-slot="sheet-body"],
+      [data-slot="drawer-body"],
+      [data-slot="dropdown-menu-content"]
     ) {
       scrollbar-width: thin;
       scrollbar-color: var(--scrollbar) transparent;
@@ -258,10 +422,21 @@
       [data-slot="scroll-area-viewport"],
       [data-slot="main-aside"] > aside [data-slot="card-content"],
       [data-slot="select-content"],
-      [data-slot="code-block-content"]
+      [data-slot="code-block-content"],
+      .code-block,
+      .cm-scroller,
+      [data-slot="dialog-content"],
+      [data-slot="alert-dialog-content"],
+      [data-slot="sheet-body"],
+      [data-slot="drawer-body"],
+      [data-slot="dropdown-menu-content"]
     ):hover {
       scrollbar-color: var(--scrollbar-hover) transparent;
     }
+  }
+  [data-slot="code-block-content"] ::selection,
+  .code-block ::selection {
+    background-color: var(--code-selection);
   }
 }
 
@@ -329,8 +504,10 @@
   cursor: pointer;
   transition-property: background-color;
   transition-duration: 150ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   &:not([data-state="selected"]):hover,
-  &:not([data-state="selected"]):has([data-row-link]:focus-visible) {
+  &:not([data-state="selected"]):has([data-row-link]:focus-visible),
+  &:not([data-state="selected"]):has([data-row-select]:focus-visible) {
     background-color: var(--color-table-tint);
   }
 }
@@ -338,21 +515,30 @@
 [data-slot="table-row"][data-state="selected"]:is(
   .row-host:hover,
   .row-host:has([data-row-link]:focus-visible),
+  .row-host:has([data-row-select]:focus-visible),
   :has([aria-expanded="true"])
 ),
 li.row-host[data-state="selected"]:is(
   :hover,
   :has([data-row-link]:focus-visible),
+  :has([data-row-select]:focus-visible),
   :has([aria-expanded="true"])
 ) {
   background-color: var(--color-selected-hover);
 }
 
-.surface .row-host:last-child:not([data-slot="tree-row"]) [data-row-link] {
+.surface > :is(table, ul, div) :is(
+  tbody > tr.row-host:last-child,
+  ul > li:last-child > .row-host:not([data-slot="tree-row"]),
+  ul > li.row-host:last-child:not([data-slot="tree-row"])
+) [data-row-link],
+ul.surface > li:last-child > .row-host:not([data-slot="tree-row"]) [data-row-link],
+ul.surface > li.row-host:last-child:not([data-slot="tree-row"]) [data-row-link] {
   border-bottom-left-radius: max(0px, calc(var(--radius-xl) - 1px));
   border-bottom-right-radius: max(0px, calc(var(--radius-xl) - 1px));
 }
-.surface ul:first-child > .row-host:first-child [data-row-link] {
+.surface ul:first-child > :is(.row-host:first-child, li:first-child > .row-host) [data-row-link],
+ul.surface > :is(.row-host:first-child, li:first-child > .row-host) [data-row-link] {
   border-top-left-radius: max(0px, calc(var(--radius-xl) - 1px));
   border-top-right-radius: max(0px, calc(var(--radius-xl) - 1px));
 }
@@ -716,20 +902,21 @@ body[data-has-bulk-bar] {
   }
 }
 /* Reserve the 56px FormBar band while a form route skeleton is mounted in the
-   page column so #shell-foot never pops from 0px to 56px when FormBar arrives. */
+   page column so #shell-foot never pops from 0px to 56px when FormBar arrives.
+   Uses --shell-bar (matching FormBar) and the same 150ms reveal delay. */
 [data-slot="sidebar-inset"]:has(
     [data-slot="main-scroll"]
-      > [data-slot="page"]
-      > [data-slot="page-skeleton"][data-variant="form"]
+      [data-slot="page-skeleton"][data-variant="form"]
   )
   > [data-slot="shell-foot"]:empty {
   min-height: var(--shell-foot-h);
   border-top: 1px solid var(--shell-line);
-  background-color: var(--background);
+  background-color: var(--shell-bar);
+  animation: skeleton-reveal 150ms cubic-bezier(0.22, 1, 0.36, 1)
+    var(--skeleton-delay, 150ms) both;
 }
 [data-slot="main-scroll"]
-  > [data-slot="page"]
-  > [data-slot="page-skeleton"][data-variant="form"]
+  [data-slot="page-skeleton"][data-variant="form"]
   > [data-slot="form-bar-skeleton"] {
   display: none;
 }
@@ -761,8 +948,8 @@ body:is([data-has-form-bar], [data-has-bulk-bar])
   z-index: 1;
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-  padding-inline-start: 1rem;
+  justify-content: flex-end;
+  padding-inline-end: 0.5rem;
   cursor: default;
 }
 
@@ -792,11 +979,14 @@ body:is([data-has-form-bar], [data-has-bulk-bar])
 [data-select-slide="out"] [data-select-hit] {
   animation: select-box-out 150ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
-/* The phone list: the box's own track opens and closes. */
+/* The phone list: the box's own track opens and closes. Clip only during
+   the slide animation so resting checkboxes never slice focus rings or 44px touch targets. */
 [data-select-slide="in"] > li > [data-select-box] {
+  overflow: hidden;
   animation: select-track-in 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 [data-select-slide="out"] > li > [data-select-box] {
+  overflow: hidden;
   animation: select-track-out 150ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 @keyframes select-col-in {
@@ -957,6 +1147,26 @@ html[data-sidebar-auto-fold="1"]
   [data-slot="sidebar-wrapper"][data-auto-collapse="icon"]
   [data-slot="sidebar-menu-button"] {
   padding-right: 0.5rem;
+}
+html[data-sidebar-auto-fold="1"]
+  [data-slot="sidebar-wrapper"][data-auto-collapse="icon"]
+  :is([data-slot="sidebar-header"], [data-slot="sidebar-footer"]) {
+  padding: 0.75rem 0.5rem;
+}
+
+/* Scroll-aware sidebar hairlines (S-05): invisible when nav rests at top/bottom,
+   fading in cleanly whenever scrollable nav items sit behind header or footer. */
+[data-slot="sidebar-inner"]:has(
+    [data-slot="sidebar-content"][data-can-scroll-up="true"]
+  )
+  [data-slot="sidebar-header"] {
+  border-bottom-color: var(--sidebar-border);
+}
+[data-slot="sidebar-inner"]:has(
+    [data-slot="sidebar-content"][data-can-scroll-down="true"]
+  )
+  [data-slot="sidebar-footer"] {
+  border-top-color: var(--sidebar-border);
 }
 html[data-sidebar-auto-fold="1"]
   [data-slot="sidebar-wrapper"][data-auto-collapse="icon"]

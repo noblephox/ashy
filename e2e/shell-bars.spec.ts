@@ -24,7 +24,8 @@ test("the top bar is 50px and a form's footer band 56px", async ({ page }) => {
   await expect(page.locator("#shell-foot")).toBeVisible()
   expect(header).toBe(50)
   expect(await height(page, "#shell-foot")).toBe(56)
-  expect(await height(page, '[data-slot="sidebar-header"]')).toBe(header)
+  // S-05: sidebar header uses generous edge breathing (pt-3.5 pb-3 around 32px mark).
+  expect(await height(page, '[data-slot="sidebar-header"]')).toBeGreaterThanOrEqual(56)
 })
 
 test("Select Mode: no footer band, and a name keeps its place in the row", async ({

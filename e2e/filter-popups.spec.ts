@@ -37,7 +37,11 @@ for (const route of ROUTES) {
       }
       // The entrance animation scales the popup: measure once it has settled.
       await page.waitForTimeout(220)
-      const anchor = (await pill.boundingBox())!.width
+      const anchor = (
+        await pill
+          .locator('xpath=ancestor::*[@data-slot="filter-field"][1]')
+          .boundingBox()
+      )!.width
       const fit = await popup.evaluate((el) => {
         const text = (node: Element) => {
           const range = document.createRange()
@@ -191,7 +195,7 @@ test("a long list opens on whole rows", async ({ page }) => {
   expect(cut).toEqual({ scrolls: true, rows: 0 })
 })
 
-test("in the dark a popup is plain: no edge, only a shadow", async ({
+test("in the dark a popup wears a crisp hairline edge and deep shadow", async ({
   page,
 }) => {
   await page.emulateMedia({ colorScheme: "dark" })
@@ -206,8 +210,8 @@ test("in the dark a popup is plain: no edge, only a shadow", async ({
         shadow: style.boxShadow,
       }
     })
-  // The ring's colour is all transparent; what is left is the dark shadow.
-  expect(look.ring).toContain(" 0%")
+  // Dark popups pair a 12% foreground hairline (--popup-edge) with a deep shadow.
+  expect(look.ring).toContain("12%")
   expect(look.shadow).toContain("32px")
 })
 

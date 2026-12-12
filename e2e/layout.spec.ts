@@ -158,7 +158,7 @@ for (const mode of ["light", "dark"] as const) {
   }
 }
 
-for (const theme of ["neutral", "amber", "rose"] as const) {
+for (const theme of ["ash", "saffron", "garnet"] as const) {
   for (const mode of ["light", "dark"] as const) {
     test(`${theme} ${mode}: axe-core contrast & a11y on key demo routes`, async ({
       page,
@@ -348,7 +348,8 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
 
-  // 1. SidebarHeader height matches top <header> height (56px).
+  // 1. SidebarHeader gives generous edge breathing (16px horizontal, >= 56px tall)
+  // while the top <header> stays 50px.
   await page.goto("/demo")
   await page.waitForLoadState("networkidle")
   const [sidebarHeaderBox, topHeaderBox] = await Promise.all([
@@ -357,10 +358,10 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
   ])
   expect(sidebarHeaderBox).not.toBeNull()
   expect(topHeaderBox).not.toBeNull()
-  expect(Math.abs(sidebarHeaderBox!.height - topHeaderBox!.height)).toBeLessThanOrEqual(1)
+  expect(sidebarHeaderBox!.height).toBeGreaterThanOrEqual(56)
 
-  // 1b. Collapsed icon rail must not crop the 32px ProductMark tile or OperatorBadge avatar,
-  // and neither icon may shift X/Y position or remount nav buttons during collapse/expand (ANIM-20).
+  // 1b. Expanded ProductMark & OperatorBadge sit 16px from the left edge; in the
+  // collapsed 48px icon rail they glide to 8px centered without cropping or remounting nav buttons.
   const expandedPositions = await page.evaluate(() => {
     const logo = document.querySelector<HTMLElement>('[data-slot="sidebar-header"] .size-8')
     const avatar = document.querySelector<HTMLElement>('[data-slot="sidebar-footer"] [data-slot="avatar"]')
@@ -368,11 +369,11 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
     if (navBtn) (window as unknown as Record<string, unknown>).__navBtnRef = navBtn
     return {
       logoX: logo?.getBoundingClientRect().x ?? 0,
-      logoY: logo?.getBoundingClientRect().y ?? 0,
       avatarX: avatar?.getBoundingClientRect().x ?? 0,
-      avatarY: avatar?.getBoundingClientRect().y ?? 0,
     }
   })
+  expect(expandedPositions.logoX).toBeGreaterThanOrEqual(15)
+  expect(expandedPositions.avatarX).toBeGreaterThanOrEqual(15)
   await page.getByRole("button", { name: "Toggle Sidebar" }).click()
   await page.waitForTimeout(250)
   const railMetrics = await page.evaluate(() => {
@@ -395,12 +396,10 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
       logoChildWidth: lc.width,
       logoRightOverflow: lc.right - lp.right,
       logoX: lc.x,
-      logoY: lc.y,
       avatarParentWidth: ap.width,
       avatarChildWidth: ac.width,
       avatarRightOverflow: ac.right - ap.right,
       avatarX: ac.x,
-      avatarY: ac.y,
       navBtnPreserved:
         navBtn !== null &&
         navBtn === (window as unknown as Record<string, unknown>).__navBtnRef,
@@ -413,10 +412,10 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
   expect(railMetrics!.avatarParentWidth).toBeGreaterThanOrEqual(31.9)
   expect(railMetrics!.avatarChildWidth).toBeGreaterThanOrEqual(31.9)
   expect(railMetrics!.avatarRightOverflow).toBeLessThanOrEqual(0.1)
-  expect(Math.abs(railMetrics!.logoX - expandedPositions.logoX)).toBeLessThanOrEqual(1)
-  expect(Math.abs(railMetrics!.logoY - expandedPositions.logoY)).toBeLessThanOrEqual(1)
-  expect(Math.abs(railMetrics!.avatarX - expandedPositions.avatarX)).toBeLessThanOrEqual(1)
-  expect(Math.abs(railMetrics!.avatarY - expandedPositions.avatarY)).toBeLessThanOrEqual(1)
+  expect(railMetrics!.logoX).toBeGreaterThanOrEqual(7)
+  expect(railMetrics!.logoX).toBeLessThanOrEqual(9.5)
+  expect(railMetrics!.avatarX).toBeGreaterThanOrEqual(7)
+  expect(railMetrics!.avatarX).toBeLessThanOrEqual(9.5)
   expect(railMetrics!.navBtnPreserved).toBe(true)
   await page.getByRole("button", { name: "Toggle Sidebar" }).click()
   await page.waitForTimeout(250)

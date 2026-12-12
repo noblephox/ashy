@@ -21,6 +21,7 @@ import {
   type ItemCategory,
   type WorkspaceItem,
 } from "@/app/demo/_lib/store"
+import { ActionButton } from "@/components/kit/action-button"
 import { CodeEditor } from "@/components/kit/code-editor"
 import { DateField, DateTimeField } from "@/components/kit/date-field"
 import { FormBar } from "@/components/kit/form-bar"
@@ -42,14 +43,13 @@ import { SelectField } from "@/components/kit/select-field"
 import { StatusBadge, statusOf } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
-import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Slider } from "@/components/ui/slider"
-import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { plural, slot, withUnit } from "@/lib/format"
+import { MIN_ACTION_MS } from "@/lib/min-duration"
 
 type ItemDraft = Pick<
   WorkspaceItem,
@@ -168,6 +168,7 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!form.check()) return
+    const startedAt = performance.now()
     setSaving(true)
     try {
       const { concurrency, timeoutMs, webhookSecret, ...rest } = form.draft
@@ -187,6 +188,10 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
       })
       guard.done(`/demo/items/${saved.id}`)
     } catch (err) {
+      const remaining = MIN_ACTION_MS - (performance.now() - startedAt)
+      if (remaining > 0) {
+        await new Promise<void>((resolve) => setTimeout(resolve, remaining))
+      }
       form.fail(err)
       setSaving(false)
     }
@@ -483,15 +488,14 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
           <LinkButton href={parent} variant="outline" size="default">
             Cancel
           </LinkButton>
-          <Button
+          <ActionButton
             type="submit"
-            disabled={!form.dirty || saving}
-            focusableWhenDisabled
-            aria-busy={saving || undefined}
+            busy={saving}
+            busyLabel="Saving..."
+            disabled={!form.dirty}
           >
-            {saving ? <Spinner data-icon="inline-start" aria-hidden /> : null}
-            {saving ? "Saving..." : initial ? "Save changes" : "Create item"}
-          </Button>
+            {initial ? "Save changes" : "Create item"}
+          </ActionButton>
         </FormBar>
       </form>
       <LeaveGuardDialog

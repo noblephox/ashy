@@ -24,6 +24,8 @@ export type FilterFieldState = {
   active: boolean
   clearable: boolean
   onClear?: () => void
+  /** Outer `[data-slot="filter-field"]` frame so popups anchor to the full pill (incl. clear button). */
+  anchorRef?: React.RefObject<HTMLDivElement | null>
 }
 export const FilterFieldContext = createContext<FilterFieldState | null>(null)
 export const useFilterField = () => useContext(FilterFieldContext)
@@ -33,7 +35,7 @@ export const useFilterField = () => useContext(FilterFieldContext)
  * field draws the pill and the focus ring).
  */
 export const FILTER_BARE =
-  "h-full min-w-0 flex-1 rounded-[inherit] border-0 bg-transparent py-0 shadow-none ring-0 outline-none hover:bg-transparent focus-visible:border-0 focus-visible:ring-0 aria-expanded:bg-transparent dark:bg-transparent dark:hover:bg-transparent dark:aria-expanded:bg-transparent"
+  "h-full min-w-0 flex-1 rounded-[inherit] border-0 bg-transparent py-0 shadow-none ring-0 outline-none hover:bg-transparent! focus-visible:border-0 focus-visible:ring-0 aria-expanded:border-0 aria-expanded:bg-transparent! dark:bg-transparent dark:hover:bg-transparent! dark:aria-expanded:border-0 dark:aria-expanded:bg-transparent!"
 
 /**
  * The trigger's classes inside a FilterField, or "" outside one: bare,

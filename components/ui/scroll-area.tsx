@@ -83,7 +83,7 @@ function WidgetScroll({
         data-slot="fade-scroll"
         data-scrollable={scrollable ? "true" : undefined}
         className={cn(
-          "no-scrollbar max-h-67.5 min-h-0 scroll-fade-y [--scroll-fade-reveal:--spacing(3)] [--scroll-fade-size:--spacing(3)] overflow-y-auto overscroll-contain outline-none data-[has-overflow-y]:pr-2.5",
+          "no-scrollbar max-h-67.5 min-h-0 scroll-area-fade-y [--scroll-fade-size:--spacing(3)] overflow-x-hidden overflow-y-auto overscroll-contain outline-none data-[has-overflow-y]:pr-2.5",
           scrollable && "pr-2.5",
           viewportClassName
         )}

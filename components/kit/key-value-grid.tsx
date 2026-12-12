@@ -156,7 +156,7 @@ export function KeyValueGrid({
             <dd
               className={cn(
                 "flex min-h-5 min-w-0 items-start pt-px font-mono text-xs leading-5",
-                changed(key) && "rounded-sm bg-primary/10 px-1"
+                changed(key) && "rounded-sm bg-info-bg px-1"
               )}
             >
               <Value label={labelOf(key)} value={values[key]} />

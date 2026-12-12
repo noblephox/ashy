@@ -54,11 +54,11 @@ export function BarList({
             </span>
             <span
               aria-hidden
-              className="col-span-2 h-1.5 overflow-hidden rounded-full bg-muted @md:col-span-1"
+              className="col-span-2 h-1.5 overflow-hidden rounded-full bg-track @md:col-span-1"
             >
               <span
-                className="block h-full origin-left rounded-full bg-muted-foreground/60 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-                style={{ transform: `scaleX(${barScale(bar.share)})` }}
+                className="block h-full rounded-full bg-muted-foreground/90 transition-[width,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+                style={{ width: `${barScale(bar.share) * 100}%` }}
               />
             </span>
           </li>

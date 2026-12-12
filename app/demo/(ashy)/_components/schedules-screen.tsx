@@ -113,18 +113,21 @@ function buildCsv(rows: readonly FleetSchedule[]): string {
   return lines.join("\r\n")
 }
 
+const HEAT_EMPTY =
+  "bg-foreground/[0.045] ring-1 ring-inset ring-foreground/[0.05] text-muted-foreground"
+
 /** The cells' tones, quietest first: the charts' ink, thin enough for normal
  *  text on top in every theme. */
 const HEAT = [
-  "bg-chart-value/10",
-  "bg-chart-value/18",
-  "bg-chart-value/27",
-  "bg-chart-value/36",
+  "bg-chart-value/20 dark:bg-chart-value/12 ring-1 ring-inset ring-foreground/[0.05]",
+  "bg-chart-value/32 dark:bg-chart-value/20 ring-1 ring-inset ring-foreground/[0.05]",
+  "bg-chart-value/44 dark:bg-chart-value/28 ring-1 ring-inset ring-foreground/[0.05]",
+  "bg-chart-value/56 dark:bg-chart-value/36 ring-1 ring-inset ring-foreground/[0.05]",
 ] as const
 
 function heatmapTone(count: number, maxCount: number): string {
   if (count <= 0 || maxCount <= 0) {
-    return "bg-muted/40 text-muted-foreground"
+    return HEAT_EMPTY
   }
   const ratio = count / maxCount
   if (ratio <= 0.25) return HEAT[0]
@@ -547,7 +550,7 @@ export function SchedulesScreen({
                   >
                     <span>0</span>
                     <span
-                      className="size-3.5 rounded-xs bg-muted/40"
+                      className={cn("size-3.5 rounded-xs", HEAT_EMPTY)}
                       title="0 scheduled runs"
                     />
                     <span
@@ -641,8 +644,10 @@ export function SchedulesScreen({
                                     )
                                   }
                                   className={cn(
-                                    "flex h-6 w-full cursor-pointer items-center justify-center rounded-xs text-xs font-medium tabular-nums transition-colors outline-none hover:ring-1 hover:ring-foreground/35 focus-visible:ring-2 focus-visible:ring-ring @2xl:h-7 @2xl:rounded-sm",
+                                    "flex h-6 w-full cursor-pointer items-center justify-center rounded-xs text-xs font-medium tabular-nums transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring @2xl:h-7 @2xl:rounded-sm",
                                     heatmapTone(count, heatmapData.maxCount),
+                                    !isSelected &&
+                                      "hover:ring-1 hover:ring-foreground/35",
                                     isSelected && "ring-2 ring-ring"
                                   )}
                                 >
@@ -670,8 +675,9 @@ export function SchedulesScreen({
 
                 {activeSlot ? (
                   <div
+                    key={`${activeSlot.day}:${activeSlot.hour}`}
                     data-slot="heatmap-slot-detail"
-                    className="mt-3 grid gap-2 border-t pt-3"
+                    className="mt-3 grid gap-2 border-t pt-3 animate-in fade-in-0 slide-in-from-top-1 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-xs font-medium text-foreground tabular-nums">

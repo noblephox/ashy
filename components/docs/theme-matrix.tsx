@@ -31,6 +31,7 @@ const TOKEN_SWATCHES = [
 ] as const
 
 const CHART_SWATCHES = [
+  "--chart-value",
   "--chart-1",
   "--chart-2",
   "--chart-3",
@@ -45,9 +46,11 @@ const ThemePreviewStrip = memo(function ThemePreviewStrip({
   theme: ThemeMeta
   mode: "light" | "dark"
 }) {
+  const previewBase = `${theme.families[0]}-haze`
   return (
     <div
       data-theme={theme.id}
+      data-base={previewBase}
       className={cn(
         mode === "dark" ? "dark" : "light",
         "rounded-lg border border-border bg-background p-3 text-foreground"

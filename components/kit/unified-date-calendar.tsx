@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState, type RefObject } from "react"
+import { CheckIcon } from "lucide-react"
 import type { DateRange, Matcher } from "react-day-picker"
 
 import {
@@ -22,6 +23,8 @@ export type CalendarQuickAction = {
 }
 
 type SharedProps = {
+  open?: boolean
+  openSeq?: number
   popup: RefObject<HTMLDivElement | null>
   defaultMonth: Date
   startMonth?: Date
@@ -62,6 +65,8 @@ export type UnifiedDateCalendarProps = SingleCalendarProps | RangeCalendarProps
  */
 export default function UnifiedDateCalendar(props: UnifiedDateCalendarProps) {
   const {
+    open,
+    openSeq,
     popup,
     defaultMonth,
     startMonth,
@@ -79,6 +84,22 @@ export default function UnifiedDateCalendar(props: UnifiedDateCalendarProps) {
     seq: number
   }>(() => ({ month: defaultMonth, dir: 0, seq: 0 }))
   const [hoverDate, setHoverDate] = useState<Date | undefined>(undefined)
+  const [seenOpenSeq, setSeenOpenSeq] = useState(openSeq)
+  const [seenOpen, setSeenOpen] = useState(open)
+
+  // Reset navigated month and range-preview hover only when reopening
+  // (never during the 150ms exit fade so the closing panel does not snap).
+  if (
+    (openSeq !== undefined && openSeq !== seenOpenSeq) ||
+    (open === true && seenOpen === false)
+  ) {
+    if (openSeq !== seenOpenSeq) setSeenOpenSeq(openSeq)
+    if (open !== seenOpen) setSeenOpen(open)
+    setMonthNav({ month: defaultMonth, dir: 0, seq: 0 })
+    setHoverDate(undefined)
+  } else if (open !== seenOpen) {
+    setSeenOpen(open)
+  }
 
   const handleMonthChange = (next: Date) => {
     setMonthNav((prev) => {
@@ -94,6 +115,7 @@ export default function UnifiedDateCalendar(props: UnifiedDateCalendarProps) {
   }
 
   useEffect(() => {
+    if (open === false) return
     const root = popup.current
     if (
       root &&
@@ -102,7 +124,7 @@ export default function UnifiedDateCalendar(props: UnifiedDateCalendarProps) {
     ) {
       dayToFocus(root)?.focus({ preventScroll: true })
     }
-  }, [popup])
+  }, [popup, open, openSeq])
 
   const rangeFrom = props.mode === "range" ? props.selected?.from : undefined
   const pickingEnd = props.mode === "range" && props.pickingEnd
@@ -145,7 +167,7 @@ export default function UnifiedDateCalendar(props: UnifiedDateCalendarProps) {
       {/* Sidemenu rail: left column on sm+, compact horizontal strip + Apply footer below grid on phones */}
       <div
         data-slot="calendar-rail"
-        className="order-2 flex w-[294px] shrink-0 flex-col gap-1.5 border-t border-border bg-muted/25 px-2.5 py-2 sm:order-1 sm:w-[136px] sm:justify-between sm:gap-2 sm:border-t-0 sm:border-r sm:p-2"
+        className="order-2 flex w-[294px] shrink-0 flex-col gap-1.5 border-t border-border bg-muted/50 px-2.5 py-2 sm:order-1 sm:w-[136px] sm:gap-2 sm:border-t-0 sm:border-r sm:p-2 dark:bg-background/35"
       >
         <div
           data-slot="calendar-presets"
@@ -157,6 +179,7 @@ export default function UnifiedDateCalendar(props: UnifiedDateCalendarProps) {
               type="button"
               variant="ghost"
               disabled={preset.disabled}
+              aria-pressed={preset.active || undefined}
               onClick={() => {
                 preset.onSelect()
                 if (preset.focusMonth) {
@@ -170,28 +193,42 @@ export default function UnifiedDateCalendar(props: UnifiedDateCalendarProps) {
                 }
               }}
               className={cn(
-                "h-7 w-auto justify-center px-2 text-xs font-normal text-muted-foreground hover:text-foreground sm:h-8 sm:w-full sm:justify-start sm:text-sm",
-                preset.active && "bg-muted font-medium text-foreground"
+                "h-7 w-auto justify-center px-2 text-xs font-normal text-muted-foreground not-aria-disabled:hover:bg-accent not-aria-disabled:hover:text-foreground sm:h-8 sm:w-full sm:justify-between sm:text-sm dark:not-aria-disabled:hover:bg-accent",
+                preset.active &&
+                  "bg-popover font-medium text-foreground shadow-2xs ring-1 ring-border/80 not-aria-disabled:hover:bg-popover dark:bg-accent dark:ring-foreground/12 dark:not-aria-disabled:hover:bg-accent"
               )}
             >
               <span className="truncate">{preset.label}</span>
+              {preset.active ? (
+                <CheckIcon
+                  className="hidden size-3.5 shrink-0 text-primary sm:block"
+                  aria-hidden
+                />
+              ) : null}
             </Button>
           ))}
         </div>
 
-        <div
-          data-slot="calendar-actions"
-          className="flex flex-col gap-1 border-t border-border pt-1.5 sm:mt-auto sm:pt-2"
-        >
-          <Button
-            type="button"
-            variant="default"
-            disabled={!canApply}
-            onClick={onApply}
-            className="h-7 w-full text-xs sm:h-8 sm:text-sm"
+        <div className="flex flex-col gap-1.5 sm:mt-auto">
+          {pickingEnd ? (
+            <p className="animate-in fade-in-0 duration-150 px-1 text-center text-[11px] leading-4 text-muted-foreground sm:text-left">
+              Pick end date
+            </p>
+          ) : null}
+          <div
+            data-slot="calendar-actions"
+            className="flex flex-col gap-1 border-t border-border pt-1.5 sm:pt-2"
           >
-            Apply
-          </Button>
+            <Button
+              type="button"
+              variant="default"
+              disabled={!canApply}
+              onClick={onApply}
+              className="h-7 w-full text-xs disabled:border-border disabled:bg-transparent disabled:text-muted-foreground/65 sm:h-8 sm:text-sm dark:disabled:bg-transparent"
+            >
+              Apply
+            </Button>
+          </div>
         </div>
       </div>
 

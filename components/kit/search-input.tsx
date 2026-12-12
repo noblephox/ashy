@@ -17,7 +17,7 @@ export function ClearButton({
     <button
       type="button"
       className={cn(
-        "inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50",
+        "inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-[color,background-color,border-color,box-shadow,opacity,scale] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50",
         className
       )}
       {...props}
@@ -153,24 +153,28 @@ export function SearchInput({
         className={cn(
           "h-8 pl-8 text-ellipsis pointer-coarse:h-10 pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden",
           text
-            ? "border-foreground/30 bg-muted/60 pr-8 dark:border-foreground/30 dark:bg-input/55"
+            ? "border-foreground/30 bg-muted pr-8 dark:border-foreground/30 dark:bg-input/60"
             : "pr-2.5"
         )}
       />
-      {text ? (
-        <ClearButton
-          aria-label="Clear search"
-          onClick={() => {
-            setText("")
-            emit("")
-            ref.current?.focus()
-          }}
-          className={cn(
-            "absolute top-1/2 right-[3px] -translate-y-1/2 pointer-coarse:right-[5px] pointer-coarse:size-7",
-            TOUCH_CLEAR
-          )}
-        />
-      ) : null}
+      <ClearButton
+        aria-label="Clear search"
+        aria-hidden={!text || undefined}
+        tabIndex={text ? 0 : -1}
+        onClick={() => {
+          if (!text) return
+          setText("")
+          emit("")
+          ref.current?.focus()
+        }}
+        className={cn(
+          "absolute top-1/2 right-[3px] -translate-y-1/2 pointer-coarse:right-[5px] pointer-coarse:size-7",
+          text
+            ? "scale-100 opacity-100"
+            : "pointer-events-none scale-75 opacity-0",
+          TOUCH_CLEAR
+        )}
+      />
     </div>
   )
 }

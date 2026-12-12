@@ -16,7 +16,9 @@ import {
   type LucideIcon,
 } from "lucide-react"
 
+import { ActionButton } from "@/components/kit/action-button"
 import { FadeScroll } from "@/components/kit/capped-list"
+import { LoadingGate } from "@/components/kit/loading-gate"
 import { RowLink } from "@/components/kit/row-link"
 import type { Tone } from "@/components/kit/status-badge"
 import { Button } from "@/components/ui/button"
@@ -26,12 +28,14 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Spinner } from "@/components/ui/spinner"
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { ago, fullStamp } from "@/lib/format"
+import { MIN_ACTION_MS, withMinDuration } from "@/lib/min-duration"
 import { safeHref } from "@/lib/safe-href"
 import { cn } from "@/lib/utils"
 
@@ -94,13 +98,13 @@ export function NotificationsBell({
   unread: number
   error?: string | null
   onRetry?: () => void
-  onMarkRead?: (item: Notification, read: boolean) => void
+  onMarkRead?: (item: Notification, read: boolean) => Promise<void> | void
   /**
    * Offer "Mark unread" on read rows (default). False when the backend can
    * only mark read: read rows then show no button.
    */
   markUnread?: boolean
-  onMarkAllRead?: () => void
+  onMarkAllRead?: () => Promise<void> | void
   onOpenChange?: (open: boolean) => void
   /** The full list's page. */
   allHref?: string
@@ -112,9 +116,44 @@ export function NotificationsBell({
   now?: string | number | null
 }) {
   const [open, setOpen] = useState(false)
+  const [markingAll, setMarkingAll] = useState(false)
+  const [pendingIds, setPendingIds] = useState<ReadonlySet<Notification["id"]>>(
+    () => new Set()
+  )
+  // Only animate the unread dot when transitioning 0 -> >0 after initial mount
+  // so SSR / hard reloads with existing unread items never pop on paint.
+  const [prevUnread, setPrevUnread] = useState(unread)
+  const [animateDot, setAnimateDot] = useState(false)
+  if (unread !== prevUnread) {
+    setPrevUnread(unread)
+    setAnimateDot(prevUnread === 0 && unread > 0)
+  }
   const change = (next: boolean) => {
     setOpen(next)
     onOpenChange?.(next)
+  }
+  const handleMarkAllRead = async () => {
+    if (!onMarkAllRead || markingAll || !unread) return
+    setMarkingAll(true)
+    try {
+      await withMinDuration(() => onMarkAllRead(), MIN_ACTION_MS)
+    } finally {
+      setMarkingAll(false)
+    }
+  }
+  const handleMarkRead = async (item: Notification, read: boolean) => {
+    if (!onMarkRead || markingAll || pendingIds.has(item.id)) return
+    setPendingIds((prev) => new Set(prev).add(item.id))
+    try {
+      await withMinDuration(() => onMarkRead(item, read), MIN_ACTION_MS)
+    } finally {
+      setPendingIds((prev) => {
+        if (!prev.has(item.id)) return prev
+        const next = new Set(prev)
+        next.delete(item.id)
+        return next
+      })
+    }
   }
   // Unread first, then the caller's order (newest first) inside each.
   const sorted = items
@@ -149,38 +188,49 @@ export function NotificationsBell({
         {unread ? (
           <span
             aria-hidden
-            className="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary ring-2 ring-background"
+            className={cn(
+              "absolute top-1.5 right-1.5 size-2 rounded-full bg-primary inset-ring inset-ring-primary-edge ring-2 ring-shell-bar",
+              animateDot && "animate-in fade-in-0 zoom-in-50 duration-150"
+            )}
           />
         ) : null}
       </TooltipTrigger>
-      {!open ? <TooltipContent side="bottom">{label}</TooltipContent> : null}
+      <TooltipContent side="bottom" align="end">
+        {label}
+      </TooltipContent>
       </Tooltip>
       <PopoverContent
         align="end"
         collisionPadding={16}
-        className="w-[min(24rem,calc(100vw-2rem))] gap-0 p-0"
+        className="w-[min(24rem,calc(100vw-2rem))] gap-0 overflow-clip rounded-xl p-0"
       >
-        <div className="flex items-center justify-between gap-2 border-b px-3 py-2">
-          <p className="text-sm font-medium">
-            {label}
-            <span className="ml-1.5 text-xs font-normal text-muted-foreground tabular-nums">
-              {unread
-                ? `${unread} unread`
-                : sorted && sorted.length === 0
-                  ? "No notifications"
-                  : sorted === null
-                    ? ""
-                    : "all read"}
-            </span>
-          </p>
+        <div className="flex items-center justify-between gap-2 border-b bg-overlay-band px-3 py-2.5">
+          <div className="flex min-w-0 items-center gap-2">
+            <p className="text-sm font-medium">{label}</p>
+            {unread > 0 ? (
+              <span className="inline-flex items-center rounded-full bg-primary-tint px-1.5 py-0.5 text-[11px] font-medium text-foreground tabular-nums">
+                {unread}
+                <span className="sr-only"> unread</span>
+              </span>
+            ) : sorted === null ? null : (
+              <span className="text-xs text-muted-foreground">
+                {sorted.length === 0 ? "No notifications" : "All read"}
+              </span>
+            )}
+          </div>
           {onMarkAllRead ? (
             <Button
               variant="outline"
               size="sm"
-              onClick={onMarkAllRead}
-              disabled={!unread}
+              onClick={() => void handleMarkAllRead()}
+              disabled={!unread || markingAll}
+              aria-busy={markingAll || undefined}
             >
-              <CheckCheckIcon data-icon="inline-start" aria-hidden />
+              {markingAll ? (
+                <Spinner data-icon="inline-start" aria-hidden />
+              ) : (
+                <CheckCheckIcon data-icon="inline-start" aria-hidden />
+              )}
               Mark all read
             </Button>
           ) : null}
@@ -194,169 +244,198 @@ export function NotificationsBell({
             sorted === null && "min-h-48"
           )}
         >
-          {sorted === null ? (
-            <div
-              className="grid gap-2 p-3"
-              role="status"
-              aria-busy="true"
-              aria-label={`Loading ${label.toLowerCase()}...`}
-            >
-              {Array.from({ length: 3 }, (_, i) => (
-                <Skeleton key={i} className="h-14 w-full" />
-              ))}
-            </div>
-          ) : error && !sorted.length ? (
-            <div role="alert" className="grid justify-items-start gap-2 p-3">
-              <p className="flex items-start gap-2 text-sm text-danger-fg">
-                <CircleAlertIcon
-                  className="mt-0.5 size-4 shrink-0"
-                  aria-hidden
-                />
-                {error}
-              </p>
-              {onRetry ? (
-                <Button variant="outline" size="sm" onClick={onRetry}>
-                  <RefreshCwIcon data-icon="inline-start" aria-hidden />
-                  Retry
-                </Button>
-              ) : null}
-            </div>
-          ) : !sorted.length ? (
-            <div className="px-3 py-6 text-sm text-muted-foreground">
-              {empty}
-            </div>
-          ) : (
-            <ul
-              className="divide-y"
-              onClick={(event) => {
-                // Following a row closes the panel; a new tab leaves it.
-                if (event.metaKey || event.ctrlKey || event.shiftKey) return
-                const target = event.target as HTMLElement
-                if (target.closest("[data-row-link]")) change(false)
-              }}
-            >
-              {sorted.map((item) => {
-                const isUnread = !item.read
-                const tone =
-                  item.tone && item.tone !== "neutral" ? item.tone : null
-                const Icon = item.icon ?? (tone ? TONE_ICON[tone] : BellIcon)
-                const href = safeHref(item.href)
-                const time = item.at ? (
-                  <time
-                    dateTime={item.at}
-                    title={fullStamp(item.at)}
-                    className="tabular-nums"
+          <LoadingGate
+            loading={sorted === null}
+            delayMs={150}
+            minVisibleMs={350}
+            fadeOutMs={150}
+            fallback={
+              <div
+                className="grid gap-2 p-3"
+                role="status"
+                aria-busy="true"
+                aria-label={`Loading ${label.toLowerCase()}...`}
+              >
+                {Array.from({ length: 3 }, (_, i) => (
+                  <Skeleton key={i} className="h-14 w-full" />
+                ))}
+              </div>
+            }
+          >
+            {sorted === null ? null : error && !sorted.length ? (
+              <div role="alert" className="grid justify-items-start gap-2 p-3">
+                <p className="flex items-start gap-2 text-sm text-danger-fg">
+                  <CircleAlertIcon
+                    className="mt-0.5 size-4 shrink-0"
+                    aria-hidden
+                  />
+                  {error}
+                </p>
+                {onRetry ? (
+                  <ActionButton
+                    variant="outline"
+                    size="sm"
+                    icon={<RefreshCwIcon />}
+                    busyLabel="Retrying..."
+                    onAction={onRetry}
                   >
-                    {now ? ago(item.at, now) : fullStamp(item.at, "minute")}
-                  </time>
-                ) : null
-                return (
-                  <li
-                    key={item.id}
-                    className={cn(
-                      "flex items-start gap-2.5 px-3 py-2.5",
-                      href && "row-host"
-                    )}
-                  >
-                    {href ? (
-                      <RowLink
-                        href={href}
-                        label={`${item.hrefLabel ?? "Open"}: ${item.title}`}
-                      />
-                    ) : null}
-                    <span
-                      aria-hidden
+                    Retry
+                  </ActionButton>
+                ) : null}
+              </div>
+            ) : !sorted.length ? (
+              <div className="px-3 py-6 text-sm text-muted-foreground">
+                {empty}
+              </div>
+            ) : (
+              <ul
+                className="divide-y"
+                onClick={(event) => {
+                  // Following a row closes the panel; a new tab leaves it.
+                  if (event.metaKey || event.ctrlKey || event.shiftKey) return
+                  const target = event.target as HTMLElement
+                  if (target.closest("[data-row-link]")) change(false)
+                }}
+              >
+                {sorted.map((item) => {
+                  const isUnread = !item.read
+                  const tone =
+                    item.tone && item.tone !== "neutral" ? item.tone : null
+                  const Icon = item.icon ?? (tone ? TONE_ICON[tone] : BellIcon)
+                  const href = safeHref(item.href)
+                  const time = item.at ? (
+                    <time
+                      dateTime={item.at}
+                      title={fullStamp(item.at)}
+                      className="tabular-nums"
+                    >
+                      {now ? ago(item.at, now) : fullStamp(item.at, "minute")}
+                    </time>
+                  ) : null
+                  const isPending = pendingIds.has(item.id)
+                  return (
+                    <li
+                      key={item.id}
+                      data-unread={isUnread ? "true" : undefined}
                       className={cn(
-                        "flex size-6 shrink-0 items-center justify-center rounded-md",
-                        isUnread
-                          ? tone
-                            ? TONE_CHIP[tone]
-                            : "bg-primary/15 text-foreground"
-                          : "bg-muted text-muted-foreground"
+                        "flex items-start gap-2.5 px-3 py-2.5 transition-colors duration-150",
+                        isUnread ? "bg-primary-tint" : "bg-popover",
+                        href &&
+                          "row-host not-data-[state=selected]:data-[unread=true]:hover:bg-primary-tint-hover not-data-[state=selected]:data-[unread=true]:has-[[data-row-link]:focus-visible]:bg-primary-tint-hover"
                       )}
                     >
-                      <Icon className="size-3.5" />
-                    </span>
-                    <div className="grid min-w-0 flex-1 justify-items-start gap-1">
-                      <p
-                        onPointerEnter={(e) => {
-                          const el = e.currentTarget
-                          el.title =
-                            el.scrollHeight > el.clientHeight + 2
-                              ? item.title
-                              : ""
-                        }}
+                      {href ? (
+                        <RowLink
+                          href={href}
+                          label={`${item.hrefLabel ?? "Open"}: ${item.title}`}
+                        />
+                      ) : null}
+                      <span
+                        aria-hidden
                         className={cn(
-                          "line-clamp-3 text-sm leading-snug [overflow-wrap:anywhere]",
-                          isUnread && "font-medium"
+                          "flex size-6 shrink-0 items-center justify-center rounded-md transition-colors duration-150",
+                          isUnread
+                            ? tone
+                              ? TONE_CHIP[tone]
+                              : "bg-[color-mix(in_oklch,var(--primary-edge)_18%,transparent)] text-foreground"
+                            : "bg-muted text-muted-foreground"
                         )}
                       >
-                        {isUnread ? (
-                          <span className="sr-only">Unread: </span>
-                        ) : null}
-                        {item.title}
-                      </p>
-                      {time || item.body ? (
-                        <p className="line-clamp-2 text-xs [overflow-wrap:anywhere] text-muted-foreground">
-                          {time}
-                          {time && item.body ? " · " : null}
-                          {item.body}
-                        </p>
-                      ) : null}
-                    </div>
-                    {onMarkRead && (isUnread || markUnread) ? (
-                      <Tooltip>
-                        <TooltipTrigger
-                          render={
-                            <Button
-                              variant="ghost"
-                              size="icon-sm"
-                              // Level with the title's first line.
-                              className="-my-0.5 shrink-0 text-muted-foreground"
-                              data-mark-read={isUnread ? "" : undefined}
-                              onClick={(event) => {
-                                // A read row loses its button when unread can't
-                                // be set back: hand focus to the next unread
-                                // row's button, else the scrolling list.
-                                if (isUnread && !markUnread) {
-                                  const list = event.currentTarget.closest("ul")
-                                  const others = Array.from(
-                                    list?.querySelectorAll<HTMLElement>(
-                                      "[data-mark-read]"
-                                    ) ?? []
-                                  ).filter((el) => el !== event.currentTarget)
-                                  const next =
-                                    others[0] ??
-                                    list?.parentElement?.closest<HTMLElement>(
-                                      "[tabindex]"
-                                    )
-                                  next?.focus()
-                                }
-                                onMarkRead(item, isUnread)
-                              }}
-                              aria-label={isUnread ? "Mark read" : "Mark unread"}
-                            />
-                          }
-                        >
+                        <Icon className="size-3.5" />
+                      </span>
+                      <div className="grid min-w-0 flex-1 justify-items-start gap-1">
+                        <div className="flex w-full min-w-0 items-start gap-1.5">
                           {isUnread ? (
-                            <CheckIcon aria-hidden />
-                          ) : (
-                            <BellDotIcon aria-hidden />
-                          )}
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          {isUnread ? "Mark read" : "Mark unread"}
-                        </TooltipContent>
-                      </Tooltip>
-                    ) : null}
-                  </li>
-                )
-              })}
-            </ul>
-          )}
+                            <span
+                              aria-hidden
+                              className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary inset-ring inset-ring-primary-edge"
+                            />
+                          ) : null}
+                          <p
+                            onPointerEnter={(e) => {
+                              const el = e.currentTarget
+                              el.title =
+                                el.scrollHeight > el.clientHeight + 2
+                                  ? item.title
+                                  : ""
+                            }}
+                            className={cn(
+                              "line-clamp-3 min-w-0 text-sm leading-snug [overflow-wrap:anywhere]",
+                              isUnread ? "font-medium" : "text-foreground/75"
+                            )}
+                          >
+                            {isUnread ? (
+                              <span className="sr-only">Unread: </span>
+                            ) : null}
+                            {item.title}
+                          </p>
+                        </div>
+                        {time || item.body ? (
+                          <p className="line-clamp-2 text-xs [overflow-wrap:anywhere] text-muted-foreground">
+                            {time}
+                            {time && item.body ? " · " : null}
+                            {item.body}
+                          </p>
+                        ) : null}
+                      </div>
+                      {onMarkRead && (isUnread || markUnread) ? (
+                        <Tooltip>
+                          <TooltipTrigger
+                            render={
+                              <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                // Level with the title's first line.
+                                className="-my-0.5 shrink-0 text-muted-foreground not-aria-disabled:hover:bg-foreground/12 not-aria-disabled:hover:text-foreground dark:not-aria-disabled:hover:bg-foreground/15"
+                                data-mark-read={isUnread ? "" : undefined}
+                                disabled={isPending || markingAll}
+                                aria-busy={isPending || undefined}
+                                onClick={(event) => {
+                                  // A read row loses its button when unread can't
+                                  // be set back: hand focus to the next unread
+                                  // row's button, else the scrolling list.
+                                  if (isUnread && !markUnread) {
+                                    const list = event.currentTarget.closest("ul")
+                                    const others = Array.from(
+                                      list?.querySelectorAll<HTMLElement>(
+                                        "[data-mark-read]"
+                                      ) ?? []
+                                    ).filter((el) => el !== event.currentTarget)
+                                    const next =
+                                      others[0] ??
+                                      list?.parentElement?.closest<HTMLElement>(
+                                        "[tabindex]"
+                                      )
+                                    next?.focus()
+                                  }
+                                  void handleMarkRead(item, isUnread)
+                                }}
+                                aria-label={isUnread ? "Mark read" : "Mark unread"}
+                              />
+                            }
+                          >
+                            {isPending ? (
+                              <Spinner className="size-3.5" aria-hidden />
+                            ) : isUnread ? (
+                              <CheckIcon aria-hidden />
+                            ) : (
+                              <BellDotIcon aria-hidden />
+                            )}
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            {isUnread ? "Mark read" : "Mark unread"}
+                          </TooltipContent>
+                        </Tooltip>
+                      ) : null}
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </LoadingGate>
         </FadeScroll>
         {safeAllHref ? (
-          <div className="border-t px-3 py-2">
+          <div className="border-t bg-overlay-band px-3 py-2">
             <Button
               variant="outline"
               size="sm"

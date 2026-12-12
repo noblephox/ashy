@@ -16,6 +16,7 @@ import type {
   FleetPolicy,
   PolicyRuleEntry,
 } from "@/app/demo/_lib/fleet-types"
+import { ActionButton } from "@/components/kit/action-button"
 import { BulkButton, useBulkRunner } from "@/components/kit/bulk-bar"
 import { CopyButton } from "@/components/kit/copy-button"
 import { SetCrumb } from "@/components/kit/crumbs"
@@ -54,8 +55,8 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
-import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
+import { useActionBusy } from "@/hooks/use-pending-phase"
 import { useRowSelection } from "@/hooks/use-row-selection"
 import { describeError } from "@/lib/api"
 import { DASH, formatNumber, num, plural, ratio, withUnit } from "@/lib/format"
@@ -139,7 +140,7 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
   const [draftMode, setDraftMode] = useState<CheckMode>("strict")
   const [draftWarn, setDraftWarn] = useState<number | null>(0)
   const [draftCritical, setDraftCritical] = useState<number | null>(0)
-  const [savingEntry, setSavingEntry] = useState(false)
+  const saveAction = useActionBusy()
   const { formRef, errors, otherErrors, refuse, fail, clears, reset } =
     useFormErrors(["warnThreshold", "criticalThreshold"])
   const entryChanges = lastEntry
@@ -336,18 +337,16 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
       })
       return
     }
-    setSavingEntry(true)
     reset()
     try {
-      const updated = await fleetApi.updatePolicyEntry(
-        policy.id,
-        lastEntry.checkSlug,
-        {
+      const updated = await saveAction.run("entry", () =>
+        fleetApi.updatePolicyEntry(policy.id, lastEntry.checkSlug, {
           mode: draftMode,
           warnThreshold: draftWarn,
           criticalThreshold: draftCritical,
-        }
+        })
       )
+      if (!updated) return
       setPolicy(updated)
       setEntrySheetOpen(false)
       toast.add({
@@ -357,8 +356,6 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
       })
     } catch (err) {
       fail(err)
-    } finally {
-      setSavingEntry(false)
     }
   }
 
@@ -605,21 +602,17 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
               >
                 Cancel
               </Button>
-              <Button
+              <ActionButton
                 type="submit"
+                busy={saveAction.busy === "entry"}
+                busyLabel="Saving..."
                 disabled={
-                  savingEntry ||
                   !lastEntry ||
                   (lastEntry.overridden && entryChanges.length === 0)
                 }
-                focusableWhenDisabled
-                aria-busy={savingEntry || undefined}
               >
-                {savingEntry ? (
-                  <Spinner data-icon="inline-start" aria-hidden />
-                ) : null}
-                {savingEntry ? "Saving..." : "Save override"}
-              </Button>
+                Save override
+              </ActionButton>
             </SheetFooter>
           </form>
           <LeaveGuardDialog guard={entryGuard} changes={entryChanges} />

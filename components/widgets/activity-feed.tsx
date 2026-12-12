@@ -3,7 +3,7 @@ import type { LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 const TONE = {
-  neutral: "bg-muted text-muted-foreground",
+  neutral: "bg-label text-muted-foreground",
   ok: "bg-ok-bg text-ok-fg",
   warn: "bg-warn-bg text-warn-fg",
   danger: "bg-danger-bg text-danger-fg",

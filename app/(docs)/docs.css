@@ -16,12 +16,12 @@
      harmonize automatically with every light/dark/tinted theme. */
   --shiki-foreground: var(--foreground);
   --shiki-background: transparent;
-  --shiki-token-constant: var(--info-fg);
+  --shiki-token-constant: var(--warn-fg);
   --shiki-token-string: var(--ok-fg);
   --shiki-token-comment: var(--muted-foreground);
-  --shiki-token-keyword: var(--danger-fg);
+  --shiki-token-keyword: var(--info-fg);
   --shiki-token-parameter: var(--foreground);
-  --shiki-token-function: var(--chart-1);
+  --shiki-token-function: var(--syntax-fn);
   --shiki-token-string-expression: var(--ok-fg);
   --shiki-token-punctuation: var(--muted-foreground);
   --shiki-token-link: var(--info-fg);

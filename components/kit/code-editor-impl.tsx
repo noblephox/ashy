@@ -67,7 +67,7 @@ const theme = EditorView.theme({
     fontFamily: "var(--font-mono)",
   },
   ".cm-activeLine": {
-    backgroundColor: "color-mix(in oklch, var(--muted) 55%, transparent)",
+    backgroundColor: "color-mix(in oklch, var(--foreground) 5%, transparent)",
   },
   ".cm-activeLineGutter": {
     backgroundColor: "transparent",
@@ -77,21 +77,23 @@ const theme = EditorView.theme({
   "&.cm-focused .cm-cursor": { borderLeftColor: "var(--foreground)" },
   ".cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection":
     {
-      backgroundColor:
-        "color-mix(in oklch, var(--primary) 30%, transparent) !important",
+      backgroundColor: "var(--code-selection) !important",
     },
   ".cm-matchingBracket": {
-    backgroundColor: "color-mix(in oklch, var(--primary) 25%, transparent)",
-    outline: "none",
+    backgroundColor: "var(--code-selection)",
+    outline: "1px solid color-mix(in oklch, var(--ring) 45%, transparent)",
   },
   ".cm-tooltip": {
     backgroundColor: "var(--popover)",
     color: "var(--popover-foreground)",
-    border: "1px solid var(--border)",
+    border:
+      "1px solid color-mix(in oklch, var(--foreground) var(--popup-edge), transparent)",
     borderRadius: "var(--radius-lg)",
+    boxShadow: "var(--popup-shadow)",
   },
   ".cm-tooltip-autocomplete > ul > li[aria-selected]": {
-    backgroundColor: "var(--muted)",
+    backgroundColor:
+      "color-mix(in oklch, var(--foreground) 9%, var(--popover))",
     color: "var(--foreground)",
   },
   ".cm-completionDetail": {
@@ -113,7 +115,16 @@ const highlight = HighlightStyle.define([
     fontStyle: "italic",
   },
   {
-    tag: [t.function(t.definition(t.variableName)), t.definition(t.className)],
+    tag: t.function(t.definition(t.variableName)),
+    color: "var(--syntax-fn)",
+    fontWeight: "600",
+  },
+  {
+    tag: [t.function(t.variableName), t.function(t.propertyName)],
+    color: "var(--syntax-fn)",
+  },
+  {
+    tag: t.definition(t.className),
     color: "var(--foreground)",
     fontWeight: "600",
   },

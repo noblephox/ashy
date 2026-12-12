@@ -1,23 +1,26 @@
 # Theme Guidelines (Dynamic Shadcn OKLCH Themes)
 
-`ashy` ships with first-class dynamic shadcn v4 theming: **12 distinct OKLCH themes** with whisper-thin shadcn-grade surface undertones (`C ≈ 0.002` light / `0.0035` dark) — orthogonal to **Light / Dark / System** color mode, persisted with zero flash of unstyled content (FOUC) and full per-request CSP nonce compliance.
+`ashy` ships with first-class dynamic shadcn v4 theming: **12 curated OKLCH accents (`data-theme`)** paired with **28 surface bases (`data-base`: Monochrome + 9 hue families in 3 tint strengths)** at **7 contrast steps (`data-contrast`)**, all on one shared lightness ladder — orthogonal to **Light / Dark / System** color mode, persisted with zero flash of unstyled content (FOUC) and full per-request CSP nonce compliance.
 
 ---
 
 ## 1. Architecture Overview
 
-Theming is split into **two independent axes** on `<html>`:
+Theming is split into **five independent axes** on `<html>`:
 
 | Axis | DOM Attribute | Owner | Persistence | Shortcut |
 |---|---|---|---|---|
 | **Color mode** | `class="dark"` (or absent) | `next-themes` (`components/theme-provider.tsx`) | `localStorage` (`theme`) | `D` (toggles light ↔ dark) |
-| **Color theme** | `data-theme="<id>"` | `useColorTheme()` (`components/theme-provider.tsx`) | Cookie (`ashy_theme`) + `localStorage` (`ashy:theme`) | Top bar `ThemeSwitcher` & `⌘K` |
+| **Accent theme** | `data-theme="<id>"` | `useColorTheme()` (`components/theme-provider.tsx`) | Cookie (`ashy_theme`) + `localStorage` (`ashy:theme`) | Top bar `ThemeSwitcher` & `⌘K` |
+| **Accent intensity** | `data-intensity="soft\|medium\|vivid"` | `useColorTheme()` (`colorIntensity`) | Cookie (`ashy_intensity`) + `localStorage` (`ashy:intensity`) | Top bar `ThemeSwitcher` (under Theme) |
+| **Surface base** | `data-base="mono\|<family>-<tint>"` | `useColorTheme()` (`components/theme-provider.tsx`) | Cookie (`ashy_base`) + `localStorage` (`ashy:base`) | Top bar `ThemeSwitcher` (Base & Tint) |
+| **Contrast** | `data-contrast="1".."7"` (5 standard) | `useColorTheme()` (`colorContrast`) | Cookie (`ashy_contrast`) + `localStorage` (`ashy:contrast`) | Top bar `ThemeSwitcher` (Contrast) |
 
 ### Why Zero-FOUC Works Under Strict CSP
 1. `proxy.ts` generates a per-request CSP nonce (`lib/csp.ts`), making `app/layout.tsx` dynamic on every request.
-2. `app/layout.tsx` reads the `ashy_theme` cookie on the server (`cookies()`) and stamps `data-theme={initialTheme}` directly onto `<html>` in the SSR HTML — **no extra inline script required**.
+2. `app/layout.tsx` reads the `ashy_theme`, `ashy_base`, `ashy_intensity` and `ashy_contrast` cookies on the server (`cookies()`) and stamps `data-theme`, `data-base`, `data-intensity` and `data-contrast` directly onto `<html>` in the SSR HTML — **no extra inline script required**.
 3. `next-themes` receives the same CSP `nonce` for its dark-mode no-flash script.
-4. Switching themes in the browser sets `document.documentElement.dataset.theme`, briefly toggles `data-theme-switching` (suppressing CSS transitions for 1 frame so colors swap atomically without muddy mid-frame blends), writes both cookie (`SameSite=Lax`, 1 year) and `localStorage` (for cross-tab `storage` sync), and updates `<meta name="theme-color">` from `getComputedStyle(document.body).backgroundColor`.
+4. Switching accents or bases sets `document.documentElement.dataset.theme` / `dataset.base`, briefly toggles `data-theme-switching` (suppressing CSS transitions for 1 frame so colors swap atomically without muddy mid-frame blends), writes cookies (`SameSite=Lax`, 1 year) and `localStorage` (for cross-tab `storage` sync), and updates `<meta name="theme-color">` from `getComputedStyle(document.body).backgroundColor`.
 
 ---
 
@@ -27,16 +30,16 @@ Loaded in strict order inside `app/globals.css`:
 
 ```
 app/globals.css   → Tailwind v4 + tw-animate-css + Base UI state variants + @theme inline
-  ├── ./themes.css  → Light ([data-theme="..."]) & Dark (.dark[data-theme="..."]) palettes
-  ├── ./kit.css     → Semantic status tones (ok/info/warn/danger), surfaces, rows, scrollbars
-  └── ./ashy.css   → Project-local overrides (loaded last)
+  ├── ./themes.css  → 7 contrast steps ([data-contrast]) + 28 bases ([data-base]) + 12 accents ([data-theme]) + intensity, in Light & Dark
+  ├── ./kit.css     → Semantic status tones (ok/info/warn/danger), derived --chart-value & --popover
+  └── ./ashy.css    → Project-local overrides (loaded last)
 ```
 
 ### Key Token Groups
-1. **Surfaces & text**: `--background`, `--foreground`, `--card`, `--card-foreground`, `--popover`, `--popover-foreground`, `--sidebar`, `--sidebar-foreground`.
-2. **Interactive roles**: `--primary` / `--primary-foreground`, `--secondary` / `--secondary-foreground`, `--muted` / `--muted-foreground`, `--accent` / `--accent-foreground`, `--destructive`, `--border`, `--input`, `--ring`.
-3. **Charts**: `--chart-1`..`--chart-5` (5 distinct, mode-adapted series colors) + `--chart-value`, the ink charts are drawn in. A theme does not set it: `app/kit.css` derives it from the theme's `--chart-1` (its hue, at a fixed lightness and capped strength), so it stays readable and never looks like a status colour.
-4. **Semantic status tones (`app/kit.css`, the same in every theme; a theme must not set them)**: `--ok`/`--ok-fg`/`--ok-bg`, `--info`/`--info-fg`/`--info-bg`, `--warn`/`--warn-fg`/`--warn-bg`, `--danger-fg`/`--danger-bg`.
+1. **Surfaces & text (`data-base`)**: `--background`, `--foreground`, `--card`, `--card-foreground`, `--popover`, `--popover-foreground`, `--sidebar`, `--sidebar-foreground`, `--secondary`, `--muted`, `--accent`, `--border`, `--input`. Every base shares one lightness ladder parameterized by `--base-l` (from `data-contrast`, never from a base), `--base-h`, `--base-w`, and `--base-t`.
+2. **Accent & focus (`data-theme` + `data-intensity`)**: a theme sets the raw `--theme-primary`, `--theme-ring` and `--primary-foreground`; one shared rule at the bottom of `app/themes.css` derives `--primary` and `--ring` from them at the current intensity (chroma scaled, lightness and hue kept) plus `--sidebar-primary`, `--sidebar-primary-foreground`, `--sidebar-ring`.
+3. **Charts (`data-theme` + `data-intensity`)**: raw `--theme-chart-1`..`5`, derived into `--chart-1`..`--chart-5` (5 distinct, mode-adapted series colors) + `--chart-value`, the ink single-series charts are drawn in. A theme does not set `--chart-value`: `app/kit.css` derives it from `--chart-1` so it stays readable and never looks like a status colour.
+4. **Semantic status tones (`app/kit.css`, identical in every theme; a theme must not set them)**: `--ok`/`--ok-fg`/`--ok-bg`, `--info`/`--info-fg`/`--info-bg`, `--warn`/`--warn-fg`/`--warn-bg`, `--danger-fg`/`--danger-bg`, plus `--destructive` on `:root`/`.dark`.
 5. **Typography & shape**: `--radius`, `--theme-font-sans`, `--theme-font-heading`, `--theme-font-mono`, `--theme-font-serif`.
 
 ### Third-Party Components Follow Automatically
@@ -46,78 +49,77 @@ app/globals.css   → Tailwind v4 + tw-animate-css + Base UI state variants + @t
 
 ---
 
-## 3. Light vs. Dark Mode Behavior
+## 3. Light vs. Dark Mode Surface Ladder
 
 | Visual Property | Light Mode (`:root`) | Dark Mode (`.dark`) |
 |---|---|---|
-| Canvas vs. Card | Whisper-thin tinted canvas (`L=0.985`–`0.990`, `C≈0.002`, or `L=1.0` for `neutral`) with crisp elevated cards (`L=1.0`) and subtly tinted sidebar (`L≈0.978`) | Deep near-neutral canvas (`L=0.145`, `C≈0.0035`), elevated cards (`L≈0.195`), harmonized sidebar (`L≈0.175`) |
-| Borders & Inputs | Solid light neutral/tinted borders (`L≈0.90`–`0.915`) | Translucent luminance borders (`11%`–`12%` border, `16%`–`17%` input) |
-| Primary Button | Dark or saturated mid-tone (`L≈0.20`–`0.55`) with light text (except `amber`, which uses `L=0.82` with dark brown `L=0.28` text) | Brighter luminous accent (`L≈0.62`–`0.92`) with dark foreground where `L > 0.65` |
-| Switch Thumb | `data-checked:bg-primary-foreground` (guarantees ≥ 4.5:1 contrast even on light `amber` primary!) | Same token (`data-checked:bg-primary-foreground`), unchecked thumb uses `bg-foreground` |
-| Status Text (`-fg`) | Darkened (`L=0.44`–`0.50`) over `10%` tint `-bg` (clears WCAG AA 4.5:1) | Lightened (`L=0.79`–`0.84`) over `15%`–`16%` tint `-bg` |
-| Shadows & Backdrops | Subtle ambient shadow (`0.16` alpha), `backdrop` `0.22` | Deep grounded shadow (`0.65` alpha), `backdrop` `0.58` |
-| Scrollbars | `color-scheme: light`, `20%` → `35%` foreground mix | `color-scheme: dark`, `20%` → `35%` foreground mix |
+| Elevation order | `Sidebar (-0.024)` < `Canvas (--base-l)` < `Card (0.995)` < `Popover (0.998)` | `Canvas (--base-l, darkest)` < `Sidebar (+0.024)` < `Card (+0.045)` < `Popover (+0.097)` |
+| Contrast (canvas, every base) | `1 (0.912)`, `2 (0.922)`, `3 (0.932)`, `4 (0.946)`, `5 (0.960, default)`, `6 (0.970)`, `7 (0.980)` | `1 (0.225)`, `2 (0.2075)`, `3 (0.190)`, `4 (0.1725)`, `5 (0.155, default)`, `6 (0.1375)`, `7 (0.120)`: even 0.0175 steps |
+| Tint strengths | `Mist (0.38)`, `Haze (0.68)`, `Deep (1.0)` across 9 hue families | Same 3 tint strengths at 0.4× the light chroma (background `≤ 0.0096 × weight`): in the dark a tint fills the eye for hours, so it stays near the edge of notice |
+| Borders & Inputs | Solid light neutral/tinted borders (`-0.088` border, `-0.122` input) | Translucent luminance borders (`9%` border, `20%` input) |
+| Primary Button | Every accent guarantees `>= 4.5:1` `--primary-foreground` on `--primary` | Luminous accents with dark ink (`>= 4.5:1`) |
+| Accent intensity | `data-intensity`: Soft (accent chroma ×0.6, charts ×0.75), Medium (×0.8, ×0.875), Vivid (×1, default) | Same |
+| Switch Thumb | `data-checked:bg-primary-foreground` | Same token (`data-checked:bg-primary-foreground`), unchecked thumb uses `bg-foreground` |
+| Status Text (`-fg`) | Darkened (`L=0.44–0.50`) over `10%–13%` tint `-bg` (clears WCAG AA 4.5:1) | Lightened (`L=0.79–0.84`) over `15%–16%` tint `-bg` |
+
+**Legacy base ids.** Before contrast was its own control, the neutrals were bases: `smoke`, `flint` and `carbon`. `readBase()` in `lib/themes.ts` still reads them (cookies, `ashyMeta.defaultBase`) as `mono` at contrast 3, 5 and 7; `readContrast()` reads the three-level names `low` / `standard` / `high` as 3 / 5 / 7 (the same canvases). Light step 1 stops at 0.912: below that, muted text on the light sidebar hover falls under AA.
 
 ---
 
-## 4. Built-in Theme Matrix
+## 4. Built-in Accents & Suggested Bases
 
-All **12 ready-to-use themes** are live-previewable side-by-side in both Light and Dark mode at **`/foundations/themes`**. Every non-neutral theme applies a whisper-thin shadcn-grade surface undertone (`C ≈ 0.002` light / `0.0035` dark) across `--background`, `--sidebar`, `--muted`, and `--border`, with primary accents evenly spaced around the 360° color wheel so no two themes overlap.
+All **12 accents** are live-previewable side-by-side in both Light and Dark mode at **`/foundations/themes`**. Every accent offers **all 28 bases** (`mono` plus all 9 tinted families in `mist`, `haze`, `deep`), each at any of the 7 contrast steps; every pairing clears the contrast checks at every contrast and intensity (`tests/theme-colours.test.ts`). The switcher lists Monochrome and each accent's **3 suggested families** first, then the other six under "Other bases":
 
-| Theme | Undertone Hue | Primary Accent | Chart Palette |
-|---|---|---|---|
-| **`neutral`** *(default)* | Pure monochrome (`C=0`) | Charcoal / Off-white | Multi-hue spectrum |
-| **`taupe`** | Warm earthy taupe (`H=46–50`) | Espresso / Sand-bronze | Warm umber |
-| **`amber`** | Warm sand (`H=62–84`) | Golden amber (`H=84`) | Honey & ochre |
-| **`orange`** | Warm apricot (`H=44–52`) | Burnt orange (`H=42`) | Tangerine & amber |
-| **`rose`** | Soft blush (`H=12–14`) | Crimson rose (`H=16`) | Rose & coral |
-| **`pink`** | Soft petal (`H=336`) | Vivid magenta-pink (`H=338`) | Pink & berry |
-| **`violet`** | Soft lavender (`H=296`) | Electric violet (`H=294`) | Violet & orchid |
-| **`blue`** | Cool blue (`H=254–258`) | Cobalt (`H=260`) | Cobalt & azure |
-| **`sky`** | Airy cool sky (`H=226–228`) | Glacier sky (`H=226`) | Sky & cerulean |
-| **`teal`** | Cool aqua (`H=194–196`) | Ocean teal (`H=192`) | Lagoon & cyan |
-| **`emerald`** | Soft mint (`H=158–160`) | Fresh emerald (`H=158`) | Emerald & jade |
-| **`olive`** | Botanical sage (`H=120–124`) | Forest moss / Olive (`H=124`) | Botanical olive |
+| Accent (`data-theme`) | Suggested Base Families | Primary Character |
+|---|---|---|
+| **`ash`** *(default)* | `nord`, `stone`, `dusk` | Pure charcoal / alabaster monochrome |
+| **`frost`** | `nord`, `stone`, `sage` | Icy steel blue (`H=234–240`) |
+| **`lagoon`** | `tide`, `midnight`, `clay` | Coastal teal-cyan (`H=205–212`) |
+| **`spearmint`** | `sage`, `midnight`, `stone` | Crisp seafoam-mint (`H=176–178`) |
+| **`moss`** | `olive`, `tide`, `clay` | Clean leaf green (`H=126–132`) |
+| **`marigold`** | `midnight`, `olive`, `rosewood` | Saturated golden yellow (`H=90–92`) |
+| **`saffron`** | `nord`, `stone`, `rosewood` | Warm honey-amber (`H=74–76`) |
+| **`copper`** | `stone`, `tide`, `rosewood` | Burnished bronze-copper (`H=40–42`) |
+| **`coral`** | `rosewood`, `midnight`, `stone` | Sunset pink-orange (`H=20–22`) |
+| **`garnet`** | `clay`, `dusk`, `nord` | Deep wine / luminous ruby (`H=8–13`) |
+| **`peony`** | `dusk`, `rosewood`, `nord` | Modern rose-pink (`H=352–355`) |
+| **`ultraviolet`** | `midnight`, `tide`, `rosewood` | High-voltage studio violet (`H=295`) |
 
 ---
 
 ## 5. Adding a Custom Theme (shadcn / tweakcn)
 
-1. **Add CSS blocks in `app/themes.css`**:
+1. **Add CSS blocks in `app/themes.css`** (raw `--theme-*` tokens; the shared intensity rule derives `--primary`, `--ring`, `--chart-*` and the sidebar copies):
    ```css
+   .light[data-theme="ocean"],
    [data-theme="ocean"] {
-     --primary: oklch(0.52 0.16 215);
-     --primary-foreground: oklch(0.985 0.01 215);
-     --ring: oklch(0.62 0.14 215);
-     --chart-1: oklch(0.52 0.16 215);
-     --chart-2: oklch(0.62 0.14 195);
-     --chart-3: oklch(0.58 0.15 245);
-     --chart-4: oklch(0.46 0.13 215);
-     --chart-5: oklch(0.72 0.12 185);
-     --sidebar-primary: oklch(0.52 0.16 215);
-     --sidebar-primary-foreground: oklch(0.985 0.01 215);
-     --sidebar-ring: oklch(0.62 0.14 215);
+     --theme-primary: oklch(0.52 0.16 215);
+     --primary-foreground: oklch(0.99 0.004 215);
+     --theme-ring: oklch(0.6 0.14 215);
+     --theme-chart-1: oklch(0.56 0.16 215);
+     --theme-chart-2: oklch(0.68 0.12 195);
+     --theme-chart-3: oklch(0.62 0.18 255);
+     --theme-chart-4: oklch(0.73 0.15 76);
+     --theme-chart-5: oklch(0.62 0.21 295);
    }
 
    .dark[data-theme="ocean"] {
-     --primary: oklch(0.72 0.15 210);
+     --theme-primary: oklch(0.74 0.14 210);
      --primary-foreground: oklch(0.16 0.03 215);
-     --ring: oklch(0.62 0.14 210);
-     --chart-1: oklch(0.74 0.15 210);
-     --chart-2: oklch(0.78 0.14 185);
-     --chart-3: oklch(0.68 0.16 245);
-     --chart-4: oklch(0.82 0.11 200);
-     --chart-5: oklch(0.64 0.14 230);
-     --sidebar-primary: oklch(0.72 0.15 210);
-     --sidebar-primary-foreground: oklch(0.16 0.03 215);
-     --sidebar-ring: oklch(0.62 0.14 210);
+     --theme-ring: oklch(0.66 0.13 210);
+     --theme-chart-1: oklch(0.74 0.14 210);
+     --theme-chart-2: oklch(0.78 0.14 185);
+     --theme-chart-3: oklch(0.7 0.16 250);
+     --theme-chart-4: oklch(0.8 0.14 80);
+     --theme-chart-5: oklch(0.72 0.17 295);
    }
    ```
-2. **Register metadata in `lib/themes.ts`**: append `"ocean"` to `THEME_IDS` and its `{ id, label, description, surface, swatch }` entry to `THEMES`.
+2. **Register metadata in `lib/themes.ts`**: append `"ocean"` to `THEME_IDS` and its entry (including the 3 suggested `families`) to `THEMES`.
 3. **Optional custom fonts or radius**: override `--theme-font-sans`, `--theme-font-heading`, `--theme-font-mono`, or `--radius` inside `[data-theme="ocean"]`.
-4. **Verify**: run `npm test` (`tests/themes.test.tsx` validates every registered theme has both light and dark CSS blocks, and `tests/theme-colours.test.ts` checks chart-ink contrast and ensures no theme overrides status tones) and inspect `/foundations/themes` in both Light and Dark mode.
+4. **Verify**: run `npm test` (`tests/themes.test.tsx` validates CSS coverage for every accent and base, and `tests/theme-colours.test.ts` checks contrast, focus rings, chart-ink separation, and status-token isolation for every accent on all 28 bases × 7 contrast steps × 3 intensities × 2 modes).
 
 ### Contrast Checklist for Custom Themes
-- `--primary-foreground` on `--primary`: **≥ 4.5:1** in both Light and Dark (also powers `Switch` thumb!).
-- `--muted-foreground` on `--muted` and `--card`: **≥ 4.5:1** (keep light `L ≤ 0.54`, dark `L ≥ 0.70`).
-- **Never override semantic status tones** (`--ok*`, `--info*`, `--warn*`, `--danger*`) or `--chart-value` in theme blocks — status tones are owned by `app/kit.css` (identical in every theme) and `--chart-value` is derived automatically from `--chart-1` (enforced by `tests/theme-colours.test.ts`).
+- `--primary-foreground` on `--primary`: **>= 4.5:1** in both Light and Dark (also powers `Switch` thumb).
+- `--ring` on `--card`: **>= 3.0:1** in both Light and Dark.
+- `--muted-foreground` on all base surfaces: **>= 4.5:1** (`--foreground`: **>= 7.0:1**).
+- **Never override semantic status tones** (`--ok*`, `--info*`, `--warn*`, `--danger*`, `--destructive`) or `--chart-value` in theme or base blocks — status tones are owned by `app/kit.css` (identical in every theme) and `--chart-value` is derived automatically from `--chart-1`.

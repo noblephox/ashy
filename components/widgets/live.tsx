@@ -58,7 +58,7 @@ export function LiveDot({
         <span
           className={cn(
             "relative inline-flex size-2 rounded-full",
-            paused ? "bg-muted-foreground/50" : "bg-ok"
+            paused ? "bg-muted-foreground/65" : "bg-ok"
           )}
         />
       </span>
@@ -194,11 +194,11 @@ export function PulseBars({
           "w-full origin-bottom rounded-xs transition-[height,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
           value === 0
             ? quietZero
-              ? "bg-muted-foreground/60"
+              ? "bg-track"
               : "bg-destructive"
             : value >= top * 0.8
               ? "bg-muted-foreground"
-              : "bg-muted-foreground/60"
+              : "bg-muted-foreground/70"
         )}
         style={{ height: `max(2px, ${pct}%)` }}
       />
@@ -336,9 +336,9 @@ export function Waveform({
       className={cn(
         "h-16 w-full transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
         tone === "ok"
-          ? "text-ok"
+          ? "text-ok-fg"
           : tone === "warn"
-            ? "text-warn"
+            ? "text-warn-fg"
             : tone === "danger"
               ? "text-danger-fg"
               : "text-muted-foreground",
@@ -350,8 +350,9 @@ export function Waveform({
         x2="100"
         y1="50"
         y2="50"
-        stroke="var(--border)"
+        stroke="var(--surface-line)"
         strokeWidth="1"
+        strokeDasharray="2 3"
         vectorEffect="non-scaling-stroke"
       />
       <polyline

@@ -1,7 +1,7 @@
 "use client"
 
 import { useRef, useState } from "react"
-import { ChevronDownIcon, ChevronUpIcon } from "lucide-react"
+import { ChevronDownIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
@@ -64,11 +64,14 @@ export function ShowAllButton({
       onClick={capped.toggle}
       className={cn("w-fit", className)}
     >
-      {capped.expanded ? (
-        <ChevronUpIcon data-icon="inline-start" aria-hidden />
-      ) : (
-        <ChevronDownIcon data-icon="inline-start" aria-hidden />
-      )}
+      <ChevronDownIcon
+        data-icon="inline-start"
+        aria-hidden
+        className={cn(
+          "transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+          capped.expanded && "rotate-180"
+        )}
+      />
       {capped.expanded ? "Show fewer" : `Show all ${num(capped.total)} ${noun}`}
     </Button>
   )

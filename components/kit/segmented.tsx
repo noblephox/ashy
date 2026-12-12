@@ -76,12 +76,10 @@ export function Segmented<T extends string>({
       setPill(null)
       return
     }
-    const trackRect = track.getBoundingClientRect()
-    const activeRect = active.getBoundingClientRect()
-    const left = activeRect.left - trackRect.left + track.scrollLeft
-    const top = activeRect.top - trackRect.top + track.scrollTop
-    const width = activeRect.width
-    const height = activeRect.height
+    const left = active.offsetLeft
+    const top = active.offsetTop
+    const width = active.offsetWidth
+    const height = active.offsetHeight
     setPill((prev) => {
       if (
         prev &&
@@ -111,12 +109,8 @@ export function Segmented<T extends string>({
   useIsomorphicLayoutEffect(() => {
     const track = trackRef.current
     if (!track || typeof ResizeObserver === "undefined") return
-    let raf = 0
-    const schedule = () => {
-      cancelAnimationFrame(raf)
-      raf = requestAnimationFrame(() => measureRef.current(false))
-    }
-    const observer = new ResizeObserver(schedule)
+    const sync = () => measureRef.current(false)
+    const observer = new ResizeObserver(sync)
     const observeAll = () => {
       observer.disconnect()
       observer.observe(track)
@@ -132,7 +126,7 @@ export function Segmented<T extends string>({
         ? null
         : new MutationObserver(() => {
             observeAll()
-            schedule()
+            sync()
           })
     mutations?.observe(track, {
       childList: true,
@@ -140,7 +134,6 @@ export function Segmented<T extends string>({
       characterData: true,
     })
     return () => {
-      cancelAnimationFrame(raf)
       observer.disconnect()
       mutations?.disconnect()
     }

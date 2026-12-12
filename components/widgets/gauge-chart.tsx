@@ -1,13 +1,7 @@
 "use client"
 
 import { useMemo } from "react"
-import {
-  Label,
-  PolarAngleAxis,
-  PolarRadiusAxis,
-  RadialBar,
-  RadialBarChart,
-} from "recharts"
+import { Label, Pie, PieChart } from "recharts"
 
 import {
   CHART_ANIMATION_DURATION,
@@ -29,7 +23,7 @@ import { useReducedMotion } from "@/components/widgets/sparkline"
 import { compact, percent } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
-const EMPTY_ROW = [{ none: 1 }]
+const EMPTY = [{ key: "none", value: 1, fill: "var(--color-track)" }]
 const INITIAL_DIMENSION = { width: 320, height: 176 }
 
 /**
@@ -73,13 +67,6 @@ export function GaugeChart({
       ),
     [rows]
   )
-  const row = useMemo(
-    () =>
-      rows.length
-        ? [Object.fromEntries(rows.map((r) => [r.key, r.value]))]
-        : EMPTY_ROW,
-    [rows]
-  )
   const signature = useMemo(
     () => rows.map((r) => `${r.key}:${r.value}`).join("|"),
     [rows]
@@ -97,29 +84,14 @@ export function GaugeChart({
         initialDimension={INITIAL_DIMENSION}
         className="aspect-auto h-44 w-full"
       >
-        <RadialBarChart
-          data={row}
-          startAngle={180}
-          endAngle={0}
-          cy="80%"
-          innerRadius={84}
-          outerRadius={111}
-          // The donut's thickness: 24px and the stroke that cuts the chunks.
-          barCategoryGap={0}
-          accessibilityLayer={false}
-        >
-          <PolarAngleAxis
-            type="number"
-            domain={[0, total || 1]}
-            tick={false}
-            axisLine={false}
-          />
+        <PieChart accessibilityLayer={false}>
           <ChartTooltip
             cursor={false}
             content={({ active, payload }) => (
               <ChartTooltipContent
                 active={active && rows.length > 0}
                 hideLabel
+                nameKey="key"
                 className="min-w-40"
                 payload={payload?.map((item) => ({
                   ...item,
@@ -131,35 +103,30 @@ export function GaugeChart({
               />
             )}
           />
-          {rows.length > 0 ? (
-            rows.map((part) => (
-              <RadialBar
-                key={part.key}
-                dataKey={part.key}
-                stackId="gauge"
-                fill={part.fill}
-                cornerRadius={6}
-                stroke="var(--card)"
-                strokeWidth={3}
-                isAnimationActive={shouldAnimate}
-                animationDuration={CHART_ANIMATION_DURATION}
-                animationEasing={CHART_ANIMATION_EASING}
-              />
-            ))
-          ) : (
-            <RadialBar
-              dataKey="none"
-              stackId="gauge"
-              fill="var(--muted)"
-              cornerRadius={6}
-              stroke="none"
-              isAnimationActive={false}
-            />
-          )}
-          <PolarRadiusAxis tick={false} tickLine={false} axisLine={false}>
+          <Pie
+            key={rows.length > 0 ? "filled" : "empty"}
+            data={rows.length ? rows : EMPTY}
+            dataKey="value"
+            nameKey="key"
+            cy="80%"
+            startAngle={180}
+            endAngle={0}
+            innerRadius={86}
+            outerRadius={110}
+            paddingAngle={rows.length > 1 ? 3 : 0}
+            cornerRadius={6}
+            stroke="none"
+            // The ring is decorative (the key below it is the text): no tab stop.
+            rootTabIndex={-1}
+            isAnimationActive={shouldAnimate && rows.length > 0}
+            // At once: a Pie waits 400ms by default, an empty hole on load.
+            animationBegin={0}
+            animationDuration={CHART_ANIMATION_DURATION}
+            animationEasing={CHART_ANIMATION_EASING}
+          >
             <Label
               content={({ viewBox }) => {
-                if (!viewBox || !("cx" in viewBox) || !("cy" in viewBox))
+                if (!(viewBox && "cx" in viewBox && "cy" in viewBox))
                   return null
                 const cy = viewBox.cy ?? 0
                 return (
@@ -182,18 +149,20 @@ export function GaugeChart({
                 )
               }}
             />
-          </PolarRadiusAxis>
-        </RadialBarChart>
+          </Pie>
+        </PieChart>
       </ChartContainer>
-      <ChartKey
-        items={rows.map((part) => ({
-          key: part.key,
-          label: part.label,
-          color: part.fill,
-          value: print(part.value),
-          share: total ? percent(part.value / total, 0) : undefined,
-        }))}
-      />
+      {rows.length > 0 ? (
+        <ChartKey
+          items={rows.map((part) => ({
+            key: part.key,
+            label: part.label,
+            color: part.fill,
+            value: print(part.value),
+            share: total ? percent(part.value / total, 0) : undefined,
+          }))}
+        />
+      ) : null}
     </figure>
   )
 }

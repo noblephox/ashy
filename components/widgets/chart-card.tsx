@@ -21,13 +21,20 @@ export type ChartSeries = {
 /**
  * The nth series' colour. Charts here are drawn in one ink, like the kit's
  * own (`TimeSeries`, `BarList`, `Meter`): the first series is the theme's
- * `--chart-value`, the rest are steps of the text colour toward the card.
+ * `--chart-value`, followed by mode-aware neutral steps (`--chart-ink-2..4`)
+ * and `--chart-2` as a 5th-series fallback so every step clears 3:1 on `--card`.
  * Colour is kept for meaning: pass `CHART_TONE` for a state.
  */
-const INK = [100, 58, 36, 22, 13]
+const CHART_INK = [
+  "var(--chart-value)",
+  "var(--chart-ink-2)",
+  "var(--chart-ink-3)",
+  "var(--chart-ink-4)",
+  "var(--chart-2)",
+] as const
+
 export function chartColor(index: number) {
-  if (index % INK.length === 0) return "var(--chart-value)"
-  return `color-mix(in oklch, var(--foreground) ${INK[index % INK.length]}%, var(--card))`
+  return CHART_INK[index % CHART_INK.length]
 }
 
 /**
@@ -37,7 +44,7 @@ export function chartColor(index: number) {
  * or a failure takes its status colour. (Badges keep their green.)
  */
 export const CHART_TONE = {
-  ok: "color-mix(in oklch, var(--muted-foreground) 60%, var(--card))",
+  ok: "color-mix(in oklch, var(--muted-foreground) 70%, var(--card))",
   warn: "var(--warn)",
   danger: "var(--destructive)",
   info: "var(--chart-value)",
@@ -108,7 +115,8 @@ export function ChartCard({
 }
 
 /** The colour mark in every chart key and legend. */
-export const KEY_MARK = "size-2 shrink-0 rounded-xs"
+export const KEY_MARK =
+  "size-2 shrink-0 rounded-xs ring-1 ring-inset ring-foreground/12"
 
 /** A chart's key as a list: a colour mark, the name, the figure, and a share.
  *  The columns are shared, so the figures end on one edge whatever the share. */
