@@ -30,6 +30,7 @@ export const ashyMeta: AshyMeta = {
   numbers: { locale: "en-US", groupSeparator: null },
   operatorHeader: "X-Auth-Username",
   defaultTheme: "gold",
+  defaultGray: "gray",
   stripTrailingSlash: false,
 }
 
@@ -115,20 +116,21 @@ export const serverItemsApi = createItemsApi(backend)`,
   },
   {
     id: "first-screen",
-    title: "7. Build your first screen under app/(panel)/",
+    title: "7. Build your first screen under app/(app)/",
     description:
-      "Create an app/(panel)/ route group with AppShell in layout.tsx, plus loading.tsx, error.tsx, and not-found.tsx. Start from the Workspace demo routes under app/demo/(ashy)/ as a reference, and remove app/(docs)/ and app/demo/ once your own routes take over /.",
-    code: `app/(panel)/
-  layout.tsx             <AshyProvider> + <AppShell>
-  loading.tsx            <PageSkeleton ... />
-  error.tsx              <ErrorState error={error} onRetry={refresh + reset} />
-  not-found.tsx          <EmptyState ... />
-  page.tsx               Overview (Server Component)
-  items/page.tsx         List: server initial fetch → client view with useLive
-  items/new/page.tsx     Create form with FormBar + useLeaveGuard
-  items/[id]/page.tsx    Detail page + notFound() on 404
-  items/[id]/edit/page.tsx
-  settings/page.tsx      Grouped settings with review dialog`,
+      "Create an app/(app)/ route group with AppShell in layout.tsx, plus loading.tsx, error.tsx, and not-found.tsx. Put list pages in (list)/ subgroups so detail navigation never flashes the list skeleton. Start from the Workspace demo routes under app/demo/(ashy)/ as a reference, and remove app/(docs)/ and app/demo/ once your own routes take over /.",
+    code: `app/(app)/
+  layout.tsx                  <AshyProvider> + <AppShell>
+  loading.tsx                 <PageSkeleton variant="title" />
+  error.tsx                   <ErrorState error={error} onRetry={refresh + reset} />
+  not-found.tsx               <EmptyState ... />
+  (overview)/page.tsx         Overview (Server Component + overview loading.tsx)
+  items/(list)/page.tsx       List: server initial fetch → client view with ListTable
+  items/(list)/loading.tsx    List skeleton (isolated from detail routes)
+  items/new/page.tsx          Create form with FormGrid + FormBar + useLeaveGuard
+  items/[id]/page.tsx         Detail page + await orNotFound(...) on 404
+  items/[id]/edit/page.tsx    Edit form matching detail card sections
+  settings/page.tsx           Grouped settings with review dialog`,
     lang: "bash",
   },
   {

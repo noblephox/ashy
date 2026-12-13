@@ -41,17 +41,19 @@ test("a job's progress shows only while it runs", async ({ page }) => {
   ).toHaveAttribute("aria-valuenow", "64")
 })
 
-test("a run's shard table has the page's width", async ({ page }) => {
+test("a run's shard table has the page's width", async ({ page, isMobile }) => {
   await page.goto("/demo/executions/AP-SOUTH/run-0238", {
     waitUntil: "networkidle",
   })
-  const table = page.getByRole("table", { name: "Execution shards" })
+  const shards = isMobile
+    ? page.getByRole("list", { name: "Execution shards" })
+    : page.getByRole("table", { name: "Execution shards" })
   const facts = page.locator('[data-slot="facts"]')
-  const width = (await table.boundingBox())!.width
+  const width = (await shards.boundingBox())!.width
   expect(width).toBeGreaterThan((await facts.boundingBox())!.width - 4)
   if (page.viewportSize()!.width >= 1280) {
     for (const name of ["Records", "Errors", "p95"]) {
-      await expect(table.getByRole("columnheader", { name })).toBeVisible()
+      await expect(shards.getByRole("columnheader", { name })).toBeVisible()
     }
   }
 })

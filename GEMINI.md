@@ -42,10 +42,11 @@ when editing one, copy the exact change to the other two in the same commit.
 
 - **Semantic tokens only**: use theme tokens (`bg-card`, `text-danger-fg`, `bg-ok-bg text-ok-fg`,
   `bg-backdrop`, `shadow-popup`), never raw Tailwind palette colors or hardcoded hex.
-- **No clickable text, no native `<select>`, date pickers, or range inputs**: enforced by
-  `eslint.config.mjs`. Use `LinkButton`, `RowLink`, `EntityChip`, `Button render={<Link />}`,
-  `SelectField`, `DateField`, `NumberField`, `RadioGroup`, `Slider`, and `SearchInput`. Always pair `useLeaveGuard` with
+- **No clickable text, no native `<select>`, date pickers, range inputs, `asChild`, `window.confirm`, `.toLocaleString()`, or screen `Sheet`s**: enforced by
+  `eslint.config.mjs`. Use `LinkButton`, `RowLink`, `EntityChip`, `Button render={<Link />} nativeButton={false}`,
+  `SelectField`, `DateField`, `NumberField`, `RadioGroup`, `Slider`, `SearchInput`, `ConfirmDialog`, `Dialog`, and `lib/format.ts`. Always pair `useLeaveGuard` with
   `<LeaveGuardDialog guard={guard} />`.
+- **Filters & async feedback**: use `FilterBar` for standard pill filters, `QueryFilters` (`lib/filter-engine.ts`) for structured operator/range/negation queries, `ActionButton`/`useActionBusy` for click mutations, and `usePendingPhase`/`LoadingGate` for inline refreshes (never flash spinners < 150ms). Isolate list skeletons in `(list)` route groups (`items/(list)/loading.tsx`).
 - **Keep pure server config separated**: edit `lib/ashy-meta.ts` for runtime metadata so server
   routes and `lib/utils.ts` (`cn`) never import React or `lucide-react`.
 - **Auth & Security**: no built-in auth and no assumed auth protocol — expect identity from

@@ -19,6 +19,8 @@ const DEAD_NAMES = [
   "overflow-row",
   "docs/archive/",
   "lib/tokens.ts",
+  "12 distinct dynamic",
+  "12 runtime palettes",
 ] as const
 
 const PATH_CHECK_DOCS = [
@@ -28,6 +30,16 @@ const PATH_CHECK_DOCS = [
 
 const LOCAL_FILE_PATH_RE =
   /(?:app|components|docs|hooks|lib|scripts|tests|e2e|\.agents)\/[A-Za-z0-9._/()[\]-]+\.(?:tsx|ts|css|mjs|md|json)\b/g
+
+function walkTsx(dir: string): string[] {
+  const out: string[] = []
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name)
+    if (entry.isDirectory()) out.push(...walkTsx(full))
+    else if (entry.isFile() && /\.(ts|tsx)$/.test(entry.name)) out.push(full)
+  }
+  return out
+}
 
 function collectActiveDocs(): string[] {
   const files = [
@@ -49,6 +61,8 @@ function collectActiveDocs(): string[] {
     const skillFile = join(skillsDir, entry.name, "SKILL.md")
     if (existsSync(skillFile)) files.push(skillFile)
   }
+
+  files.push(...walkTsx(join(ROOT, "app", "(docs)")))
 
   return files.sort()
 }

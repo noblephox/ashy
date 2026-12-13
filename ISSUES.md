@@ -13,13 +13,8 @@ Families and invariants: `docs/KIT_MAP.md`.
 
 ### FIX-035 · Left over from review round 1
 - Accepted nowhere yet, seen while fixing: on a phone Overview drops 28px when "updated" wraps under the title; an unknown `/demo/...` address now answers 200 (with noindex) instead of 404.
-- Resolved: `"1 fires"` on a stream report (`FIX-039`), `/demo/schedules` and `/demo/system` first-load skeletons (`FIX-039`), and form `MultiSelect` screen-reader value announcement (`FIX-042`).
+- Resolved: `"1 fires"` on a stream report (`FIX-039`), `/demo/schedules` and `/demo/system` first-load skeletons (`FIX-039`), form `MultiSelect` screen-reader value announcement (`FIX-042`), and `PopoverContent` `max-h-(--available-height) overflow-y-auto` cap (`FIX-044`).
 - Declined by the user: two-line rule rows on a phone; widening the top bar's side padding.
-
-### FIX-044 · A tall popover can run off a short screen
-- **Seen (2026-12-12):** the appearance switcher (609px with all 10 base groups) ran 14px past a 600px-tall viewport; fixed in the switcher itself (`max-h-(--available-height)`, scrolls).
-- **Layer / family / owner:** ui · Overlays · `components/ui/popover.tsx` (menus, select and combobox already cap at `--available-height`; `PopoverContent` does not).
-- **Proposed fix class:** fix the owner: cap `PopoverContent` and let it scroll, checking the 9 consumers (date fields' calendars, notifications bell, multi-select, pager, select-field, status-chip, overflow-list) for flex children that would shrink.
 
 ### FIX-007 · Status column width is a guess
 - **Seen:** `w-24` status columns were 6px narrower than a "Degraded" badge on `/demo/items` and the tables matrix.

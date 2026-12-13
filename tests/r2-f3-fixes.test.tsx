@@ -8,19 +8,26 @@ vi.mock("next/navigation", () => ({
 vi.mock("next/link", () => ({
   default: ({
     href,
+    prefetch: _prefetch,
     onClick,
     ...rest
-  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => (
-    <a
-      // eslint-disable-next-line no-restricted-syntax -- test double for next/link
-      href={href}
-      {...rest}
-      onClick={(event) => {
-        onClick?.(event)
-        event.preventDefault()
-      }}
-    />
-  ),
+  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & {
+    href: string
+    prefetch?: boolean | null
+  }) => {
+    void _prefetch
+    return (
+      <a
+        // eslint-disable-next-line no-restricted-syntax -- test double for next/link
+        href={href}
+        {...rest}
+        onClick={(event) => {
+          onClick?.(event)
+          event.preventDefault()
+        }}
+      />
+    )
+  },
 }))
 
 import { FilterBar, FilterField } from "@/components/kit/filter-bar"

@@ -29,7 +29,7 @@ test.describe("desktop", () => {
     // No default operator: the operator list opens itself.
     await page.getByRole("option", { name: "is greater than" }).click()
     // Then the value.
-    await page.getByLabel("Records", { exact: true }).fill("20000")
+    await page.getByRole("textbox", { name: "Records", exact: true }).fill("20000")
     await page.keyboard.press("Enter")
     await expect(page).toHaveURL(/filter=records%3Agt%3A20000/)
     await expect.poll(() => total(page)).toBeLessThan(all)

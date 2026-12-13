@@ -12,20 +12,27 @@ const navigate = vi.fn()
 vi.mock("next/link", () => ({
   default: ({
     href,
+    prefetch: _prefetch,
     onClick,
     ...rest
-  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => (
-    <a
-      // eslint-disable-next-line no-restricted-syntax -- the stand-in for next/link itself
-      href={href}
-      {...rest}
-      onClick={(event) => {
-        onClick?.(event)
-        event.preventDefault()
-        navigate(href)
-      }}
-    />
-  ),
+  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & {
+    href: string
+    prefetch?: boolean | null
+  }) => {
+    void _prefetch
+    return (
+      <a
+        // eslint-disable-next-line no-restricted-syntax -- the stand-in for next/link itself
+        href={href}
+        {...rest}
+        onClick={(event) => {
+          onClick?.(event)
+          event.preventDefault()
+          navigate(href)
+        }}
+      />
+    )
+  },
 }))
 
 import { DataTable, type Columns } from "@/components/kit/data-table"

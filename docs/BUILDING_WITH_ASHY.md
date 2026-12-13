@@ -13,11 +13,11 @@ This repository is a **self-contained GitHub template**. Start a new admin panel
    npm install
    ```
 2. **Set product identity (`lib/ashy-meta.ts` + `kit.config.ts`)**:
-   - Edit `lib/ashy-meta.ts` (server-safe metadata: `productName`, `description`, `defaultTheme`, `operatorHeader`, `stripTrailingSlash`, `numbers`, optional `brand: { tile, glyph }` for `/icon` & `/apple-icon`).
+   - Edit `lib/ashy-meta.ts` (server-safe metadata: `productName`, `description`, `defaultTheme`, `defaultGray`, `operatorHeader`, `stripTrailingSlash`, `numbers`, optional `brand: { tile, glyph }` for `/icon` & `/apple-icon`).
    - Edit `kit.config.ts` to pick your `icon` from `lucide-react` (or a custom SVG component matching `ProductIcon`).
    - Keep pure metadata in `lib/ashy-meta.ts` so server routes and `lib/utils.ts` (`cn`) never import React or `lucide-react`.
-3. **Choose default theme (`lib/ashy-meta.ts`, `app/themes.css`)**:
-   - Set `defaultTheme` to any of the 6 built-in accents (`ash`, `gold`, `blue`, `teal`, `violet`, `rose`), or add a custom accent in `app/themes.css` + `lib/themes.ts` (see [docs/THEMES.md](./THEMES.md)).
+3. **Choose default theme & neutral scale (`lib/ashy-meta.ts`, `app/themes.css`)**:
+   - Set `defaultTheme` to any of the 6 built-in accents (`ash`, `gold`, `blue`, `teal`, `violet`, `rose`) and `defaultGray` to any of the 6 neutral scales (`gray`, `slate`, `mauve`, `sage`, `olive`, `sand`), or add a custom accent in `app/themes.css` + `lib/themes.ts` (see [docs/THEMES.md](./THEMES.md)).
 4. **Configure runtime environment**:
    - `BACKEND_URL` — upstream API origin reachable from the Next.js container (e.g. `http://api:8000`).
    - `BACKEND_TOKEN` *(optional)* — server-only Bearer token attached by `/api/*` and `lib/server-api.ts`.
@@ -28,6 +28,7 @@ This repository is a **self-contained GitHub template**. Start a new admin panel
    - Define domain status badges once with `defineStatuses()` (see `app/demo/_lib/filters.ts`).
 6. **Build your routes under `app/(your-app)/`**:
    - Copy `app/demo/(ashy)/layout.tsx`, `app/demo/(ashy)/loading.tsx`, `app/demo/(ashy)/error.tsx`, and `app/demo/(ashy)/not-found.tsx` as your starting shell.
+   - Put section list pages in `(list)` route groups (`items/(list)/page.tsx` + `items/(list)/loading.tsx`) and overview in `(overview)/` so navigating to a detail/edit page never flashes the list or overview skeleton.
    - Once your real screens are wired up, clean out all template showcase/demo artifacts:
      - Delete `app/(docs)/`, `app/demo/` (includes isolated `app/demo/_lib/`), `app/mock-backend/`, `components/docs/`, `components/examples/`.
      - Delete demo/template-only tests (`tests/demo-store.test.ts`, `tests/demo-consistency.test.ts`, `tests/row-actions-rule.test.ts`, `tests/neutrality.test.ts`) and replace the template Playwright specs (`e2e/routes.ts` and `e2e/*.spec.ts`, which target `/demo/*` and docs routes) with E2E tests for your own routes.
@@ -49,7 +50,7 @@ This repository is a **self-contained GitHub template**. Start a new admin panel
 | **Trailing slashes on upstream APIs** | `ashyMeta.stripTrailingSlash` defaults to `false` (preserving Django/DRF URLs). Set it to `true` only if your FastAPI backend returns 307 redirects on trailing slashes. |
 | **SSR / hydration clock mismatches** | Never call `Date.now()` during render. Pass a server timestamp into `<AshyProvider now={...}>`; `useNow()` hydrates with that timestamp and then ticks live every minute on the client. |
 | **Strict CSP nonces** | `proxy.ts` emits a per-request `'strict-dynamic'` script nonce. Never add raw `<script>` tags or `dangerouslySetInnerHTML` scripts; `next-themes` and Base UI receive the nonce automatically in `app/layout.tsx`. |
-| **ESLint design rules** | `eslint.config.mjs` blocks raw `<a href>`, clickable `<div>`/`<span>`, underlined text (including inside `components/ui/**`), native `<select>`, native date/time/color/range pickers, and raw `type="search"` inputs. Use `LinkButton`, `RowLink`, `EntityChip`, `SelectField`, `DateField`, `NumberField`, `Slider`, and `SearchInput`. |
+| **ESLint design rules** | `eslint.config.mjs` blocks raw `<a href>`, clickable `<div>`/`<span>`, underlined text (including inside `components/ui/**`), `asChild`, native `<select>`, native date/time/color/range pickers, raw `type="search"`, `window.confirm`/`alert`/`prompt`, `.toLocaleString()` in screens, raw `<table>`, arbitrary pixel classes, sized `ScrollArea`, and `Sheet` imports in screens. Use `LinkButton`, `RowLink`, `EntityChip`, `SelectField`, `DateField`, `NumberField`, `Slider`, `SearchInput`, `ConfirmDialog`, `Dialog`, and `lib/format.ts`. |
 | **Contrast on destructive text** | Use `text-danger-fg` (not `text-destructive`) for text on light/card/tinted backgrounds so destructive labels pass WCAG AA 4.5:1. |
 | **Untrusted URLs from backend data** | Always sanitize data-driven `href`s through `safeHref()` (`lib/safe-href.ts`) — already built into `LinkButton`, `RowLink`, `EntityChip`, `Stat`, `RowMenu`, and `NotificationsBell`. |
 | **Non-destructive builds while dev server runs** | Run `NEXT_DIST_DIR=.next-check npx next build` so type/build checks never clobber a running `.next` dev server. |
@@ -83,11 +84,17 @@ Every kit pattern has both a **short, copyable snippet** (`components/examples/*
 |---|---|
 | Shell, nav badges, breadcrumbs, bell, ⌘K search | `app/demo/(ashy)/layout.tsx`, `app/demo/(ashy)/_components/demo-bell.tsx`, `app/demo/(ashy)/_components/item-search.tsx` |
 | Overview dashboard (KPIs, chart, breakdown, attention list) | `app/demo/(ashy)/_components/overview-screen.tsx` |
-| Filterable, sortable, bulk-action list page | `app/demo/(ashy)/_components/items-screen.tsx` |
-| Detail page (header, facts, activity, metadata aside, delete) | `app/demo/(ashy)/_components/item-detail-screen.tsx` |
-| Create / Edit form (leave guard, 422 field errors, FormBar) | `app/demo/(ashy)/_components/item-form-screen.tsx` |
+| Filterable, sortable, bulk-action server-paged list (`FilterBar`) | `app/demo/(ashy)/_components/items-screen.tsx` |
+| Structured query-rule server-paged list (`QueryFilters` + `OverflowList`) | `app/demo/(ashy)/_components/executions-screen.tsx` |
+| Detail page (header, facts, activity, metadata aside, delete) | `app/demo/(ashy)/_components/item-detail-screen.tsx`, `app/demo/(ashy)/_components/execution-detail-screen.tsx` |
+| Create / Edit form (leave guard, 422 field errors, FormBar) | `app/demo/(ashy)/_components/item-form-screen.tsx`, `app/demo/(ashy)/_components/group-form-screen.tsx` |
+| Client-paged table with `RowMenu` & modal `Dialog` editor | `app/demo/(ashy)/_components/rules-screen.tsx` |
+| Live telemetry stream + sticky `MainAside` payload inspector | `app/demo/(ashy)/_components/live-stream-screen.tsx` |
+| Hierarchical `TreeList` & inheritance detail + JSON preview dialog | `app/demo/(ashy)/_components/policies-screen.tsx`, `app/demo/(ashy)/_components/policy-detail-screen.tsx` |
+| Multi-layer reports hub, health strips & trend charts | `app/demo/(ashy)/_components/reports-hub-screen.tsx`, `app/demo/(ashy)/_components/report-group-screen.tsx`, `app/demo/(ashy)/_components/report-stream-screen.tsx` |
+| Tabbed schedule heatmap + upcoming list + dual-table system logs | `app/demo/(ashy)/_components/schedules-screen.tsx`, `app/demo/(ashy)/_components/system-screen.tsx` |
 | Settings screen (confirm dialog, switches, validation) | `app/demo/(ashy)/_components/settings-screen.tsx` |
-| Typed client & SSR fetch pattern | `app/demo/_lib/api.ts`, `lib/api.ts`, `lib/server-api.ts` |
+| Typed client & SSR fetch pattern | `app/demo/_lib/api.ts`, `app/demo/_lib/fleet-api.ts`, `lib/api.ts`, `lib/server-api.ts` |
 | Loading, error boundary & 404 | `app/demo/(ashy)/loading.tsx`, `app/demo/(ashy)/error.tsx`, `app/demo/(ashy)/not-found.tsx` |
 
 ---

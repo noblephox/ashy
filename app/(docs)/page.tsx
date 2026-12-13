@@ -96,7 +96,7 @@ export default function OverviewPage() {
           <>
             Create a repo from this template, set your product name and default
             theme, point <code>BACKEND_URL</code> at your API, and build your
-            first screen under <code>app/(panel)/</code>. Explore the built-in{" "}
+            first screen under <code>app/(app)/</code>. Explore the built-in{" "}
             <code>Themes</code> system or open the live Workspace demo to see
             every pattern wired together.
           </>

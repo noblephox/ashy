@@ -4,10 +4,10 @@ A generic, self-contained Next.js 16 + Tailwind CSS v4 + Base UI admin UI kit an
 
 ## Highlights
 
-- **12 distinct dynamic shadcn v4 OKLCH themes** (`neutral`, `taupe`, `amber`, `orange`, `rose`, `pink`, `violet`, `blue`, `sky`, `teal`, `emerald`, `olive`) with subtle shadcn-grade surface undertones and harmonized chart palettes, orthogonal to **Light / Dark / System** mode and persisted via zero-FOUC SSR cookie (`ashy_theme`) with strict CSP nonces.
+- **6 Radix neutral scales × 6 curated OKLCH accents**: neutral scales (`gray` default, `slate`, `mauve`, `sage`, `olive`, `sand`; cookie `ashy_gray`) and accents (`ash` default, `gold`, `blue`, `teal`, `violet`, `rose`; cookie `ashy_theme`), orthogonal to **Light / Dark / System** mode and persisted with zero FOUC under strict CSP nonces.
 - **Hardened server & API boundary**: per-request CSP nonces (`proxy.ts`), fail-closed `PROXY_SECRET` trust (`lib/proxy-trust.ts`), streaming 10 MiB body cap, same-origin `/api/*` proxy, multi-backend error parser, and standalone `nobody` Docker template.
-- **Curated, accessible kit**: `AppShell`, `ListTable`, `DataTable`, `FilterBar`, `BulkBar`, `FormBar`, `ConfirmDialog`, `CommandPalette` (`⌘K`), `ThemeSwitcher`, `NotificationsBell`, `TimeSeries`, `CodeEditor`, and WCAG AA semantic status tones.
-- **Live showcase & Operations Fleet demo**: interactive docs at `/`, live light/dark theme matrix at `/foundations/themes`, and a full multi-table, multi-layer demo at `/demo`.
+- **Curated, accessible kit & widgets**: `AppShell`, `ListTable`, `DataTable`, `FilterBar`, `QueryFilters`, `BulkBar`, `FormGrid`/`FormBar`, `ActionButton`/`LoadingGate`, `ConfirmDialog`, `CommandPalette` (`⌘K`), `ThemeSwitcher`, `NotificationsBell`, `TimeSeries`, `CodeEditor`, dashboard widgets (`components/widgets/*`: `KpiCard`, `ChartCard`, `SeriesChart`, `DonutChart`, `GaugeChart`, `TreeList`), and WCAG AA semantic status tones.
+- **Live showcase & Operations Fleet demo**: interactive docs at `/`, live light/dark theme matrix at `/foundations/themes`, widget gallery at `/widgets`, and a full multi-table, multi-layer demo at `/demo`.
 - **Upstream versioning & improvement workflow**: `ashy.manifest.json` + `scripts/ashy.mjs` + `IMPROVE.md` track SemVer GitHub Releases and verify downstream kit integrity.
 
 ## Guidelines

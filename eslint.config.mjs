@@ -43,6 +43,11 @@ const SHARED_STYLE_AND_CONTROL_RULES = [
     message:
       "No raw range input: use Slider from components/ui/slider (docs/DESIGN_GUIDELINES.md §5).",
   },
+  {
+    selector: "JSXAttribute[name.name='asChild']",
+    message:
+      "Base UI has no asChild prop: compose with render={<Link ... />} (plus nativeButton={false} on Button) (docs/BUILDING_WITH_ASHY.md §2).",
+  },
 ]
 
 const LINK_AND_CLICK_RULES = [
@@ -94,6 +99,18 @@ const SCREEN_RULES = [
     message:
       "No raw <table> in screens: use ListTable or DataTable from components/kit (docs/DESIGN_GUIDELINES.md §6).",
   },
+  {
+    selector:
+      ":matches(CallExpression[callee.object.name='window'][callee.property.name=/^(confirm|alert|prompt)$/], CallExpression[callee.name=/^(confirm|alert|prompt)$/])",
+    message:
+      "Use ConfirmDialog or toast instead of browser confirm/alert/prompt dialogs (docs/DESIGN_GUIDELINES.md §7).",
+  },
+  {
+    selector:
+      "CallExpression[callee.property.name=/^toLocale(Date|Time)?String$/]",
+    message:
+      "Never call .toLocaleString() in screens (causes SSR/client hydration mismatches): use Time or lib/format.ts (docs/DESIGN_GUIDELINES.md §1).",
+  },
 ]
 
 const SCREEN_IMPORT_RULES = {
@@ -107,6 +124,11 @@ const SCREEN_IMPORT_RULES = {
       group: ["@/components/ui/table"],
       message:
         "Screens use ListTable or DataTable from components/kit, not the bare table primitive (docs/DESIGN_GUIDELINES.md §6).",
+    },
+    {
+      group: ["@/components/ui/sheet"],
+      message:
+        "Screens use Dialog (components/ui/dialog) for previews and quick edits, never side sheets (Sheet is for the phone sidebar only; docs/DESIGN_GUIDELINES.md §2).",
     },
   ],
 }

@@ -14,11 +14,16 @@ vi.mock("next/navigation", () => ({
 vi.mock("next/link", () => ({
   default: ({
     href,
+    prefetch: _prefetch,
     ...rest
-  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => (
+  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & {
+    href: string
+    prefetch?: boolean | null
+  }) => {
+    void _prefetch
     // eslint-disable-next-line no-restricted-syntax -- the stand-in for next/link itself
-    <a href={href} {...rest} />
-  ),
+    return <a href={href} {...rest} />
+  },
 }))
 
 import { DataTable, type Columns } from "@/components/kit/data-table"
