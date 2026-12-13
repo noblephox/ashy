@@ -22,7 +22,6 @@ import { CopyButton } from "@/components/kit/copy-button"
 import { type Columns, DataTable } from "@/components/kit/data-table"
 import { Definition, DefinitionList } from "@/components/kit/definition"
 import { FilterBar, Filtered, FilterField } from "@/components/kit/filter-bar"
-import { Freshness } from "@/components/kit/freshness"
 import { MainAside } from "@/components/kit/layout"
 import { MultiSelect } from "@/components/kit/multi-select"
 import { NameLine } from "@/components/kit/name-line"
@@ -120,13 +119,10 @@ function LiveFigure({
 
 export function LiveStreamScreen({
   initial,
-  initialAt,
 }: {
   initial: { items: LiveTelemetryRow[]; total: number }
-  initialAt: number
 }) {
   const [rows, setRows] = useState<LiveTelemetryRow[]>(initial.items)
-  const [updatedAt, setUpdatedAt] = useState<number>(initialAt)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // Filters live in the URL, so reload, Back and a shared link keep them.
@@ -152,7 +148,6 @@ export function LiveStreamScreen({
       const next = await fleetApi.telemetry()
       if (seq === requestSeq.current) {
         setRows(next.items)
-        setUpdatedAt(Date.now())
         setError(null)
       }
     } catch (err) {
@@ -421,14 +416,6 @@ export function LiveStreamScreen({
     <div className="grid gap-6">
       <PageHeader
         title="Live stream"
-        freshness={
-          <Freshness
-            updatedAt={updatedAt}
-            loading={loading}
-            error={error}
-            onRefresh={() => void refresh()}
-          />
-        }
         actions={
           <Button
             type="button"

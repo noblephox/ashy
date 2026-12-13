@@ -4,12 +4,14 @@ import {
   SkeletonCard,
   SkeletonFilters,
 } from "@/components/kit/states"
+import { Skeleton } from "@/components/ui/skeleton"
 
 /** The heatmap, the tab the page opens on. */
 export default function DemoSchedulesLoading() {
   return (
-    <PageSkeleton actions views>
+    <PageSkeleton actions>
       <div className="grid gap-2 *:min-w-0">
+        <Skeleton className="h-8 w-60 pointer-coarse:h-10" />
         <SkeletonFilters />
         <div className="grid gap-2">
           <LoadingFigures

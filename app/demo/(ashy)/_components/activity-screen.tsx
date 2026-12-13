@@ -6,7 +6,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react"
 import { ActivityIcon, BoxesIcon, SignalIcon, UserIcon } from "lucide-react"
 
@@ -33,7 +32,6 @@ import {
   FilterField,
   FilterToggle,
 } from "@/components/kit/filter-bar"
-import { Freshness } from "@/components/kit/freshness"
 import { KeyValueGrid } from "@/components/kit/key-value-grid"
 import { ListTable, type ListColumn } from "@/components/kit/list-table"
 import { MultiSelect } from "@/components/kit/multi-select"
@@ -173,24 +171,6 @@ export function ActivityScreen({
     minVisibleMs: 300,
   })
   const [error, setError] = useState<string | null>(null)
-  // Freshness counts on the real clock, from when this screen mounted with
-  // its server-fetched data (the demo data's own clock, DEMO_NOW, is fixed:
-  // counting from it would always read as stale).
-  const [mountStore] = useState(() => {
-    let at: number | null = null
-    return {
-      subscribe: () => () => {},
-      getSnapshot: () => (at ??= Date.now()),
-      getServerSnapshot: () => null as number | null,
-    }
-  })
-  const mountedAt = useSyncExternalStore(
-    mountStore.subscribe,
-    mountStore.getSnapshot,
-    mountStore.getServerSnapshot
-  )
-  const [refreshedAt, setRefreshedAt] = useState<number | null>(null)
-  const updatedAt = refreshedAt ?? mountedAt ?? 0
   const [inspected, setInspected] = useState<AuditEntry | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
 
@@ -226,7 +206,6 @@ export function ActivityScreen({
         if (!signal?.aborted) {
           loadedKey.current = queryKey
           setData(res)
-          setRefreshedAt(Date.now())
           setError(null)
         }
       } catch (err) {
@@ -352,14 +331,6 @@ export function ActivityScreen({
     <div className="grid gap-6">
       <PageHeader
         title="Activity"
-        freshness={
-          <Freshness
-            updatedAt={updatedAt}
-            loading={loading}
-            error={error}
-            onRefresh={() => void load()}
-          />
-        }
       />
 
       {error ? (

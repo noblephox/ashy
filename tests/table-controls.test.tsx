@@ -865,7 +865,7 @@ describe("FilterBar pills", () => {
 })
 
 describe("PageHeader", () => {
-  it("keeps the freshness line on the title's row, not under the actions", () => {
+  it("puts the freshness line under the title, not on its row or under the actions", () => {
     const { container } = render(
       <PageHeader
         title="Activity"
@@ -877,7 +877,8 @@ describe("PageHeader", () => {
       '[data-slot="page-status"]'
     )!
     const heading = screen.getByRole("heading", { name: "Activity" })
-    expect(status.parentElement).toBe(heading.parentElement)
+    expect(status.parentElement).not.toBe(heading.parentElement)
+    expect(status.className).toContain("row-start-2")
     expect(
       container.querySelector('[data-slot="page-actions"]')
     ).not.toContainElement(status)

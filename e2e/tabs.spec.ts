@@ -1,29 +1,24 @@
 import { expect, test } from "@playwright/test"
 
-// Tabs that switch the whole page stand on its title line, which they never
-// make taller; the filters come next, 8px over every view.
+// Tabs never stand in the header: the strip opens the content, the filters
+// come next 8px under it, and every view 8px under them.
 for (const tab of ["heatmap", "upcoming", "list"]) {
-  test(`page tabs stand beside the title: ${tab}`, async ({
+  test(`page tabs stand over what they switch: ${tab}`, async ({
     page,
     isMobile,
   }) => {
     await page.goto(`/demo/schedules?tab=${tab}`, { waitUntil: "networkidle" })
     const box = async (selector: string) =>
       (await page.locator(selector).first().boundingBox())!
-    const title = await box("[data-slot=page] h1")
-    const tabs = await box("[data-slot=page-views] [data-slot=tabs-list]")
+    await expect(
+      page.locator("[data-slot=page] header [data-slot=tabs-list]")
+    ).toHaveCount(0)
+    const tabs = await box("[data-slot=tabs-list]")
     const header = await box("[data-slot=page] header")
     const filters = await box("[data-slot=filter-bar]")
     const panel = await box("[data-slot=tabs-content]")
-    if (isMobile) {
-      expect(tabs.x).toBe(title.x)
-      expect(tabs.y - (title.y + title.height)).toBe(8)
-    } else {
-      expect(header.height).toBe(32)
-      expect(tabs.y).toBe(title.y)
-      expect(tabs.x - (title.x + title.width)).toBeCloseTo(16, 0)
-    }
-    expect(filters.y - (header.y + header.height)).toBe(isMobile ? 16 : 24)
+    expect(tabs.y - (header.y + header.height)).toBe(isMobile ? 16 : 24)
+    expect(filters.y - (tabs.y + tabs.height)).toBe(8)
     expect(panel.y - (filters.y + filters.height)).toBe(8)
   })
 }
@@ -56,10 +51,10 @@ test("the selected tab looks the same before and after hydration, and unlike a h
 }) => {
   const look = (selector: string) => {
     const style = getComputedStyle(document.querySelector(selector)!)
-    return `${style.backgroundColor} ${style.boxShadow}`
+    return style.backgroundColor
   }
   await page.goto("/demo/schedules", { waitUntil: "networkidle" })
-  const pill = await page.evaluate(look, "[data-slot=tabs-indicator]")
+  const pill = await page.evaluate(look, "[data-slot=tabs-trigger][data-active]")
 
   const still = await browser.newContext({
     javaScriptEnabled: false,

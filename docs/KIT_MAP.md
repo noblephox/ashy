@@ -181,7 +181,7 @@ Related: `components/ui/sidebar.tsx`, `components/theme-provider.tsx`, `lib/them
 | `prefers-reduced-motion: reduce` collapses transitions and sets `transition-delay: 0s`, excluding `[data-slot="spinner"]` and autofill while preserving `animate-skeleton-in`'s 150ms delay | `tests/kit-components.test.tsx` |
 | No serious accessibility violation on any route | `e2e/a11y.spec.ts` (every route) |
 | The theme is right on first paint | `e2e/themes.spec.ts` |
-| Every accent clears button ink 4.5:1, ring 3:1 and chart ink 4.5:1 on every neutral scale in light and dark | `tests/theme-colours.test.ts` |
+| Every accent clears button ink 4.5:1, ring 3:1, chart ink 4.5:1 and the first chart grey 3:1 on every neutral scale in light and dark | `tests/theme-colours.test.ts` |
 | Neutral scales are at most faintly tinted, cards sit a step from the canvas and hover a step from cards, and `gray` is the default | `tests/theme-colours.test.ts`, `tests/themes.test.tsx` |
 | A nested `data-theme` element draws its own accent, not the page's | Unguarded (seen in `/foundations/themes`) |
 

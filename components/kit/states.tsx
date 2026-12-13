@@ -269,7 +269,7 @@ export function NoMatches({ what = "rows" }: { what?: string }) {
   return (
     <div
       data-slot="no-matches"
-      className="flex h-28 items-center justify-center p-4 text-center text-sm text-muted-foreground surface in-[td,.surface,[data-slot=card]]:contents"
+      className="flex h-28 items-center justify-center surface p-4 text-center text-sm text-muted-foreground in-[td,.surface,[data-slot=card]]:contents"
     >
       <span>No {what} match these filters.</span>
     </div>
@@ -325,7 +325,7 @@ export function SkeletonCard({
   className?: string
 }) {
   return (
-    <div className={cn("flex min-w-0 flex-col gap-4 p-4 surface", className)}>
+    <div className={cn("flex min-w-0 flex-col gap-4 surface p-4", className)}>
       {children ?? (
         <>
           <Skeleton className="h-5 w-2/5 shrink-0" />
@@ -408,15 +408,16 @@ export function SkeletonTable({
   /** The table's phone list shape (`mobileRow`, `sortOptions`); default: the one built from its columns. */
   phoneList?: SkeletonPhoneList
 }) {
-  const filterPills =
-    typeof filters === "number" ? filters : filters ? 2 : null
+  const filterPills = typeof filters === "number" ? filters : filters ? 2 : null
   const phoneLines = Math.max(1, phoneList?.lines ?? 2)
   const phoneSort = phoneList ? (phoneList.sort ?? true) : false
   return (
     <div className="grid gap-2">
       {filterPills !== null || phoneSort ? (
         <div className={cn("grid gap-2", filterPills === null && "sm:hidden")}>
-          {filterPills !== null ? <SkeletonFilters pills={filterPills} /> : null}
+          {filterPills !== null ? (
+            <SkeletonFilters pills={filterPills} />
+          ) : null}
           {phoneSort ? (
             <div
               data-slot="skeleton-phone-sort"
@@ -449,10 +450,7 @@ export function SkeletonTable({
             {Array.from({ length: phoneLines }, (_, line) => (
               <div
                 key={line}
-                className={cn(
-                  "flex items-center",
-                  line === 0 ? "h-5" : "h-4"
-                )}
+                className={cn("flex items-center", line === 0 ? "h-5" : "h-4")}
               >
                 <Skeleton
                   className={cn(line === 0 ? "h-3.5 w-1/2" : "h-3 w-4/5")}
@@ -463,7 +461,7 @@ export function SkeletonTable({
         ))}
       </div>
       {pager ? (
-        <div className="min-w-0 @container/foot">
+        <div className="@container/foot min-w-0">
           <div
             data-slot="table-foot"
             className="flex min-h-8 min-w-0 flex-wrap items-center justify-between gap-2 @[520px]/foot:grid @[520px]/foot:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @[520px]/foot:items-center"
@@ -503,7 +501,7 @@ export function PageSkeleton({
   back,
   meta = false,
   actions = false,
-  views = false,
+  freshness = false,
   filters,
   stats = false,
   rows = 6,
@@ -521,8 +519,8 @@ export function PageSkeleton({
   meta?: boolean
   /** Action button(s) at the title row's right; 2+ wrap below the title on narrow pages like `PageHeader`. */
   actions?: boolean | number
-  /** Tabs beside the title (`PageHeader views`). */
-  views?: boolean
+  /** The live "updated …" line under the title (`PageHeader freshness`). */
+  freshness?: boolean
   /** A filter row (default: on for a `list` without `children`). Pass a number for the pill count. */
   filters?: boolean | number
   /** A strip of four figures. */
@@ -576,44 +574,37 @@ export function PageSkeleton({
           >
             <div
               className={cn(
-                "col-start-1 row-start-1 flex min-h-8 min-w-0 flex-wrap items-center gap-x-3",
-                views ? "gap-y-2" : "gap-y-1",
-                views &&
-                  actionCount > 0 &&
-                  "max-sm:col-span-full max-sm:grid max-sm:grid-cols-subgrid"
+                "col-start-1 row-start-1 flex min-h-8 min-w-0 flex-wrap items-center gap-x-3 gap-y-1"
               )}
             >
-              {views ? (
-                <>
-                  <Skeleton className="h-8 w-28" />
-                  <div className="max-sm:col-span-full max-sm:basis-full sm:pointer-coarse:-my-1">
-                    <Skeleton className="h-8 w-48 pointer-coarse:h-10" />
-                  </div>
-                </>
-              ) : (
-                <>
-                  <Skeleton
-                    className={cn(
-                      "h-8 max-w-full min-w-0",
-                      meta ? "w-56" : "w-full max-w-56"
-                    )}
-                  />
-                  {meta ? (
-                    <Skeleton
-                      data-slot="skeleton-header-meta"
-                      className="h-5 w-32 rounded-full"
-                    />
-                  ) : null}
-                </>
-              )}
+              <Skeleton
+                className={cn(
+                  "h-8 max-w-full min-w-0",
+                  meta ? "w-56" : "w-full max-w-56"
+                )}
+              />
+              {meta ? (
+                <Skeleton
+                  data-slot="skeleton-header-meta"
+                  className="h-5 w-32 rounded-full"
+                />
+              ) : null}
             </div>
+            {freshness ? (
+              <div
+                data-slot="skeleton-header-freshness"
+                className="col-span-full row-start-2 -mt-0.5 flex min-h-6 items-center"
+              >
+                <Skeleton className="h-4 w-36" />
+              </div>
+            ) : null}
             {actionCount > 0 ? (
               <div
                 data-slot="skeleton-header-actions"
                 className={cn(
                   "col-start-2 row-start-1 flex min-h-8 max-w-full flex-wrap items-center justify-end gap-2 self-start",
                   actionCount >= 2 &&
-                    "@max-[56rem]/page:col-span-2 @max-[56rem]/page:col-start-1 @max-[56rem]/page:row-start-3 @max-[56rem]/page:mt-2 @max-[56rem]/page:justify-start"
+                    "@max-[56rem]/page:col-span-2 @max-[56rem]/page:col-start-1 @max-[56rem]/page:row-start-4 @max-[56rem]/page:mt-2 @max-[56rem]/page:justify-start"
                 )}
               >
                 {Array.from({ length: actionCount }, (_, index) => (
@@ -660,7 +651,7 @@ export function PageSkeleton({
       ) : (
         <FormGrid
           left={
-            <div className="grid gap-3 p-4 surface">
+            <div className="grid gap-3 surface p-4">
               {Array.from({ length: Math.ceil(rows / 2) }, (_, index) => (
                 <div key={index} className="grid gap-1.5">
                   <Skeleton className="h-4 w-32" />
@@ -670,7 +661,7 @@ export function PageSkeleton({
             </div>
           }
           right={
-            <div className="grid gap-3 p-4 surface">
+            <div className="grid gap-3 surface p-4">
               {Array.from(
                 { length: Math.max(1, Math.floor(rows / 2)) },
                 (_, index) => (

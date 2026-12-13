@@ -89,11 +89,11 @@ describe("widgets", () => {
     expect(chartColor(5)).toBe("var(--chart-value)")
   })
 
-  it("a chart uses one semantic status palette matching StatusBadge", () => {
-    expect(CHART_TONE.ok).toBe("var(--ok)")
-    expect(CHART_TONE.info).toBe("var(--info)")
-    expect(CHART_TONE.warn).toBe("var(--warn)")
-    expect(CHART_TONE.danger).toBe("var(--destructive)")
+  it("a chart uses one soft status palette in the StatusBadge hues", () => {
+    expect(CHART_TONE.ok).toBe("var(--chart-ok)")
+    expect(CHART_TONE.info).toBe("var(--chart-info)")
+    expect(CHART_TONE.warn).toBe("var(--chart-warn)")
+    expect(CHART_TONE.danger).toBe("var(--chart-danger)")
   })
 
   it("every chart widget hides the picture and says it in words", () => {

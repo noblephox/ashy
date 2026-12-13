@@ -20,7 +20,6 @@ import { useTheme } from "next-themes"
 import { useColorTheme } from "@/components/theme-provider"
 import { trailLabel, useTrailEntries } from "@/components/kit/nav-trail"
 import type { NavGroup } from "@/components/kit/shell-nav"
-import { Kbd } from "@/components/ui/kbd"
 import { Spinner } from "@/components/ui/spinner"
 import {
   Command,
@@ -46,6 +45,7 @@ import {
   type PaletteSearchItem,
 } from "@/lib/commands"
 import { safeHref } from "@/lib/safe-href"
+import { cn } from "@/lib/utils"
 import { useGuardedPush } from "@/components/kit/leave-guard"
 import { usePendingPhase } from "@/hooks/use-pending-phase"
 
@@ -466,7 +466,10 @@ export default function CommandPaletteBody({
                     {item.detail ? (
                       <span
                         data-slot="command-shortcut"
-                        className={`ml-auto max-w-[50%] min-w-0 shrink truncate text-right text-xs text-muted-foreground group-data-selected/command-item:text-foreground${item.secondary ? " max-sm:hidden" : ""}`}
+                        className={cn(
+                          "ml-auto max-w-[50%] min-w-0 shrink truncate text-right text-xs text-muted-foreground group-data-selected/command-item:text-foreground",
+                          item.secondary && "max-sm:hidden"
+                        )}
                       >
                         {item.detail}
                       </span>
@@ -661,26 +664,6 @@ export default function CommandPaletteBody({
           .toSorted((a, b) => b.rank - a.rank)
           .map((entry) => entry.node)}
       </CommandList>
-      <div
-        aria-hidden="true"
-        className="hidden items-center justify-between border-t bg-overlay-band px-3 py-1.5 text-xs text-muted-foreground sm:flex pointer-coarse:hidden"
-      >
-        <div className="flex items-center gap-3">
-          <span className="inline-flex items-center gap-1">
-            <Kbd className="bg-card dark:bg-foreground/[0.09]">↑</Kbd>
-            <Kbd className="bg-card dark:bg-foreground/[0.09]">↓</Kbd>
-            Navigate
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <Kbd className="bg-card dark:bg-foreground/[0.09]">↵</Kbd>
-            Open
-          </span>
-        </div>
-        <span className="inline-flex items-center gap-1">
-          <Kbd className="bg-card dark:bg-foreground/[0.09]">Esc</Kbd>
-          Close
-        </span>
-      </div>
     </Command>
   )
 }

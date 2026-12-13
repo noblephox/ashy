@@ -30,7 +30,7 @@ import { LiveWidgetsExample } from "@/components/examples/live-widgets"
 import { TONE_DOT } from "@/components/kit/status-badge"
 import { valueAxisWidth } from "@/components/kit/time-series"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { CHART_TONE } from "@/components/widgets/chart-card"
+import { CHART_TONE, CHART_TONE_BG } from "@/components/widgets/chart-card"
 import { compact, NBSP } from "@/lib/format"
 import { textWidth } from "@/lib/text-width"
 
@@ -66,18 +66,18 @@ describe("r2 P7 fixes (charts and widgets)", () => {
     vi.restoreAllMocks()
   })
 
-  it("P7-1: CHART_TONE and levelColor map every status tone to its semantic token matching TONE_DOT", () => {
+  it("P7-1: CHART_TONE and levelColor map every status tone to its softer chart token in the TONE_DOT hues", () => {
     expect(CHART_TONE).toEqual({
-      ok: "var(--ok)",
-      warn: "var(--warn)",
-      danger: "var(--destructive)",
-      info: "var(--info)",
+      ok: "var(--chart-ok)",
+      warn: "var(--chart-warn)",
+      danger: "var(--chart-danger)",
+      info: "var(--chart-info)",
     })
-    expect(levelColor("ok")).toBe("var(--ok)")
-    expect(levelColor("info")).toBe("var(--info)")
-    expect(levelColor("warn")).toBe("var(--warn)")
-    expect(levelColor("critical")).toBe("var(--destructive)")
-    expect(levelColor("danger")).toBe("var(--destructive)")
+    expect(levelColor("ok")).toBe("var(--chart-ok)")
+    expect(levelColor("info")).toBe("var(--chart-info)")
+    expect(levelColor("warn")).toBe("var(--chart-warn)")
+    expect(levelColor("critical")).toBe("var(--chart-danger)")
+    expect(levelColor("danger")).toBe("var(--chart-danger)")
     expect(TONE_DOT).toMatchObject({
       ok: "bg-ok",
       warn: "bg-warn",
@@ -86,7 +86,7 @@ describe("r2 P7 fixes (charts and widgets)", () => {
     })
   })
 
-  it("P7-2: DayStrip uses TONE_DOT (ok -> bg-ok, warn -> bg-warn, danger -> bg-destructive) with no per-screen status maps", () => {
+  it("P7-2: DayStrip uses the chart tones (CHART_TONE_BG), not the status dots, with no per-screen status maps", () => {
     const { container } = render(
       <TooltipProvider>
         <DayStrip
@@ -103,17 +103,18 @@ describe("r2 P7 fixes (charts and widgets)", () => {
     const warnBtn = container.querySelector('button[data-day="2026-12-04"]')!
     const dangerBtn = container.querySelector('button[data-day="2026-12-05"]')!
 
-    expect(okBtn.className).toContain(TONE_DOT.ok)
+    expect(okBtn.className).toContain(CHART_TONE_BG.ok)
     expect(okBtn.className).not.toContain("bg-muted-foreground")
-    expect(warnBtn.className).toContain(TONE_DOT.warn)
-    expect(dangerBtn.className).toContain(TONE_DOT.danger)
+    expect(warnBtn.className).toContain(CHART_TONE_BG.warn)
+    expect(dangerBtn.className).toContain(CHART_TONE_BG.danger)
+    expect(okBtn.className).not.toContain(TONE_DOT.ok)
 
     // Guard single source of truth across demo screens and LiveDot.
     const reportGroupSrc = readFileSync(
       join(ROOT, "app/demo/(ashy)/_components/report-group-screen.tsx"),
       "utf8"
     )
-    expect(reportGroupSrc).toContain("TONE_DOT.ok")
+    expect(reportGroupSrc).toContain("CHART_TONE_BG.ok")
     expect(reportGroupSrc).not.toContain("bg-muted-foreground/70")
 
     const itemDetailSrc = readFileSync(

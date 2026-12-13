@@ -7,7 +7,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react"
 import {
   ActivityIcon,
@@ -43,7 +42,6 @@ import {
   levelOptions,
 } from "@/app/demo/_lib/levels"
 import { FilterBar, FilterField } from "@/components/kit/filter-bar"
-import { Freshness } from "@/components/kit/freshness"
 import { ListTable, type ListColumn } from "@/components/kit/list-table"
 import { MultiSelect } from "@/components/kit/multi-select"
 import { NameLine } from "@/components/kit/name-line"
@@ -204,21 +202,6 @@ export function SystemScreen({
     minVisibleMs: 300,
   })
   const [eventsError, setEventsError] = useState<string | null>(null)
-  const [mountStore] = useState(() => {
-    let at: number | null = null
-    return {
-      subscribe: () => () => {},
-      getSnapshot: () => (at ??= Date.now()),
-      getServerSnapshot: () => null as number | null,
-    }
-  })
-  const mountedAt = useSyncExternalStore(
-    mountStore.subscribe,
-    mountStore.getSnapshot,
-    mountStore.getServerSnapshot
-  )
-  const [refreshedAt, setRefreshedAt] = useState<number | null>(null)
-  const updatedAt = refreshedAt ?? mountedAt ?? 0
 
   const evPage = parsePageParam(evParams.page)
   const evPageSize = evOverrideSize ?? evPrefSize
@@ -242,7 +225,6 @@ export function SystemScreen({
       if (eventsReqId.current === reqId) {
         eventsLoadedKey.current = eventsQueryKey
         setEventsData(res)
-        setRefreshedAt(Date.now())
         setEventsError(null)
       }
     } catch (err) {
@@ -321,7 +303,6 @@ export function SystemScreen({
       if (auditReqId.current === reqId) {
         auditLoadedKey.current = auditQueryKey
         setAuditData(res)
-        setRefreshedAt(Date.now())
         setAuditError(null)
       }
     } catch (err) {
@@ -662,17 +643,6 @@ export function SystemScreen({
     <div className="grid gap-6">
       <PageHeader
         title="System"
-        freshness={
-          <Freshness
-            updatedAt={updatedAt}
-            loading={log === "events" ? eventsLoading : auditLoading}
-            error={log === "events" ? eventsError : auditError}
-            onRefresh={() => {
-              if (log === "events") void loadEvents()
-              else void loadAudit()
-            }}
-          />
-        }
       />
 
       <CardStack>

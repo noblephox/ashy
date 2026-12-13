@@ -197,7 +197,7 @@ function PillRadios<T extends string>({
       role="radiogroup"
       aria-label={label}
       onKeyDown={roving.onKeyDown}
-      className="relative isolate grid h-8 w-full grid-cols-3 items-center gap-0.5 rounded-lg bg-segment-track p-[3px] text-muted-foreground"
+      className="relative isolate grid h-8 w-full grid-cols-3 items-center gap-0.5 rounded-lg bg-segment-track p-0.5 text-muted-foreground"
     >
       {pill ? (
         <span
@@ -229,7 +229,7 @@ function PillRadios<T extends string>({
             tabIndex={index === roving.tabStop ? 0 : -1}
             onClick={() => onChange(id)}
             className={cn(
-              "touch-hit relative z-10 inline-flex h-6.5 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2 text-xs font-medium whitespace-nowrap transition-colors duration-100 select-none disabled:cursor-not-allowed aria-disabled:cursor-not-allowed",
+              "touch-hit relative z-10 inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2 text-xs font-medium whitespace-nowrap transition-colors duration-100 select-none disabled:cursor-not-allowed aria-disabled:cursor-not-allowed",
               FOCUS,
               selected
                 ? pill
@@ -364,7 +364,7 @@ export function ThemeSwitcher({ className }: { className?: string }) {
             role="radiogroup"
             aria-label="Neutral"
             onKeyDown={grayRoving.onKeyDown}
-            className="grid grid-cols-6 gap-1.5"
+            className="grid grid-cols-6 place-items-center gap-1.5"
           >
             {grays.map((gray, index) => {
               const selected = gray.id === colorGray
@@ -390,14 +390,14 @@ export function ThemeSwitcher({ className }: { className?: string }) {
                     color: "oklch(0.99 0 0)",
                   }}
                   className={cn(
-                    "touch-hit relative inline-flex size-8 cursor-pointer items-center justify-center rounded-full ring-1 ring-foreground/15 transition-transform duration-100 hover:scale-105",
+                    "touch-hit relative inline-flex size-6.5 cursor-pointer items-center justify-center rounded-full ring-1 ring-foreground/15 transition-transform duration-100 hover:scale-105",
                     SWATCH_FOCUS,
                     selected &&
                       "ring-2 ring-foreground ring-offset-2 ring-offset-popover"
                   )}
                 >
                   {selected ? (
-                    <CheckIcon className="size-3.5" aria-hidden="true" />
+                    <CheckIcon className="size-3" aria-hidden="true" />
                   ) : null}
                 </button>
               )
@@ -418,7 +418,7 @@ export function ThemeSwitcher({ className }: { className?: string }) {
             role="radiogroup"
             aria-label="Color theme"
             onKeyDown={accentRoving.onKeyDown}
-            className="grid grid-cols-6 gap-1.5"
+            className="grid grid-cols-6 place-items-center gap-1.5"
           >
             {themes.map((preset, index) => {
               const selected = preset.id === colorTheme
@@ -442,14 +442,14 @@ export function ThemeSwitcher({ className }: { className?: string }) {
                   onClick={() => setColorTheme(preset.id)}
                   style={{ backgroundColor: swatch, color: ink }}
                   className={cn(
-                    "touch-hit relative inline-flex size-8 cursor-pointer items-center justify-center rounded-full ring-1 ring-foreground/15 transition-transform duration-100 hover:scale-105",
+                    "touch-hit relative inline-flex size-6.5 cursor-pointer items-center justify-center rounded-full ring-1 ring-foreground/15 transition-transform duration-100 hover:scale-105",
                     SWATCH_FOCUS,
                     selected &&
                       "ring-2 ring-foreground ring-offset-2 ring-offset-popover"
                   )}
                 >
                   {selected ? (
-                    <CheckIcon className="size-3.5" aria-hidden="true" />
+                    <CheckIcon className="size-3" aria-hidden="true" />
                   ) : null}
                 </button>
               )

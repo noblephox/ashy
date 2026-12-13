@@ -7,7 +7,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react"
 import { useRouter } from "next/navigation"
 import { CheckCircle2Icon, PlusIcon } from "lucide-react"
@@ -30,7 +29,6 @@ import {
   type DateRangeValue,
 } from "@/components/kit/date-range-field"
 import { FilterField } from "@/components/kit/filter-bar"
-import { Freshness } from "@/components/kit/freshness"
 import { LinkButton } from "@/components/kit/link-button"
 import { Meter, MeterStack } from "@/components/kit/meter"
 import { PageHeader, Section } from "@/components/kit/page-header"
@@ -81,24 +79,6 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
     delayMs: 150,
     minVisibleMs: 300,
   })
-  // Freshness counts on the real clock, from when this screen mounted with
-  // its server-fetched data (the demo data's own clock, DEMO_NOW, is fixed:
-  // counting from it would always read as stale).
-  const [mountStore] = useState(() => {
-    let at: number | null = null
-    return {
-      subscribe: () => () => {},
-      getSnapshot: () => (at ??= Date.now()),
-      getServerSnapshot: () => null as number | null,
-    }
-  })
-  const mountedAt = useSyncExternalStore(
-    mountStore.subscribe,
-    mountStore.getSnapshot,
-    mountStore.getServerSnapshot
-  )
-  const [refreshedAt, setRefreshedAt] = useState<number | null>(null)
-  const updatedAt = refreshedAt ?? mountedAt ?? 0
   const [error, setError] = useState<string | null>(null)
   const todayDay = (data.now || DEMO_NOW).slice(0, 10)
   const [rangeParams, setRangeParams] = useSearchState(OVERVIEW_RANGE_DEFAULTS)
@@ -127,7 +107,6 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
       const next = await demoApi.overview(controller.signal)
       if (!controller.signal.aborted) {
         setData(next)
-        setRefreshedAt(Date.now())
         setError(null)
         if (next.totals.attention !== attentionRef.current) {
           attentionRef.current = next.totals.attention
@@ -193,14 +172,6 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
     <div className="grid gap-6">
       <PageHeader
         title="Overview"
-        freshness={
-          <Freshness
-            updatedAt={updatedAt}
-            loading={loading}
-            error={error}
-            onRefresh={() => void refresh()}
-          />
-        }
         actions={
           <LinkButton href="/demo/items/new" variant="default">
             <PlusIcon aria-hidden />

@@ -297,7 +297,7 @@ describe("r2/M2 regression guards", () => {
     )
     expect(actions).not.toBeNull()
     expect(actions!.children).toHaveLength(3)
-    expect(actions!.className).toContain("@max-[56rem]/page:row-start-3")
+    expect(actions!.className).toContain("@max-[56rem]/page:row-start-4")
 
     const { container: tableContainer } = render(
       <SkeletonTable

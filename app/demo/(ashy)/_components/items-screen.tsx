@@ -6,7 +6,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react"
 import { useRouter } from "next/navigation"
 import {
@@ -42,7 +41,6 @@ import {
   FilterField,
   FilterToggle,
 } from "@/components/kit/filter-bar"
-import { Freshness } from "@/components/kit/freshness"
 import { LinkButton } from "@/components/kit/link-button"
 import { ListTable, type ListColumn } from "@/components/kit/list-table"
 import { Meter } from "@/components/kit/meter"
@@ -123,21 +121,6 @@ export function ItemsScreen({
     delayMs: 150,
     minVisibleMs: 300,
   })
-  const [mountStore] = useState(() => {
-    let at: number | null = null
-    return {
-      subscribe: () => () => {},
-      getSnapshot: () => (at ??= Date.now()),
-      getServerSnapshot: () => null as number | null,
-    }
-  })
-  const mountedAt = useSyncExternalStore(
-    mountStore.subscribe,
-    mountStore.getSnapshot,
-    mountStore.getServerSnapshot
-  )
-  const [refreshedAt, setRefreshedAt] = useState<number | null>(null)
-  const updatedAt = refreshedAt ?? mountedAt ?? 0
   const [error, setError] = useState<string | null>(null)
   const [confirmBulk, setConfirmBulk] = useState<{
     ids: readonly string[]
@@ -174,7 +157,6 @@ export function ItemsScreen({
         if (!signal?.aborted) {
           loadedKey.current = queryKey
           setData(res)
-          setRefreshedAt(Date.now())
           setError(null)
         }
       } catch (err) {
@@ -594,14 +576,6 @@ export function ItemsScreen({
     <div className="grid gap-6">
       <PageHeader
         title="Items"
-        freshness={
-          <Freshness
-            updatedAt={updatedAt}
-            loading={loading}
-            error={error}
-            onRefresh={() => void loadList()}
-          />
-        }
         actions={
           <LinkButton href="/demo/items/new" variant="default">
             <PlusIcon aria-hidden />

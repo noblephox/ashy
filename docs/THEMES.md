@@ -91,4 +91,4 @@ Rules: the button is step 9 (the scale's solid), except in Light where white tex
 - `--primary-foreground` on `--primary` and `--primary-hover`: **>= 4.5:1** in both Light and Dark.
 - `--ring` on `--card`, `--background`, `--muted`, and `--popover`: **>= 3.0:1** in both Light and Dark.
 - `--muted-foreground` on all surfaces: **>= 4.5:1** (`--foreground`: **>= 7.0:1**).
-- **Never override semantic status tones** (`--ok*`, `--info*`, `--warn*`, `--danger*`, `--destructive`) or `--chart-value` in accent blocks — status tones are owned by `app/kit.css` (identical in every accent) and `--chart-value` is derived automatically from `--chart-1`.
+- **Never override semantic status tones** (`--ok*`, `--info*`, `--warn*`, `--danger*`, `--destructive`) or `--chart-value` in accent blocks — status tones are owned by `app/kit.css` (identical in every accent) and `--chart-value` is set by the kit: one neutral grey in Light for every accent, derived from `--chart-1` in Dark.

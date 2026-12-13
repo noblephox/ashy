@@ -21,10 +21,11 @@ export type ChartSeries = {
 /**
  * The nth series' colour. Charts here are drawn in one ink, like the kit's
  * own (`TimeSeries`, `BarList`, `Meter`): the first series is the theme's
- * `--chart-value` (in the default Ash accent a neutral: dark grey in Light,
- * near-white in Dark), followed by mode-aware neutral steps (`--chart-ink-2..4`,
- * each lighter than the last in Light and dimmer in Dark, all >= 3:1 on
- * `--card`) and `--chart-2` as a 5th-series fallback. Past the ink and two
+ * `--chart-value` (a neutral mid grey in Light in every accent; in Dark the
+ * theme's hue, near-white in Ash), followed by mode-aware neutral steps
+ * (`--chart-ink-2..4`, each lighter than the last in Light and dimmer in
+ * Dark; ink-2 >= 3:1 on `--card`, the Light ink-3/4 paler context) and
+ * `--chart-2` as a 5th-series fallback. Past the ink and two
  * greys, steps get hard to tell apart: fold the rest into "Other".
  * Colour is kept for meaning: pass `CHART_TONE` for a state.
  */
@@ -42,14 +43,24 @@ export function chartColor(index: number) {
 
 /**
  * Colours for a series that is a state (normal, info, warning, critical),
- * matching `StatusBadge` / `TONE_DOT`: one theme-independent semantic token
- * per status tone across every chart, feed, and widget.
+ * the same hues as `StatusBadge` / `TONE_DOT`, softer (`--chart-ok` and
+ * siblings in app/kit.css), since a chart area is far larger than a dot.
+ * One theme-independent token per status tone across every chart.
  */
 export const CHART_TONE = {
-  ok: "var(--ok)",
-  warn: "var(--warn)",
-  danger: "var(--destructive)",
-  info: "var(--info)",
+  ok: "var(--chart-ok)",
+  warn: "var(--chart-warn)",
+  danger: "var(--chart-danger)",
+  info: "var(--chart-info)",
+} as const
+
+/** The same tones as background classes, for chart marks drawn as HTML
+ *  (day cells, legend keys). */
+export const CHART_TONE_BG = {
+  ok: "bg-chart-ok",
+  warn: "bg-chart-warn",
+  danger: "bg-chart-danger",
+  info: "bg-chart-info",
 } as const
 
 /** "$1.2K": the figure in compact form with its unit around it. */

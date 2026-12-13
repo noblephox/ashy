@@ -322,10 +322,13 @@ describe("theme colours", () => {
       )
       let previous = ink
       for (const [i, grey] of greys.entries()) {
-        expect(
-          contrast(grey, card),
-          `${mode}: ink-${i + 2} vs card`
-        ).toBeGreaterThanOrEqual(3)
+        // ink-2 is a mark (3:1); in Light, ink-3 and ink-4 are paler context
+        // steps (their values are in the legend and figures), only distinct.
+        if (i === 0 || mode === "dark")
+          expect(
+            contrast(grey, card),
+            `${mode}: ink-${i + 2} vs card`
+          ).toBeGreaterThanOrEqual(3)
         expect(
           Math.abs(grey[0] - previous[0]),
           `${mode}: ink-${i + 2} step`

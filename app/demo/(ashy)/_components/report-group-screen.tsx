@@ -30,7 +30,7 @@ import { DataTable, type Columns } from "@/components/kit/data-table"
 import { NameLine } from "@/components/kit/name-line"
 import { PageHeader, Section } from "@/components/kit/page-header"
 import { BigNumber, Stat, StatGrid } from "@/components/kit/stat"
-import { StatusBadge, statusOf, TONE_DOT } from "@/components/kit/status-badge"
+import { StatusBadge, statusOf } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Button } from "@/components/ui/button"
 import {
@@ -39,15 +39,20 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { toast } from "@/components/ui/toast"
-import { ChartCard, KEY_MARK } from "@/components/widgets/chart-card"
+import {
+  CHART_TONE_BG,
+  ChartCard,
+  KEY_MARK,
+} from "@/components/widgets/chart-card"
 import { useRowSelection } from "@/hooks/use-row-selection"
 import { day, decimal, formatNumber, plural, withUnit } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
+// A day cell is a chart mark: the chart tones, not the status dots'.
 const DAY_TONE: Record<DayHealthCell["status"], string> = {
-  ok: TONE_DOT.ok,
-  warn: TONE_DOT.warn,
-  danger: TONE_DOT.danger,
+  ok: CHART_TONE_BG.ok,
+  warn: CHART_TONE_BG.warn,
+  danger: CHART_TONE_BG.danger,
   none: "bg-track",
 }
 

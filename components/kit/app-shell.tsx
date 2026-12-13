@@ -247,7 +247,7 @@ export function ProductMark({
 }) {
   return (
     <div className="flex h-8 min-w-0 items-center gap-2.5 overflow-hidden">
-      <span className="flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground ring-1 ring-inset ring-primary-edge">
+      <span className="flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
         <Icon className="size-4.5" aria-hidden />
       </span>
       <CutText

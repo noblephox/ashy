@@ -30,6 +30,10 @@
   --color-danger-bg: var(--danger-bg);
   --color-chart-value: var(--chart-value);
   --color-chart-grey: var(--chart-grey);
+  --color-chart-ok: var(--chart-ok);
+  --color-chart-warn: var(--chart-warn);
+  --color-chart-danger: var(--chart-danger);
+  --color-chart-info: var(--chart-info);
   --color-chart-cursor: var(--chart-cursor);
   --color-surface-line: var(--surface-line);
   /* The ring around cards and framed surfaces: a hairline in Light, none in
@@ -66,7 +70,7 @@
      where grey levels are linear). */
   --color-press: color-mix(in srgb, var(--foreground) 4.4%, var(--color-table-hover));
   --color-selected-hover: color-mix(in oklch, var(--table-selected) 96%, var(--foreground));
-  --color-press-selected: color-mix(in srgb, var(--foreground) 4.4%, var(--color-selected-hover));
+  --color-press-selected: var(--color-press);
 }
 
 :root,
@@ -94,14 +98,18 @@
   /* Quiet interactive hover cursor for charts + theme-invariant purple function token. */
   --chart-cursor: color-mix(in oklch, var(--foreground) 22%, transparent);
   --syntax-fn: oklch(0.44 0.14 295);
-  /* Mode-aware monochrome chart series steps, neutral and clean (a wash of the
-     text colour on the card): each >= 3:1 on --card, stepping lighter away
-     from --chart-value. --chart-grey is what is normal: the bar of a BarList
-     or Meter, the "Normal" arc and dot, the "ok" tone in a chart. */
-  --chart-ink-2: color-mix(in oklch, var(--foreground) 62%, var(--card));
-  --chart-ink-3: color-mix(in oklch, var(--foreground) 53%, var(--card));
-  --chart-ink-4: color-mix(in oklch, var(--foreground) 45%, var(--card));
+  /* Light chart series steps: soft greys with no hue (a tinted neutral scale
+     never turns them khaki), stepping lighter away from --chart-value. The
+     lead ink (4.5:1) and ink-2 (3:1) stay readable marks; ink-3 and ink-4
+     are context, paler than 3:1, for a calm page (figures and the legend
+     carry their values). --chart-grey is what is normal: the bar of
+     a BarList or Meter, the "Normal" arc and dot, the "ok" tone in a chart.
+     --chart-area is the strength of an area chart's fill. */
+  --chart-ink-2: oklch(0.66 0 0);
+  --chart-ink-3: oklch(0.75 0 0);
+  --chart-ink-4: oklch(0.82 0 0);
   --chart-grey: var(--chart-ink-3);
+  --chart-area: 0.04;
   /* Restrained micro-elevation on Light cards and outlined controls only;
      Dark stays flat so hairlines stay crisp without beveled top rims. */
   --surface-shadow: 0 0 #0000;
@@ -117,13 +125,20 @@
   --ok-bg: oklch(0.57 0.145 154 / 0.1);
   /* Warning is warm orange, a clear lightness step above Critical's red. */
   --warn: oklch(0.67 0.155 62);
-  --warn-fg: oklch(0.48 0.12 56);
+  --warn-fg: oklch(0.52 0.15 52);
   --warn-bg: oklch(0.67 0.155 62 / 0.12);
   --info: oklch(0.57 0.175 258);
   --info-fg: oklch(0.44 0.15 258);
   --info-bg: oklch(0.57 0.175 258 / 0.1);
   --danger-fg: oklch(0.44 0.165 25);
   --danger-bg: color-mix(in oklch, var(--destructive) 10%, transparent);
+  /* Chart fills for a state (donut segments, bars, meters, day cells): one
+     set, clean and evenly weighted (chroma 0.14-0.17, no grey in them), a
+     step lighter than the status dots since a chart area is far larger. */
+  --chart-ok: oklch(0.68 0.14 152);
+  --chart-warn: oklch(0.75 0.155 62);
+  --chart-info: oklch(0.65 0.14 255);
+  --chart-danger: oklch(0.64 0.17 25);
 }
 
 .dark {
@@ -141,13 +156,14 @@
   --well: var(--background);
   --overlay-band: var(--card);
   --segment-track: var(--muted);
-  --segment-pill: color-mix(in oklch, var(--input) 30%, var(--muted));
+  --segment-pill: color-mix(in oklch, var(--input) 40%, var(--muted));
   --ghost-hover: color-mix(in oklch, var(--muted) 50%, transparent);
   --chart-cursor: color-mix(in oklch, var(--foreground) 22%, transparent);
   --syntax-fn: oklch(0.83 0.11 295);
   --chart-ink-2: color-mix(in oklch, var(--foreground) 66%, var(--card));
   --chart-ink-3: color-mix(in oklch, var(--foreground) 57%, var(--card));
   --chart-ink-4: color-mix(in oklch, var(--foreground) 48%, var(--card));
+  --chart-area: 0.12;
   /* Use a 0px transparent layer (never `none`): Tailwind v4 combines shadow-*
      and ring-* into one comma-separated box-shadow, so `none` invalidates the
      whole declaration and drops ring-1 / focus-visible:ring-3 in Dark mode. */
@@ -172,6 +188,10 @@
   --info-bg: oklch(0.7 0.14 256 / 0.11);
   --danger-fg: oklch(0.77 0.125 23);
   --danger-bg: color-mix(in oklch, var(--destructive) 11%, transparent);
+  --chart-ok: oklch(0.7 0.095 154);
+  --chart-warn: oklch(0.77 0.105 65);
+  --chart-info: oklch(0.7 0.095 256);
+  --chart-danger: oklch(0.68 0.12 22);
 }
 
 /* The edge of everything that floats (lists, menus, dialogs, sheets, the bulk
@@ -228,7 +248,9 @@
 :root,
 .light,
 [data-theme] {
-  --primary-hover: color-mix(in oklch, var(--primary) 92%, black);
+  /* A step darker at the same chroma: mixing in black greys it (a yellow
+     turns mustard). */
+  --primary-hover: oklch(from var(--primary) calc(l - 0.05) c h);
   --primary-edge: var(--primary);
   --primary-tint: oklch(from var(--primary) 0.58 min(c, 0.14) h / 8%);
   --primary-tint-hover: oklch(from var(--primary) 0.58 min(c, 0.14) h / 12%);
@@ -239,10 +261,6 @@
 [data-theme="ash"],
 .light[data-theme="ash"] {
   --primary-hover: color-mix(in oklch, var(--primary) 92%, white);
-}
-[data-theme="gold"],
-.light[data-theme="gold"] {
-  --primary-edge: color-mix(in oklch, var(--primary) 75%, var(--primary-foreground));
 }
 .dark,
 .dark[data-theme] {
@@ -260,20 +278,16 @@
   --primary-hover: color-mix(in oklch, var(--primary) 90%, white);
 }
 
-/* The chart ink: the theme's hue, taken from its lead chart colour, at a fixed
-   lightness and capped chroma (calm, never brighter than text in Dark, and
-   > 0.1 OKLab from every status colour whatever the hue). Gold lifts slightly
-   in Light so it stays golden rather than olive-brown. Ash, the neutral
-   default, draws in a neutral ink instead. */
+/* The chart ink. Light: one neutral grey in every accent (charts stay calm;
+   the accent is for controls and the selected state). Dark: the theme's hue,
+   taken from its lead chart colour, at a fixed lightness and capped chroma
+   (never brighter than text, > 0.1 OKLab from every status colour). Ash, the
+   neutral default, draws in a neutral ink in Dark too. */
 :root,
 [data-theme],
 .light,
 .light[data-theme] {
-  --chart-value: oklch(from var(--chart-1) 0.46 min(c, 0.1) h);
-}
-[data-theme="gold"],
-.light[data-theme="gold"] {
-  --chart-value: oklch(from var(--chart-1) 0.52 min(c, 0.115) h);
+  --chart-value: oklch(0.56 0 0);
 }
 .dark,
 .dark[data-theme] {
@@ -282,12 +296,6 @@
 /* Gold (Radix amber) lifts in Dark too, to stay clear of the amber Warning. */
 .dark[data-theme="gold"] {
   --chart-value: oklch(from var(--chart-1) 0.9 min(c, 0.1) h);
-}
-:root:not([data-theme]),
-.light:not([data-theme]),
-[data-theme="ash"],
-.light[data-theme="ash"] {
-  --chart-value: color-mix(in oklch, var(--foreground) 76%, var(--card));
 }
 .dark:not([data-theme]),
 .dark[data-theme="ash"] {
@@ -603,7 +611,9 @@ li.row-host[data-state="selected"]:is(
   :has([data-row-select]:focus-visible),
   :has([aria-expanded="true"])
 ) {
-  background-color: var(--color-selected-hover);
+  /* A hovered selected row looks like any hovered row (the checkbox says it
+     is selected): selected is one step, hover a step and a half. */
+  background-color: var(--color-table-hover);
 }
 
 .surface > :is(table, ul, div) :is(
@@ -827,7 +837,7 @@ ul[data-table-home]
   background-color: var(--color-table-hover);
 }
 [data-slot="table"] tbody tr:has(> td:nth-child(2))[data-state="selected"]:hover {
-  background-color: var(--color-selected-hover);
+  background-color: var(--color-table-hover);
 }
 [data-slot="table"] tbody tr,
 [data-slot="table"] tbody tr :is([data-row-link], [data-overflow-more="label"]) {

@@ -77,14 +77,13 @@ export default function NavigationPage() {
             The sidebar (product icon and name on one line, grouped nav, an
             optional footer such as <code>OperatorBadge</code>) and a sticky
             h-14 top bar with the toggle, the breadcrumb, page actions, and{" "}
-            <code>ThemeSwitcher</code>. It folds to an icon rail on desktop
-            (⌘B) and on tablets, and becomes a sheet below md. Props worth
-            knowing: <code>crumbs</code> renames path segments,{" "}
-            <code>breadcrumb</code> replaces the breadcrumb (with{" "}
-            <code>AshyBreadcrumb</code> so pages can name ids through{" "}
-            <code>SetCrumb</code>), <code>autoCollapse</code> folds to the rail
-            between md and xl (on by default with the icon rail),{" "}
-            <code>commandPalette</code> adds ⌘K.
+            <code>ThemeSwitcher</code>. It folds to an icon rail on desktop (⌘B)
+            and on tablets, and becomes a sheet below md. Props worth knowing:{" "}
+            <code>crumbs</code> renames path segments, <code>breadcrumb</code>{" "}
+            replaces the breadcrumb (with <code>AshyBreadcrumb</code> so pages
+            can name ids through <code>SetCrumb</code>),{" "}
+            <code>autoCollapse</code> folds to the rail between md and xl (on by
+            default with the icon rail), <code>commandPalette</code> adds ⌘K.
           </>
         }
       >
@@ -100,9 +99,9 @@ export default function NavigationPage() {
             tab’s journey (with its filters) and falls back to the link given;{" "}
             <code>mono</code> for identifier titles; <code>meta</code> for
             badges beside the title; <code>actions</code> on the title line;{" "}
-            <code>status</code> for a live line such as Freshness.{" "}
-            <code>Section</code> is a titled block with an anchor id that labels
-            its region.
+            <code>freshness</code> for a live line such as Freshness, under the
+            title. Tabs never go in the header. <code>Section</code> is a titled
+            block with an anchor id that labels its region.
           </>
         }
       >
@@ -139,10 +138,10 @@ export default function NavigationPage() {
           <>
             The group is a label, ancestors are muted links that brighten on
             hover and show a focus ring for the keyboard (never underlined
-            text), and the current page is a label. Phones show the last crumb, sm adds the first, lg the rest.
-            Path segments show decoded; a detail page whose segment is an id
-            names itself with <code>SetCrumb</code> (and{" "}
-            <code>NotFoundCrumb</code> on its 404).
+            text), and the current page is a label. Phones show the last crumb,
+            sm adds the first, lg the rest. Path segments show decoded; a detail
+            page whose segment is an id names itself with <code>SetCrumb</code>{" "}
+            (and <code>NotFoundCrumb</code> on its 404).
           </>
         }
       >
@@ -164,8 +163,9 @@ export default function NavigationPage() {
           <>
             <code>Tabs</code> split one record into views; they never move
             between records. <code>Segmented</code> switches a parameter such as
-            the time range: a radiogroup with a roving tab stop. Both use the
-            muted track.
+            the time range: a radiogroup with a roving tab stop. Both share one
+            look: a muted track, the selected item filled, hover only
+            brightening the text.
           </>
         }
       >

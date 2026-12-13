@@ -6,7 +6,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react"
 import {
   CalendarIcon,
@@ -42,7 +41,6 @@ import {
 } from "@/app/demo/_lib/fleet-types"
 import { LEVELS } from "@/app/demo/_lib/levels"
 import { BulkButton, useBulkRunner } from "@/components/kit/bulk-bar"
-import { Freshness } from "@/components/kit/freshness"
 import { ListTable, type ListColumn } from "@/components/kit/list-table"
 import { NameLine } from "@/components/kit/name-line"
 import { OverflowList } from "@/components/kit/overflow-list"
@@ -146,21 +144,6 @@ export function ExecutionsScreen({
     delayMs: 150,
     minVisibleMs: 300,
   })
-  const [mountStore] = useState(() => {
-    let at: number | null = null
-    return {
-      subscribe: () => () => {},
-      getSnapshot: () => (at ??= Date.now()),
-      getServerSnapshot: () => null as number | null,
-    }
-  })
-  const mountedAt = useSyncExternalStore(
-    mountStore.subscribe,
-    mountStore.getSnapshot,
-    mountStore.getServerSnapshot
-  )
-  const [refreshedAt, setRefreshedAt] = useState<number | null>(null)
-  const updatedAt = refreshedAt ?? mountedAt ?? 0
   const [error, setError] = useState<string | null>(null)
 
   const page = parsePageParam(params.page)
@@ -207,7 +190,6 @@ export function ExecutionsScreen({
       if (seq === requestSeq.current) {
         loadedKey.current = queryKey
         setData(res)
-        setRefreshedAt(Date.now())
         setError(null)
         return res
       }
@@ -568,14 +550,6 @@ export function ExecutionsScreen({
     <div className="grid gap-6">
       <PageHeader
         title="Executions"
-        freshness={
-          <Freshness
-            updatedAt={updatedAt}
-            loading={loading}
-            error={error}
-            onRefresh={() => void loadList()}
-          />
-        }
       />
 
       {error && data.items.length === 0 ? filterBar : null}

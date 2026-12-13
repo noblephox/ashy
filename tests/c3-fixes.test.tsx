@@ -95,13 +95,12 @@ describe("C3 fixes", () => {
 
   it("C3-1: LiveStreamScreen inspector tracks first visible sorted row and never resurrects excluded selection", async () => {
     const telemetry = listTelemetry()
-    const nowMs = Date.parse(DEMO_NOW)
 
     // Scenario A: fresh load of ?sort=-latencyMs selects & highlights first sorted row.
     setMockLocation("/demo/stream", "sort=-latencyMs")
     const { container, unmount } = render(
       <AshyProvider now={DEMO_NOW}>
-        <LiveStreamScreen initial={telemetry} initialAt={nowMs} />
+        <LiveStreamScreen initial={telemetry} />
       </AshyProvider>
     )
 
@@ -123,7 +122,7 @@ describe("C3 fixes", () => {
     const euRow = telemetry.items.find((r) => r.region === "EU-WEST")!
     const view = render(
       <AshyProvider now={DEMO_NOW}>
-        <LiveStreamScreen initial={telemetry} initialAt={nowMs} />
+        <LiveStreamScreen initial={telemetry} />
       </AshyProvider>
     )
     const openEuBtn = screen.getByRole("button", {
@@ -171,12 +170,11 @@ describe("C3 fixes", () => {
 
   it("C3-2: LiveStreamScreen Level column sorts by severity rank (Critical -> Warning -> Info -> Normal)", async () => {
     const telemetry = listTelemetry()
-    const nowMs = Date.parse(DEMO_NOW)
     setMockLocation("/demo/stream", "q=sync&sort=severity")
 
     const { container } = render(
       <AshyProvider now={DEMO_NOW}>
-        <LiveStreamScreen initial={telemetry} initialAt={nowMs} />
+        <LiveStreamScreen initial={telemetry} />
       </AshyProvider>
     )
 

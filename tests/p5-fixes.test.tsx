@@ -100,7 +100,10 @@ function installViewportMock(initialWidth: number): MqlController {
       },
       media: query,
       onchange: null,
-      addEventListener: (_type: string, cb: EventListenerOrEventListenerObject) => {
+      addEventListener: (
+        _type: string,
+        cb: EventListenerOrEventListenerObject
+      ) => {
         if (typeof cb === "function") {
           listeners.add({
             query,
@@ -173,7 +176,10 @@ describe("r2/P5 regression guards", () => {
             <SidebarContent>
               <SidebarMenu>
                 <SidebarMenuItem>
-                  <SidebarMenuButton tooltip="Overview" render={<a href="#overview" />}>
+                  <SidebarMenuButton
+                    tooltip="Overview"
+                    render={<a href="#overview" />}
+                  >
                     <span>Overview</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -208,7 +214,10 @@ describe("r2/P5 regression guards", () => {
             <SidebarContent>
               <SidebarMenu>
                 <SidebarMenuItem>
-                  <SidebarMenuButton tooltip="Overview" render={<a href="#overview" />}>
+                  <SidebarMenuButton
+                    tooltip="Overview"
+                    render={<a href="#overview" />}
+                  >
                     <span>Overview</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -388,7 +397,7 @@ describe("r2/P5 regression guards", () => {
     expect(trigger).toHaveAccessibleName("Appearance (Ash, Device)")
   })
 
-  it("P5-8: TabsTrigger pre-hydration fallback matches SEGMENTED_PILL (shadow-sm and dark:border-input, not shadow-control)", () => {
+  it("P5-8: the selected tab fills itself (no sliding indicator to hand off to after hydration) on a raised rail", () => {
     render(
       <Tabs defaultValue="a">
         <TabsList>
@@ -402,22 +411,13 @@ describe("r2/P5 regression guards", () => {
 
     const trigger = screen.getByRole("tab", { name: "Alpha" })
     const cls = trigger.className
-    expect(cls).toContain(
-      "group-has-[[data-slot=tabs-indicator][hidden]]/tabs-list:data-active:border"
-    )
-    expect(cls).toContain(
-      "group-has-[[data-slot=tabs-indicator][hidden]]/tabs-list:data-active:border-transparent"
-    )
-    expect(cls).toContain(
-      "group-has-[[data-slot=tabs-indicator][hidden]]/tabs-list:data-active:bg-segment-pill"
-    )
-    expect(cls).toContain(
-      "group-has-[[data-slot=tabs-indicator][hidden]]/tabs-list:data-active:shadow-sm"
-    )
-    expect(cls).toContain(
-      "dark:group-has-[[data-slot=tabs-indicator][hidden]]/tabs-list:data-active:border-input"
-    )
-    expect(cls).not.toContain("shadow-control")
+    // Only the selected tab has a fill; hover only brightens the text.
+    expect(cls.split(/\s+/)).toContain("data-active:bg-segment-pill")
+    expect(cls).not.toMatch(/(^|\s)\S*hover:bg-/)
+    expect(document.querySelector('[data-slot="tabs-indicator"]')).toBeNull()
+    const list = document.querySelector<HTMLElement>('[data-slot="tabs-list"]')!
+    expect(list.className.split(/\s+/)).toContain("bg-segment-track")
+    expect(cls).not.toContain("shadow")
   })
 
   it("P5-9: Tabs and ToggleGroup forward orientation to Base UI so vertical ArrowUp/ArrowDown navigation works", async () => {
@@ -550,29 +550,39 @@ describe("r2/P5 regression guards", () => {
     const appearanceBtn = screen.getByRole("button", { name: /^Appearance/ })
     fireEvent.click(appearanceBtn)
     expect(
-      document.querySelector('[data-slot="popover-content"][aria-label="Appearance"]')
+      document.querySelector(
+        '[data-slot="popover-content"][aria-label="Appearance"]'
+      )
     ).not.toBeNull()
     screen.getByRole("radio", { name: "Dark" }).focus()
     fireEvent.keyDown(window, { key: "b", metaKey: true })
     expect(document.querySelector(sheetSel)).not.toBeNull()
     expect(
-      document.querySelector('[data-slot="popover-content"][aria-label="Appearance"]')
+      document.querySelector(
+        '[data-slot="popover-content"][aria-label="Appearance"]'
+      )
     ).toBeNull()
     fireEvent.keyDown(window, { key: "b", metaKey: true })
     expect(document.querySelector(sheetSel)).toBeNull()
     expect(
-      document.querySelector('[data-slot="popover-content"][aria-label="Appearance"]')
+      document.querySelector(
+        '[data-slot="popover-content"][aria-label="Appearance"]'
+      )
     ).toBeNull()
 
     // NotificationsBell + mobile Cmd+B
     fireEvent.click(screen.getByRole("button", { name: /^Notifications/ }))
     expect(
-      document.querySelector('[data-slot="popover-content"][aria-label="Notifications"]')
+      document.querySelector(
+        '[data-slot="popover-content"][aria-label="Notifications"]'
+      )
     ).not.toBeNull()
     fireEvent.keyDown(window, { key: "b", metaKey: true })
     expect(document.querySelector(sheetSel)).not.toBeNull()
     expect(
-      document.querySelector('[data-slot="popover-content"][aria-label="Notifications"]')
+      document.querySelector(
+        '[data-slot="popover-content"][aria-label="Notifications"]'
+      )
     ).toBeNull()
     fireEvent.keyDown(window, { key: "b", metaKey: true })
 
@@ -590,7 +600,9 @@ describe("r2/P5 regression guards", () => {
 
     // Select + mobile Cmd+B
     fireEvent.click(screen.getByRole("combobox", { name: "Metric" }))
-    expect(document.querySelector('[data-slot="select-content"]')).not.toBeNull()
+    expect(
+      document.querySelector('[data-slot="select-content"]')
+    ).not.toBeNull()
     fireEvent.keyDown(window, { key: "b", metaKey: true })
     expect(document.querySelector(sheetSel)).not.toBeNull()
     expect(document.querySelector('[data-slot="select-content"]')).toBeNull()
@@ -598,7 +610,9 @@ describe("r2/P5 regression guards", () => {
 
     // Generic Popover + mobile Cmd+B
     fireEvent.click(screen.getByRole("button", { name: "Columns" }))
-    expect(document.querySelector('[data-slot="popover-content"]')).not.toBeNull()
+    expect(
+      document.querySelector('[data-slot="popover-content"]')
+    ).not.toBeNull()
     fireEvent.keyDown(window, { key: "b", metaKey: true })
     expect(document.querySelector(sheetSel)).not.toBeNull()
     expect(document.querySelector('[data-slot="popover-content"]')).toBeNull()
@@ -642,7 +656,7 @@ describe("r2/P5 regression guards", () => {
     expect(navValues).not.toContain("nav:/ops")
   })
 
-  it("P5-16: TabsList sets scroll-px-[3px] and TabsTrigger scrolls into view on keyboard navigation and click", async () => {
+  it("P5-16: TabsList scrolls past its 3px inset and TabsTrigger scrolls into view on keyboard navigation and click", async () => {
     const scrollSpy = vi.fn()
     Element.prototype.scrollIntoView = scrollSpy
 
@@ -660,7 +674,9 @@ describe("r2/P5 regression guards", () => {
     )
 
     const list = document.querySelector<HTMLElement>('[data-slot="tabs-list"]')!
-    expect(list.className.split(/\s+/)).toContain("scroll-px-[3px]")
+    expect(list.className.split(/\s+/)).toEqual(
+      expect.arrayContaining(["p-0.5", "scroll-px-0.5"])
+    )
 
     const t1 = screen.getByRole("tab", { name: "Tab 1" })
     const t3 = screen.getByRole("tab", { name: "Tab 3" })

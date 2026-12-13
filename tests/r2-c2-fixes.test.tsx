@@ -352,7 +352,7 @@ describe("r2 C2 pass-2 regression guards", () => {
     // /demo/stream Time column sorts descending (newest first) on first click
     setTestUrl("/demo/stream")
     const telemetry = listTelemetry()
-    wrap(<LiveStreamScreen initial={telemetry} initialAt={0} />)
+    wrap(<LiveStreamScreen initial={telemetry} />)
     const timeBtn = screen.getByRole("button", { name: "Time" })
     const streamCycle: string[] = []
     for (let i = 0; i < 3; i++) {
@@ -481,7 +481,7 @@ describe("r2 C2 pass-2 regression guards", () => {
 
     // 8. Live stream
     setTestUrl("/demo/stream?q=+++")
-    wrap(<LiveStreamScreen initial={listTelemetry()} initialAt={0} />)
+    wrap(<LiveStreamScreen initial={listTelemetry()} />)
     assertNoSearch("fleet-stream-search")
     cleanup()
 

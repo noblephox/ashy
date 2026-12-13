@@ -83,13 +83,11 @@ test("a phone held sideways gets search and a Filters button", async ({
   await expect(page.locator('[data-slot="filter-field"]')).toHaveCount(0)
 })
 
-test("/demo/schedules at 360: the page tabs span the header", async ({
-  page,
-}) => {
+test("/demo/schedules at 360: the tabs fit the page", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
   await page.goto("/demo/schedules", { waitUntil: "networkidle" })
-  const views = page.locator('[data-slot="page-views"]')
-  const fits = await views.evaluate(
+  const strip = page.locator('[data-slot="tabs-list"]').first()
+  const fits = await strip.evaluate(
     (el) => el.scrollWidth <= el.clientWidth + 0.5
   )
   expect(fits).toBe(true)
@@ -135,10 +133,11 @@ test("/demo/reports/groups/grp-eu-core: member streams can be sorted and keep Er
   await expect(sort).toBeVisible()
 
   const clippedCount = () =>
-    page.evaluate(() =>
-      Array.from(
-        document.querySelectorAll('[data-slot="phone-row"] .overflow-x-clip')
-      ).filter((el) => el.scrollWidth > el.clientWidth + 1).length
+    page.evaluate(
+      () =>
+        Array.from(
+          document.querySelectorAll('[data-slot="phone-row"] .overflow-x-clip')
+        ).filter((el) => el.scrollWidth > el.clientWidth + 1).length
     )
   expect(await clippedCount()).toBe(0)
 
@@ -248,7 +247,9 @@ test("/demo/stream: phone rows show message, trace ID, and latency without clipp
     if (!msg || !trace || !latency) return false
     return [msg, trace, latency].every((node) => {
       const r = node.getBoundingClientRect()
-      return r.width > 0 && r.left >= card.left - 0.5 && r.right <= card.right + 0.5
+      return (
+        r.width > 0 && r.left >= card.left - 0.5 && r.right <= card.right + 0.5
+      )
     })
   })
   expect(ok).toBe(true)

@@ -242,40 +242,40 @@ export function NotificationsBell({
   return (
     <Popover open={open} onOpenChange={change}>
       <Tooltip disabled={open}>
-      <TooltipTrigger
-        render={
-          <PopoverTrigger
-            render={
-              <Button
-                variant="ghost"
-                size="icon"
-                className="relative"
-                aria-label={
-                  unread
-                    ? `${label}: ${unread} unread`
-                    : `${label}: nothing unread`
-                }
-              />
-            }
-          />
-        }
-      >
-        <BellIcon aria-hidden />
-        {/* The unread dot (the accent), inside the button's edge; the count
+        <TooltipTrigger
+          render={
+            <PopoverTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="relative"
+                  aria-label={
+                    unread
+                      ? `${label}: ${unread} unread`
+                      : `${label}: nothing unread`
+                  }
+                />
+              }
+            />
+          }
+        >
+          <BellIcon aria-hidden />
+          {/* The unread dot (the accent), inside the button's edge; the count
             is in the label and the panel. */}
-        {unread ? (
-          <span
-            aria-hidden
-            className={cn(
-              "absolute top-1.5 right-1.5 size-2 rounded-full bg-primary inset-ring inset-ring-primary-edge ring-2 ring-shell-bar",
-              animateDot && "animate-in fade-in-0 zoom-in-50 duration-150"
-            )}
-          />
-        ) : null}
-      </TooltipTrigger>
-      <TooltipContent side="bottom" align="end">
-        {label}
-      </TooltipContent>
+          {unread ? (
+            <span
+              aria-hidden
+              className={cn(
+                "absolute top-1.5 right-1.5 size-2 rounded-full bg-primary ring-2 inset-ring ring-shell-bar inset-ring-primary-edge",
+                animateDot && "animate-in duration-150 fade-in-0 zoom-in-50"
+              )}
+            />
+          ) : null}
+        </TooltipTrigger>
+        <TooltipContent side="bottom" align="end">
+          {label}
+        </TooltipContent>
       </Tooltip>
       <PopoverContent
         ref={popoverRef}
@@ -295,7 +295,7 @@ export function NotificationsBell({
           <div className="flex min-w-0 items-center gap-2">
             <p className="text-sm font-medium">{label}</p>
             {unread > 0 ? (
-              <span className="inline-flex items-center rounded-full bg-primary-tint px-1.5 py-0.5 text-[11px] font-medium text-foreground tabular-nums">
+              <span className="inline-flex items-center rounded-full bg-muted px-1.5 py-0.5 text-[11px] font-medium text-foreground tabular-nums">
                 {unread}
                 <span className="sr-only"> unread</span>
               </span>
@@ -419,9 +419,10 @@ export function NotificationsBell({
                       data-unread={isUnread ? "true" : undefined}
                       className={cn(
                         "flex items-start gap-2.5 px-3 py-2.5 transition-colors duration-150",
-                        isUnread ? "bg-primary-tint" : "bg-popover",
-                        href &&
-                          "row-host not-data-[state=selected]:data-[unread=true]:hover:bg-primary-tint-hover not-data-[state=selected]:data-[unread=true]:has-[[data-row-link]:focus-visible]:bg-primary-tint-hover"
+                        // Unread rows are not tinted: the dot, the bold title
+                        // and the coloured icon mark them.
+                        "bg-popover",
+                        href && "row-host"
                       )}
                     >
                       {href ? (
@@ -437,7 +438,7 @@ export function NotificationsBell({
                           isUnread
                             ? tone
                               ? TONE_CHIP[tone]
-                              : "bg-[color-mix(in_oklch,var(--primary-edge)_18%,transparent)] text-foreground"
+                              : "bg-muted text-foreground"
                             : "bg-muted text-muted-foreground"
                         )}
                       >
@@ -506,18 +507,22 @@ export function NotificationsBell({
                                   // row's button, else inside the popover.
                                   if (isUnread && !markUnread) {
                                     focusedRowIdRef.current = null
-                                    const list = event.currentTarget.closest("ul")
+                                    const list =
+                                      event.currentTarget.closest("ul")
                                     const others = Array.from(
                                       list?.querySelectorAll<HTMLElement>(
                                         "[data-mark-read]"
                                       ) ?? []
                                     ).filter((el) => el !== event.currentTarget)
                                     if (others[0]) others[0].focus()
-                                    else focusPopoverFallback(popoverRef.current)
+                                    else
+                                      focusPopoverFallback(popoverRef.current)
                                   }
                                   void handleMarkRead(item, isUnread)
                                 }}
-                                aria-label={isUnread ? "Mark read" : "Mark unread"}
+                                aria-label={
+                                  isUnread ? "Mark read" : "Mark unread"
+                                }
                               />
                             }
                           >

@@ -132,13 +132,13 @@ describe("r2 F3 fixes (ThemeSwitcher touch-hit, NotificationsBell footer mod-cli
       const tokens = radio.className.split(/\s+/)
       expect(tokens).toContain("touch-hit")
       expect(tokens).toContain("relative")
-      expect(tokens).toContain("h-6.5")
+      expect(tokens).toContain("h-7")
     }
     for (const swatch of [...neutralSwatches, ...accentSwatches]) {
       const tokens = swatch.className.split(/\s+/)
       expect(tokens).toContain("touch-hit")
       expect(tokens).toContain("relative")
-      expect(tokens).toContain("size-8")
+      expect(tokens).toContain("size-6.5")
     }
   })
 

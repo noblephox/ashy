@@ -13,21 +13,14 @@ import { cn } from "@/lib/utils"
  * or live count), and actions on the right. Identifiers (project, pool, job
  * names) set `mono` so they read as the exact string the backend uses.
  *
- * The header is one 32px line on every screen: `freshness` (a live
- * `Freshness` line; alias `status`) sits beside the title, after `meta`. Its
- * text changes width every second, and there it grows into free space
- * instead of pushing the actions around or adding a second row. Never pass a
- * `StatusBadge` to `freshness` — status badges belong in `meta` beside the
- * title or in a `Facts` / table cell.
+ * The title line is 32px on every screen. `freshness` (a live `Freshness`
+ * line; alias `status`) stands on its own line under the title, so its text,
+ * which changes width every second, never pushes the title's badges or the
+ * actions around. Never pass a `StatusBadge` to `freshness` — status badges
+ * belong in `meta` beside the title or in a `Facts` / table cell.
  *
- * `views` is the `TabsList` of a page whose tabs switch all of it: it stands
- * right after the title, and drops to a line of its own under it where the
- * two don't fit (always on a phone). Wrap the page in the `Tabs`:
- *
- *   <Tabs value={tab} onValueChange={setTab} className="gap-6">
- *     <PageHeader title="Schedules" views={<TabsList>...</TabsList>} />
- *     <TabsContent value="week">...</TabsContent>
- *   </Tabs>
+ * Tabs never stand in the header: a `TabsList` stands over what it switches,
+ * in the page's content.
  */
 export function PageHeader({
   title,
@@ -37,7 +30,6 @@ export function PageHeader({
   status,
   freshness,
   meta,
-  views,
   mono = false,
   className,
 }: {
@@ -51,8 +43,6 @@ export function PageHeader({
   freshness?: React.ReactNode
   /** Badges next to the title: status, category, copy button. */
   meta?: React.ReactNode
-  /** The TabsList that switches the whole page, after the title. */
-  views?: React.ReactNode
   mono?: boolean
   className?: string
 }) {
@@ -84,6 +74,7 @@ export function PageHeader({
       <div
         className={cn(
           "grid gap-x-3 gap-y-1 sm:gap-x-6",
+          // Rows: title line, freshness, description, wrapped actions.
           actions
             ? "grid-cols-[minmax(0,1fr)_auto]"
             : "grid-cols-[minmax(0,1fr)]"
@@ -91,13 +82,7 @@ export function PageHeader({
       >
         <div
           className={cn(
-            "col-start-1 row-start-1 flex min-h-8 min-w-0 flex-wrap items-center gap-x-3",
-            views ? "gap-y-2" : "gap-y-1",
-            // Phone: the tabs take a row of their own across the header,
-            // under the title and its action (not only the title's column).
-            views &&
-              actions &&
-              "max-sm:col-span-full max-sm:grid max-sm:grid-cols-subgrid"
+            "col-start-1 row-start-1 flex min-h-8 min-w-0 flex-wrap items-center gap-x-3 gap-y-1"
           )}
         >
           {/* tabIndex -1 is rendered, not set later: route changes and the
@@ -113,47 +98,35 @@ export function PageHeader({
               "max-w-full min-w-0 leading-8 font-semibold text-balance [overflow-wrap:anywhere] outline-none",
               mono
                 ? "font-mono text-xl tracking-normal"
-                : "font-heading text-2xl tracking-tight",
-              // 16px to the tabs (this 4px and the line's 12px gap),
-              // without indenting them when they drop.
-              views && "mr-1"
+                : "font-heading text-2xl tracking-tight"
             )}
           >
             {typeof title === "string" ? withBreaks(title) : title}
           </h1>
-          {views ? (
-            <div
-              data-slot="page-views"
-              // A touch tablet's taller track never makes the title line taller.
-              className="flex max-w-full min-w-0 max-sm:col-span-full max-sm:basis-full sm:pointer-coarse:-my-1"
-            >
-              {views}
-            </div>
-          ) : null}
           {meta ? <span className="contents">{meta}</span> : null}
-          {liveLine ? (
-            <div
-              data-slot="page-status"
-              className="flex min-h-6 items-center text-sm max-sm:col-span-full"
-            >
-              {liveLine}
-            </div>
-          ) : null}
         </div>
+        {liveLine ? (
+          <div
+            data-slot="page-status"
+            className="col-span-full row-start-2 -mt-0.5 flex min-h-6 items-center text-sm"
+          >
+            {liveLine}
+          </div>
+        ) : null}
         {actions ? (
           <div
             data-slot="page-actions"
             className={cn(
               "col-start-2 row-start-1 flex min-h-8 max-w-full flex-wrap items-center justify-end gap-2 self-start",
-              "@max-[56rem]/page:has-[>:nth-child(2)]:col-span-2 @max-[56rem]/page:has-[>:nth-child(2)]:col-start-1 @max-[56rem]/page:has-[>:nth-child(2)]:row-start-3 @max-[56rem]/page:has-[>:nth-child(2)]:mt-2 @max-[56rem]/page:has-[>:nth-child(2)]:justify-start",
-              "@max-[56rem]/page:has-[>div>:nth-child(2)]:col-span-2 @max-[56rem]/page:has-[>div>:nth-child(2)]:col-start-1 @max-[56rem]/page:has-[>div>:nth-child(2)]:row-start-3 @max-[56rem]/page:has-[>div>:nth-child(2)]:mt-2 @max-[56rem]/page:has-[>div>:nth-child(2)]:justify-start"
+              "@max-[56rem]/page:has-[>:nth-child(2)]:col-span-2 @max-[56rem]/page:has-[>:nth-child(2)]:col-start-1 @max-[56rem]/page:has-[>:nth-child(2)]:row-start-4 @max-[56rem]/page:has-[>:nth-child(2)]:mt-2 @max-[56rem]/page:has-[>:nth-child(2)]:justify-start",
+              "@max-[56rem]/page:has-[>div>:nth-child(2)]:col-span-2 @max-[56rem]/page:has-[>div>:nth-child(2)]:col-start-1 @max-[56rem]/page:has-[>div>:nth-child(2)]:row-start-4 @max-[56rem]/page:has-[>div>:nth-child(2)]:mt-2 @max-[56rem]/page:has-[>div>:nth-child(2)]:justify-start"
             )}
           >
             {actions}
           </div>
         ) : null}
         {description ? (
-          <p className="col-span-full row-start-2 max-w-3xl text-sm text-muted-foreground">
+          <p className="col-span-full row-start-3 max-w-3xl text-sm text-muted-foreground">
             {description}
           </p>
         ) : null}
