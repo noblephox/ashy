@@ -151,8 +151,7 @@ describe("F1 bug sweep guards", () => {
     unmount()
 
     render(<DateField aria-label="Real today" />)
-    const now = new Date()
-    const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
+    const todayIso = new Date().toISOString().slice(0, 10)
     expect(
       screen.getByRole("button", { name: new RegExp(formatDayLabel(todayIso)) })
     ).toBeInTheDocument()

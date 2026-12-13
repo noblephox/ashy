@@ -45,6 +45,12 @@ Families and invariants: `docs/KIT_MAP.md`.
 
 ## Fixed
 
+### FIX-054 · `contentWidth` did not measure `RowMenu` (`28px`) in `width: "fit"` columns
+- **Seen (2026-12-13, blind panel benchmark R3):** Putting `<RowMenu />` in a column with `width: "fit"` (instead of `cellKind: "menu"`) returned `null` from `contentWidth()`, collapsing the empty-header column to cell padding and causing the `28px` `RowMenu` trigger to paint 10px past its cell border.
+- **Layer / family / owner:** kit · Tables · `components/kit/cell-width.ts`.
+- **Fix class:** fix the owner (`if (type === RowMenu) return 28`).
+- **Guard:** `tests/table-widths.test.tsx`, `e2e/cell-geometry.spec.ts` (`auditCells`).
+
 ### FIX-053 · `KpiCard` mobile sparkline symmetry & `invalid` prop parity on `DateField`/`DateTimeField`/`SelectField`
 - **Seen (2026-12-13, blind panel benchmark R2):** On 390px phones (`KpiCard` width ~175px < `12.5rem`), `flex-wrap` caused sibling `KpiCard`s with 5-digit numbers (`29,334`) to wrap their sparkline onto line 2 while short values (`0.2%`) stayed inline, misaligning the row; separately, `DateField`, `DateTimeField`, and `SelectField` accepted only `"aria-invalid"` while other kit controls accepted `invalid`.
 - **Layer / family / owner:** widgets (`components/widgets/kpi-card.tsx`) & kit (`components/kit/date-field.tsx`, `components/kit/select-field.tsx`).

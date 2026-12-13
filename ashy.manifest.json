@@ -9,7 +9,7 @@
     "app/ashy.css"
   ],
   "files": {
-    ".agents/skills/ashy/SKILL.md": "68ef316e1d31c3a654a00ff9b30a8910a0755aa683c6991fe6d20925cf8d9a7e",
+    ".agents/skills/ashy/SKILL.md": "77fab2b82f076022c9e0918d24b2f039dd0a134bb7f3c2b62eb7b19a1a7e7ac1",
     "app/api/[...path]/route.ts": "34842ab566fcf1bfab57e1e2fc6eeec4611a407344e4c1a9734f38d2aa0c78bb",
     "app/globals.css": "12e505fdedbec5c7d0d40a278d7f1a1208f97b18c83079378c340a443b7add45",
     "app/healthz/route.ts": "2a29ce02853ed6395dcfd9e9ec5b323a0bbfe19436a20a23d28eee11250d0d5d",
@@ -24,7 +24,7 @@
     "components/kit/bar-list.tsx": "fc0d34bd8a8d7384ed002c7ebc0f825afa757b1b458432f428b6295288de4e5b",
     "components/kit/bulk-bar.tsx": "8c779ea3e7e7e1b35aa17cae5630f0526cb53c3c55b23cb2707423ffe8922085",
     "components/kit/capped-list.tsx": "113997dc1e98da83f71dd0f4140afedb4c300ffeaa08374efeee4736dfa8f362",
-    "components/kit/cell-width.ts": "363d3307e8b429b547a4b010cac537bce30c385e1a21de94e1f6877870336bce",
+    "components/kit/cell-width.ts": "a42671da5a5262c372806522774b5ac0f328f0691b59dee7c4cb2c233eeda2a1",
     "components/kit/change-list.tsx": "85e2d2e3a35b2655263d966a057cc9f95ffa099d771ba527ecbe5bb1805a3912",
     "components/kit/code-editor-impl.tsx": "d8b7864ac00d9955a62e20dfa0b702cf7174cea124db395b9f2c36749eb115f6",
     "components/kit/code-editor-json.tsx": "e13050f4f6ffaf2f39abd32d24d1e4397664b054c5461063910f486df26d841a",

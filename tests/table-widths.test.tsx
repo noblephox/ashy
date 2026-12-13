@@ -26,7 +26,9 @@ vi.mock("next/link", () => ({
   },
 }))
 
+import { contentWidth } from "@/components/kit/cell-width"
 import { DataTable, type Columns } from "@/components/kit/data-table"
+import { RowMenu } from "@/components/kit/row-menu"
 
 type Row = { id: string; name: string }
 
@@ -78,5 +80,16 @@ describe("table cell widths", () => {
     act(() => tick())
     // A re-render draws the page again at most; it never re-measures 150 rows.
     expect(cell.mock.calls.length - before).toBeLessThan(60)
+  })
+
+  it("measures RowMenu as its 28px trigger so width:'fit' columns never clip it (FIX-054)", () => {
+    expect(
+      contentWidth(
+        <RowMenu
+          label="Row actions"
+          items={[{ label: "Edit", onSelect: () => {} }]}
+        />
+      )
+    ).toBe(28)
   })
 })

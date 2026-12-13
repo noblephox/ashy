@@ -69,6 +69,6 @@ when editing one, copy the exact change to the other two in the same commit.
 
 ## Definition of Done
 
-- `npm run typecheck`, `npm run lint`, `npm test`, `npm run kit:check`, `npm run studio:check`, `npm run ashy:verify`, and `NEXT_DIST_DIR=.next-check npx next build` pass with 0 errors/warnings.
+- `npm run typecheck`, `npm run lint`, `npm test`, `npm run studio:check`, `npm run ashy:verify`, and `NEXT_DIST_DIR=.next-check npx next build` pass with 0 errors/warnings (in the `ashy` kit repo itself, also run `npm run kit:check`).
 - `cmp AGENTS.md CLAUDE.md && cmp AGENTS.md GEMINI.md` passes.
 - UI changes checked in a real browser across desktop/tablet/mobile and multiple themes in light & dark mode, plus `npm run e2e`.
