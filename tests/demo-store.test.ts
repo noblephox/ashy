@@ -16,6 +16,7 @@ import {
   listItems,
   listRules,
   markNotificationsRead,
+  normalizeDayBounds,
   resetDemoStore,
   throughputSeriesForRange,
   transitionItem,
@@ -89,6 +90,77 @@ describe("generic workspace demo store", () => {
     expect(
       days(customNov).every((d) => d >= "2026-11-04" && d <= "2026-11-06")
     ).toBe(true)
+
+    // Every preset ending at DEMO_NOW reports the exact same point at DEMO_NOW
+    // (agreeing with the Overview headline KPIs) and agrees on shared timestamps.
+    const nowPoint = overview.throughputSeries.at(-1)!
+    const presets = [
+      { from: "", to: "" },
+      { from: "2026-12-05", to: "2026-12-05" },
+      { from: "2026-12-04", to: "2026-12-05" },
+      { from: "2026-11-29", to: "2026-12-05" },
+      { from: "2026-11-22", to: "2026-12-05" },
+      { from: "2026-11-06", to: "2026-12-05" },
+      { from: "2026-12-01", to: "2026-12-05" },
+    ]
+    const seen = new Map<string, { throughput: number; errors: number }>()
+    for (const range of presets) {
+      const pts = throughputSeriesForRange(overview, range)
+      expect(pts.at(-1)).toEqual(nowPoint)
+      for (const pt of pts) {
+        const prev = seen.get(pt.at)
+        if (prev) {
+          expect({ throughput: pt.throughput, errors: pt.errors }).toEqual(prev)
+        } else {
+          seen.set(pt.at, { throughput: pt.throughput, errors: pt.errors })
+        }
+      }
+    }
+
+    // C3-8 & C3-9: to-only, malformed, and future dates normalize cleanly.
+    expect(normalizeDayBounds("invalid", "also-invalid")).toEqual([
+      undefined,
+      undefined,
+    ])
+    expect(
+      normalizeDayBounds("2027-01-01", "2027-01-05", { maxDay: "2026-12-05" })
+    ).toEqual([undefined, undefined])
+    expect(
+      normalizeDayBounds("2026-12-01", "2027-01-05", { maxDay: "2026-12-05" })
+    ).toEqual(["2026-12-01", "2026-12-05"])
+    expect(
+      normalizeDayBounds("", "2026-12-05", { maxDay: "2026-12-05" })
+    ).toEqual([undefined, "2026-12-05"])
+
+    const toOnlyToday = throughputSeriesForRange(overview, {
+      from: "",
+      to: "2026-12-05",
+    })
+    expect(toOnlyToday).toEqual(todayPts)
+    const toOnlyPast = throughputSeriesForRange(overview, {
+      from: "",
+      to: "2026-12-02",
+    })
+    expect(toOnlyPast.length).toBeGreaterThanOrEqual(2)
+    expect(days(toOnlyPast).every((d) => d === "2026-12-02")).toBe(true)
+    expect(
+      throughputSeriesForRange(overview, {
+        from: "invalid",
+        to: "also-invalid",
+      })
+    ).toEqual(overview.throughputSeries)
+    expect(
+      throughputSeriesForRange(overview, {
+        from: "2027-01-01",
+        to: "2027-01-05",
+      })
+    ).toEqual(overview.throughputSeries)
+    expect(
+      throughputSeriesForRange(overview, {
+        from: "2026-12-01",
+        to: "2027-01-05",
+      })
+    ).toEqual(thisMonth)
   })
 
   it("filters, sorts, and pages items", () => {
@@ -187,6 +259,33 @@ describe("generic workspace demo store", () => {
     expect(
       listItems({ tags: "canary,rate-limited" }).total
     ).toBeGreaterThanOrEqual(listItems({ tags: "canary" }).total)
+  })
+
+  it("attention and status combine (AND) with truthful status facet counts", () => {
+    const att = listItems({ attention: true, pageSize: 100 })
+    expect(att.total).toBeGreaterThan(0)
+    expect(
+      att.items.every((i) => i.status === "failed" || i.status === "degraded")
+    ).toBe(true)
+    // Status counts under attention reflect what picking each status gives.
+    for (const [status, count] of Object.entries(att.facets.status)) {
+      expect(listItems({ attention: true, status }).total).toBe(count)
+    }
+    expect(att.facets.status.active).toBe(0)
+    expect(att.facets.status.paused).toBe(0)
+    // Combining attention + status intersects them and keeps status counts stable.
+    const attFailed = listItems({
+      attention: true,
+      status: "failed",
+      pageSize: 100,
+    })
+    expect(attFailed.total).toBe(att.facets.status.failed)
+    expect(attFailed.items.every((i) => i.status === "failed")).toBe(true)
+    expect(attFailed.facets.status).toEqual(att.facets.status)
+    // Combining attention + non-attention status yields 0 matches.
+    const attActive = listItems({ attention: true, status: "active" })
+    expect(attActive.total).toBe(0)
+    expect(attActive.facets.status).toEqual(att.facets.status)
   })
 
   it("executions: query rules filter on the server, counts leave out their own field", () => {

@@ -5,6 +5,12 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
+import { toast } from "@/components/ui/toast"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import { CheckIcon, CopyIcon } from "lucide-react"
 
 const codeBlockVariants = cva(
@@ -87,60 +93,89 @@ function CodeBlockActions({
   )
 }
 
+const COPY_RESET_MS = 1600
+
 function CodeBlockCopyButton({
   value,
+  label = "code",
   variant = "ghost",
   size = "icon-xs",
   className,
   onClick,
+  "aria-label": ariaLabel,
   ...props
-}: React.ComponentProps<typeof Button> & { value: string }) {
+}: React.ComponentProps<typeof Button> & {
+  value: string
+  /** What is copied, for the tooltip, accessible name, and error toast ("Copy {label}"). */
+  label?: string
+}) {
   const [copied, setCopied] = React.useState(false)
+  const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  React.useEffect(() => {
-    if (!copied) {
+  React.useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current)
+    },
+    []
+  )
+
+  const copy: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = async (
+    event
+  ) => {
+    onClick?.(event)
+    if (event.defaultPrevented) return
+    try {
+      await navigator.clipboard.writeText(value)
+    } catch {
+      // No permission or an insecure context: say so rather than doing nothing.
+      toast.add({ title: `Couldn’t copy ${label}`, type: "error" })
       return
     }
+    setCopied(true)
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = setTimeout(() => setCopied(false), COPY_RESET_MS)
+  }
 
-    const timeout = setTimeout(() => setCopied(false), 2000)
-    return () => clearTimeout(timeout)
-  }, [copied])
+  const button = (
+    <Button
+      data-slot="code-block-copy-button"
+      data-copied={copied || undefined}
+      variant={variant}
+      size={size}
+      aria-label={ariaLabel ?? `Copy ${label}`}
+      className={cn(className)}
+      onClick={copy}
+      {...props}
+    >
+      <span aria-hidden className="inline-grid place-items-center">
+        <CopyIcon
+          className={cn(
+            "col-start-1 row-start-1 transition-[scale,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            copied ? "scale-50 opacity-0" : "scale-100 opacity-100"
+          )}
+        />
+        <CheckIcon
+          className={cn(
+            "col-start-1 row-start-1 text-ok-fg transition-[scale,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            copied ? "scale-100 opacity-100" : "scale-50 opacity-0"
+          )}
+        />
+      </span>
+    </Button>
+  )
 
   return (
     <>
-      <Button
-        data-slot="code-block-copy-button"
-        data-copied={copied || undefined}
-        variant={variant}
-        size={size}
-        aria-label={copied ? "Copied" : "Copy"}
-        className={cn(className)}
-        onClick={(event) => {
-          onClick?.(event)
-          navigator.clipboard
-            .writeText(value)
-            .then(() => setCopied(true))
-            .catch(() => {})
-        }}
-        {...props}
-      >
-        <span aria-hidden className="inline-grid place-items-center">
-          <CopyIcon
-            className={cn(
-              "col-start-1 row-start-1 transition-[scale,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
-              copied ? "scale-50 opacity-0" : "scale-100 opacity-100"
-            )}
-          />
-          <CheckIcon
-            className={cn(
-              "col-start-1 row-start-1 text-ok-fg transition-[scale,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
-              copied ? "scale-100 opacity-100" : "scale-50 opacity-0"
-            )}
-          />
-        </span>
-      </Button>
+      <Tooltip>
+        <TooltipTrigger
+          closeOnClick={false}
+          data-slot="code-block-copy-button"
+          render={button}
+        />
+        <TooltipContent>{copied ? "Copied" : `Copy ${label}`}</TooltipContent>
+      </Tooltip>
       <span aria-live="polite" className="sr-only">
-        {copied ? "Copied" : ""}
+        {copied ? `Copied ${label}` : ""}
       </span>
     </>
   )

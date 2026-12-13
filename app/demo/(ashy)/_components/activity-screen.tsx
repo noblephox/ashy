@@ -19,7 +19,9 @@ import {
   levelOptions,
 } from "@/app/demo/_lib/levels"
 import {
+  ACTIVITY_SORT_FIELDS,
   DEMO_NOW,
+  normalizeDayBounds,
   type AuditEntry,
   type ListActivityResponse,
 } from "@/app/demo/_lib/store"
@@ -52,12 +54,10 @@ import {
 } from "@/components/ui/dialog"
 import { usePageSizePref } from "@/hooks/use-page-size-pref"
 import { usePendingPhase } from "@/hooks/use-pending-phase"
-import {
-  preserveUserHistoryState,
-  useSearchState,
-} from "@/hooks/use-search-state"
+import { clearSearchParam, useSearchState } from "@/hooks/use-search-state"
 import { describeError } from "@/lib/api"
 import { picksOf } from "@/lib/facets"
+import { parsePageParam } from "@/lib/sort-url"
 
 const SCOPE_OPTIONS: { value: "errors" | "changes"; label: string }[] = [
   { value: "errors", label: "Errors" },
@@ -147,7 +147,12 @@ export function ActivityScreen({
   initialQueryKey?: string
   urlPageSize?: number
 }) {
-  const [params, setParams] = useSearchState(ACTIVITY_FILTER_DEFAULTS)
+  const [params, setParams, resetParams] = useSearchState(
+    ACTIVITY_FILTER_DEFAULTS,
+    {
+      sortFields: ACTIVITY_SORT_FIELDS,
+    }
+  )
   const [prefPageSize, setPrefPageSize] = usePageSizePref(
     "demo-activity",
     initial.pageSize,
@@ -189,13 +194,14 @@ export function ActivityScreen({
   const [inspected, setInspected] = useState<AuditEntry | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
 
-  const page = Math.max(1, Number(params.page) || 1)
+  const page = parsePageParam(params.page)
   const pageSize = overridePageSize ?? prefPageSize
+  const sort = params.sort || "-at"
   const scope: "all" | "errors" | "changes" =
     params.scope === "errors" || params.scope === "changes"
       ? params.scope
       : "all"
-  const queryKey = `${params.q}|${params.severity}|${params.actor}|${scope}|${params.from}|${params.to}|${params.highImpact}|${page}|${pageSize}`
+  const queryKey = `${params.q}|${params.severity}|${params.actor}|${scope}|${params.from}|${params.to}|${params.highImpact}|${sort}|${page}|${pageSize}`
   const loadedKey = useRef(initialQueryKey ?? queryKey)
 
   const load = useCallback(
@@ -211,6 +217,7 @@ export function ActivityScreen({
             from: params.from || undefined,
             to: params.to || undefined,
             highImpact: params.highImpact === "1",
+            sort,
             page,
             pageSize,
           },
@@ -236,6 +243,7 @@ export function ActivityScreen({
       params.from,
       params.to,
       params.highImpact,
+      sort,
       page,
       pageSize,
       queryKey,
@@ -249,14 +257,14 @@ export function ActivityScreen({
     return () => controller.abort()
   }, [load, queryKey])
 
-  const resetParams = () => setParams({ ...ACTIVITY_FILTER_DEFAULTS })
   const selectedSeverities = picksOf(params.severity)
   const selectedActors = picksOf(params.actor)
 
-  const hasWindow = Boolean(params.from || params.to)
+  const [fromDay, toDay] = normalizeDayBounds(params.from, params.to)
+  const hasWindow = Boolean(fromDay || toDay)
   const activeFilters =
     (scope !== "all" ? 1 : 0) +
-    (params.q ? 1 : 0) +
+    (params.q.trim() ? 1 : 0) +
     (selectedSeverities.length ? 1 : 0) +
     (selectedActors.length ? 1 : 0) +
     (hasWindow ? 1 : 0) +
@@ -284,6 +292,7 @@ export function ActivityScreen({
       {
         id: "target",
         header: "Target",
+        sort: "target",
         priority: 2,
         width: "fit",
         wrap: "truncate",
@@ -292,6 +301,7 @@ export function ActivityScreen({
       {
         id: "actor",
         header: "Actor",
+        sort: "actor",
         priority: 3,
         width: "fit",
         wrap: "truncate",
@@ -303,6 +313,9 @@ export function ActivityScreen({
         id: "at",
         header: "When",
         align: "end",
+        numeric: false,
+        sort: "at",
+        sortFirst: "desc",
         priority: 2,
         width: "fit",
         cell: (row) => (
@@ -314,8 +327,26 @@ export function ActivityScreen({
   )
 
   const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize))
-  const shownPage = Math.min(totalPages, Math.max(1, data.page))
+  const shownPage = Math.min(totalPages, parsePageParam(data.page))
   const offset = (shownPage - 1) * data.pageSize
+  const clampedQueryKey = `${params.q}|${params.severity}|${params.actor}|${scope}|${params.from}|${params.to}|${params.highImpact}|${sort}|${shownPage}|${pageSize}`
+
+  useEffect(() => {
+    if (inFlight || error || queryKey !== loadedKey.current) return
+    const targetPage = String(shownPage)
+    if (params.page !== targetPage) {
+      loadedKey.current = clampedQueryKey
+      setParams({ page: targetPage })
+    }
+  }, [
+    inFlight,
+    error,
+    queryKey,
+    clampedQueryKey,
+    params.page,
+    shownPage,
+    setParams,
+  ])
 
   return (
     <div className="grid gap-6">
@@ -352,7 +383,10 @@ export function ActivityScreen({
             setInspected(row)
             setDialogOpen(true)
           }}
+          activeRowId={dialogOpen ? (inspected?.id ?? null) : null}
           rowLabel={(r) => `Inspect ${r.action}`}
+          sort={sort}
+          onSortChange={(next) => setParams({ sort: next, page: "1" })}
           mobileRow={(row) => (
             <div className="min-w-0 space-y-1">
               <div className="flex items-center justify-between gap-2">
@@ -370,6 +404,7 @@ export function ActivityScreen({
             </div>
           )}
           loading={loading}
+          mobileSkeletonLines={3}
           columnsKey="demo-activity"
           empty={
             activeFilters > 0 ? (
@@ -463,7 +498,7 @@ export function ActivityScreen({
                   labelledBy="activity-window-label"
                   direction="past"
                   today={DEMO_NOW.slice(0, 10)}
-                  value={{ from: params.from, to: params.to }}
+                  value={{ from: fromDay ?? "", to: toDay ?? "" }}
                   onChange={(next) =>
                     setParams({ from: next.from, to: next.to, page: "1" })
                   }
@@ -507,18 +542,7 @@ export function ActivityScreen({
               onChange={(next) => {
                 setOverridePageSize(null)
                 setPrefPageSize(next)
-                if (typeof window !== "undefined") {
-                  const sp = new URLSearchParams(window.location.search)
-                  if (sp.has("pageSize")) {
-                    sp.delete("pageSize")
-                    const qs = sp.toString()
-                    window.history.replaceState(
-                      preserveUserHistoryState(window.history.state),
-                      "",
-                      `${qs ? `${window.location.pathname}?${qs}` : window.location.pathname}${window.location.hash}`
-                    )
-                  }
-                }
+                clearSearchParam("pageSize")
                 setParams({ page: "1" })
               }}
             />

@@ -9,9 +9,14 @@ import {
 } from "@/app/demo/_lib/fleet-entities"
 import { serverFleetApi } from "@/app/demo/_lib/fleet-server-api"
 import {
+  SYSTEM_AUDIT_SORT_FIELDS,
+  SYSTEM_EVENTS_SORT_FIELDS,
+} from "@/app/demo/_lib/fleet-types"
+import {
   PAGE_SIZE_PREFS_COOKIE,
   readPageSizeFromCookie,
 } from "@/lib/page-size-prefs"
+import { normalizeSortToken, parsePageParam } from "@/lib/sort-url"
 
 export const metadata = { title: "System" }
 
@@ -49,15 +54,23 @@ export default async function DemoSystemPage({
   const evQ = one("ev_q") ?? ""
   const evRegion = one("ev_region") ?? ""
   const evSeverity = one("ev_severity") ?? ""
-  const evSort = one("ev_sort") || "-at"
-  const evPage = Math.max(1, Number(one("ev_page")) || 1)
+  const evSort = normalizeSortToken(
+    one("ev_sort"),
+    SYSTEM_EVENTS_SORT_FIELDS,
+    "-at"
+  )
+  const evPage = parsePageParam(one("ev_page"))
 
   const audQ = one("aud_q") ?? ""
   const audResourceType = one("aud_resourceType") ?? ""
-  const audSort = one("aud_sort") || "-at"
-  const audPage = Math.max(1, Number(one("aud_page")) || 1)
+  const audSort = normalizeSortToken(
+    one("aud_sort"),
+    SYSTEM_AUDIT_SORT_FIELDS,
+    "-at"
+  )
+  const audPage = parsePageParam(one("aud_page"))
 
-  const auditFiltered = Boolean(audQ || audResourceType)
+  const auditFiltered = Boolean(audQ.trim() || audResourceType)
 
   const [
     initialEvents,

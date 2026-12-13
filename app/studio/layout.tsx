@@ -32,7 +32,8 @@ export default async function StudioLayout({
     notFound()
   const cookieStore = await cookies()
   const sidebarState = cookieStore.get("sidebar_state")?.value
-  const defaultOpen = sidebarState === undefined ? true : sidebarState === "true"
+  const defaultOpen =
+    sidebarState === undefined ? true : sidebarState === "true"
 
   return (
     <AppShell

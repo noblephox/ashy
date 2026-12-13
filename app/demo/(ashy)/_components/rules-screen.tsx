@@ -93,13 +93,18 @@ const RULE_SORT_OPTIONS = [
   { value: "none", label: "Default" },
   { value: "name", label: "Rule (A–Z)" },
   { value: "-name", label: "Rule (Z–A)" },
-  { value: "status", label: "Status" },
+  { value: "status", label: "Status (A–Z)" },
+  { value: "-status", label: "Status (Z–A)" },
   { value: "targetItemName", label: "Target item (A–Z)" },
+  { value: "-targetItemName", label: "Target item (Z–A)" },
   { value: "channel", label: "Channel (A–Z)" },
+  { value: "-channel", label: "Channel (Z–A)" },
   { value: "-thresholdMs", label: "Threshold (high)" },
   { value: "thresholdMs", label: "Threshold (low)" },
   { value: "-matches24h", label: "Matches (high)" },
+  { value: "matches24h", label: "Matches (low)" },
   { value: "-updatedAt", label: "Recently updated" },
+  { value: "updatedAt", label: "Oldest updated" },
 ]
 
 /** The rule form: what it edits (an emptied threshold is `null`). */
@@ -172,7 +177,7 @@ export function RulesScreen({
     trigger: "",
     inspect: "",
   })
-  const q = params.q
+  const q = params.q.trim()
   const statuses = useMemo(() => picksOf(params.status), [params.status])
   const triggers = useMemo(() => picksOf(params.trigger), [params.trigger])
   const setQ = (next: string) => setParams({ q: next })
@@ -456,6 +461,7 @@ export function RulesScreen({
       {
         accessorKey: "updatedAt",
         header: "Updated",
+        sortDescFirst: true,
         enableGlobalFilter: false,
         meta: { align: "end", priority: 4, width: "fit" },
         cell: ({ row }) => (

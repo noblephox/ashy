@@ -11,7 +11,11 @@ import {
 } from "lucide-react"
 
 import { fleetApi } from "@/app/demo/_lib/fleet-api"
-import { CHECK_MODE_MAP, fleetEntities } from "@/app/demo/_lib/fleet-entities"
+import {
+  CHECK_MODE_MAP,
+  POLICY_CHECKS_TABLE_KEY,
+  fleetEntities,
+} from "@/app/demo/_lib/fleet-entities"
 import type {
   CheckMode,
   FleetPolicy,
@@ -272,7 +276,7 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
             ? "Override"
             : `Inherited from ${entry.inheritedFrom ?? "BasePolicy"}`,
         header: "Source",
-        meta: { priority: 2, width: "fit", minWidth: 120, wrap: "truncate" },
+        meta: { priority: 3, width: "fit", minWidth: 120, wrap: "truncate" },
         cell: ({ row }) =>
           row.original.overridden ? (
             <Tag>Override</Tag>
@@ -470,6 +474,7 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
           data={policy.entries}
           getRowId={(e) => e.checkSlug}
           urlState
+          columnsKey={POLICY_CHECKS_TABLE_KEY}
           sortOptions={CHECK_SORT_OPTIONS}
           pageSize={20}
           showPageSize={false}

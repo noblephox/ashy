@@ -1,7 +1,14 @@
 "use client"
 
 import { useMemo, useRef, useState } from "react"
-import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts"
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  getNiceTickValues,
+  XAxis,
+  YAxis,
+} from "recharts"
 
 import {
   CHART_ANIMATION_DURATION,
@@ -17,16 +24,23 @@ import {
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { seriesCaption } from "@/lib/chart-caption"
 import { compact, day, hhmm, num } from "@/lib/format"
+import { textWidth } from "@/lib/text-width"
 
 const HOUR = 3_600_000
 const DAY = 86_400_000
 const CHART_MARGIN = { left: 4, right: 4, top: 8 }
+const Y_AXIS_TICK_LOOK = { size: 12 } as const
+// Recharts left YAxis places right-aligned tick labels at
+// `width - (tickSize + tickMargin)` = `width - 8` even when `tickLine={false}`;
+// 4px extra covers font/subpixel variance so labels never clip at x = 0.
+const Y_AXIS_TICK_INSET = 12
 
 /**
- * A value axis wide enough for its longest label, known before the chart
- * draws (no shift): labels are `compact`, full digits below 1M ("250,000"),
- * so a fixed 40px cut them. `rows` are the points; `keys` the plotted fields
- * (summed per row when stacked).
+ * A value axis wide enough for its widest formatted tick, known before the
+ * chart draws (no shift): Recharts computes ticks from the data's domain and
+ * offsets right-aligned labels 8px inside `width`, so fixed or character-count
+ * widths clip wide glyphs and units ("280 ms", "750,000"). `rows` are the
+ * points; `keys` the plotted fields (summed per row when stacked).
  */
 export function valueAxisWidth(
   rows: readonly Record<string, unknown>[],
@@ -34,17 +48,38 @@ export function valueAxisWidth(
   print: (value: number) => string,
   { stacked = false, min = 40 }: { stacked?: boolean; min?: number } = {}
 ) {
-  let max = 0
+  let low = 0
+  let high = 0
   for (const row of rows) {
-    const values = keys.map((key) => Math.abs(Number(row[key]) || 0))
-    const top = stacked
-      ? values.reduce((sum, v) => sum + v, 0)
-      : Math.max(0, ...values)
-    if (top > max) max = top
+    if (stacked) {
+      let pos = 0
+      let neg = 0
+      for (const key of keys) {
+        const value = Number(row[key])
+        if (!Number.isFinite(value)) continue
+        if (value >= 0) pos += value
+        else neg += value
+      }
+      if (pos > high) high = pos
+      if (neg < low) low = neg
+    } else {
+      for (const key of keys) {
+        const value = Number(row[key])
+        if (!Number.isFinite(value)) continue
+        if (value > high) high = value
+        if (value < low) low = value
+      }
+    }
   }
-  // The top tick can round past the data ("2,200" over 2,140): a little room.
-  const label = print(max * 1.25)
-  return Math.max(min, Math.ceil(label.length * 7) + 6)
+  const ticks = getNiceTickValues([low, high], 5, true, "adaptive")
+  let widest = 0
+  for (const tick of ticks) {
+    // Measure NBSP at regular space width; textWidth otherwise uses fallback width.
+    const label = print(tick).replaceAll("\u00a0", " ")
+    const width = textWidth(label, Y_AXIS_TICK_LOOK)
+    if (width > widest) widest = width
+  }
+  return Math.max(min, Math.ceil(widest) + Y_AXIS_TICK_INSET)
 }
 const X_DOMAIN: [string, string] = ["dataMin", "dataMax"]
 const ACTIVE_DOT = { r: 3.5 }

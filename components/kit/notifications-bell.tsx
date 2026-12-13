@@ -1,6 +1,7 @@
 "use client"
 
 import { useRef, useState } from "react"
+import { usePathname } from "next/navigation"
 import {
   ArrowRightIcon,
   BellDotIcon,
@@ -38,6 +39,7 @@ import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { ago, fullStamp } from "@/lib/format"
 import { MIN_ACTION_MS, withMinDuration } from "@/lib/min-duration"
 import { safeHref } from "@/lib/safe-href"
+import { dismissShellOverlays } from "@/lib/shortcuts"
 import { cn } from "@/lib/utils"
 
 export type Notification = {
@@ -138,6 +140,13 @@ export function NotificationsBell({
   /** The wall clock (useLive / a poll's time) for relative times; never Date.now() in render. */
   now?: string | number | null
 }) {
+  const pathname = usePathname()
+  const prevPathRef = useRef(pathname)
+  useIsomorphicLayoutEffect(() => {
+    if (prevPathRef.current === pathname) return
+    prevPathRef.current = pathname
+    if (pathname !== null) dismissShellOverlays("route")
+  }, [pathname])
   const [open, setOpen] = useState(false)
   const [markingAll, setMarkingAll] = useState(false)
   const [pendingIds, setPendingIds] = useState<ReadonlySet<Notification["id"]>>(
@@ -188,7 +197,7 @@ export function NotificationsBell({
         focusPopoverFallback(popover)
       }
     }
-  }, [open, unread, markingAll, items, pendingIds])
+  }, [open, unread, markingAll, items, pendingIds, onOpenChange])
   const change = (next: boolean) => {
     setOpen(next)
     onOpenChange?.(next)
@@ -280,7 +289,7 @@ export function NotificationsBell({
           if (!markAllRef.current?.contains(target))
             markAllHadFocusRef.current = false
         }}
-        className="w-[min(24rem,calc(100vw-2rem))] gap-0 overflow-clip rounded-xl p-0"
+        className="w-[min(24rem,calc(100vw-2rem))] gap-0 overflow-clip p-0"
       >
         <div className="flex items-center justify-between gap-2 border-b bg-overlay-band px-3 py-2.5">
           <div className="flex min-w-0 items-center gap-2">
@@ -379,14 +388,12 @@ export function NotificationsBell({
                   const target = event.target as HTMLElement
                   const link = target.closest("[data-row-link]")
                   if (!link) return
-                  // Opening an unread row (here or in a new tab) reads it.
+                  // Opening an unread row (here or in a new tab) reads it;
+                  // PopoverContent closes the panel on plain same-tab clicks.
                   const id = link.closest("li")?.getAttribute("data-id")
                   const item = sorted.find((each) => String(each.id) === id)
                   if (markReadOnOpen && onMarkRead && item && !item.read)
                     void Promise.resolve(onMarkRead(item, true)).catch(() => {})
-                  // Following a row closes the panel; a new tab leaves it.
-                  if (event.metaKey || event.ctrlKey || event.shiftKey) return
-                  change(false)
                 }}
               >
                 {sorted.map((item) => {
@@ -474,6 +481,7 @@ export function NotificationsBell({
                       {onMarkRead && (isUnread || markUnread) ? (
                         <Tooltip>
                           <TooltipTrigger
+                            closeOnClick={false}
                             render={
                               <Button
                                 variant="ghost"
@@ -541,7 +549,6 @@ export function NotificationsBell({
               size="sm"
               data-bell-all=""
               className="w-full justify-center"
-              onClick={() => change(false)}
             >
               {allLabel}
               <ArrowRightIcon data-icon="inline-end" aria-hidden />

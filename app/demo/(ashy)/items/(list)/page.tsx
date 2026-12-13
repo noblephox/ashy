@@ -2,10 +2,16 @@ import { cookies } from "next/headers"
 
 import { ItemsScreen } from "@/app/demo/(ashy)/_components/items-screen"
 import { serverDemoApi } from "@/app/demo/_lib/server-api"
+import { ITEM_SORT_FIELDS } from "@/app/demo/_lib/store"
 import {
   PAGE_SIZE_PREFS_COOKIE,
   readPageSizeFromCookie,
 } from "@/lib/page-size-prefs"
+import {
+  normalizeSortToken,
+  parsePageParam,
+  resolveLegacySort,
+} from "@/lib/sort-url"
 
 export const metadata = { title: "Items" }
 
@@ -36,9 +42,12 @@ export default async function DemoItemsPage({
   const from = one("from") ?? ""
   const to = one("to") ?? ""
   const attention = one("attention") === "1"
-  const sortField = one("sort") || "name"
-  const sortDir: "asc" | "desc" = one("dir") === "desc" ? "desc" : "asc"
-  const page = Math.max(1, Number(one("page")) || 1)
+  const sortToken = normalizeSortToken(
+    resolveLegacySort(one("sort"), one("dir"), "name"),
+    ITEM_SORT_FIELDS,
+    "name"
+  )
+  const page = parsePageParam(one("page"))
   const initial = await serverDemoApi.items({
     q: q || undefined,
     status: status || undefined,
@@ -48,12 +57,11 @@ export default async function DemoItemsPage({
     from: from || undefined,
     to: to || undefined,
     attention,
-    sort: sortField,
-    dir: sortDir,
+    sort: sortToken,
     page,
     pageSize: urlPageSize ?? cookiePageSize,
   })
-  const initialQueryKey = `${q}|${status}|${category}|${owner}|${tags}|${from}|${to}|${attention ? "1" : ""}|${sortField}|${sortDir}|${page}|${initial.pageSize}`
+  const initialQueryKey = `${q}|${status}|${category}|${owner}|${tags}|${from}|${to}|${attention ? "1" : ""}|${sortToken}|${page}|${initial.pageSize}`
   return (
     <ItemsScreen
       initial={initial}

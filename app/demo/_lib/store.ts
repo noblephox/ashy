@@ -12,8 +12,10 @@ import {
   SETTINGS_CHECKS,
   timeoutIssue,
 } from "@/app/demo/_lib/field-checks"
+import { parseDay } from "@/components/kit/date-field-days"
 import { DEFAULT_OPERATOR_NAME } from "@/lib/ashy-meta"
 import { facet, picksOf } from "@/lib/facets"
+import { parsePageParam, resolveSortOrder } from "@/lib/sort-url"
 
 export const DEMO_NOW = "2026-12-05T12:00:00.000Z"
 const NOW_MS = Date.parse(DEMO_NOW)
@@ -771,72 +773,51 @@ const DEFAULT_SETTINGS: DemoSettings = {
   defaultCategory: "sync",
 }
 
-export const DEMO_THROUGHPUT_SERIES: ReadonlyArray<{
-  at: string
-  throughput: number
-  errors: number
-}> = Array.from({ length: 24 }, (_, idx) => {
-  const hourAgo = 23 - idx
-  const wave = Math.sin(idx * 0.45) * 420 + Math.cos(idx * 0.9) * 180
-  return {
-    at: new Date(NOW_MS - hourAgo * 3_600_000).toISOString(),
-    throughput: Math.round(1650 + wave + (idx % 3) * 65),
-    errors: Math.max(
-      4,
-      Math.round(28 + Math.sin(idx * 0.8) * 18 + (idx % 5) * 4)
-    ),
-  }
-})
-
-export const DEMO_THROUGHPUT_SERIES_7D: ReadonlyArray<{
-  at: string
-  throughput: number
-  errors: number
-}> = Array.from({ length: 14 }, (_, idx) => {
-  const halfDaysAgo = 13 - idx
-  const wave = Math.sin(idx * 0.6) * 340 + Math.cos(idx * 0.4) * 210
-  return {
-    at: new Date(NOW_MS - halfDaysAgo * 12 * 3_600_000).toISOString(),
-    throughput: Math.round(1780 + wave),
-    errors: Math.max(6, Math.round(32 + Math.cos(idx * 0.7) * 14)),
-  }
-})
-
-export const DEMO_THROUGHPUT_SERIES_30D: ReadonlyArray<{
-  at: string
-  throughput: number
-  errors: number
-}> = Array.from({ length: 15 }, (_, idx) => {
-  const daysAgo = (14 - idx) * 2
-  const wave = Math.sin(idx * 0.5) * 490 + idx * 22
-  return {
-    at: new Date(NOW_MS - daysAgo * 86_400_000).toISOString(),
-    throughput: Math.round(1520 + wave),
-    errors: Math.max(5, Math.round(26 + Math.sin(idx * 0.9) * 15)),
-  }
-})
-
 type ThroughputPoint = { at: string; throughput: number; errors: number }
 
+/**
+ * Single deterministic signal for every overview throughput/error chart preset
+ * and custom range, so the same timestamp always plots identical values.
+ */
 function sampleThroughputAt(ms: number, refMs: number): ThroughputPoint {
   const hours = (ms - refMs) / 3_600_000
-  const wave = Math.sin(hours * 0.19) * 380 + Math.cos(hours * 0.07) * 210
+  const idx = 23 + hours
+  const rounded = Math.round(idx)
+  const mod3 = ((rounded % 3) + 3) % 3
+  const mod5 = ((rounded % 5) + 5) % 5
+  const wave = Math.sin(idx * 0.45) * 420 + Math.cos(idx * 0.9) * 180
   return {
     at: new Date(ms).toISOString(),
-    throughput: Math.round(1680 + wave),
+    throughput: Math.round(1650 + wave + mod3 * 65),
     errors: Math.max(
-      5,
-      Math.round(28 + Math.sin(hours * 0.23) * 14 + Math.cos(hours * 0.11) * 7)
+      4,
+      Math.round(28 + Math.sin(idx * 0.8) * 18 + mod5 * 4)
     ),
   }
 }
+
+export const DEMO_THROUGHPUT_SERIES: ReadonlyArray<ThroughputPoint> =
+  Array.from({ length: 24 }, (_, idx) =>
+    sampleThroughputAt(NOW_MS - (23 - idx) * 3_600_000, NOW_MS)
+  )
+
+export const DEMO_THROUGHPUT_SERIES_7D: ReadonlyArray<ThroughputPoint> =
+  Array.from({ length: 14 }, (_, idx) =>
+    sampleThroughputAt(NOW_MS - (13 - idx) * 12 * 3_600_000, NOW_MS)
+  )
+
+export const DEMO_THROUGHPUT_SERIES_30D: ReadonlyArray<ThroughputPoint> =
+  Array.from({ length: 15 }, (_, idx) =>
+    sampleThroughputAt(NOW_MS - (14 - idx) * 2 * 86_400_000, NOW_MS)
+  )
 
 /**
  * Throughput points covering the picked `[from, to]` calendar dates (UTC).
  * Unset range or "Last 24h" (`[yesterday, today]`) uses the 24h hourly series;
  * "Today" slices today's hours from it; "Last 7d" uses the 7d series; every
  * other preset or custom range plots deterministic points strictly inside
- * `[from, to]`.
+ * `[from, to]`. All ranges sample the same underlying series so shared
+ * timestamps always agree.
  */
 export function throughputSeriesForRange(
   data: Pick<
@@ -845,17 +826,17 @@ export function throughputSeriesForRange(
   >,
   range: { from: string; to: string }
 ): ThroughputPoint[] {
-  if (!range.from) return data.throughputSeries
-  const fromDay = range.from
-  const toDay = range.to || range.from
-  const [startDay, endDay] =
-    fromDay <= toDay ? [fromDay, toDay] : [toDay, fromDay]
-
   const refMs = Date.parse(data.now)
   if (!Number.isFinite(refMs)) return data.throughputSeries
   const HOUR = 3_600_000
   const DAY = 86_400_000
   const todayDay = data.now.slice(0, 10)
+  const [normFrom, normTo] = normalizeDayBounds(range.from, range.to, {
+    maxDay: todayDay,
+  })
+  if (!normFrom && !normTo) return data.throughputSeries
+  const startDay = normFrom ?? normTo!
+  const endDay = normTo ?? normFrom!
   const yesterdayDay = new Date(refMs - DAY).toISOString().slice(0, 10)
   const sevenDaysStart = new Date(refMs - 6 * DAY).toISOString().slice(0, 10)
 
@@ -880,6 +861,12 @@ export function throughputSeriesForRange(
     return data.throughputSeries
   }
 
+  const known = new Map(data.throughputSeries.map((point) => [point.at, point]))
+  const pointAt = (ms: number): ThroughputPoint => {
+    const iso = new Date(ms).toISOString()
+    return known.get(iso) ?? sampleThroughputAt(ms, refMs)
+  }
+
   const rangeDays = Math.round((endDayMs - startMs) / DAY) + 1
 
   if (rangeDays <= 2) {
@@ -890,7 +877,7 @@ export function throughputSeriesForRange(
         : endDayMs + (rangeDays === 1 ? 23 * HOUR : 22 * HOUR)
     const points: ThroughputPoint[] = []
     for (let t = startMs; t <= endCap; t += stepMs) {
-      points.push(sampleThroughputAt(t, refMs))
+      points.push(pointAt(t))
     }
     return points
   }
@@ -900,7 +887,7 @@ export function throughputSeriesForRange(
     const endCap = endDay === todayDay ? refMs : endDayMs + 12 * HOUR
     const points: ThroughputPoint[] = []
     for (let t = startMs; t <= endCap; t += stepMs) {
-      points.push(sampleThroughputAt(t, refMs))
+      points.push(pointAt(t))
     }
     return points
   }
@@ -912,11 +899,11 @@ export function throughputSeriesForRange(
   const firstAt = startMs + anchorOffset
   const points: ThroughputPoint[] = []
   for (let t = firstAt; t <= endCap; t += stepMs) {
-    points.push(sampleThroughputAt(t, refMs))
+    points.push(pointAt(t))
   }
   const endIso = new Date(endCap).toISOString()
   if (points.length === 0 || points[points.length - 1].at !== endIso) {
-    points.push(sampleThroughputAt(endCap, refMs))
+    points.push(pointAt(endCap))
   }
   return points
 }
@@ -1103,6 +1090,15 @@ export function getOverview(): OverviewPayload {
   }
 }
 
+export const ITEM_SORT_FIELDS = [
+  "name",
+  "status",
+  "throughput",
+  "updatedAt",
+] as const
+
+export const ACTIVITY_SORT_FIELDS = ["at", "actor", "target"] as const
+
 export type ListItemsQuery = {
   q?: string
   status?: string
@@ -1133,22 +1129,47 @@ export type ListItemsResponse = {
 
 const ATTENTION: readonly ItemStatus[] = ["failed", "degraded"]
 
+/**
+ * Validates (`parseDay`) and orders a `[from, to]` YYYY-MM-DD pair so inverted
+ * or malformed URL params match `DateRangeField` / `dayRange()`. When `maxDay`
+ * is set (e.g. `direction="past"`), ranges outside `maxDay` are dropped and
+ * upper bounds past `maxDay` are clamped to it.
+ */
+export function normalizeDayBounds(
+  from?: string,
+  to?: string,
+  bounds?: { maxDay?: string }
+): [string | undefined, string | undefined] {
+  let f = from && parseDay(from) ? from.slice(0, 10) : undefined
+  let t = to && parseDay(to) ? to.slice(0, 10) : undefined
+  if (f && t && f > t) [f, t] = [t, f]
+  const maxDay =
+    bounds?.maxDay && parseDay(bounds.maxDay)
+      ? bounds.maxDay.slice(0, 10)
+      : undefined
+  if (maxDay) {
+    if (f && f > maxDay) return [undefined, undefined]
+    if (t && t > maxDay) {
+      if (!f) return [undefined, undefined]
+      t = maxDay
+    }
+  }
+  return [f, t]
+}
+
 export function listItems(query: ListItemsQuery = {}): ListItemsResponse {
   const store = getStore()
   const q = query.q?.trim().toLowerCase() ?? ""
   const statuses = picksOf(query.status)
+  const [fromDay, toDay] = normalizeDayBounds(query.from, query.to)
 
   const found = store.items.filter((item) => {
-    if (
-      query.attention &&
-      statuses.length &&
-      !ATTENTION.includes(item.status)
-    ) {
+    if (query.attention && !ATTENTION.includes(item.status)) {
       return false
     }
     const day = item.updatedAt.slice(0, 10)
-    if (query.from && day < query.from) return false
-    if (query.to && day > query.to) return false
+    if (fromDay && day < fromDay) return false
+    if (toDay && day > toDay) return false
     if (q) {
       const hay =
         `${item.name} ${item.id} ${item.owner} ${item.category} ${item.tags.join(" ")}`.toLowerCase()
@@ -1158,26 +1179,23 @@ export function listItems(query: ListItemsQuery = {}): ListItemsResponse {
   })
 
   const { rows: filtered, counts } = facet(found, {
-    status: {
-      // "Needs attention" is a pick of statuses by another name: picking a
-      // status takes its place, so the status counts leave it out.
-      picked: statuses.length || !query.attention ? statuses : ATTENTION,
-      of: (item) => item.status,
-    },
+    status: { picked: statuses, of: (item) => item.status },
     category: { picked: picksOf(query.category), of: (item) => item.category },
     owner: { picked: picksOf(query.owner), of: (item) => item.owner },
     tags: { picked: picksOf(query.tags), of: (item) => item.tags },
   })
 
-  const dir = query.dir === "desc" ? -1 : 1
+  const { field: sortField, dir } = resolveSortOrder(
+    query.sort,
+    ITEM_SORT_FIELDS,
+    "name",
+    query.dir
+  )
   const sorted = [...filtered].sort((a, b) => {
     let cmp = 0
-    switch (query.sort) {
+    switch (sortField) {
       case "throughput":
         cmp = (a.throughput - b.throughput) * dir
-        break
-      case "latencyMs":
-        cmp = (a.latencyMs - b.latencyMs) * dir
         break
       case "status":
         cmp = a.status.localeCompare(b.status) * dir
@@ -1195,7 +1213,7 @@ export function listItems(query: ListItemsQuery = {}): ListItemsResponse {
 
   const pageSize = Math.min(Math.max(query.pageSize ?? 20, 5), 200)
   const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize))
-  const page = Math.min(Math.max(query.page ?? 1, 1), totalPages)
+  const page = Math.min(parsePageParam(query.page), totalPages)
   const start = (page - 1) * pageSize
   return {
     items: sorted.slice(start, start + pageSize),
@@ -1638,6 +1656,7 @@ export type ListActivityQuery = {
   from?: string
   to?: string
   highImpact?: boolean
+  sort?: string
   page?: number
   pageSize?: number
 }
@@ -1657,6 +1676,7 @@ export function listActivity(
 ): ListActivityResponse {
   const store = getStore()
   const q = query.q?.trim().toLowerCase() ?? ""
+  const [fromDay, toDay] = normalizeDayBounds(query.from, query.to)
 
   const found = store.activity.filter((entry) => {
     if (
@@ -1676,8 +1696,8 @@ export function listActivity(
     }
     if (query.highImpact && !entry.highImpact) return false
     const day = entry.at.slice(0, 10)
-    if (query.from && day < query.from) return false
-    if (query.to && day > query.to) return false
+    if (fromDay && day < fromDay) return false
+    if (toDay && day > toDay) return false
     if (q) {
       const hay =
         `${entry.action} ${entry.summary} ${entry.actor} ${entry.targetLabel}`.toLowerCase()
@@ -1696,13 +1716,27 @@ export function listActivity(
   // Every actor there is, so the list never changes under a search.
   const actors = new Set(store.activity.map((entry) => entry.actor))
 
+  const { field, dir } = resolveSortOrder(
+    query.sort,
+    ACTIVITY_SORT_FIELDS,
+    "-at"
+  )
+  const sorted = [...filtered].sort((a, b) => {
+    let cmp = 0
+    if (field === "actor") cmp = a.actor.localeCompare(b.actor) * dir
+    else if (field === "target")
+      cmp = a.targetLabel.localeCompare(b.targetLabel) * dir
+    else cmp = a.at.localeCompare(b.at) * dir
+    return cmp || a.id.localeCompare(b.id)
+  })
+
   const pageSize = Math.min(Math.max(query.pageSize ?? 20, 5), 200)
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
-  const page = Math.min(Math.max(query.page ?? 1, 1), totalPages)
+  const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize))
+  const page = Math.min(parsePageParam(query.page), totalPages)
   const start = (page - 1) * pageSize
   return {
-    entries: filtered.slice(start, start + pageSize),
-    total: filtered.length,
+    entries: sorted.slice(start, start + pageSize),
+    total: sorted.length,
     page,
     pageSize,
     actors: [...actors].sort(),

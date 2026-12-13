@@ -27,11 +27,18 @@ import { Time } from "@/components/kit/time"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { toast } from "@/components/ui/toast"
-import { CHART_TONE, ChartCard } from "@/components/widgets/chart-card"
+import {
+  CHART_TONE,
+  ChartCard,
+  type ValueUnit,
+} from "@/components/widgets/chart-card"
 import { SeriesChart } from "@/components/widgets/series-chart"
-import { compact, day, decimal, num, withUnit } from "@/lib/format"
+import { useSearchState } from "@/hooks/use-search-state"
+import { compact, day, decimal, NBSP, num, withUnit } from "@/lib/format"
 
 type MetricView = "records" | "errorRate" | "latencyMs"
+
+const STREAM_REPORT_DEFAULTS = { metric: "records" } as const
 
 // One metric shows at a time, in the one chart ink; only the threshold has a colour.
 const METRIC_SERIES: Record<
@@ -49,6 +56,11 @@ const METRIC_SERIES: Record<
     },
   ],
   latencyMs: [{ key: "latencyMs", label: "p95 latency", as: "line" }],
+}
+
+const METRIC_UNIT: Partial<Record<MetricView, ValueUnit>> = {
+  errorRate: { suffix: "%" },
+  latencyMs: { suffix: `${NBSP}ms` },
 }
 
 const METRIC_FORMAT: Record<MetricView, (value: number) => string> = {
@@ -77,7 +89,11 @@ export function ReportStreamScreen({ initial }: { initial: ReportStream }) {
     setStream(initial)
   }
 
-  const [metric, setMetric] = useState<MetricView>("records")
+  const [params, setParams] = useSearchState(STREAM_REPORT_DEFAULTS)
+  const metric: MetricView =
+    params.metric === "errorRate" || params.metric === "latencyMs"
+      ? params.metric
+      : "records"
   const [confirmReset, setConfirmReset] = useState(false)
 
   const maxCheckCount = useMemo(
@@ -219,7 +235,7 @@ export function ReportStreamScreen({ initial }: { initial: ReportStream }) {
                         next === "errorRate" ||
                         next === "latencyMs"
                       ) {
-                        setMetric(next)
+                        setParams({ metric: next })
                       }
                     }}
                     options={METRIC_OPTIONS}
@@ -234,7 +250,7 @@ export function ReportStreamScreen({ initial }: { initial: ReportStream }) {
                 data={trend}
                 xKey="day"
                 series={METRIC_SERIES[metric]}
-                unit={metric === "errorRate" ? { suffix: "%" } : undefined}
+                unit={METRIC_UNIT[metric]}
                 format={METRIC_FORMAT[metric]}
                 summary={`${METRIC_LABELS[metric]} for ${stream.name} over the last 14 days.`}
               />

@@ -3,6 +3,7 @@
 import {
   useCallback,
   useMemo,
+  useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react"
@@ -24,6 +25,7 @@ import {
   type FleetSchedule,
   type ScheduleHeatmapCell,
 } from "@/app/demo/_lib/fleet-types"
+import { levelRank } from "@/app/demo/_lib/levels"
 import { CappedList } from "@/components/kit/capped-list"
 import { DataTable, type Columns } from "@/components/kit/data-table"
 import { FilterBar, FilterField, Filtered } from "@/components/kit/filter-bar"
@@ -52,6 +54,7 @@ const SCHEDULE_FILTER_DEFAULTS = {
   q: "",
   region: "",
   kind: "",
+  page: "1",
 } as const
 
 const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const
@@ -164,7 +167,7 @@ export function SchedulesScreen({
     day: number
     hour: number
   } | null>(null)
-  const filterKey = `${params.q}|${params.region}|${params.kind}`
+  const filterKey = `${params.q.trim()}|${params.region}|${params.kind}`
   const [seenFilterKey, setSeenFilterKey] = useState(filterKey)
   if (seenFilterKey !== filterKey) {
     setSeenFilterKey(filterKey)
@@ -176,11 +179,20 @@ export function SchedulesScreen({
     params.tab === "list" || params.tab === "upcoming" ? params.tab : "heatmap"
 
   const activeFilters =
-    (params.q ? 1 : 0) + (params.region ? 1 : 0) + (params.kind ? 1 : 0)
+    (params.q.trim() ? 1 : 0) + (params.region ? 1 : 0) + (params.kind ? 1 : 0)
+
+  const updateFilters = useCallback(
+    (next: Partial<Record<"q" | "region" | "kind", string>>) => {
+      // List's DataTable resets page=1 itself when mounted; on Week/Upcoming it
+      // is unmounted, so clear any stale ?page= in the URL here.
+      setParams(activeTab === "list" ? next : { ...next, page: "1" })
+    },
+    [activeTab, setParams]
+  )
 
   const resetFilters = useCallback(() => {
-    setParams({ q: "", region: "", kind: "" })
-  }, [setParams])
+    updateFilters({ q: "", region: "", kind: "" })
+  }, [updateFilters])
 
   const regions = picksOf(params.region)
   const kinds = picksOf(params.kind)
@@ -284,6 +296,7 @@ export function SchedulesScreen({
     day: number
     hour: number
   } | null>(null)
+  const heatGridRef = useRef<HTMLDivElement>(null)
   const isBusy = (day: number, hour: number) =>
     (heatmapData.grid.get(`${day}:${hour}`) ?? 0) > 0
   const firstBusy = (() => {
@@ -297,6 +310,11 @@ export function SchedulesScreen({
       : (activeSlot ?? firstBusy)
   const onHeatKey = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (!cursor || event.altKey || event.metaKey || event.ctrlKey) return
+    if (event.key === "Escape" && activeSlot) {
+      event.preventDefault()
+      setSelectedSlot(null)
+      return
+    }
     const steps: Record<string, [number, number]> = {
       ArrowRight: [0, 1],
       ArrowLeft: [0, -1],
@@ -328,6 +346,17 @@ export function SchedulesScreen({
     event.currentTarget
       .querySelector<HTMLElement>(`[data-heat="${next.day}:${next.hour}"]`)
       ?.focus()
+  }
+  const clearSelectedSlot = () => {
+    const target = activeSlot ?? cursor
+    setSelectedSlot(null)
+    if (target) {
+      heatGridRef.current
+        ?.querySelector<HTMLElement>(
+          `[data-heat="${target.day}:${target.hour}"]`
+        )
+        ?.focus()
+    }
   }
 
   const activeCount = useMemo(
@@ -421,6 +450,8 @@ export function SchedulesScreen({
       {
         accessorKey: "lastStatus",
         header: "Last level",
+        sortFn: (a, b) =>
+          levelRank(a.original.lastStatus) - levelRank(b.original.lastStatus),
         meta: { width: "fit", priority: 1 },
         cell: ({ row }) => (
           <StatusBadge
@@ -458,7 +489,7 @@ export function SchedulesScreen({
           id="demo-schedules-search"
           aria-label="Search schedules"
           value={params.q}
-          onChange={(q) => setParams({ q })}
+          onChange={(q) => updateFilters({ q })}
           placeholder="Search schedules"
         />
       }
@@ -467,14 +498,14 @@ export function SchedulesScreen({
         id="demo-schedules-region"
         label="Region"
         active={regions.length > 0}
-        onClear={() => setParams({ region: "" })}
+        onClear={() => updateFilters({ region: "" })}
       >
         <MultiSelect
           id="demo-schedules-region"
           labelledBy="demo-schedules-region-label"
           icon={<GlobeIcon aria-hidden />}
           value={regions}
-          onChange={(next) => setParams({ region: next.join(",") })}
+          onChange={(next) => updateFilters({ region: next.join(",") })}
           options={FLEET_REGIONS.map((region) => ({
             value: region,
             label: region,
@@ -486,14 +517,14 @@ export function SchedulesScreen({
         id="demo-schedules-kind"
         label="Kind"
         active={kinds.length > 0}
-        onClear={() => setParams({ kind: "" })}
+        onClear={() => updateFilters({ kind: "" })}
       >
         <MultiSelect
           id="demo-schedules-kind"
           labelledBy="demo-schedules-kind-label"
           icon={<ShapesIcon aria-hidden />}
           value={kinds}
-          onChange={(next) => setParams({ kind: next.join(",") })}
+          onChange={(next) => updateFilters({ kind: next.join(",") })}
           options={KIND_OPTIONS.map((option) => ({
             ...option,
             count: counts.kind[option.value] ?? 0,
@@ -657,6 +688,7 @@ export function SchedulesScreen({
                     hours are named every six. */}
                 <div className="@container pb-1">
                   <div
+                    ref={heatGridRef}
                     role="grid"
                     aria-label="Runs by day and hour, UTC"
                     onKeyDown={onHeatKey}
@@ -762,6 +794,12 @@ export function SchedulesScreen({
                   <div
                     key={`${activeSlot.day}:${activeSlot.hour}`}
                     data-slot="heatmap-slot-detail"
+                    onKeyDown={(event) => {
+                      if (event.key === "Escape") {
+                        event.preventDefault()
+                        clearSelectedSlot()
+                      }
+                    }}
                     className="mt-3 grid gap-2 border-t pt-3 animate-in fade-in-0 slide-in-from-top-1 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none"
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -777,7 +815,7 @@ export function SchedulesScreen({
                         variant="ghost"
                         size="icon-xs"
                         aria-label="Clear selected slot"
-                        onClick={() => setSelectedSlot(null)}
+                        onClick={clearSelectedSlot}
                       >
                         <XIcon aria-hidden />
                       </Button>

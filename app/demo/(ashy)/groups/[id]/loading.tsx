@@ -6,7 +6,7 @@ import { PageSkeleton, SkeletonCard } from "@/components/kit/states"
 
 export default function DemoGroupDetailLoading() {
   return (
-    <PageSkeleton back actions>
+    <PageSkeleton back actions={4}>
       <CardStack>
         <Facts
           items={[
@@ -20,7 +20,7 @@ export default function DemoGroupDetailLoading() {
           ]}
         />
         <MainAside width="sm" aside={<SkeletonCard className="h-59" />}>
-          <SkeletonCard className="h-81.5" />
+          <SkeletonCard className="h-140 sm:h-81.5" />
         </MainAside>
         <Section title="Matched streams">
           <SkeletonCard className="h-50" />

@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { useState } from "react"
 import { beforeAll, describe, expect, it, vi } from "vitest"
 
-import { DateTimeField } from "@/components/kit/date-field"
+import { DateField, DateTimeField } from "@/components/kit/date-field"
 import { FormBar } from "@/components/kit/form-bar"
 import { useFormErrors } from "@/components/kit/form-errors"
 import { FormField } from "@/components/kit/form-layout"
@@ -495,5 +495,338 @@ describe("useFormState", () => {
         to: "new key",
       },
     ])
+  })
+
+  it("P1-2 & P1-6: invalid DateTimeField time marks only HH:MM input invalid, wires aria-describedby, focuses HH:MM on Save, and enables Discard/FormBar problems", async () => {
+    function FreezeForm() {
+      const [freezeErr, setFreezeErr] = useState<string | null>(null)
+      const { form, formRef } = useFormState(
+        { name: "Workspace", freezeAt: "2026-12-19T02:00" },
+        {
+          name: { label: "Name" },
+          freezeAt: { label: "Freeze (UTC)", check: () => freezeErr },
+        }
+      )
+      return (
+        <form
+          ref={formRef}
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault()
+            form.check()
+          }}
+        >
+          <FormField form={form} name="name" id="p1-name">
+            {({ id, value, onChange }) => (
+              <input
+                id={id}
+                value={value}
+                onChange={(e) => onChange(e.target.value)}
+              />
+            )}
+          </FormField>
+          <FormField
+            form={form}
+            name="freezeAt"
+            id="p1-freeze"
+            error={freezeErr}
+          >
+            {({ id, value, onChange, invalid }) => (
+              <DateTimeField
+                id={id}
+                label="Freeze (UTC)"
+                value={value}
+                onChange={onChange}
+                onTimeErrorChange={setFreezeErr}
+                aria-invalid={invalid}
+              />
+            )}
+          </FormField>
+          <FormBar form={form}>
+            <button
+              type="button"
+              disabled={!form.dirty}
+              onClick={form.discard}
+            >
+              Discard
+            </button>
+            <button type="submit" disabled={!form.dirty}>
+              Save
+            </button>
+          </FormBar>
+        </form>
+      )
+    }
+
+    render(<FreezeForm />)
+    const dateBtn = document.getElementById("p1-freeze")!
+    const timeInput = screen.getByRole("textbox", {
+      name: "Freeze (UTC) time, HH:MM",
+    })
+    const discardBtn = screen.getByRole("button", { name: "Discard" })
+    const saveBtn = screen.getByRole("button", { name: "Save" })
+
+    expect(discardBtn).toBeDisabled()
+    expect(bar()).toBe("No changes yet")
+
+    // Invalid time alone updates FormBar and enables Discard/Save.
+    fireEvent.change(timeInput, { target: { value: "25:99" } })
+    fireEvent.blur(timeInput)
+
+    await waitFor(() => expect(bar()).toBe("1 field to fix: Freeze (UTC)"))
+    expect(discardBtn).not.toBeDisabled()
+    expect(saveBtn).not.toBeDisabled()
+
+    // Only HH:MM input is aria-invalid, and it has aria-describedby pointing to FieldError.
+    expect(dateBtn).not.toHaveAttribute("aria-invalid")
+    expect(timeInput).toHaveAttribute("aria-invalid", "true")
+    expect(timeInput).toHaveAttribute("aria-describedby", "p1-freeze-note")
+    expect(timeInput).toHaveAccessibleDescription(
+      "A time from 00:00 to 23:59; 02:00 is still set."
+    )
+
+    // Save refusal focuses the HH:MM input, not the valid DateField button.
+    fireEvent.click(saveBtn)
+    await waitFor(() => expect(timeInput).toHaveFocus())
+
+    // Discard clears the invalid draft and restores clean bar state.
+    fireEvent.click(discardBtn)
+    const resetTimeInput = screen.getByRole("textbox", {
+      name: "Freeze (UTC) time, HH:MM",
+    })
+    expect(resetTimeInput).toHaveValue("02:00")
+    await waitFor(() => expect(bar()).toBe("No changes yet"))
+    expect(discardBtn).toBeDisabled()
+  })
+
+  it("P1-3: clicking FormField label for DateField or DateTimeField does not open the calendar popover", () => {
+    function DateForm() {
+      const { form } = useFormState(
+        { maint: "2026-12-15", freezeAt: "2026-12-19T02:00" },
+        {
+          maint: { label: "Maintenance" },
+          freezeAt: { label: "Freeze (UTC)" },
+        }
+      )
+      return (
+        <form>
+          <FormField form={form} name="maint" id="p1-3-maint">
+            {({ id, labelId, value, onChange }) => (
+              <DateField
+                id={id}
+                labelledBy={labelId}
+                value={value}
+                onChange={onChange}
+              />
+            )}
+          </FormField>
+          <FormField form={form} name="freezeAt" id="p1-3-freeze">
+            {({ id, value, onChange }) => (
+              <DateTimeField
+                id={id}
+                label="Freeze (UTC)"
+                value={value}
+                onChange={onChange}
+              />
+            )}
+          </FormField>
+        </form>
+      )
+    }
+
+    const { container } = render(<DateForm />)
+    const maintLabel = container.querySelector<HTMLLabelElement>(
+      'label[for="p1-3-maint"]'
+    )!
+    const freezeLabel = container.querySelector<HTMLLabelElement>(
+      'label[for="p1-3-freeze"]'
+    )!
+    const maintBtn = document.getElementById("p1-3-maint")!
+    const freezeBtn = document.getElementById("p1-3-freeze")!
+
+    const maintEvent = new MouseEvent("click", {
+      bubbles: true,
+      cancelable: true,
+    })
+    maintLabel.dispatchEvent(maintEvent)
+    expect(maintEvent.defaultPrevented).toBe(true)
+    expect(maintBtn).toHaveAttribute("aria-expanded", "false")
+
+    const freezeEvent = new MouseEvent("click", {
+      bubbles: true,
+      cancelable: true,
+    })
+    freezeLabel.dispatchEvent(freezeEvent)
+    expect(freezeEvent.defaultPrevented).toBe(true)
+    expect(freezeBtn).toHaveAttribute("aria-expanded", "false")
+  })
+
+  it("P1-11 & P1-12: unblurred invalid DateTimeField draft marks form dirty, validates on Cmd+S/submit with HH:MM focus, and keeps valid DateField text-foreground", async () => {
+    function CleanFreezeForm() {
+      const [freezeErr, setFreezeErr] = useState<string | null>(null)
+      const { form, formRef } = useFormState(
+        { name: "Workspace", freezeAt: "2026-12-19T02:00" },
+        {
+          name: { label: "Name" },
+          freezeAt: { label: "Freeze (UTC)", check: () => freezeErr },
+        }
+      )
+      return (
+        <form
+          ref={formRef}
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault()
+            form.check()
+          }}
+        >
+          <FormField
+            form={form}
+            name="freezeAt"
+            id="p1-11-freeze"
+            error={freezeErr}
+          >
+            {({ id, value, onChange, invalid }) => (
+              <DateTimeField
+                id={id}
+                label="Freeze (UTC)"
+                value={value}
+                onChange={onChange}
+                onTimeErrorChange={setFreezeErr}
+                aria-invalid={invalid}
+              />
+            )}
+          </FormField>
+          <FormBar form={form}>
+            <button
+              type="button"
+              disabled={!form.dirty}
+              onClick={form.discard}
+            >
+              Discard
+            </button>
+            <button type="submit" disabled={!form.dirty}>
+              Save
+            </button>
+          </FormBar>
+        </form>
+      )
+    }
+
+    render(<CleanFreezeForm />)
+    const dateBtn = document.getElementById("p1-11-freeze")!
+    const timeInput = screen.getByRole("textbox", {
+      name: "Freeze (UTC) time, HH:MM",
+    })
+    const discardBtn = screen.getByRole("button", { name: "Discard" })
+    const saveBtn = screen.getByRole("button", { name: "Save" })
+
+    expect(bar()).toBe("No changes yet")
+    expect(saveBtn).toBeDisabled()
+    expect(discardBtn).toBeDisabled()
+
+    // Unblurred invalid draft marks form dirty and enables Save/Discard.
+    timeInput.focus()
+    fireEvent.change(timeInput, { target: { value: "25:99" } })
+    expect(bar()).toBe("1 change")
+    expect(saveBtn).not.toBeDisabled()
+    expect(discardBtn).not.toBeDisabled()
+
+    // Submitting without blurring validates, surfaces error, keeps focus on HH:MM,
+    // and keeps the valid DateField trigger in neutral text-foreground.
+    fireEvent.submit(timeInput.closest("form")!)
+    await waitFor(() => expect(bar()).toBe("1 field to fix: Freeze (UTC)"))
+    expect(timeInput).toHaveAttribute("aria-invalid", "true")
+    expect(dateBtn).not.toHaveAttribute("aria-invalid")
+    expect(dateBtn).toHaveClass("text-foreground")
+    await waitFor(() => expect(timeInput).toHaveFocus())
+
+    // Reverting to the original valid time clears dirty and returns to clean state.
+    fireEvent.change(timeInput, { target: { value: "02:00" } })
+    await waitFor(() => expect(bar()).toBe("No changes yet"))
+    expect(saveBtn).toBeDisabled()
+    expect(discardBtn).toBeDisabled()
+  })
+
+  it("P1-16: Undo button prevents mousedown blur so clicking Undo while DateTimeField has an unblurred invalid time reverts on the first click without error flash", async () => {
+    const onTimeErrorSpy = vi.fn()
+    function FreezeUndoForm() {
+      const [freezeErr, setFreezeErr] = useState<string | null>(null)
+      const { form, formRef } = useFormState(
+        { freezeAt: "2026-12-19T02:00" },
+        {
+          freezeAt: { label: "Freeze (UTC)", check: () => freezeErr },
+        }
+      )
+      return (
+        <form ref={formRef} noValidate>
+          <FormField
+            form={form}
+            name="freezeAt"
+            id="p1-16-freeze"
+            error={freezeErr}
+          >
+            {({ id, value, onChange, invalid }) => (
+              <DateTimeField
+                id={id}
+                label="Freeze (UTC)"
+                value={value}
+                onChange={onChange}
+                onTimeErrorChange={(err) => {
+                  onTimeErrorSpy(err)
+                  setFreezeErr(err)
+                }}
+                aria-invalid={invalid}
+              />
+            )}
+          </FormField>
+          <button
+            type="button"
+            onClick={() => form.set("freezeAt", "2026-12-22T02:00")}
+          >
+            Change date
+          </button>
+          <FormBar form={form}>
+            <button type="submit" disabled={!form.dirty}>
+              Save
+            </button>
+          </FormBar>
+        </form>
+      )
+    }
+
+    render(<FreezeUndoForm />)
+    fireEvent.click(screen.getByRole("button", { name: "Change date" }))
+    const dateBtn = document.getElementById("p1-16-freeze")!
+    const timeInput = screen.getByRole("textbox", {
+      name: "Freeze (UTC) time, HH:MM",
+    })
+    const undoBtn = screen.getByRole("button", { name: "Undo Freeze (UTC)" })
+
+    // Focus HH:MM and type an unblurred invalid time.
+    timeInput.focus()
+    fireEvent.change(timeInput, { target: { value: "25:99" } })
+    onTimeErrorSpy.mockClear()
+
+    // mousedown on Undo must be defaultPrevented so HH:MM does not blur and swap/shift FieldNote.
+    const downEvent = new MouseEvent("mousedown", {
+      bubbles: true,
+      cancelable: true,
+    })
+    undoBtn.dispatchEvent(downEvent)
+    expect(downEvent.defaultPrevented).toBe(true)
+    expect(document.querySelector('[data-slot="field-was"]')).not.toBeNull()
+    expect(document.querySelector('[data-slot="field-error-row"]')).toBeNull()
+
+    // First click reverts both date and time, clears dirty/error without flashing an error, and focuses the field.
+    fireEvent.click(undoBtn)
+    expect(dateBtn).toHaveTextContent("19 Dec 2026")
+    expect(timeInput).toHaveValue("02:00")
+    expect(timeInput).not.toHaveAttribute("aria-invalid")
+    expect(document.activeElement).toBe(dateBtn)
+    expect(onTimeErrorSpy).not.toHaveBeenCalledWith(
+      expect.stringContaining("00:00 to 23:59")
+    )
+    await waitFor(() => expect(bar()).toBe("No changes yet"))
   })
 })

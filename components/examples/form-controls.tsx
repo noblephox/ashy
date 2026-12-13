@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 
+import { NumberField } from "@/components/kit/number-field"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
   Field,
@@ -10,11 +11,6 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@/components/ui/input-group"
 import {
   Select,
   SelectContent,
@@ -39,17 +35,14 @@ export function FormControlsExample() {
     <FieldGroup className="max-w-md">
       <Field>
         <FieldLabel htmlFor="ex-timeout">Request timeout</FieldLabel>
-        <InputGroup>
-          <InputGroupInput
-            id="ex-timeout"
-            type="number"
-            inputMode="numeric"
-            defaultValue={5000}
-            min={500}
-            max={60000}
-          />
-          <InputGroupAddon align="inline-end">ms</InputGroupAddon>
-        </InputGroup>
+        <NumberField
+          id="ex-timeout"
+          defaultValue={5000}
+          min={500}
+          max={60_000}
+          step={100}
+          unit="ms"
+        />
       </Field>
       <Field>
         <FieldLabel htmlFor="ex-name">Item name</FieldLabel>
@@ -89,19 +82,22 @@ export function FormControlsExample() {
       </Field>
       <Field>
         <div className="flex items-baseline justify-between">
-          <FieldLabel id="ex-concurrency">Concurrency</FieldLabel>
+          <FieldLabel id="ex-concurrency-label" htmlFor="ex-concurrency">
+            Concurrency
+          </FieldLabel>
           <span className="text-sm text-muted-foreground tabular-nums">
             {concurrency} / 64
           </span>
         </div>
         <Slider
+          id="ex-concurrency"
           value={[concurrency]}
           onValueChange={(value) =>
             setConcurrency(Array.isArray(value) ? value[0] : value)
           }
           max={64}
           step={1}
-          aria-labelledby="ex-concurrency"
+          aria-labelledby="ex-concurrency-label"
         />
       </Field>
       <Field orientation="horizontal">

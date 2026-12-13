@@ -37,7 +37,7 @@ const EXIT_MS = 150
  * edge (a Button clips its fill inside its transparent 1px border).
  */
 const CHIP =
-  "max-w-full min-w-0 shrink gap-1 bg-label bg-clip-border pr-2 pl-2.5 font-medium text-label-fg tabular-nums not-aria-disabled:hover:bg-foreground/16 not-aria-disabled:hover:text-foreground aria-expanded:bg-foreground/16 sm:min-w-[9.5rem] sm:justify-between dark:not-aria-disabled:hover:bg-foreground/16 dark:aria-expanded:bg-foreground/16"
+  "max-w-full min-w-0 shrink gap-1 bg-label bg-clip-border pr-2 pl-2.5 font-medium text-label-fg tabular-nums not-aria-disabled:hover:bg-foreground/16 not-aria-disabled:hover:text-foreground aria-expanded:bg-foreground/16 max-sm:col-start-1 max-sm:row-start-1 max-sm:justify-self-start sm:min-w-[9.5rem] sm:justify-between dark:not-aria-disabled:hover:bg-foreground/16 dark:aria-expanded:bg-foreground/16"
 
 /** Between the bar's groups: the same space on both sides. */
 function Line({ hidden }: { hidden?: boolean }) {
@@ -52,7 +52,26 @@ function Line({ hidden }: { hidden?: boolean }) {
     />
   )
 }
-let mountedBulkBars = 0
+const activeBulkBars = new Map<symbol, number>()
+
+function syncBulkBarClearance() {
+  if (typeof document === "undefined") return
+  if (activeBulkBars.size === 0) {
+    delete document.body.dataset.hasBulkBar
+    document.body.style.removeProperty("--bulk-bar-height")
+    return
+  }
+  document.body.dataset.hasBulkBar = "true"
+  let maxHeight = 0
+  for (const height of activeBulkBars.values()) {
+    if (height > maxHeight) maxHeight = height
+  }
+  if (maxHeight > 0) {
+    document.body.style.setProperty("--bulk-bar-height", `${maxHeight}px`)
+  } else {
+    document.body.style.removeProperty("--bulk-bar-height")
+  }
+}
 
 /** Which bar a BulkButton sits in: it is a ghost button in the inline one. */
 const BulkBarVariant = createContext<"sticky" | "inline" | "footer">("sticky")
@@ -125,6 +144,7 @@ export function BulkBar({
 }) {
   const status = useRef<HTMLSpanElement>(null)
   const barRef = useRef<HTMLDivElement>(null)
+  const clearanceToken = useRef<symbol | null>(null)
   const hadFocus = useRef(false)
   const open = count > 0 || active
   const off = offPageCount(Math.min(offPage, count))
@@ -207,20 +227,50 @@ export function BulkBar({
     return () => window.clearTimeout(timer)
   }, [open, isInline, rendered])
 
-  // Toggle body[data-has-bulk-bar] for floating sticky bars and footer-band
-  // bars alike so toasts lift cleanly above the active action footer. Keyed on
-  // `open` rather than `rendered` so clearance and toasts glide back during
+  // Toggle body[data-has-bulk-bar] and sync --bulk-bar-height for floating
+  // sticky bars and footer-band bars alike so toasts and main-scroll bottom
+  // padding clear the active bar whether it sits on 1 row or wraps onto 2+
+  // rows at mid widths (640-850px, or 1024px with an expanded sidebar). Keyed
+  // on `open` rather than `rendered` so clearance and toasts glide back during
   // the 150ms exit animation. Never shift page layout/toasts from docs examples.
   useIsomorphicLayoutEffect(() => {
     if (isInline || !open || anchor.current?.closest("[data-slot=example]"))
       return
-    mountedBulkBars += 1
-    document.body.dataset.hasBulkBar = "true"
-    return () => {
-      mountedBulkBars = Math.max(0, mountedBulkBars - 1)
-      if (mountedBulkBars === 0) delete document.body.dataset.hasBulkBar
+    const token = Symbol("bulk-bar")
+    clearanceToken.current = token
+    const bar = barRef.current
+    const updateHeight = () => {
+      const next = bar ? Math.ceil(bar.offsetHeight) : 0
+      if (activeBulkBars.get(token) === next) return
+      activeBulkBars.set(token, next)
+      syncBulkBarClearance()
     }
-  }, [open, isInline])
+    activeBulkBars.set(token, bar ? Math.ceil(bar.offsetHeight) : 0)
+    syncBulkBarClearance()
+    let observer: ResizeObserver | undefined
+    if (bar && typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(updateHeight)
+      observer.observe(bar)
+    }
+    return () => {
+      observer?.disconnect()
+      clearanceToken.current = null
+      activeBulkBars.delete(token)
+      syncBulkBarClearance()
+    }
+  }, [open, isInline, inBand])
+
+  // Keep --bulk-bar-height current when selection copy changes wrap state
+  // even in environments without ResizeObserver.
+  useIsomorphicLayoutEffect(() => {
+    const token = clearanceToken.current
+    if (!token || !activeBulkBars.has(token)) return
+    const bar = barRef.current
+    const next = bar ? Math.ceil(bar.offsetHeight) : 0
+    if (activeBulkBars.get(token) === next) return
+    activeBulkBars.set(token, next)
+    syncBulkBarClearance()
+  }, [open, isInline, inBand, selected, off, hasTrailing])
 
   // Hide vertical dividers whenever the floating bar cannot fit on one row so
   // a `|` never hangs orphaned at narrow/mid widths (e.g. 640-850px). Measure
@@ -448,7 +498,10 @@ export function BulkBar({
         isInline
           ? "flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-muted py-0.5 pr-1 pl-3 text-sm text-foreground animate-in fade-in-0 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none"
           : cn(
-              "mx-auto flex min-h-12 w-max flex-wrap items-center gap-y-2 rounded-xl border border-foreground/10 bg-popover/95 px-2 py-1.5 text-sm text-popover-foreground shadow-popup backdrop-blur-md duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] [--popup-edge:10%] motion-reduce:animate-none motion-reduce:transition-none max-md:gap-x-3 max-sm:w-[calc(100%-2rem)] dark:border-foreground/14 dark:bg-[color-mix(in_oklch,var(--popover)_92%,var(--foreground))] dark:[--popup-edge:14%]",
+              "mx-auto flex min-h-12 w-max flex-wrap items-center gap-y-2 rounded-xl border border-foreground/10 bg-popover/95 px-2 py-1.5 text-sm text-popover-foreground shadow-popup backdrop-blur-md duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] [--popup-edge:10%] motion-reduce:animate-none motion-reduce:transition-none max-md:gap-x-3 max-sm:grid max-sm:w-[calc(100%-2rem)] dark:border-foreground/14 dark:bg-[color-mix(in_oklch,var(--popover)_92%,var(--foreground))] dark:[--popup-edge:14%]",
+              shownTrailing
+                ? "max-sm:grid-cols-[minmax(0,1fr)_auto]"
+                : "max-sm:grid-cols-1",
               wrapped && "gap-x-3",
               inBand
                 ? "absolute inset-x-0 bottom-4 z-30 max-w-[calc(100%-2rem)]"
@@ -484,7 +537,7 @@ export function BulkBar({
             <Line hidden={wrapped} />
             <div
               data-slot="bulk-actions"
-              className="flex min-w-0 max-sm:order-3 max-sm:basis-full"
+              className="flex min-w-0 max-sm:col-span-full max-sm:row-start-2"
             >
               {actions}
             </div>
@@ -493,7 +546,7 @@ export function BulkBar({
                 <Line hidden={wrapped} />
                 <div
                   data-slot="bulk-trailing"
-                  className="flex items-center gap-2 max-sm:order-2 max-sm:ml-auto"
+                  className="flex items-center gap-2 max-sm:col-start-2 max-sm:row-start-1 max-sm:justify-self-end"
                 >
                   {shownTrailing}
                 </div>
@@ -590,7 +643,7 @@ export function BulkButton({
         inline &&
           "not-aria-disabled:hover:bg-foreground/10 dark:not-aria-disabled:hover:bg-foreground/10",
         destructive &&
-          "text-danger-fg hover:border-destructive/30 hover:bg-danger-bg hover:text-danger-fg dark:hover:border-destructive/35 dark:hover:bg-danger-bg"
+          "text-danger-fg not-aria-disabled:hover:border-destructive/30 not-aria-disabled:hover:bg-danger-bg not-aria-disabled:hover:text-danger-fg dark:not-aria-disabled:hover:border-destructive/35 dark:not-aria-disabled:hover:bg-danger-bg"
       )}
       aria-disabled={inert || undefined}
       aria-busy={shownBusy || undefined}

@@ -96,21 +96,17 @@ export function GaugeChart({
         <PieChart accessibilityLayer={false} cy="80%">
           <ChartTooltip
             cursor={false}
-            content={({ active, payload }) => (
+            active={rows.length === 0 ? false : undefined}
+            content={
               <ChartTooltipContent
-                active={active && rows.length > 0}
                 hideLabel
                 nameKey="key"
                 className="min-w-40"
-                payload={payload?.map((item) => ({
-                  ...item,
-                  value:
-                    typeof item.value === "number"
-                      ? print(item.value)
-                      : item.value,
-                }))}
+                valueFormatter={(value) =>
+                  typeof value === "number" ? print(value) : String(value)
+                }
               />
-            )}
+            }
           />
           <Pie
             key={rows.length > 0 ? "filled" : "empty"}

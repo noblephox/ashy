@@ -5,7 +5,7 @@ import { PageSkeleton, SkeletonCard } from "@/components/kit/states"
 
 export default function DemoReportStreamLoading() {
   return (
-    <PageSkeleton back actions>
+    <PageSkeleton back meta actions>
       <CardStack>
         <Facts
           items={[

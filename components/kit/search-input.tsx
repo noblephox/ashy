@@ -1,9 +1,11 @@
 "use client"
 
-import { useEffect, useId, useRef, useState } from "react"
+import { useContext, useEffect, useId, useRef, useState } from "react"
 import { SearchIcon, XIcon } from "lucide-react"
 
+import { FilterResetContext } from "@/components/kit/filter-context"
 import { Input } from "@/components/ui/input"
+import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { isTypingTarget } from "@/lib/shortcuts"
 import { TOUCH_CLEAR } from "@/lib/touch-field"
 import { cn } from "@/lib/utils"
@@ -58,37 +60,45 @@ export function SearchInput({
   slashShortcut?: boolean
   className?: string
   "aria-label"?: string
+  "aria-labelledby"?: string
   "aria-describedby"?: string
 }) {
   const autoId = useId()
   const inputId = id ?? autoId
-  const [text, setText] = useState(value)
+  const resetSeq = useContext(FilterResetContext)
+  const [text, setText] = useState(() => (value.trim() ? value : ""))
   const [seen, setSeen] = useState(value)
+  const [seenReset, setSeenReset] = useState(resetSeq)
   const ref = useRef<HTMLInputElement>(null)
   const latest = useRef(onChange)
-  const lastEmitted = useRef(value)
+  const lastEmitted = useRef(value.trim())
   useEffect(() => {
     latest.current = onChange
   })
 
-  // The URL changed under us (Clear filters, Back): take its value.
-  if (seen !== value) {
+  // The URL changed under us (Clear filters, Back) or FilterBar Reset fired: take its value.
+  if (seenReset !== resetSeq) {
+    setSeenReset(resetSeq)
     setSeen(value)
-    setText(value)
+    setText(value.trim() ? value : "")
+  } else if (seen !== value) {
+    setSeen(value)
+    if (text.trim() !== value.trim()) setText(value.trim() ? value : "")
   }
 
   useEffect(() => {
-    lastEmitted.current = value
+    lastEmitted.current = value.trim()
   }, [value])
 
   const emit = (next: string) => {
-    if (next === lastEmitted.current) return
-    lastEmitted.current = next
-    latest.current(next)
+    const normalized = next.trim()
+    if (normalized === lastEmitted.current) return
+    lastEmitted.current = normalized
+    latest.current(normalized)
   }
 
   useEffect(() => {
-    if (text === lastEmitted.current) return
+    if (text.trim() === lastEmitted.current) return
     const timer = setTimeout(() => emit(text), debounceMs)
     const cancelOnNav = (event: MouseEvent) => {
       const target = event.target instanceof HTMLElement ? event.target : null
@@ -119,6 +129,20 @@ export function SearchInput({
     return () => window.removeEventListener("keydown", onKey)
   }, [slashShortcut])
 
+  const ariaLabel = rest["aria-label"]
+  const ariaLabelledBy = rest["aria-labelledby"]
+  useIsomorphicLayoutEffect(() => {
+    const input = ref.current
+    if (!input || ariaLabel || ariaLabelledBy || !id) return
+    if (!input.labels?.length) {
+      input.setAttribute("aria-label", placeholder)
+    } else {
+      input.removeAttribute("aria-label")
+    }
+  }, [ariaLabel, ariaLabelledBy, id, placeholder])
+
+  const hasQuery = text.trim().length > 0
+
   return (
     <div
       data-slot="search-input"
@@ -147,33 +171,34 @@ export function SearchInput({
             emit(text)
           }
         }}
-        aria-label={rest["aria-label"] ?? (!id ? placeholder : undefined)}
+        aria-label={ariaLabel ?? (!id && !ariaLabelledBy ? placeholder : undefined)}
+        aria-labelledby={ariaLabelledBy}
         aria-describedby={rest["aria-describedby"]}
         aria-keyshortcuts={slashShortcut ? "/" : undefined}
         // The clear button's room is only reserved while there is text, so
         // the placeholder gets the full width; a hint that still does not
         // fit ends in an ellipsis instead of a clipped glyph.
-        data-active={text ? "true" : undefined}
+        data-active={hasQuery ? "true" : undefined}
         className={cn(
           "h-8 pl-8 text-ellipsis pointer-coarse:h-10 pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden",
-          text
+          hasQuery
             ? "border-foreground/30 bg-muted pr-8 dark:border-foreground/30 dark:bg-input/60"
             : "pr-2.5"
         )}
       />
       <ClearButton
         aria-label="Clear search"
-        aria-hidden={!text || undefined}
-        tabIndex={text ? 0 : -1}
+        aria-hidden={!hasQuery || undefined}
+        tabIndex={hasQuery ? 0 : -1}
         onClick={() => {
-          if (!text) return
+          if (!hasQuery) return
           setText("")
           emit("")
           ref.current?.focus()
         }}
         className={cn(
           "absolute top-1/2 right-[3px] -translate-y-1/2 pointer-coarse:right-[5px] pointer-coarse:size-7",
-          text
+          hasQuery
             ? "scale-100 opacity-100"
             : "pointer-events-none scale-75 opacity-0",
           TOUCH_CLEAR

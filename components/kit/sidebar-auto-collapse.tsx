@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef } from "react"
+import { useRef } from "react"
 
 import { useSidebar } from "@/components/ui/sidebar"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
@@ -32,10 +32,28 @@ export function SidebarAutoCollapse({
 } = {}) {
   const { open, setOpen } = useSidebar()
   const openRef = useRef(open)
-  const saved = useRef<boolean | null>(null)
+  const prevOpenRef = useRef(open)
+  const setOpenRef = useRef(setOpen)
+  const autoCollapsed = useRef(false)
+  const pendingAutoFold = useRef(false)
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
+    setOpenRef.current = setOpen
+  }, [setOpen])
+
+  useIsomorphicLayoutEffect(() => {
+    const changed = prevOpenRef.current !== open
+    prevOpenRef.current = open
     openRef.current = open
+    if (!changed) return
+    if (pendingAutoFold.current && !open) {
+      pendingAutoFold.current = false
+      return
+    }
+    // Any open/close transition not triggered by our own auto-fold reflects an
+    // explicit user toggle; stop overriding their choice when resizing back up.
+    pendingAutoFold.current = false
+    autoCollapsed.current = false
   }, [open])
 
   // Layout effect: fold before the first client paint after hydration.
@@ -45,29 +63,27 @@ export function SidebarAutoCollapse({
     const root = document.documentElement
     const apply = (instant: boolean) => {
       if (mql.matches) {
-        if (saved.current === null) {
-          saved.current = openRef.current
-          if (openRef.current) {
-            if (instant) {
-              // The server rendered it expanded (the cookie): fold it without
-              // the 200ms width transition, so a reload shows no collapse flash.
-              root.dataset.sidebarInstant = ""
-              requestAnimationFrame(() => {
-                delete root.dataset.sidebarAutoFold
-                requestAnimationFrame(() => delete root.dataset.sidebarInstant)
-              })
-            } else {
+        if (!autoCollapsed.current && openRef.current) {
+          autoCollapsed.current = true
+          pendingAutoFold.current = true
+          if (instant) {
+            // The server rendered it expanded (the cookie): fold it without
+            // the 200ms width transition, so a reload shows no collapse flash.
+            root.dataset.sidebarInstant = ""
+            requestAnimationFrame(() => {
               delete root.dataset.sidebarAutoFold
-            }
-            setOpen(false)
-            writeCookie(saved.current)
-            return
+              requestAnimationFrame(() => delete root.dataset.sidebarInstant)
+            })
+          } else {
+            delete root.dataset.sidebarAutoFold
           }
+          setOpenRef.current(false)
+          writeCookie(true)
+          return
         }
-      } else if (saved.current !== null) {
-        const restore = saved.current
-        saved.current = null
-        if (restore !== openRef.current) setOpen(restore)
+      } else if (autoCollapsed.current) {
+        autoCollapsed.current = false
+        if (!openRef.current) setOpenRef.current(true)
       }
       delete root.dataset.sidebarAutoFold
     }
@@ -75,7 +91,7 @@ export function SidebarAutoCollapse({
     const onChange = () => apply(false)
     mql.addEventListener("change", onChange)
     return () => mql.removeEventListener("change", onChange)
-  }, [setOpen, below])
+  }, [below])
 
   return null
 }

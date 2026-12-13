@@ -112,7 +112,7 @@ export function Example({
       </div>
       {file ? (
         <details className="group/details border-t bg-muted/50">
-          <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-2 text-xs text-muted-foreground outline-none select-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset [&::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-2 text-xs text-muted-foreground outline-none select-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset pointer-coarse:min-h-10 [&::-webkit-details-marker]:hidden">
             <ChevronRightIcon
               className="size-3.5 transition-transform group-open/details:rotate-90"
               aria-hidden

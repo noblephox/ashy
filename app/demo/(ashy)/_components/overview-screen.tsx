@@ -18,6 +18,7 @@ import { ITEM_STATUS } from "@/app/demo/_lib/filters"
 import { RUNTIME_STATUS_MAP, runtimeState } from "@/app/demo/_lib/levels"
 import {
   DEMO_NOW,
+  normalizeDayBounds,
   throughputSeriesForRange,
   type DemoNotification,
   type OverviewPayload,
@@ -53,8 +54,11 @@ import { EntityRow } from "@/components/widgets/entity-row"
 import { KpiCard, KpiCardGrid } from "@/components/widgets/kpi-card"
 import { KpiStrip, KpiStripItem } from "@/components/widgets/kpi-strip"
 import { usePendingPhase } from "@/hooks/use-pending-phase"
+import { useSearchState } from "@/hooks/use-search-state"
 import { describeError } from "@/lib/api"
 import { compact, decimal, formatNumber, plural, withUnit } from "@/lib/format"
+
+const OVERVIEW_RANGE_DEFAULTS = { from: "", to: "" } as const
 
 const TELEMETRY_SERIES = [
   {
@@ -96,10 +100,21 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
   const [refreshedAt, setRefreshedAt] = useState<number | null>(null)
   const updatedAt = refreshedAt ?? mountedAt ?? 0
   const [error, setError] = useState<string | null>(null)
-  const [customRange, setCustomRange] = useState<DateRangeValue>({
-    from: "",
-    to: "",
-  })
+  const todayDay = (data.now || DEMO_NOW).slice(0, 10)
+  const [rangeParams, setRangeParams] = useSearchState(OVERVIEW_RANGE_DEFAULTS)
+  const customRange = useMemo<DateRangeValue>(() => {
+    const [from, to] = normalizeDayBounds(rangeParams.from, rangeParams.to, {
+      maxDay: todayDay,
+    })
+    return { from: from ?? "", to: to ?? "" }
+  }, [rangeParams.from, rangeParams.to, todayDay])
+  const hasCustomRange = Boolean(customRange.from || customRange.to)
+  const setCustomRange = useCallback(
+    (next: DateRangeValue) => {
+      setRangeParams({ from: next.from, to: next.to })
+    },
+    [setRangeParams]
+  )
   const abortRef = useRef<AbortController | null>(null)
   const attentionRef = useRef(data.totals.attention)
 
@@ -299,12 +314,12 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
         <div className="grid gap-2 @min-[56rem]/page:grid-cols-3">
           <ChartCard
             className="@min-[56rem]/page:col-span-2"
-            title={`Request throughput${customRange.from ? "" : " (24h)"}`}
+            title={`Request throughput${hasCustomRange ? "" : " (24h)"}`}
             action={
               <FilterField
                 id="overview-range"
                 label="Date"
-                active={Boolean(customRange.from)}
+                active={hasCustomRange}
                 onClear={() => setCustomRange({ from: "", to: "" })}
               >
                 <DateRangeField
@@ -312,7 +327,7 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
                   labelledBy="overview-range-label"
                   align="end"
                   direction="past"
-                  today={DEMO_NOW.slice(0, 10)}
+                  today={todayDay}
                   value={customRange}
                   onChange={setCustomRange}
                 />
@@ -325,7 +340,7 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
               data={seriesData}
               series={TELEMETRY_SERIES}
               summary={`Workspace request and error volume over ${
-                customRange.from ? "the picked dates" : "the last 24 hours"
+                hasCustomRange ? "the picked dates" : "the last 24 hours"
               }.`}
             />
           </ChartCard>

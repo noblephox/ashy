@@ -25,7 +25,7 @@ export default function TablesPage() {
   return (
     <DocPage
       title="Tables"
-      lead="The most-built screen in any panel: a bordered table of records with a filter row, whole-row links to the detail page, and a menu per row. Three tables share one look; pick by where the paging happens."
+      lead="The most-built screen in any panel: a bordered table of records with a filter row, whole-row links to the detail page, and a menu per row. Two tables share one look; pick by where the paging happens."
     >
       <DocSection
         id="which"
@@ -127,12 +127,13 @@ export default function TablesPage() {
             value without truncating. On a phone the bar is the search and a
             “Filters” button that opens them all in a sheet. Reset (an
             icon and the word, framed like a pill) sits at the right end of
-            the first row, shown once any filter is set. Pass the bar to a table’s <code>filters</code>.
+            the first row, shown once any filter is set; it clears search and
+            filters while keeping the column sort. Pass the bar to a table’s <code>filters</code>.
           </>
         }
       >
         <Example file="components/examples/filter-bar.tsx">
-          <FilterBarExample />
+          <FilterBarExample slashShortcut={false} />
         </Example>
       </DocSection>
 
@@ -167,8 +168,9 @@ export default function TablesPage() {
           <>
             <code>columnsKey</code> enables header right-click{" "}
             <code>ColumnsContextMenu</code> and remembers hidden ids per table
-            in both <code>localStorage</code> and the <code>panel_cols</code>{" "}
-            SSR cookie so reloads never flash hidden columns. Hidden columns
+            in both <code>localStorage</code> and the{" "}
+            <code>ashy_cols_&lt;slug&gt;</code> SSR cookie so reloads never
+            flash hidden columns. Hidden columns
             surface a single-click reset pill on the left of{" "}
             <code>TableFooter</code> (hidden where <code>mobileRow</code> takes
             over). The primary column stays <code>hideable: false</code>.
@@ -220,8 +222,8 @@ export default function TablesPage() {
         description={
           <>
             A name with an id or a tag beside it is a <code>NameLine</code>,
-            never hand-written spans. When the column is narrow the id
-            truncates first and the name last.
+            never hand-written spans. When the column is narrow the id drops out
+            whole first, and only then does the name truncate.
           </>
         }
       >
@@ -264,7 +266,8 @@ export default function TablesPage() {
               state: "No matches",
               what: (
                 <>
-                  <code>NoMatches</code> plus a Clear filters button.
+                  <code>NoMatches</code> in the empty row; the filter bar stays
+                  above it so filters can be cleared or reset.
                 </>
               ),
             },

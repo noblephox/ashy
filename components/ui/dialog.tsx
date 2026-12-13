@@ -8,8 +8,34 @@ import { cn } from "cn"
 import { Button } from "@/components/ui/button"
 import { XIcon } from "lucide-react"
 
-function Dialog({ ...props }: DialogPrimitive.Root.Props) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />
+function Dialog({ onOpenChange, ...props }: DialogPrimitive.Root.Props) {
+  const handleOpenChange: DialogPrimitive.Root.Props["onOpenChange"] = (
+    nextOpen,
+    eventDetails
+  ) => {
+    if (
+      !nextOpen &&
+      eventDetails.reason === "escape-key" &&
+      typeof document !== "undefined" &&
+      document.querySelector(
+        '[data-slot="tooltip-content"][data-open]:not([data-ending-style]):not([data-closed])'
+      )
+    ) {
+      // Let the topmost open Tooltip consume the first Escape press without
+      // closing the parent Dialog.
+      eventDetails.cancel()
+      eventDetails.allowPropagation()
+      return
+    }
+    onOpenChange?.(nextOpen, eventDetails)
+  }
+  return (
+    <DialogPrimitive.Root
+      data-slot="dialog"
+      onOpenChange={handleOpenChange}
+      {...props}
+    />
+  )
 }
 
 function DialogTrigger({ ...props }: DialogPrimitive.Trigger.Props) {
@@ -127,7 +153,7 @@ function DialogFooter({
         // Sticky at the dialog's bottom edge (round 4: a dialog taller than a
         // phone hid its primary action below the fold); opaque, so the body
         // scrolling under it never shows through.
-        "sticky -bottom-4 z-10 -mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-overlay-band px-4 py-3 sm:flex-row sm:justify-end pointer-coarse:*:data-[slot=button]:h-10 pointer-coarse:*:data-[slot=button]:px-4",
+        "sticky -bottom-4 z-10 -mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-overlay-band px-4 py-3 sm:flex-row sm:justify-end pointer-coarse:*:data-[slot=button]:h-10 pointer-coarse:*:data-[slot=button]:px-4 pointer-coarse:*:data-[slot=dialog-close]:h-10 pointer-coarse:*:data-[slot=dialog-close]:px-4",
         className
       )}
       {...props}

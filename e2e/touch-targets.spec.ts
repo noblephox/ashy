@@ -33,6 +33,14 @@ const CONTROLS = [
   "[data-slot=combobox-trigger]",
   "[data-slot=combobox-clear]",
   "[data-slot=switch]",
+  "[data-slot=tree-row] > button",
+  "[data-overflow-more=label]",
+  "[data-slot=toggle]",
+  "[data-slot=toggle-group-item]",
+  '[data-slot=popover-content][aria-label=Appearance] [role=radio]',
+  "[data-slot=example] summary",
+  "[data-slot=number-field-decrement]",
+  "[data-slot=number-field-increment]",
 ].join(",")
 
 type Hit = { name: string; small: string | null; overlaps: string[] }
@@ -54,6 +62,14 @@ async function hitAreas(page: Page, within = "body") {
         .querySelector(scope)
         ?.querySelectorAll(selector) ?? []) {
         if (el.closest("[aria-hidden=true],[inert],.sr-only")) continue
+        // Chromium hides closed <details> contents via content-visibility: hidden,
+        // leaving non-zero bounding rects for non-interactive descendants.
+        const closedDetails = el.closest("details:not([open])")
+        if (
+          closedDetails &&
+          !closedDetails.querySelector(":scope > summary")?.contains(el)
+        )
+          continue
         const r = el.getBoundingClientRect()
         if (r.width < 2 || r.height < 2) continue
         if (r.bottom < 0 || r.top > innerHeight) continue
@@ -160,6 +176,7 @@ for (const route of [
   "/demo/items/item-001",
   "/demo/rules",
   "/demo/executions",
+  "/demo/policies",
   "/demo/reports/groups/grp-eu-payments",
   "/demo/schedules",
   "/demo/system",
@@ -216,5 +233,97 @@ test("a field's clear, Show options and a secret's show and copy", async ({
       hits.some((hit) => name.test(hit.name)),
       `a control named ${name} is checked`
     ).toBe(true)
+  expectTouchable(hits)
+})
+
+test("tree fold chevrons, label-kind overflow controls, and toggles have 40px hit areas", async ({
+  page,
+}) => {
+  await page.goto("/components/lists", { waitUntil: "networkidle" })
+  const overflowMore = page
+    .locator('[data-slot="overflow-list"] [data-overflow-more="label"]')
+    .first()
+  await overflowMore.scrollIntoViewIfNeeded()
+  const overflowHits = await hitAreas(
+    page,
+    '#overflow-list [data-slot="overflow-list"]'
+  )
+  expect(overflowHits.some((hit) => /Show all \d+ labels/.test(hit.name))).toBe(
+    true
+  )
+  expectTouchable(overflowHits)
+
+  await page.goto("/components/buttons", { waitUntil: "networkidle" })
+  const toggleSection = page.locator("#toggle-group")
+  await toggleSection.scrollIntoViewIfNeeded()
+  const toggleHits = await hitAreas(
+    page,
+    '#toggle-group [data-slot="example"] > div:first-child'
+  )
+  expect(toggleHits.length).toBeGreaterThanOrEqual(4)
+  expectTouchable(toggleHits)
+})
+
+test("ThemeSwitcher popover radios and swatches have 40px hit areas", async ({
+  page,
+}) => {
+  await page.goto("/demo", { waitUntil: "networkidle" })
+  await page.getByRole("button", { name: /^Appearance/ }).click()
+  await expect(
+    page.locator('[data-slot="popover-content"][aria-label="Appearance"]')
+  ).toBeVisible()
+  await page.waitForTimeout(250)
+  const themeHits = await hitAreas(
+    page,
+    '[data-slot="popover-content"][aria-label="Appearance"]'
+  )
+  expect(themeHits).toHaveLength(15)
+  expectTouchable(themeHits)
+})
+
+test("docs Code copy buttons and Example summaries have unclipped 40px hit areas", async ({
+  page,
+}) => {
+  await page.goto("/start", { waitUntil: "networkidle" })
+  const copyBtn = page.locator('button[aria-label="Copy code"]').first()
+  await copyBtn.scrollIntoViewIfNeeded()
+  const startHits = await hitAreas(page, "article")
+  expect(startHits.some((hit) => /Copy code/.test(hit.name))).toBe(true)
+  expectTouchable(startHits)
+
+  await page.goto("/components/buttons", { waitUntil: "networkidle" })
+  const summary = page.locator('[data-slot="example"] summary').first()
+  await summary.scrollIntoViewIfNeeded()
+  const summaryHits = await hitAreas(page, '#variants [data-slot="example"]')
+  expect(summaryHits.some((hit) => hit.name.startsWith("summary "))).toBe(true)
+  expectTouchable(summaryHits)
+
+  // Opening the disclosure exposes a scrollable Code block (mask-image fade);
+  // its Copy code button must still keep an unclipped 40px hit area.
+  await summary.click()
+  const exampleCopy = page
+    .locator('#variants [data-slot="example"] button[aria-label="Copy code"]')
+    .first()
+  await exampleCopy.scrollIntoViewIfNeeded()
+  const openExampleHits = await hitAreas(
+    page,
+    '#variants [data-slot="example"] details'
+  )
+  expect(openExampleHits.some((hit) => /Copy code/.test(hit.name))).toBe(true)
+  expectTouchable(openExampleHits)
+})
+
+test("NumberField stepper buttons have unclipped 40px hit areas", async ({
+  page,
+}) => {
+  await page.goto("/components/inputs", { waitUntil: "networkidle" })
+  const section = page.locator("#number-field")
+  await section.scrollIntoViewIfNeeded()
+  const hits = await hitAreas(
+    page,
+    '#number-field [data-slot="example"] > div:first-child'
+  )
+  expect(hits.some((hit) => /"Decrease"/.test(hit.name))).toBe(true)
+  expect(hits.some((hit) => /"Increase"/.test(hit.name))).toBe(true)
   expectTouchable(hits)
 })

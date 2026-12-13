@@ -17,7 +17,7 @@ export default function DemoLiveStreamLoading() {
       <div className="grid gap-2 *:min-w-0">
         <SkeletonFilters />
         <MainAside width="md" aside={<SkeletonCard className="h-161.5" />}>
-          <SkeletonTable filters={false} rows={20} />
+          <SkeletonTable filters={false} rows={20} phoneList={{ lines: 3 }} />
         </MainAside>
       </div>
     </PageSkeleton>

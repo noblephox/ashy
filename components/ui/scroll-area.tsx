@@ -80,6 +80,7 @@ function WidgetScroll({
     >
       <ScrollAreaPrimitive.Viewport
         ref={viewportRef}
+        tabIndex={-1}
         data-slot="fade-scroll"
         data-scrollable={scrollable ? "true" : undefined}
         className={cn(

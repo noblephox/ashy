@@ -144,3 +144,98 @@ test("/demo/activity Target column fits its EntityChip labels", async ({
   expect(target.thWidth).toBeGreaterThan(100)
   expect(target.zeroWidth).toBe(0)
 })
+
+test("/demo/rules?sort=name at 1024px: Select Mode keeps wrapped row heights and cell positions stable", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 768 })
+  await page.goto("/demo/rules?sort=name", { waitUntil: "networkidle" })
+  const measure = () =>
+    page.evaluate(() =>
+      Array.from(document.querySelectorAll("tbody tr")).map((tr) => {
+        const r = tr.getBoundingClientRect()
+        const name = tr
+          .querySelector('[data-slot="name-line"] > span')
+          ?.getBoundingClientRect()
+        const tag = tr.querySelector('[data-slot="tag"]')?.getBoundingClientRect()
+        return {
+          top: r.top,
+          height: r.height,
+          nameRel: name ? name.top - r.top : 0,
+          tagRel: tag ? tag.top - r.top : 0,
+        }
+      })
+    )
+  const before = await measure()
+  await page.locator('tbody [data-slot="row-menu"]').first().click()
+  await page.getByRole("menuitem", { name: "Select", exact: true }).click()
+  await page.waitForTimeout(250)
+  const during = await measure()
+  for (let i = 0; i < before.length; i++) {
+    expect(Math.abs(during[i].height - before[i].height)).toBeLessThanOrEqual(
+      0.5
+    )
+    expect(Math.abs(during[i].top - before[i].top)).toBeLessThanOrEqual(0.5)
+    expect(
+      Math.abs(during[i].nameRel - before[i].nameRel)
+    ).toBeLessThanOrEqual(0.5)
+    expect(Math.abs(during[i].tagRel - before[i].tagRel)).toBeLessThanOrEqual(
+      0.5
+    )
+  }
+  await page.getByRole("button", { name: "Done", exact: true }).click()
+  await page.waitForTimeout(250)
+  const after = await measure()
+  for (let i = 0; i < before.length; i++) {
+    expect(Math.abs(after[i].height - before[i].height)).toBeLessThanOrEqual(
+      0.5
+    )
+    expect(Math.abs(after[i].top - before[i].top)).toBeLessThanOrEqual(0.5)
+  }
+})
+
+test("server-paged ListTable sorting does not shift column headers horizontally", async ({
+  page,
+}) => {
+  for (const [route, width, colId] of [
+    ["/demo/executions", 1024, "durationSec"],
+    ["/demo/activity", 1440, "target"],
+  ] as const) {
+    await page.setViewportSize({ width, height: 768 })
+    await page.goto(route, { waitUntil: "networkidle" })
+    const before = await heads(page)
+    const firstBefore = await page.locator("tbody tr").first().innerText()
+    await page.locator(`thead th[data-col-id="${colId}"] button`).click()
+    await page.waitForFunction(
+      (prev) =>
+        document.querySelector<HTMLElement>("tbody tr")?.innerText !== prev,
+      firstBefore
+    )
+    await page.waitForTimeout(200)
+    expect(await heads(page), `${route} sort ${colId}`).toEqual(before)
+  }
+})
+
+test("/demo/rules: EntityChip cell wrapper keeps overflow visible for focus rings", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/demo/rules", { waitUntil: "networkidle" })
+  const style = await page.evaluate(() => {
+    const wrap = document.querySelector<HTMLElement>(
+      '[data-cell-wrap="truncate"]:has(> [data-slot="entity-chip"])'
+    )
+    if (!wrap) return null
+    const cs = getComputedStyle(wrap)
+    return {
+      display: cs.display,
+      overflowX: cs.overflowX,
+      overflowY: cs.overflowY,
+    }
+  })
+  expect(style).toEqual({
+    display: "flex",
+    overflowX: "visible",
+    overflowY: "visible",
+  })
+})

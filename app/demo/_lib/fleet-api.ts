@@ -27,16 +27,21 @@ function qs(params: Record<string, string | number | boolean | undefined>) {
 
 export function createFleetApi(fetcher: Fetcher) {
   return {
-    executions: (params: {
-      q?: string
-      /** Query rules (`serializeFilterRules`). */
-      filter?: string
-      sort?: string
-      dir?: "asc" | "desc"
-      page?: number
-      pageSize?: number
-    }) =>
-      fetcher<ExecutionListResponse>(`/fleet/executions${qs(params)}`),
+    executions: (
+      params: {
+        q?: string
+        /** Query rules (`serializeFilterRules`). */
+        filter?: string
+        sort?: string
+        dir?: "asc" | "desc"
+        page?: number
+        pageSize?: number
+      },
+      signal?: AbortSignal
+    ) =>
+      fetcher<ExecutionListResponse>(`/fleet/executions${qs(params)}`, {
+        signal,
+      }),
 
     execution: (region: string, key: string) =>
       fetcher<FleetExecution>(

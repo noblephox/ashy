@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 /** As the execution's page: facts, evidence, shards, groups, raw metrics. */
 export default function DemoExecutionDetailLoading() {
   return (
-    <PageSkeleton back actions>
+    <PageSkeleton back meta actions={2}>
       <Facts
         items={[
           { label: "Region", value: <LoadingText>EU-WEST</LoadingText> },
@@ -25,10 +25,15 @@ export default function DemoExecutionDetailLoading() {
         ]}
       />
       <Section title="Fired check evidence">
-        <SkeletonCard className="h-81.5" />
+        <SkeletonCard className="h-92.5 sm:h-81.5" />
       </Section>
       <Section title="Shard breakdown">
-        <SkeletonTable filters={false} rows={1} pager={false} />
+        <SkeletonTable
+          filters={false}
+          rows={1}
+          pager={false}
+          phoneList={{ lines: 2, sort: true }}
+        />
       </Section>
       <Section title="Alert groups">
         <Skeleton className="h-6 w-32" />

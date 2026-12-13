@@ -1,8 +1,9 @@
 "use client"
 
-import { Fragment } from "react"
+import { Fragment, useRef, useState } from "react"
 
 import { useFilterField } from "@/components/kit/filter-context"
+import { useFormPopoverLayout } from "@/components/kit/form-bar"
 import {
   OptionList,
   OptionRow,
@@ -23,7 +24,7 @@ import { TOUCH_SELECT } from "@/lib/touch-field"
 import { cn } from "@/lib/utils"
 
 const ACTIVE_TRIGGER =
-  "border-foreground/18 bg-muted text-foreground dark:border-foreground/20 dark:bg-input/55"
+  "border-foreground/18 bg-muted text-foreground hover:bg-selected-hover aria-expanded:bg-selected-hover data-popup-open:bg-selected-hover dark:border-foreground/20 dark:bg-input/55 dark:hover:bg-input/65 dark:aria-expanded:bg-input/70 dark:data-popup-open:bg-input/70"
 
 export type SelectFieldOption<V extends string = string> = {
   value: V
@@ -113,6 +114,17 @@ export function SelectField<V extends string = string>({
   const usePopoverMenu = Boolean(field) || options.length > searchAt
   const showSearch = options.length > searchAt
   const filtered = useOptionItems(options, textOf, list.q)
+  const [selectOpen, setSelectOpen] = useState(false)
+  const selectTriggerRef = useRef<HTMLButtonElement>(null)
+  const selectActionsRef = useRef<{
+    close: () => void
+    unmount: () => void
+  } | null>(null)
+  const selectLayout = useFormPopoverLayout({
+    open: !usePopoverMenu && selectOpen,
+    onAutoClose: () => selectActionsRef.current?.close(),
+    triggerRef: selectTriggerRef,
+  })
 
   if (usePopoverMenu) {
     return (
@@ -190,18 +202,21 @@ export function SelectField<V extends string = string>({
 
   return (
     <Select<V>
+      actionsRef={selectActionsRef}
       value={value}
       onValueChange={(next) => {
         if (next !== null) onValueChange(next)
       }}
       onOpenChange={(next) => {
-        if (next) list.syncPadding()
+        if (next) selectLayout.syncOnOpen()
+        setSelectOpen(next)
       }}
       disabled={disabled}
       name={name}
       items={options.map((o) => ({ value: o.value, label: textOf(o) }))}
     >
       <SelectTrigger
+        ref={selectTriggerRef}
         id={id}
         size={size}
         aria-labelledby={labelledBy}
@@ -243,7 +258,8 @@ export function SelectField<V extends string = string>({
       </SelectTrigger>
       <SelectContent
         align="start"
-        collisionPadding={list.collisionPadding}
+        collisionPadding={selectLayout.collisionPadding}
+        finalFocus={selectLayout.finalFocus}
         className={cn(
           "w-max max-w-[min(30rem,calc(100vw-2rem))] min-w-(--anchor-width)",
           popupClassName

@@ -2,12 +2,14 @@
 
 import {
   createElement,
+  useCallback,
   useEffect,
   useRef,
   useState,
   useSyncExternalStore,
   type ComponentType,
 } from "react"
+import { usePathname } from "next/navigation"
 import { SearchIcon } from "lucide-react"
 
 import type { PaletteBodyProps } from "@/components/kit/command-palette-body"
@@ -21,7 +23,16 @@ import {
 } from "@/components/ui/dialog"
 import { Kbd, KbdGroup } from "@/components/ui/kbd"
 import { onOpenPalette, type PaletteEntry } from "@/lib/commands"
-import { isBareKey, isPaletteShortcut, isTypingTarget } from "@/lib/shortcuts"
+import {
+  dismissShellOverlays,
+  hasOpenModalOverlay,
+  isBareKey,
+  isPaletteShortcut,
+  isTypingTarget,
+  onDismissShellOverlays,
+  resolveOpenPopupReturnFocus,
+} from "@/lib/shortcuts"
+import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 
 type PaletteBody = ComponentType<PaletteBodyProps>
 let loadedBody: PaletteBody | null = null
@@ -126,6 +137,7 @@ export function CommandPalette({
    */
   commandGroups?: readonly string[]
 }) {
+  const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const [resetKey, setResetKey] = useState(0)
   const [fetchedIndex, setFetchedIndex] = useState<
@@ -134,21 +146,59 @@ export function CommandPalette({
   const triggerRef = useRef<HTMLButtonElement>(null)
   const popupRef = useRef<HTMLDivElement>(null)
   const returnFocusRef = useRef<HTMLElement | null>(null)
+  const openRef = useRef(open)
+  const prevPathRef = useRef(pathname)
+  const suppressFinalFocusRef = useRef(false)
+  useIsomorphicLayoutEffect(() => {
+    openRef.current = open
+    if (open) suppressFinalFocusRef.current = false
+  }, [open])
+  useIsomorphicLayoutEffect(() => {
+    if (prevPathRef.current === pathname) return
+    prevPathRef.current = pathname
+    if (pathname === null || !openRef.current) return
+    suppressFinalFocusRef.current = true
+    setOpen(false)
+  }, [pathname])
+  useEffect(
+    () =>
+      onDismissShellOverlays((reason) => {
+        if (reason === "palette" || !openRef.current) return
+        suppressFinalFocusRef.current = true
+        setOpen(false)
+      }),
+    []
+  )
   const Body = usePaletteBody(open)
   const mac = useSyncExternalStore(noop, isMac, () => true)
 
-  const captureReturnFocus = (fallback?: HTMLElement | null) => {
+  const captureReturnFocus = useCallback((fallback?: HTMLElement | null) => {
     const active = document.activeElement
     if (
       active instanceof HTMLElement &&
       active !== document.body &&
       !popupRef.current?.contains(active)
     ) {
+      const { insidePopup, trigger: popupTrigger } =
+        resolveOpenPopupReturnFocus(active)
+      if (insidePopup) {
+        returnFocusRef.current = popupTrigger ?? fallback ?? triggerRef.current
+        return
+      }
       returnFocusRef.current = active
     } else {
       returnFocusRef.current = fallback ?? null
     }
-  }
+  }, [])
+
+  const openPalette = useCallback(
+    (fallback?: HTMLElement | null) => {
+      captureReturnFocus(fallback)
+      dismissShellOverlays("palette")
+      setOpen(true)
+    },
+    [captureReturnFocus]
+  )
 
   useEffect(() => {
     if (!open || !indexUrl || index !== undefined || fetchedIndex !== undefined)
@@ -169,16 +219,19 @@ export function CommandPalette({
     const onKey = (event: KeyboardEvent) => {
       if (event.repeat || event.isComposing) return
       if (isPaletteShortcut(event)) {
+        if (hasOpenModalOverlay(popupRef.current)) return
         event.preventDefault()
-        setOpen((current) => {
-          if (!current) captureReturnFocus()
-          return !current
-        })
+        if (openRef.current) {
+          setOpen(false)
+        } else {
+          openPalette()
+        }
         return
       }
       // `/` is the page's search box where it has one (SearchInput); the
       // palette is the search everywhere else.
       if (!isBareKey(event, "/") || event.defaultPrevented) return
+      if (hasOpenModalOverlay(popupRef.current)) return
       if (
         isTypingTarget(event.target) ||
         isTypingTarget(document.activeElement)
@@ -190,19 +243,17 @@ export function CommandPalette({
       if (Array.from(searchInputs).some((el) => el.getClientRects().length > 0))
         return
       event.preventDefault()
-      captureReturnFocus()
-      setOpen(true)
+      openPalette()
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [])
+  }, [openPalette])
   useEffect(
     () =>
       onOpenPalette(() => {
-        captureReturnFocus()
-        setOpen(true)
+        openPalette()
       }),
-    []
+    [openPalette]
   )
 
   return (
@@ -216,10 +267,7 @@ export function CommandPalette({
         // Starts with the visible word, so voice control finds it (label in name).
         aria-label="Search pages and actions"
         aria-keyshortcuts="Meta+K Control+K"
-        onClick={() => {
-          captureReturnFocus(triggerRef.current)
-          setOpen(true)
-        }}
+        onClick={() => openPalette(triggerRef.current)}
       >
         <SearchIcon data-icon="inline-start" aria-hidden />
         <span className="max-sm:hidden">Search</span>
@@ -243,6 +291,10 @@ export function CommandPalette({
           ref={popupRef}
           showCloseButton={false}
           finalFocus={() => {
+            if (suppressFinalFocusRef.current) {
+              suppressFinalFocusRef.current = false
+              return false
+            }
             const active = document.activeElement
             if (
               active &&
@@ -252,7 +304,8 @@ export function CommandPalette({
               return false
             }
             const target = returnFocusRef.current
-            return target?.isConnected ? target : true
+            if (target?.isConnected) return target
+            return triggerRef.current?.isConnected ? triggerRef.current : true
           }}
           className="top-[12dvh] max-h-[calc(88dvh-1.5rem)] origin-top translate-y-0 gap-0 overflow-clip p-0 sm:max-w-lg"
         >

@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
+import { FilterSheetContext } from "@/components/kit/filter-bar"
 import {
   QueryFilters,
   type QueryFilterField,
@@ -338,5 +339,251 @@ describe("QueryFilters UI", () => {
       '[data-slot="filters-add"]'
     )!
     await waitFor(() => expect(document.activeElement).toBe(addButtonAfterMenu))
+  })
+
+  it("always opens the operator picker before value even when defaultOperator is set, and keeps filter menu rounded when opened", () => {
+    const withDefault: QueryFilterField<DemoRow>[] = [
+      { ...FIELDS[0], defaultOperator: "is" },
+    ]
+    function DefaultHarness() {
+      const [rules, setRules] = React.useState<FilterRule[]>([])
+      return (
+        <QueryFilters
+          fields={withDefault}
+          rules={rules}
+          onChange={setRules}
+          rows={ROWS}
+        />
+      )
+    }
+    render(<DefaultHarness />)
+    fireEvent.click(
+      document.querySelector<HTMLElement>('[data-slot="filters-add"]')!
+    )
+    fireEvent.click(screen.getByRole("option", { name: "Status" }))
+
+    const chip = document.querySelector('[data-slot="filter-chip"]')
+    expect(chip).toHaveAttribute("data-incomplete", "true")
+    expect(screen.getByRole("listbox", { name: "Status conditions" })).toBeInTheDocument()
+    expect(screen.queryByRole("listbox", { name: "Status" })).toBeNull()
+
+    // Clicking the chip actions menu keeps rounded-r-lg even when Base UI inserts trailing guards.
+    const menuBtn = screen.getByRole("button", { name: "Status filter actions" })
+    fireEvent.click(menuBtn)
+    expect(menuBtn.className).toContain("rounded-r-lg")
+    expect(menuBtn.className).not.toContain("rounded-none")
+  })
+
+  it("focuses the selected operator (and default operator when none is selected) on opening the operator picker", async () => {
+    const { unmount } = render(
+      <Harness
+        initial={[
+          { id: "r1", field: "status", operator: "is_not", values: ["paused"] },
+        ]}
+      />
+    )
+    fireEvent.click(screen.getByRole("button", { name: "Status condition" }))
+    const selectedOption = screen.getByRole("option", { name: "is not" })
+    await waitFor(() => expect(document.activeElement).toBe(selectedOption))
+    unmount()
+
+    const withDefault: QueryFilterField<DemoRow>[] = [
+      { ...FIELDS[0], defaultOperator: "any_of" },
+    ]
+    function DefaultFocusHarness() {
+      const [rules, setRules] = React.useState<FilterRule[]>([])
+      return (
+        <QueryFilters
+          fields={withDefault}
+          rules={rules}
+          onChange={setRules}
+          rows={ROWS}
+        />
+      )
+    }
+    render(<DefaultFocusHarness />)
+    fireEvent.click(
+      document.querySelector<HTMLElement>('[data-slot="filters-add"]')!
+    )
+    fireEvent.click(screen.getByRole("option", { name: "Status" }))
+    const defaultOption = screen.getByRole("option", { name: "is any of" })
+    await waitFor(() => expect(document.activeElement).toBe(defaultOption))
+  })
+
+  it("keeps searchable OptionsEditor min-width, ClearButton, scrollable AddFilter, contiguous sheet chips, active hover, and non-trapping Tab", () => {
+    const manyOptions = Array.from({ length: 10 }, (_, i) => ({
+      value: `opt-${i + 1}`,
+      label: `Group ${i + 1}`,
+    }))
+    const manyFields: QueryFilterField<DemoRow>[] = Array.from(
+      { length: 10 },
+      (_, i) => ({
+        id: `f-${i + 1}`,
+        label: `Field ${i + 1}`,
+        kind: "select",
+        options: manyOptions,
+      })
+    )
+    const { unmount } = render(
+      <QueryFilters
+        fields={manyFields}
+        rules={[
+          { id: "r1", field: "f-1", operator: "any_of", values: ["opt-1"] },
+        ]}
+        onChange={() => {}}
+      />
+    )
+    // AddFilter wraps >8 fields in WidgetScroll and provides ClearButton when searching.
+    fireEvent.click(
+      document.querySelector<HTMLElement>('[data-slot="filters-add"]')!
+    )
+    const addPop = document.querySelector<HTMLElement>(
+      '[data-slot="select-content"]'
+    )!
+    expect(addPop.querySelector('[data-slot="fade-scroll"]')).toHaveAttribute(
+      "tabindex",
+      "-1"
+    )
+    const addSearch = screen.getByRole("searchbox", {
+      name: "Search attributes",
+    })
+    fireEvent.change(addSearch, { target: { value: "Field 2" } })
+    expect(
+      addPop.querySelector('[data-slot="clear-button"]')
+    ).toHaveAttribute("tabindex", "0")
+    fireEvent.click(addPop.querySelector('[data-slot="clear-button"]')!)
+    expect(addSearch).toHaveValue("")
+    fireEvent.keyDown(addPop, { key: "Escape" })
+
+    // Active segment uses light-mode hover step distinct from bg-muted.
+    const activeOp = screen.getByRole("button", { name: "Field 1 condition" })
+    expect(activeOp.className).toContain("hover:bg-selected-hover")
+
+    // Operator popup (no search) does not trap Tab via preventDefault.
+    fireEvent.click(activeOp)
+    const opList = screen.getByRole("listbox", { name: "Field 1 conditions" })
+    const tabEvt = new KeyboardEvent("keydown", {
+      key: "Tab",
+      bubbles: true,
+      cancelable: true,
+    })
+    opList.dispatchEvent(tabEvt)
+    expect(tabEvt.defaultPrevented).toBe(false)
+    fireEvent.keyDown(opList, { key: "Escape" })
+
+    // Searchable OptionsEditor has 13rem floor and ClearButton.
+    fireEvent.click(screen.getByRole("button", { name: "Field 1 value" }))
+    const valPop = document.querySelector<HTMLElement>(
+      '[data-slot="select-content"]'
+    )!
+    expect(valPop.className).toContain("min-w-[max(var(--anchor-width),13rem)]")
+    const valSearch = screen.getByRole("searchbox", { name: "Search Field 1" })
+    fireEvent.change(valSearch, { target: { value: "zzzz" } })
+    expect(
+      valPop.querySelector('[data-slot="clear-button"]')
+    ).toHaveAttribute("tabindex", "0")
+    unmount()
+
+    // In mobile Filters sheet, chips without a value segment expand filter-operator contiguously.
+    render(
+      <FilterSheetContext value={true}>
+        <QueryFilters
+          fields={FIELDS}
+          rules={[
+            { id: "r1", field: "owner", operator: "empty", values: [] },
+            { id: "r2", field: "status", operator: null, values: [] },
+          ]}
+          onChange={() => {}}
+        />
+      </FilterSheetContext>
+    )
+    const ops = document.querySelectorAll('[data-slot="filter-operator"]')
+    const actions = document.querySelectorAll('[data-slot="filter-actions"]')
+    expect(ops).toHaveLength(2)
+    for (const op of ops) expect(op).toHaveClass("flex-1")
+    for (const act of actions) expect(act).not.toHaveClass("ml-auto")
+  })
+
+  it("opens listbox triggers on ArrowDown and never traps Tab in searchable popups (P2-14, P2-15)", () => {
+    const manyOptions = Array.from({ length: 10 }, (_, i) => ({
+      value: `opt-${i + 1}`,
+      label: `Group ${i + 1}`,
+    }))
+    const manyFields: QueryFilterField<DemoRow>[] = Array.from(
+      { length: 10 },
+      (_, i) => ({
+        id: `f-${i + 1}`,
+        label: `Field ${i + 1}`,
+        kind: "select",
+        options: manyOptions,
+      })
+    )
+    render(
+      <QueryFilters
+        fields={manyFields}
+        rules={[
+          { id: "r1", field: "f-1", operator: "any_of", values: ["opt-1"] },
+        ]}
+        onChange={() => {}}
+      />
+    )
+
+    // P2-14: ArrowDown opens closed Filters, filter-operator, and listbox filter-value triggers.
+    const addTrigger = document.querySelector<HTMLElement>(
+      '[data-slot="filters-add"]'
+    )!
+    fireEvent.keyDown(addTrigger, { key: "ArrowDown" })
+    const addSearch = screen.getByRole("searchbox", {
+      name: "Search attributes",
+    })
+    expect(addSearch).toBeInTheDocument()
+
+    // P2-15: Tab in searchable AddFilter (empty and 0-match) is never prevented.
+    const addEmptyTab = new KeyboardEvent("keydown", {
+      key: "Tab",
+      bubbles: true,
+      cancelable: true,
+    })
+    addSearch.dispatchEvent(addEmptyTab)
+    expect(addEmptyTab.defaultPrevented).toBe(false)
+
+    fireEvent.change(addSearch, { target: { value: "zzzz" } })
+    const addZeroTab = new KeyboardEvent("keydown", {
+      key: "Tab",
+      bubbles: true,
+      cancelable: true,
+    })
+    addSearch.dispatchEvent(addZeroTab)
+    expect(addZeroTab.defaultPrevented).toBe(false)
+    fireEvent.keyDown(addSearch, { key: "Escape" })
+
+    const opTrigger = screen.getByRole("button", { name: "Field 1 condition" })
+    fireEvent.keyDown(opTrigger, { key: "ArrowDown" })
+    const opList = screen.getByRole("listbox", { name: "Field 1 conditions" })
+    expect(opList).toBeInTheDocument()
+    fireEvent.keyDown(opList, { key: "Escape" })
+
+    const valTrigger = screen.getByRole("button", { name: "Field 1 value" })
+    fireEvent.keyDown(valTrigger, { key: "ArrowDown" })
+    const valSearch = screen.getByRole("searchbox", { name: "Search Field 1" })
+    expect(valSearch).toBeInTheDocument()
+
+    // P2-15: Tab in searchable OptionsEditor (empty and 0-match) is never prevented.
+    const valEmptyTab = new KeyboardEvent("keydown", {
+      key: "Tab",
+      bubbles: true,
+      cancelable: true,
+    })
+    valSearch.dispatchEvent(valEmptyTab)
+    expect(valEmptyTab.defaultPrevented).toBe(false)
+
+    fireEvent.change(valSearch, { target: { value: "zzzz" } })
+    const valZeroTab = new KeyboardEvent("keydown", {
+      key: "Tab",
+      bubbles: true,
+      cancelable: true,
+    })
+    valSearch.dispatchEvent(valZeroTab)
+    expect(valZeroTab.defaultPrevented).toBe(false)
   })
 })

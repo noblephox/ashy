@@ -74,7 +74,7 @@ const fieldVariants = cva(
 
 /** What a field's control is: the element its label names, or the first one. */
 const FIELD_CONTROL =
-  "input:not([type=hidden]):not([aria-hidden=true]),textarea,select,[contenteditable=true],[role=switch],[role=checkbox],[role=combobox],button:not([data-slot=field-undo])"
+  "input:not([type=hidden]):not([aria-hidden=true]),textarea,select,[contenteditable=true],[role=switch],[role=checkbox],[role=combobox],button:not([data-slot=field-undo],[data-slot=number-field-decrement],[data-slot=number-field-increment])"
 /** On the control: the ids Field added to its `aria-describedby`. */
 const DESCRIBED = "data-field-describes"
 let noteSeq = 0
@@ -104,23 +104,29 @@ function describeFieldControl(field: HTMLElement | null) {
         : owned.querySelector<HTMLElement>(FIELD_CONTROL))) ??
     Array.from(field.querySelectorAll<HTMLElement>(FIELD_CONTROL)).find(own) ??
     (owned?.getAttribute("aria-hidden") === "true" ? null : owned)
-  if (!control) return
+  const extras = Array.from(
+    field.querySelectorAll<HTMLElement>("[data-field-control]")
+  ).filter(own)
+  const targets = [...new Set([control, ...extras].filter(Boolean) as HTMLElement[])]
+  if (!targets.length) return
   for (const note of notes) note.id ||= `field-note-${++noteSeq}`
   const ids = notes.map((note) => note.id)
   // What Field added before goes once its element is gone (an id another
   // owner reuses, as FormField's note line does, stays).
-  const added = (control.getAttribute(DESCRIBED) ?? "").split(/\s+/)
-  const kept = (control.getAttribute("aria-describedby") ?? "")
-    .split(/\s+/)
-    .filter(
-      (token) =>
-        token && (!added.includes(token) || document.getElementById(token))
-    )
-  const tokens = [...new Set([...kept, ...ids])]
-  if (tokens.length) control.setAttribute("aria-describedby", tokens.join(" "))
-  else control.removeAttribute("aria-describedby")
-  if (ids.length) control.setAttribute(DESCRIBED, ids.join(" "))
-  else control.removeAttribute(DESCRIBED)
+  for (const target of targets) {
+    const added = (target.getAttribute(DESCRIBED) ?? "").split(/\s+/)
+    const kept = (target.getAttribute("aria-describedby") ?? "")
+      .split(/\s+/)
+      .filter(
+        (token) =>
+          token && (!added.includes(token) || document.getElementById(token))
+      )
+    const tokens = [...new Set([...kept, ...ids])]
+    if (tokens.length) target.setAttribute("aria-describedby", tokens.join(" "))
+    else target.removeAttribute("aria-describedby")
+    if (ids.length) target.setAttribute(DESCRIBED, ids.join(" "))
+    else target.removeAttribute(DESCRIBED)
+  }
 }
 
 function Field({
@@ -202,11 +208,22 @@ function FieldLabel({
         onClick?.(event)
         if (!event.defaultPrevented && htmlFor) {
           const target = document.getElementById(htmlFor)
-          if (
-            target &&
-            !target.matches("button,input,select,textarea,meter,output,progress")
-          ) {
-            target.querySelector<HTMLElement>(FIELD_CONTROL)?.focus()
+          if (target) {
+            // Popup trigger buttons (DateField, SelectField, MultiSelect) are
+            // named by aria-labelledby; clicking their label must not open the popup.
+            if (
+              target.matches("button") &&
+              (target.hasAttribute("aria-haspopup") ||
+                target.hasAttribute("aria-expanded"))
+            ) {
+              event.preventDefault()
+              return
+            }
+            if (
+              !target.matches("button,input,select,textarea,meter,output,progress")
+            ) {
+              target.querySelector<HTMLElement>(FIELD_CONTROL)?.focus()
+            }
           }
         }
       }}

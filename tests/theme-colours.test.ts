@@ -4,32 +4,30 @@ import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 
 import {
-  BASE_IDS,
-  CONTRASTS,
-  DEFAULT_BASE,
-  DEFAULT_CONTRAST,
-  DEFAULT_INTENSITY,
+  DEFAULT_GRAY,
   DEFAULT_THEME,
-  INTENSITIES,
-  INTENSITY_SCALE,
+  GRAY_IDS,
   THEME_IDS,
-  type BaseId,
-  type Contrast,
-  type Intensity,
+  type GrayId,
   type ThemeId,
 } from "@/lib/themes"
 
 /*
- * Colour rules that must hold for every accent x base x mode, whatever its
- * colours are: the chart ink never reads as a status, buttons and surfaces
- * clear WCAG AA, focus rings clear WCAG 1.4.11, and status colours are the
- * same everywhere. Reads the CSS itself.
+ * Colour rules that must hold for every accent in Light and Dark mode:
+ * primary ink & hover clear WCAG AA, focus rings clear WCAG 1.4.11,
+ * text & muted text clear AAA / AA on every surface, chart ink never reads
+ * as a status, and status colours are identical across every accent.
+ * Reads app/themes.css and app/kit.css directly.
  */
 
 const STATUS = ["--ok", "--warn", "--destructive", "--info"] as const
 const STATUS_TOKEN = /^--(ok|warn|info|danger)(-|$)|^--destructive$/
 const MODES = ["light", "dark"] as const
 type Mode = (typeof MODES)[number]
+/** Every neutral scale in both modes. */
+const LOOKS: (readonly [Mode, GrayId])[] = MODES.flatMap((mode) =>
+  GRAY_IDS.map((gray) => [mode, gray] as const)
+)
 type Rule = { selector: string; tokens: [name: string, value: string][] }
 
 function rules(file: string): Rule[] {
@@ -53,24 +51,14 @@ const RULES = [...THEME_RULES, ...rules("app/kit.css")]
 const weight = (selector: string) =>
   (selector.match(/[.[]|:(?!is|where|not)/g) ?? []).length
 
-/** The tokens of `<html class={mode} data-theme={theme} data-base={base} data-intensity={intensity}>`, as the cascade picks them. */
-function tokensOf(
-  theme: ThemeId,
-  mode: Mode,
-  base: BaseId = DEFAULT_BASE,
-  intensity: Intensity = DEFAULT_INTENSITY,
-  contrast: Contrast = DEFAULT_CONTRAST
-) {
+function tokensOf(theme: ThemeId, mode: Mode, surface: GrayId = DEFAULT_GRAY) {
   const root = document.createElement("html")
   root.className = mode
   root.dataset.theme = theme
-  root.dataset.base = base
-  root.dataset.intensity = intensity
-  root.dataset.contrast = contrast
+  root.dataset.gray = surface
   const won = new Map<string, { value: string; weight: number }>()
   for (const rule of RULES)
     for (const raw of rule.selector.split(",").map((s) => s.trim())) {
-      // :where(...) matches like its argument with zero specificity.
       const where = raw.match(/^:where\((.+)\)$/)
       const selector = where ? where[1] : raw
       const single = selector.replace(/:root/g, "html")
@@ -83,14 +71,13 @@ function tokensOf(
     }
   return (name: string) => {
     const token = won.get(name)
-    if (!token) throw new Error(`${theme}/${base} ${mode}: no ${name}`)
+    if (!token) throw new Error(`${theme} ${mode}: no ${name}`)
     return token.value
   }
 }
 
 type Oklch = [l: number, c: number, h: number]
 
-/** Evaluates CSS math: numbers, + - * /, parentheses, calc(), min(), max(), clamp(). */
 function evalCalc(expr: string): number {
   const tokens = expr.match(/-?\d*\.?\d+(?:e-?\d+)?|[a-z]+\(|[()+*/,-]/g) ?? []
   if (tokens.join("") !== expr.replace(/\s+/g, ""))
@@ -131,7 +118,6 @@ function evalCalc(expr: string): number {
     while (peek() === "+" || peek() === "-" || /^-\d|^-\./.test(peek() ?? ""))
       if (peek() === "+" || peek() === "-")
         v = next() === "+" ? v + product() : v - product()
-      // "0.25 -0.18": the tokenizer glued the minus to the number.
       else v += product()
     return v
   }
@@ -140,7 +126,6 @@ function evalCalc(expr: string): number {
   return value
 }
 
-/** Splits on spaces outside parentheses: "var(--x) l calc(c * 0.6) h" -> 4 parts. */
 function splitTop(text: string): string[] {
   const parts: string[] = []
   let depth = 0
@@ -159,7 +144,6 @@ function splitTop(text: string): string[] {
 
 const num = (n: number) => n.toFixed(6)
 
-/** Substitutes var(--x) and var(--x, fallback) (the fallback when the token is unset). */
 function withVars(text: string, token: (name: string) => string): string {
   return text.replace(
     /var\((--[\w-]+)(?:\s*,\s*([^()]+))?\)/g,
@@ -174,7 +158,6 @@ function withVars(text: string, token: (name: string) => string): string {
   )
 }
 
-/** One channel of a relative colour: a number, l/c/h, calc(...) or min(...). */
 function channel(
   expr: string,
   [l, c, h]: Oklch,
@@ -200,7 +183,6 @@ function resolve(value: string, token: (name: string) => string): Oklch {
     const a = resolve(mix[1], token)
     const pct = Number(mix[2]) / 100
     const b = resolve(mix[3], token)
-    // Mixing with achromatic black/white keeps the chromatic hue cleanly.
     const l = a[0] * pct + b[0] * (1 - pct)
     const c = a[1] * pct + b[1] * (1 - pct)
     const h = a[1] > 0 ? a[2] : b[2]
@@ -248,70 +230,58 @@ function contrast(a: Oklch, b: Oklch) {
 }
 
 describe("theme colours", () => {
-  it.each(THEME_IDS.flatMap((id) => MODES.map((mode) => [id, mode] as const)))(
-    "%s %s: chart ink, primary ink, and focus ring pass on all 28 bases (suggested or not) at every contrast and intensity",
-    (id, mode) => {
-      for (const base of BASE_IDS)
-      for (const level of CONTRASTS)
-      for (const intensity of INTENSITIES) {
-        const token = tokensOf(id, mode, base, intensity, level)
-        const card = resolve(token("--card"), token)
-        const ink = resolve(token("--chart-value"), token)
-        for (const name of STATUS)
-          expect(
-            distance(ink, resolve(token(name), token)),
-            `${id}/${base}/${level}/${intensity} ${mode}: distance from ${name}`
-          ).toBeGreaterThan(0.1)
+  it.each(
+    LOOKS.flatMap(([mode, surface]) =>
+      THEME_IDS.map((id) => [id, mode, surface] as const)
+    )
+  )(
+    "%s %s %s: primary ink, hover, focus ring, and chart ink pass WCAG & status separation",
+    (id, mode, surface) => {
+      const token = tokensOf(id, mode, surface)
+      const card = resolve(token("--card"), token)
+      const ink = resolve(token("--chart-value"), token)
+      for (const name of STATUS)
         expect(
-          contrast(ink, card),
-          `${id}/${base}/${level}/${intensity} ${mode}: chart-value vs card`
-        ).toBeGreaterThanOrEqual(4.5)
+          distance(ink, resolve(token(name), token)),
+          `${id} ${mode}: chart-value distance from ${name}`
+        ).toBeGreaterThan(0.1)
+      expect(
+        contrast(ink, card),
+        `${id} ${mode}: chart-value vs card`
+      ).toBeGreaterThanOrEqual(4.5)
+      expect(
+        contrast(
+          resolve(token("--primary"), token),
+          resolve(token("--primary-foreground"), token)
+        ),
+        `${id} ${mode}: primary vs primary-foreground`
+      ).toBeGreaterThanOrEqual(4.5)
+      expect(
+        contrast(
+          resolve(token("--primary-hover"), token),
+          resolve(token("--primary-foreground"), token)
+        ),
+        `${id} ${mode}: primary-hover vs primary-foreground`
+      ).toBeGreaterThanOrEqual(4.5)
+      const ring = resolve(token("--ring"), token)
+      for (const ringSurface of [
+        "--card",
+        "--background",
+        "--muted",
+        "--popover",
+      ] as const) {
         expect(
-          contrast(
-            resolve(token("--primary"), token),
-            resolve(token("--primary-foreground"), token)
-          ),
-          `${id}/${base}/${level}/${intensity} ${mode}: primary vs primary-foreground`
-        ).toBeGreaterThanOrEqual(4.5)
-        expect(
-          contrast(
-            resolve(token("--primary-hover"), token),
-            resolve(token("--primary-foreground"), token)
-          ),
-          `${id}/${base}/${level}/${intensity} ${mode}: primary-hover vs primary-foreground`
-        ).toBeGreaterThanOrEqual(4.5)
-        const ring = resolve(token("--ring"), token)
-        for (const ringSurface of [
-          "--card",
-          "--background",
-          "--muted",
-          "--popover",
-        ] as const) {
-          expect(
-            contrast(ring, resolve(token(ringSurface), token)),
-            `${id}/${base}/${level}/${intensity} ${mode}: ring vs ${ringSurface}`
-          ).toBeGreaterThanOrEqual(3.0)
-        }
+          contrast(ring, resolve(token(ringSurface), token)),
+          `${id} ${mode}: ring vs ${ringSurface}`
+        ).toBeGreaterThanOrEqual(3.0)
       }
     }
   )
 
-  it.each(
-    BASE_IDS.flatMap((base) =>
-      CONTRASTS.flatMap((level) =>
-        MODES.map((mode) => [base, level, mode] as const)
-      )
-    )
-  )(
-    "base %s, %s contrast, %s: foreground (AAA) and muted-foreground (AA) hold on all surfaces",
-    (base, level, mode) => {
-      const token = tokensOf(
-        DEFAULT_THEME,
-        mode,
-        base,
-        DEFAULT_INTENSITY,
-        level
-      )
+  it.each(LOOKS)(
+    "%s %s: foreground (AAA) and muted-foreground (AA) hold on every surface plane",
+    (mode, surface) => {
+      const token = tokensOf(DEFAULT_THEME, mode, surface)
       const fg = resolve(token("--foreground"), token)
       const mutedFg = resolve(token("--muted-foreground"), token)
       for (const surface of [
@@ -327,116 +297,46 @@ describe("theme colours", () => {
         const bg = resolve(token(surface), token)
         expect(
           contrast(fg, bg),
-          `${base}/${level} ${mode}: foreground on ${surface}`
+          `${mode}: foreground on ${surface}`
         ).toBeGreaterThanOrEqual(7.0)
         expect(
           contrast(mutedFg, bg),
-          `${base}/${level} ${mode}: muted-foreground on ${surface}`
+          `${mode}: muted-foreground on ${surface}`
         ).toBeGreaterThanOrEqual(4.5)
       }
     }
   )
 
-  it.each(INTENSITIES)(
-    "intensity %s scales the accent and chart chroma as lib/themes.ts says",
-    (intensity) => {
-      const scale = INTENSITY_SCALE[intensity]
-      for (const id of THEME_IDS) {
-        const vivid = tokensOf(id, "light", DEFAULT_BASE, "vivid")
-        const token = tokensOf(id, "light", DEFAULT_BASE, intensity)
-        for (const [name, k] of [
-          ["--primary", scale.accent],
-          ["--ring", scale.accent],
-          ["--chart-1", scale.chart],
-        ] as const) {
-          const [l, c, h] = resolve(token(name), token)
-          const [vl, vc, vh] = resolve(vivid(name), vivid)
-          expect([l, h], `${id} ${name}`).toEqual([vl, vh])
-          expect(c, `${id} ${name}`).toBeCloseTo(vc * k, 5)
-        }
+  it.each(LOOKS)(
+    "%s %s: Ash draws a neutral chart ink, clear chart grey steps, and 3:1 status marks",
+    (mode, surface) => {
+      const token = tokensOf(DEFAULT_THEME, mode, surface)
+      const card = resolve(token("--card"), token)
+      const ink = resolve(token("--chart-value"), token)
+      const fg = resolve(token("--foreground"), token)
+      expect(ink[1], `${mode}: ink chroma`).toBeLessThanOrEqual(
+        Math.max(fg[1], card[1]) + 1e-6
+      )
+      const greys = ["--chart-ink-2", "--chart-ink-3", "--chart-ink-4"].map(
+        (name) => resolve(token(name), token)
+      )
+      let previous = ink
+      for (const [i, grey] of greys.entries()) {
+        expect(
+          contrast(grey, card),
+          `${mode}: ink-${i + 2} vs card`
+        ).toBeGreaterThanOrEqual(3)
+        expect(
+          Math.abs(grey[0] - previous[0]),
+          `${mode}: ink-${i + 2} step`
+        ).toBeGreaterThanOrEqual(i === 0 ? 0.09 : 0.045)
+        previous = grey
       }
-    }
-  )
-
-  it("themes set raw --theme-* accents; the derived accent rule has zero specificity so a pasted preset's own --primary wins", () => {
-    const derived = THEME_RULES.filter((rule) =>
-      rule.tokens.some(([name]) => name === "--primary")
-    )
-    expect(derived).toHaveLength(1)
-    for (const part of derived[0].selector.split(","))
-      expect(part.trim()).toMatch(/^:where\(/)
-  })
-
-    it.each(MODES)(
-    "%s: every base at the same contrast has the same canvas lightness",
-    (mode) => {
-      for (const level of CONTRASTS) {
-        const canvas = new Set(
-          BASE_IDS.map((base) => {
-            const token = tokensOf(
-              DEFAULT_THEME,
-              mode,
-              base,
-              DEFAULT_INTENSITY,
-              level
-            )
-            return resolve(token("--background"), token)[0].toFixed(4)
-          })
-        )
-        expect([...canvas], `${mode} ${level}`).toHaveLength(1)
-      }
-    }
-  )
-
-  it("the ink stays clear of every status whatever hue a theme picks", () => {
-    for (const mode of MODES) {
-      // Any hued accent: Ash draws a neutral ink and ignores --chart-1.
-      const token = tokensOf("frost", mode)
-      for (let hue = 0; hue < 360; hue += 5) {
-        const tinted = (name: string) =>
-          name === "--chart-1" ? `oklch(0.6 0.25 ${hue})` : token(name)
-        const ink = resolve(tinted("--chart-value"), tinted)
-        for (const name of STATUS)
-          expect(
-            distance(ink, resolve(token(name), token)),
-            `${mode}, hue ${hue}: distance from ${name}`
-          ).toBeGreaterThan(0.1)
-      }
-    }
-  })
-
-  it.each(MODES)(
-    "%s: Ash draws a neutral chart ink, a clear step from the chart greys, and every grey and status mark clears 3:1",
-    (mode) => {
-      for (const base of BASE_IDS)
-        for (const level of CONTRASTS) {
-          const token = tokensOf(DEFAULT_THEME, mode, base, DEFAULT_INTENSITY, level)
-          const card = resolve(token("--card"), token)
-          const ink = resolve(token("--chart-value"), token)
-          const fg = resolve(token("--foreground"), token)
-          const where = `${base}/${level} ${mode}`
-          // Neutral: no more colour than the text colour itself.
-          expect(ink[1], `${where}: ink chroma`).toBeLessThanOrEqual(
-            Math.max(fg[1], card[1]) + 1e-6
-          )
-          const greys = ["--chart-ink-2", "--chart-ink-3", "--chart-ink-4"].map(
-            (name) => resolve(token(name), token)
-          )
-          let previous = ink
-          for (const [i, grey] of greys.entries()) {
-            expect(contrast(grey, card), `${where}: ink-${i + 2} vs card`).toBeGreaterThanOrEqual(3)
-            expect(
-              Math.abs(grey[0] - previous[0]),
-              `${where}: ink-${i + 2} step`
-            ).toBeGreaterThanOrEqual(i === 0 ? 0.09 : 0.045)
-            previous = grey
-          }
-          for (const name of ["--warn", "--destructive"])
-            expect(
-              contrast(resolve(token(name), token), card),
-              `${where}: ${name} vs card`
-            ).toBeGreaterThanOrEqual(3)
-        }
+      for (const name of ["--warn", "--destructive"])
+        expect(
+          contrast(resolve(token(name), token), card),
+          `${mode}: ${name} vs card`
+        ).toBeGreaterThanOrEqual(3)
     }
   )
 
@@ -451,10 +351,23 @@ describe("theme colours", () => {
     }
   )
 
-  it("no theme or base sets a status colour or its own chart ink", () => {
-    const own = THEME_RULES.filter((rule) =>
-      /data-theme="|data-base[=^$]/.test(rule.selector)
-    )
+  it.each(LOOKS)(
+    "%s %s: a faint tint at most, cards apart from the canvas, hover apart from cards",
+    (mode, gray) => {
+      const token = tokensOf(DEFAULT_THEME, mode, gray)
+      const l = (name: string) => resolve(token(name), token)
+      for (const name of ["--background", "--sidebar", "--card", "--muted"])
+        expect(l(name)[1], `${gray}: ${name} chroma`).toBeLessThanOrEqual(
+          gray === "gray" ? 0 : 0.012
+        )
+      const away = (a: string, b: string) => Math.abs(l(a)[0] - l(b)[0])
+      expect(away("--card", "--background")).toBeGreaterThanOrEqual(0.015)
+      expect(away("--muted", "--card")).toBeGreaterThanOrEqual(0.02)
+    }
+  )
+
+  it("no theme sets a status colour or its own chart ink", () => {
+    const own = THEME_RULES.filter((rule) => /data-theme="/.test(rule.selector))
     expect(own.length).toBeGreaterThanOrEqual(THEME_IDS.length * 2)
     for (const { selector, tokens } of own)
       expect(
@@ -466,7 +379,7 @@ describe("theme colours", () => {
   })
 
   it.each(MODES)(
-    "%s: the status colours are the same in every theme",
+    "%s: the status colours are identical in every accent",
     (mode) => {
       const names = [
         ...STATUS,

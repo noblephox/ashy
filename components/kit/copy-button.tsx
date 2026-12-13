@@ -110,7 +110,7 @@ export function CopyButton({
         button
       ) : (
         <Tooltip>
-          <TooltipTrigger render={button} />
+          <TooltipTrigger closeOnClick={false} render={button} />
           <TooltipContent>
             {copied ? "Copied" : `Copy ${label}`}
           </TooltipContent>

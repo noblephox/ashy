@@ -5,51 +5,102 @@ import {
   createElement,
   useCallback,
   useContext,
+  useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
 } from "react"
 
 import type { Change } from "@/components/kit/change-list"
+import { focusFormBarStatus } from "@/components/kit/form-bar"
 import { useFormErrors } from "@/components/kit/form-errors"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { num } from "@/lib/format"
 
 type ControlCheck = () => string | null | undefined
+type ControlReset = () => void
 type RegisterControlCheck = (check: ControlCheck | null) => void
+type RegisterControlReset = (reset: ControlReset | null) => void
+type FieldControlBridge = {
+  registerCheck: RegisterControlCheck
+  registerReset: RegisterControlReset
+  setDirty: (dirty: boolean) => void
+}
 
-const FieldCheckContext = createContext<RegisterControlCheck | null>(null)
+const FieldCheckContext = createContext<FieldControlBridge | null>(null)
 
 /** Internal bridge from `FormField` to controls with unblurred local drafts (e.g. `DateTimeField`). */
 export function FormFieldCheckScope<K extends string>({
   registerCheck,
+  registerReset,
+  setControlError,
+  setControlDirty,
+  error,
   name,
   children,
 }: {
   registerCheck: (name: K, check: ControlCheck | null) => void
+  registerReset?: (name: K, reset: ControlReset | null) => void
+  setControlError?: (name: K, error: string | null) => void
+  setControlDirty?: (name: K, dirty: boolean) => void
+  error?: string | null
   name: K
   children: ReactNode
 }) {
-  const register = useCallback<RegisterControlCheck>(
-    (check) => registerCheck(name, check),
-    [registerCheck, name]
+  const bridge = useMemo<FieldControlBridge>(
+    () => ({
+      registerCheck: (check) => registerCheck(name, check),
+      registerReset: (reset) => registerReset?.(name, reset),
+      setDirty: (dirty) => setControlDirty?.(name, dirty),
+    }),
+    [registerCheck, registerReset, setControlDirty, name]
   )
-  return createElement(FieldCheckContext.Provider, { value: register }, children)
+  useEffect(() => {
+    setControlError?.(name, error ?? null)
+    return () => setControlError?.(name, null)
+  }, [setControlError, name, error])
+  return createElement(FieldCheckContext.Provider, { value: bridge }, children)
 }
 
 /** Register a synchronous control validator checked by `form.check()` on submit. */
 export function useFormFieldCheck(check: ControlCheck) {
-  const register = useContext(FieldCheckContext)
+  const bridge = useContext(FieldCheckContext)
   const latest = useRef(check)
   useIsomorphicLayoutEffect(() => {
     latest.current = check
   })
   useIsomorphicLayoutEffect(() => {
-    if (!register) return
+    if (!bridge) return
     const run: ControlCheck = () => latest.current()
-    register(run)
-    return () => register(null)
-  }, [register])
+    bridge.registerCheck(run)
+    return () => bridge.registerCheck(null)
+  }, [bridge])
+}
+
+/** Register a synchronous control reset called by `form.undo(name)` before focus moves. */
+export function useFormFieldReset(reset: ControlReset) {
+  const bridge = useContext(FieldCheckContext)
+  const latest = useRef(reset)
+  useIsomorphicLayoutEffect(() => {
+    latest.current = reset
+  })
+  useIsomorphicLayoutEffect(() => {
+    if (!bridge) return
+    const run: ControlReset = () => latest.current()
+    bridge.registerReset(run)
+    return () => bridge.registerReset(null)
+  }, [bridge])
+}
+
+/** Report whether a control holds an uncommitted local draft (e.g. unblurred DateTimeField time). */
+export function useFormFieldDirty(dirty: boolean) {
+  const bridge = useContext(FieldCheckContext)
+  useIsomorphicLayoutEffect(() => {
+    if (!bridge) return
+    bridge.setDirty(dirty)
+    return () => bridge.setDirty(false)
+  }, [bridge, dirty])
 }
 
 /** What a form knows about one value: its name, how to say it, when it is wrong. */
@@ -115,7 +166,14 @@ export function useFormState<T extends object>(
   const [draft, setDraft] = useState(initial)
   const [resetSeq, setResetSeq] = useState(0)
   const [checkedFields, setCheckedFields] = useState<K[]>([])
+  const [controlErrors, setControlErrors] = useState<Partial<Record<K, string>>>(
+    {}
+  )
+  const [controlDirtyFields, setControlDirtyFields] = useState<
+    Partial<Record<K, true>>
+  >({})
   const controlChecksRef = useRef<Partial<Record<K, ControlCheck>>>({})
+  const controlResetsRef = useRef<Partial<Record<K, ControlReset>>>({})
   const registerCheck = useCallback(
     (name: K, check: ControlCheck | null) => {
       if (check) controlChecksRef.current[name] = check
@@ -123,8 +181,45 @@ export function useFormState<T extends object>(
     },
     []
   )
+  const registerReset = useCallback(
+    (name: K, reset: ControlReset | null) => {
+      if (reset) controlResetsRef.current[name] = reset
+      else delete controlResetsRef.current[name]
+    },
+    []
+  )
+  const setControlError = useCallback((name: K, message: string | null) => {
+    setControlErrors((prev) => {
+      if (!message) {
+        if (!(name in prev)) return prev
+        const next = { ...prev }
+        delete next[name]
+        return next
+      }
+      if (prev[name] === message) return prev
+      return { ...prev, [name]: message }
+    })
+  }, [])
+  const setControlDirty = useCallback((name: K, dirty: boolean) => {
+    setControlDirtyFields((prev) => {
+      if (Boolean(prev[name]) === dirty) return prev
+      if (!dirty) {
+        const next = { ...prev }
+        delete next[name]
+        return next
+      }
+      return { ...prev, [name]: true }
+    })
+  }, [])
   const { formRef, errors, otherErrors, refuse, fail, clear, reset } =
     useFormErrors(names)
+
+  // Discard disables its own trigger: hand focus to the save bar's status line
+  // after the reset commits instead of letting focus drop to <body>.
+  useEffect(() => {
+    if (!resetSeq) return
+    focusFormBarStatus(formRef.current)
+  }, [resetSeq, formRef])
 
   const resolved = checkedFields.filter(
     (name) => errors[name] && !fields[name].check?.(draft[name])
@@ -148,6 +243,10 @@ export function useFormState<T extends object>(
       to: inWords(name, draft[name], "to"),
     }))
 
+  const dirtyCount = names.filter(
+    (name) => changed(name) || Boolean(controlDirtyFields[name])
+  ).length
+
   const set = <N extends K>(name: N, value: T[N]) => {
     clear(name)
     setCheckedFields((prev) =>
@@ -165,13 +264,19 @@ export function useFormState<T extends object>(
     errors,
     otherErrors,
     changes,
-    dirty: changes.length > 0,
+    dirtyCount,
+    dirty: dirtyCount > 0 || Object.keys(controlErrors).length > 0,
     /** The wrong fields, in page order. */
     problems: names
-      .filter((name) => errors[name])
+      .filter((name) => errors[name] || controlErrors[name])
       .map((name) => ({ name, label: fields[name].label })),
     set,
-    undo: (name: K) => set(name, saved[name]),
+    undo: (name: K) => {
+      controlResetsRef.current[name]?.()
+      setControlError(name, null)
+      setControlDirty(name, false)
+      set(name, saved[name])
+    },
     /** The saved value in words when the field was edited; never on a New page. */
     was: (name: K) =>
       !isNew && changed(name) ? inWords(name, saved[name], "from") : null,
@@ -182,7 +287,7 @@ export function useFormState<T extends object>(
       for (const name of names) {
         const fieldIssue = fields[name].check?.(draft[name])
         const controlIssue = controlChecksRef.current[name]?.()
-        const issue = fieldIssue || controlIssue
+        const issue = fieldIssue || controlIssue || controlErrors[name]
         if (issue) {
           found[name] = issue
           if (fields[name].check) checked.push(name)
@@ -198,6 +303,9 @@ export function useFormState<T extends object>(
       return true
     },
     registerCheck,
+    registerReset,
+    setControlError,
+    setControlDirty,
     refuse: (fields: Partial<Record<K, string>>, other?: string[]) => {
       setCheckedFields([])
       refuse(fields, other)
@@ -208,12 +316,16 @@ export function useFormState<T extends object>(
     },
     discard: () => {
       setCheckedFields([])
+      setControlErrors({})
+      setControlDirtyFields({})
       setDraft(saved)
       setResetSeq((seq) => seq + 1)
       reset()
     },
     saveAs: (next: T) => {
       setCheckedFields([])
+      setControlErrors({})
+      setControlDirtyFields({})
       setSaved(next)
       setDraft(next)
       reset()

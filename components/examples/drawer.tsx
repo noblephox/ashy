@@ -35,12 +35,12 @@ export function DrawerExample() {
             Base UI Drawer handles touch swipe velocity, backdrop opacity, and
             focus restoration without extra dependencies.
           </div>
-          <DrawerFooter className="flex-row justify-end">
-            <DrawerClose render={<Button variant="outline" />}>
-              Close
-            </DrawerClose>
-          </DrawerFooter>
         </div>
+        <DrawerFooter className="flex-row justify-end">
+          <DrawerClose render={<Button variant="outline" />}>
+            Close
+          </DrawerClose>
+        </DrawerFooter>
       </DrawerContent>
     </Drawer>
   )

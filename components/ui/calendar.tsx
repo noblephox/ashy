@@ -549,6 +549,16 @@ function CalendarDayButton({
     if (modifiers.focused) ref.current?.focus({ preventScroll: true })
   }, [modifiers.focused])
 
+  const selectedSingle =
+    modifiers.selected &&
+    !modifiers.range_start &&
+    !modifiers.range_end &&
+    !modifiers.range_middle
+  const selectedEndpoint =
+    Boolean(selectedSingle) ||
+    Boolean(modifiers.range_start) ||
+    Boolean(modifiers.range_end)
+
   return (
     <Button
       ref={ref}
@@ -556,18 +566,14 @@ function CalendarDayButton({
       size="icon"
       data-day={formatLocalDay(day.date)}
       data-today={modifiers.today || undefined}
-      data-selected-single={
-        modifiers.selected &&
-        !modifiers.range_start &&
-        !modifiers.range_end &&
-        !modifiers.range_middle
-      }
+      data-selected-single={selectedSingle}
       data-range-start={modifiers.range_start}
       data-range-end={modifiers.range_end}
       data-range-middle={modifiers.range_middle}
       data-range-preview={Boolean(modifiers.range_preview) || undefined}
       className={cn(
-        "relative isolate z-10 flex size-(--cell-size) flex-col gap-1 rounded-(--cell-radius) border border-transparent text-[13px] leading-none font-normal tabular-nums not-aria-disabled:hover:bg-accent dark:not-aria-disabled:hover:bg-accent in-data-[picking-end=true]:transition-none group-has-data-[range-preview=true]/calendar:transition-none data-[today=true]:border-muted-foreground data-[today=true]:font-semibold data-[range-preview=true]:rounded-sm data-[range-preview=true]:bg-accent/65 data-[range-preview=true]:text-foreground data-[range-preview=true]:transition-none data-[range-end=true]:rounded-(--cell-radius) data-[range-end=true]:border-primary-edge data-[range-end=true]:bg-primary data-[range-end=true]:font-semibold data-[range-end=true]:text-primary-foreground data-[range-end=true]:hover:bg-primary-hover data-[range-end=true]:hover:text-primary-foreground dark:data-[range-end=true]:not-aria-disabled:hover:bg-primary-hover! data-[range-middle=true]:rounded-sm data-[range-middle=true]:bg-accent data-[range-middle=true]:text-foreground data-[range-middle=true]:not-aria-disabled:hover:bg-accent dark:data-[range-middle=true]:not-aria-disabled:hover:bg-accent data-[range-start=true]:rounded-(--cell-radius) data-[range-start=true]:border-primary-edge data-[range-start=true]:bg-primary data-[range-start=true]:font-semibold data-[range-start=true]:text-primary-foreground data-[range-start=true]:hover:bg-primary-hover data-[range-start=true]:hover:text-primary-foreground dark:data-[range-start=true]:not-aria-disabled:hover:bg-primary-hover! data-[selected-single=true]:border-primary-edge data-[selected-single=true]:bg-primary data-[selected-single=true]:font-semibold data-[selected-single=true]:text-primary-foreground data-[selected-single=true]:hover:bg-primary-hover data-[selected-single=true]:hover:text-primary-foreground dark:data-[selected-single=true]:not-aria-disabled:hover:bg-primary-hover! focus-visible:relative focus-visible:z-20 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 [&>span]:text-xs [&>span]:opacity-70",
+        "relative isolate z-10 flex size-(--cell-size) flex-col gap-1 rounded-(--cell-radius) border border-transparent text-[13px] leading-none font-normal tabular-nums not-aria-disabled:hover:bg-accent dark:not-aria-disabled:hover:bg-accent in-data-[picking-end=true]:transition-none group-has-data-[range-preview=true]/calendar:transition-none data-[today=true]:font-semibold data-[range-preview=true]:rounded-sm data-[range-preview=true]:bg-accent/65 data-[range-preview=true]:text-foreground data-[range-preview=true]:transition-none data-[range-end=true]:rounded-(--cell-radius) data-[range-end=true]:border-primary-edge data-[range-end=true]:bg-primary data-[range-end=true]:font-semibold data-[range-end=true]:text-primary-foreground data-[range-end=true]:not-disabled:not-aria-disabled:hover:bg-primary-hover data-[range-end=true]:not-disabled:not-aria-disabled:hover:text-primary-foreground data-[range-middle=true]:rounded-sm data-[range-middle=true]:bg-accent data-[range-middle=true]:text-foreground data-[range-middle=true]:not-disabled:not-aria-disabled:hover:bg-accent data-[range-start=true]:rounded-(--cell-radius) data-[range-start=true]:border-primary-edge data-[range-start=true]:bg-primary data-[range-start=true]:font-semibold data-[range-start=true]:text-primary-foreground data-[range-start=true]:not-disabled:not-aria-disabled:hover:bg-primary-hover data-[range-start=true]:not-disabled:not-aria-disabled:hover:text-primary-foreground data-[selected-single=true]:border-primary-edge data-[selected-single=true]:bg-primary data-[selected-single=true]:font-semibold data-[selected-single=true]:text-primary-foreground data-[selected-single=true]:not-disabled:not-aria-disabled:hover:bg-primary-hover data-[selected-single=true]:not-disabled:not-aria-disabled:hover:text-primary-foreground focus-visible:relative focus-visible:z-20 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 [&>span]:text-xs [&>span]:opacity-70",
+        modifiers.today && !selectedEndpoint && "border-muted-foreground",
         defaultClassNames.day,
         className
       )}

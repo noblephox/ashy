@@ -12,6 +12,7 @@ import {
   Rules,
   UseWhen,
 } from "@/components/docs/doc"
+import { PreviewButton } from "@/components/docs/preview-only"
 import { ProjectCrumbs, ProjectPage } from "@/components/examples/crumbs"
 import { EntityChipExample } from "@/components/examples/entity-chip"
 import { OperatorBadgeExample } from "@/components/examples/operator-badge"
@@ -19,7 +20,6 @@ import { TabsExample } from "@/components/examples/tabs"
 import { ThemeSwitcherExample } from "@/components/examples/theme-switcher"
 import { PageHeader, Section } from "@/components/kit/page-header"
 import { StatusBadge } from "@/components/kit/status-badge"
-import { Button } from "@/components/ui/button"
 
 export const metadata: Metadata = { title: "Navigation" }
 
@@ -83,7 +83,7 @@ export default function NavigationPage() {
             <code>breadcrumb</code> replaces the breadcrumb (with{" "}
             <code>AshyBreadcrumb</code> so pages can name ids through{" "}
             <code>SetCrumb</code>), <code>autoCollapse</code> folds to the rail
-            between md and lg (on by default with the icon rail),{" "}
+            between md and xl (on by default with the icon rail),{" "}
             <code>commandPalette</code> adds ⌘K.
           </>
         }
@@ -115,10 +115,10 @@ export default function NavigationPage() {
               meta={<StatusBadge look={{ tone: "ok", label: "Active" }} />}
               description="Pipeline · owner core-ops · updated 4m ago"
               actions={
-                <Button variant="outline">
+                <PreviewButton variant="outline">
                   <PauseIcon data-icon="inline-start" aria-hidden />
                   Pause
-                </Button>
+                </PreviewButton>
               }
             />
             <Section
@@ -137,9 +137,9 @@ export default function NavigationPage() {
         title="Breadcrumb names"
         description={
           <>
-            The group is a label, ancestors are ghost-button links (a surface on
-            hover and focus, never underlined text), and the current page is a
-            label. Phones show the last crumb, sm adds the first, lg the rest.
+            The group is a label, ancestors are muted links that brighten on
+            hover and show a focus ring for the keyboard (never underlined
+            text), and the current page is a label. Phones show the last crumb, sm adds the first, lg the rest.
             Path segments show decoded; a detail page whose segment is an id
             names itself with <code>SetCrumb</code> (and{" "}
             <code>NotFoundCrumb</code> on its 404).
@@ -180,9 +180,10 @@ export default function NavigationPage() {
         description={
           <>
             <code>AppShell</code> mounts <code>ThemeSwitcher</code> in the top
-            bar so operators can switch color mode (Light / Dark / System) and
-            color theme independently. Use <code>ThemeToggle</code> where you
-            only need a compact light/dark toggle.
+            bar so operators can switch color mode (Light / Dark / Device),
+            neutral scale, and accent independently. Use{" "}
+            <code>ThemeToggle</code> where you only need a compact mode button
+            that cycles Device, Light, and Dark.
           </>
         }
       >
@@ -227,13 +228,17 @@ export default function NavigationPage() {
             ["⌘+B / Ctrl+B", "Folds or unfolds the sidebar."],
             [
               "⌘+K / Ctrl+K",
-              "Opens the command palette, when the shell has one.",
+              "Opens the command palette, when the shell has one; does nothing while a modal dialog is open.",
             ],
             ["D", "Toggles light and dark mode outside text inputs."],
             ["Tab", "The skip link comes first and jumps to the content."],
             [
+              "← / →",
+              "Move focus inside horizontal Tabs (↑ / ↓ for vertical Tabs; Enter or Space selects; Home and End jump to the ends).",
+            ],
+            [
               "← / → / ↑ / ↓",
-              "Move focus inside Tabs (Enter or Space selects); move and select inside Segmented (Home and End jump to the ends).",
+              "Move and select inside Segmented (Home and End jump to the ends).",
             ],
           ]}
         />

@@ -168,16 +168,23 @@ export function defaultRangePresets(
   ]
 }
 
-/** The picked day's button, else today's, else the first enabled day. */
+const ENABLED = ':not([disabled]):not([aria-disabled="true"])'
+
+/** The picked enabled day's button, else enabled today's, else the first enabled day (or button). */
 export function dayToFocus(popup: HTMLElement | null): HTMLElement | null {
   if (!popup) return null
   return (
     popup.querySelector<HTMLElement>(
-      "[data-selected-single=true], [data-range-start=true]"
+      `[data-selected-single=true]${ENABLED}, [data-range-start=true]${ENABLED}`
+    ) ??
+    popup.querySelector<HTMLElement>(`[data-range-end=true]${ENABLED}`) ??
+    popup.querySelector<HTMLElement>(
+      `button[data-today=true]${ENABLED}, [data-today] button${ENABLED}, .rdp-today button${ENABLED}`
     ) ??
     popup.querySelector<HTMLElement>(
-      "button[data-today=true], [data-today] button, .rdp-today button"
+      `td:not(.rdp-outside) [data-day]${ENABLED}`
     ) ??
-    popup.querySelector<HTMLElement>("[data-day]:not([disabled])")
+    popup.querySelector<HTMLElement>(`[data-day]${ENABLED}`) ??
+    popup.querySelector<HTMLElement>(`button${ENABLED}`)
   )
 }

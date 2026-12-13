@@ -251,30 +251,24 @@ export function DonutChart({
           <PieChart accessibilityLayer={false}>
             <ChartTooltip
               cursor={false}
-              content={({ active, payload }) => {
-                const hovered = payload?.[0]?.payload as DonutRow | undefined
-                return (
-                  <ChartTooltipContent
-                    active={active && rows.length > 0}
-                    hideLabel
-                    nameKey="key"
-                    className="min-w-40"
-                    formatter={
-                      hovered?.foldedParts?.length
-                        ? () => <FoldedBreakdown row={hovered} exact={exact} />
-                        : undefined
-                    }
-                    payload={payload?.map((item) => ({
-                      ...item,
-                      // Exact on hover: the ring and the key may say "1.2M".
-                      value:
-                        typeof item.value === "number"
-                          ? exact(item.value)
-                          : item.value,
-                    }))}
-                  />
-                )
-              }}
+              active={rows.length === 0 ? false : undefined}
+              content={
+                <ChartTooltipContent
+                  hideLabel
+                  nameKey="key"
+                  className="min-w-40"
+                  formatter={(_value, _name, item) => {
+                    const hovered = item.payload as DonutRow | undefined
+                    return hovered?.foldedParts?.length ? (
+                      <FoldedBreakdown row={hovered} exact={exact} />
+                    ) : undefined
+                  }}
+                  // Exact on hover: the ring and the key may say "1.2M".
+                  valueFormatter={(value) =>
+                    typeof value === "number" ? exact(value) : String(value)
+                  }
+                />
+              }
             />
             <Pie
               key={rows.length > 0 ? "filled" : "empty"}

@@ -108,9 +108,10 @@ export default function ButtonsPage() {
               state: "Busy",
               what: (
                 <>
-                  A <code>Spinner</code> replaces the icon and the button is
-                  disabled until the request returns. The label keeps its verb
-                  (“Saving...”).
+                  Use <code>ActionButton</code>: a <code>Spinner</code> replaces
+                  the icon while the button keeps its resting label (no
+                  ellipsis), sets <code>aria-busy</code>, and stays focusable
+                  until the request returns.
                 </>
               ),
             },

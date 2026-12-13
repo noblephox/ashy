@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 
+import { TONE_DOT } from "@/components/kit/status-badge"
 import { useReducedMotion } from "@/components/widgets/sparkline"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { formatNumber } from "@/lib/format"
@@ -53,12 +54,17 @@ export function LiveDot({
     >
       <span aria-hidden className="relative flex size-2">
         {paused ? null : (
-          <span className="absolute inline-flex size-full animate-ping rounded-full bg-ok opacity-75 motion-reduce:hidden" />
+          <span
+            className={cn(
+              "absolute inline-flex size-full animate-ping rounded-full opacity-75 motion-reduce:hidden",
+              TONE_DOT.ok
+            )}
+          />
         )}
         <span
           className={cn(
             "relative inline-flex size-2 rounded-full",
-            paused ? "bg-muted-foreground/65" : "bg-ok"
+            paused ? TONE_DOT.neutral : TONE_DOT.ok
           )}
         />
       </span>

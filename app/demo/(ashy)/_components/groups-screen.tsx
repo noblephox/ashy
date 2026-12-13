@@ -40,7 +40,7 @@ const REGION_VALUES = ["ALL", ...FLEET_REGIONS] as const
 export function GroupsScreen({ initial: groups }: { initial: AlertGroup[] }) {
   // Filters live in the URL, so reload, Back and a shared link keep them.
   const [params, setParams] = useSearchState({ q: "", status: "", region: "" })
-  const q = params.q
+  const q = params.q.trim()
   const statuses = useMemo(() => picksOf(params.status), [params.status])
   const regions = useMemo(() => picksOf(params.region), [params.region])
   const setQ = (next: string) => setParams({ q: next })

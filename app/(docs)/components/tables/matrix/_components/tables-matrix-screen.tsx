@@ -18,6 +18,7 @@ import { defineEntities } from "@/components/kit/entity-chip"
 import { MainAside } from "@/components/kit/layout"
 import { ListTable, type ListColumn } from "@/components/kit/list-table"
 import { Meter, MeterStack } from "@/components/kit/meter"
+import { NumberField } from "@/components/kit/number-field"
 import { OverflowList } from "@/components/kit/overflow-list"
 import { PageHeader, Section } from "@/components/kit/page-header"
 import { RowMenu, rowMenuOpeners } from "@/components/kit/row-menu"
@@ -32,7 +33,6 @@ import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useRowSelection } from "@/hooks/use-row-selection"
 import { formatNumber } from "@/lib/format"
@@ -246,23 +246,26 @@ export function TablesMatrixScreen() {
     openSeqRef.current += 1
     setLastOpened(`${tag} #${openSeqRef.current}`)
   }, [])
+  const [fullContextRowId, setFullContextRowId] = useState<string | null>(null)
+  const [asideListContextRowId, setAsideListContextRowId] = useState<
+    string | null
+  >(null)
+  const [labBudgetContextRowId, setLabBudgetContextRowId] = useState<
+    string | null
+  >(null)
   const [asideContextRowId, setAsideContextRowId] = useState<string | null>(
     null
   )
   const [cardContextRowId, setCardContextRowId] = useState<string | null>(null)
+  const [activeAsideListRowId, setActiveAsideListRowId] = useState<
+    string | null
+  >(null)
+  const [activeAsideDataRowId, setActiveAsideDataRowId] = useState<
+    string | null
+  >(null)
+  const [activeLabRowId, setActiveLabRowId] = useState<string | null>(null)
   const [labMode, setLabMode] = useState<LabMode>("budget-list")
   const [labWidth, setLabWidth] = useState<number>(840)
-  const [labWidthDraft, setLabWidthDraft] = useState<string>("840")
-  const commitLabWidth = useCallback(() => {
-    const parsed = Number(labWidthDraft)
-    if (labWidthDraft.trim() === "" || !Number.isFinite(parsed)) {
-      setLabWidthDraft(String(labWidth))
-      return
-    }
-    const clamped = Math.min(1400, Math.max(200, Math.round(parsed)))
-    setLabWidth(clamped)
-    setLabWidthDraft(String(clamped))
-  }, [labWidth, labWidthDraft])
 
   const now = useNow()
   const nowMs = useMemo(() => {
@@ -295,8 +298,44 @@ export function TablesMatrixScreen() {
     [stressRows, sort]
   )
 
-  const listColumns = useMemo<ListColumn<StressRow>[]>(
-    () => [
+  const renderStressRowMenu = useCallback(
+    (
+      row: StressRow,
+      openRowId: string | null,
+      setOpenRowId: (next: string | null) => void
+    ) => (
+      <RowMenu
+        label={`Actions for ${row.name}`}
+        open={openRowId === row.id}
+        onOpenChange={(next) => setOpenRowId(next ? row.id : null)}
+        items={[
+          {
+            label: "Inspect",
+            icon: PencilIcon,
+            onSelect: () => recordOpen(row.id),
+          },
+          {
+            label: "Copy endpoint",
+            icon: CopyIcon,
+            onSelect: () => recordOpen(`copy:${row.id}`),
+          },
+          {
+            label: "Pause",
+            icon: PauseIcon,
+            destructive: "dialog",
+            onSelect: () => recordOpen(`pause:${row.id}`),
+          },
+        ]}
+      />
+    ),
+    [recordOpen]
+  )
+
+  const buildListColumns = useCallback(
+    (
+      openRowId: string | null,
+      setOpenRowId: (next: string | null) => void
+    ): ListColumn<StressRow>[] => [
       {
         id: "name",
         header: "Service",
@@ -416,32 +455,23 @@ export function TablesMatrixScreen() {
         priority: 1,
         width: "w-11",
         cellKind: "menu",
-        cell: (row) => (
-          <RowMenu
-            label={`Actions for ${row.name}`}
-            items={[
-              {
-                label: "Inspect",
-                icon: PencilIcon,
-                onSelect: () => recordOpen(row.id),
-              },
-              {
-                label: "Copy endpoint",
-                icon: CopyIcon,
-                onSelect: () => recordOpen(`copy:${row.id}`),
-              },
-              {
-                label: "Pause",
-                icon: PauseIcon,
-                destructive: "dialog",
-                onSelect: () => recordOpen(`pause:${row.id}`),
-              },
-            ]}
-          />
-        ),
+        cell: (row) => renderStressRowMenu(row, openRowId, setOpenRowId),
       },
     ],
-    [recordOpen]
+    [renderStressRowMenu]
+  )
+
+  const fullListColumns = useMemo<ListColumn<StressRow>[]>(
+    () => buildListColumns(fullContextRowId, setFullContextRowId),
+    [buildListColumns, fullContextRowId]
+  )
+  const asideListColumns = useMemo<ListColumn<StressRow>[]>(
+    () => buildListColumns(asideListContextRowId, setAsideListContextRowId),
+    [asideListContextRowId, buildListColumns]
+  )
+  const labBudgetListColumns = useMemo<ListColumn<StressRow>[]>(
+    () => buildListColumns(labBudgetContextRowId, setLabBudgetContextRowId),
+    [buildListColumns, labBudgetContextRowId]
   )
 
   const buildDataColumns = useCallback(
@@ -882,15 +912,17 @@ export function TablesMatrixScreen() {
         <ListTable
           id="matrix-full-list-table"
           label="Full-width stress services"
-          columns={listColumns}
+          columns={fullListColumns}
           rows={activeRows}
           getRowId={(r) => r.id}
           rowHref={(r) => `/demo/items/${r.id}`}
           rowLabel={(r) => `Open ${r.name}`}
+          rowEvents={(r) => rowMenuOpeners(() => setFullContextRowId(r.id))}
           sort={sort}
           onSortChange={setSort}
           loading={isLoading}
           multiline={listMode === "multiline"}
+          skeletonClassName="h-9"
           columnsKey="matrix-full-list-v1"
           selection={fullSelection}
           selectionMode="toggle"
@@ -902,14 +934,21 @@ export function TablesMatrixScreen() {
           )}
           empty={<NoMatches what="services" />}
           mobileRow={(row) => (
-            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1">
-              <div className="flex min-w-0 items-center justify-between gap-2">
-                <span className="min-w-0 truncate font-medium">{row.name}</span>
-                <StatusBadge look={statusOf(MATRIX_STATUS, row.status)} />
+            <div className="flex min-w-0 items-center gap-2">
+              <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-1">
+                <div className="flex min-w-0 items-center justify-between gap-2">
+                  <span className="min-w-0 truncate font-medium">
+                    {row.name}
+                  </span>
+                  <StatusBadge look={statusOf(MATRIX_STATUS, row.status)} />
+                </div>
+                <span className="truncate font-mono text-xs text-muted-foreground">
+                  {row.endpoint}
+                </span>
               </div>
-              <span className="truncate font-mono text-xs text-muted-foreground">
-                {row.endpoint}
-              </span>
+              <div className="-my-1.5 -mr-2 shrink-0">
+                {renderStressRowMenu(row, fullContextRowId, setFullContextRowId)}
+              </div>
             </div>
           )}
         />
@@ -962,11 +1001,18 @@ export function TablesMatrixScreen() {
               <ListTable
                 id="matrix-aside-list-table"
                 label="MainAside ListTable"
-                columns={listColumns}
+                columns={asideListColumns}
                 rows={stressRows}
                 getRowId={(r) => r.id}
-                onRowOpen={(r) => recordOpen(`drawer:${r.id}`)}
+                onRowOpen={(r) => {
+                  setActiveAsideListRowId(r.id)
+                  recordOpen(`drawer:${r.id}`)
+                }}
+                activeRowId={activeAsideListRowId}
                 rowLabel={(r) => `Inspect ${r.name}`}
+                rowEvents={(r) =>
+                  rowMenuOpeners(() => setAsideListContextRowId(r.id))
+                }
                 selection={asideSelection}
                 selectionMode="toggle"
                 selectLabel={(r) => `Select ${r.name}`}
@@ -987,7 +1033,11 @@ export function TablesMatrixScreen() {
                 columns={asideDataColumns}
                 data={stressRows}
                 getRowId={(r) => r.id}
-                onRowOpen={(r) => recordOpen(`data-drawer:${r.id}`)}
+                onRowOpen={(r) => {
+                  setActiveAsideDataRowId(r.id)
+                  recordOpen(`data-drawer:${r.id}`)
+                }}
+                activeRowId={activeAsideDataRowId}
                 rowLabel={(r) => `Inspect ${r.name}`}
                 rowEvents={(r) =>
                   rowMenuOpeners(() => setAsideContextRowId(r.id))
@@ -1059,31 +1109,22 @@ export function TablesMatrixScreen() {
                 { value: "all-responsive", label: "All Responsive" },
               ]}
             />
-            <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <span>Width</span>
-              <Input
-                type="number"
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <label htmlFor="lab-width-input">Width</label>
+              <NumberField
+                id="lab-width-input"
                 aria-label="Lab container width"
-                data-slot="lab-width-input"
-                value={labWidthDraft}
+                value={labWidth}
+                onValueChange={(next) => {
+                  if (next !== null) setLabWidth(next)
+                }}
                 min={200}
                 max={1400}
-                onChange={(e) => {
-                  const raw = e.target.value
-                  setLabWidthDraft(raw)
-                  if (raw.trim() === "") return
-                  const next = Number(raw)
-                  if (Number.isFinite(next) && next >= 200 && next <= 1400) {
-                    setLabWidth(next)
-                  }
-                }}
-                onBlur={commitLabWidth}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") commitLabWidth()
-                }}
-                className="h-8 w-24 tabular-nums"
+                step={20}
+                unit="px"
+                format={{ useGrouping: false }}
               />
-            </label>
+            </div>
           </div>
         }
       >
@@ -1096,11 +1137,18 @@ export function TablesMatrixScreen() {
             <ListTable
               id="lab-budget-list-table"
               label="Lab budget ListTable"
-              columns={listColumns}
+              columns={labBudgetListColumns}
               rows={sortedStressRows}
               getRowId={(r) => r.id}
-              onRowOpen={(r) => recordOpen(`lab:${r.id}`)}
+              onRowOpen={(r) => {
+                setActiveLabRowId(r.id)
+                recordOpen(`lab:${r.id}`)
+              }}
+              activeRowId={activeLabRowId}
               rowLabel={(r) => `Inspect ${r.name}`}
+              rowEvents={(r) =>
+                rowMenuOpeners(() => setLabBudgetContextRowId(r.id))
+              }
               sort={sort}
               onSortChange={setSort}
               selection={labSelection}

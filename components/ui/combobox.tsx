@@ -12,11 +12,86 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group"
+import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
+import { deferEscapeToTooltip, onDismissShellOverlays } from "@/lib/shortcuts"
 import { ChevronDownIcon, XIcon, CheckIcon } from "lucide-react"
 
 import { TOUCH_FIELD } from "@/lib/touch-field"
 
-const Combobox = ComboboxPrimitive.Root
+const ComboboxDismissContext = React.createContext<boolean>(false)
+
+function Combobox<
+  Value,
+  Multiple extends boolean | undefined = false,
+  Item = Value,
+>({
+  open,
+  defaultOpen,
+  onOpenChange,
+  onOpenChangeComplete,
+  actionsRef,
+  ...props
+}: ComboboxPrimitive.Root.Props<Value, Multiple, Item>) {
+  const internalActionsRef =
+    React.useRef<ComboboxPrimitive.Root.Actions | null>(null)
+  const resolvedActionsRef = actionsRef ?? internalActionsRef
+  const openRef = React.useRef(Boolean(open ?? defaultOpen))
+  const [suppressFinalFocus, setSuppressFinalFocus] = React.useState(false)
+  const [prevOpen, setPrevOpen] = React.useState(open)
+  if (open !== prevOpen) {
+    setPrevOpen(open)
+    if (open) setSuppressFinalFocus(false)
+  }
+
+  useIsomorphicLayoutEffect(() => {
+    if (open !== undefined) {
+      openRef.current = Boolean(open)
+    }
+  }, [open])
+
+  const dismiss = React.useCallback(() => {
+    if (!openRef.current) return
+    setSuppressFinalFocus(true)
+    resolvedActionsRef.current?.close()
+  }, [resolvedActionsRef])
+
+  React.useEffect(() => onDismissShellOverlays(() => dismiss()), [dismiss])
+
+  const handleOpenChange: ComboboxPrimitive.Root.Props<
+    Value,
+    Multiple,
+    Item
+  >["onOpenChange"] = (nextOpen, eventDetails) => {
+    if (deferEscapeToTooltip(nextOpen, eventDetails)) return
+    onOpenChange?.(nextOpen, eventDetails)
+    if (!eventDetails.isCanceled) {
+      openRef.current = nextOpen
+      if (nextOpen) setSuppressFinalFocus(false)
+    }
+  }
+
+  const handleOpenChangeComplete: ComboboxPrimitive.Root.Props<
+    Value,
+    Multiple,
+    Item
+  >["onOpenChangeComplete"] = (nextOpen) => {
+    if (!nextOpen) setSuppressFinalFocus(false)
+    onOpenChangeComplete?.(nextOpen)
+  }
+
+  return (
+    <ComboboxDismissContext value={suppressFinalFocus}>
+      <ComboboxPrimitive.Root<Value, Multiple, Item>
+        open={open}
+        defaultOpen={defaultOpen}
+        actionsRef={resolvedActionsRef}
+        onOpenChange={handleOpenChange}
+        onOpenChangeComplete={handleOpenChangeComplete}
+        {...props}
+      />
+    </ComboboxDismissContext>
+  )
+}
 
 function ComboboxValue({ ...props }: ComboboxPrimitive.Value.Props) {
   return <ComboboxPrimitive.Value data-slot="combobox-value" {...props} />
@@ -104,6 +179,7 @@ function ComboboxContent({
   alignOffset = 0,
   anchor,
   collisionPadding,
+  finalFocus,
   ...props
 }: ComboboxPrimitive.Popup.Props &
   Pick<
@@ -115,6 +191,8 @@ function ComboboxContent({
     | "anchor"
     | "collisionPadding"
   >) {
+  const suppressFinalFocus = React.useContext(ComboboxDismissContext)
+  const resolvedFinalFocus = suppressFinalFocus ? false : finalFocus
   return (
     <ViewTransition default="none">
       <ComboboxPrimitive.Portal>
@@ -130,6 +208,7 @@ function ComboboxContent({
           <ComboboxPrimitive.Popup
             data-slot="combobox-content"
             data-chips={!!anchor}
+            finalFocus={resolvedFinalFocus}
             className={cn(
               "group/combobox-content relative max-h-(--available-height) w-(--anchor-width) max-w-(--available-width) min-w-(--anchor-width) origin-(--transform-origin) overflow-clip rounded-lg bg-popover text-popover-foreground shadow-popup ring-1 transition-[opacity,translate,scale] duration-100 ease-[cubic-bezier(0.22,1,0.36,1)] *:data-[slot=input-group]:m-1 *:data-[slot=input-group]:mb-0 *:data-[slot=input-group]:h-8 *:data-[slot=input-group]:border-border *:data-[slot=input-group]:bg-muted/50 *:data-[slot=input-group]:shadow-none dark:*:data-[slot=input-group]:border-input dark:*:data-[slot=input-group]:bg-input/30 data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:pointer-events-none data-ending-style:scale-95 data-ending-style:opacity-0 data-[side=bottom]:data-starting-style:-translate-y-1.5 data-[side=bottom]:data-ending-style:-translate-y-1.5 data-[side=top]:data-starting-style:translate-y-1.5 data-[side=top]:data-ending-style:translate-y-1.5 data-[side=left]:data-starting-style:translate-x-1.5 data-[side=left]:data-ending-style:translate-x-1.5 data-[side=right]:data-starting-style:-translate-x-1.5 data-[side=right]:data-ending-style:-translate-x-1.5",
               className

@@ -152,7 +152,7 @@ export default function FeedbackPage() {
       <DocSection
         id="notifications-bell"
         title="NotificationsBell"
-        description="Props-driven: the caller owns fetching and read state. Unread items are marked; each can carry a detail line (body) and an Open button to where the change is. A backend that can only mark read passes markUnread={false}."
+        description="Props-driven: the caller owns fetching and read state. Unread items are marked; each can carry a detail line (body) and an href so clicking the row opens where the change is. A backend that can only mark read passes markUnread={false}."
       >
         <Example file="components/examples/notifications-bell.tsx">
           <NotificationsBellExample />
@@ -218,7 +218,8 @@ export default function FeedbackPage() {
               state: "Unread notifications",
               what: (
                 <>
-                  NotificationsBell shows a numeric badge on the trigger and
+                  NotificationsBell shows an unread dot on the trigger (with the
+                  count in its accessible label and the popover header) and
                   highlights unread entries until marked read.
                 </>
               ),

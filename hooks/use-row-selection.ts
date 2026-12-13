@@ -40,6 +40,12 @@ export type RowSelection = {
    * "Selection cleared: filter changed". False again after any other change.
    */
   clearedByReset?: boolean
+  /**
+   * Monotonic token incremented whenever `resetKey` changes or the selection
+   * is mutated (`toggle`, `selectPage`, `set`, `clear`). Used by `TableCore`
+   * to discard stale in-flight async `selectAll.ids()` responses.
+   */
+  version?: number
 }
 
 /**
@@ -59,6 +65,7 @@ export function useRowSelection({
   rowIds,
 }: { resetKey?: string; rowIds?: readonly string[] } = {}): RowSelection {
   const [selected, setSelected] = useState<ReadonlySet<string>>(EMPTY)
+  const [version, setVersion] = useState(0)
   const anchor = useRef<string | null>(null)
 
   // A new filter clears the selection (adjusting state during render).
@@ -68,6 +75,14 @@ export function useRowSelection({
     setKeySeen(resetKey)
     setClearedByReset(selected.size > 0)
     setSelected(EMPTY)
+    setVersion((v) => v + 1)
+  } else if (rowIds && selected.size > 0) {
+    // Drop rows that left the list without a filter change (mutated, deleted,
+    // polled away) so a later filter change does not announce clearing 0 rows.
+    const pruned = new Set(prune(selected, rowIds))
+    if (pruned.size !== selected.size) {
+      setSelected(pruned.size > 0 ? pruned : EMPTY)
+    }
   }
 
   // Drop the Shift-click anchor whenever the filter resets.
@@ -88,6 +103,7 @@ export function useRowSelection({
     const from = anchor.current
     const order = options?.range ? options.order : undefined
     setClearedByReset(false)
+    setVersion((v) => v + 1)
     setSelected((current) =>
       order
         ? toggleRange(current, order, from, id, checked)
@@ -103,17 +119,20 @@ export function useRowSelection({
 
   const handleSelectPage = useCallback((pageIds: readonly string[]) => {
     setClearedByReset(false)
+    setVersion((v) => v + 1)
     setSelected((current) => selectPage(current, pageIds))
   }, [])
 
   const set = useCallback((next: readonly string[]) => {
     setClearedByReset(false)
+    setVersion((v) => v + 1)
     setSelected(new Set(next))
   }, [])
 
   const clear = useCallback(() => {
     anchor.current = null
     setClearedByReset(false)
+    setVersion((v) => v + 1)
     setSelected(EMPTY)
   }, [])
 
@@ -128,6 +147,7 @@ export function useRowSelection({
       set,
       clear,
       clearedByReset,
+      version,
     }),
     [
       ids,
@@ -138,6 +158,7 @@ export function useRowSelection({
       set,
       clear,
       clearedByReset,
+      version,
     ]
   )
 }

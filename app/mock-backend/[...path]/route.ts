@@ -44,6 +44,7 @@ import {
   type ValidationIssue,
 } from "@/app/demo/_lib/store"
 import { AUTH_USERNAME_HEADER_RE, DEFAULT_OPERATOR_NAME } from "@/lib/ashy-meta"
+import { parsePageParam } from "@/lib/sort-url"
 
 function actorFromRequest(request: NextRequest): string {
   for (const [key, value] of request.headers.entries()) {
@@ -182,7 +183,8 @@ async function handle(
         from: sp.get("from") ?? undefined,
         to: sp.get("to") ?? undefined,
         highImpact: sp.get("highImpact") === "1",
-        page: sp.get("page") ? Number(sp.get("page")) : undefined,
+        sort: sp.get("sort") ?? undefined,
+        page: sp.get("page") ? parsePageParam(sp.get("page")) : undefined,
         pageSize: sp.get("pageSize") ? Number(sp.get("pageSize")) : undefined,
       })
     )
@@ -202,8 +204,13 @@ async function handle(
           to: sp.get("to") ?? undefined,
           attention: sp.get("attention") === "1",
           sort: sp.get("sort") ?? undefined,
-          dir: sp.get("dir") === "desc" ? "desc" : "asc",
-          page: sp.get("page") ? Number(sp.get("page")) : undefined,
+          dir:
+            sp.get("dir") === "asc"
+              ? "asc"
+              : sp.get("dir") === "desc"
+                ? "desc"
+                : undefined,
+          page: sp.get("page") ? parsePageParam(sp.get("page")) : undefined,
           pageSize: sp.get("pageSize") ? Number(sp.get("pageSize")) : undefined,
         })
       )
@@ -293,8 +300,13 @@ async function handle(
             q: sp.get("q") ?? undefined,
             filter: sp.get("filter") ?? undefined,
             sort: sp.get("sort") ?? undefined,
-            dir: sp.get("dir") === "asc" ? "asc" : "desc",
-            page: sp.get("page") ? Number(sp.get("page")) : undefined,
+            dir:
+              sp.get("dir") === "asc"
+                ? "asc"
+                : sp.get("dir") === "desc"
+                  ? "desc"
+                  : undefined,
+            page: sp.get("page") ? parsePageParam(sp.get("page")) : undefined,
             pageSize: sp.get("pageSize") ? Number(sp.get("pageSize")) : undefined,
           })
         )
@@ -482,7 +494,7 @@ async function handle(
             region: sp.get("region") ?? undefined,
             severity: sp.get("severity") ?? undefined,
             sort: sp.get("sort") ?? undefined,
-            page: sp.get("page") ? Number(sp.get("page")) : undefined,
+            page: sp.get("page") ? parsePageParam(sp.get("page")) : undefined,
             pageSize: sp.get("pageSize") ? Number(sp.get("pageSize")) : undefined,
           })
         )
@@ -493,7 +505,7 @@ async function handle(
             q: sp.get("q") ?? undefined,
             resourceType: sp.get("resourceType") ?? undefined,
             sort: sp.get("sort") ?? undefined,
-            page: sp.get("page") ? Number(sp.get("page")) : undefined,
+            page: sp.get("page") ? parsePageParam(sp.get("page")) : undefined,
             pageSize: sp.get("pageSize") ? Number(sp.get("pageSize")) : undefined,
           })
         )

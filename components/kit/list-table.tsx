@@ -34,14 +34,20 @@ export function listColumnOptions<T>(columns: ListColumn<T>[]): ColumnOption[] {
   })
 }
 
+/**
+ * Three-state sort cycle shared with `DataTable` (TanStack Table):
+ * unsorted -> `first` (`asc` or `desc`) -> opposite -> `"none"` (unsorted).
+ */
 function nextSort(
   current: string | undefined,
   field: string,
   first: "asc" | "desc"
 ) {
-  if (current === field) return `-${field}`
-  if (current === `-${field}`) return field
-  return first === "desc" ? `-${field}` : field
+  const firstToken = first === "desc" ? `-${field}` : field
+  const secondToken = first === "desc" ? field : `-${field}`
+  if (current === firstToken) return secondToken
+  if (current === secondToken) return "none"
+  return firstToken
 }
 
 const same = <T,>(row: T) => row
@@ -70,7 +76,9 @@ export type ListTableProps<T> = TableProps<T> & {
    */
   selectAll?: {
     count: number
-    ids: () => readonly string[] | Promise<readonly string[]>
+    ids: (
+      signal?: AbortSignal
+    ) => readonly string[] | Promise<readonly string[]>
   }
   /** @deprecated Used only for the keyboard/touch Select trigger in `TableFooter` (default `"Select"`). */
   selectToggleLabel?: string
@@ -84,9 +92,14 @@ export type ListTableProps<T> = TableProps<T> & {
  * where rows that open, Select Mode, the columns menu, the phone list
  * (`mobileRow`, `sortOptions`) and the footer are described.
  *
- * - `sort` is the API's form (`-fired_at`); header buttons cycle it, starting
- *   with each column's `sortFirst`.
- * - `pager`, `rowsPerPage` and `summary` fill the footer (`TableFooter`).
+ * - `sort` is the signed API form (`-fired_at`, or `"none"` when cleared);
+ *   header buttons follow the shared 3-state cycle (`sortFirst` -> opposite ->
+ *   `"none"`), matching `DataTable`.
+ * - `loading` with no rows renders 6 skeleton rows (`skeletonRows={6}`),
+ *   matching `DataTable`'s 6-row cap and `SkeletonTable`'s default.
+ * - `pager`, `rowsPerPage` and `summary` fill the footer (`TableFooter`),
+ *   which collapses to `sr-only` on desktop mouse and phone when no footer
+ *   control is interactive (single-page tables).
  * - `selectAll` adds "Select all N" to the BulkBar; without it, "Select this
  *   page" only. Selection survives paging and a bulk action.
  *
@@ -154,7 +167,7 @@ export function ListTable<T>({
       columnsKey={columnsKey}
       sort={sort}
       onSortChange={onSortChange}
-      skeletonRows={8}
+      skeletonRows={6}
     />
   )
 }

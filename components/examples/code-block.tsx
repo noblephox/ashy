@@ -22,7 +22,7 @@ export function CodeBlockExample() {
       <CodeBlockHeader>
         <CodeBlockTitle>settings.json</CodeBlockTitle>
         <CodeBlockActions>
-          <CodeBlockCopyButton value={SAMPLE} />
+          <CodeBlockCopyButton value={SAMPLE} label="settings.json" />
         </CodeBlockActions>
       </CodeBlockHeader>
       <CodeBlockContent lineNumbers>

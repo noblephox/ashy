@@ -94,13 +94,43 @@ function useF6ToAction() {
   }, [])
 }
 
+const PHONE_TOAST_QUERY = "(max-width: 639.98px)"
+
+function subscribePhone(onChange: () => void) {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return () => {}
+  }
+  const mql = window.matchMedia(PHONE_TOAST_QUERY)
+  mql.addEventListener("change", onChange)
+  return () => mql.removeEventListener("change", onChange)
+}
+
+function getPhoneSnapshot() {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return false
+  }
+  return window.matchMedia(PHONE_TOAST_QUERY).matches
+}
+
+function getPhoneServerSnapshot() {
+  return false
+}
+
+function useIsPhone() {
+  return React.useSyncExternalStore(
+    subscribePhone,
+    getPhoneSnapshot,
+    getPhoneServerSnapshot
+  )
+}
+
 function ToastViewport({ className, ...props }: ToastPrimitive.Viewport.Props) {
   useF6ToAction()
   return (
     <ToastPrimitive.Viewport
       data-slot="toast-viewport"
       className={cn(
-        "pointer-events-none fixed inset-x-4 bottom-4 z-[70] mx-auto w-auto max-w-sm outline-none sm:right-4 sm:left-auto sm:mx-0 sm:w-full",
+        "pointer-events-none fixed top-[calc(env(safe-area-inset-top,0px)+var(--shell-bar-h,0px)+0.75rem)] right-[max(1rem,env(safe-area-inset-right,0px))] bottom-auto left-[max(1rem,env(safe-area-inset-left,0px))] z-[70] mx-auto w-auto max-w-sm outline-none sm:top-auto sm:right-4 sm:bottom-4 sm:left-auto sm:mx-0 sm:w-full",
         className
       )}
       {...props}
@@ -108,20 +138,28 @@ function ToastViewport({ className, ...props }: ToastPrimitive.Viewport.Props) {
   )
 }
 
-function Toast({ className, ...props }: ToastPrimitive.Root.Props) {
+function Toast({
+  className,
+  swipeDirection,
+  ...props
+}: ToastPrimitive.Root.Props) {
+  const isPhone = useIsPhone()
   return (
     <ToastPrimitive.Root
       data-slot="toast"
+      swipeDirection={
+        swipeDirection ?? (isPhone ? ["up", "right"] : ["down", "right"])
+      }
       className={cn(
-        "group/toast pointer-events-auto absolute right-0 bottom-0 z-[calc(1000-var(--toast-index))] w-full origin-bottom rounded-xl border border-foreground/12 bg-popover text-popover-foreground shadow-toast will-change-transform outline-none select-none [--popup-edge:12%] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 data-behind:shadow-xs data-[type=error]:not-focus-visible:border-destructive/35! dark:border-foreground/16 dark:[--popup-edge:16%]",
-        "[--gap:0.75rem] [--height:var(--toast-frontmost-height,var(--toast-height))] [--offset-y:calc(var(--toast-offset-y)*-1+calc(var(--toast-index)*var(--gap)*-1)+var(--toast-swipe-movement-y))] [--peek:0.5rem] [--scale:calc(max(0,1-(var(--toast-index)*0.1)))] [--shrink:calc(1-var(--scale))]",
-        "h-(--height) [transform:translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)-(var(--toast-index)*var(--peek))-(var(--shrink)*var(--height))))_scale(var(--scale))] [transition:transform_200ms_cubic-bezier(0.22,1,0.36,1),opacity_200ms_cubic-bezier(0.22,1,0.36,1),height_200ms_cubic-bezier(0.22,1,0.36,1)]",
+        "group/toast pointer-events-auto absolute top-0 right-0 bottom-auto z-[calc(1000-var(--toast-index))] w-full origin-top rounded-xl border border-foreground/12 bg-popover text-popover-foreground shadow-toast will-change-transform outline-none select-none [--popup-edge:12%] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 data-behind:shadow-xs data-[type=error]:not-focus-visible:border-destructive/35! sm:top-auto sm:bottom-0 sm:origin-bottom dark:border-foreground/16 dark:[--popup-edge:16%]",
+        "[--gap:0.75rem] [--height:var(--toast-frontmost-height,var(--toast-height))] [--offset-y:calc(var(--toast-offset-y)+calc(var(--toast-index)*var(--gap))+var(--toast-swipe-movement-y))] [--peek:0.5rem] [--scale:calc(max(0,1-(var(--toast-index)*0.1)))] [--shrink:calc(1-var(--scale))] sm:[--offset-y:calc(var(--toast-offset-y)*-1+calc(var(--toast-index)*var(--gap)*-1)+var(--toast-swipe-movement-y))]",
+        "h-(--height) [transform:translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)+(var(--toast-index)*var(--peek))+(var(--shrink)*var(--height))))_scale(var(--scale))] [transition:transform_200ms_cubic-bezier(0.22,1,0.36,1),opacity_200ms_cubic-bezier(0.22,1,0.36,1),height_200ms_cubic-bezier(0.22,1,0.36,1)] sm:[transform:translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)-(var(--toast-index)*var(--peek))-(var(--shrink)*var(--height))))_scale(var(--scale))]",
         "after:absolute after:top-full after:left-0 after:h-[calc(var(--gap)+1px)] after:w-full after:content-['']",
         "data-expanded:h-(--toast-height) data-expanded:[transform:translateX(var(--toast-swipe-movement-x))_translateY(var(--offset-y))]",
         // 2-card peek behind the front toast (index 0 -> 1, 1 -> 0.7, 2 -> 0.4; limited -> 0).
         "[opacity:calc(max(0,1-var(--toast-index)*0.3))] data-expanded:opacity-100",
-        "data-limited:opacity-0 data-starting-style:opacity-0 data-starting-style:[transform:translateY(100%)] data-ending-style:pointer-events-none data-ending-style:opacity-0 data-expanded:data-ending-style:opacity-0",
-        "[&[data-ending-style]:not([data-limited]):not([data-swipe-direction]):not([data-expanded])]:[transform:translateY(100%)]",
+        "data-limited:opacity-0 data-starting-style:opacity-0 data-starting-style:[transform:translateY(-100%)] data-ending-style:pointer-events-none data-ending-style:opacity-0 data-expanded:data-ending-style:opacity-0 sm:data-starting-style:[transform:translateY(100%)]",
+        "[&[data-ending-style]:not([data-limited]):not([data-swipe-direction]):not([data-expanded])]:[transform:translateY(-100%)] sm:[&[data-ending-style]:not([data-limited]):not([data-swipe-direction]):not([data-expanded])]:[transform:translateY(100%)]",
         "[&[data-ending-style][data-expanded]:not([data-limited]):not([data-swipe-direction])]:[transform:translateY(calc(var(--offset-y)-0.5rem))_scale(0.96)]",
         "data-ending-style:data-[swipe-direction=down]:[transform:translateY(calc(var(--toast-swipe-movement-y)+150%))]",
         "data-ending-style:data-[swipe-direction=left]:[transform:translateX(calc(var(--toast-swipe-movement-x)-150%))_translateY(var(--offset-y))]",

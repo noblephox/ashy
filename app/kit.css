@@ -32,6 +32,9 @@
   --color-chart-grey: var(--chart-grey);
   --color-chart-cursor: var(--chart-cursor);
   --color-surface-line: var(--surface-line);
+  /* The ring around cards and framed surfaces: a hairline in Light, none in
+     Dark (cards stand out by fill, one scale step above the canvas). */
+  --color-card-edge: var(--card-edge);
   /* Empty-field hint text, a step under muted (app/themes.css). */
   --color-placeholder: var(--placeholder);
   --color-primary-hover: var(--primary-hover);
@@ -44,9 +47,12 @@
   /* Translucent empty track for meters, bar lists, progress, sliders, and empty rings:
      steps evenly off cards, hovered rows, and selected rows across all 28 bases. */
   --color-track: color-mix(in oklch, var(--foreground) 10%, transparent);
-  /* Opaque mixed table tint: prevents GPU compositing seam artifacts on
-     translucent rows with positioned children (buttons, sr-only links). */
+  /* Opaque quiet surface/control hover tint (outlined buttons, selects, filter
+     chips, date fields, table footer, skeleton head). */
   --color-table-tint: var(--table-tint);
+  /* Opaque mixed row hover (1.5 neutral steps): prevents GPU compositing seam
+     artifacts on translucent rows with positioned children (buttons, sr-only links). */
+  --color-table-hover: var(--table-hover);
   /* What sits in a row (docs/DESIGN_GUIDELINES.md §6, "What Sits in a Cell").
      Read-only fills are a wash of the text colour: translucent, so a label is
      the same step off a resting, hovered or selected row. */
@@ -56,9 +62,9 @@
   --color-action-line: color-mix(in oklch, var(--foreground) 18%, transparent);
   --color-wash: color-mix(in oklch, var(--foreground) 5%, transparent);
   /* A frameless pressable in a row has three fills: none, the hovered row's
-     colour (table-tint), and this, 10 grey levels above it (mixed in sRGB,
+     colour (table-hover), and this, 10 grey levels above it (mixed in sRGB,
      where grey levels are linear). */
-  --color-press: color-mix(in srgb, var(--foreground) 4.4%, var(--color-table-tint));
+  --color-press: color-mix(in srgb, var(--foreground) 4.4%, var(--color-table-hover));
   --color-selected-hover: color-mix(in oklch, var(--table-selected) 96%, var(--foreground));
   --color-press-selected: color-mix(in srgb, var(--foreground) 4.4%, var(--color-selected-hover));
 }
@@ -70,24 +76,20 @@
   --shell-bar-h: 3.125rem;
   --shell-foot-h: 3.5rem;
   --shell-line: var(--border);
-  /* The top bar & pinned FormBar band share the canvas and sidebar's one
-     frame tone; the shell line separates them. */
   --shell-bar: var(--background);
-  /* Canvas-anchored thin hairline so cards keep a uniform, hue-matched edge across Light C1..C7. */
-  --surface-line: color-mix(in oklch, var(--foreground) 7%, var(--background));
-  /* Distinct table header band, quieter than row hover (--table-tint). */
-  --table-head: color-mix(in oklch, var(--foreground) 2%, var(--card));
-  /* Light table hover & selected tints: card-anchored so C1..C7 & Deep bases stay calm and AA-safe. */
-  --table-tint: color-mix(in oklch, var(--foreground) 3.2%, var(--card));
-  --table-selected: color-mix(in oklch, var(--foreground) 6.5%, var(--card));
-  /* Recessed well for code blocks and JSON editors inside cards (steady across Light C1..C7). */
-  --well: color-mix(in oklch, var(--foreground) 3.5%, var(--card));
-  /* Recessed header/footer band for dialogs, sheets, drawers, bell, palette. */
-  --overlay-band: color-mix(in oklch, var(--muted) 45%, var(--popover));
-  /* Segmented / Tabs track & raised pill. */
-  --segment-track: color-mix(in oklch, var(--foreground) 6.5%, var(--card));
-  --segment-pill: var(--card);
-  /* Ghost button hover token (overridden cleanly inside dark popups without unlayered rules). */
+  --surface-line: var(--border);
+  --card-edge: var(--surface-line);
+  --table-head: transparent;
+  --table-tint: color-mix(in oklch, var(--muted) 50%, var(--card));
+  /* Mixed in oklab (Cartesian) rather than oklch so low-chroma tinted neutrals
+     (slate, mauve, sage, olive, sand) keep their true hue instead of hitting
+     Chromium's powerless-hue `none` -> 0deg pink shift. */
+  --table-hover: color-mix(in oklab, var(--muted) 50%, var(--sidebar-accent));
+  --table-selected: var(--muted);
+  --well: var(--muted);
+  --overlay-band: var(--sidebar);
+  --segment-track: var(--muted);
+  --segment-pill: var(--background);
   --ghost-hover: var(--muted);
   /* Quiet interactive hover cursor for charts + theme-invariant purple function token. */
   --chart-cursor: color-mix(in oklch, var(--foreground) 22%, transparent);
@@ -102,41 +104,44 @@
   --chart-grey: var(--chart-ink-3);
   /* Restrained micro-elevation on Light cards and outlined controls only;
      Dark stays flat so hairlines stay crisp without beveled top rims. */
-  --surface-shadow: 0 1px 2px oklch(0 0 0 / 0.035);
-  --control-shadow: 0 1px 1px oklch(0 0 0 / 0.04);
+  --surface-shadow: 0 0 #0000;
+  --control-shadow: 0 0 #0000;
   --backdrop: oklch(0 0 0 / 0.22);
   --popup-shadow:
     0 16px 48px -8px oklch(0 0 0 / 0.22), 0 4px 16px -2px oklch(0 0 0 / 0.12);
   --toast-shadow:
     0 10px 28px -6px oklch(0 0 0 / 0.16), 0 2px 8px -1px oklch(0 0 0 / 0.08);
   --popup-edge: 8%;
-  --ok: oklch(0.56 0.13 155);
-  --ok-fg: oklch(0.43 0.105 155);
-  --ok-bg: oklch(0.56 0.13 155 / 0.1);
-  /* Warning is amber, a clear lightness step above Critical's red, so the two
-     differ for colour-weak readers too (not only by icon). */
-  --warn: oklch(0.645 0.145 70);
-  --warn-fg: oklch(0.47 0.1 66);
-  --warn-bg: oklch(0.78 0.155 80 / 0.18);
-  --info: oklch(0.56 0.17 263);
-  --info-fg: oklch(0.44 0.15 264);
-  --info-bg: oklch(0.56 0.17 263 / 0.1);
-  --danger-fg: oklch(0.42 0.168 27);
+  --ok: oklch(0.57 0.145 154);
+  --ok-fg: oklch(0.43 0.12 154);
+  --ok-bg: oklch(0.57 0.145 154 / 0.1);
+  /* Warning is warm orange, a clear lightness step above Critical's red. */
+  --warn: oklch(0.67 0.155 62);
+  --warn-fg: oklch(0.48 0.12 56);
+  --warn-bg: oklch(0.67 0.155 62 / 0.12);
+  --info: oklch(0.57 0.175 258);
+  --info-fg: oklch(0.44 0.15 258);
+  --info-bg: oklch(0.57 0.175 258 / 0.1);
+  --danger-fg: oklch(0.44 0.165 25);
   --danger-bg: color-mix(in oklch, var(--destructive) 10%, transparent);
 }
 
 .dark {
   --shell-line: var(--border);
-  --shell-bar: var(--sidebar);
-  --surface-line: color-mix(in oklch, var(--foreground) 8.5%, var(--card));
-  --table-head: color-mix(in oklch, var(--foreground) 3%, var(--card));
-  --table-tint: color-mix(in oklch, var(--foreground) 5%, var(--card));
-  --table-selected: color-mix(in oklch, var(--foreground) 9%, var(--card));
-  --well: color-mix(in oklch, var(--background) 60%, var(--card));
-  /* Uniform recessed band across all 28 dark bases (boosts footer contrast). */
-  --overlay-band: color-mix(in oklch, var(--background) 38%, var(--popover));
-  --segment-track: color-mix(in oklch, var(--background) 65%, var(--card));
-  --segment-pill: color-mix(in oklch, var(--card) 85%, var(--foreground));
+  --shell-bar: var(--background);
+  --surface-line: var(--border);
+  --card-edge: transparent;
+  --table-head: transparent;
+  --table-tint: color-mix(in oklch, var(--muted) 50%, var(--card));
+  /* Mixed in oklab (Cartesian) rather than oklch so low-chroma tinted neutrals
+     (slate, mauve, sage, olive, sand) keep their true hue instead of hitting
+     Chromium's powerless-hue `none` -> 0deg pink shift. */
+  --table-hover: color-mix(in oklab, var(--muted) 50%, var(--sidebar-accent));
+  --table-selected: var(--muted);
+  --well: var(--background);
+  --overlay-band: var(--card);
+  --segment-track: var(--muted);
+  --segment-pill: color-mix(in oklch, var(--input) 30%, var(--muted));
   --ghost-hover: color-mix(in oklch, var(--muted) 50%, transparent);
   --chart-cursor: color-mix(in oklch, var(--foreground) 22%, transparent);
   --syntax-fn: oklch(0.83 0.11 295);
@@ -156,17 +161,17 @@
   /* Crisp hairline edge paired with deep shadow so dark popups separate cleanly
      over dark cards and tables (4-tier outline hierarchy in DESIGN_GUIDELINES §2). */
   --popup-edge: 12%;
-  --ok: oklch(0.76 0.15 155);
-  --ok-fg: oklch(0.84 0.13 155);
-  --ok-bg: oklch(0.76 0.15 155 / 0.15);
-  --warn: oklch(0.82 0.13 78);
-  --warn-fg: oklch(0.89 0.1 85);
-  --warn-bg: oklch(0.82 0.13 78 / 0.13);
-  --info: oklch(0.7 0.14 262);
-  --info-fg: oklch(0.84 0.079 262);
-  --info-bg: oklch(0.7 0.14 262 / 0.15);
-  --danger-fg: oklch(0.855 0.078 22);
-  --danger-bg: color-mix(in oklch, var(--destructive) 14%, transparent);
+  --ok: oklch(0.72 0.135 154);
+  --ok-fg: oklch(0.79 0.12 154);
+  --ok-bg: oklch(0.72 0.135 154 / 0.11);
+  --warn: oklch(0.795 0.16 63);
+  --warn-fg: oklch(0.83 0.13 63);
+  --warn-bg: oklch(0.795 0.16 63 / 0.12);
+  --info: oklch(0.7 0.14 256);
+  --info-fg: oklch(0.79 0.115 256);
+  --info-bg: oklch(0.7 0.14 256 / 0.11);
+  --danger-fg: oklch(0.77 0.125 23);
+  --danger-bg: color-mix(in oklch, var(--destructive) 11%, transparent);
 }
 
 /* The edge of everything that floats (lists, menus, dialogs, sheets, the bulk
@@ -182,12 +187,15 @@
   border-color: var(--tw-ring-color);
 }
 
-/* Ash's Light focus ring is ink (9:1): the 1px ring-coloured border carries
-   focus, so the 3px halo of `ring-ring/50` drops to a quiet 16% (at 50% an ink
-   halo reads as pressed). Chromatic accents keep their 50% halo. Invalid
+/* Ash's Light focus ring is the neutral's dark grey step 11 (about 5-6:1): when
+   a 1px `border-ring` carries focus, the 3px halo of `ring-ring/50` drops to a
+   quiet 16% (at 50% a grey halo reads as pressed). Chromatic accents keep their
+   50% halo. Controls using `ring-ring/50` without `border-ring` have no focused
+   border to carry focus, so their `:focus-visible` ring uses a full-opacity 2px
+   `--ring` (matching SortHead and RowLink) instead of a faint wash. Invalid
    controls keep their red halo; floating edges keep --popup-edge. */
 .light[data-theme="ash"]
-  [class*="ring-ring/50"]:not(
+  [class*="ring-ring/50"][class*="border-ring"]:not(
     [aria-invalid="true"],
     [data-invalid],
     :has([aria-invalid="true"]),
@@ -197,25 +205,30 @@
   ) {
   --tw-ring-color: color-mix(in oklab, var(--ring) 16%, transparent);
 }
-
-/* In the dark, what floats steps above cards; fills used inside floating
-   surfaces step up from --popover while keeping mobile Sidebar on --sidebar. */
-.dark :is(.shadow-popup, .shadow-toast):not([data-mobile="true"]) {
-  --accent: color-mix(in oklch, var(--popover) 90%, var(--foreground));
-  --muted: color-mix(in oklch, var(--popover) 94%, var(--foreground));
-  --secondary: color-mix(in oklch, var(--popover) 92%, var(--foreground));
-  --table-tint: color-mix(in oklch, var(--popover) 93%, var(--foreground));
-  --segment-track: color-mix(in oklch, var(--background) 55%, var(--popover));
-  --segment-pill: var(--accent);
-  --ghost-hover: var(--accent);
+[class*="ring-ring/50"]:not(
+  [class*="border-ring"],
+  [aria-invalid="true"],
+  [data-invalid],
+  :has([aria-invalid="true"]),
+  [aria-invalid="true"] *,
+  .shadow-popup,
+  .shadow-toast:not(:focus-visible),
+  [data-slot="slider-thumb"],
+  [data-slot="field-label"] [data-slot="switch"]
+):focus-visible {
+  --tw-ring-color: var(--ring);
+  --tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0
+    calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);
 }
 
+/* Floating overlays inherit default shadcn --popover / --accent / --muted tokens directly. */
+
 /* Opaque primary hover ramp + hue-matched primary boundary + lightness-normalized
-   surface tints across all 12 accents x 3 intensities. */
+   surface tints across all 6 accents. */
 :root,
 .light,
 [data-theme] {
-  --primary-hover: color-mix(in oklch, var(--primary) 93%, black);
+  --primary-hover: color-mix(in oklch, var(--primary) 92%, black);
   --primary-edge: var(--primary);
   --primary-tint: oklch(from var(--primary) 0.58 min(c, 0.14) h / 8%);
   --primary-tint-hover: oklch(from var(--primary) 0.58 min(c, 0.14) h / 12%);
@@ -225,57 +238,50 @@
 .light:not([data-theme]),
 [data-theme="ash"],
 .light[data-theme="ash"] {
-  --primary-hover: color-mix(in oklch, var(--primary) 93%, white);
+  --primary-hover: color-mix(in oklch, var(--primary) 92%, white);
 }
-[data-theme="marigold"],
-.light[data-theme="marigold"],
-[data-theme="saffron"],
-.light[data-theme="saffron"],
-[data-theme="coral"],
-.light[data-theme="coral"],
-[data-theme="lagoon"],
-.light[data-theme="lagoon"],
-[data-theme="spearmint"],
-.light[data-theme="spearmint"] {
-  --primary-edge: color-mix(in oklch, var(--primary) 70%, var(--primary-foreground));
+[data-theme="gold"],
+.light[data-theme="gold"] {
+  --primary-edge: color-mix(in oklch, var(--primary) 75%, var(--primary-foreground));
 }
 .dark,
 .dark[data-theme] {
-  --primary-hover: color-mix(in oklch, var(--primary) 90%, white);
+  --primary-hover: color-mix(in oklch, var(--primary) 90%, black);
   --primary-edge: var(--primary);
   --primary-tint: oklch(from var(--primary) 0.72 min(c, 0.14) h / 11%);
   --primary-tint-hover: oklch(from var(--primary) 0.72 min(c, 0.14) h / 15%);
   --code-selection: oklch(from var(--ring) 0.64 c h / 30%);
 }
-.dark:not([data-theme]),
-.dark[data-theme="ash"] {
-  --primary-hover: color-mix(in oklch, var(--primary) 90%, black);
+/* Dark-ink buttons (bright Radix solids) lighten on hover, so the ink keeps its contrast. */
+.dark[data-theme="gold"],
+.dark[data-theme="blue"],
+.dark[data-theme="teal"],
+.dark[data-theme="rose"] {
+  --primary-hover: color-mix(in oklch, var(--primary) 90%, white);
 }
 
 /* The chart ink: the theme's hue, taken from its lead chart colour, at a fixed
    lightness and capped chroma (calm, never brighter than text in Dark, and
-   > 0.1 OKLab from every status colour whatever the hue). Warm yellow/amber/
-   copper accents lift slightly in Light so they stay gold rather than
-   olive-brown. Ash, the neutral default, draws in a neutral ink instead: a
-   dark grey in Light, a near-white in Dark, a clear lightness step from the
-   --chart-ink-* greys and nothing like Info's blue. */
+   > 0.1 OKLab from every status colour whatever the hue). Gold lifts slightly
+   in Light so it stays golden rather than olive-brown. Ash, the neutral
+   default, draws in a neutral ink instead. */
 :root,
 [data-theme],
 .light,
 .light[data-theme] {
   --chart-value: oklch(from var(--chart-1) 0.46 min(c, 0.1) h);
 }
-[data-theme="marigold"],
-.light[data-theme="marigold"],
-[data-theme="saffron"],
-.light[data-theme="saffron"],
-[data-theme="copper"],
-.light[data-theme="copper"] {
+[data-theme="gold"],
+.light[data-theme="gold"] {
   --chart-value: oklch(from var(--chart-1) 0.52 min(c, 0.115) h);
 }
 .dark,
 .dark[data-theme] {
-  --chart-value: oklch(from var(--chart-1) 0.75 min(c, 0.045) h);
+  --chart-value: oklch(from var(--chart-1) 0.85 min(c, 0.1) h);
+}
+/* Gold (Radix amber) lifts in Dark too, to stay clear of the amber Warning. */
+.dark[data-theme="gold"] {
+  --chart-value: oklch(from var(--chart-1) 0.9 min(c, 0.1) h);
 }
 :root:not([data-theme]),
 .light:not([data-theme]),
@@ -399,12 +405,12 @@
 
 /* Framed surfaces (cards, tables, stat strips, lists). */
 @utility surface {
-  @apply rounded-xl bg-card text-card-foreground shadow-surface ring-1 ring-surface-line;
+  @apply rounded-xl bg-card text-card-foreground shadow-surface ring-1 ring-card-edge;
 }
 
 /* A surface split into cells by 1px hairlines (stat strips, definition lists). */
 @utility surface-divided {
-  @apply grid gap-px overflow-clip rounded-xl bg-surface-line text-card-foreground shadow-surface ring-1 ring-surface-line;
+  @apply grid gap-px overflow-clip rounded-xl bg-surface-line text-card-foreground shadow-surface ring-1 ring-card-edge;
   & > * {
     background-color: var(--card);
   }
@@ -581,7 +587,7 @@
   &:not([data-state="selected"]):hover,
   &:not([data-state="selected"]):has([data-row-link]:focus-visible),
   &:not([data-state="selected"]):has([data-row-select]:focus-visible) {
-    background-color: var(--color-table-tint);
+    background-color: var(--color-table-hover);
   }
 }
 
@@ -733,64 +739,83 @@ ul.surface > :is(.row-host:first-child, li:first-child > .row-host) [data-row-li
   margin-block: -0.125rem;
 }
 
-/* Frameless pressables in a cell (row menu, row action, ghost buttons such as
-   copy): no fill at rest; the hovered step when pointed at; the brighter step
-   when pressed or open. In a row that lights up on hover the row already
-   holds the hovered step, so pointing at the button goes straight to
-   brighter. */
-[data-slot="table-cell"]
-  :is(
-    [data-slot="row-menu"],
-    [data-slot="row-action"],
-    [data-slot="button"]
-  )[data-variant="ghost"] {
+/* Frameless pressables in a table cell, phone table row, or .row-host (row
+   menu, row action, copy button, and other ghost buttons — including
+   trigger-wrapped buttons whose data-slot is replaced by TooltipTrigger /
+   PopoverTrigger): no fill at rest; one step above the hovered/lit row
+   (--color-press) when pointed at, pressed, or open, since every data row
+   (including unfilled active rows), phone table row with an open menu, and
+   .row-host lights up to --color-table-hover. */
+:is([data-slot="table-cell"], ul[data-table-home] > li, .row-host)
+  :is(button, a, [role="button"])[data-variant="ghost"] {
   background-color: transparent;
 }
-[data-slot="table-cell"]
-  :is(
-    [data-slot="row-menu"],
-    [data-slot="row-action"],
-    [data-slot="button"]
-  )[data-variant="ghost"]:hover {
-  background-color: var(--color-table-tint);
-  color: var(--foreground);
-}
-[data-slot="table-row"].row-host
-  [data-slot="table-cell"]
-  :is(
-    [data-slot="row-menu"],
-    [data-slot="row-action"],
-    [data-slot="button"]
-  )[data-variant="ghost"]:hover,
-[data-slot="table-cell"]
-  :is(
-    [data-slot="row-menu"],
-    [data-slot="row-action"],
-    [data-slot="button"]
-  )[data-variant="ghost"]:is(:active, [aria-expanded="true"]) {
+:is([data-slot="table-cell"], ul[data-table-home] > li, .row-host)
+  :is(button, a, [role="button"])[data-variant="ghost"]:is(
+    :hover:not(:disabled, [aria-disabled="true"]),
+    :active:not(:disabled, [aria-disabled="true"]),
+    [aria-expanded="true"]
+  ) {
   background-color: var(--color-press);
   color: var(--foreground);
 }
-[data-slot="table-row"][data-state="selected"]
-  [data-slot="table-cell"]
-  :is(
-    [data-slot="row-menu"],
-    [data-slot="row-action"],
-    [data-slot="button"]
-  )[data-variant="ghost"]:is(:hover, :active, [aria-expanded="true"]) {
+:is([data-slot="table-row"], ul[data-table-home] > li, .row-host)[data-unread="true"]:not(
+    [data-state="selected"]
+  )
+  :is(button, a, [role="button"])[data-variant="ghost"]:is(
+    :hover:not(:disabled, [aria-disabled="true"]),
+    :active:not(:disabled, [aria-disabled="true"]),
+    [aria-expanded="true"]
+  ) {
+  background-color: color-mix(in srgb, var(--foreground) 6%, transparent);
+  color: var(--foreground);
+}
+:is([data-slot="table-row"], ul[data-table-home] > li, .row-host)[data-state="selected"]
+  :is(button, a, [role="button"])[data-variant="ghost"]:is(
+    :hover:not(:disabled, [aria-disabled="true"]),
+    :active:not(:disabled, [aria-disabled="true"]),
+    [aria-expanded="true"]
+  ) {
   background-color: var(--color-press-selected);
 }
-/* Outlined buttons in a cell wear the chip's outline. */
-[data-slot="table-cell"] [data-slot="button"][data-variant="outline"] {
-  border-color: var(--color-action-line);
+/* Outlined buttons in a cell (including PopoverTrigger-wrapped controls such
+   as OverflowList's "+N more") wear the chip's outline and hover wash.
+   Preserve `focus-visible:border-ring` when keyboard-focused. */
+[data-slot="table-cell"]
+  :is(button, a, [role="button"])[data-variant="outline"]:not(
+    [data-slot="toggle-group-item"]
+  ) {
   background-color: transparent;
 }
 [data-slot="table-cell"]
-  [data-slot="button"][data-variant="outline"]:is(
-    :hover,
-    [aria-expanded="true"]
+  :is(button, a, [role="button"])[data-variant="outline"]:not(
+    [data-slot="toggle-group-item"],
+    :focus-visible
   ) {
+  border-color: var(--color-action-line);
+}
+[data-slot="table-cell"]
+  :is(button, a, [role="button"])[data-variant="outline"]:not(
+    [data-slot="toggle-group-item"]
+  ):is(:hover:not(:disabled, [aria-disabled="true"]), [aria-expanded="true"]) {
   background-color: var(--color-wash);
+}
+
+/* Active row (detail open): no fill, 2px var(--primary) bar on the leading edge
+   (TableRow / table-core), and the row's name (the cell holding [data-row-link]
+   or the first line of a phone list item) in font-medium. */
+[data-slot="table-row"][data-active="true"]
+  > :is([data-slot="table-cell"], td):has([data-row-link]),
+ul[data-table-home]
+  > li[data-active="true"]
+  > div
+  > :not([data-slot="phone-row"]):not(:has(> .text-muted-foreground)):first-child,
+ul[data-table-home]
+  > li[data-active="true"]
+  > div
+  > :first-child:has(> .text-muted-foreground)
+  > :first-child {
+  font-weight: 500;
 }
 
 /* Every data row lights up under the pointer, so a long row is easy to follow
@@ -799,7 +824,7 @@ ul.surface > :is(.row-host:first-child, li:first-child > .row-host) [data-row-li
    hand over a row that opens (row-host) and over buttons and chips in any row;
    the arrow over a row that does not open, and its labels and text. */
 [data-slot="table"] tbody tr:has(> td:nth-child(2)):not([data-state="selected"]):hover {
-  background-color: var(--color-table-tint);
+  background-color: var(--color-table-hover);
 }
 [data-slot="table"] tbody tr:has(> td:nth-child(2))[data-state="selected"]:hover {
   background-color: var(--color-selected-hover);
@@ -828,13 +853,15 @@ ul.surface > :is(.row-host:first-child, li:first-child > .row-host) [data-row-li
 }
 
 /* The fold control over labels ("+2 more"): a label with a stack behind it,
-   two small cards, each shorter and rounder than the last. Nothing is painted
-   in the row's colour, so it never shifts when the row changes state. */
-[data-overflow-more="label"] {
+   two small cards, each shorter and rounder than the last. Painted on the
+   item wrapper (which holds `pr-2.5` = 10px of stack room) so the button's
+   own `::after` stays free for `touch-hit`. Nothing is painted in the row's
+   colour, so it never shifts when the row changes state. */
+li:has(> [data-overflow-more="label"]) {
   position: relative;
 }
-[data-overflow-more="label"]::before,
-[data-overflow-more="label"]::after {
+li:has(> [data-overflow-more="label"])::before,
+li:has(> [data-overflow-more="label"])::after {
   content: "";
   position: absolute;
   top: 50%;
@@ -843,13 +870,13 @@ ul.surface > :is(.row-host:first-child, li:first-child > .row-host) [data-row-li
   background-color: var(--color-label);
   pointer-events: none;
 }
-[data-overflow-more="label"]::before {
-  left: calc(100% + 2px);
+li:has(> [data-overflow-more="label"])::before {
+  right: 5px;
   height: 14px;
   border-radius: 0 4px 4px 0;
 }
-[data-overflow-more="label"]::after {
-  left: calc(100% + 7px);
+li:has(> [data-overflow-more="label"])::after {
+  right: 0;
   height: 8px;
   border-radius: 0 3px 3px 0 / 0 4px 4px 0;
 }
@@ -859,16 +886,6 @@ ul.surface > :is(.row-host:first-child, li:first-child > .row-host) [data-row-li
     > [data-cell-wrap]
     > :is(.inline-flex, .inline-block, .inline-grid) {
     vertical-align: top;
-  }
-  /* Chips handle their own internal horizontal truncation (max-w-full + inner
-     truncate); keeping overflow:visible prevents slicing their rounded border
-     and focus ring vertically or horizontally. */
-  [data-slot="table-cell"]
-    > [data-cell-wrap="truncate"]:has(> [data-slot="entity-chip"]) {
-    display: flex;
-    align-items: center;
-    min-width: 0;
-    overflow: visible;
   }
   @supports (text-box: trim-both cap alphabetic) {
     [data-slot="table-row"]:not([data-multiline])
@@ -943,7 +960,15 @@ ul.surface > :is(.row-host:first-child, li:first-child > .row-host) [data-row-li
     [data-select-mode="true"]
       [data-slot="table-row"]:not([data-multiline])
       > [data-slot="table-cell"]
-      > [data-cell-wrap] {
+      > [data-cell-wrap][data-select-clamp="1"]:not(
+        :has(
+          [data-slot="entity-chip"],
+          [data-slot="badge"],
+          [data-slot="tag"],
+          [data-slot="overflow-list"],
+          .cell-line
+        )
+      ) {
       padding-block: 0.25rem;
       margin-block: -0.25rem;
     }
@@ -981,11 +1006,11 @@ body[data-has-form-bar] {
   }
 }
 body[data-has-bulk-bar] {
-  --bulk-bar-clearance: 8.5rem;
+  --bulk-bar-clearance: max(8.5rem, calc(var(--bulk-bar-height, 0px) + 1.5rem));
 }
 @media (min-width: 40rem) {
   body[data-has-bulk-bar] {
-    --bulk-bar-clearance: 4.5rem;
+    --bulk-bar-clearance: max(4.5rem, calc(var(--bulk-bar-height, 0px) + 1.5rem));
   }
 }
 /* Reserve the 56px FormBar band while a form route skeleton (or its held
@@ -1106,10 +1131,14 @@ body[data-has-bulk-bar] [data-slot="main-scroll"] {
 [data-slot="toast-viewport"] {
   transition: translate 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-body:is([data-has-form-bar], [data-has-bulk-bar])
-  [data-slot="toast-viewport"] {
-  translate: 0
-    calc((var(--form-bar-clearance) + var(--bulk-bar-clearance)) * -1);
+/* On desktop (sm+), toasts sit at the bottom and lift above FormBar / BulkBar.
+   On phones (< sm), toasts anchor at the top below the shell bar. */
+@media (min-width: 40rem) {
+  body:is([data-has-form-bar], [data-has-bulk-bar])
+    [data-slot="toast-viewport"] {
+    translate: 0
+      calc((var(--form-bar-clearance) + var(--bulk-bar-clearance)) * -1);
+  }
 }
 
 [data-slot="table-head"][data-cell="select"],
@@ -1257,9 +1286,23 @@ body:is([data-has-form-bar], [data-has-bulk-bar])
   color: var(--muted-foreground);
 }
 
-/* When Select Mode reveals the checkbox column, wrapped table cells tighten to
-   single-line truncation so rows absorb the narrower width without growing taller. */
-[data-select-mode="true"] [data-cell-wrap] {
+/* Chips handle their own internal horizontal truncation (max-w-full + inner
+   truncate); keeping overflow:visible prevents slicing their rounded border
+   and focus ring vertically or horizontally. Unlayered so it overrides
+   Tailwind's `.block` and `.truncate` utilities on the cell wrapper. */
+[data-slot="table-cell"]
+  > [data-cell-wrap="truncate"]:has(> [data-slot="entity-chip"]) {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  overflow: visible;
+}
+
+/* When Select Mode reveals the checkbox column, wrapped table cells lock to
+   their pre-Select line count so single-line rows tighten to single-line
+   truncation without growing taller and already-wrapped rows keep their
+   height without collapsing or shifting text vertically. */
+[data-select-mode="true"] [data-cell-wrap][data-select-clamp="1"] {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1268,7 +1311,7 @@ body:is([data-has-form-bar], [data-has-bulk-bar])
   -webkit-line-clamp: unset;
 }
 [data-select-mode="true"]
-  [data-cell-wrap]
+  [data-cell-wrap][data-select-clamp="1"]
   .cell-line
   > :not([data-slot="badge"], [data-slot="tag"], [data-slot="row-menu"], svg) {
   display: block;
@@ -1279,6 +1322,24 @@ body:is([data-has-form-bar], [data-has-bulk-bar])
   -webkit-line-clamp: unset;
   padding-block: 0.25rem;
   margin-block: -0.25rem;
+}
+[data-select-mode="true"]
+  [data-cell-wrap="wrap"][data-select-clamp="n"]:not(:has(> .cell-line)) {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--select-clamp-lines, 2);
+}
+[data-select-mode="true"]
+  [data-cell-wrap="wrap"][data-select-clamp="n"]
+  > .cell-line
+  > :not([data-slot="badge"], [data-slot="tag"], [data-slot="row-menu"], svg) {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--select-clamp-lines, 2);
+  overflow-wrap: anywhere;
+  text-overflow: "...";
 }
 
 [data-theme-switching],
@@ -1422,7 +1483,7 @@ html[data-sidebar-auto-fold="1"]
 .text-ellipsis,
 .line-clamp-1,
 [data-cell-wrap="truncate"] > :is(span, time):only-child,
-[data-select-mode="true"] [data-cell-wrap] {
+[data-select-mode="true"] [data-cell-wrap][data-select-clamp="1"] {
   unicode-bidi: plaintext;
 }
 

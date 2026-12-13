@@ -9,7 +9,7 @@ import {
 
 export default function DemoReportGroupLoading() {
   return (
-    <PageSkeleton back>
+    <PageSkeleton back meta>
       <CardStack>
         <LoadingFigures
           stats

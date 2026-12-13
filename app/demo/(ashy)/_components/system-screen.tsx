@@ -28,6 +28,8 @@ import {
 } from "@/app/demo/_lib/fleet-entities"
 import {
   FLEET_REGIONS,
+  SYSTEM_AUDIT_SORT_FIELDS,
+  SYSTEM_EVENTS_SORT_FIELDS,
   type AuditLogRow,
   type EngineEventRow,
   type StreamSeverity,
@@ -58,10 +60,7 @@ import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
 import { usePageSizePref } from "@/hooks/use-page-size-pref"
 import { usePendingPhase } from "@/hooks/use-pending-phase"
-import {
-  preserveUserHistoryState,
-  useSearchState,
-} from "@/hooks/use-search-state"
+import { clearSearchParam, useSearchState } from "@/hooks/use-search-state"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ActivityFeed } from "@/components/widgets/activity-feed"
 import { ChartCard } from "@/components/widgets/chart-card"
@@ -70,6 +69,7 @@ import { KpiStrip, KpiStripItem } from "@/components/widgets/kpi-strip"
 import { describeError } from "@/lib/api"
 import { picksOf } from "@/lib/facets"
 import { num, withUnit } from "@/lib/format"
+import { parsePageParam } from "@/lib/sort-url"
 
 type EventsPageData = {
   items: EngineEventRow[]
@@ -157,19 +157,6 @@ const RESOURCE_OPTIONS = AUDIT_RESOURCE_TYPES.map((resource) => ({
 const eventRowId = (row: EngineEventRow) => row.id
 const auditRowId = (row: AuditLogRow) => row.id
 
-function clearUrlParam(key: string) {
-  if (typeof window === "undefined") return
-  const sp = new URLSearchParams(window.location.search)
-  if (!sp.has(key)) return
-  sp.delete(key)
-  const qs = sp.toString()
-  window.history.replaceState(
-    preserveUserHistoryState(window.history.state),
-    "",
-    `${qs ? `${window.location.pathname}?${qs}` : window.location.pathname}${window.location.hash}`
-  )
-}
-
 export function SystemScreen({
   initialEvents,
   initialAudit,
@@ -190,9 +177,13 @@ export function SystemScreen({
   summary: SystemSummary
 }) {
   // ── Table 1: Engine events (`ev_*` prefixed URL state) ──────────────────
-  const [evParams, setEvParams] = useSearchState(EVENTS_DEFAULTS, {
-    prefix: "ev_",
-  })
+  const [evParams, setEvParams, resetEvParams] = useSearchState(
+    EVENTS_DEFAULTS,
+    {
+      prefix: "ev_",
+      sortFields: SYSTEM_EVENTS_SORT_FIELDS,
+    }
+  )
   const [evPrefSize, setEvPrefSize] = usePageSizePref(
     SYSTEM_EVENTS_TABLE_KEY,
     initialEvents.pageSize,
@@ -229,7 +220,7 @@ export function SystemScreen({
   const [refreshedAt, setRefreshedAt] = useState<number | null>(null)
   const updatedAt = refreshedAt ?? mountedAt ?? 0
 
-  const evPage = Math.max(1, Number(evParams.page) || 1)
+  const evPage = parsePageParam(evParams.page)
   const evPageSize = evOverrideSize ?? evPrefSize
   const evSort = evParams.sort || "-at"
   const eventsQueryKey = `${evParams.q}|${evParams.region}|${evParams.severity}|${evSort}|${evPage}|${evPageSize}`
@@ -281,9 +272,13 @@ export function SystemScreen({
   }, [eventsQueryKey, loadEvents])
 
   // ── Table 2: Operator audit log (`aud_*` prefixed URL state) ────────────
-  const [audParams, setAudParams] = useSearchState(AUDIT_DEFAULTS, {
-    prefix: "aud_",
-  })
+  const [audParams, setAudParams, resetAudParams] = useSearchState(
+    AUDIT_DEFAULTS,
+    {
+      prefix: "aud_",
+      sortFields: SYSTEM_AUDIT_SORT_FIELDS,
+    }
+  )
   const [audPrefSize, setAudPrefSize] = usePageSizePref(
     SYSTEM_AUDIT_TABLE_KEY,
     initialAudit.pageSize,
@@ -305,7 +300,7 @@ export function SystemScreen({
   })
   const [auditError, setAuditError] = useState<string | null>(null)
 
-  const audPage = Math.max(1, Number(audParams.page) || 1)
+  const audPage = parsePageParam(audParams.page)
   const audPageSize = audOverrideSize ?? audPrefSize
   const audSort = audParams.sort || "-at"
   const auditQueryKey = `${audParams.q}|${audParams.resourceType}|${audSort}|${audPage}|${audPageSize}`
@@ -500,30 +495,66 @@ export function SystemScreen({
     1,
     Math.ceil(eventsData.total / eventsData.pageSize)
   )
-  const evShownPage = Math.min(evTotalPages, Math.max(1, eventsData.page))
+  const evShownPage = Math.min(evTotalPages, parsePageParam(eventsData.page))
   const evOffset = (evShownPage - 1) * eventsData.pageSize
+  const evClampedQueryKey = `${evParams.q}|${evParams.region}|${evParams.severity}|${evSort}|${evShownPage}|${evPageSize}`
+
+  useEffect(() => {
+    if (eventsInFlight || eventsError || eventsQueryKey !== eventsLoadedKey.current)
+      return
+    const targetPage = String(evShownPage)
+    if (evParams.page !== targetPage) {
+      eventsLoadedKey.current = evClampedQueryKey
+      setEvParams({ page: targetPage })
+    }
+  }, [
+    eventsInFlight,
+    eventsError,
+    eventsQueryKey,
+    evClampedQueryKey,
+    evParams.page,
+    evShownPage,
+    setEvParams,
+  ])
 
   const audTotalPages = Math.max(
     1,
     Math.ceil(auditData.total / auditData.pageSize)
   )
-  const audShownPage = Math.min(audTotalPages, Math.max(1, auditData.page))
+  const audShownPage = Math.min(audTotalPages, parsePageParam(auditData.page))
   const audOffset = (audShownPage - 1) * auditData.pageSize
+  const audClampedQueryKey = `${audParams.q}|${audParams.resourceType}|${audSort}|${audShownPage}|${audPageSize}`
+
+  useEffect(() => {
+    if (auditInFlight || auditError || auditQueryKey !== auditLoadedKey.current)
+      return
+    const targetPage = String(audShownPage)
+    if (audParams.page !== targetPage) {
+      auditLoadedKey.current = audClampedQueryKey
+      setAudParams({ page: targetPage })
+    }
+  }, [
+    auditInFlight,
+    auditError,
+    auditQueryKey,
+    audClampedQueryKey,
+    audParams.page,
+    audShownPage,
+    setAudParams,
+  ])
 
   const evActiveFilters =
-    (evParams.q ? 1 : 0) +
+    (evParams.q.trim() ? 1 : 0) +
     (evParams.region ? 1 : 0) +
     (evParams.severity ? 1 : 0)
 
   const audActiveFilters =
-    (audParams.q ? 1 : 0) + (audParams.resourceType ? 1 : 0)
+    (audParams.q.trim() ? 1 : 0) + (audParams.resourceType ? 1 : 0)
 
   const eventsFilterBar = (
     <FilterBar
       active={evActiveFilters}
-      onClear={() =>
-        setEvParams({ q: "", region: "", severity: "", page: "1" })
-      }
+      onClear={resetEvParams}
       search={
         <SearchInput
           id="demo-system-events-search"
@@ -581,7 +612,7 @@ export function SystemScreen({
   const auditFilterBar = (
     <FilterBar
       active={audActiveFilters}
-      onClear={() => setAudParams({ q: "", resourceType: "", page: "1" })}
+      onClear={resetAudParams}
       search={
         <SearchInput
           id="demo-system-audit-search"
@@ -744,7 +775,9 @@ export function SystemScreen({
                   { value: "-at", label: "Newest first" },
                   { value: "at", label: "Oldest first" },
                   { value: "-durationMs", label: "Slowest first" },
+                  { value: "durationMs", label: "Fastest first" },
                   { value: "target", label: "Target (A–Z)" },
+                  { value: "-target", label: "Target (Z–A)" },
                 ]}
                 onSortChange={(next) => setEvParams({ sort: next, page: "1" })}
                 loading={eventsLoading}
@@ -813,7 +846,7 @@ export function SystemScreen({
                     onChange={(next) => {
                       setEvOverrideSize(null)
                       setEvPrefSize(next)
-                      clearUrlParam("ev_pageSize")
+                      clearSearchParam("ev_pageSize")
                       setEvParams({ page: "1" })
                     }}
                   />
@@ -848,7 +881,9 @@ export function SystemScreen({
                   { value: "-at", label: "Newest first" },
                   { value: "at", label: "Oldest first" },
                   { value: "actor", label: "Actor (A–Z)" },
+                  { value: "-actor", label: "Actor (Z–A)" },
                   { value: "action", label: "Action (A–Z)" },
+                  { value: "-action", label: "Action (Z–A)" },
                 ]}
                 onSortChange={(next) => setAudParams({ sort: next, page: "1" })}
                 loading={auditLoading}
@@ -913,7 +948,7 @@ export function SystemScreen({
                     onChange={(next) => {
                       setAudOverrideSize(null)
                       setAudPrefSize(next)
-                      clearUrlParam("aud_pageSize")
+                      clearSearchParam("aud_pageSize")
                       setAudParams({ page: "1" })
                     }}
                   />

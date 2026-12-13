@@ -55,8 +55,10 @@ export const fleetEntities = defineEntities({
 })
 
 export const EXECUTIONS_TABLE_KEY = "demo-fleet-executions"
+export const EXECUTION_SHARDS_TABLE_KEY = "demo-fleet-execution-shards"
 export const GROUPS_TABLE_KEY = "demo-fleet-groups"
 export const POLICIES_TABLE_KEY = "demo-fleet-policies"
+export const POLICY_CHECKS_TABLE_KEY = "demo-fleet-policy-checks"
 export const SCHEDULES_TABLE_KEY = "demo-fleet-schedules"
 export const SYSTEM_EVENTS_TABLE_KEY = "demo-fleet-system-events"
 export const SYSTEM_AUDIT_TABLE_KEY = "demo-fleet-system-audit"

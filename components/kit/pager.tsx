@@ -198,7 +198,7 @@ export function Pager({
         )
         if (target.isContentEditable || blockedEditableOrWidget) return
         const popupAncestor = target.closest(
-          "[role='menu'], [role='listbox'], [role='dialog'], [role='alertdialog'], [data-slot='popover-content'], [data-slot='select-content'], [data-slot='combobox-content'], [data-slot='unified-calendar'], [data-slot='columns-context-menu']"
+          "[role='menu'], [role='listbox'], [role='dialog'], [role='alertdialog'], [data-slot='popover-content'], [data-slot='select-content'], [data-slot='combobox-content'], [data-slot='dropdown-menu-content'], [data-slot='unified-calendar']"
         )
         if (
           popupAncestor &&
@@ -210,7 +210,7 @@ export function Pager({
 
       const hasOpenOverlay = Array.from(
         document.querySelectorAll<HTMLElement>(
-          "[role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], [data-slot='popover-content'][data-open], [data-slot='select-content'][data-open], [data-slot='combobox-content'][data-open], [data-slot='columns-context-menu']"
+          "[role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], [data-slot='popover-content'][data-open], [data-slot='select-content'][data-open], [data-slot='combobox-content'][data-open], [data-slot='dropdown-menu-content'][data-open]"
         )
       ).some(
         (el) =>
@@ -516,10 +516,13 @@ export function Pager({
             sideOffset={6}
             collisionPadding={jumpCollisionPadding}
             initialFocus={inputRef}
-            data-slot="pager-jump-popover"
             className="w-52 gap-2 text-sm"
           >
-            <form onSubmit={submitJump} className="grid gap-2">
+            <form
+              data-slot="pager-jump-popover"
+              onSubmit={submitJump}
+              className="grid gap-2"
+            >
               <div className="flex items-center justify-between gap-2 text-sm">
                 <label
                   htmlFor={inputId}

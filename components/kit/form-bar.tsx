@@ -1,17 +1,21 @@
 "use client"
 
-import { Fragment, useEffect, useId, useRef, useState } from "react"
+import { Fragment, useCallback, useEffect, useId, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { CircleAlertIcon } from "lucide-react"
 
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
+import { dismissShellOverlays, hasOpenModalOverlay } from "@/lib/shortcuts"
 import { cn } from "@/lib/utils"
 
+const BOTTOM_BAR_SELECTOR =
+  "[data-slot=form-bar],[data-slot=bulk-bar][data-state=open]:not([data-variant=inline])"
+
 /**
- * Collision padding for a popover opened above the sticky save bar: its
- * bottom edge stops at the bar's top (plus 8px), so a calendar flips or
- * shifts up instead of covering the bar's status. Measured when `open`
- * turns true; 8px all round when there is no bar.
+ * Collision padding for a popover opened above the sticky save bar or a
+ * floating bulk bar: its bottom edge stops at the bar's top (plus 8px), so a
+ * calendar or menu flips or shifts up instead of covering the bar. Measured
+ * when `open` turns true; 8px all round when there is no bar.
  */
 export function formBarPadding(): {
   top: number
@@ -19,14 +23,186 @@ export function formBarPadding(): {
   bottom: number
   left: number
 } {
-  const bar =
-    typeof document === "undefined"
-      ? null
-      : document.querySelector<HTMLElement>(
-          "[data-slot=form-bar],[data-slot=bulk-bar][data-state=open]"
-        )
-  const height = bar ? bar.getBoundingClientRect().height : 0
-  return { top: 8, right: 8, bottom: height + 8, left: 8 }
+  if (typeof document === "undefined") {
+    return { top: 8, right: 8, bottom: 8, left: 8 }
+  }
+  const vh = typeof window !== "undefined" ? window.innerHeight : 0
+  let clearance = 0
+  for (const bar of document.querySelectorAll<HTMLElement>(
+    BOTTOM_BAR_SELECTOR
+  )) {
+    if (bar.closest("[data-slot=example]")) continue
+    const rect = bar.getBoundingClientRect()
+    if (rect.height <= 0) continue
+    // Floating bars (e.g. BulkBar at bottom-4 = 16px or bottom-3 = 12px) sit
+    // above the viewport bottom; measure from the bar's top to the viewport
+    // bottom so popups clear the bar by 8px instead of overlapping its top.
+    const fromViewportBottom =
+      vh > 0 && rect.top > 0 && rect.bottom <= vh + 1
+        ? vh - rect.top
+        : rect.height
+    clearance = Math.max(
+      clearance,
+      Math.ceil(Math.max(rect.height, fromViewportBottom))
+    )
+  }
+  return { top: 8, right: 8, bottom: clearance + 8, left: 8 }
+}
+
+/**
+ * Keeps form popover/listbox `collisionPadding` in step with FormBar / BulkBar
+ * height changes (e.g. mobile wrap) and closes the popup cleanly when a resize
+ * or sidebar reflow pushes its trigger outside the visible scroll viewport
+ * instead of leaving an orphaned popup floating over unrelated content.
+ */
+export function useFormPopoverLayout({
+  open,
+  onAutoClose,
+  triggerRef,
+  anchorRef,
+}: {
+  open: boolean
+  onAutoClose: () => void
+  triggerRef: React.RefObject<HTMLElement | null>
+  anchorRef?: React.RefObject<HTMLElement | null>
+}) {
+  const [collisionPadding, setCollisionPadding] = useState<{
+    top: number
+    right: number
+    bottom: number
+    left: number
+  }>({ top: 8, right: 8, bottom: 8, left: 8 })
+  const [autoClosed, setAutoClosed] = useState(false)
+  const [prevOpen, setPrevOpen] = useState(open)
+  if (open !== prevOpen) {
+    setPrevOpen(open)
+    if (open) setAutoClosed(false)
+  }
+  const onAutoCloseRef = useRef(onAutoClose)
+  useIsomorphicLayoutEffect(() => {
+    onAutoCloseRef.current = onAutoClose
+  })
+
+  const syncOnOpen = useCallback(() => {
+    setAutoClosed(false)
+    const pad = formBarPadding()
+    setCollisionPadding((prev) =>
+      prev.top === pad.top &&
+      prev.right === pad.right &&
+      prev.bottom === pad.bottom &&
+      prev.left === pad.left
+        ? prev
+        : pad
+    )
+  }, [])
+
+  useEffect(() => {
+    if (!open) return
+    const anchorCandidate = anchorRef?.current
+    const triggerCandidate = triggerRef.current
+    const anchorEl =
+      anchorCandidate && anchorCandidate.getBoundingClientRect().width > 0
+        ? anchorCandidate
+        : (triggerCandidate ?? anchorCandidate ?? null)
+    if (!anchorEl) return
+    const initialRect = anchorEl.getBoundingClientRect()
+    const hadVisibleBox = initialRect.width > 0 && initialRect.height > 0
+    const main = anchorEl.closest<HTMLElement>('[data-slot="main-scroll"]')
+    const bars = Array.from(
+      document.querySelectorAll<HTMLElement>(BOTTOM_BAR_SELECTOR)
+    ).filter((bar) => !bar.closest("[data-slot=example]"))
+    let raf = 0
+    const syncLayout = () => {
+      const pad = formBarPadding()
+      setCollisionPadding((prev) =>
+        prev.top === pad.top &&
+        prev.right === pad.right &&
+        prev.bottom === pad.bottom &&
+        prev.left === pad.left
+          ? prev
+          : pad
+      )
+      if (!hadVisibleBox) return
+      const rect = anchorEl.getBoundingClientRect()
+      if (rect.width === 0 && rect.height === 0) {
+        setAutoClosed(true)
+        onAutoCloseRef.current()
+        return
+      }
+      let clipTop = 0
+      let clipBottom = window.innerHeight
+      let clipLeft = 0
+      let clipRight = window.innerWidth
+      if (main) {
+        const mr = main.getBoundingClientRect()
+        clipTop = Math.max(clipTop, mr.top)
+        clipBottom = Math.min(clipBottom, mr.bottom)
+        clipLeft = Math.max(clipLeft, mr.left)
+        clipRight = Math.min(clipRight, mr.right)
+      }
+      for (const bar of document.querySelectorAll<HTMLElement>(
+        BOTTOM_BAR_SELECTOR
+      )) {
+        if (bar.closest("[data-slot=example]")) continue
+        const br = bar.getBoundingClientRect()
+        if (br.height > 0 && br.top > clipTop) {
+          clipBottom = Math.min(clipBottom, br.top)
+        }
+      }
+      if (
+        rect.bottom <= clipTop ||
+        rect.top >= clipBottom ||
+        rect.right <= clipLeft ||
+        rect.left >= clipRight
+      ) {
+        setAutoClosed(true)
+        onAutoCloseRef.current()
+      }
+    }
+    const schedule = () => {
+      window.cancelAnimationFrame(raf)
+      raf = window.requestAnimationFrame(syncLayout)
+    }
+    const ro =
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(schedule) : null
+    if (ro) {
+      if (main) ro.observe(main)
+      else ro.observe(document.documentElement)
+      for (const bar of bars) ro.observe(bar)
+    }
+    window.addEventListener("resize", schedule)
+    window.addEventListener("ashy:sidebar-settled", schedule)
+    return () => {
+      window.cancelAnimationFrame(raf)
+      ro?.disconnect()
+      window.removeEventListener("resize", schedule)
+      window.removeEventListener("ashy:sidebar-settled", schedule)
+    }
+  }, [open, triggerRef, anchorRef])
+
+  const autoCloseFinalFocus = useCallback(() => {
+    const trigger = triggerRef.current
+    if (
+      trigger &&
+      trigger.isConnected &&
+      trigger.getBoundingClientRect().width > 0
+    ) {
+      trigger.focus({ preventScroll: true })
+      return false
+    }
+    const main = trigger?.closest<HTMLElement>('[data-slot="main-scroll"]')
+    main?.focus({ preventScroll: true })
+    return false
+  }, [triggerRef])
+
+  // Only pass a custom `finalFocus` function when auto-closing on reflow so
+  // Base UI's FloatingFocusManager keeps `hasExplicitReturnFocus = false` for
+  // normal closes and does not steal focus from a newly clicked sibling popup.
+  return {
+    collisionPadding,
+    syncOnOpen,
+    finalFocus: autoClosed ? autoCloseFinalFocus : undefined,
+  }
 }
 
 /**
@@ -61,7 +237,7 @@ export function focusField(field: HTMLElement | null | undefined) {
       "[aria-invalid=true]:not(:disabled,[aria-hidden=true])"
     ) ??
     field.querySelector<HTMLElement>(
-      "input:not([aria-hidden=true]),textarea,[contenteditable=true],[role=switch],button:not([data-slot=field-undo])"
+      "input:not([type=hidden],[aria-hidden=true],:disabled),textarea:not(:disabled),[contenteditable=true],[role=switch]:not([aria-disabled=true]),[role=checkbox]:not([aria-disabled=true]),button:not(:disabled,[data-slot=field-undo],[data-slot=number-field-decrement],[data-slot=number-field-increment])"
     )
   field.scrollIntoView({ block: "center" })
   control?.focus({ preventScroll: true })
@@ -106,6 +282,7 @@ function targetBar(from: EventTarget | null): HTMLElement | null {
 export type FormBarState = {
   isNew: boolean
   changes: readonly unknown[]
+  dirtyCount?: number
   problems: readonly { name: string; label: string }[]
   otherErrors: readonly string[]
 }
@@ -127,7 +304,7 @@ function FormStatus({ form }: { form: FormBarState }) {
               <button
                 type="button"
                 data-form-jump={problem.name}
-                className="rounded-sm transition-[color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="touch-hit relative cursor-pointer rounded-sm transition-[color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
                 onClick={(event) => {
                   const bar = event.currentTarget.closest<HTMLElement>(
                     "[data-slot=form-bar]"
@@ -147,9 +324,10 @@ function FormStatus({ form }: { form: FormBarState }) {
         </span>
       </span>
     )
-  if (isNew) return changes.length > 0 ? "Not created yet" : "Nothing filled in yet"
-  if (changes.length === 0) return "No changes yet"
-  return changes.length === 1 ? "1 change" : `${changes.length} changes`
+  const changeCount = Math.max(changes.length, form.dirtyCount ?? 0)
+  if (isNew) return changeCount > 0 ? "Not created yet" : "Nothing filled in yet"
+  if (changeCount === 0) return "No changes yet"
+  return changeCount === 1 ? "1 change" : `${changeCount} changes`
 }
 
 /**
@@ -191,8 +369,9 @@ function formStatusKey(
     if (form.problems.length > 0) {
       return `problems:${form.problems.map((p) => p.name).join(",")}`
     }
-    if (form.isNew) return form.changes.length > 0 ? "new-dirty" : "new-clean"
-    return form.changes.length === 0 ? "clean" : `changes:${form.changes.length}`
+    const changeCount = Math.max(form.changes.length, form.dirtyCount ?? 0)
+    if (form.isNew) return changeCount > 0 ? "new-dirty" : "new-clean"
+    return changeCount === 0 ? "clean" : `changes:${changeCount}`
   }
   if (typeof status === "string" || typeof status === "number") {
     return `custom:${status}`
@@ -279,8 +458,12 @@ export function FormBar({
     const onKey = (event: KeyboardEvent) => {
       if (!isSaveChord(event) || event.defaultPrevented) return
       const target = event.target instanceof Element ? event.target : null
-      // The code editor keeps its own keys; a dialog is a different task.
-      if (target?.closest(".cm-editor,[role=dialog],[role=alertdialog]")) return
+      // A code editor with its own onSave keeps Cmd+S; a modal overlay is a different task.
+      if (
+        target?.closest("[data-code-editor-save]") ||
+        hasOpenModalOverlay()
+      )
+        return
       const bar = targetBar(target)
       // Several bars listen; only the target's own one acts.
       if (!bar || bar !== ref.current) return
@@ -288,6 +471,7 @@ export function FormBar({
       const submit = bar.querySelector<HTMLButtonElement>("button[type=submit]")
       const form = formOf(bar)
       if (form?.closest('[data-route-phase="holding"]')) return
+      dismissShellOverlays("save")
       if (
         !submit ||
         !form ||

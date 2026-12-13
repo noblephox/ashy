@@ -6,6 +6,7 @@ import { CheckCircle2Icon, CheckIcon, RotateCcwIcon } from "lucide-react"
 import { fleetApi } from "@/app/demo/_lib/fleet-api"
 
 import {
+  EXECUTION_SHARDS_TABLE_KEY,
   FLEET_LEVEL_STATUSES,
   fleetEntities,
 } from "@/app/demo/_lib/fleet-entities"
@@ -321,6 +322,7 @@ export function ExecutionDetailScreen({
           data={execution.shards}
           getRowId={shardRowId}
           urlState
+          columnsKey={EXECUTION_SHARDS_TABLE_KEY}
           pageSize={10}
           showPageSize={false}
           empty="No shard metrics recorded."

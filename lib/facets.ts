@@ -33,9 +33,9 @@ export type Facet<T> = {
   of: (row: T) => string | readonly string[]
 }
 
-/** A filter's picks as the URL keeps them: a comma list. */
+/** A filter's picks as the URL keeps them: a deduplicated comma list. */
 export function picksOf(param: string | null | undefined): string[] {
-  return param ? param.split(",").filter(Boolean) : []
+  return param ? [...new Set(param.split(",").filter(Boolean))] : []
 }
 
 export function facet<T, K extends string>(

@@ -90,6 +90,7 @@ export function FormGridExample() {
                     onValueChange={onChange}
                     min={1}
                     max={64}
+                    step={1}
                     invalid={invalid}
                   />
                 )}

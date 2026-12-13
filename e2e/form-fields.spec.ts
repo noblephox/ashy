@@ -190,3 +190,69 @@ test("new item: one press marks every wrong field, and a click in the bar goes t
     page.locator("[data-name=name] [data-slot=field-error]")
   ).toContainText("already exists")
 })
+
+test("clearable date and date-range fields keep their hovered background while hovering their × button", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "hover needs a pointer")
+  await page.setViewportSize({ width: 1280, height: 800 })
+  const checkHover = async (
+    wrapperSelector: string,
+    triggerSelector: string
+  ) => {
+    const wrapper = page.locator(wrapperSelector).first()
+    const trigger = page.locator(triggerSelector).first()
+    const clear = wrapper.locator('[data-slot="clear-button"]').first()
+    const settleBg = (locator: typeof trigger) =>
+      locator.evaluate(async (el) => {
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+        await Promise.all(el.getAnimations().map((a) => a.finished.catch(() => {})))
+        return getComputedStyle(el).backgroundColor
+      })
+
+    await wrapper.scrollIntoViewIfNeeded()
+    await page.mouse.move(10, 10)
+    const restBg = await settleBg(trigger)
+
+    const triggerBox = (await trigger.boundingBox())!
+    await page.mouse.move(
+      triggerBox.x + 24,
+      triggerBox.y + triggerBox.height / 2
+    )
+    const hoveredBg = await settleBg(trigger)
+    expect(hoveredBg).not.toBe(restBg)
+
+    const clearBox = (await clear.boundingBox())!
+    await page.mouse.move(
+      clearBox.x + clearBox.width / 2,
+      clearBox.y + clearBox.height / 2
+    )
+    const triggerBgOverClear = await settleBg(trigger)
+    const clearBgOverClear = await settleBg(clear)
+    expect(triggerBgOverClear).toBe(hoveredBg)
+    expect(clearBgOverClear).not.toBe("rgba(0, 0, 0, 0)")
+  }
+
+  for (const mode of ["dark", "light"] as const) {
+    await page.goto("/demo/settings", { waitUntil: "networkidle" })
+    await page.evaluate((m) => {
+      document.documentElement.classList.remove("light", "dark")
+      document.documentElement.classList.add(m)
+    }, mode)
+    await checkHover(
+      '[data-slot="date-field"]:has(#settings-maint-date)',
+      "#settings-maint-date"
+    )
+
+    await page.goto("/components/selects", { waitUntil: "networkidle" })
+    await page.evaluate((m) => {
+      document.documentElement.classList.remove("light", "dark")
+      document.documentElement.classList.add(m)
+    }, mode)
+    await checkHover(
+      '[data-slot="date-range-field"]',
+      '[data-slot="date-range-field"] > button:first-child'
+    )
+  }
+})

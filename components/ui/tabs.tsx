@@ -9,20 +9,19 @@ import { cn } from "cn"
 // Where the track scrolls, the edge with more behind it fades (from the first
 // paint, and only in browsers that can tell there is more).
 export const SEGMENTED_TRACK =
-  "isolate supports-[animation-timeline:scroll()]:scroll-fade-x [--scroll-fade-reveal:--spacing(6)] inline-flex h-8 w-fit max-w-full shrink-0 items-center gap-0.5 overflow-x-auto rounded-lg bg-segment-track p-[3px] text-muted-foreground no-scrollbar pointer-coarse:h-10 in-data-[slot=field]:max-sm:h-10 in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base"
+  "isolate supports-[animation-timeline:scroll()]:scroll-fade-x [--scroll-fade-reveal:--spacing(6)] inline-flex h-8 w-fit max-w-full shrink-0 scroll-px-[3px] items-center gap-0.5 overflow-x-auto rounded-lg bg-segment-track p-[3px] text-muted-foreground no-scrollbar pointer-coarse:h-10 in-data-[slot=field]:max-sm:h-10 in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base"
 
 // Touch: a 36px item gets a 40px hit area (`touch-hit`), as tall as the track.
 export const SEGMENTED_ITEM =
-  "touch-hit relative inline-flex h-6.5 shrink-0 items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium whitespace-nowrap transition-colors duration-100 outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50 pointer-coarse:h-9 in-data-[slot=field]:max-sm:h-9 in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base [&_svg]:size-4 [&_svg]:shrink-0"
+  "touch-hit relative inline-flex h-6.5 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium whitespace-nowrap transition-colors duration-100 outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 pointer-coarse:h-9 in-data-[slot=field]:max-sm:h-9 in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base [&_svg]:size-4 [&_svg]:shrink-0"
 
-/** The raised pill of the selected item: a plain fill, one step brighter than
- *  a hovered item's, no edge. */
+/** The raised pill of the selected item: matches stock shadcn TabsTrigger active state. */
 export const SEGMENTED_PILL =
-  "rounded-md bg-segment-pill shadow-control"
+  "rounded-md border border-transparent bg-segment-pill shadow-sm dark:border-input"
 export const SEGMENTED_SELECTED = `${SEGMENTED_PILL} text-foreground`
 /** Not selected: hover is a hint, never as bright as the selected item. */
 export const SEGMENTED_IDLE =
-  "hover:bg-foreground/4 hover:text-foreground/70 dark:hover:bg-foreground/4 dark:hover:text-foreground/80"
+  "not-disabled:not-aria-disabled:hover:bg-foreground/4 not-disabled:not-aria-disabled:hover:text-foreground/70 dark:not-disabled:not-aria-disabled:hover:bg-foreground/4 dark:not-disabled:not-aria-disabled:hover:text-foreground/80"
 
 /*
  * The strip belongs to what it switches: it stands 8px above it, the gap a
@@ -40,6 +39,7 @@ function Tabs({
     <TabsPrimitive.Root
       data-slot="tabs"
       data-orientation={orientation}
+      orientation={orientation}
       className={cn(
         "group/tabs flex min-w-0 gap-2 data-horizontal:flex-col",
         className
@@ -164,17 +164,37 @@ function TabsList({
   )
 }
 
-function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
+function TabsTrigger({
+  className,
+  onFocus,
+  onClick,
+  ...props
+}: TabsPrimitive.Tab.Props) {
   return (
     <TabsPrimitive.Tab
       data-slot="tabs-trigger"
+      onFocus={(event) => {
+        onFocus?.(event)
+        event.currentTarget.scrollIntoView?.({
+          inline: "nearest",
+          block: "nearest",
+        })
+      }}
+      onClick={(event) => {
+        onClick?.(event)
+        event.currentTarget.scrollIntoView?.({
+          inline: "nearest",
+          block: "nearest",
+        })
+      }}
       className={cn(
         SEGMENTED_ITEM,
-        "not-data-active:hover:bg-foreground/4 not-data-active:hover:text-foreground/70 dark:not-data-active:hover:bg-foreground/4 dark:not-data-active:hover:text-foreground/80",
-        "z-10 group-data-vertical/tabs:w-full group-data-vertical/tabs:justify-start has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-disabled:pointer-events-none aria-disabled:opacity-50",
+        "not-data-active:not-disabled:not-aria-disabled:hover:bg-foreground/4 not-data-active:not-disabled:not-aria-disabled:hover:text-foreground/70 dark:not-data-active:not-disabled:not-aria-disabled:hover:bg-foreground/4 dark:not-data-active:not-disabled:not-aria-disabled:hover:text-foreground/80",
+        "z-10 group-data-vertical/tabs:w-full group-data-vertical/tabs:justify-start has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5",
         // Fallback pill on SSR / pre-hydration while Base UI Indicator is [hidden],
         // seamlessly handed off to the gliding indicator once hydrated.
-        "data-active:text-foreground group-has-[[data-slot=tabs-indicator][hidden]]/tabs-list:data-active:bg-segment-pill group-has-[[data-slot=tabs-indicator][hidden]]/tabs-list:data-active:shadow-control",
+        // Matches SEGMENTED_PILL (rounded-md border border-transparent bg-segment-pill shadow-sm dark:border-input).
+        "data-active:text-foreground group-has-[[data-slot=tabs-indicator][hidden]]/tabs-list:data-active:border group-has-[[data-slot=tabs-indicator][hidden]]/tabs-list:data-active:border-transparent group-has-[[data-slot=tabs-indicator][hidden]]/tabs-list:data-active:bg-segment-pill group-has-[[data-slot=tabs-indicator][hidden]]/tabs-list:data-active:shadow-sm dark:group-has-[[data-slot=tabs-indicator][hidden]]/tabs-list:data-active:border-input",
         className
       )}
       {...props}

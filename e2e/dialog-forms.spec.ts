@@ -55,7 +55,7 @@ test("a half-filled dialog asks before it closes, whichever way it is closed", a
   await expect(ask).toHaveCount(0)
 })
 
-test("a dirty dialog asks before ⌘K navigates to another route", async ({
+test("⌘K does not stack a second modal over an open dirty dialog", async ({
   page,
 }) => {
   await page.goto("/demo/rules")
@@ -64,30 +64,24 @@ test("a dirty dialog asks before ⌘K navigates to another route", async ({
   const name = page.locator("#rule-name")
   await name.fill("my-half-typed-rule")
 
+  // Global ⌘K is suppressed while a modal dialog is open (M2-6).
   await page.keyboard.press("ControlOrMeta+k")
   const search = page.getByRole("combobox", {
     name: "Search pages and actions",
   })
-  await expect(search).toBeVisible()
-  await search.fill("Activity")
-  await page.getByRole("option", { name: /^Activity$/ }).first().click()
+  await expect(search).toHaveCount(0)
+  await expect(page.locator("[data-slot=dialog-content]")).toHaveCount(1)
+  await expect(name).toHaveValue("my-half-typed-rule")
+  await expect(page).toHaveURL(/\/demo\/rules/)
 
+  // Closing the dirty dialog still asks before discarding edits.
+  await page.keyboard.press("Escape")
   const ask = page.getByRole("alertdialog")
   await expect(ask).toContainText("Leave without saving?")
   await expect(ask).toContainText("1 change is lost: Rule name.")
-  await expect(page).toHaveURL(/\/demo\/rules/)
-
   await ask.getByRole("button", { name: "Keep editing" }).click()
   await expect(ask).toHaveCount(0)
   await expect(name).toHaveValue("my-half-typed-rule")
-
-  await page.keyboard.press("ControlOrMeta+k")
-  await expect(search).toBeVisible()
-  await search.fill("Activity")
-  await page.getByRole("option", { name: /^Activity$/ }).first().click()
-  await expect(ask).toBeVisible()
-  await ask.getByRole("button", { name: "Discard changes" }).click()
-  await expect(page).toHaveURL(/\/demo\/activity/)
 })
 
 test("a dirty dialog asks before Browser Back leaves", async ({

@@ -116,6 +116,7 @@ export const demoApi = {
         from: params.from || undefined,
         to: params.to || undefined,
         highImpact: params.highImpact ? "1" : undefined,
+        sort: params.sort || undefined,
         page: params.page,
         pageSize: params.pageSize,
       })}`,

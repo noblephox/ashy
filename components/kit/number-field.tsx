@@ -52,7 +52,7 @@ export function NumberField({
   onValueChange,
   min,
   max,
-  step = 1,
+  step,
   smallStep,
   largeStep,
   unit,
@@ -69,6 +69,8 @@ export function NumberField({
 }: NumberFieldProps) {
   const rootRef = useRef<HTMLDivElement>(null)
 
+  const effectiveStep = step ?? 1
+
   // Base UI mirrors `min`, `max`, and `step` onto a hidden `<input type="number">`
   // for form submission. When `min` and `step` are not aligned (e.g. min=10,
   // step=50, value=500), native HTML5 `stepMismatch` blocks form submit. Keep
@@ -83,7 +85,33 @@ export function NumberField({
             'input[type="number"]'
           )
     if (hidden) hidden.step = "any"
-  }, [step, min, max])
+  }, [effectiveStep, min, max])
+
+  const hasExplicitPrecision =
+    format?.maximumFractionDigits !== undefined ||
+    format?.minimumFractionDigits !== undefined ||
+    format?.maximumSignificantDigits !== undefined ||
+    format?.minimumSignificantDigits !== undefined ||
+    format?.style === "percent" ||
+    format?.style === "currency"
+
+  // Apply integer-only rounding only when the caller explicitly declares an
+  // integer `step` (without fractional bounds/smallStep or explicit precision
+  // format). Generic fields that omit `step` (such as QueryFilters numeric
+  // inputs) keep decimals intact while still stepping by 1 on +/- clicks.
+  const integerOnly =
+    step !== undefined &&
+    step > 0 &&
+    Number.isInteger(step) &&
+    (smallStep === undefined || Number.isInteger(smallStep)) &&
+    (min === undefined || Number.isInteger(min)) &&
+    (max === undefined || Number.isInteger(max)) &&
+    !hasExplicitPrecision
+
+  const resolvedFormat = useMemo<Intl.NumberFormatOptions | undefined>(
+    () => (integerOnly ? { ...format, maximumFractionDigits: 0 } : format),
+    [integerOnly, format]
+  )
 
   const autoMinWidth = useMemo(() => {
     const candidates = [min, max, value, defaultValue].filter(
@@ -92,7 +120,7 @@ export function NumberField({
     if (candidates.length === 0 && !unit) return undefined
     let formatter: Intl.NumberFormat | null = null
     try {
-      formatter = new Intl.NumberFormat(ashyMeta.numbers.locale, format)
+      formatter = new Intl.NumberFormat(ashyMeta.numbers.locale, resolvedFormat)
     } catch {
       formatter = null
     }
@@ -103,7 +131,17 @@ export function NumberField({
     const unitCh = unit ? unit.length + 1 : 0
     // 2 x 2rem steppers (4rem) + input horizontal padding (1.25rem) + unit spacing/buffer (1.75rem).
     return `calc(${maxDigitsCh + unitCh}ch + 7rem)`
-  }, [min, max, value, defaultValue, format, unit])
+  }, [min, max, value, defaultValue, resolvedFormat, unit])
+
+  // Base UI defaults smallStep to 0.1; keep Alt+Arrow stepping integral when
+  // the field explicitly declares integer stepping or zero fraction digits.
+  const resolvedSmallStep =
+    smallStep ??
+    (integerOnly || format?.maximumFractionDigits === 0
+      ? effectiveStep % 10 === 0
+        ? Math.max(1, effectiveStep / 10)
+        : 1
+      : undefined)
 
   return (
     <NumberFieldPrimitive.Root
@@ -115,14 +153,14 @@ export function NumberField({
       onValueChange={(next) => onValueChange?.(next)}
       min={min}
       max={max}
-      step={step}
-      smallStep={smallStep}
+      step={effectiveStep}
+      smallStep={resolvedSmallStep}
       largeStep={largeStep}
       disabled={disabled}
       readOnly={readOnly}
       required={required}
       locale={ashyMeta.numbers.locale}
-      format={format}
+      format={resolvedFormat}
       data-slot="number-field"
       style={
         {
@@ -139,7 +177,7 @@ export function NumberField({
         data-slot="number-field-group"
         data-invalid={invalid || undefined}
         className={cn(
-          "flex h-8 w-full min-w-0 items-center overflow-clip rounded-lg border border-input bg-card transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 data-disabled:cursor-not-allowed data-disabled:bg-muted data-disabled:opacity-60 data-readonly:bg-muted/65 dark:bg-input/30 dark:data-disabled:bg-muted/40 dark:data-readonly:bg-muted/35",
+          "flex h-8 w-full min-w-0 items-center rounded-lg border border-input bg-card transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 data-disabled:cursor-not-allowed data-disabled:bg-muted data-disabled:opacity-60 data-readonly:bg-muted/65 dark:bg-input/30 dark:data-disabled:bg-muted/40 dark:data-readonly:bg-muted/35",
           TOUCH_FIELD,
           invalid &&
             "border-destructive ring-3 ring-destructive/20 focus-within:border-destructive focus-within:ring-destructive/20 dark:border-destructive/50 dark:ring-destructive/40 dark:focus-within:border-destructive/50 dark:focus-within:ring-destructive/40"
@@ -148,7 +186,7 @@ export function NumberField({
         <NumberFieldPrimitive.Decrement
           data-slot="number-field-decrement"
           aria-label="Decrease"
-          className="inline-flex h-full w-8 shrink-0 items-center justify-center border-r border-input text-muted-foreground transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground disabled:pointer-events-none disabled:opacity-40 data-readonly:pointer-events-none data-readonly:opacity-40 data-readonly:hover:bg-transparent data-readonly:hover:text-muted-foreground in-data-[slot=field]:max-sm:w-10 in-data-[slot=field]:pointer-coarse:w-10"
+          className="touch-hit relative inline-flex h-full w-8 shrink-0 cursor-pointer items-center justify-center rounded-l-[calc(var(--radius-lg)-1px)] border-r border-input text-muted-foreground transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none not-disabled:not-aria-disabled:not-data-readonly:hover:bg-muted not-disabled:not-aria-disabled:not-data-readonly:hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:cursor-not-allowed data-readonly:pointer-events-none data-readonly:opacity-40 in-data-[slot=field]:max-sm:w-10 in-data-[slot=field]:pointer-coarse:w-10"
         >
           <MinusIcon className="size-3.5" aria-hidden />
         </NumberFieldPrimitive.Decrement>
@@ -160,6 +198,12 @@ export function NumberField({
           aria-label={ariaLabel}
           aria-labelledby={ariaLabelledBy}
           aria-describedby={ariaDescribedBy}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.currentTarget.form) {
+              e.currentTarget.blur()
+              e.currentTarget.focus()
+            }
+          }}
           className="h-full w-0 min-w-0 flex-1 bg-transparent px-2.5 text-sm text-foreground tabular-nums outline-none placeholder:text-placeholder in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base"
         />
 
@@ -175,7 +219,7 @@ export function NumberField({
         <NumberFieldPrimitive.Increment
           data-slot="number-field-increment"
           aria-label="Increase"
-          className="inline-flex h-full w-8 shrink-0 items-center justify-center border-l border-input text-muted-foreground transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground disabled:pointer-events-none disabled:opacity-40 data-readonly:pointer-events-none data-readonly:opacity-40 data-readonly:hover:bg-transparent data-readonly:hover:text-muted-foreground in-data-[slot=field]:max-sm:w-10 in-data-[slot=field]:pointer-coarse:w-10"
+          className="touch-hit relative inline-flex h-full w-8 shrink-0 cursor-pointer items-center justify-center rounded-r-[calc(var(--radius-lg)-1px)] border-l border-input text-muted-foreground transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none not-disabled:not-aria-disabled:not-data-readonly:hover:bg-muted not-disabled:not-aria-disabled:not-data-readonly:hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:cursor-not-allowed data-readonly:pointer-events-none data-readonly:opacity-40 in-data-[slot=field]:max-sm:w-10 in-data-[slot=field]:pointer-coarse:w-10"
         >
           <PlusIcon className="size-3.5" aria-hidden />
         </NumberFieldPrimitive.Increment>

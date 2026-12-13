@@ -89,9 +89,9 @@ describe("widgets", () => {
     expect(chartColor(5)).toBe("var(--chart-value)")
   })
 
-  it("a chart colours only what is wrong: normal is grey, info is the ink", () => {
-    expect(CHART_TONE.ok).toBe("var(--chart-grey)")
-    expect(CHART_TONE.info).toBe(chartColor(0))
+  it("a chart uses one semantic status palette matching StatusBadge", () => {
+    expect(CHART_TONE.ok).toBe("var(--ok)")
+    expect(CHART_TONE.info).toBe("var(--info)")
     expect(CHART_TONE.warn).toBe("var(--warn)")
     expect(CHART_TONE.danger).toBe("var(--destructive)")
   })
@@ -127,7 +127,12 @@ describe("widgets", () => {
         ]}
       />
     )
-    expect(screen.getByRole("table", { name: "Products" })).toBeInTheDocument()
+    const table = screen.getByRole("table", { name: "Products" })
+    expect(table).toBeInTheDocument()
+    const headerRow = table.querySelector<HTMLElement>('[role="row"]')!
+    expect(headerRow.className).toContain("border-b")
+    expect(headerRow.className).not.toContain("bg-table-tint")
+    expect(headerRow.className).not.toContain("border-y")
     expect(
       screen.getAllByRole("columnheader").map((h) => h.textContent)
     ).toEqual(["Products", "Share", "Sales"])

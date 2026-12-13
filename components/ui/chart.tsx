@@ -167,7 +167,7 @@ function ChartContainer({
         data-slot="chart"
         data-chart={chartId}
         className={cn(
-          "flex aspect-video min-w-0 justify-center overflow-visible text-xs [&_.recharts-cartesian-axis-tick-value]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-surface-line [&_.recharts-curve.recharts-tooltip-cursor]:stroke-(--chart-cursor) [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-layer]:outline-hidden [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-border [&_.recharts-radial-bar-background-sector]:fill-muted [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted [&_.recharts-reference-line_[stroke='#ccc']]:stroke-border [&_.recharts-sector]:outline-hidden [&_.recharts-sector[stroke='#fff']]:stroke-transparent [&_.recharts-surface]:outline-hidden",
+          "flex aspect-video min-w-0 justify-center overflow-visible text-xs [&_.recharts-cartesian-axis-tick-value]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-surface-line [&_.recharts-curve.recharts-tooltip-cursor]:stroke-(--chart-cursor) [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-layer]:outline-hidden [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-border [&_.recharts-radial-bar-background-sector]:fill-muted [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted [&_.recharts-reference-line_[stroke='#ccc']]:stroke-border [&_.recharts-sector]:outline-hidden [&_.recharts-sector[stroke='#fff']]:stroke-transparent [&_.recharts-surface]:outline-hidden [&_.recharts-tooltip-wrapper:has([data-slot=chart-tooltip][data-state=pending])]:invisible! [&_.recharts-tooltip-wrapper:has([data-slot=chart-tooltip][data-state=pending])]:transition-none! [&_.recharts-tooltip-wrapper:not(.recharts-tooltip-wrapper-left):not(.recharts-tooltip-wrapper-right)]:invisible! [&_.recharts-tooltip-wrapper:not(.recharts-tooltip-wrapper-left):not(.recharts-tooltip-wrapper-right)]:transition-none!",
           className
         )}
         {...props}
@@ -255,6 +255,7 @@ function ChartTooltipContent({
   labelFormatter,
   labelClassName,
   formatter,
+  valueFormatter,
   color,
   nameKey,
   labelKey,
@@ -265,6 +266,10 @@ function ChartTooltipContent({
     indicator?: "line" | "dot" | "dashed"
     nameKey?: string
     labelKey?: string
+    valueFormatter?: (
+      value: TooltipValueType,
+      dataKey: string
+    ) => React.ReactNode
   } & Omit<
     DefaultTooltipContentProps<TooltipValueType, TooltipNameType>,
     "accessibilityLayer"
@@ -309,32 +314,48 @@ function ChartTooltipContent({
 
   const isActive = Boolean(active && payload?.length)
   const [shown, setShown] = React.useState(false)
-  const shownRef = React.useRef(false)
+  const [prevActive, setPrevActive] = React.useState(false)
+  const wasShownRef = React.useRef(false)
   const warmUntilRef = React.useRef(0)
+
+  if (isActive !== prevActive) {
+    setPrevActive(isActive)
+    if (!isActive && shown) {
+      setShown(false)
+    }
+  }
 
   React.useEffect(() => {
     if (isActive) {
-      if (shownRef.current) return
+      if (shown) return
       if (Date.now() < warmUntilRef.current) {
-        shownRef.current = true
-        const frame = window.requestAnimationFrame(() => setShown(true))
-        return () => window.cancelAnimationFrame(frame)
+        let frame2 = 0
+        const frame1 = window.requestAnimationFrame(() => {
+          // Wait one painted frame so Recharts' measured translate(...) commits
+          // under transition-none before sliding transitions re-enable.
+          frame2 = window.requestAnimationFrame(() => {
+            wasShownRef.current = true
+            setShown(true)
+          })
+        })
+        return () => {
+          window.cancelAnimationFrame(frame1)
+          window.cancelAnimationFrame(frame2)
+        }
       }
       const timer = window.setTimeout(() => {
-        shownRef.current = true
+        wasShownRef.current = true
         setShown(true)
       }, CHART_TOOLTIP_OPEN_DELAY)
       return () => window.clearTimeout(timer)
     }
-    if (shownRef.current) {
-      shownRef.current = false
+    if (wasShownRef.current) {
+      wasShownRef.current = false
       warmUntilRef.current = Date.now() + CHART_TOOLTIP_WARM_WINDOW
-      const frame = window.requestAnimationFrame(() => setShown(false))
-      return () => window.cancelAnimationFrame(frame)
     }
-  }, [isActive])
+  }, [isActive, shown])
 
-  if (!isActive || !shown || !payload?.length) {
+  if (!isActive || !payload?.length) {
     return null
   }
 
@@ -342,8 +363,13 @@ function ChartTooltipContent({
 
   return (
     <div
+      data-slot="chart-tooltip"
+      data-state={shown ? "open" : "pending"}
       className={cn(
-        "animate-in fade-in-0 zoom-in-95 grid min-w-32 items-start gap-1.5 rounded-lg border bg-popover px-2.5 py-1.5 text-xs text-popover-foreground shadow-toast duration-120 motion-reduce:animate-none",
+        "grid min-w-32 items-start gap-1.5 rounded-lg border bg-popover px-2.5 py-1.5 text-xs text-popover-foreground shadow-toast",
+        shown
+          ? "animate-in fade-in-0 zoom-in-95 duration-120 motion-reduce:animate-none"
+          : "invisible opacity-0",
         className
       )}
     >
@@ -355,6 +381,10 @@ function ChartTooltipContent({
             const key = `${nameKey ?? item.name ?? item.dataKey ?? "value"}`
             const itemConfig = getPayloadConfigFromPayload(config, item, key)
             const indicatorColor = color ?? item.payload?.fill ?? item.color
+            const customRow =
+              formatter && item?.value !== undefined && item.name
+                ? formatter(item.value, item.name, item, index, item.payload)
+                : undefined
 
             return (
               <div
@@ -364,8 +394,8 @@ function ChartTooltipContent({
                   indicator === "dot" && "items-center"
                 )}
               >
-                {formatter && item?.value !== undefined && item.name ? (
-                  formatter(item.value, item.name, item, index, item.payload)
+                {customRow !== undefined ? (
+                  customRow
                 ) : (
                   <>
                     {itemConfig?.icon ? (
@@ -412,9 +442,14 @@ function ChartTooltipContent({
                           data-slot="chart-tooltip-value"
                           className="font-medium text-foreground tabular-nums"
                         >
-                          {typeof item.value === "number"
-                            ? formatNumber(item.value)
-                            : String(item.value)}
+                          {valueFormatter
+                            ? valueFormatter(
+                                item.value,
+                                String(item.dataKey ?? item.name ?? "")
+                              )
+                            : typeof item.value === "number"
+                              ? formatNumber(item.value)
+                              : String(item.value)}
                         </span>
                       )}
                     </div>

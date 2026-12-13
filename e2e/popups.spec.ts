@@ -167,7 +167,7 @@ test("the columns menu opens on its first box and is walked by keyboard", async 
   const opener = page.locator('[data-slot="table-foot-columns"]')
   await opener.focus()
   await page.keyboard.press("Enter")
-  const menu = page.locator('[data-slot="columns-context-menu"]')
+  const menu = page.locator('[data-slot="dropdown-menu-content"][data-columns-menu]')
   const box = (name: string) => menu.getByRole("checkbox", { name })
   await expect(box("Status")).toBeFocused()
   await page.keyboard.press("ArrowDown")

@@ -11,6 +11,8 @@
  * - URI-safe compact URL codec immune to commas/delimiters in option values
  */
 
+import { parseDay } from "@/components/kit/date-field-days"
+
 export type FilterFieldKind =
   | "text"
   | "select"
@@ -217,7 +219,7 @@ export function coerceValues(
   if (nextArity === "range") {
     return prevValues.slice(0, 2)
   }
-  return prevValues.filter((v) => v !== "")
+  return [...new Set(prevValues.filter((v) => v !== ""))]
 }
 
 /** Flips a rule's operator to its semantic inverse while keeping all values intact.
@@ -296,14 +298,16 @@ export function matchesFilterRule(
   if (kind === "date") {
     if (isEmptyValue(rawValue)) return false
     const day = String(rawValue).slice(0, 10)
-    const a = (rule.values[0] ?? "").slice(0, 10)
+    const rawA = rule.values[0]
+    const a = rawA && parseDay(rawA) ? rawA.slice(0, 10) : ""
     if (!a) return true
     if (op === "is") return day === a
     if (op === "is_not") return day !== a
     if (op === "before") return day < a
     if (op === "after") return day > a
     if (op === "between" || op === "not_between") {
-      const b = (rule.values[1] ?? "").slice(0, 10)
+      const rawB = rule.values[1]
+      const b = rawB && parseDay(rawB) ? rawB.slice(0, 10) : ""
       if (!b) return true
       const [lo, hi] = a <= b ? [a, b] : [b, a]
       const inside = day >= lo && day <= hi
@@ -360,10 +364,15 @@ const COUNTED_KINDS: ReadonlySet<FilterFieldKind> = new Set([
  * `facet` in lib/facets.ts). Rules on different fields narrow together (AND);
  * an `any_of` rule's picks widen (OR).
  *
- * `counts[field][value]`: how many rows would be left with that value, under
- * every active rule on the OTHER fields (a field never counts against its own
- * rules, so picking one option never zeroes the others). Counted fields
- * default to the option kinds (`select`, `multiselect`, `boolean`).
+ * `ruleCounts[ruleId][value]`: how many rows would be left with that value,
+ * under every OTHER active rule (including sibling rules on the same field),
+ * so editing a chip never zeroes its own options while still reflecting
+ * sibling rules on the same field.
+ * `matchedCounts[field][value]`: counts over rows matching ALL active rules
+ * (used for new/incomplete chips).
+ * `counts[field][value]`: `ruleCounts` when a field has a single active rule,
+ * otherwise `matchedCounts`. Counted fields default to option kinds
+ * (`select`, `multiselect`, `boolean`).
  */
 export function filterRows<Row>(
   rows: readonly Row[],
@@ -372,40 +381,89 @@ export function filterRows<Row>(
   counted: readonly FilterFieldSchema<Row>[] = fields.filter((f) =>
     COUNTED_KINDS.has(f.kind)
   )
-): { rows: Row[]; counts: Record<string, Record<string, number>> } {
+): {
+  rows: Row[]
+  counts: Record<string, Record<string, number>>
+  ruleCounts: Record<string, Record<string, number>>
+  matchedCounts: Record<string, Record<string, number>>
+} {
   const fieldMap = new Map(fields.map((f) => [f.id, f]))
+  const countedSet = new Set(counted.map((f) => f.id))
   const active = rules.flatMap((rule) => {
     const field = fieldMap.get(rule.field)
     return field && isRuleActive(rule) ? [{ rule, field }] : []
   })
-  const counts: Record<string, Record<string, number>> = Object.fromEntries(
-    counted.map((f) => [f.id, {}])
+  const matchedCounts: Record<string, Record<string, number>> =
+    Object.fromEntries(counted.map((f) => [f.id, {}]))
+  const ruleCounts: Record<string, Record<string, number>> = Object.fromEntries(
+    active
+      .filter(({ field }) => countedSet.has(field.id))
+      .map(({ rule }) => [rule.id, {}])
   )
   const left: Row[] = []
   for (const row of rows) {
-    // The one field whose rules turn the row away, or "*" for several.
-    let failed: string | null = null
-    for (const { rule, field } of active) {
-      if (matchesFilterRule(rule, readFieldValue(row, field), field.kind)) {
+    // The single active rule that turns the row away, or "*" for two or more.
+    let failed:
+      | { rule: FilterRule; field: FilterFieldSchema<Row> }
+      | "*"
+      | null = null
+    for (const entry of active) {
+      if (
+        matchesFilterRule(
+          entry.rule,
+          readFieldValue(row, entry.field),
+          entry.field.kind
+        )
+      ) {
         continue
       }
-      if (failed !== null && failed !== field.id) {
+      if (failed !== null) {
         failed = "*"
         break
       }
-      failed = field.id
+      failed = entry
     }
     if (failed === "*") continue
-    if (failed === null) left.push(row)
-    for (const field of counted) {
-      if (failed !== null && failed !== field.id) continue
-      const count = counts[field.id]
-      for (const v of new Set(toStringList(readFieldValue(row, field)))) {
-        count[v] = (count[v] ?? 0) + 1
+    if (failed === null) {
+      left.push(row)
+      for (const field of counted) {
+        const count = matchedCounts[field.id]
+        for (const v of new Set(toStringList(readFieldValue(row, field)))) {
+          count[v] = (count[v] ?? 0) + 1
+        }
+      }
+      for (const { rule, field } of active) {
+        const count = ruleCounts[rule.id]
+        if (!count) continue
+        for (const v of new Set(toStringList(readFieldValue(row, field)))) {
+          count[v] = (count[v] ?? 0) + 1
+        }
+      }
+    } else {
+      const count = ruleCounts[failed.rule.id]
+      if (count) {
+        for (const v of new Set(
+          toStringList(readFieldValue(row, failed.field))
+        )) {
+          count[v] = (count[v] ?? 0) + 1
+        }
       }
     }
   }
-  return { rows: left, counts }
+  const activeByField = new Map<string, string[]>()
+  for (const { rule, field } of active) {
+    if (!countedSet.has(field.id)) continue
+    const ids = activeByField.get(field.id)
+    if (ids) ids.push(rule.id)
+    else activeByField.set(field.id, [rule.id])
+  }
+  const counts: Record<string, Record<string, number>> = {}
+  for (const field of counted) {
+    const ids = activeByField.get(field.id)
+    counts[field.id] =
+      ids && ids.length === 1 ? ruleCounts[ids[0]] : matchedCounts[field.id]
+  }
+  return { rows: left, counts, ruleCounts, matchedCounts }
 }
 
 /** Compiles active rules into a reusable predicate for client-side tables. */
@@ -425,14 +483,19 @@ export function matchesFilterRules<Row>(
   return compileClientFilter(rules, fields)(row)
 }
 
-/** `filterRows`' counts for one field. */
+/** `filterRows`' counts for one field (or for one rule, excluding only that rule). */
 export function computeFieldFacetCounts<Row>(
   rows: readonly Row[],
   rules: readonly FilterRule[],
   targetField: FilterFieldSchema<Row>,
-  fields: readonly FilterFieldSchema<Row>[]
+  fields: readonly FilterFieldSchema<Row>[],
+  excludeRuleId?: string
 ): Record<string, number> {
-  return filterRows(rows, rules, fields, [targetField]).counts[targetField.id]
+  const res = filterRows(rows, rules, fields, [targetField])
+  if (excludeRuleId) {
+    return res.ruleCounts[excludeRuleId] ?? res.matchedCounts[targetField.id]
+  }
+  return res.counts[targetField.id]
 }
 
 /**
@@ -496,6 +559,13 @@ export function parseFilterRules<Row = Record<string, unknown>>(
       }
     }
     const coerced = coerceValues(values, op.arity)
+    if (schema?.kind === "date" && op.arity !== "none") {
+      if (op.arity === "range") {
+        if (!parseDay(coerced[0]) || !parseDay(coerced[1])) continue
+      } else if (!parseDay(coerced[0])) {
+        continue
+      }
+    }
     const rule: FilterRule = {
       id: `rule-${++seq}`,
       field,

@@ -34,10 +34,11 @@ test.describe("desktop", () => {
     await expect(page).toHaveURL(/filter=records%3Agt%3A20000/)
     await expect.poll(() => total(page)).toBeLessThan(all)
 
-    // A field with a default operator opens straight on its values, with
-    // the backend's counts; several picks are OR.
+    // Even a field with a defaultOperator opens the operator picker first,
+    // then opens values with the backend's counts; several picks are OR.
     await page.locator('[data-slot="filters-add"]').click()
     await page.getByRole("option", { name: "Level" }).click()
+    await page.getByRole("option", { name: "is any of" }).click()
     const popup = page.locator('[data-slot="select-content"][data-open]')
     await expect(
       popup.getByRole("option", { name: /^Critical, \d+$/ })

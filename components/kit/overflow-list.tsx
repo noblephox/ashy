@@ -282,7 +282,7 @@ function MoreControl({
         suppressHydrationWarning
         className={cn(
           TAG_CLASS,
-          "cursor-default bg-label text-label-fg tabular-nums transition-colors outline-none hover:bg-foreground/14 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 aria-expanded:bg-foreground/14 aria-expanded:text-foreground",
+          "touch-hit relative cursor-default bg-label text-label-fg tabular-nums transition-colors outline-none hover:bg-foreground/14 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 aria-expanded:bg-foreground/14 aria-expanded:text-foreground",
           className
         )}
         {...props}

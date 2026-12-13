@@ -160,7 +160,7 @@ for (const mode of ["light", "dark"] as const) {
   }
 }
 
-for (const theme of ["ash", "saffron", "garnet"] as const) {
+for (const theme of ["ash", "gold", "blue"] as const) {
   for (const mode of ["light", "dark"] as const) {
     test(`${theme} ${mode}: axe-core contrast & a11y on key demo routes`, async ({
       page,
@@ -266,7 +266,7 @@ test("overlays reserve title clearance and transition real CSS translate/scale p
   // The one Sheet left is the phone sidebar: it slides (`translate`).
   await page.setViewportSize({ width: 390, height: 844 })
   await page.getByRole("button", { name: "Toggle Sidebar" }).first().click()
-  const sheet = page.locator('[data-slot="sidebar"][data-mobile="true"]')
+  const sheet = page.locator('[data-slot="sheet-content"][data-sidebar="sidebar"][data-mobile="true"]')
   await expect(sheet).toBeVisible()
   const sheetTransition = await sheet.evaluate((el) => ({
     prop: getComputedStyle(el).transitionProperty,
@@ -606,9 +606,9 @@ test("Calendar popover has content-sized trigger, double-arrow header, and left-
   expect(scaleWhilePressed).toBe("none")
   await page.mouse.up()
   await expect(calendar).toBeVisible()
-  const calBox = await calendar.boundingBox()
-  expect(calBox).not.toBeNull()
-  expect(Math.round(calBox!.width)).toBe(294)
+  await expect
+    .poll(async () => Math.round((await calendar.boundingBox())?.width ?? 0))
+    .toBe(294)
 
   // Double-arrow header (`« ‹  November 2026  › »`) with zero native <select>.
   await expect(calendar.locator("select")).toHaveCount(0)
@@ -974,7 +974,7 @@ test("Table chrome: filters-only top strip, tight bottom pager, header right-cli
     .locator('[data-slot="list-table"] thead th')
     .first()
     .click({ button: "right" })
-  const colsMenu = page.locator('[data-slot="columns-context-menu"]')
+  const colsMenu = page.locator('[data-slot="dropdown-menu-content"][data-columns-menu]')
   await expect(colsMenu).toBeVisible()
   await expect(colsMenu).toContainText("Show columns")
   const menuItemFont = await colsMenu

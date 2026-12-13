@@ -174,12 +174,19 @@ export function FieldNote({
         title={undoLabel ?? "Undo"}
         // Taller than its line, which it must not stretch.
         className="relative -my-1 shrink-0 after:absolute after:-inset-1.5"
+        onMouseDown={(event) => {
+          // Keep the edited control focused until click fires so blur-time
+          // validation cannot swap or shift the note row out from under the pointer.
+          event.preventDefault()
+        }}
         onClick={(event) => {
-          // The button goes away with the change: the cursor goes to the field.
-          focusField(
-            event.currentTarget.closest<HTMLElement>("[data-slot=field]")
+          // The button goes away with the change: revert first (clearing any
+          // unblurred local control draft), then move the cursor to the field.
+          const field = event.currentTarget.closest<HTMLElement>(
+            "[data-slot=field]"
           )
           onUndo()
+          focusField(field)
         }}
       >
         <Undo2Icon aria-hidden />
@@ -226,7 +233,7 @@ export function FieldNote({
 
 /** What a control under a FormField is: the element its id names, or the first focusable one inside it. */
 const CONTROL =
-  "input:not([type=hidden]):not([aria-hidden=true]),textarea,select,[contenteditable=true],[role=switch],[role=checkbox],[role=combobox],button:not([data-slot=field-undo])"
+  "input:not([type=hidden]):not([aria-hidden=true]),textarea,select,[contenteditable=true],[role=switch],[role=checkbox],[role=combobox],button:not([data-slot=field-undo],[data-slot=number-field-decrement],[data-slot=number-field-increment])"
 
 /**
  * Points the field's control at its note line (`aria-describedby`), so a
@@ -235,6 +242,7 @@ const CONTROL =
  */
 function describeControl(field: HTMLElement | null, id: string, noteId: string | null) {
   if (!field) return
+  const ownField = (el: Element) => el.closest("[data-slot=field]") === field
   const named = field.querySelector<HTMLElement>(`[id="${id.replace(/["\\]/g, "\\$&")}"]`)
   const control =
     (named &&
@@ -243,14 +251,20 @@ function describeControl(field: HTMLElement | null, id: string, noteId: string |
         : named.querySelector<HTMLElement>(CONTROL))) ??
     field.querySelector<HTMLElement>(CONTROL) ??
     (named?.getAttribute("aria-hidden") === "true" ? null : named)
-  if (!control) return
+  const extras = Array.from(
+    field.querySelectorAll<HTMLElement>("[data-field-control]")
+  ).filter(ownField)
+  const targets = [...new Set([control, ...extras].filter(Boolean) as HTMLElement[])]
+  if (!targets.length) return
   const own = `${id}-note`
-  const tokens = (control.getAttribute("aria-describedby") ?? "")
-    .split(/\s+/)
-    .filter((t) => t && t !== own)
-  if (noteId) tokens.push(noteId)
-  if (tokens.length) control.setAttribute("aria-describedby", tokens.join(" "))
-  else control.removeAttribute("aria-describedby")
+  for (const target of targets) {
+    const tokens = (target.getAttribute("aria-describedby") ?? "")
+      .split(/\s+/)
+      .filter((t) => t && t !== own)
+    if (noteId) tokens.push(noteId)
+    if (tokens.length) target.setAttribute("aria-describedby", tokens.join(" "))
+    else target.removeAttribute("aria-describedby")
+  }
 }
 
 /** What a FormField hands its control. */
@@ -334,6 +348,10 @@ export function FormField<T extends object, K extends keyof T & string>({
     <FormFieldCheckScope
       key={form.resetSeq}
       registerCheck={form.registerCheck}
+      registerReset={form.registerReset}
+      setControlError={form.setControlError}
+      setControlDirty={form.setControlDirty}
+      error={errorOverride}
       name={name}
     >
       {children({

@@ -17,16 +17,12 @@ import {
 } from "@/lib/page-size-prefs"
 import { ashyMeta } from "@/lib/ashy-meta"
 import {
-  BASE_COOKIE,
-  CONTRAST_COOKIE,
-  INTENSITY_COOKIE,
+  GRAY_COOKIE,
   THEME_COOKIE,
-  isIntensity,
-  readBase,
-  readContrast,
+  isGrayId,
   isThemeId,
-  resolveBaseForTheme,
-  resolveDefaults,
+  resolveDefaultGray,
+  resolveDefaultTheme,
 } from "@/lib/themes"
 import { cn } from "@/lib/utils"
 
@@ -51,8 +47,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#eeeeee" },
-    { media: "(prefers-color-scheme: dark)", color: "#121212" },
+    { media: "(prefers-color-scheme: light)", color: "#f9f9f9" },
+    { media: "(prefers-color-scheme: dark)", color: "#191919" },
   ],
 }
 
@@ -67,27 +63,14 @@ export default async function RootLayout({
   // Per-request CSP nonce for next-themes' no-flash script and Base UI styles.
   const nonce = (await headers()).get(NONCE_HEADER) ?? undefined
   const cookieStore = await cookies()
-  // No cookie: the shell defaults (ashyMeta.default*, else DEFAULT_*), which
-  // are also the first look in the switcher (lib/themes.ts LOOKS).
-  const defaults = resolveDefaults(ashyMeta)
   const cookieTheme = cookieStore.get(THEME_COOKIE)?.value
-  const initialTheme = isThemeId(cookieTheme) ? cookieTheme : defaults.theme
-  // readBase also accepts the legacy neutral ids (smoke, flint, carbon):
-  // Monochrome at low, standard or high contrast.
-  const cookieBase = readBase(cookieStore.get(BASE_COOKIE)?.value)
-  const initialBase = resolveBaseForTheme(
-    initialTheme,
-    cookieBase?.base ?? defaults.base
-  )
-  // readContrast also accepts the three-level names (low, standard, high).
-  const initialContrast =
-    readContrast(cookieStore.get(CONTRAST_COOKIE)?.value) ??
-    cookieBase?.contrast ??
-    defaults.contrast
-  const cookieIntensity = cookieStore.get(INTENSITY_COOKIE)?.value
-  const initialIntensity = isIntensity(cookieIntensity)
-    ? cookieIntensity
-    : defaults.intensity
+  const initialTheme = isThemeId(cookieTheme)
+    ? cookieTheme
+    : resolveDefaultTheme(ashyMeta)
+  const cookieGray = cookieStore.get(GRAY_COOKIE)?.value
+  const initialGray = isGrayId(cookieGray)
+    ? cookieGray
+    : resolveDefaultGray(ashyMeta)
   const initialColumns = parseColumnPrefsCookie(
     cookieStore.get(COLUMN_PREFS_COOKIE)?.value
   )
@@ -99,9 +82,7 @@ export default async function RootLayout({
     <html
       lang="en"
       data-theme={initialTheme}
-      data-base={initialBase}
-      data-intensity={initialIntensity}
-      data-contrast={initialContrast}
+      data-gray={initialGray}
       suppressHydrationWarning
       className={cn(
         "antialiased",
@@ -129,9 +110,7 @@ export default async function RootLayout({
           <ThemeProvider
             nonce={nonce}
             initialTheme={initialTheme}
-            initialBase={initialBase}
-            initialIntensity={initialIntensity}
-            initialContrast={initialContrast}
+            initialGray={initialGray}
           >
             <TablePrefsProvider
               initialColumns={initialColumns}

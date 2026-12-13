@@ -122,7 +122,7 @@ export default function OverviewPage() {
             },
             {
               rule: "Dynamic shadcn OKLCH themes with orthogonal dark mode.",
-              why: "Twelve built-in CSS-variable presets (app/themes.css, lib/themes.ts) switch at runtime with zero FOUC and zero runtime style injection, while keeping strict CSP compliance.",
+              why: "Six neutral scales and six accents (app/themes.css, lib/themes.ts) switch at runtime with zero FOUC and zero runtime style injection, while keeping strict CSP compliance.",
             },
             {
               rule: "Status colors come from five semantic tones, never raw Tailwind palettes.",

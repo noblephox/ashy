@@ -5,6 +5,9 @@ import { createContext, useContext } from "react"
 /** True inside FilterBar's phone filter sheet. */
 export const FilterSheetContext = createContext(false)
 
+/** Bumped by FilterBar's bar-level Reset so a debounced SearchInput drops pending text. */
+export const FilterResetContext = createContext(0)
+
 /**
  * What a control inside a `FilterField` needs to draw itself as part of the
  * field's pill: the label it shows while unset (the value takes its place
@@ -22,6 +25,8 @@ export type FilterFieldState = {
   onClear?: () => void
   /** Outer `[data-slot="filter-field"]` frame so popups anchor to the full pill (incl. clear button). */
   anchorRef?: React.RefObject<HTMLDivElement | null>
+  /** Value-only segment (e.g. QueryFilters): omits the leading icon and trailing chevron. */
+  valueOnly?: boolean
 }
 export const FilterFieldContext = createContext<FilterFieldState | null>(null)
 export const useFilterField = () => useContext(FilterFieldContext)
@@ -43,9 +48,11 @@ export function filterTriggerClass(field: FilterFieldState | null) {
   if (!field) return ""
   return [
     FILTER_BARE,
-    "w-auto max-w-full gap-1.5 pl-2.5 text-sm",
-    field.active && field.clearable
-      ? "pr-[3px] [&>svg:last-child]:hidden"
-      : "pr-2",
+    "w-auto max-w-full gap-1.5 text-sm",
+    field.valueOnly
+      ? "px-2.5"
+      : field.active && field.clearable
+        ? "pl-2.5 pr-[3px] [&>svg:last-child]:hidden"
+        : "pl-2.5 pr-2",
   ].join(" ")
 }

@@ -475,12 +475,12 @@ describe("ListTable layout, right-click menus and bottom pager", () => {
 
     // Right-clicking the table header opens the columns-only context menu.
     expect(
-      document.querySelector('[data-slot="columns-context-menu"]')
+      document.querySelector('[data-slot="dropdown-menu-content"][data-columns-menu]')
     ).toBeNull()
     const thead = surface.querySelector("thead")!
     fireEvent.contextMenu(thead, { clientX: 120, clientY: 120 })
     const menu = document.querySelector<HTMLElement>(
-      '[data-slot="columns-context-menu"]'
+      '[data-slot="dropdown-menu-content"][data-columns-menu]'
     )!
     expect(menu).not.toBeNull()
     expect(menu).toHaveTextContent("Show columns")
@@ -598,7 +598,7 @@ describe("ListTable layout, right-click menus and bottom pager", () => {
     colsBtn.focus()
     fireEvent.click(colsBtn)
     const menu = document.querySelector<HTMLElement>(
-      '[data-slot="columns-context-menu"]'
+      '[data-slot="dropdown-menu-content"][data-columns-menu]'
     )!
     expect(menu).not.toBeNull()
     expect(menu).not.toHaveTextContent("Reset")
@@ -624,7 +624,7 @@ describe("ListTable layout, right-click menus and bottom pager", () => {
     fireEvent.keyDown(menu, { key: "Escape" })
     await waitFor(() =>
       expect(
-        document.querySelector('[data-slot="columns-context-menu"]')
+        document.querySelector('[data-slot="dropdown-menu-content"][data-columns-menu]')
       ).toBeNull()
     )
     await waitFor(() => expect(document.activeElement).toBe(colsBtn))
@@ -643,12 +643,12 @@ describe("ListTable layout, right-click menus and bottom pager", () => {
     colsBtn.focus()
     fireEvent.keyDown(thead, { key: "F10", shiftKey: true })
     expect(
-      document.querySelector('[data-slot="columns-context-menu"]')
+      document.querySelector('[data-slot="dropdown-menu-content"][data-columns-menu]')
     ).not.toBeNull()
     fireEvent.pointerDown(document.body)
     await waitFor(() =>
       expect(
-        document.querySelector('[data-slot="columns-context-menu"]')
+        document.querySelector('[data-slot="dropdown-menu-content"][data-columns-menu]')
       ).toBeNull()
     )
     await waitFor(() => expect(document.activeElement).toBe(colsBtn))

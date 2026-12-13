@@ -11,6 +11,7 @@ export function SearchInputExample() {
       {/* Debounced; `/` focuses it from anywhere, Esc clears. */}
       <SearchInput
         id="search-example"
+        aria-label="Search by name"
         value={query}
         onChange={setQuery}
         placeholder="Name or glob"

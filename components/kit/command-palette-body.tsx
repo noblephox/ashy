@@ -14,7 +14,6 @@ import {
   MoonIcon,
   SearchIcon,
   SunIcon,
-  SwatchBookIcon,
 } from "lucide-react"
 import { useTheme } from "next-themes"
 
@@ -47,11 +46,10 @@ import {
   type PaletteSearchItem,
 } from "@/lib/commands"
 import { safeHref } from "@/lib/safe-href"
-import { LOOKS, atIntensity, findLook, modeText } from "@/lib/themes"
 import { useGuardedPush } from "@/components/kit/leave-guard"
 import { usePendingPhase } from "@/hooks/use-pending-phase"
 
-// The appearance menu's words (ThemeSwitcher): Mode, Look, Accent.
+// The appearance menu's words (ThemeSwitcher): Mode, Neutral, Accent.
 const MODES = [
   { value: "light", label: "Mode: Light", words: "light mode", icon: SunIcon },
   { value: "dark", label: "Mode: Dark", words: "dark mode", icon: MoonIcon },
@@ -209,18 +207,10 @@ export default function CommandPaletteBody({
     colorTheme,
     setColorTheme,
     themes: colorThemes,
-    colorBase,
-    colorIntensity,
-    colorContrast,
-    setLook,
+    colorGray,
+    setColorGray,
+    grays,
   } = useColorTheme()
-  const activeLookId =
-    findLook({
-      theme: colorTheme,
-      base: colorBase,
-      intensity: colorIntensity,
-      contrast: colorContrast,
-    })?.id ?? null
   const commands = useSyncExternalStore(
     subscribeCommands,
     getCommands,
@@ -319,9 +309,42 @@ export default function CommandPaletteBody({
     return !res || res.query !== text || res.status === "loading"
   })
 
+  // Flatten collapsible NavItem.children so nested NavSubItem routes are
+  // indexed and deduplicated in `navHrefs`, rather than listing the non-link
+  // collapsible parent trigger (matches ShellNav and ShellBreadcrumb).
+  const navGroups = nav.map((group) => {
+    const groupLabel = group.label ?? ""
+    const items = group.items.flatMap((item) => {
+      if (item.children && item.children.length > 0) {
+        return item.children.map((sub) => ({
+          href: sub.href,
+          label: sub.label,
+          icon: item.icon,
+          keywords: [
+            sub.label,
+            item.label,
+            groupLabel,
+            ...(item.keywords ?? []),
+          ],
+        }))
+      }
+      return [
+        {
+          href: item.href,
+          label: item.label,
+          icon: item.icon,
+          keywords: [item.label, groupLabel, ...(item.keywords ?? [])],
+        },
+      ]
+    })
+    return { group, items }
+  })
+
   // The latest distinct pages before this one, newest first, that have a
   // title. One that is just a nav link (no filters) is left to the nav.
-  const navHrefs = new Set(nav.flatMap((g) => g.items.map((i) => i.href)))
+  const navHrefs = new Set(
+    navGroups.flatMap(({ items }) => items.map((i) => i.href))
+  )
   const seen = new Set<string>([pathname])
   const recent = [...trail]
     .reverse()
@@ -345,18 +368,21 @@ export default function CommandPaletteBody({
       ? Math.max(0, ...rows.map((kw) => paletteFilter("", text, [...kw])))
       : 1
   const block = (rank: number, node: React.ReactElement) => ({ rank, node })
-  const dark = resolvedTheme === "dark"
   const modeKeywords = (mode: (typeof MODES)[number]) => [
     mode.label,
     mode.words,
     "theme",
     "appearance",
   ]
-  const lookKeywords = (look: (typeof LOOKS)[number]) => [
-    `Look: ${modeText(look.label, dark)}`,
-    modeText(look.label, false),
-    modeText(look.label, true),
-    "look",
+  const grayKeywords = (gray: (typeof grays)[number]) => [
+    `Neutral: ${gray.label}`,
+    gray.label,
+    gray.id,
+    "neutral",
+    "gray",
+    "grey",
+    "tint",
+    "background",
     "theme",
     "appearance",
   ]
@@ -457,17 +483,10 @@ export default function CommandPaletteBody({
                     <span className="min-w-0 truncate">
                       Search {source.name.toLowerCase()} for “{text}”
                     </span>
-                    <SearchState
-                      status={status}
-                      empty={!items.length}
-                    />
+                    <SearchState status={status} empty={!items.length} />
                   </CommandItem>
                 ) : (
-                  <SearchState
-                    status={status}
-                    empty={!items.length}
-                    row
-                  />
+                  <SearchState status={status} empty={!items.length} row />
                 )}
               </CommandGroup>
             )
@@ -513,28 +532,18 @@ export default function CommandPaletteBody({
                 ),
               ]
             : []),
-          ...nav.map((group, index) =>
+          ...navGroups.map(({ group, items }, index) =>
             block(
-              rankOf(
-                group.items.map((item) => [
-                  item.label,
-                  group.label ?? "",
-                  ...(item.keywords ?? []),
-                ])
-              ),
+              rankOf(items.map((item) => item.keywords)),
               <CommandGroup
                 key={group.label ?? index}
                 heading={group.label ?? "Pages"}
               >
-                {group.items.map((item) => (
+                {items.map((item) => (
                   <CommandItem
                     key={item.href}
                     value={`nav:${item.href}`}
-                    keywords={[
-                      item.label,
-                      group.label ?? "",
-                      ...(item.keywords ?? []),
-                    ]}
+                    keywords={item.keywords}
                     data-checked={item.href === pathname || undefined}
                     onSelect={() => go(item.href)}
                   >
@@ -573,7 +582,7 @@ export default function CommandPaletteBody({
           block(
             rankOf([
               ...MODES.map(modeKeywords),
-              ...LOOKS.map(lookKeywords),
+              ...grays.map(grayKeywords),
               ...colorThemes.map(accentKeywords),
             ]),
             <CommandGroup key="appearance" heading="Appearance">
@@ -596,21 +605,31 @@ export default function CommandPaletteBody({
                   </CommandItem>
                 )
               })}
-              {LOOKS.map((look) => {
-                const label = modeText(look.label, resolvedTheme === "dark")
-                return (
-                  <CommandItem
-                    key={look.id}
-                    value={`look:${look.id}`}
-                    keywords={lookKeywords(look)}
-                    data-checked={activeLookId === look.id || undefined}
-                    onSelect={() => choose(() => setLook(look))}
+              {grays.map((gray) => (
+                <CommandItem
+                  key={gray.id}
+                  value={`gray:${gray.id}`}
+                  keywords={grayKeywords(gray)}
+                  data-checked={colorGray === gray.id || undefined}
+                  onSelect={() => choose(() => setColorGray(gray.id))}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex size-4 items-center justify-center"
                   >
-                    <SwatchBookIcon aria-hidden />
-                    Look: {label}
-                  </CommandItem>
-                )
-              })}
+                    <span
+                      className="size-2.5 rounded-full ring-1 ring-foreground/25"
+                      style={{
+                        backgroundColor:
+                          resolvedTheme === "dark"
+                            ? gray.swatch.dark
+                            : gray.swatch.light,
+                      }}
+                    />
+                  </span>
+                  Neutral: {gray.label}
+                </CommandItem>
+              ))}
               {colorThemes.map((preset) => (
                 <CommandItem
                   key={preset.id}
@@ -626,11 +645,10 @@ export default function CommandPaletteBody({
                     <span
                       className="size-2.5 rounded-full ring-1 ring-foreground/20"
                       style={{
-                        backgroundColor: atIntensity(
+                        backgroundColor:
                           resolvedTheme === "dark"
                             ? preset.swatch.dark
-                            : preset.swatch.light
-                        ),
+                            : preset.swatch.light,
                       }}
                     />
                   </span>

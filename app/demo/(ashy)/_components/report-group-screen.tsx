@@ -30,7 +30,7 @@ import { DataTable, type Columns } from "@/components/kit/data-table"
 import { NameLine } from "@/components/kit/name-line"
 import { PageHeader, Section } from "@/components/kit/page-header"
 import { BigNumber, Stat, StatGrid } from "@/components/kit/stat"
-import { StatusBadge, statusOf } from "@/components/kit/status-badge"
+import { StatusBadge, statusOf, TONE_DOT } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Button } from "@/components/ui/button"
 import {
@@ -45,10 +45,9 @@ import { day, decimal, formatNumber, plural, withUnit } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 const DAY_TONE: Record<DayHealthCell["status"], string> = {
-  // Grey, as in every chart: colour is for what went wrong.
-  ok: "bg-muted-foreground/70 dark:bg-muted-foreground/60",
-  warn: "bg-warn",
-  danger: "bg-destructive",
+  ok: TONE_DOT.ok,
+  warn: TONE_DOT.warn,
+  danger: TONE_DOT.danger,
   none: "bg-track",
 }
 
@@ -188,6 +187,13 @@ export function DayStrip({
           <div
             key={pickedCell.date}
             data-slot="day-strip-detail"
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                event.preventDefault()
+                setPicked(null)
+                cellRefs.current[safeActive]?.focus()
+              }
+            }}
             className="flex animate-in items-center justify-between gap-2 border-t pt-3 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"
           >
             <p className="min-w-0 text-xs text-muted-foreground tabular-nums">

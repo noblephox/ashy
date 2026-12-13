@@ -180,21 +180,17 @@ export function SeriesChart({
           />
           <ChartTooltip
             cursor={hasBars ? BAR_CURSOR : LINE_CURSOR}
-            content={({ active, payload, label }) => (
+            content={
               <ChartTooltipContent
-                active={active}
-                label={label}
                 indicator="dot"
                 className="min-w-40"
-                payload={payload?.map((item) => ({
-                  ...item,
-                  value:
-                    format && typeof item.value === "number"
-                      ? format(item.value, String(item.dataKey))
-                      : exact(item.value),
-                }))}
+                valueFormatter={(value, key) =>
+                  format && typeof value === "number"
+                    ? format(value, key)
+                    : exact(value)
+                }
               />
-            )}
+            }
           />
           {showLegend ? (
             <ChartLegend

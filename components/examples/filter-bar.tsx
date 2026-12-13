@@ -41,7 +41,9 @@ const OWNER_OPTIONS = [
  * unset and shows its value with its own × once set. On a list page, pass the
  * bar to the table's `filters` so the pager and Columns share the row.
  */
-export function FilterBarExample() {
+export function FilterBarExample({
+  slashShortcut = true,
+}: { slashShortcut?: boolean } = {}) {
   const [name, setName] = useState("")
   const [states, setStates] = useState<string[]>([])
   const [owners, setOwners] = useState<string[]>([])
@@ -51,7 +53,7 @@ export function FilterBarExample() {
     <FilterBar
       // The search counts too: Reset shows once two filters are set.
       active={
-        (name ? 1 : 0) +
+        (name.trim() ? 1 : 0) +
         (states.length ? 1 : 0) +
         (owners.length ? 1 : 0) +
         (errors ? 1 : 0)
@@ -66,6 +68,7 @@ export function FilterBarExample() {
         <SearchInput
           id="name"
           aria-label="Search by name"
+          slashShortcut={slashShortcut}
           value={name}
           onChange={setName}
           placeholder="Name or glob"

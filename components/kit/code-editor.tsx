@@ -94,6 +94,7 @@ export function CodeEditor({
   const step = INDENT_STEP[language]
   return (
     <div
+      data-code-editor-save={onSave ? "true" : undefined}
       className={cn(
         "relative grid min-w-0 grid-cols-[minmax(0,1fr)] overflow-clip rounded-lg border border-input bg-well transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50",
         readOnly &&

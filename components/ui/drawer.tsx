@@ -29,6 +29,7 @@ function Drawer({
   showSwipeHandle = false,
   snapPoints,
   swipeDirection = "down",
+  onOpenChange,
   ...props
 }: DrawerPrimitive.Root.Props & {
   showSwipeHandle?: boolean
@@ -38,6 +39,26 @@ function Drawer({
     () => ({ hasSnapPoints, modal, showSwipeHandle, swipeDirection }),
     [hasSnapPoints, modal, showSwipeHandle, swipeDirection]
   )
+  const handleOpenChange: DrawerPrimitive.Root.Props["onOpenChange"] = (
+    nextOpen,
+    eventDetails
+  ) => {
+    if (
+      !nextOpen &&
+      eventDetails.reason === "escape-key" &&
+      typeof document !== "undefined" &&
+      document.querySelector(
+        '[data-slot="tooltip-content"][data-open]:not([data-ending-style]):not([data-closed])'
+      )
+    ) {
+      // Let the topmost open Tooltip consume the first Escape press without
+      // closing the parent Drawer.
+      eventDetails.cancel()
+      eventDetails.allowPropagation()
+      return
+    }
+    onOpenChange?.(nextOpen, eventDetails)
+  }
 
   return (
     <DrawerContext.Provider value={contextValue}>
@@ -46,6 +67,7 @@ function Drawer({
         modal={modal}
         snapPoints={snapPoints}
         swipeDirection={swipeDirection}
+        onOpenChange={handleOpenChange}
         {...props}
       />
     </DrawerContext.Provider>
@@ -175,7 +197,7 @@ function DrawerHeader({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="drawer-header"
       className={cn(
-        "flex shrink-0 flex-col gap-0.5 p-4 pb-0 group-data-[swipe-axis=y]/drawer-popup:text-center md:gap-0.5 md:text-left",
+        "flex shrink-0 flex-col gap-0.5 p-4 pb-0 max-md:group-data-[swipe-axis=y]/drawer-popup:text-center md:gap-0.5 md:text-left",
         className
       )}
       {...props}
@@ -201,7 +223,7 @@ function DrawerFooter({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="drawer-footer"
       className={cn(
-        "mt-auto flex shrink-0 flex-col gap-2 border-t bg-overlay-band px-4 py-3 sm:flex-row sm:justify-end pointer-coarse:*:data-[slot=button]:h-10 pointer-coarse:*:data-[slot=button]:px-4",
+        "mt-auto flex shrink-0 flex-col gap-2 border-t bg-overlay-band px-4 py-3 sm:flex-row sm:justify-end pointer-coarse:*:data-[slot=button]:h-10 pointer-coarse:*:data-[slot=button]:px-4 pointer-coarse:*:data-[slot=drawer-close]:h-10 pointer-coarse:*:data-[slot=drawer-close]:px-4",
         className
       )}
       {...props}

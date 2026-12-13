@@ -66,7 +66,7 @@ export function RankedList({
         <div
           role="row"
           className={cn(
-            "col-span-full grid h-9 grid-cols-subgrid items-center gap-x-4 border-y bg-table-tint text-xs font-medium text-muted-foreground",
+            "col-span-full grid h-9 grid-cols-subgrid items-center gap-x-4 border-b text-xs font-medium text-muted-foreground",
             CARD_INSET
           )}
         >

@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -17,6 +18,7 @@ import {
   LazyUnifiedCalendar,
   loadUnifiedCalendar,
   longestDayLength,
+  useDatePopoverLayout,
 } from "@/components/kit/date-field"
 import {
   clampDate,
@@ -24,13 +26,13 @@ import {
   defaultRangePresets,
   diffDaysInclusive,
   formatDay,
+  isDateOutOfBounds,
   parseDay,
   resolveDateBounds,
   type DateDirection,
   type DateRangePreset,
 } from "@/components/kit/date-field-days"
 import { filterTriggerClass, useFilterField } from "@/components/kit/filter-context"
-import { formBarPadding } from "@/components/kit/form-bar"
 import { ClearButton } from "@/components/kit/search-input"
 import { useNow } from "@/components/kit/ashy-context"
 import type { CalendarQuickAction } from "@/components/kit/unified-date-calendar"
@@ -135,12 +137,6 @@ export function DateRangeField({
   const [openSeq, setOpenSeq] = useState(0)
   const [draft, setDraft] = useState<DateRange | undefined>(undefined)
   const [pickingEnd, setPickingEnd] = useState(false)
-  const [collisionPadding, setCollisionPadding] = useState({
-    top: 8,
-    right: 8,
-    bottom: 8,
-    left: 8,
-  })
   const popup = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const panelNow = useNow()
@@ -173,12 +169,21 @@ export function DateRangeField({
     [min, max, direction, todayDate]
   )
 
+  const parsedFrom = useMemo(
+    () => parseDay(activeValue.from),
+    [activeValue.from]
+  )
+  const parsedTo = useMemo(() => parseDay(activeValue.to), [activeValue.to])
   const committedRange = useMemo<DateRange | undefined>(() => {
-    const from = parseDay(activeValue.from)
-    if (!from) return undefined
-    const to = parseDay(activeValue.to)
-    return { from, to }
-  }, [activeValue.from, activeValue.to])
+    if (parsedFrom && parsedTo) {
+      return parsedFrom <= parsedTo
+        ? { from: parsedFrom, to: parsedTo }
+        : { from: parsedTo, to: parsedFrom }
+    }
+    if (parsedFrom) return { from: parsedFrom, to: undefined }
+    if (parsedTo) return { from: parsedTo, to: undefined }
+    return undefined
+  }, [parsedFrom, parsedTo])
 
   const disabled = useMemo(
     () => [
@@ -251,16 +256,26 @@ export function DateRangeField({
     if (pickingEnd) return false
     if (!draft?.from) return false
     const end = draft.to ?? draft.from
+    if (
+      isDateOutOfBounds(draft.from, minDate, maxDate) ||
+      isDateOutOfBounds(end, minDate, maxDate)
+    ) {
+      return false
+    }
     return isValidSpan(draft.from, end)
   })()
 
-  const incomplete = Boolean(committedRange?.from && !committedRange?.to)
-  const display = activeValue.from
-    ? activeValue.to
+  const incomplete = Boolean(
+    (parsedFrom && !parsedTo) || (!parsedFrom && parsedTo)
+  )
+  const display = parsedFrom
+    ? parsedTo
       ? dayRange(activeValue.from, activeValue.to)
       : `${dayRange(activeValue.from, activeValue.from)} – ...`
-    : ""
-  const hasValue = Boolean(committedRange?.from && committedRange?.to)
+    : parsedTo
+      ? `... – ${dayRange(activeValue.to, activeValue.to)}`
+      : ""
+  const hasValue = Boolean(parsedFrom && parsedTo)
   const cap = dateFieldCap(
     Math.max(2 * longestDayLength() + " – ".length, placeholder.length)
   )
@@ -269,16 +284,43 @@ export function DateRangeField({
 
   // Inside a FilterField: the field's pill, named by the field while unset.
   const field = useFilterField()
+  const { collisionPadding, syncOnOpen, finalFocus } = useDatePopoverLayout({
+    open,
+    setOpen,
+    triggerRef,
+    anchorRef: field?.anchorRef,
+  })
   const effectiveClearable = clearable && !field
   const showTriggerClear = effectiveClearable && hasValue && !isDisabled
-  const triggerAriaLabel =
-    field && field.active && display
+  const triggerAriaLabel = ariaLabel
+    ? `${ariaLabel}: ${display || field?.label || placeholder}`
+    : field && field.active && display
       ? `${field.label}: ${display}`
-      : ariaLabel
-        ? `${ariaLabel}: ${display || placeholder}`
-        : undefined
-  const triggerLabelledBy =
-    field && field.active && display ? undefined : labelledBy
+      : undefined
+  const triggerLabelledBy = triggerAriaLabel ? undefined : labelledBy
+  const valueId = useId()
+  const exposeValueInDesc = Boolean(!field && triggerLabelledBy && display)
+  const triggerDescribedBy =
+    [exposeValueInDesc ? valueId : null, describedBy]
+      .filter(Boolean)
+      .join(" ") || undefined
+
+  const handleOpenChange = (next: boolean) => {
+    if (next && isDisabled) return
+    if (next) {
+      setOpenSeq((seq) => seq + 1)
+      setDraft(committedRange)
+      setPickingEnd(
+        Boolean(
+          committedRange?.from &&
+            !committedRange?.to &&
+            !isDateOutOfBounds(committedRange.from, minDate, maxDate)
+        )
+      )
+      syncOnOpen()
+    }
+    setOpen(next)
+  }
 
   const triggerEl = (
     <PopoverTrigger
@@ -296,14 +338,24 @@ export function DateRangeField({
           data-active={hasValue ? "true" : undefined}
           aria-label={triggerAriaLabel}
           aria-labelledby={triggerLabelledBy}
-          aria-describedby={describedBy}
+          aria-describedby={triggerDescribedBy}
           aria-invalid={invalid || undefined}
           onPointerEnter={() => void loadUnifiedCalendar()}
           onFocus={() => void loadUnifiedCalendar()}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowDown" && !open && !isDisabled) {
+              event.preventDefault()
+              void loadUnifiedCalendar()
+              handleOpenChange(true)
+            }
+          }}
           className={cn(
             "justify-start gap-2 border-input text-sm font-normal tabular-nums disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60 dark:disabled:bg-muted/40",
+            !field && !invalid && "text-foreground",
             !field && size === "default" && TOUCH_FIELD,
             effectiveClearable ? "w-full min-w-0" : "w-auto",
+            effectiveClearable &&
+              "not-disabled:not-aria-disabled:group-hover/date-range-field:bg-table-tint not-disabled:not-aria-disabled:group-hover/date-range-field:text-foreground dark:not-disabled:not-aria-disabled:group-hover/date-range-field:bg-input/50",
             showTriggerClear ? "pr-8" : !field && "pr-2",
             !effectiveClearable && !field && DATE_FIELD_CAP,
             !effectiveClearable && className,
@@ -313,21 +365,31 @@ export function DateRangeField({
         />
       }
     >
-      <CalendarIcon
-        className="size-3.5 shrink-0 text-muted-foreground"
-        aria-hidden="true"
-      />
+      {!field?.valueOnly ? (
+        <CalendarIcon
+          className={cn(
+            "size-3.5 shrink-0 text-muted-foreground transition-colors duration-150",
+            field && (field.active || open) && "text-foreground/75"
+          )}
+          aria-hidden="true"
+        />
+      ) : null}
       {field ? (
         <span
           className={cn(
             "min-w-0 flex-1 truncate text-left",
-            incomplete && "text-muted-foreground"
+            incomplete && "text-muted-foreground",
+            !display &&
+              (field.valueOnly
+                ? "text-muted-foreground"
+                : "in-data-[slot=filter-value]:text-muted-foreground")
           )}
         >
           {display || field.label}
         </span>
       ) : (
         <span
+          id={exposeValueInDesc ? valueId : undefined}
           className={cn(
             "min-w-0 truncate text-left",
             (!display || incomplete) && "text-muted-foreground"
@@ -338,7 +400,7 @@ export function DateRangeField({
       )}
       {/* Trailing chevron matches SelectField/MultiSelect; hidden when the inline ×
           shows (and in a FilterField, last child is hidden by the pill's ×). */}
-      {!showTriggerClear ? (
+      {!showTriggerClear && !field?.valueOnly ? (
         <ChevronDownIcon
           className={cn(
             "ml-auto size-4 shrink-0 text-muted-foreground transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
@@ -353,19 +415,7 @@ export function DateRangeField({
   return (
     <Popover
       open={open}
-      onOpenChange={(next) => {
-        if (next && isDisabled) return
-        if (next) {
-          setOpenSeq((seq) => seq + 1)
-          setDraft(committedRange)
-          setPickingEnd(Boolean(committedRange?.from && !committedRange?.to))
-          const pad = formBarPadding()
-          setCollisionPadding((prev) =>
-            prev.bottom === pad.bottom ? prev : pad
-          )
-        }
-        setOpen(next)
-      }}
+      onOpenChange={handleOpenChange}
       onOpenChangeComplete={(next) => {
         if (!next) {
           setDraft(committedRange)
@@ -378,7 +428,7 @@ export function DateRangeField({
           data-slot="date-range-field"
           style={cap}
           className={cn(
-            "relative inline-flex w-auto items-center text-sm",
+            "group/date-range-field relative inline-flex w-auto items-center text-sm",
             // Its cap is in characters of the text it holds.
             "in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base",
             DATE_FIELD_CAP,
@@ -410,9 +460,10 @@ export function DateRangeField({
         anchor={field?.anchorRef}
         sideOffset={6}
         collisionPadding={collisionPadding}
-        className="w-auto rounded-lg p-0 transition-[opacity,translate] data-ending-style:scale-100 data-ending-style:will-change-[opacity,translate] data-starting-style:scale-100 data-starting-style:will-change-[opacity,translate]"
+        className="w-auto p-0"
         ref={popup}
         initialFocus={() => dayToFocus(popup.current)}
+        finalFocus={finalFocus}
       >
         <LazyUnifiedCalendar
           mode="range"

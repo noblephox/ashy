@@ -1,5 +1,7 @@
 "use client"
 
+import { useRef } from "react"
+import { usePathname } from "next/navigation"
 import { ChevronDownIcon } from "lucide-react"
 
 import { TONE_DOT, type Tone } from "@/components/kit/status-badge"
@@ -13,8 +15,10 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { Spinner } from "@/components/ui/spinner"
+import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { useMinimumBusy } from "@/hooks/use-pending-phase"
 import { MIN_ACTION_MS } from "@/lib/min-duration"
+import { dismissShellOverlays } from "@/lib/shortcuts"
 import { cn } from "@/lib/utils"
 
 /**
@@ -62,6 +66,13 @@ export function StatusChip({
   onOpenChange?: (open: boolean) => void
 }) {
   const showBusy = useMinimumBusy(busy, MIN_ACTION_MS)
+  const pathname = usePathname()
+  const prevPathRef = useRef(pathname)
+  useIsomorphicLayoutEffect(() => {
+    if (prevPathRef.current === pathname) return
+    prevPathRef.current = pathname
+    if (pathname !== null) dismissShellOverlays("route")
+  }, [pathname])
 
   return (
     <Popover open={open} onOpenChange={onOpenChange}>

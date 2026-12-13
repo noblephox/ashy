@@ -2,10 +2,12 @@ import { cookies } from "next/headers"
 
 import { ActivityScreen } from "@/app/demo/(ashy)/_components/activity-screen"
 import { serverDemoApi } from "@/app/demo/_lib/server-api"
+import { ACTIVITY_SORT_FIELDS } from "@/app/demo/_lib/store"
 import {
   PAGE_SIZE_PREFS_COOKIE,
   readPageSizeFromCookie,
 } from "@/lib/page-size-prefs"
+import { normalizeSortToken, parsePageParam } from "@/lib/sort-url"
 
 export const metadata = { title: "Activity" }
 
@@ -37,7 +39,8 @@ export default async function DemoActivityPage({
   const from = one("from") ?? ""
   const to = one("to") ?? ""
   const highImpact = one("highImpact") === "1"
-  const page = Math.max(1, Number(one("page")) || 1)
+  const sort = normalizeSortToken(one("sort"), ACTIVITY_SORT_FIELDS, "-at")
+  const page = parsePageParam(one("page"))
   const initial = await serverDemoApi.activity({
     q: q || undefined,
     severity: severity || undefined,
@@ -46,10 +49,11 @@ export default async function DemoActivityPage({
     from: from || undefined,
     to: to || undefined,
     highImpact,
+    sort,
     page,
     pageSize: urlPageSize ?? cookiePageSize,
   })
-  const initialQueryKey = `${q}|${severity}|${actor}|${scope}|${from}|${to}|${highImpact ? "1" : ""}|${page}|${initial.pageSize}`
+  const initialQueryKey = `${q}|${severity}|${actor}|${scope}|${from}|${to}|${highImpact ? "1" : ""}|${sort}|${page}|${initial.pageSize}`
   return (
     <ActivityScreen
       initial={initial}

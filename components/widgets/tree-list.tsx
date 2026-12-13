@@ -32,6 +32,14 @@ const titleMatches = (node: TreeNode, query: string) =>
 export const treeHasMatch = (nodes: readonly TreeNode[], query: string) =>
   nodes.some((node) => titleMatches(node, query))
 
+function rowFocusTarget(row: Element | null | undefined): HTMLElement | null {
+  if (!row) return null
+  return (
+    row.querySelector<HTMLElement>('[data-row-link]:not([aria-hidden="true"])') ??
+    row.querySelector<HTMLElement>("button:not(:disabled)")
+  )
+}
+
 /**
  * Things that inherit from one another, shown as the hierarchy they are:
  * policies, folders, org units. A list surface drawn like a table: rows from
@@ -111,6 +119,7 @@ export function TreeList({
               style={{ "--depth": depth } as React.CSSProperties}
               onKeyDown={(event) => {
                 if (
+                  event.defaultPrevented ||
                   event.metaKey ||
                   event.ctrlKey ||
                   event.altKey ||
@@ -118,6 +127,28 @@ export function TreeList({
                     "input,textarea"
                   )
                 ) {
+                  return
+                }
+                if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                  const tree = event.currentTarget.closest(
+                    '[data-slot="tree-list"]'
+                  )
+                  if (!tree) return
+                  const rows = Array.from(
+                    tree.querySelectorAll<HTMLElement>('[data-slot="tree-row"]')
+                  ).filter(
+                    (row) =>
+                      !row.closest("[hidden]") && rowFocusTarget(row) !== null
+                  )
+                  const index = rows.indexOf(event.currentTarget)
+                  if (index === -1) return
+                  const target = rowFocusTarget(
+                    rows[index + (event.key === "ArrowDown" ? 1 : -1)]
+                  )
+                  if (target) {
+                    event.preventDefault()
+                    target.focus()
+                  }
                   return
                 }
                 if (event.key === "ArrowRight") {
@@ -130,14 +161,16 @@ export function TreeList({
                       return next
                     })
                   } else if (open) {
-                    const firstChildLink = event.currentTarget
-                      .closest("li")
-                      ?.querySelector<HTMLElement>(
-                        ':scope > [data-slot="collapsible"] > [data-slot="collapsible-content"] > div > ul > li > [data-slot="tree-row"] [data-row-link]'
-                      )
-                    if (firstChildLink) {
+                    const firstChildTarget = rowFocusTarget(
+                      event.currentTarget
+                        .closest("li")
+                        ?.querySelector(
+                          ':scope > [data-slot="collapsible"] > [data-slot="collapsible-content"] > div > ul > li > [data-slot="tree-row"]'
+                        )
+                    )
+                    if (firstChildTarget) {
                       event.preventDefault()
-                      firstChildLink.focus()
+                      firstChildTarget.focus()
                     }
                   }
                 } else if (event.key === "ArrowLeft") {
@@ -149,15 +182,15 @@ export function TreeList({
                       return next
                     })
                   } else if (node.parent) {
-                    const parentLink = event.currentTarget
-                      .closest("ul")
-                      ?.parentElement?.closest("li")
-                      ?.querySelector<HTMLElement>(
-                        ':scope > [data-slot="tree-row"] [data-row-link]'
-                      )
-                    if (parentLink) {
+                    const parentTarget = rowFocusTarget(
+                      event.currentTarget
+                        .closest("ul")
+                        ?.parentElement?.closest("li")
+                        ?.querySelector(':scope > [data-slot="tree-row"]')
+                    )
+                    if (parentTarget) {
                       event.preventDefault()
-                      parentLink.focus()
+                      parentTarget.focus()
                     }
                   }
                 }
@@ -194,9 +227,9 @@ export function TreeList({
                   }}
                   // Above the row's link, so it folds instead of opening.
                   className={cn(
-                    "relative z-[1] row-span-2 grid size-6 place-items-center rounded-sm text-muted-foreground transition-[color,background-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "touch-hit relative z-[1] row-span-2 grid size-6 place-items-center rounded-sm text-muted-foreground transition-[color,background-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     searching
-                      ? "cursor-default opacity-40"
+                      ? "cursor-not-allowed opacity-40"
                       : "cursor-pointer hover:bg-press hover:text-foreground"
                   )}
                 >

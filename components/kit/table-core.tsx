@@ -1,6 +1,7 @@
 "use client"
 
 import {
+  Children,
   Fragment,
   cloneElement,
   isValidElement,
@@ -24,6 +25,7 @@ import {
   type ColumnsMenuPoint,
 } from "@/components/kit/columns-menu"
 import { cutTextTitles } from "@/components/kit/cut-text"
+import { Meter, MeterStack } from "@/components/kit/meter"
 import { NameLine } from "@/components/kit/name-line"
 import { RowAction, RowLink } from "@/components/kit/row-link"
 import {
@@ -35,6 +37,7 @@ import {
 } from "@/components/kit/row-select"
 import { SortHead } from "@/components/kit/sort-head"
 import { StatusBadge } from "@/components/kit/status-badge"
+import { RelativeTime, Time } from "@/components/kit/time"
 import {
   buildColumnWidthCss,
   buildTableBudgetCss,
@@ -43,6 +46,7 @@ import {
   columnHeadStyle,
   columnWrapContentClass,
   parseLegacyResponsiveVisibility,
+  parseWidthClassPx,
   tableColumnClass,
   tableHeadClass,
   type ColumnBudgetItem,
@@ -67,9 +71,11 @@ import {
 } from "@/components/ui/table"
 import type { ColumnVisibility } from "@/hooks/use-column-visibility"
 import { useColumnWidthsSeen } from "@/hooks/use-column-widths-seen"
+import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { usePendingPhase } from "@/hooks/use-pending-phase"
 import { useTableColumnBudget } from "@/hooks/use-table-column-budget"
 import type { RowSelection } from "@/hooks/use-row-selection"
+import { num } from "@/lib/format"
 import { safeHref } from "@/lib/safe-href"
 import { offPage, type BulkContext } from "@/lib/selection"
 import { cn } from "@/lib/utils"
@@ -120,6 +126,8 @@ export type TableProps<T> = {
   /** The skeleton bar inside each skeleton row: give it the loaded row's
    *  content height (`h-6` = a 44px row; two-line rows `h-9`). */
   skeletonClassName?: string
+  /** Text lines in each mobile loading skeleton row (default 2, matching `SkeletonTable`). */
+  mobileSkeletonLines?: number
   /** Remember column visibility under this key (enables header `ColumnsContextMenu` and footer reset/keyboard controls). */
   columnsKey?: string
   /** Hidden until the reader shows them. */
@@ -244,6 +252,56 @@ type NameLineElement = React.ReactElement<React.ComponentProps<typeof NameLine>>
 const isStatusCell = (node: React.ReactNode) =>
   isValidElement(node) && node.type === StatusBadge
 
+const isTimeCell = (node: React.ReactNode): boolean => {
+  if (!isValidElement(node)) return false
+  if (node.type === Time || node.type === RelativeTime) return true
+  const children = (node.props as { children?: React.ReactNode }).children
+  if (node.type === Fragment || typeof node.type === "string") {
+    return Children.toArray(children).some(isTimeCell)
+  }
+  return false
+}
+
+/**
+ * Compact inline summary for `<Meter>` / `<MeterStack>` inside `PhoneRow`'s
+ * single-line metadata strip so stacked visual bars never inflate phone rows.
+ */
+function phoneMeterSummary(node: React.ReactNode): React.ReactNode | null {
+  if (!isValidElement(node)) return null
+  if (node.type === Meter) {
+    const { label, value, max, format, warnAt = 1 } =
+      node.props as React.ComponentProps<typeof Meter>
+    const inlineValue = format
+      ? format(value)
+      : max === 100
+        ? `${Math.round((value / max) * 100)}%`
+        : `${num(value)}/${num(max)}`
+    const hot = max > 0 && value / max >= warnAt
+    return (
+      <span className="tabular-nums">
+        {label ? <>{label} </> : null}
+        <span className={hot ? "font-medium text-warn-fg" : undefined}>
+          {inlineValue}
+        </span>
+      </span>
+    )
+  }
+  if (node.type === MeterStack) {
+    const { children } = node.props as React.ComponentProps<typeof MeterStack>
+    const parts = Children.toArray(children)
+      .map((child) => phoneMeterSummary(child))
+      .filter((part): part is React.ReactNode => part !== null)
+    if (!parts.length) return null
+    return parts.map((part, i) => (
+      <Fragment key={i}>
+        {i > 0 ? " · " : null}
+        {part}
+      </Fragment>
+    ))
+  }
+  return null
+}
+
 /** A column's cell in one row: what it draws, and its elements to read. */
 type CellOf<R> = {
   column: CoreColumn<R>
@@ -288,10 +346,11 @@ export type SortOption = { value: string; label: string }
  */
 export function defaultSortOptions<R>(
   columns: readonly CoreColumn<R>[],
-  options: { includeDefault?: boolean } = {}
+  options: { includeDefault?: boolean; rows?: readonly R[] } = {}
 ): SortOption[] {
   const seen = new Set<string>()
   const built: SortOption[] = []
+  const sampleRows = options.rows?.slice(0, 5)
   for (const column of columns) {
     if (!column.sortable) continue
     const field = column.sort ?? column.id
@@ -304,14 +363,26 @@ export function defaultSortOptions<R>(
     ).trim()
     if (!label) continue
     seen.add(field)
-    const numeric = column.numeric ?? column.align === "end"
+    const isTimeColumn =
+      column.numeric === undefined &&
+      column.align === "end" &&
+      Boolean(
+        sampleRows?.some((row, index) =>
+          isTimeCell(
+            column.read
+              ? column.read(row, { index })
+              : column.cell(row, { index })
+          )
+        )
+      )
+    const numeric = column.numeric ?? (column.align === "end" && !isTimeColumn)
     const descFirst =
       column.sortFirst === "desc" || (numeric && column.sortFirst !== "asc")
     const asc: SortOption = {
       value: field,
       label: numeric
         ? `${label} (low)`
-        : column.sortFirst === "desc"
+        : column.sortFirst === "desc" || isTimeColumn
           ? `${label} (asc)`
           : `${label} (A–Z)`,
     }
@@ -319,7 +390,7 @@ export function defaultSortOptions<R>(
       value: `-${field}`,
       label: numeric
         ? `${label} (high)`
-        : column.sortFirst === "desc"
+        : column.sortFirst === "desc" || isTimeColumn
           ? `${label} (desc)`
           : `${label} (Z–A)`,
     }
@@ -397,17 +468,24 @@ function PhoneRow<R>({
         {rest.length ? (
           // Cut sideways only: a chip's 40px touch area reaches over and under.
           <div className="min-w-0 overflow-x-clip text-ellipsis whitespace-nowrap text-xs text-muted-foreground [&>div]:inline-flex [&>div]:min-h-0 [&>div]:items-center [&>div]:align-baseline [&>div]:leading-[inherit]">
-            {rest.map((c, at) => (
-              <Fragment key={c.column.id}>
-                {at > 0 ? " · " : null}
-                {c.column.align === "end" &&
-                typeof c.column.header === "string" &&
-                c.column.header ? (
-                  <span>{c.column.header} </span>
-                ) : null}
-                {c.content}
-              </Fragment>
-            ))}
+            {rest.map((c, at) => {
+              const meterSummary = phoneMeterSummary(c.read)
+              return (
+                <Fragment key={c.column.id}>
+                  {at > 0 ? " · " : null}
+                  {meterSummary ?? (
+                    <>
+                      {c.column.align === "end" &&
+                      typeof c.column.header === "string" &&
+                      c.column.header ? (
+                        <span>{c.column.header} </span>
+                      ) : null}
+                      {c.content}
+                    </>
+                  )}
+                </Fragment>
+              )
+            })}
           </div>
         ) : null}
       </div>
@@ -477,6 +555,7 @@ export function TableCore<T, R>({
   fixedLayout,
   skeletonRows,
   skeletonClassName = "h-6",
+  mobileSkeletonLines = 2,
   columnsKey,
   filters,
   steady = Boolean(filters),
@@ -514,12 +593,16 @@ export function TableCore<T, R>({
   summary?: React.ReactNode
   selectAll?: {
     count: number
-    ids: () => readonly string[] | Promise<readonly string[]>
+    ids: (
+      signal?: AbortSignal
+    ) => readonly string[] | Promise<readonly string[]>
   }
   selectToggleLabel?: string
 }) {
   const [uncontrolledSelectMode, setUncontrolledSelectMode] = useState(false)
-  const [headerMenu, setHeaderMenu] = useState<ColumnsMenuPoint | null>(null)
+  const [headerMenu, setHeaderMenu] = useState<
+    (ColumnsMenuPoint & { fromFooter?: boolean }) | null
+  >(null)
   const isDesktop = useSyncExternalStore(
     subscribeSm,
     getSmSnapshot,
@@ -552,22 +635,77 @@ export function TableCore<T, R>({
   )
   const root = useRef<HTMLDivElement>(null)
   const surfaceRef = useRef<HTMLDivElement>(null)
+  const pendingSelectFocusRowRef = useRef<HTMLElement | null>(null)
+  const selectAllReqRef = useRef<{
+    seq: number
+    controller: AbortController | null
+  }>({ seq: 0, controller: null })
+
+  const cancelSelectAll = useCallback(() => {
+    selectAllReqRef.current.seq += 1
+    selectAllReqRef.current.controller?.abort()
+    selectAllReqRef.current.controller = null
+  }, [])
+
+  const selectionVersion = selection?.version
+  const selectionClearedByReset = selection?.clearedByReset
+  useIsomorphicLayoutEffect(() => {
+    cancelSelectAll()
+  }, [selectionVersion, selectionClearedByReset, cancelSelectAll])
+
+  useIsomorphicLayoutEffect(() => {
+    if (selectionMode === "toggle" && !selectModeActive) {
+      cancelSelectAll()
+    }
+  }, [selectionMode, selectModeActive, cancelSelectAll])
+
+  useEffect(() => cancelSelectAll, [cancelSelectAll])
+
+  useIsomorphicLayoutEffect(() => {
+    if (!inSelectMode) {
+      pendingSelectFocusRowRef.current = null
+      return
+    }
+    const rowEl = pendingSelectFocusRowRef.current
+    if (!rowEl) return
+    pendingSelectFocusRowRef.current = null
+    if (rowEl.isConnected) {
+      rowEl
+        .querySelector<HTMLElement>("[data-row-select]")
+        ?.focus({ preventScroll: true })
+    }
+  }, [inSelectMode])
 
   const exitSelectMode = useCallback(() => {
-    const hadFocusInTable =
+    cancelSelectAll()
+    pendingSelectFocusRowRef.current = null
+    const prev =
       typeof document !== "undefined" &&
-      Boolean(
-        root.current?.contains(document.activeElement) ||
-        document.activeElement?.closest('[data-slot="bulk-bar"]')
-      )
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null
+    const hadFocusInTable = Boolean(
+      prev &&
+        (root.current?.contains(prev) ||
+          prev.closest('[data-slot="bulk-bar"]'))
+    )
     selection?.clear()
     setSelectMode(false)
     if (hadFocusInTable) {
       window.setTimeout(() => {
-        tableHome(root.current)?.focus({ preventScroll: true })
+        const active = document.activeElement
+        const lost =
+          !active ||
+          active === document.body ||
+          !(active instanceof HTMLElement) ||
+          !active.isConnected ||
+          Boolean(active.closest('[inert],[aria-hidden="true"]'))
+        if (lost) {
+          tableHome(root.current)?.focus({ preventScroll: true })
+        }
       }, 0)
     }
-  }, [selection, setSelectMode])
+  }, [cancelSelectAll, selection, setSelectMode])
 
   const hasActiveSelection = Boolean(
     inSelectMode || (selection && selection.count > 0)
@@ -583,7 +721,7 @@ export function TableCore<T, R>({
           "input,textarea,[role=dialog],[role=alertdialog],[role=menu],[role=listbox],[data-slot=popover-content],[data-slot=select-content],[data-slot=combobox-content]"
         ) ||
         document.querySelector(
-          '[data-slot="popover-content"][data-open],[data-slot="select-content"][data-open],[data-slot="combobox-content"][data-open],[data-slot="dropdown-menu-content"][data-open],[data-slot="columns-context-menu"],[role="dialog"]:not([data-slot="toast"]),[role="alertdialog"]:not([data-slot="toast"])'
+          '[data-slot="popover-content"][data-open],[data-slot="select-content"][data-open],[data-slot="combobox-content"][data-open],[data-slot="dropdown-menu-content"][data-open],[data-slot="tooltip-content"][data-open],[role="dialog"]:not([data-slot="toast"]),[role="alertdialog"]:not([data-slot="toast"])'
         )
       ) {
         return
@@ -603,6 +741,58 @@ export function TableCore<T, R>({
     document.addEventListener("keydown", onKeyDown)
     return () => document.removeEventListener("keydown", onKeyDown)
   }, [hasActiveSelection, headerMenu, inSelectMode, exitSelectMode, selection])
+
+  // Entering Select Mode opens the floating BulkBar over the bottom of the
+  // viewport: if the currently focused control inside the table (e.g. the
+  // footer Select trigger) sits behind it, scroll the page clear as the
+  // bottom clearance opens so focus is never obscured (WCAG 2.4.11).
+  useEffect(() => {
+    if (!inSelectMode) return
+    const active = document.activeElement
+    if (!(active instanceof HTMLElement) || !root.current?.contains(active))
+      return
+    const scroller = closestScroller(active)
+    if (!scroller) return
+    let frame = 0
+    let timer = 0
+    const nudge = () => {
+      if (!active.isConnected || document.activeElement !== active) return
+      const bar = document.querySelector<HTMLElement>(
+        '[data-slot="bulk-bar"][data-state="open"]'
+      )
+      if (!bar || bar.contains(active)) return
+      const b = bar.getBoundingClientRect()
+      const r = active.getBoundingClientRect()
+      const over = r.bottom - (b.top - 8)
+      if (
+        over <= 0 ||
+        r.top >= b.bottom ||
+        r.right <= b.left ||
+        r.left >= b.right
+      ) {
+        return
+      }
+      scroller.scrollBy({ top: over })
+    }
+    const onEnd = (event: TransitionEvent) => {
+      if (event.propertyName === "padding-bottom") nudge()
+    }
+    scroller.addEventListener("transitionend", onEnd)
+    const started = performance.now()
+    const tick = () => {
+      nudge()
+      if (performance.now() - started < 220) {
+        frame = requestAnimationFrame(tick)
+      }
+    }
+    frame = requestAnimationFrame(tick)
+    timer = window.setTimeout(nudge, 240)
+    return () => {
+      scroller.removeEventListener("transitionend", onEnd)
+      cancelAnimationFrame(frame)
+      window.clearTimeout(timer)
+    }
+  }, [inSelectMode])
 
   const shown = useMemo(
     () => columns.filter((column) => !visibility.hidden.has(column.id)),
@@ -649,6 +839,19 @@ export function TableCore<T, R>({
   // Times are shaped against the panel's server `now` (fixed for the page,
   // unlike useNow's ticking clock), so a minute passing re-measures nothing.
   const panelNow = useAshy().now
+  const lockedWidthIds = useMemo(
+    () =>
+      new Set(
+        shown
+          .filter(
+            (c) =>
+              Boolean(c.wrap) ||
+              (!c.width && parseWidthClassPx(c.className) === null)
+          )
+          .map((c) => c.id)
+      ),
+    [shown]
+  )
   const cellPx = useColumnWidthsSeen(
     useMemo(() => {
       const widest: Record<string, number> = {}
@@ -672,7 +875,8 @@ export function TableCore<T, R>({
         })
       )
       return widest
-    }, [measureRows, shown, useFixedLayout, panelNow])
+    }, [measureRows, shown, useFixedLayout, panelNow]),
+    lockedWidthIds
   )
   const budgetItems = useMemo<ColumnBudgetItem[]>(
     () =>
@@ -732,6 +936,132 @@ export function TableCore<T, R>({
     () => (hiddenIds ? shown.filter((c) => !hiddenIds.has(c.id)) : shown),
     [hiddenIds, shown]
   )
+  const selectClampActive = inSelectMode || select.slide === "out"
+  useIsomorphicLayoutEffect(() => {
+    const surface = surfaceRef.current
+    const table = surface?.querySelector<HTMLTableElement>(
+      'table[data-slot="table"]'
+    )
+    if (!surface || !table) return
+    const wraps = Array.from(
+      table.querySelectorAll<HTMLElement>(
+        '[data-cell-wrap="clamp-2"], [data-cell-wrap="wrap"]'
+      )
+    )
+    const clampTarget = (el: HTMLElement) =>
+      el
+        .querySelector<HTMLElement>(":scope > .cell-line")
+        ?.querySelector<HTMLElement>(
+          ':scope > :not([data-slot="badge"]):not([data-slot="tag"]):not([data-slot="row-menu"]):not(svg)'
+        ) ?? el
+
+    if (!selectClampActive) {
+      for (const el of wraps) {
+        el.removeAttribute("data-select-clamp")
+        el.style.removeProperty("--select-clamp-lines")
+        clampTarget(el).style.removeProperty("min-height")
+      }
+      return
+    }
+    if (!inSelectMode || wraps.length === 0) return
+
+    let lastWidth = -1
+
+    // Measure each wrapped cell at its normal-mode width (--select-col = 4px
+    // matches the 16px -> 12px edge padding swap on the first column) so
+    // single-line rows tighten to 1 line without growing while already-wrapped
+    // rows keep their exact line count and height without collapsing or shifting text.
+    const applyClamp = () => {
+      lastWidth = surface.clientWidth
+      const prevSelectCol = table.style.getPropertyValue("--select-col")
+      const prevSelectColPriority =
+        table.style.getPropertyPriority("--select-col")
+      for (const el of wraps) {
+        el.removeAttribute("data-select-clamp")
+        el.style.removeProperty("--select-clamp-lines")
+        clampTarget(el).style.removeProperty("min-height")
+      }
+      table.style.setProperty("--select-col", "0.25rem", "important")
+
+      const measurements: {
+        el: HTMLElement
+        target: HTMLElement
+        lines: number
+        height: number
+      }[] = []
+      for (const el of wraps) {
+        const target = clampTarget(el)
+        const cs = getComputedStyle(target)
+        const rect = target.getBoundingClientRect()
+        if (rect.height <= 0) continue
+        const padBlock =
+          (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0)
+        const fontSize = parseFloat(cs.fontSize) || 14
+        const parsedLh = parseFloat(cs.lineHeight)
+        const lineHeight =
+          Number.isFinite(parsedLh) && parsedLh > 0 ? parsedLh : fontSize * 1.4
+        const contentH = Math.max(0, rect.height - padBlock)
+        const lines = Math.max(1, Math.ceil((contentH - 2) / lineHeight))
+        measurements.push({ el, target, lines, height: rect.height })
+      }
+
+      if (prevSelectCol) {
+        table.style.setProperty(
+          "--select-col",
+          prevSelectCol,
+          prevSelectColPriority
+        )
+      } else {
+        table.style.removeProperty("--select-col")
+      }
+
+      for (const { el, target, lines, height } of measurements) {
+        if (lines <= 1) {
+          el.setAttribute("data-select-clamp", "1")
+        } else {
+          target.style.minHeight = `${height}px`
+          if (el.dataset.cellWrap === "wrap") {
+            el.setAttribute("data-select-clamp", "n")
+            el.style.setProperty("--select-clamp-lines", String(lines))
+          }
+        }
+      }
+    }
+
+    applyClamp()
+
+    // useTableColumnBudget dedupes resizes that do not change hidden columns,
+    // so observe container width directly while Select Mode is active and
+    // re-measure after sidebar collapse/expand or viewport resizes.
+    const onWidthChange = () => {
+      if (surface.closest('[data-sidebar-transitioning="true"]')) return
+      if (surface.clientWidth === lastWidth) return
+      applyClamp()
+    }
+    const onSidebarSettled = () => {
+      if (surface.clientWidth === lastWidth) return
+      applyClamp()
+    }
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(onWidthChange)
+        : null
+    resizeObserver?.observe(surface)
+    window.addEventListener("resize", onWidthChange, { passive: true })
+    window.addEventListener("ashy:sidebar-settled", onSidebarSettled)
+    return () => {
+      resizeObserver?.disconnect()
+      window.removeEventListener("resize", onWidthChange)
+      window.removeEventListener("ashy:sidebar-settled", onSidebarSettled)
+    }
+  }, [
+    inSelectMode,
+    selectClampActive,
+    rows,
+    renderedColumns,
+    budget.containerWidth,
+    budget.rootFontPx,
+  ])
   const span = Math.max(1, renderedColumns.length + (showSelectColumn ? 1 : 0))
   // The row link lives in the first column that is never hidden, so it is
   // there at every width (a `hidden md:table-cell` column would hide it).
@@ -748,15 +1078,28 @@ export function TableCore<T, R>({
   const marksActive = activeRowId !== undefined
   const canToggleSelect = Boolean(selection && selectionMode === "toggle")
 
-  const openColumnsAtElement = useCallback((el: HTMLElement) => {
-    const rect = el.getBoundingClientRect()
-    // The element itself, with a gap: the menu goes under it, or over it
-    // where there is no room, and never covers it.
-    setHeaderMenu({ x: rect.left, y: rect.top - 4, height: rect.height + 8 })
-  }, [])
+  const openColumnsAtElement = useCallback(
+    (el: HTMLElement, fromFooter = false) => {
+      const rect = el.getBoundingClientRect()
+      // The element itself, with a gap: the menu goes under it, or over it
+      // where there is no room, and never covers it.
+      setHeaderMenu({
+        x: rect.left,
+        y: rect.top - 4,
+        height: rect.height + 8,
+        fromFooter,
+      })
+    },
+    []
+  )
+  const openColumnsFromFooter = useCallback(
+    (el: HTMLElement) => openColumnsAtElement(el, true),
+    [openColumnsAtElement]
+  )
 
-  const startSelecting = (rowId: string) => {
+  const startSelecting = (rowId: string, focusRow?: HTMLElement) => {
     if (!selection) return
+    pendingSelectFocusRowRef.current = focusRow ?? null
     setSelectMode(true)
     selection.toggle(rowId, true, { order: pageIds })
   }
@@ -766,17 +1109,21 @@ export function TableCore<T, R>({
   const selectFromRow = (
     event: React.SyntheticEvent<HTMLElement>,
     rowId: string,
-    range: boolean
+    range: boolean,
+    focusRowCheckbox = false
   ) => {
     if (!selection) return
     event.preventDefault()
     setHeaderMenu(null)
-    if (selectionMode === "toggle" && !selectModeActive) startSelecting(rowId)
-    else
+    if (selectionMode === "toggle" && !selectModeActive) {
+      startSelecting(rowId, focusRowCheckbox ? event.currentTarget : undefined)
+    } else {
+      cancelSelectAll()
       selection.toggle(rowId, !selection.isSelected(rowId), {
         range,
         order: pageIds,
       })
+    }
   }
 
   const rowHandlers = (row: R, rowId: string) => {
@@ -804,7 +1151,7 @@ export function TableCore<T, R>({
         ) {
           if ((event.target as HTMLElement | null)?.closest("input,textarea"))
             return
-          selectFromRow(event, rowId, false)
+          selectFromRow(event, rowId, false, true)
           return
         }
         if (inSelectMode && own?.onKeyDown) own.onKeyDown(event)
@@ -828,16 +1175,22 @@ export function TableCore<T, R>({
   ) =>
     inSelectMode && selection ? (
       <RowAction
+        key="select"
         label={checkboxLabel(row, index)}
         pressed={selection.isSelected(rowId)}
         tabIndex={-1}
         ariaHidden
         preventShiftTextSelect
         onClick={(event) => {
+          cancelSelectAll()
           selection.toggle(rowId, !selection.isSelected(rowId), {
             range: event.shiftKey,
             order: pageIds,
           })
+          event.currentTarget
+            .closest("tr, li")
+            ?.querySelector<HTMLElement>("[data-row-select]")
+            ?.focus({ preventScroll: true })
         }}
       />
     ) : hrefs[index] ? (
@@ -847,6 +1200,7 @@ export function TableCore<T, R>({
       />
     ) : onRowOpen ? (
       <RowAction
+        key="open"
         onClick={() => onRowOpen(original(row))}
         label={rowLabel?.(original(row)) ?? "Open row"}
         current={isActive}
@@ -857,20 +1211,32 @@ export function TableCore<T, R>({
   const showView = rows.length > 0 || loading || inSelectMode || steady
   const canToggleNow = canToggleSelect && (rows.length > 0 || inSelectMode)
   const toggleSelect = () => {
+    pendingSelectFocusRowRef.current = null
     if (selectModeActive) exitSelectMode()
     else setSelectMode(true)
   }
   // A phone's Sort row: the Sort select, and Select at its end (not after
   // a page of rows in the footer; a long-press on a row is a link preview).
-  const includeDefaultSort = slot === "data-table" || sort === "none"
-  const resolvedSortOptions = useMemo(
+  // Both ListTable and DataTable share the 3-state sort cycle ending in
+  // "none", so every sortable table's phone Sort select offers "Default"
+  // unless sorting is explicitly hidden (`sortOptions={[]}`).
+  const fallbackSortOptions = useMemo(
     () =>
-      sortOptions ??
-      (onSortChange
-        ? defaultSortOptions(columns, { includeDefault: includeDefaultSort })
-        : []),
-    [sortOptions, onSortChange, columns, includeDefaultSort]
+      onSortChange
+        ? defaultSortOptions(columns, {
+            includeDefault: true,
+            rows: rows.length ? rows : measureRows,
+          })
+        : [],
+    [onSortChange, columns, rows, measureRows]
   )
+  const resolvedSortOptions = useMemo(() => {
+    const base = sortOptions ?? fallbackSortOptions
+    if (base.length === 0 || base.some((option) => option.value === "none")) {
+      return base
+    }
+    return [{ value: "none", label: "Default" }, ...base]
+  }, [sortOptions, fallbackSortOptions])
   const hasMobileSort = Boolean(resolvedSortOptions.length > 0 && onSortChange)
   const mobileView =
     showMobileList && (hasMobileSort || canToggleNow) ? (
@@ -878,6 +1244,7 @@ export function TableCore<T, R>({
         {hasMobileSort && onSortChange ? (
           <MobileSort
             options={resolvedSortOptions}
+            fallbackOptions={fallbackSortOptions}
             value={sort}
             onChange={onSortChange}
           />
@@ -1066,10 +1433,7 @@ export function TableCore<T, R>({
                             className={cn(
                               interactive && "row-host",
                               marksActive &&
-                                interactive &&
-                                "not-data-[state=selected]:data-[active=true]:hover:bg-primary-tint-hover not-data-[state=selected]:data-[active=true]:has-[[data-row-link]:focus-visible]:bg-primary-tint-hover",
-                              marksActive &&
-                                "transition-[background-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] [&>td:first-child]:transition-[box-shadow] [&>td:first-child]:duration-150 [&>td:first-child]:ease-[cubic-bezier(0.22,1,0.36,1)] data-[active=true]:[&>td:first-child]:shadow-[inset_2px_0_0_var(--ring)]",
+                                "transition-[background-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] [&>td:first-child]:transition-[box-shadow] [&>td:first-child]:duration-150 [&>td:first-child]:ease-[cubic-bezier(0.22,1,0.36,1)] data-[active=true]:[&>td:first-child]:shadow-[inset_2px_0_0_var(--primary)]",
                               multiline && !alignTop && "[&>td]:py-2.5",
                               alignTop && "[&>td]:align-top [&>td]:leading-6"
                             )}
@@ -1165,11 +1529,34 @@ export function TableCore<T, R>({
             <div className="min-w-0 sm:hidden">
               {showSkeleton ? (
                 <div
-                  className="grid animate-skeleton-in gap-2 p-3"
+                  className="animate-skeleton-in divide-y"
                   aria-busy="true"
                 >
-                  {Array.from({ length: 5 }, (_, i) => (
-                    <Skeleton key={i} className="h-12 w-full" />
+                  {Array.from({ length: skeletonRows }, (_, i) => (
+                    <div
+                      key={i}
+                      data-slot="skeleton-phone-row"
+                      className="grid gap-1 px-4 py-2.5"
+                    >
+                      {Array.from(
+                        { length: Math.max(1, mobileSkeletonLines) },
+                        (_, line) => (
+                          <div
+                            key={line}
+                            className={cn(
+                              "flex items-center",
+                              line === 0 ? "h-5" : "h-4"
+                            )}
+                          >
+                            <Skeleton
+                              className={cn(
+                                line === 0 ? "h-3.5 w-1/2" : "h-3 w-4/5"
+                              )}
+                            />
+                          </div>
+                        )
+                      )}
+                    </div>
                   ))}
                 </div>
               ) : rows.length ? (
@@ -1209,15 +1596,12 @@ export function TableCore<T, R>({
                           className={cn(
                             // minmax(0,1fr): a long name truncates instead of widening
                             // the track past the card (counts stay on screen).
-                            "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 px-4 py-2.5 text-sm transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] not-data-[state=selected]:has-[[aria-expanded=true]]:bg-table-tint not-data-[state=selected]:data-[active=true]:bg-primary-tint data-[state=selected]:bg-muted",
+                            "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 px-4 py-2.5 text-sm transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] not-data-[state=selected]:has-[[aria-expanded=true]]:bg-table-hover data-[state=selected]:bg-muted",
                             showSelectColumn &&
                               "grid-cols-[auto_minmax(0,1fr)] gap-x-3",
                             interactive && "row-host",
                             marksActive &&
-                              interactive &&
-                              "not-data-[state=selected]:data-[active=true]:hover:bg-primary-tint-hover not-data-[state=selected]:data-[active=true]:has-[[data-row-link]:focus-visible]:bg-primary-tint-hover",
-                            marksActive &&
-                              "transition-[background-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] data-[active=true]:shadow-[inset_2px_0_0_var(--ring)]"
+                              "transition-[background-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] data-[active=true]:shadow-[inset_2px_0_0_var(--primary)]"
                           )}
                         >
                           {showSelectColumn && selection ? (
@@ -1279,7 +1663,8 @@ export function TableCore<T, R>({
           rowsPerPage={showView ? rowsPerPage : null}
           summary={showView ? summary : null}
           visibility={columnsKey ? visibility : undefined}
-          onOpenColumns={columnsKey ? openColumnsAtElement : undefined}
+          onOpenColumns={columnsKey ? openColumnsFromFooter : undefined}
+          columnsOpen={Boolean(headerMenu?.fromFooter)}
           onToggleSelect={
             canToggleNow && !showMobileList ? toggleSelect : undefined
           }
@@ -1294,24 +1679,55 @@ export function TableCore<T, R>({
           active={inSelectMode}
           count={selection.count}
           noun={selectionNoun}
-          onClear={selection.clear}
+          onClear={() => {
+            cancelSelectAll()
+            selection.clear()
+          }}
           page={{
             count: pageIds.length,
             only: selection.isOnlyPage(pageIds),
-            onSelect: () => selection.selectPage(pageIds),
+            onSelect: () => {
+              cancelSelectAll()
+              selection.selectPage(pageIds)
+            },
           }}
           all={
             selectAll
               ? {
                   count: selectAll.count,
                   onSelect: () => {
+                    cancelSelectAll()
+                    const seq = selectAllReqRef.current.seq
+                    const controller = new AbortController()
+                    selectAllReqRef.current.controller = controller
                     // Ids at hand are selected at once; a server's come in a
                     // promise, whose rejection is the screen's to report.
                     try {
-                      const ids = selectAll.ids()
-                      if ("then" in ids) void ids.then(selection.set, () => {})
-                      else selection.set(ids)
+                      const ids = selectAll.ids(controller.signal)
+                      if ("then" in ids) {
+                        void ids.then(
+                          (resolved) => {
+                            if (
+                              selectAllReqRef.current.seq !== seq ||
+                              controller.signal.aborted
+                            ) {
+                              return
+                            }
+                            selectAllReqRef.current.controller = null
+                            selection.set(resolved)
+                          },
+                          () => {
+                            if (selectAllReqRef.current.seq === seq) {
+                              selectAllReqRef.current.controller = null
+                            }
+                          }
+                        )
+                      } else {
+                        selectAllReqRef.current.controller = null
+                        selection.set(ids)
+                      }
                     } catch {
+                      selectAllReqRef.current.controller = null
                       // Nothing changes.
                     }
                   },
@@ -1353,15 +1769,19 @@ export function TableCore<T, R>({
 /** The phone Sort select (no column headers to click below `sm`). */
 function MobileSort({
   options,
+  fallbackOptions,
   value,
   onChange,
 }: {
   options: { value: string; label: string }[]
+  fallbackOptions?: { value: string; label: string }[]
   value: string | undefined
   onChange: (value: string) => void
 }) {
   const labelId = useId()
-  const current = options.find((o) => o.value === value)
+  const current =
+    options.find((o) => o.value === value) ??
+    fallbackOptions?.find((o) => o.value === value)
   return (
     <div className="flex min-w-0 items-center gap-2">
       <span id={labelId} className="text-xs text-muted-foreground">
@@ -1395,4 +1815,15 @@ function MobileSort({
       </Select>
     </div>
   )
+}
+
+/** The nearest ancestor of `el` configured to scroll vertically (else the page). */
+function closestScroller(el: HTMLElement): HTMLElement | null {
+  for (let node = el.parentElement; node; node = node.parentElement) {
+    const { overflowY } = getComputedStyle(node)
+    if (overflowY === "auto" || overflowY === "scroll") return node
+  }
+  return document.scrollingElement instanceof HTMLElement
+    ? document.scrollingElement
+    : null
 }

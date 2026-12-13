@@ -27,10 +27,12 @@ test.describe("desktop", () => {
     const search = page.getByRole("searchbox", { name: "Search attributes" })
     await expect(search).toBeFocused()
 
-    // Tab stays in the popup: search <-> list.
+    // Tab never traps focus: it closes the popup and lets focus move on
+    // (matching OptionList / Base UI Popover); ArrowDown reopens from the trigger.
     await page.keyboard.press("Tab")
-    await expect(page.getByRole("option").first()).toBeFocused()
-    await page.keyboard.press("Tab")
+    await expect(search).toBeHidden()
+    await page.locator('[data-slot="filters-add"]').focus()
+    await page.keyboard.press("ArrowDown")
     await expect(search).toBeFocused()
 
     // ArrowDown enters the list, ArrowUp from its top returns to the search.
@@ -62,12 +64,21 @@ test.describe("desktop", () => {
     await page.keyboard.press("Enter")
     await expect(page).toHaveURL(/filter=records%3Agt%3A20000/)
 
-    // A field with options: arrows, then Space picks, Escape closes.
+    // A field with a defaultOperator still opens the condition list first with
+    // its default pre-focused; Space confirms it, then Space picks an option
+    // and Escape closes.
     await page.locator('[data-slot="filters-add"]').focus()
     await page.keyboard.press("Enter")
     await page.keyboard.type("level")
     await page.keyboard.press("Enter")
-    await expect(page.getByRole("listbox", { name: "Level" })).toBeVisible()
+    await expect(
+      page.getByRole("listbox", { name: "Level conditions" })
+    ).toBeVisible()
+    await expect(page.getByRole("option", { name: "is any of" })).toBeFocused()
+    await page.keyboard.press("Space")
+    await expect(
+      page.getByRole("listbox", { name: "Level", exact: true })
+    ).toBeVisible()
     await page.keyboard.press("Space")
     await page.keyboard.press("Escape")
     await expect(page).toHaveURL(/level%3Aany_of%3A/)

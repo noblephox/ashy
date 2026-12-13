@@ -218,7 +218,7 @@ export default function OverlaysPage() {
             ],
             [
               "⌘+K / Ctrl+K",
-              "Opens or closes the palette, even from inside an input.",
+              "Opens or closes the palette, even from inside an input; does nothing while a modal dialog is open.",
             ],
           ]}
         />

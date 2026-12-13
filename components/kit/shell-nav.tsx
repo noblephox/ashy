@@ -35,6 +35,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
+import { dismissShellOverlays } from "@/lib/shortcuts"
 import { cn } from "@/lib/utils"
 
 export type NavSubItem = {
@@ -323,8 +324,8 @@ const SEGMENT_LABELS: Record<string, string> = { new: "New", edit: "Edit" }
 /**
  * The top bar’s breadcrumb: group / section / sub-pages, built from the nav
  * and the path. /jobs/2041/edit reads “Operations / Jobs / 2041 / Edit”.
- * The group is a label; ancestors are ghost-button links (no clickable
- * text) and the current page is a label. Drawn by `BreadcrumbTrail`.
+ * The group is a label; ancestors are muted links that brighten on hover
+ * (never underlined) and the current page is a label. Drawn by `BreadcrumbTrail`.
  *
  * - A label of `""` hides that segment (a path part with no page of its
  *   own, e.g. `squads` in /reports/squads/6).
@@ -559,6 +560,7 @@ export function ShellScrollReset() {
     // browser's own start), and never away from a field the page focused
     // itself (autoFocus on a /new form).
     if (handled.current === pathname) return
+    dismissShellOverlays("route")
     let observer: MutationObserver | null = null
     let giveUp = 0
     const frame = window.requestAnimationFrame(() => {

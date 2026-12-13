@@ -62,7 +62,7 @@ export function SortHead({
           type="button"
           onClick={onSort}
           className={cn(
-            "group/sort touch-hit relative inline-flex h-6 max-w-[calc(100%+1.125rem)] min-w-0 cursor-pointer items-center gap-0.5 rounded-md align-middle transition-[color,background-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
+            "group/sort touch-hit relative inline-flex h-6 max-w-[calc(100%+1.125rem)] min-w-0 cursor-pointer items-center gap-0.5 rounded-md align-middle transition-[color,background-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
             align === "end"
               ? "-mr-1.5 -ml-3 flex-row-reverse pr-1.5 pl-1"
               : "-mr-3 -ml-1.5 pr-1 pl-1.5",

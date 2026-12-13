@@ -107,14 +107,15 @@ export default function SelectsPage() {
         title="DateField, DateTimeField, and DateRangeField"
         description={
           <>
-            Fixed-width outline triggers showing “Nov 18, 2026” or “Nov 10 – 18,
-            2026” that open the shared Calendar in a popover. Values are UTC
-            strings (<code>YYYY-MM-DD</code>, <code>YYYY-MM-DDTHH:mm</code>, or{" "}
-            <code>{"{ from, to }"}</code>); pass <code>clearable</code> for an
-            accessible inline clear button, and pass <code>today</code> from the
-            server’s clock, not the browser’s. <code>DateRangeField</code>{" "}
-            renders two months side-by-side on desktop with a left preset rail
-            and folds to one month on mobile.
+            Content-sized outline triggers showing “18 Nov 2026” or “10–18 Nov
+            2026” that open the shared single-month Calendar in a popover.
+            Values are UTC strings (<code>YYYY-MM-DD</code>,{" "}
+            <code>YYYY-MM-DDTHH:MM</code>, or <code>{"{ from, to }"}</code>);
+            standalone triggers include an accessible inline clear button by
+            default (pass <code>clearable={"{false}"}</code> for required
+            fields), and pass <code>today</code> from the server’s clock, not
+            the browser’s. All three share a single-month calendar popover with
+            a left preset rail that stacks underneath on mobile.
           </>
         }
       >
@@ -192,7 +193,7 @@ export default function SelectsPage() {
             },
             {
               rule: "Dates are UTC days, printed unambiguously.",
-              why: "“Dec 5, 2026”, never the 05/12 an OS date input shows.",
+              why: "“05 Dec 2026”, never the 05/12 an OS date input shows.",
             },
           ]}
         />

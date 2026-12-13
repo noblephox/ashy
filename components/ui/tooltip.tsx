@@ -1,9 +1,12 @@
 "use client"
 
+import * as React from "react"
 import { ViewTransition } from "react"
 
 import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip"
 import { cn } from "cn"
+
+import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 
 function TooltipProvider({
   delay = 300,
@@ -18,8 +21,46 @@ function TooltipProvider({
   )
 }
 
-function Tooltip({ ...props }: TooltipPrimitive.Root.Props) {
-  return <TooltipPrimitive.Root data-slot="tooltip" {...props} />
+function Tooltip({
+  disabled,
+  onOpenChange,
+  ...props
+}: TooltipPrimitive.Root.Props) {
+  const suppressFocusUntilRef = React.useRef(0)
+
+  useIsomorphicLayoutEffect(() => {
+    if (!disabled) return
+    return () => {
+      // Paired overlays (e.g. Popover on the same trigger) disable their outer
+      // Tooltip while open; ignore the immediate focus-return open when the
+      // overlay closes via Escape.
+      suppressFocusUntilRef.current = Date.now() + 250
+    }
+  }, [disabled])
+
+  const handleOpenChange: TooltipPrimitive.Root.Props["onOpenChange"] = (
+    nextOpen,
+    eventDetails
+  ) => {
+    if (
+      nextOpen &&
+      eventDetails.reason === "trigger-focus" &&
+      Date.now() < suppressFocusUntilRef.current
+    ) {
+      eventDetails.cancel()
+      return
+    }
+    onOpenChange?.(nextOpen, eventDetails)
+  }
+
+  return (
+    <TooltipPrimitive.Root
+      data-slot="tooltip"
+      disabled={disabled}
+      onOpenChange={handleOpenChange}
+      {...props}
+    />
+  )
 }
 
 function TooltipTrigger({ ...props }: TooltipPrimitive.Trigger.Props) {

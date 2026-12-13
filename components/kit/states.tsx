@@ -415,7 +415,7 @@ export function SkeletonTable({
   return (
     <div className="grid gap-2">
       {filterPills !== null || phoneSort ? (
-        <div className="grid gap-2">
+        <div className={cn("grid gap-2", filterPills === null && "sm:hidden")}>
           {filterPills !== null ? <SkeletonFilters pills={filterPills} /> : null}
           {phoneSort ? (
             <div
@@ -501,6 +501,7 @@ const STRIP = "h-34.25 rounded-xl sm:h-17"
 export function PageSkeleton({
   header = true,
   back,
+  meta = false,
   actions = false,
   views = false,
   filters,
@@ -516,8 +517,10 @@ export function PageSkeleton({
   header?: boolean
   /** The "← Back to ..." link above the title (default: on for `detail`). */
   back?: boolean
-  /** A button at the title row's right. */
-  actions?: boolean
+  /** Status / tag meta badges beside the title (`PageHeader meta`). */
+  meta?: boolean
+  /** Action button(s) at the title row's right; 2+ wrap below the title on narrow pages like `PageHeader`. */
+  actions?: boolean | number
   /** Tabs beside the title (`PageHeader views`). */
   views?: boolean
   /** A filter row (default: on for a `list` without `children`). Pass a number for the pill count. */
@@ -546,29 +549,88 @@ export function PageSkeleton({
   children?: React.ReactNode
 }) {
   const showBack = back ?? variant === "detail"
+  const actionCount =
+    typeof actions === "number"
+      ? Math.max(0, Math.floor(actions))
+      : actions
+        ? 1
+        : 0
   const showFilters = filters ?? (variant === "list" && !children)
   const filterPills =
     typeof showFilters === "number" ? showFilters : showFilters ? 2 : null
   return (
     <PageSkeletonFrame variant={variant} delay={delay}>
       {header ? (
-        <div className="grid gap-3">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
           {showBack ? <Skeleton className="h-5 w-24" /> : null}
-          {/* Widths as w-full + max-w, so the bars give way on a phone:
-              a fixed width counts in the min-content, and a skeleton in an
-              auto-sized column (a grid, a figure) would widen the page. */}
-          <div className="flex items-start justify-between gap-3 sm:gap-6">
-            {views ? (
-              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2">
-                <Skeleton className="h-8 w-28" />
-                <div className="max-sm:basis-full sm:pointer-coarse:-my-1">
-                  <Skeleton className="h-8 w-48 pointer-coarse:h-10" />
-                </div>
-              </div>
-            ) : (
-              <Skeleton className="h-8 w-full max-w-56 min-w-0" />
+          {/* Mirrors PageHeader's grid: one action stays on the title line,
+              while 2+ actions drop to row 3 below 56rem (@container/page)
+              and meta badges wrap naturally beside the title. */}
+          <div
+            className={cn(
+              "grid gap-x-3 gap-y-1 sm:gap-x-6",
+              actionCount > 0
+                ? "grid-cols-[minmax(0,1fr)_auto]"
+                : "grid-cols-[minmax(0,1fr)]"
             )}
-            {actions ? <Skeleton className="h-8 w-28 shrink-0" /> : null}
+          >
+            <div
+              className={cn(
+                "col-start-1 row-start-1 flex min-h-8 min-w-0 flex-wrap items-center gap-x-3",
+                views ? "gap-y-2" : "gap-y-1",
+                views &&
+                  actionCount > 0 &&
+                  "max-sm:col-span-full max-sm:grid max-sm:grid-cols-subgrid"
+              )}
+            >
+              {views ? (
+                <>
+                  <Skeleton className="h-8 w-28" />
+                  <div className="max-sm:col-span-full max-sm:basis-full sm:pointer-coarse:-my-1">
+                    <Skeleton className="h-8 w-48 pointer-coarse:h-10" />
+                  </div>
+                </>
+              ) : (
+                <>
+                  <Skeleton
+                    className={cn(
+                      "h-8 max-w-full min-w-0",
+                      meta ? "w-56" : "w-full max-w-56"
+                    )}
+                  />
+                  {meta ? (
+                    <Skeleton
+                      data-slot="skeleton-header-meta"
+                      className="h-5 w-32 rounded-full"
+                    />
+                  ) : null}
+                </>
+              )}
+            </div>
+            {actionCount > 0 ? (
+              <div
+                data-slot="skeleton-header-actions"
+                className={cn(
+                  "col-start-2 row-start-1 flex min-h-8 max-w-full flex-wrap items-center justify-end gap-2 self-start",
+                  actionCount >= 2 &&
+                    "@max-[56rem]/page:col-span-2 @max-[56rem]/page:col-start-1 @max-[56rem]/page:row-start-3 @max-[56rem]/page:mt-2 @max-[56rem]/page:justify-start"
+                )}
+              >
+                {Array.from({ length: actionCount }, (_, index) => (
+                  <Skeleton
+                    key={index}
+                    className={cn(
+                      "h-8 shrink-0",
+                      actionCount === 1
+                        ? "w-28"
+                        : index === actionCount - 1
+                          ? "w-20"
+                          : "w-28"
+                    )}
+                  />
+                ))}
+              </div>
+            ) : null}
           </div>
         </div>
       ) : null}

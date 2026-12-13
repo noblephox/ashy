@@ -5,7 +5,7 @@ import { PageSkeleton, SkeletonTable } from "@/components/kit/states"
 
 export default function DemoPolicyDetailLoading() {
   return (
-    <PageSkeleton back actions>
+    <PageSkeleton back meta actions>
       <Facts
         items={[
           { label: "Parent", value: <LoadingText>BasePolicy</LoadingText> },
@@ -28,7 +28,12 @@ export default function DemoPolicyDetailLoading() {
         ]}
       />
       <Section title="Effective checks">
-        <SkeletonTable filters={false} rows={12} pager={false} />
+        <SkeletonTable
+          filters={false}
+          rows={12}
+          pager={false}
+          phoneList={{ lines: 2, sort: true }}
+        />
       </Section>
     </PageSkeleton>
   )

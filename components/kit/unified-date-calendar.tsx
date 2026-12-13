@@ -195,7 +195,7 @@ export default function UnifiedDateCalendar(props: UnifiedDateCalendarProps) {
               className={cn(
                 "h-7 w-auto justify-center px-2 text-xs font-normal text-muted-foreground not-aria-disabled:hover:bg-accent not-aria-disabled:hover:text-foreground sm:h-8 sm:w-full sm:justify-between sm:text-sm dark:not-aria-disabled:hover:bg-accent",
                 preset.active &&
-                  "bg-popover font-medium text-foreground shadow-2xs ring-1 ring-border/80 not-aria-disabled:hover:bg-popover dark:bg-accent dark:ring-foreground/12 dark:not-aria-disabled:hover:bg-accent"
+                  "bg-popover font-medium text-foreground shadow-2xs ring-1 ring-border/80 aria-pressed:not-disabled:not-aria-disabled:hover:bg-popover dark:bg-accent dark:ring-foreground/12 dark:aria-pressed:not-disabled:not-aria-disabled:hover:bg-accent"
               )}
             >
               <span className="truncate">{preset.label}</span>

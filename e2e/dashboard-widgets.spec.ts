@@ -258,3 +258,107 @@ test("GaugeChart center total sits inside the hollow below the half-ring arc", a
   expect(geometry.totalTop).toBeGreaterThan(geometry.innerTop)
   expect(geometry.captionBottom).toBeLessThanOrEqual(geometry.arcBottom)
 })
+
+test("chart tooltips position next to the pointer on first hover and re-entry, never at top-left", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "pointer hover tooltip test")
+  await page.setViewportSize({ width: 1440, height: 900 })
+
+  const assertPositioned = async (
+    chart: ReturnType<Page["locator"]>,
+    pointerRelX: number,
+    maxDistX: number
+  ) => {
+    const tooltip = chart.locator('[data-slot="chart-tooltip"]').first()
+    await expect(tooltip).toBeVisible()
+    const pos = await chart.evaluate((chartEl) => {
+      const chartRect = chartEl.getBoundingClientRect()
+      const wrapper = chartEl.querySelector(".recharts-tooltip-wrapper")!
+      const wRect = wrapper.getBoundingClientRect()
+      return {
+        transform: getComputedStyle(wrapper).transform,
+        hasSide:
+          wrapper.classList.contains("recharts-tooltip-wrapper-left") ||
+          wrapper.classList.contains("recharts-tooltip-wrapper-right"),
+        relX: wRect.left - chartRect.left,
+        relY: wRect.top - chartRect.top,
+        width: wRect.width,
+      }
+    })
+    expect(pos.transform).not.toBe("none")
+    expect(pos.hasSide).toBe(true)
+    // Never stuck at the chart's top-left origin when hovering elsewhere.
+    if (pointerRelX > 150) {
+      expect(pos.relX > 20 || pos.relY > 20).toBe(true)
+    }
+    const distX = Math.min(
+      Math.abs(pos.relX - pointerRelX),
+      Math.abs(pos.relX + pos.width - pointerRelX)
+    )
+    expect(distX).toBeLessThanOrEqual(maxDistX)
+  }
+
+  // 1. /demo TimeSeries: first hover, cold re-entry, warm re-entry
+  await page.goto("/demo", { waitUntil: "networkidle" })
+  const throughputChart = page
+    .locator("[data-slot=chart-card]")
+    .filter({ hasText: "Request throughput" })
+    .locator("[data-slot=chart]")
+    .first()
+  await expect(throughputChart.locator("svg text").first()).toBeVisible()
+  const box = (await throughputChart.boundingBox())!
+
+  await page.mouse.move(box.x + box.width * 0.72, box.y + box.height * 0.5)
+  await assertPositioned(throughputChart, box.width * 0.72, 120)
+
+  // Cold re-entry after leaving
+  await page.mouse.move(10, 10)
+  await page.waitForTimeout(320)
+  await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.45)
+  await assertPositioned(throughputChart, box.width * 0.8, 120)
+
+  // Warm re-entry after brief leave
+  await page.mouse.move(10, 10)
+  await page.waitForTimeout(50)
+  await page.mouse.move(box.x + box.width * 0.65, box.y + box.height * 0.5)
+  await assertPositioned(throughputChart, box.width * 0.65, 120)
+
+  // 2. /demo DonutChart first hover
+  const donutChart = page
+    .locator("[data-slot=chart-card]")
+    .filter({ hasText: "Items by category" })
+    .locator("[data-slot=chart]")
+    .first()
+  const dBox = (await donutChart.boundingBox())!
+  await page.mouse.move(
+    dBox.x + dBox.width / 2 + 58,
+    dBox.y + dBox.height / 2 + 58
+  )
+  await assertPositioned(donutChart, dBox.width / 2 + 58, 180)
+
+  // 3. /widgets SeriesChart & GaugeChart first hover
+  await page.goto("/widgets", { waitUntil: "networkidle" })
+  const seriesChart = page
+    .locator("[data-slot=series-chart] [data-slot=chart]")
+    .first()
+  await seriesChart.scrollIntoViewIfNeeded()
+  const scBox = (await seriesChart.boundingBox())!
+  await page.mouse.move(
+    scBox.x + scBox.width * 0.72,
+    scBox.y + scBox.height * 0.5
+  )
+  await assertPositioned(seriesChart, scBox.width * 0.72, 120)
+
+  const gaugeChart = page
+    .locator("[data-slot=gauge-chart] [data-slot=chart]")
+    .first()
+  await gaugeChart.scrollIntoViewIfNeeded()
+  const gBox = (await gaugeChart.boundingBox())!
+  await page.mouse.move(
+    gBox.x + gBox.width / 2 + 85,
+    gBox.y + gBox.height * 0.8 - 49
+  )
+  await assertPositioned(gaugeChart, gBox.width / 2 + 85, 140)
+})

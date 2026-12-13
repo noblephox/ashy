@@ -7,8 +7,37 @@ import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
 
-function AlertDialog({ ...props }: AlertDialogPrimitive.Root.Props) {
-  return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />
+function AlertDialog({
+  onOpenChange,
+  ...props
+}: AlertDialogPrimitive.Root.Props) {
+  const handleOpenChange: AlertDialogPrimitive.Root.Props["onOpenChange"] = (
+    nextOpen,
+    eventDetails
+  ) => {
+    if (
+      !nextOpen &&
+      eventDetails.reason === "escape-key" &&
+      typeof document !== "undefined" &&
+      document.querySelector(
+        '[data-slot="tooltip-content"][data-open]:not([data-ending-style]):not([data-closed])'
+      )
+    ) {
+      // Let the topmost open Tooltip consume the first Escape press without
+      // closing the parent AlertDialog / ConfirmDialog.
+      eventDetails.cancel()
+      eventDetails.allowPropagation()
+      return
+    }
+    onOpenChange?.(nextOpen, eventDetails)
+  }
+  return (
+    <AlertDialogPrimitive.Root
+      data-slot="alert-dialog"
+      onOpenChange={handleOpenChange}
+      {...props}
+    />
+  )
 }
 
 function AlertDialogTrigger({ ...props }: AlertDialogPrimitive.Trigger.Props) {
@@ -90,7 +119,7 @@ function AlertDialogFooter({
     <div
       data-slot="alert-dialog-footer"
       className={cn(
-        "sticky -bottom-4 z-10 -mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-overlay-band px-4 py-3 group-data-[size=sm]/alert-dialog-content:grid group-data-[size=sm]/alert-dialog-content:grid-cols-2 sm:flex-row sm:justify-end pointer-coarse:*:data-[slot=button]:h-10 pointer-coarse:*:data-[slot=button]:px-4",
+        "sticky -bottom-4 z-10 -mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-overlay-band px-4 py-3 group-data-[size=sm]/alert-dialog-content:grid group-data-[size=sm]/alert-dialog-content:grid-cols-2 sm:flex-row sm:justify-end pointer-coarse:*:data-[slot=button]:h-10 pointer-coarse:*:data-[slot=button]:px-4 pointer-coarse:*:data-[slot=alert-dialog-cancel]:h-10 pointer-coarse:*:data-[slot=alert-dialog-cancel]:px-4 pointer-coarse:*:data-[slot=alert-dialog-action]:h-10 pointer-coarse:*:data-[slot=alert-dialog-action]:px-4",
         className
       )}
       {...props}

@@ -85,3 +85,92 @@ for (const width of [760, 900, 1024, 1180]) {
     expect(at.clear).toBe(true)
   })
 }
+
+test("/demo/items: Status and Attention combine (AND) and stay in the URL", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/demo/items", { waitUntil: "networkidle" })
+
+  // Pick Status = Failed, then tick Attention: both stay in the URL.
+  await page.locator("#demo-items-status").click()
+  await page.getByRole("option", { name: /Failed/ }).click()
+  await page.keyboard.press("Escape")
+  await expect(page).toHaveURL(/status=failed/)
+
+  const toggle = page.locator('[data-slot="filter-toggle"]')
+  await toggle.click()
+  await expect(page).toHaveURL(/status=failed/)
+  await expect(page).toHaveURL(/attention=1/)
+  await expect(toggle.getByRole("checkbox")).toHaveAttribute(
+    "aria-checked",
+    "true"
+  )
+  await expect(page.locator("#demo-items-status")).toContainText("Failed")
+
+  // Under Attention, picking another Status keeps Attention, and non-attention
+  // statuses report 0 matches.
+  await page.locator("#demo-items-status").click()
+  const list = page.locator('[data-slot="select-content"][data-open]')
+  await expect(list.getByRole("option", { name: "Active, 0" })).toBeDisabled()
+  await expect(list.getByRole("option", { name: "Paused, 0" })).toBeDisabled()
+  await list.getByRole("option", { name: /Degraded/ }).click()
+  await page.keyboard.press("Escape")
+  await expect(page).toHaveURL(/status=failed(%2C|,)degraded/)
+  await expect(page).toHaveURL(/attention=1/)
+
+  // Reset clears both.
+  await reset(page).click()
+  await expect(page).not.toHaveURL(/status=/)
+  await expect(page).not.toHaveURL(/attention=/)
+  await expect(reset(page)).toHaveCount(0)
+
+  // Reverse order: tick Attention first, then pick Degraded -> both stay.
+  await toggle.click()
+  await expect(page).toHaveURL(/attention=1/)
+  await page.locator("#demo-items-status").click()
+  await page.getByRole("option", { name: /Degraded/ }).click()
+  await page.keyboard.press("Escape")
+  await expect(page).toHaveURL(/attention=1/)
+  await expect(page).toHaveURL(/status=degraded/)
+})
+
+test("Reset keeps ?sort= while clearing search, filters and page across list screens", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+
+  // /demo/items (FilterBar)
+  await page.goto("/demo/items?q=sync&status=failed&sort=-name&page=2", {
+    waitUntil: "networkidle",
+  })
+  await expect(reset(page)).toBeVisible()
+  await reset(page).click()
+  await expect(reset(page)).toHaveCount(0)
+  await expect(page).toHaveURL(/sort=-name/)
+  await expect(page).not.toHaveURL(/q=/)
+  await expect(page).not.toHaveURL(/status=/)
+  await expect(page).not.toHaveURL(/page=/)
+
+  // /demo/activity (FilterBar)
+  await page.goto("/demo/activity?severity=error&sort=actor&page=2", {
+    waitUntil: "networkidle",
+  })
+  await expect(reset(page)).toBeVisible()
+  await reset(page).click()
+  await expect(reset(page)).toHaveCount(0)
+  await expect(page).toHaveURL(/sort=actor/)
+  await expect(page).not.toHaveURL(/severity=/)
+  await expect(page).not.toHaveURL(/page=/)
+
+  // /demo/executions (QueryFilters)
+  await page.goto("/demo/executions?q=billing&sort=records&page=2", {
+    waitUntil: "networkidle",
+  })
+  await expect(reset(page)).toBeVisible()
+  await reset(page).click()
+  await expect(reset(page)).toHaveCount(0)
+  await expect(page).toHaveURL(/sort=records/)
+  await expect(page).not.toHaveURL(/q=/)
+  await expect(page).not.toHaveURL(/page=/)
+})

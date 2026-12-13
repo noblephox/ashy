@@ -3,10 +3,16 @@ import { cookies } from "next/headers"
 import { ExecutionsScreen } from "@/app/demo/(ashy)/_components/executions-screen"
 import { EXECUTIONS_TABLE_KEY } from "@/app/demo/_lib/fleet-entities"
 import { serverFleetApi } from "@/app/demo/_lib/fleet-server-api"
+import { EXECUTION_SORT_FIELDS } from "@/app/demo/_lib/fleet-types"
 import {
   PAGE_SIZE_PREFS_COOKIE,
   readPageSizeFromCookie,
 } from "@/lib/page-size-prefs"
+import {
+  normalizeSortToken,
+  parsePageParam,
+  resolveLegacySort,
+} from "@/lib/sort-url"
 
 export const metadata = { title: "Executions" }
 
@@ -33,16 +39,18 @@ export default async function DemoExecutionsPage({
 
   const q = one("q") ?? ""
   const filter = one("filter") ?? ""
-  const sortField = one("sort") || "firedAt"
-  const sortDir: "asc" | "desc" = one("dir") === "asc" ? "asc" : "desc"
-  const page = Math.max(1, Number(one("page")) || 1)
+  const sortToken = normalizeSortToken(
+    resolveLegacySort(one("sort"), one("dir"), "-firedAt"),
+    EXECUTION_SORT_FIELDS,
+    "-firedAt"
+  )
+  const page = parsePageParam(one("page"))
 
   const [initial, allGroups, allChecks] = await Promise.all([
     serverFleetApi.executions({
       q: q || undefined,
       filter: filter || undefined,
-      sort: sortField,
-      dir: sortDir,
+      sort: sortToken,
       page,
       pageSize: urlPageSize ?? cookiePageSize,
     }),
@@ -50,7 +58,7 @@ export default async function DemoExecutionsPage({
     serverFleetApi.checks(),
   ])
 
-  const initialQueryKey = `${q}|${filter}|${sortField}|${sortDir}|${page}|${initial.pageSize}`
+  const initialQueryKey = `${q}|${filter}|${sortToken}|${page}|${initial.pageSize}`
   const groupOptions = allGroups.map((g) => ({ value: g.id, label: g.name }))
   const checkOptions = allChecks.map((c) => ({ value: c.slug, label: c.name }))
 

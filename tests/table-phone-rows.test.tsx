@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 import { fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
@@ -284,7 +286,7 @@ describe("phone rows (no mobileRow)", () => {
     )
   })
 
-  it("marks activeRowId on mobile list items with data-active and active styling", () => {
+  it("marks activeRowId on mobile list items with data-active, primary bar, and no resting fill", () => {
     asPhone()
     const { container } = render(
       <DataTable
@@ -301,10 +303,55 @@ describe("phone rows (no mobileRow)", () => {
     expect(items).toHaveLength(2)
     expect(items[0]).not.toHaveAttribute("data-active")
     expect(items[1]).toHaveAttribute("data-active", "true")
-    expect(items[1].className).toContain("data-[active=true]:bg-primary-tint")
+    expect(items[1].className).not.toContain("bg-primary-tint")
     expect(items[1].className).toContain(
-      "data-[active=true]:shadow-[inset_2px_0_0_var(--ring)]"
+      "data-[active=true]:shadow-[inset_2px_0_0_var(--primary)]"
     )
+    expect(items[1].className).toContain(
+      "not-data-[state=selected]:has-[[aria-expanded=true]]:bg-table-hover"
+    )
+  })
+
+  it("applies option B active row and option 3 row hover across desktop rows and kit.css", () => {
+    const { container } = render(
+      <ListTable
+        label="Services"
+        columns={listColumns}
+        rows={ROWS}
+        getRowId={(r) => r.id}
+        onRowOpen={() => {}}
+        activeRowId="b"
+        empty="none"
+      />
+    )
+    const rows = container.querySelectorAll("tbody tr")
+    expect(rows).toHaveLength(2)
+    expect(rows[0]).not.toHaveAttribute("data-active")
+    expect(rows[1]).toHaveAttribute("data-active", "true")
+    expect(rows[1].className).not.toContain("bg-primary-tint")
+    expect(rows[1].className).toContain(
+      "data-[active=true]:[&>td:first-child]:shadow-[inset_2px_0_0_var(--primary)]"
+    )
+    expect(rows[1].className).toContain(
+      "not-data-[state=selected]:has-[[aria-expanded=true]]:bg-table-hover"
+    )
+
+    const css = readFileSync(join(process.cwd(), "app/kit.css"), "utf8")
+    expect(css).toContain(
+      "--table-hover: color-mix(in oklab, var(--muted) 50%, var(--sidebar-accent));"
+    )
+    expect(css).toContain(
+      "--table-tint: color-mix(in oklch, var(--muted) 50%, var(--card));"
+    )
+    expect(css).toContain("--color-table-hover: var(--table-hover);")
+    expect(css).toContain(
+      "--color-press: color-mix(in srgb, var(--foreground) 4.4%, var(--color-table-hover));"
+    )
+    expect(css).toContain(
+      '[data-slot="table-row"][data-active="true"]\n  > :is([data-slot="table-cell"], td):has([data-row-link])'
+    )
+    expect(css).not.toMatch(/\[data-active="true"\],\s*\[data-unread="true"\]/)
+    expect(css).toContain('[data-unread="true"]:not(')
   })
 })
 
@@ -597,7 +644,7 @@ describe("default phone Sort options", () => {
     const combo = within(strip).getByRole("combobox")
     expect(combo).toHaveTextContent("Health (high)")
     fireEvent.click(combo)
-    expect(screen.queryByRole("option", { name: "Default" })).toBeNull()
+    expect(screen.getByRole("option", { name: "Default" })).toBeInTheDocument()
     expect(screen.queryByRole("option", { name: /Status/ })).toBeNull()
     const opt = screen.getByRole("option", { name: "Name (Z–A)" })
     fireEvent.pointerDown(opt)

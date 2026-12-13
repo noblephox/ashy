@@ -1,14 +1,7 @@
 /*
- * Dynamic shadcn v4 OKLCH themes: 12 accents (data-theme) x 28 bases (data-base) x 7 contrast steps (data-contrast).
- *
- * All bases share one unified lightness ladder driven by four custom properties:
- *   --base-l  canvas lightness, from data-contrast (same for every base)
- *   --base-h  surface undertone hue
- *   --base-w  per-hue chroma balance weight
- *   --base-t  tint strength (0 mono, 0.38 mist, 0.68 haze, 1 deep)
- *
- * Accents: each theme sets raw --theme-* tokens; data-intensity (soft, medium,
- * vivid) scales their chroma into --primary, --ring and --chart-1..5 (bottom).
+ * Dynamic shadcn v4 OKLCH themes: six neutral scales (`data-gray`: gray, the
+ * default; slate; mauve; sage; olive; sand) in Light & Dark, and 6 curated
+ * accents (`data-theme`). The axes are independent.
  *
  * Pure CSS custom properties — zero runtime style injection, strict CSP-safe.
  * A theme sets no status colour (ok, warn, danger, info: owned by app/kit.css,
@@ -19,637 +12,408 @@
   --radius: 0.625rem;
 }
 
-/* ── Contrast (data-contrast: 1..7, 5 standard) ──────────────────────────
-   The canvas lightness, the same for every base: a base sets only hue and
-   tint, so switching family never changes how bright the page is. Even
-   steps (light ~0.0085, dark 0.015). Set as inherited --contrast-* values
-   so nested previews follow the page.
-   Light is "paper": the card (the work plane) sits a notch under white
-   (0.975 at 5) and moves less than the canvas, so low steps get a calmer
-   frame without a dingy card and high steps stay crisp. Dark is "graphite":
-   canvas 0.18 at 5 (GitHub dark / Grafana), never a near-black hole. */
-:root,
-[data-contrast="5"] {
-  --contrast-light: 0.95;
-  --card-light: 0.975;
-  --contrast-dark: 0.18;
-}
-[data-contrast="1"] {
-  --contrast-light: 0.915;
-  --card-light: 0.969;
-  --contrast-dark: 0.24;
-}
-[data-contrast="2"] {
-  --contrast-light: 0.924;
-  --card-light: 0.971;
-  --contrast-dark: 0.225;
-}
-[data-contrast="3"] {
-  --contrast-light: 0.933;
-  --card-light: 0.972;
-  --contrast-dark: 0.21;
-}
-[data-contrast="4"] {
-  --contrast-light: 0.941;
-  --card-light: 0.973;
-  --contrast-dark: 0.195;
-}
-[data-contrast="6"] {
-  --contrast-light: 0.958;
-  --card-light: 0.979;
-  --contrast-dark: 0.165;
-}
-[data-contrast="7"] {
-  --contrast-light: 0.966;
-  --card-light: 0.983;
-  --contrast-dark: 0.15;
-}
-
-/* ── Base parameters (default: mono — no tint) ───────────────────────────── */
-:root,
-.light {
-  --base-l: var(--contrast-light);
-  --card-l: var(--card-light);
-  --base-h: 0;
-  --base-w: 1;
-  --base-t: 0;
-  --destructive: oklch(0.56 0.205 26);
-}
-
-.dark {
-  --base-l: var(--contrast-dark);
-  --base-h: 0;
-  --base-w: 1;
-  --base-t: 0;
-  --destructive: oklch(0.665 0.15 22);
-}
-
-[data-base="mono"] {
-  --base-h: 0;
-  --base-w: 1;
-  --base-t: 0;
-}
-
-/* Tinted base families (each available in -mist, -haze, -deep) */
-[data-base^="stone-"] {
-  --base-h: 78;
-  --base-w: 0.84;
-}
-.dark[data-base^="stone-"] {
-  --base-h: 74;
-  --base-w: 0.9;
-}
-
-[data-base^="olive-"] {
-  --base-h: 126;
-  --base-w: 0.92;
-}
-.dark[data-base^="olive-"] {
-  --base-h: 126;
-  --base-w: 0.95;
-}
-
-[data-base^="sage-"] {
-  --base-h: 158;
-  --base-w: 0.96;
-}
-.dark[data-base^="sage-"] {
-  --base-h: 160;
-  --base-w: 1.05;
-}
-
-[data-base^="tide-"] {
-  --base-h: 205;
-  --base-w: 0.94;
-}
-.dark[data-base^="tide-"] {
-  --base-h: 205;
-  --base-w: 0.92;
-}
-
-[data-base^="nord-"] {
-  --base-h: 246;
-  --base-w: 0.88;
-}
-.dark[data-base^="nord-"] {
-  --base-h: 249;
-  --base-w: 0.94;
-}
-
-[data-base^="midnight-"] {
-  --base-h: 282;
-  --base-w: 0.92;
-}
-.dark[data-base^="midnight-"] {
-  --base-h: 280;
-  --base-w: 1.28;
-}
-
-[data-base^="dusk-"] {
-  --base-h: 318;
-  --base-w: 1;
-}
-.dark[data-base^="dusk-"] {
-  --base-h: 316;
-  --base-w: 1.25;
-}
-
-[data-base^="rosewood-"] {
-  --base-h: 8;
-  --base-w: 0.84;
-}
-.dark[data-base^="rosewood-"] {
-  --base-h: 8;
-  --base-w: 1.08;
-}
-
-[data-base^="clay-"] {
-  --base-h: 42;
-  --base-w: 0.84;
-}
-.dark[data-base^="clay-"] {
-  --base-h: 38;
-  --base-w: 0.95;
-}
-
-/* Tint strengths (Dark Mist/Haze lifted slightly so 8-bit dark canvases keep visible tint) */
-[data-base$="-mist"] {
-  --base-t: 0.4;
-}
-.dark[data-base$="-mist"] {
-  --base-t: 0.48;
-}
-[data-base$="-haze"] {
-  --base-t: 0.7;
-}
-.dark[data-base$="-haze"] {
-  --base-t: 0.74;
-}
-[data-base$="-deep"] {
-  --base-t: 1;
-}
-
-/* ── Shared OKLCH surface ladder ────────────────────────────────────────── */
+/* ── Neutral scales (`data-gray`) ─────────────────────────────────────────
+   Six 12-step neutral scales from Radix Colors v3 (MIT, Copyright (c) 2021
+   Radix; app/themes.NOTICE.md), converted to OKLCH with the
+   source hex beside each step. `gray` is pure; the others carry a faint tint
+   (chroma ~0.004 on backgrounds, ~0.012 on borders): slate blue, mauve purple,
+   sage green, olive lime, sand warm. Each step has one job:
+     1-2 app & subtle background · 3 UI element · 4 hover · 5 selected
+     6 separators · 7 control borders · 8 hovered borders
+     9-10 solid · 11 low-contrast text · 12 high-contrast text */
 :root,
 .light,
-[data-base] {
-  --base-l: var(--contrast-light);
-  --card-l: var(--card-light);
-  --background: oklch(
-    var(--base-l) calc(0.012 * var(--base-t) * var(--base-w)) var(--base-h)
-  );
-  --foreground: oklch(
-    0.235 calc(0.012 * var(--base-t) * var(--base-w)) var(--base-h)
-  );
-  --card: oklch(
-    var(--card-l) calc(0.0042 * var(--base-t) * var(--base-w)) var(--base-h)
-  );
-  --card-foreground: var(--foreground);
-  /* Popups stay the brightest plane, clearly over the paper card. */
-  --popover: oklch(
-    min(calc(var(--card-l) + 0.018), 0.997)
-      calc(0.003 * var(--base-t) * var(--base-w)) var(--base-h)
-  );
-  --popover-foreground: var(--foreground);
-  --secondary: oklch(
-    calc(var(--base-l) - 0.028) calc(0.014 * var(--base-t) * var(--base-w))
-      var(--base-h)
-  );
-  --secondary-foreground: var(--foreground);
-  --muted: oklch(
-    calc(var(--base-l) - 0.034) calc(0.015 * var(--base-t) * var(--base-w))
-      var(--base-h)
-  );
-  --muted-foreground: oklch(
-    0.465 calc(0.014 * var(--base-t) * var(--base-w)) var(--base-h)
-  );
-  /* Placeholder: a step under muted text, so an empty field never reads as
-     filled (>= 4.5:1 on the card at every contrast step). */
-  --placeholder: oklch(
-    0.545 calc(0.012 * var(--base-t) * var(--base-w)) var(--base-h)
-  );
-  /* Focus ring lightness ceiling: >= 3:1 on every light surface. */
-  --ring-l-lo: 0;
-  --ring-l-hi: 0.56;
-  --accent: oklch(
-    calc(var(--base-l) - 0.044) calc(0.017 * var(--base-t) * var(--base-w))
-      var(--base-h)
-  );
-  --accent-foreground: var(--foreground);
-  --border: oklch(
-    calc(var(--base-l) - 0.074) calc(0.016 * var(--base-t) * var(--base-w))
-      var(--base-h)
-  );
-  --input: oklch(
-    calc(var(--base-l) - 0.135) calc(0.018 * var(--base-t) * var(--base-w))
-      var(--base-h)
-  );
-  /* Canvas and sidebar are one calm frame tone. */
-  --sidebar: oklch(
-    var(--base-l) calc(0.015 * var(--base-t) * var(--base-w)) var(--base-h)
-  );
-  --sidebar-foreground: var(--foreground);
-  --sidebar-accent: oklch(
-    calc(var(--base-l) - 0.056) calc(0.02 * var(--base-t) * var(--base-w))
-      var(--base-h)
-  );
-  --sidebar-accent-foreground: var(--foreground);
-  --sidebar-border: var(--border);
+[data-gray="gray"] {
+  --n-1: oklch(0.991 0 0); /* #fcfcfc */
+  --n-2: oklch(0.982 0 0); /* #f9f9f9 */
+  --n-3: oklch(0.955 0 0); /* #f0f0f0 */
+  --n-4: oklch(0.931 0 0); /* #e8e8e8 */
+  --n-5: oklch(0.907 0 0); /* #e0e0e0 */
+  --n-6: oklch(0.885 0 0); /* #d9d9d9 */
+  --n-7: oklch(0.851 0 0); /* #cecece */
+  --n-8: oklch(0.792 0 0); /* #bbbbbb */
+  --n-9: oklch(0.643 0 0); /* #8d8d8d */
+  --n-10: oklch(0.610 0 0); /* #838383 */
+  --n-11: oklch(0.503 0 0); /* #646464 */
+  --n-12: oklch(0.244 0 0); /* #202020 */
+}
+
+[data-gray="slate"] {
+  --n-1: oklch(0.991 0.0013 286.4); /* #fcfcfd */
+  --n-2: oklch(0.983 0.0026 286.4); /* #f9f9fb */
+  --n-3: oklch(0.956 0.0040 286.3); /* #f0f0f3 */
+  --n-4: oklch(0.932 0.0054 286.3); /* #e8e8ec */
+  --n-5: oklch(0.910 0.0068 277.2); /* #e0e1e6 */
+  --n-6: oklch(0.887 0.0095 286.2); /* #d9d9e0 */
+  --n-7: oklch(0.853 0.0111 280.4); /* #cdced6 */
+  --n-8: oklch(0.794 0.0156 277.8); /* #b9bbc6 */
+  --n-9: oklch(0.645 0.0165 277.7); /* #8b8d98 */
+  --n-10: oklch(0.611 0.0155 272.6); /* #80838d */
+  --n-11: oklch(0.502 0.0136 264.4); /* #60646c */
+  --n-12: oklch(0.241 0.0097 248.2); /* #1c2024 */
+}
+
+[data-gray="mauve"] {
+  --n-1: oklch(0.992 0.0017 325.6); /* #fdfcfd */
+  --n-2: oklch(0.983 0.0028 308.4); /* #faf9fb */
+  --n-3: oklch(0.956 0.0062 317.8); /* #f2eff3 */
+  --n-4: oklch(0.932 0.0074 312.3); /* #eae7ec */
+  --n-5: oklch(0.909 0.0103 311.2); /* #e3dfe6 */
+  --n-6: oklch(0.887 0.0113 303.1); /* #dbd8e0 */
+  --n-7: oklch(0.854 0.0141 299.8); /* #d0cdd7 */
+  --n-8: oklch(0.795 0.0183 293.0); /* #bcbac7 */
+  --n-9: oklch(0.646 0.0193 292.9); /* #8e8c99 */
+  --n-10: oklch(0.612 0.0180 293.5); /* #84828e */
+  --n-11: oklch(0.505 0.0158 295.0); /* #65636d */
+  --n-12: oklch(0.245 0.0134 298.5); /* #211f26 */
+}
+
+[data-gray="sage"] {
+  --n-1: oklch(0.992 0.0025 165.1); /* #fbfdfc */
+  --n-2: oklch(0.980 0.0025 165.1); /* #f7f9f8 */
+  --n-3: oklch(0.956 0.0035 174.5); /* #eef1f0 */
+  --n-4: oklch(0.931 0.0035 174.5); /* #e6e9e8 */
+  --n-5: oklch(0.910 0.0042 157.2); /* #dfe2e0 */
+  --n-6: oklch(0.886 0.0035 174.5); /* #d7dad9 */
+  --n-7: oklch(0.851 0.0052 165.0); /* #cbcfcd */
+  --n-8: oklch(0.791 0.0052 165.0); /* #b8bcba */
+  --n-9: oklch(0.639 0.0103 171.6); /* #868e8b */
+  --n-10: oklch(0.606 0.0105 171.6); /* #7c8481 */
+  --n-11: oklch(0.501 0.0081 174.1); /* #5f6563 */
+  --n-12: oklch(0.240 0.0117 167.6); /* #1a211e */
+}
+
+[data-gray="olive"] {
+  --n-1: oklch(0.993 0.0017 145.6); /* #fcfdfc */
+  --n-2: oklch(0.983 0.0034 145.5); /* #f8faf8 */
+  --n-3: oklch(0.956 0.0034 145.5); /* #eff1ef */
+  --n-4: oklch(0.932 0.0034 145.5); /* #e7e9e7 */
+  --n-5: oklch(0.910 0.0052 145.5); /* #dfe2df */
+  --n-6: oklch(0.885 0.0052 145.5); /* #d7dad7 */
+  --n-7: oklch(0.851 0.0052 145.5); /* #cccfcc */
+  --n-8: oklch(0.792 0.0065 137.8); /* #b9bcb8 */
+  --n-9: oklch(0.640 0.0118 136.6); /* #898e87 */
+  --n-10: oklch(0.607 0.0119 136.6); /* #7f847d */
+  --n-11: oklch(0.500 0.0112 140.5); /* #60655f */
+  --n-12: oklch(0.242 0.0110 139.4); /* #1d211c */
+}
+
+[data-gray="sand"] {
+  --n-1: oklch(0.994 0.0013 106.4); /* #fdfdfc */
+  --n-2: oklch(0.982 0.0013 106.4); /* #f9f9f8 */
+  --n-3: oklch(0.956 0.0017 67.8); /* #f1f0ef */
+  --n-4: oklch(0.931 0.0029 84.6); /* #e9e8e6 */
+  --n-5: oklch(0.910 0.0042 91.4); /* #e2e1de */
+  --n-6: oklch(0.885 0.0042 91.5); /* #dad9d6 */
+  --n-7: oklch(0.851 0.0056 95.1); /* #cfceca */
+  --n-8: oklch(0.791 0.0084 98.9); /* #bcbbb5 */
+  --n-9: oklch(0.641 0.0102 106.7); /* #8d8d86 */
+  --n-10: oklch(0.605 0.0089 106.7); /* #82827c */
+  --n-11: oklch(0.498 0.0078 106.7); /* #63635e */
+  --n-12: oklch(0.243 0.0076 95.4); /* #21201c */
 }
 
 .dark,
-.dark[data-base] {
-  --base-l: var(--contrast-dark);
-  --background: oklch(
-    var(--base-l) calc(0.0112 * var(--base-t) * var(--base-w)) var(--base-h)
-  );
-  /* Body text follows the contrast step a little. 0.92 at step 5 (it was
-     0.875: the page read grey): white enough to read at a glance. */
-  --foreground: oklch(
-    calc(0.92 - (var(--base-l) - 0.18) * 0.15)
-      calc(0.004 * var(--base-t) * var(--base-w)) var(--base-h)
-  );
-  --card: oklch(
-    calc(var(--base-l) + 0.045) calc(0.012 * var(--base-t) * var(--base-w))
-      var(--base-h)
-  );
-  --card-foreground: var(--foreground);
-  --popover: oklch(
-    calc(var(--base-l) + 0.088) calc(0.012 * var(--base-t) * var(--base-w))
-      var(--base-h)
-  );
-  --popover-foreground: var(--foreground);
-  --secondary: oklch(
-    calc(var(--base-l) + 0.098) calc(0.012 * var(--base-t) * var(--base-w))
-      var(--base-h)
-  );
-  --secondary-foreground: var(--foreground);
-  --muted: oklch(
-    calc(var(--base-l) + 0.104) calc(0.012 * var(--base-t) * var(--base-w))
-      var(--base-h)
-  );
-  /* Muted text rises a little at the low steps, where the surfaces are
-     brighter, so it keeps >= 4.5:1 on selected rows and popups at every step. */
-  --muted-foreground: oklch(
-    calc(0.705 + (var(--base-l) - 0.18) * 0.45)
-      calc(0.0072 * var(--base-t) * var(--base-w)) var(--base-h)
-  );
-  --placeholder: oklch(
-    calc(0.635 + (var(--base-l) - 0.18) * 0.3)
-      calc(0.0064 * var(--base-t) * var(--base-w)) var(--base-h)
-  );
-  /* Focus ring lightness floor: >= 3:1 on every dark surface. */
-  --ring-l-lo: 0.64;
-  --ring-l-hi: 1;
-  --accent: oklch(
-    calc(var(--base-l) + 0.12) calc(0.0128 * var(--base-t) * var(--base-w))
-      var(--base-h)
-  );
-  --accent-foreground: var(--foreground);
-  --border: oklch(
-    0.93 calc(0.0064 * var(--base-t) * var(--base-w)) var(--base-h) / 9%
-  );
-  --input: oklch(
-    0.93 calc(0.0064 * var(--base-t) * var(--base-w)) var(--base-h) / 26%
-  );
-  --sidebar: oklch(
-    calc(var(--base-l) + 0.022) calc(0.0112 * var(--base-t) * var(--base-w))
-      var(--base-h)
-  );
-  --sidebar-foreground: var(--foreground);
-  --sidebar-accent: oklch(
-    calc(var(--base-l) + 0.078) calc(0.012 * var(--base-t) * var(--base-w))
-      var(--base-h)
-  );
-  --sidebar-accent-foreground: var(--foreground);
-  --sidebar-border: var(--border);
+.dark[data-gray="gray"] {
+  --n-1: oklch(0.178 0 0); /* #111111 */
+  --n-2: oklch(0.213 0 0); /* #191919 */
+  --n-3: oklch(0.252 0 0); /* #222222 */
+  --n-4: oklch(0.285 0 0); /* #2a2a2a */
+  --n-5: oklch(0.313 0 0); /* #313131 */
+  --n-6: oklch(0.348 0 0); /* #3a3a3a */
+  --n-7: oklch(0.402 0 0); /* #484848 */
+  --n-8: oklch(0.489 0 0); /* #606060 */
+  --n-9: oklch(0.538 0 0); /* #6e6e6e */
+  --n-10: oklch(0.583 0 0); /* #7b7b7b */
+  --n-11: oklch(0.770 0 0); /* #b4b4b4 */
+  --n-12: oklch(0.949 0 0); /* #eeeeee */
 }
 
-/* ── 1. Ash (default — pure monochrome ink primary) ─────────────────────── */
+.dark[data-gray="slate"] {
+  --n-1: oklch(0.179 0.0041 286.0); /* #111113 */
+  --n-2: oklch(0.213 0.0042 264.5); /* #18191b */
+  --n-3: oklch(0.252 0.0058 271.2); /* #212225 */
+  --n-4: oklch(0.283 0.0070 248.1); /* #272a2d */
+  --n-5: oklch(0.312 0.0083 255.6); /* #2e3135 */
+  --n-6: oklch(0.347 0.0103 254.0); /* #363a3f */
+  --n-7: oklch(0.399 0.0121 252.9); /* #43484e */
+  --n-8: oklch(0.489 0.0155 251.7); /* #5a6169 */
+  --n-9: oklch(0.537 0.0153 262.3); /* #696e77 */
+  --n-10: oklch(0.583 0.0145 266.6); /* #777b84 */
+  --n-11: oklch(0.769 0.0096 258.3); /* #b0b4ba */
+  --n-12: oklch(0.949 0.0029 264.5); /* #edeef0 */
+}
+
+.dark[data-gray="mauve"] {
+  --n-1: oklch(0.180 0.0043 308.2); /* #121113 */
+  --n-2: oklch(0.215 0.0041 308.2); /* #1a191b */
+  --n-3: oklch(0.254 0.0057 301.1); /* #232225 */
+  --n-4: oklch(0.285 0.0077 308.2); /* #2b292d */
+  --n-5: oklch(0.313 0.0092 303.9); /* #323035 */
+  --n-6: oklch(0.350 0.0110 308.1); /* #3c393f */
+  --n-7: oklch(0.402 0.0119 298.9); /* #49474e */
+  --n-8: oklch(0.492 0.0162 299.5); /* #625f69 */
+  --n-9: oklch(0.540 0.0171 294.2); /* #6f6d78 */
+  --n-10: oklch(0.585 0.0168 294.2); /* #7c7a85 */
+  --n-11: oklch(0.769 0.0144 299.7); /* #b5b2bc */
+  --n-12: oklch(0.950 0.0027 286.3); /* #eeeef0 */
+}
+
+.dark[data-gray="sage"] {
+  --n-1: oklch(0.180 0.0038 164.6); /* #101211 */
+  --n-2: oklch(0.211 0.0036 164.7); /* #171918 */
+  --n-3: oklch(0.249 0.0035 164.8); /* #202221 */
+  --n-4: oklch(0.282 0.0047 174.1); /* #272a29 */
+  --n-5: oklch(0.310 0.0046 174.2); /* #2e3130 */
+  --n-6: oklch(0.348 0.0064 164.7); /* #373b39 */
+  --n-7: oklch(0.400 0.0073 170.1); /* #444947 */
+  --n-8: oklch(0.489 0.0099 168.4); /* #5b625f */
+  --n-9: oklch(0.533 0.0175 170.5); /* #63706b */
+  --n-10: oklch(0.578 0.0155 173.8); /* #717d79 */
+  --n-11: oklch(0.766 0.0099 171.7); /* #adb5b2 */
+  --n-12: oklch(0.947 0.0025 165.1); /* #eceeed */
+}
+
+.dark[data-gray="olive"] {
+  --n-1: oklch(0.180 0.0043 128.7); /* #111210 */
+  --n-2: oklch(0.212 0.0042 128.7); /* #181917 */
+  --n-3: oklch(0.250 0.0040 128.6); /* #212220 */
+  --n-4: oklch(0.282 0.0061 134.9); /* #282a27 */
+  --n-5: oklch(0.310 0.0060 134.9); /* #2f312e */
+  --n-6: oklch(0.345 0.0073 128.7); /* #383a36 */
+  --n-7: oklch(0.397 0.0091 132.5); /* #454843 */
+  --n-8: oklch(0.489 0.0133 141.2); /* #5c625b */
+  --n-9: oklch(0.535 0.0181 139.4); /* #687066 */
+  --n-10: oklch(0.581 0.0159 138.7); /* #767d74 */
+  --n-11: oklch(0.766 0.0130 137.8); /* #afb5ad */
+  --n-12: oklch(0.947 0.0034 145.5); /* #eceeec */
+}
+
+.dark[data-gray="sand"] {
+  --n-1: oklch(0.177 0.0020 106.6); /* #111110 */
+  --n-2: oklch(0.213 0.0019 106.6); /* #191918 */
+  --n-3: oklch(0.252 0.0019 106.5); /* #222221 */
+  --n-4: oklch(0.284 0.0036 106.6); /* #2a2a28 */
+  --n-5: oklch(0.312 0.0052 106.7); /* #31312e */
+  --n-6: oklch(0.348 0.0053 91.5); /* #3b3a37 */
+  --n-7: oklch(0.401 0.0067 95.2); /* #494844 */
+  --n-8: oklch(0.489 0.0082 88.7); /* #62605b */
+  --n-9: oklch(0.534 0.0110 93.7); /* #6f6d66 */
+  --n-10: oklch(0.582 0.0106 100.1); /* #7c7b74 */
+  --n-11: oklch(0.767 0.0087 91.5); /* #b5b3ad */
+  --n-12: oklch(0.949 0.0027 106.5); /* #eeeeec */
+}
+
+/* ── Semantic tokens, from the scale steps ─────────────────────────────── */
+:root,
+.light {
+  --background: var(--n-2);
+  --foreground: var(--n-12);
+  --card: oklch(1 0 0);
+  --card-foreground: var(--n-12);
+  --popover: oklch(1 0 0);
+  --popover-foreground: var(--n-12);
+  --secondary: var(--n-3);
+  --secondary-foreground: var(--n-12);
+  --muted: var(--n-3);
+  --muted-foreground: var(--n-11);
+  --placeholder: var(--n-10);
+  --accent: var(--n-3);
+  --accent-foreground: var(--n-12);
+  --border: var(--n-6);
+  --input: var(--n-7);
+  --sidebar: var(--n-2);
+  --sidebar-foreground: var(--n-12);
+  --sidebar-accent: var(--n-4);
+  --sidebar-accent-foreground: var(--n-12);
+  --sidebar-border: var(--n-6);
+  --destructive: oklch(0.577 0.245 27.325);
+}
+
+.dark {
+  --background: var(--n-2);
+  --foreground: var(--n-12);
+  --card: var(--n-3);
+  --card-foreground: var(--n-12);
+  --popover: var(--n-3);
+  --popover-foreground: var(--n-12);
+  --secondary: var(--n-4);
+  --secondary-foreground: var(--n-12);
+  --muted: var(--n-4);
+  --muted-foreground: var(--n-11);
+  --placeholder: var(--n-10);
+  --accent: var(--n-4);
+  --accent-foreground: var(--n-12);
+  --border: var(--n-6);
+  --input: var(--n-7);
+  --sidebar: var(--n-3);
+  --sidebar-foreground: var(--n-12);
+  --sidebar-accent: var(--n-5);
+  --sidebar-accent-foreground: var(--n-12);
+  --sidebar-border: var(--n-6);
+  --destructive: oklch(0.704 0.191 22.216);
+}
+
+/* ── Accents (`data-theme`), from Radix Colors scales ─────────────────────
+   Each accent is one Radix scale (app/themes.NOTICE.md): the button is its
+   solid step 9, or step 11 in Light where white text on step 9 would fall
+   under 4.5:1; the focus ring is step 11; charts lead with the accent's
+   step 9, then the other accents', each taking the next step (10 or 11)
+   where step 9 falls under 3:1 on the card (amber and teal in Light, violet
+   in Dark). Bright solids (amber; blue, teal and
+   crimson in Dark) take dark ink, as Radix pairs them.
+
+   1. Ash (default): the neutral itself. Step 12 is the button, step 11 the
+   ring, so Ash follows whichever neutral scale (`data-gray`) is active. */
 :root,
 .light,
 [data-theme="ash"] {
-  --theme-primary: oklch(0.29 0 0);
-  --primary-foreground: oklch(0.99 0 0);
-  --theme-ring: oklch(0.38 0 0);
-  --theme-chart-1: oklch(0.62 0.19 255);
-  --theme-chart-2: oklch(0.6 0.118 168);
-  --theme-chart-3: oklch(0.63 0.13 75);
-  --theme-chart-4: oklch(0.62 0.215 295);
-  --theme-chart-5: oklch(0.67 0.205 12);
+  --primary: var(--n-12);
+  --primary-foreground: var(--n-1);
+  --ring: var(--n-11);
+  --chart-1: oklch(0.649 0.1930 251.8); /* #0090ff blue-9 */
+  --chart-2: oklch(0.619 0.1094 181.3); /* #0d9b8a teal-10 */
+  --chart-3: oklch(0.571 0.1291 63.9); /* #ab6400 amber-11 */
+  --chart-4: oklch(0.542 0.1790 288.0); /* #6e56cf violet-9 */
+  --chart-5: oklch(0.634 0.2130 1.3); /* #e93d82 crimson-9 */
 }
 
 .dark,
 .dark[data-theme="ash"] {
-  --theme-primary: oklch(0.93 0 0);
-  --primary-foreground: oklch(0.16 0 0);
-  --theme-ring: oklch(0.66 0 0);
-  --theme-chart-1: oklch(0.69 0.16 255);
-  --theme-chart-2: oklch(0.74 0.15 165);
-  --theme-chart-3: oklch(0.8 0.15 80);
-  --theme-chart-4: oklch(0.71 0.17 295);
-  --theme-chart-5: oklch(0.72 0.175 15);
+  --primary: var(--n-12);
+  --primary-foreground: var(--n-1);
+  --ring: var(--n-11);
+  --chart-1: oklch(0.649 0.1930 251.8); /* #0090ff blue-9 */
+  --chart-2: oklch(0.649 0.1136 182.0); /* #12a594 teal-9 */
+  --chart-3: oklch(0.854 0.1572 84.1); /* #ffc53d amber-9 */
+  --chart-4: oklch(0.589 0.1692 289.4); /* #7d66d9 violet-10 */
+  --chart-5: oklch(0.634 0.2130 1.3); /* #e93d82 crimson-9 */
 }
 
-/* ── 2. Frost ───────────────────────────────────────────────────────────── */
-.light[data-theme="frost"],
-[data-theme="frost"] {
-  --theme-primary: oklch(0.55 0.115 234);
-  --primary-foreground: oklch(0.99 0.004 234);
-  --theme-ring: oklch(0.54 0.095 235);
-  --theme-chart-1: oklch(0.63 0.13 236);
-  --theme-chart-2: oklch(0.63 0.13 75);
-  --theme-chart-3: oklch(0.62 0.215 295);
-  --theme-chart-4: oklch(0.6 0.118 168);
-  --theme-chart-5: oklch(0.665 0.205 355);
+/* 2. Gold (Radix amber) */
+.light[data-theme="gold"],
+[data-theme="gold"] {
+  --primary: oklch(0.854 0.1572 84.1); /* #ffc53d amber-9 */
+  --primary-foreground: oklch(0.352 0.0486 54.2); /* #4f3422 amber-12 */
+  --ring: oklch(0.571 0.1291 63.9); /* #ab6400 amber-11 */
+  --chart-1: oklch(0.571 0.1291 63.9); /* #ab6400 amber-11 */
+  --chart-2: oklch(0.649 0.1930 251.8); /* #0090ff blue-9 */
+  --chart-3: oklch(0.619 0.1094 181.3); /* #0d9b8a teal-10 */
+  --chart-4: oklch(0.542 0.1790 288.0); /* #6e56cf violet-9 */
+  --chart-5: oklch(0.634 0.2130 1.3); /* #e93d82 crimson-9 */
 }
 
-.dark[data-theme="frost"] {
-  --theme-primary: oklch(0.77 0.105 240);
-  --primary-foreground: oklch(0.17 0.03 235);
-  --theme-ring: oklch(0.68 0.1 240);
-  --theme-chart-1: oklch(0.77 0.105 240);
-  --theme-chart-2: oklch(0.805 0.14 80);
-  --theme-chart-3: oklch(0.715 0.165 295);
-  --theme-chart-4: oklch(0.75 0.13 165);
-  --theme-chart-5: oklch(0.735 0.16 352);
+.dark[data-theme="gold"] {
+  --primary: oklch(0.854 0.1572 84.1); /* #ffc53d amber-9 */
+  --primary-foreground: oklch(0.185 0.0134 77.8); /* #16120c amber-1 */
+  --ring: oklch(0.862 0.1730 89.0); /* #ffca16 amber-11 */
+  --chart-1: oklch(0.854 0.1572 84.1); /* #ffc53d amber-9 */
+  --chart-2: oklch(0.649 0.1930 251.8); /* #0090ff blue-9 */
+  --chart-3: oklch(0.649 0.1136 182.0); /* #12a594 teal-9 */
+  --chart-4: oklch(0.589 0.1692 289.4); /* #7d66d9 violet-10 */
+  --chart-5: oklch(0.634 0.2130 1.3); /* #e93d82 crimson-9 */
 }
 
-/* ── 3. Lagoon ──────────────────────────────────────────────────────────── */
-.light[data-theme="lagoon"],
-[data-theme="lagoon"] {
-  --theme-primary: oklch(0.645 0.105 212);
-  --primary-foreground: oklch(0.15 0.024 212);
-  --theme-ring: oklch(0.53 0.09 205);
-  --theme-chart-1: oklch(0.6 0.098 207);
-  --theme-chart-2: oklch(0.63 0.13 75);
-  --theme-chart-3: oklch(0.62 0.215 295);
-  --theme-chart-4: oklch(0.62 0.19 255);
-  --theme-chart-5: oklch(0.6 0.118 168);
+/* 3. Blue (Radix blue) */
+.light[data-theme="blue"],
+[data-theme="blue"] {
+  --primary: oklch(0.556 0.1622 252.2); /* #0d74ce blue-11 */
+  --primary-foreground: oklch(1 0 0); /* white */
+  --ring: oklch(0.556 0.1622 252.2); /* #0d74ce blue-11 */
+  --chart-1: oklch(0.649 0.1930 251.8); /* #0090ff blue-9 */
+  --chart-2: oklch(0.619 0.1094 181.3); /* #0d9b8a teal-10 */
+  --chart-3: oklch(0.571 0.1291 63.9); /* #ab6400 amber-11 */
+  --chart-4: oklch(0.542 0.1790 288.0); /* #6e56cf violet-9 */
+  --chart-5: oklch(0.634 0.2130 1.3); /* #e93d82 crimson-9 */
 }
 
-.dark[data-theme="lagoon"] {
-  --theme-primary: oklch(0.78 0.128 205);
-  --primary-foreground: oklch(0.15 0.025 205);
-  --theme-ring: oklch(0.68 0.116 205);
-  --theme-chart-1: oklch(0.775 0.125 205);
-  --theme-chart-2: oklch(0.805 0.14 80);
-  --theme-chart-3: oklch(0.715 0.166 295);
-  --theme-chart-4: oklch(0.765 0.145 165);
-  --theme-chart-5: oklch(0.705 0.155 255);
+.dark[data-theme="blue"] {
+  --primary: oklch(0.649 0.1930 251.8); /* #0090ff blue-9 */
+  --primary-foreground: oklch(0.194 0.0255 256.5); /* #0d1520 blue-1 */
+  --ring: oklch(0.764 0.1257 249.5); /* #70b8ff blue-11 */
+  --chart-1: oklch(0.649 0.1930 251.8); /* #0090ff blue-9 */
+  --chart-2: oklch(0.649 0.1136 182.0); /* #12a594 teal-9 */
+  --chart-3: oklch(0.854 0.1572 84.1); /* #ffc53d amber-9 */
+  --chart-4: oklch(0.589 0.1692 289.4); /* #7d66d9 violet-10 */
+  --chart-5: oklch(0.634 0.2130 1.3); /* #e93d82 crimson-9 */
 }
 
-/* ── 4. Spearmint ───────────────────────────────────────────────────────── */
-.light[data-theme="spearmint"],
-[data-theme="spearmint"] {
-  --theme-primary: oklch(0.648 0.118 176);
-  --primary-foreground: oklch(0.15 0.028 176);
-  --theme-ring: oklch(0.53 0.092 176);
-  --theme-chart-1: oklch(0.6 0.118 168);
-  --theme-chart-2: oklch(0.63 0.13 75);
-  --theme-chart-3: oklch(0.62 0.19 255);
-  --theme-chart-4: oklch(0.665 0.205 355);
-  --theme-chart-5: oklch(0.6 0.098 207);
+/* 4. Teal (Radix teal) */
+.light[data-theme="teal"],
+[data-theme="teal"] {
+  --primary: oklch(0.552 0.1010 178.8); /* #008573 teal-11 */
+  --primary-foreground: oklch(1 0 0); /* white */
+  --ring: oklch(0.552 0.1010 178.8); /* #008573 teal-11 */
+  --chart-1: oklch(0.619 0.1094 181.3); /* #0d9b8a teal-10 */
+  --chart-2: oklch(0.649 0.1930 251.8); /* #0090ff blue-9 */
+  --chart-3: oklch(0.571 0.1291 63.9); /* #ab6400 amber-11 */
+  --chart-4: oklch(0.542 0.1790 288.0); /* #6e56cf violet-9 */
+  --chart-5: oklch(0.634 0.2130 1.3); /* #e93d82 crimson-9 */
 }
 
-.dark[data-theme="spearmint"] {
-  --theme-primary: oklch(0.805 0.13 178);
-  --primary-foreground: oklch(0.15 0.028 178);
-  --theme-ring: oklch(0.69 0.122 178);
-  --theme-chart-1: oklch(0.8 0.128 178);
-  --theme-chart-2: oklch(0.805 0.14 80);
-  --theme-chart-3: oklch(0.72 0.12 215);
-  --theme-chart-4: oklch(0.705 0.155 255);
-  --theme-chart-5: oklch(0.74 0.15 352);
+.dark[data-theme="teal"] {
+  --primary: oklch(0.649 0.1136 182.0); /* #12a594 teal-9 */
+  --primary-foreground: oklch(0.187 0.0122 186.7); /* #0d1514 teal-1 */
+  --ring: oklch(0.789 0.1467 175.7); /* #0bd8b6 teal-11 */
+  --chart-1: oklch(0.649 0.1136 182.0); /* #12a594 teal-9 */
+  --chart-2: oklch(0.649 0.1930 251.8); /* #0090ff blue-9 */
+  --chart-3: oklch(0.854 0.1572 84.1); /* #ffc53d amber-9 */
+  --chart-4: oklch(0.589 0.1692 289.4); /* #7d66d9 violet-10 */
+  --chart-5: oklch(0.634 0.2130 1.3); /* #e93d82 crimson-9 */
 }
 
-/* ── 5. Moss ────────────────────────────────────────────────────────────── */
-.light[data-theme="moss"],
-[data-theme="moss"] {
-  --theme-primary: oklch(0.54 0.148 132);
-  --primary-foreground: oklch(0.99 0.004 132);
-  --theme-ring: oklch(0.56 0.118 130);
-  --theme-chart-1: oklch(0.61 0.155 130);
-  --theme-chart-2: oklch(0.6 0.098 207);
-  --theme-chart-3: oklch(0.63 0.13 75);
-  --theme-chart-4: oklch(0.62 0.215 295);
-  --theme-chart-5: oklch(0.63 0.175 44);
+/* 5. Violet (Radix violet) */
+.light[data-theme="violet"],
+[data-theme="violet"] {
+  --primary: oklch(0.542 0.1790 288.0); /* #6e56cf violet-9 */
+  --primary-foreground: oklch(1 0 0); /* white */
+  --ring: oklch(0.508 0.1589 288.6); /* #6550b9 violet-11 */
+  --chart-1: oklch(0.542 0.1790 288.0); /* #6e56cf violet-9 */
+  --chart-2: oklch(0.649 0.1930 251.8); /* #0090ff blue-9 */
+  --chart-3: oklch(0.619 0.1094 181.3); /* #0d9b8a teal-10 */
+  --chart-4: oklch(0.571 0.1291 63.9); /* #ab6400 amber-11 */
+  --chart-5: oklch(0.634 0.2130 1.3); /* #e93d82 crimson-9 */
 }
 
-.dark[data-theme="moss"] {
-  --theme-primary: oklch(0.8 0.17 126);
-  --primary-foreground: oklch(0.17 0.03 128);
-  --theme-ring: oklch(0.7 0.15 126);
-  --theme-chart-1: oklch(0.8 0.165 126);
-  --theme-chart-2: oklch(0.765 0.12 200);
-  --theme-chart-3: oklch(0.805 0.14 80);
-  --theme-chart-4: oklch(0.715 0.165 295);
-  --theme-chart-5: oklch(0.74 0.15 45);
+.dark[data-theme="violet"] {
+  --primary: oklch(0.542 0.1790 288.0); /* #6e56cf violet-9 */
+  --primary-foreground: oklch(1 0 0); /* white */
+  --ring: oklch(0.778 0.1246 293.2); /* #baa7ff violet-11 */
+  --chart-1: oklch(0.589 0.1692 289.4); /* #7d66d9 violet-10 */
+  --chart-2: oklch(0.649 0.1930 251.8); /* #0090ff blue-9 */
+  --chart-3: oklch(0.649 0.1136 182.0); /* #12a594 teal-9 */
+  --chart-4: oklch(0.854 0.1572 84.1); /* #ffc53d amber-9 */
+  --chart-5: oklch(0.634 0.2130 1.3); /* #e93d82 crimson-9 */
 }
 
-/* ── 6. Marigold ────────────────────────────────────────────────────────── */
-.light[data-theme="marigold"],
-[data-theme="marigold"] {
-  --theme-primary: oklch(0.845 0.155 90);
-  --primary-foreground: oklch(0.16 0.03 90);
-  --theme-ring: oklch(0.56 0.11 86);
-  --theme-chart-1: oklch(0.64 0.128 88);
-  --theme-chart-2: oklch(0.62 0.19 255);
-  --theme-chart-3: oklch(0.63 0.175 44);
-  --theme-chart-4: oklch(0.6 0.098 207);
-  --theme-chart-5: oklch(0.62 0.215 295);
+/* 6. Rose (Radix crimson) */
+.light[data-theme="rose"],
+[data-theme="rose"] {
+  --primary: oklch(0.552 0.2073 4.5); /* #cb1d63 crimson-11 */
+  --primary-foreground: oklch(1 0 0); /* white */
+  --ring: oklch(0.552 0.2073 4.5); /* #cb1d63 crimson-11 */
+  --chart-1: oklch(0.634 0.2130 1.3); /* #e93d82 crimson-9 */
+  --chart-2: oklch(0.649 0.1930 251.8); /* #0090ff blue-9 */
+  --chart-3: oklch(0.619 0.1094 181.3); /* #0d9b8a teal-10 */
+  --chart-4: oklch(0.571 0.1291 63.9); /* #ab6400 amber-11 */
+  --chart-5: oklch(0.542 0.1790 288.0); /* #6e56cf violet-9 */
 }
 
-.dark[data-theme="marigold"] {
-  --theme-primary: oklch(0.865 0.152 92);
-  --primary-foreground: oklch(0.16 0.03 92);
-  --theme-ring: oklch(0.74 0.148 92);
-  --theme-chart-1: oklch(0.865 0.152 92);
-  --theme-chart-2: oklch(0.7 0.155 255);
-  --theme-chart-3: oklch(0.74 0.15 45);
-  --theme-chart-4: oklch(0.765 0.12 200);
-  --theme-chart-5: oklch(0.715 0.165 295);
+.dark[data-theme="rose"] {
+  --primary: oklch(0.634 0.2130 1.3); /* #e93d82 crimson-9 */
+  --primary-foreground: oklch(0.189 0.0145 354.2); /* #191114 crimson-1 */
+  --ring: oklch(0.782 0.1338 4.7); /* #ff92ad crimson-11 */
+  --chart-1: oklch(0.634 0.2130 1.3); /* #e93d82 crimson-9 */
+  --chart-2: oklch(0.649 0.1930 251.8); /* #0090ff blue-9 */
+  --chart-3: oklch(0.649 0.1136 182.0); /* #12a594 teal-9 */
+  --chart-4: oklch(0.854 0.1572 84.1); /* #ffc53d amber-9 */
+  --chart-5: oklch(0.589 0.1692 289.4); /* #7d66d9 violet-10 */
 }
 
-/* ── 7. Saffron ─────────────────────────────────────────────────────────── */
-.light[data-theme="saffron"],
-[data-theme="saffron"] {
-  --theme-primary: oklch(0.8 0.164 76);
-  --primary-foreground: oklch(0.175 0.036 62);
-  --theme-ring: oklch(0.56 0.115 72);
-  --theme-chart-1: oklch(0.63 0.13 75);
-  --theme-chart-2: oklch(0.6 0.098 207);
-  --theme-chart-3: oklch(0.63 0.175 44);
-  --theme-chart-4: oklch(0.61 0.155 130);
-  --theme-chart-5: oklch(0.67 0.205 12);
-}
-
-.dark[data-theme="saffron"] {
-  --theme-primary: oklch(0.805 0.155 74);
-  --primary-foreground: oklch(0.175 0.038 62);
-  --theme-ring: oklch(0.71 0.145 74);
-  --theme-chart-1: oklch(0.805 0.155 74);
-  --theme-chart-2: oklch(0.76 0.125 205);
-  --theme-chart-3: oklch(0.74 0.165 45);
-  --theme-chart-4: oklch(0.765 0.14 130);
-  --theme-chart-5: oklch(0.72 0.165 15);
-}
-
-/* ── 8. Copper ──────────────────────────────────────────────────────────── */
-.light[data-theme="copper"],
-[data-theme="copper"] {
-  --theme-primary: oklch(0.56 0.145 40);
-  --primary-foreground: oklch(0.99 0.004 42);
-  --theme-ring: oklch(0.56 0.145 40);
-  --theme-chart-1: oklch(0.62 0.155 41);
-  --theme-chart-2: oklch(0.6 0.098 207);
-  --theme-chart-3: oklch(0.63 0.13 75);
-  --theme-chart-4: oklch(0.62 0.215 295);
-  --theme-chart-5: oklch(0.61 0.155 130);
-}
-
-.dark[data-theme="copper"] {
-  --theme-primary: oklch(0.665 0.152 42);
-  --primary-foreground: oklch(0.15 0.03 42);
-  --theme-ring: oklch(0.66 0.135 42);
-  --theme-chart-1: oklch(0.68 0.148 42);
-  --theme-chart-2: oklch(0.765 0.12 200);
-  --theme-chart-3: oklch(0.86 0.12 88);
-  --theme-chart-4: oklch(0.715 0.165 295);
-  --theme-chart-5: oklch(0.765 0.14 145);
-}
-
-/* ── 9. Coral ───────────────────────────────────────────────────────────── */
-.light[data-theme="coral"],
-[data-theme="coral"] {
-  --theme-primary: oklch(0.695 0.165 20);
-  --primary-foreground: oklch(0.16 0.03 20);
-  --theme-ring: oklch(0.54 0.13 20);
-  --theme-chart-1: oklch(0.65 0.17 20);
-  --theme-chart-2: oklch(0.6 0.098 207);
-  --theme-chart-3: oklch(0.63 0.13 75);
-  --theme-chart-4: oklch(0.62 0.215 295);
-  --theme-chart-5: oklch(0.61 0.155 130);
-}
-
-.dark[data-theme="coral"] {
-  --theme-primary: oklch(0.78 0.125 22);
-  --primary-foreground: oklch(0.16 0.03 22);
-  --theme-ring: oklch(0.74 0.095 22);
-  --theme-chart-1: oklch(0.78 0.125 22);
-  --theme-chart-2: oklch(0.765 0.12 200);
-  --theme-chart-3: oklch(0.805 0.14 80);
-  --theme-chart-4: oklch(0.715 0.165 295);
-  --theme-chart-5: oklch(0.765 0.14 145);
-}
-
-/* ── 10. Garnet ─────────────────────────────────────────────────────────── */
-.light[data-theme="garnet"],
-[data-theme="garnet"] {
-  --theme-primary: oklch(0.48 0.185 8);
-  --primary-foreground: oklch(0.99 0.005 17);
-  --theme-ring: oklch(0.48 0.09 10);
-  --theme-chart-1: oklch(0.54 0.195 7);
-  --theme-chart-2: oklch(0.6 0.098 207);
-  --theme-chart-3: oklch(0.63 0.13 75);
-  --theme-chart-4: oklch(0.62 0.215 295);
-  --theme-chart-5: oklch(0.61 0.155 130);
-}
-
-.dark[data-theme="garnet"] {
-  --theme-primary: oklch(0.625 0.185 2);
-  --primary-foreground: oklch(0.13 0.03 2);
-  --theme-ring: oklch(0.7 0.125 4);
-  --theme-chart-1: oklch(0.66 0.18 4);
-  --theme-chart-2: oklch(0.765 0.12 200);
-  --theme-chart-3: oklch(0.805 0.14 80);
-  --theme-chart-4: oklch(0.715 0.165 295);
-  --theme-chart-5: oklch(0.765 0.14 145);
-}
-
-/* ── 11. Peony ──────────────────────────────────────────────────────────── */
-.light[data-theme="peony"],
-[data-theme="peony"] {
-  --theme-primary: oklch(0.565 0.19 355);
-  --primary-foreground: oklch(0.99 0.004 352);
-  --theme-ring: oklch(0.55 0.155 352);
-  --theme-chart-1: oklch(0.64 0.205 355);
-  --theme-chart-2: oklch(0.6 0.098 207);
-  --theme-chart-3: oklch(0.63 0.13 75);
-  --theme-chart-4: oklch(0.62 0.19 255);
-  --theme-chart-5: oklch(0.62 0.215 295);
-}
-
-.dark[data-theme="peony"] {
-  --theme-primary: oklch(0.735 0.162 352);
-  --primary-foreground: oklch(0.155 0.032 352);
-  --theme-ring: oklch(0.675 0.155 352);
-  --theme-chart-1: oklch(0.735 0.16 352);
-  --theme-chart-2: oklch(0.76 0.125 198);
-  --theme-chart-3: oklch(0.805 0.14 80);
-  --theme-chart-4: oklch(0.7 0.155 255);
-  --theme-chart-5: oklch(0.715 0.165 295);
-}
-
-/* ── 12. Ultraviolet ────────────────────────────────────────────────────── */
-.light[data-theme="ultraviolet"],
-[data-theme="ultraviolet"] {
-  --theme-primary: oklch(0.555 0.195 295);
-  --primary-foreground: oklch(0.99 0.004 295);
-  --theme-ring: oklch(0.55 0.165 295);
-  --theme-chart-1: oklch(0.6 0.205 295);
-  --theme-chart-2: oklch(0.63 0.13 75);
-  --theme-chart-3: oklch(0.6 0.098 207);
-  --theme-chart-4: oklch(0.62 0.19 255);
-  --theme-chart-5: oklch(0.665 0.205 355);
-}
-
-.dark[data-theme="ultraviolet"] {
-  --theme-primary: oklch(0.7 0.176 295);
-  --primary-foreground: oklch(0.15 0.035 295);
-  --theme-ring: oklch(0.65 0.185 295);
-  --theme-chart-1: oklch(0.7 0.176 295);
-  --theme-chart-2: oklch(0.8 0.145 80);
-  --theme-chart-3: oklch(0.76 0.125 205);
-  --theme-chart-4: oklch(0.7 0.159 255);
-  --theme-chart-5: oklch(0.735 0.162 352);
-}
-
-/* ── Accent intensity (data-intensity: soft | medium | vivid) ────────────
-   A theme sets its raw accent (--theme-primary, --theme-ring,
-   --theme-chart-1..5); the intensity scales their chroma at the same
-   lightness and hue, so ink contrast holds. Defaults to calm `medium`
-   (0.82/0.90) for long-session comfort; `vivid` lifts to full chroma (1.0). */
-:root {
-  --intensity: 0.82;
-  --chart-intensity: 0.9;
-}
-/* On every element that sets a theme, so nested previews (docs theme matrix)
-   draw their own accent, not the page's. Zero specificity: a pasted preset
-   that sets --primary/--ring/--chart-* itself keeps them (at every intensity). */
+/* Sidebar accent tokens mirror the active accent on every themed container. */
 :where(:root),
 :where([data-theme]) {
-  --primary: oklch(from var(--theme-primary) l calc(c * var(--intensity)) h);
-  /* Ring lightness is held inside the mode's 3:1 band (--ring-l-lo/hi). */
-  --ring: oklch(from var(--theme-ring) clamp(var(--ring-l-lo), l, var(--ring-l-hi)) calc(c * var(--intensity)) h);
-  --chart-1: oklch(from var(--theme-chart-1) l calc(c * var(--chart-intensity)) h);
-  --chart-2: oklch(from var(--theme-chart-2) l calc(c * var(--chart-intensity)) h);
-  --chart-3: oklch(from var(--theme-chart-3) l calc(c * var(--chart-intensity)) h);
-  --chart-4: oklch(from var(--theme-chart-4) l calc(c * var(--chart-intensity)) h);
-  --chart-5: oklch(from var(--theme-chart-5) l calc(c * var(--chart-intensity)) h);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
   --sidebar-ring: var(--ring);
-}
-[data-intensity="vivid"] {
-  --intensity: 1;
-  --chart-intensity: 1;
-}
-[data-intensity="medium"] {
-  --intensity: 0.82;
-  --chart-intensity: 0.9;
-}
-[data-intensity="soft"] {
-  --intensity: 0.65;
-  --chart-intensity: 0.78;
 }

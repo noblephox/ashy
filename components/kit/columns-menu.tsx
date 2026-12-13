@@ -57,7 +57,7 @@ export function ColumnsMenu({
             className={cn(
               "shrink-0",
               hiddenCount > 0 &&
-                "border-foreground/18 bg-muted text-foreground hover:bg-accent aria-expanded:bg-accent dark:border-foreground/20 dark:bg-input/55 dark:hover:bg-input/65 dark:aria-expanded:bg-input/70",
+                "border-foreground/18 bg-muted text-foreground not-aria-disabled:hover:bg-selected-hover aria-expanded:bg-selected-hover dark:border-foreground/20 dark:bg-input/55 dark:not-aria-disabled:hover:bg-input/65 dark:aria-expanded:bg-input/70",
               className
             )}
             aria-label={
@@ -205,7 +205,7 @@ export function ColumnsContextMenu({
         ref={popup}
         role="dialog"
         aria-label="Show columns"
-        data-slot="columns-context-menu"
+        data-columns-menu=""
         anchor={anchor}
         sideOffset={0}
         collisionPadding={collisionPadding}
@@ -306,7 +306,10 @@ const RESET_PILL_EXIT_MS = 150
  *   sr-only keyboard/touch Columns & Select triggers invisible to desktop mouse)
  * - Center: `pager` (`‹ 1–15 of 48 ›`)
  * - Right: `rowsPerPage` selector (`15 / page ▾`)
- * When none of these can be pressed there is no row on desktop.
+ * When none of these can be pressed (single-page table with no interactive
+ * controls), the row collapses to `sr-only` on desktop mouse and on phone
+ * (`hideColumnsOnMobile`), keeping any one-page summary readable to assistive
+ * tech without leaving a floating row between sections.
  */
 export function TableFooter({
   pager,
@@ -314,6 +317,7 @@ export function TableFooter({
   summary,
   visibility,
   onOpenColumns,
+  columnsOpen = false,
   onToggleSelect,
   selectMode = false,
   selectLabel = "Select",
@@ -326,6 +330,8 @@ export function TableFooter({
   visibility?: ColumnVisibility
   /** Keyboard/touch trigger for `ColumnsContextMenu` (sr-only on desktop mouse). */
   onOpenColumns?: (anchor: HTMLElement) => void
+  /** Whether `ColumnsContextMenu` is currently open from this footer's Columns trigger. */
+  columnsOpen?: boolean
   /** Keyboard/touch trigger for Select Mode (sr-only on desktop mouse). */
   onToggleSelect?: () => void
   /** Whether Select Mode is currently active. */
@@ -380,9 +386,12 @@ export function TableFooter({
       className={cn(
         "min-w-0 @container/foot",
         // With nothing to press (one page, no hidden columns) a lone count
-        // would float between two sections: with a mouse the row takes no
-        // room, its gap included. Its keyboard triggers open it again.
-        "sm:pointer-fine:not-has-[[data-pager],[data-slot=page-size-select],[data-slot=columns-hidden-pill],:focus-visible]:sr-only"
+        // would float between two sections: with a mouse on desktop — and on
+        // phones where column/select controls live out of the footer — the row
+        // collapses to sr-only, gap included. Keyboard focus opens it again.
+        "sm:pointer-fine:not-has-[[data-pager],[data-slot=page-size-select],[data-slot=columns-hidden-pill],[aria-expanded=true],:focus-visible]:sr-only",
+        hideColumnsOnMobile &&
+          "max-sm:not-has-[[data-pager],[data-slot=page-size-select],[data-slot=table-foot-select],:focus-visible]:sr-only"
       )}
     >
       <div
@@ -391,7 +400,7 @@ export function TableFooter({
           "flex min-w-0 flex-wrap items-center justify-between gap-2 empty:hidden @[520px]/foot:grid @[520px]/foot:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @[520px]/foot:items-center",
           pager || rowsPerPage || hasVisibleLeft
             ? "min-h-8"
-            : "min-h-0 focus-within:min-h-8 pointer-coarse:min-h-10",
+            : "min-h-0 focus-within:min-h-8 has-[[aria-expanded=true]]:min-h-8 pointer-coarse:min-h-10",
           className
         )}
       >
@@ -402,7 +411,7 @@ export function TableFooter({
             !hasAnyLeft && "hidden @[520px]/foot:flex",
             hasAnyLeft &&
               !hasVisibleLeft &&
-              "@max-[520px]/foot:pointer-fine:not-focus-within:sr-only",
+              "@max-[520px]/foot:pointer-fine:not-focus-within:not-has-[[aria-expanded=true]]:sr-only",
             hasAnyLeft &&
               !summary &&
               !showSelectAction &&
@@ -437,7 +446,7 @@ export function TableFooter({
               }
               title="Reset columns to default"
               className={cn(
-                "group inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-foreground/30 bg-muted px-2.5 text-sm whitespace-nowrap text-foreground transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:bg-accent focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:border-foreground/30 dark:bg-input/60 dark:hover:bg-input/75 pointer-coarse:h-10",
+                "group inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-foreground/30 bg-muted px-2.5 text-sm whitespace-nowrap text-foreground transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:bg-selected-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:border-foreground/30 dark:bg-input/60 dark:hover:bg-input/75 pointer-coarse:h-10",
                 showResetPill
                   ? animateResetIn &&
                       "animate-in fade-in-0 zoom-in-95 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
@@ -471,7 +480,7 @@ export function TableFooter({
                 // not-sr-only also zeroes padding, height, and nowrap: restated after it.
                 "sr-only inline-flex h-8 min-w-[5.25rem] cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-input bg-card px-2.5 text-sm whitespace-nowrap text-foreground transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:bg-muted focus-visible:not-sr-only focus-visible:h-8 focus-visible:px-2.5 focus-visible:whitespace-nowrap focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30 dark:hover:bg-input/50 pointer-coarse:not-sr-only pointer-coarse:h-10 pointer-coarse:px-2.5 pointer-coarse:whitespace-nowrap pointer-coarse:focus-visible:h-10",
                 selectMode &&
-                  "border-foreground/30 bg-muted hover:bg-accent dark:border-foreground/30 dark:bg-input/60 dark:hover:bg-input/75"
+                  "border-foreground/30 bg-muted hover:bg-selected-hover dark:border-foreground/30 dark:bg-input/60 dark:hover:bg-input/75"
               )}
             >
               <ListChecksIcon
@@ -486,9 +495,10 @@ export function TableFooter({
               type="button"
               data-slot="table-foot-columns"
               aria-haspopup="dialog"
+              aria-expanded={columnsOpen || undefined}
               onClick={(event) => onOpenColumns?.(event.currentTarget)}
               className={cn(
-                "sr-only inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-input bg-card px-2.5 text-sm whitespace-nowrap text-foreground transition-colors outline-none hover:bg-muted focus-visible:not-sr-only focus-visible:h-8 focus-visible:px-2.5 focus-visible:whitespace-nowrap focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30 dark:hover:bg-input/50 pointer-coarse:not-sr-only pointer-coarse:h-10 pointer-coarse:px-2.5 pointer-coarse:whitespace-nowrap pointer-coarse:focus-visible:h-10",
+                "sr-only inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-input bg-card px-2.5 text-sm whitespace-nowrap text-foreground transition-colors outline-none hover:bg-muted focus-visible:not-sr-only focus-visible:h-8 focus-visible:px-2.5 focus-visible:whitespace-nowrap focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:not-sr-only aria-expanded:h-8 aria-expanded:px-2.5 aria-expanded:whitespace-nowrap dark:bg-input/30 dark:hover:bg-input/50 pointer-coarse:not-sr-only pointer-coarse:h-10 pointer-coarse:px-2.5 pointer-coarse:whitespace-nowrap pointer-coarse:focus-visible:h-10 pointer-coarse:aria-expanded:h-10",
                 hideColumnsOnMobile && "max-sm:hidden"
               )}
             >

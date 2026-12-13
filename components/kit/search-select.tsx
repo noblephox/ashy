@@ -1,8 +1,8 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 
-import { formBarPadding } from "@/components/kit/form-bar"
+import { useFormPopoverLayout } from "@/components/kit/form-bar"
 import {
   Combobox,
   ComboboxContent,
@@ -68,12 +68,23 @@ export function SearchSelect({
   // never become a filter (or the list would open with one row).
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState<string | null>(null)
-  const [collisionPadding, setCollisionPadding] = useState({
-    top: 8,
-    right: 8,
-    bottom: 8,
-    left: 8,
+  const inputRef = useRef<HTMLInputElement>(null)
+  const selectOnOpenRef = useRef(false)
+  const { collisionPadding, syncOnOpen, finalFocus } = useFormPopoverLayout({
+    open,
+    onAutoClose: () => setOpen(false),
+    triggerRef: inputRef,
   })
+  useEffect(() => {
+    if (!open || !selectOnOpenRef.current) return
+    const raf = window.requestAnimationFrame(() => {
+      if (!selectOnOpenRef.current) return
+      selectOnOpenRef.current = false
+      const el = inputRef.current
+      if (el && document.activeElement === el && el.value) el.select()
+    })
+    return () => window.cancelAnimationFrame(raf)
+  }, [open])
   const filtered = useMemo(() => {
     const q = query?.trim().toLowerCase()
     if (!q) return options
@@ -93,6 +104,7 @@ export function SearchSelect({
       filteredItems={filtered}
       value={selected}
       open={open}
+      autoHighlight
       disabled={disabled}
       inputValue={open ? (query ?? selected?.label ?? "") : (selected?.label ?? "")}
       onInputValueChange={(next, details) => {
@@ -100,17 +112,23 @@ export function SearchSelect({
           details.allowPropagation()
           return
         }
-        if (details.reason === "input-change") setQuery(next)
-        else if (details.reason === "input-clear") setQuery("")
+        if (details.reason === "input-change") {
+          selectOnOpenRef.current = false
+          setQuery(next)
+        } else if (details.reason === "input-clear") {
+          setQuery("")
+        }
       }}
-      onOpenChange={(next) => {
+      onOpenChange={(next, details) => {
         if (next && disabled) return
         if (next) {
-          const pad = formBarPadding()
-          setCollisionPadding((prev) =>
-            prev.bottom === pad.bottom ? prev : pad
-          )
-          setQuery(null)
+          syncOnOpen()
+          if (details.reason !== "input-change") {
+            setQuery(null)
+            if (selected) selectOnOpenRef.current = true
+          }
+        } else {
+          selectOnOpenRef.current = false
         }
         setOpen(next)
       }}
@@ -130,6 +148,7 @@ export function SearchSelect({
       isItemEqualToValue={(a, b) => a.value === b.value}
     >
       <ComboboxInput
+        ref={inputRef}
         groupRef={anchor}
         id={id}
         disabled={disabled}
@@ -137,6 +156,24 @@ export function SearchSelect({
         aria-label={ariaLabel}
         aria-describedby={describedBy}
         aria-invalid={invalid || undefined}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && open && !e.nativeEvent.isComposing) {
+            e.preventDefault()
+          }
+        }}
+        onFocus={(e) => {
+          if (!open && e.currentTarget.value) {
+            selectOnOpenRef.current = true
+            e.currentTarget.select()
+          }
+        }}
+        onMouseUp={(e) => {
+          if (selectOnOpenRef.current) {
+            selectOnOpenRef.current = false
+            e.preventDefault()
+            e.currentTarget.select()
+          }
+        }}
         title={
           !open && selected
             ? selected.detail
@@ -153,6 +190,7 @@ export function SearchSelect({
       <ComboboxContent
         anchor={anchor}
         collisionPadding={collisionPadding}
+        finalFocus={finalFocus}
         className="w-(--anchor-width) max-w-[calc(100vw-2rem)] min-w-72"
       >
         <ComboboxEmpty>No {noun} match</ComboboxEmpty>

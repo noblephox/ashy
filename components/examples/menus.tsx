@@ -8,6 +8,7 @@ import {
   Trash2Icon,
 } from "lucide-react"
 
+import { previewOnly } from "@/components/docs/preview-only"
 import { toast } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import {
@@ -49,17 +50,17 @@ export function MenusExample() {
             <PlayIcon aria-hidden />
             Sync now
           </DropdownMenuItem>
-          <DropdownMenuItem>
+          <DropdownMenuItem onClick={previewOnly}>
             <PauseIcon aria-hidden />
             Pause
           </DropdownMenuItem>
-          <DropdownMenuItem>
+          <DropdownMenuItem onClick={previewOnly}>
             <PencilIcon aria-hidden />
             Edit
             <DropdownMenuShortcut>E</DropdownMenuShortcut>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive">
+          <DropdownMenuItem variant="destructive" onClick={previewOnly}>
             <Trash2Icon aria-hidden />
             Delete item
           </DropdownMenuItem>

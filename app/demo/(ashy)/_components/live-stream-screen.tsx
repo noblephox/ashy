@@ -16,6 +16,7 @@ import {
   LEVELS,
   levelColor,
   levelOptions,
+  levelRank,
 } from "@/app/demo/_lib/levels"
 import { CopyButton } from "@/components/kit/copy-button"
 import { type Columns, DataTable } from "@/components/kit/data-table"
@@ -130,15 +131,17 @@ export function LiveStreamScreen({
   const [error, setError] = useState<string | null>(null)
   // Filters live in the URL, so reload, Back and a shared link keep them.
   const [params, setParams] = useSearchState({ q: "", level: "", region: "" })
-  const q = params.q
+  const q = params.q.trim()
   const severities = useMemo(() => picksOf(params.level), [params.level])
   const regions = useMemo(() => picksOf(params.region), [params.region])
   const setQ = (next: string) => setParams({ q: next })
   const setRegions = (next: string[]) => setParams({ region: next.join(",") })
   const setSeverities = (next: string[]) => setParams({ level: next.join(",") })
-  const [selectedId, setSelectedId] = useState<string | null>(
-    initial.items[0]?.id ?? null
-  )
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [firstVisibleId, setFirstVisibleId] = useState<string | null>(null)
+  const handleFirstRowChange = useCallback((row: LiveTelemetryRow | null) => {
+    setFirstVisibleId(row?.id ?? null)
+  }, [])
   const inspectorRef = useRef<HTMLDivElement>(null)
   const requestSeq = useRef(0)
 
@@ -232,9 +235,23 @@ export function LiveStreamScreen({
     )
   }, [rows, q, regions, severities])
 
-  const selected = useMemo(
-    () => filtered.find((r) => r.id === selectedId) ?? filtered[0] ?? null,
+  const selectedRow = useMemo(
+    () =>
+      selectedId ? (filtered.find((r) => r.id === selectedId) ?? null) : null,
     [filtered, selectedId]
+  )
+  if (selectedId !== null && selectedRow === null) {
+    setSelectedId(null)
+  }
+  const selected = useMemo(
+    () =>
+      selectedRow ??
+      (firstVisibleId
+        ? filtered.find((r) => r.id === firstVisibleId)
+        : undefined) ??
+      filtered[0] ??
+      null,
+    [filtered, firstVisibleId, selectedRow]
   )
 
   const columns = useMemo<Columns<LiveTelemetryRow>>(
@@ -242,6 +259,8 @@ export function LiveStreamScreen({
       {
         accessorKey: "severity",
         header: "Level",
+        sortFn: (a, b) =>
+          levelRank(a.original.severity) - levelRank(b.original.severity),
         meta: {
           // Rows arrive by the second: room for every level from the start.
           width: "w-24",
@@ -322,6 +341,7 @@ export function LiveStreamScreen({
       {
         accessorKey: "at",
         header: "Time",
+        sortDescFirst: true,
         meta: {
           width: "w-28",
           align: "end",
@@ -587,6 +607,7 @@ export function LiveStreamScreen({
             urlState
             sortOptions={TELEMETRY_SORT_OPTIONS}
             getRowId={telemetryRowId}
+            onFirstRowChange={handleFirstRowChange}
             onRowOpen={(row) => {
               setSelectedId(row.id)
               const inspector = inspectorRef.current
@@ -622,6 +643,7 @@ export function LiveStreamScreen({
               </div>
             )}
             pageSize={20}
+            mobileSkeletonLines={3}
             columnsKey={STREAM_TABLE_KEY}
             steady
             empty={

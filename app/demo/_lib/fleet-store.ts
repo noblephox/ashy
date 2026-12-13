@@ -6,9 +6,12 @@
 
 import { DEMO_NOW, demoNow, ITEM_OWNERS } from "@/app/demo/_lib/store"
 import {
+  EXECUTION_SORT_FIELDS,
   FLEET_REGIONS,
   SERVICE_KINDS,
   SERVICE_TIERS,
+  SYSTEM_AUDIT_SORT_FIELDS,
+  SYSTEM_EVENTS_SORT_FIELDS,
   type AlertGroup,
   type AuditLogRow,
   type CheckMode,
@@ -40,6 +43,7 @@ import {
   parseFilterRules,
   type FilterFieldSchema,
 } from "@/lib/filter-engine"
+import { parsePageParam, resolveSortOrder } from "@/lib/sort-url"
 
 const NOW_MS = Date.parse(DEMO_NOW)
 
@@ -1318,28 +1322,35 @@ export function listExecutions(params: {
     : executions
   const fields: readonly FilterFieldSchema<FleetExecution>[] =
     EXECUTION_FILTER_FIELDS
-  const { rows, counts } = filterRows(
+  const parsedRules = parseFilterRules(params.filter, fields)
+  const { rows, counts, ruleCounts, matchedCounts } = filterRows(
     found,
-    parseFilterRules(params.filter, fields),
+    parsedRules,
     fields
+  )
+  const ruleFacets = parsedRules.map(
+    (rule) => ruleCounts[rule.id] ?? matchedCounts[rule.field] ?? {}
   )
   const totals = { critical: 0, warn: 0, ok: 0, pending: 0, ...counts.level }
 
-  const dir = params.dir === "asc" ? 1 : -1
-  const sort = params.sort ?? "firedAt"
+  const { field: sort, dir } = resolveSortOrder(
+    params.sort,
+    EXECUTION_SORT_FIELDS,
+    "-firedAt",
+    params.dir
+  )
   const filtered = [...rows].sort((a, b) => {
     if (sort === "service") return a.service.localeCompare(b.service) * dir
     if (sort === "level") return a.level.localeCompare(b.level) * dir
     if (sort === "records") return (a.records - b.records) * dir
     if (sort === "durationSec") return (a.durationSec - b.durationSec) * dir
-    if (sort === "errorRate") return (a.errorRate - b.errorRate) * dir
     return a.firedAt.localeCompare(b.firedAt) * dir
   })
 
   const pageSize = Math.min(200, Math.max(10, Number(params.pageSize) || 20))
   const total = filtered.length
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
-  const page = Math.min(totalPages, Math.max(1, Number(params.page) || 1))
+  const page = Math.min(totalPages, parsePageParam(params.page))
   const start = (page - 1) * pageSize
 
   return {
@@ -1349,6 +1360,8 @@ export function listExecutions(params: {
     pageSize,
     totals,
     facets: counts,
+    ruleFacets,
+    matchedFacets: matchedCounts,
   }
 }
 
@@ -1917,10 +1930,11 @@ export function listSystemEvents(params: {
       severity: { picked: picksOf(params.severity), of: (ev) => ev.severity },
     }
   )
-  const sortToken = params.sort || "-at"
-  const desc = sortToken.startsWith("-")
-  const field = desc ? sortToken.slice(1) : sortToken
-  const dir = desc ? -1 : 1
+  const { field, dir } = resolveSortOrder(
+    params.sort,
+    SYSTEM_EVENTS_SORT_FIELDS,
+    "-at"
+  )
   const sorted = [...filtered].sort((a, b) => {
     if (field === "durationMs") return (a.durationMs - b.durationMs) * dir
     if (field === "target") return a.target.localeCompare(b.target) * dir
@@ -1929,7 +1943,7 @@ export function listSystemEvents(params: {
   const pageSize = Math.min(200, Math.max(10, Number(params.pageSize) || 10))
   const total = sorted.length
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
-  const page = Math.min(totalPages, Math.max(1, Number(params.page) || 1))
+  const page = Math.min(totalPages, parsePageParam(params.page))
   const start = (page - 1) * pageSize
   return {
     items: sorted.slice(start, start + pageSize),
@@ -1971,10 +1985,11 @@ export function listSystemAudit(params: {
       },
     }
   )
-  const sortToken = params.sort || "-at"
-  const desc = sortToken.startsWith("-")
-  const field = desc ? sortToken.slice(1) : sortToken
-  const dir = desc ? -1 : 1
+  const { field, dir } = resolveSortOrder(
+    params.sort,
+    SYSTEM_AUDIT_SORT_FIELDS,
+    "-at"
+  )
   const sorted = [...filtered].sort((a, b) => {
     if (field === "actor") return a.actor.localeCompare(b.actor) * dir
     if (field === "action") return a.action.localeCompare(b.action) * dir
@@ -1983,7 +1998,7 @@ export function listSystemAudit(params: {
   const pageSize = Math.min(200, Math.max(10, Number(params.pageSize) || 10))
   const total = sorted.length
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
-  const page = Math.min(totalPages, Math.max(1, Number(params.page) || 1))
+  const page = Math.min(totalPages, parsePageParam(params.page))
   const start = (page - 1) * pageSize
   return {
     items: sorted.slice(start, start + pageSize),

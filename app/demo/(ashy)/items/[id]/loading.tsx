@@ -6,7 +6,7 @@ import { PageSkeleton, SkeletonCard } from "@/components/kit/states"
 
 export default function DemoItemDetailLoading() {
   return (
-    <PageSkeleton back actions>
+    <PageSkeleton back meta actions={3}>
       <CardStack>
         <Facts
           items={[
@@ -22,10 +22,10 @@ export default function DemoItemDetailLoading() {
         <MainAside width="sm" aside={<SkeletonCard className="h-76.5" />}>
           <CardStack>
             <SkeletonCard className="h-50" />
-            <SkeletonCard className="h-59" />
+            <SkeletonCard className="h-104 sm:h-59" />
             <SkeletonCard className="h-93.5" />
             <Section title="Recent activity">
-              <SkeletonCard className="h-48" />
+              <SkeletonCard className="h-53 sm:h-48" />
             </Section>
           </CardStack>
         </MainAside>

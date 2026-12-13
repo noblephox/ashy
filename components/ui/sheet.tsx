@@ -8,8 +8,34 @@ import { cn } from "cn"
 import { Button } from "@/components/ui/button"
 import { XIcon } from "lucide-react"
 
-function Sheet({ ...props }: SheetPrimitive.Root.Props) {
-  return <SheetPrimitive.Root data-slot="sheet" {...props} />
+function Sheet({ onOpenChange, ...props }: SheetPrimitive.Root.Props) {
+  const handleOpenChange: SheetPrimitive.Root.Props["onOpenChange"] = (
+    nextOpen,
+    eventDetails
+  ) => {
+    if (
+      !nextOpen &&
+      eventDetails.reason === "escape-key" &&
+      typeof document !== "undefined" &&
+      document.querySelector(
+        '[data-slot="tooltip-content"][data-open]:not([data-ending-style]):not([data-closed])'
+      )
+    ) {
+      // Let the topmost open Tooltip consume the first Escape press without
+      // closing the parent Sheet.
+      eventDetails.cancel()
+      eventDetails.allowPropagation()
+      return
+    }
+    onOpenChange?.(nextOpen, eventDetails)
+  }
+  return (
+    <SheetPrimitive.Root
+      data-slot="sheet"
+      onOpenChange={handleOpenChange}
+      {...props}
+    />
+  )
 }
 
 function SheetTrigger({ ...props }: SheetPrimitive.Trigger.Props) {
@@ -125,7 +151,7 @@ function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="sheet-footer"
       className={cn(
-        "mt-auto flex shrink-0 flex-col-reverse gap-2 border-t bg-overlay-band px-4 py-3 sm:flex-row sm:justify-end pointer-coarse:*:data-[slot=button]:h-10 pointer-coarse:*:data-[slot=button]:px-4",
+        "mt-auto flex shrink-0 flex-col-reverse gap-2 border-t bg-overlay-band px-4 py-3 sm:flex-row sm:justify-end pointer-coarse:*:data-[slot=button]:h-10 pointer-coarse:*:data-[slot=button]:px-4 pointer-coarse:*:data-[slot=sheet-close]:h-10 pointer-coarse:*:data-[slot=sheet-close]:px-4",
         className
       )}
       {...props}

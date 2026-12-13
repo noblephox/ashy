@@ -24,7 +24,6 @@ export const ITEM_FILTER_DEFAULTS = {
   to: "",
   attention: "",
   sort: "name",
-  dir: "asc",
   page: "1",
 }
 
@@ -36,5 +35,6 @@ export const ACTIVITY_FILTER_DEFAULTS = {
   from: "",
   to: "",
   highImpact: "",
+  sort: "-at",
   page: "1",
 }

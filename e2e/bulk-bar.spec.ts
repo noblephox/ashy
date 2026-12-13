@@ -129,3 +129,46 @@ test("/demo/items: in Select Mode no Tab stop hides under the bar", async ({
     expect(seen).toBe("seen")
   }
 })
+
+test("/demo/items at 768x768: keyboard footer Select scrolls clear of the floating BulkBar", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 768, height: 768 })
+  await page.goto("/demo/items", { waitUntil: "networkidle" })
+  const trigger = page.locator('[data-slot="table-foot-select"]')
+  await trigger.focus()
+  await page.keyboard.press("Enter")
+  await expect(bar(page)).toBeVisible()
+  await page.waitForTimeout(350)
+  const clearance = await page.evaluate(() => {
+    const active = document.activeElement?.getBoundingClientRect()
+    const floating = document
+      .querySelector('[data-slot="bulk-bar"]')
+      ?.getBoundingClientRect()
+    if (!active || !floating) return null
+    return {
+      slot: document.activeElement?.getAttribute("data-slot"),
+      gap: floating.top - active.bottom,
+    }
+  })
+  expect(clearance?.slot).toBe("table-foot-select")
+  expect(clearance!.gap).toBeGreaterThanOrEqual(0)
+})
+
+test("/demo/items: Escape dismisses an open Tooltip without exiting Select Mode", async ({
+  page,
+}) => {
+  await enterSelectMode(page, "/demo/items")
+  await page.locator('[data-slot="sidebar-trigger"]').hover()
+  await expect(
+    page.locator('[data-slot="tooltip-content"][data-open]')
+  ).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(
+    page.locator('[data-slot="tooltip-content"][data-open]')
+  ).toHaveCount(0)
+  await expect(bar(page)).toBeVisible()
+  await expect(chip(page)).toContainText("1 ")
+  await page.keyboard.press("Escape")
+  await expect(bar(page)).toHaveCount(0)
+})

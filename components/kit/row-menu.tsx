@@ -219,7 +219,7 @@ export function RowMenu({
       </Fragment>
     )
   }
-  if (items.length === 1 && !heading && open === undefined) {
+  if (items.length === 1 && !heading && !selectRow && open === undefined) {
     const only = items[0]
     const Icon = only.icon
     const href = safeHref(only.href)
@@ -253,7 +253,9 @@ export function RowMenu({
         <Button
           {...shared}
           // Disabled, or an off-site href from data: shown as a disabled button, not a link.
+          // focusableWhenDisabled keeps the disabled-reason hint tooltip reachable by keyboard.
           disabled={only.disabled || only.href !== undefined}
+          focusableWhenDisabled
           onClick={() => runItem(only)}
         >
           {content}

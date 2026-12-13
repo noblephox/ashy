@@ -15,6 +15,7 @@ import { ListFilterIcon, RotateCcwIcon } from "lucide-react"
 
 import {
   FilterFieldContext,
+  FilterResetContext,
   FilterSheetContext,
 } from "@/components/kit/filter-context"
 import { ClearButton } from "@/components/kit/search-input"
@@ -28,11 +29,13 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer"
+import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { cn } from "@/lib/utils"
 
 export {
   FILTER_BARE,
   FilterFieldContext,
+  FilterResetContext,
   FilterSheetContext,
   useFilterField,
   type FilterFieldState,
@@ -82,7 +85,7 @@ const PILL =
 const PILL_OFF =
   "border-input bg-card text-muted-foreground hover:bg-table-tint hover:text-foreground has-[[aria-expanded=true]]:bg-table-tint has-[[aria-expanded=true]]:text-foreground dark:bg-input/30 dark:hover:bg-input/45 dark:has-[[aria-expanded=true]]:bg-input/50"
 const PILL_ON =
-  "border-foreground/18 bg-muted font-medium text-foreground hover:bg-accent has-[[aria-expanded=true]]:bg-accent dark:border-foreground/20 dark:bg-input/55 dark:hover:bg-input/65 dark:has-[[aria-expanded=true]]:bg-input/70"
+  "border-foreground/18 bg-muted font-medium text-foreground hover:bg-selected-hover has-[[aria-expanded=true]]:bg-selected-hover dark:border-foreground/20 dark:bg-input/55 dark:hover:bg-input/65 dark:has-[[aria-expanded=true]]:bg-input/70"
 const PILL_FOCUS =
   "has-[:focus-visible]:border-ring has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50"
 
@@ -114,6 +117,25 @@ function isSet(child: React.ReactNode) {
   if (!isValidElement(child)) return false
   const props = child.props as { active?: boolean; checked?: boolean }
   return props.active === true || props.checked === true
+}
+
+function clearFieldChild(child: React.ReactNode): boolean {
+  if (!isValidElement(child)) return false
+  const props = child.props as {
+    active?: boolean
+    checked?: boolean
+    onClear?: () => void
+    onCheckedChange?: (checked: boolean) => void
+  }
+  if (props.active === true && typeof props.onClear === "function") {
+    props.onClear()
+    return true
+  }
+  if (props.checked === true && typeof props.onCheckedChange === "function") {
+    props.onCheckedChange(false)
+    return true
+  }
+  return false
 }
 
 /**
@@ -152,6 +174,7 @@ export function FilterBar({
   children,
   active,
   onClear,
+  onClearFields,
   className,
 }: {
   /** The SearchInput (give it an `aria-label`). */
@@ -160,9 +183,12 @@ export function FilterBar({
   /** How many filters are set, the search included. Defaults to the set fields. */
   active?: number
   onClear?: () => void
+  /** Clears only the fields inside the phone drawer (leaving `search` outside intact). */
+  onClearFields?: () => void
   className?: string
 }) {
   const [open, setOpen] = useState(false)
+  const [resetSeq, setResetSeq] = useState(0)
   // Stay true through the drawer's 200ms exit transition so the row does not
   // remount duplicate DOM IDs while the portal is still animating out.
   const [drawerMounted, setDrawerMounted] = useState(false)
@@ -173,6 +199,56 @@ export function FilterBar({
     if (isDesktop && open) setOpen(false)
   }
   const title = useRef<HTMLHeadingElement>(null)
+  const barRef = useRef<HTMLDivElement>(null)
+  const sheetTriggerRef = useRef<HTMLButtonElement>(null)
+  const resetRef = useRef<HTMLButtonElement>(null)
+  const isDesktopRef = useRef(isDesktop)
+  const wasDesktopRef = useRef(isDesktop)
+  const openRef = useRef(open)
+  const desktopFilterFocusedRef = useRef(false)
+  const sheetTriggerFocusedRef = useRef(false)
+  const focusBarOnDrawerCloseRef = useRef(false)
+
+  useIsomorphicLayoutEffect(() => {
+    const wasDesktop = wasDesktopRef.current
+    const wasOpen = openRef.current
+    isDesktopRef.current = isDesktop
+    wasDesktopRef.current = isDesktop
+    openRef.current = open
+    if (open) focusBarOnDrawerCloseRef.current = false
+    if (wasDesktop === isDesktop) return
+
+    if (isDesktop) {
+      if (wasOpen) {
+        focusBarOnDrawerCloseRef.current = true
+      } else if (sheetTriggerFocusedRef.current) {
+        sheetTriggerFocusedRef.current = false
+        const active = document.activeElement
+        if (
+          !active ||
+          active === document.body ||
+          active === document.documentElement ||
+          active === sheetTriggerRef.current
+        ) {
+          barRef.current?.focus({ preventScroll: true })
+        }
+      }
+    } else if (desktopFilterFocusedRef.current) {
+      desktopFilterFocusedRef.current = false
+      const active = document.activeElement
+      if (
+        !active ||
+        active === document.body ||
+        active === document.documentElement ||
+        active === resetRef.current
+      ) {
+        ;(sheetTriggerRef.current ?? barRef.current)?.focus({
+          preventScroll: true,
+        })
+      }
+    }
+  }, [isDesktop, open])
+
   const fields = Children.toArray(children)
   const fieldsActive = fields.filter(isSet).length
   const effectiveActive = active ?? fieldsActive
@@ -202,21 +278,37 @@ export function FilterBar({
   const handleReset = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (!onClear) return
     const bar = e.currentTarget.closest("[data-slot=filter-bar]")
-    const sheet = e.currentTarget.closest("[data-slot=drawer-popup]")
+    setResetSeq((s) => s + 1)
     onClear()
     // Reset goes away with the last filter. Focus moves to the bar itself
     // (no ring, nothing looks active), so Tab carries on from the filters
     // and the search box is not opened for typing.
     setTimeout(() => {
-      const target =
-        sheet?.querySelector<HTMLElement>("[data-slot=drawer-title]") ??
-        (bar as HTMLElement | null)
-      target?.focus()
+      ;(bar as HTMLElement | null)?.focus()
+    }, 0)
+  }
+
+  const handleDrawerReset = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const sheet = e.currentTarget.closest("[data-slot=drawer-popup]")
+    if (onClearFields) {
+      onClearFields()
+    } else if (search) {
+      let cleared = false
+      for (const child of fields) {
+        if (clearFieldChild(child)) cleared = true
+      }
+      if (!cleared) onClear?.()
+    } else {
+      onClear?.()
+    }
+    setTimeout(() => {
+      sheet?.querySelector<HTMLElement>("[data-slot=drawer-title]")?.focus()
     }, 0)
   }
 
   return (
     <div
+      ref={barRef}
       data-slot="filter-bar"
       tabIndex={-1}
       className={cn(
@@ -232,12 +324,13 @@ export function FilterBar({
           data-slot="filter-search"
           className="w-[312px] max-w-full min-w-0 max-sm:w-auto max-sm:flex-1 [&_[data-slot=search-input]]:w-full [@media(max-height:500px)_and_(pointer:coarse)]:w-auto [@media(max-height:500px)_and_(pointer:coarse)]:flex-1"
         >
-          {search}
+          <FilterResetContext value={resetSeq}>{search}</FilterResetContext>
         </div>
       ) : null}
       {fields.length ? (
         // Below sm (and on a short touch screen): every field in a bottom sheet.
         <Button
+          ref={sheetTriggerRef}
           type="button"
           variant="outline"
           data-slot="filter-sheet-trigger"
@@ -245,6 +338,12 @@ export function FilterBar({
           aria-label={
             fieldsActive > 0 ? `Filters, ${fieldsActive} set` : "Filters"
           }
+          onFocus={() => {
+            sheetTriggerFocusedRef.current = true
+          }}
+          onBlur={() => {
+            sheetTriggerFocusedRef.current = false
+          }}
           onClick={() => {
             setDrawerMounted(true)
             setOpen(true)
@@ -252,7 +351,7 @@ export function FilterBar({
           className={cn(
             "relative shrink-0 pointer-coarse:h-10 sm:[@media_not_all_and_(max-height:500px)_and_(pointer:coarse)]:hidden",
             fieldsActive > 0 &&
-              "border-foreground/18 bg-muted text-foreground dark:border-foreground/20 dark:bg-input/55 dark:hover:bg-input/65 dark:has-[[aria-expanded=true]]:bg-input/65"
+              "border-foreground/18 bg-muted text-foreground not-aria-disabled:hover:bg-selected-hover aria-expanded:bg-selected-hover dark:border-foreground/20 dark:bg-input/55 dark:not-aria-disabled:hover:bg-input/65 dark:has-[[aria-expanded=true]]:bg-input/65"
           )}
         >
           <ListFilterIcon data-icon="inline-start" aria-hidden />
@@ -264,6 +363,12 @@ export function FilterBar({
       {isDesktop && !drawerMounted ? (
         <div
           data-slot="filter-pills"
+          onFocus={() => {
+            desktopFilterFocusedRef.current = true
+          }}
+          onBlur={() => {
+            desktopFilterFocusedRef.current = false
+          }}
           className="contents max-sm:hidden [@media(max-height:500px)_and_(pointer:coarse)]:hidden"
         >
           {children}
@@ -272,7 +377,14 @@ export function FilterBar({
       {resetRendered ? (
         // The pills' own frame, icon and label, so it reads as one of the row.
         <button
+          ref={resetRef}
           type="button"
+          onFocus={() => {
+            desktopFilterFocusedRef.current = true
+          }}
+          onBlur={() => {
+            desktopFilterFocusedRef.current = false
+          }}
           onClick={handleReset}
           data-slot="filter-reset"
           data-state={showReset ? "open" : "closed"}
@@ -304,12 +416,39 @@ export function FilterBar({
             setOpen(next)
           }}
           onOpenChangeComplete={(next) => {
-            if (!next) setDrawerMounted(false)
+            if (!next) {
+              setDrawerMounted(false)
+              if (focusBarOnDrawerCloseRef.current) {
+                focusBarOnDrawerCloseRef.current = false
+                const restore = () => {
+                  const active = document.activeElement
+                  if (
+                    !active ||
+                    active === document.body ||
+                    active === document.documentElement ||
+                    (isDesktopRef.current &&
+                      active === sheetTriggerRef.current) ||
+                    Boolean(active.closest('[data-slot="drawer-popup"]'))
+                  ) {
+                    const target = isDesktopRef.current
+                      ? barRef.current
+                      : (sheetTriggerRef.current ?? barRef.current)
+                    target?.focus({ preventScroll: true })
+                  }
+                }
+                restore()
+                queueMicrotask(restore)
+              }
+            }
           }}
           showSwipeHandle
         >
-          <DrawerContent initialFocus={title} className="max-h-[85dvh]">
-            <DrawerHeader className="text-left!">
+          <DrawerContent
+            initialFocus={title}
+            finalFocus={() => (isDesktopRef.current ? false : true)}
+            className="max-h-[85dvh]"
+          >
+            <DrawerHeader className="border-b pb-3.5 text-left!">
               <DrawerTitle ref={title} tabIndex={-1} className="outline-none">
                 Filters
               </DrawerTitle>
@@ -317,13 +456,16 @@ export function FilterBar({
                 Changes apply as you make them.
               </DrawerDescription>
             </DrawerHeader>
-            <DrawerFooter className="mt-0 flex-row pt-3 [&_[data-slot=button]]:h-10">
-              {fieldsActive > 0 && onClear ? (
+            <div className="grid min-h-0 flex-1 content-start gap-3 overflow-y-auto overscroll-contain px-4 py-4">
+              <FilterSheetContext value={true}>{children}</FilterSheetContext>
+            </div>
+            <DrawerFooter className="flex-row [&_[data-slot=button]]:h-10">
+              {fieldsActive > 0 && (onClearFields || onClear) ? (
                 <Button
                   type="button"
                   variant="outline"
                   className="flex-1"
-                  onClick={handleReset}
+                  onClick={handleDrawerReset}
                 >
                   <RotateCcwIcon data-icon="inline-start" aria-hidden />
                   Reset
@@ -338,9 +480,6 @@ export function FilterBar({
                 Done
               </Button>
             </DrawerFooter>
-            <div className="grid gap-3 overflow-y-auto px-4 pt-1 pb-4">
-              <FilterSheetContext value={true}>{children}</FilterSheetContext>
-            </div>
           </DrawerContent>
         </Drawer>
       ) : null}
@@ -519,7 +658,15 @@ export function FilterToggle({
         // The pill carries the focus ring.
         className="focus-visible:ring-0"
       />
-      <span className="min-w-0 truncate">{children}</span>
+      <span className="inline-grid min-w-0">
+        <span className="col-start-1 row-start-1 truncate">{children}</span>
+        <span
+          aria-hidden
+          className="invisible col-start-1 row-start-1 truncate font-medium select-none"
+        >
+          {children}
+        </span>
+      </span>
     </label>
   )
 }

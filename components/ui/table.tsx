@@ -118,7 +118,7 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
     <tr
       data-slot="table-row"
       className={cn(
-        "transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] not-data-[state=selected]:has-[[aria-expanded=true]]:bg-table-tint not-data-[state=selected]:data-[active=true]:bg-primary-tint not-data-[state=selected]:data-[active=true]:hover:bg-primary-tint-hover data-[state=selected]:bg-table-selected",
+        "transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] not-data-[state=selected]:has-[[aria-expanded=true]]:bg-table-hover data-[active=true]:[&>td:first-child]:shadow-[inset_2px_0_0_var(--primary)] data-[state=selected]:bg-table-selected",
         className
       )}
       {...props}
@@ -131,7 +131,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
     <th
       data-slot="table-head"
       className={cn(
-        "h-9 px-3 text-left align-middle text-xs font-medium whitespace-nowrap text-muted-foreground first:pl-4 last:pr-4 data-[cell=select]:pr-0",
+        "h-9 px-3 text-left align-middle text-xs font-medium whitespace-nowrap text-foreground first:pl-4 last:pr-4 data-[cell=select]:pr-0",
         className
       )}
       {...props}

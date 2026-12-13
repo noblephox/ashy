@@ -169,6 +169,25 @@ describe("useRowSelection", () => {
     expect(result.current.count).toBe(0)
     expect(result.current.clearedByReset).toBe(true)
   })
+
+  it("prunes disappeared rowIds before a later filter change so clearedByReset stays false (C2-13)", () => {
+    const { result, rerender } = renderHook(
+      ({ q, rowIds }) => useRowSelection({ resetKey: q, rowIds }),
+      { initialProps: { q: "enabled", rowIds: ["a", "b"] } }
+    )
+    act(() => result.current.toggle("a", true))
+    expect(result.current.count).toBe(1)
+
+    // Row "a" leaves the list without a filter change (e.g. bulk mute/delete).
+    rerender({ q: "enabled", rowIds: ["b"] })
+    expect(result.current.count).toBe(0)
+    expect(result.current.clearedByReset).toBe(false)
+
+    // A later filter change happens while 0 rows are selected.
+    rerender({ q: "", rowIds: ["a", "b"] })
+    expect(result.current.count).toBe(0)
+    expect(result.current.clearedByReset).toBe(false)
+  })
 })
 
 type Row = { name: string; items: number }
@@ -328,16 +347,18 @@ describe("ListTable selection & Select Mode", () => {
   ]
   function Paged({
     page,
+    resetKey = "",
     selectionMode = "toggle",
     onRowOpen,
     selectAll,
   }: {
     page: Row[]
+    resetKey?: string
     selectionMode?: "toggle" | "always"
     onRowOpen?: (row: Row) => void
     selectAll?: React.ComponentProps<typeof ListTable<Row>>["selectAll"]
   }) {
-    const selection = useRowSelection()
+    const selection = useRowSelection({ resetKey })
     return (
       <ListTable
         label="Rows"
@@ -543,5 +564,208 @@ describe("ListTable selection & Select Mode", () => {
     } finally {
       modal.remove()
     }
+  })
+
+  it("C1-8: ignores stale async Select all N responses after filter change, Done/Escape, Clear, manual change, or superseding request", async () => {
+    function deferred<T>() {
+      let resolve!: (value: T) => void
+      const promise = new Promise<T>((res) => {
+        resolve = res
+      })
+      return { promise, resolve }
+    }
+
+    // 1) Filter changes while Select all N is in flight (with selection non-empty).
+    const req1 = deferred<string[]>()
+    let signal1: AbortSignal | undefined
+    const ids1 = vi.fn((signal?: AbortSignal) => {
+      signal1 = signal
+      return req1.promise
+    })
+
+    const { container, rerender } = render(
+      <Paged
+        page={ROWS.slice(0, 2)}
+        resetKey="filter-a"
+        selectAll={{ count: 4, ids: ids1 }}
+      />
+    )
+    fireEvent.contextMenu(container.querySelector("tbody tr")!)
+    fireEvent.click(menuItem("Select all 4"))
+    expect(ids1).toHaveBeenCalledTimes(1)
+    expect(signal1?.aborted).toBe(false)
+
+    // Filter changes before req1 resolves: signal aborts and stale IDs are discarded.
+    rerender(
+      <Paged
+        page={ROWS.slice(2)}
+        resetKey="filter-b"
+        selectAll={{ count: 2, ids: ids1 }}
+      />
+    )
+    expect(signal1?.aborted).toBe(true)
+    await act(async () => {
+      req1.resolve(ROWS.map((r) => r.name))
+      await Promise.resolve()
+    })
+    expect(chip()).toHaveTextContent("Select rows")
+    expect(checked("gamma")).toBe("false")
+    expect(checked("delta")).toBe("false")
+
+    // 2) Filter changes while Select all N is in flight starting from 0 selected rows.
+    const req2 = deferred<string[]>()
+    let signal2: AbortSignal | undefined
+    const ids2 = vi.fn((signal?: AbortSignal) => {
+      signal2 = signal
+      return req2.promise
+    })
+    rerender(
+      <Paged
+        page={ROWS.slice(2)}
+        resetKey="filter-b"
+        selectAll={{ count: 2, ids: ids2 }}
+      />
+    )
+    fireEvent.click(menuItem("Select all 2"))
+    expect(signal2?.aborted).toBe(false)
+    rerender(
+      <Paged
+        page={ROWS.slice(0, 2)}
+        resetKey="filter-c"
+        selectAll={{ count: 2, ids: ids2 }}
+      />
+    )
+    expect(signal2?.aborted).toBe(true)
+    await act(async () => {
+      req2.resolve(["gamma", "delta"])
+      await Promise.resolve()
+    })
+    expect(chip()).toHaveTextContent("Select rows")
+
+    // 3) Exiting Select Mode via Done while Select all N is in flight must not re-open BulkBar.
+    const req3 = deferred<string[]>()
+    let signal3: AbortSignal | undefined
+    const ids3 = vi.fn((signal?: AbortSignal) => {
+      signal3 = signal
+      return req3.promise
+    })
+    rerender(
+      <Paged
+        page={ROWS.slice(0, 2)}
+        resetKey="filter-c"
+        selectAll={{ count: 4, ids: ids3 }}
+      />
+    )
+    fireEvent.click(menuItem("Select all 4"))
+    expect(signal3?.aborted).toBe(false)
+    fireEvent.click(screen.getByRole("button", { name: "Done" }))
+    expect(signal3?.aborted).toBe(true)
+    expect(screen.queryByRole("region", { name: "Bulk actions" })).toBeNull()
+    await act(async () => {
+      req3.resolve(ROWS.map((r) => r.name))
+      await Promise.resolve()
+    })
+    expect(screen.queryByRole("region", { name: "Bulk actions" })).toBeNull()
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0)
+
+    // 4) Clear selection or a newer row toggle / Select this page invalidates an in-flight request.
+    const req4 = deferred<string[]>()
+    let signal4: AbortSignal | undefined
+    const ids4 = vi.fn((signal?: AbortSignal) => {
+      signal4 = signal
+      return req4.promise
+    })
+    rerender(
+      <Paged
+        page={ROWS.slice(0, 2)}
+        resetKey="filter-c"
+        selectAll={{ count: 4, ids: ids4 }}
+      />
+    )
+    fireEvent.contextMenu(container.querySelector("tbody tr")!)
+    fireEvent.click(menuItem("Select all 4"))
+    expect(signal4?.aborted).toBe(false)
+    fireEvent.click(box("beta"))
+    expect(signal4?.aborted).toBe(true)
+    await act(async () => {
+      req4.resolve(ROWS.map((r) => r.name))
+      await Promise.resolve()
+    })
+    expect(chip()).toHaveTextContent("2 rows selected")
+
+    // 5) A newer Select all N supersedes an earlier in-flight one.
+    const req5a = deferred<string[]>()
+    const req5b = deferred<string[]>()
+    let call = 0
+    const ids5 = vi.fn(() => (++call === 1 ? req5a.promise : req5b.promise))
+    rerender(
+      <Paged
+        page={ROWS.slice(0, 2)}
+        resetKey="filter-c"
+        selectAll={{ count: 4, ids: ids5 }}
+      />
+    )
+    fireEvent.click(menuItem("Select all 4"))
+    fireEvent.click(menuItem("Select all 4"))
+    await act(async () => {
+      req5b.resolve(["alpha", "beta", "gamma"])
+      await Promise.resolve()
+    })
+    await act(async () => {
+      req5a.resolve(ROWS.map((r) => r.name))
+      await Promise.resolve()
+    })
+    expect(chip()).toHaveTextContent("3 rows selected · 1 on another page")
+
+    // 6) Escape exiting Select Mode and Clear selection also invalidate in-flight requests.
+    const req6 = deferred<string[]>()
+    let signal6: AbortSignal | undefined
+    rerender(
+      <Paged
+        page={ROWS.slice(0, 2)}
+        resetKey="filter-c"
+        selectAll={{
+          count: 4,
+          ids: (signal) => {
+            signal6 = signal
+            return req6.promise
+          },
+        }}
+      />
+    )
+    fireEvent.click(menuItem("Select all 4"))
+    expect(signal6?.aborted).toBe(false)
+    pick("Clear selection")
+    expect(signal6?.aborted).toBe(true)
+    await act(async () => {
+      req6.resolve(ROWS.map((r) => r.name))
+      await Promise.resolve()
+    })
+    expect(chip()).toHaveTextContent("Select rows")
+
+    const req7 = deferred<string[]>()
+    let signal7: AbortSignal | undefined
+    rerender(
+      <Paged
+        page={ROWS.slice(0, 2)}
+        resetKey="filter-c"
+        selectAll={{
+          count: 4,
+          ids: (signal) => {
+            signal7 = signal
+            return req7.promise
+          },
+        }}
+      />
+    )
+    fireEvent.click(menuItem("Select all 4"))
+    expect(signal7?.aborted).toBe(false)
+    fireEvent.keyDown(document.body, { key: "Escape" })
+    expect(signal7?.aborted).toBe(true)
+    await act(async () => {
+      req7.resolve(ROWS.map((r) => r.name))
+      await Promise.resolve()
+    })
+    expect(screen.queryByRole("region", { name: "Bulk actions" })).toBeNull()
   })
 })

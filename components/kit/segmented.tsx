@@ -164,11 +164,14 @@ export function Segmented<T extends string>({
     event.preventDefault()
     if (next.value !== value) onChange(next.value)
     const track = event.currentTarget
-    requestAnimationFrame(() =>
-      track
-        .querySelector<HTMLElement>(`[data-value="${CSS.escape(next.value)}"]`)
-        ?.focus()
-    )
+    requestAnimationFrame(() => {
+      const target = track.querySelector<HTMLElement>(
+        `[data-value="${CSS.escape(next.value)}"]`
+      )
+      if (!target) return
+      target.focus()
+      target.scrollIntoView?.({ inline: "nearest", block: "nearest" })
+    })
   }
 
   return (
@@ -181,7 +184,12 @@ export function Segmented<T extends string>({
       onKeyDown={onKeyDown}
       // `w-fit!`: a form Field stretches its children; the track is as wide as
       // its choices, with no empty end.
-      className={cn("relative", SEGMENTED_TRACK, "w-fit!", className)}
+      className={cn(
+        "relative scroll-px-[3px]",
+        SEGMENTED_TRACK,
+        "w-fit!",
+        className
+      )}
     >
       {pill ? (
         <span
@@ -211,7 +219,13 @@ export function Segmented<T extends string>({
             data-value={option.value}
             disabled={option.disabled}
             tabIndex={option.value === focusable ? 0 : -1}
-            onClick={() => onChange(option.value)}
+            onClick={(event) => {
+              onChange(option.value)
+              event.currentTarget.scrollIntoView?.({
+                inline: "nearest",
+                block: "nearest",
+              })
+            }}
             className={cn(
               SEGMENTED_ITEM,
               "z-10",

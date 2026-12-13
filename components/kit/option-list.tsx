@@ -7,7 +7,7 @@ import {
   filterTriggerClass,
   type FilterFieldState,
 } from "@/components/kit/filter-context"
-import { formBarPadding } from "@/components/kit/form-bar"
+import { useFormPopoverLayout } from "@/components/kit/form-bar"
 import { ClearButton } from "@/components/kit/search-input"
 import { Input } from "@/components/ui/input"
 import {
@@ -71,19 +71,9 @@ export function useOptionList({ holdWidth = false } = {}) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState("")
   const [minWidth, setMinWidth] = useState<number | null>(null)
-  const [collisionPadding, setCollisionPadding] = useState({
-    top: 8,
-    right: 8,
-    bottom: 8,
-    left: 8,
-  })
   const popupRef = useRef<HTMLDivElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   const listId = useId()
-  const syncPadding = () => {
-    const pad = formBarPadding()
-    setCollisionPadding((prev) => (prev.bottom === pad.bottom ? prev : pad))
-  }
   /** Keep the open list at least as wide as it is now. */
   const hold = () => {
     if (!holdWidth) return
@@ -108,8 +98,6 @@ export function useOptionList({ holdWidth = false } = {}) {
     q: query.trim().toLowerCase(),
     minWidth,
     setMinWidth,
-    collisionPadding,
-    syncPadding,
     popupRef,
     searchRef,
     listId,
@@ -120,7 +108,7 @@ export function useOptionList({ holdWidth = false } = {}) {
 export type OptionListState = ReturnType<typeof useOptionList>
 
 const TRIGGER =
-  "flex w-fit cursor-pointer items-center justify-between gap-1.5 rounded-lg border border-input bg-card py-0 pr-2 pl-2.5 text-sm whitespace-nowrap transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60 aria-expanded:bg-muted aria-expanded:text-foreground aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:bg-input/30 dark:hover:bg-input/50 dark:disabled:bg-muted/40 dark:aria-expanded:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40"
+  "flex w-fit cursor-pointer items-center justify-between gap-1.5 rounded-lg border border-input bg-card py-0 pr-2 pl-2.5 text-sm whitespace-nowrap transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none hover:bg-table-tint focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60 aria-expanded:bg-table-tint aria-expanded:text-foreground aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:bg-input/30 dark:hover:bg-input/50 dark:disabled:bg-muted/40 dark:aria-expanded:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40"
 
 const RULE = <li role="separator" className="-mx-1 my-1 h-px bg-border" />
 
@@ -193,17 +181,30 @@ export function OptionList({
     setQuery,
     minWidth,
     setMinWidth,
-    collisionPadding,
-    syncPadding,
     popupRef,
     searchRef,
     listId,
     hold,
   } = list
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const { collisionPadding, syncOnOpen, finalFocus } = useFormPopoverLayout({
+    open,
+    onAutoClose: () => setOpen(false),
+    triggerRef,
+    anchorRef: field?.anchorRef,
+  })
   const fieldLabel = field?.label?.toLowerCase()
   const named = Boolean(field?.active && summary)
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+    const ul = document.getElementById(listId)
+    if (!ul) return
+    if (search && event.target === searchRef.current && event.key === "Enter") {
+      const first = ul.querySelector<HTMLButtonElement>("button:not([disabled])")
+      event.preventDefault()
+      first?.click()
+      return
+    }
     if (
       event.key !== "ArrowDown" &&
       event.key !== "ArrowUp" &&
@@ -211,8 +212,6 @@ export function OptionList({
       event.key !== "End"
     )
       return
-    const ul = document.getElementById(listId)
-    if (!ul) return
     const all = Array.from(
       ul.querySelectorAll<HTMLButtonElement>("button:not([disabled])")
     )
@@ -221,6 +220,8 @@ export function OptionList({
     const inList = at instanceof HTMLButtonElement && ul.contains(at)
     if (!inList && (event.key === "Home" || event.key === "End")) return
     event.preventDefault()
+    delete ul.dataset.ptr
+    ul.dataset.kbd = "true"
     const index = inList ? all.indexOf(at) : -1
     const next =
       event.key === "Home"
@@ -242,7 +243,7 @@ export function OptionList({
       open={open}
       onOpenChange={(next) => {
         if (disabled) return
-        if (next) syncPadding()
+        if (next) syncOnOpen()
         setOpen(next)
       }}
       onOpenChangeComplete={(next) => {
@@ -253,6 +254,7 @@ export function OptionList({
       }}
     >
       <PopoverTrigger
+        ref={triggerRef}
         id={id}
         disabled={disabled}
         aria-labelledby={named ? undefined : labelledBy}
@@ -266,7 +268,7 @@ export function OptionList({
         onKeyDown={(event) => {
           if (event.key === "ArrowDown" && !open && !disabled) {
             event.preventDefault()
-            syncPadding()
+            syncOnOpen()
             setOpen(true)
           }
         }}
@@ -301,6 +303,7 @@ export function OptionList({
         align="start"
         sideOffset={6}
         collisionPadding={collisionPadding}
+        finalFocus={finalFocus}
         data-slot="select-content"
         initialFocus={
           search
@@ -427,6 +430,8 @@ export function OptionRows<O>({
   ))
 }
 
+let lastOptionPointer = { x: -1, y: -1 }
+
 /**
  * One option: a checkbox (`mark="box"`, several picks) or a trailing tick
  * (`mark="tick"`, one pick), the label, and a muted count or hint at the end.
@@ -438,6 +443,7 @@ export function OptionRow({
   onSelect,
   label,
   "aria-label": ariaLabel,
+  "data-default": dataDefault,
   mark,
   hint,
   mono,
@@ -448,6 +454,7 @@ export function OptionRow({
   onSelect: () => void
   label: React.ReactNode
   "aria-label"?: string
+  "data-default"?: string
   mark: "box" | "tick"
   /** A count (formatted) or a short note. */
   hint?: React.ReactNode
@@ -464,10 +471,51 @@ export function OptionRow({
         tabIndex={-1}
         aria-selected={selected}
         aria-label={ariaLabel}
+        data-default={dataDefault}
         disabled={disabled}
         onClick={onSelect}
+        onPointerMove={(event) => {
+          if (disabled) return
+          if (
+            event.clientX === lastOptionPointer.x &&
+            event.clientY === lastOptionPointer.y
+          )
+            return
+          lastOptionPointer = { x: event.clientX, y: event.clientY }
+          const list = event.currentTarget.closest<HTMLElement>(
+            '[role="listbox"]'
+          )
+          if (!list) return
+          delete list.dataset.kbd
+          list.dataset.ptr = "true"
+          const active = document.activeElement
+          if (
+            active instanceof HTMLElement &&
+            active !== event.currentTarget &&
+            active.getAttribute("role") === "option" &&
+            list.contains(active)
+          ) {
+            event.currentTarget.focus({ preventScroll: true })
+          }
+        }}
+        onKeyDown={(event) => {
+          if (
+            event.key === "ArrowDown" ||
+            event.key === "ArrowUp" ||
+            event.key === "Home" ||
+            event.key === "End"
+          ) {
+            const list = event.currentTarget.closest<HTMLElement>(
+              '[role="listbox"]'
+            )
+            if (list) {
+              delete list.dataset.ptr
+              list.dataset.kbd = "true"
+            }
+          }
+        }}
         className={cn(
-          "group/option flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm leading-5 transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none not-disabled:hover:bg-accent not-disabled:hover:text-accent-foreground focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-45",
+          "group/option flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm leading-5 transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none [[role=listbox]:not([data-kbd])_&]:not-disabled:hover:bg-accent [[role=listbox]:not([data-kbd])_&]:not-disabled:hover:text-accent-foreground [[role=listbox]:not([data-ptr])_&]:focus-visible:bg-accent [[role=listbox]:not([data-ptr])_&]:focus-visible:ring-2 [[role=listbox]:not([data-ptr])_&]:focus-visible:ring-ring [[role=listbox]:not([data-ptr])_&]:focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-45",
           quiet && "text-muted-foreground",
           mono && "font-mono text-xs",
           selected && "bg-accent/60 text-accent-foreground"
@@ -504,7 +552,7 @@ export function OptionRow({
           // stands clear of the label.
           <span className="ml-auto flex shrink-0 items-center gap-1.5 pl-3">
             {hint !== undefined ? (
-              <span className="font-sans text-xs leading-none text-muted-foreground tabular-nums group-not-disabled/option:group-hover/option:text-accent-foreground group-focus-visible/option:text-accent-foreground">
+              <span className="font-sans text-xs leading-none text-muted-foreground tabular-nums [[role=listbox]:not([data-kbd])_&]:group-not-disabled/option:group-hover/option:text-accent-foreground [[role=listbox]:not([data-ptr])_&]:group-focus-visible/option:text-accent-foreground">
                 {typeof hint === "number" ? num(hint) : hint}
               </span>
             ) : null}

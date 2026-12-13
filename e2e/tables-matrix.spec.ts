@@ -339,7 +339,7 @@ function expectCleanAudits(
 const SLIDE = 300
 
 async function setLabWidth(page: Page, width: number) {
-  const input = page.locator('[data-slot="lab-width-input"]')
+  const input = page.locator("#lab-width-input")
   await input.fill(String(width))
   await page.waitForTimeout(80)
 }
@@ -399,6 +399,7 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
       "1346x900 Normal"
     )
     await fullTable.locator("tbody tr").first().click({ button: "right" })
+    await page.getByRole("menuitem", { name: "Select" }).click()
     await page.waitForTimeout(SLIDE)
     expectCleanAudits(
       await auditTables(page, '#matrix-full-list-table table[data-slot="table"]'),
@@ -425,6 +426,7 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
       expectCleanAudits([normalAudit], `Lab List ${width}px normal`)
 
       await lab.locator("tbody tr").first().click({ button: "right" })
+      await page.getByRole("menuitem", { name: "Select" }).click()
       await page.waitForTimeout(SLIDE)
       const [selectAudit] = await auditTables(page, labSel)
       expectCleanAudits([selectAudit], `Lab List ${width}px Select Mode`)
@@ -671,6 +673,8 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
         )
       )
       await fullTable.locator("tbody tr").first().click({ button: "right" })
+      await page.getByRole("menuitem", { name: "Select" }).click()
+      await expect(page.locator('[role="menu"]')).toHaveCount(0)
       await page.waitForTimeout(60)
 
       // The head has no checkbox; the row boxes line up with each other <= 0.5px.
@@ -847,8 +851,10 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
       )
       await expect(mobileItems).toHaveCount(5)
 
-      // Enter Select Mode via contextmenu on first card row -> selects row 1, stays on matrix, updates BulkBar.
+      // Enter Select Mode via contextmenu -> RowMenu -> Select on first card row -> selects row 1, stays on matrix, updates BulkBar.
       await mobileItems.first().dispatchEvent("contextmenu")
+      await page.getByRole("menuitem", { name: "Select" }).click()
+      await expect(page.locator('[role="menu"]')).toHaveCount(0)
       await expect(page).toHaveURL(/\/components\/tables\/matrix/)
       await expect(
         mobileItems.first().locator('[role="checkbox"]')
@@ -862,8 +868,9 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
       await page.waitForTimeout(80)
       await expect(mobileItems.first().locator('[role="checkbox"]')).toHaveCount(0)
 
-      // Re-enter via contextmenu on second card row, click Done in footer -> exits Select Mode & restores focus to list home.
+      // Re-enter via contextmenu -> RowMenu -> Select on second card row, click Done in footer -> exits Select Mode & restores focus to list home.
       await mobileItems.nth(1).dispatchEvent("contextmenu")
+      await page.getByRole("menuitem", { name: "Select" }).click()
       await expect(
         page.getByRole("region", { name: "Bulk actions" }).getByText("1 row selected")
       ).toBeVisible()
@@ -918,7 +925,7 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
       .first()
       .click({ button: "right" })
     await page
-      .locator('[data-slot="columns-context-menu"]')
+      .locator('[data-slot="dropdown-menu-content"][data-columns-menu]')
       .getByRole("checkbox", { name: "Details" })
       .click()
     await page.keyboard.press("Escape")
@@ -1152,9 +1159,11 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
     // S9-2-3: Lab Width input allows Backspace, typing "560", and clamps min/max on commit.
     const lab = page.locator("#matrix-budget-lab")
     await lab.scrollIntoViewIfNeeded()
-    const widthInput = page.locator('[data-slot="lab-width-input"]')
+    const widthInput = page.locator("#lab-width-input")
     await widthInput.click()
-    await page.keyboard.press("End")
+    await page.keyboard.press("ArrowRight")
+    await page.keyboard.press("ArrowRight")
+    await page.keyboard.press("ArrowRight")
     await page.keyboard.press("Backspace")
     await expect(widthInput).toHaveValue("84")
     await widthInput.selectText()

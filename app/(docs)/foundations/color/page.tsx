@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 
 import { DocPage, DocSection, NextLink, Rules } from "@/components/docs/doc"
+import { CutText } from "@/components/kit/cut-text"
 import { StatusBadge, type Tone } from "@/components/kit/status-badge"
 import {
   Table,
@@ -25,7 +26,7 @@ const GROUPS: {
     id: "surfaces",
     title: "Surfaces and text",
     description:
-      "Neutral, cool, or warm surfaces depending on the active theme. Cards sit on the background with a 1px ring (ring-foreground/10), not a drop shadow.",
+      "Neutral, cool, or warm surfaces depending on the active neutral scale (data-gray). Cards sit on the background with a 1px ring (ring-foreground/10), not a drop shadow.",
     names: [
       "background",
       "foreground",
@@ -102,17 +103,24 @@ function Swatch({
 
 /** One token: a regular 44px table row (the swatch is the 24px line). */
 function TokenRow({ token }: { token: Token }) {
+  const tokenName = `--${token.name}`
+  const value =
+    token.light === token.dark ? token.light : `${token.light} / ${token.dark}`
   return (
     <TableRow>
-      <TableCell className="truncate">
-        <code className="font-mono text-xs">--{token.name}</code>
+      <TableCell>
+        <CutText as="div" text={tokenName} className="font-mono text-xs">
+          <code>{tokenName}</code>
+        </CutText>
       </TableCell>
-      <TableCell className="hidden truncate sm:table-cell">
-        <code className="font-mono text-xs text-muted-foreground">
-          {token.light === token.dark
-            ? token.light
-            : `${token.light} / ${token.dark}`}
-        </code>
+      <TableCell className="hidden sm:table-cell">
+        <CutText
+          as="div"
+          text={value}
+          className="font-mono text-xs text-muted-foreground"
+        >
+          <code>{value}</code>
+        </CutText>
       </TableCell>
       <TableCell>
         {/* Scoped .light container so light tokens resolve to light-mode values
@@ -195,7 +203,7 @@ export default async function ColorPage() {
       <DocSection
         id="dynamic-themes"
         title="Dynamic shadcn themes"
-        description="Surfaces, primary accents, focus rings, and chart stops switch dynamically via data-theme on <html> while semantic status tones preserve clear contrast."
+        description="Surfaces switch via data-gray and primary accents, focus rings, and chart stops switch via data-theme on <html>, while semantic status tones preserve clear contrast."
       >
         <NextLink href="/foundations/themes" label="Compare all themes" />
       </DocSection>
@@ -234,7 +242,7 @@ export default async function ColorPage() {
             <Table aria-label={`${group.title} tokens`} className="table-fixed">
               <TableHeader>
                 <TableRow>
-                  <TableHead>Token</TableHead>
+                  <TableHead className="sm:w-48">Token</TableHead>
                   <TableHead className="hidden sm:table-cell">
                     Default value (light / dark)
                   </TableHead>

@@ -137,8 +137,8 @@ export default function BadgesPage() {
               state: "Unknown value",
               what: (
                 <>
-                  <code>UNKNOWN_STATUS</code>: neutral, with the raw value as
-                  its label.
+                  <code>UNKNOWN_STATUS</code>: neutral, with the label “unknown”
+                  and a help icon.
                 </>
               ),
             },
@@ -172,7 +172,7 @@ export default function BadgesPage() {
             },
             {
               rule: "Status tones stay separate from the theme accent.",
-              why: "Warnings use the semantic warn token (shifted automatically on warm themes), so a warning never looks like a selected control or primary button.",
+              why: "Warnings use the semantic warn token (owned by app/kit.css, identical across every accent), so a warning never looks like a selected control or primary button.",
             },
             {
               rule: "Badges are not buttons.",

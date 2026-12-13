@@ -10,8 +10,8 @@ when editing one, copy the exact change to the other two in the same commit.
 
 - **[docs/DESIGN_GUIDELINES.md](./docs/DESIGN_GUIDELINES.md)** — Typography, fonts, sizes,
   buttons, labels, badges, tables, forms, states, motion, and accessibility rules.
-- **[docs/THEMES.md](./docs/THEMES.md)** — Dynamic shadcn v4 OKLCH themes, light vs. dark mode,
-  12-theme color matrix, and adding custom themes.
+- **[docs/THEMES.md](./docs/THEMES.md)** — Six Radix neutral scales (`data-gray`, gray default),
+  6 Radix-based accents, light vs. dark mode, and adding custom accents.
 - **[docs/BUILDING_WITH_ASHY.md](./docs/BUILDING_WITH_ASHY.md)** — Quick-start checklist,
   Next.js 16 / Base UI / TanStack Table v9 gotchas, and snippet index.
 - **[IMPROVE.md](./IMPROVE.md)** — Project-level vs. kit-level bug boundaries, code vs.

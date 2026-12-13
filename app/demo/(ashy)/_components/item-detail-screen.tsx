@@ -28,7 +28,7 @@ import { LinkButton } from "@/components/kit/link-button"
 import { Meter, MeterStack } from "@/components/kit/meter"
 import { PageHeader, Section } from "@/components/kit/page-header"
 import { SecretField } from "@/components/kit/secret-field"
-import { StatusBadge, statusOf } from "@/components/kit/status-badge"
+import { StatusBadge, statusOf, TONE_DOT } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
 import { toastUndo } from "@/components/kit/undo-toast"
@@ -53,13 +53,6 @@ import { toast } from "@/components/ui/toast"
 import { useActionBusy } from "@/hooks/use-pending-phase"
 import { describeError } from "@/lib/api"
 import { DASH, decimal, plural, withUnit } from "@/lib/format"
-
-const EVENT_DOT: Record<ItemEvent["kind"], string> = {
-  ok: "bg-ok",
-  info: "bg-info",
-  warn: "bg-warn",
-  danger: "bg-destructive",
-}
 
 function initials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean)
@@ -94,15 +87,14 @@ export function ItemDetailScreen({
 
   async function togglePause() {
     try {
-      const next = await action.run("pause", async () => {
-        const updated = await (item.status === "paused"
+      const next = await action.run("pause", async () =>
+        item.status === "paused"
           ? demoApi.resumeItem(item.id)
-          : demoApi.pauseItem(item.id))
-        router.refresh()
-        return updated
-      })
+          : demoApi.pauseItem(item.id)
+      )
       if (!next) return
       setItem(next)
+      router.refresh()
       toast.add({
         title:
           next.status === "paused"
@@ -405,7 +397,7 @@ export function ItemDetailScreen({
                         <AvatarFallback>{initials(ev.actor)}</AvatarFallback>
                         <AvatarBadge
                           aria-hidden
-                          className={EVENT_DOT[ev.kind]}
+                          className={TONE_DOT[ev.kind]}
                         />
                       </Avatar>
                     </ItemMedia>

@@ -1,4 +1,7 @@
+import { readFileSync } from "node:fs"
+import path from "node:path"
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -8,6 +11,9 @@ import {
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { DateField, DateTimeField } from "@/components/kit/date-field"
+import { dayToFocus } from "@/components/kit/date-field-days"
+import { DateRangeField } from "@/components/kit/date-range-field"
+import { FilterFieldContext } from "@/components/kit/filter-context"
 import { Calendar } from "@/components/ui/calendar"
 
 afterEach(cleanup)
@@ -288,5 +294,552 @@ describe("DateField & DateTimeField", () => {
     expect(onTimeErrorChange).toHaveBeenLastCalledWith(
       "Enter a time from 00:00 to 23:59."
     )
+  })
+
+  it("keeps the trigger hover background via its wrapper group when hovering the sibling ClearButton", () => {
+    const { container } = render(
+      <>
+        <DateField
+          aria-label="Maintenance"
+          value="2026-11-18"
+          today="2026-11-18"
+        />
+        <DateRangeField
+          aria-label="Window"
+          value={{ from: "2026-11-10", to: "2026-11-18" }}
+          today="2026-11-18"
+        />
+      </>
+    )
+
+    const dateWrapper = container.querySelector<HTMLElement>(
+      '[data-slot="date-field"]'
+    )
+    expect(dateWrapper).not.toBeNull()
+    expect(dateWrapper).toHaveClass("group/date-field")
+    const dateTrigger = screen.getByRole("button", {
+      name: "Maintenance: 18 Nov 2026",
+    })
+    const dateClear = screen.getByRole("button", { name: "Clear Maintenance" })
+    expect(dateWrapper).toContainElement(dateTrigger)
+    expect(dateWrapper).toContainElement(dateClear)
+    expect(dateTrigger).toHaveClass(
+      "not-disabled:not-aria-disabled:group-hover/date-field:bg-table-tint",
+      "not-disabled:not-aria-disabled:group-hover/date-field:text-foreground",
+      "dark:not-disabled:not-aria-disabled:group-hover/date-field:bg-input/50"
+    )
+
+    const rangeWrapper = container.querySelector<HTMLElement>(
+      '[data-slot="date-range-field"]'
+    )
+    expect(rangeWrapper).not.toBeNull()
+    expect(rangeWrapper).toHaveClass("group/date-range-field")
+    const rangeTrigger = screen.getByRole("button", {
+      name: /Window: 10.*Nov 2026/,
+    })
+    const rangeClear = screen.getByRole("button", { name: "Clear Window" })
+    expect(rangeWrapper).toContainElement(rangeTrigger)
+    expect(rangeWrapper).toContainElement(rangeClear)
+    expect(rangeTrigger).toHaveClass(
+      "not-disabled:not-aria-disabled:group-hover/date-range-field:bg-table-tint",
+      "not-disabled:not-aria-disabled:group-hover/date-range-field:text-foreground",
+      "dark:not-disabled:not-aria-disabled:group-hover/date-range-field:bg-input/50"
+    )
+  })
+
+  it("P1-1: opens DateField and DateRangeField popovers on ArrowDown from a focused trigger", async () => {
+    render(
+      <>
+        <DateField aria-label="Due" value="2026-11-18" today="2026-11-18" />
+        <DateRangeField
+          aria-label="Window"
+          value={{ from: "2026-11-10", to: "2026-11-18" }}
+          today="2026-11-18"
+        />
+      </>
+    )
+
+    const dueTrigger = screen.getByRole("button", { name: "Due: 18 Nov 2026" })
+    dueTrigger.focus()
+    fireEvent.keyDown(dueTrigger, { key: "ArrowDown" })
+    await waitFor(() =>
+      expect(dueTrigger).toHaveAttribute("aria-expanded", "true")
+    )
+    fireEvent.click(dueTrigger)
+    expect(dueTrigger).toHaveAttribute("aria-expanded", "false")
+
+    const rangeTrigger = screen.getByRole("button", {
+      name: /Window: 10.*Nov 2026/,
+    })
+    rangeTrigger.focus()
+    fireEvent.keyDown(rangeTrigger, { key: "ArrowDown" })
+    await waitFor(() =>
+      expect(rangeTrigger).toHaveAttribute("aria-expanded", "true")
+    )
+  })
+
+  it("P1-4 & P1-5: prefers explicit aria-label over FilterField placeholder and supports valueOnly mode", () => {
+    const { rerender } = render(
+      <FilterFieldContext
+        value={{
+          label: "pick a date",
+          active: true,
+          clearable: false,
+          valueOnly: true,
+        }}
+      >
+        <DateRangeField
+          aria-label="Fired value"
+          value={{ from: "2026-12-01", to: "2026-12-05" }}
+          today="2026-12-05"
+        />
+      </FilterFieldContext>
+    )
+    const rangeBtn = screen.getByRole("button", {
+      name: /Fired value: 01.*05 Dec 2026/,
+    })
+    expect(rangeBtn.querySelectorAll("svg")).toHaveLength(0)
+    expect(rangeBtn).toHaveClass("px-2.5")
+
+    rerender(
+      <FilterFieldContext
+        value={{
+          label: "pick a date",
+          active: false,
+          clearable: false,
+          valueOnly: true,
+        }}
+      >
+        <DateField aria-label="Fired value" value="" today="2026-12-05" />
+      </FilterFieldContext>
+    )
+    const singleBtn = screen.getByRole("button", {
+      name: "Fired value: pick a date",
+    })
+    expect(singleBtn.querySelectorAll("svg")).toHaveLength(0)
+    expect(singleBtn.querySelector("span")).toHaveClass("text-muted-foreground")
+  })
+
+  it("P1-6: re-applying the same date in DateTimeField clears an invalid time draft and error", async () => {
+    const onChange = vi.fn()
+    const onTimeError = vi.fn()
+    render(
+      <DateTimeField
+        id="freeze"
+        label="Freeze (UTC)"
+        value="2026-12-19T02:00"
+        today="2026-12-05"
+        onChange={onChange}
+        onTimeErrorChange={onTimeError}
+      />
+    )
+    const timeInput = screen.getByRole("textbox", {
+      name: "Freeze (UTC) time, HH:MM",
+    })
+    fireEvent.change(timeInput, { target: { value: "25:99" } })
+    fireEvent.blur(timeInput)
+    expect(timeInput).toHaveAttribute("aria-invalid", "true")
+    expect(onTimeError).toHaveBeenLastCalledWith(
+      "A time from 00:00 to 23:59; 02:00 is still set."
+    )
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Freeze (UTC) day: 19 Dec 2026" })
+    )
+    const applyBtn = await waitFor(() =>
+      screen.getByRole("button", { name: "Apply" })
+    )
+    fireEvent.click(applyBtn)
+
+    expect(onChange).toHaveBeenCalledWith("2026-12-19T02:00")
+    expect(timeInput).toHaveValue("02:00")
+    expect(timeInput).not.toHaveAttribute("aria-invalid")
+    expect(onTimeError).toHaveBeenLastCalledWith(null)
+  })
+
+  it("P1-8: brightens CalendarIcon to text-foreground/75 when FilterField is active or open", async () => {
+    const { rerender } = render(
+      <FilterFieldContext
+        value={{ label: "Updated", active: false, clearable: true }}
+      >
+        <DateRangeField
+          id="updated"
+          value={{ from: "", to: "" }}
+          today="2026-12-05"
+        />
+      </FilterFieldContext>
+    )
+    const btn = document.getElementById("updated")!
+    const icon = btn.querySelector("svg")!
+    expect(icon).toHaveClass("text-muted-foreground")
+    expect(icon).not.toHaveClass("text-foreground/75")
+
+    // Open while unset brightens icon
+    fireEvent.click(btn)
+    await waitFor(() => expect(btn).toHaveAttribute("aria-expanded", "true"))
+    expect(btn.querySelector("svg")).toHaveClass("text-foreground/75")
+    fireEvent.click(btn)
+
+    // Active while closed brightens icon
+    rerender(
+      <FilterFieldContext
+        value={{ label: "Updated", active: true, clearable: true }}
+      >
+        <DateRangeField
+          id="updated"
+          value={{ from: "2026-11-29", to: "2026-12-05" }}
+          today="2026-12-05"
+        />
+      </FilterFieldContext>
+    )
+    expect(btn.querySelector("svg")).toHaveClass("text-foreground/75")
+  })
+
+  it("P1-7: /components/selects docs match live date format, default clearable, and single-month layout", () => {
+    const src = readFileSync(
+      path.join(process.cwd(), "app/(docs)/components/selects/page.tsx"),
+      "utf8"
+    )
+    expect(src).toContain("18 Nov 2026")
+    expect(src).toContain("10–18 Nov")
+    expect(src).toContain("05 Dec 2026")
+    expect(src).toContain('clearable={"{false}"}')
+    expect(src).toContain("single-month")
+    expect(src).not.toContain("Nov 18, 2026")
+    expect(src).not.toContain("Dec 5, 2026")
+    expect(src).not.toContain("two months side-by-side")
+  })
+
+  it("P1-9 & P1-13: selected/range-endpoint day buttons out-specify ghost hover and selected today keeps primary edge", async () => {
+    const { rerender } = render(
+      <Calendar
+        mode="single"
+        defaultMonth={new Date(2026, 10, 1)}
+        today={new Date(2026, 10, 18)}
+        selected={new Date(2026, 10, 18)}
+        onSelect={() => {}}
+      />
+    )
+    const selectedToday = document.querySelector<HTMLButtonElement>(
+      'button[data-day="2026-11-18"]'
+    )!
+    expect(selectedToday).toHaveAttribute("data-today", "true")
+    expect(selectedToday).toHaveAttribute("data-selected-single", "true")
+    expect(selectedToday).toHaveClass(
+      "data-[selected-single=true]:not-disabled:not-aria-disabled:hover:bg-primary-hover",
+      "data-[selected-single=true]:not-disabled:not-aria-disabled:hover:text-primary-foreground",
+      "data-[range-start=true]:not-disabled:not-aria-disabled:hover:bg-primary-hover",
+      "data-[range-start=true]:not-disabled:not-aria-disabled:hover:text-primary-foreground",
+      "data-[range-end=true]:not-disabled:not-aria-disabled:hover:bg-primary-hover",
+      "data-[range-end=true]:not-disabled:not-aria-disabled:hover:text-primary-foreground"
+    )
+    expect(selectedToday).not.toHaveClass("border-muted-foreground")
+
+    // When today is not selected, it keeps the muted-foreground today marker.
+    rerender(
+      <Calendar
+        mode="single"
+        defaultMonth={new Date(2026, 10, 1)}
+        today={new Date(2026, 10, 18)}
+        selected={new Date(2026, 10, 19)}
+        onSelect={() => {}}
+      />
+    )
+    const unselectedToday = document.querySelector<HTMLButtonElement>(
+      'button[data-day="2026-11-18"]'
+    )!
+    expect(unselectedToday).toHaveAttribute("data-today", "true")
+    expect(unselectedToday).toHaveClass("border-muted-foreground")
+
+    // Range endpoint that is also today keeps primary edge; active preset out-specifies ghost hover.
+    rerender(
+      <Calendar
+        mode="range"
+        defaultMonth={new Date(2026, 10, 1)}
+        today={new Date(2026, 10, 18)}
+        selected={{ from: new Date(2026, 10, 10), to: new Date(2026, 10, 18) }}
+        onSelect={() => {}}
+      />
+    )
+    const rangeEndToday = document.querySelector<HTMLButtonElement>(
+      'button[data-day="2026-11-18"]'
+    )!
+    expect(rangeEndToday).toHaveAttribute("data-today", "true")
+    expect(rangeEndToday).toHaveAttribute("data-range-end", "true")
+    expect(rangeEndToday).not.toHaveClass("border-muted-foreground")
+
+    render(
+      <DateRangeField
+        aria-label="Window"
+        value={{ from: "2026-11-18", to: "2026-11-18" }}
+        today="2026-11-18"
+      />
+    )
+    fireEvent.click(screen.getByRole("button", { name: "Window: 18 Nov 2026" }))
+    const todayPreset = await waitFor(() =>
+      screen.getByRole("button", { name: "Today" })
+    )
+    expect(todayPreset).toHaveAttribute("aria-pressed", "true")
+    expect(todayPreset).toHaveClass(
+      "aria-pressed:not-disabled:not-aria-disabled:hover:bg-popover",
+      "dark:aria-pressed:not-disabled:not-aria-disabled:hover:bg-accent"
+    )
+  })
+
+  it("P1-10: standalone DateField and DateRangeField named via labelledBy expose their picked value via aria-describedby", () => {
+    render(
+      <>
+        <span id="due-lbl">Due</span>
+        <DateField
+          labelledBy="due-lbl"
+          value="2026-11-18"
+          today="2026-11-18"
+        />
+        <span id="win-lbl">Window</span>
+        <DateRangeField
+          labelledBy="win-lbl"
+          value={{ from: "2026-11-10", to: "2026-11-18" }}
+          today="2026-11-18"
+        />
+      </>
+    )
+
+    const dueBtn = screen.getByRole("button", { name: "Due" })
+    expect(dueBtn).toHaveAccessibleDescription("18 Nov 2026")
+
+    const windowBtn = screen.getByRole("button", { name: "Window" })
+    expect(windowBtn).toHaveAccessibleDescription("10–18 Nov 2026")
+  })
+
+  it("P1-14: dayToFocus skips disabled selected/today buttons and focuses an enabled day on out-of-bounds pre-existing ranges", async () => {
+    render(
+      <DateRangeField
+        aria-label="Updated"
+        direction="past"
+        today="2026-12-05"
+        value={{ from: "2026-12-10", to: "2026-12-15" }}
+      />
+    )
+    const trigger = screen.getByRole("button", { name: /Updated:/ })
+    trigger.focus()
+    fireEvent.keyDown(trigger, { key: "ArrowDown" })
+    const popup = await waitFor(() => {
+      const el = document.querySelector<HTMLElement>(
+        '[data-slot="popover-content"]'
+      )
+      expect(el).not.toBeNull()
+      expect(el!.querySelector('button[data-day="2026-12-10"]')).not.toBeNull()
+      return el!
+    })
+
+    const disabledStart = popup.querySelector<HTMLButtonElement>(
+      'button[data-day="2026-12-10"]'
+    )!
+    expect(disabledStart).toBeDisabled()
+    expect(disabledStart).toHaveAttribute("data-range-start", "true")
+
+    const target = dayToFocus(popup)
+    expect(target).not.toBeNull()
+    expect(target).toHaveAttribute("data-day", "2026-12-05")
+    expect(target).not.toBeDisabled()
+    await waitFor(() =>
+      expect(document.activeElement).toHaveAttribute("data-day", "2026-12-05")
+    )
+    // Arrow-key navigation works immediately from the focused enabled day.
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowLeft" })
+    await waitFor(() =>
+      expect(document.activeElement).toHaveAttribute("data-day", "2026-12-04")
+    )
+
+    // When both selected and today are disabled, falls back to the first enabled in-month day.
+    cleanup()
+    render(
+      <DateField
+        aria-label="Schedule"
+        today="2026-12-05"
+        min="2026-12-10"
+        value="2026-12-01"
+      />
+    )
+    fireEvent.click(screen.getByRole("button", { name: /Schedule:/ }))
+    const popup2 = await waitFor(() => {
+      const el = document.querySelector<HTMLElement>(
+        '[data-slot="popover-content"]'
+      )
+      expect(el?.querySelector('button[data-day="2026-12-10"]')).not.toBeNull()
+      return el!
+    })
+    expect(dayToFocus(popup2)).toHaveAttribute("data-day", "2026-12-10")
+  })
+
+  it("P1-15: end-only DateRangeField highlights and focuses the set day, enters range-completion mode, and completes in one click", async () => {
+    const onChange = vi.fn()
+    render(
+      <DateRangeField
+        aria-label="Updated"
+        direction="past"
+        today="2026-12-05"
+        value={{ from: "", to: "2026-12-04" }}
+        onChange={onChange}
+      />
+    )
+    const trigger = screen.getByRole("button", {
+      name: "Updated: ... – 04 Dec 2026",
+    })
+    expect(trigger).toHaveTextContent("... – 04 Dec 2026")
+
+    fireEvent.click(trigger)
+    await waitFor(() => {
+      const day04 = document.querySelector<HTMLButtonElement>(
+        'button[data-day="2026-12-04"]'
+      )
+      expect(day04).not.toBeNull()
+      expect(day04).toHaveAttribute("data-selected-single", "true")
+    })
+    expect(document.querySelector('[data-picking-end="true"]')).not.toBeNull()
+    await waitFor(() =>
+      expect(document.activeElement).toHaveAttribute("data-day", "2026-12-04")
+    )
+
+    // Clicking an earlier day completes the range and enables Apply.
+    fireEvent.click(
+      document.querySelector<HTMLButtonElement>(
+        'button[data-day="2026-12-01"]'
+      )!
+    )
+    expect(document.querySelector('[data-picking-end="true"]')).toBeNull()
+    expect(
+      document.querySelector<HTMLButtonElement>('button[data-day="2026-12-01"]')
+    ).toHaveAttribute("data-range-start", "true")
+    expect(
+      document.querySelector<HTMLButtonElement>('button[data-day="2026-12-04"]')
+    ).toHaveAttribute("data-range-end", "true")
+    const applyBtn = screen.getByRole("button", { name: "Apply" })
+    expect(applyBtn).not.toBeDisabled()
+    fireEvent.click(applyBtn)
+    expect(onChange).toHaveBeenCalledWith({
+      from: "2026-12-01",
+      to: "2026-12-04",
+    })
+
+    // Previous-month end-only range focuses 2026-11-15, not outside-month today 2026-12-05.
+    cleanup()
+    render(
+      <DateRangeField
+        aria-label="Updated"
+        direction="past"
+        today="2026-12-05"
+        value={{ from: "", to: "2026-11-15" }}
+        onChange={onChange}
+      />
+    )
+    const novTrigger = screen.getByRole("button", {
+      name: "Updated: ... – 15 Nov 2026",
+    })
+    novTrigger.focus()
+    fireEvent.click(novTrigger)
+    await waitFor(() => {
+      const day15 = document.querySelector<HTMLButtonElement>(
+        'button[data-day="2026-11-15"]'
+      )
+      expect(day15).not.toBeNull()
+      expect(day15).toHaveAttribute("data-selected-single", "true")
+    })
+    await waitFor(() =>
+      expect(document.activeElement).toHaveAttribute("data-day", "2026-11-15")
+    )
+  })
+
+  it("P1-17: DateRangeField auto-closes its popover via useDatePopoverLayout when resize pushes its trigger off-screen", () => {
+    const origInnerHeight = window.innerHeight
+    Object.defineProperty(window, "innerHeight", {
+      configurable: true,
+      writable: true,
+      value: 844,
+    })
+    let triggerRect = {
+      top: 320,
+      bottom: 360,
+      left: 32,
+      right: 226,
+      width: 194,
+      height: 40,
+      x: 32,
+      y: 320,
+      toJSON: () => ({}),
+    }
+    const rafCallbacks: FrameRequestCallback[] = []
+    const rafSpy = vi
+      .spyOn(window, "requestAnimationFrame")
+      .mockImplementation((cb) => {
+        rafCallbacks.push(cb)
+        return rafCallbacks.length
+      })
+    const cancelSpy = vi
+      .spyOn(window, "cancelAnimationFrame")
+      .mockImplementation(() => {})
+
+    try {
+      render(
+        <div data-slot="main-scroll">
+          <DateRangeField
+            aria-label="Window"
+            value={{ from: "2026-11-10", to: "2026-11-18" }}
+            today="2026-11-18"
+          />
+        </div>
+      )
+      const trigger = screen.getByRole("button", {
+        name: /Window: 10.*18 Nov 2026/,
+      })
+      const main = document.querySelector<HTMLElement>(
+        '[data-slot="main-scroll"]'
+      )!
+      vi.spyOn(trigger, "getBoundingClientRect").mockImplementation(
+        () => triggerRect
+      )
+      vi.spyOn(main, "getBoundingClientRect").mockReturnValue({
+        top: 48,
+        bottom: 844,
+        left: 0,
+        right: 390,
+        width: 390,
+        height: 796,
+        x: 0,
+        y: 48,
+        toJSON: () => ({}),
+      })
+
+      fireEvent.click(trigger)
+      expect(trigger).toHaveAttribute("aria-expanded", "true")
+
+      // Resize keeps trigger visible -> popover stays open.
+      act(() => {
+        window.dispatchEvent(new Event("resize"))
+        while (rafCallbacks.length) rafCallbacks.shift()!(0)
+      })
+      expect(trigger).toHaveAttribute("aria-expanded", "true")
+
+      // Resize pushes trigger below viewport (top=1021 >= clipBottom=844) -> closes cleanly.
+      triggerRect = {
+        ...triggerRect,
+        top: 1021,
+        bottom: 1061,
+        y: 1021,
+      }
+      act(() => {
+        window.dispatchEvent(new Event("resize"))
+        while (rafCallbacks.length) rafCallbacks.shift()!(0)
+      })
+      expect(trigger).toHaveAttribute("aria-expanded", "false")
+    } finally {
+      rafSpy.mockRestore()
+      cancelSpy.mockRestore()
+      Object.defineProperty(window, "innerHeight", {
+        configurable: true,
+        writable: true,
+        value: origInnerHeight,
+      })
+    }
   })
 })

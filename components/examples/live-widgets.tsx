@@ -44,7 +44,8 @@ export function LiveWidgetsExample() {
     readHidden,
     readServerHidden
   )
-  const idle = paused || reduced || hidden
+  const stopped = paused || reduced
+  const idle = stopped || hidden
   useEffect(() => {
     if (idle) return
     const timer = setInterval(() => {
@@ -76,7 +77,7 @@ export function LiveWidgetsExample() {
               />
               <span className="text-sm text-muted-foreground">per minute</span>
             </div>
-            <LiveDot paused={paused} />
+            <LiveDot paused={stopped} />
           </div>
           <PulseBars
             values={visitors}

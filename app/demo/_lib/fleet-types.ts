@@ -113,6 +113,10 @@ export type ExecutionListResponse = {
   /** Per option field of the query (execution-filters.ts), what picking each
    *  option would give (`filterRows` in lib/filter-engine.ts). */
   facets: Record<string, Record<string, number>>
+  /** Per active rule (in `filter` order), option counts excluding only that rule. */
+  ruleFacets?: Record<string, number>[]
+  /** Option counts over rows matching every active rule (for incomplete chips). */
+  matchedFacets?: Record<string, Record<string, number>>
 }
 
 export type PolicyRuleEntry = {
@@ -285,3 +289,15 @@ export type FleetCheck = {
   code: string
   sampleReading: string
 }
+
+export const EXECUTION_SORT_FIELDS = [
+  "firedAt",
+  "service",
+  "level",
+  "records",
+  "durationSec",
+] as const
+
+export const SYSTEM_EVENTS_SORT_FIELDS = ["at", "durationMs", "target"] as const
+
+export const SYSTEM_AUDIT_SORT_FIELDS = ["at", "actor", "action"] as const

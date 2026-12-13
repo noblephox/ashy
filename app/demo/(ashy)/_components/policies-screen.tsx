@@ -9,11 +9,7 @@ import { SearchInput } from "@/components/kit/search-input"
 import { EmptyState, NoMatches } from "@/components/kit/states"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
-import {
-  TreeList,
-  treeHasMatch,
-  type TreeNode,
-} from "@/components/widgets/tree-list"
+import { TreeList, type TreeNode } from "@/components/widgets/tree-list"
 import { useSearchState } from "@/hooks/use-search-state"
 import { formatNumber, plural } from "@/lib/format"
 
@@ -24,7 +20,7 @@ import { formatNumber, plural } from "@/lib/format"
 export function PoliciesScreen({ initial }: { initial: FleetPolicy[] }) {
   // The search lives in the URL, so reload, Back and a shared link keep it.
   const [params, setParams] = useSearchState({ q: "" })
-  const q = params.q
+  const q = params.q.trim()
   const setQ = (next: string) => setParams({ q: next })
 
   const nodes: TreeNode[] = initial.map((policy) => ({
@@ -48,7 +44,6 @@ export function PoliciesScreen({ initial }: { initial: FleetPolicy[] }) {
     ),
     href: `/demo/policies/${policy.id}`,
   }))
-  const found = treeHasMatch(nodes, q)
 
   return (
     <div className="grid gap-6">
@@ -71,17 +66,22 @@ export function PoliciesScreen({ initial }: { initial: FleetPolicy[] }) {
           />
         }
       >
-        {found ? (
-          <TreeList label="Policies" query={q} nodes={nodes} />
-        ) : q ? (
-          <NoMatches what="policies" />
-        ) : (
-          <EmptyState
-            icon={GitBranchIcon}
-            title="No policies yet"
-            description="A policy sets the checks a group runs; one policy can inherit from another."
-          />
-        )}
+        <TreeList
+          label="Policies"
+          query={q}
+          nodes={nodes}
+          empty={
+            q ? (
+              <NoMatches what="policies" />
+            ) : (
+              <EmptyState
+                icon={GitBranchIcon}
+                title="No policies yet"
+                description="A policy sets the checks a group runs; one policy can inherit from another."
+              />
+            )
+          }
+        />
       </Filtered>
     </div>
   )

@@ -1,14 +1,20 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { RefreshCwIcon } from "lucide-react"
 
+import { ActionButton } from "@/components/kit/action-button"
 import { StatusChip } from "@/components/kit/status-chip"
-import { Button } from "@/components/ui/button"
-import { Spinner } from "@/components/ui/spinner"
 
 export function StatusChipExample() {
   const [syncing, setSyncing] = useState(false)
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current)
+    },
+    []
+  )
   return (
     <StatusChip
       tone={syncing ? "info" : "ok"}
@@ -18,22 +24,20 @@ export function StatusChipExample() {
       title="Catalogue sync"
       description="The catalogue is re-read from the source every hour."
       actions={
-        <Button
+        <ActionButton
           variant="outline"
           size="sm"
-          disabled={syncing}
+          icon={<RefreshCwIcon />}
+          busy={syncing}
           onClick={() => {
+            if (syncing) return
             setSyncing(true)
-            setTimeout(() => setSyncing(false), 2000)
+            if (timer.current) clearTimeout(timer.current)
+            timer.current = setTimeout(() => setSyncing(false), 2000)
           }}
         >
-          {syncing ? (
-            <Spinner data-icon="inline-start" />
-          ) : (
-            <RefreshCwIcon data-icon="inline-start" aria-hidden />
-          )}
-          {syncing ? "Syncing..." : "Sync now"}
-        </Button>
+          Sync now
+        </ActionButton>
       }
     >
       <p className="text-xs text-muted-foreground tabular-nums">

@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
+import { tableHome } from "@/components/kit/bulk-bar"
 import { FadeScroll } from "@/components/kit/capped-list"
 import { CopyButton } from "@/components/kit/copy-button"
 import { ApiError } from "@/lib/api"
@@ -123,10 +124,12 @@ export function ConfirmDialog({
   // The opener, read before the dialog takes focus (its focus move waits
   // a frame): Base UI returns focus there, unless it is gone.
   const opener = useRef<HTMLElement | null>(null)
+  const openerHome = useRef<HTMLElement | null>(null)
   useIsomorphicLayoutEffect(() => {
     if (!open) return
     const active = document.activeElement
     opener.current = active instanceof HTMLElement ? active : null
+    openerHome.current = opener.current ? tableHome(opener.current) : null
   }, [open])
   const finalFocus = () => {
     const el = opener.current
@@ -138,11 +141,22 @@ export function ConfirmDialog({
       !el.closest("[inert]") &&
       el.getClientRects().length > 0
     if (usable) return el
-    const fallback = returnFocus?.()
+    const home =
+      openerHome.current &&
+      openerHome.current.isConnected &&
+      openerHome.current.getClientRects().length > 0
+        ? openerHome.current
+        : tableHome(el)
+    const barSelect = el
+      ?.closest<HTMLElement>('[data-slot="bulk-bar"]:not([inert])')
+      ?.querySelector<HTMLElement>(
+        '[data-slot="bulk-select"]:not(:disabled):not([inert])'
+      )
+    const fallback = returnFocus?.() ?? home ?? barSelect
     if (!fallback) return true
     // Focused here, not returned: Base UI would move to its first tabbable
     // child (a header checkbox) instead of the element itself.
-    setTimeout(() => fallback.focus(), 0)
+    setTimeout(() => fallback.focus({ preventScroll: true }), 0)
     return false
   }
 

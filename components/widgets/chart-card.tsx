@@ -41,17 +41,15 @@ export function chartColor(index: number) {
 }
 
 /**
- * Colours for a series that is a state (late, failed, approved). A chart has
- * colour only where something is wrong: what is normal is the grey of a
- * `BarList` or `Meter` bar (`--chart-grey`, the same grey as a normal
- * badge), information is the chart ink, and only a warning or a failure takes
- * its status colour.
+ * Colours for a series that is a state (normal, info, warning, critical),
+ * matching `StatusBadge` / `TONE_DOT`: one theme-independent semantic token
+ * per status tone across every chart, feed, and widget.
  */
 export const CHART_TONE = {
-  ok: "var(--chart-grey)",
+  ok: "var(--ok)",
   warn: "var(--warn)",
   danger: "var(--destructive)",
-  info: "var(--chart-value)",
+  info: "var(--info)",
 } as const
 
 /** "$1.2K": the figure in compact form with its unit around it. */

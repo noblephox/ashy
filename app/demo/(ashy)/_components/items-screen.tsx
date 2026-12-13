@@ -27,7 +27,9 @@ import {
   DEMO_NOW,
   ITEM_CATEGORIES,
   ITEM_OWNERS,
+  ITEM_SORT_FIELDS,
   ITEM_TAGS,
+  normalizeDayBounds,
   type ListItemsResponse,
   type WorkspaceItem,
 } from "@/app/demo/_lib/store"
@@ -61,15 +63,13 @@ import { toast } from "@/components/ui/toast"
 import { usePageSizePref } from "@/hooks/use-page-size-pref"
 import { usePendingPhase } from "@/hooks/use-pending-phase"
 import { useRowSelection } from "@/hooks/use-row-selection"
-import {
-  preserveUserHistoryState,
-  useSearchState,
-} from "@/hooks/use-search-state"
+import { clearSearchParam, useSearchState } from "@/hooks/use-search-state"
 import { describeError } from "@/lib/api"
 import { picksOf } from "@/lib/facets"
 import { formatNumber, plural } from "@/lib/format"
 import { BigNumber } from "@/components/kit/stat"
 import { offPageNote } from "@/lib/selection"
+import { parsePageParam } from "@/lib/sort-url"
 
 const itemRowId = (row: WorkspaceItem) => row.id
 const itemRowHref = (row: WorkspaceItem) => `/demo/items/${row.id}`
@@ -97,7 +97,13 @@ export function ItemsScreen({
   urlPageSize?: number
 }) {
   const router = useRouter()
-  const [params, setParams] = useSearchState(ITEM_FILTER_DEFAULTS)
+  const [params, setParams, resetParams] = useSearchState(
+    ITEM_FILTER_DEFAULTS,
+    {
+      legacySortDir: true,
+      sortFields: ITEM_SORT_FIELDS,
+    }
+  )
   const [prefPageSize, setPrefPageSize] = usePageSizePref(
     "demo-items",
     initial.pageSize,
@@ -138,16 +144,10 @@ export function ItemsScreen({
     offPage: readonly string[]
   } | null>(null)
 
-  const page = Math.max(1, Number(params.page) || 1)
+  const page = parsePageParam(params.page)
   const pageSize = overridePageSize ?? prefPageSize
-  const sortField = params.sort || "name"
-  const sortDir: "asc" | "desc" = params.dir === "desc" ? "desc" : "asc"
-  const sortToken = sortDir === "desc" ? `-${sortField}` : sortField
-  const queryKey = `${params.q}|${params.status}|${params.category}|${params.owner}|${params.tags}|${params.from}|${params.to}|${params.attention}|${sortField}|${sortDir}|${page}|${pageSize}`
-
-  const resetParams = useCallback(() => {
-    setParams({ ...ITEM_FILTER_DEFAULTS })
-  }, [setParams])
+  const sortToken = params.sort || "name"
+  const queryKey = `${params.q}|${params.status}|${params.category}|${params.owner}|${params.tags}|${params.from}|${params.to}|${params.attention}|${sortToken}|${page}|${pageSize}`
 
   const loadedKey = useRef(initialQueryKey ?? queryKey)
 
@@ -165,8 +165,7 @@ export function ItemsScreen({
             from: params.from || undefined,
             to: params.to || undefined,
             attention: params.attention === "1",
-            sort: sortField,
-            dir: sortDir,
+            sort: sortToken,
             page,
             pageSize,
           },
@@ -193,8 +192,7 @@ export function ItemsScreen({
       params.from,
       params.to,
       params.attention,
-      sortField,
-      sortDir,
+      sortToken,
       page,
       pageSize,
       queryKey,
@@ -210,42 +208,50 @@ export function ItemsScreen({
     }
   }, [loadList, queryKey])
 
-  const filterKey = `${params.q}|${params.status}|${params.category}|${params.owner}|${params.tags}|${params.from}|${params.to}|${params.attention}`
+  const filterKey = `${params.q.trim()}|${params.status}|${params.category}|${params.owner}|${params.tags}|${params.from}|${params.to}|${params.attention}`
   const selection = useRowSelection({ resetKey: filterKey })
   const bulk = useBulkRunner()
 
   // "Select all N": the ids of every item the filters match, fetched a page
   // at a time when the operator asks for them.
-  const loadAllIds = useCallback(async () => {
-    try {
-      const ids: string[] = []
-      for (let at = 1; ; at++) {
-        const res = await demoApi.items({
-          q: params.q || undefined,
-          status: params.status || undefined,
-          category: params.category || undefined,
-          owner: params.owner || undefined,
-          tags: params.tags || undefined,
-          from: params.from || undefined,
-          to: params.to || undefined,
-          attention: params.attention === "1",
-          sort: sortField,
-          dir: sortDir,
-          page: at,
-          pageSize: 200,
+  const loadAllIds = useCallback(
+    async (signal?: AbortSignal) => {
+      try {
+        const ids: string[] = []
+        for (let at = 1; ; at++) {
+          if (signal?.aborted) return ids
+          const res = await demoApi.items(
+            {
+              q: params.q || undefined,
+              status: params.status || undefined,
+              category: params.category || undefined,
+              owner: params.owner || undefined,
+              tags: params.tags || undefined,
+              from: params.from || undefined,
+              to: params.to || undefined,
+              attention: params.attention === "1",
+              sort: sortToken,
+              page: at,
+              pageSize: 200,
+            },
+            signal
+          )
+          if (signal?.aborted) return ids
+          ids.push(...res.items.map(itemRowId))
+          if (!res.items.length || ids.length >= res.total) return ids
+        }
+      } catch (err) {
+        if (signal?.aborted) throw err
+        toast.add({
+          title: "Could not select every item",
+          description: describeError(err),
+          type: "error",
         })
-        ids.push(...res.items.map(itemRowId))
-        if (!res.items.length || ids.length >= res.total) return ids
+        throw err
       }
-    } catch (err) {
-      toast.add({
-        title: "Could not select every item",
-        description: describeError(err),
-        type: "error",
-      })
-      throw err
-    }
-  }, [params, sortField, sortDir])
+    },
+    [params, sortToken]
+  )
 
   const runBulk = useCallback(
     async (ids: readonly string[], action: "pause" | "resume" | "delete") => {
@@ -266,12 +272,13 @@ export function ItemsScreen({
             const nextStatus = action === "pause" ? "paused" : "active"
             const activeStatuses = picksOf(params.status)
             const today = DEMO_NOW.slice(0, 10)
+            const [fromDay, toDay] = normalizeDayBounds(params.from, params.to)
             const filteredOut =
               params.attention === "1" ||
               (activeStatuses.length > 0 &&
                 !activeStatuses.includes(nextStatus)) ||
-              Boolean(params.from && today < params.from) ||
-              Boolean(params.to && today > params.to)
+              Boolean(fromDay && today < fromDay) ||
+              Boolean(toDay && today > toDay)
             if (filteredOut) {
               const gone = new Set(res.succeeded)
               const kept = ids.filter((id) => !gone.has(id))
@@ -404,10 +411,11 @@ export function ItemsScreen({
   const selectedCategories = picksOf(params.category)
   const selectedOwners = picksOf(params.owner)
   const selectedTags = picksOf(params.tags)
-  const hasDateRange = Boolean(params.from || params.to)
+  const [fromDay, toDay] = normalizeDayBounds(params.from, params.to)
+  const hasDateRange = Boolean(fromDay || toDay)
 
   const activeFilters =
-    (params.q ? 1 : 0) +
+    (params.q.trim() ? 1 : 0) +
     (selectedStatuses.length > 0 ? 1 : 0) +
     (selectedCategories.length > 0 ? 1 : 0) +
     (selectedOwners.length > 0 ? 1 : 0) +
@@ -415,8 +423,26 @@ export function ItemsScreen({
     (hasDateRange ? 1 : 0) +
     (params.attention === "1" ? 1 : 0)
   const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize))
-  const shownPage = Math.min(totalPages, Math.max(1, data.page))
+  const shownPage = Math.min(totalPages, parsePageParam(data.page))
   const offset = (shownPage - 1) * data.pageSize
+  const clampedQueryKey = `${params.q}|${params.status}|${params.category}|${params.owner}|${params.tags}|${params.from}|${params.to}|${params.attention}|${sortToken}|${shownPage}|${pageSize}`
+
+  useEffect(() => {
+    if (inFlight || error || queryKey !== loadedKey.current) return
+    const targetPage = String(shownPage)
+    if (params.page !== targetPage) {
+      loadedKey.current = clampedQueryKey
+      setParams({ page: targetPage })
+    }
+  }, [
+    inFlight,
+    error,
+    queryKey,
+    clampedQueryKey,
+    params.page,
+    shownPage,
+    setParams,
+  ])
 
   const bottomPager = (
     <Pager
@@ -465,9 +491,7 @@ export function ItemsScreen({
           labelledBy="demo-items-status-label"
           icon={<CircleDotIcon aria-hidden />}
           value={selectedStatuses}
-          onChange={(next) =>
-            setParams({ status: next.join(","), attention: "", page: "1" })
-          }
+          onChange={(next) => setParams({ status: next.join(","), page: "1" })}
           options={statusOptions(
             ITEM_STATUS,
             ["active", "degraded", "failed", "paused"],
@@ -545,7 +569,7 @@ export function ItemsScreen({
           labelledBy="demo-items-updated-label"
           direction="past"
           today={DEMO_NOW.slice(0, 10)}
-          value={{ from: params.from, to: params.to }}
+          value={{ from: fromDay ?? "", to: toDay ?? "" }}
           onChange={(next) =>
             setParams({ from: next.from, to: next.to, page: "1" })
           }
@@ -557,7 +581,6 @@ export function ItemsScreen({
         onCheckedChange={(checked) =>
           setParams({
             attention: checked ? "1" : "",
-            ...(checked ? { status: "" } : {}),
             page: "1",
           })
         }
@@ -631,16 +654,19 @@ export function ItemsScreen({
           )}
           sort={sortToken}
           sortOptions={[
+            { value: "none", label: "Default" },
             { value: "name", label: "Name (A–Z)" },
             { value: "-name", label: "Name (Z–A)" },
+            { value: "status", label: "Status (A–Z)" },
+            { value: "-status", label: "Status (Z–A)" },
             { value: "-throughput", label: "Throughput (high)" },
+            { value: "throughput", label: "Throughput (low)" },
             { value: "-updatedAt", label: "Recently updated" },
+            { value: "updatedAt", label: "Oldest updated" },
           ]}
           onSortChange={(next) => {
-            const desc = next.startsWith("-")
             setParams({
-              sort: desc ? next.slice(1) : next,
-              dir: desc ? "desc" : "asc",
+              sort: next,
               page: "1",
             })
           }}
@@ -704,18 +730,7 @@ export function ItemsScreen({
               onChange={(next) => {
                 setOverridePageSize(null)
                 setPrefPageSize(next)
-                if (typeof window !== "undefined") {
-                  const sp = new URLSearchParams(window.location.search)
-                  if (sp.has("pageSize")) {
-                    sp.delete("pageSize")
-                    const qs = sp.toString()
-                    window.history.replaceState(
-                      preserveUserHistoryState(window.history.state),
-                      "",
-                      `${qs ? `${window.location.pathname}?${qs}` : window.location.pathname}${window.location.hash}`
-                    )
-                  }
-                }
+                clearSearchParam("pageSize")
                 setParams({ page: "1" })
               }}
             />

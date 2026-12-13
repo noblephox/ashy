@@ -11,6 +11,7 @@ import {
 } from "@/components/docs/doc"
 import { FreshnessExample } from "@/components/examples/freshness"
 import { PageFreshness } from "@/components/examples/page-freshness"
+import { CutText } from "@/components/kit/cut-text"
 import {
   Table,
   TableBody,
@@ -179,21 +180,33 @@ export default function DataPage() {
         description="Each formatter handles both normal values and missing inputs. Unknown is never printed as zero."
       >
         <div className="overflow-clip surface">
-          <Table>
-            <TableHeader className="bg-muted/50">
-              <TableRow className="hover:bg-transparent">
+          <Table aria-label="Formatter examples" className="table-fixed">
+            <TableHeader>
+              <TableRow>
                 <TableHead>Call</TableHead>
-                <TableHead>Value</TableHead>
-                <TableHead>Missing / edge</TableHead>
+                <TableHead className="text-right">Value</TableHead>
+                <TableHead className="hidden text-right sm:table-cell">
+                  Missing / edge
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {SAMPLES.map(([call, value, missing]) => (
                 <TableRow key={call}>
-                  <TableCell className="font-mono text-xs">{call}</TableCell>
-                  <TableCell>{value}</TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {missing}
+                  <TableCell>
+                    <CutText as="div" text={call} className="font-mono text-xs">
+                      {call}
+                    </CutText>
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    <CutText as="div" text={value}>
+                      {value}
+                    </CutText>
+                  </TableCell>
+                  <TableCell className="hidden text-right text-muted-foreground tabular-nums sm:table-cell">
+                    <CutText as="div" text={missing}>
+                      {missing}
+                    </CutText>
                   </TableCell>
                 </TableRow>
               ))}

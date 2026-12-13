@@ -197,6 +197,7 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
                         onValueChange={onChange}
                         min={7}
                         max={365}
+                        step={1}
                         unit="days"
                         invalid={invalid}
                       />

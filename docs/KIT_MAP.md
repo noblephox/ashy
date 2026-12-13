@@ -83,6 +83,7 @@ Related: `lib/filter-engine.ts`, `lib/facets.ts`, `components/ui/button-group.ts
 | Picks in one filter mean any of them; there is no Any / All switch | `tests/multi-select-match.test.tsx` |
 | `FilterBar` counts and `QueryFilters` match through one engine (`filterRows`) | `tests/facets.test.ts`, `tests/query-filters.test.tsx` |
 | Structured `QueryFilters` chips preserve `Field | Operator | Value | ⋮`, coerce values cleanly across operators, support semantic negation, compute cross-facet counts, and serialize URI-safely | `tests/query-filters.test.tsx` |
+| On phones (`< sm`), the filter drawer separates its header with `border-b`, scrolls the fields in the middle, and pins `Reset` / `Done` to the bottom `DrawerFooter` | `tests/r2-f2-fixes.test.tsx`, `tests/s3-studio-picks.test.tsx` |
 
 ### Selects
 Files: `components/kit/option-list.tsx`, `components/kit/select-field.tsx`, `components/kit/search-select.tsx`, `components/kit/multi-select.tsx`, `components/kit/segmented.tsx`
@@ -159,9 +160,10 @@ Files: `components/kit/states.tsx`, `components/kit/undo-toast.ts`, `components/
 |---|---|
 | A skeleton has the shape of the page it stands in for | Unguarded |
 | Click-triggered actions (`ActionButton`, `withMinDuration`), inline loaders (`LoadingGate`, `usePendingPhase`), and route skeletons (`PageFrame` ghost-hold) obey the 3-tier anti-blink hysteresis rules | `tests/loading-anti-blink.test.tsx` |
+| Toasts anchor at the top below the shell bar and safe-area inset on phones (`< sm`) and bottom-right on desktop (`sm+`), where bottom-bar clearances lift them | `tests/s3-studio-picks.test.tsx` |
 
 ### Shell and navigation
-Files: `components/kit/app-shell.tsx`, `components/kit/shell-nav.tsx`, `components/kit/nav-trail.tsx`, `components/kit/crumbs.tsx`, `components/kit/page-frame.tsx`, `components/kit/page-header.tsx`, `components/kit/route-progress.tsx`, `components/kit/layout.tsx`, `components/kit/sidebar-auto-collapse.tsx`, `components/kit/command-palette.tsx`, `components/kit/command-palette-body.tsx`, `components/kit/notifications-bell.tsx`, `components/kit/operator.tsx`, `components/kit/ashy-context.tsx`, `components/kit/theme-switcher.tsx`, `components/kit/theme-toggle.tsx`
+Files: `components/kit/app-shell.tsx`, `components/kit/shell-nav.tsx`, `components/kit/nav-trail.tsx`, `components/kit/crumbs.tsx`, `components/kit/page-frame.tsx`, `components/kit/page-header.tsx`, `components/kit/layout.tsx`, `components/kit/sidebar-auto-collapse.tsx`, `components/kit/command-palette.tsx`, `components/kit/command-palette-body.tsx`, `components/kit/notifications-bell.tsx`, `components/kit/operator.tsx`, `components/kit/ashy-context.tsx`, `components/kit/theme-switcher.tsx`, `components/kit/theme-toggle.tsx`
 
 Related: `components/ui/sidebar.tsx`, `components/theme-provider.tsx`, `lib/themes.ts`.
 
@@ -179,9 +181,8 @@ Related: `components/ui/sidebar.tsx`, `components/theme-provider.tsx`, `lib/them
 | `prefers-reduced-motion: reduce` collapses transitions and sets `transition-delay: 0s`, excluding `[data-slot="spinner"]` and autofill while preserving `animate-skeleton-in`'s 150ms delay | `tests/kit-components.test.tsx` |
 | No serious accessibility violation on any route | `e2e/a11y.spec.ts` (every route) |
 | The theme is right on first paint | `e2e/themes.spec.ts` |
-| Every accent clears button ink 4.5:1, ring 3:1 and chart ink 4.5:1 on all 28 bases at every contrast step and intensity, in light and dark | `tests/theme-colours.test.ts` |
-| Only contrast sets the canvas lightness: every base at the same contrast is equally bright | `tests/theme-colours.test.ts`, `tests/themes.test.tsx` |
-| Intensity scales only the accent and chart chroma (lightness and hue kept, status colours untouched), by the factors `INTENSITY_SCALE` names | `tests/theme-colours.test.ts` |
+| Every accent clears button ink 4.5:1, ring 3:1 and chart ink 4.5:1 on every neutral scale in light and dark | `tests/theme-colours.test.ts` |
+| Neutral scales are at most faintly tinted, cards sit a step from the canvas and hover a step from cards, and `gray` is the default | `tests/theme-colours.test.ts`, `tests/themes.test.tsx` |
 | A nested `data-theme` element draws its own accent, not the page's | Unguarded (seen in `/foundations/themes`) |
 
 ### Widgets
@@ -195,6 +196,7 @@ Related: `components/widgets/NOTICE.md`, `components/ui/chart.tsx`.
 | Charts (`SeriesChart`, `DonutChart`, `GaugeChart`, `Sparkline`) share `CHART_ANIMATION_EASING` and `useChartAnimateOnce`; `ChartCard` defaults to `titleAs="h2"` | `tests/widgets.test.tsx`, `e2e/dashboard-widgets.spec.ts` |
 | Live telemetry (`LiveDot`, `TickerNumber`, `PulseBars`, `Waveform`, `Countdown`) respects reduced motion and visibility | `tests/live-widgets.test.tsx`, `e2e/dashboard-widgets.spec.ts` |
 | `ShareBar` and `GaugeChart` hide zero shares; value bars unify on 300ms budget transitions | `tests/share-bar.test.tsx`, `e2e/dashboard-widgets.spec.ts` |
+| `RankedList` uses a plain transparent header (`border-b` only, no `bg-table-tint`) matching other tables | `tests/widgets.test.tsx`, `tests/s3-studio-picks.test.tsx` |
 
 ## Studio
 

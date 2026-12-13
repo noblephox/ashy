@@ -59,8 +59,13 @@ describe("facet", () => {
       )
   })
 
-  it("reads picks from a comma list", () => {
+  it("reads picks from a comma list and deduplicates repeated tokens", () => {
     expect(picksOf("a,b")).toEqual(["a", "b"])
+    expect(picksOf("active,active")).toEqual(["active"])
+    expect(picksOf("active,paused,active,,paused")).toEqual([
+      "active",
+      "paused",
+    ])
     expect(picksOf("")).toEqual([])
     expect(picksOf(undefined)).toEqual([])
   })

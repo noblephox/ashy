@@ -2,6 +2,7 @@
 
 import { LayersIcon, PlusIcon } from "lucide-react"
 
+import { previewOnly } from "@/components/docs/preview-only"
 import { ListTable, type ListColumn } from "@/components/kit/list-table"
 import {
   EmptyState,
@@ -19,7 +20,7 @@ export function EmptyExample() {
       title="No items created yet"
       description="Create an item and its sync activity starts showing up here within minutes."
       action={
-        <Button>
+        <Button onClick={previewOnly}>
           <PlusIcon data-icon="inline-start" aria-hidden />
           New item
         </Button>
@@ -33,7 +34,7 @@ export function ErrorExample() {
     <ErrorState
       title="Couldn’t load records"
       message="502 from the workspace API: upstream timed out. The table below is from 4 minutes ago."
-      onRetry={() => {}}
+      onRetry={previewOnly}
     />
   )
 }

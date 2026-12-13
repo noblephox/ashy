@@ -33,6 +33,7 @@ import {
   fleetEntities,
 } from "@/app/demo/_lib/fleet-entities"
 import {
+  EXECUTION_SORT_FIELDS,
   EXECUTION_SOURCES,
   FLEET_LEVELS,
   FLEET_REGIONS,
@@ -60,10 +61,7 @@ import { toast } from "@/components/ui/toast"
 import { usePageSizePref } from "@/hooks/use-page-size-pref"
 import { usePendingPhase } from "@/hooks/use-pending-phase"
 import { useRowSelection } from "@/hooks/use-row-selection"
-import {
-  preserveUserHistoryState,
-  useSearchState,
-} from "@/hooks/use-search-state"
+import { clearSearchParam, useSearchState } from "@/hooks/use-search-state"
 import { describeError } from "@/lib/api"
 import {
   isRuleActive,
@@ -74,14 +72,14 @@ import {
 } from "@/lib/filter-engine"
 import { DASH, dur, plural } from "@/lib/format"
 import { BigNumber } from "@/components/kit/stat"
+import { parsePageParam } from "@/lib/sort-url"
 
 // The list's query is one URL param, `filter` (serializeFilterRules); links
 // with the old per-filter params still open (they are ignored).
 const EXECUTION_FILTER_DEFAULTS = {
   q: "",
   filter: "",
-  sort: "firedAt",
-  dir: "desc",
+  sort: "-firedAt",
   page: "1",
 }
 
@@ -121,7 +119,13 @@ export function ExecutionsScreen({
   initialQueryKey?: string
   urlPageSize?: number
 }) {
-  const [params, setParams] = useSearchState(EXECUTION_FILTER_DEFAULTS)
+  const [params, setParams, resetSearch] = useSearchState(
+    EXECUTION_FILTER_DEFAULTS,
+    {
+      legacySortDir: true,
+      sortFields: EXECUTION_SORT_FIELDS,
+    }
+  )
   const [prefPageSize, setPrefPageSize] = usePageSizePref(
     EXECUTIONS_TABLE_KEY,
     initial.pageSize,
@@ -159,12 +163,10 @@ export function ExecutionsScreen({
   const updatedAt = refreshedAt ?? mountedAt ?? 0
   const [error, setError] = useState<string | null>(null)
 
-  const page = Math.max(1, Number(params.page) || 1)
+  const page = parsePageParam(params.page)
   const pageSize = overridePageSize ?? prefPageSize
-  const sortField = params.sort || "firedAt"
-  const sortDir: "asc" | "desc" = params.dir === "asc" ? "asc" : "desc"
-  const sortToken = sortDir === "desc" ? `-${sortField}` : sortField
-  const queryKey = `${params.q}|${params.filter}|${sortField}|${sortDir}|${page}|${pageSize}`
+  const sortToken = params.sort || "-firedAt"
+  const queryKey = `${params.q}|${params.filter}|${sortToken}|${page}|${pageSize}`
 
   // The chips, incomplete ones included; the URL keeps the complete rules.
   // Back, reload or a shared link bring the URL's rules back.
@@ -188,18 +190,17 @@ export function ExecutionsScreen({
 
   const resetParams = useCallback(() => {
     setRules([])
-    setParams({ ...EXECUTION_FILTER_DEFAULTS })
-  }, [setParams])
+    resetSearch()
+  }, [resetSearch])
 
-  const loadList = useCallback(async () => {
+  const loadList = useCallback(async (): Promise<ExecutionListResponse | null> => {
     const seq = ++requestSeq.current
     setInFlight(true)
     try {
       const res = await fleetApi.executions({
         q: params.q || undefined,
         filter: params.filter || undefined,
-        sort: sortField,
-        dir: sortDir,
+        sort: sortToken,
         page,
         pageSize,
       })
@@ -208,17 +209,19 @@ export function ExecutionsScreen({
         setData(res)
         setRefreshedAt(Date.now())
         setError(null)
+        return res
       }
+      return null
     } catch (err) {
       if (seq === requestSeq.current) setError(describeError(err))
+      return null
     } finally {
       if (seq === requestSeq.current) setInFlight(false)
     }
   }, [
       params.q,
       params.filter,
-      sortField,
-      sortDir,
+      sortToken,
       page,
       pageSize,
       queryKey,
@@ -233,36 +236,44 @@ export function ExecutionsScreen({
     }
   }, [loadList, queryKey])
 
-  const filterKey = `${params.q}|${params.filter}`
+  const filterKey = `${params.q.trim()}|${params.filter}`
   const selection = useRowSelection({ resetKey: filterKey })
   const bulk = useBulkRunner()
 
   // "Select all N": the keys of every execution the filters match, fetched
   // a page at a time when the operator asks for them.
-  const loadAllKeys = useCallback(async () => {
-    try {
-      const keys: string[] = []
-      for (let at = 1; ; at++) {
-        const res = await fleetApi.executions({
-          q: params.q || undefined,
-          filter: params.filter || undefined,
-          sort: sortField,
-          dir: sortDir,
-          page: at,
-          pageSize: 200,
+  const loadAllKeys = useCallback(
+    async (signal?: AbortSignal) => {
+      try {
+        const keys: string[] = []
+        for (let at = 1; ; at++) {
+          if (signal?.aborted) return keys
+          const res = await fleetApi.executions(
+            {
+              q: params.q || undefined,
+              filter: params.filter || undefined,
+              sort: sortToken,
+              page: at,
+              pageSize: 200,
+            },
+            signal
+          )
+          if (signal?.aborted) return keys
+          keys.push(...res.items.map(executionRowId))
+          if (!res.items.length || keys.length >= res.total) return keys
+        }
+      } catch (err) {
+        if (signal?.aborted) throw err
+        toast.add({
+          title: "Could not select every execution",
+          description: describeError(err),
+          type: "error",
         })
-        keys.push(...res.items.map(executionRowId))
-        if (!res.items.length || keys.length >= res.total) return keys
+        throw err
       }
-    } catch (err) {
-      toast.add({
-        title: "Could not select every execution",
-        description: describeError(err),
-        type: "error",
-      })
-      throw err
-    }
-  }, [params, sortField, sortDir])
+    },
+    [params.q, params.filter, sortToken]
+  )
 
   const runBulk = useCallback(
     async (keys: readonly string[], action: "ack" | "replay") => {
@@ -272,7 +283,29 @@ export function ExecutionsScreen({
         action,
         async () => {
           const res = await fleetApi.bulkExecutions([...keys], action)
-          await loadList()
+          const nextData = await loadList()
+          // The selection outlives an action; drop rows filtered out by it.
+          if (res.updated > 0) {
+            const affected =
+              action === "ack" ? ["unjudged", "level"] : ["source", "firedAt"]
+            const mayFilterOut = rules.some(
+              (rule) => isRuleActive(rule) && affected.includes(rule.field)
+            )
+            if (mayFilterOut) {
+              try {
+                const matchingKeys =
+                  nextData && nextData.items.length >= nextData.total
+                    ? nextData.items.map(executionRowId)
+                    : await loadAllKeys()
+                const matching = new Set(matchingKeys)
+                const kept = keys.filter((key) => matching.has(key))
+                if (kept.length === 0) selection.clear()
+                else if (kept.length < keys.length) selection.set(kept)
+              } catch {
+                // Keep current selection if re-checking membership failed.
+              }
+            }
+          }
           toast.add({
             title:
               action === "ack"
@@ -289,7 +322,7 @@ export function ExecutionsScreen({
         }
       )
     },
-    [bulk, loadList]
+    [bulk, loadAllKeys, loadList, rules, selection]
   )
 
   const columns = useMemo<ListColumn<FleetExecution>[]>(
@@ -405,7 +438,8 @@ export function ExecutionsScreen({
     []
   )
 
-  const activeFilters = (params.q ? 1 : 0) + rules.filter(isRuleActive).length
+  const activeFilters =
+    (params.q.trim() ? 1 : 0) + rules.filter(isRuleActive).length
 
   // The schema the backend filters with, plus icons, option words and the
   // counts the backend sends with every page.
@@ -449,9 +483,44 @@ export function ExecutionsScreen({
     }))
   }, [data.facets, groupOptions, checkOptions])
 
+  const ruleCounts = useMemo(() => {
+    if (!data.ruleFacets && !data.matchedFacets) return undefined
+    const map: Record<string, Record<string, number>> = {}
+    let activeIdx = 0
+    for (const rule of rules) {
+      if (isRuleActive(rule)) {
+        const byRule = data.ruleFacets?.[activeIdx]
+        if (byRule) map[rule.id] = byRule
+        activeIdx++
+      } else {
+        const byMatched = data.matchedFacets?.[rule.field]
+        if (byMatched) map[rule.id] = byMatched
+      }
+    }
+    return map
+  }, [rules, data.ruleFacets, data.matchedFacets])
+
   const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize))
-  const shownPage = Math.min(totalPages, Math.max(1, data.page))
+  const shownPage = Math.min(totalPages, parsePageParam(data.page))
   const offset = (shownPage - 1) * data.pageSize
+  const clampedQueryKey = `${params.q}|${params.filter}|${sortToken}|${shownPage}|${pageSize}`
+
+  useEffect(() => {
+    if (inFlight || error || queryKey !== loadedKey.current) return
+    const targetPage = String(shownPage)
+    if (params.page !== targetPage) {
+      loadedKey.current = clampedQueryKey
+      setParams({ page: targetPage })
+    }
+  }, [
+    inFlight,
+    error,
+    queryKey,
+    clampedQueryKey,
+    params.page,
+    shownPage,
+    setParams,
+  ])
 
   const bottomPager = (
     <Pager
@@ -479,6 +548,7 @@ export function ExecutionsScreen({
     <QueryFilters
       fields={fields}
       rules={rules}
+      ruleCounts={ruleCounts}
       onChange={changeRules}
       active={activeFilters}
       onClear={resetParams}
@@ -550,17 +620,21 @@ export function ExecutionsScreen({
           )}
           sort={sortToken}
           sortOptions={[
+            { value: "none", label: "Default" },
             { value: "-firedAt", label: "Newest first" },
             { value: "firedAt", label: "Oldest first" },
             { value: "service", label: "Service (A–Z)" },
+            { value: "-service", label: "Service (Z–A)" },
+            { value: "level", label: "Level (A–Z)" },
+            { value: "-level", label: "Level (Z–A)" },
             { value: "-records", label: "Records (high)" },
+            { value: "records", label: "Records (low)" },
             { value: "-durationSec", label: "Duration (long)" },
+            { value: "durationSec", label: "Duration (short)" },
           ]}
           onSortChange={(next) => {
-            const desc = next.startsWith("-")
             setParams({
-              sort: desc ? next.slice(1) : next,
-              dir: desc ? "desc" : "asc",
+              sort: next,
               page: "1",
             })
           }}
@@ -609,18 +683,7 @@ export function ExecutionsScreen({
               onChange={(next) => {
                 setOverridePageSize(null)
                 setPrefPageSize(next)
-                if (typeof window !== "undefined") {
-                  const sp = new URLSearchParams(window.location.search)
-                  if (sp.has("pageSize")) {
-                    sp.delete("pageSize")
-                    const qs = sp.toString()
-                    window.history.replaceState(
-                      preserveUserHistoryState(window.history.state),
-                      "",
-                      `${qs ? `${window.location.pathname}?${qs}` : window.location.pathname}${window.location.hash}`
-                    )
-                  }
-                }
+                clearSearchParam("pageSize")
                 setParams({ page: "1" })
               }}
             />

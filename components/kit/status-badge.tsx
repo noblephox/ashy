@@ -26,15 +26,15 @@ export type Tone = "ok" | "warn" | "danger" | "info" | "neutral"
  * `--chart-grey` (`CHART_TONE.ok`), not green.
  */
 export const TONE_CLASS: Record<Tone, string> = {
-  ok: "border-transparent bg-label text-label-fg",
-  warn: "border-warn/30 bg-warn-bg text-warn-fg",
-  danger: "border-destructive/25 bg-danger-bg text-danger-fg",
-  info: "border-info/25 bg-info-bg text-info-fg",
+  ok: "border-ok/22 bg-ok-bg text-ok-fg",
+  warn: "border-warn/22 bg-warn-bg text-warn-fg",
+  danger: "border-destructive/22 bg-danger-bg text-danger-fg",
+  info: "border-info/22 bg-info-bg text-info-fg",
   neutral: "border-transparent bg-label text-label-fg",
 }
 
 export const TONE_DOT: Record<Tone, string> = {
-  ok: "bg-chart-grey",
+  ok: "bg-ok",
   warn: "bg-warn",
   danger: "bg-destructive",
   info: "bg-info",
@@ -101,7 +101,7 @@ export type BadgeSize = "compact" | "regular"
 
 /** The state's icon on its own, in its colour: what the badge shows, without the pill. */
 const TONE_INK: Record<Tone, string> = {
-  ok: "text-muted-foreground",
+  ok: "text-ok-fg",
   warn: "text-warn-fg",
   danger: "text-danger-fg",
   info: "text-info-fg",

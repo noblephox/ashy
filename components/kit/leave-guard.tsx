@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
-import { startRouteProgress } from "@/components/kit/route-progress"
 import { preserveUserHistoryState } from "@/hooks/use-search-state"
 import { plural } from "@/lib/format"
+import { dismissShellOverlays } from "@/lib/shortcuts"
 
 /**
  * Asks before an editor with unsaved edits is left (docs/DESIGN_GUIDELINES.md §7 Inputs and forms).
@@ -62,7 +62,6 @@ export function useGuardedPush() {
     for (let i = activeGuards.length - 1; i >= 0; i--) {
       if (activeGuards[i](to)) return
     }
-    startRouteProgress(to)
     router.push(to)
   }
 }
@@ -158,6 +157,7 @@ export function useLeaveGuard(when: boolean) {
       // Back left the spare entry: put it back and ask.
       pushSpare()
       lastHref = window.location.href
+      dismissShellOverlays("guard")
       setLeaveTo(BACK)
     }
     const onUnload = (event: BeforeUnloadEvent) => event.preventDefault()
@@ -190,6 +190,7 @@ export function useLeaveGuard(when: boolean) {
         return
       event.preventDefault()
       event.stopPropagation()
+      dismissShellOverlays("guard")
       setLeaveTo(url.pathname + url.search + url.hash)
     }
     const ask = (to: string) => {
@@ -199,6 +200,7 @@ export function useLeaveGuard(when: boolean) {
         url.pathname === window.location.pathname
       )
         return false
+      dismissShellOverlays("guard")
       setLeaveTo(url.pathname + url.search + url.hash)
       return true
     }
@@ -277,10 +279,7 @@ export function useLeaveGuard(when: boolean) {
     /** Go to `to`, asking first while there are unsaved edits. */
     leave: (to: string) => {
       if (when) setLeaveTo(to)
-      else {
-        startRouteProgress(to)
-        router.push(to)
-      }
+      else router.push(to)
     },
     cancel: () => setLeaveTo(null),
     confirm: () => {
@@ -293,10 +292,8 @@ export function useLeaveGuard(when: boolean) {
         window.history.go(guarded() ? -2 : -1)
       } else if (guarded()) {
         // Replace the spare entry, so Back from there returns here once.
-        startRouteProgress(to)
         router.replace(to)
       } else {
-        startRouteProgress(to)
         router.push(to)
       }
     },
@@ -374,6 +371,7 @@ export function useCloseGuard({
       pushSpare()
       ownsSpare.current = true
       lastHref = window.location.href
+      dismissShellOverlays("guard")
       setPending(BACK)
     }
     const onUnload = (event: BeforeUnloadEvent) => event.preventDefault()
@@ -405,6 +403,7 @@ export function useCloseGuard({
         return
       event.preventDefault()
       event.stopPropagation()
+      dismissShellOverlays("guard")
       setPending(url.pathname + url.search + url.hash)
     }
     const ask = (to: string) => {
@@ -416,6 +415,7 @@ export function useCloseGuard({
           url.hash === window.location.hash)
       )
         return false
+      dismissShellOverlays("guard")
       setPending(url.pathname + url.search + url.hash)
       return true
     }
@@ -497,10 +497,6 @@ export function useCloseGuard({
         const replace = guarded()
         ownsSpare.current = false
         onOpenChange(false)
-        const targetUrl = new URL(target, window.location.href)
-        if (targetUrl.pathname !== window.location.pathname) {
-          startRouteProgress(target)
-        }
         if (replace) router.replace(target)
         else router.push(target)
       }
@@ -554,6 +550,28 @@ export function LeaveGuardDialog({
       action={action}
       // "Cancel" answered a Cancel press with its opposite.
       cancel="Keep editing"
+      returnFocus={() => {
+        const surface = document.querySelector<HTMLElement>(
+          [
+            '[data-slot="dialog-content"][data-open]:not([data-ending-style]):not([data-closed])',
+            '[data-slot="sheet-content"][data-open]:not([data-ending-style]):not([data-closed])',
+            '[data-slot="drawer-popup"][data-open]:not([data-ending-style]):not([data-closed])',
+          ].join(",")
+        )
+        if (surface) {
+          return (
+            surface.querySelector<HTMLElement>(
+              "input:not([type=hidden]):not(:disabled),textarea:not(:disabled),button:not(:disabled)"
+            ) ?? surface
+          )
+        }
+        const status = document.querySelector<HTMLElement>(
+          "[data-slot=form-bar-status]"
+        )
+        if (status && status.getClientRects().length > 0) return status
+        const main = document.getElementById("main")
+        return main?.querySelector<HTMLElement>("h1") ?? main
+      }}
       onConfirm={guard.confirm}
     />
   )

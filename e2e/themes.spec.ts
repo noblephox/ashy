@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 
-test("switches themes via ThemeSwitcher, persists zero-FOUC via SSR cookie, and supports D + ⌘K", async ({
+test("switches mode and accent via ThemeSwitcher, persists zero-FOUC via SSR cookie, and supports D + ⌘K", async ({
   page,
   isMobile,
 }) => {
@@ -9,92 +9,69 @@ test("switches themes via ThemeSwitcher, persists zero-FOUC via SSR cookie, and 
 
   await page.getByRole("button", { name: /^Appearance/ }).click()
   await page.getByRole("radio", { name: "Dark" }).click()
-  await page.getByRole("button", { name: /^Customize/ }).click()
-  await page.getByRole("radio", { name: "Lagoon" }).click()
-  await page.getByRole("radio", { name: "Tide" }).click()
-  await page.getByRole("radio", { name: /Deep/ }).click()
-  await page.getByRole("radio", { name: "Soft" }).click()
-  await page.getByRole("radio", { name: /^Highest contrast/ }).click()
+  await page.getByRole("radio", { name: "Gold" }).click()
 
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "lagoon")
-  await expect(page.locator("html")).toHaveAttribute("data-base", "tide-deep")
-  await expect(page.locator("html")).toHaveAttribute("data-intensity", "soft")
-  await expect(page.locator("html")).toHaveAttribute("data-contrast", "7")
+  await page.getByRole("radio", { name: "Sand" }).click()
+
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "gold")
+  await expect(page.locator("html")).toHaveAttribute("data-gray", "sand")
   await expect(page.locator("html")).toHaveClass(/\bdark\b/)
 
-  // Reload and assert SSR HTML already carries data-theme="lagoon" and data-base="tide-deep" (zero FOUC).
+  // Reload and assert SSR HTML already carries the accent and neutral (zero FOUC).
   const response = await page.goto("/demo")
   const html = await response!.text()
-  expect(html).toContain('data-theme="lagoon"')
-  expect(html).toContain('data-base="tide-deep"')
-  expect(html).toContain('data-intensity="soft"')
-  expect(html).toContain('data-contrast="7"')
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "lagoon")
-  await expect(page.locator("html")).toHaveAttribute("data-base", "tide-deep")
+  expect(html).toContain('data-theme="gold"')
+  expect(html).toContain('data-gray="sand"')
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "gold")
 
   if (!isMobile) {
     // D hotkey toggles dark -> light.
     await page.keyboard.press("d")
     await expect(page.locator("html")).not.toHaveClass(/\bdark\b/)
 
-    // ⌘K / Ctrl+K switches color theme.
+    // ⌘K / Ctrl+K switches accent.
     await page.keyboard.press("Control+k")
     const combo = page.getByRole("combobox", {
       name: "Search pages and actions",
     })
-    await combo.fill("Accent: Saffron")
+    await combo.fill("Accent: Blue")
     await page
-      .getByRole("option", { name: "Accent: Saffron", exact: true })
+      .getByRole("option", { name: "Accent: Blue", exact: true })
       .click()
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "saffron")
-
-    // ⌘K applies a named look (all four axes).
-    await page.keyboard.press("Control+k")
-    await combo.fill("Look: Slate")
-    await page.getByRole("option", { name: "Look: Slate", exact: true }).click()
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "frost")
-    await expect(page.locator("html")).toHaveAttribute("data-base", "nord-haze")
-    await expect(page.locator("html")).toHaveAttribute("data-contrast", "5")
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "blue")
   }
 })
 
-test("starts on the default look at Medium and applies a named look before first paint", async ({
+test("starts on default ash accent when no cookie is set and supports keyboard accent navigation", async ({
   page,
   context,
 }) => {
   await context.clearCookies()
   const first = await page.goto("/demo")
   const html = await first!.text()
-  // No cookie: the shell defaults, which are the first look (Medium intensity).
   expect(html).toContain('data-theme="ash"')
-  expect(html).toContain('data-base="mono"')
-  expect(html).toContain('data-intensity="medium"')
-  expect(html).toContain('data-contrast="5"')
+  expect(html).toContain('data-gray="gray"')
 
   await page.emulateMedia({ colorScheme: "dark" })
   const trigger = page.getByRole("button", { name: /^Appearance/ })
-  await expect(trigger).toHaveAccessibleName(/^Appearance \(Graphite,/)
+  await expect(trigger).toHaveAccessibleName(/^Appearance \(Ash,/)
   await trigger.click()
-  const looks = page.getByRole("radiogroup", { name: "Look" })
-  await expect(looks.getByRole("radio", { name: "Graphite" })).toHaveAttribute(
+
+  const accents = page.getByRole("radiogroup", { name: "Color theme" })
+  await expect(accents.getByRole("radio", { name: "Ash" })).toHaveAttribute(
     "aria-checked",
     "true"
   )
-  // Keyboard: arrows move between looks, Enter applies, Escape closes.
-  await looks.getByRole("radio", { name: "Graphite" }).focus()
+  await accents.getByRole("radio", { name: "Ash" }).focus()
   await page.keyboard.press("ArrowRight")
-  await expect(looks.getByRole("radio", { name: "Night" })).toBeFocused()
-  await page.keyboard.press("Enter")
-  await expect(page.locator("html")).toHaveAttribute("data-base", "stone-mist")
-  await expect(page.locator("html")).toHaveAttribute("data-contrast", "2")
+  await expect(accents.getByRole("radio", { name: "Gold" })).toBeFocused()
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "gold")
   await page.keyboard.press("Escape")
-  await expect(looks).toBeHidden()
+  await expect(accents).toBeHidden()
 
   const again = await page.goto("/demo")
-  const stamped = await again!.text()
-  expect(stamped).toContain('data-base="stone-mist"')
-  expect(stamped).toContain('data-contrast="2"')
+  expect(await again!.text()).toContain('data-theme="gold"')
   await expect(
-    page.getByRole("button", { name: /^Appearance \(Night,/ })
+    page.getByRole("button", { name: /^Appearance \(Gold,/ })
   ).toBeVisible()
 })

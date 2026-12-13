@@ -88,8 +88,10 @@ describe("F1 bug sweep guards", () => {
       "utf8"
     )
     expect(src).not.toContain("Move and select inside Tabs")
-    expect(src).toContain("Move focus inside Tabs")
+    expect(src).toContain("Move focus inside horizontal Tabs")
+    expect(src).toContain("↑ / ↓ for vertical Tabs")
     expect(src).toContain("Enter or Space selects")
+    expect(src).toContain("Move and select inside Segmented")
   })
 
   it("F1-4: inputs#keyboard documents Tab leaving CodeEditor and Mod+] indenting", () => {

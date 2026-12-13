@@ -117,8 +117,9 @@ export default function ListsPage() {
         description={
           <>
             A full-width h-8 bordered row with a chevron that turns when open,
-            so it reads as a control. Native <code>details</code>: works without
-            JS and announces its state. <code>meta</code> adds muted bits after
+            so it reads as a control. Built on Base UI <code>Collapsible</code>:
+            animates open and closed and announces its state via{" "}
+            <code>aria-expanded</code>. <code>meta</code> adds muted bits after
             the summary; <code>DISCLOSURE_ROW</code> gives a Collapsible trigger
             the same look.
           </>

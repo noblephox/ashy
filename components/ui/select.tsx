@@ -6,10 +6,19 @@ import { Select as SelectPrimitive } from "@base-ui/react/select"
 import { cn } from "cn"
 import { ChevronDownIcon, CheckIcon, ChevronUpIcon } from "lucide-react"
 
+import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
+import { deferEscapeToTooltip, onDismissShellOverlays } from "@/lib/shortcuts"
 import { TOUCH_SELECT } from "@/lib/touch-field"
 
 /** Opens the select from its trigger (closed-trigger typeahead, below). */
-const SelectOpenContext = React.createContext<(() => void) | null>(null)
+const SelectOpenContext = React.createContext<{
+  openFromKey:
+    | ((key: string, event: KeyboardEvent, trigger: Element) => void)
+    | null
+  pendingKeyRef: React.RefObject<string | null>
+  suppressFinalFocus: boolean
+  open: boolean
+} | null>(null)
 
 /**
  * Base UI's Root, with its open state kept here (unless the caller controls
@@ -20,22 +29,106 @@ function Select<Value, Multiple extends boolean | undefined = false>({
   open: openProp,
   defaultOpen,
   onOpenChange,
+  onOpenChangeComplete,
+  actionsRef,
   ...props
 }: SelectPrimitive.Root.Props<Value, Multiple>) {
   const [inner, setInner] = React.useState(defaultOpen ?? false)
   const controlled = openProp !== undefined
-  const openFromKey = React.useCallback(() => {
-    setInner(true)
-  }, [])
+  const isOpen = controlled ? Boolean(openProp) : inner
+  const internalActionsRef =
+    React.useRef<SelectPrimitive.Root.Actions | null>(null)
+  const resolvedActionsRef = actionsRef ?? internalActionsRef
+  const openRef = React.useRef(isOpen)
+  const [suppressFinalFocus, setSuppressFinalFocus] = React.useState(false)
+  const [prevOpen, setPrevOpen] = React.useState(isOpen)
+  if (isOpen !== prevOpen) {
+    setPrevOpen(isOpen)
+    if (isOpen) setSuppressFinalFocus(false)
+  }
+  const pendingKeyRef = React.useRef<string | null>(null)
+
+  useIsomorphicLayoutEffect(() => {
+    openRef.current = isOpen
+  }, [isOpen])
+
+  const dismiss = React.useCallback(() => {
+    if (!openRef.current) return
+    setSuppressFinalFocus(true)
+    resolvedActionsRef.current?.close()
+  }, [resolvedActionsRef])
+
+  React.useEffect(() => onDismissShellOverlays(() => dismiss()), [dismiss])
+
+  const handleOpenChange = React.useCallback(
+    (next: boolean, details: SelectPrimitive.Root.OpenChangeEventDetails) => {
+      if (deferEscapeToTooltip(next, details)) return
+      if (!next) pendingKeyRef.current = null
+      onOpenChange?.(next, details)
+      if (!details.isCanceled) {
+        if (!controlled) setInner(next)
+        openRef.current = next
+        if (next) setSuppressFinalFocus(false)
+      }
+    },
+    [controlled, onOpenChange]
+  )
+
+  const handleOpenChangeComplete = React.useCallback(
+    (next: boolean) => {
+      if (!next) setSuppressFinalFocus(false)
+      onOpenChangeComplete?.(next)
+    },
+    [onOpenChangeComplete]
+  )
+
+  const openFromKey = React.useCallback(
+    (key: string, nativeEvent: KeyboardEvent, trigger: Element) => {
+      let canceled = false
+      let propagationAllowed = false
+      const details: SelectPrimitive.Root.OpenChangeEventDetails = {
+        reason: "trigger-press",
+        event: nativeEvent,
+        trigger,
+        cancel() {
+          canceled = true
+        },
+        allowPropagation() {
+          propagationAllowed = true
+        },
+        get isCanceled() {
+          return canceled
+        },
+        get isPropagationAllowed() {
+          return propagationAllowed
+        },
+        preventUnmountOnClose() {},
+      }
+      pendingKeyRef.current = key
+      handleOpenChange(true, details)
+      if (details.isCanceled) {
+        pendingKeyRef.current = null
+      }
+    },
+    [handleOpenChange]
+  )
+  const ctx = React.useMemo(
+    () => ({
+      openFromKey: controlled && !onOpenChange ? null : openFromKey,
+      pendingKeyRef,
+      suppressFinalFocus,
+      open: isOpen,
+    }),
+    [controlled, onOpenChange, openFromKey, suppressFinalFocus, isOpen]
+  )
   return (
-    <SelectOpenContext value={controlled ? null : openFromKey}>
+    <SelectOpenContext value={ctx}>
       <SelectPrimitive.Root<Value, Multiple>
         {...props}
+        actionsRef={resolvedActionsRef}
         open={controlled ? openProp : inner}
-        onOpenChange={(next, details) => {
-          if (!controlled) setInner(next)
-          onOpenChange?.(next, details)
-        }}
+        onOpenChange={handleOpenChange}
+        onOpenChangeComplete={handleOpenChangeComplete}
       />
     </SelectOpenContext>
   )
@@ -70,7 +163,7 @@ function SelectTrigger({
 }: SelectPrimitive.Trigger.Props & {
   size?: "sm" | "default"
 }) {
-  const openFromKey = React.useContext(SelectOpenContext)
+  const openFromKey = React.useContext(SelectOpenContext)?.openFromKey ?? null
   return (
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
@@ -93,7 +186,7 @@ function SelectTrigger({
         ) {
           event.preventBaseUIHandler()
           event.preventDefault()
-          openFromKey()
+          openFromKey(event.key, event.nativeEvent, event.currentTarget)
         }
       }}
       className={cn(
@@ -122,6 +215,8 @@ function SelectContent({
   alignOffset = 0,
   alignItemWithTrigger = false,
   collisionPadding,
+  finalFocus,
+  ref,
   ...props
 }: SelectPrimitive.Popup.Props &
   Pick<
@@ -133,6 +228,36 @@ function SelectContent({
     | "alignItemWithTrigger"
     | "collisionPadding"
   >) {
+  const openCtx = React.useContext(SelectOpenContext)
+  const resolvedFinalFocus = openCtx?.suppressFinalFocus ? false : finalFocus
+  const popupRef = React.useRef<HTMLDivElement>(null)
+  const setPopupRef = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      popupRef.current = node
+      if (typeof ref === "function") ref(node)
+      else if (ref) ref.current = node
+    },
+    [ref]
+  )
+  React.useEffect(() => {
+    if (!openCtx?.open || !openCtx.pendingKeyRef.current) return
+    const raf = window.requestAnimationFrame(() => {
+      const key = openCtx.pendingKeyRef.current
+      if (!key) return
+      openCtx.pendingKeyRef.current = null
+      const popup = popupRef.current
+      if (!popup) return
+      const target =
+        document.activeElement instanceof HTMLElement &&
+        popup.contains(document.activeElement)
+          ? document.activeElement
+          : popup
+      target.dispatchEvent(
+        new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })
+      )
+    })
+    return () => window.cancelAnimationFrame(raf)
+  }, [openCtx])
   return (
     <ViewTransition default="none">
       <SelectPrimitive.Portal>
@@ -146,8 +271,10 @@ function SelectContent({
           className="isolate z-50"
         >
           <SelectPrimitive.Popup
+            ref={setPopupRef}
             data-slot="select-content"
             data-align-trigger={alignItemWithTrigger}
+            finalFocus={resolvedFinalFocus}
             className={cn(
               "relative isolate z-50 max-h-[min(var(--available-height),20rem)] w-(--anchor-width) min-w-36 origin-(--transform-origin) overflow-x-hidden overflow-y-auto overscroll-contain rounded-lg bg-popover p-1 text-popover-foreground shadow-popup ring-1 transition-[opacity,translate,scale] duration-100 ease-[cubic-bezier(0.22,1,0.36,1)] data-[align-trigger=true]:transition-none data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:pointer-events-none data-ending-style:scale-95 data-ending-style:opacity-0 data-[side=bottom]:data-starting-style:-translate-y-1.5 data-[side=bottom]:data-ending-style:-translate-y-1.5 data-[side=top]:data-starting-style:translate-y-1.5 data-[side=top]:data-ending-style:translate-y-1.5 data-[side=left]:data-starting-style:translate-x-1.5 data-[side=left]:data-ending-style:translate-x-1.5 data-[side=right]:data-starting-style:-translate-x-1.5 data-[side=right]:data-ending-style:-translate-x-1.5",
               className
@@ -188,7 +315,7 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "relative flex min-h-8 w-full cursor-default items-center gap-1.5 rounded-md px-2 py-1.5 text-sm leading-5 outline-hidden select-none focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-highlighted:bg-accent data-highlighted:text-accent-foreground not-data-[variant=destructive]:data-highlighted:**:text-accent-foreground data-[selected]:not-focus:not-data-highlighted:bg-accent/60 data-[selected]:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
+        "relative flex min-h-8 w-full cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 text-sm leading-5 outline-hidden select-none focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-highlighted:bg-accent data-highlighted:text-accent-foreground not-data-[variant=destructive]:data-highlighted:**:text-accent-foreground data-[selected]:not-focus:not-data-highlighted:bg-accent/60 data-[selected]:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
         className
       )}
       {...props}

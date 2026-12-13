@@ -4,7 +4,6 @@ import { CommandPalette } from "@/components/kit/command-palette"
 import { CutText } from "@/components/kit/cut-text"
 import { NavTrailRecorder } from "@/components/kit/nav-trail"
 import { PageFrame } from "@/components/kit/page-frame"
-import { RouteProgress } from "@/components/kit/route-progress"
 
 import {
   ShellBreadcrumb,
@@ -168,7 +167,6 @@ export function AppShell({
             "md:peer-data-[variant=inset]:h-[calc(100dvh-1rem)] md:peer-data-[variant=inset]:ring-1 md:peer-data-[variant=inset]:ring-surface-line"
         )}
       >
-        <RouteProgress />
         <header className="flex h-(--shell-bar-h) shrink-0 items-center gap-2 border-b border-shell-line bg-shell-bar px-3">
           {/* 32px like every other top-bar control (theme toggle, actions). */}
           <SidebarTrigger />

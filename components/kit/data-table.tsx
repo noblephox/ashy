@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useMemo, useState } from "react"
+import { useCallback, useMemo, useRef, useState } from "react"
 
 import {
   columnFilteringFeature,
@@ -195,9 +195,15 @@ function isPlainFunction(value: unknown) {
  * - Filtering, sorting and paging run in the browser. That covers a few
  *   thousand rows; beyond that, page on the server with `ListTable`.
  *   A table never scrolls on its own: long data is always paged.
+ * - Sorting follows the shared 3-state cycle (`first` -> opposite -> unsorted /
+ *   `"none"`), matching `ListTable`.
+ * - `loading` with no rows renders `Math.min(pageSize, 6)` skeleton rows
+ *   (matching `ListTable`'s 6 rows and `SkeletonTable`'s default).
  * - The footer: centered `Pager` (or `summary` on one page) and the
- *   rows-per-page select, remembered under `columnsKey`. The BulkBar offers
- *   "Select all N" (every row the filter matches). Needs `getRowId` for
+ *   rows-per-page select, remembered under `columnsKey`. When everything fits
+ *   on one page with no interactive footer controls, `TableFooter` collapses to
+ *   `sr-only` on desktop mouse and phone (matching `ListTable`). The BulkBar
+ *   offers "Select all N" (every row the filter matches). Needs `getRowId` for
  *   selection.
  * - Column groups get a head row of their own.
  */
@@ -283,6 +289,9 @@ export type DataTableProps<TData extends RowData> = TableProps<TData> & {
   summary?: React.ReactNode
   /** Show that one-page count (default `true`). */
   showTotal?: boolean
+  /** Called before paint when the first visible row on the current page changes
+   *  (e.g. so an adjacent inspector follows the displayed sort/filter/page). */
+  onFirstRowChange?: (row: TData | null) => void
 }
 
 function DataTableView<TData extends RowData>({
@@ -305,6 +314,7 @@ function DataTableView<TData extends RowData>({
   summary,
   showTotal = true,
   activeRowId,
+  onFirstRowChange,
   ...props
 }: DataTableProps<TData> & {
   /** Sort and page kept outside the table (the URL) in place of its own. */
@@ -426,7 +436,6 @@ function DataTableView<TData extends RowData>({
   const numericKey = leaves
     .filter(({ id, column }) => {
       if (column.meta?.numeric !== undefined) return column.meta.numeric
-      if (column.meta?.align === "end") return true
       let sawNumber = false
       for (const row of measureRows) {
         const value = row.getValue(id)
@@ -510,6 +519,15 @@ function DataTableView<TData extends RowData>({
   )
 
   const rows = table.getRowModel().rows
+  const firstRow = rows[0]?.original ?? null
+  const firstRowKey = rows[0]?.id ?? null
+  const onFirstRowChangeRef = useRef(onFirstRowChange)
+  useIsomorphicLayoutEffect(() => {
+    onFirstRowChangeRef.current = onFirstRowChange
+  })
+  useIsomorphicLayoutEffect(() => {
+    onFirstRowChangeRef.current?.(firstRow)
+  }, [firstRowKey, firstRow])
   const total = table.getFilteredRowModel().rows.length
   const { pageIndex } = effectivePagination
   // Rows went away under the current page (a poll, a delete), or the URL

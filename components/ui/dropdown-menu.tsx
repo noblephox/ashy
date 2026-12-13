@@ -6,8 +6,76 @@ import { Menu as MenuPrimitive } from "@base-ui/react/menu"
 import { cn } from "cn"
 import { ChevronRightIcon, CheckIcon } from "lucide-react"
 
-function DropdownMenu({ ...props }: MenuPrimitive.Root.Props) {
-  return <MenuPrimitive.Root data-slot="dropdown-menu" {...props} />
+import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
+import { deferEscapeToTooltip, onDismissShellOverlays } from "@/lib/shortcuts"
+
+const DropdownMenuDismissContext = React.createContext<boolean>(false)
+
+function DropdownMenu({
+  open,
+  defaultOpen,
+  onOpenChange,
+  onOpenChangeComplete,
+  actionsRef,
+  ...props
+}: MenuPrimitive.Root.Props) {
+  const internalActionsRef = React.useRef<MenuPrimitive.Root.Actions | null>(
+    null
+  )
+  const resolvedActionsRef = actionsRef ?? internalActionsRef
+  const openRef = React.useRef(Boolean(open ?? defaultOpen))
+  const [suppressFinalFocus, setSuppressFinalFocus] = React.useState(false)
+  const [prevOpen, setPrevOpen] = React.useState(open)
+  if (open !== prevOpen) {
+    setPrevOpen(open)
+    if (open) setSuppressFinalFocus(false)
+  }
+
+  useIsomorphicLayoutEffect(() => {
+    if (open !== undefined) {
+      openRef.current = Boolean(open)
+    }
+  }, [open])
+
+  const dismiss = React.useCallback(() => {
+    if (!openRef.current) return
+    setSuppressFinalFocus(true)
+    resolvedActionsRef.current?.close()
+  }, [resolvedActionsRef])
+
+  React.useEffect(() => onDismissShellOverlays(() => dismiss()), [dismiss])
+
+  const handleOpenChange: MenuPrimitive.Root.Props["onOpenChange"] = (
+    nextOpen,
+    eventDetails
+  ) => {
+    if (deferEscapeToTooltip(nextOpen, eventDetails)) return
+    onOpenChange?.(nextOpen, eventDetails)
+    if (!eventDetails.isCanceled) {
+      openRef.current = nextOpen
+      if (nextOpen) setSuppressFinalFocus(false)
+    }
+  }
+
+  const handleOpenChangeComplete: MenuPrimitive.Root.Props["onOpenChangeComplete"] =
+    (nextOpen) => {
+      if (!nextOpen) setSuppressFinalFocus(false)
+      onOpenChangeComplete?.(nextOpen)
+    }
+
+  return (
+    <DropdownMenuDismissContext value={suppressFinalFocus}>
+      <MenuPrimitive.Root
+        data-slot="dropdown-menu"
+        open={open}
+        defaultOpen={defaultOpen}
+        actionsRef={resolvedActionsRef}
+        onOpenChange={handleOpenChange}
+        onOpenChangeComplete={handleOpenChangeComplete}
+        {...props}
+      />
+    </DropdownMenuDismissContext>
+  )
 }
 
 function DropdownMenuPortal({ ...props }: MenuPrimitive.Portal.Props) {
@@ -30,6 +98,7 @@ function DropdownMenuContent({
   collisionPadding = 8,
   // Local edit: a menu opened at a point (a right-click) has no trigger.
   anchor,
+  finalFocus,
   className,
   ...props
 }: MenuPrimitive.Popup.Props &
@@ -37,6 +106,8 @@ function DropdownMenuContent({
     MenuPrimitive.Positioner.Props,
     "anchor" | "align" | "alignOffset" | "side" | "sideOffset" | "collisionPadding"
   >) {
+  const suppressFinalFocus = React.useContext(DropdownMenuDismissContext)
+  const resolvedFinalFocus = suppressFinalFocus ? false : finalFocus
   return (
     <ViewTransition default="none">
       <MenuPrimitive.Portal>
@@ -51,6 +122,7 @@ function DropdownMenuContent({
         >
           <MenuPrimitive.Popup
             data-slot="dropdown-menu-content"
+            finalFocus={resolvedFinalFocus}
             className={cn(
               "z-50 max-h-(--available-height) w-max max-w-[min(22rem,calc(100vw-2rem))] min-w-[max(var(--anchor-width),10rem)] origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-lg bg-popover p-1 text-popover-foreground shadow-popup ring-1 transition-[opacity,translate,scale] duration-100 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:pointer-events-none data-ending-style:scale-95 data-ending-style:opacity-0 data-[side=bottom]:data-starting-style:-translate-y-1.5 data-[side=bottom]:data-ending-style:-translate-y-1.5 data-[side=top]:data-starting-style:translate-y-1.5 data-[side=top]:data-ending-style:translate-y-1.5 data-[side=left]:data-starting-style:translate-x-1.5 data-[side=left]:data-ending-style:translate-x-1.5 data-[side=right]:data-starting-style:-translate-x-1.5 data-[side=right]:data-ending-style:-translate-x-1.5",
               className
@@ -102,7 +174,7 @@ function DropdownMenuItem({
       data-inset={inset}
       data-variant={variant}
       className={cn(
-        "group/dropdown-menu-item relative flex min-h-8 cursor-default items-center gap-1.5 rounded-md px-2 py-1.5 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground data-inset:pl-7 data-[variant=destructive]:text-danger-fg data-[variant=destructive]:focus:bg-danger-bg data-[variant=destructive]:focus:text-danger-fg data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 not-data-[variant=destructive]:[&_svg:not([class*='text-'])]:text-muted-foreground not-data-[variant=destructive]:focus:[&_svg:not([class*='text-'])]:text-accent-foreground data-[variant=destructive]:*:[svg]:text-danger-fg",
+        "group/dropdown-menu-item relative flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground data-inset:pl-7 data-[variant=destructive]:text-danger-fg data-[variant=destructive]:focus:bg-danger-bg data-[variant=destructive]:focus:text-danger-fg data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 not-data-[variant=destructive]:[&_svg:not([class*='text-'])]:text-muted-foreground not-data-[variant=destructive]:focus:[&_svg:not([class*='text-'])]:text-accent-foreground data-[variant=destructive]:*:[svg]:text-danger-fg",
         className
       )}
       {...props}
@@ -127,7 +199,7 @@ function DropdownMenuSubTrigger({
       data-slot="dropdown-menu-sub-trigger"
       data-inset={inset}
       className={cn(
-        "flex min-h-8 cursor-default items-center gap-1.5 rounded-md px-2 py-1.5 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground data-inset:pl-7 data-popup-open:bg-accent data-popup-open:text-accent-foreground data-open:bg-accent data-open:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground focus:[&_svg:not([class*='text-'])]:text-accent-foreground data-popup-open:[&_svg:not([class*='text-'])]:text-accent-foreground data-open:[&_svg:not([class*='text-'])]:text-accent-foreground",
+        "flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground data-inset:pl-7 data-popup-open:bg-accent data-popup-open:text-accent-foreground data-open:bg-accent data-open:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground focus:[&_svg:not([class*='text-'])]:text-accent-foreground data-popup-open:[&_svg:not([class*='text-'])]:text-accent-foreground data-open:[&_svg:not([class*='text-'])]:text-accent-foreground",
         className
       )}
       {...props}

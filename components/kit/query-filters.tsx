@@ -20,6 +20,7 @@ import {
 } from "@/components/kit/filter-context"
 import { NumberField } from "@/components/kit/number-field"
 import { OptionRow } from "@/components/kit/option-list"
+import { ClearButton } from "@/components/kit/search-input"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -65,7 +66,7 @@ const SEGMENT =
 const SEGMENT_OFF =
   "border-input bg-card dark:bg-input/30 [&:is(button)]:hover:bg-table-tint [&:is(button)]:aria-expanded:bg-table-tint dark:[&:is(button)]:hover:bg-input/45 dark:[&:is(button)]:aria-expanded:bg-input/50"
 const SEGMENT_ON =
-  "border-foreground/18 bg-muted dark:border-foreground/20 dark:bg-input/55 [&:is(button)]:hover:bg-accent [&:is(button)]:aria-expanded:bg-accent dark:[&:is(button)]:hover:bg-input/65 dark:[&:is(button)]:aria-expanded:bg-input/70"
+  "border-foreground/18 bg-muted dark:border-foreground/20 dark:bg-input/55 [&:is(button)]:hover:bg-selected-hover [&:is(button)]:aria-expanded:bg-selected-hover dark:[&:is(button)]:hover:bg-input/65 dark:[&:is(button)]:aria-expanded:bg-input/70"
 const SEGMENT_BUTTON =
   "cursor-pointer focus-visible:relative focus-visible:z-10 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
 /** The kit's list popup (`select-content`): as wide as its longest row. */
@@ -94,9 +95,9 @@ function optionsOf<Row>(field: QueryFilterField<Row>) {
  * The keys of a popup list (search + options), on the popup's root:
  * ArrowUp / ArrowDown / Home / End move over the enabled options (ArrowDown
  * from the search enters the list, ArrowUp from the first option returns to
- * it); Enter in the search picks the first match; Tab / Shift+Tab move
- * between the search and the list instead of closing the popup unseen
- * (Escape closes it). Enter / Space on an option are the button's own.
+ * it); Enter in the search picks the first match; Escape and Tab close and
+ * let focus move on (matching OptionList / Base UI Popover). Enter / Space
+ * on an option are the button's own.
  */
 function moveInList(event: React.KeyboardEvent<HTMLElement>) {
   const popup = event.currentTarget
@@ -104,28 +105,25 @@ function moveInList(event: React.KeyboardEvent<HTMLElement>) {
     popup.querySelectorAll<HTMLElement>('button[role="option"]:not([disabled])')
   )
   const search = popup.querySelector<HTMLInputElement>('input[type="search"]')
+  const list = popup.querySelector<HTMLElement>('[role="listbox"]')
   const inSearch = search !== null && event.target === search
-  if (event.key === "Tab") {
-    if (!all.length && !search) return
-    event.preventDefault()
-    const into =
-      all.find((o) => o.getAttribute("aria-selected") === "true") ?? all[0]
-    if (inSearch || !search) into?.focus()
-    else search.focus()
-    return
-  }
   if (inSearch && event.key === "Enter") {
     event.preventDefault()
     all[0]?.click()
     return
   }
-  // Home / End in the search move its caret.
-  if (inSearch && (event.key === "Home" || event.key === "End")) return
+  const at = all.indexOf(document.activeElement as HTMLElement)
+  const inList = at !== -1
+  // Home / End outside the option list (e.g. in the search input) stay native.
+  if (!inList && (event.key === "Home" || event.key === "End")) return
   const keys = ["ArrowDown", "ArrowUp", "Home", "End"]
   if (!keys.includes(event.key)) return
   if (!all.length) return
   event.preventDefault()
-  const at = all.indexOf(document.activeElement as HTMLElement)
+  if (list) {
+    delete list.dataset.ptr
+    list.dataset.kbd = "true"
+  }
   if (event.key === "ArrowUp" && at <= 0 && search) {
     search.focus()
     return
@@ -143,8 +141,13 @@ function moveInList(event: React.KeyboardEvent<HTMLElement>) {
 
 const firstOption = (popup: HTMLElement | null) =>
   popup?.querySelector<HTMLElement>(
-    'button[role="option"][aria-selected="true"]:not([disabled]), button[role="option"]:not([disabled])'
-  ) ?? true
+    'button[role="option"][aria-selected="true"]:not([disabled])'
+  ) ??
+  popup?.querySelector<HTMLElement>(
+    'button[role="option"][data-default="true"]:not([disabled])'
+  ) ??
+  popup?.querySelector<HTMLElement>('button[role="option"]:not([disabled])') ??
+  true
 
 function Dot({ className }: { className?: string }) {
   return className ? (
@@ -167,6 +170,7 @@ function OptionsEditor<Row>({
   counts,
   onCommit,
   onClose,
+  onHoldWidth,
 }: {
   field: QueryFilterField<Row>
   operatorId: FilterOperatorId
@@ -174,8 +178,10 @@ function OptionsEditor<Row>({
   counts?: Record<string, number>
   onCommit: (next: string[]) => void
   onClose: () => void
+  onHoldWidth?: () => void
 }) {
   const [query, setQuery] = React.useState("")
+  const searchRef = React.useRef<HTMLInputElement>(null)
   const options = optionsOf(field)
   const multi = getOperator(operatorId)?.arity === "multi"
   // A count of 0 rules an option out only where picking it narrows.
@@ -199,16 +205,40 @@ function OptionsEditor<Row>({
               aria-hidden
             />
             <Input
+              ref={searchRef}
               // eslint-disable-next-line no-restricted-syntax -- the list's own filter
               type="search"
               size={1}
               autoComplete="off"
               spellCheck={false}
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                onHoldWidth?.()
+                setQuery(e.target.value)
+              }}
               placeholder={`Search ${field.label.toLowerCase()}...`}
               aria-label={`Search ${field.label}`}
-              className="h-8 border-border/80 bg-muted/50 pr-2.5 pl-8 text-sm shadow-none pointer-coarse:text-base dark:border-border dark:bg-background/35 [&::-webkit-search-cancel-button]:hidden"
+              className={cn(
+                "h-8 border-border/80 bg-muted/50 pl-8 text-sm shadow-none pointer-coarse:text-base dark:border-border dark:bg-background/35 [&::-webkit-search-cancel-button]:hidden",
+                query ? "pr-8" : "pr-2.5"
+              )}
+            />
+            <ClearButton
+              aria-label="Clear search"
+              aria-hidden={!query || undefined}
+              tabIndex={query ? 0 : -1}
+              onClick={() => {
+                if (!query) return
+                onHoldWidth?.()
+                setQuery("")
+                searchRef.current?.focus()
+              }}
+              className={cn(
+                "absolute top-1/2 right-[3px] -translate-y-1/2",
+                query
+                  ? "scale-100 opacity-100"
+                  : "pointer-events-none scale-75 opacity-0"
+              )}
             />
           </div>
         </div>
@@ -246,6 +276,7 @@ function OptionsEditor<Row>({
                     onCommit([option.value])
                     onClose()
                   } else {
+                    onHoldWidth?.()
                     onCommit(
                       selected
                         ? values.filter((v) => v !== option.value)
@@ -266,6 +297,9 @@ function OptionsEditor<Row>({
     </div>
   )
 }
+
+const TOUCH_NUMBER =
+  "pointer-coarse:[&_[data-slot=number-field-group]]:h-10 pointer-coarse:[&_[data-slot=number-field-decrement]]:w-10 pointer-coarse:[&_[data-slot=number-field-increment]]:w-10 pointer-coarse:[&_[data-slot=number-field-input]]:text-base"
 
 /** Text or number, one value or a range: drafts, applied with Enter or Apply. */
 function InputEditor<Row>({
@@ -296,7 +330,10 @@ function InputEditor<Row>({
         unit={field.unit}
         placeholder={field.placeholder}
         aria-label={label}
-        className={range ? "w-full min-w-0" : "min-w-0 flex-1"}
+        className={cn(
+          range ? "w-full min-w-0" : "min-w-0 flex-1",
+          TOUCH_NUMBER
+        )}
       />
     ) : (
       <Input
@@ -310,8 +347,8 @@ function InputEditor<Row>({
         aria-label={label}
         className={
           range
-            ? "h-8 w-full min-w-0 pointer-coarse:h-10"
-            : "h-8 min-w-0 flex-1 pointer-coarse:h-10"
+            ? "h-8 w-full min-w-0 pointer-coarse:h-10 pointer-coarse:text-base"
+            : "h-8 min-w-0 flex-1 pointer-coarse:h-10 pointer-coarse:text-base"
         }
       />
     )
@@ -387,6 +424,7 @@ function FilterChip<Row>({
   const inSheet = React.useContext(FilterSheetContext)
   const [opOpen, setOpOpen] = React.useState(false)
   const [valOpen, setValOpen] = React.useState(false)
+  const [valMinWidth, setValMinWidth] = React.useState<number | null>(null)
   // Bumped as the value popup opens: fresh drafts, never reset mid-exit.
   const [session, setSession] = React.useState(0)
   const opPopup = React.useRef<HTMLDivElement>(null)
@@ -398,6 +436,20 @@ function FilterChip<Row>({
   const tone = set ? SEGMENT_ON : SEGMENT_OFF
   const hasValue = Boolean(op && op.arity !== "none")
   const dateValue = hasValue && field.kind === "date"
+  const optionValue = OPTION_KINDS.has(field.kind)
+  const optionSearch = optionValue && optionsOf(field).length > 6
+
+  const holdValWidth = React.useCallback(() => {
+    const width = valPopup.current?.offsetWidth ?? 0
+    if (width > 0)
+      setValMinWidth((prev) => (prev !== null && prev >= width ? prev : width))
+  }, [])
+
+  React.useEffect(() => {
+    if (!valOpen || !optionValue) return
+    const raf = window.requestAnimationFrame(holdValWidth)
+    return () => window.cancelAnimationFrame(raf)
+  }, [valOpen, optionValue, holdValWidth])
 
   const openValue = (next: boolean) => {
     if (next) setSession((s) => s + 1)
@@ -484,6 +536,7 @@ function FilterChip<Row>({
     active: set,
     clearable: false,
     anchorRef: valueSegment,
+    valueOnly: true,
   }
 
   return (
@@ -502,13 +555,16 @@ function FilterChip<Row>({
       }}
       className={cn(
         "flex max-w-full min-w-0 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-        "*:rounded-none *:first:rounded-l-lg *:last:rounded-r-lg *:not-first:border-l-0",
         inSheet && "w-full"
       )}
     >
       <div
         data-slot="filter-chip-field"
-        className={cn(SEGMENT, tone, "cursor-default text-foreground [&_svg]:text-muted-foreground")}
+        className={cn(
+          SEGMENT,
+          tone,
+          "cursor-default rounded-l-lg text-foreground [&_svg]:text-muted-foreground"
+        )}
       >
         {field.icon}
         <span className="truncate">{field.label}</span>
@@ -516,6 +572,12 @@ function FilterChip<Row>({
 
       <Popover open={opOpen} onOpenChange={setOpOpen}>
         <PopoverTrigger
+          onKeyDown={(event) => {
+            if (event.key === "ArrowDown" && !opOpen) {
+              event.preventDefault()
+              setOpOpen(true)
+            }
+          }}
           render={
             <button
               type="button"
@@ -526,7 +588,9 @@ function FilterChip<Row>({
                 SEGMENT,
                 tone,
                 SEGMENT_BUTTON,
-                op ? "text-muted-foreground" : "text-foreground"
+                "rounded-none border-l-0",
+                op ? "text-muted-foreground" : "text-foreground",
+                inSheet && !hasValue && "flex-1"
               )}
             />
           }
@@ -553,6 +617,9 @@ function FilterChip<Row>({
                 key={next.id}
                 mark="tick"
                 selected={next.id === rule.operator}
+                data-default={
+                  next.id === field.defaultOperator ? "true" : undefined
+                }
                 label={next.label}
                 onSelect={() => {
                   const values = coerceValues(rule.values, next.arity)
@@ -575,7 +642,10 @@ function FilterChip<Row>({
           className={cn(
             SEGMENT,
             tone,
-            "px-0 has-[:focus-visible]:relative has-[:focus-visible]:z-10 has-[:focus-visible]:border-ring has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 has-[[aria-expanded=true]]:bg-accent",
+            "rounded-none border-l-0 px-0 has-[:focus-visible]:relative has-[:focus-visible]:z-10 has-[:focus-visible]:border-ring has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50",
+            set
+              ? "hover:bg-selected-hover has-[[aria-expanded=true]]:bg-selected-hover dark:hover:bg-input/65 dark:has-[[aria-expanded=true]]:bg-input/70"
+              : "hover:bg-table-tint has-[[aria-expanded=true]]:bg-table-tint dark:hover:bg-input/45 dark:has-[[aria-expanded=true]]:bg-input/50",
             inSheet && "flex-1"
           )}
         >
@@ -596,15 +666,33 @@ function FilterChip<Row>({
           </FilterFieldContext>
         </div>
       ) : hasValue && op ? (
-        <Popover open={valOpen} onOpenChange={openValue}>
+        <Popover
+          open={valOpen}
+          onOpenChange={openValue}
+          onOpenChangeComplete={(next) => {
+            if (!next) setValMinWidth(null)
+          }}
+        >
           <PopoverTrigger
+            onKeyDown={(event) => {
+              if (optionValue && event.key === "ArrowDown" && !valOpen) {
+                event.preventDefault()
+                openValue(true)
+              }
+            }}
             render={
               <button
                 type="button"
                 data-slot="filter-value"
                 aria-label={`${field.label} value`}
-                aria-haspopup={OPTION_KINDS.has(field.kind) ? "listbox" : "dialog"}
-                className={cn(SEGMENT, tone, SEGMENT_BUTTON, inSheet && "flex-1")}
+                aria-haspopup={optionValue ? "listbox" : "dialog"}
+                className={cn(
+                  SEGMENT,
+                  tone,
+                  SEGMENT_BUTTON,
+                  "rounded-none border-l-0",
+                  inSheet && "flex-1"
+                )}
               />
             }
           >
@@ -617,7 +705,7 @@ function FilterChip<Row>({
             sideOffset={6}
             data-slot="select-content"
             initialFocus={
-              OPTION_KINDS.has(field.kind)
+              optionValue
                 ? () =>
                     valPopup.current?.querySelector<HTMLElement>(
                       'input[type="search"]'
@@ -631,9 +719,21 @@ function FilterChip<Row>({
                     return inputs.find((el) => !el.value) ?? inputs[0] ?? true
                   }
             }
-            className={LIST_POPUP}
+            style={
+              valMinWidth
+                ? {
+                    minWidth: optionSearch
+                      ? `max(var(--anchor-width), 13rem, ${valMinWidth}px)`
+                      : `max(var(--anchor-width), ${valMinWidth}px)`,
+                  }
+                : undefined
+            }
+            className={cn(
+              LIST_POPUP,
+              optionSearch && "min-w-[max(var(--anchor-width),13rem)]"
+            )}
           >
-            {OPTION_KINDS.has(field.kind) ? (
+            {optionValue ? (
               <OptionsEditor
                 key={session}
                 field={field}
@@ -642,6 +742,7 @@ function FilterChip<Row>({
                 counts={counts}
                 onCommit={commit}
                 onClose={() => setValOpen(false)}
+                onHoldWidth={holdValWidth}
               />
             ) : (
               <InputEditor
@@ -668,8 +769,7 @@ function FilterChip<Row>({
                 SEGMENT,
                 tone,
                 SEGMENT_BUTTON,
-                "w-8 justify-center px-0 text-muted-foreground hover:text-foreground pointer-coarse:w-10 in-data-[sheet=true]:w-10",
-                inSheet && "ml-auto"
+                "w-8 justify-center rounded-r-lg border-l-0 px-0 text-muted-foreground hover:text-foreground pointer-coarse:w-10 in-data-[sheet=true]:w-10"
               )}
             />
           }
@@ -713,21 +813,42 @@ function AddFilter<Row>({
   const inSheet = React.useContext(FilterSheetContext)
   const [open, setOpen] = React.useState(false)
   const [query, setQuery] = React.useState("")
+  const [minWidth, setMinWidth] = React.useState<number | null>(null)
   const popup = React.useRef<HTMLDivElement>(null)
+  const searchRef = React.useRef<HTMLInputElement>(null)
   const needle = query.trim().toLowerCase()
   const shown = needle
     ? fields.filter((f) => f.label.toLowerCase().includes(needle))
     : fields
   const search = fields.length > 6
+  const holdWidth = React.useCallback(() => {
+    const width = popup.current?.offsetWidth ?? 0
+    if (width > 0)
+      setMinWidth((prev) => (prev !== null && prev >= width ? prev : width))
+  }, [])
+  React.useEffect(() => {
+    if (!open || !search) return
+    const raf = window.requestAnimationFrame(holdWidth)
+    return () => window.cancelAnimationFrame(raf)
+  }, [open, search, holdWidth])
   return (
     <Popover
       open={open}
       onOpenChange={setOpen}
       onOpenChangeComplete={(next) => {
-        if (!next) setQuery("")
+        if (!next) {
+          setQuery("")
+          setMinWidth(null)
+        }
       }}
     >
       <PopoverTrigger
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown" && !open) {
+            event.preventDefault()
+            setOpen(true)
+          }
+        }}
         render={
           <button
             ref={triggerRef}
@@ -757,7 +878,19 @@ function AddFilter<Row>({
           popup.current?.querySelector<HTMLElement>("input") ??
           firstOption(popup.current)
         }
-        className={cn(LIST_POPUP, search && "min-w-52")}
+        style={
+          minWidth
+            ? {
+                minWidth: search
+                  ? `max(var(--anchor-width), 13rem, ${minWidth}px)`
+                  : `max(var(--anchor-width), ${minWidth}px)`,
+              }
+            : undefined
+        }
+        className={cn(
+          LIST_POPUP,
+          search && "min-w-[max(var(--anchor-width),13rem)]"
+        )}
         onKeyDown={moveInList}
       >
         {search ? (
@@ -771,49 +904,75 @@ function AddFilter<Row>({
                 aria-hidden
               />
               <Input
+                ref={searchRef}
                 // eslint-disable-next-line no-restricted-syntax -- the list's own filter
                 type="search"
                 size={1}
                 autoComplete="off"
                 spellCheck={false}
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  holdWidth()
+                  setQuery(e.target.value)
+                }}
                 placeholder="Search attributes..."
                 aria-label="Search attributes"
-                className="h-8 border-border/80 bg-muted/50 pr-2.5 pl-8 text-sm shadow-none pointer-coarse:text-base dark:border-border dark:bg-background/35 [&::-webkit-search-cancel-button]:hidden"
+                className={cn(
+                  "h-8 border-border/80 bg-muted/50 pl-8 text-sm shadow-none pointer-coarse:text-base dark:border-border dark:bg-background/35 [&::-webkit-search-cancel-button]:hidden",
+                  query ? "pr-8" : "pr-2.5"
+                )}
+              />
+              <ClearButton
+                aria-label="Clear search"
+                aria-hidden={!query || undefined}
+                tabIndex={query ? 0 : -1}
+                onClick={() => {
+                  if (!query) return
+                  holdWidth()
+                  setQuery("")
+                  searchRef.current?.focus()
+                }}
+                className={cn(
+                  "absolute top-1/2 right-[3px] -translate-y-1/2",
+                  query
+                    ? "scale-100 opacity-100"
+                    : "pointer-events-none scale-75 opacity-0"
+                )}
               />
             </div>
           </div>
         ) : null}
-        <ul
-          role="listbox"
-          aria-label="Filter attributes"
-          className="grid gap-0.5"
-        >
-          {shown.map((field) => (
-            <OptionRow
-              key={field.id}
-              mark="tick"
-              selected={false}
-              aria-label={field.label}
-              label={
-                <span className="flex min-w-0 items-center gap-2 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground">
-                  {field.icon}
-                  <span className="truncate">{field.label}</span>
-                </span>
-              }
-              onSelect={() => {
-                setOpen(false)
-                onPick(field)
-              }}
-            />
-          ))}
-        </ul>
-        {shown.length === 0 ? (
-          <p className="px-3 py-5 text-center text-xs text-muted-foreground">
-            No matches
-          </p>
-        ) : null}
+        <WidgetScroll scrollable={shown.length > 8}>
+          <ul
+            role="listbox"
+            aria-label="Filter attributes"
+            className="grid gap-0.5"
+          >
+            {shown.map((field) => (
+              <OptionRow
+                key={field.id}
+                mark="tick"
+                selected={false}
+                aria-label={field.label}
+                label={
+                  <span className="flex min-w-0 items-center gap-2 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground">
+                    {field.icon}
+                    <span className="truncate">{field.label}</span>
+                  </span>
+                }
+                onSelect={() => {
+                  setOpen(false)
+                  onPick(field)
+                }}
+              />
+            ))}
+          </ul>
+          {shown.length === 0 ? (
+            <p className="px-3 py-5 text-center text-xs text-muted-foreground">
+              No matches
+            </p>
+          ) : null}
+        </WidgetScroll>
       </PopoverContent>
     </Popover>
   )
@@ -831,8 +990,8 @@ function AddFilter<Row>({
  * live in `lib/filter-engine.ts` (`filterRows`, `serializeFilterRules`).
  *
  * - At rest: the search (`leading`) and one quiet `Filters` pill. Picking an
- *   attribute adds a chip (`Field | Operator | Value | ⋮`) and opens its
- *   operator, then its value (a field's `defaultOperator` skips the first).
+ *   attribute adds a chip (`Field | Operator | Value | ⋮`) and always opens its
+ *   operator picker first, then its value picker.
  * - The chips are the filter pills' frame (h-8, h-10 on touch); a set rule is
  *   filled, an incomplete one quiet. Lists are the kit's option rows with
  *   counts, a search past 6 options; numbers use `NumberField`, dates
@@ -844,15 +1003,16 @@ function AddFilter<Row>({
  *   clear the search too; `active` then says how many things are set).
  *   Below `sm` the chips open in FilterBar's sheet.
  * - Keyboard: the chips are a toolbar: Arrow keys / Home / End move between
- *   them, Delete / Backspace removes one; in a popup Arrow keys / Home / End
- *   move, Enter in its search picks the first match, Tab stays inside
- *   (search <-> list) and Escape closes it.
+ *   them, Delete / Backspace removes one; ArrowDown on a closed listbox
+ *   trigger opens it; in a popup Arrow keys / Home / End move, Enter in its
+ *   search picks the first match, and Escape / Tab close it.
  */
 export function QueryFilters<Row = Record<string, unknown>>({
   fields,
   rules,
   onChange,
   rows,
+  ruleCounts,
   leading,
   trailing,
   addLabel = "Filters",
@@ -865,6 +1025,8 @@ export function QueryFilters<Row = Record<string, unknown>>({
   onChange: (next: FilterRule[]) => void
   /** Optional dataset for live self-excluding cross-facet option counts. */
   rows?: readonly Row[]
+  /** Optional server-computed per-rule counts keyed by `rule.id` (reflects sibling rules on the same field). */
+  ruleCounts?: Record<string, Record<string, number>>
   /** The search (`SearchInput`), first in the bar. */
   leading?: React.ReactNode
   /** Optional trailing toolbar control (e.g. `Columns` button). */
@@ -891,8 +1053,8 @@ export function QueryFilters<Row = Record<string, unknown>>({
     () => new Map(fields.map((f) => [f.id, f])),
     [fields]
   )
-  const counts = React.useMemo(
-    () => (rows ? filterRows(rows, rules, fields).counts : undefined),
+  const computed = React.useMemo(
+    () => (rows ? filterRows(rows, rules, fields) : undefined),
     [rows, rules, fields]
   )
 
@@ -913,11 +1075,11 @@ export function QueryFilters<Row = Record<string, unknown>>({
     const id = makeRuleId()
     onChange([
       ...rules,
-      { id, field: field.id, operator: field.defaultOperator ?? null, values: [] },
+      { id, field: field.id, operator: null, values: [] },
     ])
     setAutoOpen((prev) => ({
       ruleId: id,
-      stage: field.defaultOperator ? "value" : "operator",
+      stage: "operator",
       seq: (prev?.seq ?? 0) + 1,
     }))
   }
@@ -976,20 +1138,27 @@ export function QueryFilters<Row = Record<string, unknown>>({
         search={leading}
         active={active ?? setCount}
         onClear={onClear ?? (() => onChange([]))}
+        onClearFields={() => onChange([])}
         className="flex-1"
       >
         {rules.map((rule, index) => {
           const field = fieldMap.get(rule.field)
           if (!field) return null
+          const ruleActive = isRuleActive(rule)
+          const chipCounts = computed
+            ? ruleActive
+              ? computed.ruleCounts[rule.id]
+              : computed.matchedCounts[field.id]
+            : ruleCounts?.[rule.id]
           return (
             <FilterChip
               key={rule.id}
-              active={isRuleActive(rule)}
+              active={ruleActive}
               rule={rule}
               index={index}
               focused={index === roving}
               field={field}
-              counts={counts?.[field.id]}
+              counts={chipCounts}
               autoOpen={autoOpen?.ruleId === rule.id ? autoOpen : null}
               onAutoOpen={(stage) =>
                 setAutoOpen((prev) => ({

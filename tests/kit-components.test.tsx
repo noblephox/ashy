@@ -676,4 +676,124 @@ describe("Pass #15 filter and select kit fixes", () => {
   it("GUIDE-08: dead FilterSizer export is removed from filter-context", () => {
     expect("FilterSizer" in filterContext).toBe(false)
   })
+
+  it("P2 select & option-list invariants: hover parity, fade-scroll tabindex, search Enter, single highlight, and SearchSelect selection on open", () => {
+    const onMultiChange = vi.fn()
+    const many = Array.from({ length: 10 }, (_, i) => ({
+      value: `o-${i + 1}`,
+      label: `Option ${i + 1}`,
+    }))
+    const { unmount } = render(
+      <div>
+        <FilterField id="p2-active" label="Status" active onClear={() => {}}>
+          <MultiSelect
+            id="p2-active"
+            labelledBy="p2-active-label"
+            value={["o-1"]}
+            onChange={onMultiChange}
+            options={many}
+          />
+        </FilterField>
+        <MultiSelect
+          aria-label="Standalone tags"
+          value={[]}
+          onChange={() => {}}
+          options={many.slice(0, 3)}
+        />
+        <SelectField
+          aria-label="Short select"
+          value="a"
+          onValueChange={() => {}}
+          options={[
+            { value: "a", label: "Alpha" },
+            { value: "b", label: "Beta" },
+          ]}
+        />
+      </div>
+    )
+
+    // P2-3: Active FilterField pill has a distinct light-mode hover/open step.
+    const activePill = document
+      .getElementById("p2-active")!
+      .closest('[data-slot="filter-field"]')!
+    expect(activePill.className).toContain("hover:bg-selected-hover")
+    expect(activePill.className).toContain(
+      "has-[[aria-expanded=true]]:bg-selected-hover"
+    )
+
+    // P2-8: Standalone MultiSelect trigger matches SelectTrigger hover/open, and SelectItem uses cursor-pointer.
+    const multiTrigger = screen.getByRole("button", {
+      name: "Standalone tags",
+    })
+    expect(multiTrigger.className).toContain("hover:bg-table-tint")
+    expect(multiTrigger.className).toContain("aria-expanded:bg-table-tint")
+    fireEvent.click(screen.getByRole("combobox", { name: "Short select" }))
+    const selectItem = screen.getByRole("option", { name: "Alpha" })
+    expect(selectItem.className).toContain("cursor-pointer")
+    fireEvent.keyDown(selectItem, { key: "Escape" })
+
+    // P2-4 & P2-6: Scrollable OptionList keeps fade-scroll out of Tab order, and Enter in search picks first match.
+    fireEvent.click(document.getElementById("p2-active")!)
+    const fadeScroll = document.querySelector('[data-slot="fade-scroll"]')!
+    expect(fadeScroll).toHaveAttribute("tabindex", "-1")
+    const search = screen.getByRole("searchbox")
+    fireEvent.change(search, { target: { value: "Option 2" } })
+    fireEvent.keyDown(search, { key: "Enter" })
+    expect(onMultiChange).toHaveBeenCalledWith(["o-1", "o-2"])
+
+    // P2-10: OptionRow toggles data-ptr on pointer move and data-kbd on keyboard nav.
+    fireEvent.change(search, { target: { value: "" } })
+    const listbox = screen.getByRole("listbox")
+    const opts = screen.getAllByRole("option")
+    opts[0].focus()
+    fireEvent.pointerMove(opts[1], { clientX: 42, clientY: 84 })
+    expect(listbox).toHaveAttribute("data-ptr", "true")
+    expect(listbox).not.toHaveAttribute("data-kbd")
+    expect(document.activeElement).toBe(opts[1])
+    fireEvent.keyDown(opts[1], { key: "ArrowDown" })
+    expect(listbox).toHaveAttribute("data-kbd", "true")
+    expect(listbox).not.toHaveAttribute("data-ptr")
+    unmount()
+
+    // P2-11 & P2-12: Focusing a populated SearchSelect selects its text so typing
+    // replaces it; typing auto-highlights the first match and Enter selects it
+    // without submitting an enclosing form (including on 0 matches).
+    const onSelectOwner = vi.fn()
+    const onFormSubmit = vi.fn((e: React.FormEvent) => e.preventDefault())
+    render(
+      <form onSubmit={onFormSubmit}>
+        <SearchSelect
+          id="p2-owner"
+          options={[
+            { value: "t1", label: "Team 1" },
+            { value: "t2", label: "Team 2" },
+            { value: "t12", label: "Team 12" },
+          ]}
+          value="t1"
+          onChange={onSelectOwner}
+          placeholder="Pick owner"
+        />
+      </form>
+    )
+    const input = document.getElementById("p2-owner") as HTMLInputElement
+    fireEvent.focus(input)
+    expect(input.selectionStart).toBe(0)
+    expect(input.selectionEnd).toBe("Team 1".length)
+
+    const showOptions = screen.getByRole("button", { name: "Show options" })
+    fireEvent.click(showOptions)
+    fireEvent.change(input, { target: { value: "Team 12" } })
+    const matchOpt = screen.getByRole("option", { name: "Team 12" })
+    expect(matchOpt).toHaveAttribute("data-highlighted")
+    expect(fireEvent.keyDown(input, { key: "Enter" })).toBe(false)
+    expect(onSelectOwner).toHaveBeenCalledWith("t12")
+    expect(onFormSubmit).not.toHaveBeenCalled()
+
+    // 0 matches while open: Enter must also not submit the enclosing form.
+    fireEvent.click(showOptions)
+    fireEvent.change(input, { target: { value: "zzzz" } })
+    expect(screen.getByText("No items match")).toBeInTheDocument()
+    expect(fireEvent.keyDown(input, { key: "Enter" })).toBe(false)
+    expect(onFormSubmit).not.toHaveBeenCalled()
+  })
 })

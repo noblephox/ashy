@@ -157,14 +157,14 @@ export function RowAction({
         tabIndex={ariaHidden ? -1 : tabIndex}
         data-row-link=""
         onMouseDown={
-          preventShiftTextSelect
+          ariaHidden || preventShiftTextSelect
             ? (event) => {
-                if (event.shiftKey) event.preventDefault()
+                if (ariaHidden || event.shiftKey) event.preventDefault()
               }
             : undefined
         }
         onClick={onClick}
-        onKeyDown={onRowArrowKey}
+        onKeyDown={ariaHidden ? undefined : onRowArrowKey}
         className={cn(
           "absolute inset-0 cursor-pointer rounded-[inherit] border-0 bg-transparent p-0 outline-none transition-[box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
           className
@@ -184,18 +184,46 @@ function hostOf(el: Element) {
   return el.closest(".row-host")
 }
 
+function siblingRowHosts(host: Element): Element[] {
+  const tree = host.closest('[data-slot="tree-list"]')
+  if (tree) {
+    return Array.from(tree.querySelectorAll<HTMLElement>(".row-host")).filter(
+      (el) => !el.closest("[hidden]")
+    )
+  }
+  const parent = host.parentElement
+  if (!parent) return []
+  const direct = Array.from(parent.children).filter((el) =>
+    el.classList.contains("row-host")
+  )
+  if (direct.length > 1) return direct
+  // A `.row-host` wrapped inside a `<li>` (e.g. `EntityRow` in `<ul>` or `CappedList`):
+  // sibling rows live in the enclosing list's `<li>` children.
+  if (parent.tagName === "LI" && parent.parentElement) {
+    const wrapped: Element[] = []
+    for (const item of Array.from(parent.parentElement.children)) {
+      if (item.classList.contains("row-host")) {
+        wrapped.push(item)
+      } else {
+        const inner = item.querySelector(":scope > .row-host")
+        if (inner) wrapped.push(inner)
+      }
+    }
+    return wrapped
+  }
+  return direct
+}
+
 function moveRowFocus(current: HTMLElement, step: 1 | -1): boolean {
   const host = hostOf(current)
-  const list = host?.parentElement
-  if (!host || !list) return false
-  const tree = host.closest('[data-slot="tree-list"]')
-  const hosts = tree
-    ? Array.from(tree.querySelectorAll<HTMLElement>(".row-host"))
-    : Array.from(list.children).filter((el) =>
-        el.classList.contains("row-host")
-      )
-  const next = hosts[hosts.indexOf(host) + step]
-  const nextLink = next?.querySelector<HTMLElement>("[data-row-link]")
+  if (!host) return false
+  const hosts = siblingRowHosts(host)
+  const index = hosts.indexOf(host)
+  if (index === -1) return false
+  const next = hosts[index + step]
+  const nextLink = next?.querySelector<HTMLElement>(
+    '[data-row-link]:not([aria-hidden="true"])'
+  )
   if (!nextLink) return false
   nextLink.focus()
   return true

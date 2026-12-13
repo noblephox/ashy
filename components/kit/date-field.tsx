@@ -28,8 +28,12 @@ import {
   filterTriggerClass,
   useFilterField,
 } from "@/components/kit/filter-context"
-import { formBarPadding } from "@/components/kit/form-bar"
-import { useFormFieldCheck } from "@/components/kit/form-state"
+import { useFormPopoverLayout } from "@/components/kit/form-bar"
+import {
+  useFormFieldCheck,
+  useFormFieldDirty,
+  useFormFieldReset,
+} from "@/components/kit/form-state"
 import { LoadingGate } from "@/components/kit/loading-gate"
 import { ClearButton } from "@/components/kit/search-input"
 import { useNow } from "@/components/kit/ashy-context"
@@ -202,6 +206,31 @@ export function dateFieldCap(chars: number) {
 }
 
 /**
+ * Keeps calendar popover `collisionPadding` in step with FormBar height changes
+ * (e.g. mobile wrap) and closes the popover cleanly when a resize or sidebar
+ * reflow pushes its trigger outside the visible scroll viewport instead of
+ * leaving an orphaned popup floating over unrelated content.
+ */
+export function useDatePopoverLayout({
+  open,
+  setOpen,
+  triggerRef,
+  anchorRef,
+}: {
+  open: boolean
+  setOpen: (next: boolean) => void
+  triggerRef: React.RefObject<HTMLButtonElement | null>
+  anchorRef?: React.RefObject<HTMLElement | null>
+}) {
+  return useFormPopoverLayout({
+    open,
+    onAutoClose: () => setOpen(false),
+    triggerRef,
+    anchorRef,
+  })
+}
+
+/**
  * THE single-date picker (docs/DESIGN_GUIDELINES.md §5): an `h-8` outline
  * trigger, the calendar icon then the date ("18 Nov 2026"), that opens the
  * shared single-month `UnifiedDateCalendar` with a left quick-action +
@@ -264,12 +293,6 @@ export function DateField({
   const [open, setOpen] = useState(false)
   const [openSeq, setOpenSeq] = useState(0)
   const [draft, setDraft] = useState<Date | undefined>(undefined)
-  const [collisionPadding, setCollisionPadding] = useState<{
-    top: number
-    right: number
-    bottom: number
-    left: number
-  }>({ top: 8, right: 8, bottom: 8, left: 8 })
   const popup = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const panelNow = useNow()
@@ -359,15 +382,36 @@ export function DateField({
   const field = useFilterField()
   const effectiveClearable = clearable && !field
   const showTriggerClear =
-    effectiveClearable && Boolean(activeValue) && !isDisabled
-  const triggerAriaLabel =
-    field && field.active && display
+    effectiveClearable && Boolean(committedDate) && !isDisabled
+  const triggerAriaLabel = ariaLabel
+    ? `${ariaLabel}: ${display || field?.label || placeholder}`
+    : field && field.active && display
       ? `${field.label}: ${display}`
-      : ariaLabel
-        ? `${ariaLabel}: ${display || placeholder}`
-        : undefined
-  const triggerLabelledBy =
-    field && field.active && display ? undefined : labelledBy
+      : undefined
+  const triggerLabelledBy = triggerAriaLabel ? undefined : labelledBy
+  const valueId = useId()
+  const exposeValueInDesc = Boolean(!field && triggerLabelledBy && display)
+  const triggerDescribedBy =
+    [exposeValueInDesc ? valueId : null, describedBy]
+      .filter(Boolean)
+      .join(" ") || undefined
+
+  const { collisionPadding, syncOnOpen, finalFocus } = useDatePopoverLayout({
+    open,
+    setOpen,
+    triggerRef,
+    anchorRef: field?.anchorRef,
+  })
+
+  const handleOpenChange = (next: boolean) => {
+    if (next && isDisabled) return
+    if (next) {
+      setOpenSeq((seq) => seq + 1)
+      setDraft(committedDate)
+      syncOnOpen()
+    }
+    setOpen(next)
+  }
 
   const triggerEl = (
     <PopoverTrigger
@@ -385,14 +429,24 @@ export function DateField({
           data-active={display ? "true" : undefined}
           aria-label={triggerAriaLabel}
           aria-labelledby={triggerLabelledBy}
-          aria-describedby={describedBy}
+          aria-describedby={triggerDescribedBy}
           aria-invalid={invalid || undefined}
           onPointerEnter={() => void loadUnifiedCalendar()}
           onFocus={() => void loadUnifiedCalendar()}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowDown" && !open && !isDisabled) {
+              event.preventDefault()
+              void loadUnifiedCalendar()
+              handleOpenChange(true)
+            }
+          }}
           className={cn(
             effectiveClearable ? "w-full min-w-0" : "w-auto",
+            effectiveClearable &&
+              "not-disabled:not-aria-disabled:group-hover/date-field:bg-table-tint not-disabled:not-aria-disabled:group-hover/date-field:text-foreground dark:not-disabled:not-aria-disabled:group-hover/date-field:bg-input/50",
             showTriggerClear ? "pr-8" : !field && "pr-2",
             "justify-start gap-2 border-input text-sm font-normal tabular-nums disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60 dark:disabled:bg-muted/40",
+            !field && !invalid && "text-foreground",
             !field && size === "default" && TOUCH_FIELD,
             !effectiveClearable && !field && DATE_FIELD_CAP,
             !effectiveClearable && className,
@@ -402,16 +456,30 @@ export function DateField({
         />
       }
     >
-      <CalendarIcon
-        className="size-3.5 shrink-0 text-muted-foreground"
-        aria-hidden="true"
-      />
+      {!field?.valueOnly ? (
+        <CalendarIcon
+          className={cn(
+            "size-3.5 shrink-0 text-muted-foreground transition-colors duration-150",
+            field && (field.active || open) && "text-foreground/75"
+          )}
+          aria-hidden="true"
+        />
+      ) : null}
       {field ? (
-        <span className="min-w-0 flex-1 truncate text-left">
+        <span
+          className={cn(
+            "min-w-0 flex-1 truncate text-left",
+            !display &&
+              (field.valueOnly
+                ? "text-muted-foreground"
+                : "in-data-[slot=filter-value]:text-muted-foreground")
+          )}
+        >
           {display || field.label}
         </span>
       ) : (
         <span
+          id={exposeValueInDesc ? valueId : undefined}
           className={cn(
             "min-w-0 truncate text-left",
             !display && "text-muted-foreground"
@@ -422,7 +490,7 @@ export function DateField({
       )}
       {/* Trailing chevron matches SelectField/MultiSelect; hidden when the inline ×
           shows (and in a FilterField, last child is hidden by the pill's ×). */}
-      {!showTriggerClear ? (
+      {!showTriggerClear && !field?.valueOnly ? (
         <ChevronDownIcon
           className={cn(
             "ml-auto size-4 shrink-0 text-muted-foreground transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
@@ -437,18 +505,7 @@ export function DateField({
   return (
     <Popover
       open={open}
-      onOpenChange={(next) => {
-        if (next && isDisabled) return
-        if (next) {
-          setOpenSeq((seq) => seq + 1)
-          setDraft(committedDate)
-          const pad = formBarPadding()
-          setCollisionPadding((prev) =>
-            prev.bottom === pad.bottom ? prev : pad
-          )
-        }
-        setOpen(next)
-      }}
+      onOpenChange={handleOpenChange}
       onOpenChangeComplete={(next) => {
         if (!next) setDraft(committedDate)
       }}
@@ -458,7 +515,7 @@ export function DateField({
           data-slot="date-field"
           style={cap}
           className={cn(
-            "relative inline-flex w-auto items-center text-sm",
+            "group/date-field relative inline-flex w-auto items-center text-sm",
             // Its cap is in characters of the text it holds.
             "in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base",
             DATE_FIELD_CAP,
@@ -489,9 +546,10 @@ export function DateField({
         anchor={field?.anchorRef}
         sideOffset={6}
         collisionPadding={collisionPadding}
-        className="w-auto rounded-lg p-0 transition-[opacity,translate] data-ending-style:scale-100 data-ending-style:will-change-[opacity,translate] data-starting-style:scale-100 data-starting-style:will-change-[opacity,translate]"
+        className="w-auto p-0"
         ref={popup}
         initialFocus={() => dayToFocus(popup.current)}
+        finalFocus={finalFocus}
       >
         <LazyUnifiedCalendar
           mode="single"
@@ -626,6 +684,15 @@ export function DateTimeField({
     []
   )
 
+  useFormFieldDirty(draft !== null && draft !== "" && draft !== time)
+
+  useFormFieldReset(() => {
+    draftRef.current = null
+    setDraft(null)
+    setTimeError(false)
+    reportTimeError(null)
+  })
+
   useFormFieldCheck(() => {
     const currentDraft = draftRef.current
     if (currentDraft === null || currentDraft === "") {
@@ -673,7 +740,7 @@ export function DateTimeField({
           align={align}
           aria-label={`${label} day`}
           aria-describedby={describedBy}
-          aria-invalid={invalid}
+          aria-invalid={invalid && !timeError ? true : undefined}
           // Up to its cap, so the time stays put as the date is set.
           className="w-full"
           onChange={(next) => {
@@ -687,16 +754,15 @@ export function DateTimeField({
             }
             const pickedTime =
               draft !== null && TIME.test(draft) ? draft : time || defaultTime
-            if (draft !== null && TIME.test(draft)) {
-              draftRef.current = null
-              setDraft(null)
-              setTimeError(false)
-              reportTimeError(null)
-            }
+            draftRef.current = null
+            setDraft(null)
+            setTimeError(false)
+            reportTimeError(null)
             onChange(`${next}T${pickedTime}`)
           }}
         />
         <Input
+          data-field-control=""
           aria-label={`${label} time, HH:MM`}
           inputMode="numeric"
           autoComplete="off"

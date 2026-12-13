@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 
 import { DocPage, DocSection, Rules } from "@/components/docs/doc"
-import { Button } from "@/components/ui/button"
+import { PreviewButton } from "@/components/docs/preview-only"
 import {
   Table,
   TableBody,
@@ -178,10 +178,10 @@ export default function LayoutPage() {
         }
       >
         <div className="flex flex-wrap items-center gap-2">
-          <Button size="xs">xs · h-6</Button>
-          <Button size="sm">sm · h-7</Button>
-          <Button>default · h-8</Button>
-          <Button size="lg">lg · h-9</Button>
+          <PreviewButton size="xs">xs · h-6</PreviewButton>
+          <PreviewButton size="sm">sm · h-7</PreviewButton>
+          <PreviewButton>default · h-8</PreviewButton>
+          <PreviewButton size="lg">lg · h-9</PreviewButton>
         </div>
         {/* The real Table, so the geometry is the kit's: 44px regular rows
             under an h-9 head, 36px dense rows under an h-8 head, each row's

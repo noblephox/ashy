@@ -362,6 +362,7 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
                         onValueChange={onChange}
                         min={1}
                         max={128}
+                        step={1}
                         unit="workers"
                         invalid={invalid}
                       />
@@ -384,9 +385,10 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
                 </FieldRow>
 
                 <FormField form={form} name="sampleRate" id="item-sample">
-                  {({ labelId, value, onChange }) => (
+                  {({ id, labelId, value, onChange }) => (
                     <div className="flex min-h-8 items-center gap-3 in-data-[slot=field]:max-sm:min-h-10 in-data-[slot=field]:pointer-coarse:min-h-10">
                       <Slider
+                        id={id}
                         className="max-w-52"
                         aria-labelledby={labelId}
                         min={0}
