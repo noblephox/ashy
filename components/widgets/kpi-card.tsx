@@ -44,7 +44,7 @@ export function KpiCard({
     <Card data-slot="kpi-card" className={cn("@container/kpi", className)}>
       <CardContent className="grid gap-2">
         <div className="text-xs text-muted-foreground">{label}</div>
-        <div className="flex min-h-6 flex-wrap items-center justify-between gap-x-3 gap-y-2 @[12.5rem]/kpi:flex-nowrap">
+        <div className="flex min-h-6 flex-col items-stretch justify-between gap-x-3 gap-y-2 @[12.5rem]/kpi:flex-row @[12.5rem]/kpi:items-center">
           <div className={cn(FIGURE, "min-w-0 truncate leading-none")}>
             {typeof value === "number" ? <BigNumber value={value} /> : value}
           </div>
@@ -52,7 +52,7 @@ export function KpiCard({
             <Sparkline
               data={trend}
               height={24}
-              className="h-6 w-full max-w-28 min-w-14 flex-1 @max-[12.5rem]/kpi:max-w-none"
+              className="h-6 w-full max-w-none min-w-14 @[12.5rem]/kpi:max-w-28 @[12.5rem]/kpi:flex-1"
             />
           ) : null}
         </div>

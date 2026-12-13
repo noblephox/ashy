@@ -45,6 +45,12 @@ Families and invariants: `docs/KIT_MAP.md`.
 
 ## Fixed
 
+### FIX-053 · `KpiCard` mobile sparkline symmetry & `invalid` prop parity on `DateField`/`DateTimeField`/`SelectField`
+- **Seen (2026-12-13, blind panel benchmark R2):** On 390px phones (`KpiCard` width ~175px < `12.5rem`), `flex-wrap` caused sibling `KpiCard`s with 5-digit numbers (`29,334`) to wrap their sparkline onto line 2 while short values (`0.2%`) stayed inline, misaligning the row; separately, `DateField`, `DateTimeField`, and `SelectField` accepted only `"aria-invalid"` while other kit controls accepted `invalid`.
+- **Layer / family / owner:** widgets (`components/widgets/kpi-card.tsx`) & kit (`components/kit/date-field.tsx`, `components/kit/select-field.tsx`).
+- **Fix class:** fix the owners (`flex-col @[12.5rem]/kpi:flex-row` on `KpiCard`; optional `invalid?: boolean` alias on `DateField`, `DateTimeField`, `SelectField`).
+- **Guard:** `tests/widgets.test.tsx`, `e2e/dashboard-widgets.spec.ts`, `tests/calendar-date-field.test.tsx`.
+
 ### FIX-052 · `CutText` rendered inline `<span>` that failed to truncate inside `<td>`
 - **Seen (2026-12-13, blind panel benchmark R1):** Using `<CutText>` directly inside a `DataTable`/`ListTable` cell (`display: table-cell`) rendered `<span className="truncate">` (`display: inline`), so CSS `text-overflow: ellipsis` never applied and long text painted 50–82px past the cell boundary over adjacent columns.
 - **Layer / family / owner:** kit · Data display · `components/kit/cut-text.tsx`.

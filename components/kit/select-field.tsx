@@ -65,7 +65,8 @@ export function SelectField<V extends string = string>({
   labelledBy,
   "aria-label": ariaLabel,
   "aria-describedby": describedBy,
-  "aria-invalid": invalid,
+  invalid: invalidProp,
+  "aria-invalid": ariaInvalid,
   disabled,
   name,
   mono = false,
@@ -86,6 +87,7 @@ export function SelectField<V extends string = string>({
   labelledBy?: string
   "aria-label"?: string
   "aria-describedby"?: string
+  invalid?: boolean
   "aria-invalid"?: boolean
   disabled?: boolean
   name?: string
@@ -101,6 +103,7 @@ export function SelectField<V extends string = string>({
   className?: string
   popupClassName?: string
 }) {
+  const invalid = invalidProp ?? ariaInvalid
   const textOf = (option: SelectFieldOption<V> | undefined) =>
     option
       ? (option.text ??

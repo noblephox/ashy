@@ -260,7 +260,8 @@ export function DateField({
   "aria-label": ariaLabel,
   labelledBy,
   "aria-describedby": describedBy,
-  "aria-invalid": invalid,
+  invalid: invalidProp,
+  "aria-invalid": ariaInvalid,
   className,
 }: {
   id?: string
@@ -287,9 +288,11 @@ export function DateField({
   "aria-label"?: string
   labelledBy?: string
   "aria-describedby"?: string
+  invalid?: boolean
   "aria-invalid"?: boolean
   className?: string
 }) {
+  const invalid = invalidProp ?? ariaInvalid
   const [open, setOpen] = useState(false)
   const [openSeq, setOpenSeq] = useState(0)
   const [draft, setDraft] = useState<Date | undefined>(undefined)
@@ -608,7 +611,8 @@ export function DateTimeField({
   align,
   onTimeErrorChange,
   "aria-describedby": describedBy,
-  "aria-invalid": invalid,
+  invalid: invalidProp,
+  "aria-invalid": ariaInvalid,
   title,
   className,
 }: {
@@ -635,10 +639,12 @@ export function DateTimeField({
   /** Called when the HH:MM input enters or leaves an invalid-time state so forms can block submit and render one FieldError. */
   onTimeErrorChange?: (error: string | null) => void
   "aria-describedby"?: string
+  invalid?: boolean
   "aria-invalid"?: boolean
   title?: string
   className?: string
 }) {
+  const invalid = invalidProp ?? ariaInvalid
   const panelNow = useNow()
   const clientToday = useSyncExternalStore(noop, localTodayIso, () => "")
   const todayIso = today ?? (panelNow ? panelNow.slice(0, 10) : clientToday)
