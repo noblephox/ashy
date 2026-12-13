@@ -1,6 +1,7 @@
 "use client"
 
 import { DASH } from "@/lib/format"
+import { cn } from "@/lib/utils"
 
 /**
  * A native tooltip only when it tells you something: the element's full text
@@ -110,7 +111,7 @@ export function CutText({
     <Tag
       data-slot="cut-text"
       data-cut-text={full}
-      className={className ? `truncate ${className}` : "truncate"}
+      className={cn("block min-w-0 truncate", className)}
       onPointerEnter={titleWhenCut(full)}
       {...props}
     >

@@ -9,7 +9,7 @@
     "app/ashy.css"
   ],
   "files": {
-    ".agents/skills/ashy/SKILL.md": "9d208f24a82f00a41673c4bdc1ace1c3bdd55f112f17ea2c5aff5faf860c541f",
+    ".agents/skills/ashy/SKILL.md": "f5fce8312b359d3010fe81af4c30253da48f421da822e770d015125cd40f2d6f",
     "app/api/[...path]/route.ts": "34842ab566fcf1bfab57e1e2fc6eeec4611a407344e4c1a9734f38d2aa0c78bb",
     "app/globals.css": "12e505fdedbec5c7d0d40a278d7f1a1208f97b18c83079378c340a443b7add45",
     "app/healthz/route.ts": "2a29ce02853ed6395dcfd9e9ec5b323a0bbfe19436a20a23d28eee11250d0d5d",
@@ -36,7 +36,7 @@
     "components/kit/confirm-dialog.tsx": "a446a7a39a4e49581cb317751fa0ba996c7f3f863b3f76af13ac546cfced7bef",
     "components/kit/copy-button.tsx": "95578b8ae7eef59e2b87cf1df03ccaff59ccb48a27c22442e1402c9c0b247ef3",
     "components/kit/crumbs.tsx": "978a01c39dfa78d8229e51d7f3316d1e7da9a7bade9fcc4173e930528424e187",
-    "components/kit/cut-text.tsx": "c5f403d44240c946ac71288012e3a11629e6a7da2b2ba6f8c729535399f8873b",
+    "components/kit/cut-text.tsx": "de258d564bb84ace5658c504c8e80e06a2dabcb26fad82ed667340693549cb1f",
     "components/kit/data-table.tsx": "49dab02db66126ec3cc64fed84fc51b602fc3eb7e740d8d77da54b8c1487e8a7",
     "components/kit/date-field-days.ts": "e058f26a086ea1d8c6b07559e1ceb1d014b3d06fc1448cab08cc2eaadb8cd267",
     "components/kit/date-field.tsx": "52cd49a148571aee4618dc0b92bd39b0fa4b3ef57d01376a7615c36a40bcaa41",
@@ -166,7 +166,7 @@
     "components/widgets/sparkline.tsx": "d57af16d5c9b045788acd2aca2965407634d53d489c9c3de8f24fd4fd84fae67",
     "components/widgets/tree-list.tsx": "f89910563367682d7b8220a8b952946d2a4f1b3b1295ff24cba143ef012a3a9c",
     "docs/AGENT_SETUP.md": "ae4e14fc68b896b707e010702f747baf9e584982acdc5b10e157b84d3d193060",
-    "docs/BUILDING_WITH_ASHY.md": "7e8c5d3b2f29e64c4db56196be57d5d36c790fff628b59963808348fa661816d",
+    "docs/BUILDING_WITH_ASHY.md": "7df267b302131c5b267d605dd7a7c25dfe73bd7f3ea78e0d5840d1d2f2b54407",
     "docs/DESIGN_GUIDELINES.md": "38dc4a49c29fa8d2f165aa65e5b8ab52efde2dd280f9b77c0bb093c33d3e7336",
     "docs/KIT_MAP.md": "11f4855e56110bd87f3eaa5d70af391c7cd67cb8439f5d4e6b973db07f643a10",
     "docs/THEMES.md": "e7002a77649f3b4754b74a3ad9cd5baa881ee44215daf7f23aaa5e435f6c1638",

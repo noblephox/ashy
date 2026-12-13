@@ -32,6 +32,24 @@ describe("CutText", () => {
     fireEvent.pointerEnter(el)
     expect(el).not.toHaveAttribute("title")
   })
+
+  it("renders as a block-level min-w-0 truncating box so it clips inside table cells", () => {
+    render(
+      <table>
+        <tbody>
+          <tr>
+            <td>
+              <CutText className="font-mono">very_long_expression == true</CutText>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    )
+    const el = screen.getByText("very_long_expression == true")
+    expect(el.className).toContain("block")
+    expect(el.className).toContain("min-w-0")
+    expect(el.className).toContain("truncate")
+  })
 })
 
 describe("EntityChip tooltip", () => {

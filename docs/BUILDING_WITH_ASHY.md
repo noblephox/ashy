@@ -59,7 +59,7 @@ This repository is a **self-contained GitHub template**. Start a new admin panel
 
 ## 3. Where to Grab Ready-to-Use Snippets
 
-Every kit pattern has both a **short, copyable snippet** (`components/examples/*`, ~15–125 LOC) and a **full interactive screen** (`app/demo/(ashy)/_components/*`).
+In the template repository, every kit pattern has both a **short, copyable snippet** (`components/examples/*`, ~15–125 LOC) and a **full interactive screen** (`app/demo/(ashy)/_components/*`). Once you remove those showcase folders in a downstream project, inspect component props and JSDoc directly in `components/kit/*` and `components/widgets/*`.
 
 ### Copyable Component Snippets (`components/examples/`)
 | Need | Files | Live Docs Route |
