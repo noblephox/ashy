@@ -84,7 +84,7 @@
     "components/kit/sidebar-auto-collapse.tsx": "e84a502b68af1a099f431b77589b48bb792f35103d4269c51af16cdfe562ef11",
     "components/kit/sort-head.tsx": "d167d8cf4d733531ac9ae480f6762a0dd35eba27bc404ac35e82c8179119ea12",
     "components/kit/stat.tsx": "6fd8eb2a59c3f7352c0b88f00b9d99cba4fa661e537ad26f341aee8359b92e9a",
-    "components/kit/states.tsx": "1b21a02a98a79485e5a1d282fbc465e7093bf8a1aceb05bda4775178b5cb61ac",
+    "components/kit/states.tsx": "ece21135c336287b8835879047f1aadace2df8f8a14f9e9c3c2a5791d46dfc12",
     "components/kit/status-badge.tsx": "11df28a34bf07a9fb45784a948cb5e1ce1e8dbad6f645c4e89d16c5d963c04da",
     "components/kit/status-chip.tsx": "59939a78cc0219b22280a34b608188f2f986e97186d033a4d5d3a00f7a089008",
     "components/kit/table-columns.ts": "c72d910ac6d0370cda1955db1bded14cf5e4a371e8ab26cb1de045819556bc01",

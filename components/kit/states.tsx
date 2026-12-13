@@ -519,7 +519,7 @@ export function PageSkeleton({
   meta?: boolean
   /** Action button(s) at the title row's right; 2+ wrap below the title on narrow pages like `PageHeader`. */
   actions?: boolean | number
-  /** The live "updated …" line under the title (`PageHeader freshness`). */
+  /** The live "updated ..." line under the title (`PageHeader freshness`). */
   freshness?: boolean
   /** A filter row (default: on for a `list` without `children`). Pass a number for the pill count. */
   filters?: boolean | number
