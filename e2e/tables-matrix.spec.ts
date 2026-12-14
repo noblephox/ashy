@@ -338,10 +338,44 @@ function expectCleanAudits(
 /** Longer than the checkbox column's 150ms slide, in or out. */
 const SLIDE = 300
 
+async function waitForSelectCol(
+  page: Page,
+  tableSelector: string,
+  active: boolean
+) {
+  const sel = page.locator(`${tableSelector} thead th[data-cell="select"]`)
+  if (active) {
+    await expect
+      .poll(async () => {
+        const box = await sel.boundingBox()
+        return box ? box.width : 0
+      })
+      .toBeGreaterThanOrEqual(36)
+  } else {
+    await expect(sel).toHaveCount(0)
+  }
+}
+
 async function setLabWidth(page: Page, width: number) {
   const input = page.locator("#lab-width-input")
   await input.fill(String(width))
-  await page.waitForTimeout(80)
+  await input.press("Enter")
+  await expect
+    .poll(() =>
+      page
+        .locator('[data-slot="lab-container"]')
+        .evaluate((el) => Math.round(el.getBoundingClientRect().width))
+    )
+    .toBeLessThanOrEqual(width + 1)
+  await page.evaluate(
+    () =>
+      new Promise<void>((r) =>
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => requestAnimationFrame(() => r()))
+        )
+      )
+  )
+  await page.waitForTimeout(160)
 }
 
 test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
@@ -419,6 +453,7 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
     await lab.scrollIntoViewIfNeeded()
     await lab.getByRole("radio", { name: "List Budget" }).click()
     const labSel = '#lab-budget-list-table table[data-slot="table"]'
+    await page.locator(labSel).waitFor()
 
     for (const width of [599, 600, 601, 839, 840, 841, 1079, 1080, 1081]) {
       await setLabWidth(page, width)
@@ -427,14 +462,14 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
 
       await lab.locator("tbody tr").first().click({ button: "right" })
       await page.getByRole("menuitem", { name: "Select" }).click()
-      await page.waitForTimeout(SLIDE)
+      await waitForSelectCol(page, labSel, true)
       const [selectAudit] = await auditTables(page, labSel)
       expectCleanAudits([selectAudit], `Lab List ${width}px Select Mode`)
       // Select Mode adds its column and hides none.
       expect(selectAudit.colIds).toEqual(["select", ...normalAudit.colIds])
 
       await page.getByRole("button", { name: "Done", exact: true }).click()
-      await page.waitForTimeout(SLIDE)
+      await waitForSelectCol(page, labSel, false)
       const [restoredAudit] = await auditTables(page, labSel)
       expectCleanAudits([restoredAudit], `Lab List ${width}px restored`)
       expect(restoredAudit.colIds).toEqual(normalAudit.colIds)
@@ -586,8 +621,9 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
     const lab = page.locator("#matrix-budget-lab")
     await lab.scrollIntoViewIfNeeded()
     await lab.getByRole("radio", { name: "Clipping" }).click()
-    await setLabWidth(page, 1000)
     const clipSel = '#lab-clipping-table table[data-slot="table"]'
+    await page.locator(clipSel).waitFor()
+    await setLabWidth(page, 1000)
     expectCleanAudits(await auditTables(page, clipSel), "Clipping Lab 1000px")
 
     const clipMetrics = await page.evaluate(() => {
@@ -803,7 +839,13 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
 
     // Tablet width with sheet sidebar opened over /demo/items.
     await page.setViewportSize({ width: 768, height: 1024 })
-    await page.waitForTimeout(120)
+    await page.waitForTimeout(400)
+    await page.evaluate(
+      () =>
+        new Promise<void>((r) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => r()))
+        )
+    )
     expectCleanAudits(await auditTables(page), "/demo/items 768px tablet")
     await page.getByRole("button", { name: "Toggle Sidebar" }).click()
     await page.waitForTimeout(200)
@@ -1012,6 +1054,7 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
     await lab.getByRole("radio", { name: "Width & Rem" }).click()
 
     const scaleSel = '#lab-width-scale-table table[data-slot="table"]'
+    await page.locator(scaleSel).waitFor()
 
     // At 310px (16px root): Service (min 140) + Status (w-24=96 overridden by minWidth 112)
     // + widthless menu (2.75rem=44) = 296 <= 310 -> fits without fallback, menu stays ~44px!
@@ -1086,6 +1129,7 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
     await lab.getByRole("radio", { name: "All Responsive" }).click()
 
     const sel = '#lab-all-responsive-table table[data-slot="table"]'
+    await page.locator(sel).waitFor()
 
     // Below 600px (245px): both columns are priority-2, yet Service + RowLink stay rendered!
     await setLabWidth(page, 245)
@@ -1123,8 +1167,10 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
     expect(
       await clippedSpan.evaluate((el) => getComputedStyle(el).webkitLineClamp)
     ).toBe("2")
+    await clippedSpan.scrollIntoViewIfNeeded()
     const clippedBox = (await clippedSpan.boundingBox())!
     await page.mouse.move(clippedBox.x + 12, clippedBox.y + 6)
+    await page.mouse.move(clippedBox.x + 16, clippedBox.y + 6)
     await expect(
       clippedSpan.locator("xpath=ancestor::tr//a[@data-row-link]")
     ).toHaveAttribute(
@@ -1137,8 +1183,10 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
         hasText: "Catalog Search Indexer",
       })
       .first()
+    await unclippedSpan.scrollIntoViewIfNeeded()
     const unclippedBox = (await unclippedSpan.boundingBox())!
     await page.mouse.move(unclippedBox.x + 12, unclippedBox.y + 6)
+    await page.mouse.move(unclippedBox.x + 16, unclippedBox.y + 6)
     await expect(
       unclippedSpan.locator("xpath=ancestor::tr//a[@data-row-link]")
     ).not.toHaveAttribute("title")

@@ -281,8 +281,8 @@ export const MAX_FIT_PX = 240
 /** A cell's side padding (`px-3`), and what the table's first and last columns add (`pl-4`, `pr-4`). */
 const CELL_PAD_PX = 24
 const EDGE_PAD_PX = 4
-/** What a sort button needs beyond its text: the arrow mostly sits in the cell's own padding (sort-head.tsx). */
-const SORT_PX = 6
+/** What a sort button needs beyond its text: the arrow mostly sits in the cell's own padding (sort-head.tsx), plus room for Linux/macOS font variance. */
+const SORT_PX = 10
 
 export type ColumnBudgetItem = {
   id: string

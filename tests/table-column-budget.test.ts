@@ -507,7 +507,7 @@ describe("columns as wide as what they hold", () => {
   })
 
   it("cuts a head only when it is absurdly long", () => {
-    expect(columnHeadPx(60, { sortable: true })).toBe(92)
+    expect(columnHeadPx(60, { sortable: true })).toBe(96)
     expect(columnHeadPx(400)).toBeLessThan(200)
     expect(columnCellPx(61) % 4).toBe(0)
   })

@@ -150,6 +150,8 @@ test("/demo/rules?sort=name at 1024px: Select Mode keeps wrapped row heights and
 }) => {
   await page.setViewportSize({ width: 1024, height: 768 })
   await page.goto("/demo/rules?sort=name", { waitUntil: "networkidle" })
+  await page.evaluate(() => document.fonts.ready)
+  await page.waitForTimeout(120)
   const measure = () =>
     page.evaluate(() =>
       Array.from(document.querySelectorAll("tbody tr")).map((tr) => {

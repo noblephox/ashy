@@ -6,10 +6,11 @@ import { Meter } from "@/components/kit/meter"
 import { NameLine } from "@/components/kit/name-line"
 import { OverflowList } from "@/components/kit/overflow-list"
 import { RowMenu } from "@/components/kit/row-menu"
+import { BigNumber } from "@/components/kit/stat"
 import { StatusBadge } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { RelativeTime, Time } from "@/components/kit/time"
-import { AGO_MAX_DAYS, DASH } from "@/lib/format"
+import { AGO_MAX_DAYS, compact, DASH } from "@/lib/format"
 import { textWidth, type TextLook } from "@/lib/text-width"
 
 /**
@@ -97,6 +98,15 @@ export function contentWidth(
       props.max === 100 && !props.format ? 6 + 32 + 6 + 32 : 6 + 32 + 6 + 64
     )
   if (type === RowMenu) return 28
+  if (type === BigNumber) {
+    const prefix = typeof props.prefix === "string" ? props.prefix : ""
+    const suffix = typeof props.suffix === "string" ? props.suffix : ""
+    const font = withClasses(look, props.className)
+    return textWidth(
+      `${prefix}${compact(props.value as number | null | undefined)}${suffix}`,
+      font
+    )
+  }
   if (type === OverflowList) {
     const items = Children.toArray(props.children)
     if (!items.length) return contentWidth(props.empty as ReactNode, look)

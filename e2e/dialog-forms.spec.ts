@@ -163,7 +163,9 @@ test("the check dialog: only the wrong field is marked; closing with edits asks"
     .locator("[data-slot=dialog-header]")
     .boundingBox())!
   const form = (await dialog.locator("form > *").first().boundingBox())!
-  expect(Math.round(form.y - header.y - header.height)).toBe(16)
+  expect(
+    Math.abs(form.y - header.y - header.height - 16)
+  ).toBeLessThanOrEqual(1)
 
   const warning = page.locator("#entry-warn-threshold")
   await warning.fill("")

@@ -9,8 +9,11 @@ export default defineConfig({
   snapshotPathTemplate: ".visual/{arg}{ext}",
   use: { baseURL },
   webServer: {
-    command: `PORT=${port} npm run serve`,
+    command: process.env.E2E_SERVE_BUILT
+      ? `PORT=${port} npm run serve:start`
+      : `PORT=${port} npm run serve`,
     url: baseURL,
+    timeout: 180_000,
     reuseExistingServer: !process.env.CI && !process.env.E2E_PORT,
   },
   projects: [

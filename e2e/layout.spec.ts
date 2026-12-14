@@ -967,8 +967,12 @@ test("Table chrome: filters-only top strip, tight bottom pager, header right-cli
   await expect(page.locator("[data-pager-jump]")).toContainText("1–20 of 48")
 
   // 3. Right-click table header -> Columns-only context menu matching filter font size.
-  await page.evaluate(() =>
-    document.getElementById("main")?.scrollTo({ top: 0 })
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        document.getElementById("main")?.scrollTo({ top: 0 })
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+      })
   )
   await page
     .locator('[data-slot="list-table"] thead th')

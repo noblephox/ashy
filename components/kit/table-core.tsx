@@ -1001,7 +1001,7 @@ export function TableCore<T, R>({
         const lineHeight =
           Number.isFinite(parsedLh) && parsedLh > 0 ? parsedLh : fontSize * 1.4
         const contentH = Math.max(0, rect.height - padBlock)
-        const lines = Math.max(1, Math.ceil((contentH - 2) / lineHeight))
+        const lines = Math.max(1, Math.floor(contentH / lineHeight + 0.65))
         measurements.push({ el, target, lines, height: rect.height })
       }
 
