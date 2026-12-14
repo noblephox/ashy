@@ -24,6 +24,7 @@ import { AppShell, type NavGroup } from "@/components/kit/app-shell"
 import { AshyProvider } from "@/components/kit/ashy-context"
 import { AshyBreadcrumb } from "@/components/kit/crumbs"
 import { OperatorBadge } from "@/components/kit/operator"
+import { kitConfig } from "@/kit.config"
 import { getOperatorName } from "@/lib/operator"
 
 const DEMO_NAV: NavGroup[] = [
@@ -171,6 +172,7 @@ export default async function DemoLayout({
       <AppShell
         product="Ashy Fleet"
         icon={LayoutGridIcon}
+        logo={kitConfig.logo}
         home="/demo"
         nav={nav}
         defaultOpen={defaultOpen}

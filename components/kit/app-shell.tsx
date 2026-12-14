@@ -62,6 +62,7 @@ export type ProductIcon = ComponentType<{
 export function AppShell({
   product,
   icon: Icon,
+  logo,
   home = "/",
   nav,
   footer,
@@ -85,6 +86,8 @@ export function AppShell({
   product: string
   /** Every project has one (docs/DESIGN_GUIDELINES.md › Icons). */
   icon: ProductIcon
+  /** Optional full-bleed brand artwork URL (e.g. `"/logo.svg"`) rendered at 32px without the primary tile. */
+  logo?: string
   home?: string
   nav: NavGroup[]
   /** Bottom of the sidebar, e.g. <OperatorBadge>. */
@@ -146,7 +149,7 @@ export function AppShell({
             (collapsing cleanly to 8px in the 48px icon rail). Scroll-aware
             hairlines fade in only when nav items overflow under header/footer. */}
         <SidebarHeader className="justify-center px-4 py-3.5 group-data-[collapsible=icon]:px-2 group-data-[collapsible=icon]:py-3">
-          <ProductMark product={product} icon={Icon} />
+          <ProductMark product={product} icon={Icon} logo={logo} />
         </SidebarHeader>
         <SidebarContent className="py-2">
           <ShellNav groups={nav} home={home} />
@@ -241,15 +244,30 @@ export function AppShell({
 export function ProductMark({
   product,
   icon: Icon,
+  logo,
 }: {
   product: string
   icon: ProductIcon
+  /** Optional full-bleed brand artwork URL (e.g. `"/logo.svg"`) rendered at 32px without the primary tile. */
+  logo?: string
 }) {
   return (
     <div className="flex h-8 min-w-0 items-center gap-2.5 overflow-hidden">
-      <span className="flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-        <Icon className="size-4.5" aria-hidden />
-      </span>
+      {logo ? (
+        <span className="flex aspect-square size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg">
+          {/* eslint-disable-next-line @next/next/no-img-element -- static local SVG brand mark */}
+          <img
+            src={logo}
+            alt=""
+            aria-hidden
+            className="size-8 object-contain"
+          />
+        </span>
+      ) : (
+        <span className="flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+          <Icon className="size-4.5" aria-hidden />
+        </span>
+      )}
       <CutText
         // The product's name, never machine-translated.
         data-slot="sidebar-brand-label"

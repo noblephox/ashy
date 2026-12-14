@@ -28,6 +28,7 @@ export default async function DocsLayout({
     <AppShell
       product={kitConfig.productName}
       icon={kitConfig.icon}
+      logo={kitConfig.logo}
       nav={DOCS_NAV}
       defaultOpen={defaultOpen}
       collapsible="offcanvas"

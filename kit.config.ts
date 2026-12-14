@@ -14,4 +14,5 @@ export type { AshyMeta } from "@/lib/ashy-meta"
 export const kitConfig: KitConfig = {
   ...ashyMeta,
   icon: PanelsTopLeftIcon,
+  logo: "/logo.svg",
 }

@@ -39,6 +39,7 @@ export default async function StudioLayout({
     <AppShell
       product={`${kitConfig.productName} Studio`}
       icon={kitConfig.icon}
+      logo={kitConfig.logo}
       defaultOpen={defaultOpen}
       nav={[
         {

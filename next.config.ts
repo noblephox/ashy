@@ -89,7 +89,7 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        source: "/(icon|apple-icon)",
+        source: "/:path(icon.*|apple-icon.*)",
         headers: securityHeaders.filter(
           ({ key }) => key !== "Cross-Origin-Resource-Policy"
         ),

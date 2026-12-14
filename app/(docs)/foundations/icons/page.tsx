@@ -16,11 +16,17 @@ import { ProductMark } from "@/components/kit/app-shell"
 
 export const metadata: Metadata = { title: "Icons" }
 
-const PRODUCT_EXAMPLES = [
+const PRODUCT_EXAMPLES: readonly {
+  product: string
+  icon: typeof PanelsTopLeftIcon
+  logo?: string
+  from: string
+}[] = [
   {
-    product: "Panel",
+    product: "Ashy",
     icon: PanelsTopLeftIcon,
-    from: "lucide-react · PanelsTopLeftIcon",
+    logo: "/logo.svg",
+    from: "public/logo.svg · kitConfig.logo",
   },
   {
     product: "Workspace",
@@ -115,7 +121,11 @@ export default function IconsPage() {
           {PRODUCT_EXAMPLES.map((project) => (
             <li key={project.product} className="grid gap-1 p-3">
               <div className="rounded-lg bg-sidebar">
-                <ProductMark product={project.product} icon={project.icon} />
+                <ProductMark
+                  product={project.product}
+                  icon={project.icon}
+                  logo={project.logo}
+                />
               </div>
               <code className="px-2 font-mono text-xs text-muted-foreground">
                 {project.from}
