@@ -8,6 +8,10 @@
   A self-contained Next.js 16 + Tailwind CSS v4 + Base UI admin UI kit and template with Radix OKLCH themes, dashboard widgets, strict static guardrails, and an Operations Fleet demo.
 </p>
 
+<p align="center">
+  <strong>Live demo:</strong> <a href="https://noblephox.github.io/ashy/">https://noblephox.github.io/ashy/</a> · <a href="https://noblephox.github.io/ashy/demo/">Interactive Demo</a>
+</p>
+
 ---
 
 ## Why Ashy
