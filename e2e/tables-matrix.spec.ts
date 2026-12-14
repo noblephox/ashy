@@ -402,6 +402,15 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
     for (const vp of viewports) {
       await page.setViewportSize({ width: vp.width, height: vp.height })
       await page.waitForTimeout(260)
+      await expect(
+        page.locator('[data-sidebar-transitioning="true"]')
+      ).toHaveCount(0)
+      await page.evaluate(
+        () =>
+          new Promise<void>((r) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => r()))
+          )
+      )
       expectCleanAudits(await auditTables(page), vp.name)
     }
 
@@ -1011,9 +1020,9 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
     const lab = page.locator("#matrix-budget-lab")
     await lab.scrollIntoViewIfNeeded()
     await lab.getByRole("radio", { name: "Legacy CSS" }).click()
-    await setLabWidth(page, 300)
-
     const legacySel = '#lab-legacy-css-table table[data-slot="table"]'
+    await page.locator(legacySel).waitFor()
+    await setLabWidth(page, 300)
 
     // At 700px viewport (< md 768px; below sm every table is a phone list) with 300px
     // container: Details is hidden, zero overflow, and Loading skeleton spans exact 2
@@ -1188,10 +1197,18 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
     expect(
       await clippedSpan.evaluate((el) => getComputedStyle(el).webkitLineClamp)
     ).toBe("2")
+    await page.evaluate(() => document.fonts.ready)
     await clippedSpan.scrollIntoViewIfNeeded()
     const clippedBox = (await clippedSpan.boundingBox())!
-    await page.mouse.move(clippedBox.x + 12, clippedBox.y + 6)
-    await page.mouse.move(clippedBox.x + 16, clippedBox.y + 6)
+    await page.mouse.move(
+      clippedBox.x + clippedBox.width / 2,
+      clippedBox.y + clippedBox.height / 2,
+      { steps: 3 }
+    )
+    await page.mouse.move(
+      clippedBox.x + clippedBox.width / 2 + 4,
+      clippedBox.y + clippedBox.height / 2
+    )
     await expect(
       clippedSpan.locator("xpath=ancestor::tr//a[@data-row-link]")
     ).toHaveAttribute(
@@ -1206,8 +1223,15 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
       .first()
     await unclippedSpan.scrollIntoViewIfNeeded()
     const unclippedBox = (await unclippedSpan.boundingBox())!
-    await page.mouse.move(unclippedBox.x + 12, unclippedBox.y + 6)
-    await page.mouse.move(unclippedBox.x + 16, unclippedBox.y + 6)
+    await page.mouse.move(
+      unclippedBox.x + unclippedBox.width / 2,
+      unclippedBox.y + unclippedBox.height / 2,
+      { steps: 3 }
+    )
+    await page.mouse.move(
+      unclippedBox.x + unclippedBox.width / 2 + 4,
+      unclippedBox.y + unclippedBox.height / 2
+    )
     await expect(
       unclippedSpan.locator("xpath=ancestor::tr//a[@data-row-link]")
     ).not.toHaveAttribute("title")

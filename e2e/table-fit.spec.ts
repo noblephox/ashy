@@ -174,10 +174,14 @@ test("/demo/rules?sort=name at 1024px: Select Mode keeps wrapped row heights and
   await page.waitForTimeout(250)
   const during = await measure()
   for (let i = 0; i < before.length; i++) {
-    expect(Math.abs(during[i].height - before[i].height)).toBeLessThanOrEqual(
-      0.5
-    )
-    expect(Math.abs(during[i].top - before[i].top)).toBeLessThanOrEqual(0.5)
+    expect(
+      Math.abs(during[i].height - before[i].height),
+      `row ${i} height: before=${before[i].height} during=${during[i].height}`
+    ).toBeLessThanOrEqual(0.5)
+    expect(
+      Math.abs(during[i].top - before[i].top),
+      `row ${i} top: before=${before[i].top} during=${during[i].top}`
+    ).toBeLessThanOrEqual(0.5)
     expect(
       Math.abs(during[i].nameRel - before[i].nameRel)
     ).toBeLessThanOrEqual(0.5)

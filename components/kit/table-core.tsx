@@ -937,6 +937,10 @@ export function TableCore<T, R>({
     [hiddenIds, shown]
   )
   const selectClampActive = inSelectMode || select.slide === "out"
+  const preSelectRef = useRef<{
+    width: number
+    rows: Map<HTMLElement, { lines: number; height: number }>
+  } | null>(null)
   useIsomorphicLayoutEffect(() => {
     const surface = surfaceRef.current
     const table = surface?.querySelector<HTMLTableElement>(
@@ -955,34 +959,7 @@ export function TableCore<T, R>({
           ':scope > :not([data-slot="badge"]):not([data-slot="tag"]):not([data-slot="row-menu"]):not(svg)'
         ) ?? el
 
-    if (!selectClampActive) {
-      for (const el of wraps) {
-        el.removeAttribute("data-select-clamp")
-        el.style.removeProperty("--select-clamp-lines")
-        clampTarget(el).style.removeProperty("min-height")
-      }
-      return
-    }
-    if (!inSelectMode || wraps.length === 0) return
-
-    let lastWidth = -1
-
-    // Measure each wrapped cell at its normal-mode width (--select-col = 4px
-    // matches the 16px -> 12px edge padding swap on the first column) so
-    // single-line rows tighten to 1 line without growing while already-wrapped
-    // rows keep their exact line count and height without collapsing or shifting text.
-    const applyClamp = () => {
-      lastWidth = surface.clientWidth
-      const prevSelectCol = table.style.getPropertyValue("--select-col")
-      const prevSelectColPriority =
-        table.style.getPropertyPriority("--select-col")
-      for (const el of wraps) {
-        el.removeAttribute("data-select-clamp")
-        el.style.removeProperty("--select-clamp-lines")
-        clampTarget(el).style.removeProperty("min-height")
-      }
-      table.style.setProperty("--select-col", "0.25rem", "important")
-
+    const measureCurrent = () => {
       const measurements: {
         el: HTMLElement
         target: HTMLElement
@@ -1004,6 +981,105 @@ export function TableCore<T, R>({
         const lines = Math.max(1, Math.floor(contentH / lineHeight + 0.65))
         measurements.push({ el, target, lines, height: rect.height })
       }
+      return measurements
+    }
+
+    const applyMeasurements = (
+      measurements: {
+        el: HTMLElement
+        target: HTMLElement
+        lines: number
+        height: number
+      }[]
+    ) => {
+      for (const { el, target, lines, height } of measurements) {
+        if (lines <= 1) {
+          el.setAttribute("data-select-clamp", "1")
+          el.style.removeProperty("--select-clamp-lines")
+          target.style.removeProperty("min-height")
+        } else {
+          el.removeAttribute("data-select-clamp")
+          target.style.minHeight = `${height}px`
+          if (el.dataset.cellWrap === "wrap") {
+            el.setAttribute("data-select-clamp", "n")
+            el.style.setProperty("--select-clamp-lines", String(lines))
+          }
+        }
+      }
+    }
+
+    if (!selectClampActive) {
+      for (const el of wraps) {
+        el.removeAttribute("data-select-clamp")
+        el.style.removeProperty("--select-clamp-lines")
+        clampTarget(el).style.removeProperty("min-height")
+      }
+      if (wraps.length === 0) {
+        preSelectRef.current = null
+        return
+      }
+      const snapshot = () => {
+        if (surface.closest('[data-sidebar-transitioning="true"]')) return
+        const rowsMap = new Map<HTMLElement, { lines: number; height: number }>()
+        for (const m of measureCurrent()) {
+          rowsMap.set(m.el, { lines: m.lines, height: m.height })
+        }
+        preSelectRef.current = { width: surface.clientWidth, rows: rowsMap }
+      }
+      snapshot()
+      const ro =
+        typeof ResizeObserver !== "undefined"
+          ? new ResizeObserver(snapshot)
+          : null
+      ro?.observe(surface)
+      window.addEventListener("ashy:sidebar-settled", snapshot)
+      let cancelled = false
+      void document.fonts?.ready.then(() => {
+        if (!cancelled) snapshot()
+      })
+      return () => {
+        cancelled = true
+        ro?.disconnect()
+        window.removeEventListener("ashy:sidebar-settled", snapshot)
+      }
+    }
+    if (!inSelectMode || wraps.length === 0) return
+
+    let lastWidth = -1
+
+    // Measure each wrapped cell at its normal-mode width (--select-col = 4px
+    // matches the 16px -> 12px edge padding swap on the first column) so
+    // single-line rows tighten to 1 line without growing while already-wrapped
+    // rows keep their exact line count and height without collapsing or shifting text.
+    const applyClamp = (preferSnapshot = false) => {
+      const snap = preSelectRef.current
+      if (
+        preferSnapshot &&
+        snap &&
+        Math.abs(surface.clientWidth - snap.width) <= 20 &&
+        wraps.every((el) => snap.rows.has(el))
+      ) {
+        lastWidth = snap.width
+        applyMeasurements(
+          wraps.map((el) => {
+            const saved = snap.rows.get(el)!
+            return { el, target: clampTarget(el), ...saved }
+          })
+        )
+        return
+      }
+      lastWidth = surface.clientWidth
+      const prevSelectCol = table.style.getPropertyValue("--select-col")
+      const prevSelectColPriority =
+        table.style.getPropertyPriority("--select-col")
+      for (const el of wraps) {
+        el.removeAttribute("data-select-clamp")
+        el.style.removeProperty("--select-clamp-lines")
+        clampTarget(el).style.removeProperty("min-height")
+      }
+      table.style.setProperty("--select-col", "0.25rem", "important")
+
+      const measurements = measureCurrent()
 
       if (prevSelectCol) {
         table.style.setProperty(
@@ -1015,20 +1091,10 @@ export function TableCore<T, R>({
         table.style.removeProperty("--select-col")
       }
 
-      for (const { el, target, lines, height } of measurements) {
-        if (lines <= 1) {
-          el.setAttribute("data-select-clamp", "1")
-        } else {
-          target.style.minHeight = `${height}px`
-          if (el.dataset.cellWrap === "wrap") {
-            el.setAttribute("data-select-clamp", "n")
-            el.style.setProperty("--select-clamp-lines", String(lines))
-          }
-        }
-      }
+      applyMeasurements(measurements)
     }
 
-    applyClamp()
+    applyClamp(true)
 
     // useTableColumnBudget dedupes resizes that do not change hidden columns,
     // so observe container width directly while Select Mode is active and
@@ -1036,7 +1102,8 @@ export function TableCore<T, R>({
     const onWidthChange = () => {
       if (surface.closest('[data-sidebar-transitioning="true"]')) return
       if (surface.clientWidth === lastWidth) return
-      applyClamp()
+      preSelectRef.current = null
+      applyClamp(false)
     }
     const onSurfaceResize = () => {
       if (surface.closest('[data-sidebar-transitioning="true"]')) return
@@ -1044,11 +1111,13 @@ export function TableCore<T, R>({
       // narrows the scroll area by ~10–16px; preserve the pre-Select row lock
       // instead of re-measuring and letting a border-case row wrap.
       if (Math.abs(surface.clientWidth - lastWidth) <= 20) return
-      applyClamp()
+      preSelectRef.current = null
+      applyClamp(false)
     }
     const onSidebarSettled = () => {
       if (surface.clientWidth === lastWidth) return
-      applyClamp()
+      preSelectRef.current = null
+      applyClamp(false)
     }
     const resizeObserver =
       typeof ResizeObserver !== "undefined"

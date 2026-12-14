@@ -376,7 +376,20 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
   expect(expandedPositions.logoX).toBeGreaterThanOrEqual(15)
   expect(expandedPositions.avatarX).toBeGreaterThanOrEqual(15)
   await page.getByRole("button", { name: "Toggle Sidebar" }).click()
-  await page.waitForTimeout(250)
+  await expect(page.locator('[data-slot="sidebar"]').first()).toHaveAttribute(
+    "data-state",
+    "collapsed"
+  )
+  await expect(
+    page.locator('[data-sidebar-transitioning="true"]')
+  ).toHaveCount(0)
+  await expect
+    .poll(() =>
+      page
+        .locator('[data-slot="sidebar-header"] .size-8')
+        .evaluate((el) => el.getBoundingClientRect().x)
+    )
+    .toBeLessThanOrEqual(9.5)
   const railMetrics = await page.evaluate(() => {
     const logoChild = document.querySelector<HTMLElement>(
       '[data-slot="sidebar-header"] .size-8'
@@ -664,21 +677,26 @@ test("Segmented indicator retains 150ms slide transition on value change", async
   await page.waitForLoadState("networkidle")
 
   const seg = page.locator('[data-slot="segmented"]').first()
+  const indicator = seg.locator('[data-slot="segmented-indicator"]')
+  await expect(indicator).toBeVisible()
   const unselected = seg.locator('[role="radio"][aria-checked="false"]').first()
   await expect(unselected).toBeVisible()
   await unselected.click()
 
   // Wait > 2 frames so any spurious ResizeObserver callback would have fired.
   await page.waitForTimeout(40)
-  const transition = await seg
-    .locator('[data-slot="segmented-indicator"]')
-    .evaluate((el) => {
-      const cs = getComputedStyle(el)
-      return {
-        prop: cs.transitionProperty,
-        dur: parseFloat(cs.transitionDuration) * 1000,
-      }
-    })
+  await expect
+    .poll(() =>
+      indicator.evaluate((el) => getComputedStyle(el).transitionProperty)
+    )
+    .toContain("transform")
+  const transition = await indicator.evaluate((el) => {
+    const cs = getComputedStyle(el)
+    return {
+      prop: cs.transitionProperty,
+      dur: parseFloat(cs.transitionDuration) * 1000,
+    }
+  })
   expect(transition.prop).toContain("transform")
   expect(transition.dur).toBeGreaterThanOrEqual(100)
 })
