@@ -132,9 +132,15 @@ test("a client-paged table keeps sort and page in the URL, and keeps them sane",
 
   // Back from a detail page restores the list as it was left.
   await page.goto("/demo/executions", { waitUntil: "networkidle" })
+  const first = page.locator("tbody tr").first()
+  const beforeSort = (await first.textContent())!.slice(0, 20)
   await page.locator("thead th button").first().click()
   await expect(page).toHaveURL(/sort=/)
-  const first = page.locator("tbody tr").first()
+  await expect(page.locator("thead th").first()).toHaveAttribute(
+    "aria-sort",
+    "ascending"
+  )
+  await expect(first).not.toContainText(beforeSort)
   const name = (await first.textContent())!.slice(0, 20)
   await first.locator("a[data-row-link]").click()
   await expect(page).toHaveURL(/\/demo\/executions\/.+/)

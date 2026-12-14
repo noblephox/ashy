@@ -1038,13 +1038,21 @@ export function TableCore<T, R>({
       if (surface.clientWidth === lastWidth) return
       applyClamp()
     }
+    const onSurfaceResize = () => {
+      if (surface.closest('[data-sidebar-transitioning="true"]')) return
+      // A classic OS scrollbar appearing when BulkBar adds bottom clearance
+      // narrows the scroll area by ~10–16px; preserve the pre-Select row lock
+      // instead of re-measuring and letting a border-case row wrap.
+      if (Math.abs(surface.clientWidth - lastWidth) <= 20) return
+      applyClamp()
+    }
     const onSidebarSettled = () => {
       if (surface.clientWidth === lastWidth) return
       applyClamp()
     }
     const resizeObserver =
       typeof ResizeObserver !== "undefined"
-        ? new ResizeObserver(onWidthChange)
+        ? new ResizeObserver(onSurfaceResize)
         : null
     resizeObserver?.observe(surface)
     window.addEventListener("resize", onWidthChange, { passive: true })

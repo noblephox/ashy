@@ -409,9 +409,27 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
     await page.waitForTimeout(100)
     await page.getByRole("button", { name: "Toggle Sidebar" }).click()
     await page.waitForTimeout(260)
+    await expect(
+      page.locator('[data-sidebar-transitioning="true"]')
+    ).toHaveCount(0)
+    await page.evaluate(
+      () =>
+        new Promise<void>((r) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => r()))
+        )
+    )
     expectCleanAudits(await auditTables(page), "1440x900 collapsed sidebar")
     await page.getByRole("button", { name: "Toggle Sidebar" }).click()
     await page.waitForTimeout(260)
+    await expect(
+      page.locator('[data-sidebar-transitioning="true"]')
+    ).toHaveCount(0)
+    await page.evaluate(
+      () =>
+        new Promise<void>((r) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => r()))
+        )
+    )
     expectCleanAudits(await auditTables(page), "1440x900 re-expanded sidebar")
   })
 
@@ -1088,7 +1106,10 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
     await page.evaluate(() => {
       document.documentElement.style.fontSize = "20px"
     })
-    await page.waitForTimeout(100)
+    await expect(page.locator(scaleSel)).toHaveAttribute(
+      "data-overflow-fallback",
+      "true"
+    )
     try {
       const [at20] = await auditTables(page, scaleSel)
       expect(at20.overflowFallback).toBe(true)

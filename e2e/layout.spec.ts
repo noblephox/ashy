@@ -965,6 +965,8 @@ test("Table chrome: filters-only top strip, tight bottom pager, header right-cli
   await page.getByRole("option", { name: "20 / page" }).click()
   await page.waitForLoadState("networkidle")
   await expect(page.locator("[data-pager-jump]")).toContainText("1–20 of 48")
+  // Let Pager's 250ms scroll-anchor window finish before resetting scroll to top.
+  await page.waitForTimeout(300)
 
   // 3. Right-click table header -> Columns-only context menu matching filter font size.
   await page.evaluate(

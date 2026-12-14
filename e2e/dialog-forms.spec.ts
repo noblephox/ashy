@@ -11,6 +11,9 @@ async function openCheck(page: Page) {
   await page.getByRole("menuitem", { name: "Override threshold" }).click()
   const dialog = page.locator("[data-slot=dialog-content]")
   await expect(dialog).toBeVisible()
+  await dialog.evaluate((el) =>
+    Promise.all(el.getAnimations().map((a) => a.finished.catch(() => {})))
+  )
   return dialog
 }
 
