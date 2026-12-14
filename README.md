@@ -9,7 +9,10 @@
 </p>
 
 <p align="center">
-  <strong>Live demo:</strong> <a href="https://noblephox.github.io/ashy/">https://noblephox.github.io/ashy/</a> · <a href="https://noblephox.github.io/ashy/demo/">Interactive Demo</a>
+  <strong>Live:</strong>
+  <a href="https://noblephox.github.io/ashy/">Ashy Docs</a>
+  ·
+  <a href="https://noblephox.github.io/ashy/demo/">Interactive Demo</a>
 </p>
 
 ---
