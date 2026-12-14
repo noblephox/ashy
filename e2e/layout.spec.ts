@@ -387,6 +387,7 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
     .poll(() =>
       page
         .locator('[data-slot="sidebar-header"] .size-8')
+        .first()
         .evaluate((el) => el.getBoundingClientRect().x)
     )
     .toBeLessThanOrEqual(9.5)
