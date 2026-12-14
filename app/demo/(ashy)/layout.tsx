@@ -170,7 +170,7 @@ export default async function DemoLayout({
   return (
     <AshyProvider now={demoNow()}>
       <AppShell
-        product="Ashy Fleet"
+        product="Demo"
         icon={LayoutGridIcon}
         logo={kitConfig.logo}
         home="/demo"
