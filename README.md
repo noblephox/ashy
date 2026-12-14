@@ -142,4 +142,10 @@ npm run e2e                                  # Playwright + axe-core + cell-geom
 - **[docs/KIT_MAP.md](./docs/KIT_MAP.md)** — Kit layers, component families, invariants, and test guards.
 - **[docs/AGENT_SETUP.md](./docs/AGENT_SETUP.md)** & **[.agents/skills/ashy/SKILL.md](./.agents/skills/ashy/SKILL.md)** — Coding-agent setup, kit-first routing, and panel-building rules.
 - **[IMPROVE.md](./IMPROVE.md)** — Kit-level vs. project-level bug boundaries, upstream contribution flows, and SemVer GitHub Release tracking.
-- **[CHANGELOG.md](./CHANGELOG.md)** & **[ISSUES.md](./ISSUES.md)** — Release history and kit issue log.
+- **[CHANGELOG.md](./CHANGELOG.md)** — Release history.
+
+---
+
+## License
+
+Ashy is released under the [MIT License](./LICENSE). Third-party attributions for theme tokens and adapted widgets are in [app/themes.NOTICE.md](./app/themes.NOTICE.md) and [components/widgets/NOTICE.md](./components/widgets/NOTICE.md).

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "name": "ashy",
-  "version": "1.1.0",
+  "version": "1.0.0",
   "repo": "noblephox/ashy",
   "customizable": [
     "lib/ashy-meta.ts",
@@ -168,7 +168,7 @@
     "docs/AGENT_SETUP.md": "ae4e14fc68b896b707e010702f747baf9e584982acdc5b10e157b84d3d193060",
     "docs/BUILDING_WITH_ASHY.md": "7df267b302131c5b267d605dd7a7c25dfe73bd7f3ea78e0d5840d1d2f2b54407",
     "docs/DESIGN_GUIDELINES.md": "38dc4a49c29fa8d2f165aa65e5b8ab52efde2dd280f9b77c0bb093c33d3e7336",
-    "docs/KIT_MAP.md": "11f4855e56110bd87f3eaa5d70af391c7cd67cb8439f5d4e6b973db07f643a10",
+    "docs/KIT_MAP.md": "5852e1c2a740aa84638acd08d515e318009e1b4e4c6ff2353f9f2d304c62d558",
     "docs/THEMES.md": "e7002a77649f3b4754b74a3ad9cd5baa881ee44215daf7f23aaa5e435f6c1638",
     "eslint.config.mjs": "bc498ee84f0b65e3680e6d68a84afef4152874f990ce2535739ce9f9c736a332",
     "hooks/use-column-visibility.ts": "79adc78dafaecdbc4db97cea5600a23c080850287794016bc76733e6aaedda5a",

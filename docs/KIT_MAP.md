@@ -106,7 +106,7 @@ Related: `components/ui/calendar.tsx`.
 |---|---|
 | A picked value can always be cleared when the field is optional | `tests/calendar-date-field.test.tsx` |
 | A date field in a form is as wide as its longest date, the date next to its icon (full width on a phone) | `e2e/form-fields.spec.ts` |
-| The popover fits the viewport | Unguarded (see ISSUES.md) |
+| The popover fits the viewport | `PopoverContent` caps height via `max-h-(--available-height) overflow-y-auto` |
 
 ### Forms
 Files: `components/kit/form-layout.tsx`, `components/kit/form-state.ts`, `components/kit/form-errors.ts`, `components/kit/change-list.tsx`, `components/kit/number-field.tsx`, `components/kit/secret-field.tsx`, `components/kit/form-bar.tsx`, `components/kit/leave-guard.tsx`, `components/kit/confirm-dialog.tsx`, `components/kit/code-editor.tsx`, `components/kit/code-editor-impl.tsx`, `components/kit/code-editor-json.tsx`, `components/kit/code-editor-python.tsx`

@@ -20,7 +20,7 @@ when editing one, copy the exact change to the other two in the same commit.
   Local coding-agent setup (shadcn CLI v4, pinned `shadcn` & TanStack Table v9 skills, optional MCP), kit-first routing, implementation pitfalls, and downstream cleanup checklist.
 - **[docs/KIT_MAP.md](./docs/KIT_MAP.md)** & **[.agents/skills/ashy-fix/SKILL.md](./.agents/skills/ashy-fix/SKILL.md)** —
   Layers, component families, their invariants and guards; and the procedure for fixing the kit itself
-  (reproduce, place, scope with `npm run kit:map -- <name>`, guard, fix at the owner, log in `ISSUES.md`).
+  (reproduce, place, scope with `npm run kit:map -- <name>`, guard, fix at the owner, record in `CHANGELOG.md`).
 - **`/studio`** (`components/studio/studio.tsx`, `app/studio/`) — the scratch page for judging a look in the
   real app: build Specimens and tweaks there while deciding, never in a chat mock. It is **empty in every
   commit**: `npm run studio:reset` before committing; `npm run studio:check` (and CI) fails otherwise.
@@ -65,7 +65,7 @@ when editing one, copy the exact change to the other two in the same commit.
   and keep `ashy.manifest.json` up to date via `npm run ashy:manifest`.
 - **Fix the owner, not the screen**: a problem in this repository goes through
   `.agents/skills/ashy-fix/SKILL.md`. Screens never override the kit (no hand-tuned pixel classes,
-  no raw `<table>`, no Base UI imports: enforced by ESLint); open problems live in `ISSUES.md`.
+  no raw `<table>`, no Base UI imports: enforced by ESLint).
 
 ## Definition of Done
 

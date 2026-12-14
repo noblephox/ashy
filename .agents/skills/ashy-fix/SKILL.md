@@ -113,9 +113,10 @@ delete the rule.
 Put the studio back to empty first (`npm run studio:reset`): what it showed
 is now in the kit, the docs page and the log.
 
-Add or update the entry in `ISSUES.md`: layer, family, owner, scope, fix
-class, guard. Anything found on the way and not fixed gets its own entry;
-do not fix unrelated things in the same change.
+Record the kit-level fix in `CHANGELOG.md` (and update or close the tracking
+GitHub issue with layer, family, owner, scope, fix class, and guard). Anything
+found on the way and not fixed gets its own issue; do not fix unrelated things
+in the same change.
 
 Report to the user: what was wrong and where it belonged, what else was
 affected, what changed, what now guards it, and what was left open.
