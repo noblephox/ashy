@@ -3,144 +3,45 @@
 All notable kit-level changes to **Ashy** (`noblephox/ashy`) are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.0.0] - 2026-12-16
+
+Generated, rule-checked OKLCH palette engine with Light, Dual, and Dark modes, surface-relative state fills, stricter token/ESLint guardrails, and table Select Mode stability fixes.
+
+### Breaking Changes & Migration
+- **`next-themes` removed — use `useColorTheme()`**: Replace `useTheme()` with `useColorTheme()` (`mode`, `setMode`, `modes`, `scheme`, `toggleDark`; `resolvedTheme` is now `scheme`). Mode is stored as `data-mode` (`light` / `dual` default / `dark`, cookie `ashy_mode`) plus `.light` / `.dark`. A mode chosen on v1.x is re-selected once; a first visit follows dark OS preference or defaults to Dual.
+- **New theme axes & defaults**: Default accent is now `ash` (`defaultTheme`); new `defaultMode` (`dual`) and `data-contrast` (`crisp`, `balanced` default, `soft`; cookie `ashy_contrast`). Bases are now 8 hues (`graphite` default, `clay`, `sand`, `moss`, `mist`, `steel`, `dusk`, `heather`) and accents are 14 (`ash` + 13 named hues). Old cookie values for removed bases/accents fall back to defaults.
+- **`StatusText` `figure` prop removed**: Words beside a status icon stay plain (`text-ok-icon` and siblings colour the icon only).
+- **Removed CSS tokens & utility classes**:
+  - Numbered neutral steps `--n-1`..`--n-12` (use semantic tokens).
+  - Surface-local state tokens `--control-set`, `--control-set-hover`, `--sidebar-hover`, `--sidebar-selected` (the `bg-control-set*` classes remain, now computed from `--surface`).
+  - Redundant highlight states `bg-selected-hover`, `bg-control-open`, `bg-control-set-open`, `bg-secondary-open`, `bg-label-open`, `--table-selected-hover`, `--press-open`, `--selected-hover-a`, and `--set-*` / `--label-*` strengths (use `-hover` for open and `bg-selected` for selected).
+  - Removed `inset-ring-label-line`, `--chart-7`, `--chart-grey`, `--chart-ink-2..4`, and 14 hand-picked outline / 6 text opacity utilities (`ring-ring/50` → `ring-halo`; use `border-border`, `border-input`, `border-action-line`, `border-box-line`, `ring-swatch-line`, `border-popup-line`, `border-kbd-line`).
+  - Custom CSS mixing `var(--foreground)` with `var(--hover-a)` and siblings must switch to `var(--wash)`.
+- **Stricter ESLint bans**: `border-primary`, `ring-primary`, `inset-ring-primary`, `*-destructive` utilities, status opacities, text/outline opacities, hard-coded neutral fills, and `Button` `className` state fills (use new `Button` variants `label`, `set`, `ghost-danger`, `outline-danger`).
+
+### Added
+- **Generated palette engine (`scripts/palette/`, `npm run palette`, `npm run palette:check`)**: Generates every colour in `app/themes.css` and `lib/palette.generated.ts` from `scripts/palette/spec.mjs` and `scripts/palette/engine.mjs`, refusing to write any palette that violates rules R1–R23 (including 24 unpicked test degrees in R12).
+- **Three modes (`Light`, `Dual`, `Dark`) & three contrast levels (`crisp`, `balanced`, `soft`)**: Dual (default) pairs a base-tinted page with a deep night sidebar carrying its own surface tokens (`[data-slot="sidebar-inner"]`). Contrast levels adjust text/muted-text contrast (16.5 / 13.5 / 11 on cards) and tint share.
+- **Colour documentation & skill**: Complete rulebook and token recipe in `docs/COLOR.md` (verified by `tests/color-docs.test.ts`), colour designer skill in `.agents/skills/ashy-color/SKILL.md`, and real-background highlight checks in `e2e/hover-direction.spec.ts`.
+- **New `Button` variants & status tokens**: `label`, `set`, `ghost-danger`, `outline-danger` button variants; `--wash`, `--track`, `--primary-edge`, `--primary-knob`, `ring-halo`, `text-{status}-icon`, `text-{status}-label`, `--danger-line`, `--danger-ring`, `--danger-bg-hover`, and `--{status}-edge`.
+- **Live showcase links in `README.md`**: Added Ashy Docs and Interactive Demo links.
 
 ### Changed
-- **Generated palette.** Every colour in `app/themes.css` and `lib/palette.generated.ts` is
-  generated from `scripts/palette/spec.mjs` by `npm run palette`, which refuses to write a palette
-  that breaks a rule (R1–R23, `npm run palette:check`, `docs/COLOR.md`). New axis
-  `data-contrast` (`crisp`, `balanced` default, `soft`; cookie `ashy_contrast`). Old cookie values
-  for removed accents and bases fall back to the defaults.
-- **Accents are degrees on one curve.** Ash plus thirteen named hues (Flamingo 0, Coral 20,
-  Papaya 34, Marigold 72, Citron 108, Kiwi 122, Mint 160, Lagoon 180, Glacier 200, Sky 228,
-  Cornflower 252, Periwinkle 274, Lavender 290; Ash is the default), each one degree on Tailwind v4's hues at
-  `ACCENT_STEP` 370 (`scripts/palette/tailwind.mjs`, MIT). The fill is the same in both modes;
-  hover is 50 along the curve (darker in Light, lighter in Dark); text is near-black (white only
-  where it clears 4.5:1). Ring, line markers (`--primary-edge`) and knobs (`--primary-knob`,
-  switch thumb and radio dot) are solved against Ashy's surfaces. Filled accent controls have no
-  outline of their own; ESLint bans `border-primary`, `ring-primary` and `inset-ring-primary`.
-  Selected and hover states stay neutral: checked rows wear their checkbox, checked choice cards
-  wear `border-primary-edge`, and pressed toggles / calendar ranges use the single neutral step.
-- **Eight bases.** Graphite (default, no hue) plus Clay 56, Sand 82, Moss 139, Mist 185, Steel 228,
-  Dusk 277 and Heather 326, spaced by how different their pages look. A base is only a hue.
-- **One colour engine for any hue** (`scripts/palette/engine.mjs`). Every surface, text, outline and highlight
-  is an offset from the card, a contrast and a share of the tint, the same for every hue; nothing is tuned
-  for one colour. The rules run on every base and accent and on 24 degrees nobody picked (R12).
-- **Three modes: Light, Dual, Dark.** Dual (default) is a coloured page beside a night sidebar in the base's deep
-  colour; Light has a white one. "Device" is gone from the switcher, the toggle and the palette: a
-  first visit follows a device set to dark, and otherwise starts in Dual. The mode is `data-mode` plus the
-  `.light` / `.dark` class, kept in the `ashy_mode` cookie and painted by the server. `useColorTheme()`
-  now has `mode`, `setMode`, `modes`, `scheme` and `toggleDark`, and `next-themes` is removed: replace
-  `useTheme()` (`resolvedTheme` is `scheme`). A mode chosen before this version is asked for again once.
-- **Contrast levels run crisp, balanced, soft**: contrast falls and tint rises, and text, muted text and outlines
-  really change (text on a card 16.5 / 13.5 / 11). Balanced is the default; Crisp is
-  close to neutral.
-- **Every part follows what it stands on.** A fill is laid wherever its inks are handed down, also inside
-  controls, read-only blocks and status boxes; a part laid over a field wears `on-control` (`ClearButton` does).
-  Meter tracks, skeletons, empty heat cells and lines are laid on their surface too.
-- **A control has four looks** (R23): white at rest, lit, pressed (outline `Button` with `aria-pressed` included),
-  and no fill when disabled, filled buttons included. They share one disabled look.
-- **An outline is for what does something when clicked.** Folded tags ("+3 more") look like the tags beside them.
-- **Popups:** the head is the popup's own colour, the foot and side rail `bg-overlay-band` (quiet in Light, only a
-  line in Dark). The backdrop takes the base's colour in Light and Dual.
-- **Highlights.** A hovered menu item, button or sidebar item stands clearly off what it sits on; a hovered
-  table row stays paler. Highlights always take the base's colour, never the accent's. Selected rows and checked choice cards wear
-  no fill.
-- **Outlines, text and popup shadows carry the base's tint**, so nothing grey sits on a tinted page. A set
-  filter's fill no longer changes in Dark. Tag and chip outlines follow the
-  control outline, so they change with the level. The sidebar is always the base's colour.
-- **The numbered neutral steps (`--n-1`..`--n-12`) are gone.** Use the semantic tokens; fills are generated
-  (next entry).
-- **A fill is laid on what it sits on.** Every state fill, label, quiet block, separator and status wash is its surface
-  with a share of one ink, so it shows on the page, a popover or a red box as on a card. Containers hand `--surface` down
-  (`SURFACES` and `ON_SURFACE` in `spec.mjs`; a new opaque container needs a line there). `app/kit.css` may not set
-  these tokens (R22), and R21 checks every fill on every surface. Removed: `--control-set`, `--control-set-hover`,
-  `--sidebar-hover`, `--sidebar-selected` (the `bg-control-set*` classes stay). Fixes open filters fading into the page,
-  hovered notifications and the bulk chip doing nothing in Dark, disabled buttons with no shape in Dark, tags vanishing in
-  a lit field, and grey hovers on red.
-- **Dual is the colourful mode.** Its page is the deepest surface and carries most of the base's colour; white cards
-  stand out on it, and what is lit on the page goes toward white instead of away from it. Light keeps a pale page.
-- **Status icons beside a plain word** (`text-ok-icon` and siblings: filter options, `StatusText`, the copied tick) are
-  brighter than status words in Light and Dual: an icon is seen, not read. The word beside one is never
-  coloured: `StatusText` loses its `figure` prop.
-- **Status words without a pill** (`text-ok-label` and siblings: stats, deltas, meters, field errors) have their
-  own cleaner colour; on badges keep `text-*-fg`.
-- **Dual's sidebar is a whole dark surface**: controls, labels, lines and Ash's button inside it are its own.
-- **An invalid field is a red line; focus adds a red ring.** Before, focusing it changed nothing.
-- **One meaning per mark.** Unread and selection dots are ink, not the accent; the destructive button, "+N" and the bulk
-  chip have a pressable's outline; dashed tags are plain grey text; a pressed toggle gets the stronger set edge; matching
-  brackets and code selection wear the base.
-- **Platform fixes**: focus and tracks show in Windows high contrast; the browser bar follows the mode picked; `.light`
-  previews get light native controls; autofill wears the field's fill.
-- **Ash is the default accent** (`defaultTheme`); new `defaultMode`.
-- **Sidebars carry their own text and state tokens**, handed to everything inside
-  `[data-slot="sidebar-inner"]`.
-- **Cleaner details in Light.** Status badges are opaque, so lit rows no longer dirty them; off
-  switches and empty bars are nearly neutral; a set control is white with a stronger edge
-  (`--control-set-line`); focus rings keep the accent's full colour.
-- **Badges and tags have no outline.** Status badges, tags and neutral badges are flat fills
-  (`bg-label` is opaque and the same on a lit row), so they no longer look like the outlined buttons beside them.
-  An `EntityChip` without a link is flat too. `inset-ring-label-line` is gone.
-- **Charts are neutral, or show a status.** The accent no longer draws data. `--chart-1..6` and `--heat-1..4` are greys
-  of the base, `--chart-value` is the first, and `--chart-ok/warn/info/danger` are for states. Removed: `--chart-7`,
-  `--chart-grey`, `--chart-ink-2..4`.
-- **Fresher statuses in Light**: brighter text (5.6:1, was 7:1), washes mixed from the bright line colour, and chart
-  lines one step from the solids instead of neon.
-- **The × of a pill or date field** is one hover step heavier (`bg-mark-hover`) while its control stays
-  lit.
-- **The focus halo is the accent** (`ring-halo`, replaces `ring-ring/50`), no longer a brown shade of
-  the ring on yellows.
-- **Clay is less pink** (hue 56, was 40).
-- **Highlights are mixed from one ink.** See-through highlights (ghost buttons, key hints, skeletons) use a
-  generated ink, `--wash`, instead of `--foreground`. New token `--track`. Custom CSS that mixes
-  `var(--foreground)` with `var(--hover-a)` and its siblings must use `var(--wash)`.
-- **Two highlight shades instead of six.** Hover and selected are the only neutral state fills.
-  Open looks like hover, a selected thing does not change when hovered, menus mark the selected item
-  with its tick alone. Removed: `bg-selected-hover`, `bg-control-open`, `bg-control-set-open`,
-  `bg-secondary-open`, `bg-label-open`, `--table-selected-hover`, `--press-open`,
-  `--selected-hover-a` and the `--set-*` / `--label-*` strengths. Use the `-hover` fill for open and
-  `bg-selected` for selected.
-- **One outline per job, two text greys.** Fourteen hand-picked outline strengths and six text
-  opacities are gone: `border-box-line` (unticked boxes, now the same in menus), `ring-swatch-line`,
-  `border-popup-line`, `border-kbd-line`, next to `border-border`, `border-input` and
-  `border-action-line`. Tag text is `muted-foreground`. ESLint bans opacities on text and outlines.
-- **The colour guide is complete.** `docs/COLOR.md` §1 "How every colour is made" gives the recipe of
-  every colour token in both modes, what depends on what, and a worked example;
-  `tests/color-docs.test.ts` fails when a token is missing from it or its values go stale.
-- **Computed pairing.** Bases × accents (recommended / ok / avoid) is computed from the hue
-  angle (`PAIRING_ANGLES`); the switcher marks "avoid" with a dashed outline.
-- **Generated statuses.** Statuses own four degrees (danger 25, warn 62,
-  ok 154, info 258) on the accent curve; solids, texts (5.6:1 Light, 9:1 Dark), washes and lines are
-  generated per mode into `app/themes.css`, and the hand-set values in `app/kit.css` and the
-  shadcn `--destructive` are gone (`--destructive` is the danger solid). Critical sits 0.08 darker
-  than Warning.
-  R10 rewritten, new rule R17.
-- **Status colours cleaned up.** Danger had two names and nine opacities: it is now `danger` with
-  generated strengths (`--danger-line`, `--danger-ring`, `--danger-bg-hover`, and a soft
-  `--{status}-edge` for every status), and ESLint bans status opacities and `*-destructive`
-  utilities. Sparklines draw in the status lines, not text tokens; progress bars, bar and ranked
-  lists and meters share one main ink (`--chart-value`); the code editor has its own syntax and
-  search tokens instead of status colours; a nav dot no longer fills with a text token; the
-  schedules heatmap uses a generated `--heat-1..4` ramp; status badge and chart docs agree that ok
-  is green.
-- **One set of state fills.** Every neutral hover / highlight / selected / open / disabled fill
-  comes from a small set of tokens (`bg-hover`, `bg-selected`, `bg-control-*`, `bg-control-set-*`,
-  `bg-label-*`, `bg-table-*`, ...), so a hover moves every surface by the same amount. ESLint bans
-  hard-coded neutral fills and Button className state fills (new Button variants `label`, `set`,
-  `ghost-danger`, `outline-danger`); `e2e/hover-direction.spec.ts` checks every hover moves
-  the right way.
-- **Neutral review and verification fixes.** Selected tab pill, sidebar toggle, code editor
-  states, pressed toggles, disabled buttons and controls, dialog footers, key caps, the
-  notifications count, checkbox / radio / choice-card hover, set pills and the pager, calendar
-  Apply, tree chevrons, table-cell outline buttons, menu sub-triggers, chart cursors, the table
-  footer and the tooltip arrow; neutral transparent mixes moved to OKLab.
-- `docs/COLOR.md`: the colour rulebook (R1–R23, layers, knobs, never-list, procedures), enforced
-  by `npm run palette:check` (CI) and `tests/theme-colours.test.ts`.
-- `.agents/skills/ashy-color/SKILL.md`: the colour designer skill. It decides and explains instead
-  of offering options.
+- **Accents & bases**: Eight hue-spaced bases (`graphite`, `clay` 56, `sand` 82, `moss` 139, `mist` 185, `steel` 228, `dusk` 277, `heather` 326) and fourteen accents (`ash` + 13 hues on Tailwind v4's curve at `ACCENT_STEP` 370) with computed base × accent pairing (`PAIRING_ANGLES`; "avoid" marked with a dashed outline in the switcher).
+- **Surface-relative fills (`--surface`)**: Every state fill, label, quiet block, meter track, skeleton, empty heat cell, separator, and status wash is mixed against the surface it sits on (`SURFACES` / `ON_SURFACE` in `spec.mjs`; checked by R21–R22). Controls follow four distinct looks (R23: resting, lit, pressed, disabled).
+- **Outlines, highlights & badges**: Outlines denote clickable controls; badges, tags, folded `+N` pills, and non-link `EntityChip`s are flat opaque fills; hover/selected stay neutral (two highlight shades instead of six); selected rows and checked choice cards wear no fill; popups use `bg-overlay-band` for footers/rails and base-tinted backdrops.
+- **Generated statuses & neutral charts**: Statuses own four degrees (`danger` 25, `warn` 62, `ok` 154, `info` 258) with brighter Light text (5.6:1) and Critical 0.08 darker than Warning. Charts use neutral base ramps (`--chart-1..6`, `--chart-value`, `--heat-1..4`) or status lines rather than the accent.
+- **Invalid fields & visual details**: Invalid fields show a red line and red focus ring; appearance swatches have 40px touch cells; calendar days share one radius; pill/date `×` buttons use `bg-mark-hover`; neutral transparent mixes use OKLab.
+
+### Fixed
+- **TableCore Select Mode row-height stability**: Snapshot pre-Select row heights in `TableCore` and preserve the Select Mode row-height lock across scrollbar jitter; refined `cell-width` and `table-columns` measurement.
+- **Platform & accessibility fixes**: Focus rings and tracks visible in Windows high contrast, browser bar follows active mode, `.light` previews get light native controls, and autofill matches field fills.
+- **CI & E2E reliability**: Parallelized Playwright E2E across `desktop`, `phone`, and `webkit` against a prebuilt standalone server and stabilized WebKit/Linux E2E waits and locators.
 
 ### Removed
+- `next-themes` dependency (replaced by built-in `useColorTheme()`).
 - `app/themes.NOTICE.md` (no Radix Colors values remain).
+- `StatusText` `figure` prop and legacy neutral/state CSS tokens listed under Breaking Changes.
 
 ## [1.0.0] - 2026-12-14
 
