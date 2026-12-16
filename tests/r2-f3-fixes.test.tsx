@@ -122,7 +122,7 @@ describe("r2 F3 fixes (ThemeSwitcher touch-hit, NotificationsBell footer mod-cli
     )
     const neutralSwatches = Array.from(
       screen
-        .getByRole("radiogroup", { name: "Neutral" })
+        .getByRole("radiogroup", { name: "Base" })
         .querySelectorAll<HTMLButtonElement>('[role="radio"]')
     )
     const accentSwatches = Array.from(
@@ -132,8 +132,8 @@ describe("r2 F3 fixes (ThemeSwitcher touch-hit, NotificationsBell footer mod-cli
     )
 
     expect(modeRadios).toHaveLength(3)
-    expect(neutralSwatches).toHaveLength(6)
-    expect(accentSwatches).toHaveLength(6)
+    expect(neutralSwatches).toHaveLength(8)
+    expect(accentSwatches).toHaveLength(14)
 
     for (const radio of modeRadios) {
       const tokens = radio.className.split(/\s+/)

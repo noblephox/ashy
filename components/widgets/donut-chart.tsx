@@ -123,7 +123,7 @@ function FoldedBreakdown({
       </div>
       <ul
         data-slot="donut-folded-list"
-        className="grid gap-1 border-t border-border/60 pt-1.5"
+        className="grid gap-1 border-t border-border pt-1.5"
       >
         {folded.map((part) => (
           <li

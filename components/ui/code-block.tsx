@@ -15,14 +15,14 @@ import { CheckIcon, CopyIcon } from "lucide-react"
 
 const codeBlockVariants = cva(
   // Local edit: overflow-clip + WCAG AA text-danger-fg.
-  "group/code-block relative flex w-full min-w-0 flex-col overflow-clip rounded-lg text-sm transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] has-[>[data-slot=code-block-content]:focus-visible]:ring-3 has-[>[data-slot=code-block-content]:focus-visible]:ring-ring/50 data-[size=sm]:text-xs",
+  "group/code-block relative flex w-full min-w-0 flex-col overflow-clip rounded-lg text-sm transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] has-[>[data-slot=code-block-content]:focus-visible]:ring-3 has-[>[data-slot=code-block-content]:focus-visible]:ring-halo data-[size=sm]:text-xs",
   {
     variants: {
       variant: {
         default:
-          "border border-input bg-well text-foreground has-[>[data-slot=code-block-content]:focus-visible]:border-ring",
+          "border border-border bg-control-readonly text-foreground has-[>[data-slot=code-block-content]:focus-visible]:border-ring",
         destructive:
-          "border border-destructive/30 bg-danger-bg text-danger-fg dark:border-destructive/40",
+          "border border-danger-edge bg-danger-bg text-danger-fg",
       },
     },
     defaultVariants: {
@@ -85,7 +85,7 @@ function CodeBlockActions({
       className={cn(
         // Touch: 2px lower and 4px in, so a button's 40px hit area clears
         // the block's edges, and over the code under it.
-        "relative z-10 -my-1 ms-auto -me-1.5 flex shrink-0 pointer-coarse:-mt-0.5 pointer-coarse:-me-0.5 items-center gap-1 [[data-slot=code-block]>&]:absolute [[data-slot=code-block]>&]:end-2 [[data-slot=code-block]>&]:top-2 [[data-slot=code-block]>&]:z-10 [[data-slot=code-block]>&]:m-0 [[data-slot=code-block]>&]:opacity-0 [[data-slot=code-block]>&]:transition-opacity [[data-slot=code-block]>&]:group-focus-within/code-block:opacity-100 [[data-slot=code-block]>&]:group-hover/code-block:opacity-100 group-data-[size=sm]/code-block:[[data-slot=code-block]>&]:end-1.5 group-data-[size=sm]/code-block:[[data-slot=code-block]>&]:top-1.5 [[data-slot=code-block]>&]:pointer-coarse:opacity-100 [[data-slot=code-block]>&]:*:[button]:bg-card [[data-slot=code-block]>&]:*:[button]:ring-1 [[data-slot=code-block]>&]:*:[button]:ring-foreground/10",
+        "relative z-10 -my-1 ms-auto -me-1.5 flex shrink-0 pointer-coarse:-mt-0.5 pointer-coarse:-me-0.5 items-center gap-1 [[data-slot=code-block]>&]:absolute [[data-slot=code-block]>&]:end-2 [[data-slot=code-block]>&]:top-2 [[data-slot=code-block]>&]:z-10 [[data-slot=code-block]>&]:m-0 [[data-slot=code-block]>&]:opacity-0 [[data-slot=code-block]>&]:transition-opacity [[data-slot=code-block]>&]:group-focus-within/code-block:opacity-100 [[data-slot=code-block]>&]:group-hover/code-block:opacity-100 group-data-[size=sm]/code-block:[[data-slot=code-block]>&]:end-1.5 group-data-[size=sm]/code-block:[[data-slot=code-block]>&]:top-1.5 [[data-slot=code-block]>&]:pointer-coarse:opacity-100 [[data-slot=code-block]>&]:*:[button]:bg-control [[data-slot=code-block]>&]:*:[button]:hover:bg-control-hover [[data-slot=code-block]>&]:*:[button]:ring-1 [[data-slot=code-block]>&]:*:[button]:ring-action-line",
         className
       )}
       {...props}
@@ -156,7 +156,7 @@ function CodeBlockCopyButton({
         />
         <CheckIcon
           className={cn(
-            "col-start-1 row-start-1 text-ok-fg transition-[scale,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            "col-start-1 row-start-1 text-ok-icon transition-[scale,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
             copied ? "scale-100 opacity-100" : "scale-50 opacity-0"
           )}
         />
@@ -226,7 +226,7 @@ function CodeBlockContent({
 }
 
 const codeBlockLineVariants = cva(
-  "relative -mx-3 block min-h-lh px-3 group-data-[size=sm]/code-block:-mx-2.5 group-data-[size=sm]/code-block:px-2.5 before:min-w-6 before:text-end before:text-muted-foreground/65 after:absolute after:start-1 after:top-0 after:text-muted-foreground after:select-none in-data-numbered:col-span-2 in-data-numbered:grid in-data-numbered:grid-cols-subgrid in-data-numbered:gap-x-3 in-data-numbered:[counter-increment:line] in-data-numbered:before:content-[counter(line)] in-data-numbered:before:select-none in-data-numbered:supports-[content:counter(line)_/_'']:before:content-[counter(line)_/_'']",
+  "relative -mx-3 block min-h-lh px-3 group-data-[size=sm]/code-block:-mx-2.5 group-data-[size=sm]/code-block:px-2.5 before:min-w-6 before:text-end before:text-placeholder after:absolute after:start-1 after:top-0 after:text-muted-foreground after:select-none in-data-numbered:col-span-2 in-data-numbered:grid in-data-numbered:grid-cols-subgrid in-data-numbered:gap-x-3 in-data-numbered:[counter-increment:line] in-data-numbered:before:content-[counter(line)] in-data-numbered:before:select-none in-data-numbered:supports-[content:counter(line)_/_'']:before:content-[counter(line)_/_'']",
   {
     variants: {
       variant: {
@@ -236,7 +236,7 @@ const codeBlockLineVariants = cva(
           "bg-ok-bg not-in-data-numbered:ps-5 group-data-[size=sm]/code-block:not-in-data-numbered:ps-5 after:text-ok-fg after:content-['+']",
         removed:
           "bg-danger-bg not-in-data-numbered:ps-5 group-data-[size=sm]/code-block:not-in-data-numbered:ps-5 after:text-danger-fg after:content-['−']",
-        highlighted: "bg-foreground/[0.06] dark:bg-foreground/[0.08]",
+        highlighted: "bg-code-highlight",
       },
     },
     defaultVariants: {

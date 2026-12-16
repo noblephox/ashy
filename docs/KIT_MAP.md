@@ -144,7 +144,7 @@ Files: `components/kit/facts.tsx`, `components/kit/stat.tsx`, `components/kit/de
 
 | Invariant | Guard |
 |---|---|
-| In every theme and mode the chart ink stays far from the status colours, and no theme changes a status colour | `tests/theme-colours.test.ts` |
+| Charts are neutral in every theme (greys of the base, never the accent) and far from the status colours; no theme changes a status colour | `tests/theme-colours.test.ts` |
 | Charts animate once per data signature (`useChartAnimateOnce`, `CHART_ANIMATION_EASING`) without replaying on parent re-renders | `tests/widgets.test.tsx`, `e2e/dashboard-widgets.spec.ts` |
 | A share of 0 is not drawn; a donut's key sits beside it when there is room; axis labels are readable | `tests/share-bar.test.tsx`, `e2e/dashboard-widgets.spec.ts` |
 | Nothing in a card, surface or aside reaches past it | `e2e/layout.spec.ts` (`assertLayoutIntegrity`) |
@@ -180,8 +180,8 @@ Related: `components/ui/sidebar.tsx`, `components/theme-provider.tsx`, `lib/them
 | `prefers-reduced-motion: reduce` collapses transitions and sets `transition-delay: 0s`, excluding `[data-slot="spinner"]` and autofill while preserving `animate-skeleton-in`'s 150ms delay | `tests/kit-components.test.tsx` |
 | No serious accessibility violation on any route | `e2e/a11y.spec.ts` (every route) |
 | The theme is right on first paint | `e2e/themes.spec.ts` |
-| Every accent clears button ink 4.5:1, ring 3:1, chart ink 4.5:1 and the first chart grey 3:1 on every neutral scale in light and dark | `tests/theme-colours.test.ts` |
-| Neutral scales are at most faintly tinted, cards sit a step from the canvas and hover a step from cards, and `gray` is the default | `tests/theme-colours.test.ts`, `tests/themes.test.tsx` |
+| Every accent clears button ink 4.5:1, ring 3:1, and the first two chart greys 3:1 on every base in every mode | `tests/theme-colours.test.ts` |
+| Surfaces, outlines and highlights follow the engine's offsets for any hue (R1–R23), highlights always take the base, never the accent, and `dual` + `balanced` + `graphite` + `ash` is the default | `tests/theme-colours.test.ts`, `tests/themes.test.tsx` |
 | A nested `data-theme` element draws its own accent, not the page's | Unguarded (seen in `/foundations/themes`) |
 
 ### Widgets
@@ -195,7 +195,7 @@ Related: `components/widgets/NOTICE.md`, `components/ui/chart.tsx`.
 | Charts (`SeriesChart`, `DonutChart`, `GaugeChart`, `Sparkline`) share `CHART_ANIMATION_EASING` and `useChartAnimateOnce`; `ChartCard` defaults to `titleAs="h2"` | `tests/widgets.test.tsx`, `e2e/dashboard-widgets.spec.ts` |
 | Live telemetry (`LiveDot`, `TickerNumber`, `PulseBars`, `Waveform`, `Countdown`) respects reduced motion and visibility | `tests/live-widgets.test.tsx`, `e2e/dashboard-widgets.spec.ts` |
 | `ShareBar` and `GaugeChart` hide zero shares; value bars unify on 300ms budget transitions | `tests/share-bar.test.tsx`, `e2e/dashboard-widgets.spec.ts` |
-| `RankedList` uses a plain transparent header (`border-b` only, no `bg-table-tint`) matching other tables | `tests/widgets.test.tsx`, `tests/s3-studio-picks.test.tsx` |
+| `RankedList` uses a plain transparent header (`border-b` only, no fill) matching other tables | `tests/widgets.test.tsx`, `tests/s3-studio-picks.test.tsx` |
 
 ## Studio
 

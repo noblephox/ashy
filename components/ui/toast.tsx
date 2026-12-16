@@ -151,7 +151,7 @@ function Toast({
         swipeDirection ?? (isPhone ? ["up", "right"] : ["down", "right"])
       }
       className={cn(
-        "group/toast pointer-events-auto absolute top-0 right-0 bottom-auto z-[calc(1000-var(--toast-index))] w-full origin-top rounded-xl border border-foreground/12 bg-popover text-popover-foreground shadow-toast will-change-transform outline-none select-none [--popup-edge:12%] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 data-behind:shadow-xs data-[type=error]:not-focus-visible:border-destructive/35! sm:top-auto sm:bottom-0 sm:origin-bottom dark:border-foreground/16 dark:[--popup-edge:16%]",
+        "group/toast pointer-events-auto absolute top-0 right-0 bottom-auto z-[calc(1000-var(--toast-index))] w-full origin-top rounded-xl border border-popup-line bg-popover text-popover-foreground shadow-toast will-change-transform outline-none select-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-halo data-behind:shadow-xs data-[type=error]:not-focus-visible:border-danger-edge! sm:top-auto sm:bottom-0 sm:origin-bottom",
         "[--gap:0.75rem] [--height:var(--toast-frontmost-height,var(--toast-height))] [--offset-y:calc(var(--toast-offset-y)+calc(var(--toast-index)*var(--gap))+var(--toast-swipe-movement-y))] [--peek:0.5rem] [--scale:calc(max(0,1-(var(--toast-index)*0.1)))] [--shrink:calc(1-var(--scale))] sm:[--offset-y:calc(var(--toast-offset-y)*-1+calc(var(--toast-index)*var(--gap)*-1)+var(--toast-swipe-movement-y))]",
         "h-(--height) [transform:translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)+(var(--toast-index)*var(--peek))+(var(--shrink)*var(--height))))_scale(var(--scale))] [transition:transform_200ms_cubic-bezier(0.22,1,0.36,1),opacity_200ms_cubic-bezier(0.22,1,0.36,1),height_200ms_cubic-bezier(0.22,1,0.36,1)] sm:[transform:translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)-(var(--toast-index)*var(--peek))-(var(--shrink)*var(--height))))_scale(var(--scale))]",
         "after:absolute after:top-full after:left-0 after:h-[calc(var(--gap)+1px)] after:w-full after:content-['']",
@@ -284,7 +284,7 @@ function ToastIcon({ type }: { type: string | undefined }) {
         aria-hidden="true"
       />
     )
-    chipClass = "bg-muted text-muted-foreground"
+    chipClass = "bg-label text-label-fg"
   }
 
   if (!icon) {

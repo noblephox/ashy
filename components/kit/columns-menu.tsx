@@ -51,13 +51,12 @@ export function ColumnsMenu({
       <DropdownMenuTrigger
         render={
           <Button
-            variant="outline"
+            variant={hiddenCount > 0 ? "set" : "outline"}
             data-slot="columns-trigger"
             data-active={hiddenCount > 0 ? "true" : undefined}
             className={cn(
               "shrink-0",
-              hiddenCount > 0 &&
-                "border-foreground/18 bg-muted text-foreground not-aria-disabled:hover:bg-selected-hover aria-expanded:bg-selected-hover dark:border-foreground/20 dark:bg-input/55 dark:not-aria-disabled:hover:bg-input/65 dark:aria-expanded:bg-input/70",
+
               className
             )}
             aria-label={
@@ -96,7 +95,7 @@ export function ColumnsMenu({
 }
 
 /** Where to open, in viewport px: the pointer, or the left edge of what
- *  opened it (with its `height`). */
+ * opened it (with its `height`). */
 export type ColumnsMenuPoint = { x: number; y: number; height?: number }
 
 const enabledBoxes = (menu: HTMLElement) =>
@@ -303,7 +302,7 @@ const RESET_PILL_EXIT_MS = 150
 /**
  * What sits directly under a table's `.surface` card — a balanced 3-zone row:
  * - Left: columns reset pill (plus optional `summary` for unpaged tables, and
- *   sr-only keyboard/touch Columns & Select triggers invisible to desktop mouse)
+ * sr-only keyboard/touch Columns & Select triggers invisible to desktop mouse)
  * - Center: `pager` (`‹ 1–15 of 48 ›`)
  * - Right: `rowsPerPage` selector (`15 / page ▾`)
  * When none of these can be pressed (single-page table with no interactive
@@ -446,7 +445,7 @@ export function TableFooter({
               }
               title="Reset columns to default"
               className={cn(
-                "group inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-foreground/30 bg-muted px-2.5 text-sm whitespace-nowrap text-foreground transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:bg-selected-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:border-foreground/30 dark:bg-input/60 dark:hover:bg-input/75 pointer-coarse:h-10",
+                "group inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-control-set-line bg-control-set px-2.5 text-sm whitespace-nowrap text-foreground transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo hover:bg-control-set-hover pointer-coarse:h-10",
                 showResetPill
                   ? animateResetIn &&
                       "animate-in fade-in-0 zoom-in-95 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
@@ -478,9 +477,9 @@ export function TableFooter({
               onClick={onToggleSelect}
               className={cn(
                 // not-sr-only also zeroes padding, height, and nowrap: restated after it.
-                "sr-only inline-flex h-8 min-w-[5.25rem] cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-input bg-card px-2.5 text-sm whitespace-nowrap text-foreground transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:bg-muted focus-visible:not-sr-only focus-visible:h-8 focus-visible:px-2.5 focus-visible:whitespace-nowrap focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30 dark:hover:bg-input/50 pointer-coarse:not-sr-only pointer-coarse:h-10 pointer-coarse:px-2.5 pointer-coarse:whitespace-nowrap pointer-coarse:focus-visible:h-10",
+                "sr-only inline-flex h-8 min-w-[5.25rem] cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-input bg-control px-2.5 text-sm whitespace-nowrap text-foreground transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:not-sr-only focus-visible:h-8 focus-visible:px-2.5 focus-visible:whitespace-nowrap focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo hover:bg-control-hover pointer-coarse:not-sr-only pointer-coarse:h-10 pointer-coarse:px-2.5 pointer-coarse:whitespace-nowrap pointer-coarse:focus-visible:h-10",
                 selectMode &&
-                  "border-foreground/30 bg-muted hover:bg-selected-hover dark:border-foreground/30 dark:bg-input/60 dark:hover:bg-input/75"
+                  "border-control-set-line bg-control-set hover:bg-control-set-hover"
               )}
             >
               <ListChecksIcon
@@ -498,7 +497,7 @@ export function TableFooter({
               aria-expanded={columnsOpen || undefined}
               onClick={(event) => onOpenColumns?.(event.currentTarget)}
               className={cn(
-                "sr-only inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-input bg-card px-2.5 text-sm whitespace-nowrap text-foreground transition-colors outline-none hover:bg-muted focus-visible:not-sr-only focus-visible:h-8 focus-visible:px-2.5 focus-visible:whitespace-nowrap focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:not-sr-only aria-expanded:h-8 aria-expanded:px-2.5 aria-expanded:whitespace-nowrap dark:bg-input/30 dark:hover:bg-input/50 pointer-coarse:not-sr-only pointer-coarse:h-10 pointer-coarse:px-2.5 pointer-coarse:whitespace-nowrap pointer-coarse:focus-visible:h-10 pointer-coarse:aria-expanded:h-10",
+                "sr-only inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-input bg-control px-2.5 text-sm whitespace-nowrap text-foreground transition-colors outline-none focus-visible:not-sr-only focus-visible:h-8 focus-visible:px-2.5 focus-visible:whitespace-nowrap focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo aria-expanded:not-sr-only aria-expanded:h-8 aria-expanded:px-2.5 aria-expanded:whitespace-nowrap hover:bg-control-hover pointer-coarse:not-sr-only pointer-coarse:h-10 pointer-coarse:px-2.5 pointer-coarse:whitespace-nowrap pointer-coarse:focus-visible:h-10 pointer-coarse:aria-expanded:h-10",
                 hideColumnsOnMobile && "max-sm:hidden"
               )}
             >

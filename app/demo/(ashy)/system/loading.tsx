@@ -20,7 +20,7 @@ export default async function DemoSystemLoading() {
             {
               label: "Engine status",
               value: (
-                <StatusText figure look={{ tone: "warn", label: "Degraded" }} />
+                <StatusText look={{ tone: "warn", label: "Degraded" }} />
               ),
               note: "All regions",
             },

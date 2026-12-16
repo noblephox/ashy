@@ -120,7 +120,7 @@ export default function IconsPage() {
         <ul className="surface-divided sm:grid-cols-2">
           {PRODUCT_EXAMPLES.map((project) => (
             <li key={project.product} className="grid gap-1 p-3">
-              <div className="rounded-lg bg-sidebar">
+              <div data-sidebar-surface="" className="rounded-lg bg-sidebar">
                 <ProductMark
                   product={project.product}
                   icon={project.icon}

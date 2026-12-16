@@ -133,15 +133,15 @@ function buildCsv(rows: readonly FleetSchedule[]): string {
 }
 
 const HEAT_EMPTY =
-  "bg-foreground/[0.045] ring-1 ring-inset ring-foreground/[0.05] text-muted-foreground"
+  "bg-heat-empty ring-1 ring-inset ring-swatch-line text-muted-foreground"
 
-/** The cells' tones, quietest first: the charts' ink, thin enough for normal
- *  text on top in every theme. */
+/** The cells' tones, quietest first: the theme's heat ramp (generated from
+ *  the accent's curve), with normal text on top in every theme. */
 const HEAT = [
-  "bg-chart-value/20 dark:bg-chart-value/12 ring-1 ring-inset ring-foreground/[0.05]",
-  "bg-chart-value/32 dark:bg-chart-value/20 ring-1 ring-inset ring-foreground/[0.05]",
-  "bg-chart-value/44 dark:bg-chart-value/28 ring-1 ring-inset ring-foreground/[0.05]",
-  "bg-chart-value/56 dark:bg-chart-value/36 ring-1 ring-inset ring-foreground/[0.05]",
+  "bg-heat-1 ring-1 ring-inset ring-swatch-line",
+  "bg-heat-2 ring-1 ring-inset ring-swatch-line",
+  "bg-heat-3 ring-1 ring-inset ring-swatch-line",
+  "bg-heat-4 ring-1 ring-inset ring-swatch-line",
 ] as const
 
 function heatmapTone(count: number, maxCount: number): string {
@@ -763,7 +763,7 @@ export function SchedulesScreen({
                                       "flex h-6 w-full cursor-pointer items-center justify-center rounded-xs text-xs font-medium tabular-nums transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring @2xl:h-7 @2xl:rounded-sm",
                                       heatmapTone(count, heatmapData.maxCount),
                                       !isSelected &&
-                                        "hover:ring-1 hover:ring-foreground/35",
+                                        "hover:ring-1 hover:ring-box-line",
                                       isSelected && "ring-2 ring-ring"
                                     )}
                                   >

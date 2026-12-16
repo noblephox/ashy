@@ -721,17 +721,18 @@ describe("Pass #15 filter and select kit fixes", () => {
     const activePill = document
       .getElementById("p2-active")!
       .closest('[data-slot="filter-field"]')!
-    expect(activePill.className).toContain("hover:bg-selected-hover")
+    // A set pill steps from its own resting fill (docs/COLOR.md, state fills).
+    expect(activePill.className).toContain("hover:bg-control-set-hover")
     expect(activePill.className).toContain(
-      "has-[[aria-expanded=true]]:bg-selected-hover"
+      "has-[[aria-expanded=true]]:bg-control-set-hover"
     )
 
     // P2-8: Standalone MultiSelect trigger matches SelectTrigger hover/open, and SelectItem uses cursor-pointer.
     const multiTrigger = screen.getByRole("button", {
       name: "Standalone tags",
     })
-    expect(multiTrigger.className).toContain("hover:bg-table-tint")
-    expect(multiTrigger.className).toContain("aria-expanded:bg-table-tint")
+    expect(multiTrigger.className).toContain("hover:bg-control-hover")
+    expect(multiTrigger.className).toContain("aria-expanded:bg-control-hover")
     fireEvent.click(screen.getByRole("combobox", { name: "Short select" }))
     const selectItem = screen.getByRole("option", { name: "Alpha" })
     expect(selectItem.className).toContain("cursor-pointer")

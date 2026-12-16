@@ -87,15 +87,15 @@ function capturePagerAnchor(
  *
  * - The range is the count: a paged table needs no separate "142 items".
  * - `steady` (a filtered list): the arrows and the range stay even when the
- *   result fits on one page or is empty (the arrows are then disabled), so
- *   the row looks the same whatever the filters leave. Without it, one page
- *   shows `summary` ("8 items") and no arrows, or nothing; on desktop a
- *   footer with nothing else in it then takes no room at all.
+ * result fits on one page or is empty (the arrows are then disabled), so
+ * the row looks the same whatever the filters leave. Without it, one page
+ * shows `summary` ("8 items") and no arrows, or nothing; on desktop a
+ * footer with nothing else in it then takes no room at all.
  * - When `onPageChange` (plus `page` & `totalPages`, or derivable from `total`
- *   and `pageSize`) is passed, the range is a button that opens a compact
- *   "Go to page" popover so operators can jump directly to any page.
+ * and `pageSize`) is passed, the range is a button that opens a compact
+ * "Go to page" popover so operators can jump directly to any page.
  * - The arrows use `aria-disabled` at the ends (never `disabled`) so keyboard
- *   focus never drops to `<body>` when reaching the first or last page.
+ * focus never drops to `<body>` when reaching the first or last page.
  */
 export function Pager({
   total,
@@ -504,7 +504,7 @@ export function Pager({
                 type="button"
                 data-pager-jump=""
                 aria-label={`${range}, page ${resolvedPage} of ${resolvedTotalPages}. Jump to page`}
-                className="inline-flex h-8 cursor-pointer items-center justify-center rounded-lg px-2 text-sm whitespace-nowrap text-muted-foreground tabular-nums transition-[color,background-color,box-shadow] duration-150 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:bg-muted aria-expanded:text-foreground aria-expanded:ring-1 aria-expanded:ring-border dark:hover:bg-muted/50 dark:aria-expanded:bg-input/45 pointer-coarse:h-10"
+                className="inline-flex h-8 cursor-pointer items-center justify-center rounded-lg px-2 text-sm whitespace-nowrap text-muted-foreground tabular-nums transition-[color,background-color,box-shadow] duration-150 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-halo aria-expanded:text-foreground hover:bg-hover aria-expanded:bg-hover pointer-coarse:h-10"
               />
             }
           >

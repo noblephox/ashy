@@ -22,7 +22,7 @@ The authoritative boundary of the kit is the file list tracked in `ashy.manifest
 |---|---|---|
 | **Kit primitives, UI & widgets** | `components/kit/**`, `components/ui/**`, `components/widgets/**`, `components/theme-provider.tsx` | **Yes** |
 | **Kit hooks & utilities** | `hooks/**`, `lib/**` (excluding project-customized `lib/ashy-meta.ts`) | **Yes** |
-| **Kit styling & tokens** | `app/kit.css`, `app/themes.css`, `app/globals.css`, `components.json` | **Yes** |
+| **Kit styling & tokens** | `app/kit.css`, `scripts/palette/**` (generates `app/themes.css`, `lib/palette.generated.ts`), `app/globals.css`, `components.json` | **Yes** |
 | **Hardened shell, proxy & studio** | `app/layout.tsx`, `app/studio/layout.tsx`, `components/studio/**`, `app/healthz/route.ts`, `app/api/[...path]/route.ts`, `proxy.ts`, `next.config.ts` | **Yes** |
 | **Lint & agent instructions** | `eslint.config.mjs`, `.agents/skills/ashy/**`, `docs/DESIGN_GUIDELINES.md`, `docs/THEMES.md`, `docs/BUILDING_WITH_ASHY.md`, `docs/AGENT_SETUP.md`, `docs/KIT_MAP.md`, `IMPROVE.md` | **Yes** |
 | **Kit versioning & check tooling** | `scripts/ashy.mjs`, `scripts/kit-map.mjs`, `scripts/studio.mjs`, `ashy.manifest.json`, `CHANGELOG.md` | **Yes** |
@@ -60,7 +60,7 @@ Use this flow when the bug lives in **runtime code, CSS, accessibility, security
 2. **Reproduce neutrally in Ashy:**
    - Write a failing unit test (`tests/*.test.ts(x)`) or Playwright check (`e2e/*.spec.ts`), OR reproduce the exact state on the domain-neutral `/demo` showcase — never paste proprietary domain data or internal names (checked by `tests/neutrality.test.ts`).
 3. **Implement the minimal, backwards-compatible fix:**
-   - Fix the root cause in `components/kit/*`, `components/ui/*`, `hooks/*`, `lib/*`, `app/kit.css`, `app/themes.css`, `app/api/[...path]/route.ts`, `proxy.ts`, or `eslint.config.mjs`.
+   - Fix the root cause in `components/kit/*`, `components/ui/*`, `hooks/*`, `lib/*`, `app/kit.css`, `scripts/palette/spec.mjs` (never `app/themes.css`: it is generated), `app/api/[...path]/route.ts`, `proxy.ts`, or `eslint.config.mjs`.
    - If you edited a `components/ui/*` file, mark the change with a `// Local edit:` comment so future `npx shadcn@latest add --diff` checks preserve it.
    - If the fix changes component props or behavior, update its JSDoc and the corresponding showcase page under `app/(docs)/`.
 4. **Add a regression test:** Ensure the new test fails without your fix and passes with it.

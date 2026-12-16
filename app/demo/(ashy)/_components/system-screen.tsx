@@ -651,7 +651,6 @@ export function SystemScreen({
             label="Engine status"
             value={
               <StatusText
-                figure
                 look={
                   board.levels.danger > 0
                     ? RUNTIME_STATUS_MAP.degraded

@@ -373,7 +373,7 @@ describe("r2/P5 regression guards", () => {
     expect(navDoc).toContain("Move focus inside horizontal Tabs")
   })
 
-  it("P5-7: ThemeSwitcher trigger aria-label uses visible mode names (Device, Light, Dark)", () => {
+  it("P5-7: ThemeSwitcher trigger aria-label uses visible mode names (Light, Dual, Dark)", () => {
     installViewportMock(1440)
     render(
       <ThemeProvider initialTheme={DEFAULT_THEME}>
@@ -384,7 +384,7 @@ describe("r2/P5 regression guards", () => {
     )
 
     const trigger = screen.getByRole("button", { name: /^Appearance/ })
-    expect(trigger).toHaveAccessibleName("Appearance (Ash, Device)")
+    expect(trigger).toHaveAccessibleName("Appearance (Ash, Dual)")
 
     fireEvent.click(trigger)
     fireEvent.click(screen.getByRole("radio", { name: "Dark" }))
@@ -393,8 +393,8 @@ describe("r2/P5 regression guards", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Light" }))
     expect(trigger).toHaveAccessibleName("Appearance (Ash, Light)")
 
-    fireEvent.click(screen.getByRole("radio", { name: "Device" }))
-    expect(trigger).toHaveAccessibleName("Appearance (Ash, Device)")
+    fireEvent.click(screen.getByRole("radio", { name: "Dual" }))
+    expect(trigger).toHaveAccessibleName("Appearance (Ash, Dual)")
   })
 
   it("P5-8: the selected tab fills itself (no sliding indicator to hand off to after hydration) on a raised rail", () => {

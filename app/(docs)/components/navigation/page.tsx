@@ -180,10 +180,10 @@ export default function NavigationPage() {
         description={
           <>
             <code>AppShell</code> mounts <code>ThemeSwitcher</code> in the top
-            bar so operators can switch color mode (Light / Dark / Device),
+            bar so operators can switch color mode (Light / Dual / Dark),
             neutral scale, and accent independently. Use{" "}
             <code>ThemeToggle</code> where you only need a compact mode button
-            that cycles Device, Light, and Dark.
+            that cycles Light, Dual, and Dark.
           </>
         }
       >

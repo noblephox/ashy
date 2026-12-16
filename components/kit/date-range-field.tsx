@@ -70,14 +70,14 @@ function localTodayIso(): string {
  * Date-range picker sharing the single-month `UnifiedDateCalendar` widget:
  * - Single month grid (`solid-muted` range tiles + live hover preview)
  * - Left `136px` sidemenu rail: ready-made ranges pinned top, each applied and
- *   closed in one click; `Apply` pinned bottom, for days picked by hand
- *   (a draft until `Apply`, discarded on `Esc` / outside click)
+ * closed in one click; `Apply` pinned bottom, for days picked by hand
+ * (a draft until `Apply`, discarded on `Esc` / outside click)
  * - Supports `direction` (`"past"` / `"future"` / `"any"`), `min` / `max`,
- *   and `minDays` / `maxDays` range length limits
+ * and `minDays` / `maxDays` range length limits
  * - Content-sized trigger (`w-auto`), icon then text, at most as wide as its
- *   longest range in a form `Field` (`DATE_FIELD_CAP`); standalone
- *   pickers default to `clearable = true` (pass `clearable={false}` for
- *   required fields).
+ * longest range in a form `Field` (`DATE_FIELD_CAP`); standalone
+ * pickers default to `clearable = true` (pass `clearable={false}` for
+ * required fields).
  */
 export function DateRangeField({
   id,
@@ -350,12 +350,13 @@ export function DateRangeField({
             }
           }}
           className={cn(
-            "justify-start gap-2 border-input text-sm font-normal tabular-nums disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60 dark:disabled:bg-muted/40",
+            "justify-start gap-2 border-input text-sm font-normal tabular-nums disabled:cursor-not-allowed disabled:opacity-50",
             !field && !invalid && "text-foreground",
             !field && size === "default" && TOUCH_FIELD,
             effectiveClearable ? "w-full min-w-0" : "w-auto",
+            // Over its ×, the field stays lit and the × takes one step more.
             effectiveClearable &&
-              "not-disabled:not-aria-disabled:group-hover/date-range-field:bg-table-tint not-disabled:not-aria-disabled:group-hover/date-range-field:text-foreground dark:not-disabled:not-aria-disabled:group-hover/date-range-field:bg-input/50",
+              "not-disabled:not-aria-disabled:group-hover/date-range-field:bg-control-hover",
             showTriggerClear ? "pr-8" : !field && "pr-2",
             !effectiveClearable && !field && DATE_FIELD_CAP,
             !effectiveClearable && className,
@@ -369,7 +370,7 @@ export function DateRangeField({
         <CalendarIcon
           className={cn(
             "size-3.5 shrink-0 text-muted-foreground transition-colors duration-150",
-            field && (field.active || open) && "text-foreground/75"
+            field && (field.active || open) && "text-foreground"
           )}
           aria-hidden="true"
         />

@@ -16,9 +16,10 @@ export const TAG_CLASS =
  * only when its own parent is narrower than it.
  *
  * - `fill` (default): a descriptive word (a type, a plan, an environment,
- *   a kind). The fill is a wash of the text colour (`bg-label`), so it is the
- *   same step off a resting, hovered or selected row.
- * - `dashed`: "not the normal case" (off, expired, removed, not judged).
+ *   a kind). A flat fill with no outline (outlines belong to what can be
+ *   pressed), opaque, so it is the same on a resting or hovered row.
+ * - `dashed`: "not the normal case" (off, expired, removed, not judged): plain
+ *   grey text, no fill and no outline.
  */
 export function Tag({
   children,
@@ -44,7 +45,7 @@ export function Tag({
         TAG_CLASS,
         variant === "fill"
           ? "bg-label text-label-fg"
-          : "border border-dashed border-foreground/25 text-muted-foreground",
+          : "px-0 text-muted-foreground",
         mono && "font-mono",
         className
       )}

@@ -280,7 +280,7 @@ function phoneMeterSummary(node: React.ReactNode): React.ReactNode | null {
     return (
       <span className="tabular-nums">
         {label ? <>{label} </> : null}
-        <span className={hot ? "font-medium text-warn-fg" : undefined}>
+        <span className={hot ? "font-medium text-warn-label" : undefined}>
           {inlineValue}
         </span>
       </span>
@@ -1329,7 +1329,7 @@ export function TableCore<T, R>({
         {canToggleNow ? (
           <Button
             type="button"
-            variant="outline"
+            variant={inSelectMode ? "set" : "outline"}
             data-slot="table-mobile-select"
             aria-pressed={inSelectMode}
             aria-label={inSelectMode ? "Exit select mode" : undefined}
@@ -1469,7 +1469,7 @@ export function TableCore<T, R>({
                   {...cutTextTitles}
                   className={cn(
                     "transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
-                    refreshDim && "opacity-50"
+                    refreshDim && "opacity-60 dark:opacity-50"
                   )}
                 >
                   {showSkeleton ? (
@@ -1510,7 +1510,7 @@ export function TableCore<T, R>({
                             className={cn(
                               interactive && "row-host",
                               marksActive &&
-                                "transition-[background-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] [&>td:first-child]:transition-[box-shadow] [&>td:first-child]:duration-150 [&>td:first-child]:ease-[cubic-bezier(0.22,1,0.36,1)] data-[active=true]:[&>td:first-child]:shadow-[inset_2px_0_0_var(--primary)]",
+                                "transition-[background-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] [&>td:first-child]:transition-[box-shadow] [&>td:first-child]:duration-150 [&>td:first-child]:ease-[cubic-bezier(0.22,1,0.36,1)] data-[active=true]:[&>td:first-child]:shadow-[inset_2px_0_0_var(--primary-edge)]",
                               multiline && !alignTop && "[&>td]:py-2.5",
                               alignTop && "[&>td]:align-top [&>td]:leading-6"
                             )}
@@ -1645,7 +1645,7 @@ export function TableCore<T, R>({
                   data-table-home=""
                   className={cn(
                     "divide-y transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-                    refreshDim && "opacity-50"
+                    refreshDim && "opacity-60 dark:opacity-50"
                   )}
                 >
                   {rows.map((row, index) => {
@@ -1673,12 +1673,12 @@ export function TableCore<T, R>({
                           className={cn(
                             // minmax(0,1fr): a long name truncates instead of widening
                             // the track past the card (counts stay on screen).
-                            "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 px-4 py-2.5 text-sm transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] not-data-[state=selected]:has-[[aria-expanded=true]]:bg-table-hover data-[state=selected]:bg-muted",
+                            "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 px-4 py-2.5 text-sm transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] has-[[aria-expanded=true]]:bg-table-hover",
                             showSelectColumn &&
                               "grid-cols-[auto_minmax(0,1fr)] gap-x-3",
                             interactive && "row-host",
                             marksActive &&
-                              "transition-[background-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] data-[active=true]:shadow-[inset_2px_0_0_var(--primary)]"
+                              "transition-[background-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] data-[active=true]:shadow-[inset_2px_0_0_var(--primary-edge)]"
                           )}
                         >
                           {showSelectColumn && selection ? (

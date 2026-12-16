@@ -137,7 +137,7 @@ function TabsContent({ className, ...props }: TabsPrimitive.Panel.Props) {
     <TabsPrimitive.Panel
       data-slot="tabs-content"
       className={cn(
-        "min-w-0 flex-1 rounded-md text-sm transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:ring-3 focus-visible:ring-ring/50 data-ending-style:hidden data-starting-style:opacity-0",
+        "min-w-0 flex-1 rounded-md text-sm transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:ring-3 focus-visible:ring-halo data-ending-style:hidden data-starting-style:opacity-0",
         className
       )}
       {...props}

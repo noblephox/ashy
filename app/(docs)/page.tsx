@@ -122,7 +122,7 @@ export default function OverviewPage() {
             },
             {
               rule: "Dynamic shadcn OKLCH themes with orthogonal dark mode.",
-              why: "Six neutral scales and six accents (app/themes.css, lib/themes.ts) switch at runtime with zero FOUC and zero runtime style injection, while keeping strict CSP compliance.",
+              why: "Eight bases, three contrast levels and fourteen accents (app/themes.css, generated) switch at runtime with zero FOUC and zero runtime style injection, while keeping strict CSP compliance.",
             },
             {
               rule: "Status colors come from five semantic tones, never raw Tailwind palettes.",

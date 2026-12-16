@@ -207,7 +207,7 @@ export function SearchSelect({
               >
                 <span className="truncate">{item.label}</span>
                 {item.detail ? (
-                  <span className="truncate text-xs text-muted-foreground group-data-highlighted/combobox-item:text-accent-foreground/75">
+                  <span className="truncate text-xs text-muted-foreground group-data-highlighted/combobox-item:text-foreground">
                     {item.detail}
                   </span>
                 ) : null}

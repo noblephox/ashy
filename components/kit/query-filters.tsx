@@ -64,11 +64,11 @@ const SEGMENT =
   "inline-flex h-8 min-w-0 shrink-0 items-center gap-1.5 border px-2.5 text-sm whitespace-nowrap transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none pointer-coarse:h-10 in-data-[sheet=true]:h-10 [&_svg]:size-3.5 [&_svg]:shrink-0"
 /** Unset (an incomplete rule): the quiet pill. Set: the filled pill. */
 const SEGMENT_OFF =
-  "border-input bg-card dark:bg-input/30 [&:is(button)]:hover:bg-table-tint [&:is(button)]:aria-expanded:bg-table-tint dark:[&:is(button)]:hover:bg-input/45 dark:[&:is(button)]:aria-expanded:bg-input/50"
+  "border-input bg-control [&:is(button)]:hover:bg-control-hover [&:is(button)]:aria-expanded:bg-control-hover"
 const SEGMENT_ON =
-  "border-foreground/18 bg-muted dark:border-foreground/20 dark:bg-input/55 [&:is(button)]:hover:bg-selected-hover [&:is(button)]:aria-expanded:bg-selected-hover dark:[&:is(button)]:hover:bg-input/65 dark:[&:is(button)]:aria-expanded:bg-input/70"
+  "border-control-set-line bg-control-set [&:is(button)]:hover:bg-control-set-hover [&:is(button)]:aria-expanded:bg-control-set-hover"
 const SEGMENT_BUTTON =
-  "cursor-pointer focus-visible:relative focus-visible:z-10 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+  "cursor-pointer focus-visible:relative focus-visible:z-10 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo"
 /** The kit's list popup (`select-content`): as wide as its longest row. */
 const LIST_POPUP =
   "w-max max-w-[min(22rem,calc(100vw-2rem))] min-w-(--anchor-width) gap-1 p-1"
@@ -159,7 +159,7 @@ function Dot({ className }: { className?: string }) {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Value editors                                                              */
+/* Value editors */
 /* -------------------------------------------------------------------------- */
 
 /** Select / multiselect / boolean: the kit's option rows, with counts. */
@@ -219,7 +219,7 @@ function OptionsEditor<Row>({
               placeholder={`Search ${field.label.toLowerCase()}...`}
               aria-label={`Search ${field.label}`}
               className={cn(
-                "h-8 border-border/80 bg-muted/50 pl-8 text-sm shadow-none pointer-coarse:text-base dark:border-border dark:bg-background/35 [&::-webkit-search-cancel-button]:hidden",
+                "h-8 pl-8 text-sm shadow-none pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden",
                 query ? "pr-8" : "pr-2.5"
               )}
             />
@@ -391,7 +391,7 @@ function InputEditor<Row>({
 }
 
 /* -------------------------------------------------------------------------- */
-/* Joined filter chip (`Field | Operator | Value | ⋮`)                        */
+/* Joined filter chip (`Field | Operator | Value | ⋮`) */
 /* -------------------------------------------------------------------------- */
 
 function FilterChip<Row>({
@@ -554,7 +554,7 @@ function FilterChip<Row>({
         if (event.target === event.currentTarget) onFocusIndex(index)
       }}
       className={cn(
-        "flex max-w-full min-w-0 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+        "flex max-w-full min-w-0 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-halo",
         inSheet && "w-full"
       )}
     >
@@ -642,10 +642,10 @@ function FilterChip<Row>({
           className={cn(
             SEGMENT,
             tone,
-            "rounded-none border-l-0 px-0 has-[:focus-visible]:relative has-[:focus-visible]:z-10 has-[:focus-visible]:border-ring has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50",
+            "rounded-none border-l-0 px-0 has-[:focus-visible]:relative has-[:focus-visible]:z-10 has-[:focus-visible]:border-ring has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-halo",
             set
-              ? "hover:bg-selected-hover has-[[aria-expanded=true]]:bg-selected-hover dark:hover:bg-input/65 dark:has-[[aria-expanded=true]]:bg-input/70"
-              : "hover:bg-table-tint has-[[aria-expanded=true]]:bg-table-tint dark:hover:bg-input/45 dark:has-[[aria-expanded=true]]:bg-input/50",
+              ? "hover:bg-control-set-hover has-[[aria-expanded=true]]:bg-control-set-hover"
+              : "hover:bg-control-hover has-[[aria-expanded=true]]:bg-control-hover",
             inSheet && "flex-1"
           )}
         >
@@ -918,7 +918,7 @@ function AddFilter<Row>({
                 placeholder="Search attributes..."
                 aria-label="Search attributes"
                 className={cn(
-                  "h-8 border-border/80 bg-muted/50 pl-8 text-sm shadow-none pointer-coarse:text-base dark:border-border dark:bg-background/35 [&::-webkit-search-cancel-button]:hidden",
+                  "h-8 pl-8 text-sm shadow-none pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden",
                   query ? "pr-8" : "pr-2.5"
                 )}
               />
@@ -979,7 +979,7 @@ function AddFilter<Row>({
 }
 
 /* -------------------------------------------------------------------------- */
-/* QueryFilters                                                               */
+/* QueryFilters */
 /* -------------------------------------------------------------------------- */
 
 /**
@@ -990,22 +990,22 @@ function AddFilter<Row>({
  * live in `lib/filter-engine.ts` (`filterRows`, `serializeFilterRules`).
  *
  * - At rest: the search (`leading`) and one quiet `Filters` pill. Picking an
- *   attribute adds a chip (`Field | Operator | Value | ⋮`) and always opens its
- *   operator picker first, then its value picker.
+ * attribute adds a chip (`Field | Operator | Value | ⋮`) and always opens its
+ * operator picker first, then its value picker.
  * - The chips are the filter pills' frame (h-8, h-10 on touch); a set rule is
- *   filled, an incomplete one quiet. Lists are the kit's option rows with
- *   counts, a search past 6 options; numbers use `NumberField`, dates
- *   `DateField` / `DateRangeField`.
+ * filled, an incomplete one quiet. Lists are the kit's option rows with
+ * counts, a search past 6 options; numbers use `NumberField`, dates
+ * `DateField` / `DateRangeField`.
  * - Rules on different fields narrow together (AND); one rule's picks widen
- *   (OR). Counts: pass `rows` to count in the browser, or give each option
- *   its `count` (from the server, e.g. `filterRows`' counts).
+ * (OR). Counts: pass `rows` to count in the browser, or give each option
+ * its `count` (from the server, e.g. `filterRows`' counts).
  * - Reset (the FilterBar's) clears the rules, or calls `onClear` (e.g. to
- *   clear the search too; `active` then says how many things are set).
- *   Below `sm` the chips open in FilterBar's sheet.
+ * clear the search too; `active` then says how many things are set).
+ * Below `sm` the chips open in FilterBar's sheet.
  * - Keyboard: the chips are a toolbar: Arrow keys / Home / End move between
- *   them, Delete / Backspace removes one; ArrowDown on a closed listbox
- *   trigger opens it; in a popup Arrow keys / Home / End move, Enter in its
- *   search picks the first match, and Escape / Tab close it.
+ * them, Delete / Backspace removes one; ArrowDown on a closed listbox
+ * trigger opens it; in a popup Arrow keys / Home / End move, Enter in its
+ * search picks the first match, and Escape / Tab close it.
  */
 export function QueryFilters<Row = Record<string, unknown>>({
   fields,

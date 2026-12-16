@@ -261,13 +261,13 @@ export function NotificationsBell({
           }
         >
           <BellIcon aria-hidden />
-          {/* The unread dot (the accent), inside the button's edge; the count
+          {/* The unread dot (ink: an accent would read as a status), inside the button's edge; the count
             is in the label and the panel. */}
           {unread ? (
             <span
               aria-hidden
               className={cn(
-                "absolute top-1.5 right-1.5 size-2 rounded-full bg-primary ring-2 inset-ring ring-shell-bar inset-ring-primary-edge",
+                "absolute top-1.5 right-1.5 size-2 rounded-full bg-foreground ring-2 ring-shell-bar",
                 animateDot && "animate-in duration-150 fade-in-0 zoom-in-50"
               )}
             />
@@ -291,11 +291,11 @@ export function NotificationsBell({
         }}
         className="w-[min(24rem,calc(100vw-2rem))] gap-0 overflow-clip p-0"
       >
-        <div className="flex items-center justify-between gap-2 border-b bg-overlay-band px-3 py-2.5">
+        <div className="flex items-center justify-between gap-2 border-b px-3 py-2.5">
           <div className="flex min-w-0 items-center gap-2">
             <p className="text-sm font-medium">{label}</p>
             {unread > 0 ? (
-              <span className="inline-flex items-center rounded-full bg-muted px-1.5 py-0.5 text-[11px] font-medium text-foreground tabular-nums">
+              <span className="inline-flex items-center rounded-full bg-label px-1.5 py-0.5 text-[11px] font-medium text-foreground tabular-nums">
                 {unread}
                 <span className="sr-only"> unread</span>
               </span>
@@ -359,7 +359,7 @@ export function NotificationsBell({
           >
             {sorted === null ? null : error && !sorted.length ? (
               <div role="alert" className="grid justify-items-start gap-2 p-3">
-                <p className="flex items-start gap-2 text-sm text-danger-fg">
+                <p className="flex items-start gap-2 text-sm text-danger-label">
                   <CircleAlertIcon
                     className="mt-0.5 size-4 shrink-0"
                     aria-hidden
@@ -438,8 +438,8 @@ export function NotificationsBell({
                           isUnread
                             ? tone
                               ? TONE_CHIP[tone]
-                              : "bg-muted text-foreground"
-                            : "bg-muted text-muted-foreground"
+                              : "bg-label text-foreground"
+                            : "bg-label text-label-fg"
                         )}
                       >
                         <Icon className="size-3.5" />
@@ -449,7 +449,7 @@ export function NotificationsBell({
                           {isUnread ? (
                             <span
                               aria-hidden
-                              className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary inset-ring inset-ring-primary-edge"
+                              className="mt-1.5 size-1.5 shrink-0 rounded-full bg-foreground"
                             />
                           ) : null}
                           <p
@@ -462,7 +462,7 @@ export function NotificationsBell({
                             }}
                             className={cn(
                               "line-clamp-3 min-w-0 text-sm leading-snug [overflow-wrap:anywhere]",
-                              isUnread ? "font-medium" : "text-foreground/75"
+                              isUnread ? "font-medium" : "text-muted-foreground"
                             )}
                           >
                             {isUnread ? (
@@ -488,7 +488,7 @@ export function NotificationsBell({
                                 variant="ghost"
                                 size="icon-sm"
                                 // Level with the title's first line.
-                                className="-my-0.5 shrink-0 text-muted-foreground not-aria-disabled:hover:bg-foreground/12 not-aria-disabled:hover:text-foreground dark:not-aria-disabled:hover:bg-foreground/15"
+                                className="-my-0.5 shrink-0 text-muted-foreground"
                                 data-mark-read={isUnread ? "" : undefined}
                                 data-mark-toggle=""
                                 disabled={isPending || markingAll}

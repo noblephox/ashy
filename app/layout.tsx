@@ -17,12 +17,20 @@ import {
 } from "@/lib/page-size-prefs"
 import { ashyMeta } from "@/lib/ashy-meta"
 import {
+  CONTRAST_COOKIE,
   GRAY_COOKIE,
+  MODE_COOKIE,
+  MODE_SCRIPT,
   THEME_COOKIE,
+  isContrastId,
   isGrayId,
+  isModeId,
   isThemeId,
+  resolveDefaultContrast,
   resolveDefaultGray,
+  resolveDefaultMode,
   resolveDefaultTheme,
+  schemeOf,
 } from "@/lib/themes"
 import { cn } from "@/lib/utils"
 
@@ -47,8 +55,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f9f9f9" },
-    { media: "(prefers-color-scheme: dark)", color: "#191919" },
+    { media: "(prefers-color-scheme: light)", color: "#e1e1e1" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f0f0f" },
   ],
 }
 
@@ -60,9 +68,14 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  // Per-request CSP nonce for next-themes' no-flash script and Base UI styles.
+  // Per-request CSP nonce for the no-flash scripts and Base UI styles.
   const nonce = (await headers()).get(NONCE_HEADER) ?? undefined
   const cookieStore = await cookies()
+  // Cookie, then the device (MODE_SCRIPT, before first paint), then the default.
+  const cookieMode = cookieStore.get(MODE_COOKIE)?.value
+  const initialMode = isModeId(cookieMode)
+    ? cookieMode
+    : resolveDefaultMode(ashyMeta)
   const cookieTheme = cookieStore.get(THEME_COOKIE)?.value
   const initialTheme = isThemeId(cookieTheme)
     ? cookieTheme
@@ -71,6 +84,10 @@ export default async function RootLayout({
   const initialGray = isGrayId(cookieGray)
     ? cookieGray
     : resolveDefaultGray(ashyMeta)
+  const cookieContrast = cookieStore.get(CONTRAST_COOKIE)?.value
+  const initialContrast = isContrastId(cookieContrast)
+    ? cookieContrast
+    : resolveDefaultContrast(ashyMeta)
   const initialColumns = parseColumnPrefsCookie(
     cookieStore.get(COLUMN_PREFS_COOKIE)?.value
   )
@@ -81,10 +98,13 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
+      data-mode={initialMode}
       data-theme={initialTheme}
       data-gray={initialGray}
+      data-contrast={initialContrast}
       suppressHydrationWarning
       className={cn(
+        schemeOf(initialMode),
         "antialiased",
         fontInter.variable,
         fontJetBrainsMono.variable,
@@ -92,6 +112,11 @@ export default async function RootLayout({
       )}
     >
       <body>
+        {/* A first visit on a device set to dark: Dark before first paint. */}
+        <script
+          nonce={nonce}
+          dangerouslySetInnerHTML={{ __html: MODE_SCRIPT }}
+        />
         {/* Marks narrow-desktop viewports (768..1279px) before first paint so
             auto-collapsing sidebars start at rail width and foldBeforePaint
             measures against the real content column width. */}
@@ -108,9 +133,10 @@ export default async function RootLayout({
         />
         <CSPProvider nonce={nonce}>
           <ThemeProvider
-            nonce={nonce}
+            initialMode={initialMode}
             initialTheme={initialTheme}
             initialGray={initialGray}
+            initialContrast={initialContrast}
           >
             <TablePrefsProvider
               initialColumns={initialColumns}

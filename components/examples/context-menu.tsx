@@ -15,7 +15,7 @@ import { toast } from "@/components/ui/toast"
 export function ContextMenuExample() {
   return (
     <ContextMenu>
-      <ContextMenuTrigger className="flex h-28 w-full max-w-md items-center justify-center rounded-xl border border-dashed border-border bg-muted/30 px-4 text-sm text-muted-foreground">
+      <ContextMenuTrigger className="flex h-28 w-full max-w-md items-center justify-center rounded-xl border border-dashed border-border bg-subtle px-4 text-sm text-muted-foreground">
         Right-click inside this region
       </ContextMenuTrigger>
       <ContextMenuContent className="w-48">

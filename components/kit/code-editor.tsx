@@ -96,11 +96,10 @@ export function CodeEditor({
     <div
       data-code-editor-save={onSave ? "true" : undefined}
       className={cn(
-        "relative grid min-w-0 grid-cols-[minmax(0,1fr)] overflow-clip rounded-lg border border-input bg-well transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50",
-        readOnly &&
-          "border-border/80 bg-foreground/[0.045] dark:bg-background/75",
+        "relative grid min-w-0 grid-cols-[minmax(0,1fr)] overflow-clip rounded-lg border border-input bg-control transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus-within:border-ring focus-within:ring-3 focus-within:ring-halo",
+        readOnly && "border-border bg-control-readonly",
         invalid &&
-          "border-destructive ring-3 ring-destructive/20 focus-within:border-destructive focus-within:ring-destructive/20 dark:border-destructive/50 dark:ring-destructive/40 dark:focus-within:border-destructive/50 dark:focus-within:ring-destructive/40",
+          "border-danger-line ring-3 ring-danger-ring focus-within:border-danger-line focus-within:ring-danger-ring",
         className
       )}
     >

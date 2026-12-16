@@ -186,7 +186,7 @@ export function GroupsScreen({ initial: groups }: { initial: AlertGroup[] }) {
                     value: (
                       <span
                         className={
-                          group.openIncidents > 0 ? "text-danger-fg" : undefined
+                          group.openIncidents > 0 ? "text-danger-label" : undefined
                         }
                       >
                         {formatNumber(group.openIncidents)}

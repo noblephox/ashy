@@ -52,9 +52,9 @@ export type FigureTone = "default" | "ok" | "warn" | "danger" | "muted"
 
 const FIGURE_TONE: Record<FigureTone, string> = {
   default: "",
-  ok: "text-ok-fg",
-  warn: "text-warn-fg",
-  danger: "text-danger-fg",
+  ok: "text-ok-label",
+  warn: "text-warn-label",
+  danger: "text-danger-label",
   muted: "text-muted-foreground",
 }
 

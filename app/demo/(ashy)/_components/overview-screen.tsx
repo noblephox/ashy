@@ -267,7 +267,7 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
           />
           <KpiStripItem
             label="Runtime"
-            value={<StatusText figure look={runtime.look} />}
+            value={<StatusText look={runtime.look} />}
             period={runtime.why}
           />
           <KpiStripItem

@@ -13,12 +13,6 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/here",
 }))
 
-const setTheme = vi.fn()
-vi.mock("next-themes", () => ({
-  ThemeProvider: ({ children }: { children: React.ReactNode }) => children,
-  useTheme: () => ({ theme: "light", resolvedTheme: "light", setTheme }),
-}))
-
 import { CommandPalette } from "@/components/kit/command-palette"
 import { SearchInput } from "@/components/kit/search-input"
 import { ThemeProvider } from "@/components/theme-provider"
@@ -45,7 +39,8 @@ beforeAll(() => {
 })
 beforeEach(() => {
   push.mockClear()
-  setTheme.mockClear()
+  delete document.documentElement.dataset.mode
+  window.localStorage.clear()
 })
 
 const ids = () => getCommands().map((c) => c.id)
@@ -183,8 +178,9 @@ describe("CommandPalette", () => {
     render(<Page />)
     // Outside any field, d flips the theme (the baseline).
     fireEvent.keyDown(document.body, { key: "d" })
-    expect(setTheme).toHaveBeenCalledTimes(1)
-    setTheme.mockClear()
+    expect(document.documentElement.dataset.mode).toBe("dark")
+    fireEvent.keyDown(document.body, { key: "d" })
+    expect(document.documentElement.dataset.mode).toBe("dual")
 
     act(() => openCommandPalette())
     const input = await screen.findByRole(
@@ -195,7 +191,7 @@ describe("CommandPalette", () => {
     input.focus()
     fireEvent.keyDown(input, { key: "d" })
     fireEvent.keyDown(input, { key: "/" })
-    expect(setTheme).not.toHaveBeenCalled()
+    expect(document.documentElement.dataset.mode).toBe("dual")
     expect(document.activeElement).toBe(input)
   })
 
@@ -222,7 +218,9 @@ describe("CommandPalette", () => {
 
     act(() => openCommandPalette())
     fireEvent.click(await screen.findByRole("option", { name: "Mode: Dark" }))
-    await vi.waitFor(() => expect(setTheme).toHaveBeenCalledWith("dark"))
+    await vi.waitFor(() =>
+      expect(document.documentElement.dataset.mode).toBe("dark")
+    )
   })
 })
 
@@ -474,9 +472,9 @@ describe("CommandPalette appearance rows", () => {
       { name: "Mode: Dark" },
       { timeout: 4000 }
     )
-    // Light now (mocked): D goes to dark.
+    // Dual now: D goes to dark.
     expect(dark).toHaveTextContent("Mode: DarkD")
-    expect(screen.getByRole("option", { name: "Mode: Device" })).toBeVisible()
+    expect(screen.getByRole("option", { name: "Mode: Dual" })).toBeVisible()
     expect(
       screen
         .getAllByRole("option")

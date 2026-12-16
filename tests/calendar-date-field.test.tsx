@@ -296,7 +296,7 @@ describe("DateField & DateTimeField", () => {
     )
   })
 
-  it("keeps the trigger hover background via its wrapper group when hovering the sibling ClearButton", () => {
+  it("keeps the trigger lit while its ClearButton is hovered, which takes a step more", () => {
     const { container } = render(
       <>
         <DateField
@@ -316,34 +316,27 @@ describe("DateField & DateTimeField", () => {
       '[data-slot="date-field"]'
     )
     expect(dateWrapper).not.toBeNull()
-    expect(dateWrapper).toHaveClass("group/date-field")
     const dateTrigger = screen.getByRole("button", {
       name: "Maintenance: 18 Nov 2026",
     })
     const dateClear = screen.getByRole("button", { name: "Clear Maintenance" })
+    expect(dateClear).toHaveClass("hover:bg-mark-hover")
     expect(dateWrapper).toContainElement(dateTrigger)
     expect(dateWrapper).toContainElement(dateClear)
-    expect(dateTrigger).toHaveClass(
-      "not-disabled:not-aria-disabled:group-hover/date-field:bg-table-tint",
-      "not-disabled:not-aria-disabled:group-hover/date-field:text-foreground",
-      "dark:not-disabled:not-aria-disabled:group-hover/date-field:bg-input/50"
-    )
+    expect(dateTrigger.className).toContain("group-hover/date-field:bg-control-hover")
 
     const rangeWrapper = container.querySelector<HTMLElement>(
       '[data-slot="date-range-field"]'
     )
     expect(rangeWrapper).not.toBeNull()
-    expect(rangeWrapper).toHaveClass("group/date-range-field")
     const rangeTrigger = screen.getByRole("button", {
       name: /Window: 10.*Nov 2026/,
     })
     const rangeClear = screen.getByRole("button", { name: "Clear Window" })
     expect(rangeWrapper).toContainElement(rangeTrigger)
     expect(rangeWrapper).toContainElement(rangeClear)
-    expect(rangeTrigger).toHaveClass(
-      "not-disabled:not-aria-disabled:group-hover/date-range-field:bg-table-tint",
-      "not-disabled:not-aria-disabled:group-hover/date-range-field:text-foreground",
-      "dark:not-disabled:not-aria-disabled:group-hover/date-range-field:bg-input/50"
+    expect(rangeTrigger.className).toContain(
+      "group-hover/date-range-field:bg-control-hover"
     )
   })
 
@@ -457,7 +450,7 @@ describe("DateField & DateTimeField", () => {
     expect(onTimeError).toHaveBeenLastCalledWith(null)
   })
 
-  it("P1-8: brightens CalendarIcon to text-foreground/75 when FilterField is active or open", async () => {
+  it("P1-8: brightens CalendarIcon to text-foreground when FilterField is active or open", async () => {
     const { rerender } = render(
       <FilterFieldContext
         value={{ label: "Updated", active: false, clearable: true }}
@@ -472,12 +465,12 @@ describe("DateField & DateTimeField", () => {
     const btn = document.getElementById("updated")!
     const icon = btn.querySelector("svg")!
     expect(icon).toHaveClass("text-muted-foreground")
-    expect(icon).not.toHaveClass("text-foreground/75")
+    expect(icon).not.toHaveClass("text-foreground")
 
     // Open while unset brightens icon
     fireEvent.click(btn)
     await waitFor(() => expect(btn).toHaveAttribute("aria-expanded", "true"))
-    expect(btn.querySelector("svg")).toHaveClass("text-foreground/75")
+    expect(btn.querySelector("svg")).toHaveClass("text-foreground")
     fireEvent.click(btn)
 
     // Active while closed brightens icon
@@ -492,7 +485,7 @@ describe("DateField & DateTimeField", () => {
         />
       </FilterFieldContext>
     )
-    expect(btn.querySelector("svg")).toHaveClass("text-foreground/75")
+    expect(btn.querySelector("svg")).toHaveClass("text-foreground")
   })
 
   it("P1-7: /components/selects docs match live date format, default clearable, and single-month layout", () => {
@@ -581,8 +574,9 @@ describe("DateField & DateTimeField", () => {
     )
     expect(todayPreset).toHaveAttribute("aria-pressed", "true")
     expect(todayPreset).toHaveClass(
-      "aria-pressed:not-disabled:not-aria-disabled:hover:bg-popover",
-      "dark:aria-pressed:not-disabled:not-aria-disabled:hover:bg-accent"
+      // Ghost's pressed fills (one selected step, kept on hover).
+      "aria-pressed:bg-selected",
+      "aria-pressed:not-disabled:not-aria-disabled:hover:bg-selected"
     )
   })
 

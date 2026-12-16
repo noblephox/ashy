@@ -101,7 +101,7 @@ function SettingRow({
       </div>
       <div className="grid justify-items-start gap-1">
         {children}
-        <p id={`${id}-note`} aria-live="polite" className={cn("min-h-4 text-xs leading-4 tabular-nums", error ? "text-danger-fg" : "text-muted-foreground")}>
+        <p id={`${id}-note`} aria-live="polite" className={cn("min-h-4 text-xs leading-4 tabular-nums", error ? "text-danger-label" : "text-muted-foreground")}>
           {error ?? note}
         </p>
       </div>

@@ -45,7 +45,9 @@ export const KIT_DIRECTORIES = [
   "hooks",
   "lib",
   ".agents/skills/ashy",
+  ".agents/skills/ashy-color",
   "components/studio",
+  "scripts/palette",
 ]
 
 /**
@@ -65,6 +67,7 @@ export const KIT_FILES = [
   "components.json",
   "docs/DESIGN_GUIDELINES.md",
   "docs/THEMES.md",
+  "docs/COLOR.md",
   "docs/BUILDING_WITH_ASHY.md",
   "docs/AGENT_SETUP.md",
   "docs/KIT_MAP.md",
@@ -72,6 +75,7 @@ export const KIT_FILES = [
   "scripts/ashy.mjs",
   "scripts/kit-map.mjs",
   "scripts/studio.mjs",
+  "scripts/palette.mjs",
   "app/studio/layout.tsx",
 ]
 

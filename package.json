@@ -23,6 +23,9 @@
     "kit:check": "node scripts/kit-map.mjs --check",
     "studio:check": "node scripts/studio.mjs check",
     "studio:reset": "node scripts/studio.mjs reset",
+    "palette": "node scripts/palette.mjs write",
+    "palette:check": "node scripts/palette.mjs check",
+    "palette:report": "node scripts/palette.mjs report",
     "serve:build": "NEXT_DIST_DIR=.next-serve next build && cp -R .next-serve/static .next-serve/standalone/.next-serve/ && cp -R public .next-serve/standalone/",
     "serve:start": "sh -c 'PORT=${PORT:-3000}; cd .next-serve/standalone && SHOWCASE_MOCK=1 ALLOW_UNAUTHENTICATED_PROXY=1 BACKEND_URL=http://127.0.0.1:${PORT}/mock-backend PORT=${PORT} HOSTNAME=127.0.0.1 exec node server.js'",
     "serve": "npm run serve:build && npm run serve:start"
@@ -43,7 +46,6 @@
     "cn": "0.4.0",
     "lucide-react": "1.55.0",
     "next": "16.4.6",
-    "next-themes": "0.4.6",
     "react": "19.3.1",
     "react-day-picker": "10.0.2",
     "react-dom": "19.3.1",

@@ -45,7 +45,7 @@ test.describe("S8 docs & CodeEditor regression guards", () => {
     expect(dark.surfaces).toHaveLength(8)
     expect(dark.brand).toHaveLength(6)
     expect(dark.tones).toHaveLength(12)
-    expect(dark.chart).toHaveLength(5)
+    expect(dark.chart).toHaveLength(6)
 
     // Light and Dark swatches must evaluate identically regardless of page mode.
     expect(dark).toEqual(light)

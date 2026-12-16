@@ -19,26 +19,26 @@ import { cn } from "@/lib/utils"
 export type Tone = "ok" | "warn" | "danger" | "info" | "neutral"
 
 /**
- * What is normal goes quiet: the ok tone (Normal, Active, Enabled, Healthy)
- * wears the same grey pill as neutral, so in a table colour is left for what
- * needs a look (warn, danger, info). Its icon (a check, not the neutral dashed
- * circle) still tells it apart without colour. Charts agree: ok is the grey of
- * `--chart-grey` (`CHART_TONE.ok`), not green.
+ * Each tone is its generated status colour (docs/COLOR.md "Statuses"): a
+ * soft wash and readable text, the same in every theme. No outline: outlines
+ * belong to what can be pressed. ok is
+ * green (Normal, Active, Enabled, Healthy), kept quiet by its wash; neutral
+ * is the grey label. Charts agree: `CHART_TONE.ok` is the ok line.
  */
 export const TONE_CLASS: Record<Tone, string> = {
-  ok: "border-ok/22 bg-ok-bg text-ok-fg",
-  warn: "border-warn/22 bg-warn-bg text-warn-fg",
-  danger: "border-destructive/22 bg-danger-bg text-danger-fg",
-  info: "border-info/22 bg-info-bg text-info-fg",
+  ok: "border-transparent bg-ok-bg text-ok-fg",
+  warn: "border-transparent bg-warn-bg text-warn-fg",
+  danger: "border-transparent bg-danger-bg text-danger-fg",
+  info: "border-transparent bg-info-bg text-info-fg",
   neutral: "border-transparent bg-label text-label-fg",
 }
 
 export const TONE_DOT: Record<Tone, string> = {
   ok: "bg-ok",
   warn: "bg-warn",
-  danger: "bg-destructive",
+  danger: "bg-danger",
   info: "bg-info",
-  neutral: "bg-muted-foreground/65",
+  neutral: "bg-muted-foreground",
 }
 
 const TONE_ICON: Record<Tone, LucideIcon> = {
@@ -101,10 +101,10 @@ export type BadgeSize = "compact" | "regular"
 
 /** The state's icon on its own, in its colour: what the badge shows, without the pill. */
 const TONE_INK: Record<Tone, string> = {
-  ok: "text-ok-fg",
-  warn: "text-warn-fg",
-  danger: "text-danger-fg",
-  info: "text-info-fg",
+  ok: "text-ok-icon",
+  warn: "text-warn-icon",
+  danger: "text-danger-icon",
+  info: "text-info-icon",
   neutral: "text-muted-foreground",
 }
 
@@ -113,35 +113,23 @@ const TONE_INK: Record<Tone, string> = {
  * colour, then the plain word. A list of states never draws dots of its own:
  * build its options with `statusOptions`.
  *
- * `figure`: the state stands where a figure would, in a strip (KpiStripItem,
- * Facts): the word of a state that went wrong takes the colour too.
+ * The word is never coloured, in a strip (KpiStripItem, Facts) included: an
+ * orange dark enough to read looks burnt, and the icon says it.
  */
-export function StatusText({
-  look,
-  figure = false,
-}: {
-  look: StatusLook
-  figure?: boolean
-}) {
+export function StatusText({ look }: { look: StatusLook }) {
   const Icon = look.busy ? Loader2Icon : (look.icon ?? TONE_ICON[look.tone])
   return (
     // On the word's baseline, not the icon's edge, so a note beside lines up.
     <span
       data-slot="status-text"
-      className={cn(
-        "flex min-w-0 items-baseline gap-1.5",
-        figure && look.tone === "warn" && "text-warn-fg",
-        figure && look.tone === "danger" && "text-danger-fg"
-      )}
+      className="flex min-w-0 items-baseline gap-1.5"
     >
       <Icon
         data-slot={look.busy ? "spinner" : undefined}
         className={cn(
           "size-3.5 shrink-0 self-center",
           look.busy && "animate-spin",
-          figure && (look.tone === "warn" || look.tone === "danger")
-            ? undefined
-            : TONE_INK[look.tone]
+          TONE_INK[look.tone]
         )}
         aria-hidden
       />

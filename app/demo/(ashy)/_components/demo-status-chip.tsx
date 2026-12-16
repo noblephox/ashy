@@ -111,7 +111,7 @@ export function DemoStatusChip({
         </>
       }
     >
-      <dl className="grid grid-cols-2 gap-2 rounded-lg bg-muted/50 px-3 py-2 text-xs tabular-nums">
+      <dl className="grid grid-cols-2 gap-2 rounded-lg bg-subtle px-3 py-2 text-xs tabular-nums">
         <div className="flex items-center justify-between gap-2">
           <dt className="text-muted-foreground">Healthy</dt>
           <dd className="font-medium text-foreground">
@@ -120,13 +120,13 @@ export function DemoStatusChip({
         </div>
         <div className="flex items-center justify-between gap-2">
           <dt className="text-muted-foreground">Degraded</dt>
-          <dd className="font-medium text-warn-fg">
+          <dd className="font-medium text-warn-label">
             {formatNumber(runtime.degraded)}
           </dd>
         </div>
         <div className="flex items-center justify-between gap-2">
           <dt className="text-muted-foreground">Failed</dt>
-          <dd className="font-medium text-danger-fg">
+          <dd className="font-medium text-danger-label">
             {formatNumber(runtime.failed)}
           </dd>
         </div>

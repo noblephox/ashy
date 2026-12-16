@@ -81,7 +81,7 @@ describe("r2 P7 fixes (charts and widgets)", () => {
     expect(TONE_DOT).toMatchObject({
       ok: "bg-ok",
       warn: "bg-warn",
-      danger: "bg-destructive",
+      danger: "bg-danger",
       info: "bg-info",
     })
   })

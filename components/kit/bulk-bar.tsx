@@ -32,12 +32,14 @@ import { cn } from "@/lib/utils"
 const EXIT_MS = 150
 
 /**
- * The selection chip is the button: the label wash at rest, one step
- * brighter when hovered or open. `bg-clip-border` so the fill reaches the
- * edge (a Button clips its fill inside its transparent 1px border).
+ * The selection chip is the button: Button's `label` variant (the label
+ * wash at rest, one label step up when hovered or open). Its fills live in
+ * the variant, never here: a className hover written on another variant
+ * chain does not replace the variant's own and loses on CSS order (the
+ * chip went darker on hover three times that way; e2e/hover-direction).
  */
 const CHIP =
-  "max-w-full min-w-0 shrink gap-1 bg-label bg-clip-border pr-2 pl-2.5 font-medium text-label-fg tabular-nums not-aria-disabled:hover:bg-foreground/16 not-aria-disabled:hover:text-foreground aria-expanded:bg-foreground/16 max-sm:col-start-1 max-sm:row-start-1 max-sm:justify-self-start sm:min-w-[9.5rem] sm:justify-between dark:not-aria-disabled:hover:bg-foreground/16 dark:aria-expanded:bg-foreground/16"
+  "max-w-full min-w-0 shrink gap-1 pr-2 pl-2.5 font-medium tabular-nums max-sm:col-start-1 max-sm:row-start-1 max-sm:justify-self-start sm:min-w-[9.5rem] sm:justify-between"
 
 /** Between the bar's groups: the same space on both sides. */
 function Line({ hidden }: { hidden?: boolean }) {
@@ -404,7 +406,7 @@ export function BulkBar({
       variant="ghost"
       aria-label="Clear selection"
       onClick={onClear}
-      className="h-8 px-2 font-normal text-muted-foreground not-aria-disabled:hover:bg-foreground/10 not-aria-disabled:hover:text-foreground dark:not-aria-disabled:hover:bg-foreground/10"
+      className="h-8 px-2 font-normal text-muted-foreground"
     >
       <XIcon data-icon="inline-start" aria-hidden />
       Clear
@@ -418,7 +420,7 @@ export function BulkBar({
         render={
           <Button
             type="button"
-            variant="ghost"
+            variant="label"
             data-slot="bulk-select"
             className={cn(CHIP, shownIdle && "text-muted-foreground")}
           />
@@ -429,7 +431,7 @@ export function BulkBar({
             <span
               aria-hidden
               className={cn(
-                "size-1.5 shrink-0 rounded-full bg-primary inset-ring inset-ring-primary-edge",
+                "size-1.5 shrink-0 rounded-full bg-foreground",
                 dotAnimated &&
                   "animate-in fade-in-0 zoom-in-50 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
               )}
@@ -498,7 +500,7 @@ export function BulkBar({
         isInline
           ? "flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-muted py-0.5 pr-1 pl-3 text-sm text-foreground animate-in fade-in-0 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none"
           : cn(
-              "mx-auto flex min-h-12 w-max flex-wrap items-center gap-y-2 rounded-xl border border-foreground/10 bg-popover/95 px-2 py-1.5 text-sm text-popover-foreground shadow-popup backdrop-blur-md duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] [--popup-edge:10%] motion-reduce:animate-none motion-reduce:transition-none max-md:gap-x-3 max-sm:grid max-sm:w-[calc(100%-2rem)] dark:border-foreground/14 dark:bg-[color-mix(in_oklch,var(--popover)_92%,var(--foreground))] dark:[--popup-edge:14%]",
+              "mx-auto flex min-h-12 w-max flex-wrap items-center gap-y-2 rounded-xl border border-popup-line bg-floating-bar px-2 py-1.5 text-sm text-popover-foreground shadow-popup backdrop-blur-md duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] [--popup-edge:10%] motion-reduce:animate-none motion-reduce:transition-none max-md:gap-x-3 max-sm:grid max-sm:w-[calc(100%-2rem)]",
               shownTrailing
                 ? "max-sm:grid-cols-[minmax(0,1fr)_auto]"
                 : "max-sm:grid-cols-1",
@@ -637,14 +639,16 @@ export function BulkButton({
   return (
     <Button
       type="button"
-      variant={inline ? "ghost" : "outline"}
+      variant={
+        destructive
+          ? inline
+            ? "ghost-danger"
+            : "outline-danger"
+          : inline
+            ? "ghost"
+            : "outline"
+      }
       size={inline ? "sm" : "default"}
-      className={cn(
-        inline &&
-          "not-aria-disabled:hover:bg-foreground/10 dark:not-aria-disabled:hover:bg-foreground/10",
-        destructive &&
-          "text-danger-fg not-aria-disabled:hover:border-destructive/30 not-aria-disabled:hover:bg-danger-bg not-aria-disabled:hover:text-danger-fg dark:not-aria-disabled:hover:border-destructive/35 dark:not-aria-disabled:hover:bg-danger-bg"
-      )}
       aria-disabled={inert || undefined}
       aria-busy={shownBusy || undefined}
       onClick={() => {

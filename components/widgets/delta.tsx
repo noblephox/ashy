@@ -42,8 +42,8 @@ export function Delta({
           good === null
             ? "text-muted-foreground"
             : good
-              ? "text-ok-fg"
-              : "text-danger-fg",
+              ? "text-ok-label"
+              : "text-danger-label",
           className
         )}
       >

@@ -82,7 +82,7 @@ export function Meter({
           <div
             className={cn(
               "h-full rounded-full transition-[width,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-              hot ? "bg-chart-warn" : "bg-chart-grey"
+              hot ? "bg-chart-warn" : "bg-chart-value"
             )}
             style={{ width: `${pct}%` }}
           />
@@ -90,7 +90,7 @@ export function Meter({
         <span
           className={cn(
             "min-w-8 shrink-0 text-right text-xs leading-4 font-medium tabular-nums transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
-            hot ? "text-warn-fg" : "text-foreground"
+            hot ? "text-warn-label" : "text-foreground"
           )}
         >
           {inlineValue}
@@ -109,7 +109,7 @@ export function Meter({
           <span
             className={cn(
               "font-medium transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
-              hot && "text-warn-fg"
+              hot && "text-warn-label"
             )}
           >
             {ofHundred ? `${Math.round(value)}%` : fmt(value)}
@@ -131,7 +131,7 @@ export function Meter({
         <div
           className={cn(
             "h-full rounded-full transition-[width,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-            hot ? "bg-chart-warn" : "bg-chart-grey"
+            hot ? "bg-chart-warn" : "bg-chart-value"
           )}
           // A floor keeps a non-zero value visible.
           style={{ width: `${pct}%` }}

@@ -167,7 +167,7 @@ export default function UnifiedDateCalendar(props: UnifiedDateCalendarProps) {
       {/* Sidemenu rail: left column on sm+, compact horizontal strip + Apply footer below grid on phones */}
       <div
         data-slot="calendar-rail"
-        className="order-2 flex w-[294px] shrink-0 flex-col gap-1.5 border-t border-border bg-muted/50 px-2.5 py-2 sm:order-1 sm:w-[136px] sm:gap-2 sm:border-t-0 sm:border-r sm:p-2 dark:bg-background/35"
+        className="order-2 flex w-[294px] shrink-0 flex-col gap-1.5 border-t border-border bg-overlay-band px-2.5 py-2 sm:order-1 sm:w-[136px] sm:gap-2 sm:border-t-0 sm:border-r sm:p-2"
       >
         <div
           data-slot="calendar-presets"
@@ -193,15 +193,14 @@ export default function UnifiedDateCalendar(props: UnifiedDateCalendarProps) {
                 }
               }}
               className={cn(
-                "h-7 w-auto justify-center px-2 text-xs font-normal text-muted-foreground not-aria-disabled:hover:bg-accent not-aria-disabled:hover:text-foreground sm:h-8 sm:w-full sm:justify-between sm:text-sm dark:not-aria-disabled:hover:bg-accent",
-                preset.active &&
-                  "bg-popover font-medium text-foreground shadow-2xs ring-1 ring-border/80 aria-pressed:not-disabled:not-aria-disabled:hover:bg-popover dark:bg-accent dark:ring-foreground/12 dark:aria-pressed:not-disabled:not-aria-disabled:hover:bg-accent"
+                "h-7 w-auto justify-center px-2 text-xs font-normal text-muted-foreground not-aria-disabled:hover:text-foreground sm:h-8 sm:w-full sm:justify-between sm:text-sm",
+                preset.active && "font-medium text-foreground"
               )}
             >
               <span className="truncate">{preset.label}</span>
               {preset.active ? (
                 <CheckIcon
-                  className="hidden size-3.5 shrink-0 text-primary sm:block"
+                  className="hidden size-3.5 shrink-0 text-primary-edge sm:block"
                   aria-hidden
                 />
               ) : null}
@@ -224,7 +223,7 @@ export default function UnifiedDateCalendar(props: UnifiedDateCalendarProps) {
               variant="default"
               disabled={!canApply}
               onClick={onApply}
-              className="h-7 w-full text-xs disabled:border-border disabled:bg-transparent disabled:text-muted-foreground/65 sm:h-8 sm:text-sm dark:disabled:bg-transparent"
+              className="h-7 w-full text-xs sm:h-8 sm:text-sm"
             >
               Apply
             </Button>

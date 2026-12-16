@@ -107,9 +107,15 @@ test("cut text says itself in full to the pointer, through the row's link", asyn
 }) => {
   await page.setViewportSize({ width: 1100, height: 900 })
   await page.goto("/demo/activity", { waitUntil: "networkidle" })
-  const cut = page
-    .locator('td[data-col-id="summary"] [data-slot="name-line"] .truncate')
-    .first()
+  const lines = page.locator(
+    'td[data-col-id="summary"] [data-slot="name-line"] .truncate'
+  )
+  // The newest entries may be short enough to fit: take one that is cut.
+  const index = await lines.evaluateAll((all) =>
+    all.findIndex((el) => el.scrollWidth > el.clientWidth)
+  )
+  expect(index, "a summary that is cut").toBeGreaterThanOrEqual(0)
+  const cut = lines.nth(index)
   const box = (await cut.boundingBox())!
   await page.mouse.move(box.x + 40, box.y + 6)
   await page.mouse.move(box.x + 44, box.y + 6)

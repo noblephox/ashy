@@ -251,9 +251,9 @@ function DropdownMenuCheckboxItem({
       data-slot="dropdown-menu-checkbox-item"
       data-inset={inset}
       className={cn(
-        "group/checkbox-item relative flex min-h-8 cursor-pointer items-center gap-2 rounded-md py-1.5 pr-2 pl-8 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground data-inset:pl-8 data-disabled:pointer-events-none data-disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
+        "group/checkbox-item relative flex min-h-8 cursor-pointer items-center gap-2 rounded-md py-1.5 pr-2 pl-8 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground data-inset:pl-8 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
         look === "tick" &&
-          "focus:**:text-accent-foreground data-checked:not-focus:bg-accent/60 data-checked:text-accent-foreground",
+          "focus:**:text-accent-foreground data-checked:text-accent-foreground",
         className
       )}
       checked={checked}
@@ -263,7 +263,7 @@ function DropdownMenuCheckboxItem({
         className={cn(
           "pointer-events-none absolute left-2 flex size-4 items-center justify-center",
           look === "box" &&
-            "rounded-[4px] border border-foreground/30 text-primary-foreground transition-[color,background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-checked/checkbox-item:border-primary-edge group-data-checked/checkbox-item:bg-primary dark:not-group-data-checked/checkbox-item:border-input dark:not-group-data-checked/checkbox-item:bg-input/30"
+            "rounded-[4px] border border-box-line text-primary-foreground transition-[color,background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-checked/checkbox-item:border-transparent group-data-checked/checkbox-item:bg-primary dark:not-group-data-checked/checkbox-item:bg-control"
         )}
         data-slot="dropdown-menu-checkbox-item-indicator"
       >
@@ -304,7 +304,7 @@ function DropdownMenuRadioItem({
       data-slot="dropdown-menu-radio-item"
       data-inset={inset}
       className={cn(
-        "relative flex min-h-8 cursor-pointer items-center gap-2 rounded-md py-1.5 pr-2 pl-8 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground focus:**:text-accent-foreground data-checked:not-focus:bg-accent/60 data-checked:text-accent-foreground data-inset:pl-8 data-disabled:pointer-events-none data-disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
+        "relative flex min-h-8 cursor-pointer items-center gap-2 rounded-md py-1.5 pr-2 pl-8 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground focus:**:text-accent-foreground data-checked:text-accent-foreground data-inset:pl-8 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
         className
       )}
       {...props}

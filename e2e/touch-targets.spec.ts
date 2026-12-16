@@ -277,7 +277,8 @@ test("ThemeSwitcher popover radios and swatches have 40px hit areas", async ({
     page,
     '[data-slot="popover-content"][aria-label="Appearance"]'
   )
-  expect(themeHits).toHaveLength(15)
+  // 3 modes, 3 contrast levels, 8 bases, 14 accents.
+  expect(themeHits).toHaveLength(28)
   expectTouchable(themeHits)
 })
 

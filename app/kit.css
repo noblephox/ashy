@@ -10,11 +10,13 @@
   --shadow-toast: var(--toast-shadow);
   --shadow-surface: var(--surface-shadow);
   --shadow-control: var(--control-shadow);
-  --color-shell-line: var(--shell-line);
+  --color-shell-line: var(--border);
   --color-shell-bar: var(--shell-bar);
   --color-table-head: var(--table-head);
-  --color-well: var(--well);
-  --color-overlay-band: var(--overlay-band);
+  /* The foot and the side rail of a popup: the read-only fill. Quiet in Light;
+     none in Dark, where a lighter foot turns a danger button muddy. A popup's
+     head is its own colour, with a line under it. */
+  --color-overlay-band: var(--control-readonly);
   --color-backdrop: var(--backdrop);
   /* Semantic status tones. Components use these, never raw Tailwind palettes. */
   --color-ok: var(--ok);
@@ -28,8 +30,27 @@
   --color-info-bg: var(--info-bg);
   --color-danger-fg: var(--danger-fg);
   --color-danger-bg: var(--danger-bg);
+  --color-danger: var(--danger);
+  --color-danger-line: var(--danger-line);
+  --color-ok-label: var(--ok-label);
+  --color-warn-label: var(--warn-label);
+  --color-info-label: var(--info-label);
+  --color-danger-label: var(--danger-label);
+  --color-ok-icon: var(--ok-icon);
+  --color-warn-icon: var(--warn-icon);
+  --color-info-icon: var(--info-icon);
+  --color-danger-icon: var(--danger-icon);
+  --color-danger-ring: var(--danger-ring);
+  --color-danger-bg-hover: var(--danger-bg-hover);
+  --color-ok-edge: var(--ok-edge);
+  --color-warn-edge: var(--warn-edge);
+  --color-info-edge: var(--info-edge);
+  --color-danger-edge: var(--danger-edge);
   --color-chart-value: var(--chart-value);
-  --color-chart-grey: var(--chart-grey);
+  --color-heat-1: var(--heat-1);
+  --color-heat-2: var(--heat-2);
+  --color-heat-3: var(--heat-3);
+  --color-heat-4: var(--heat-4);
   --color-chart-ok: var(--chart-ok);
   --color-chart-warn: var(--chart-warn);
   --color-chart-danger: var(--chart-danger);
@@ -43,34 +64,122 @@
   --color-placeholder: var(--placeholder);
   --color-primary-hover: var(--primary-hover);
   --color-primary-edge: var(--primary-edge);
-  --color-primary-tint: var(--primary-tint);
-  --color-primary-tint-hover: var(--primary-tint-hover);
-  --color-table-selected: var(--table-selected);
+  /* What sits on an accent fill as a mark (switch thumb, radio dot): the
+     accent's hue made deep, 3:1 off the fill (docs/COLOR.md). */
+  --color-primary-knob: var(--primary-knob);
+  /* Small accent marks (swatches, dots): the accent's fill. */
+  --color-accent-mark: var(--accent-mark);
   --color-segment-track: var(--segment-track);
   --color-segment-pill: var(--segment-pill);
-  /* Translucent empty track for meters, bar lists, progress, sliders, and empty rings:
-     steps evenly off cards, hovered rows, and selected rows across all 28 bases. */
-  --color-track: color-mix(in oklch, var(--foreground) 10%, transparent);
-  /* Opaque quiet surface/control hover tint (outlined buttons, selects, filter
-     chips, date fields, table footer, skeleton head). */
-  --color-table-tint: var(--table-tint);
-  /* Opaque mixed row hover (1.5 neutral steps): prevents GPU compositing seam
+  /* Empty track for meters, bar lists, progress, sliders, and empty rings:
+     steps evenly off cards, hovered rows, and selected rows on every base. */
+  --color-track: var(--track);
+  /* Opaque row hover: prevents GPU compositing seam
      artifacts on translucent rows with positioned children (buttons, sr-only links). */
   --color-table-hover: var(--table-hover);
   /* What sits in a row (docs/DESIGN_GUIDELINES.md §6, "What Sits in a Cell").
-     Read-only fills are a wash of the text colour: translucent, so a label is
-     the same step off a resting, hovered or selected row. */
-  --color-label: color-mix(in oklch, var(--foreground) 9%, transparent);
-  --color-label-fg: color-mix(in oklch, var(--foreground) 80%, transparent);
+     Read-only labels are one flat, opaque fill with no outline, the same on a lit row. */
+  --color-label: var(--label);
+  --color-label-hover: var(--label-hover);
+  /* Outlined things in content (chips, fold buttons). */
+  --color-chip: var(--chip);
+  /* The × of a lit pill: one hover step more. */
+  --color-mark-hover: var(--state-hover);
+  /* The focus halo around a focused control's line. */
+  --color-halo: var(--halo);
+  /* Two text greys only (docs/COLOR.md): a label reads as secondary text. */
+  --color-label-fg: var(--muted-foreground);
   /* The one outline of an outlined pressable, and its hover wash. */
-  --color-action-line: color-mix(in oklch, var(--foreground) 18%, transparent);
-  --color-wash: color-mix(in oklch, var(--foreground) 5%, transparent);
-  /* A frameless pressable in a row has three fills: none, the hovered row's
-     colour (table-hover), and this, 10 grey levels above it (mixed in sRGB,
-     where grey levels are linear). */
-  --color-press: color-mix(in srgb, var(--foreground) 4.4%, var(--color-table-hover));
-  --color-selected-hover: color-mix(in oklch, var(--table-selected) 96%, var(--foreground));
-  --color-press-selected: var(--color-press);
+  --color-action-line: color-mix(in oklab, var(--input) 65%, transparent);
+  /* The other outlines that are a share of the text colour, one per job
+     (docs/COLOR.md "Outlines"; the lint bans any other share). An unticked
+     checkbox or radio, everywhere, and hovered; a colour swatch or chart
+     dot; what floats; a key hint. */
+  --color-box-line: var(--box-line);
+  --color-box-line-hover: var(--box-line-hover);
+  --color-swatch-line: color-mix(in oklab, var(--foreground) 12%, transparent);
+  --color-popup-line: color-mix(in oklab, var(--foreground) var(--popup-edge), transparent);
+  --color-kbd-line: var(--border);
+  --color-kbd-line-inverse: var(--kbd-line-inverse);
+  /* A frameless pressable in a row has no fill at rest. Pointed at or open,
+     it adds one hover step to its hovered row: the one place a fill sits on a
+     fill, or the button would vanish in a lit row. */
+  --color-press: var(--press);
+
+  /* ── State fills (docs/COLOR.md "Interaction states"). Every neutral fill
+     a component changes on hover / focus / selection / open is one of these;
+     the lint bans any other (opacity modifiers, raw surfaces, color-mix). ── */
+  /* Ghost: nothing at rest, on any surface (ghost buttons, icon buttons,
+     menu items' selected state, calendar days). Translucent. */
+  --color-hover: var(--state-hover);
+  --color-selected: var(--state-selected);
+  /* Controls: inputs, selects, outlined buttons and toggles, date fields,
+     unset filter pills. Open = expanded / popup open / pressed. */
+  --color-control: var(--control);
+  --color-control-hover: var(--control-hover);
+  /* A control holding an applied value (filter pill, SelectField off its
+     default, the columns menu with hidden columns, Select mode on). */
+  --color-control-set: var(--control);
+  --color-control-set-hover: var(--control-hover);
+  /* The edge of a set control: what says "set" in Light. */
+  --color-control-set-line: var(--control-set-line);
+  /* A pressed outline toggle. */
+  --color-control-on: var(--control-on);
+  /* Disabled, every kind: no fill, the line and the text at half strength. */
+  --color-control-disabled: transparent;
+  /* The secondary button rests on --secondary; states mix over it. */
+  --color-secondary-hover: var(--secondary-hover);
+  --color-control-readonly: var(--control-readonly);
+  /* Table rows (opaque, over the card). */
+  /* Fixed-purpose fills, one token each. */
+  --color-subtle: var(--muted);
+  --color-loading: var(--muted);
+  --color-skeleton: var(--skeleton);
+  --color-kbd: var(--kbd);
+  --color-kbd-hover: var(--kbd-hover);
+  --color-kbd-inverse: var(--kbd-inverse);
+  --color-switch-track: var(--switch-track);
+  --color-switch-track-hover: var(--switch-track-hover);
+  --color-scrollbar: var(--scrollbar);
+  --color-scrollbar-hover: var(--scrollbar-hover);
+  --color-code-highlight: var(--code-highlight);
+  --color-heat-empty: var(--heat-empty);
+  --color-handle: var(--handle);
+  --color-handle-hover: var(--handle-hover);
+  --color-handle-active: var(--handle-active);
+  --color-tooltip: var(--tooltip);
+  --color-floating-bar: var(--floating-bar);
+}
+
+/* The few fills set by hand. Every state fill is generated (spec ON_SURFACE,
+   app/themes.css): the surface it sits on with a share of one ink (R22). */
+:root,
+.light,
+.dark {
+  --scrollbar: color-mix(in oklab, var(--foreground) 20%, transparent);
+  --scrollbar-hover: color-mix(in oklab, var(--foreground) 35%, transparent);
+  --handle: color-mix(in oklab, var(--foreground) 20%, transparent);
+  --handle-hover: color-mix(in oklab, var(--foreground) 35%, transparent);
+  --handle-active: color-mix(in oklab, var(--foreground) 50%, transparent);
+}
+:root,
+.light {
+  --chip: var(--card);
+  --kbd-line-inverse: color-mix(in oklab, var(--background) 25%, transparent);
+  --kbd: var(--card);
+  --kbd-hover: var(--card);
+  --kbd-inverse: color-mix(in oklab, var(--background) 20%, transparent);
+  --tooltip: var(--foreground);
+  --floating-bar: color-mix(in oklab, var(--popover) 95%, transparent);
+}
+.dark {
+  --chip: transparent;
+  --kbd-line-inverse: color-mix(in oklab, var(--foreground) 18%, transparent);
+  --kbd: color-mix(in oklab, var(--foreground) 9%, transparent);
+  --kbd-hover: color-mix(in srgb, var(--on-card-wash) var(--on-card-selected-a), transparent);
+  --kbd-inverse: color-mix(in oklab, var(--foreground) 12%, transparent);
+  --tooltip: color-mix(in oklab, var(--popover) 86%, var(--foreground));
+  --floating-bar: color-mix(in oklab, var(--popover) 95%, transparent);
 }
 
 :root,
@@ -79,91 +188,52 @@
      band (FormBar, BulkBar). */
   --shell-bar-h: 3.125rem;
   --shell-foot-h: 3.5rem;
-  --shell-line: var(--border);
   --shell-bar: var(--background);
-  --surface-line: var(--border);
   --card-edge: var(--surface-line);
   --table-head: transparent;
-  --table-tint: color-mix(in oklch, var(--muted) 50%, var(--card));
-  /* Mixed in oklab (Cartesian) rather than oklch so low-chroma tinted neutrals
-     (slate, mauve, sage, olive, sand) keep their true hue instead of hitting
-     Chromium's powerless-hue `none` -> 0deg pink shift. */
-  --table-hover: color-mix(in oklab, var(--muted) 50%, var(--sidebar-accent));
-  --table-selected: var(--muted);
-  --well: var(--muted);
-  --overlay-band: var(--sidebar);
-  --segment-track: var(--muted);
-  --segment-pill: var(--background);
-  --ghost-hover: var(--muted);
+  /* --table-hover is generated (app/themes.css), opaque so rows never show
+     compositing seams. Selected rows wear no fill in any mode: the checkbox
+     alone says "selected". */
   /* Quiet interactive hover cursor for charts + theme-invariant purple function token. */
-  --chart-cursor: color-mix(in oklch, var(--foreground) 22%, transparent);
+  --chart-cursor: color-mix(in oklab, var(--foreground) 22%, transparent);
   --syntax-fn: oklch(0.44 0.14 295);
-  /* Light chart series steps: soft greys with no hue (a tinted neutral scale
-     never turns them khaki), stepping lighter away from --chart-value. The
-     lead ink (4.5:1) and ink-2 (3:1) stay readable marks; ink-3 and ink-4
-     are context, paler than 3:1, for a calm page (figures and the legend
-     carry their values). --chart-grey is what is normal: the bar of
-     a BarList or Meter, the "Normal" arc and dot, the "ok" tone in a chart.
-     --chart-area is the strength of an area chart's fill. */
-  --chart-ink-2: oklch(0.66 0 0);
-  --chart-ink-3: oklch(0.75 0 0);
-  --chart-ink-4: oklch(0.82 0 0);
-  --chart-grey: var(--chart-ink-3);
+  /* Code colours, their own tokens so a keyword never reads as a status. */
+  --syntax-keyword: oklch(0.47 0.17 258);
+  --syntax-string: oklch(0.45 0.11 154);
+  --syntax-number: oklch(0.47 0.108 62);
+  --search-match: oklch(0.68 0.156 62 / 14%);
+  --search-match-edge: oklch(0.68 0.156 62 / 45%);
+  --search-match-active: oklch(0.68 0.156 62 / 32%);
+  /* The strength of an area chart's fill. Chart colours are generated. */
   --chart-area: 0.04;
-  /* Restrained micro-elevation on Light cards and outlined controls only;
-     Dark stays flat so hairlines stay crisp without beveled top rims. */
   --surface-shadow: 0 0 #0000;
   --control-shadow: 0 0 #0000;
-  --backdrop: oklch(0 0 0 / 0.22);
+  /* In the base's colour, like the shadows: black turns white cards a dead grey. */
+  --backdrop: oklch(from var(--shadow-ink) l c h / 0.27);
   --popup-shadow:
-    0 16px 48px -8px oklch(0 0 0 / 0.22), 0 4px 16px -2px oklch(0 0 0 / 0.12);
+    0 8px 24px -6px oklch(from var(--shadow-ink) l c h / 0.14),
+    0 2px 6px -1px oklch(from var(--shadow-ink) l c h / 0.08);
   --toast-shadow:
-    0 10px 28px -6px oklch(0 0 0 / 0.16), 0 2px 8px -1px oklch(0 0 0 / 0.08);
+    0 10px 28px -6px oklch(from var(--shadow-ink) l c h / 0.16),
+    0 2px 8px -1px oklch(from var(--shadow-ink) l c h / 0.08);
   --popup-edge: 8%;
-  --ok: oklch(0.57 0.145 154);
-  --ok-fg: oklch(0.43 0.12 154);
-  --ok-bg: oklch(0.57 0.145 154 / 0.1);
-  /* Warning is warm orange, a clear lightness step above Critical's red. */
-  --warn: oklch(0.67 0.155 62);
-  --warn-fg: oklch(0.52 0.15 52);
-  --warn-bg: oklch(0.67 0.155 62 / 0.12);
-  --info: oklch(0.57 0.175 258);
-  --info-fg: oklch(0.44 0.15 258);
-  --info-bg: oklch(0.57 0.175 258 / 0.1);
-  --danger-fg: oklch(0.44 0.165 25);
-  --danger-bg: color-mix(in oklch, var(--destructive) 10%, transparent);
-  /* Chart fills for a state (donut segments, bars, meters, day cells): one
-     set, clean and evenly weighted (chroma 0.14-0.17, no grey in them), a
-     step lighter than the status dots since a chart area is far larger. */
-  --chart-ok: oklch(0.68 0.14 152);
-  --chart-warn: oklch(0.75 0.155 62);
-  --chart-info: oklch(0.65 0.14 255);
-  --chart-danger: oklch(0.64 0.17 25);
+  /* Status tones (--ok, --ok-fg, --ok-bg, ..., --destructive, --chart-ok, ...)
+     are generated into app/themes.css (scripts/palette, spec "Statuses"). */
 }
 
 .dark {
-  --shell-line: var(--border);
   --shell-bar: var(--background);
-  --surface-line: var(--border);
   --card-edge: transparent;
   --table-head: transparent;
-  --table-tint: color-mix(in oklch, var(--muted) 50%, var(--card));
-  /* Mixed in oklab (Cartesian) rather than oklch so low-chroma tinted neutrals
-     (slate, mauve, sage, olive, sand) keep their true hue instead of hitting
-     Chromium's powerless-hue `none` -> 0deg pink shift. */
-  --table-hover: color-mix(in oklab, var(--muted) 50%, var(--sidebar-accent));
-  --table-selected: var(--muted);
-  --well: var(--background);
-  --overlay-band: var(--card);
-  --segment-track: var(--muted);
-  --segment-pill: color-mix(in oklch, var(--input) 40%, var(--muted));
-  --ghost-hover: color-mix(in oklch, var(--muted) 50%, transparent);
-  --chart-cursor: color-mix(in oklch, var(--foreground) 22%, transparent);
-  --syntax-fn: oklch(0.83 0.11 295);
-  --chart-ink-2: color-mix(in oklch, var(--foreground) 66%, var(--card));
-  --chart-ink-3: color-mix(in oklch, var(--foreground) 57%, var(--card));
-  --chart-ink-4: color-mix(in oklch, var(--foreground) 48%, var(--card));
-  --chart-area: 0.12;
+  --chart-cursor: color-mix(in oklab, var(--foreground) 22%, transparent);
+  --syntax-fn: oklch(0.83 0.094 295);
+  --syntax-keyword: oklch(0.82 0.08 258);
+  --syntax-string: oklch(0.81 0.12 154);
+  --syntax-number: oklch(0.82 0.09 62);
+  --search-match: oklch(0.8 0.148 62 / 14%);
+  --search-match-edge: oklch(0.8 0.148 62 / 45%);
+  --search-match-active: oklch(0.8 0.148 62 / 32%);
+  --chart-area: 0.08;
   /* Use a 0px transparent layer (never `none`): Tailwind v4 combines shadow-*
      and ring-* into one comma-separated box-shadow, so `none` invalidates the
      whole declaration and drops ring-1 / focus-visible:ring-3 in Dark mode. */
@@ -177,21 +247,26 @@
   /* Crisp hairline edge paired with deep shadow so dark popups separate cleanly
      over dark cards and tables (4-tier outline hierarchy in DESIGN_GUIDELINES §2). */
   --popup-edge: 12%;
-  --ok: oklch(0.72 0.135 154);
-  --ok-fg: oklch(0.79 0.12 154);
-  --ok-bg: oklch(0.72 0.135 154 / 0.11);
-  --warn: oklch(0.795 0.16 63);
-  --warn-fg: oklch(0.83 0.13 63);
-  --warn-bg: oklch(0.795 0.16 63 / 0.12);
-  --info: oklch(0.7 0.14 256);
-  --info-fg: oklch(0.79 0.115 256);
-  --info-bg: oklch(0.7 0.14 256 / 0.11);
-  --danger-fg: oklch(0.77 0.125 23);
-  --danger-bg: color-mix(in oklch, var(--destructive) 11%, transparent);
-  --chart-ok: oklch(0.7 0.095 154);
-  --chart-warn: oklch(0.77 0.105 65);
-  --chart-info: oklch(0.7 0.095 256);
-  --chart-danger: oklch(0.68 0.12 22);
+}
+
+/* Text rendering in Dark, at every contrast level (docs/COLOR.md §1, "Separation without
+   lightness"): light text on dark renders thinner under grayscale antialiasing, so every weight
+   is drawn a notch heavier. The steps stay (400/500/600/700 become 450/540/630/720), so the
+   hierarchy is unchanged. */
+.dark {
+  --font-weight-normal: 450;
+  --font-weight-medium: 540;
+  --font-weight-semibold: 630;
+  --font-weight-bold: 720;
+  font-weight: var(--font-weight-normal);
+}
+/* A Light preview inside a Dark page goes back to the normal weights. */
+.light {
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  font-weight: var(--font-weight-normal);
 }
 
 /* The edge of everything that floats (lists, menus, dialogs, sheets, the bulk
@@ -200,22 +275,22 @@
 .shadow-popup,
 .shadow-toast:not(:focus-visible) {
   --tw-ring-color: color-mix(
-    in oklch,
+    in oklab,
     var(--foreground) var(--popup-edge),
     transparent
   );
   border-color: var(--tw-ring-color);
 }
 
-/* Ash's Light focus ring is the neutral's dark grey step 11 (about 5-6:1): when
-   a 1px `border-ring` carries focus, the 3px halo of `ring-ring/50` drops to a
+/* Ash's Light focus ring is the neutral's secondary text grey (about 5-6:1): when
+   a 1px `border-ring` carries focus, the 3px halo of `ring-halo` drops to a
    quiet 16% (at 50% a grey halo reads as pressed). Chromatic accents keep their
-   50% halo. Controls using `ring-ring/50` without `border-ring` have no focused
+   halo. Controls using `ring-halo` without `border-ring` have no focused
    border to carry focus, so their `:focus-visible` ring uses a full-opacity 2px
    `--ring` (matching SortHead and RowLink) instead of a faint wash. Invalid
    controls keep their red halo; floating edges keep --popup-edge. */
 .light[data-theme="ash"]
-  [class*="ring-ring/50"][class*="border-ring"]:not(
+  [class*="ring-halo"][class*="border-ring"]:not(
     [aria-invalid="true"],
     [data-invalid],
     :has([aria-invalid="true"]),
@@ -225,7 +300,7 @@
   ) {
   --tw-ring-color: color-mix(in oklab, var(--ring) 16%, transparent);
 }
-[class*="ring-ring/50"]:not(
+[class*="ring-halo"]:not(
   [class*="border-ring"],
   [aria-invalid="true"],
   [data-invalid],
@@ -241,66 +316,56 @@
     calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);
 }
 
+/* Invalid is a red line; focus adds the ring, red and whole. With a ring at
+   rest too, a focused invalid field looked like any invalid one. */
+[class*="ring-halo"]:is([aria-invalid="true"], [data-invalid]):is(:focus-visible, :has(:focus-visible)) {
+  border-color: var(--danger);
+  --tw-ring-color: var(--danger);
+  --tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 2px var(--danger);
+}
+
+/* Windows high contrast drops fills and shadows, so lines say it: focus, the
+   tracks, the current page. */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid Highlight !important;
+    outline-offset: 2px;
+  }
+  :is([data-slot="switch"], [data-slot="slider-track"], [data-slot="progress-track"]) {
+    outline: 1px solid ButtonText;
+  }
+  [data-slot="sidebar-menu-button"][data-active] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
 /* Floating overlays inherit default shadcn --popover / --accent / --muted tokens directly. */
 
-/* Opaque primary hover ramp + hue-matched primary boundary + lightness-normalized
-   surface tints across all 6 accents. */
+/* The focus halo: the accent itself, half see-through. The line inside it is
+   --ring, which clears 3:1; a halo of that deep colour was brown on yellows.
+   Ash, and a night sidebar, take it from their ring. */
 :root,
 .light,
-[data-theme] {
-  /* A step darker at the same chroma: mixing in black greys it (a yellow
-     turns mustard). */
-  --primary-hover: oklch(from var(--primary) calc(l - 0.05) c h);
-  --primary-edge: var(--primary);
-  --primary-tint: oklch(from var(--primary) 0.58 min(c, 0.14) h / 8%);
-  --primary-tint-hover: oklch(from var(--primary) 0.58 min(c, 0.14) h / 12%);
-  --code-selection: oklch(from var(--ring) 0.56 c h / 26%);
-}
-:root:not([data-theme]),
-.light:not([data-theme]),
-[data-theme="ash"],
-.light[data-theme="ash"] {
-  --primary-hover: color-mix(in oklch, var(--primary) 92%, white);
-}
 .dark,
-.dark[data-theme] {
-  --primary-hover: color-mix(in oklch, var(--primary) 90%, black);
-  --primary-edge: var(--primary);
-  --primary-tint: oklch(from var(--primary) 0.72 min(c, 0.14) h / 11%);
-  --primary-tint-hover: oklch(from var(--primary) 0.72 min(c, 0.14) h / 15%);
-  --code-selection: oklch(from var(--ring) 0.64 c h / 30%);
+[data-theme] {
+  --halo: color-mix(in oklab, var(--primary) 45%, transparent);
 }
-/* Dark-ink buttons (bright Radix solids) lighten on hover, so the ink keeps its contrast. */
-.dark[data-theme="gold"],
-.dark[data-theme="blue"],
-.dark[data-theme="teal"],
-.dark[data-theme="rose"] {
-  --primary-hover: color-mix(in oklch, var(--primary) 90%, white);
+[data-theme="ash"],
+[data-slot="sidebar-inner"] {
+  --halo: color-mix(in oklab, var(--ring) 50%, transparent);
 }
 
-/* The chart ink. Light: one neutral grey in every accent (charts stay calm;
-   the accent is for controls and the selected state). Dark: the theme's hue,
-   taken from its lead chart colour, at a fixed lightness and capped chroma
-   (never brighter than text, > 0.1 OKLab from every status colour). Ash, the
-   neutral default, draws in a neutral ink in Dark too. */
+/* Opaque primary hover ramp + hue-matched primary boundary + code selection. */
 :root,
-[data-theme],
 .light,
-.light[data-theme] {
-  --chart-value: oklch(0.56 0 0);
-}
 .dark,
-.dark[data-theme] {
-  --chart-value: oklch(from var(--chart-1) 0.85 min(c, 0.1) h);
+[data-theme] {
+  /* --primary-hover is generated per accent (app/themes.css). */
+  --primary-edge: var(--primary);
+  --code-selection: color-mix(in srgb, var(--on-card-wash) calc(var(--on-card-selected-a) * 1.5), transparent);
 }
-/* Gold (Radix amber) lifts in Dark too, to stay clear of the amber Warning. */
-.dark[data-theme="gold"] {
-  --chart-value: oklch(from var(--chart-1) 0.9 min(c, 0.1) h);
-}
-.dark:not([data-theme]),
-.dark[data-theme="ash"] {
-  --chart-value: color-mix(in oklch, var(--foreground) 90%, var(--card));
-}
+
 
 @layer base {
   html,
@@ -340,16 +405,18 @@
     -webkit-appearance: none;
     appearance: none;
   }
-  /* Keep browser autofill aligned with semantic tokens in light and dark mode. */
-  input:-webkit-autofill,
-  input:-webkit-autofill:hover,
-  input:-webkit-autofill:focus,
-  textarea:-webkit-autofill {
-    -webkit-text-fill-color: var(--foreground);
-    -webkit-box-shadow: 0 0 0 1000px var(--card) inset;
-    caret-color: var(--foreground);
-    transition: background-color 9999s ease-in-out 0s;
-  }
+}
+/* Browser autofill wears the field's own fill, opaque. Unlayered: a field's
+   shadow utilities would win over it. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill {
+  -webkit-text-fill-color: var(--foreground);
+  -webkit-box-shadow: 0 0 0 1000px
+    color-mix(in srgb, var(--pill-ink) var(--control-a), var(--card)) inset;
+  caret-color: var(--foreground);
+  transition: background-color 9999s ease-in-out 0s;
 }
 
 /* Delayed reveal for route loading skeletons: stays opacity 0 during the first
@@ -422,6 +489,11 @@
   & > * {
     background-color: var(--card);
   }
+  /* An odd last cell spans the row, so no empty cell shows the line colour.
+     `:where`: a strip that lays its cells out itself (three columns) wins. */
+  & > :where(:last-child:nth-child(odd)) {
+    grid-column: 1 / -1;
+  }
 }
 
 /* Touch hit area (coarse pointers): a control under 40px keeps its look and
@@ -474,8 +546,11 @@
 /* Token-colored scrollbars matching the active theme & color scheme. */
 :root {
   color-scheme: light;
-  --scrollbar: color-mix(in oklch, var(--foreground) 20%, transparent);
-  --scrollbar-hover: color-mix(in oklch, var(--foreground) 35%, transparent);
+  --scrollbar: color-mix(in oklab, var(--foreground) 20%, transparent);
+  --scrollbar-hover: color-mix(in oklab, var(--foreground) 35%, transparent);
+}
+.light {
+  color-scheme: light;
 }
 .dark {
   color-scheme: dark;
@@ -586,34 +661,28 @@
   }
 }
 
+/* The sidebar hands its own colours to everything in it
+   (a sidebar drawn elsewhere, like a docs sketch, sets data-sidebar-surface): in Dual the
+   sidebar is night beside a light page (docs/COLOR.md "Sidebars"). */
+[data-slot="sidebar-container"] {
+  border-color: var(--sidebar-edge);
+}
+[data-slot="sidebar-inner"],
+[data-sidebar-surface] {
+  color: var(--foreground);
+}
+
 @utility row-host {
   position: relative;
   cursor: pointer;
   transition-property: background-color;
   transition-duration: 150ms;
   transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  &:not([data-state="selected"]):hover,
-  &:not([data-state="selected"]):has([data-row-link]:focus-visible),
-  &:not([data-state="selected"]):has([data-row-select]:focus-visible) {
-    background-color: var(--color-table-hover);
+  &:hover,
+  &:has([data-row-link]:focus-visible),
+  &:has([data-row-select]:focus-visible) {
+    background-color: var(--table-hover);
   }
-}
-
-[data-slot="table-row"][data-state="selected"]:is(
-  .row-host:hover,
-  .row-host:has([data-row-link]:focus-visible),
-  .row-host:has([data-row-select]:focus-visible),
-  :has([aria-expanded="true"])
-),
-li.row-host[data-state="selected"]:is(
-  :hover,
-  :has([data-row-link]:focus-visible),
-  :has([data-row-select]:focus-visible),
-  :has([aria-expanded="true"])
-) {
-  /* A hovered selected row looks like any hovered row (the checkbox says it
-     is selected): selected is one step, hover a step and a half. */
-  background-color: var(--color-table-hover);
 }
 
 .surface > :is(table, ul, div) :is(
@@ -766,52 +835,40 @@ ul.surface > :is(.row-host:first-child, li:first-child > .row-host) [data-row-li
     :active:not(:disabled, [aria-disabled="true"]),
     [aria-expanded="true"]
   ) {
-  background-color: var(--color-press);
+  background-color: var(--press);
   color: var(--foreground);
-}
-:is([data-slot="table-row"], ul[data-table-home] > li, .row-host)[data-unread="true"]:not(
-    [data-state="selected"]
-  )
-  :is(button, a, [role="button"])[data-variant="ghost"]:is(
-    :hover:not(:disabled, [aria-disabled="true"]),
-    :active:not(:disabled, [aria-disabled="true"]),
-    [aria-expanded="true"]
-  ) {
-  background-color: color-mix(in srgb, var(--foreground) 6%, transparent);
-  color: var(--foreground);
-}
-:is([data-slot="table-row"], ul[data-table-home] > li, .row-host)[data-state="selected"]
-  :is(button, a, [role="button"])[data-variant="ghost"]:is(
-    :hover:not(:disabled, [aria-disabled="true"]),
-    :active:not(:disabled, [aria-disabled="true"]),
-    [aria-expanded="true"]
-  ) {
-  background-color: var(--color-press-selected);
 }
 /* Outlined buttons in a cell (including PopoverTrigger-wrapped controls such
-   as OverflowList's "+N more") wear the chip's outline and hover wash.
+   as OverflowList's "+N more") wear the chip's outline; hovered they take the
+   in-row press step, open the selected step over the hovered row.
    Preserve `focus-visible:border-ring` when keyboard-focused. */
 [data-slot="table-cell"]
   :is(button, a, [role="button"])[data-variant="outline"]:not(
     [data-slot="toggle-group-item"]
   ) {
-  background-color: transparent;
+  background-color: var(--chip);
 }
 [data-slot="table-cell"]
   :is(button, a, [role="button"])[data-variant="outline"]:not(
     [data-slot="toggle-group-item"],
     :focus-visible
   ) {
-  border-color: var(--color-action-line);
+  border-color: color-mix(in oklab, var(--input) 65%, transparent);
 }
 [data-slot="table-cell"]
   :is(button, a, [role="button"])[data-variant="outline"]:not(
     [data-slot="toggle-group-item"]
-  ):is(:hover:not(:disabled, [aria-disabled="true"]), [aria-expanded="true"]) {
-  background-color: var(--color-wash);
+  ):hover:not(:disabled, [aria-disabled="true"]) {
+  background-color: var(--press);
+}
+[data-slot="table-cell"]
+  :is(button, a, [role="button"])[data-variant="outline"]:not(
+    [data-slot="toggle-group-item"]
+  )[aria-expanded="true"] {
+  background-color: var(--press);
 }
 
-/* Active row (detail open): no fill, 2px var(--primary) bar on the leading edge
+/* Active row (detail open): no fill, 2px var(--primary-edge) bar on the leading edge
    (TableRow / table-core), and the row's name (the cell holding [data-row-link]
    or the first line of a phone list item) in font-medium. */
 [data-slot="table-row"][data-active="true"]
@@ -833,11 +890,8 @@ ul[data-table-home]
    cell and stays still). The cursor says whether pressing does something: the
    hand over a row that opens (row-host) and over buttons and chips in any row;
    the arrow over a row that does not open, and its labels and text. */
-[data-slot="table"] tbody tr:has(> td:nth-child(2)):not([data-state="selected"]):hover {
-  background-color: var(--color-table-hover);
-}
-[data-slot="table"] tbody tr:has(> td:nth-child(2))[data-state="selected"]:hover {
-  background-color: var(--color-table-hover);
+[data-slot="table"] tbody tr:has(> td:nth-child(2)):hover {
+  background-color: var(--table-hover);
 }
 [data-slot="table"] tbody tr,
 [data-slot="table"] tbody tr :is([data-row-link], [data-overflow-more="label"]) {
@@ -877,7 +931,7 @@ li:has(> [data-overflow-more="label"])::after {
   top: 50%;
   width: 3px;
   translate: 0 -50%;
-  background-color: var(--color-label);
+  background-color: var(--label);
   pointer-events: none;
 }
 li:has(> [data-overflow-more="label"])::before {
@@ -1033,7 +1087,7 @@ body[data-has-bulk-bar] {
   )
   > [data-slot="shell-foot"]:empty {
   min-height: var(--shell-foot-h);
-  border-top: 1px solid var(--shell-line);
+  border-top: 1px solid var(--border);
   background-color: var(--shell-bar);
   animation: skeleton-reveal 150ms cubic-bezier(0.22, 1, 0.36, 1)
     var(--skeleton-delay, 150ms) both;
@@ -1045,7 +1099,7 @@ body[data-has-bulk-bar] {
   )
   > [data-slot="shell-foot"]:empty {
   min-height: var(--shell-foot-h);
-  border-top: 1px solid var(--shell-line);
+  border-top: 1px solid var(--border);
   background-color: var(--shell-bar);
 }
 [data-slot="sidebar-inset"]:has(
@@ -1055,7 +1109,7 @@ body[data-has-bulk-bar] {
   )
   > [data-slot="shell-foot"]:empty {
   min-height: var(--shell-foot-h);
-  border-top: 1px solid var(--shell-line);
+  border-top: 1px solid var(--border);
   background-color: var(--shell-bar);
   opacity: 0;
   transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);

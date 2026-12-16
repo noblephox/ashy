@@ -99,7 +99,7 @@ npx shadcn@latest preset decode bcj0c6sa # Decode any shadcn/create preset code
 
 ### Observed Caveats on `ashy`
 
-1. **`shadcn info` preset fallback:** Because `ashy` stores its 6 neutral scales and 6 accents in `app/themes.css` instead of inline in `app/globals.css`, `npx shadcn@latest info --json` reports fallback values (`font: "geist"`, `theme: "neutral"`). Trust `app/layout.tsx` (Inter + JetBrains Mono) and `app/themes.css` / `lib/themes.ts` as the source of truth.
+1. **`shadcn info` preset fallback:** Because `ashy` stores its 8 bases, 3 contrast levels and 14 accents in `app/themes.css` instead of inline in `app/globals.css`, `npx shadcn@latest info --json` reports fallback values (`font: "geist"`, `theme: "neutral"`). Trust `app/layout.tsx` (Inter + JetBrains Mono) and `app/themes.css` / `lib/themes.ts` as the source of truth.
 2. **Never run `shadcn add --overwrite` blindly:** Several files in `components/ui/*` contain intentional `// Local edit:` hooks (`<ViewTransition default="none">` on portals, `Toast` page-change dismissal & `F6` Undo focus, `Checkbox` indeterminate dash). Always inspect with `--dry-run` / `--diff` and smart-merge.
 3. **`ashy` kit overrides generic `shadcn` advice:** Where `.agents/skills/shadcn/` recommends raw `Table`, `Select`, `Empty`, `Badge`, or `text-destructive`, follow `.agents/skills/ashy/SKILL.md` (`ListTable`/`DataTable`, `SelectField`/`SearchSelect`/`MultiSelect`, `EmptyState`, `StatusBadge`, `text-danger-fg`).
 

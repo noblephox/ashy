@@ -5,7 +5,7 @@
 <h1 align="center">Ashy</h1>
 
 <p align="center">
-  A self-contained Next.js 16 + Tailwind CSS v4 + Base UI admin UI kit and template with Radix OKLCH themes, dashboard widgets, strict static guardrails, and an Operations Fleet demo.
+  A self-contained Next.js 16 + Tailwind CSS v4 + Base UI admin UI kit and template with a generated, rule-checked OKLCH palette, dashboard widgets, strict static guardrails, and an Operations Fleet demo.
 </p>
 
 <p align="center">
@@ -23,7 +23,8 @@ Ashy is built for internal operations and admin consoles that stay dense, calm, 
 
 ### Key Capabilities
 
-- **6 Radix neutral scales × 6 OKLCH accents**: Neutral scales (`gray` default, `slate`, `mauve`, `sage`, `olive`, `sand`; cookie `ashy_gray`) and accents (`ash` default, `gold`, `blue`, `teal`, `violet`, `rose`; cookie `ashy_theme`), orthogonal to **Light / Dark / System** mode (`D` shortcut) and persisted with zero FOUC under strict per-request CSP nonces.
+- **Three modes**: Light, Dual (a coloured page beside a night sidebar) and Dark, painted by the server from a cookie (`ashy_mode`). A first visit follows a device set to dark, else starts in Dual with the Ash accent.
+- **Generated palette: 3 contrast levels × 8 bases × 14 accents**: contrast levels (`crisp`, `balanced` default, `soft`: less contrast, more tint; cookie `ashy_contrast`), bases (`graphite` default, `clay`, `sand`, `moss`, `mist`, `steel`, `dusk`, `heather`; cookie `ashy_gray`) and accents (`ash` default, `flamingo`, `coral`, `papaya`, `marigold`, `citron`, `kiwi`, `mint`, `lagoon`, `glacier`, `sky`, `cornflower`, `periwinkle`, `lavender`: degrees on one Tailwind-step curve; cookie `ashy_theme`), all generated from one set of hue-agnostic offsets and checked against the rules in [docs/COLOR.md](./docs/COLOR.md), orthogonal to the **Light / Dual / Dark** mode (`D` goes to Dark and back) and persisted with zero FOUC under strict per-request CSP nonces.
 - **Curated admin kit (`components/kit/*`)**: `AppShell`, `PageHeader`, `MainAside`, `CardGrid`, `CardStack`, `ListTable` (server-paged), `DataTable` (client-paged, TanStack Table v9), `FilterBar`, `QueryFilters` (structured attribute/operator/value rules with negation & numeric ranges), `BulkBar`, `FormGrid` / `FormCard` / `FormField` / `FormBar`, `useLeaveGuard` / `useCloseGuard`, `ConfirmDialog`, `ActionButton` / `LoadingGate` (3-tier anti-blink hysteresis), `CommandPalette` (`⌘K` + live entity search), `NotificationsBell`, `ThemeSwitcher`, `SecretField`, `CodeEditor`, `TimeSeries`, and WCAG AA semantic status tones (`ok`, `info`, `warn`, `danger`, `neutral`).
 - **Dashboard widgets (`components/widgets/*`)**: `KpiCard`, `KpiStrip`, `ChartCard`, `SeriesChart`, `DonutChart`, `GaugeChart`, `Sparkline`, `ShareBar`, `RankedList`, `TreeList`, `EntityRow`, `ActivityFeed`, `ItemList`, `QuoteCarousel`, and reduced-motion-safe live telemetry (`LiveDot`, `TickerNumber`, `PulseBars`, `Waveform`, `Countdown`).
 - **Hardened server & proxy boundary**: Per-request `'strict-dynamic'` CSP nonces (`proxy.ts`), fail-closed `PROXY_SECRET` trust (`lib/proxy-trust.ts`), upstream auth header parsing (`X-(*-)Auth-Username`, defaulting to `"Anonymous"`), streaming 10 MiB body cap, same-origin `/api/*` proxy (`app/api/[...path]/route.ts`), `safeHref()` URL sanitization, and a read-only `nobody` standalone Docker template (`deploy/`).
@@ -37,7 +38,7 @@ Ashy is built for internal operations and admin consoles that stay dense, calm, 
 | Layer | Technology |
 |---|---|
 | Framework | Next.js 16.4 (App Router, `output: "standalone"`), React 19.3, TypeScript 5.9 (`strict`) |
-| Styling & Themes | Tailwind CSS v4, `shadcn/tailwind.css`, `tw-animate-css`, OKLCH tokens (`app/themes.css`, `app/kit.css`), `next-themes` |
+| Styling & Themes | Tailwind CSS v4, `shadcn/tailwind.css`, `tw-animate-css`, OKLCH tokens (`app/themes.css`, `app/kit.css`) |
 | UI Primitives | `@base-ui/react` 1.9 (`render={<Link />}` + `nativeButton={false}`; no Radix `asChild`) |
 | Tables | `@tanstack/react-table` v9 |
 | Charts & Editor | Recharts 3, `@uiw/react-codemirror` (lazy-loaded), `cmdk`, `shiki`, `lucide-react` |
@@ -57,7 +58,7 @@ Open [http://localhost:3000](http://localhost:3000) — runs with a built-in moc
 | Route | What is there |
 |---|---|
 | `/` | Interactive component & pattern documentation |
-| `/foundations/themes` | Live Light & Dark matrix for all 6 neutral scales × 6 accents |
+| `/foundations/themes` | Live Light & Dark matrix for all 14 accents on the active base and contrast level |
 | `/widgets` | Dashboard widget gallery (KPIs, charts, feeds, live telemetry) |
 | `/demo` | Full multi-layer **Ashy Fleet** operations demo (Overview, Executions, Reports, Live stream, Items, Alert groups, Policies, Rules, Schedules, Activity, System, Settings) |
 | `/studio` | Scratchpad for visually evaluating kit tweaks in the real app (kept empty on commit) |
@@ -144,7 +145,8 @@ npm run e2e                                  # Playwright + axe-core + cell-geom
 ## Documentation
 
 - **[docs/DESIGN_GUIDELINES.md](./docs/DESIGN_GUIDELINES.md)** — Typography, surfaces, 4-tier outlines, buttons, badges, tables, forms, 3-tier anti-blink motion, and copy restraint.
-- **[docs/THEMES.md](./docs/THEMES.md)** — 6 neutral scales × 6 OKLCH accents, zero-FOUC SSR cookie architecture, contrast proofs, and adding custom accents.
+- **[docs/COLOR.md](./docs/COLOR.md)** — The colour guide: strict rules (R1–R23), what is free to tune, what is never done, and how to add an accent or base (`npm run palette`).
+- **[docs/THEMES.md](./docs/THEMES.md)** — Theme axes and the zero-FOUC SSR cookie architecture.
 - **[docs/BUILDING_WITH_ASHY.md](./docs/BUILDING_WITH_ASHY.md)** — New-panel checklist, Next.js 16 / Base UI / TanStack Table v9 gotchas, and snippet index.
 - **[docs/KIT_MAP.md](./docs/KIT_MAP.md)** — Kit layers, component families, invariants, and test guards.
 - **[docs/AGENT_SETUP.md](./docs/AGENT_SETUP.md)** & **[.agents/skills/ashy/SKILL.md](./.agents/skills/ashy/SKILL.md)** — Coding-agent setup, kit-first routing, and panel-building rules.
@@ -155,4 +157,4 @@ npm run e2e                                  # Playwright + axe-core + cell-geom
 
 ## License
 
-Ashy is released under the [MIT License](./LICENSE). Third-party attributions for theme tokens and adapted widgets are in [app/themes.NOTICE.md](./app/themes.NOTICE.md) and [components/widgets/NOTICE.md](./components/widgets/NOTICE.md).
+Ashy is released under the [MIT License](./LICENSE). Third-party attributions for adapted widgets are in [components/widgets/NOTICE.md](./components/widgets/NOTICE.md).

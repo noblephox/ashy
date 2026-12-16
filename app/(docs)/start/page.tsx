@@ -29,8 +29,10 @@ export const ashyMeta: AshyMeta = {
   description: "Internal operations panel.",
   numbers: { locale: "en-US", groupSeparator: null },
   operatorHeader: "X-Auth-Username",
-  defaultTheme: "gold",
-  defaultGray: "gray",
+  defaultMode: "dual",
+  defaultTheme: "ash",
+  defaultGray: "sand",
+  defaultContrast: "balanced",
   stripTrailingSlash: false,
 }
 
@@ -48,17 +50,16 @@ export const kitConfig: KitConfig = {
     id: "theme",
     title: "3. Pick or add your default theme",
     description:
-      "Six OKLCH accents (ash, gold, blue, teal, violet, rose) pair with six neutral scales (gray default, slate, mauve, sage, olive, sand) in Light and Dark mode. Set defaultTheme and defaultGray in lib/ashy-meta.ts, or add a custom accent in app/themes.css and lib/themes.ts.",
-    code: `/* app/themes.css */
-[data-theme="ocean"] {
-  --primary: oklch(0.52 0.16 215);
-  --primary-foreground: oklch(0.985 0.01 215);
-  --ring: oklch(0.62 0.14 215);
-  --chart-1: oklch(0.52 0.16 215);
-}
+      "Fourteen accents (ash default, flamingo, coral, papaya, marigold, citron, kiwi, mint, lagoon, glacier, sky, cornflower, periwinkle, lavender), seven tinted bases plus graphite (graphite default, clay, sand, moss, mist, steel, dusk, heather) and three contrast levels (crisp, balanced default, soft), in Light, Dual and Dark. Set defaultTheme, defaultGray and defaultContrast in lib/ashy-meta.ts. An accent is one number, a degree on the accent curve (Tailwind v4's hues at one step); the generator solves the rest against docs/COLOR.md.",
+    code: `// scripts/palette/spec.mjs
+export const ACCENTS = [
+  // ...
+  { id: "brand", label: "Brand", description: "Ours.", hue: 310 },
+]
 
-/* lib/themes.ts — add "ocean" to THEME_IDS and THEMES */`,
-    lang: "css",
+// npm run palette        regenerates app/themes.css and lib/palette.generated.ts
+// npm run palette:check  every rule in docs/COLOR.md, for every combination`,
+    lang: "ts",
   },
   {
     id: "env",
@@ -192,7 +193,7 @@ export default function StartPage() {
             },
             {
               rule: "Tabbed through with the keyboard.",
-              why: "Every control has a visible focus ring (ring-3 ring-ring/50). Menus and dialogs trap and return focus cleanly.",
+              why: "Every control has a visible focus ring (ring-3 ring-halo). Menus and dialogs trap and return focus cleanly.",
             },
             {
               rule: "Loading, empty, and error states designed for every screen.",

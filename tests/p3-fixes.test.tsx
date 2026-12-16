@@ -339,7 +339,7 @@ describe("r2/P3 regression guards", () => {
     )
     expect(src).toContain('".cm-panels"')
     expect(src).toContain('".cm-panel.cm-search"')
-    expect(src).toContain('backgroundColor: "var(--overlay-band)"')
+    expect(src).toContain('backgroundColor: "var(--muted)"')
     expect(src).toContain('backgroundImage: "none"')
     expect(src).toContain('appearance: "none"')
     expect(src).toContain('"@media (max-width: 639px), (pointer: coarse)"')

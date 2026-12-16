@@ -16,8 +16,9 @@ This repository is a **self-contained GitHub template**. Start a new admin panel
    - Edit `lib/ashy-meta.ts` (server-safe metadata: `productName`, `description`, `defaultTheme`, `defaultGray`, `operatorHeader`, `stripTrailingSlash`, `numbers`, optional `brand: { tile, glyph }` for `/icon` & `/apple-icon`).
    - Edit `kit.config.ts` to pick your `icon` from `lucide-react` (or a custom SVG component matching `ProductIcon`).
    - Keep pure metadata in `lib/ashy-meta.ts` so server routes and `lib/utils.ts` (`cn`) never import React or `lucide-react`.
-3. **Choose default theme & neutral scale (`lib/ashy-meta.ts`, `app/themes.css`)**:
-   - Set `defaultTheme` to any of the 6 built-in accents (`ash`, `gold`, `blue`, `teal`, `violet`, `rose`) and `defaultGray` to any of the 6 neutral scales (`gray`, `slate`, `mauve`, `sage`, `olive`, `sand`), or add a custom accent in `app/themes.css` + `lib/themes.ts` (see [docs/THEMES.md](./THEMES.md)).
+3. **Choose default theme & base (`lib/ashy-meta.ts`)**:
+   - Set `defaultMode` (`light`, `dual`, `dark`; default `dual`) for first visits on a device not set to dark.
+   - Set `defaultTheme` to any of the 14 built-in accents (`ash`, `flamingo`, `coral`, `papaya`, `marigold`, `citron`, `kiwi`, `mint`, `lagoon`, `glacier`, `sky`, `cornflower`, `periwinkle`, `lavender`) and `defaultGray` to any of the 8 bases (`graphite`, `clay`, `sand`, `moss`, `mist`, `steel`, `dusk`, `heather`), or add a custom accent (a degree) or base in `scripts/palette/spec.mjs` and run `npm run palette` (see [docs/COLOR.md](./COLOR.md)).
 4. **Configure runtime environment**:
    - `BACKEND_URL` — upstream API origin reachable from the Next.js container (e.g. `http://api:8000`).
    - `BACKEND_TOKEN` *(optional)* — server-only Bearer token attached by `/api/*` and `lib/server-api.ts`.
@@ -49,7 +50,7 @@ This repository is a **self-contained GitHub template**. Start a new admin panel
 | **`PROXY_SECRET` fails closed in prod** | In `NODE_ENV=production`, `lib/proxy-trust.ts` rejects `/api/*` requests if `PROXY_SECRET` is missing. Set `PROXY_SECRET` in `secrets/ashy.env` (or `ALLOW_UNAUTHENTICATED_PROXY=1` only for isolated preview builds). |
 | **Trailing slashes on upstream APIs** | `ashyMeta.stripTrailingSlash` defaults to `false` (preserving Django/DRF URLs). Set it to `true` only if your FastAPI backend returns 307 redirects on trailing slashes. |
 | **SSR / hydration clock mismatches** | Never call `Date.now()` during render. Pass a server timestamp into `<AshyProvider now={...}>`; `useNow()` hydrates with that timestamp and then ticks live every minute on the client. |
-| **Strict CSP nonces** | `proxy.ts` emits a per-request `'strict-dynamic'` script nonce. Never add raw `<script>` tags or `dangerouslySetInnerHTML` scripts; `next-themes` and Base UI receive the nonce automatically in `app/layout.tsx`. |
+| **Strict CSP nonces** | `proxy.ts` emits a per-request `'strict-dynamic'` script nonce. Never add raw `<script>` tags or `dangerouslySetInnerHTML` scripts; the first-paint scripts in `app/layout.tsx` and Base UI receive the nonce automatically in `app/layout.tsx`. |
 | **ESLint design rules** | `eslint.config.mjs` blocks raw `<a href>`, clickable `<div>`/`<span>`, underlined text (including inside `components/ui/**`), `asChild`, native `<select>`, native date/time/color/range pickers, raw `type="search"`, `window.confirm`/`alert`/`prompt`, `.toLocaleString()` in screens, raw `<table>`, arbitrary pixel classes, sized `ScrollArea`, and `Sheet` imports in screens. Use `LinkButton`, `RowLink`, `EntityChip`, `SelectField`, `DateField`, `NumberField`, `Slider`, `SearchInput`, `ConfirmDialog`, `Dialog`, and `lib/format.ts`. |
 | **Contrast on destructive text** | Use `text-danger-fg` (not `text-destructive`) for text on light/card/tinted backgrounds so destructive labels pass WCAG AA 4.5:1. |
 | **Untrusted URLs from backend data** | Always sanitize data-driven `href`s through `safeHref()` (`lib/safe-href.ts`) — already built into `LinkButton`, `RowLink`, `EntityChip`, `Stat`, `RowMenu`, and `NotificationsBell`. |

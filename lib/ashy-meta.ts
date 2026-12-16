@@ -47,10 +47,14 @@ export type AshyMeta = {
    * work out of the box; set `true` for backends that redirect them (e.g. FastAPI).
    */
   stripTrailingSlash?: boolean
-  /** Default accent theme applied by the shell (`ash`, `gold`, `blue`, `teal`, `violet`, `rose`). */
+  /** Mode of a first visit on a device not set to dark (`light`, `dual`, `dark`). */
+  defaultMode?: string
+  /** Default accent (`ash`, `flamingo`, `coral`, `papaya`, `marigold`, `citron`, `kiwi`, `mint`, `lagoon`, `glacier`, `sky`, `cornflower`, `periwinkle`, `lavender`; see docs/COLOR.md). */
   defaultTheme?: string
-  /** Default neutral scale (`gray`, `slate`, `mauve`, `sage`, `olive`, `sand`). */
+  /** Default base, the neutral tint (`graphite`, `clay`, `sand`, `moss`, `mist`, `steel`, `dusk`, `heather`). */
   defaultGray?: string
+  /** Default contrast level (`crisp`, `balanced`, `soft`). */
+  defaultContrast?: string
   /** Optional brand colors for the product tile and glyph. */
   brand?: {
     tile: string
@@ -63,7 +67,9 @@ export const ashyMeta: AshyMeta = {
   description: "Ashy — internal operations and administration UI kit.",
   numbers: { locale: "en-US", groupSeparator: null },
   operatorHeader: "X-Auth-Username",
+  defaultMode: "dual",
   defaultTheme: "ash",
-  defaultGray: "gray",
+  defaultGray: "graphite",
+  defaultContrast: "balanced",
   stripTrailingSlash: false,
 }

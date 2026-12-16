@@ -29,10 +29,11 @@ test.skip(({ isMobile }) => isMobile, "viewports are set per shot")
 for (const route of ALL_ROUTES) {
   for (const shot of SHOTS) {
     test(`${route} ${shot.name}`, async ({ page }) => {
-      await page.addInitScript(
-        (mode) => window.localStorage.setItem("theme", mode),
-        shot.mode
-      )
+      await page.addInitScript((mode) => {
+        document.cookie = `ashy_mode=${mode}; path=/`
+      }, shot.mode)
+      // The cookie is read by the server: the first visit sets it.
+      await page.goto(route)
       await page.emulateMedia({ reducedMotion: "reduce" })
       await page.setViewportSize({ width: shot.width, height: shot.height })
       await page.goto(route, { waitUntil: "networkidle" })

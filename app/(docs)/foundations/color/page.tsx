@@ -11,8 +11,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { LiveSwatch } from "@/components/docs/live-swatch"
 import { readTokens, type Token } from "@/components/docs/tokens"
-import { DEFAULT_THEME } from "@/lib/themes"
 
 export const metadata: Metadata = { title: "Color" }
 
@@ -26,7 +26,7 @@ const GROUPS: {
     id: "surfaces",
     title: "Surfaces and text",
     description:
-      "Neutral, cool, or warm surfaces depending on the active neutral scale (data-gray). Cards sit on the background with a 1px ring (ring-foreground/10), not a drop shadow.",
+      "Tinted surfaces from the active base (data-gray), tinted and set apart by the mode (data-mode) and contrast level (data-contrast). Light cards sit on the background with a hairline; Dark cards stand out by their fill alone. Swatches show the active base, accent and contrast level.",
     names: [
       "background",
       "foreground",
@@ -53,10 +53,23 @@ const GROUPS: {
     ],
   },
   {
+    id: "highlights",
+    title: "Highlights",
+    description:
+      "One hover fill for menus and controls, a paler one for wide table rows, and one pressed fill, always in the base's tint, never the accent. Selected rows and choice cards wear no background fill — the checkbox or outline carries selection. The sidebar comes with the mode: white in Light, the base's night color in Dual.",
+    names: [
+      "table-hover",
+      "segment-track",
+      "sidebar",
+      "sidebar-accent",
+      "wash",
+    ],
+  },
+  {
     id: "tones",
     title: "Status tones",
     description:
-      "Semantic status tokens shared across every theme. Each tone provides a solid step (dots, bars, meters), a -fg step for AA text on the tinted -bg surface, and -bg itself. Danger derives from destructive.",
+      "Semantic status tokens shared across every theme. Each tone provides a solid step (dots, bars, meters), a -fg step for AA text on the tinted -bg surface, and -bg itself.",
     names: [
       "ok",
       "ok-fg",
@@ -76,30 +89,17 @@ const GROUPS: {
     id: "chart",
     title: "Chart scale",
     description:
-      "Five chart stops per theme, plus --chart-value: the one ink charts are drawn in, a neutral grey in Light and the theme's hue in Dark, so it never reads as a status. A chart highlights the series that matters and keeps context muted. With more than three series, use a table.",
-    names: ["chart-1", "chart-2", "chart-3", "chart-4", "chart-5"],
+      "Charts are neutral, or they show a status. These are greys of the base, strongest first (chart-1 is also --chart-value, for one measure alone), the same for every accent. A color in a chart always means a state.",
+    names: [
+      "chart-1",
+      "chart-2",
+      "chart-3",
+      "chart-4",
+      "chart-5",
+      "chart-6",
+    ],
   },
 ]
-
-function Swatch({
-  value,
-  label,
-  className = "h-6",
-}: {
-  value: string
-  label: string
-  className?: string
-}) {
-  return (
-    <span
-      className={`block w-full rounded-md ring-1 ring-foreground/10 ring-inset ${className}`}
-      // The token’s literal value, read from the CSS files at render time.
-      style={{ background: value }}
-      aria-label={`${label}: ${value}`}
-      role="img"
-    />
-  )
-}
 
 /** One token: a regular 44px table row (the swatch is the 24px line). */
 function TokenRow({ token }: { token: Token }) {
@@ -123,32 +123,18 @@ function TokenRow({ token }: { token: Token }) {
         </CutText>
       </TableCell>
       <TableCell>
-        {/* Scoped .light container so light tokens resolve to light-mode values
-            and sit on the default light background even when the page is dark. */}
-        <div
-          className="light rounded-md bg-background p-0.5"
-          data-theme={DEFAULT_THEME}
-        >
-          <Swatch
-            value={token.light}
-            label={`${token.name} light`}
-            className="h-5 rounded-sm"
-          />
-        </div>
+        <LiveSwatch
+          token={token.name}
+          mode="light"
+          label={`${token.name} light`}
+        />
       </TableCell>
       <TableCell>
-        {/* Scoped .dark container so the dark swatch sits on the default
-            dark background token rather than a hard-coded color. */}
-        <div
-          className="dark rounded-md bg-background p-0.5"
-          data-theme={DEFAULT_THEME}
-        >
-          <Swatch
-            value={token.dark}
-            label={`${token.name} dark`}
-            className="h-5 rounded-sm"
-          />
-        </div>
+        <LiveSwatch
+          token={token.name}
+          mode="dark"
+          label={`${token.name} dark`}
+        />
       </TableCell>
     </TableRow>
   )
@@ -203,7 +189,7 @@ export default async function ColorPage() {
       <DocSection
         id="dynamic-themes"
         title="Dynamic shadcn themes"
-        description="Surfaces switch via data-gray and primary accents, focus rings, and chart stops switch via data-theme on <html>, while semantic status tones preserve clear contrast."
+        description="Surfaces switch via data-gray and data-contrast, and accents and focus rings switch via data-theme on <html>; charts stay grey or show a status, while semantic status tones preserve clear contrast."
       >
         <NextLink href="/foundations/themes" label="Compare all themes" />
       </DocSection>

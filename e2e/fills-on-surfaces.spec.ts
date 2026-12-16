@@ -1,0 +1,218 @@
+import { expect, test, type Locator, type Page } from "@playwright/test"
+
+/**
+ * A fill must show on what it really sits on (docs/COLOR.md R21), not only on
+ * a card. The palette rules check the numbers; this checks that the surface a
+ * component stands on is the one its fill was laid from.
+ */
+test.skip(({ isMobile }) => isMobile, "hover needs a pointer")
+
+const LOOKS = ["light", "dual", "dark"].flatMap((mode) =>
+  ["crisp", "soft"].map((level) => [mode, level] as const)
+)
+
+async function wear(page: Page, mode: string, level: string) {
+  await page.context().addCookies(
+    Object.entries({
+      ashy_mode: mode,
+      ashy_contrast: level,
+      ashy_gray: "moss",
+    }).map(([name, value]) => ({ name, value, url: test.info().project.use.baseURL! }))
+  )
+}
+
+/** WCAG contrast between an element's fill and what is behind it. */
+const standsOff = (target: Locator) =>
+  target.evaluate((el) => {
+    const ctx = document.createElement("canvas").getContext("2d", {
+      willReadFrequently: true,
+    })!
+    const painted = (from: Element | null) => {
+      const fills: string[] = []
+      for (let e = from; e; e = e.parentElement)
+        fills.push(getComputedStyle(e).backgroundColor)
+      ctx.fillStyle = "#fff"
+      ctx.fillRect(0, 0, 1, 1)
+      for (const fill of fills.reverse()) {
+        ctx.fillStyle = fill
+        ctx.fillRect(0, 0, 1, 1)
+      }
+      const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].map((v) => {
+        const x = v / 255
+        return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4
+      })
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const [hi, lo] = [painted(el), painted(el.parentElement)].sort((a, b) => b - a)
+    return (hi + 0.05) / (lo + 0.05)
+  })
+
+for (const [mode, level] of LOOKS)
+  test(`fills show on the page and in popups (${mode}, ${level})`, async ({
+    page,
+  }) => {
+    await wear(page, mode, level)
+    await page.goto("/demo/items", { waitUntil: "networkidle" })
+
+    const pill = page.getByRole("button", { name: /^Category/ }).first()
+    await pill.hover()
+    await page.waitForTimeout(250)
+    // The frame holds the fill; the button inside it is bare.
+    const frame = pill.locator("..")
+    // Lit is a step on its own white, so compare it with a resting neighbour.
+    const fill = (el: Locator) => el.evaluate((x) => getComputedStyle(x).backgroundColor)
+    const beside = page.getByRole("button", { name: /^Owner/ }).first().locator("..")
+    expect(await fill(frame), "a hovered filter and a resting one").not.toBe(await fill(beside))
+    expect(await standsOff(frame), "a hovered filter on the page").toBeGreaterThan(1.03)
+
+    await page.getByRole("button", { name: /^Notifications/ }).click()
+    const row = page.locator("li.row-host[data-id]").first()
+    await row.hover()
+    await page.waitForTimeout(250)
+    // The row is its own bg-popover at rest: compare it with a neighbour's fill.
+    expect(await standsOff(row), "a hovered notification").toBeGreaterThan(1.04)
+
+    await page.goto("/demo/groups/new", { waitUntil: "networkidle" })
+    const save = page.getByRole("button", { name: "Create group" })
+    expect(await standsOff(save), "a disabled button has no fill").toBeLessThan(1.001)
+  })
+
+test("focusing an invalid field changes how it looks", async ({ page }) => {
+  await page.goto("/components/inputs", { waitUntil: "networkidle" })
+  const field = page.locator('#main [data-slot="input"]').first()
+  await field.evaluate((el) => el.setAttribute("aria-invalid", "true"))
+  const look = () =>
+    field.evaluate((el) => getComputedStyle(el).boxShadow)
+  const resting = await look()
+  await field.focus()
+  await page.waitForTimeout(250)
+  expect(await look()).not.toBe(resting)
+})
+
+/** One place, then the same place nested another way: the fills must match. */
+const look = (mode: string) =>
+  `class="${mode === "dark" ? "dark" : "light"}" data-mode="${mode}" data-theme="ash" data-gray="moss" data-contrast="balanced"`
+const X = "<i data-x></i>"
+const SAME_PLACE: [name: string, a: string, b: string][] = [
+  ["a part of a control, on the page and on a card", `<div class="bg-control">${X}</div>`, `<div class="bg-card"><div class="bg-control"><b>${X}</b></div></div>`],
+  ["a part laid over a field", `<div class="bg-control">${X}</div>`, `<div><div class="bg-control"></div><i data-x class="on-control"></i></div>`],
+  ["a Light preview in a quiet block", `<div ${look("light")}>${X}</div>`, `<div class="bg-muted"><div ${look("light")}>${X}</div></div>`],
+  ["a Dark preview in a card", `<div ${look("dark")}>${X}</div>`, `<div class="bg-card"><div ${look("dark")}>${X}</div></div>`],
+  ["a Light preview's sidebar", `<div ${look("light")}><div class="bg-card">${X}</div></div>`, `<div ${look("light")}><div data-sidebar-surface>${X}</div></div>`],
+]
+for (const mode of ["light", "dual", "dark"])
+  test(`fills are laid where they stand, however nested (${mode})`, async ({ page }) => {
+    await wear(page, mode, "balanced")
+    await page.goto("/demo/items", { waitUntil: "networkidle" })
+    const fills = (html: string) =>
+      page.evaluate((html) => {
+        const host = document.createElement("div")
+        host.innerHTML = html
+        document.body.append(host)
+        const style = getComputedStyle(host.querySelector("[data-x]")!)
+        const out = ["--surface", "--state-hover", "--label", "--muted", "--control-hover", "--track"].map(
+          (name) => `${name} ${style.getPropertyValue(name)}`
+        )
+        host.remove()
+        return out
+      }, html)
+    for (const [name, a, b] of SAME_PLACE) expect(await fills(b), name).toEqual(await fills(a))
+    // A quiet block in a quiet block, and a status box in one, stand on it.
+    const [outer] = await fills(`<div class="bg-card"><div class="bg-muted">${X}</div></div>`)
+    const [inner] = await fills(`<div class="bg-card"><div class="bg-muted"><div class="bg-muted">${X}</div></div></div>`)
+    expect(inner, "a quiet block in a quiet block").not.toBe(outer)
+  })
+
+/**
+ * The same on real screens: whatever can be pressed takes a highlight that goes
+ * the right way from what is really painted behind it. A part laid over a field
+ * (a search's cross) is the field's sibling, so its neighbours count too.
+ */
+const SCREENS = [
+  "/demo/items?status=active&q=a",
+  "/demo/executions",
+  "/demo/settings",
+  "/components/buttons",
+  "/components/inputs",
+  "/components/selects",
+  "/components/feedback",
+  "/components/data-display",
+]
+for (const mode of ["light", "dual", "dark"])
+  test(`every highlight steps off what is behind it (${mode})`, async ({ page }) => {
+    test.setTimeout(180_000)
+    await wear(page, mode, "balanced")
+    for (const url of SCREENS) {
+      await page.goto(url, { waitUntil: "networkidle" })
+      const { seen, wrong } = await page.evaluate((mode) => {
+        const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!
+        const light = (fills: string[]) => {
+          ctx.fillStyle = "#fff"
+          ctx.fillRect(0, 0, 1, 1)
+          for (const fill of fills) {
+            ctx.fillStyle = fill
+            ctx.fillRect(0, 0, 1, 1)
+          }
+          const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].map((v) => {
+            const x = v / 255
+            return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4
+          })
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b
+        }
+        const fillOf = (el: Element) => getComputedStyle(el).backgroundColor
+        const behind = (el: Element) => {
+          const fills: string[] = []
+          for (let e = el.parentElement; e; e = e.parentElement) fills.unshift(fillOf(e))
+          if (getComputedStyle(el).position !== "absolute") return fills
+          const box = el.getBoundingClientRect()
+          const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+          for (const sibling of el.parentElement!.children) {
+            if (sibling === el) break
+            const r = sibling.getBoundingClientRect()
+            if (x > r.left && x < r.right && y > r.top && y < r.bottom) fills.push(fillOf(sibling))
+          }
+          return fills
+        }
+        const pageLight = light([getComputedStyle(document.body).backgroundColor])
+        const wrong: string[] = []
+        let seen = 0
+        for (const el of document.querySelectorAll<HTMLElement>("#main button, #main a")) {
+          const box = el.getBoundingClientRect()
+          if (box.width < 4 || box.height < 4) continue
+          // Only for a screen reader: never seen lit.
+          if (el.closest(".sr-only") && getComputedStyle(el).clipPath !== "none") continue
+          const under = behind(el)
+          // What it would be lit with, laid where it stands.
+          const lit = getComputedStyle(el).getPropertyValue("--state-hover")
+          ctx.fillStyle = "#010203"
+          ctx.fillStyle = lit
+          if (ctx.fillStyle === "#010203") wrong.push(`unreadable ${lit}`)
+          const [from, to] = [light(under), light([...under, lit])]
+          const up = mode === "dark" || (mode === "dual" && Math.abs(from - pageLight) < 0.004)
+          const step = (Math.max(from, to) + 0.05) / (Math.min(from, to) + 0.05)
+          seen++
+          if (to > from !== up || step < 1.05)
+            wrong.push(`${el.getAttribute("aria-label") ?? el.textContent?.trim().slice(0, 30)}: ${to > from ? "up" : "down"} ${step.toFixed(3)}`)
+        }
+        return { seen, wrong: [...new Set(wrong)] }
+      }, mode)
+      expect(seen, `${url} has things to press`).toBeGreaterThan(5)
+      expect(wrong, url).toEqual([])
+    }
+  })
+
+test("a highlight in a status box is one more wash of its own colour", async ({ page }) => {
+  await page.goto("/components/feedback", { waitUntil: "networkidle" })
+  for (const status of ["danger", "warn", "ok", "info"]) {
+    const [wash, ink] = await page.evaluate((status) => {
+      const host = document.createElement("div")
+      host.innerHTML = `<div class="bg-card"><div class="bg-${status}-bg"><i></i></div></div>`
+      document.body.append(host)
+      const style = getComputedStyle(host.querySelector("i")!)
+      const out = [style.getPropertyValue("--wash"), style.getPropertyValue(`--${status}-ink`)]
+      host.remove()
+      return out
+    }, status)
+    expect(wash, status).toBe(ink)
+  }
+})

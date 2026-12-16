@@ -362,3 +362,31 @@ test("chart tooltips position next to the pointer on first hover and re-entry, n
   )
   await assertPositioned(gaugeChart, gBox.width / 2 + 85, 140)
 })
+
+test("a divided strip never shows an empty cell, at any width", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "sets its own widths")
+  await page.goto("/demo/stream", { waitUntil: "networkidle" })
+  for (const width of [390, 700, 900, 1100, 1250, 1440, 1800]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.waitForTimeout(150)
+    const empty = await page.locator(".surface-divided").evaluateAll((strips) =>
+      strips
+        .filter((strip) => strip.getBoundingClientRect().width > 0)
+        .map((strip) => {
+          const box = strip.getBoundingClientRect()
+          const cells = [...strip.children].map((cell) =>
+            cell.getBoundingClientRect()
+          )
+          const filled = cells.reduce((sum, c) => sum + c.width * c.height, 0)
+          // The 1px lines between the cells are all that may stay uncovered.
+          return 1 - filled / (box.width * box.height)
+        })
+    )
+    expect(empty.length, `${width}px`).toBeGreaterThan(0)
+    for (const share of empty)
+      expect(share, `${width}px: uncovered share`).toBeLessThan(0.03)
+  }
+})

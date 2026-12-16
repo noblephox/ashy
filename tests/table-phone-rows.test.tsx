@@ -305,11 +305,12 @@ describe("phone rows (no mobileRow)", () => {
     expect(items[1]).toHaveAttribute("data-active", "true")
     expect(items[1].className).not.toContain("bg-primary-tint")
     expect(items[1].className).toContain(
-      "data-[active=true]:shadow-[inset_2px_0_0_var(--primary)]"
+      "data-[active=true]:shadow-[inset_2px_0_0_var(--primary-edge)]"
     )
     expect(items[1].className).toContain(
-      "not-data-[state=selected]:has-[[aria-expanded=true]]:bg-table-hover"
+      "has-[[aria-expanded=true]]:bg-table-hover"
     )
+    expect(items[1].className).not.toContain("bg-table-selected")
   })
 
   it("applies option B active row and option 3 row hover across desktop rows and kit.css", () => {
@@ -330,28 +331,25 @@ describe("phone rows (no mobileRow)", () => {
     expect(rows[1]).toHaveAttribute("data-active", "true")
     expect(rows[1].className).not.toContain("bg-primary-tint")
     expect(rows[1].className).toContain(
-      "data-[active=true]:[&>td:first-child]:shadow-[inset_2px_0_0_var(--primary)]"
+      "data-[active=true]:[&>td:first-child]:shadow-[inset_2px_0_0_var(--primary-edge)]"
     )
     expect(rows[1].className).toContain(
-      "not-data-[state=selected]:has-[[aria-expanded=true]]:bg-table-hover"
+      "has-[[aria-expanded=true]]:bg-table-hover"
     )
+    expect(rows[1].className).not.toContain("bg-table-selected")
 
     const css = readFileSync(join(process.cwd(), "app/kit.css"), "utf8")
-    expect(css).toContain(
-      "--table-hover: color-mix(in oklab, var(--muted) 50%, var(--sidebar-accent));"
-    )
-    expect(css).toContain(
-      "--table-tint: color-mix(in oklch, var(--muted) 50%, var(--card));"
-    )
+    expect(css).toContain("background-color: var(--table-hover)")
+    // The table footer is bg-subtle now; --table-tint is gone.
+    expect(css).not.toContain("--table-tint:")
     expect(css).toContain("--color-table-hover: var(--table-hover);")
-    expect(css).toContain(
-      "--color-press: color-mix(in srgb, var(--foreground) 4.4%, var(--color-table-hover));"
-    )
+    expect(css).toContain("--color-press: var(--press);")
     expect(css).toContain(
       '[data-slot="table-row"][data-active="true"]\n  > :is([data-slot="table-cell"], td):has([data-row-link])'
     )
     expect(css).not.toMatch(/\[data-active="true"\],\s*\[data-unread="true"\]/)
-    expect(css).toContain('[data-unread="true"]:not(')
+    // Unread rows are not tinted, so their buttons take the normal press step.
+    expect(css).not.toContain('[data-unread="true"]:not(')
   })
 })
 

@@ -441,7 +441,7 @@ describe("r2 P4 fixes (buttons and clickable chips)", () => {
     }
 
     render(
-      <ThemeProvider initialTheme={DEFAULT_THEME} initialGray="gray">
+      <ThemeProvider initialTheme={DEFAULT_THEME} initialGray="graphite">
         <TooltipProvider>
           <ThemeSwitcher />
           <Tabs defaultValue="a">

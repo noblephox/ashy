@@ -8,6 +8,32 @@ const STYLE_HOST =
 const RAW_COLOR_RE =
   "/(^|\\s|\\S:)(bg|text|border|ring|fill|stroke|divide|outline|accent)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]|(^|\\s|\\S:)(bg|text|border|ring|fill|stroke|divide|outline|accent)-(white|black)(\\/|\\s|$)/"
 
+// Neutral fills come from state tokens only (docs/COLOR.md "Interaction
+// states"): no opacity on a neutral fill, no arbitrary colour, and no raw
+// surface swapped in on a state (hover:bg-muted). Status, primary and chart
+// fills are out of scope.
+const NEUTRAL_FILL_RE =
+  "/(^|\\s|\\S:)(bg|fill)-(foreground|background|muted|input|accent|card|popover|secondary|sidebar|sidebar-accent|border)\\/[0-9[]|(^|\\s|\\S:)(bg|fill)-\\[(color-mix|oklch|oklab|rgb|hsl|#)|(^|\\s|\\S:)fill-(muted|card|popover|background|secondary)(\\s|$)|(^|[\\s:])(hover|focus|focus-visible|focus-within|active|disabled|read-only|open|aria-(expanded|selected|pressed|current|checked|disabled)|data-(highlighted|selected|checked|active|open|popup-open|disabled|pressed|readonly)|data-\\[(state|selected|highlighted|active)[^\\]]*\\]|has-\\[\\[aria-expanded=true\\]\\]|group-hover(\\/[a-z-]+)?)(:[^\\s]*)?:bg-(muted|card|popover|background|secondary|sidebar|input|wash)(\\s|$)/"
+
+/* A filled accent control's border or ring in the fill colour: it drifts
+   from the fill on hover (the fill moves, the line does not) and leaves a
+   seam on rounded edges. Filled controls use border-transparent; a line that
+   carries state on its own uses -primary-edge (docs/COLOR.md). */
+const ACCENT_OUTLINE_RE =
+  "/(^|\\s|\\S:)(border|inset-ring|ring|outline)-primary(\\/[0-9]+)?(\\s|$)/"
+
+/* Status colours come as tokens (fill, text, wash, edge, line, ring:
+   docs/COLOR.md "Statuses"), never as an opacity of one, and danger is
+   spelled danger: the old `destructive` utilities took nine opacities. */
+const STATUS_ALPHA_RE =
+  "/(^|\\s|\\S:)(bg|text|border|ring|outline|fill|stroke|decoration|inset-ring)-(ok|warn|info|danger|destructive)(-fg|-label|-icon|-bg|-edge|-line|-ring)?\\/[0-9[]|(^|\\s|\\S:)(bg|text|border|ring|outline|fill|stroke|inset-ring)-destructive(\\s|$)/"
+
+/* Text has two greys and outlines have one token per job (docs/COLOR.md
+   "Outlines"): a share of the text colour picked in a component is how the
+   kit ended up with fourteen outline strengths. */
+const LINE_ALPHA_RE =
+  "/(^|\\s|\\S:)(text|border|ring|inset-ring|outline|divide|stroke|decoration)-(ring|foreground|muted-foreground|accent-foreground|label-fg|placeholder|background|border|input|card|sidebar-foreground|sidebar-border)\\/[0-9[]/"
+
 const UNDERLINE_RE = "/(^|\\s|\\S:)(hover:)?underline(\\s|$)/"
 const TEXT_DESTRUCTIVE_RE = "/(^|\\s|\\S:)text-destructive(\\/|\\s|$)/"
 
@@ -21,6 +47,37 @@ const SHARED_STYLE_AND_CONTROL_RULES = [
     selector: `${STYLE_HOST} :matches(Literal[value=${RAW_COLOR_RE}], TemplateElement[value.raw=${RAW_COLOR_RE}])`,
     message:
       "Semantic tokens only: never use raw Tailwind palette colors or white/black utilities; use theme/status tokens (docs/DESIGN_GUIDELINES.md §4).",
+  },
+  {
+    selector: `:matches(Literal[value=${STATUS_ALPHA_RE}], TemplateElement[value.raw=${STATUS_ALPHA_RE}])`,
+    message:
+      "Status colours are tokens, never an opacity: bg-danger-bg (wash), border-danger-edge (soft border), border-danger-line / ring-danger-ring (invalid field), bg-danger-bg-hover; and danger is spelled danger, not destructive (docs/COLOR.md).",
+  },
+  {
+    selector: `:matches(Literal[value=${LINE_ALPHA_RE}], TemplateElement[value.raw=${LINE_ALPHA_RE}])`,
+    message:
+      "No opacity on a text or outline colour. Text: text-foreground or text-muted-foreground (text-placeholder for what is not text). Outlines: border-border (separators), border-input (controls), border-action-line, border-box-line (unticked boxes), ring-swatch-line (swatches), border-popup-line (what floats), ring-halo (focus) (docs/COLOR.md \"Outlines\").",
+  },
+  {
+    selector: `:matches(Literal[value=${ACCENT_OUTLINE_RE}], TemplateElement[value.raw=${ACCENT_OUTLINE_RE}])`,
+    message:
+      "No border or ring in the accent fill colour (border-primary, ring-primary, inset-ring-primary): it shows as a second outline when the fill changes on hover. A filled control uses border-transparent; a line that carries state alone uses border-primary-edge (docs/COLOR.md).",
+  },
+  {
+    // Any string, not only className / cn() / cva(): class lists kept in
+    // constants and maps slipped past the narrower check (docs/COLOR.md).
+    selector: `:matches(Literal[value=${NEUTRAL_FILL_RE}], TemplateElement[value.raw=${NEUTRAL_FILL_RE}])`,
+    message:
+      "Neutral fills are state tokens only: bg-hover / bg-selected, bg-control(-hover), bg-control-set(-hover), bg-label(-hover), bg-table-*, bg-accent (menu highlight), bg-sidebar-accent, bg-control-disabled / -readonly, and the fixed tokens in app/kit.css. No opacity, arbitrary colour or raw surface on a state (docs/COLOR.md).",
+  },
+  {
+    // A Button's state fills live in its variant: a className hover / open
+    // fill sits on another variant chain, does not replace the variant's own
+    // and loses on CSS order (the bulk chip went darker on hover that way).
+    selector:
+      "JSXOpeningElement[name.name='Button'] JSXAttribute[name.name='className'] :matches(Literal[value=/(^|\\s)(not-[a-z-]+:)*(hover|aria-expanded|data-popup-open|aria-pressed):([a-z-]+:)*bg-/], TemplateElement[value.raw=/(^|\\s)(not-[a-z-]+:)*(hover|aria-expanded|data-popup-open|aria-pressed):([a-z-]+:)*bg-/])",
+    message:
+      "Don't override a Button's hover / open fill in className: pick or add a Button variant (docs/COLOR.md, Interaction states). e2e/hover-direction.spec.ts checks the direction.",
   },
   {
     selector: `${STYLE_HOST} :matches(Literal[value=${TEXT_DESTRUCTIVE_RE}], TemplateElement[value.raw=${TEXT_DESTRUCTIVE_RE}])`,

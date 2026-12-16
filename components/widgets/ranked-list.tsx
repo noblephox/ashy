@@ -111,7 +111,7 @@ export function RankedList({
                 className="h-1.5 w-24 overflow-hidden rounded-full bg-track @max-md/ranked:hidden"
               >
                 <div
-                  className="h-full rounded-full bg-chart-grey transition-[width,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+                  className="h-full rounded-full bg-chart-value transition-[width,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
                   style={{ width: `${barScale(row.share ?? 0) * 100}%` }}
                 />
               </div>

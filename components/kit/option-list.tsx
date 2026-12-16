@@ -25,17 +25,17 @@ import { cn } from "@/lib/utils"
  * and `MultiSelect`. Not a public component: use those two.
  *
  * - Keyboard: ArrowDown on the trigger opens; in the list ArrowUp/ArrowDown
- *   move, Home/End jump, ArrowUp past the first row goes back to the search
- *   box; Enter/Space pick; Escape and Tab close and focus returns to the
- *   trigger (Base UI Popover).
+ * move, Home/End jump, ArrowUp past the first row goes back to the search
+ * box; Enter/Space pick; Escape and Tab close and focus returns to the
+ * trigger (Base UI Popover).
  * - Width: in a `FilterField` the list fits its longest option, never
- *   narrower than its pill, 208px at least with a search box, 352px at most.
- *   As a form field the caller gives its width (`formWidth`). `holdWidth`
- *   keeps the list from shrinking while it stays open (picks, typing).
+ * narrower than its pill, 208px at least with a search box, 352px at most.
+ * As a form field the caller gives its width (`formWidth`). `holdWidth`
+ * keeps the list from shrinking while it stays open (picks, typing).
  * - Search shows past `searchAt` options (the caller decides); more than 8
- *   rows reserve the scrollbar's gutter so counts are never covered.
+ * rows reserve the scrollbar's gutter so counts are never covered.
  * - A rule (`separator`) between groups; a row whose count is 0 is greyed
- *   and disabled unless picked.
+ * and disabled unless picked.
  */
 
 export type OptionItem<O> = {
@@ -108,7 +108,7 @@ export function useOptionList({ holdWidth = false } = {}) {
 export type OptionListState = ReturnType<typeof useOptionList>
 
 const TRIGGER =
-  "flex w-fit cursor-pointer items-center justify-between gap-1.5 rounded-lg border border-input bg-card py-0 pr-2 pl-2.5 text-sm whitespace-nowrap transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none hover:bg-table-tint focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60 aria-expanded:bg-table-tint aria-expanded:text-foreground aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:bg-input/30 dark:hover:bg-input/50 dark:disabled:bg-muted/40 dark:aria-expanded:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40"
+  "flex w-fit cursor-pointer items-center justify-between gap-1.5 rounded-lg border border-input bg-control py-0 pr-2 pl-2.5 text-sm whitespace-nowrap transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo disabled:cursor-not-allowed disabled:opacity-50 aria-expanded:text-foreground aria-invalid:border-danger-line hover:bg-control-hover aria-expanded:bg-control-hover"
 
 const RULE = <li role="separator" className="-mx-1 my-1 h-px bg-border" />
 
@@ -279,7 +279,7 @@ export function OptionList({
             <span
               className={cn(
                 "inline-flex shrink-0 text-muted-foreground transition-colors duration-150 [&>svg]:size-3.5",
-                (iconLit || open) && "text-foreground/75"
+                (iconLit || open) && "text-foreground"
               )}
               aria-hidden
             >
@@ -367,7 +367,7 @@ export function OptionList({
                   setQuery(e.target.value)
                 }}
                 className={cn(
-                  "h-8 border-border/80 bg-muted/50 pl-8 text-sm shadow-none dark:border-border dark:bg-background/35 pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden",
+                  "h-8 pl-8 text-sm shadow-none pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden",
                   query ? "pr-8" : "pr-2.5"
                 )}
               />
@@ -515,10 +515,10 @@ export function OptionRow({
           }
         }}
         className={cn(
-          "group/option flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm leading-5 transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none [[role=listbox]:not([data-kbd])_&]:not-disabled:hover:bg-accent [[role=listbox]:not([data-kbd])_&]:not-disabled:hover:text-accent-foreground [[role=listbox]:not([data-ptr])_&]:focus-visible:bg-accent [[role=listbox]:not([data-ptr])_&]:focus-visible:ring-2 [[role=listbox]:not([data-ptr])_&]:focus-visible:ring-ring [[role=listbox]:not([data-ptr])_&]:focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-45",
+          "group/option flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm leading-5 transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none [[role=listbox]:not([data-kbd])_&]:not-disabled:hover:bg-accent [[role=listbox]:not([data-kbd])_&]:not-disabled:hover:text-accent-foreground [[role=listbox]:not([data-ptr])_&]:focus-visible:bg-accent disabled:cursor-not-allowed disabled:opacity-50",
           quiet && "text-muted-foreground",
           mono && "font-mono text-xs",
-          selected && "bg-accent/60 text-accent-foreground"
+          selected && "text-accent-foreground"
         )}
       >
         {tick ? null : (
@@ -527,9 +527,9 @@ export function OptionRow({
             data-checked={selected ? "true" : undefined}
             aria-hidden
             className={cn(
-              "flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-foreground/30 transition-[color,background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] dark:border-input dark:bg-input/30",
+              "bg-control flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-box-line transition-[color,background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
               selected &&
-                "border-primary-edge bg-primary text-primary-foreground dark:border-primary-edge dark:bg-primary"
+                "border-transparent bg-primary text-primary-foreground"
             )}
           >
             <CheckIcon

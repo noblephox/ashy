@@ -97,7 +97,7 @@ function CommandList({
     <CommandPrimitive.List
       data-slot="command-list"
       className={cn(
-        "no-scrollbar h-[min(var(--cmdk-list-height),18rem)] max-h-72 scroll-py-1 overflow-x-hidden overflow-y-auto p-1 outline-none transition-[height] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] supports-[animation-timeline:scroll()]:scroll-fade-y [--scroll-fade-reveal:--spacing(3)] [--scroll-fade-size:--spacing(4)] [&_[cmdk-group]:not([hidden])~[cmdk-group]:not([hidden])]:border-t [&_[cmdk-group]:not([hidden])~[cmdk-group]:not([hidden])]:border-border/70",
+        "no-scrollbar h-[min(var(--cmdk-list-height),18rem)] max-h-72 scroll-py-1 overflow-x-hidden overflow-y-auto p-1 outline-none transition-[height] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] supports-[animation-timeline:scroll()]:scroll-fade-y [--scroll-fade-reveal:--spacing(3)] [--scroll-fade-size:--spacing(4)] [&_[cmdk-group]:not([hidden])~[cmdk-group]:not([hidden])]:border-t [&_[cmdk-group]:not([hidden])~[cmdk-group]:not([hidden])]:border-border",
         className
       )}
       {...props}

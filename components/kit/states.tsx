@@ -152,7 +152,7 @@ export function ErrorState({
         role="alert"
         data-slot="error-strip"
         className={cn(
-          "flex min-h-12 items-center gap-2 rounded-xl border border-destructive/25 bg-danger-bg py-1.5 pr-2 pl-3",
+          "flex min-h-12 items-center gap-2 rounded-xl border border-danger-edge bg-danger-bg py-1.5 pr-2 pl-3",
           className
         )}
       >
@@ -162,7 +162,7 @@ export function ErrorState({
         />
         <p className="min-w-0 flex-1 text-sm break-words">
           <span className="font-medium text-danger-fg">{heading}</span>{" "}
-          <span className="text-foreground/80">{text}</span>
+          <span className="text-foreground">{text}</span>
           {reference ? (
             <span
               className="ml-1 font-mono text-xs text-muted-foreground select-all"
@@ -183,7 +183,7 @@ export function ErrorState({
       role="alert"
       data-slot="error-state"
       className={cn(
-        "grid gap-2 rounded-xl border border-destructive/25 bg-danger-bg p-4",
+        "grid gap-2 rounded-xl border border-danger-edge bg-danger-bg p-4",
         className
       )}
     >
@@ -195,7 +195,7 @@ export function ErrorState({
           />
           <div className="grid min-w-0 flex-1 gap-1">
             <p className="text-sm font-medium text-danger-fg">{heading}</p>
-            <p className="text-sm break-words text-foreground/80">{text}</p>
+            <p className="text-sm break-words text-foreground">{text}</p>
             {reference ? (
               <p className="inline-flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
                 <span>Reference</span>
@@ -296,7 +296,7 @@ export function ErrorBlock({
         role="region"
         aria-label={label}
         translate="no"
-        className="max-h-56 overflow-auto rounded-lg border bg-muted/50 p-3 pr-10 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="max-h-56 overflow-auto rounded-lg border bg-control-readonly p-3 pr-10 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap outline-none focus-visible:ring-3 focus-visible:ring-halo"
       >
         {children}
       </pre>
@@ -430,7 +430,7 @@ export function SkeletonTable({
         </div>
       ) : null}
       <div className="overflow-clip surface">
-        <div className="h-9 border-b bg-table-tint max-sm:hidden" />
+        <div className="h-9 border-b max-sm:hidden" />
         {Array.from({ length: rows }, (_, index) => (
           <div
             key={index}

@@ -12,6 +12,9 @@ import { cn } from "@/lib/utils"
 
 /**
  * Shared 14px inline clear (`×`) button for inputs, pickers and filter pills.
+ * `on-control`: it lies over its field as often as in it, so it says itself that
+ * it stands on a control. Under the pointer or the keyboard it is one step more
+ * than the lit field.
  * Touch: a 40px hit area (`touch-hit`) over its field's end, same look.
  */
 export function ClearButton({
@@ -23,7 +26,7 @@ export function ClearButton({
       type="button"
       data-slot="clear-button"
       className={cn(
-        "touch-hit relative inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-[color,background-color,border-color,box-shadow,opacity,scale] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50",
+        "on-control touch-hit relative inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-[color,background-color,border-color,box-shadow,opacity,scale] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:bg-mark-hover hover:text-foreground focus-visible:bg-mark-hover focus-visible:text-foreground focus-visible:ring-3 focus-visible:ring-halo disabled:pointer-events-none disabled:opacity-50",
         className
       )}
       {...props}
@@ -182,7 +185,7 @@ export function SearchInput({
         className={cn(
           "h-8 pl-8 text-ellipsis pointer-coarse:h-10 pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden",
           hasQuery
-            ? "border-foreground/30 bg-muted pr-8 dark:border-foreground/30 dark:bg-input/60"
+            ? "pr-8"
             : "pr-2.5"
         )}
       />

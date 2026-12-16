@@ -272,10 +272,10 @@ export function CommandPalette({
         <SearchIcon data-icon="inline-start" aria-hidden />
         <span className="max-sm:hidden">Search</span>
         <KbdGroup className="ml-1 max-sm:hidden" aria-hidden>
-          <Kbd className="transition-colors duration-150 group-hover/button:bg-card group-hover/button:text-foreground/80 dark:group-hover/button:bg-foreground/[0.09]">
+          <Kbd className="transition-colors duration-150 group-hover/button:bg-kbd-hover group-hover/button:text-foreground">
             {mac ? "⌘" : "Ctrl"}
           </Kbd>
-          <Kbd className="transition-colors duration-150 group-hover/button:bg-card group-hover/button:text-foreground/80 dark:group-hover/button:bg-foreground/[0.09]">
+          <Kbd className="transition-colors duration-150 group-hover/button:bg-kbd-hover group-hover/button:text-foreground">
             K
           </Kbd>
         </KbdGroup>

@@ -146,8 +146,8 @@ export function Freshness({
           // Reserve "updated 59s ago" width in every slot (including page-status)
           // so the Refresh button never nudges across 9s -> 10s or hydration.
           "inline-grid whitespace-nowrap tabular-nums sm:text-right in-data-[slot=page-status]:sm:text-left",
-          stale && "text-warn-fg",
-          failed && "text-danger-fg"
+          stale && "text-warn-label",
+          failed && "text-danger-label"
         )}
       >
         <span aria-hidden className="invisible col-start-1 row-start-1">

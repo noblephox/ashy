@@ -37,7 +37,7 @@ export type SeriesShape = "line" | "dashed" | "area" | "bar"
 
 const BAR_RADIUS: [number, number, number, number] = [4, 4, 0, 0]
 const CHART_MARGIN = { top: 8, right: 4, bottom: 0, left: 0 }
-const BAR_CURSOR = { fill: "var(--foreground)", fillOpacity: 0.06 }
+const BAR_CURSOR = { fill: "var(--state-hover)" }
 const LINE_CURSOR = { stroke: "var(--chart-cursor)", strokeWidth: 1 }
 
 /**

@@ -6,7 +6,7 @@ import { NextResponse, type NextRequest } from "next/server"
  * Scripts run only with this request's nonce (`'strict-dynamic'` lets the
  * scripts Next loads load their own chunks), so an injected <script> or
  * inline handler never runs. Next adds the nonce to its own scripts by
- * reading the CSP request header; next-themes' no-flash script gets it from
+ * reading the CSP request header; the no-flash scripts gets it from
  * the root layout (`headers().get(NONCE_HEADER)`). Styles stay
  * 'unsafe-inline': the UI uses style attributes, which nonces can't cover.
  *

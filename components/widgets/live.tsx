@@ -201,10 +201,10 @@ export function PulseBars({
           value === 0
             ? quietZero
               ? "bg-track"
-              : "bg-destructive"
+              : "bg-chart-danger"
             : value >= top * 0.8
-              ? "bg-muted-foreground"
-              : "bg-muted-foreground/70"
+              ? "bg-chart-1"
+              : "bg-chart-3"
         )}
         style={{ height: `max(2px, ${pct}%)` }}
       />
@@ -342,11 +342,11 @@ export function Waveform({
       className={cn(
         "h-16 w-full transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
         tone === "ok"
-          ? "text-ok-fg"
+          ? "text-ok-icon"
           : tone === "warn"
-            ? "text-warn-fg"
+            ? "text-warn-icon"
             : tone === "danger"
-              ? "text-danger-fg"
+              ? "text-danger-icon"
               : "text-muted-foreground",
         className
       )}

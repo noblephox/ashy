@@ -7,15 +7,12 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { usePathname } from "next/navigation"
 import {
+  ContrastIcon,
   CornerDownRightIcon,
   FileTextIcon,
   HistoryIcon,
-  MonitorIcon,
-  MoonIcon,
   SearchIcon,
-  SunIcon,
 } from "lucide-react"
-import { useTheme } from "next-themes"
 
 import { useColorTheme } from "@/components/theme-provider"
 import { trailLabel, useTrailEntries } from "@/components/kit/nav-trail"
@@ -45,21 +42,19 @@ import {
   type PaletteSearchItem,
 } from "@/lib/commands"
 import { safeHref } from "@/lib/safe-href"
+import { MODES } from "@/lib/themes"
 import { cn } from "@/lib/utils"
+import { MODE_ICON } from "@/components/kit/theme-switcher"
 import { useGuardedPush } from "@/components/kit/leave-guard"
 import { usePendingPhase } from "@/hooks/use-pending-phase"
 
 // The appearance menu's words (ThemeSwitcher): Mode, Neutral, Accent.
-const MODES = [
-  { value: "light", label: "Mode: Light", words: "light mode", icon: SunIcon },
-  { value: "dark", label: "Mode: Dark", words: "dark mode", icon: MoonIcon },
-  {
-    value: "system",
-    label: "Mode: Device",
-    words: "system follow device mode",
-    icon: MonitorIcon,
-  },
-] as const
+const MODE_ROWS = MODES.map((mode) => ({
+  value: mode.id,
+  label: `Mode: ${mode.label}`,
+  words: `${mode.id} mode${mode.id === "dual" ? " light dark sidebar night" : ""}`,
+  icon: MODE_ICON[mode.id],
+}))
 
 const RECENT_LIMIT = 5
 const SEARCH_DEBOUNCE_MS = 200
@@ -202,14 +197,19 @@ export default function CommandPaletteBody({
   const effectiveReset = (resetKey ?? 0) + reopenCount
   const push = useGuardedPush()
   const pathname = usePathname()
-  const { theme, resolvedTheme, setTheme } = useTheme()
   const {
+    mode: activeMode,
+    setMode,
+    scheme,
     colorTheme,
     setColorTheme,
     themes: colorThemes,
     colorGray,
     setColorGray,
     grays,
+    colorContrast,
+    setColorContrast,
+    contrasts,
   } = useColorTheme()
   const commands = useSyncExternalStore(
     subscribeCommands,
@@ -368,16 +368,25 @@ export default function CommandPaletteBody({
       ? Math.max(0, ...rows.map((kw) => paletteFilter("", text, [...kw])))
       : 1
   const block = (rank: number, node: React.ReactElement) => ({ rank, node })
-  const modeKeywords = (mode: (typeof MODES)[number]) => [
+  const modeKeywords = (mode: (typeof MODE_ROWS)[number]) => [
     mode.label,
     mode.words,
     "theme",
     "appearance",
   ]
+  const contrastKeywords = (level: (typeof contrasts)[number]) => [
+    `Contrast: ${level.label}`,
+    level.label,
+    level.id,
+    "contrast",
+    "theme",
+    "appearance",
+  ]
   const grayKeywords = (gray: (typeof grays)[number]) => [
-    `Neutral: ${gray.label}`,
+    `Base: ${gray.label}`,
     gray.label,
     gray.id,
+    "base",
     "neutral",
     "gray",
     "grey",
@@ -457,7 +466,7 @@ export default function CommandPaletteBody({
                     <span className="flex min-w-[40%] flex-1 items-baseline gap-1.5">
                       <span className="min-w-0 truncate">{item.label}</span>
                       {item.secondary ? (
-                        <span className="shrink-0 font-mono text-xs text-muted-foreground group-data-selected/command-item:text-foreground/70">
+                        <span className="shrink-0 font-mono text-xs text-muted-foreground group-data-selected/command-item:text-foreground">
                           {item.secondary}
                         </span>
                       ) : null}
@@ -584,30 +593,43 @@ export default function CommandPaletteBody({
           ),
           block(
             rankOf([
-              ...MODES.map(modeKeywords),
+              ...MODE_ROWS.map(modeKeywords),
+              ...contrasts.map(contrastKeywords),
               ...grays.map(grayKeywords),
               ...colorThemes.map(accentKeywords),
             ]),
             <CommandGroup key="appearance" heading="Appearance">
-              {MODES.map((mode) => {
+              {MODE_ROWS.map((mode) => {
                 const { value, label, icon: Icon } = mode
                 return (
                   <CommandItem
                     key={value}
                     value={`mode:${value}`}
                     keywords={modeKeywords(mode)}
-                    data-checked={theme === value || undefined}
-                    onSelect={() => choose(() => setTheme(value))}
+                    data-checked={activeMode === value || undefined}
+                    onSelect={() => choose(() => setMode(value))}
                   >
                     <Icon aria-hidden />
                     {label}
-                    {/* D flips light and dark (ThemeProvider): shown on the row it goes to. */}
-                    {value === (resolvedTheme === "dark" ? "light" : "dark") ? (
+                    {/* D goes to Dark (and back, ThemeProvider): shown on the row it goes to. */}
+                    {value === "dark" && scheme !== "dark" ? (
                       <CommandShortcut aria-hidden>D</CommandShortcut>
                     ) : null}
                   </CommandItem>
                 )
               })}
+              {contrasts.map((level) => (
+                <CommandItem
+                  key={level.id}
+                  value={`contrast:${level.id}`}
+                  keywords={contrastKeywords(level)}
+                  data-checked={colorContrast === level.id || undefined}
+                  onSelect={() => choose(() => setColorContrast(level.id))}
+                >
+                  <ContrastIcon aria-hidden />
+                  Contrast: {level.label}
+                </CommandItem>
+              ))}
               {grays.map((gray) => (
                 <CommandItem
                   key={gray.id}
@@ -621,16 +643,16 @@ export default function CommandPaletteBody({
                     className="inline-flex size-4 items-center justify-center"
                   >
                     <span
-                      className="size-2.5 rounded-full ring-1 ring-foreground/25"
+                      className="size-2.5 rounded-full ring-1 ring-swatch-line"
                       style={{
                         backgroundColor:
-                          resolvedTheme === "dark"
+                          scheme === "dark"
                             ? gray.swatch.dark
                             : gray.swatch.light,
                       }}
                     />
                   </span>
-                  Neutral: {gray.label}
+                  Base: {gray.label}
                 </CommandItem>
               ))}
               {colorThemes.map((preset) => (
@@ -646,10 +668,10 @@ export default function CommandPaletteBody({
                     className="inline-flex size-4 items-center justify-center"
                   >
                     <span
-                      className="size-2.5 rounded-full ring-1 ring-foreground/20"
+                      className="size-2.5 rounded-full ring-1 ring-swatch-line"
                       style={{
                         backgroundColor:
-                          resolvedTheme === "dark"
+                          scheme === "dark"
                             ? preset.swatch.dark
                             : preset.swatch.light,
                       }}

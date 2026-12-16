@@ -257,8 +257,9 @@ export function OverflowList({
 }
 
 /**
- * The fold control. `label`: a tag-shaped button (it reads as one more label,
- * yet keyboard and touch still reach it). `button`: an outline button.
+ * The fold control. `label`: a tag that says more when pointed at, so it looks
+ * like the tags beside it: no outline, no lit fill (keyboard and touch still
+ * reach it). `button`: an outline button.
  */
 function MoreControl({
   kind,
@@ -282,7 +283,7 @@ function MoreControl({
         suppressHydrationWarning
         className={cn(
           TAG_CLASS,
-          "touch-hit relative cursor-default bg-label text-label-fg tabular-nums transition-colors outline-none hover:bg-foreground/14 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 aria-expanded:bg-foreground/14 aria-expanded:text-foreground",
+          "touch-hit relative cursor-default bg-label text-label-fg tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-halo",
           className
         )}
         {...props}
@@ -296,9 +297,9 @@ function MoreControl({
       size={size}
       data-overflow-more="button"
       suppressHydrationWarning
-      // The chip's outline, so a fold button and the chips beside it match.
+      // The chip's outline and fill, so a fold button and the chips beside it match.
       className={cn(
-        "shrink-0 border-action-line bg-transparent tabular-nums hover:bg-wash aria-expanded:bg-wash dark:border-action-line dark:bg-transparent dark:hover:bg-wash dark:aria-expanded:bg-wash",
+        "shrink-0 border-action-line bg-chip tabular-nums",
         className
       )}
       {...props}
@@ -403,7 +404,7 @@ function AllPopover({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 className={cn(
-                  "h-8 border-border/80 bg-muted/50 pl-8 shadow-none dark:border-border dark:bg-background/35",
+                  "h-8 pl-8 shadow-none",
                   query ? "pr-8" : "pr-2.5"
                 )}
               />

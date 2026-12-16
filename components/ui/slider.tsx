@@ -36,7 +36,7 @@ function Slider({
         >
           <SliderPrimitive.Indicator
             data-slot="slider-range"
-            className="bg-primary shadow-[inset_0_0_0_1px_var(--primary-edge)] select-none not-data-dragging:transition-[inset-inline-start,bottom,width,height] not-data-dragging:duration-150 not-data-dragging:ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none data-horizontal:h-full data-vertical:w-full"
+            className="bg-primary select-none not-data-dragging:transition-[inset-inline-start,bottom,width,height] not-data-dragging:duration-150 not-data-dragging:ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none data-horizontal:h-full data-vertical:w-full"
           />
         </SliderPrimitive.Track>
         {/* Local edit: focus lands on the thumb's hidden <input>, so the ring
@@ -45,7 +45,9 @@ function Slider({
           <SliderPrimitive.Thumb
             data-slot="slider-thumb"
             key={index}
-            className="relative block size-4 shrink-0 cursor-grab rounded-full border-2 border-primary-edge bg-card shadow-sm ring-1 ring-foreground/15 transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] select-none not-data-dragging:transition-[inset-inline-start,bottom,box-shadow,border-color] motion-reduce:transition-none after:absolute after:-inset-2 hover:ring-4 hover:ring-ring/50 focus-visible:ring-4 focus-visible:ring-ring/50 focus-visible:outline-hidden has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-ring/50 active:cursor-grabbing active:ring-4 active:ring-ring/50 data-disabled:pointer-events-none data-disabled:cursor-not-allowed data-disabled:opacity-50 in-aria-invalid:border-destructive in-aria-invalid:ring-3 in-aria-invalid:ring-destructive/20 dark:in-aria-invalid:border-destructive/50 dark:in-aria-invalid:ring-destructive/40 data-invalid:border-destructive data-invalid:ring-3 data-invalid:ring-destructive/20 dark:data-invalid:border-destructive/50 dark:data-invalid:ring-destructive/40"
+            // A white disc whose accent rim is the mark, not a fill's outline.
+            // eslint-disable-next-line no-restricted-syntax
+            className="relative block size-4 shrink-0 cursor-grab rounded-full border-2 border-primary bg-card shadow-sm ring-1 ring-swatch-line transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] select-none not-data-dragging:transition-[inset-inline-start,bottom,box-shadow,border-color] motion-reduce:transition-none after:absolute after:-inset-2 hover:ring-4 hover:ring-halo focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring active:cursor-grabbing active:ring-4 active:ring-halo data-disabled:pointer-events-none data-disabled:cursor-not-allowed data-disabled:opacity-50 in-aria-invalid:border-danger-line data-invalid:border-danger-line"
           />
         ))}
       </SliderPrimitive.Control>

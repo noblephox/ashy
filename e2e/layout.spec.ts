@@ -36,8 +36,13 @@ async function setColorMode(
   page: Page,
   mode: "light" | "dark",
   theme?: string,
-  baseURL?: string
+  baseURL = test.info().project.use.baseURL
 ) {
+  if (baseURL) {
+    await page
+      .context()
+      .addCookies([{ name: "ashy_mode", value: mode, url: baseURL }])
+  }
   if (theme && baseURL) {
     await page.context().addCookies([
       {
@@ -48,11 +53,10 @@ async function setColorMode(
     ])
   }
   await page.addInitScript(
-    ({ m, t }) => {
-      window.localStorage.setItem("theme", m)
+    ({ t }) => {
       if (t) window.localStorage.setItem("ashy:theme", t)
     },
-    { m: mode, t: theme }
+    { t: theme }
   )
 }
 
@@ -160,7 +164,7 @@ for (const mode of ["light", "dark"] as const) {
   }
 }
 
-for (const theme of ["ash", "gold", "blue"] as const) {
+for (const theme of ["periwinkle", "ash", "marigold"] as const) {
   for (const mode of ["light", "dark"] as const) {
     test(`${theme} ${mode}: axe-core contrast & a11y on key demo routes`, async ({
       page,

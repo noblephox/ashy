@@ -19,7 +19,7 @@ function RadioGroupItem({ className, ...props }: RadioPrimitive.Root.Props) {
     <RadioPrimitive.Root
       data-slot="radio-group-item"
       className={cn(
-        "group/radio-group-item peer relative flex aspect-square size-4 shrink-0 rounded-full border border-foreground/46 dark:border-foreground/50 transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:not-data-disabled:not-data-readonly:not-data-checked:border-foreground/55 hover:not-data-disabled:not-data-readonly:not-data-checked:bg-wash group-has-disabled/field:opacity-50 after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 group-has-[:focus-visible]/field-label:focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 aria-invalid:aria-checked:border-primary-edge dark:bg-input/30 dark:hover:not-data-disabled:not-data-readonly:not-data-checked:border-foreground/55 dark:hover:not-data-disabled:not-data-readonly:not-data-checked:bg-wash dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 data-checked:border-primary-edge data-checked:bg-primary data-checked:text-primary-foreground group-has-[:focus-visible]/field-label:data-checked:border-primary-edge dark:data-checked:border-primary-edge dark:data-checked:bg-primary",
+        "bg-control group/radio-group-item peer relative flex aspect-square size-4 shrink-0 rounded-full border border-box-line transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:not-data-disabled:not-data-readonly:not-data-checked:border-box-line-hover hover:not-data-disabled:not-data-readonly:not-data-checked:bg-control-hover group-has-disabled/field:opacity-50 after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo group-has-[:focus-visible]/field-label:focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger-line data-checked:border-transparent data-checked:bg-primary data-checked:text-primary-foreground group-has-[:focus-visible]/field-label:data-checked:border-transparent",
         className
       )}
       {...props}
@@ -29,7 +29,7 @@ function RadioGroupItem({ className, ...props }: RadioPrimitive.Root.Props) {
         keepMounted
         className="pointer-events-none flex size-full items-center justify-center transition-[scale,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] data-ending-style:scale-50 data-ending-style:opacity-0 data-starting-style:scale-50 data-starting-style:opacity-0 data-unchecked:scale-50 data-unchecked:opacity-0"
       >
-        <span className="size-2 rounded-full bg-primary-foreground" />
+        <span className="size-2 rounded-full bg-primary-knob" />
       </RadioPrimitive.Indicator>
     </RadioPrimitive.Root>
   )

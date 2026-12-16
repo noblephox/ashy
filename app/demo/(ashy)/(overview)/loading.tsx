@@ -53,7 +53,7 @@ export default function DemoLoading() {
             {
               label: "Runtime",
               value: (
-                <StatusText figure look={{ tone: "warn", label: "Degraded" }} />
+                <StatusText look={{ tone: "warn", label: "Degraded" }} />
               ),
               note: "4 items failed",
             },

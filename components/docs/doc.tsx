@@ -104,15 +104,18 @@ export function Example({
     // overflow-clip, not -hidden: it clips to the rounded frame without
     // becoming a scroll container, so sticky children (a BulkBar, a FormBar)
     // stick to the page's scroller, as they do on a real page.
-    <div data-slot="example" className="overflow-clip surface">
+    <div
+      data-slot="example"
+      className="overflow-clip rounded-xl bg-background ring-1 ring-border"
+    >
       <div
-        className={cn("bg-background", bleed ? "p-0" : "p-4 sm:p-6", className)}
+        className={cn(bleed ? "p-0" : "p-4 sm:p-6", className)}
       >
         {children}
       </div>
       {file ? (
-        <details className="group/details border-t bg-muted/50">
-          <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-2 text-xs text-muted-foreground outline-none select-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset pointer-coarse:min-h-10 [&::-webkit-details-marker]:hidden">
+        <details className="group/details border-t bg-subtle">
+          <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-2 text-xs text-muted-foreground outline-none select-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-halo focus-visible:ring-inset pointer-coarse:min-h-10 [&::-webkit-details-marker]:hidden">
             <ChevronRightIcon
               className="size-3.5 transition-transform group-open/details:rotate-90"
               aria-hidden
@@ -175,10 +178,10 @@ export function UseWhen({
   avoid: { when: React.ReactNode; instead: string; href: string }[]
 }) {
   return (
-    <div className="grid gap-px overflow-clip rounded-xl bg-foreground/10 ring-1 ring-foreground/10 sm:grid-cols-2">
+    <div className="surface-divided sm:grid-cols-2">
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-2 bg-card p-4">
         <h3 className="flex items-center gap-2 text-sm font-medium">
-          <CheckIcon className="size-4 text-ok-fg" aria-hidden />
+          <CheckIcon className="size-4 text-ok-icon" aria-hidden />
           Use it for
         </h3>
         <ul className="grid min-w-0 grid-cols-[minmax(0,1fr)] list-disc gap-1.5 pl-5 text-sm text-muted-foreground [&_code]:font-mono [&_code]:text-[0.8rem] [&_code]:text-foreground">
@@ -189,7 +192,7 @@ export function UseWhen({
       </div>
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-2 bg-card p-4">
         <h3 className="flex items-center gap-2 text-sm font-medium">
-          <XIcon className="size-4 text-danger-fg" aria-hidden />
+          <XIcon className="size-4 text-danger-icon" aria-hidden />
           Not for
         </h3>
         <ul className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2.5 text-sm text-muted-foreground [&_code]:font-mono [&_code]:text-[0.8rem] [&_code]:text-foreground">
@@ -274,7 +277,7 @@ export function DesignRef({ section }: { section: string }) {
   return (
     <p className="text-xs text-muted-foreground">
       The source of these rules is{" "}
-      <span className="font-mono text-foreground/80">
+      <span className="font-mono text-foreground">
         docs/DESIGN_GUIDELINES.md › {section}
       </span>
       . When this page and that file disagree, fix one of them.

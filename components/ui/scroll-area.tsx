@@ -17,7 +17,7 @@ function ScrollArea({
     >
       <ScrollAreaPrimitive.Viewport
         data-slot="scroll-area-viewport"
-        className="no-scrollbar size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1"
+        className="no-scrollbar size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:ring-halo focus-visible:outline-1"
       >
         {children}
       </ScrollAreaPrimitive.Viewport>
@@ -45,7 +45,7 @@ function ScrollBar({
     >
       <ScrollAreaPrimitive.Thumb
         data-slot="scroll-area-thumb"
-        className="relative flex-1 rounded-full bg-foreground/25 transition-colors hover:bg-foreground/45"
+        className="relative flex-1 rounded-full bg-scrollbar transition-colors hover:bg-scrollbar-hover"
       />
     </ScrollAreaPrimitive.Scrollbar>
   )
@@ -100,7 +100,7 @@ function WidgetScroll({
       >
         <ScrollAreaPrimitive.Thumb
           data-slot="scroll-area-thumb"
-          className="w-1 rounded-full bg-foreground/25 transition-colors hover:bg-foreground/45"
+          className="w-1 rounded-full bg-scrollbar transition-colors hover:bg-scrollbar-hover"
         />
       </ScrollAreaPrimitive.Scrollbar>
     </ScrollAreaPrimitive.Root>

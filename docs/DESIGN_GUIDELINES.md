@@ -51,18 +51,18 @@ Loaded in `app/layout.tsx` via `next/font/google` with both `latin` and `cyrilli
 ### Surfaces & Elevation
 | Utility / Token | Definition | When to use |
 |---|---|---|
-| `surface` | `rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10` | Standalone framed panels, tables, lists |
-| `surface-divided` | `grid gap-px overflow-clip rounded-xl bg-foreground/10 ring-1 ring-foreground/10` | Hairline-divided strips (`StatGrid`, `Facts`, `DefinitionList`) |
-| `shadow-popup` | Crisp hairline edge (`--popup-edge`: `6%` light, `12%` dark) + deep shadow (`--popup-shadow`) lifts it cleanly over dark cards and tables | All floating overlays: dialogs, sheets, popovers, menus, tooltips, bulk bar, chart tooltips |
+| `surface` | `rounded-xl bg-card text-card-foreground ring-1 ring-card-edge` | Standalone framed panels, tables, lists |
+| `surface-divided` | `grid gap-px overflow-clip rounded-xl bg-surface-line ring-1 ring-card-edge` | Hairline-divided strips (`StatGrid`, `Facts`, `DefinitionList`) |
+| `shadow-popup` | Crisp hairline edge (`--popup-edge`: `8%` light, `12%` dark) + deep shadow (`--popup-shadow`) lifts it cleanly over dark cards and tables | All floating overlays: dialogs, sheets, popovers, menus, tooltips, bulk bar, chart tooltips |
 | `shadow-toast` | Tight low-spread shadow (`--toast-shadow`) | Toasts floating over tables |
-| `bg-backdrop` | `oklch(0 0 0 / 0.22)` light, `0.58` dark | Dialog, AlertDialog, and Sheet backdrops |
+| `bg-backdrop` | the shadow ink at 27% light, black 58% dark | Dialog, AlertDialog, and Sheet backdrops |
 
 ### 4-Tier Outline Policy
 Every widget follows one consistent outline hierarchy:
 1. **Grounded panels** (`.surface`, `Card`, `Table`, `Facts`, `KpiCard`, `LinkCard`, `CodeBlock`): subtle hairline (`ring-1 ring-card-edge`) separating static panels from the canvas in Light; in Dark `--card-edge` is transparent and the card fill, one neutral step above the canvas, separates them.
-2. **Interactive controls** (`Input`, `Select`, `FilterField` pills, `Button outline`, `EntityChip`, `Checkbox`/`Radio`): stronger `border-input` (`15%` dark / `10%` light) or `border-action-line` (`18%`) so editable/pressable controls stand out from static surfaces.
-3. **Floating overlays** (`shadow-popup` — `Popover`, `DropdownMenu`, `Dialog`, `Sheet`, `BulkBar`, `ChartTooltip`): elevated `bg-popover` + deep `shadow-popup` + hairline `--popup-edge` (`6%` light, `12%` dark) for clean separation over dark cards/tables.
-4. **Passive / nested elements** (`Tag`, neutral `StatusBadge`, `TabsList`/`Segmented` tracks, ghost buttons, `RowMenu`): fill wash only (`bg-label`/`bg-muted`), no outer outline so they never compete with bordered controls. *(Colored `StatusBadge`s keep a soft `25–30%` tone-matched border for legibility on hover/selected rows.)*
+2. **Interactive controls** (`Input`, `Select`, `FilterField` pills, `Button outline`, `EntityChip`, `Checkbox`/`Radio`): stronger `border-input` (3 / 2.1 / 1.6:1 on the card at crisp / balanced / soft) or `border-action-line` (65% of it); unticked boxes `border-box-line` so editable/pressable controls stand out from static surfaces.
+3. **Floating overlays** (`shadow-popup` — `Popover`, `DropdownMenu`, `Dialog`, `Sheet`, `BulkBar`, `ChartTooltip`): elevated `bg-popover` + deep `shadow-popup` + hairline `--popup-edge` (`8%` light, `12%` dark) for clean separation over dark cards/tables.
+4. **Passive / nested elements** (`Tag`, neutral `StatusBadge`, `TabsList`/`Segmented` tracks, ghost buttons, `RowMenu`): no outline at all. An outline says "press me", so badges and tags are flat fills (`bg-label`, `bg-{status}-bg`).
 
 ### Radii
 Derived dynamically from `--radius` (`0.625rem` default) and clamped with `max(0px, ...)` so sharp (`0rem`) themes never produce negative radii:
@@ -72,10 +72,10 @@ Derived dynamically from `--radius` (`0.625rem` default) and clamped with `max(0
 - **Never leave a left-aligned `max-w-*` form stranded inside `PAGE_CONTAINER` (`96rem`)** with a dead right-hand void. Use one of two layouts:
   - **New, Edit and Settings pages (`FormGrid`):** cards in two columns, 8px apart, down to one column when the page is narrow (under `60rem` of content); no side card. Use `useFormState` for the draft, its changes, errors and undo, `FormField` for each field: a changed field says "Was ..." with an undo, a wrong one says why, both in the hint's place. Optional fields say `optional`; required ones say nothing. What the page needs to say about the record (status, ID, updated) stands beside its title. The pinned `FormBar` says "3 changes" or "2 fields to fix: Name, Timeout". A value has one field: never also in a JSON box. A form in a dialog or sheet uses `useCloseGuard`.
   - **Centered Single Column (minimal 2–4 field forms only):** Apply `mx-auto w-full max-w-3xl` to **both** the form wrapper and `<FormBar contentClassName="mx-auto w-full max-w-3xl">`.
-- **Charts stay quiet**: normal is grey, info is the chart ink, and colour means something is wrong. In Light every accent draws charts in soft neutral greys with a faint area fill; a state in a chart (donut segment, bar, meter, day cell) uses the one chart tone set (`CHART_TONE`, or `CHART_TONE_BG` for HTML marks), never the status-dot colours. Bars are 6px, a share of 0 is not drawn, a card's note sits at the right of its title line. Donuts keep their thick, rounded chunks.
+- **Charts stay soft**: data is neutral, greys of the base (`--chart-value`, then `--chart-1..6`), never the accent, and a colour is always a state. A state in a chart (donut segment, bar, meter, day cell) uses the one chart tone set (`CHART_TONE`, or `CHART_TONE_BG` for HTML marks), never the status-dot colours. Bars are 6px, a share of 0 is not drawn, a card's note sits at the right of its title line. Donuts keep their thick, rounded chunks.
 - **A timeline (`ActivityFeed`)** is for showing that things happened one after another. For a set of entities use rows (`EntityRow`), a table or `LinkCard`.
 - **Tabs** never stand in the page header: a `TabsList` opens the content it switches and sits `8px` above it (filters sit between `TabsList` and `TabsContent` at `8px` gaps), the page's `24px` under the header. Never place tabs in a `FilterBar` or `CardHeader`, and never repeat the tab's name as a heading. One look app-wide, shared with `Segmented` and the appearance menu's mode switch: a muted track (`bg-segment-track`, `h-8`) with `28px` items `2px` inside it (`px-2.5`); only the selected one has a fill (`bg-segment-pill`, flat: no shadow, no border), and hover only brightens the text. Tabs switch with a colour fade, no sliding pill.
-- **Type in statistics**: label 12px muted; figure 14px/500 in a strip, 24px in a `KpiCard`, `30px` (`text-3xl font-semibold`) for short totals inside `DonutChart`/`GaugeChart`; its note 12px muted, beside the figure in a strip and under it in a card; a state is a coloured word with its icon (`StatusText figure`), not a pill. Inter, never mono; fixed-width digits for numbers only.
+- **Type in statistics**: label 12px muted; figure 14px/500 in a strip, 24px in a `KpiCard`, `30px` (`text-3xl font-semibold`) for short totals inside `DonutChart`/`GaugeChart`; its note 12px muted, beside the figure in a strip and under it in a card; a state is its coloured icon and a plain word (`StatusText`), not a pill. Inter, never mono; fixed-width digits for numbers only.
 - **Neighbouring cards are one block**: `8px` apart inside it, across and down (`CardGrid`, `KpiCardGrid`, a row of chart cards: `gap-2`; rows of them in a `CardStack`; `MainAside`'s columns), the page's `24px` around it. `CardGrid` uses `auto-fill` (never `auto-fit`) so 1–2 filtered cards keep card proportions instead of stretching across the whole page width.
 - **Card height & density (no sparse voids):** a card is as tall as its content; nothing gives it a height. In a sticky `MainAside` aside the kit caps it at the page area less the gap above and below, and past that its content scrolls inside. Do not leave wide cards mostly empty: use `columns={3}` on `DefinitionList` inside wide main columns when values are short badges/tags/dates/owners, hide empty optional lists when appropriate, and pair detail metadata with operational content (e.g. matched streams or activity).
 - **Never use viewport breakpoints (`sm:grid-cols-*`, `lg:grid-cols-*`) for dense grids inside narrow containers** (`MainAside` asides, `CardGrid` cells, `Dialog`s). Use container queries (`@container`) or explicit `columns={1}` / `columns={2}` / `columns={3}` on `DefinitionList`.
@@ -101,7 +101,7 @@ Enforced by `eslint.config.mjs` (`no-restricted-syntax`) and `app/kit.css` (`a {
 |---|---|
 | `default` | Single primary action per view or dialog (`bg-primary text-primary-foreground`) |
 | `outline` | Secondary actions, Cancel/Discard, table toolbars, icon-button row triggers |
-| `secondary` | Active/selected state toggles or lower-emphasis positive actions |
+| `secondary` | Lower-emphasis positive actions (a selected toggle is a `Toggle`, not a secondary button) |
 | `ghost` | Top bar icons (`ThemeSwitcher`, `NotificationsBell`, `SidebarTrigger`), close buttons, `RowMenu` `⋯` |
 | `destructive` | Irreversible actions (`bg-danger-bg text-danger-fg` / destructive confirm button) |
 
@@ -130,7 +130,7 @@ Never use raw Tailwind palette classes (`bg-emerald-500/10`, `text-red-600`). Ma
 | `ok` | `--ok`, `--ok-fg`, `--ok-bg` | Healthy, active, completed, verified |
 | `info` | `--info`, `--info-fg`, `--info-bg` | Running, syncing, informational |
 | `warn` | `--warn`, `--warn-fg`, `--warn-bg` | Degraded, slow, expiring, attention needed |
-| `danger` | `--danger-fg`, `--danger-bg`, `--destructive` | Failed, error, destructive action (WCAG AA `text-danger-fg`) |
+| `danger` | `--danger-fg`, `--danger-bg`, `--destructive` | Failed, error, destructive action (`text-danger-fg` on its wash, `text-danger-label` for a word alone, `text-danger-icon` for an icon beside a plain word) |
 | `neutral` | `--muted`, `--muted-foreground` | Paused, archived, inactive, draft |
 
 ### Contextual Sizing
@@ -157,7 +157,7 @@ Badges and `<Tag>` size automatically by container context (no manual prop guess
   - `Slider` (`components/ui/slider.tsx`) — continuous or stepped range selection.
   - `SearchInput` (`components/kit/search-input.tsx`) — search boxes (never raw `<Input type="search">`).
   - All 12 text and picker controls unify on `text-sm` + `TOUCH_FIELD` (`max-sm` / `pointer-coarse` 40px touch height from `lib/touch-field.ts`), `in-data-[slot=field]:bg-transparent`, shared `read-only:` styling, and normalized native spinners / autofill fills in `app/kit.css`.
-- **Field structure (`components/ui/field.tsx` & `FormField`)**: wrap every input in `<FormField>` (or `<Field data-invalid={Boolean(err) || undefined}>`) with `<FieldLabel>`, control (`aria-invalid`), optional `<FieldDescription>`, and `<FieldError>` (styled with WCAG AA `text-danger-fg`). `FormField` reserves a 1-line note track (`min-h-[1.125rem]`, including `layout="switch"`) so showing an edit notice ("Was ...") or validation error causes 0px vertical shift; when invalid, `<FieldError>` replaces the hint instead of showing both.
+- **Field structure (`components/ui/field.tsx` & `FormField`)**: wrap every input in `<FormField>` (or `<Field data-invalid={Boolean(err) || undefined}>`) with `<FieldLabel>`, control (`aria-invalid`), optional `<FieldDescription>`, and `<FieldError>` (styled with WCAG AA `text-danger-label`). `FormField` reserves a 1-line note track (`min-h-[1.125rem]`, including `layout="switch"`) so showing an edit notice ("Was ...") or validation error causes 0px vertical shift; when invalid, `<FieldError>` replaces the hint instead of showing both.
 - **Form submission & dirty state**:
   - End every create/edit/settings form with `<FormBar>` (portals into `#shell-foot`, binds `⌘S`, shows dirty status and form-level errors).
   - Guard unsaved edits with `const guard = useLeaveGuard(dirty, { onSave })` (pass `false` once saving succeeds) **and** render `<LeaveGuardDialog guard={guard} />` so in-app navigation shows the confirmation dialog instead of silently trapping the user.
@@ -189,7 +189,7 @@ A table never scrolls on its own. Long data is paged (`DataTable` in the browser
   - **Center**: `Pager` as `‹ 1–20 of 48 ›` (flanking arrows with `4px` gaps around a reserved max-width range so `<` / `>` never shift horizontally; clicking the range opens the "Go to page" popover; keyboard `ArrowLeft` / `ArrowRight` switch pages; scroll-anchored synchronously + via post-commit `ResizeObserver` so the footer stays stationary whenever the scroll range allows, even when the next page holds the same row count with taller/shorter wrapped rows). Pass `steady` on filtered lists so empty/single-page views keep their shape (`0 of 0`). Always feed `Pager` the loaded response's `page`/`pageSize` (never optimistic URL state) and never call `afterPageChange` on page switches.
   - **Right**: `PageSizeSelect` (`10, 20, 50, 100, 200` `/ page`, persisted per table via `ashy_page_sizes_<slug>` SSR cookie + `localStorage` for zero reload flash).
 - **Columns & Selection**: right-clicking a table header opens `ColumnsContextMenu` (checkboxes only, persisted via `ashy_cols_<slug>` SSR cookie + `localStorage` for zero reload flash). Right-clicking any row enters Select Mode directly, revealing a checkbox on each row, turning row clicks into toggles, and opening the floating `BulkBar`: one content-sized bar centred on the page area, in three groups set apart by lines with equal space either side. First the selection chip ("3 items selected"), which opens `Select this page (N)`, `Select all N` (only when the table can name every row: `DataTable` always, `ListTable` with `selectAll`) and `Clear selection`; then the actions; then `Done` (`Esc` or `Done` exits). The table head has no select-all checkbox. `Select this page` adds the page, or narrows the selection to it when the page is all in. A bulk action leaves the selection as it is, so a second action needs no re-selecting; only a delete drops what it removed. `selectionMode="always"` keeps checkboxes visible for bulk-first tables.
-- **Empty & active states**: `DataTable` automatically hides `<thead>` when empty (rendering a borderless `EmptyState`/`NoMatches` inside the table surface) and supports `activeRowId` for synced inspector views (no resting fill, a 2px `--primary` inset bar on the leading edge, `font-medium` on the row's name, and normal `--table-hover` on pointer hover). Inline `Meter` cells support `hideLabel` for narrow columns.
+- **Empty & active states**: `DataTable` automatically hides `<thead>` when empty (rendering a borderless `EmptyState`/`NoMatches` inside the table surface) and supports `activeRowId` for synced inspector views (no resting fill, a 2px `--primary-edge` inset bar on the leading edge, `font-medium` on the row's name, and normal `--table-hover` on pointer hover). Inline `Meter` cells support `hideLabel` for narrow columns.
 
 ### Column Sizing & Space Efficiency
 - **The kit works out widths**: it estimates the widest head and cell while rendering, on the server and in the browser alike, so a column is never narrower than its head and spare room goes to the column that cuts text. Give a `width` only to a column whose cells the kit can't read (a custom component), `width: "fit"` to make one hug its content.
@@ -204,15 +204,15 @@ Four kinds of thing, each one size inside a table (checked on every route by `e2
 | Kind | Component | In a cell | Pressable |
 |---|---|---|---|
 | Text | plain text, `NameLine`, `Time` | no box | no |
-| Badge | `StatusBadge` | tinted pill, `20px`, `12px` / 500; the neutral one is a wash with no border | no |
-| Label | `Tag` | a wash of the text colour (`bg-label`), no border, `20px`, `12px` / 500 | no |
+| Badge | `StatusBadge` | tinted pill with no outline, `20px`, `12px` / 500; the neutral one is grey | no |
+| Label | `Tag` | a flat grey fill with no outline (`bg-label`), `20px`, `12px` / 500 | no |
 | Outlined action | `EntityChip`, fold button, outline `Button` | one hairline outline (`border-action-line`) on a clear fill, `24px`, `12px` / 500; a wash on hover | yes |
 | Frameless action | `RowMenu`, a single row action, ghost buttons (`CopyButton`) | no frame; `RowMenu` is `28px` | yes |
 
-- **A label's fill is translucent**, so it is the same step off a resting, hovered and selected row. Never give a read-only token an opaque grey fill: a selected row is that grey.
-- **Frameless actions have three fills**: none at rest; the hovered row's colour when pointed at; a brighter step (`--color-press`, 10 grey levels above) when pressed or open. In a row that lights up on hover the row already holds the hovered step, so pointing at the button goes straight to brighter.
+- **A label never changes with its row** and never looks pressable: one flat, opaque fill (`bg-label`), a step past a hovered row, with no outline. Only what can be pressed (buttons, filter pills, `EntityChip` links) has one.
+- **Frameless actions have three fills**: none at rest; the hovered row's colour when pointed at; one hover step more (`--color-press`) when pointed at inside a lit row, or open. In a row that lights up on hover the row already holds the hovered step, so pointing at the button goes straight to brighter.
 - **One status form**: `StatusBadge`. There is no dot variant.
-- **A folded list** ("+2 more", "3 checks") takes the shape of what it folds: a label with a small stack behind it over labels (opens on hover, click or Enter), an outlined button over links (opens on click). `OverflowList` decides; nothing is passed. Its popup is as wide as its content with `8px` padding; only a searchable one (20+ items) has a fixed width.
+- **A folded list** ("+2 more", "3 checks") takes the shape of what it folds: a label like the ones beside it, no outline and no lit fill, with a small stack behind it over labels (opens on hover, click or Enter), an outlined button over links (opens on click). `OverflowList` decides; nothing is passed. Its popup is as wide as its content with `8px` padding; only a searchable one (20+ items) has a fixed width.
 - **Hover and cursor in a row**: every data row lights up under the pointer. The hand shows over a row that opens (and everything in it) and over buttons and chips in any row; a row that does not open keeps the arrow, so a row with buttons mixes both, on purpose. Outside table rows cursors are unchanged.
 - **Tooltips never repeat readable text**: a name's full text is a tooltip only while the name is cut off (`CutText`).
 - **A name with an id** is a `NameLine`: when both do not fit, the id goes whole (never "run-0..."), then the name truncates.
@@ -229,7 +229,7 @@ Four kinds of thing, each one size inside a table (checked on every route by `e2
 
 ### Standalone Lists & Activity Feeds (`CappedList`, `Item`)
 - Standalone lists and activity feeds must be visually bounded (`surface divide-y divide-border`, the default `variant="framed"` on `CappedList`) and aligned to their section heading — never bare floating paragraphs with orphan left padding.
-- Compose rows with stock `Item` (`ItemMedia` + `Avatar` / `AvatarBadge`, `ItemContent`, `ItemTitle`, `ItemDescription`, `ItemActions`) and distinguish event severity with semantic tone dots (`bg-ok`, `bg-info`, `bg-warn`, `bg-destructive`).
+- Compose rows with stock `Item` (`ItemMedia` + `Avatar` / `AvatarBadge`, `ItemContent`, `ItemTitle`, `ItemDescription`, `ItemActions`) and distinguish event severity with semantic tone dots (`bg-ok`, `bg-info`, `bg-warn`, `bg-danger`).
 
 ---
 

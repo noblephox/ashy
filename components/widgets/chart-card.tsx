@@ -14,27 +14,23 @@ export type ChartSeries = {
   key: string
   label: string
   /** A CSS colour, for a series that means something: `CHART_TONE.warn`.
-   *  By default the series are shades of one ink (`chartColor`). */
+   *  By default the series take the neutral palette (`chartColor`). */
   color?: string
 }
 
 /**
- * The nth series' colour. Charts here are drawn in one ink, like the kit's
- * own (`TimeSeries`, `BarList`, `Meter`): the first series is the theme's
- * `--chart-value` (a neutral mid grey in Light in every accent; in Dark the
- * theme's hue, near-white in Ash), followed by mode-aware neutral steps
- * (`--chart-ink-2..4`, each lighter than the last in Light and dimmer in
- * Dark; ink-2 >= 3:1 on `--card`, the Light ink-3/4 paler context) and
- * `--chart-2` as a 5th-series fallback. Past the ink and two
- * greys, steps get hard to tell apart: fold the rest into "Other".
- * Colour is kept for meaning: pass `CHART_TONE` for a state.
+ * The nth series' colour: a grey of the base, strongest first
+ * (`--chart-1..6`; docs/COLOR.md "Charts"). Never the accent: a chart is
+ * neutral, or it shows a status. Past six series, fold the rest into "Other". A series that is a state
+ * passes `CHART_TONE` instead.
  */
 const CHART_INK = [
-  "var(--chart-value)",
-  "var(--chart-ink-2)",
-  "var(--chart-ink-3)",
-  "var(--chart-ink-4)",
+  "var(--chart-1)",
   "var(--chart-2)",
+  "var(--chart-3)",
+  "var(--chart-4)",
+  "var(--chart-5)",
+  "var(--chart-6)",
 ] as const
 
 export function chartColor(index: number) {
@@ -43,9 +39,9 @@ export function chartColor(index: number) {
 
 /**
  * Colours for a series that is a state (normal, info, warning, critical),
- * the same hues as `StatusBadge` / `TONE_DOT`, softer (`--chart-ok` and
- * siblings in app/kit.css), since a chart area is far larger than a dot.
- * One theme-independent token per status tone across every chart.
+ * the same hues as `StatusBadge` / `TONE_DOT`, as bright chart lines
+ * (`--chart-ok` and siblings, generated into app/themes.css). One token
+ * per status tone across every chart and every theme.
  */
 export const CHART_TONE = {
   ok: "var(--chart-ok)",
@@ -129,7 +125,7 @@ export function ChartCard({
 
 /** The colour mark in every chart key and legend. */
 export const KEY_MARK =
-  "size-2 shrink-0 rounded-xs ring-1 ring-inset ring-foreground/12"
+  "size-2 shrink-0 rounded-xs ring-1 ring-inset ring-swatch-line"
 
 /** A chart's key as a list: a colour mark, the name, the figure, and a share.
  *  The columns are shared, so the figures end on one edge whatever the share. */

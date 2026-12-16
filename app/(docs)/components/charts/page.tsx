@@ -63,8 +63,8 @@ export default function ChartsPage() {
           <>
             Recharts wrapped with the kit’s chart tokens. The primary series
             uses <code>var(--chart-value)</code> and supporting series use the{" "}
-            <code>--chart-1..5</code> palette, so every theme in{" "}
-            <code>app/themes.css</code> harmonizes automatically.{" "}
+            <code>--chart-1..6</code> greys. Charts are neutral, or they show a
+            status; the accent never draws data.{" "}
             <code>summary</code> is required as the chart’s accessible text
             equivalent. Ticks are evenly spaced round times (
             <code>timeTicks</code>).
@@ -158,7 +158,7 @@ export default function ChartsPage() {
             },
             {
               rule: "Highlight one series; keep context muted.",
-              why: "The primary series uses --chart-value while context uses the theme’s chart scale; verdicts use semantic tones only.",
+              why: "The primary series uses --chart-value while context uses the paler chart greys; a colour always means a state.",
             },
             {
               rule: "Deep analytics belong in a dedicated metrics tool.",

@@ -410,7 +410,7 @@ function SidebarTrigger({
   onClick,
   ...props
 }: React.ComponentProps<typeof Button>) {
-  const { toggleSidebar, open, openMobile, isMobile } = useSidebar()
+  const { toggleSidebar, openMobile, isMobile } = useSidebar()
   const mac = React.useSyncExternalStore(
     noopSubscribe,
     isMacPlatform,
@@ -427,7 +427,7 @@ function SidebarTrigger({
             variant="ghost"
             // Local edit: size="icon" (rounded-lg, 32px) matches sibling top-bar buttons.
             size="icon"
-            aria-expanded={isMobile ? openMobile : open}
+            aria-expanded={isMobile ? openMobile : undefined}
             aria-keyshortcuts="Meta+B Control+B"
             className={cn(className)}
             onClick={(event) => {
@@ -461,6 +461,7 @@ function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
       title="Toggle Sidebar"
       className={cn(
         "absolute inset-y-0 z-20 hidden w-4 transition-[left,right,translate,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:start-1/2 after:w-[2px] hover:after:bg-sidebar-border sm:flex ltr:-translate-x-1/2 rtl:-translate-x-1/2",
+        // eslint-disable-next-line no-restricted-syntax -- the off-canvas rail keeps the sidebar's own fill on hover: structure, not a state fill
         "group-data-[collapsible=offcanvas]:translate-x-0 group-data-[collapsible=offcanvas]:after:left-full hover:group-data-[collapsible=offcanvas]:bg-sidebar",
         "[[data-side=left][data-collapsible=offcanvas]_&]:-right-2",
         "[[data-side=right][data-collapsible=offcanvas]_&]:-left-2",
@@ -492,7 +493,7 @@ function SidebarInput({
     <Input
       data-slot="sidebar-input"
       data-sidebar="input"
-      className={cn("h-8 w-full bg-card shadow-none dark:bg-input/30", className)}
+      className={cn("h-8 w-full bg-control shadow-none", className)}
       {...props}
     />
   )
@@ -632,7 +633,7 @@ function SidebarGroupLabel({
     props: mergeProps<"div">(
       {
         className: cn(
-          "flex h-8 shrink-0 items-center overflow-hidden rounded-md px-2 text-xs font-medium whitespace-nowrap text-sidebar-foreground/70 ring-sidebar-ring outline-hidden [transition:height_200ms_cubic-bezier(0.22,1,0.36,1),opacity_150ms_cubic-bezier(0.22,1,0.36,1)_75ms] group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:h-0 group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:[transition:height_200ms_cubic-bezier(0.22,1,0.36,1),opacity_75ms_cubic-bezier(0.22,1,0.36,1)_0ms] focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",
+          "flex h-8 shrink-0 items-center overflow-hidden rounded-md px-2 text-xs font-medium whitespace-nowrap text-muted-foreground ring-sidebar-ring outline-hidden [transition:height_200ms_cubic-bezier(0.22,1,0.36,1),opacity_150ms_cubic-bezier(0.22,1,0.36,1)_75ms] group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:h-0 group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:[transition:height_200ms_cubic-bezier(0.22,1,0.36,1),opacity_75ms_cubic-bezier(0.22,1,0.36,1)_0ms] focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",
           className
         ),
       },

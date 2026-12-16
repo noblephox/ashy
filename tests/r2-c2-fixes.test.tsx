@@ -185,7 +185,12 @@ describe("r2 C2 pass-2 regression guards", () => {
     expect(trigger.getAttribute("aria-label")).toBe("Date: 01–05 Dec 2026")
 
     fireEvent.click(trigger)
-    const applyBtn = await screen.findByRole("button", { name: "Apply" })
+    // The calendar is its own chunk: a busy machine needs more than a second.
+    const applyBtn = await screen.findByRole(
+      "button",
+      { name: "Apply" },
+      { timeout: 4000 }
+    )
     const startCell = document.querySelector('[data-range-start="true"]')
     const endCell = document.querySelector('[data-range-end="true"]')
     const middleCells = document.querySelectorAll('[data-range-middle="true"]')

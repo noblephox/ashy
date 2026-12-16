@@ -10,8 +10,12 @@ when editing one, copy the exact change to the other two in the same commit.
 
 - **[docs/DESIGN_GUIDELINES.md](./docs/DESIGN_GUIDELINES.md)** — Typography, fonts, sizes,
   buttons, labels, badges, tables, forms, states, motion, and accessibility rules.
-- **[docs/THEMES.md](./docs/THEMES.md)** — Six Radix neutral scales (`data-gray`, gray default),
-  6 Radix-based accents, light vs. dark mode, and adding custom accents.
+- **[docs/COLOR.md](./docs/COLOR.md)** & **[.agents/skills/ashy-color/SKILL.md](./.agents/skills/ashy-color/SKILL.md)** —
+  The colour rulebook (strict rules R1–R23, tunable knobs, never-list) and the colour designer
+  skill. The palette is generated from `scripts/palette/spec.mjs` (`npm run palette`); never
+  edit `app/themes.css` by hand.
+- **[docs/THEMES.md](./docs/THEMES.md)** — The theme axes (contrast level, base, accent, light/dark)
+  and the zero-FOUC cookie architecture.
 - **[docs/BUILDING_WITH_ASHY.md](./docs/BUILDING_WITH_ASHY.md)** — Quick-start checklist,
   Next.js 16 / Base UI / TanStack Table v9 gotchas, and snippet index.
 - **[IMPROVE.md](./IMPROVE.md)** — Project-level vs. kit-level bug boundaries, code vs.
@@ -32,7 +36,7 @@ when editing one, copy the exact change to the other two in the same commit.
 | Layer | Package |
 |---|---|
 | Framework | Next.js 16.4.6 (App Router, `output: "standalone"`), React 19.3.1, TypeScript 5.9.3 strict |
-| Styling & Themes | Tailwind CSS 4.3.3, `shadcn/tailwind.css`, `tw-animate-css`, dynamic OKLCH themes (`app/themes.css` + `lib/themes.ts`), `next-themes` 0.4.6 |
+| Styling & Themes | Tailwind CSS 4.3.3, `shadcn/tailwind.css`, `tw-animate-css`, generated OKLCH palette (`scripts/palette/` → `app/themes.css`, `lib/palette.generated.ts`; `lib/themes.ts`) |
 | UI Primitives | `@base-ui/react` 1.9.0 (`render={<Link />}` + `nativeButton={false}`; no Radix `asChild`) |
 | Tables | `@tanstack/react-table` 9.2.8 (v9 API) |
 | Charts & Editor | Recharts 3.8.0, `@uiw/react-codemirror` 4.25.12 (lazy), `cmdk` 1.1.1, `lucide-react` 1.55.0 |
@@ -69,6 +73,6 @@ when editing one, copy the exact change to the other two in the same commit.
 
 ## Definition of Done
 
-- `npm run typecheck`, `npm run lint`, `npm test`, `npm run studio:check`, `npm run ashy:verify`, and `NEXT_DIST_DIR=.next-check npx next build` pass with 0 errors/warnings (in the `ashy` kit repo itself, also run `npm run kit:check`).
+- `npm run typecheck`, `npm run lint`, `npm test`, `npm run studio:check`, `npm run palette:check`, `npm run ashy:verify`, and `NEXT_DIST_DIR=.next-check npx next build` pass with 0 errors/warnings (in the `ashy` kit repo itself, also run `npm run kit:check`).
 - `cmp AGENTS.md CLAUDE.md && cmp AGENTS.md GEMINI.md` passes.
 - UI changes checked in a real browser across desktop/tablet/mobile and multiple themes in light & dark mode, plus `npm run e2e`.

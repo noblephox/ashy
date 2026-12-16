@@ -93,15 +93,6 @@ vi.mock("next/navigation", () => ({
   usePathname: () => mockPathname,
 }))
 
-vi.mock("next-themes", () => ({
-  ThemeProvider: ({ children }: { children: React.ReactNode }) => children,
-  useTheme: () => ({
-    theme: "system",
-    resolvedTheme: "light",
-    setTheme: vi.fn(),
-  }),
-}))
-
 beforeAll(async () => {
   Element.prototype.scrollIntoView = vi.fn()
   if (!Element.prototype.getAnimations) {

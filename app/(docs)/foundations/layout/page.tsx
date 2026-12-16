@@ -52,11 +52,13 @@ export default function LayoutPage() {
         }
       >
         <div className="flex overflow-hidden surface">
-          <div className="hidden w-32 shrink-0 flex-col gap-2 border-r bg-sidebar p-3 text-xs text-muted-foreground sm:flex">
-            <div className="h-6 rounded bg-primary/70" />
+          <div
+            data-sidebar-surface=""
+            className="hidden w-32 shrink-0 flex-col gap-2 border-r bg-sidebar p-3 text-xs text-muted-foreground sm:flex">
+            <div className="h-6 rounded bg-sidebar-accent" />
             sidebar · 16rem
             {[0, 1, 2, 3].map((index) => (
-              <div key={index} className="h-3 rounded bg-foreground/10" />
+              <div key={index} className="h-3 rounded bg-track" />
             ))}
           </div>
           <div className="min-w-0 flex-1">
@@ -64,15 +66,15 @@ export default function LayoutPage() {
               top bar · h-14 · toggle, section, actions
             </div>
             <div className="mx-auto grid max-w-md gap-2 px-4 py-6">
-              <div className="h-6 w-40 rounded bg-foreground/15" />
-              <div className="h-3 w-64 max-w-full rounded bg-foreground/10" />
+              <div className="h-6 w-40 rounded bg-track" />
+              <div className="h-3 w-64 max-w-full rounded bg-track" />
               {/* A stat strip: a framed surface-divided, like the real one. */}
               <div className="mt-4 surface-divided grid-cols-4 rounded-lg">
                 {[0, 1, 2, 3].map((index) => (
                   <div key={index} className="h-10" />
                 ))}
               </div>
-              <div className="mt-4 h-24 rounded-lg ring-1 ring-foreground/10" />
+              <div className="mt-4 h-24 rounded-lg ring-1 ring-border" />
             </div>
           </div>
         </div>
@@ -110,8 +112,8 @@ export default function LayoutPage() {
             framed on it (cards, tables, stat strips, lists) is a{" "}
             <code>surface</code>: <code>bg-card</code>, a 1px ring and{" "}
             <code>rounded-xl</code>. Inside a surface, the header row and footer
-            use <code>bg-muted/50</code> and hover rows use{" "}
-            <code>bg-muted/50</code>. A table is never darker than the card
+            use <code>bg-subtle</code> and hovered rows use{" "}
+            <code>bg-table-hover</code>. A table is never darker than the card
             beside it.
           </>
         }
@@ -134,12 +136,12 @@ export default function LayoutPage() {
             </div>
           </div>
           <div className="overflow-hidden surface sm:col-span-2">
-            <div className="border-b bg-muted/50 px-4 py-2 text-xs text-muted-foreground">
-              header row · bg-muted/50
+            <div className="border-b bg-subtle px-4 py-2 text-xs text-muted-foreground">
+              header row · bg-subtle
             </div>
             <div className="px-4 py-2 text-sm">row on the card background</div>
-            <div className="border-t bg-muted/50 px-4 py-2 text-sm">
-              hovered row · bg-muted/50
+            <div className="border-t bg-subtle px-4 py-2 text-sm">
+              hovered row · bg-subtle
             </div>
           </div>
         </div>
@@ -154,7 +156,7 @@ export default function LayoutPage() {
           {RADII.map((item) => (
             <div key={item.name} className="grid gap-2">
               <div
-                className={`${item.name} h-16 border-2 border-primary/60 bg-primary/10`}
+                className={`${item.name} h-16 border-2 border-dashed border-border bg-muted`}
               />
               <code className="font-mono text-xs">{item.name}</code>
               <span className="text-xs text-muted-foreground">{item.use}</span>
@@ -228,7 +230,7 @@ export default function LayoutPage() {
                     {[0, 1].map((index) => (
                       <TableRow key={index}>
                         <TableCell>
-                          <div className="h-6 w-32 rounded bg-foreground/10" />
+                          <div className="h-6 w-32 rounded bg-track" />
                         </TableCell>
                         <TableCell className="text-right tabular-nums">
                           {index ? "1,240" : "87"}

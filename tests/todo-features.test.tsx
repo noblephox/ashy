@@ -158,7 +158,7 @@ describe("Meter variant='inline' & MeterStack", () => {
     expect(meters).toHaveLength(2)
     expect(meters[0]).toHaveAttribute("aria-valuenow", "64")
     expect(screen.getByText("64%")).toBeInTheDocument()
-    expect(screen.getByText("120%")).toHaveClass("text-warn-fg")
+    expect(screen.getByText("120%")).toHaveClass("text-warn-label")
     expect(screen.getByText("Memory")).not.toHaveClass("w-8")
   })
 })

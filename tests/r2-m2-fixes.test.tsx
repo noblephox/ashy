@@ -11,15 +11,6 @@ vi.mock("next/navigation", () => ({
   usePathname: () => mockPathname,
 }))
 
-vi.mock("next-themes", () => ({
-  ThemeProvider: ({ children }: { children: React.ReactNode }) => children,
-  useTheme: () => ({
-    theme: "system",
-    resolvedTheme: "light",
-    setTheme: vi.fn(),
-  }),
-}))
-
 import DemoEditGroupLoading from "@/app/demo/(ashy)/groups/[id]/edit/loading"
 import DemoItemEditLoading from "@/app/demo/(ashy)/items/[id]/edit/loading"
 import DemoReportGroupLoading from "@/app/demo/(ashy)/reports/groups/[id]/loading"

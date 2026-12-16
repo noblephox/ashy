@@ -165,7 +165,7 @@ describe("Slider", () => {
     const { container } = render(<Slider aria-label="Rate" value={40} />)
     const thumb = container.querySelector('[data-slot="slider-thumb"]')!
     // Focus is on the thumb's <input>, never the thumb itself.
-    expect(thumb.className).toContain("has-[:focus-visible]:ring-4")
+    expect(thumb.className).toContain("has-[:focus-visible]:ring-2")
   })
 })
 

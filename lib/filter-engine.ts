@@ -55,7 +55,7 @@ export type FilterOperatorDef = {
 export type FilterOption = {
   readonly value: string
   readonly label: string
-  /** Optional semantic color token dot (e.g. `bg-ok`, `bg-warn`, `bg-destructive`). */
+  /** Optional semantic color token dot (e.g. `bg-ok`, `bg-warn`, `bg-danger`). */
   readonly dotClass?: string
   /** Optional static or server-provided hit count; overridden when live facet counts are computed. */
   readonly count?: number

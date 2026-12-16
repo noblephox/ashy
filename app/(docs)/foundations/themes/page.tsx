@@ -5,42 +5,27 @@ import { ThemeSwitcherExample } from "@/components/examples/theme-switcher"
 
 export const metadata = { title: "Themes" }
 
-const CUSTOM_THEME_SNIPPET = `/* 1. Add Light and Dark accent tokens in app/themes.css under [data-theme="<id>"] and .dark[data-theme="<id>"]. */
-.light[data-theme="ocean"],
-[data-theme="ocean"] {
-  --primary: oklch(0.52 0.16 215);
-  --primary-foreground: oklch(0.995 0 0);
-  --ring: oklch(0.52 0.14 215);
-  --chart-1: oklch(0.56 0.16 215);
-  --chart-2: oklch(0.64 0.14 76);
-  --chart-3: oklch(0.58 0.19 258);
-  --chart-4: oklch(0.57 0.19 285);
-  --chart-5: oklch(0.6 0.185 355);
-}
+const CUSTOM_THEME_SNIPPET = `// scripts/palette/spec.mjs: an accent is one degree on the accent curve
+// (Tailwind v4's hues at ACCENT_STEP). The generator derives its fill,
+// hover, text, ring and chart hue, checks every rule in docs/COLOR.md, and
+// refuses to write a palette that breaks one.
+export const ACCENTS = [
+  // ...
+  { id: "orchid", label: "Orchid", description: "Pink-violet.", hue: 310 },
+]
 
-.dark[data-theme="ocean"] {
-  --primary: oklch(0.58 0.15 215);
-  --primary-foreground: oklch(0.995 0 0);
-  --ring: oklch(0.68 0.14 215);
-  --chart-1: oklch(0.68 0.15 215);
-  --chart-2: oklch(0.82 0.15 80);
-  --chart-3: oklch(0.67 0.17 258);
-  --chart-4: oklch(0.68 0.17 285);
-  --chart-5: oklch(0.69 0.165 355);
-}
-
-/* 2. Register "ocean" in lib/themes.ts (THEME_IDS + THEMES). */`
+// then: npm run palette && npm run palette:check`
 
 export default function ThemesPage() {
   return (
     <DocPage
       title="Themes"
-      lead="Six Radix neutral scales and 6 Radix-based accents in Light and Dark mode, orthogonal to color mode, with zero-FOUC SSR cookies."
+      lead="Three modes, three contrast levels, eight bases and fourteen accents, generated from one set of offsets that works for any hue, with zero-FOUC SSR cookies."
     >
       <DocSection
         id="switcher"
         title="Live switcher"
-        description="The top-bar switcher opens on Light / Dark / Device, 6 neutral swatches and 6 accent swatches. All three are also in the command palette (⌘K), and D flips Light and Dark anywhere."
+        description="The top-bar switcher opens on Light / Dual / Dark, the contrast level (Crisp / Balanced / Soft), 8 base swatches and 14 accent swatches. All are also in the command palette (⌘K), and D goes to Dark and back anywhere."
       >
         <Example file="components/examples/theme-switcher.tsx">
           <ThemeSwitcherExample />
@@ -49,8 +34,8 @@ export default function ThemesPage() {
 
       <DocSection
         id="matrix"
-        title="Accent matrix (light & dark)"
-        description="All 6 built-in accents rendered side-by-side in Light and Dark mode, on the active neutral scale, showing surfaces, primary buttons, switch contrast, chart palettes, and semantic status tones. Click Apply to switch the workspace."
+        title="Accent matrix"
+        description="All 14 built-in accents rendered in Light, Dual and Dark, on the active base and contrast level, showing surfaces, primary buttons, switch contrast, chart palettes, and semantic status tones. Click Apply to switch the workspace."
       >
         <ThemeMatrix />
       </DocSection>
@@ -64,15 +49,15 @@ export default function ThemesPage() {
           items={[
             {
               rule: "Zero-FOUC SSR via cookie",
-              why: "app/layout.tsx reads the ashy_theme and ashy_gray cookies on the server and stamps data-theme and data-gray onto <html> before first paint.",
+              why: "app/layout.tsx reads the ashy_theme, ashy_gray and ashy_contrast cookies on the server and stamps data-theme, data-gray and data-contrast onto <html> before first paint.",
             },
             {
-              rule: "One 12-step neutral scale, six to pick from",
-              why: "Every surface, border and text colour is a step of one Radix neutral scale (gray, slate, mauve, sage, olive, sand), and each step has one job, so there are few, clearly separated levels and the faint tint never reads as colour.",
+              rule: "Generated, never hand-picked",
+              why: "Every colour comes from scripts/palette/spec.mjs: each surface, outline and highlight is an offset from the card (contrast and tint) that holds for any hue, and an accent is a degree on one curve. npm run palette refuses to write anything that breaks a rule in docs/COLOR.md.",
             },
             {
-              rule: "Orthogonal mode, neutral and accent",
-              why: "next-themes owns the .dark class and the D shortcut; useColorTheme() owns data-theme and data-gray, cookie persistence, cross-tab sync, and browser theme-color.",
+              rule: "Orthogonal mode, contrast, base and accent",
+              why: "useColorTheme() owns the mode (data-mode and the .light / .dark class, the D shortcut), data-theme, data-gray and data-contrast, cookie persistence, cross-tab sync, and browser theme-color.",
             },
             {
               rule: "Contrast-safe semantic tones",
@@ -80,7 +65,7 @@ export default function ThemesPage() {
             },
             {
               rule: "Charts and code follow automatically",
-              why: "Recharts reads --chart-1..5 and --chart-value; CodeMirror and Shiki bind directly to CSS custom properties.",
+              why: "Recharts reads --chart-1..6 and --chart-value, greys of the base in every accent; CodeMirror and Shiki bind directly to CSS custom properties.",
             },
           ]}
         />
@@ -89,9 +74,9 @@ export default function ThemesPage() {
       <DocSection
         id="custom"
         title="Adding a custom accent"
-        description="Add Light and Dark blocks in app/themes.css and register the accent in lib/themes.ts."
+        description="Add a degree to the spec and regenerate; the switcher, command palette and this page pick it up. See docs/COLOR.md for the rules."
       >
-        <Code code={CUSTOM_THEME_SNIPPET} lang="css" caption="app/themes.css" />
+        <Code code={CUSTOM_THEME_SNIPPET} lang="ts" caption="scripts/palette/spec.mjs" />
       </DocSection>
     </DocPage>
   )

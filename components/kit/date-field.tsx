@@ -69,7 +69,7 @@ export function UnifiedCalendarSkeleton({
         delayed && "animate-skeleton-in"
       )}
     >
-      <div className="order-2 flex w-[294px] shrink-0 flex-col gap-1.5 border-t border-border bg-muted/50 px-2.5 py-2 sm:order-1 sm:w-[136px] sm:justify-between sm:gap-2 sm:border-t-0 sm:border-r sm:p-2 dark:bg-background/35">
+      <div className="order-2 flex w-[294px] shrink-0 flex-col gap-1.5 border-t border-border bg-loading px-2.5 py-2 sm:order-1 sm:w-[136px] sm:justify-between sm:gap-2 sm:border-t-0 sm:border-r sm:p-2">
         <div className="flex flex-row flex-wrap gap-1 sm:flex-col sm:flex-nowrap sm:gap-0.5">
           {Array.from({ length: 6 }, (_, i) => (
             <Skeleton key={i} className="h-7 w-14 rounded-md sm:h-8 sm:w-full" />
@@ -445,10 +445,11 @@ export function DateField({
           }}
           className={cn(
             effectiveClearable ? "w-full min-w-0" : "w-auto",
+            // Over its ×, the field stays lit and the × takes one step more.
             effectiveClearable &&
-              "not-disabled:not-aria-disabled:group-hover/date-field:bg-table-tint not-disabled:not-aria-disabled:group-hover/date-field:text-foreground dark:not-disabled:not-aria-disabled:group-hover/date-field:bg-input/50",
+              "not-disabled:not-aria-disabled:group-hover/date-field:bg-control-hover",
             showTriggerClear ? "pr-8" : !field && "pr-2",
-            "justify-start gap-2 border-input text-sm font-normal tabular-nums disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60 dark:disabled:bg-muted/40",
+            "justify-start gap-2 border-input text-sm font-normal tabular-nums disabled:cursor-not-allowed disabled:opacity-50",
             !field && !invalid && "text-foreground",
             !field && size === "default" && TOUCH_FIELD,
             !effectiveClearable && !field && DATE_FIELD_CAP,
@@ -463,7 +464,7 @@ export function DateField({
         <CalendarIcon
           className={cn(
             "size-3.5 shrink-0 text-muted-foreground transition-colors duration-150",
-            field && (field.active || open) && "text-foreground/75"
+            field && (field.active || open) && "text-foreground"
           )}
           aria-hidden="true"
         />

@@ -84,7 +84,7 @@ describe("statusOptions", () => {
       ["up", "Up", 0],
     ])
     const { container } = render(<>{options[0].label}</>)
-    expect(container.querySelector("svg.text-danger-fg")).not.toBeNull()
+    expect(container.querySelector("svg.text-danger-icon")).not.toBeNull()
     expect(container).toHaveTextContent("Down")
   })
 })

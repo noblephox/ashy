@@ -79,15 +79,17 @@ function useIsSmUp() {
   return useSyncExternalStore(subscribeSm, getSmSnapshot, getSmServerSnapshot)
 }
 
-/** The pill every filter shares: one h-8 frame (h-10 on coarse pointers), quiet while unset, filled when set. */
+/** The pill every filter shares: one h-8 frame (h-10 on coarse pointers), with a stronger edge when set. */
 const PILL =
   "inline-flex h-8 max-w-full min-w-0 items-center rounded-lg border text-sm whitespace-nowrap transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] pointer-coarse:h-10"
 const PILL_OFF =
-  "border-input bg-card text-muted-foreground hover:bg-table-tint hover:text-foreground has-[[aria-expanded=true]]:bg-table-tint has-[[aria-expanded=true]]:text-foreground dark:bg-input/30 dark:hover:bg-input/45 dark:has-[[aria-expanded=true]]:bg-input/50"
+  "border-input bg-control text-muted-foreground hover:text-foreground has-[[aria-expanded=true]]:text-foreground hover:bg-control-hover has-[[aria-expanded=true]]:bg-control-hover"
+// Over its ×, the pill stays lit and the × takes one step more.
 const PILL_ON =
-  "border-foreground/18 bg-muted font-medium text-foreground hover:bg-selected-hover has-[[aria-expanded=true]]:bg-selected-hover dark:border-foreground/20 dark:bg-input/55 dark:hover:bg-input/65 dark:has-[[aria-expanded=true]]:bg-input/70"
+  "border-control-set-line bg-control-set font-medium text-foreground hover:bg-control-set-hover has-[[aria-expanded=true]]:bg-control-set-hover"
+// One ring: the × wears its own.
 const PILL_FOCUS =
-  "has-[:focus-visible]:border-ring has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50"
+  "has-[:focus-visible:not([data-slot=filter-clear])]:border-ring has-[:focus-visible:not([data-slot=filter-clear])]:ring-3 has-[:focus-visible:not([data-slot=filter-clear])]:ring-halo"
 
 /**
  * The small count on the phone "Filters" button: how many filters are set
@@ -142,29 +144,29 @@ function clearFieldChild(child: React.ReactNode): boolean {
  * A list's filters, above the table (pass it to the table's `filters`).
  *
  * - Every filter is always on screen: `search` first, then the pills, and
- *   when one row is not enough they wrap onto the next. Nothing hides behind
- *   a "more" button.
+ * when one row is not enough they wrap onto the next. Nothing hides behind
+ * a "more" button.
  * - Each child is a `FilterField` (a pill that shows its label while unset,
- *   and its value with its own × once set) or a `FilterToggle` (a checkbox
- *   pill). There are no labels above and no summary row below: the pill is
- *   the applied-filter chip. Pills are content-sized (`min-w-[104px]`) and
- *   grow to fit their selected value.
+ * and its value with its own × once set) or a `FilterToggle` (a checkbox
+ * pill). There are no labels above and no summary row below: the pill is
+ * the applied-filter chip. Pills are content-sized (`min-w-[104px]`) and
+ * grow to fit their selected value.
  * - Below `sm` (a phone) the bar is the search and a "Filters" button, which
- *   counts the set filters and opens them all in a bottom sheet.
+ * counts the set filters and opens them all in a bottom sheet.
  * - Different filters narrow together (AND); several picks in one filter mean
- *   any of them (OR). There is no Any / All switch: a list that needs
- *   precise queries uses `QueryFilters` (it can sit in this bar's place).
- *   `lib/facets.ts` filters and counts that way.
+ * any of them (OR). There is no Any / All switch: a list that needs
+ * precise queries uses `QueryFilters` (it can sit in this bar's place).
+ * `lib/facets.ts` filters and counts that way.
  * - A filter is always a pill. No `Tabs`, `ToggleGroup`, `Segmented` or other
- *   switcher in or beside the filter row: a list to pick from is a
- *   `FilterField` + `MultiSelect`, and only what truly takes one value (a
- *   preset, a chart's metric) a `SelectField`
- *   (`e2e/table-rules.spec.ts` checks every route).
+ * switcher in or beside the filter row: a list to pick from is a
+ * `FilterField` + `MultiSelect`, and only what truly takes one value (a
+ * preset, a chart's metric) a `SelectField`
+ * (`e2e/table-rules.spec.ts` checks every route).
  * - `onClear` adds Reset (icon and label, the pills' frame) once any filter is
- *   set (`active` overrides the count, e.g. to include the search). It is
- *   pinned to the right end of the first row, and its place is kept whether
- *   it shows or not, so a pill that would reach it wraps to the next row and
- *   setting a filter never moves another.
+ * set (`active` overrides the count, e.g. to include the search). It is
+ * pinned to the right end of the first row, and its place is kept whether
+ * it shows or not, so a pill that would reach it wraps to the next row and
+ * setting a filter never moves another.
  *
  * Children must be direct `FilterField` / `FilterToggle` elements: the bar
  * reads their `active` / `checked` to count the set ones.
@@ -332,7 +334,7 @@ export function FilterBar({
         <Button
           ref={sheetTriggerRef}
           type="button"
-          variant="outline"
+          variant={fieldsActive > 0 ? "set" : "outline"}
           data-slot="filter-sheet-trigger"
           data-active={fieldsActive > 0 ? "true" : undefined}
           aria-label={
@@ -350,8 +352,7 @@ export function FilterBar({
           }}
           className={cn(
             "relative shrink-0 pointer-coarse:h-10 sm:[@media_not_all_and_(max-height:500px)_and_(pointer:coarse)]:hidden",
-            fieldsActive > 0 &&
-              "border-foreground/18 bg-muted text-foreground not-aria-disabled:hover:bg-selected-hover aria-expanded:bg-selected-hover dark:border-foreground/20 dark:bg-input/55 dark:not-aria-disabled:hover:bg-input/65 dark:has-[[aria-expanded=true]]:bg-input/65"
+
           )}
         >
           <ListFilterIcon data-icon="inline-start" aria-hidden />
@@ -393,7 +394,7 @@ export function FilterBar({
           inert={!showReset || undefined}
           className={cn(
             PILL,
-            "group absolute top-0 right-0 w-20 cursor-pointer justify-center gap-1.5 border-dashed border-input bg-transparent text-muted-foreground outline-none hover:border-solid hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:hidden dark:bg-transparent dark:hover:bg-input/45 [@media(max-height:500px)_and_(pointer:coarse)]:hidden",
+            "group absolute top-0 right-0 w-20 cursor-pointer justify-center gap-1.5 border-dashed border-input bg-transparent text-muted-foreground outline-none hover:border-solid hover:text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo max-sm:hidden hover:bg-hover [@media(max-height:500px)_and_(pointer:coarse)]:hidden",
             showReset
               ? animateResetIn &&
                   "animate-in fade-in-0 zoom-in-95 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
@@ -492,9 +493,9 @@ export function FilterBar({
  * tabs): the same 8px a table keeps under its `filters`, whatever the
  * filters leave below (a "no match" included).
  *
- *   <Filtered by={<FilterBar ... />}>
- *     {rows.length ? <CardGrid>...</CardGrid> : <NoMatches what="groups" />}
- *   </Filtered>
+ * <Filtered by={<FilterBar ... />}>
+ * {rows.length ? <CardGrid>...</CardGrid> : <NoMatches what="groups" />}
+ * </Filtered>
  */
 export function Filtered({
   by,
@@ -524,22 +525,22 @@ export function Filtered({
  * placeholder to write.
  *
  * - The pill is content-sized (`min-w-[104px]` on desktop, `w-full` in the
- *   mobile filter sheet) and grows to fit its label or active value.
- *   (`className` can cap it, e.g. `max-w-48`: a longer value then ends in
- *   an ellipsis.)
+ * mobile filter sheet) and grows to fit its label or active value.
+ * (`className` can cap it, e.g. `max-w-48`: a longer value then ends in
+ * an ellipsis.)
  * - `active`: the filter is set. The pill fills in and shows the value in
- *   place of the label; give the control an `icon` so the pill still says
- *   which filter it is.
+ * place of the label; give the control an `icon` so the pill still says
+ * which filter it is.
  * - `onClear`: adds the pill's × while set, where the chevron was. Omit it
- *   for a choice that is never empty.
+ * for a choice that is never empty.
  *
  * The label has id `${id}-label`: give the control `id={id}` and
  * `labelledBy={`${id}-label`}`.
  *
- *   <FilterField id="state" label="State" active={states.length > 0} onClear={() => setStates([])}>
- *     <MultiSelect id="state" labelledBy="state-label" icon={<CircleDotIcon />}
- *       options={...} value={states} onChange={setStates} />
- *   </FilterField>
+ * <FilterField id="state" label="State" active={states.length > 0} onClear={() => setStates([])}>
+ * <MultiSelect id="state" labelledBy="state-label" icon={<CircleDotIcon />}
+ * options={...} value={states} onChange={setStates} />
+ * </FilterField>
  */
 export function FilterField({
   id,
@@ -604,7 +605,6 @@ export function FilterField({
           className={cn(
             animateClearIn &&
               "animate-in fade-in-0 zoom-in-95 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
-            "focus-visible:bg-foreground/10 focus-visible:text-foreground",
             inSheet
               ? "mr-[5px] size-7"
               : "mr-[3px] pointer-coarse:mr-[5px] pointer-coarse:size-7"

@@ -457,7 +457,7 @@ describe("QueryFilters UI", () => {
 
     // Active segment uses light-mode hover step distinct from bg-muted.
     const activeOp = screen.getByRole("button", { name: "Field 1 condition" })
-    expect(activeOp.className).toContain("hover:bg-selected-hover")
+    expect(activeOp.className).toContain("hover:bg-control-set-hover")
 
     // Operator popup (no search) does not trap Tab via preventDefault.
     fireEvent.click(activeOp)

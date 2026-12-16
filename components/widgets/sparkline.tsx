@@ -46,10 +46,10 @@ export function Sparkline({
 
   const color =
     tone === "good"
-      ? "var(--ok-fg)"
+      ? "var(--chart-ok)"
       : tone === "bad"
-        ? "var(--danger-fg)"
-        : "var(--chart-ink-2)"
+        ? "var(--chart-danger)"
+        : "var(--chart-value)"
   const dataKey = data.join(",")
   const shouldAnimate = useChartAnimateOnce(dataKey, reduced)
   const points = useMemo(

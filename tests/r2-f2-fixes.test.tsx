@@ -65,8 +65,10 @@ describe("r2 F2 fixes", () => {
     // Unset single date segment
     const unsetVal = values[0]!
     expect(unsetVal.querySelectorAll("svg")).toHaveLength(0)
-    expect(unsetVal.className).toContain("hover:bg-table-tint")
-    expect(unsetVal.className).toContain("has-[[aria-expanded=true]]:bg-table-tint")
+    expect(unsetVal.className).toContain("hover:bg-control-hover")
+    expect(unsetVal.className).toContain(
+      "has-[[aria-expanded=true]]:bg-control-hover"
+    )
     expect(unsetVal.querySelector("span")?.className).toContain(
       "text-muted-foreground"
     )
@@ -74,9 +76,9 @@ describe("r2 F2 fixes", () => {
     // Active range date segment
     const activeVal = values[1]!
     expect(activeVal.querySelectorAll("svg")).toHaveLength(0)
-    expect(activeVal.className).toContain("hover:bg-selected-hover")
+    expect(activeVal.className).toContain("hover:bg-control-set-hover")
     expect(activeVal.className).toContain(
-      "has-[[aria-expanded=true]]:bg-selected-hover"
+      "has-[[aria-expanded=true]]:bg-control-set-hover"
     )
     expect(activeVal.textContent).toContain("01–05 Dec 2026")
   })

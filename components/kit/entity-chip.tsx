@@ -121,8 +121,7 @@ export function EntityChip({
         aria-label={ariaLabel}
         data-slot="entity-chip"
         className={cn(
-          "inline-flex h-6 w-fit max-w-full min-w-0 items-center gap-1 rounded-md border border-action-line bg-transparent px-1.5 align-middle text-xs leading-4 font-medium whitespace-nowrap text-muted-foreground",
-          muted && "border-dashed",
+          "inline-flex h-6 w-fit max-w-full min-w-0 items-center gap-1 rounded-md border border-transparent bg-label px-1.5 align-middle text-xs leading-4 font-medium whitespace-nowrap text-label-fg",
           className
         )}
       >
@@ -140,7 +139,7 @@ export function EntityChip({
       data-slot="entity-chip"
       className={cn(
         // Touch: the 24px pill keeps its look, with a 40px hit area.
-        "group/chip touch-hit relative inline-flex h-6 w-fit max-w-full min-w-0 items-center gap-1 rounded-md border border-action-line bg-transparent px-1.5 align-middle text-xs leading-4 font-medium whitespace-nowrap text-foreground no-underline transition-colors outline-none hover:border-foreground/20 hover:bg-foreground/[0.08] focus-visible:ring-3 focus-visible:ring-ring/50",
+        "group/chip touch-hit relative inline-flex h-6 w-fit max-w-full min-w-0 items-center gap-1 rounded-md border border-action-line bg-chip px-1.5 align-middle text-xs leading-4 font-medium whitespace-nowrap text-foreground no-underline transition-colors outline-none hover:bg-hover focus-visible:ring-3 focus-visible:ring-halo",
         muted && "border-dashed text-muted-foreground",
         className
       )}

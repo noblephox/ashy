@@ -176,7 +176,7 @@ export function RowMenu({
         {item.hint ? (
           <span className="grid min-w-0">
             <span>{item.label}</span>
-            <span className="text-xs text-muted-foreground group-focus/dropdown-menu-item:text-accent-foreground/75">
+            <span className="text-xs text-muted-foreground group-focus/dropdown-menu-item:text-foreground">
               {item.hint}
             </span>
           </span>

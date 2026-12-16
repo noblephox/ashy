@@ -230,7 +230,9 @@ export function TreeList({
                     "touch-hit relative z-[1] row-span-2 grid size-6 place-items-center rounded-sm text-muted-foreground transition-[color,background-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     searching
                       ? "cursor-not-allowed opacity-40"
-                      : "cursor-pointer hover:bg-press hover:text-foreground"
+                      : href
+                        ? "cursor-pointer hover:bg-press hover:text-foreground"
+                        : "cursor-pointer hover:bg-hover hover:text-foreground"
                   )}
                 >
                   <ChevronRightIcon

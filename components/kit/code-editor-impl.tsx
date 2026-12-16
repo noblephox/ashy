@@ -84,7 +84,11 @@ const theme = EditorView.theme({
     marginTop: "0 !important",
   },
   ".cm-activeLine": {
-    backgroundColor: "color-mix(in oklch, var(--foreground) 5%, transparent)",
+    backgroundColor: "transparent",
+  },
+  // The current line shows only while the editor has focus.
+  "&.cm-focused .cm-activeLine": {
+    backgroundColor: "var(--state-hover)",
   },
   ".cm-activeLineGutter": {
     backgroundColor: "transparent",
@@ -98,19 +102,18 @@ const theme = EditorView.theme({
     },
   ".cm-matchingBracket": {
     backgroundColor: "var(--code-selection)",
-    outline: "1px solid color-mix(in oklch, var(--ring) 45%, transparent)",
+    outline: "1px solid var(--box-line)",
   },
   ".cm-tooltip": {
     backgroundColor: "var(--popover)",
     color: "var(--popover-foreground)",
     border:
-      "1px solid color-mix(in oklch, var(--foreground) var(--popup-edge), transparent)",
+      "1px solid color-mix(in oklab, var(--foreground) var(--popup-edge), transparent)",
     borderRadius: "var(--radius-lg)",
     boxShadow: "var(--popup-shadow)",
   },
   ".cm-tooltip-autocomplete > ul > li[aria-selected]": {
-    backgroundColor:
-      "color-mix(in oklch, var(--foreground) 9%, var(--popover))",
+    backgroundColor: "var(--accent)",
     color: "var(--foreground)",
   },
   ".cm-completionDetail": {
@@ -118,16 +121,16 @@ const theme = EditorView.theme({
     fontStyle: "normal",
   },
   ".cm-searchMatch": {
-    backgroundColor: "var(--warn-bg)",
-    outline: "1px solid color-mix(in oklch, var(--warn) 45%, transparent)",
+    backgroundColor: "var(--search-match)",
+    outline: "1px solid var(--search-match-edge)",
     borderRadius: "2px",
   },
   ".cm-searchMatch.cm-searchMatch-selected": {
-    backgroundColor: "color-mix(in oklch, var(--warn) 32%, transparent)",
-    outline: "1px solid var(--warn)",
+    backgroundColor: "var(--search-match-active)",
+    outline: "1px solid var(--search-match-edge)",
   },
   ".cm-panels": {
-    backgroundColor: "var(--overlay-band)",
+    backgroundColor: "var(--muted)",
     color: "var(--foreground)",
     fontFamily: "var(--font-sans)",
     fontSize: "0.75rem",
@@ -164,7 +167,7 @@ const theme = EditorView.theme({
       padding: "0 0.5rem",
       borderRadius: "var(--radius-md)",
       border: "1px solid var(--input)",
-      backgroundColor: "var(--card)",
+      backgroundColor: "var(--control)",
       color: "var(--foreground)",
       fontFamily: "var(--font-sans)",
       fontSize: "0.8125rem",
@@ -189,7 +192,7 @@ const theme = EditorView.theme({
       borderRadius: "var(--radius-md)",
       border: "1px solid var(--input)",
       backgroundImage: "none",
-      backgroundColor: "var(--card)",
+      backgroundColor: "var(--control)",
       color: "var(--foreground)",
       fontFamily: "var(--font-sans)",
       fontSize: "0.75rem",
@@ -202,12 +205,12 @@ const theme = EditorView.theme({
         "color 150ms cubic-bezier(0.22,1,0.36,1), background-color 150ms cubic-bezier(0.22,1,0.36,1), border-color 150ms cubic-bezier(0.22,1,0.36,1), box-shadow 150ms cubic-bezier(0.22,1,0.36,1)",
     },
     "& .cm-button:hover": {
-      backgroundColor: "var(--table-tint)",
+      backgroundColor: "var(--control-hover)",
       color: "var(--foreground)",
     },
     "& .cm-button:active": {
       backgroundImage: "none",
-      backgroundColor: "var(--muted)",
+      backgroundColor: "var(--control-hover)",
     },
     "& .cm-button:focus-visible": {
       borderColor: "var(--ring)",
@@ -235,8 +238,8 @@ const theme = EditorView.theme({
       flexShrink: "0",
       margin: "0",
       borderRadius: "4px",
-      border: "1px solid color-mix(in oklch, var(--foreground) 46%, transparent)",
-      backgroundColor: "var(--card)",
+      border: "1px solid color-mix(in oklab, var(--foreground) 46%, transparent)",
+      backgroundColor: "var(--control)",
       color: "var(--primary-foreground)",
       display: "inline-grid",
       placeContent: "center",
@@ -246,11 +249,11 @@ const theme = EditorView.theme({
         "color 150ms cubic-bezier(0.22,1,0.36,1), background-color 150ms cubic-bezier(0.22,1,0.36,1), border-color 150ms cubic-bezier(0.22,1,0.36,1), box-shadow 150ms cubic-bezier(0.22,1,0.36,1)",
     },
     "& input[type=checkbox]:hover:not(:checked)": {
-      borderColor: "color-mix(in oklch, var(--foreground) 60%, transparent)",
-      backgroundColor: "var(--color-wash)",
+      borderColor: "color-mix(in oklab, var(--foreground) 60%, transparent)",
+      backgroundColor: "var(--control-hover)",
     },
     "& input[type=checkbox]:checked": {
-      borderColor: "var(--primary-edge)",
+      borderColor: "var(--primary)",
       backgroundColor: "var(--primary)",
     },
     "& input[type=checkbox]:checked::before": {
@@ -288,7 +291,7 @@ const theme = EditorView.theme({
         "color 150ms cubic-bezier(0.22,1,0.36,1), background-color 150ms cubic-bezier(0.22,1,0.36,1), border-color 150ms cubic-bezier(0.22,1,0.36,1), box-shadow 150ms cubic-bezier(0.22,1,0.36,1)",
     },
     "& [name=close]:hover": {
-      backgroundColor: "var(--ghost-hover)",
+      backgroundColor: "var(--state-hover)",
       color: "var(--foreground)",
     },
     "& [name=close]:focus-visible": {
@@ -298,20 +301,15 @@ const theme = EditorView.theme({
   },
   ":where(.dark, .dark *):not(:where(.light, .light *)) & .cm-panel.cm-search .cm-textfield":
     {
-      backgroundColor: "color-mix(in oklch, var(--input) 30%, transparent)",
+      backgroundColor: "var(--control)",
     },
   ":where(.dark, .dark *):not(:where(.light, .light *)) & .cm-panel.cm-search .cm-button":
     {
-      backgroundColor: "color-mix(in oklch, var(--input) 30%, transparent)",
+      backgroundColor: "var(--control)",
     },
   ":where(.dark, .dark *):not(:where(.light, .light *)) & .cm-panel.cm-search .cm-button:hover":
     {
-      backgroundColor: "color-mix(in oklch, var(--input) 50%, transparent)",
-    },
-  ":where(.dark, .dark *):not(:where(.light, .light *)) & .cm-panel.cm-search input[type=checkbox]:not(:checked)":
-    {
-      borderColor: "color-mix(in oklch, var(--foreground) 50%, transparent)",
-      backgroundColor: "color-mix(in oklch, var(--input) 30%, transparent)",
+      backgroundColor: "var(--control-hover)",
     },
   "@media (max-width: 639px), (pointer: coarse)": {
     ".cm-panel.cm-search": {
@@ -348,10 +346,10 @@ const theme = EditorView.theme({
 const highlight = HighlightStyle.define([
   {
     tag: [t.keyword, t.controlKeyword, t.definitionKeyword, t.moduleKeyword],
-    color: "var(--info-fg)",
+    color: "var(--syntax-keyword)",
   },
-  { tag: [t.string, t.special(t.string)], color: "var(--ok-fg)" },
-  { tag: [t.number, t.bool, t.null], color: "var(--warn-fg)" },
+  { tag: [t.string, t.special(t.string)], color: "var(--syntax-string)" },
+  { tag: [t.number, t.bool, t.null], color: "var(--syntax-number)" },
   {
     tag: [t.comment, t.lineComment],
     color: "var(--muted-foreground)",

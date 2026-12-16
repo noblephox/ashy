@@ -239,7 +239,7 @@ export function ConfirmDialog({
                   size and padding, a copy button at its end, and a clear
                   gap before the input, so "what to type" and "where" never
                   blur into one block. */}
-              <div className="mb-1.5 flex min-h-8 items-center gap-1 rounded-lg border border-border/80 bg-overlay-band pr-1 pl-2.5 text-foreground">
+              <div className="mb-1.5 flex min-h-8 items-center gap-1 rounded-lg border border-border bg-control-readonly pr-1 pl-2.5 text-foreground">
                 <code
                   id={`${inputId}-name`}
                   // Typed back character for character: never machine-translated.
@@ -285,7 +285,7 @@ export function ConfirmDialog({
           {error ? (
             <p
               role="alert"
-              className="animate-in fade-in-0 duration-150 rounded-lg border border-destructive/25 bg-danger-bg px-3 py-2 text-sm text-danger-fg"
+              className="animate-in fade-in-0 duration-150 rounded-lg border border-danger-edge bg-danger-bg px-3 py-2 text-sm text-danger-fg"
             >
               {error}
             </p>

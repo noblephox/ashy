@@ -136,7 +136,7 @@ describe("one rule for health figures and check modes", () => {
     expect(healthLevel(95)).toBe("ok")
     expect(healthTone(90.4)).toBe("warn")
     expect(healthTone(99)).toBe("default")
-    expect(healthClass(80)).toBe("text-danger-fg")
+    expect(healthClass(80)).toBe("text-danger-label")
     expect(healthClass(99)).toBeUndefined()
   })
 

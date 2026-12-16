@@ -2,13 +2,9 @@
 
 import * as React from "react"
 import { usePathname } from "next/navigation"
-import { CheckIcon, MonitorIcon, MoonIcon, SunIcon } from "lucide-react"
-import { useTheme } from "next-themes"
+import { CheckIcon, MoonIcon, SunIcon, SunMoonIcon } from "lucide-react"
 
-import {
-  useColorTheme,
-  withInstantThemeSwitch,
-} from "@/components/theme-provider"
+import { useColorTheme } from "@/components/theme-provider"
 import { Button } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
 import {
@@ -27,33 +23,22 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { dismissShellOverlays } from "@/lib/shortcuts"
-import { getGrayMeta, getThemeMeta } from "@/lib/themes"
+import { getGrayMeta, getThemeMeta, pairingOf } from "@/lib/themes"
 import { cn } from "@/lib/utils"
 
 const ICON = "size-3.5 shrink-0"
-const MODES = [
-  {
-    id: "light",
-    label: "Light",
-    icon: <SunIcon className={ICON} aria-hidden="true" />,
-  },
-  {
-    id: "dark",
-    label: "Dark",
-    icon: <MoonIcon className={ICON} aria-hidden="true" />,
-  },
-  {
-    id: "system",
-    label: "Device",
-    icon: <MonitorIcon className={ICON} aria-hidden="true" />,
-  },
-] as const
-type ModeId = (typeof MODES)[number]["id"]
+/** The mode's icon, the same in the switcher, the toggle and the palette. */
+export const MODE_ICON = {
+  light: SunIcon,
+  dual: SunMoonIcon,
+  dark: MoonIcon,
+} as const
 
 const FOCUS =
   "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-const SWATCH_FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-ring"
-const noopSubscribe = () => () => {}
+// Outside the selected swatch's own ring, never instead of it.
+const SWATCH_FOCUS =
+  "outline-none focus-visible:outline-2 focus-visible:outline-offset-[5px] focus-visible:outline-ring focus-visible:outline-solid"
 
 const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? React.useLayoutEffect : React.useEffect
@@ -249,13 +234,25 @@ function PillRadios<T extends string>({
 
 /**
  * Single top-bar appearance switcher: Sun / Moon trigger opening one compact
- * popover with Mode (Light / Dark / Device), a 6-neutral swatch row, and a
- * 6-accent swatch row.
+ * popover with Mode (Light / Dual / Dark), Contrast (Crisp / Balanced /
+ * Soft), a base swatch row, and an accent swatch row.
  */
 export function ThemeSwitcher({ className }: { className?: string }) {
-  const { theme: mode, resolvedTheme, setTheme: setMode } = useTheme()
-  const { colorTheme, setColorTheme, themes, colorGray, setColorGray, grays } =
-    useColorTheme()
+  const {
+    mode,
+    setMode,
+    modes,
+    scheme,
+    colorTheme,
+    setColorTheme,
+    themes,
+    colorGray,
+    setColorGray,
+    grays,
+    colorContrast,
+    setColorContrast,
+    contrasts,
+  } = useColorTheme()
   const pathname = usePathname()
   const prevPathRef = React.useRef(pathname)
   useIsomorphicLayoutEffect(() => {
@@ -266,14 +263,20 @@ export function ThemeSwitcher({ className }: { className?: string }) {
   const [open, setOpen] = React.useState(false)
   const [hoverTheme, setHoverTheme] = React.useState<string | null>(null)
   const [hoverGray, setHoverGray] = React.useState<string | null>(null)
-  const mounted = React.useSyncExternalStore(
-    noopSubscribe,
-    () => true,
-    () => false
-  )
 
-  const isDark = mounted && resolvedTheme === "dark"
-  const activeMode = mounted ? (mode ?? "system") : "system"
+  const swatchMode = scheme
+  const modeOptions = React.useMemo(
+    () =>
+      modes.map(({ id, label }) => {
+        const Icon = MODE_ICON[id]
+        return { id, label, icon: <Icon className={ICON} aria-hidden /> }
+      }),
+    [modes]
+  )
+  const contrastOptions = React.useMemo(
+    () => contrasts.map(({ id, label }) => ({ id, label, icon: null })),
+    [contrasts]
+  )
   const activeTheme = getThemeMeta(colorTheme)
 
   const accentRoving = useRovingRadioGroup({
@@ -294,8 +297,9 @@ export function ThemeSwitcher({ className }: { className?: string }) {
     },
   })
 
+  const ModeIcon = MODE_ICON[mode]
   const activeModeLabel =
-    MODES.find((item) => item.id === activeMode)?.label ?? activeMode
+    modes.find((item) => item.id === mode)?.label ?? mode
   const triggerLabel = `Appearance (${activeTheme.label}, ${activeModeLabel})`
 
   return (
@@ -322,11 +326,7 @@ export function ThemeSwitcher({ className }: { className?: string }) {
                   aria-keyshortcuts="D"
                   className={cn("size-8", className)}
                 >
-                  <SunIcon className="size-4 dark:hidden" aria-hidden="true" />
-                  <MoonIcon
-                    className="hidden size-4 dark:block"
-                    aria-hidden="true"
-                  />
+                  <ModeIcon className="size-4" aria-hidden="true" />
                 </Button>
               }
             />
@@ -342,19 +342,33 @@ export function ThemeSwitcher({ className }: { className?: string }) {
         align="end"
         collisionPadding={16}
         aria-label="Appearance"
-        className="w-68 max-w-[calc(100vw-2rem)] gap-3 p-3"
+        className="w-68 max-w-[calc(100vw-2rem)] gap-3 p-3 pointer-coarse:w-80"
       >
         <PillRadios
           label="Color mode"
-          options={MODES}
-          value={activeMode as ModeId}
-          onChange={(next) => withInstantThemeSwitch(() => setMode(next))}
+          options={modeOptions}
+          value={mode}
+          onChange={setMode}
         />
 
         <div className="grid gap-2">
           <div className="flex items-center justify-between px-0.5">
             <span className="text-xs font-medium text-muted-foreground">
-              Neutral
+              Contrast
+            </span>
+          </div>
+          <PillRadios
+            label="Contrast"
+            options={contrastOptions}
+            value={colorContrast}
+            onChange={setColorContrast}
+          />
+        </div>
+
+        <div className="grid gap-2">
+          <div className="flex items-center justify-between px-0.5">
+            <span className="text-xs font-medium text-muted-foreground">
+              Base
             </span>
             <span className="text-xs font-medium text-foreground">
               {hoverGray ?? getGrayMeta(colorGray).label}
@@ -362,9 +376,9 @@ export function ThemeSwitcher({ className }: { className?: string }) {
           </div>
           <div
             role="radiogroup"
-            aria-label="Neutral"
+            aria-label="Base"
             onKeyDown={grayRoving.onKeyDown}
-            className="grid grid-cols-6 place-items-center gap-1.5"
+            className="grid grid-cols-8 place-items-center gap-1.5 pointer-coarse:auto-rows-[2.5rem] pointer-coarse:grid-cols-4 pointer-coarse:gap-0"
           >
             {grays.map((gray, index) => {
               const selected = gray.id === colorGray
@@ -383,14 +397,12 @@ export function ThemeSwitcher({ className }: { className?: string }) {
                   onMouseLeave={() => setHoverGray(null)}
                   onClick={() => setColorGray(gray.id)}
                   style={{
-                    backgroundColor: isDark
-                      ? gray.swatch.dark
-                      : gray.swatch.light,
-                    // White check: clears 3:1 on every step-9 swatch.
-                    color: "oklch(0.99 0 0)",
+                    backgroundColor:
+                      gray.swatches[swatchMode][colorContrast].fill,
+                    color: gray.swatches[swatchMode][colorContrast].ink,
                   }}
                   className={cn(
-                    "touch-hit relative inline-flex size-6.5 cursor-pointer items-center justify-center rounded-full ring-1 ring-foreground/15 transition-transform duration-100 hover:scale-105",
+                    "touch-hit relative inline-flex size-6.5 cursor-pointer items-center justify-center rounded-full ring-1 ring-swatch-line transition-transform duration-100 hover:scale-105",
                     SWATCH_FOCUS,
                     selected &&
                       "ring-2 ring-foreground ring-offset-2 ring-offset-popover"
@@ -418,14 +430,18 @@ export function ThemeSwitcher({ className }: { className?: string }) {
             role="radiogroup"
             aria-label="Color theme"
             onKeyDown={accentRoving.onKeyDown}
-            className="grid grid-cols-6 place-items-center gap-1.5"
+            className="grid grid-cols-7 place-items-center gap-1.5 pointer-coarse:auto-rows-[2.5rem] pointer-coarse:gap-0"
           >
             {themes.map((preset, index) => {
               const selected = preset.id === colorTheme
-              const swatch = isDark ? preset.swatch.dark : preset.swatch.light
-              const ink = isDark
-                ? preset.swatch.inkDark
-                : preset.swatch.inkLight
+              const { fill: swatch, ink } =
+                preset.swatches[swatchMode][colorContrast]
+              // An accent that fights the base (docs/COLOR.md, "Bases x
+              // accents") stays selectable, outlined dashed, and says so.
+              const clash = pairingOf(colorGray, preset.id) === "avoid"
+              const name = clash
+                ? `${preset.label} (clashes with ${getGrayMeta(colorGray).label})`
+                : preset.label
               return (
                 <button
                   key={preset.id}
@@ -435,15 +451,19 @@ export function ThemeSwitcher({ className }: { className?: string }) {
                   type="button"
                   role="radio"
                   aria-checked={selected}
-                  aria-label={preset.label}
+                  aria-label={name}
                   tabIndex={index === accentRoving.tabStop ? 0 : -1}
-                  onMouseEnter={() => setHoverTheme(preset.label)}
+                  onMouseEnter={() => setHoverTheme(name)}
                   onMouseLeave={() => setHoverTheme(null)}
                   onClick={() => setColorTheme(preset.id)}
                   style={{ backgroundColor: swatch, color: ink }}
                   className={cn(
-                    "touch-hit relative inline-flex size-6.5 cursor-pointer items-center justify-center rounded-full ring-1 ring-foreground/15 transition-transform duration-100 hover:scale-105",
+                    "touch-hit relative inline-flex size-6.5 cursor-pointer items-center justify-center rounded-full ring-1 ring-swatch-line transition-transform duration-100 hover:scale-105",
                     SWATCH_FOCUS,
+                    // Full colour (fading would make it look dirty), a dashed outline instead.
+                    clash &&
+                      !selected &&
+                      "outline-1 outline-offset-2 outline-muted-foreground outline-dashed",
                     selected &&
                       "ring-2 ring-foreground ring-offset-2 ring-offset-popover"
                   )}
@@ -455,6 +475,12 @@ export function ThemeSwitcher({ className }: { className?: string }) {
               )
             })}
           </div>
+          {pairingOf(colorGray, colorTheme) === "avoid" ? (
+            <p className="px-0.5 text-xs text-muted-foreground">
+              {activeTheme.label} clashes with {getGrayMeta(colorGray).label}:
+              pick another base or accent.
+            </p>
+          ) : null}
         </div>
       </PopoverContent>
     </Popover>

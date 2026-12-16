@@ -24,7 +24,7 @@ import { TOUCH_SELECT } from "@/lib/touch-field"
 import { cn } from "@/lib/utils"
 
 const ACTIVE_TRIGGER =
-  "border-foreground/18 bg-muted text-foreground hover:bg-selected-hover aria-expanded:bg-selected-hover data-popup-open:bg-selected-hover dark:border-foreground/20 dark:bg-input/55 dark:hover:bg-input/65 dark:aria-expanded:bg-input/70 dark:data-popup-open:bg-input/70"
+  "border-control-set-line bg-control-set text-foreground hover:bg-control-set-hover aria-expanded:bg-control-set-hover data-popup-open:bg-control-set-hover"
 
 export type SelectFieldOption<V extends string = string> = {
   value: V
@@ -44,16 +44,16 @@ export type SelectFieldOption<V extends string = string> = {
  * filter it is only for what truly takes one value (a preset, a chart's
  * metric): a filter by status, region, owner... is a `MultiSelect`.
  * - Flush-left labels (no left tick padding) + subtle selected tint +
- *   flush-right muted hints with a trailing check icon after the hint when selected.
+ * flush-right muted hints with a trailing check icon after the hint when selected.
  * - Inside a `FilterField` (or past `searchAt` options): the kit's one
- *   searchable listbox (`option-list.tsx`: popup, search, rows, keyboard,
- *   shared with `MultiSelect`). In a filter it fits its longest option (never
- *   narrower than the pill, 208px at least with a search box, 352px at most);
- *   as a form field it fits its longest option from 208px (or the trigger) to
- *   480px. Search shows past `searchAt` (6) options. No internal `Clear`
- *   footer: clearable filters use the `FilterField` pill's `×` button.
+ * searchable listbox (`option-list.tsx`: popup, search, rows, keyboard,
+ * shared with `MultiSelect`). In a filter it fits its longest option (never
+ * narrower than the pill, 208px at least with a search box, 352px at most);
+ * as a form field it fits its longest option from 208px (or the trigger) to
+ * 480px. Search shows past `searchAt` (6) options. No internal `Clear`
+ * footer: clearable filters use the `FilterField` pill's `×` button.
  * - Standalone short form selects (`<=6` options outside a `FilterField`) use
- *   Base UI `<Select>` with matching trailing-check and subtle-tint items.
+ * Base UI `<Select>` with matching trailing-check and subtle-tint items.
  */
 export function SelectField<V extends string = string>({
   id,
@@ -238,8 +238,8 @@ export function SelectField<V extends string = string>({
           {icon ? (
             <span
               className={cn(
-                "inline-flex shrink-0 text-muted-foreground transition-colors duration-150 [[aria-expanded=true]_&]:text-foreground/75 [[data-popup-open]_&]:text-foreground/75 [&>svg]:size-3.5",
-                active && "text-foreground/75"
+                "inline-flex shrink-0 text-muted-foreground transition-colors duration-150 [[aria-expanded=true]_&]:text-foreground [[data-popup-open]_&]:text-foreground [&>svg]:size-3.5",
+                active && "text-foreground"
               )}
               aria-hidden
             >

@@ -7,6 +7,7 @@ This directory holds progressive-disclosure `SKILL.md` packages for coding agent
 | Folder | Tracked in Git? | Source |
 |---|---|---|
 | `ashy/` | **Yes** | Repo-owned skill for operating `ashy` (`components/kit/*`, anti-slop rules, verification loop, `IMPROVE.md` upstream boundary). |
+| `ashy-color/` | **Yes** | Colour designer: applies `docs/COLOR.md` to any colour, contrast or theme change and decides instead of offering options. Mirror it for Claude Code with `cp -R .agents/skills/ashy-color .claude/skills/`. |
 | `ashy-fix/` | **Yes** | Maintainer-only procedure for fixing the kit in this repository (not shipped in `ashy.manifest.json`). Mirror it for Claude Code with `cp -R .agents/skills/ashy-fix .claude/skills/`. |
 | `shadcn/` | No (gitignored) | Pinned in `skills-lock.json` (`shadcn-ui/ui`). Restore with `npx --yes skills install -a antigravity --copy -y`. |
 | `getting-started/`, `table-state/` | No (gitignored) | Bundled in `node_modules/@tanstack/react-table`. Sync with `npx --yes skills sync --include '@tanstack/react-table#getting-started' --include '@tanstack/react-table#table-state' -a antigravity --copy -y`. |

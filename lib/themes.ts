@@ -1,99 +1,107 @@
-export const THEME_IDS = [
-  "ash",
-  "gold",
-  "blue",
-  "teal",
-  "violet",
-  "rose",
-] as const
+/*
+ * Theme axes and their metadata. The colours themselves are generated:
+ * scripts/palette/spec.mjs -> app/themes.css + lib/palette.generated.ts
+ * (`npm run palette`), under the rules in docs/COLOR.md.
+ *
+ *   data-mode      light, dual, dark (MODES), with the .light or .dark class
+ *   data-theme     accent (THEMES)
+ *   data-gray      base, the neutral tint (GRAYS)
+ *   data-contrast  level, contrast of texts and outlines, and the tint (CONTRASTS)
+ */
+import {
+  ACCENT_DATA,
+  ACCENT_IDS,
+  BASE_DATA,
+  BASE_IDS,
+  DEFAULT_ACCENT,
+  DEFAULT_BASE,
+  DEFAULT_LEVEL,
+  LEVEL_DATA,
+  LEVEL_IDS,
+  PAIRING,
+} from "@/lib/palette.generated"
 
+export type ColorMode = "light" | "dark"
+
+/* ── Modes (`data-mode`) ── */
+/**
+ * Light: a pale page and a white sidebar. Dual: a coloured page beside a night
+ * sidebar. Dark: all dark. `scheme` is the class the colours hang on.
+ */
+export const MODES = [
+  { id: "light", label: "Light", scheme: "light" },
+  { id: "dual", label: "Dual", scheme: "light" },
+  { id: "dark", label: "Dark", scheme: "dark" },
+] as const
+export type ModeId = (typeof MODES)[number]["id"]
+export const DEFAULT_MODE: ModeId = "dual"
+export const MODE_COOKIE = "ashy_mode"
+export const MODE_STORAGE_KEY = "ashy:mode"
+/** The light mode `D` goes back to from Dark. */
+export const LIGHT_MODE_STORAGE_KEY = "ashy:mode-light"
+
+export function isModeId(value: string | null | undefined): value is ModeId {
+  return MODES.some((mode) => mode.id === value)
+}
+
+/** The colour scheme of a mode: Dual is drawn on Light's white cards. */
+export function schemeOf(mode: ModeId): ColorMode {
+  return mode === "dark" ? "dark" : "light"
+}
+
+export function resolveDefaultMode(meta: { defaultMode?: string }): ModeId {
+  return isModeId(meta.defaultMode) ? meta.defaultMode : DEFAULT_MODE
+}
+
+/**
+ * Runs before first paint on a visit with no mode cookie: a device set to
+ * dark gets Dark; anything else keeps the default the server painted.
+ * (Browsers say "light" when nobody chose, so it is not read as a choice.)
+ */
+export const MODE_SCRIPT =
+  "(function(){try{if(/(?:^|;\\s*)ashy_mode=(?:light|dual|dark)(?:;|$)/.test(document.cookie))return;if(window.matchMedia('(prefers-color-scheme: dark)').matches){var r=document.documentElement;r.classList.remove('light');r.classList.add('dark');r.dataset.mode='dark'}}catch(e){}})()"
+
+/** A swatch fill and the ink drawn on it, per mode and contrast level. */
+type Swatches = {
+  readonly [M in ColorMode]: {
+    readonly [L in ContrastId]: { readonly fill: string; readonly ink: string }
+  }
+}
+
+/* ── Accents (`data-theme`) ── */
+export const THEME_IDS = ACCENT_IDS
 export type ThemeId = (typeof THEME_IDS)[number]
 
 export interface ThemeMeta {
   readonly id: ThemeId
   readonly label: string
   readonly description: string
-  /** OKLCH preview colors for swatches (never raw Tailwind classes). */
+  /** The button fill and its ink, at the default contrast level. */
   readonly swatch: {
     readonly light: string
     readonly dark: string
     readonly inkLight: string
     readonly inkDark: string
   }
+  readonly swatches: Swatches
 }
 
-export const DEFAULT_THEME: ThemeId = "ash"
+export const DEFAULT_THEME: ThemeId = DEFAULT_ACCENT
 export const THEME_COOKIE = "ashy_theme"
 export const THEME_STORAGE_KEY = "ashy:theme"
 
-export const THEMES: readonly ThemeMeta[] = [
-  {
-    id: "ash",
-    label: "Ash",
-    description: "The neutral itself: its darkest step on Light, lightest on Dark.",
-    swatch: {
-      light: "oklch(0.244 0 0)",
-      dark: "oklch(0.949 0 0)",
-      inkLight: "oklch(0.991 0 0)",
-      inkDark: "oklch(0.178 0 0)",
-    },
+export const THEMES: readonly ThemeMeta[] = ACCENT_DATA.map((a) => ({
+  id: a.id,
+  label: a.label,
+  description: a.description,
+  swatch: {
+    light: a.swatch.light[DEFAULT_LEVEL].fill,
+    dark: a.swatch.dark[DEFAULT_LEVEL].fill,
+    inkLight: a.swatch.light[DEFAULT_LEVEL].ink,
+    inkDark: a.swatch.dark[DEFAULT_LEVEL].ink,
   },
-  {
-    id: "gold",
-    label: "Gold",
-    description: "Radix amber: warm honey with dark ink.",
-    swatch: {
-      light: "oklch(0.854 0.1572 84.1)",
-      dark: "oklch(0.854 0.1572 84.1)",
-      inkLight: "oklch(0.352 0.0486 54.2)",
-      inkDark: "oklch(0.185 0.0134 77.8)",
-    },
-  },
-  {
-    id: "blue",
-    label: "Blue",
-    description: "Radix blue: clear azure.",
-    swatch: {
-      light: "oklch(0.556 0.1622 252.2)",
-      dark: "oklch(0.649 0.1930 251.8)",
-      inkLight: "oklch(1 0 0)",
-      inkDark: "oklch(0.194 0.0255 256.5)",
-    },
-  },
-  {
-    id: "teal",
-    label: "Teal",
-    description: "Radix teal, distinct from ok status green.",
-    swatch: {
-      light: "oklch(0.552 0.1010 178.8)",
-      dark: "oklch(0.649 0.1136 182.0)",
-      inkLight: "oklch(1 0 0)",
-      inkDark: "oklch(0.187 0.0122 186.7)",
-    },
-  },
-  {
-    id: "violet",
-    label: "Violet",
-    description: "Radix violet with white ink.",
-    swatch: {
-      light: "oklch(0.542 0.1790 288.0)",
-      dark: "oklch(0.542 0.1790 288.0)",
-      inkLight: "oklch(1 0 0)",
-      inkDark: "oklch(1 0 0)",
-    },
-  },
-  {
-    id: "rose",
-    label: "Rose",
-    description: "Radix crimson, distinct from danger red.",
-    swatch: {
-      light: "oklch(0.552 0.2073 4.5)",
-      dark: "oklch(0.634 0.2130 1.3)",
-      inkLight: "oklch(1 0 0)",
-      inkDark: "oklch(0.189 0.0145 354.2)",
-    },
-  },
-] as const
+  swatches: a.swatch,
+}))
 
 const THEME_SET = new Set<string>(THEME_IDS)
 
@@ -109,88 +117,33 @@ export function resolveDefaultTheme(meta: { defaultTheme?: string }): ThemeId {
   return isThemeId(meta.defaultTheme) ? meta.defaultTheme : DEFAULT_THEME
 }
 
-/*
- * Neutral scales (`data-gray` on <html>): the 12-step grey every surface,
- * border and text colour is drawn from (app/themes.css). Independent of the
- * accent; Radix's advice is plain gray for a neutral look, or the tint nearest
- * the accent's hue for a more unified one.
- */
-export const GRAY_IDS = [
-  "gray",
-  "slate",
-  "mauve",
-  "sage",
-  "olive",
-  "sand",
-] as const
-
+/* ── Bases (`data-gray`): the hue of the neutral tint ── */
+export const GRAY_IDS = BASE_IDS
 export type GrayId = (typeof GRAY_IDS)[number]
 
 export interface GrayMeta {
   readonly id: GrayId
   readonly label: string
   readonly description: string
-  /** Step 9 of the scale (its solid tone, where the tint shows), per mode. */
+  /** The base's hue, far stronger than its tint. */
   readonly swatch: { readonly light: string; readonly dark: string }
+  readonly swatches: Swatches
 }
 
-export const DEFAULT_GRAY: GrayId = "gray"
+export const DEFAULT_GRAY: GrayId = DEFAULT_BASE
 export const GRAY_COOKIE = "ashy_gray"
 export const GRAY_STORAGE_KEY = "ashy:gray"
 
-export const GRAYS: readonly GrayMeta[] = [
-  {
-    id: "gray",
-    label: "Gray",
-    description: "Pure grey, no tint.",
-    swatch: { light: "oklch(0.643 0 0)", dark: "oklch(0.538 0 0)" },
+export const GRAYS: readonly GrayMeta[] = BASE_DATA.map((b) => ({
+  id: b.id,
+  label: b.label,
+  description: b.description,
+  swatch: {
+    light: b.swatch.light[DEFAULT_LEVEL].fill,
+    dark: b.swatch.dark[DEFAULT_LEVEL].fill,
   },
-  {
-    id: "slate",
-    label: "Slate",
-    description: "Cool, a faint blue.",
-    swatch: {
-      light: "oklch(0.645 0.0165 277.7)",
-      dark: "oklch(0.537 0.0153 262.3)",
-    },
-  },
-  {
-    id: "mauve",
-    label: "Mauve",
-    description: "A faint purple.",
-    swatch: {
-      light: "oklch(0.646 0.0193 292.9)",
-      dark: "oklch(0.540 0.0171 294.2)",
-    },
-  },
-  {
-    id: "sage",
-    label: "Sage",
-    description: "A faint green.",
-    swatch: {
-      light: "oklch(0.639 0.0103 171.6)",
-      dark: "oklch(0.533 0.0175 170.5)",
-    },
-  },
-  {
-    id: "olive",
-    label: "Olive",
-    description: "A faint lime.",
-    swatch: {
-      light: "oklch(0.640 0.0118 136.6)",
-      dark: "oklch(0.535 0.0181 139.4)",
-    },
-  },
-  {
-    id: "sand",
-    label: "Sand",
-    description: "Warm, a faint yellow.",
-    swatch: {
-      light: "oklch(0.641 0.0102 106.7)",
-      dark: "oklch(0.534 0.0110 93.7)",
-    },
-  },
-] as const
+  swatches: b.swatch,
+}))
 
 const GRAY_SET = new Set<string>(GRAY_IDS)
 
@@ -204,4 +157,48 @@ export function getGrayMeta(id: GrayId): GrayMeta {
 
 export function resolveDefaultGray(meta: { defaultGray?: string }): GrayId {
   return isGrayId(meta.defaultGray) ? meta.defaultGray : DEFAULT_GRAY
+}
+
+/* ── Contrast levels (`data-contrast`) ── */
+export const CONTRAST_IDS = LEVEL_IDS
+export type ContrastId = (typeof CONTRAST_IDS)[number]
+
+export interface ContrastMeta {
+  readonly id: ContrastId
+  readonly label: string
+  readonly description: string
+}
+
+export const DEFAULT_CONTRAST: ContrastId = DEFAULT_LEVEL
+export const CONTRAST_COOKIE = "ashy_contrast"
+export const CONTRAST_STORAGE_KEY = "ashy:contrast"
+
+export const CONTRASTS: readonly ContrastMeta[] = LEVEL_DATA
+
+const CONTRAST_SET = new Set<string>(CONTRAST_IDS)
+
+export function isContrastId(
+  value: string | null | undefined
+): value is ContrastId {
+  return typeof value === "string" && CONTRAST_SET.has(value)
+}
+
+export function getContrastMeta(id: ContrastId): ContrastMeta {
+  return CONTRASTS.find((level) => level.id === id) ?? CONTRASTS[0]
+}
+
+export function resolveDefaultContrast(meta: {
+  defaultContrast?: string
+}): ContrastId {
+  return isContrastId(meta.defaultContrast)
+    ? meta.defaultContrast
+    : DEFAULT_CONTRAST
+}
+
+/* ── Bases x accents ── */
+export type Pairing = "recommended" | "ok" | "avoid"
+
+/** How well an accent goes with a base (docs/COLOR.md, "Bases x accents"). */
+export function pairingOf(gray: GrayId, theme: ThemeId): Pairing {
+  return PAIRING[gray][theme]
 }

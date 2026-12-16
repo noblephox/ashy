@@ -110,8 +110,8 @@ export function healthTone(pct: number): "danger" | "warn" | "default" {
 export function healthClass(pct: number): string | undefined {
   const tone = healthTone(pct)
   return tone === "danger"
-    ? "text-danger-fg"
+    ? "text-danger-label"
     : tone === "warn"
-      ? "text-warn-fg"
+      ? "text-warn-label"
       : undefined
 }

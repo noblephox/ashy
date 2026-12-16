@@ -11,7 +11,7 @@ import {
 import { useColorTheme } from "@/components/theme-provider"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
-import { THEMES, type ThemeMeta } from "@/lib/themes"
+import { MODES, THEMES, type ModeId, type ThemeMeta } from "@/lib/themes"
 import { cn } from "@/lib/utils"
 
 const SAMPLE_STATUS = defineStatuses({
@@ -37,6 +37,7 @@ const CHART_SWATCHES = [
   "--chart-3",
   "--chart-4",
   "--chart-5",
+  "--chart-6",
 ] as const
 
 const ThemePreviewStrip = memo(function ThemePreviewStrip({
@@ -44,11 +45,16 @@ const ThemePreviewStrip = memo(function ThemePreviewStrip({
   mode,
 }: {
   theme: ThemeMeta
-  mode: "light" | "dark"
+  mode: ModeId
 }) {
+  // A preview container sets the mode and all three axes (app/themes.css).
+  const { colorGray, colorContrast } = useColorTheme()
   return (
     <div
+      data-mode={mode}
       data-theme={theme.id}
+      data-gray={colorGray}
+      data-contrast={colorContrast}
       className={cn(
         mode === "dark" ? "dark" : "light",
         "rounded-lg border border-border bg-background p-3 text-foreground"
@@ -56,7 +62,7 @@ const ThemePreviewStrip = memo(function ThemePreviewStrip({
     >
       <div className="mb-2 flex items-center justify-between gap-2">
         <span className="text-xs font-medium text-muted-foreground">
-          {mode === "light" ? "Light" : "Dark"}
+          {MODES.find((item) => item.id === mode)?.label}
         </span>
         <div className="flex items-center gap-1.5">
           <span
@@ -79,7 +85,7 @@ const ThemePreviewStrip = memo(function ThemePreviewStrip({
         {TOKEN_SWATCHES.map((swatch) => (
           <div
             key={swatch.label}
-            className="flex h-8 min-w-0 flex-col items-center justify-center rounded border border-border/80 px-1 text-[10px] font-medium"
+            className="flex h-8 min-w-0 flex-col items-center justify-center rounded border border-border px-1 text-[10px] font-medium"
             style={{ backgroundColor: swatch.bg, color: swatch.fg }}
             title={`${theme.label} ${mode} ${swatch.label}`}
           >
@@ -93,7 +99,7 @@ const ThemePreviewStrip = memo(function ThemePreviewStrip({
           {CHART_SWATCHES.map((token) => (
             <span
               key={token}
-              className="h-2.5 w-5 rounded-xs ring-1 ring-foreground/10"
+              className="h-2.5 w-5 rounded-xs ring-1 ring-swatch-line"
               style={{ backgroundColor: `var(${token})` }}
               title={token}
             />
@@ -122,7 +128,7 @@ const ThemeCard = memo(function ThemeCard({
     <div
       className={cn(
         "surface flex flex-col gap-3 p-4 transition-colors [content-visibility:auto] [contain-intrinsic-size:auto_260px]",
-        active && "ring-2 ring-primary"
+        active && "outline-2 outline-offset-2 outline-foreground"
       )}
     >
       <div className="flex items-start justify-between gap-3">
@@ -155,8 +161,9 @@ const ThemeCard = memo(function ThemeCard({
       </div>
 
       <div className="grid gap-2">
-        <ThemePreviewStrip theme={theme} mode="light" />
-        <ThemePreviewStrip theme={theme} mode="dark" />
+        {MODES.map((mode) => (
+          <ThemePreviewStrip key={mode.id} theme={theme} mode={mode.id} />
+        ))}
       </div>
     </div>
   )

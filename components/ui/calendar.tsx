@@ -155,7 +155,7 @@ function CalendarCaptionLabel({
 }
 
 /**
- * Centered double-arrow header (`« ‹  November 2026  › »`) stepping by year or
+ * Centered double-arrow header (`« ‹ November 2026 › »`) stepping by year or
  * month cleanly without absolute-positioned nav overlays.
  */
 function CalendarDoubleCaption({
@@ -221,7 +221,7 @@ function CalendarDoubleCaption({
             type="button"
             variant="ghost"
             size="icon-sm"
-            className="rdp-button_previous size-7 text-muted-foreground hover:bg-accent hover:text-foreground dark:not-aria-disabled:hover:bg-accent"
+            className="rdp-button_previous size-7 text-muted-foreground hover:text-foreground"
             aria-label="Previous year"
             disabled={!canPrevYear}
             onClick={() => goToMonth(prevYearTarget)}
@@ -232,7 +232,7 @@ function CalendarDoubleCaption({
             type="button"
             variant="ghost"
             size="icon-sm"
-            className="rdp-button_previous size-7 text-muted-foreground hover:bg-accent hover:text-foreground dark:not-aria-disabled:hover:bg-accent"
+            className="rdp-button_previous size-7 text-muted-foreground hover:text-foreground"
             aria-label="Previous month"
             disabled={navDisabled || !previousMonth}
             onClick={() => previousMonth && goToMonth(previousMonth)}
@@ -254,7 +254,7 @@ function CalendarDoubleCaption({
             type="button"
             variant="ghost"
             size="icon-sm"
-            className="rdp-button_next size-7 text-muted-foreground hover:bg-accent hover:text-foreground dark:not-aria-disabled:hover:bg-accent"
+            className="rdp-button_next size-7 text-muted-foreground hover:text-foreground"
             aria-label="Next month"
             disabled={navDisabled || !nextMonth}
             onClick={() => nextMonth && goToMonth(nextMonth)}
@@ -265,7 +265,7 @@ function CalendarDoubleCaption({
             type="button"
             variant="ghost"
             size="icon-sm"
-            className="rdp-button_next size-7 text-muted-foreground hover:bg-accent hover:text-foreground dark:not-aria-disabled:hover:bg-accent"
+            className="rdp-button_next size-7 text-muted-foreground hover:text-foreground"
             aria-label="Next year"
             disabled={!canNextYear}
             onClick={() => goToMonth(nextYearTarget)}
@@ -377,7 +377,7 @@ function Calendar({
   ...props
 }: React.ComponentProps<typeof DayPicker> & {
   buttonVariant?: React.ComponentProps<typeof Button>["variant"]
-  /** "double" renders `« ‹  Month YYYY  › »` (default when captionLayout="label"). */
+  /** "double" renders `« ‹ Month YYYY › »` (default when captionLayout="label"). */
   navStyle?: "double" | "arrows"
   /** Optional directional slide+fade state when navigating between months. */
   monthTransition?: CalendarMonthTransition
@@ -418,7 +418,7 @@ function Calendar({
       fixedWeeks={fixedWeeks}
       weekStartsOn={weekStartsOn}
       className={cn(
-        "group/calendar bg-background p-3 [--cell-radius:var(--radius-md)] [--cell-size:--spacing(9)] in-data-[slot=card-content]:bg-transparent in-data-[slot=dialog-content]:bg-transparent in-data-[slot=popover-content]:bg-transparent",
+        "group/calendar p-3 [--cell-radius:var(--radius-md)] [--cell-size:--spacing(9)]",
         String.raw`rtl:**:[.rdp-button\_next>svg]:rotate-180`,
         String.raw`rtl:**:[.rdp-button\_previous>svg]:rotate-180`,
         className
@@ -457,12 +457,12 @@ function Calendar({
         ),
         button_previous: cn(
           buttonVariants({ variant: buttonVariant }),
-          "pointer-events-auto size-7 p-0 select-none hover:bg-accent hover:text-foreground aria-disabled:opacity-50 dark:not-aria-disabled:hover:bg-accent",
+          "pointer-events-auto size-7 p-0 select-none hover:text-foreground aria-disabled:opacity-50",
           defaultClassNames.button_previous
         ),
         button_next: cn(
           buttonVariants({ variant: buttonVariant }),
-          "pointer-events-auto size-7 p-0 select-none hover:bg-accent hover:text-foreground aria-disabled:opacity-50 dark:not-aria-disabled:hover:bg-accent",
+          "pointer-events-auto size-7 p-0 select-none hover:text-foreground aria-disabled:opacity-50",
           defaultClassNames.button_next
         ),
         month_caption: cn(
@@ -515,7 +515,7 @@ function Calendar({
           "rounded-(--cell-radius)",
           defaultClassNames.range_start
         ),
-        range_middle: cn("rounded-sm", defaultClassNames.range_middle),
+        range_middle: cn("rounded-(--cell-radius)", defaultClassNames.range_middle),
         range_end: cn(
           "rounded-(--cell-radius)",
           defaultClassNames.range_end
@@ -572,7 +572,7 @@ function CalendarDayButton({
       data-range-middle={modifiers.range_middle}
       data-range-preview={Boolean(modifiers.range_preview) || undefined}
       className={cn(
-        "relative isolate z-10 flex size-(--cell-size) flex-col gap-1 rounded-(--cell-radius) border border-transparent text-[13px] leading-none font-normal tabular-nums not-aria-disabled:hover:bg-accent dark:not-aria-disabled:hover:bg-accent in-data-[picking-end=true]:transition-none group-has-data-[range-preview=true]/calendar:transition-none data-[today=true]:font-semibold data-[range-preview=true]:rounded-sm data-[range-preview=true]:bg-accent/65 data-[range-preview=true]:text-foreground data-[range-preview=true]:transition-none data-[range-end=true]:rounded-(--cell-radius) data-[range-end=true]:border-primary-edge data-[range-end=true]:bg-primary data-[range-end=true]:font-semibold data-[range-end=true]:text-primary-foreground data-[range-end=true]:not-disabled:not-aria-disabled:hover:bg-primary-hover data-[range-end=true]:not-disabled:not-aria-disabled:hover:text-primary-foreground data-[range-middle=true]:rounded-sm data-[range-middle=true]:bg-accent data-[range-middle=true]:text-foreground data-[range-middle=true]:not-disabled:not-aria-disabled:hover:bg-accent data-[range-start=true]:rounded-(--cell-radius) data-[range-start=true]:border-primary-edge data-[range-start=true]:bg-primary data-[range-start=true]:font-semibold data-[range-start=true]:text-primary-foreground data-[range-start=true]:not-disabled:not-aria-disabled:hover:bg-primary-hover data-[range-start=true]:not-disabled:not-aria-disabled:hover:text-primary-foreground data-[selected-single=true]:border-primary-edge data-[selected-single=true]:bg-primary data-[selected-single=true]:font-semibold data-[selected-single=true]:text-primary-foreground data-[selected-single=true]:not-disabled:not-aria-disabled:hover:bg-primary-hover data-[selected-single=true]:not-disabled:not-aria-disabled:hover:text-primary-foreground focus-visible:relative focus-visible:z-20 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 [&>span]:text-xs [&>span]:opacity-70",
+        "relative isolate z-10 flex size-(--cell-size) flex-col gap-1 rounded-(--cell-radius) border border-transparent text-[13px] leading-none font-normal tabular-nums in-data-[picking-end=true]:transition-none group-has-data-[range-preview=true]/calendar:transition-none data-[today=true]:font-semibold data-[range-preview=true]:bg-hover data-[range-preview=true]:text-foreground data-[range-preview=true]:transition-none data-[range-end=true]:rounded-(--cell-radius) data-[range-end=true]:bg-primary data-[range-end=true]:font-semibold data-[range-end=true]:text-primary-foreground data-[range-end=true]:not-disabled:not-aria-disabled:hover:bg-primary-hover data-[range-end=true]:not-disabled:not-aria-disabled:hover:text-primary-foreground data-[range-middle=true]:bg-selected data-[range-middle=true]:text-foreground data-[range-middle=true]:not-disabled:not-aria-disabled:hover:bg-selected data-[range-start=true]:rounded-(--cell-radius) data-[range-start=true]:bg-primary data-[range-start=true]:font-semibold data-[range-start=true]:text-primary-foreground data-[range-start=true]:not-disabled:not-aria-disabled:hover:bg-primary-hover data-[range-start=true]:not-disabled:not-aria-disabled:hover:text-primary-foreground data-[selected-single=true]:bg-primary data-[selected-single=true]:font-semibold data-[selected-single=true]:text-primary-foreground data-[selected-single=true]:not-disabled:not-aria-disabled:hover:bg-primary-hover data-[selected-single=true]:not-disabled:not-aria-disabled:hover:text-primary-foreground focus-visible:relative focus-visible:z-20 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo [&>span]:text-xs [&>span]:opacity-70",
         modifiers.today && !selectedEndpoint && "border-muted-foreground",
         defaultClassNames.day,
         className

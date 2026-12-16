@@ -236,7 +236,7 @@ export default function LayoutsPage() {
               />
               <pre
                 aria-hidden
-                className="overflow-x-auto rounded-lg bg-muted/50 p-3 font-mono text-[0.65rem] leading-snug text-muted-foreground"
+                className="overflow-x-auto rounded-lg bg-subtle p-3 font-mono text-[0.65rem] leading-snug text-muted-foreground"
               >
                 {screen.sketch.join("\n")}
               </pre>

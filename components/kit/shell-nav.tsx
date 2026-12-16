@@ -208,7 +208,7 @@ export function ShellNav({
                     </span>
                     <ChevronRightIcon
                       aria-hidden="true"
-                      className="ml-auto size-3.5 shrink-0 text-sidebar-foreground/60 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:hidden group-data-[open]/collapsible:rotate-90"
+                      className="ml-auto size-3.5 shrink-0 text-muted-foreground transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:hidden group-data-[open]/collapsible:rotate-90"
                     />
                   </CollapsibleTrigger>
                   <CollapsibleContent>
@@ -288,7 +288,7 @@ export function ShellNav({
                     <span
                       data-slot="sidebar-menu-dot"
                       aria-hidden
-                      className="pointer-events-none absolute top-1 left-5 size-2 rounded-full bg-warn-fg opacity-0 ring-2 ring-sidebar transition-[opacity,box-shadow] delay-0 duration-75 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:opacity-100 group-data-[collapsible=icon]:delay-100 group-data-[collapsible=icon]:duration-100 peer-hover/menu-button:not-peer-data-active/menu-button:ring-[color-mix(in_oklch,var(--sidebar-accent)_50%,var(--sidebar))] peer-data-active/menu-button:ring-card dark:bg-warn dark:peer-data-active/menu-button:ring-sidebar-accent"
+                      className="pointer-events-none absolute top-1 left-5 size-2 rounded-full bg-warn opacity-0 ring-2 ring-sidebar transition-[opacity,box-shadow] delay-0 duration-75 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:opacity-100 group-data-[collapsible=icon]:delay-100 group-data-[collapsible=icon]:duration-100 peer-hover/menu-button:ring-sidebar-accent peer-data-active/menu-button:ring-sidebar-accent dark:bg-warn"
                     />
                   </>
                 ) : null}
@@ -476,7 +476,7 @@ export function BreadcrumbTrail({
                   // name is cut inside it, not by the link.
                   <BreadcrumbLink
                     render={<Link href={crumb.href} />}
-                    className="touch-hit relative flex max-w-48 min-w-0 rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                    className="touch-hit relative flex max-w-48 min-w-0 rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-halo"
                   >
                     <span
                       className="min-w-0 truncate"
@@ -639,7 +639,7 @@ export function SkipLink() {
         target.focus({ preventScroll: true })
         target.scrollIntoView({ block: "nearest" })
       }}
-      className="sr-only z-50 rounded-md border bg-popover px-3 py-2 text-sm font-medium text-popover-foreground shadow-popup focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:ring-3 focus:ring-ring/50"
+      className="sr-only z-50 rounded-md border bg-popover px-3 py-2 text-sm font-medium text-popover-foreground shadow-popup focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:ring-3 focus:ring-halo"
     >
       Skip to content
     </button>

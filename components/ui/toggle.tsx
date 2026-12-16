@@ -6,13 +6,14 @@ import { cn } from "cn"
 
 const toggleVariants = cva(
   // Local edit: touch-hit 40px coarse-pointer area, cursor parity with Button, color/border/ring transitions, distinct light/dark active fill vs hover, drop Radix data-[state=on], dark outline parity with Button.
-  "group/toggle touch-hit relative inline-flex cursor-pointer items-center justify-center gap-1 rounded-lg text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none not-disabled:not-aria-disabled:hover:bg-muted not-disabled:not-aria-disabled:hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 aria-pressed:bg-foreground/10 aria-pressed:text-foreground dark:aria-pressed:bg-input/60 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/toggle touch-hit relative inline-flex cursor-pointer items-center justify-center gap-1 rounded-lg text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none not-disabled:not-aria-disabled:hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-halo disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-invalid:border-danger-line aria-pressed:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: "bg-transparent",
+        default:
+          "bg-transparent not-disabled:not-aria-disabled:hover:bg-hover aria-pressed:bg-selected aria-pressed:not-disabled:not-aria-disabled:hover:bg-selected",
         outline:
-          "border border-input bg-transparent not-disabled:not-aria-disabled:hover:bg-muted aria-pressed:border-foreground/20 dark:bg-input/30 dark:not-disabled:not-aria-disabled:hover:bg-input/50",
+          "border border-input bg-control aria-pressed:border-control-set-line not-disabled:not-aria-disabled:hover:bg-control-hover aria-pressed:bg-control-on aria-pressed:not-disabled:not-aria-disabled:hover:bg-control-on",
       },
       size: {
         default:

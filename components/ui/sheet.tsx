@@ -125,7 +125,7 @@ function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
       data-slot="sheet-header"
       // Local edit: pr-12 reserves space for the top-right close button.
       className={cn(
-        "flex shrink-0 flex-col gap-1 border-b border-border/80 px-4 py-3.5 pr-12",
+        "flex shrink-0 flex-col gap-1 border-b border-border px-4 py-3.5 pr-12",
         className
       )}
       {...props}

@@ -292,7 +292,7 @@ function FormStatus({ form }: { form: FormBarState }) {
   const { problems, changes, isNew } = form
   if (problems.length > 0)
     return (
-      <span className="flex items-start gap-1.5 text-danger-fg">
+      <span className="flex items-start gap-1.5 text-danger-label">
         <CircleAlertIcon aria-hidden className="mt-px size-3.5 shrink-0" />
         <span className="min-w-0">
           {problems.length === 1
@@ -304,7 +304,7 @@ function FormStatus({ form }: { form: FormBarState }) {
               <button
                 type="button"
                 data-form-jump={problem.name}
-                className="touch-hit relative cursor-pointer rounded-sm transition-[color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="touch-hit relative cursor-pointer rounded-sm transition-[color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-halo"
                 onClick={(event) => {
                   const bar = event.currentTarget.closest<HTMLElement>(
                     "[data-slot=form-bar]"
@@ -516,7 +516,7 @@ export function FormBar({
           {errors?.length ? (
             <ul
               role="alert"
-              className="grid animate-in gap-1 text-xs text-danger-fg duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none"
+              className="grid animate-in gap-1 text-xs text-danger-label duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none"
             >
               {errors.map((line) => (
                 <li key={line} className="flex items-start gap-1.5">
@@ -533,7 +533,7 @@ export function FormBar({
             <p
               data-slot="form-bar-status"
               tabIndex={-1}
-              className="min-w-0 rounded-sm text-xs text-muted-foreground transition-[color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:basis-full sm:flex-[1_1_14rem]"
+              className="min-w-0 rounded-sm text-xs text-muted-foreground transition-[color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:ring-3 focus-visible:ring-halo max-sm:basis-full sm:flex-[1_1_14rem]"
               aria-live="polite"
             >
               {status ? (

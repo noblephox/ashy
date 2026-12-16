@@ -40,7 +40,7 @@ function asPhone() {
 afterEach(() => vi.unstubAllGlobals())
 
 describe("T1 table consistency guards", () => {
-  it("T1-2: SortHead uses full-opacity inset ring-ring focus-visible (never ring-ring/50)", () => {
+  it("T1-2: SortHead uses full-opacity inset ring-ring focus-visible (never ring-halo)", () => {
     render(
       <table>
         <thead>
@@ -58,7 +58,7 @@ describe("T1 table consistency guards", () => {
       "focus-visible:ring-ring",
       "focus-visible:ring-inset"
     )
-    expect(btn.className).not.toContain("ring-ring/50")
+    expect(btn.className).not.toContain("ring-halo")
   })
 
   it("T1-6: PhoneRow renders MeterStack and Meter as compact inline text instead of visual bar stacks", () => {
@@ -336,27 +336,27 @@ describe("T1 table consistency guards", () => {
   it("T1-16: app/kit.css scopes ghost-button --color-press rules to ul[data-table-home] > li phone rows", () => {
     const css = readFileSync(join(process.cwd(), "app/kit.css"), "utf8")
     expect(css).toContain(':is([data-slot="table-cell"], ul[data-table-home] > li, .row-host)')
-    expect(css).toContain(':is([data-slot="table-row"], ul[data-table-home] > li, .row-host)')
+    expect(css).not.toContain("--color-press-selected")
   })
 
-  it("T1-18 & T1-19: app/kit.css keeps Light Ash 16% halo only on border-ring controls and gives borderless ring-ring/50 controls full-opacity 2px --ring focus", () => {
+  it("T1-18 & T1-19: app/kit.css keeps Light Ash 16% halo only on border-ring controls and gives borderless ring-halo controls full-opacity 2px --ring focus", () => {
     const css = readFileSync(join(process.cwd(), "app/kit.css"), "utf8")
     // Light Ash 16% attenuation applies ONLY when a control also carries border-ring
     expect(css).toMatch(
-      /\.light\[data-theme="ash"\]\s+\[class\*="ring-ring\/50"\]\[class\*="border-ring"\]:not\(/
+      /\.light\[data-theme="ash"\]\s+\[class\*="ring-halo"\]\[class\*="border-ring"\]:not\(/
     )
-    // Controls using ring-ring/50 without border-ring get full-opacity 2px --ring on :focus-visible
+    // Controls using ring-halo without border-ring get full-opacity 2px --ring on :focus-visible
     expect(css).toMatch(
-      /\[class\*="ring-ring\/50"\]:not\(\s*\[class\*="border-ring"[\s\S]*?\):focus-visible\s*\{\s*--tw-ring-color:\s*var\(--ring\);\s*--tw-ring-shadow:\s*var\(--tw-ring-inset,\s*\)\s*0 0 0\s+calc\(2px \+ var\(--tw-ring-offset-width\)\) var\(--tw-ring-color\);/
+      /\[class\*="ring-halo"\]:not\(\s*\[class\*="border-ring"[\s\S]*?\):focus-visible\s*\{\s*--tw-ring-color:\s*var\(--ring\);\s*--tw-ring-shadow:\s*var\(--tw-ring-inset,\s*\)\s*0 0 0\s+calc\(2px \+ var\(--tw-ring-offset-width\)\) var\(--tw-ring-color\);/
     )
     // Table-cell outline button resting border never clobbers focus-visible:border-ring
     expect(css).toMatch(
-      /\[data-slot="table-cell"\]\s+:is\(button, a, \[role="button"\]\)\[data-variant="outline"\]:not\(\s*\[data-slot="toggle-group-item"\],\s*:focus-visible\s*\)\s*\{\s*border-color:\s*var\(--color-action-line\);/
+      /\[data-slot="table-cell"\]\s+:is\(button, a, \[role="button"\]\)\[data-variant="outline"\]:not\(\s*\[data-slot="toggle-group-item"\],\s*:focus-visible\s*\)\s*\{\s*border-color:\s*color-mix\(in oklab, var\(--input\) 65%, transparent\);/
     )
   })
 
   it("T1-18 & T1-19: Pager jump, EntityChip, and OverflowList folds match the shared focus-visible owner rules", () => {
-    // 1. Pager jump button ([data-pager-jump]) uses ring-ring/50 without border-ring -> upgraded by kit.css
+    // 1. Pager jump button ([data-pager-jump]) uses ring-halo without border-ring -> upgraded by kit.css
     const pager = render(
       <Pager
         total={25}
@@ -373,11 +373,11 @@ describe("T1 table consistency guards", () => {
     )
     const jump = pager.container.querySelector<HTMLElement>("[data-pager-jump]")!
     expect(jump).not.toBeNull()
-    expect(jump.className).toContain("ring-ring/50")
+    expect(jump.className).toContain("ring-halo")
     expect(jump.className).not.toContain("border-ring")
     pager.unmount()
 
-    // 2. EntityChip uses ring-ring/50 without border-ring -> upgraded by kit.css
+    // 2. EntityChip uses ring-halo without border-ring -> upgraded by kit.css
     const chip = render(
       <EntityChip href="/demo/items/api" icon={FolderIcon}>
         api-gateway
@@ -385,10 +385,10 @@ describe("T1 table consistency guards", () => {
     )
     const chipEl = chip.container.querySelector<HTMLElement>('[data-slot="entity-chip"]')!
     expect(chipEl).not.toBeNull()
-    expect(chipEl.className).toContain("ring-ring/50")
+    expect(chipEl.className).toContain("ring-halo")
     chip.unmount()
 
-    // 3. OverflowList label fold ([data-overflow-more="label"]) uses ring-ring/50 without border-ring -> upgraded by kit.css,
+    // 3. OverflowList label fold ([data-overflow-more="label"]) uses ring-halo without border-ring -> upgraded by kit.css,
     //    and button fold ([data-overflow-more="button"]) carries focus-visible:border-ring + data-variant="outline"
     const overflow = render(
       <OverflowList noun="tags" lines={1} max={1}>
@@ -404,7 +404,7 @@ describe("T1 table consistency guards", () => {
       '[data-overflow-more="button"]'
     )!
     expect(labelMore).not.toBeNull()
-    expect(labelMore.className).toContain("ring-ring/50")
+    expect(labelMore.className).toContain("ring-halo")
     expect(labelMore.className).not.toContain("border-ring")
     expect(buttonMore).not.toBeNull()
     expect(buttonMore).toHaveAttribute("data-variant", "outline")

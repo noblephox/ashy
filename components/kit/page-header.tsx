@@ -144,7 +144,7 @@ function StaticBack({ back }: { back: { href: string; label: string } }) {
       href={back.href}
       aria-label={`Back to ${back.label}`}
       title={`Back to ${back.label}`}
-      className="-ml-1 inline-flex w-fit max-w-full min-w-0 items-center gap-0.5 rounded-md px-1 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="-ml-1 inline-flex w-fit max-w-full min-w-0 items-center gap-0.5 rounded-md px-1 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-halo"
     >
       <ChevronLeftIcon className="size-4 shrink-0" aria-hidden />
       <span className="min-w-0 truncate">{back.label}</span>
