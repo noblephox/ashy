@@ -600,10 +600,20 @@ test("Calendar popover has content-sized trigger, double-arrow header, and left-
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto("/components/selects")
   await page.waitForLoadState("networkidle")
+  await page.evaluate(() => document.fonts.ready)
 
   const trigger = page.getByRole("button", { name: "Due" })
   await expect(trigger).toBeVisible()
-  await trigger.scrollIntoViewIfNeeded()
+  await expect
+    .poll(() =>
+      trigger.evaluate((el) =>
+        Object.keys(el).some(
+          (k) => k.startsWith("__reactProps$") || k.startsWith("__reactFiber$")
+        )
+      )
+    )
+    .toBe(true)
+  await trigger.hover()
   const initialTrigBox = await trigger.boundingBox()
   expect(initialTrigBox).not.toBeNull()
   // Content-sized w-auto trigger: fits "Nov 18, 2026" + inline clear button cleanly without reserved fixed dead space.
@@ -611,10 +621,6 @@ test("Calendar popover has content-sized trigger, double-arrow header, and left-
   expect(initialTrigBox!.width).toBeLessThan(172)
 
   // Button has no pressed scale animation and activates on release (mouse up).
-  await page.mouse.move(
-    initialTrigBox!.x + initialTrigBox!.width / 2,
-    initialTrigBox!.y + initialTrigBox!.height / 2
-  )
   await page.mouse.down()
   const calendar = page.locator('[data-slot="calendar"]').first()
   await expect(calendar).toHaveCount(0)

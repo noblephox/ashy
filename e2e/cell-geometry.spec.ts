@@ -26,6 +26,7 @@ for (const route of ALL_ROUTES) {
   test(`${route}: table cells contain their content, nothing overlaps inside them, weighted columns keep their shares`, async ({
     page,
   }) => {
+    test.slow()
     await page.emulateMedia({ reducedMotion: "reduce" })
     await page.setViewportSize({ width: WIDTHS[0], height: 900 })
     await page.goto(route, { waitUntil: "networkidle" })

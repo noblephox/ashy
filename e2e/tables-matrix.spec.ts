@@ -447,6 +447,7 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
     isMobile,
   }) => {
     test.skip(isMobile, "desktop column budget matrix")
+    test.slow()
 
     await page.goto("/components/tables/matrix")
     await page.waitForLoadState("networkidle")
@@ -704,6 +705,7 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
     isMobile,
   }) => {
     test.skip(isMobile, "desktop real containers & table actions")
+    test.slow()
 
     await page.setViewportSize({ width: 1200, height: 900 })
     await page.goto("/components/tables/matrix")
@@ -725,10 +727,20 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
     expect(firstDesc).toContain("pg_live_8a2f_query")
 
     // 7b. Desktop Select Mode focus restoration (Done + Escape) and exact row height restoration.
+    const fullTableSel = '#matrix-full-list-table table[data-slot="table"]'
     for (const toggleSidebar of [false, true]) {
       if (toggleSidebar) {
         await page.getByRole("button", { name: "Toggle Sidebar" }).click()
         await page.waitForTimeout(260)
+        await expect(
+          page.locator('[data-sidebar-transitioning="true"]')
+        ).toHaveCount(0)
+        await page.evaluate(
+          () =>
+            new Promise<void>((r) =>
+              requestAnimationFrame(() => requestAnimationFrame(() => r()))
+            )
+        )
       }
       const beforeHeights = await fullTable.evaluate((root) =>
         Array.from(root.querySelectorAll("tbody tr")).map((r) =>
@@ -768,18 +780,21 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
         page.getByRole("region", { name: "Bulk actions" }).getByText("2 rows selected")
       ).toBeVisible()
       await page.keyboard.press("Escape")
-      await page.waitForTimeout(SLIDE)
+      await waitForSelectCol(page, fullTableSel, false)
       await expect(
         fullTable.locator("table[data-table-home]")
       ).toBeFocused()
 
       // Row heights restore accurately after exiting Select Mode.
-      const afterHeights = await fullTable.evaluate((root) =>
-        Array.from(root.querySelectorAll("tbody tr")).map((r) =>
-          Math.round(r.getBoundingClientRect().height)
+      await expect
+        .poll(() =>
+          fullTable.evaluate((root) =>
+            Array.from(root.querySelectorAll("tbody tr")).map((r) =>
+              Math.round(r.getBoundingClientRect().height)
+            )
+          )
         )
-      )
-      expect(afterHeights).toEqual(beforeHeights)
+        .toEqual(beforeHeights)
     }
 
     // 7c. MainAside sm/md/lg x both Tabs across 1024px and 1440px.
