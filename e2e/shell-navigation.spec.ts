@@ -18,6 +18,20 @@ async function scrollTo(page: Page, top: number) {
   )
 }
 
+async function waitForHydration(page: Page) {
+  await expect
+    .poll(() =>
+      page
+        .locator("#main")
+        .evaluate((el) =>
+          Object.keys(el).some(
+            (k) => k.startsWith("__reactProps$") || k.startsWith("__reactFiber$")
+          )
+        )
+    )
+    .toBe(true)
+}
+
 async function openList(page: Page, url = LIST) {
   await page.goto(url)
   // A phone has the rows twice, as cards and as a hidden table.
@@ -25,6 +39,7 @@ async function openList(page: Page, url = LIST) {
     page.locator("#main a[data-row-link]:visible").first()
   ).toBeVisible()
   await page.waitForLoadState("networkidle")
+  await waitForHydration(page)
 }
 
 /** Opens a row that is on screen, so the click itself scrolls nothing. */
@@ -124,6 +139,7 @@ test("Back waits for a list that loads slowly", async ({ page }) => {
   await openRow(page)
   // A reload empties the router's cache: Back has to fetch the list again.
   await page.reload({ waitUntil: "networkidle" })
+  await waitForHydration(page)
   await page.route(
     (url) => url.searchParams.has("_rsc"),
     async (route) => {

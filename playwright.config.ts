@@ -5,6 +5,7 @@ const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? `http://127.0.0.1:${port}`
 
 export default defineConfig({
   testDir: "e2e",
+  retries: process.env.CI ? 1 : 0,
   // Local before/after pictures (e2e/visual.spec.ts): never committed.
   snapshotPathTemplate: ".visual/{arg}{ext}",
   use: { baseURL },

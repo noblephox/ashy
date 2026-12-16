@@ -205,19 +205,26 @@ test("form skeleton ghost hides inline form-bar-skeleton and syncs #shell-foot F
     { timeout: 10_000, polling: "raf" }
   )
 
-  const settled = await page.evaluate(() => {
-    const body = document.querySelector('[data-slot="page-body"]')
-    const formBar = document.querySelector('#shell-foot > [data-slot="form-bar"]')
-    const inner = formBar?.firstElementChild
-    return {
-      bodyOpacity: body ? getComputedStyle(body).opacity : null,
-      formBarPointerEvents: formBar
-        ? getComputedStyle(formBar).pointerEvents
-        : null,
-      formBarInnerOpacity: inner ? getComputedStyle(inner).opacity : null,
-    }
-  })
-  expect(settled.bodyOpacity).toBe("1")
-  expect(settled.formBarPointerEvents).toBe("auto")
-  expect(settled.formBarInnerOpacity).toBe("1")
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const body = document.querySelector('[data-slot="page-body"]')
+        const formBar = document.querySelector(
+          '#shell-foot > [data-slot="form-bar"]'
+        )
+        const inner = formBar?.firstElementChild
+        return {
+          bodyOpacity: body ? getComputedStyle(body).opacity : null,
+          formBarPointerEvents: formBar
+            ? getComputedStyle(formBar).pointerEvents
+            : null,
+          formBarInnerOpacity: inner ? getComputedStyle(inner).opacity : null,
+        }
+      })
+    )
+    .toEqual({
+      bodyOpacity: "1",
+      formBarPointerEvents: "auto",
+      formBarInnerOpacity: "1",
+    })
 })

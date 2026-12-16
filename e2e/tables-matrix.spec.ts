@@ -1213,6 +1213,15 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
       await clippedSpan.evaluate((el) => getComputedStyle(el).webkitLineClamp)
     ).toBe("2")
     await page.evaluate(() => document.fonts.ready)
+    await expect
+      .poll(() =>
+        clippedSpan.evaluate((el) =>
+          Object.keys(el).some(
+            (k) => k.startsWith("__reactProps$") || k.startsWith("__reactFiber$")
+          )
+        )
+      )
+      .toBe(true)
     await clippedSpan.scrollIntoViewIfNeeded()
     const clippedBox = (await clippedSpan.boundingBox())!
     await page.mouse.move(
