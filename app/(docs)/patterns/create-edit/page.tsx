@@ -131,7 +131,7 @@ try {
             },
             {
               state: "Saving",
-              what: "Spinner in Save, “Saving...”. Leaving still prompts while the request is in flight.",
+              what: "Spinner in Save (keeps its resting label, no ellipsis). Leaving still prompts via LeaveGuardDialog while the request is in flight.",
             },
             {
               state: "Refused",
@@ -171,7 +171,7 @@ try {
             },
             {
               rule: "Never mix stacked fields and switches in one FieldRow.",
-              why: "Keep every FieldRow same-orientation so controls share one vertical axis; switches always top-align (items-start) with 0px jump on toggle, and Slider readouts reserve w-11 (44px).",
+              why: "Keep every FieldRow same-orientation so controls share one vertical axis; switches always top-align (items-start) with 0px jump on toggle, and SliderValue readouts reserve width (w-11 / 44px for 2-digit values).",
             },
             {
               rule: "Mark optional fields, not required ones.",

@@ -48,10 +48,10 @@ export default function DashboardPattern() {
         description={
           <>
             The route page awaits the overview payload on the server so the
-            first paint arrives complete. Interactive pieces — such as{" "}
-            <code>PageFreshness</code> calling <code>router.refresh()</code>,
-            time-series tooltips, and clickable breakdown links — live in small
-            client leaves.
+            first paint arrives complete. Interactive pieces — such as the
+            copyable <code>PageFreshness</code> pattern calling{" "}
+            <code>router.refresh()</code>, time-series tooltips, and clickable
+            breakdown links — live in small client leaves.
           </>
         }
       >

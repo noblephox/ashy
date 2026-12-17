@@ -11,12 +11,14 @@ description: >-
 
 # Ashy colour designer
 
-You are the designer here. The person asking is not expected to pick colours,
+You are the designer here. For direct colour requests, the person asking is not expected to pick colours,
 and their past picks went badly, so **do not offer them options to choose
 between.** Make the decision, say why in one or two sentences using the
 rules, and show the result. Ask only when the request leaves a genuine
 product question open (for example "should the brand colour be the default
-accent?"), never "which of these three blues do you like?".
+accent?"), never "which of these three blues do you like?". (Exception: when
+running inside `.agents/skills/ashy-iterate`, `ashy-iterate`'s `/studio`
+multi-option flow governs `better-option` design explorations.)
 
 The rulebook is `docs/COLOR.md`. Read it before any change. Rule ids (R1–R23)
 there are the same ids `npm run palette:check` prints.
@@ -57,8 +59,7 @@ In this order. Stop at the first that solves it:
    accent as decoration, a status colour for emphasis, an undocumented text grey.
    Fix the component (and the kit owner per `.agents/skills/ashy-fix` when it
    is a kit component).
-2. **A semantic mapping:** which role a token takes (`surfaces`, and `ON_SURFACE` in the spec, in
-   `scripts/palette/build.mjs`). Changes every screen: check them all.
+2. **A semantic mapping:** which role a token takes (`ON_SURFACE` in `scripts/palette/spec.mjs`, and `surfaces` / `surfacesOf` in `scripts/palette/build.mjs`). Changes every screen: check them all.
 3. **The spec:** only the knobs in `docs/COLOR.md` §3, within their ranges.
    Every number is for all hues: if one hue looks wrong, the offset is wrong.
    Never hand-pick an accent's lightness or
@@ -94,5 +95,5 @@ so and give the closest thing the rules allow (here: the crisp level).
   a colour that looks off means another degree, or the whole curve's step.
 - Never override a component's hover / open fill from `className`; add a variant.
   `npx playwright test e2e/hover-direction.spec.ts` must pass after any state-fill change.
-- Never put colour values in components: semantic tokens only. Neutral state fills come from the
-  families in `docs/COLOR.md` ("Interaction states"); hard-coding one is a lint error.
+- Never put colour values or `var(--color-*)` in components (R22): semantic tokens only. Neutral state fills come from the
+  families in `docs/COLOR.md` ("Interaction states"), and `border-primary`/`ring-primary`/`hover:bg-muted` are banned; hard-coding one is a lint error.

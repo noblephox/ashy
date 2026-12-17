@@ -415,7 +415,7 @@ Cartesian gridlines use surface-aware `--border`.
 - **One main ink.** Progress bars, bar lists, ranked lists, meters and sparklines draw in `--chart-value`. A hot
   meter turns `--chart-warn`; a sparkline turns ok or danger only where the change is good or bad.
 - **A colour in a chart always means a state**, the same one as on the badge beside it.
-- **Shades part by strength**: the first four clearly, so fold past four parts into "Other". Two lines on one chart
+- **Shades part by strength**: up to five active parts stay unfolded, and past five they fold into the top four plus "Other (n)". Two lines on one chart
   also differ in kind (solid and dashed, line and bars).
 - **Always with a legend, label or value**, so a shade is never the only carrier.
 
@@ -473,7 +473,7 @@ is the surface. Inside a status box, interactive highlights and neutral pills us
 |---|---|---|
 | `--sidebar` | `NIGHT.l` at `NIGHT.tint` (`0.25 / 0.72 / 0.92`, chroma ≤ 0.032; handed down via `--night-*`) | `LADDER` rung `-0.58` (between page and card) |
 | `--sidebar-foreground`, `--sidebar-muted` | `s.night.text`, `s.night.muted` (level-scaled, base-tinted) | text, muted |
-| `--sidebar-accent` (hovered and current) | `s.night.selected` (rung `3`, descends crisp → soft) | sidebar + card selected contrast step (rung `3`) |
+| `--sidebar-accent` (hovered and current) | `s.night.selected` (rung `3.45`, descends crisp → soft) | sidebar + card selected contrast step (rung `3.45`) |
 | `--sidebar-action-hover` (`SidebarMenuAction` hover) | one hover step above `--sidebar-accent` (chroma ≤ 0.045) | one hover step above `--sidebar-accent` |
 | `--sidebar-accent-foreground` | `s.night.text` (base-tinted, never pure `#ffffff`) | text |
 | `--sidebar-border`, `--sidebar-ring` | the night's own line; `--ring-night` (Dark's ring; Ash: `--sidebar-muted`) | `--border`, `--ring` |
@@ -588,8 +588,8 @@ from Critical.
 
 1. **Semantic tokens only.** Components use `bg-card`, `text-muted-foreground`, `bg-primary`, never
    raw palette classes or hex. A new need gets a new semantic token.
-2. **One accent per screen.** The accent marks the primary action, the focus and the selected state,
-   never what you point at and never data. Nothing decorative is accent-coloured: no tinted headings, icons or
+2. **One accent per screen.** The accent marks the primary action and the selected/checked state
+   (focus rings stay neutral `--ring`), never what you point at and never data. Nothing decorative is accent-coloured: no tinted headings, icons or
    borders "for life".
 3. **Status colours carry state only.** Red means a failure, never "important". Green means
    healthy, never "brand".

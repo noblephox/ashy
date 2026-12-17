@@ -101,15 +101,17 @@ export default function BadgesPage() {
             <code>OverflowList</code> labels share one rounded bordered pill
             style (
             <code>rounded-full bg-pill border-border text-label-fg</code> using{" "}
-            <code>--pill-bg</code>, stepping fill on hovered rows and Dark/Night
+            <code>--pill-bg</code>, resting steadily on{" "}
+            <code>--table-hover</code> in Dark/Night and recessing on Dark/Night
             active tabs so they stay readable, with no stacked-card strips
             behind folded counts); <code>ComboboxChip</code> uses the stepped{" "}
             <code>bg-label</code> fill inside inputs, while status{" "}
             <code>StatusBadge</code> tones wear{" "}
             <code>border-{"{status}"}-edge</code>.{" "}
-            <code>Tag</code> supports <code>dashed</code> for “not the normal
-            case” (off, expired, removed) and is never a link or a status
-            colour. Plain <code>Badge</code> variants are distinct:{" "}
+            <code>Tag</code> supports <code>variant=&quot;dashed&quot;</code>{" "}
+            for “not the normal case” (off, expired, removed) and is never a
+            link or a status colour. Plain <code>Badge</code> variants are
+            distinct:{" "}
             <code>secondary</code> wears the filled pill, while{" "}
             <code>outline</code> stays transparent with crisp{" "}
             <code>border-input text-foreground</code> for categories. A state
@@ -129,8 +131,11 @@ export default function BadgesPage() {
           <>
             Two sizes: <code>compact</code> inside table rows and lists,{" "}
             <code>regular</code> beside a title or in a definition. The size
-            comes from the nearest ancestor with <code>data-badge-size</code>{" "}
-            (PageHeader and Definition set regular), so you rarely pass{" "}
+            comes automatically from container slots in{" "}
+            <code>app/kit.css</code> (<code>page-header</code>,{" "}
+            <code>definition</code>, <code>card-header</code>,{" "}
+            <code>dialog-header</code>, etc.) or an ancestor{" "}
+            <code>data-badge-size</code> override, so you rarely pass{" "}
             <code>size</code>.
           </>
         }

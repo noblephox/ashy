@@ -40,8 +40,8 @@ to the defaults.
 1. `proxy.ts` generates a per-request CSP nonce (`lib/csp.ts`), making `app/layout.tsx` dynamic.
 2. `app/layout.tsx` reads the `ashy_mode`, `ashy_theme`, `ashy_gray` and `ashy_contrast` cookies on the server
    and stamps the attributes onto `<html>` in the SSR HTML, so no inline script is needed.
-3. `MODE_SCRIPT` (`lib/themes.ts`), with the same nonce, is the one inline step: it turns a first visit on
-   a dark device Dark before anything is painted.
+3. `MODE_SCRIPT` (`lib/themes.ts`), with the same nonce, is the theme's inline step: it turns a first visit on
+   a dark device Dark before anything is painted (alongside the nonced sidebar auto-fold and fold-before-paint scripts in `app/layout.tsx`).
 4. Switching an axis sets the attribute, briefly sets `data-theme-switching` (suppressing CSS
    transitions for one frame so colours swap atomically), writes the cookie and `localStorage`
    (cross-tab sync), and updates `<meta name="theme-color">`.
@@ -54,10 +54,10 @@ Loaded in order inside `app/globals.css`:
 
 ```
 app/globals.css   → Tailwind v4 + tw-animate-css + Base UI state variants + @theme inline
-  ├── ./themes.css  → GENERATED: surfaces, texts, outlines and sidebar per base × level × mode,
-  │                   highlights with them, accent tokens (--primary, --primary-foreground,
-  │                   --primary-hover, --ring, --primary-edge, --primary-knob) per
-  │                   accent × level, highlight ink and strengths (--wash,
+  ├── ./themes.css  → GENERATED: surfaces, texts, outlines, neutral focus ring (--ring)
+  │                   and sidebar per base × level × mode, highlights with them, accent tokens
+  │                   (--primary, --primary-foreground, --primary-hover, --primary-edge,
+  │                   --primary-knob) per accent × level, highlight ink and strengths (--wash,
   │                   --hover-a, --selected-a), surface-aware state fills (ON_SURFACE),
   │                   statuses per mode, neutral charts (--chart-1..6, --heat-1..4) with the base
   ├── ./kit.css     → Tailwind @theme inline mappings, fixed neutral fills, code colours,

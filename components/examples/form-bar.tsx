@@ -52,7 +52,7 @@ export function FormBarExample() {
           Cancel
         </Button>
         <Button type="submit" disabled={!form.dirty}>
-          Save
+          Save report
         </Button>
       </FormBar>
       <LeaveGuardDialog

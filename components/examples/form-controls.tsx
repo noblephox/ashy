@@ -132,7 +132,7 @@ export function FormControlsExample() {
               step={1}
               aria-labelledby={labelId}
             />
-            <SliderValue>{value} / 64</SliderValue>
+            <SliderValue className="w-14 text-right">{value} / 64</SliderValue>
           </div>
         )}
       </FormField>

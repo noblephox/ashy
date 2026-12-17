@@ -135,8 +135,10 @@ export default function ButtonsPage() {
               state: "Primary only when useful",
               what: (
                 <>
-                  A Save with nothing to save is <code>outline</code> and
-                  disabled; it turns default when the draft is dirty.
+                  Keep Save on <code>variant=&quot;default&quot;</code> and pass{" "}
+                  <code>disabled={"{!form.dirty}"}</code>: a disabled default
+                  button automatically renders muted like an outline control,
+                  then lights up primary as soon as the draft is dirty.
                 </>
               ),
             },

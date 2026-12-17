@@ -28,7 +28,7 @@ const root = () => /*turbopackIgnore: true*/ process.cwd()
 
 async function kitNames(): Promise<Set<string>> {
   const names = new Set<string>()
-  for (const dir of ["components/kit", "hooks", "lib"]) {
+  for (const dir of ["components/kit", "components/widgets", "hooks", "lib"]) {
     const files = await readdir(
       path.join(/*turbopackIgnore: true*/ root(), dir)
     )

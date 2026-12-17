@@ -9,7 +9,7 @@ export function SelectFieldExample() {
   const [plan, setPlan] = useState<"free" | "team" | "enterprise" | null>(null)
   return (
     <Field className="max-w-xs">
-      {/* aria-labelledby, not htmlFor: a label click would open the popup. */}
+      {/* labelledBy (aria-labelledby), not htmlFor: a label click would open the popup. */}
       <FieldLabel id="plan-label">Plan</FieldLabel>
       <SelectField
         id="plan"

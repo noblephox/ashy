@@ -143,8 +143,10 @@ export default function DataPage() {
           <>
             A page with no client fetch of its own (such as the dashboard
             overview) refreshes via <code>router.refresh()</code>: the server
-            re-renders while client state stays intact, and{" "}
-            <code>PageFreshness</code> tracks when the refresh landed.
+            re-renders while client state stays intact, and the copyable{" "}
+            <code>PageFreshness</code> pattern (
+            <code>components/examples/page-freshness.tsx</code>) tracks when the
+            refresh landed.
           </>
         }
       >

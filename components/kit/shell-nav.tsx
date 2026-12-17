@@ -50,8 +50,9 @@ export type NavItem = {
   /** A rendered icon, e.g. <BugIcon />. Elements cross the server/client line; components don’t. */
   icon?: React.ReactNode
   /**
-   * A count that needs attention: failing jobs, drafts. A client element keeps
-   * it live; render nothing at zero.
+   * A count that needs attention: failing jobs, drafts. Pass a plain `number`
+   * (or `undefined` at zero) rather than a client React element returning `null`
+   * (which stays truthy and leaves a phantom collapsed-rail dot).
    */
   badge?: React.ReactNode
   /**

@@ -85,7 +85,16 @@ export default function WidgetsPage() {
       <DocSection
         id="live"
         title="Live and animated"
-        description="Data that is arriving now: a figure that counts to its new value, bars and a line that move as readings come in, a Live dot, and a countdown (supports hh:mm:ss past 1 hour). All of it holds still under reduced motion."
+        description={
+          <>
+            Data that is arriving now: <code>TickerNumber</code> counts to its
+            new value, <code>PulseBars</code> and <code>Waveform</code> move as
+            readings come in, <code>LiveDot</code> pulses beside live headers,
+            and <code>Countdown</code> counts down (supporting{" "}
+            <code>hh:mm:ss</code> past 1 hour). All of it holds still under
+            reduced motion.
+          </>
+        }
       >
         <Example file="components/examples/live-widgets.tsx">
           <LiveWidgetsExample />
@@ -108,7 +117,8 @@ export default function WidgetsPage() {
             <code>ItemList</code> strictly for compact icon-and-value rows
             inside a card (vs <code>EntityRow</code> for full-width clickable
             entities and <code>Item</code>/<code>ItemGroup</code> for custom
-            framed rows).
+            framed rows). <code>QuoteCarousel</code> cycles short operational
+            callouts or notes with manual prev/next controls.
           </>
         }
       >

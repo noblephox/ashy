@@ -163,7 +163,8 @@ export function useTickBudget(
 }
 
 /**
- * A time series over hours or days. For per-run history use <BarStrip>.
+ * A time series over hours or days (points carry an ISO timestamp in `at`).
+ * For categorical/labelled or mixed line/area/bar series use `<SeriesChart>`.
  *
  * Colour rule: the series that matters is `var(--chart-value)`; context series are
  * greys from the chart scale. More than three series is a table.

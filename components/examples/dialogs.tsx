@@ -222,12 +222,7 @@ export function ScrollingFormDialogExample() {
                 </Field>
                 <FieldRow>
                   <Field>
-                    <FieldLabel
-                      id="ex-dlg-trigger-label"
-                      htmlFor="ex-dlg-trigger"
-                    >
-                      Trigger
-                    </FieldLabel>
+                    <FieldLabel id="ex-dlg-trigger-label">Trigger</FieldLabel>
                     <SelectField
                       id="ex-dlg-trigger"
                       labelledBy="ex-dlg-trigger-label"
