@@ -1187,17 +1187,18 @@ test("Table chrome: filters-only top strip, tight bottom pager, header right-cli
 test("Above-table controls hold together on every desktop width, set or unset", async ({
   page,
 }) => {
+  test.slow()
   const routes = [
     "/demo/items",
     "/demo/items?status=degraded&category=billing&owner=Priya%20Nair&attention=1",
     "/demo/activity?from=2026-12-01&to=2026-12-05",
     "/demo/rules",
   ]
-  for (const width of [768, 900, 1024, 1280, 1440, 1920]) {
-    await page.setViewportSize({ width, height: 800 })
-    for (const route of routes) {
-      await page.goto(route)
-      await page.waitForLoadState("networkidle")
+  for (const route of routes) {
+    await page.setViewportSize({ width: 1440, height: 800 })
+    await page.goto(route, { waitUntil: "networkidle" })
+    for (const width of [768, 900, 1024, 1280, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 800 })
       await page.waitForTimeout(150)
       const row = await page.evaluate(() => {
         const strip = document.querySelector<HTMLElement>(

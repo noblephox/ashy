@@ -390,6 +390,7 @@ export function ExecutionsScreen({
         sortFirst: "desc",
         priority: 2,
         width: "fit",
+        minWidth: 92,
         cell: (row) => <BigNumber value={row.records} />,
       },
       {

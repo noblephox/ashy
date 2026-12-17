@@ -200,8 +200,25 @@ async function auditTables(
           )) {
             const wr = wrap.getBoundingClientRect()
             if (wr.width === 0 || wr.height === 0) continue
-            const cs = getComputedStyle(wrap)
-            const fontSize = parseFloat(cs.fontSize) || 14
+            // Measure against the largest visible text run inside the wrapper:
+            // a `[data-cell-wrap]` inherits the table's 14px `text-sm` even when
+            // its only child is a 12px `text-xs` mono span (16px line-height).
+            let fontSize = 0
+            const walk = document.createTreeWalker(wrap, NodeFilter.SHOW_TEXT)
+            for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+              const el = n.parentElement
+              if (
+                !el ||
+                !n.textContent?.trim() ||
+                el.closest(".sr-only,[aria-hidden='true']")
+              )
+                continue
+              const size = parseFloat(getComputedStyle(el).fontSize)
+              if (size > fontSize) fontSize = size
+            }
+            if (!fontSize) {
+              fontSize = parseFloat(getComputedStyle(wrap).fontSize) || 14
+            }
             if (wr.height < fontSize * 1.15) {
               clippedText.push(
                 `row ${ri} "${(wrap.textContent ?? "").trim().slice(0, 20)}": h=${wr.height.toFixed(1)} < ${(fontSize * 1.15).toFixed(1)}`
@@ -356,6 +373,26 @@ async function waitForSelectCol(
   }
 }
 
+async function selectLabMode(page: Page, name: string) {
+  const lab = page.locator("#matrix-budget-lab")
+  const radio = lab.getByRole("radio", { name, exact: true })
+  // Wait for client hydration before clicking SSR-rendered Segmented radios
+  // (under CI load, networkidle can resolve before React attaches handlers).
+  await expect
+    .poll(() =>
+      radio.evaluate((el) =>
+        Object.keys(el).some(
+          (k) => k.startsWith("__reactProps$") || k.startsWith("__reactFiber$")
+        )
+      )
+    )
+    .toBe(true)
+  await lab.scrollIntoViewIfNeeded()
+  await radio.scrollIntoViewIfNeeded()
+  await radio.click()
+  await expect(radio).toHaveAttribute("aria-checked", "true")
+}
+
 async function setLabWidth(page: Page, width: number) {
   const input = page.locator("#lab-width-input")
   await input.fill(String(width))
@@ -364,9 +401,16 @@ async function setLabWidth(page: Page, width: number) {
     .poll(() =>
       page
         .locator('[data-slot="lab-container"]')
-        .evaluate((el) => Math.round(el.getBoundingClientRect().width))
+        .evaluate((el, targetWidth) => {
+          const actual = Math.round(el.getBoundingClientRect().width)
+          const parent = el.parentElement
+          const max = parent
+            ? Math.round(parent.getBoundingClientRect().width)
+            : targetWidth
+          return Math.abs(actual - Math.min(targetWidth, max))
+        }, width)
     )
-    .toBeLessThanOrEqual(width + 1)
+    .toBeLessThanOrEqual(1)
   await page.evaluate(
     () =>
       new Promise<void>((r) =>
@@ -528,7 +572,18 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
     await page.setViewportSize({ width: 1024, height: 800 })
     await page.goto("/components/tables/matrix")
     await page.waitForLoadState("networkidle")
-    await page.waitForTimeout(260)
+    await expect(
+      page.locator('[data-slot="sidebar"]').first()
+    ).toHaveAttribute("data-state", "collapsed")
+    await expect(
+      page.locator('[data-sidebar-transitioning="true"]')
+    ).toHaveCount(0)
+    await page.evaluate(
+      () =>
+        new Promise<void>((r) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => r()))
+        )
+    )
 
     const measureHeaders = (selector: string) =>
       page.evaluate((sel) => {
@@ -646,9 +701,7 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
     await fullSection.getByRole("radio", { name: "Normal" }).click()
 
     // Clipping Lab: nested block .truncate, plain clamp-2, bare wrap, glyph sample, long sort header.
-    const lab = page.locator("#matrix-budget-lab")
-    await lab.scrollIntoViewIfNeeded()
-    await lab.getByRole("radio", { name: "Clipping" }).click()
+    await selectLabMode(page, "Clipping")
     const clipSel = '#lab-clipping-table table[data-slot="table"]'
     await page.locator(clipSel).waitFor()
     await setLabWidth(page, 1000)
@@ -975,12 +1028,9 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
     await page.goto("/components/tables/matrix")
     await page.waitForLoadState("networkidle")
 
-    const lab = page.locator("#matrix-budget-lab")
-    await lab.scrollIntoViewIfNeeded()
-    await lab.getByRole("radio", { name: "Identity" }).click()
-    await page.waitForTimeout(80)
-
+    await selectLabMode(page, "Identity")
     const dtSel = '#lab-identity-data-table table[data-slot="table"]'
+    await page.locator(dtSel).waitFor()
 
     // At 300px: priority-2 dotted accessor (nested_detail) and group leaf (nested_score) hide;
     // header-derived accessorFn ("Service") keeps >= 140px floor with zero overflow,
@@ -1004,14 +1054,24 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
     ])
 
     // Columns context menu toggles dotted accessor "Details" cleanly on DataTable.
-    await page
-      .locator("#lab-identity-data-table thead th")
+    // Scroll & settle before right-clicking so no deferred scroll event fires
+    // after ColumnsContextMenu mounts its scroll-to-dismiss listener.
+    const leafHead = page
+      .locator("#lab-identity-data-table thead tr:last-child th")
       .first()
-      .click({ button: "right" })
-    await page
-      .locator('[data-slot="dropdown-menu-content"][data-columns-menu]')
-      .getByRole("checkbox", { name: "Details" })
-      .click()
+    await leafHead.scrollIntoViewIfNeeded()
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+        )
+    )
+    await leafHead.click({ button: "right" })
+    const columnsMenu = page.locator(
+      '[data-slot="dropdown-menu-content"][data-columns-menu]'
+    )
+    await expect(columnsMenu).toBeVisible()
+    await columnsMenu.getByRole("checkbox", { name: "Details" }).click()
     await page.keyboard.press("Escape")
     await page.waitForTimeout(80)
     const [dtAfterHide] = await auditTables(page, dtSel)
@@ -1033,8 +1093,7 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
     await page.waitForLoadState("networkidle")
 
     const lab = page.locator("#matrix-budget-lab")
-    await lab.scrollIntoViewIfNeeded()
-    await lab.getByRole("radio", { name: "Legacy CSS" }).click()
+    await selectLabMode(page, "Legacy CSS")
     const legacySel = '#lab-legacy-css-table table[data-slot="table"]'
     await page.locator(legacySel).waitFor()
     await setLabWidth(page, 300)
@@ -1091,9 +1150,7 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
     await page.goto("/components/tables/matrix")
     await page.waitForLoadState("networkidle")
 
-    const lab = page.locator("#matrix-budget-lab")
-    await lab.scrollIntoViewIfNeeded()
-    await lab.getByRole("radio", { name: "Width & Rem" }).click()
+    await selectLabMode(page, "Width & Rem")
 
     const scaleSel = '#lab-width-scale-table table[data-slot="table"]'
     await page.locator(scaleSel).waitFor()
@@ -1169,9 +1226,7 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
     await page.goto("/components/tables/matrix")
     await page.waitForLoadState("networkidle")
 
-    const lab = page.locator("#matrix-budget-lab")
-    await lab.scrollIntoViewIfNeeded()
-    await lab.getByRole("radio", { name: "All Responsive" }).click()
+    await selectLabMode(page, "All Responsive")
 
     const sel = '#lab-all-responsive-table table[data-slot="table"]'
     await page.locator(sel).waitFor()

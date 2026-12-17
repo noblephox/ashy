@@ -37,10 +37,34 @@ export {
 type PagerAnchor = {
   anchorTop: number
   scrollParent: HTMLElement
+  capturedScrollTop: number
   expiresAt: number
+  cleanup?: () => void
 }
 
 const pendingFooterAnchors = new WeakMap<HTMLElement, PagerAnchor>()
+
+function scrolledExternally(
+  scrollParent: HTMLElement,
+  referenceScrollTop: number
+) {
+  const current = scrollParent.scrollTop
+  if (Math.abs(current - referenceScrollTop) <= 1) return false
+  const maxScroll = Math.max(
+    0,
+    scrollParent.scrollHeight - scrollParent.clientHeight
+  )
+  // Shrinking the table can clamp scrollTop down to the new bottom without
+  // user intent; any scroll away from the bottom is an external scroll.
+  return current < maxScroll - 2
+}
+
+function clearPendingFooterAnchor(host: HTMLElement) {
+  const existing = pendingFooterAnchors.get(host)
+  if (!existing) return
+  existing.cleanup?.()
+  pendingFooterAnchors.delete(host)
+}
 
 function findScrollParent(el: HTMLElement): HTMLElement | null {
   if (typeof window === "undefined") return null
@@ -85,11 +109,37 @@ function capturePagerAnchor(
     ? window.innerHeight
     : scrollParent.getBoundingClientRect().bottom
   if (rect.bottom <= vpTop || rect.top >= vpBottom) return
-  pendingFooterAnchors.set(host, {
+  clearPendingFooterAnchor(host)
+  const capturedScrollTop = scrollParent.scrollTop
+  const anchor: PagerAnchor = {
     anchorTop: rect.top,
     scrollParent,
+    capturedScrollTop,
     expiresAt: Date.now() + 3000,
+  }
+  const cancelIfCurrent = () => {
+    if (pendingFooterAnchors.get(host) === anchor) {
+      clearPendingFooterAnchor(host)
+    }
+  }
+  const onScroll = () => {
+    if (scrolledExternally(scrollParent, capturedScrollTop)) {
+      cancelIfCurrent()
+    }
+  }
+  const scrollTarget: EventTarget =
+    isDoc && typeof window !== "undefined" ? window : scrollParent
+  scrollTarget.addEventListener("scroll", onScroll, { passive: true })
+  scrollParent.addEventListener("wheel", cancelIfCurrent, { passive: true })
+  scrollParent.addEventListener("touchstart", cancelIfCurrent, {
+    passive: true,
   })
+  anchor.cleanup = () => {
+    scrollTarget.removeEventListener("scroll", onScroll)
+    scrollParent.removeEventListener("wheel", cancelIfCurrent)
+    scrollParent.removeEventListener("touchstart", cancelIfCurrent)
+  }
+  pendingFooterAnchors.set(host, anchor)
 }
 
 /**
@@ -282,7 +332,7 @@ export function Pager({
     const anchor = pendingFooterAnchors.get(host)
     if (!anchor) return
     if (Date.now() > anchor.expiresAt || !anchor.scrollParent.isConnected) {
-      pendingFooterAnchors.delete(host)
+      clearPendingFooterAnchor(host)
       return
     }
 
@@ -295,10 +345,14 @@ export function Pager({
     const runCompensate = () => {
       const currentAnchor = pendingFooterAnchors.get(host)
       if (!currentAnchor) return
-      pendingFooterAnchors.delete(host)
+      clearPendingFooterAnchor(host)
       if (
         Date.now() > currentAnchor.expiresAt ||
-        !currentAnchor.scrollParent.isConnected
+        !currentAnchor.scrollParent.isConnected ||
+        scrolledExternally(
+          currentAnchor.scrollParent,
+          currentAnchor.capturedScrollTop
+        )
       ) {
         return
       }

@@ -95,9 +95,13 @@ test("a limit shows its own unit", async ({ page }) => {
   })
   const row = (name: string) =>
     page.locator("tbody tr").filter({ hasText: name })
+  await expect(row("duration (ms)")).toContainText(/\d\sms/)
+  // Effective checks uses canonical pageSize=10; count (msgs) sits on page 2.
+  await page.goto("/demo/policies/pol-eu-payments?page=2", {
+    waitUntil: "networkidle",
+  })
   await expect(row("count (msgs)")).toContainText(/\d\smsgs/)
   await expect(row("count (msgs)")).not.toContainText(/\d\sms(?!gs)/)
-  await expect(row("duration (ms)")).toContainText(/\d\sms/)
 })
 
 test("a notice is a link as a whole, with its tick above it", async ({

@@ -132,9 +132,11 @@ export function OverflowList({
     const host = wrap.current
     const list = probe.current
     if (!host || !list) return
-    let lastWidth = -1
+    let lastWidth = Number.NaN
     const measure = () => {
-      const width = host.getBoundingClientRect().width - 1
+      const rectWidth = host.getBoundingClientRect().width
+      if (rectWidth <= 0) return
+      const width = rectWidth - 1
       if (Math.abs(width - lastWidth) < 1) return
       lastWidth = width
       const fold = measureFold(host, list, lines, cap, n)

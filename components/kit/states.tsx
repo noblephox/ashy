@@ -356,17 +356,28 @@ export function SkeletonFilters({
   /** @deprecated Reset now flows via CSS `order` in `FilterBar`; kept for compatibility. */
   reset?: boolean
 } = {}) {
-  const hasPills = Math.max(0, Math.floor(pills)) > 0
+  const count = Math.max(0, Math.floor(pills))
+  const barWidth =
+    count >= 5
+      ? "w-[42rem]"
+      : count === 4
+        ? "w-104"
+        : count === 3
+          ? "w-72"
+          : "w-44"
   return (
     <div
       data-slot="skeleton-filters"
       className="flex flex-wrap items-center gap-2"
     >
       <Skeleton className="h-8 w-[312px] max-w-full min-w-0 rounded-lg max-sm:w-auto max-sm:flex-1 pointer-coarse:h-10 [@media(max-height:500px)_and_(pointer:coarse)]:w-auto [@media(max-height:500px)_and_(pointer:coarse)]:flex-1" />
-      {hasPills ? (
+      {count > 0 ? (
         <Skeleton
           data-slot="skeleton-filter-pill"
-          className="h-8 w-44 rounded-lg max-sm:w-20 pointer-coarse:h-10 [@media(max-height:500px)_and_(pointer:coarse)]:w-20"
+          className={cn(
+            "h-8 max-w-full rounded-lg max-sm:w-20 pointer-coarse:h-10 [@media(max-height:500px)_and_(pointer:coarse)]:w-20",
+            barWidth
+          )}
         />
       ) : null}
     </div>

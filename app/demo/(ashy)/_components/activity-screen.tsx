@@ -318,6 +318,7 @@ export function ActivityScreen({
         header: "Level",
         priority: 1,
         width: "fit",
+        minWidth: 112,
         cell: (row) => <StatusBadge look={statusOf(LEVELS, row.severity)} />,
       },
       {

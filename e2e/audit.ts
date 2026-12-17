@@ -294,12 +294,14 @@ export async function auditCellTokens(page: Page): Promise<string[]> {
     const badgePadding = (el: Element, regular: boolean) => {
       const base = regular ? 10 : 8
       const trim = base - 2
-      const cls = el.getAttribute("class") ?? ""
       const trimmedLeft =
-        cls.includes("pl-[calc(var(--pill-px)-0.125rem)]") ||
+        el.classList.contains("pl-[calc(var(--pill-px)-0.125rem)]") ||
+        el.classList.contains("ps-[calc(var(--pill-px)-0.125rem)]") ||
         el.matches(":has(>svg:first-child:not(:last-child))") ||
         el.querySelector('[data-icon="inline-start"]') !== null
       const trimmedRight =
+        el.classList.contains("pr-[calc(var(--pill-px)-0.125rem)]") ||
+        el.classList.contains("pe-[calc(var(--pill-px)-0.125rem)]") ||
         el.matches(":has(>svg:last-child:not(:first-child))") ||
         el.querySelector('[data-icon="inline-end"]') !== null
       return {

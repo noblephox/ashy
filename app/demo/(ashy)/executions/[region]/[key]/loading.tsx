@@ -28,13 +28,13 @@ export default function DemoExecutionDetailLoading() {
         ]}
       />
       <Section title="Fired check evidence" note={BLANK_LINE}>
-        <SkeletonCard className="h-92.5 sm:h-81.5" />
+        <SkeletonCard className="h-92.5 sm:h-85" />
       </Section>
       <Section title="Shard breakdown" note={BLANK_LINE}>
         <SkeletonTable
           filters={false}
           density="compact"
-          rows={3}
+          rows={1}
           pager={false}
           phoneList={{ lines: 2, sort: true }}
         />

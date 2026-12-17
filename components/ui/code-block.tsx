@@ -54,7 +54,7 @@ function CodeBlockHeader({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="code-block-header"
       className={cn(
-        "flex min-w-0 shrink-0 items-center gap-2 border-b border-border px-3 py-2 text-muted-foreground group-data-[size=sm]/code-block:px-2.5 group-data-[size=sm]/code-block:py-2 group-data-[variant=destructive]/code-block:border-danger-edge group-data-[variant=destructive]/code-block:text-danger-fg *:has-[>[data-slot=code-block-title]]:min-w-0",
+        "flex min-w-0 shrink-0 items-center gap-2 border-b border-border px-3 py-2 text-muted-foreground group-data-[size=sm]/code-block:px-2.5 group-data-[size=sm]/code-block:py-2 group-data-[variant=destructive]/code-block:border-danger-edge group-data-[variant=destructive]/code-block:text-danger-fg *:has-[>[data-slot=code-block-title]]:min-w-0 pointer-coarse:min-h-10.5",
         className
       )}
       {...props}
@@ -121,10 +121,9 @@ function CodeBlockActions({
     <div
       data-slot="code-block-actions"
       className={cn(
-        // Touch: 2px lower and 4px in, so a button's 40px hit area clears
-        // the block's edges, and over the code under it. Headerless floating
-        // actions should use `variant="outline"` directly on their buttons.
-        "relative z-10 -my-1 ms-auto -me-1.5 flex shrink-0 items-center gap-1 pointer-fine:group-data-[size=sm]/code-block:in-data-[slot=code-block-header]:-me-1 pointer-coarse:-my-0.5 pointer-coarse:-me-0.5 [[data-slot=code-block]>&]:absolute [[data-slot=code-block]>&]:top-2 [[data-slot=code-block]>&]:right-2 [[data-slot=code-block]>&]:z-10 [[data-slot=code-block]>&]:m-0 [[data-slot=code-block]>&]:opacity-0 [[data-slot=code-block]>&]:transition-opacity [[data-slot=code-block]>&]:group-focus-within/code-block:opacity-100 [[data-slot=code-block]>&]:group-hover/code-block:opacity-100 group-data-[size=sm]/code-block:[[data-slot=code-block]>&]:top-1.5 group-data-[size=sm]/code-block:[[data-slot=code-block]>&]:right-1.5 [[data-slot=code-block]>&]:pointer-coarse:opacity-100",
+        // Touch: zero negative margin in headers so a button's 40px hit area clears
+        // the block's overflow-clip edges; headerless floating actions keep 8px inset.
+        "relative z-10 -my-1 ms-auto -me-1.5 flex shrink-0 items-center gap-1 pointer-fine:group-data-[size=sm]/code-block:in-data-[slot=code-block-header]:-me-1 pointer-coarse:my-0 pointer-coarse:me-0 [[data-slot=code-block]>&]:absolute [[data-slot=code-block]>&]:top-2 [[data-slot=code-block]>&]:right-2 [[data-slot=code-block]>&]:z-10 [[data-slot=code-block]>&]:m-0 [[data-slot=code-block]>&]:opacity-0 [[data-slot=code-block]>&]:transition-opacity [[data-slot=code-block]>&]:group-focus-within/code-block:opacity-100 [[data-slot=code-block]>&]:group-hover/code-block:opacity-100 group-data-[size=sm]/code-block:[[data-slot=code-block]>&]:top-1.5 group-data-[size=sm]/code-block:[[data-slot=code-block]>&]:right-1.5 [[data-slot=code-block]>&]:pointer-coarse:opacity-100 pointer-coarse:group-data-[size=sm]/code-block:[[data-slot=code-block]>&]:top-2 pointer-coarse:group-data-[size=sm]/code-block:[[data-slot=code-block]>&]:right-2",
         className
       )}
       {...props}

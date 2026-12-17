@@ -93,28 +93,30 @@ test("a chart card's head is one line, and its note gives way to the title", asy
   const card = page
     .locator("[data-widget=chart-card]")
     .filter({ hasText: "Top firing checks" })
-  const note = card.locator("[data-slot=card-header] [data-slot=cut-text]")
+  const note = card.locator("[data-slot=card-header] [data-slot=chart-card-meta]")
   await expect(note).toBeVisible()
   const read = () =>
     card.evaluate((el) => {
       const title = el.querySelector("[data-slot=card-title]")!
       const note = el.querySelector(
-        "[data-slot=card-header] [data-slot=cut-text]"
+        "[data-slot=card-header] [data-slot=chart-card-meta]"
       )!
       const [a, b] = [title, note].map((e) => e.getBoundingClientRect())
       return {
+        // Baseline-aligned 16px title (24px box) and 12px meta (16px box):
+        // meta sits inside the title's line box (centers ~2px apart on baseline).
         sameLine: Math.abs(a.y + a.height / 2 - b.y - b.height / 2),
         titleHeight: a.height,
         noteCut: note.scrollWidth > note.clientWidth,
       }
     })
   const wide = await read()
-  expect(wide.sameLine).toBeLessThanOrEqual(1)
+  expect(wide.sameLine).toBeLessThanOrEqual(4)
   expect(wide.noteCut).toBe(false)
   await card.evaluate((el) => (el.style.width = "15rem"))
   const narrow = await read()
   expect(narrow.titleHeight).toBe(wide.titleHeight)
-  expect(narrow.sameLine).toBeLessThanOrEqual(1)
+  expect(narrow.sameLine).toBeLessThanOrEqual(4)
   expect(narrow.noteCut).toBe(true)
 })
 
@@ -158,8 +160,8 @@ test("a strip's note stands on its figure's line, and never leaves its cell", as
       expect(cells.length, route).toBeGreaterThanOrEqual(4)
       for (const cell of cells) {
         expect(cell.out, route).toBeLessThanOrEqual(0.5)
-        // One 24px line; on a phone the note may drop under the figure.
-        expect(cell.height, route).toBeLessThanOrEqual(width > 1000 ? 24 : 40)
+        // One 24px line; on a phone the 16px note may drop under the figure (gap-y-0.5 -> 42px).
+        expect(cell.height, route).toBeLessThanOrEqual(width > 1000 ? 24 : 42)
       }
     }
   }
@@ -174,32 +176,25 @@ test("the figures of a chart's key end on one edge, whatever their share", async
   for (const box of figures) expect(box.right).toBeCloseTo(figures[0].right, 0)
 })
 
-test("the upcoming list's columns line up from row to row", async ({
+test("the schedules list's columns line up from row to row", async ({
   page,
 }) => {
   for (const width of [1440, 1024, 768]) {
     await page.setViewportSize({ width, height: 900 })
-    await page.goto("/demo/schedules?tab=upcoming", {
+    await page.goto("/demo/schedules?tab=list", {
       waitUntil: "networkidle",
     })
     const rows = await page
-      .locator("#schedules-upcoming-list > li")
+      .locator("#fleet-schedules-table tbody tr")
       .evaluateAll((all) =>
         all.map((row) =>
-          [
-            ["time", "x"],
-            ["[data-slot=badge]", "right"],
-            [".font-mono.text-sm", "x"],
-            [".font-mono.text-xs", "x"],
-          ]
-            .map(([part, edge]) =>
-              Math.round(
-                row.querySelector(part)!.getBoundingClientRect()[
-                  edge as "x" | "right"
-                ]
-              )
-            )
-            .join()
+          [...row.querySelectorAll<HTMLElement>("td")]
+            .filter((cell) => cell.getBoundingClientRect().width > 0)
+            .map((cell) => {
+              const rect = cell.getBoundingClientRect()
+              return `${Math.round(rect.x)}:${Math.round(rect.right)}`
+            })
+            .join("|")
         )
       )
     expect(rows.length).toBeGreaterThan(5)
@@ -356,11 +351,13 @@ test("chart tooltips position next to the pointer on first hover and re-entry, n
     .first()
   await gaugeChart.scrollIntoViewIfNeeded()
   const gBox = (await gaugeChart.boundingBox())!
+  // GaugeChart centers its half-ring at cy = outerRadius + 4 = gBox.height - 4;
+  // mid-ring radius ~96px at 30deg sits at (+83, -48) from (cx, cy).
   await page.mouse.move(
-    gBox.x + gBox.width / 2 + 85,
-    gBox.y + gBox.height * 0.8 - 49
+    gBox.x + gBox.width / 2 + 83,
+    gBox.y + gBox.height - 52
   )
-  await assertPositioned(gaugeChart, gBox.width / 2 + 85, 140)
+  await assertPositioned(gaugeChart, gBox.width / 2 + 83, 140)
 })
 
 test("a divided strip never shows an empty cell, at any width", async ({

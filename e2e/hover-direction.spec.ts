@@ -36,8 +36,15 @@ async function tag(page: Page, scope = "body") {
       const out: { id: number; name: string; expectsFillMove: boolean }[] = []
       const start = Number(document.body.dataset.probeNext ?? 0)
       let id = start
+      const seenHeatClass = new Set<string>()
       for (const el of document.querySelector(root)!.querySelectorAll<HTMLElement>(selector)) {
         if (el.dataset.probe) continue
+        // A 7x24 heatmap repeats 150+ cells across 4 tone classes: probe one
+        // cell per distinct className so every heat tone & state is covered.
+        if (el.dataset.heat !== undefined) {
+          if (seenHeatClass.has(el.className)) continue
+          seenHeatClass.add(el.className)
+        }
         const r = el.getBoundingClientRect()
         if (r.width < 8 || r.height < 8) continue
         if (
@@ -68,13 +75,29 @@ async function tag(page: Page, scope = "body") {
   )
 }
 
-/** The painted colour at each probe's centre, in every look. */
-async function read(page: Page, ids: number[]) {
+/** Sets the active look once and reads the painted colour at every probe's centre. */
+async function readLook(
+  page: Page,
+  ids: number[],
+  mode: (typeof LOOKS)[number][0],
+  level: (typeof LOOKS)[number][1]
+) {
   return page.evaluate(
-    ([ids, looks]) => {
-      const canvas = document.createElement("canvas")
-      canvas.width = canvas.height = 1
-      const ctx = canvas.getContext("2d", { willReadFrequently: true })!
+    ([ids, mode, level]) => {
+      const html = document.documentElement
+      html.classList.remove("light", "dark")
+      html.classList.add(mode === "dark" ? "dark" : "light")
+      html.dataset.mode = mode
+      html.dataset.contrast = level
+      const w = window as unknown as {
+        __probeCtx?: CanvasRenderingContext2D
+      }
+      if (!w.__probeCtx) {
+        const canvas = document.createElement("canvas")
+        canvas.width = canvas.height = 1
+        w.__probeCtx = canvas.getContext("2d", { willReadFrequently: true })!
+      }
+      const ctx = w.__probeCtx
       const lab = (r: number, g: number, b: number) => {
         const f = (v: number) => {
           v /= 255
@@ -108,23 +131,60 @@ async function read(page: Page, ids: number[]) {
         )
         return { ...lab(r, g, b), inSidebar }
       }
-      const html = document.documentElement
-      const out: Record<number, Record<string, { l: number; c: number; inSidebar: boolean }>> = {}
-      for (const [mode, level] of looks) {
-        html.classList.remove("light", "dark")
-        html.classList.add(mode === "dark" ? "dark" : "light")
-        html.dataset.mode = mode
-        html.dataset.contrast = level
-        for (const id of ids) {
-          const el = document.querySelector<HTMLElement>(`[data-probe="${id}"]`)
-          if (!el) continue
-          ;(out[id] ??= {})[`${mode}/${level}`] = paint(el)
-        }
+      const out: Record<number, { l: number; c: number; inSidebar: boolean }> = {}
+      for (const id of ids) {
+        const el = document.querySelector<HTMLElement>(`[data-probe="${id}"]`)
+        if (!el) continue
+        out[id] = paint(el)
       }
       return out
     },
-    [ids, LOOKS] as const
+    [ids, mode, level] as const
   )
+}
+
+/** Reads one hovered probe in the currently active look (zero DOM theme mutations). */
+async function readHovered(page: Page, id: number) {
+  return page.evaluate((probeId) => {
+    const el = document.querySelector<HTMLElement>(`[data-probe="${probeId}"]`)
+    if (!el || !el.matches(":hover")) return null
+    const w = window as unknown as {
+      __probeCtx?: CanvasRenderingContext2D
+    }
+    if (!w.__probeCtx) {
+      const canvas = document.createElement("canvas")
+      canvas.width = canvas.height = 1
+      w.__probeCtx = canvas.getContext("2d", { willReadFrequently: true })!
+    }
+    const ctx = w.__probeCtx
+    const chain: string[] = []
+    for (let n: HTMLElement | null = el; n; n = n.parentElement)
+      chain.unshift(getComputedStyle(n).backgroundColor)
+    ctx.clearRect(0, 0, 1, 1)
+    ctx.fillStyle = "#808080"
+    ctx.fillRect(0, 0, 1, 1)
+    for (const fill of chain) {
+      ctx.fillStyle = "rgba(0,0,0,0)"
+      ctx.fillStyle = fill
+      ctx.fillRect(0, 0, 1, 1)
+    }
+    const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data
+    const f = (v: number) => {
+      v /= 255
+      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+    }
+    const [R, G, B] = [f(r), f(g), f(b)]
+    const l = Math.cbrt(0.4122214708 * R + 0.5363288655 * G + 0.0514459929 * B)
+    const m = Math.cbrt(0.2119034982 * R + 0.6806995451 * G + 0.1073969566 * B)
+    const s = Math.cbrt(0.0883024619 * R + 0.2817188376 * G + 0.6299787005 * B)
+    const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720958 * s
+    const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s
+    const Bb = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s
+    const inSidebar = Boolean(
+      el.closest('[data-slot="sidebar-inner"], [data-sidebar-surface]')
+    )
+    return { l: L, c: Math.hypot(A, Bb), inSidebar }
+  }, id)
 }
 
 async function prepare(
@@ -154,25 +214,41 @@ async function sweep(
   probes: { id: number; name: string; expectsFillMove: boolean }[],
   { keepOpen = false } = {}
 ) {
-  await page.mouse.move(-10, -10)
-  const rest = await read(page, probes.map((p) => p.id))
+  if (probes.length === 0) return []
   const wrong: string[] = []
-  for (const probe of probes) {
-    const el = page.locator(`[data-probe="${probe.id}"]`)
-    if (!(await el.isVisible())) continue
-    try {
-      if (!keepOpen) await el.scrollIntoViewIfNeeded({ timeout: 1000 })
-      await el.hover({ force: true, timeout: 1000 })
-    } catch {
-      continue // clipped inside a non-scrolling box: nothing to point at
-    }
-    const hovered = (await read(page, [probe.id]))[probe.id]
+  const ids = probes.map((p) => p.id)
+
+  // Switch look in the outer loop (6 full-DOM recalcs per screen instead of
+  // 6 per probe) and drive pointer hover directly by element coordinates.
+  for (const [mode, level] of LOOKS) {
+    const look = `${mode}/${level}`
     await page.mouse.move(-10, -10)
-    if (!hovered || !rest[probe.id]) continue
-    for (const [mode, level] of LOOKS) {
-      const look = `${mode}/${level}`
-      const a = rest[probe.id][look]
-      const b = hovered[look]
+    const rest = await readLook(page, ids, mode, level)
+    for (const probe of probes) {
+      const a = rest[probe.id]
+      if (!a) continue
+      const pos = await page.evaluate(
+        ([probeId, noScroll]) => {
+          const el = document.querySelector<HTMLElement>(`[data-probe="${probeId}"]`)
+          if (!el) return null
+          const cs = getComputedStyle(el)
+          if (cs.visibility === "hidden" || cs.display === "none" || cs.pointerEvents === "none")
+            return null
+          if (!noScroll) el.scrollIntoView({ block: "center", inline: "nearest" })
+          const r = el.getBoundingClientRect()
+          if (r.width < 8 || r.height < 8) return null
+          const x = r.left + r.width / 2
+          const y = r.top + r.height / 2
+          if (x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight)
+            return null
+          return { x, y }
+        },
+        [probe.id, keepOpen] as const
+      )
+      if (!pos) continue
+      await page.mouse.move(pos.x, pos.y)
+      const b = await readHovered(page, probe.id)
+      if (!b) continue
       // Chromatic fills (primary, status, accent tints) may darken by design.
       // Night sidebar tinted neutrals stay <= 0.045 chroma (R20) and are never skipped.
       const chromaLimit = a.inSidebar ? 0.06 : 0.045
@@ -185,6 +261,7 @@ async function sweep(
         wrong.push(`${look} ${probe.name}: no-op hover (${a.l.toFixed(3)} → ${b.l.toFixed(3)})`)
     }
   }
+  await page.mouse.move(-10, -10)
   return wrong
 }
 

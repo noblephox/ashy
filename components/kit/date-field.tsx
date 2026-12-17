@@ -456,9 +456,12 @@ export function DateField({
             !field && "pl-2.5",
             "has-[>svg:first-child:not(:last-child)]:pl-2.5 has-[>svg:last-child:not(:first-child)]:pr-2",
             showTriggerClear
-              ? cn("pr-8", size === "default" && TOUCH_CLEAR_PADDING)
+              ? cn(
+                  "pr-8 in-data-[slot=date-time-field]:pointer-fine:pr-7",
+                  size === "default" && TOUCH_CLEAR_PADDING
+                )
               : !field && "pr-2",
-            "justify-start gap-1.5 border-input text-sm font-normal tabular-nums disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity)",
+            "justify-start gap-1.5 border-input text-sm font-normal tabular-nums disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) in-data-[slot=date-time-field]:gap-1 in-data-[slot=date-time-field]:pl-2 in-data-[slot=date-time-field]:has-[>svg:first-child:not(:last-child)]:pl-2",
             !field && "text-foreground",
             !field && size === "default" && TOUCH_FIELD,
             !effectiveClearable && !field && DATE_FIELD_CAP,
@@ -787,6 +790,7 @@ export function DateTimeField({
   return (
     <div className={cn("grid min-w-0 gap-1.5", className)}>
       <div
+        data-slot="date-time-field"
         role="group"
         aria-label={label}
         title={title}

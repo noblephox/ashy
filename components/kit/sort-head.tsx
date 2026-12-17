@@ -69,10 +69,10 @@ export function SortHead({
             type="button"
             onClick={onSort}
             className={cn(
-              "group/sort touch-hit relative flex h-6 max-w-[calc(100%+0.875rem)] min-w-0 cursor-pointer items-center gap-0.5 rounded-md transition-[color,background-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+              "group/sort touch-hit relative flex h-6 max-w-[calc(100%+1rem)] min-w-0 cursor-pointer items-center gap-0.5 rounded-md transition-[color,background-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
               align === "end"
-                ? "-mr-1.5 -ml-2 flex-row-reverse pr-1.5 pl-1"
-                : "-mr-2 -ml-1.5 pr-1 pl-1.5",
+                ? "-mr-1.5 -ml-2.5 flex-row-reverse pr-1.5 pl-1"
+                : "-mr-2.5 -ml-1.5 pr-1 pl-1.5",
               sorted && "text-foreground"
             )}
           >

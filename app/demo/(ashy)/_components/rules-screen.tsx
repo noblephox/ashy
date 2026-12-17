@@ -421,7 +421,7 @@ export function RulesScreen({
         accessorKey: "name",
         header: "Rule",
         // Channel goes before a name and its trigger take two lines.
-        meta: { hideable: false, priority: 1, minWidth: 280, wrap: "clamp-2" },
+        meta: { hideable: false, priority: 1, minWidth: 312, wrap: "clamp-2" },
         cell: ({ row }) => (
           <NameLine mono wrap trailing={<Tag>{row.original.trigger}</Tag>}>
             {row.original.name}

@@ -136,6 +136,20 @@ function foldBeforePaint(measure: typeof measureFold) {
             fold.fit === 0
               ? n.toLocaleString("en-US") + " " + noun
               : "+" + rest.toLocaleString("en-US") + " more"
+          if (!control.hasAttribute("aria-label") && noun) {
+            control.setAttribute(
+              "aria-label",
+              fold.fit === 0
+                ? "Show all " + n.toLocaleString("en-US") + " " + noun
+                : "Show all " +
+                    n.toLocaleString("en-US") +
+                    " " +
+                    noun +
+                    " (" +
+                    rest.toLocaleString("en-US") +
+                    " more)"
+            )
+          }
           more.style.display = ""
         }
       }

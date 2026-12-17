@@ -447,33 +447,6 @@ export function ReportGroupScreen({ report }: { report: GroupReportPayload }) {
           sortOptions={STREAM_SORT_OPTIONS}
           rowHref={streamRowHref}
           rowLabel={streamRowLabel}
-          mobileRow={(row) => (
-            <>
-              <div className="flex min-w-0 items-center justify-between gap-2">
-                <span translate="no" className="truncate font-mono font-medium">
-                  {row.service}
-                </span>
-                <StatusBadge
-                  look={statusOf(FLEET_LEVEL_STATUSES, row.level)}
-                />
-              </div>
-              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                <span className="min-w-0 truncate">
-                  <span translate="no" className="font-mono">
-                    {row.region}
-                  </span>{" "}
-                  · {row.kind}
-                </span>
-                <span className="inline-flex items-center gap-2 tabular-nums">
-                  <span className={healthClass(row.healthPct)}>
-                    {decimal(row.healthPct, 1)}%
-                  </span>
-                  <span>{decimal(row.errorRate24h, 2)}% err</span>
-                  <span>{withUnit(row.p95Ms, "ms")}</span>
-                </span>
-              </div>
-            </>
-          )}
           columnsKey={REPORT_STREAMS_TABLE_KEY}
           pageSize={10}
           showPageSize={false}

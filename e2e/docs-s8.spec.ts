@@ -19,7 +19,14 @@ test.describe("S8 docs & CodeEditor regression guards", () => {
           string,
           { name: string; light: string; dark: string }[]
         > = {}
-        for (const id of ["surfaces", "brand", "tones", "chart"]) {
+        for (const id of [
+          "surfaces",
+          "controls",
+          "brand",
+          "highlights",
+          "tones",
+          "chart",
+        ]) {
           out[id] = Array.from(document.querySelectorAll(`#${id} tbody tr`)).map(
             (tr) => {
               const name = tr.querySelector("td:first-child")?.textContent?.trim() ?? ""
@@ -42,9 +49,11 @@ test.describe("S8 docs & CodeEditor regression guards", () => {
     const dark = await collect("dark")
     const light = await collect("light")
 
-    expect(dark.surfaces).toHaveLength(8)
-    expect(dark.brand).toHaveLength(6)
-    expect(dark.tones).toHaveLength(12)
+    expect(dark.surfaces).toHaveLength(21)
+    expect(dark.controls).toHaveLength(11)
+    expect(dark.brand).toHaveLength(10)
+    expect(dark.highlights).toHaveLength(9)
+    expect(dark.tones).toHaveLength(32)
     expect(dark.chart).toHaveLength(6)
 
     // Light and Dark swatches must evaluate identically regardless of page mode.
@@ -78,26 +87,68 @@ test.describe("S8 docs & CodeEditor regression guards", () => {
           .locator('[data-slot="list-table"] ul > li time')
           .evaluateAll((cells) => cells.map((c) => c.textContent?.trim()))
 
+      const expectedDesc = [
+        "18 Nov 10:02",
+        "18 Nov 09:30",
+        "18 Nov 08:58",
+        "18 Nov 08:26",
+        "18 Nov 07:54",
+        "18 Nov 07:22",
+        "18 Nov 06:50",
+        "18 Nov 06:18",
+        "18 Nov 05:46",
+        "18 Nov 05:14",
+      ]
+      const expectedAsc = [
+        "17 Nov 21:46",
+        "17 Nov 22:18",
+        "17 Nov 22:50",
+        "17 Nov 23:22",
+        "17 Nov 23:54",
+        "18 Nov 00:26",
+        "18 Nov 00:58",
+        "18 Nov 01:30",
+        "18 Nov 02:02",
+        "18 Nov 02:34",
+      ]
+
       const sort = section
         .locator('[data-slot="table-mobile-controls"]')
         .getByRole("combobox")
       await expect(sort).toContainText("Started (desc)")
-      expect(await getStartedTimes()).toEqual([
-        "18 Nov 10:02",
-        "18 Nov 09:30",
-        "18 Nov 09:00",
-      ])
+      expect(await getStartedTimes()).toEqual(expectedDesc)
 
       await sort.click()
       await page.getByRole("option", { name: "Started (asc)" }).click()
       await expect(sort).toContainText("Started (asc)")
-      expect(await getStartedTimes()).toEqual([
-        "17 Nov 10:00",
-        "18 Nov 08:00",
-        "18 Nov 09:00",
-      ])
+      expect(await getStartedTimes()).toEqual(expectedAsc)
       return
     }
+
+    const expectedDesc = [
+      "18 Nov 10:02",
+      "18 Nov 09:30",
+      "18 Nov 08:58",
+      "18 Nov 08:26",
+      "18 Nov 07:54",
+      "18 Nov 07:22",
+      "18 Nov 06:50",
+      "18 Nov 06:18",
+      "18 Nov 05:46",
+      "18 Nov 05:14",
+    ]
+    const expectedAsc = [
+      "17 Nov 21:46",
+      "17 Nov 22:18",
+      "17 Nov 22:50",
+      "17 Nov 23:22",
+      "17 Nov 23:54",
+      "18 Nov 00:26",
+      "18 Nov 00:58",
+      "18 Nov 01:30",
+      "18 Nov 02:02",
+      "18 Nov 02:34",
+    ]
 
     const getStartedCells = () =>
       section
@@ -107,12 +158,12 @@ test.describe("S8 docs & CodeEditor regression guards", () => {
     const head = section.locator("th[aria-sort]")
     await expect(head).toHaveAttribute("aria-sort", "descending")
     const before = await getStartedCells()
-    expect(before).toEqual(["18 Nov 10:02", "18 Nov 09:30", "18 Nov 09:00"])
+    expect(before).toEqual(expectedDesc)
 
     await head.locator("button").click()
     await expect(head).toHaveAttribute("aria-sort", "ascending")
     const after = await getStartedCells()
-    expect(after).toEqual(["17 Nov 10:00", "18 Nov 08:00", "18 Nov 09:00"])
+    expect(after).toEqual(expectedAsc)
   })
 
   test("CodeEditor example holds its height while CodeMirror loads", async ({

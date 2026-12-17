@@ -80,7 +80,8 @@ test("a link card lights up and wears one ring, like a table row", async ({
 }) => {
   await page.goto("/demo/groups", { waitUntil: "networkidle" })
   const card = page.locator('[data-slot="link-card"]').first()
-  const fill = () => card.evaluate((el) => getComputedStyle(el).backgroundColor)
+  const host = card.locator("> .row-host")
+  const fill = () => host.evaluate((el) => getComputedStyle(el).backgroundColor)
   const rest = await fill()
   await card.hover()
   await expect.poll(fill).not.toBe(rest)
