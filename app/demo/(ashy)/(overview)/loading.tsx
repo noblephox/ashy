@@ -1,4 +1,4 @@
-import { CardStack } from "@/components/kit/layout"
+import { CardStack, SplitRow } from "@/components/kit/layout"
 import { Section } from "@/components/kit/page-header"
 import {
   BLANK_LINE,
@@ -61,17 +61,14 @@ export default function DemoLoading() {
             { label: "Avg memory", value: "56%", note: "Highest 96%" },
           ]}
         />
-        <div className="grid gap-2 @min-[56rem]/page:grid-cols-3">
-          <ChartCard
-            className="@min-[56rem]/page:col-span-2"
-            title="Request throughput (24h)"
-          >
-            <Skeleton className="h-84" />
+        <SplitRow ratio="2:1">
+          <ChartCard title="Request throughput (24h)">
+            <Skeleton className="h-55 @min-[30rem]/page:h-81.5" />
           </ChartCard>
           <ChartCard title="Items by category">
             <Skeleton className="h-81.5" />
           </ChartCard>
-        </div>
+        </SplitRow>
         <ChartCard title="Fleet capacity">
           <div className="@container">
             <Skeleton className="h-32 @[32rem]:h-8" />
@@ -80,7 +77,7 @@ export default function DemoLoading() {
       </CardStack>
       {/* Six rows of items needing attention and the "Show all" line. */}
       <Section title="Needs attention" note={BLANK_LINE}>
-        <SkeletonCard className="h-109.25" />
+        <SkeletonCard className="h-112.25" />
       </Section>
     </PageSkeleton>
   )

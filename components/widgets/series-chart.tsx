@@ -55,6 +55,7 @@ export function SeriesChart({
   series,
   stacked = false,
   height = 240,
+  mobileHeight,
   unit,
   format,
   legend,
@@ -66,6 +67,8 @@ export function SeriesChart({
   series: readonly (ChartSeries & { as?: SeriesShape })[]
   stacked?: boolean
   height?: number
+  /** Height in narrow containers (`< 28rem`); defaults to `Math.min(height, 220)`. */
+  mobileHeight?: number
   unit?: ValueUnit
   /** How a value reads in the tooltip; by default as on the axis. */
   format?: (value: number, key: string) => string
@@ -116,6 +119,15 @@ export function SeriesChart({
     return `${stacked ? 1 : 0};${seriesSig};${dataSig}`
   }, [data, xKey, series, stacked])
   const shouldAnimate = useChartAnimateOnce(signature, reduced)
+  const narrowHeight = mobileHeight ?? Math.min(height, 220)
+  const heightStyle = useMemo(
+    () =>
+      ({
+        "--chart-h": `${height}px`,
+        "--chart-h-sm": `${narrowHeight}px`,
+      }) as React.CSSProperties,
+    [height, narrowHeight]
+  )
   const initialDimension = useMemo(() => ({ width: 320, height }), [height])
   const hasBars = series.some((s) => s.as === "bar")
   const motion = {
@@ -127,13 +139,13 @@ export function SeriesChart({
     return (
       <figure
         data-slot="series-chart"
-        className={cn("min-w-0 overflow-hidden", className)}
+        className={cn("@container/chart min-w-0 overflow-visible", className)}
       >
         <figcaption className="sr-only">{caption}</figcaption>
         <div
           aria-hidden
-          style={{ height }}
-          className="flex w-full items-center justify-center rounded-lg border border-dashed text-xs text-muted-foreground"
+          style={heightStyle}
+          className="flex h-(--chart-h-sm) w-full items-center justify-center rounded-lg border border-dashed text-xs text-muted-foreground @[28rem]/chart:h-(--chart-h)"
         >
           No data
         </div>
@@ -143,14 +155,14 @@ export function SeriesChart({
   return (
     <figure
       data-slot="series-chart"
-      className={cn("min-w-0 overflow-hidden", className)}
+      className={cn("@container/chart min-w-0 overflow-visible", className)}
     >
       <figcaption className="sr-only">{caption}</figcaption>
       <ChartContainer
         aria-hidden
         config={config}
-        className="aspect-auto w-full"
-        style={{ height }}
+        className="aspect-auto h-(--chart-h-sm) w-full @[28rem]/chart:h-(--chart-h)"
+        style={heightStyle}
         // Its real height before it is measured, so the legend starts in place.
         initialDimension={initialDimension}
       >

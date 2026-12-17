@@ -28,7 +28,7 @@ import { CopyButton } from "@/components/kit/copy-button"
 import { DataTable, type Columns } from "@/components/kit/data-table"
 import { Definition, DefinitionList } from "@/components/kit/definition"
 import { FilterBar, FilterField } from "@/components/kit/filter-bar"
-import { useFormErrors } from "@/components/kit/form-errors"
+import { DialogError, useFormErrors } from "@/components/kit/form-errors"
 import { FieldRow } from "@/components/kit/form-layout"
 import { LeaveGuardDialog, useCloseGuard } from "@/components/kit/leave-guard"
 import { MultiSelect } from "@/components/kit/multi-select"
@@ -58,6 +58,7 @@ import { toastUndo } from "@/components/kit/undo-toast"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -67,6 +68,7 @@ import {
 import {
   Field,
   FieldContent,
+  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -566,7 +568,7 @@ export function RulesScreen({
   }
 
   return (
-    <div className="grid gap-6">
+    <>
       <PageHeader
         title="Rules"
         actions={
@@ -701,172 +703,184 @@ export function RulesScreen({
 
       {/* The one rule Dialog: a row opens it for that rule, "New rule" empty */}
       <Dialog open={dialogOpen} onOpenChange={closeGuard.onOpenChange}>
-        <DialogContent size="default" initialFocus={nameRef}>
-          <DialogHeader>
-            <DialogTitle>
-              {editingRule ? (
-                <>
-                  Edit <span className="font-mono">{editingRule.name}</span>
-                </>
-              ) : (
-                "New routing rule"
-              )}
-            </DialogTitle>
-            {editingRule ? (
-              <DialogDescription>
-                {TRIGGER_OPTIONS.find((t) => t.value === editingRule.trigger)
-                  ?.label ?? editingRule.trigger}{" "}
-                trigger · updated{" "}
-                <Time iso={editingRule.updatedAt} mode="ago" />
-              </DialogDescription>
-            ) : null}
-          </DialogHeader>
-          {editingRule ? (
-            <>
-              <DefinitionList columns={2}>
-                <Definition label="Status">
-                  <StatusBadge
-                    look={statusOf(RULE_STATUS, editingRule.status)}
-                  />
-                </Definition>
-                <Definition label="Matches (24h)">
-                  {formatNumber(editingRule.matches24h)}
-                </Definition>
-                <Definition label="Owner">{editingRule.owner}</Definition>
-                <Definition label="Expression" valueClassName="font-mono">
-                  <span className="inline-flex max-w-full items-center gap-1.5">
-                    <span className="min-w-0 break-all">
-                      {editingRule.expression}
-                    </span>
-                    <CopyButton
-                      value={editingRule.expression}
-                      label="expression"
-                      size="icon-xs"
-                    />
-                  </span>
-                </Definition>
-              </DefinitionList>
-              <Separator />
-            </>
-          ) : null}
+        <DialogContent
+          size="default"
+          initialFocus={editingRule ? undefined : nameRef}
+        >
           <form
             ref={formRef}
             onSubmit={saveRule}
             noValidate
-            className="grid gap-4"
+            className="contents"
           >
-            <FieldGroup>
-              <Field data-invalid={Boolean(errors.name) || undefined}>
-                <FieldLabel htmlFor="rule-name">Rule name</FieldLabel>
-                <Input
-                  ref={nameRef}
-                  id="rule-name"
-                  value={draft.name}
-                  onChange={(e) => set("name", e.target.value)}
-                  className="font-mono"
-                  aria-invalid={Boolean(errors.name) || undefined}
-                />
-                <div className="min-h-[1.125rem]">
-                  {errors.name ? <FieldError>{errors.name}</FieldError> : null}
-                </div>
-              </Field>
-
-              <FieldRow>
-                <Field>
-                  <FieldLabel id="rule-trigger-label" htmlFor="rule-trigger">
-                    Trigger
-                  </FieldLabel>
-                  <SelectField
-                    id="rule-trigger"
-                    labelledBy="rule-trigger-label"
-                    value={draft.trigger}
-                    onValueChange={(next) =>
-                      set("trigger", next as RuleTrigger)
-                    }
-                    options={TRIGGER_OPTIONS}
+            <DialogHeader>
+              <DialogTitle>
+                {editingRule ? (
+                  <>
+                    Edit <span className="font-mono">{editingRule.name}</span>
+                  </>
+                ) : (
+                  "New routing rule"
+                )}
+              </DialogTitle>
+              {editingRule ? (
+                <DialogDescription>
+                  {TRIGGER_OPTIONS.find((t) => t.value === editingRule.trigger)
+                    ?.label ?? editingRule.trigger}{" "}
+                  trigger · updated{" "}
+                  <Time iso={editingRule.updatedAt} mode="ago" />
+                </DialogDescription>
+              ) : null}
+            </DialogHeader>
+            <DialogBody>
+              {editingRule ? (
+                <>
+                  <DefinitionList columns={3}>
+                    <Definition label="Status">
+                      <StatusBadge
+                        look={statusOf(RULE_STATUS, editingRule.status)}
+                      />
+                    </Definition>
+                    <Definition label="Matches (24h)">
+                      {formatNumber(editingRule.matches24h)}
+                    </Definition>
+                    <Definition label="Owner">{editingRule.owner}</Definition>
+                    <Definition
+                      label="Expression"
+                      span
+                      valueClassName="font-mono text-xs"
+                    >
+                      <span className="inline-flex max-w-full min-w-0 items-center gap-1.5">
+                        <span className="min-w-0 [overflow-wrap:anywhere]">
+                          {editingRule.expression}
+                        </span>
+                        <CopyButton
+                          value={editingRule.expression}
+                          label="expression"
+                          size="icon-xs"
+                        />
+                      </span>
+                    </Definition>
+                  </DefinitionList>
+                  <Separator />
+                </>
+              ) : null}
+              <FieldGroup className="gap-4">
+                <Field data-invalid={Boolean(errors.name) || undefined}>
+                  <FieldLabel htmlFor="rule-name">Rule name</FieldLabel>
+                  <Input
+                    ref={nameRef}
+                    id="rule-name"
+                    value={draft.name}
+                    onChange={(e) => set("name", e.target.value)}
+                    className="font-mono"
+                    aria-invalid={Boolean(errors.name) || undefined}
                   />
-                  <div className="min-h-[1.125rem]" />
+                  {errors.name ? <FieldError>{errors.name}</FieldError> : null}
                 </Field>
 
-                <Field data-invalid={Boolean(errors.channel) || undefined}>
-                  <FieldLabel htmlFor="rule-channel">Channel</FieldLabel>
-                  <Input
-                    id="rule-channel"
-                    value={draft.channel}
-                    onChange={(e) => set("channel", e.target.value)}
-                    className="font-mono"
-                    aria-invalid={Boolean(errors.channel) || undefined}
-                  />
-                  <div className="min-h-[1.125rem]">
+                <FieldRow>
+                  <Field>
+                    <FieldLabel id="rule-trigger-label" htmlFor="rule-trigger">
+                      Trigger
+                    </FieldLabel>
+                    <SelectField
+                      id="rule-trigger"
+                      labelledBy="rule-trigger-label"
+                      value={draft.trigger}
+                      onValueChange={(next) =>
+                        set("trigger", next as RuleTrigger)
+                      }
+                      options={TRIGGER_OPTIONS}
+                    />
+                  </Field>
+
+                  <Field data-invalid={Boolean(errors.channel) || undefined}>
+                    <FieldLabel htmlFor="rule-channel">Channel</FieldLabel>
+                    <Input
+                      id="rule-channel"
+                      value={draft.channel}
+                      onChange={(e) => set("channel", e.target.value)}
+                      className="font-mono"
+                      aria-invalid={Boolean(errors.channel) || undefined}
+                    />
                     {errors.channel ? (
                       <FieldError>{errors.channel}</FieldError>
                     ) : null}
-                  </div>
+                  </Field>
+                </FieldRow>
+
+                <FieldRow>
+                  <Field
+                    data-invalid={Boolean(errors.targetItemId) || undefined}
+                  >
+                    <FieldLabel id="rule-target-label" htmlFor="rule-target">
+                      Target item
+                    </FieldLabel>
+                    <SearchSelect
+                      id="rule-target"
+                      labelledBy="rule-target-label"
+                      value={draft.targetItemId}
+                      onChange={(next) => set("targetItemId", next)}
+                      invalid={Boolean(errors.targetItemId)}
+                      placeholder="Select target item"
+                      noun="items"
+                      options={targetItems}
+                    />
+                    {errors.targetItemId ? (
+                      <FieldError>{errors.targetItemId}</FieldError>
+                    ) : null}
+                  </Field>
+
+                  <Field
+                    data-invalid={Boolean(errors.thresholdMs) || undefined}
+                  >
+                    <FieldLabel htmlFor="rule-threshold">Threshold</FieldLabel>
+                    <NumberField
+                      id="rule-threshold"
+                      value={draft.thresholdMs}
+                      onValueChange={(next) => set("thresholdMs", next)}
+                      min={50}
+                      max={30_000}
+                      step={50}
+                      unit="ms"
+                      invalid={Boolean(errors.thresholdMs)}
+                    />
+                    {errors.thresholdMs ? (
+                      <FieldError>{errors.thresholdMs}</FieldError>
+                    ) : null}
+                  </Field>
+                </FieldRow>
+
+                <Field
+                  orientation="horizontal"
+                  className="items-start [&>[role=switch]]:mt-0.5"
+                >
+                  <FieldContent>
+                    <FieldLabel htmlFor="rule-escalate">
+                      Auto-escalate
+                    </FieldLabel>
+                    <FieldDescription>
+                      Notify secondary on-call if unacknowledged.
+                    </FieldDescription>
+                  </FieldContent>
+                  <Switch
+                    id="rule-escalate"
+                    checked={draft.autoEscalate}
+                    onCheckedChange={(next) => set("autoEscalate", next)}
+                  />
                 </Field>
-              </FieldRow>
+              </FieldGroup>
 
-              <Field data-invalid={Boolean(errors.targetItemId) || undefined}>
-                <FieldLabel id="rule-target-label" htmlFor="rule-target">
-                  Target item
-                </FieldLabel>
-                <SearchSelect
-                  id="rule-target"
-                  labelledBy="rule-target-label"
-                  value={draft.targetItemId}
-                  onChange={(next) => set("targetItemId", next)}
-                  invalid={Boolean(errors.targetItemId)}
-                  placeholder="Select target item"
-                  noun="items"
-                  options={targetItems}
-                />
-                <div className="min-h-[1.125rem]">
-                  {errors.targetItemId ? (
-                    <FieldError>{errors.targetItemId}</FieldError>
-                  ) : null}
-                </div>
-              </Field>
-
-              <Field data-invalid={Boolean(errors.thresholdMs) || undefined}>
-                <FieldLabel htmlFor="rule-threshold">Threshold</FieldLabel>
-                <NumberField
-                  id="rule-threshold"
-                  value={draft.thresholdMs}
-                  onValueChange={(next) => set("thresholdMs", next)}
-                  min={50}
-                  max={30_000}
-                  step={50}
-                  unit="ms"
-                  invalid={Boolean(errors.thresholdMs)}
-                />
-                <div className="min-h-[1.125rem]">
-                  {errors.thresholdMs ? (
-                    <FieldError>{errors.thresholdMs}</FieldError>
-                  ) : null}
-                </div>
-              </Field>
-
-              <Field orientation="horizontal" className="items-center!">
-                <FieldContent>
-                  <FieldLabel htmlFor="rule-escalate">Auto-escalate</FieldLabel>
-                </FieldContent>
-                <Switch
-                  id="rule-escalate"
-                  checked={draft.autoEscalate}
-                  onCheckedChange={(next) => set("autoEscalate", next)}
-                />
-              </Field>
-            </FieldGroup>
-
-            {otherErrors.length ? (
-              <FieldError>{otherErrors.join(" ")}</FieldError>
-            ) : null}
+              <DialogError errors={otherErrors} />
+            </DialogBody>
 
             <DialogFooter>
               {editingRule ? (
                 <ActionButton
                   type="button"
                   variant="outline"
-                  className="sm:mr-auto"
+                  className="mr-auto"
                   icon={
                     editingRule.status === "enabled" ? (
                       <BellOffIcon />
@@ -965,6 +979,6 @@ export function RulesScreen({
           setConfirmBulkDelete(null)
         }}
       />
-    </div>
+    </>
   )
 }

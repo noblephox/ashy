@@ -5,8 +5,14 @@ export default function DemoItemEditLoading() {
   return (
     <PageSkeleton variant="form" back meta>
       <FormSkeleton
-        left={["h-116.25", "h-32"]}
-        right={["h-121 @min-[68rem]/page:h-97.75", "h-64.5"]}
+        left={[
+          "h-122 @min-[30rem]/page:h-103.75 @min-[55rem]/page:h-122 @min-[58rem]/page:h-103.75 max-sm:h-130",
+          "h-25 max-sm:h-39",
+        ]}
+        right={[
+          "h-119 @min-[30rem]/page:h-100.75 @min-[35rem]/page:h-82.75 @min-[55rem]/page:h-119 @min-[58rem]/page:h-100.75 @min-[63rem]/page:h-82.75 max-sm:h-133.5",
+          "h-57.5",
+        ]}
       />
     </PageSkeleton>
   )

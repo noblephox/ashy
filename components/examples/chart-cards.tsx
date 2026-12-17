@@ -4,6 +4,7 @@ import { useState } from "react"
 import { CalendarIcon } from "lucide-react"
 
 import { FilterField } from "@/components/kit/filter-bar"
+import { CardGrid, CardStack } from "@/components/kit/layout"
 import { SelectField } from "@/components/kit/select-field"
 import { CHART_TONE, ChartCard } from "@/components/widgets/chart-card"
 import { SeriesChart } from "@/components/widgets/series-chart"
@@ -36,64 +37,70 @@ export function ChartCardsExample() {
   const [period, setPeriod] = useState("week")
   const days = period === "work" ? DAYS.slice(0, 5) : DAYS
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <ChartCard
-        title="Spending overview"
-        action={
-          <FilterField id="spend-period" label="Period" active>
-            <SelectField
-              id="spend-period"
-              labelledBy="spend-period-label"
-              icon={<CalendarIcon aria-hidden />}
-              value={period}
-              onValueChange={setPeriod}
-              options={PERIODS}
-            />
-          </FilterField>
-        }
-      >
-        <SeriesChart
-          summary="Daily income and expense for the chosen period."
-          xKey="day"
-          unit={{ prefix: "$" }}
-          data={days.map((day, i) => ({
-            day,
-            income: SPEND[i][0],
-            expense: SPEND[i][1],
-          }))}
-          series={[
-            { key: "expense", label: "Expense" },
-            { key: "income", label: "Income", as: "dashed" },
-          ]}
-        />
-      </ChartCard>
+    <CardStack>
+      <CardGrid cols={2}>
+        <ChartCard
+          title="Spending overview"
+          action={
+            <FilterField id="spend-period" label="Period" active>
+              <SelectField
+                id="spend-period"
+                labelledBy="spend-period-label"
+                icon={<CalendarIcon aria-hidden />}
+                value={period}
+                onValueChange={setPeriod}
+                options={PERIODS}
+              />
+            </FilterField>
+          }
+        >
+          <SeriesChart
+            summary="Daily income and expense for the chosen period."
+            xKey="day"
+            unit={{ prefix: "$" }}
+            data={days.map((day, i) => ({
+              day,
+              income: SPEND[i][0],
+              expense: SPEND[i][1],
+            }))}
+            series={[
+              { key: "expense", label: "Expense" },
+              { key: "income", label: "Income", as: "dashed" },
+            ]}
+          />
+        </ChartCard>
 
-      <ChartCard title="Attendance" description="Per weekday">
-        <SeriesChart
-          summary="Employees present, late and absent on each weekday."
-          xKey="day"
-          stacked
-          data={ATTENDANCE.map(([present, late, absent], i) => ({
-            day: DAYS[i],
-            present,
-            late,
-            absent,
-          }))}
-          series={[
-            { key: "present", label: "Present", as: "bar", color: CHART_TONE.ok },
-            { key: "late", label: "Late", as: "bar", color: CHART_TONE.warn },
-            {
-              key: "absent",
-              label: "Absent",
-              as: "bar",
-              color: CHART_TONE.danger,
-            },
-          ]}
-        />
-      </ChartCard>
+        <ChartCard title="Attendance" description="Per weekday">
+          <SeriesChart
+            summary="Employees present, late and absent on each weekday."
+            xKey="day"
+            stacked
+            data={ATTENDANCE.map(([present, late, absent], i) => ({
+              day: DAYS[i],
+              present,
+              late,
+              absent,
+            }))}
+            series={[
+              {
+                key: "present",
+                label: "Present",
+                as: "bar",
+                color: CHART_TONE.ok,
+              },
+              { key: "late", label: "Late", as: "bar", color: CHART_TONE.warn },
+              {
+                key: "absent",
+                label: "Absent",
+                as: "bar",
+                color: CHART_TONE.danger,
+              },
+            ]}
+          />
+        </ChartCard>
+      </CardGrid>
 
       <ChartCard
-        className="lg:col-span-2"
         title="Store traffic"
         description="Last 8 weeks"
         footer="Orders follow visits with about a week's lag."
@@ -113,6 +120,6 @@ export function ChartCardsExample() {
           ]}
         />
       </ChartCard>
-    </div>
+    </CardStack>
   )
 }

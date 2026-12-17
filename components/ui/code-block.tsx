@@ -86,7 +86,7 @@ function CodeBlockActions({
         // Touch: 2px lower and 4px in, so a button's 40px hit area clears
         // the block's edges, and over the code under it. Headerless floating
         // actions should use `variant="outline"` directly on their buttons.
-        "relative z-10 -my-1 ms-auto -me-1.5 flex shrink-0 pointer-coarse:-mt-0.5 pointer-coarse:-me-0.5 items-center gap-1 [[data-slot=code-block]>&]:absolute [[data-slot=code-block]>&]:end-2 [[data-slot=code-block]>&]:top-2 [[data-slot=code-block]>&]:z-10 [[data-slot=code-block]>&]:m-0 [[data-slot=code-block]>&]:opacity-0 [[data-slot=code-block]>&]:transition-opacity [[data-slot=code-block]>&]:group-focus-within/code-block:opacity-100 [[data-slot=code-block]>&]:group-hover/code-block:opacity-100 group-data-[size=sm]/code-block:[[data-slot=code-block]>&]:end-1.5 group-data-[size=sm]/code-block:[[data-slot=code-block]>&]:top-1.5 [[data-slot=code-block]>&]:pointer-coarse:opacity-100",
+        "relative z-10 -my-1 ms-auto -me-1.5 flex shrink-0 items-center gap-1 pointer-fine:group-data-[size=sm]/code-block:in-data-[slot=code-block-header]:-me-1 pointer-coarse:-my-0.5 pointer-coarse:-me-0.5 [[data-slot=code-block]>&]:absolute [[data-slot=code-block]>&]:end-2 [[data-slot=code-block]>&]:top-2 [[data-slot=code-block]>&]:z-10 [[data-slot=code-block]>&]:m-0 [[data-slot=code-block]>&]:opacity-0 [[data-slot=code-block]>&]:transition-opacity [[data-slot=code-block]>&]:group-focus-within/code-block:opacity-100 [[data-slot=code-block]>&]:group-hover/code-block:opacity-100 group-data-[size=sm]/code-block:[[data-slot=code-block]>&]:end-1.5 group-data-[size=sm]/code-block:[[data-slot=code-block]>&]:top-1.5 [[data-slot=code-block]>&]:pointer-coarse:opacity-100",
         className
       )}
       {...props}
@@ -215,7 +215,7 @@ function CodeBlockContent({
       tabIndex={0}
       style={{ counterReset: `line ${startLine - 1}`, ...style }}
       className={cn(
-        "min-h-0 min-w-0 supports-[animation-timeline:scroll()]:scroll-fade-x overflow-auto px-3 py-3 text-start font-mono leading-relaxed outline-none group-has-data-[slot=code-block-footer]/code-block:pb-2 group-has-data-[slot=code-block-header]/code-block:pt-2 group-data-[size=sm]/code-block:px-2.5 group-data-[size=sm]/code-block:py-2.5 group-data-[size=sm]/code-block:group-has-data-[slot=code-block-header]/code-block:pt-1.5 data-wrap:supports-[animation-timeline:scroll()]:scroll-fade-y data-wrap:wrap-break-word data-wrap:whitespace-pre-wrap",
+        "min-h-0 min-w-0 overflow-auto px-3 py-3 text-start font-mono leading-relaxed outline-none supports-[animation-timeline:scroll()]:scroll-fade-xy [--scroll-fade-reveal:--spacing(3)] [--scroll-fade-size:--spacing(4)] group-has-data-[slot=code-block-footer]/code-block:pb-2 group-has-data-[slot=code-block-header]/code-block:pt-2 group-has-[>[data-slot=code-block-actions]]/code-block:pe-10 group-data-[size=sm]/code-block:px-2.5 group-data-[size=sm]/code-block:py-2.5 group-data-[size=sm]/code-block:group-has-data-[slot=code-block-footer]/code-block:pb-1.5 group-data-[size=sm]/code-block:group-has-data-[slot=code-block-header]/code-block:pt-1.5 group-data-[size=sm]/code-block:group-has-[>[data-slot=code-block-actions]]/code-block:pe-9 data-wrap:wrap-break-word data-wrap:whitespace-pre-wrap data-wrap:supports-[animation-timeline:scroll()]:scroll-fade-y",
         className
       )}
       {...props}
@@ -238,7 +238,7 @@ function CodeBlockContent({
 }
 
 const codeBlockLineVariants = cva(
-  "relative -mx-3 block min-h-lh px-3 group-data-[size=sm]/code-block:-mx-2.5 group-data-[size=sm]/code-block:px-2.5 before:min-w-6 before:text-end before:text-placeholder group-data-[variant=destructive]/code-block:before:text-danger-fg after:absolute after:start-1 after:top-0 after:text-muted-foreground group-data-[variant=destructive]/code-block:after:text-danger-fg after:select-none in-data-numbered:col-span-2 in-data-numbered:grid in-data-numbered:grid-cols-subgrid in-data-numbered:gap-x-3 in-data-numbered:[counter-increment:line] in-data-numbered:before:content-[counter(line)] in-data-numbered:before:select-none in-data-numbered:supports-[content:counter(line)_/_'']:before:content-[counter(line)_/_'']",
+  "relative -mx-3 block min-h-lh px-3 group-has-[>[data-slot=code-block-actions]]/code-block:-me-10 group-has-[>[data-slot=code-block-actions]]/code-block:pe-10 group-data-[size=sm]/code-block:-mx-2.5 group-data-[size=sm]/code-block:px-2.5 group-data-[size=sm]/code-block:group-has-[>[data-slot=code-block-actions]]/code-block:-me-9 group-data-[size=sm]/code-block:group-has-[>[data-slot=code-block-actions]]/code-block:pe-9 before:min-w-6 before:text-end before:text-placeholder group-data-[variant=destructive]/code-block:before:text-danger-fg after:absolute after:start-1 after:top-0 after:text-muted-foreground group-data-[variant=destructive]/code-block:after:text-danger-fg after:select-none in-data-numbered:col-span-2 in-data-numbered:grid in-data-numbered:grid-cols-subgrid in-data-numbered:gap-x-3 in-data-numbered:[counter-increment:line] in-data-numbered:before:content-[counter(line)] in-data-numbered:before:select-none in-data-numbered:supports-[content:counter(line)_/_'']:before:content-[counter(line)_/_'']",
   {
     variants: {
       variant: {

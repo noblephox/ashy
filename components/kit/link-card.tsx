@@ -72,7 +72,7 @@ export function LinkCard({
     >
       <div className="row-host flex min-w-0 flex-1 flex-col">
         <RowLink href={href} label={label} />
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-1 px-4 py-3">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-1 px-(--strip-px) py-(--strip-py)">
         <div className="flex min-w-0 items-center justify-between gap-2">
           <CutText className="min-w-0 leading-6 font-medium">{title}</CutText>
           {badge ? <span className="flex shrink-0">{badge}</span> : null}
@@ -86,10 +86,18 @@ export function LinkCard({
       </div>
       {facts.length || children ? (
         // At the bottom, so the hairlines of a row of cards line up.
-        <div className="mt-auto grid grid-cols-[minmax(0,1fr)] gap-3 border-t px-4 py-3">
+        <div className="mt-auto grid grid-cols-[minmax(0,1fr)] gap-3 border-t px-(--strip-px) py-(--strip-py)">
           {facts.length ? (
-            // 2x2 wrap on narrow cards; equal single-row columns once wide enough.
-            <dl className="grid grid-cols-2 gap-x-3 gap-y-2 @[20rem]/card:auto-cols-[minmax(max-content,1fr)] @[20rem]/card:grid-flow-col @[20rem]/card:grid-cols-none">
+            // 2x2 wrap on narrow cards; equal single-row columns once wide enough
+            // (24rem for 4+ facts so 304–360px 3-up cards never clip horizontally).
+            <dl
+              className={cn(
+                "grid grid-cols-2 gap-x-3 gap-y-2",
+                facts.length >= 4
+                  ? "@[24rem]/card:auto-cols-[minmax(max-content,1fr)] @[24rem]/card:grid-flow-col @[24rem]/card:grid-cols-none"
+                  : "@[22rem]/card:auto-cols-[minmax(max-content,1fr)] @[22rem]/card:grid-flow-col @[22rem]/card:grid-cols-none"
+              )}
+            >
               {facts.map((fact) => (
                 <div key={fact.label} className={DEFINITION}>
                   <dt className={cn(DEFINITION_LABEL, "whitespace-nowrap")}>

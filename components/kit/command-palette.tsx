@@ -10,13 +10,14 @@ import {
   type ComponentType,
 } from "react"
 import { usePathname } from "next/navigation"
-import { SearchIcon } from "lucide-react"
+import { SearchIcon, XIcon } from "lucide-react"
 
 import type { PaletteBodyProps } from "@/components/kit/command-palette-body"
 import type { NavGroup } from "@/components/kit/shell-nav"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
@@ -307,7 +308,7 @@ export function CommandPalette({
             if (target?.isConnected) return target
             return triggerRef.current?.isConnected ? triggerRef.current : true
           }}
-          className="top-[12dvh] max-h-[calc(88dvh-1.5rem)] origin-top translate-y-0 gap-0 overflow-clip p-0 sm:max-w-lg"
+          className="top-[min(12dvh,8rem)] max-h-[calc(100dvh-min(12dvh,8rem)-1.5rem)] origin-top translate-y-0 gap-0 overflow-clip p-0 sm:max-w-lg"
         >
           <DialogTitle className="sr-only">Command palette</DialogTitle>
           <DialogDescription className="sr-only">
@@ -325,12 +326,24 @@ export function CommandPalette({
             })
           ) : (
             // Opened before the list arrived: hold its full height (the
-            // search row, CommandList's max, and the desktop hints footer), so it doesn't jump.
+            // search row h-11 = 2.75rem and CommandList's max), so it doesn't jump.
             <div
-              className="h-[calc(min(24rem,60dvh)+2.75rem)] sm:h-[calc(min(24rem,60dvh)+4.8125rem)] pointer-coarse:h-[calc(min(24rem,60dvh)+2.75rem)]"
+              className="h-[calc(min(24rem,60dvh)+2.75rem)]"
               aria-busy
             />
           )}
+          <DialogClose
+            render={
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="absolute top-2 right-2 z-20 hidden text-muted-foreground hover:text-foreground max-sm:inline-flex pointer-coarse:inline-flex"
+              />
+            }
+          >
+            <XIcon aria-hidden />
+            <span className="sr-only">Close</span>
+          </DialogClose>
         </DialogContent>
       </Dialog>
     </>

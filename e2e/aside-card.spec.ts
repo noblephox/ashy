@@ -5,13 +5,13 @@ import { expect, test, type Page } from "@playwright/test"
  * layout") is as tall as its content, up to the page area less the gap above
  * and below it. Only past that does it scroll inside. The gap above
  * the column when stuck and the gap under it at its tallest are one value:
- * 24px. The columns are 8px apart.
+ * 24px. The columns are 12px apart (`--card-gap`).
  */
 test.skip(({ isMobile }) => isMobile, "the columns stack on a phone")
 
 const GAP = 24
 /** Between the columns: they are one block, like any neighbouring cards. */
-const COLUMNS = 8
+const COLUMNS = 12
 
 async function measure(page: Page) {
   return page.evaluate(() => {
@@ -34,6 +34,8 @@ async function measure(page: Page) {
           parseFloat(getComputedStyle(card).paddingBottom)
       ),
       scrolls: content.scrollHeight - content.clientHeight > 1,
+      position: getComputedStyle(aside).position,
+      asideWidth: Math.round(aside.getBoundingClientRect().width),
     }
   })
 }
@@ -49,6 +51,7 @@ test("a side card that fits is exactly as tall as its content", async ({
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto("/demo/stream", { waitUntil: "networkidle" })
   const rest = await measure(page)
+  expect(rest.position, "live companion aside stays sticky").toBe("sticky")
   expect(rest.scrolls, "no scrolling inside").toBe(false)
   expect(Math.abs(rest.slack), "no empty room inside").toBeLessThan(2)
   expect(rest.between, "gap between the columns").toBe(COLUMNS)
@@ -111,12 +114,14 @@ for (const route of [
   "/demo/groups/grp-eu-payments",
   "/demo/reports/streams/str-001",
 ]) {
-  test(`${route}: the side column keeps the one gap, and never scrolls when it fits`, async ({
+  test(`${route}: static detail rail is non-sticky (width="md"), keeps the one gap, and never scrolls when it fits`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 1200 })
     await page.goto(route, { waitUntil: "networkidle" })
     const rest = await measure(page)
+    expect(rest.position, "static detail rail is not sticky").not.toBe("sticky")
+    expect(rest.asideWidth, 'width="md" scales above 320px floor').toBeGreaterThanOrEqual(320)
     expect(rest.between).toBe(COLUMNS)
     expect(rest.scrolls).toBe(false)
   })

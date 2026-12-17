@@ -155,7 +155,7 @@ describe("r2 F2 fixes", () => {
       '[data-slot="drawer-footer"]'
     )!
 
-    expect(header.className).toContain("pb-3.5")
+    expect(header.className).toContain("py-3.5")
     expect(header.className).toContain("border-b")
     expect(body.className).toContain("py-4")
     expect(body.nextElementSibling).toBe(footer)

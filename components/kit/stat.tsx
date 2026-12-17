@@ -1,3 +1,5 @@
+import { Children, Fragment, isValidElement } from "react"
+
 import { CutText } from "@/components/kit/cut-text"
 import { DEFINITION_LABEL, DEFINITION_VALUE } from "@/components/kit/definition"
 import { compact, isCompacted, num } from "@/lib/format"
@@ -84,7 +86,7 @@ export function FigureLine({
   return (
     <Line
       data-slot="figure-line"
-      className="flex min-w-0 flex-wrap items-baseline gap-x-2"
+      className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5"
     >
       {/* Text truncates (its full text is a tooltip while it is cut); chips
           and other nodes wrap, so their focus rings are never clipped. A
@@ -115,7 +117,7 @@ export function FigureLine({
         <span
           className={cn(
             DEFINITION_VALUE,
-            "flex max-w-full flex-wrap items-center gap-1 font-medium",
+            "flex max-w-full flex-wrap items-center gap-1 font-medium not-has-[a,button,[data-slot=overflow-wrap],[data-slot=entity-chip]]:overflow-hidden [&>:not([data-slot=overflow-wrap]):not([data-slot=entity-chip]):not([data-slot=status-text]):not(a):not(button)]:min-w-0 [&>:not([data-slot=overflow-wrap]):not([data-slot=entity-chip]):not([data-slot=status-text]):not(a):not(button)]:max-w-full [&>:not([data-slot=overflow-wrap]):not([data-slot=entity-chip]):not([data-slot=status-text]):not(a):not(button)]:truncate",
             !change && !note
               ? "w-full"
               : "has-[[data-slot=overflow-wrap]]:flex-1",
@@ -139,7 +141,7 @@ export function FigureLine({
 }
 
 /** A labelled, read-only figure in two lines: the 12px label, then the figure
- *  with its note beside it. Use in a row of 2–5, inside a Card or a StatGrid. */
+ *  with its note beside it. Use in a row of 2–6, inside a Card or a StatGrid. */
 export function Stat({
   label,
   value,
@@ -182,10 +184,29 @@ export function Stat({
   )
 }
 
+/** Count rendered cells inside a `surface-divided` strip (flattening fragments, skipping empty nodes). */
+export function countDividedCells(children: React.ReactNode): number {
+  let count = 0
+  Children.forEach(children, (child) => {
+    if (child === null || child === undefined || typeof child === "boolean")
+      return
+    if (
+      isValidElement<{ children?: React.ReactNode }>(child) &&
+      child.type === Fragment
+    ) {
+      count += countDividedCells(child.props.children)
+    } else {
+      count += 1
+    }
+  })
+  return count
+}
+
 /**
  * A strip of stats separated by hairlines rather than chopped into cards.
  * Children are <Stat>s; adapts to its own container (`@container/stats`):
- * two columns below 768px, one horizontal row from 768px up.
+ * two columns below 480px, two (for 2 or 4 items) or three from 480px, and
+ * one horizontal row for up to 6 items or a 4-column grid for 7+ from 768px up.
  */
 export function StatGrid({
   children,
@@ -194,6 +215,9 @@ export function StatGrid({
   children: React.ReactNode
   className?: string
 }) {
+  const count = countDividedCells(children)
+  const singleRow = count <= 6
+  const midCols = count === 2 || count === 4 ? 2 : 3
   return (
     <div
       data-slot="stat-grid"
@@ -201,7 +225,27 @@ export function StatGrid({
     >
       <div
         data-slot="stat-grid-list"
-        className="surface-divided grid-cols-2 *:px-4 *:py-3 [&>*:last-child:nth-child(odd)]:col-span-2 @[48rem]/stats:auto-cols-fr @[48rem]/stats:grid-flow-col @[48rem]/stats:grid-cols-none @[48rem]/stats:[&>*:last-child:nth-child(odd)]:col-span-1"
+        className={cn(
+          "surface-divided grid-cols-2 *:px-(--strip-px) *:py-(--strip-py)",
+          count % 2 === 1 && "[&>*:last-child]:col-span-2",
+          midCols === 2
+            ? "@[480px]/stats:grid-cols-2"
+            : cn(
+                "@[480px]/stats:grid-cols-3",
+                count % 3 === 0 && "@[480px]/stats:[&>*:last-child]:col-span-1",
+                count % 3 === 1 && "@[480px]/stats:[&>*:last-child]:col-span-3",
+                count % 3 === 2 && "@[480px]/stats:[&>*:last-child]:col-span-2"
+              ),
+          singleRow
+            ? "@[48rem]/stats:auto-cols-fr @[48rem]/stats:grid-flow-col @[48rem]/stats:grid-cols-none @[48rem]/stats:[&>*:last-child]:col-span-1"
+            : cn(
+                "@[48rem]/stats:grid-cols-4",
+                count % 4 === 0 && "@[48rem]/stats:[&>*:last-child]:col-span-1",
+                count % 4 === 1 && "@[48rem]/stats:[&>*:last-child]:col-span-4",
+                count % 4 === 2 && "@[48rem]/stats:[&>*:last-child]:col-span-3",
+                count % 4 === 3 && "@[48rem]/stats:[&>*:last-child]:col-span-2"
+              )
+        )}
       >
         {children}
       </div>

@@ -77,11 +77,7 @@ export default function TablesPage() {
           </>
         }
       >
-        <Example
-          file="components/examples/data-table.tsx"
-          bleed
-          className="p-3 sm:p-4"
-        >
+        <Example file="components/examples/data-table.tsx" compact>
           <DataTableExample />
         </Example>
         <NextLink href="/demo/items" label="Open the full items list in Workspace demo" />
@@ -103,11 +99,7 @@ export default function TablesPage() {
           </>
         }
       >
-        <Example
-          file="components/examples/list-table.tsx"
-          bleed
-          className="p-3 sm:p-4"
-        >
+        <Example file="components/examples/list-table.tsx" compact>
           <ListTableExample />
         </Example>
       </DocSection>
@@ -177,11 +169,7 @@ export default function TablesPage() {
           </>
         }
       >
-        <Example
-          file="components/examples/column-visibility.tsx"
-          bleed
-          className="p-3 sm:p-4"
-        >
+        <Example file="components/examples/column-visibility.tsx" compact>
           <ColumnVisibilityExample />
         </Example>
       </DocSection>
@@ -207,11 +195,7 @@ export default function TablesPage() {
           </>
         }
       >
-        <Example
-          file="components/examples/bulk-actions.tsx"
-          bleed
-          className="p-3 sm:p-4"
-        >
+        <Example file="components/examples/bulk-actions.tsx" compact>
           <BulkActionsExample />
         </Example>
       </DocSection>

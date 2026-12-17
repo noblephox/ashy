@@ -28,6 +28,10 @@ export type TreeNode = {
 const titleMatches = (node: TreeNode, query: string) =>
   node.title.toLowerCase().includes(query.trim().toLowerCase())
 
+/** Depth-driven left inset shared by `TreeList` rows and tree route skeletons. */
+export const TREE_ROW_INDENT =
+  "pl-[calc(0.75rem+min(var(--depth),6)*1rem)] @lg/tree:pl-[calc(0.75rem+min(var(--depth),6)*1.5rem)]"
+
 /** Whether the search finds anything, for a screen that frames the tree. */
 export const treeHasMatch = (nodes: readonly TreeNode[], query: string) =>
   nodes.some((node) => titleMatches(node, query))
@@ -197,9 +201,11 @@ export function TreeList({
               }}
               className={cn(
                 // The arrow's icon starts on the 16px line of a table's first
-                // cell; a level is 16px, 24px where there is room. The
-                // hairline is inside the 44px, as in a table.
-                "grid min-h-11 grid-cols-[1.5rem_minmax(0,1fr)] content-center items-center gap-x-1 border-t py-2 pr-4 pl-[calc(0.75rem+var(--depth)*1rem)] @lg/tree:grid-cols-[1.5rem_minmax(0,1fr)_auto] @lg/tree:pl-[calc(0.75rem+var(--depth)*1.5rem)]",
+                // cell; a level is 16px, 24px where there is room (clamped at 6
+                // levels so deeply nested trees stay legible). The hairline is
+                // inside the 44px, as in a table.
+                "grid min-h-11 grid-cols-[1.5rem_minmax(0,1fr)] content-center items-center gap-x-1 gap-y-1 border-t py-2 pr-4 @lg/tree:grid-cols-[1.5rem_minmax(0,1fr)_auto] @lg/tree:gap-y-0",
+                TREE_ROW_INDENT,
                 // No hairline over the first row; the end rows' focus ring
                 // follows the frame's corners.
                 node.key === firstKey && "rounded-t-xl border-t-0",
@@ -227,7 +233,7 @@ export function TreeList({
                   }}
                   // Above the row's link, so it folds instead of opening.
                   className={cn(
-                    "touch-hit relative z-[1] row-span-2 grid size-6 place-items-center rounded-sm text-muted-foreground transition-[color,background-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "touch-hit relative z-[1] row-span-2 grid size-6 place-items-center rounded-sm text-muted-foreground transition-[color,background-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:ring-2 focus-visible:ring-ring @lg/tree:row-span-1",
                     searching
                       ? "cursor-not-allowed opacity-(--disabled-opacity)"
                       : href

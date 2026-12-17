@@ -36,9 +36,23 @@ export default function DemoExecutionDetailLoading() {
         />
       </Section>
       <Section title="Alert groups">
-        <Skeleton className="h-6 w-32" />
+        <SkeletonCard className="h-14">
+          <Skeleton className="h-6 w-36" />
+        </SkeletonCard>
       </Section>
-      <Skeleton className="h-8 rounded-lg" />
+      <Section
+        title="Raw execution metrics"
+        actions={<Skeleton className="h-8 w-24" />}
+      >
+        <Facts
+          items={[
+            { label: "Partitions", value: <LoadingText>4</LoadingText> },
+            { label: "Avg CPU", value: <LoadingText>42%</LoadingText> },
+            { label: "Peak memory", value: <LoadingText>512 MB</LoadingText> },
+            { label: "Policy eval", value: <LoadingText>18 ms</LoadingText> },
+          ]}
+        />
+      </Section>
     </PageSkeleton>
   )
 }

@@ -15,23 +15,14 @@ export function TabsExample() {
           <TabsTrigger value="activity">Activity</TabsTrigger>
           <TabsTrigger value="settings">Settings</TabsTrigger>
         </TabsList>
-        <TabsContent
-          value="overview"
-          className="pt-3 text-sm text-muted-foreground"
-        >
+        <TabsContent value="overview" className="text-sm text-muted-foreground">
           Tabs split one resource into views. They don’t navigate between
           resources.
         </TabsContent>
-        <TabsContent
-          value="activity"
-          className="pt-3 text-sm text-muted-foreground"
-        >
+        <TabsContent value="activity" className="text-sm text-muted-foreground">
           Recent activity for this item.
         </TabsContent>
-        <TabsContent
-          value="settings"
-          className="pt-3 text-sm text-muted-foreground"
-        >
+        <TabsContent value="settings" className="text-sm text-muted-foreground">
           Settings for this item.
         </TabsContent>
       </Tabs>

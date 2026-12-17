@@ -477,7 +477,7 @@ export function BreadcrumbTrail({
                   // name is cut inside it, not by the link.
                   <BreadcrumbLink
                     render={<Link href={crumb.href} />}
-                    className="touch-hit relative flex max-w-48 min-w-0 rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-halo"
+                    className="touch-hit relative -mx-1 flex max-w-48 min-w-0 rounded-sm px-1 outline-none focus-visible:ring-3 focus-visible:ring-halo"
                   >
                     <span
                       className="min-w-0 truncate"
@@ -595,29 +595,6 @@ export function ShellScrollReset() {
       window.cancelAnimationFrame(frame)
       observer?.disconnect()
       window.clearTimeout(giveUp)
-    }
-  }, [pathname])
-  useIsomorphicLayoutEffect(() => {
-    const main = document.getElementById("main")
-    const foot = document.getElementById("shell-foot")
-    if (!main || !foot) return
-    const syncGutter = () => {
-      const gutter = Math.max(0, main.offsetWidth - main.clientWidth)
-      foot.style.setProperty("--main-scrollbar-w", `${gutter}px`)
-    }
-    syncGutter()
-    if (typeof ResizeObserver === "undefined") return
-    let raf = 0
-    const schedule = () => {
-      window.cancelAnimationFrame(raf)
-      raf = window.requestAnimationFrame(syncGutter)
-    }
-    const observer = new ResizeObserver(schedule)
-    observer.observe(main)
-    if (main.firstElementChild) observer.observe(main.firstElementChild)
-    return () => {
-      window.cancelAnimationFrame(raf)
-      observer.disconnect()
     }
   }, [pathname])
   return null

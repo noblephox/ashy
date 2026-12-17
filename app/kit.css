@@ -696,9 +696,90 @@ textarea:-webkit-autofill:focus {
       [role="option"],
       [role="menuitem"],
       [role="menuitemcheckbox"],
-      [role="menuitemradio"]
+      [role="menuitemradio"],
+      [data-slot="dropdown-menu-checkbox-item"],
+      [data-slot="dropdown-menu-content"] [role="checkbox"]
     ) {
     min-height: 2.5rem;
+  }
+  /* Coarse overlay footers & bottom bars: icon-only buttons stay square 40x40
+     with 0px padding, and text+icon buttons trim the icon side to 12px (matching
+     their 12px top/bottom inset around 16px icons) instead of flat 16px. */
+  :is(
+      [data-slot="dialog-footer"],
+      [data-slot="alert-dialog-footer"],
+      [data-slot="sheet-footer"],
+      [data-slot="drawer-footer"],
+      [data-slot="form-bar"],
+      [data-slot="bulk-bar"]
+    )
+    :is(
+      button:not([data-form-jump]),
+      [data-slot="button"],
+      [data-slot="dialog-close"],
+      [data-slot="sheet-close"],
+      [data-slot="drawer-close"],
+      [data-slot="alert-dialog-cancel"],
+      [data-slot="alert-dialog-action"]
+    ):is(
+      [data-size^="icon"],
+      [class~="size-6"],
+      [class~="size-7"],
+      [class~="size-8"],
+      [class~="size-9"]
+    ) {
+    width: 2.5rem;
+    padding-inline: 0;
+  }
+  :is(
+      [data-slot="dialog-footer"],
+      [data-slot="alert-dialog-footer"],
+      [data-slot="sheet-footer"],
+      [data-slot="drawer-footer"],
+      [data-slot="form-bar"],
+      [data-slot="bulk-bar"]
+    )
+    :is(
+      button:not([data-form-jump]),
+      [data-slot="button"],
+      [data-slot="dialog-close"],
+      [data-slot="sheet-close"],
+      [data-slot="drawer-close"],
+      [data-slot="alert-dialog-cancel"],
+      [data-slot="alert-dialog-action"]
+    ):not(
+      [data-size^="icon"],
+      [class~="size-6"],
+      [class~="size-7"],
+      [class~="size-8"],
+      [class~="size-9"]
+    ):has([data-icon="inline-start"], > svg:first-child:not(:last-child)) {
+    padding-inline-start: 0.75rem;
+  }
+  :is(
+      [data-slot="dialog-footer"],
+      [data-slot="alert-dialog-footer"],
+      [data-slot="sheet-footer"],
+      [data-slot="drawer-footer"],
+      [data-slot="form-bar"],
+      [data-slot="bulk-bar"]
+    )
+    :is(
+      button:not([data-form-jump]),
+      [data-slot="button"],
+      [data-slot="dialog-close"],
+      [data-slot="sheet-close"],
+      [data-slot="drawer-close"],
+      [data-slot="alert-dialog-cancel"],
+      [data-slot="alert-dialog-action"]
+    ):not(
+      [data-size^="icon"],
+      [class~="size-6"],
+      [class~="size-7"],
+      [class~="size-8"],
+      [class~="size-9"]
+    ):has([data-icon="inline-end"], > svg:last-child:not(:first-child)) {
+    padding-inline-end: 0.75rem;
   }
 }
 
@@ -713,6 +794,75 @@ textarea:-webkit-autofill:focus {
     black calc(100% - min(var(--scroll-fade-size, 0.75rem), var(--scroll-area-overflow-y-end, 0px))),
     transparent
   );
+}
+
+/* Combined vertical + horizontal scroll-driven edge fade (e.g. CodeBlockContent
+   when wrap={false}) using shadcn's scroll-fade custom properties and keyframes. */
+@utility scroll-fade-xy {
+  --_scroll-fade-size-t: var(
+    --scroll-fade-t-size,
+    var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10)))
+  );
+  --_scroll-fade-size-b: var(
+    --scroll-fade-b-size,
+    var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10)))
+  );
+  --_scroll-fade-size-s: var(
+    --scroll-fade-s-size,
+    var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10)))
+  );
+  --_scroll-fade-size-e: var(
+    --scroll-fade-e-size,
+    var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10)))
+  );
+  --scroll-fade-block: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 var(--scroll-fade-t, 0px),
+    #000 calc(100% - var(--scroll-fade-b, 0px)),
+    transparent 100%
+  );
+  --scroll-fade-inline: linear-gradient(
+    to right,
+    transparent 0,
+    #000 var(--scroll-fade-s, 0px),
+    #000 calc(100% - var(--scroll-fade-e, 0px)),
+    transparent 100%
+  );
+  &:where([dir="rtl"], [dir="rtl"] *) {
+    --scroll-fade-inline: linear-gradient(
+      to left,
+      transparent 0,
+      #000 var(--scroll-fade-s, 0px),
+      #000 calc(100% - var(--scroll-fade-e, 0px)),
+      transparent 100%
+    );
+  }
+  -webkit-mask-image: var(--scroll-fade-block), var(--scroll-fade-inline);
+  mask-image: var(--scroll-fade-block), var(--scroll-fade-inline);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+
+  @supports (animation-timeline: scroll()) {
+    animation:
+      scroll-fade-reveal-t 1ms ease-in-out,
+      scroll-fade-reveal-b 1ms ease-in-out,
+      scroll-fade-reveal-s 1ms ease-in-out,
+      scroll-fade-reveal-e 1ms ease-in-out;
+    animation-timeline:
+      scroll(self y),
+      scroll(self y),
+      scroll(self inline),
+      scroll(self inline);
+    animation-range:
+      0 var(--scroll-fade-reveal, calc(var(--spacing) * 24)),
+      calc(100% - var(--scroll-fade-reveal, calc(var(--spacing) * 24))) 100%,
+      0 var(--scroll-fade-reveal, calc(var(--spacing) * 24)),
+      calc(100% - var(--scroll-fade-reveal, calc(var(--spacing) * 24))) 100%;
+    animation-fill-mode: both;
+  }
 }
 
 /* Token-colored scrollbars matching the active theme & color scheme. */
@@ -733,13 +883,18 @@ textarea:-webkit-autofill:focus {
       [data-slot="fade-scroll"],
       [data-slot="table-container"],
       [data-slot="scroll-area-viewport"],
+      [data-slot="main-aside"] > aside,
       [data-slot="main-aside"] > aside [data-slot="card-content"],
       [data-slot="select-content"],
       [data-slot="code-block-content"],
       .code-block,
       .cm-scroller,
       [data-slot="dialog-content"],
+      [data-slot="dialog-scroll"],
+      [data-slot="dialog-body"],
       [data-slot="alert-dialog-content"],
+      [data-slot="alert-dialog-scroll"],
+      [data-slot="alert-dialog-body"],
       [data-slot="sheet-body"],
       [data-slot="drawer-body"],
       [data-slot="dropdown-menu-content"]
@@ -752,13 +907,18 @@ textarea:-webkit-autofill:focus {
       [data-slot="fade-scroll"],
       [data-slot="table-container"],
       [data-slot="scroll-area-viewport"],
+      [data-slot="main-aside"] > aside,
       [data-slot="main-aside"] > aside [data-slot="card-content"],
       [data-slot="select-content"],
       [data-slot="code-block-content"],
       .code-block,
       .cm-scroller,
       [data-slot="dialog-content"],
+      [data-slot="dialog-scroll"],
+      [data-slot="dialog-body"],
       [data-slot="alert-dialog-content"],
+      [data-slot="alert-dialog-scroll"],
+      [data-slot="alert-dialog-body"],
       [data-slot="sheet-body"],
       [data-slot="drawer-body"],
       [data-slot="dropdown-menu-content"]
@@ -828,6 +988,9 @@ textarea:-webkit-autofill:focus {
   --row-h: 2.25rem;
   & [data-slot="table-head"] {
     height: 2rem;
+    @media (pointer: coarse) {
+      height: 2.5rem;
+    }
   }
 }
 
@@ -1048,7 +1211,18 @@ ul.surface > :is(.row-host:first-child, li:first-child > .row-host) [data-row-li
 [data-slot="table-cell"][data-cell="menu"] {
   --row-line: 1.75rem;
 }
-[data-slot="table-cell"] > [data-slot="row-menu"] {
+[data-slot="table-row"]:is([data-multiline], [data-multiline-pad])
+  > [data-slot="table-cell"]:not([data-cell="select"], [data-cell="menu"]) {
+  --row-pad-top: 0.625rem;
+  --row-pad-bottom: 0.625rem;
+}
+.table-dense
+  [data-slot="table-row"]:is([data-multiline], [data-multiline-pad])
+  > [data-slot="table-cell"]:not([data-cell="select"], [data-cell="menu"]) {
+  --row-pad-top: var(--row-pad-y);
+  --row-pad-bottom: var(--row-pad-y);
+}
+[data-slot="table-cell"] > :is([data-slot="row-menu"], [data-slot="row-action"]) {
   margin-block: -0.125rem;
 }
 
@@ -1289,12 +1463,43 @@ ul[data-table-home]
 }
 
 /* The page area: the window under the top bar, less a form's footer band.
-   A sticky side column is capped to it (components/kit/layout.tsx). */
+   A sticky side column is capped to it (components/kit/layout.tsx).
+   --card-gap: spacing between neighbouring cards inside one block
+   (CardStack, CardGrid, KpiCardGrid, MainAside, FormGrid). */
 :root {
   --page-area-h: calc(100dvh - var(--shell-bar-h));
+  --card-gap: 0.75rem;
+  /* 5-tier internal padding scale (docs/DESIGN_GUIDELINES.md). */
+  --page-px: 1rem;
+  --strip-px: 0.75rem;
+  --strip-py: 0.625rem;
+  --overlay-px: 1rem;
+  --popover-pad: 0.75rem;
+}
+@media (min-width: 40rem) {
+  :root {
+    --page-px: 1.5rem;
+    --strip-px: 1rem;
+    --strip-py: 0.75rem;
+  }
+}
+@media (width < 40rem) {
+  :root {
+    --card-gap: 0.5rem;
+  }
+}
+@layer base {
+  [data-slot="card"] {
+    --card-spacing: 1rem;
+  }
+  [data-slot="card"][data-size="sm"] {
+    --card-spacing: 0.75rem;
+  }
 }
 body[data-has-form-bar] {
-  --page-area-h: calc(100dvh - var(--shell-bar-h) - var(--shell-foot-h));
+  --page-area-h: calc(
+    100dvh - var(--shell-bar-h) - var(--form-bar-h, var(--shell-foot-h))
+  );
 }
 
 /* Bottom clearances for pinned FormBar and BulkBar (toggled via body datasets). */
@@ -1303,12 +1508,7 @@ body[data-has-form-bar] {
   --bulk-bar-clearance: 0rem;
 }
 body[data-has-form-bar] {
-  --form-bar-clearance: 6rem;
-}
-@media (min-width: 40rem) {
-  body[data-has-form-bar] {
-    --form-bar-clearance: 3.75rem;
-  }
+  --form-bar-clearance: calc(var(--form-bar-h, var(--shell-foot-h)) + 0.25rem);
 }
 body[data-has-bulk-bar] {
   --bulk-bar-clearance: max(8.5rem, calc(var(--bulk-bar-height, 0px) + 1.5rem));
@@ -1318,13 +1518,13 @@ body[data-has-bulk-bar] {
     --bulk-bar-clearance: max(4.5rem, calc(var(--bulk-bar-height, 0px) + 1.5rem));
   }
 }
-/* Reserve the 56px FormBar band while a form route skeleton (or its held
+/* Reserve the 56px FormBar band while a route-level form skeleton (or its held
    ghost) is mounted in the page column so #shell-foot never pops from 0px to
-   56px when FormBar arrives. Uses --shell-bar (matching FormBar) and the same
-   150ms reveal delay. */
+   56px when FormBar arrives. Direct-child scoping prevents inline docs
+   <Example> previews from triggering a blank #shell-foot or hiding their
+   embedded form-bar-skeleton. */
 [data-slot="sidebar-inset"]:has(
-    [data-slot="main-scroll"]
-      [data-slot="page-skeleton"][data-variant="form"]
+    [data-slot="page-body"] > [data-slot="page-skeleton"][data-variant="form"]
   )
   > [data-slot="shell-foot"]:empty {
   min-height: var(--shell-foot-h);
@@ -1355,10 +1555,9 @@ body[data-has-bulk-bar] {
   opacity: 0;
   transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-[data-slot="main-scroll"]
-  :is(
-    [data-slot="page-skeleton"],
-    [data-slot="page-skeleton-ghost"]
+:is(
+    [data-slot="page-body"] > [data-slot="page-skeleton"],
+    [data-slot="page-ghost"] > [data-slot="page-skeleton-ghost"]
   )[data-variant="form"]
   > [data-slot="form-bar-skeleton"] {
   display: none;
@@ -1425,13 +1624,21 @@ body[data-has-bulk-bar] {
   animation: skeleton-reveal 120ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* A table's floating BulkBar sits over the end of the page: give the page
-   that much more to scroll, so its last rows and the pager clear the bar. */
+/* A table's floating BulkBar in #shell-foot sits over the end of the page:
+   give the page that much more to scroll, so its last rows and the pager clear
+   the bar. In-flow sticky BulkBars already occupy space and do not add this
+   padding. When a FormBar is also mounted, lift the floating BulkBar cleanly
+   above FormBar's live measured height. */
 [data-slot="main-scroll"] {
   transition: padding-bottom 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-body[data-has-bulk-bar] [data-slot="main-scroll"] {
-  padding-bottom: var(--bulk-bar-clearance);
+body[data-bulk-bar-in-band] [data-slot="main-scroll"] {
+  padding-bottom: calc(var(--bulk-bar-clearance) + env(safe-area-inset-bottom));
+}
+body[data-has-form-bar]
+  [data-slot="shell-foot"]
+  > [data-slot="bulk-bar"] {
+  bottom: calc(var(--form-bar-h, var(--shell-foot-h)) + 0.75rem);
 }
 [data-slot="toast-viewport"] {
   transition: translate 150ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -1664,8 +1871,16 @@ body[data-has-bulk-bar] [data-slot="main-scroll"] {
    sidebars at rail/offcanvas width before React hydrates SidebarAutoCollapse. */
 html[data-sidebar-auto-fold="1"]
   [data-slot="sidebar-wrapper"][data-auto-collapse="icon"]
+  [data-slot="sidebar"]:not([data-variant="floating"], [data-variant="inset"])
   :is([data-slot="sidebar-gap"], [data-slot="sidebar-container"]) {
-  width: var(--sidebar-width-icon);
+  width: calc(var(--sidebar-width-icon) + 1px);
+  transition: none !important;
+}
+html[data-sidebar-auto-fold="1"]
+  [data-slot="sidebar-wrapper"][data-auto-collapse="icon"]
+  [data-slot="sidebar"]:is([data-variant="floating"], [data-variant="inset"])
+  :is([data-slot="sidebar-gap"], [data-slot="sidebar-container"]) {
+  width: calc(var(--sidebar-width-icon) + 1rem);
   transition: none !important;
 }
 html[data-sidebar-auto-fold="1"]
@@ -1695,8 +1910,14 @@ html[data-sidebar-auto-fold="1"]
 }
 html[data-sidebar-auto-fold="1"]
   [data-slot="sidebar-wrapper"][data-auto-collapse="icon"]
+  [data-slot="sidebar-menu-button"][data-size="lg"] {
+  height: 2rem !important;
+  padding: 0 !important;
+}
+html[data-sidebar-auto-fold="1"]
+  [data-slot="sidebar-wrapper"][data-auto-collapse="icon"]
   :is([data-slot="sidebar-header"], [data-slot="sidebar-footer"]) {
-  padding: 0.75rem 0.5rem;
+  padding-inline: 0.5rem;
 }
 
 /* Scroll-aware sidebar hairlines (S-05): invisible when nav rests at top/bottom,
@@ -1743,29 +1964,52 @@ html[data-sidebar-auto-fold="1"]
   padding-inline-end: 0.15em;
 }
 
-/* Uniform 24px gutters between adjacent cards, card-grids, stat-grids, facts
-   strips, and MainAside bands inside 32px (gap-8) page stacks without affecting
-   tighter gap-6 / gap-3 containers. */
-.gap-8
-  > :is(
-    [data-slot="card"],
-    [data-slot="card-grid"],
-    [data-slot="stat-grid"],
-    [data-slot="facts"]
+/* Section headings align to the x = 16px framed surface axis whenever the
+   Section wraps a framed surface (Card, Table, Facts, framed CappedList, etc.)
+   while staying flush (0px) over unframed prose or Tabs. Explicit inset={true}
+   or inset={false} sets data-inset="true" / "false" and bypasses auto-detect. */
+[data-slot="section"][data-inset="auto"]:has(
+    > [data-slot="card"],
+    > .surface,
+    > .surface-divided,
+    > [data-table-home],
+    > [data-slot="data-table"],
+    > [data-slot="list-table"],
+    > [data-slot="facts"],
+    > [data-slot="stat-grid"],
+    > [data-slot="kpi-strip"],
+    > [data-slot="kpi-card-grid"],
+    > [data-slot="card-grid"],
+    > [data-slot="card-stack"],
+    > [data-slot="main-aside"],
+    > [data-slot="form-grid"],
+    > [data-slot="form-card"],
+    > [data-slot="capped-list"][data-framed],
+    > [data-slot="split-row"],
+    > [data-slot="link-card"],
+    > [data-slot="tree-list"],
+    > [data-slot="code-block"],
+    > [data-slot="alert"],
+    > div > ul.surface
   )
-  + :is(
-    [data-slot="card"],
-    [data-slot="card-grid"],
-    [data-slot="main-aside"]
-  ) {
-  margin-top: -0.5rem;
+  > [data-slot="section-header"] {
+  padding-inline-start: 1rem;
 }
 
-/* Phones have one gap: between blocks and cards it is the page's side margin
-   (16px, PAGE_CONTAINER), so a block gap (gap-6) in a page gives way to it. */
-@media (width < 40rem) {
-  [data-slot="page"] .gap-6 {
-    gap: 1rem;
+/* Phones clamp page-level block gaps (gap-6 -> 16px, matching PAGE_CONTAINER's
+   side margin) without altering nested components (e.g. EntityRow horizontal
+   gap-6) or overriding explicit max-sm:gap-* utilities. */
+@layer utilities {
+  @media (width < 40rem) {
+    :is(
+        [data-slot="page"],
+        [data-slot="page-body"],
+        [data-slot="page-ghost"]
+      ).gap-6:not([class*="max-sm:gap-"]),
+    :is([data-slot="page-body"], [data-slot="page-ghost"])
+      > .gap-6:not([class*="max-sm:gap-"]) {
+      gap: 1rem;
+    }
   }
 }
 

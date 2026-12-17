@@ -31,10 +31,14 @@ export default async function DemoSystemLoading() {
         />
         <CardGrid cols={2}>
           <ChartCard title="Latest engine events">
-            <Skeleton className="h-80.5 sm:h-63.5" />
+            <div className="@container">
+              <Skeleton className="h-80.5 @[26rem]:h-63.5" />
+            </div>
           </ChartCard>
           <ChartCard title="Events by level" description={BLANK_LINE}>
-            <Skeleton className="h-81.5 sm:h-63.5" />
+            <div className="@container">
+              <Skeleton className="h-81.5 @[26rem]:h-63.5" />
+            </div>
           </ChartCard>
         </CardGrid>
       </CardStack>

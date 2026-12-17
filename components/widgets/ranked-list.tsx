@@ -1,19 +1,11 @@
+import { CARD_BLEED, CARD_INSET } from "@/components/ui/card"
 import { barScale } from "@/components/kit/bar-list"
 import { CutText } from "@/components/kit/cut-text"
 import { Delta } from "@/components/widgets/delta"
 import type { KpiDelta } from "@/components/widgets/kpi-card"
 import { cn } from "@/lib/utils"
 
-/**
- * A list inside a card reaches the card's edges, like a table: its hairlines
- * run the full width and its rows are padded as the card is. At the card's
- * end it takes the card's bottom padding too. Outside a card it changes
- * nothing.
- */
-export const CARD_BLEED =
-  "-mx-[var(--card-spacing,0px)] last:-mb-[var(--card-spacing,0px)]"
-/** Its rows' own inset. */
-export const CARD_INSET = "px-[var(--card-spacing,0px)]"
+export { CARD_BLEED, CARD_INSET } from "@/components/ui/card"
 
 /**
  * The top few of something, in table rows: a name with its badge (or a line
@@ -29,7 +21,7 @@ export function RankedList({
 }: {
   /** Names the list for assistive tech, and heads its first column. */
   label: string
-  /** The figure columns' names, left to right (one or two). */
+  /** The figure columns' names, left to right (one or more). */
   columns: readonly string[]
   rows: readonly {
     key: string
@@ -46,22 +38,25 @@ export function RankedList({
   className?: string
 }) {
   const bars = rows.some((row) => row.share !== undefined)
+  const trailingCols = (bars ? 1 : 0) + columns.length
+  const gridTemplateColumns =
+    trailingCols > 0
+      ? `minmax(0, 1fr) repeat(${trailingCols}, auto)`
+      : "minmax(0, 1fr)"
   return (
-    <div className={cn("@container/ranked", CARD_BLEED, className)}>
+    <div
+      className={cn(
+        "@container/ranked in-data-[slot=card-content]:first:-mt-2",
+        CARD_BLEED,
+        className
+      )}
+    >
       <div
         role="table"
         aria-label={label}
         data-slot="ranked-list"
-        className={cn(
-          "grid",
-          bars
-            ? columns.length > 1
-              ? "grid-cols-[minmax(0,1fr)_auto_auto_auto]"
-              : "grid-cols-[minmax(0,1fr)_auto_auto]"
-            : columns.length > 1
-              ? "grid-cols-[minmax(0,1fr)_auto_auto]"
-              : "grid-cols-[minmax(0,1fr)_auto]"
-        )}
+        className="grid"
+        style={{ gridTemplateColumns }}
       >
         <div
           role="row"
@@ -90,7 +85,7 @@ export function RankedList({
           >
             <div
               role="cell"
-              className={cn("min-w-0", bars && "@max-md/ranked:col-span-2")}
+              className={cn("min-w-0", bars && "@max-[24rem]/ranked:col-span-2")}
             >
               <div className="flex min-w-0 items-center gap-2">
                 <CutText className="font-medium">{row.name}</CutText>
@@ -108,7 +103,7 @@ export function RankedList({
             {bars ? (
               <div
                 aria-hidden
-                className="h-1.5 w-24 overflow-hidden rounded-full bg-track @max-md/ranked:hidden"
+                className="h-1.5 w-24 overflow-hidden rounded-full bg-track @max-[24rem]/ranked:hidden @[28rem]/ranked:w-36 @[40rem]/ranked:w-48"
               >
                 <div
                   className="h-full rounded-full bg-chart-value transition-[width,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"

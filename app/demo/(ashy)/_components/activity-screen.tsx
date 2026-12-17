@@ -44,18 +44,33 @@ import { EmptyState, ErrorState, NoMatches } from "@/components/kit/states"
 import { StatusBadge, statusOf } from "@/components/kit/status-badge"
 import { Time } from "@/components/kit/time"
 import {
+  CodeBlock,
+  CodeBlockActions,
+  CodeBlockContent,
+  CodeBlockHeader,
+  CodeBlockTitle,
+} from "@/components/ui/code-block"
+import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { Separator } from "@/components/ui/separator"
 import { usePageSizePref } from "@/hooks/use-page-size-pref"
 import { usePendingPhase } from "@/hooks/use-pending-phase"
 import { clearSearchParam, useSearchState } from "@/hooks/use-search-state"
 import { describeError } from "@/lib/api"
 import { picksOf } from "@/lib/facets"
 import { parsePageParam } from "@/lib/sort-url"
+
+const ACTIVITY_URL_DEFAULTS = {
+  ...ACTIVITY_FILTER_DEFAULTS,
+  inspect: "",
+}
 
 const SCOPE_OPTIONS: { value: "errors" | "changes"; label: string }[] = [
   { value: "errors", label: "Errors" },
@@ -146,7 +161,7 @@ export function ActivityScreen({
   urlPageSize?: number
 }) {
   const [params, setParams, resetParams] = useSearchState(
-    ACTIVITY_FILTER_DEFAULTS,
+    ACTIVITY_URL_DEFAULTS,
     {
       sortFields: ACTIVITY_SORT_FIELDS,
     }
@@ -171,8 +186,38 @@ export function ActivityScreen({
     minVisibleMs: 300,
   })
   const [error, setError] = useState<string | null>(null)
-  const [inspected, setInspected] = useState<AuditEntry | null>(null)
-  const [dialogOpen, setDialogOpen] = useState(false)
+  const initialInspected = params.inspect
+    ? (initial.entries.find((e) => e.id === params.inspect) ?? null)
+    : null
+  const [inspected, setInspected] = useState<AuditEntry | null>(
+    initialInspected
+  )
+  const [dialogOpen, setDialogOpen] = useState(Boolean(initialInspected))
+  const [seenInspect, setSeenInspect] = useState(params.inspect)
+  const inspectBodyRef = useRef<HTMLDivElement>(null)
+
+  if (params.inspect !== seenInspect) {
+    setSeenInspect(params.inspect)
+    if (!params.inspect) {
+      setDialogOpen(false)
+    } else {
+      const match = data.entries.find((e) => e.id === params.inspect)
+      if (match) {
+        setInspected(match)
+        setDialogOpen(true)
+      } else {
+        setDialogOpen(false)
+      }
+    }
+  }
+
+  const handleDialogOpenChange = useCallback(
+    (open: boolean) => {
+      setDialogOpen(open)
+      if (!open) setParams({ inspect: "" })
+    },
+    [setParams]
+  )
 
   const page = parsePageParam(params.page)
   const pageSize = overridePageSize ?? prefPageSize
@@ -328,7 +373,7 @@ export function ActivityScreen({
   ])
 
   return (
-    <div className="grid gap-6">
+    <>
       <PageHeader
         title="Activity"
       />
@@ -353,6 +398,7 @@ export function ActivityScreen({
           onRowOpen={(row) => {
             setInspected(row)
             setDialogOpen(true)
+            setParams({ inspect: row.id })
           }}
           activeRowId={dialogOpen ? (inspected?.id ?? null) : null}
           rowLabel={(r) => `Inspect ${r.action}`}
@@ -521,45 +567,64 @@ export function ActivityScreen({
         />
       ) : null}
 
-      {/* Compact non-scrolling payload inspector Dialog */}
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent size="default">
+      {/* 3-zone payload inspector Dialog: pinned header, scrollable body, pinned footer */}
+      <Dialog open={dialogOpen} onOpenChange={handleDialogOpenChange}>
+        <DialogContent size="default" initialFocus={inspectBodyRef}>
           <DialogHeader>
             <DialogTitle className="font-mono">
               {inspected?.action ?? "Event payload"}
             </DialogTitle>
             <DialogDescription>
-              {inspected
-                ? `${inspected.actor} · ${inspected.targetLabel}`
-                : "Audit event details"}
+              {inspected ? (
+                <>
+                  {inspected.actor} · {inspected.targetLabel} ·{" "}
+                  <span className="font-mono text-xs">{inspected.id}</span> ·{" "}
+                  <Time iso={inspected.at} />
+                </>
+              ) : (
+                "Audit event details"
+              )}
             </DialogDescription>
           </DialogHeader>
-          {inspected ? (
-            <div className="grid gap-4">
-              <div
-                data-badge-size="regular"
-                className="flex items-center justify-between gap-2"
-              >
-                <StatusBadge look={statusOf(LEVELS, inspected.severity)} />
-                <CopyButton
-                  value={JSON.stringify(inspected.metadata, null, 2)}
-                  label="payload JSON"
-                  text="Copy JSON"
-                  variant="outline"
-                  size="sm"
+          <DialogBody ref={inspectBodyRef}>
+            {inspected ? (
+              <>
+                <div
+                  data-badge-size="regular"
+                  className="flex flex-wrap items-center gap-2"
+                >
+                  <StatusBadge look={statusOf(LEVELS, inspected.severity)} />
+                  {renderTargetChip(inspected)}
+                </div>
+                <p className="text-sm">{inspected.summary}</p>
+                <Separator />
+                <KeyValueGrid
+                  values={inspected.metadata}
+                  order={METADATA_ORDER}
+                  labels={METADATA_LABELS}
+                  mono={METADATA_MONO}
                 />
-              </div>
-              <p className="text-sm">{inspected.summary}</p>
-              <KeyValueGrid
-                values={inspected.metadata}
-                order={METADATA_ORDER}
-                labels={METADATA_LABELS}
-                mono={METADATA_MONO}
-              />
-            </div>
-          ) : null}
+                <CodeBlock size="sm">
+                  <CodeBlockHeader>
+                    <CodeBlockTitle>payload.json</CodeBlockTitle>
+                    <CodeBlockActions>
+                      <CopyButton
+                        value={JSON.stringify(inspected.metadata, null, 2)}
+                        label="payload JSON"
+                        size="icon-xs"
+                      />
+                    </CodeBlockActions>
+                  </CodeBlockHeader>
+                  <CodeBlockContent lineNumbers className="max-h-56">
+                    {JSON.stringify(inspected.metadata, null, 2)}
+                  </CodeBlockContent>
+                </CodeBlock>
+              </>
+            ) : null}
+          </DialogBody>
+          <DialogFooter showCloseButton />
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   )
 }

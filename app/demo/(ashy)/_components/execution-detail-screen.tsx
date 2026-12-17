@@ -18,10 +18,10 @@ import { ActionButton } from "@/components/kit/action-button"
 import { CopyButton } from "@/components/kit/copy-button"
 import { SetCrumb } from "@/components/kit/crumbs"
 import { DataTable, type Columns } from "@/components/kit/data-table"
-import { Disclosure } from "@/components/kit/disclosure"
 import { Facts } from "@/components/kit/facts"
 import { NameLine } from "@/components/kit/name-line"
 import { PageHeader, Section } from "@/components/kit/page-header"
+import { BigNumber } from "@/components/kit/stat"
 import { EmptyState } from "@/components/kit/states"
 import { StatusBadge, statusOf } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
@@ -32,7 +32,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion"
-import { Card, CardContent } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   CodeBlock,
   CodeBlockActions,
@@ -43,10 +43,35 @@ import {
 import { toast } from "@/components/ui/toast"
 import { useActionBusy } from "@/hooks/use-pending-phase"
 import { describeError } from "@/lib/api"
-import { decimal, dur, plural, withUnit } from "@/lib/format"
-import { BigNumber } from "@/components/kit/stat"
+import { DASH, decimal, dur, num, plural, withUnit } from "@/lib/format"
 
 const shardRowId = (row: ExecutionShard) => row.id
+
+/** Keys already rendered in PageHeader or Facts, omitted from Raw execution metrics. */
+const REDUNDANT_METRIC_KEYS = new Set([
+  "execution_key",
+  "region",
+  "service",
+  "tier",
+  "source",
+  "records_emitted",
+  "error_rate_pct",
+  "duration_sec",
+])
+
+const METRIC_ORDER = [
+  "partitions",
+  "cpu_avg_pct",
+  "mem_peak_mb",
+  "policy_eval_ms",
+] as const
+
+const METRIC_LABELS: Record<string, string> = {
+  partitions: "Partitions",
+  cpu_avg_pct: "Avg CPU",
+  mem_peak_mb: "Peak memory",
+  policy_eval_ms: "Policy eval",
+}
 
 export function ExecutionDetailScreen({
   execution: initial,
@@ -85,10 +110,46 @@ export function ExecutionDetailScreen({
       })
     }
   }
-  const metricCount = useMemo(
-    () => Object.keys(JSON.parse(execution.metricsJson)).length,
-    [execution.metricsJson]
-  )
+  const rawMetrics = useMemo<Record<string, unknown>>(() => {
+    const parsed = JSON.parse(execution.metricsJson) as Record<string, unknown>
+    const out: Record<string, unknown> = {}
+    for (const [key, value] of Object.entries(parsed)) {
+      if (REDUNDANT_METRIC_KEYS.has(key)) continue
+      if (key === "cpu_avg_pct" && typeof value === "number") {
+        out[key] = `${value}%`
+      } else if (key === "mem_peak_mb" && typeof value === "number") {
+        out[key] = `${num(value)} MB`
+      } else if (key === "policy_eval_ms" && typeof value === "number") {
+        out[key] = withUnit(value, "ms")
+      } else {
+        out[key] = value
+      }
+    }
+    return out
+  }, [execution.metricsJson])
+  const metricFacts = useMemo(() => {
+    const ordered = [
+      ...METRIC_ORDER.filter((key) => Object.hasOwn(rawMetrics, key)),
+      ...Object.keys(rawMetrics)
+        .filter((key) => !(METRIC_ORDER as readonly string[]).includes(key))
+        .sort(),
+    ]
+    return ordered.map((key) => {
+      const value = rawMetrics[key]
+      return {
+        label: METRIC_LABELS[key] ?? key,
+        value:
+          typeof value === "number"
+            ? num(value)
+            : typeof value === "boolean"
+              ? value
+                ? "Yes"
+                : "No"
+              : String(value ?? DASH),
+      }
+    })
+  }, [rawMetrics])
+  const metricCount = metricFacts.length
   const shardColumns = useMemo<Columns<ExecutionShard>>(
     () => [
       {
@@ -109,7 +170,8 @@ export function ExecutionDetailScreen({
         accessorKey: "host",
         header: "Host",
         meta: {
-          minWidth: 140,
+          minWidth: 160,
+          grow: 2,
           priority: 1,
           hideable: false,
           wrap: "truncate",
@@ -133,7 +195,8 @@ export function ExecutionDetailScreen({
         accessorKey: "records",
         header: "Records",
         meta: {
-          width: "w-24",
+          minWidth: 96,
+          grow: 1,
           align: "end",
           priority: 2,
         },
@@ -143,7 +206,8 @@ export function ExecutionDetailScreen({
         accessorKey: "errorRate",
         header: "Errors",
         meta: {
-          width: "w-20",
+          minWidth: 80,
+          grow: 0.8,
           align: "end",
           priority: 2,
         },
@@ -153,7 +217,8 @@ export function ExecutionDetailScreen({
         accessorKey: "p95Ms",
         header: "p95",
         meta: {
-          width: "w-20",
+          minWidth: 80,
+          grow: 0.8,
           align: "end",
           priority: 3,
         },
@@ -163,7 +228,8 @@ export function ExecutionDetailScreen({
         accessorKey: "durationSec",
         header: "Duration",
         meta: {
-          width: "w-24",
+          minWidth: 96,
+          grow: 1,
           align: "end",
           priority: 4,
         },
@@ -174,7 +240,7 @@ export function ExecutionDetailScreen({
   )
 
   return (
-    <div className="grid gap-6">
+    <>
       <SetCrumb
         segment={execution.key}
         label={`${execution.service} · ${execution.key}`}
@@ -261,34 +327,77 @@ export function ExecutionDetailScreen({
             title="All checks passed"
             description="No policy thresholds were breached during this execution."
           />
+        ) : execution.firedChecks.length === 1 ? (
+          (() => {
+            const chk = execution.firedChecks[0]
+            return (
+              <Card>
+                <CardHeader>
+                  <CardTitle as="h3" className="text-sm leading-5">
+                    <span
+                      data-badge-size="regular"
+                      className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1"
+                    >
+                      <StatusBadge
+                        look={statusOf(FLEET_LEVEL_STATUSES, chk.level)}
+                      />
+                      <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                        <span className="font-medium">{chk.label}</span>
+                        <span className="text-xs font-normal text-muted-foreground tabular-nums">
+                          {chk.reading} ({chk.threshold})
+                        </span>
+                      </span>
+                    </span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="grid gap-3">
+                  <p className="text-sm text-muted-foreground">{chk.summary}</p>
+                  <CodeBlock size="sm" className="border-0">
+                    <CodeBlockHeader>
+                      <CodeBlockTitle>{chk.slug}.json</CodeBlockTitle>
+                      <CodeBlockActions>
+                        <CopyButton
+                          value={chk.payloadJson}
+                          label={`${chk.label} payload`}
+                          size="icon-xs"
+                        />
+                      </CodeBlockActions>
+                    </CodeBlockHeader>
+                    <CodeBlockContent lineNumbers className="max-h-72">
+                      {chk.payloadJson}
+                    </CodeBlockContent>
+                  </CodeBlock>
+                </CardContent>
+              </Card>
+            )
+          })()
         ) : (
-          // The rows carry the card's own 16px, so every edge is the same.
-          <Card className="py-0">
+          <Card>
             <CardContent>
               <Accordion defaultValue={[execution.firedChecks[0].slug]}>
                 {execution.firedChecks.map((chk) => (
                   <AccordionItem key={chk.slug} value={chk.slug}>
-                    <AccordionTrigger className="items-center gap-3 py-4">
+                    <AccordionTrigger>
                       <span
                         data-badge-size="regular"
-                        className="flex min-w-0 flex-1 flex-wrap items-center gap-2"
+                        className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1"
                       >
                         <StatusBadge
                           look={statusOf(FLEET_LEVEL_STATUSES, chk.level)}
                         />
-                        <span className="truncate font-medium">
-                          {chk.label}
-                        </span>
-                        <span className="text-xs text-muted-foreground tabular-nums">
-                          {chk.reading} ({chk.threshold})
+                        <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                          <span className="font-medium">{chk.label}</span>
+                          <span className="text-xs font-normal text-muted-foreground tabular-nums">
+                            {chk.reading} ({chk.threshold})
+                          </span>
                         </span>
                       </span>
                     </AccordionTrigger>
-                    <AccordionContent className="grid gap-3 pb-4">
+                    <AccordionContent className="grid gap-3">
                       <p className="text-sm text-muted-foreground">
                         {chk.summary}
                       </p>
-                      <CodeBlock size="sm">
+                      <CodeBlock size="sm" className="border-0">
                         <CodeBlockHeader>
                           <CodeBlockTitle>{chk.slug}.json</CodeBlockTitle>
                           <CodeBlockActions>
@@ -299,7 +408,7 @@ export function ExecutionDetailScreen({
                             />
                           </CodeBlockActions>
                         </CodeBlockHeader>
-                        <CodeBlockContent lineNumbers>
+                        <CodeBlockContent lineNumbers className="max-h-72">
                           {chk.payloadJson}
                         </CodeBlockContent>
                       </CodeBlock>
@@ -330,41 +439,40 @@ export function ExecutionDetailScreen({
       </Section>
 
       <Section title="Alert groups">
-        {execution.groupIds.length > 0 ? (
-          <div className="flex flex-wrap items-center gap-1.5">
-            {execution.groupIds.map((gid, idx) => (
-              <fleetEntities.Chip key={gid} to={{ kind: "group", id: gid }}>
-                {execution.groupNames[idx] ?? gid}
-              </fleetEntities.Chip>
-            ))}
-          </div>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            Not matched by any alert group.
-          </p>
-        )}
+        <Card>
+          <CardContent>
+            {execution.groupIds.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {execution.groupIds.map((gid, idx) => (
+                  <fleetEntities.Chip key={gid} to={{ kind: "group", id: gid }}>
+                    {execution.groupNames[idx] ?? gid}
+                  </fleetEntities.Chip>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Not matched by any alert group.
+              </p>
+            )}
+          </CardContent>
+        </Card>
       </Section>
 
-      <Disclosure
-        summary="Raw execution metrics"
-        meta={plural(metricCount, "value")}
+      <Section
+        title="Raw execution metrics"
+        note={plural(metricCount, "metric")}
+        actions={
+          <CopyButton
+            value={execution.metricsJson}
+            label="raw execution metrics"
+            text="Copy JSON"
+            variant="outline"
+            size="sm"
+          />
+        }
       >
-        <CodeBlock size="sm">
-          <CodeBlockHeader>
-            <CodeBlockTitle>{execution.key}.json</CodeBlockTitle>
-            <CodeBlockActions>
-              <CopyButton
-                value={execution.metricsJson}
-                label="raw execution metrics"
-                size="icon-xs"
-              />
-            </CodeBlockActions>
-          </CodeBlockHeader>
-          <CodeBlockContent lineNumbers>
-            {execution.metricsJson}
-          </CodeBlockContent>
-        </CodeBlock>
-      </Disclosure>
-    </div>
+        <Facts items={metricFacts} />
+      </Section>
+    </>
   )
 }

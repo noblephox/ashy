@@ -3,15 +3,14 @@
 import { useState } from "react"
 
 import { SelectField } from "@/components/kit/select-field"
+import { Field, FieldLabel } from "@/components/ui/field"
 
 export function SelectFieldExample() {
   const [plan, setPlan] = useState<"free" | "team" | "enterprise" | null>(null)
   return (
-    <div className="grid max-w-xs gap-2">
+    <Field className="max-w-xs">
       {/* aria-labelledby, not htmlFor: a label click would open the popup. */}
-      <span id="plan-label" className="text-sm font-medium">
-        Plan
-      </span>
+      <FieldLabel id="plan-label">Plan</FieldLabel>
       <SelectField
         id="plan"
         labelledBy="plan-label"
@@ -30,6 +29,6 @@ export function SelectFieldExample() {
           },
         ]}
       />
-    </div>
+    </Field>
   )
 }

@@ -149,7 +149,7 @@ export function QuoteCarousel({
             <QuoteSlide quote={quote} hasRatings={hasRatings} />
           </div>
         </div>
-        <div className="flex shrink-0 gap-1">
+        <div className="flex shrink-0 gap-1 pointer-coarse:gap-4">
           <Button
             type="button"
             aria-label="Previous"

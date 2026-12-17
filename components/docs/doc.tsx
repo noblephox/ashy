@@ -92,6 +92,7 @@ export function Example({
   children,
   className,
   bleed = false,
+  compact = false,
 }: {
   /** The example’s own file, from the project root. */
   file?: string
@@ -99,6 +100,8 @@ export function Example({
   className?: string
   /** Preview without padding, for full-width tables and shells. */
   bleed?: boolean
+  /** Compact frame padding (`p-3 sm:p-4`), for wide tables inside the docs column. */
+  compact?: boolean
 }) {
   return (
     // overflow-clip, not -hidden: it clips to the rounded frame without
@@ -109,7 +112,10 @@ export function Example({
       className="overflow-clip rounded-xl bg-background ring-1 ring-border"
     >
       <div
-        className={cn(bleed ? "p-0" : "p-4 sm:p-6", className)}
+        className={cn(
+          bleed ? "p-0" : compact ? "p-3 sm:p-4" : "p-4 sm:p-6",
+          className
+        )}
       >
         {children}
       </div>

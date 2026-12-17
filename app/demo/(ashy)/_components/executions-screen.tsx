@@ -547,7 +547,7 @@ export function ExecutionsScreen({
   )
 
   return (
-    <div className="grid gap-6">
+    <>
       <PageHeader
         title="Executions"
       />
@@ -664,6 +664,6 @@ export function ExecutionsScreen({
           }
         />
       ) : null}
-    </div>
+    </>
   )
 }

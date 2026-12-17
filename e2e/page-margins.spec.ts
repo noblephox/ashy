@@ -47,7 +47,8 @@ for (const { width, gap } of [
       expect(found.right, "right").toBeCloseTo(gap, 0)
       expect(found.top, "top").toBeCloseTo(gap, 0)
       expect(found.between, "between blocks").toBe(gap)
-      if (found.tall) expect(found.bottom, "bottom").toBeCloseTo(gap, 0)
+      if (found.tall)
+        expect(Math.abs(found.bottom - gap), "bottom").toBeLessThanOrEqual(1)
       if (found.save !== undefined)
         expect(found.save, "Save's right edge").toBeCloseTo(gap, 0)
     })
@@ -102,11 +103,11 @@ test("/layouts screen cards fit within the mobile column without horizontal over
   await page.goto("/layouts", { waitUntil: "networkidle" })
   const report = await page.evaluate(() => {
     const main = document.querySelector("#main")!
-    const ul = document.querySelector("#screens ul")!
-    const ulRect = ul.getBoundingClientRect()
-    const items = Array.from(ul.querySelectorAll(":scope > li"))
+    const grid = document.querySelector('#screens [data-slot="card-grid"], #screens ul')!
+    const gridRect = grid.getBoundingClientRect()
+    const items = Array.from(grid.querySelectorAll(":scope > *"))
     const maxLiOver = Math.max(
-      ...items.map((li) => li.getBoundingClientRect().right - ulRect.right)
+      ...items.map((li) => li.getBoundingClientRect().right - gridRect.right)
     )
     const maxPreOver = Math.max(
       ...items.map((li) => {

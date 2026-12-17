@@ -161,13 +161,19 @@ test("the check dialog: only the wrong field is marked; closing with edits asks"
   expect(
     Math.abs(box.x + box.width / 2 - viewport.width / 2)
   ).toBeLessThanOrEqual(1)
-  // The form starts 16px under the heading.
-  const header = (await dialog
-    .locator("[data-slot=dialog-header]")
+  // DialogHeader carries a bottom hairline and DialogBody content starts 16px under it.
+  const headerEl = dialog.locator("[data-slot=dialog-header]")
+  const header = (await headerEl.boundingBox())!
+  const headerBorderBottom = await headerEl.evaluate((el) =>
+    parseFloat(getComputedStyle(el).borderBottomWidth)
+  )
+  expect(headerBorderBottom).toBeGreaterThanOrEqual(1)
+  const firstBodyChild = (await dialog
+    .locator("[data-slot=dialog-body] > *")
+    .first()
     .boundingBox())!
-  const form = (await dialog.locator("form > *").first().boundingBox())!
   expect(
-    Math.abs(form.y - header.y - header.height - 16)
+    Math.abs(firstBodyChild.y - header.y - header.height - 16)
   ).toBeLessThanOrEqual(1)
 
   const warning = page.locator("#entry-warn-threshold")
@@ -205,6 +211,184 @@ test("the rule dialog: each refused field is described by its error", async ({
   // Edited: the error goes, and so does the reference.
   await name.fill("p99-guard")
   await expect(name).not.toHaveAttribute("aria-describedby", /./)
+})
+
+test("edit rule dialog: 3-zone header/footer stay flush with 0px bottom void, metadata fits on 1 row, and DialogBody scrolls cleanly on short viewports", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "desktop viewport overflow and 3-column metadata check")
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto("/demo/rules?inspect=rule-004", { waitUntil: "networkidle" })
+  const dialog = page.locator("[data-slot=dialog-content]")
+  await expect(dialog).toBeVisible()
+  await dialog.evaluate((el) =>
+    Promise.all(el.getAnimations().map((a) => a.finished.catch(() => {})))
+  )
+  await expect(dialog).toHaveAttribute("data-layout", "3-zone")
+
+  // Status / Matches (24h) / Owner sit on 1 single row.
+  const metaTops = await dialog.locator("dl > div").evaluateAll((cells) =>
+    cells.slice(0, 3).map((el) => Math.round(el.getBoundingClientRect().top))
+  )
+  expect(metaTops).toHaveLength(3)
+  expect(Math.max(...metaTops) - Math.min(...metaTops)).toBeLessThanOrEqual(2)
+
+  // 0px blank strip below DialogFooter at resting height.
+  const flushGap = async () =>
+    dialog.evaluate((el) => {
+      const footer = el.querySelector("[data-slot=dialog-footer]")!
+      return Math.abs(
+        el.getBoundingClientRect().bottom -
+          footer.getBoundingClientRect().bottom
+      )
+    })
+  expect(await flushGap()).toBeLessThanOrEqual(1)
+
+  // Short viewport (440px): DialogBody scrolls while header & footer stay pinned and flush.
+  await page.setViewportSize({ width: 1280, height: 440 })
+  const body = dialog.locator("[data-slot=dialog-body]")
+  const headerBefore = (await dialog
+    .locator("[data-slot=dialog-header]")
+    .boundingBox())!
+  const footerBefore = (await dialog
+    .locator("[data-slot=dialog-footer]")
+    .boundingBox())!
+  const scrollInfo = await body.evaluate((el) => {
+    const canScroll = el.scrollHeight > el.clientHeight
+    el.scrollTop = el.scrollHeight
+    return { canScroll, scrollTop: el.scrollTop }
+  })
+  expect(scrollInfo.canScroll).toBe(true)
+  expect(scrollInfo.scrollTop).toBeGreaterThan(0)
+
+  const headerAfter = (await dialog
+    .locator("[data-slot=dialog-header]")
+    .boundingBox())!
+  const footerAfter = (await dialog
+    .locator("[data-slot=dialog-footer]")
+    .boundingBox())!
+  expect(Math.abs(headerAfter.y - headerBefore.y)).toBeLessThanOrEqual(1)
+  expect(Math.abs(footerAfter.y - footerBefore.y)).toBeLessThanOrEqual(1)
+  expect(await flushGap()).toBeLessThanOrEqual(1)
+
+  // DialogHeader has a visible bottom hairline and DialogBody is keyboard-focusable (tabIndex=0).
+  const headerBorderBottom = await dialog
+    .locator("[data-slot=dialog-header]")
+    .evaluate((el) => parseFloat(getComputedStyle(el).borderBottomWidth))
+  expect(headerBorderBottom).toBeGreaterThanOrEqual(1)
+  await expect(body).toHaveAttribute("tabindex", "0")
+
+  // Keyboard Tab reaches DialogBody and Enter submits the enclosing form.
+  await body.focus()
+  await expect(body).toBeFocused()
+  const channel = page.locator("#rule-channel")
+  const currentChannel = await channel.inputValue()
+  await channel.fill(
+    currentChannel === "#alerts-kb" ? "#alerts-ops" : "#alerts-kb"
+  )
+  await channel.press("Enter")
+  await expect(dialog).toHaveCount(0)
+})
+
+test("mobile 375px edit rule dialog: zero overflow, no 2+1 orphan metadata row, and Mute separated via mr-auto", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto("/demo/rules?inspect=rule-004", { waitUntil: "networkidle" })
+  const dialog = page.locator("[data-slot=dialog-content]")
+  await expect(dialog).toBeVisible()
+  await dialog.evaluate((el) =>
+    Promise.all(el.getAnimations().map((a) => a.finished.catch(() => {})))
+  )
+
+  const overflow = await dialog.evaluate((el) => {
+    const body = el.querySelector<HTMLElement>("[data-slot=dialog-body]")!
+    return {
+      dialog: el.scrollWidth - el.clientWidth,
+      body: body.scrollWidth - body.clientWidth,
+      doc: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    }
+  })
+  expect(overflow.dialog).toBeLessThanOrEqual(1)
+  expect(overflow.body).toBeLessThanOrEqual(1)
+  expect(overflow.doc).toBeLessThanOrEqual(1)
+
+  // 3 metadata items must never form a 2+1 orphan layout on 375px phones.
+  const metaRowCounts = await dialog
+    .locator("dl > div")
+    .evaluateAll((cells) => {
+      const rows = new Map<number, number>()
+      for (const el of cells.slice(0, 3)) {
+        const y = Math.round(el.getBoundingClientRect().top / 4) * 4
+        rows.set(y, (rows.get(y) ?? 0) + 1)
+      }
+      return [...rows.values()]
+    })
+  expect(metaRowCounts).not.toEqual([2, 1])
+
+  // Mute/Enable button stays separated from Cancel on the left via mr-auto.
+  const muteBtn = dialog
+    .locator("[data-slot=dialog-footer]")
+    .getByRole("button", { name: /^(Mute|Enable)$/ })
+  const cancelBtn = dialog
+    .locator("[data-slot=dialog-footer]")
+    .getByRole("button", { name: "Cancel" })
+  const [muteBox, cancelBox] = await Promise.all([
+    muteBtn.boundingBox(),
+    cancelBtn.boundingBox(),
+  ])
+  expect(muteBox).not.toBeNull()
+  expect(cancelBox).not.toBeNull()
+  if (Math.abs(muteBox!.y - cancelBox!.y) < 4) {
+    expect(cancelBox!.x - (muteBox!.x + muteBox!.width)).toBeGreaterThanOrEqual(12)
+  }
+})
+
+test("activity inspect modal: syncs ?inspect= URL, shows timestamp/ID, tight fit-content KeyValueGrid, JSON CodeBlock, and footer Close", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "desktop KeyValueGrid label-to-value gap check")
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto("/demo/activity", { waitUntil: "networkidle" })
+
+  await page.locator("tbody tr").first().locator("td").first().click()
+  const dialog = page.locator("[data-slot=dialog-content]")
+  await expect(dialog).toBeVisible()
+  await expect(page).toHaveURL(/[?&]inspect=/)
+
+  // Description includes timestamp (<time>) and event ID.
+  const desc = dialog.locator("[data-slot=dialog-description]")
+  await expect(desc.locator("time")).toBeVisible()
+  await expect(desc).toContainText(/act-|evt-/i)
+
+  // KeyValueGrid label-to-value proximity (fit-content track hugs longest label + 16px gap, no 140px+ chasm).
+  const minGap = await dialog.locator("dl").evaluate((dl) => {
+    const dts = Array.from(dl.querySelectorAll("dt"))
+    const dds = Array.from(dl.querySelectorAll("dd"))
+    let tightest = Infinity
+    for (let i = 0; i < Math.min(dts.length, dds.length); i++) {
+      const dtRect = dts[i].getBoundingClientRect()
+      const ddRect = dds[i].getBoundingClientRect()
+      if (Math.abs(dtRect.top - ddRect.top) < 12) {
+        tightest = Math.min(tightest, ddRect.left - dtRect.right)
+      }
+    }
+    return tightest
+  })
+  expect(minGap).toBeGreaterThanOrEqual(12)
+  expect(minGap).toBeLessThanOrEqual(24)
+
+  // Compact JSON CodeBlock and footer Close button are rendered.
+  await expect(dialog.locator("[data-slot=code-block]")).toBeVisible()
+  const footerClose = dialog
+    .locator("[data-slot=dialog-footer]")
+    .getByRole("button", { name: "Close" })
+  await expect(footerClose).toBeVisible()
+  await footerClose.click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page).not.toHaveURL(/[?&]inspect=/)
 })
 
 test("Tab leaves the code editor and reaches Save, changing nothing", async ({

@@ -33,6 +33,8 @@ export interface NumberFieldProps {
   "aria-labelledby"?: string
   "aria-describedby"?: string
   format?: Intl.NumberFormatOptions
+  /** Fill the available column width instead of capping to value width. */
+  fullWidth?: boolean
   className?: string
 }
 
@@ -65,6 +67,7 @@ export function NumberField({
   "aria-labelledby": ariaLabelledBy,
   "aria-describedby": ariaDescribedBy,
   format,
+  fullWidth = false,
   className,
 }: NumberFieldProps) {
   const rootRef = useRef<HTMLDivElement>(null)
@@ -165,11 +168,13 @@ export function NumberField({
       style={
         {
           minWidth: autoMinWidth ? `min(100%, ${autoMinWidth})` : undefined,
-          "--number-field-w": `max(10rem, ${autoMinWidth ?? "0px"})`,
+          "--number-field-w": `max(var(--number-field-row-cap, 10rem), ${autoMinWidth ?? "0px"})`,
         } as React.CSSProperties
       }
       className={cn(
-        "w-40 max-w-[min(100%,var(--number-field-w))] min-w-0 max-sm:max-w-full",
+        "[--number-field-coarse:0px] sm:pointer-coarse:[--number-field-coarse:1.5rem]",
+        "w-40 max-w-[min(100%,calc(var(--number-field-w)+var(--number-field-coarse)))] min-w-0 max-sm:max-w-full sm:pointer-coarse:w-[min(100%,calc(var(--number-field-w)+var(--number-field-coarse)))]",
+        fullWidth && "max-w-none",
         className
       )}
     >

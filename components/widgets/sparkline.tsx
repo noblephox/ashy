@@ -14,7 +14,7 @@ import { trendCaption } from "@/lib/chart-caption"
 import { num } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
-const SPARKLINE_MARGIN = { top: 2, right: 0, bottom: 2, left: 0 }
+const SPARKLINE_MARGIN = { top: 2, right: 2, bottom: 2, left: 2 }
 const SPARKLINE_DOMAIN: [string, string] = ["dataMin", "dataMax"]
 
 /** True when the reader asked for less motion: charts then draw at once. */
@@ -38,7 +38,7 @@ export function Sparkline({
   data: readonly number[]
   /** `good` and `bad` colour the line; `neutral` is grey. */
   tone?: "neutral" | "good" | "bad"
-  /** Initial SSR/first-paint height in pixels (matches the container height). */
+  /** Height in pixels (sets the wrapper height and SSR initial dimension). */
   height?: number
   className?: string
 }) {
@@ -63,18 +63,22 @@ export function Sparkline({
   const initialDimension = useMemo(() => ({ width: 112, height }), [height])
 
   return (
-    <>
+    <div
+      data-slot="sparkline-wrap"
+      className={cn("relative w-full min-w-0 overflow-hidden", className)}
+      style={{ height }}
+    >
       <span className="sr-only">{trendCaption(data, (v) => num(v))}</span>
       <ChartContainer
         aria-hidden
         data-slot="sparkline"
         config={config}
         initialDimension={initialDimension}
-        className={cn("pointer-events-none aspect-auto h-10 w-full", className)}
+        className="pointer-events-none absolute inset-0 aspect-auto h-full w-full"
       >
         <LineChart
           data={points}
-          // Room for the line's own thickness at its highest and lowest.
+          // Room for the line's own thickness and round caps at all four edges.
           margin={SPARKLINE_MARGIN}
           // Decorative: no keyboard stop, no "application" role.
           accessibilityLayer={false}
@@ -94,6 +98,6 @@ export function Sparkline({
           />
         </LineChart>
       </ChartContainer>
-    </>
+    </div>
   )
 }

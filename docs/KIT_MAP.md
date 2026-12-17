@@ -18,8 +18,8 @@ only (enforced by `eslint.config.mjs`).
 
 | # | Layer | Paths | Owns |
 |---|---|---|---|
-| 1 | Tokens & CSS | `app/themes.css`, `app/kit.css`, `app/globals.css` | Colour, type scale, radii, row height, badge and tag sizes |
-| 2 | Primitives | `components/ui/*` | One element's look and behaviour (Button, Popover, Table) |
+| 1 | Tokens & CSS | `app/themes.css`, `app/kit.css`, `app/globals.css` | Colour, type scale, radii, row height (`--row-pad-*`), 5-tier internal padding scale (`--page-px`, `--card-spacing`, `--strip-px`/`--strip-py`, `--overlay-px`, `--popover-pad`), badge and tag sizes (`--pill-*`, `--tag-*`) |
+| 2 | Primitives | `components/ui/*` | One element's look and behaviour (Button, Popover, Table, `Card` + canonical `CARD_BLEED`/`CARD_INSET`, `Item variant="row"`) |
 | 3 | Kit | `components/kit/*`, `hooks/*`, `lib/*` | A whole widget and its rules (ListTable, FilterBar, OverflowList) |
 | 3.5 | Widgets | `components/widgets/*` | Dashboard pieces adapted from Studio Admin (MIT, `NOTICE.md` in the folder): KPI cards, chart cards, feeds, boards. Sits above `kit` (widgets may import `ui` and `kit`; neither may import `widgets`), lighter rules: theme tokens only, no page overflow, accessible, light and dark. Never a table, filter or shell (`tests/widgets.test.tsx`); gallery at `/widgets` |
 | 4 | Screens | `app/**` (not `app/(docs)`), `components/examples/*` | Which widgets, in what order, with what data |
@@ -105,24 +105,25 @@ Related: `components/ui/calendar.tsx`.
 | Invariant | Guard |
 |---|---|
 | A picked value can always be cleared when the field is optional | `tests/calendar-date-field.test.tsx` |
-| A date field in a form is as wide as its longest date, the date next to its icon (full width on a phone) | `e2e/form-fields.spec.ts` |
-| The popover fits the viewport | `PopoverContent` caps height via `max-h-(--available-height) overflow-y-auto` |
+| A date field in a form is as wide as its longest date, the date next to its icon (full width on a phone); `DateField`/`DateRangeField` share the `pl-2.5` (`10px`) leading axis and `pr-8` clear clearance, and clearable `DateTimeField` (`w-16` time, `pl-2.5`, `gap-1.5`, `pr-8`) fits `"DD Mon YYYY"` in 2-up `<FieldRow wide>` at `1280px` without truncation | `e2e/form-fields.spec.ts`, `tests/layouts-4.test.tsx` |
+| The popover fits the viewport, binds to enclosing dialog scroll containers, and ignores background `#shell-foot` bars inside modals | `PopoverContent` (`max-h-(--available-height)`), `DateField` fluid height, `useFormPopoverLayout` / `formBarPadding` (`components/kit/form-bar.tsx`) |
 
 ### Forms
-Files: `components/kit/form-layout.tsx`, `components/kit/form-state.ts`, `components/kit/form-errors.ts`, `components/kit/change-list.tsx`, `components/kit/number-field.tsx`, `components/kit/secret-field.tsx`, `components/kit/form-bar.tsx`, `components/kit/leave-guard.tsx`, `components/kit/confirm-dialog.tsx`, `components/kit/code-editor.tsx`, `components/kit/code-editor-impl.tsx`, `components/kit/code-editor-json.tsx`, `components/kit/code-editor-python.tsx`
+Files: `components/kit/form-layout.tsx`, `components/kit/form-state.ts`, `components/kit/form-errors.tsx`, `components/kit/change-list.tsx`, `components/kit/number-field.tsx`, `components/kit/secret-field.tsx`, `components/kit/form-bar.tsx`, `components/kit/leave-guard.tsx`, `components/kit/confirm-dialog.tsx`, `components/kit/code-editor.tsx`, `components/kit/code-editor-impl.tsx`, `components/kit/code-editor-json.tsx`, `components/kit/code-editor-python.tsx`
 
-Related: `components/ui/field.tsx`, `components/ui/input.tsx`.
+Related: `components/ui/field.tsx`, `components/ui/input.tsx`, `components/ui/dialog.tsx` (`DialogBody`), `components/ui/alert-dialog.tsx` (`AlertDialogBody`). `form-errors.tsx` exports `DialogError`, `focusFirstError`, and `useFormErrors`.
 
 | Invariant | Guard |
 |---|---|
 | A refused save shows the first wrong field and focuses it; editing a field clears its error | `tests/form-errors.test.tsx`, `e2e/form-fields.spec.ts` |
 | A half-filled dialog asks before it closes; untouched, it closes | `e2e/dialog-forms.spec.ts` |
+| 3-zone `Dialog` / `AlertDialog` (`DialogHeader` / `AlertDialogHeader` `border-b py-3.5` with conditional `pr-12` close clearance + `DialogBody` / `AlertDialogBody` `py-4` + `DialogFooter` `py-3` with scoped coarse `px-4`) clamps width presets (`min(..., calc(100%-2rem))`), pins header/footer flush with 0px bottom void, scrolls body with `tabIndex={0}` + `scroll-fade-y` (`scrollable={false}` for inner-scrolling code blocks), wraps all 3 zones in `<form className="contents">`, frames `otherErrors` in `<DialogError>` (`[data-slot="dialog-error"]`), keeps `AlertDialogHeader` left-aligned, and keeps `ConfirmDialog` single-scroller with `py-4` and zero resting spinner bloat | `tests/layouts-2.test.tsx`, `tests/layouts-3.test.tsx`, `tests/layouts-4.test.tsx`, `e2e/dialog-forms.spec.ts` |
 | Tab leaves the code editor | `e2e/dialog-forms.spec.ts` |
-| A number field is as wide as its range needs | `e2e/form-fields.spec.ts` |
+| A number field is as wide as its range needs (expanding `+1.5rem` on coarse pointers, `--number-field-row-cap: 15rem` in `FieldRow`) | `e2e/form-fields.spec.ts`, `tests/layouts-2.test.tsx` |
 | A dirty form never loses edits silently | `tests/leave-guard-nav.test.tsx`, `e2e/layout.spec.ts` |
 | A confirm dialog never submits the form around it | `tests/confirm-in-form.test.tsx` |
-| `FormField` reserves a 1-line note track (`min-h-[1.125rem]`, including `layout="switch"`) for 0px shift on edit or error | `tests/form-errors.test.tsx`, `e2e/form-fields.spec.ts` |
-| Overlays (`ConfirmDialog`, `CommandPalette`, `SearchSelect`, `OverflowList`) defer state resets to `onOpenChangeComplete` | `tests/kit-components.test.tsx`, `e2e/dialog-forms.spec.ts` |
+| `FormField` renders `[data-slot="field-note"]` conditionally (only with `error`, `was`, `hint`, or opt-in `reserveNote`), `FormCard` / `FieldRow` use uniform `16px` (`gap-4`) rhythm (never mixing `stack` + `switch` in one `FieldRow`), `layout="switch"` stays unconditionally top-aligned (`items-start`, 0px jump even with 2-line hints), and `SecretField` addon keeps `py-0 mr-0` (`0px` overflow) with stacked `onRotate` below `sm` | `tests/layouts-2.test.tsx`, `tests/layouts-3.test.tsx`, `tests/round4-invariants.test.tsx`, `e2e/form-fields.spec.ts` |
+| Overlays (`ConfirmDialog`, `CommandPalette`, `SearchSelect`, `OverflowList`) defer state resets to `onOpenChangeComplete`, and `CommandPalette` adds a mobile close button, `max-sm:text-base pointer-coarse:text-base` `CommandInput`, `top-[min(12dvh,8rem)]`, `p-1` `CommandList` + `p-0` `CommandGroup`, and matching `+2.75rem` placeholder height | `tests/kit-components.test.tsx`, `tests/layouts-2.test.tsx`, `tests/layouts-3.test.tsx`, `tests/layouts-4.test.tsx`, `e2e/dialog-forms.spec.ts` |
 | Controls in one row share one height | `e2e/layout.spec.ts` |
 
 ### Chips and badges
@@ -137,7 +138,7 @@ Related: `components/ui/badge.tsx`, the `--pill-*` and `--tag-*` tokens in `app/
 | A folded list is folded in its first paint: it never shows the full list and then collapses when the scripts arrive | `e2e/fold-first-paint.spec.ts` (scripts held back 600ms) |
 | No ellipsis character in source; cut-off text ends in three dots | `tests/no-ellipsis-char.test.ts` |
 | A badge or tag never wraps | `e2e/layout.spec.ts` |
-| Size comes from where the chip sits (table: compact; header: regular), not from a prop | Unguarded |
+| Size & horizontal pill/tag padding (`--pill-px`) come from where the chip sits (table: compact; 14 regular containers: regular), not from a prop | Guarded: `e2e/cell-geometry.spec.ts` (`auditCellTokens`), `tests/layouts-4.test.tsx` |
 
 ### Data display
 Files: `components/kit/facts.tsx`, `components/kit/stat.tsx`, `components/kit/definition.tsx`, `components/kit/key-value-grid.tsx`, `components/kit/meter.tsx`, `components/kit/bar-list.tsx`, `components/kit/time-series.tsx`, `components/kit/time.tsx`, `components/kit/freshness.tsx`, `components/kit/disclosure.tsx`, `components/kit/name-line.tsx`, `components/kit/cut-text.tsx`, `components/kit/link-card.tsx`
@@ -147,6 +148,9 @@ Files: `components/kit/facts.tsx`, `components/kit/stat.tsx`, `components/kit/de
 | Charts are neutral in every theme (greys of the base, never the accent) and far from the status colours; no theme changes a status colour | `tests/theme-colours.test.ts` |
 | Charts animate once per data signature (`useChartAnimateOnce`, `CHART_ANIMATION_EASING`) without replaying on parent re-renders | `tests/widgets.test.tsx`, `e2e/dashboard-widgets.spec.ts` |
 | A share of 0 is not drawn; a donut's key sits beside it when there is room; axis labels are readable | `tests/share-bar.test.tsx`, `e2e/dashboard-widgets.spec.ts` |
+| `Facts` holds concise scalars only (`n=2` stays `50%/50%`, `n=7/8` adapts `1x8 -> 2x4 -> 4x2` via `@container/facts` preserving `first:pl-4 last:pr-4`, `FigureLine` adds `gap-y-0.5` and clips ReactNodes); `StatGrid` / `KpiStrip` add `@[480px]` 3-col step | `tests/layouts-2.test.tsx`, `tests/layouts-3.test.tsx`, `e2e/detail-pages.spec.ts` |
+| `DefinitionList` expands at `@[22rem]` (2-col), `@[28rem]` (3-col), and `@[42rem]` (4-col) with inline `Meter hideLabel` (`min-w-24` track); `KeyValueGrid` sizes labels tightly via `fit-content(min(14rem,42%))`, uses `-mx-1` compare + compact badges, and auto-splits 4+ short scalars into 4-track 2-col (`columns={1}` opt-out); small scalar strips use `<Facts>` | `tests/layouts-2.test.tsx`, `tests/layouts-3.test.tsx`, `tests/todo-features.test.tsx`, `e2e/detail-pages.spec.ts` |
+| `Disclosure` reuses `DISCLOSURE_ROW` for mid-page secondary blocks only (no bottom-of-page or `<= 4`-key collapsed disclosures); `AccordionTrigger` uses `items-center gap-3 border-0` (`0px` horizontal offset) and single-item accordions unwrap | `tests/layouts-2.test.tsx`, `tests/layouts-3.test.tsx`, `e2e/detail-pages.spec.ts` |
 | Nothing in a card, surface or aside reaches past it | `e2e/layout.spec.ts` (`assertLayoutIntegrity`) |
 | A native tooltip never repeats text that is readable in full; it shows cut-off text, or says something else | `e2e/cell-geometry.spec.ts` (`auditRepeatedTitles`, every route), `tests/cut-text.test.tsx` |
 | In a name line the secondary text truncates before the name does | `tests/name-line.test.tsx` (classes), `e2e/cell-geometry.spec.ts` (fit) |
@@ -157,7 +161,7 @@ Files: `components/kit/states.tsx`, `components/kit/undo-toast.ts`, `components/
 
 | Invariant | Guard |
 |---|---|
-| A skeleton has the shape of the page it stands in for | Unguarded |
+| A skeleton has the shape of the page it stands in for | `e2e/route-skeletons.spec.ts` |
 | Click-triggered actions (`ActionButton`, `withMinDuration`), inline loaders (`LoadingGate`, `usePendingPhase`), and route skeletons (`PageFrame` ghost-hold) obey the 3-tier anti-blink hysteresis rules | `tests/loading-anti-blink.test.tsx` |
 | Toasts anchor at the top below the shell bar and safe-area inset on phones (`< sm`) and bottom-right on desktop (`sm+`), where bottom-bar clearances lift them | `tests/s3-studio-picks.test.tsx` |
 
@@ -168,15 +172,15 @@ Related: `components/ui/sidebar.tsx`, `components/theme-provider.tsx`, `lib/them
 
 | Invariant | Guard |
 |---|---|
-| The top bar is 50px with the sidebar header level with it; the footer band is 56px | `e2e/shell-bars.spec.ts` |
+| The top bar is 50px; the sidebar header sits taller at a constant 61px (`py-3.5`) with a scroll-aware hairline; the footer band is 56px (+ `env(safe-area-inset-bottom)` on bottom bars) | `e2e/shell-bars.spec.ts`, `tests/layouts-4.test.tsx` |
 | `ShellBreadcrumb` holds prefixed record slugs (`run-*`, `item-*`, `grp-*`, `pol-*`, `str-*`) pending until `<SetCrumb>` resolves | `tests/crumbs-ids.test.tsx` |
-| `CardGrid` uses `auto-fill` so 1–2 filtered cards keep card proportions instead of stretching full width | `e2e/layout.spec.ts` |
+| `CardGrid` (`min="19rem"` default) uses `auto-fill` so 1–2 filtered cards keep card proportions instead of stretching full width; `CardGrid` / `CardStack` / `KpiCardGrid` / `SplitRow` use `--card-gap` (`12px` desktop / `8px` phone), while entry-card grids (`density="entries"` / `LinkCard`) stay `8px` | `e2e/layout.spec.ts`, `e2e/filter-popups.spec.ts`, `tests/layouts-1.test.tsx` |
 | Back and Forward return a list to where it was left; a page from the menu opens at its top | `e2e/shell-navigation.spec.ts` |
 | No demo page scrolls sideways at 360 or 390px | `e2e/demo-screens.spec.ts` |
 | The page margin is 24px on every side, the scrollbar's lane counted (16px on a phone) | `e2e/page-margins.spec.ts` |
 | Tabs sit 8px above what they switch | `e2e/tabs.spec.ts` |
 | The page never scrolls sideways | `e2e/layout.spec.ts`, `e2e/fleet-demo.spec.ts` |
-| A card in a sticky side column is as tall as its content, capped at the page area less 24px above and below; past the cap its content scrolls inside. The gap above a stuck column is 24px, between the columns 8px | `e2e/aside-card.spec.ts`; ESLint (no sized `ScrollArea` in a screen) |
+| `MainAside` defaults `sticky={false}` and `width="md"` (`minmax(20rem,32%)`) for static entity detail rails; opt-in `sticky` (live companions only) caps height at the page area less 24px above and below (`ASIDE_CAP`) with 12px (`--card-gap`, 8px phone) between columns; `<Section>` header row auto-insets `pl-4` over framed surfaces (`pl-0` over unframed prose/tabs, override via `inset`) with flush `pr-0` right actions | `tests/layouts-3.test.tsx`, `tests/layouts-4.test.tsx`, `e2e/aside-card.spec.ts`, `e2e/detail-pages.spec.ts`; ESLint (no sized `ScrollArea` or primitive padding overrides in screens) |
 | `prefers-reduced-motion: reduce` collapses transitions and sets `transition-delay: 0s`, excluding `[data-slot="spinner"]` and autofill while preserving `animate-skeleton-in`'s 150ms delay | `tests/kit-components.test.tsx` |
 | No serious accessibility violation on any route | `e2e/a11y.spec.ts` (every route) |
 | The theme is right on first paint | `e2e/themes.spec.ts` |
@@ -195,7 +199,7 @@ Related: `components/widgets/NOTICE.md`, `components/ui/chart.tsx`.
 | Charts (`SeriesChart`, `DonutChart`, `GaugeChart`, `Sparkline`) share `CHART_ANIMATION_EASING` and `useChartAnimateOnce`; `ChartCard` defaults to `titleAs="h2"` | `tests/widgets.test.tsx`, `e2e/dashboard-widgets.spec.ts` |
 | Live telemetry (`LiveDot`, `TickerNumber`, `PulseBars`, `Waveform`, `Countdown`) respects reduced motion and visibility | `tests/live-widgets.test.tsx`, `e2e/dashboard-widgets.spec.ts` |
 | `ShareBar` and `GaugeChart` hide zero shares; value bars unify on 300ms budget transitions | `tests/share-bar.test.tsx`, `e2e/dashboard-widgets.spec.ts` |
-| `RankedList` uses a plain transparent header (`border-b` only, no fill) matching other tables | `tests/widgets.test.tsx`, `tests/s3-studio-picks.test.tsx` |
+| `RankedList` uses a plain transparent header (`border-b` only, no fill) matching other tables; `CARD_BLEED` / `CARD_INSET` live in `components/ui/card.tsx` (re-exported for compatibility) | `tests/widgets.test.tsx`, `tests/s3-studio-picks.test.tsx`, `tests/layouts-4.test.tsx` |
 
 ## Studio
 

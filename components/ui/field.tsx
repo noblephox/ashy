@@ -45,7 +45,7 @@ function FieldGroup({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="field-group"
       className={cn(
-        "group/field-group @container/field-group flex w-full flex-col gap-5 data-[slot=checkbox-group]:gap-3 *:data-[slot=field-group]:gap-4",
+        "group/field-group @container/field-group flex w-full flex-col gap-4 data-[slot=checkbox-group]:gap-3 *:data-[slot=field-group]:gap-4",
         className
       )}
       {...props}
@@ -61,9 +61,9 @@ const fieldVariants = cva(
         vertical:
           "flex-col gap-1.5 *:w-full [&>.sr-only]:w-auto [&>[data-slot=field-label]:not(:has(>[data-slot=field]))]:w-fit",
         horizontal:
-          "flex-row items-center has-[>[data-slot=field-content]]:not-has-[>[role=switch]]:items-start has-[>[role=switch]]:items-center *:data-[slot=field-label]:flex-auto has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px",
+          "flex-row items-center has-[>[data-slot=field-content]]:items-start has-[>[role=switch]]:items-start *:data-[slot=field-label]:flex-auto has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px has-[>[data-slot=field-content]]:[&>[role=switch]]:mt-0.5",
         responsive:
-          "flex-col *:w-full [&>[data-slot=field-label]:not(:has(>[data-slot=field]))]:w-fit @md/field-group:flex-row @md/field-group:items-center @md/field-group:*:w-auto @md/field-group:has-[>[data-slot=field-content]]:not-has-[>[role=switch]]:items-start @md/field-group:has-[>[role=switch]]:items-center @md/field-group:*:data-[slot=field-label]:flex-auto [&>.sr-only]:w-auto @md/field-group:has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px",
+          "flex-col gap-1.5 *:w-full [&>[data-slot=field-label]:not(:has(>[data-slot=field]))]:w-fit @md/field-group:flex-row @md/field-group:items-center @md/field-group:gap-2 @md/field-group:*:w-auto @md/field-group:has-[>[data-slot=field-content]]:items-start @md/field-group:has-[>[role=switch]]:items-start @md/field-group:*:data-[slot=field-label]:flex-auto [&>.sr-only]:w-auto @md/field-group:has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px @md/field-group:has-[>[data-slot=field-content]]:[&>[role=switch]]:mt-0.5",
       },
     },
     defaultVariants: {

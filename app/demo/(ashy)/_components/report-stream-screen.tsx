@@ -115,7 +115,7 @@ export function ReportStreamScreen({ initial }: { initial: ReportStream }) {
   const groupReport = `/demo/reports/groups/${stream.groupId}`
 
   return (
-    <div className="grid gap-6">
+    <>
       {/* The breadcrumb names the group report too, like the back link. */}
       <SetCrumb
         segment={stream.id}
@@ -169,7 +169,7 @@ export function ReportStreamScreen({ initial }: { initial: ReportStream }) {
         />
 
         <MainAside
-          width="sm"
+          width="md"
           label="Stream baseline and check triggers"
           aside={
             <>
@@ -178,14 +178,14 @@ export function ReportStreamScreen({ initial }: { initial: ReportStream }) {
                   <CardTitle as="h2">Baseline</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <DefinitionList columns={1}>
+                  <DefinitionList columns={2}>
                     <Definition label="Baseline version">
                       {stream.baselineVersion}
                     </Definition>
                     <Definition label="Last reset">
                       <Time iso={stream.baselineResetAt} mode="slot" />
                     </Definition>
-                    <Definition label="Alert group">
+                    <Definition label="Alert group" span>
                       <fleetEntities.Chip
                         to={{ kind: "group", id: stream.groupId }}
                       >
@@ -198,71 +198,71 @@ export function ReportStreamScreen({ initial }: { initial: ReportStream }) {
                 </CardContent>
               </Card>
 
-              <Card>
-                <CardHeader>
-                  <CardTitle as="h2" id="stream-check-triggers-heading">
-                    Check triggers
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <BarList
-                    labelledBy="stream-check-triggers-heading"
-                    bars={stream.topChecks.map((chk) => ({
-                      key: chk.label,
-                      label: chk.label,
-                      share: chk.count / maxCheckCount,
-                      value: compact(chk.count),
-                    }))}
-                  />
-                </CardContent>
-              </Card>
+              {stream.topChecks.length > 0 ? (
+                <Card>
+                  <CardHeader>
+                    <CardTitle as="h2" id="stream-check-triggers-heading">
+                      Check triggers
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <BarList
+                      labelledBy="stream-check-triggers-heading"
+                      bars={stream.topChecks.map((chk) => ({
+                        key: chk.label,
+                        label: chk.label,
+                        share: chk.count / maxCheckCount,
+                        value: compact(chk.count),
+                      }))}
+                    />
+                  </CardContent>
+                </Card>
+              ) : null}
             </>
           }
         >
-          <CardStack>
-            <ChartCard
-              title="14-day trend"
-              action={
-                <FilterField id="stream-trend-metric" label="Metric" active>
-                  <SelectField
-                    id="stream-trend-metric"
-                    labelledBy="stream-trend-metric-label"
-                    icon={<ActivityIcon aria-hidden />}
-                    value={metric}
-                    onValueChange={(next) => {
-                      if (
-                        next === "records" ||
-                        next === "errorRate" ||
-                        next === "latencyMs"
-                      ) {
-                        setParams({ metric: next })
-                      }
-                    }}
-                    options={METRIC_OPTIONS}
-                  />
-                </FilterField>
-              }
-            >
-              <SeriesChart
-                // One metric's animation never morphs into another's.
-                key={metric}
-                height={256}
-                data={trend}
-                xKey="day"
-                series={METRIC_SERIES[metric]}
-                unit={METRIC_UNIT[metric]}
-                format={METRIC_FORMAT[metric]}
-                summary={`${METRIC_LABELS[metric]} for ${stream.name} over the last 14 days.`}
-              />
-            </ChartCard>
+          <ChartCard
+            title="14-day trend"
+            action={
+              <FilterField id="stream-trend-metric" label="Metric" active>
+                <SelectField
+                  id="stream-trend-metric"
+                  labelledBy="stream-trend-metric-label"
+                  icon={<ActivityIcon aria-hidden />}
+                  value={metric}
+                  onValueChange={(next) => {
+                    if (
+                      next === "records" ||
+                      next === "errorRate" ||
+                      next === "latencyMs"
+                    ) {
+                      setParams({ metric: next })
+                    }
+                  }}
+                  options={METRIC_OPTIONS}
+                />
+              </FilterField>
+            }
+          >
+            <SeriesChart
+              // One metric's animation never morphs into another's.
+              key={metric}
+              height={256}
+              data={trend}
+              xKey="day"
+              series={METRIC_SERIES[metric]}
+              unit={METRIC_UNIT[metric]}
+              format={METRIC_FORMAT[metric]}
+              summary={`${METRIC_LABELS[metric]} for ${stream.name} over the last 14 days.`}
+            />
+          </ChartCard>
 
-            <ChartCard title="30-day health calendar">
-              <DayStrip
-                days={stream.days}
-                label={`${stream.name} 30-day health`}
-              />
-            </ChartCard>
-          </CardStack>
+          <ChartCard title="30-day health calendar">
+            <DayStrip
+              days={stream.days}
+              label={`${stream.name} 30-day health`}
+            />
+          </ChartCard>
         </MainAside>
       </CardStack>
 
@@ -282,6 +282,6 @@ export function ReportStreamScreen({ initial }: { initial: ReportStream }) {
           })
         }}
       />
-    </div>
+    </>
   )
 }

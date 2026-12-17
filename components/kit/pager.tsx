@@ -433,7 +433,7 @@ export function Pager({
   const rangeLabel = (
     <span aria-hidden className="inline-grid place-items-center">
       {maxRange !== range ? (
-        <span className="invisible col-start-1 row-start-1 h-0 overflow-hidden whitespace-nowrap tabular-nums select-none">
+        <span className="invisible col-start-1 row-start-1 h-0 overflow-hidden whitespace-nowrap tabular-nums select-none @max-[420px]/foot:hidden">
           {maxRange}
         </span>
       ) : null}
@@ -504,7 +504,7 @@ export function Pager({
                 type="button"
                 data-pager-jump=""
                 aria-label={`${range}, page ${resolvedPage} of ${resolvedTotalPages}. Jump to page`}
-                className="inline-flex h-8 cursor-pointer items-center justify-center rounded-lg px-2 text-sm whitespace-nowrap text-muted-foreground tabular-nums transition-[color,background-color,box-shadow] duration-150 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-halo aria-expanded:text-foreground hover:bg-hover aria-expanded:bg-hover pointer-coarse:h-10"
+                className="inline-flex h-8 cursor-pointer items-center justify-center rounded-lg px-2 text-sm whitespace-nowrap text-muted-foreground tabular-nums transition-[color,background-color,box-shadow] duration-150 outline-none hover:bg-hover hover:text-foreground focus-visible:ring-3 focus-visible:ring-halo aria-expanded:bg-hover aria-expanded:text-foreground @max-[420px]/foot:px-1.5 pointer-coarse:h-10"
               />
             }
           >
@@ -563,7 +563,7 @@ export function Pager({
           </PopoverContent>
         </Popover>
       ) : (
-        <span className="inline-flex h-8 items-center justify-center px-2 whitespace-nowrap tabular-nums select-none pointer-coarse:h-10">
+        <span className="inline-flex h-8 items-center justify-center px-2 whitespace-nowrap tabular-nums select-none @max-[420px]/foot:px-1.5 pointer-coarse:h-10">
           {rangeLabel}
         </span>
       )}
@@ -593,7 +593,7 @@ export function Pager({
 
 /**
  * Compact rows-per-page selector for the right side of `TableFooter`:
- * pill trigger (`15 / page ▾`) matching the footer's `h-8` / `text-xs` chrome
+ * pill trigger (`15 / page ▾`) matching the footer's `h-8` / `text-sm` chrome
  * and opening upward (`side="top"`, `align="end"`) with standard dropdown rows.
  */
 export function PageSizeSelect({
@@ -646,7 +646,7 @@ export function PageSizeSelect({
         aria-label={label}
         data-slot="page-size-select"
         className={cn(
-          "gap-1.5 pr-2 pl-2.5 text-sm text-muted-foreground hover:text-foreground aria-expanded:text-foreground data-popup-open:text-foreground pointer-coarse:h-10!",
+          "gap-1.5 pr-2 pl-2.5 text-sm text-muted-foreground hover:text-foreground aria-expanded:text-foreground data-popup-open:text-foreground @max-[420px]/foot:gap-1 @max-[420px]/foot:pr-1.5 @max-[420px]/foot:pl-2 pointer-coarse:h-10!",
           className
         )}
       >

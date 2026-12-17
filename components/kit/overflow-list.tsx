@@ -6,7 +6,9 @@ import { SearchIcon } from "lucide-react"
 
 import { FadeScroll } from "@/components/kit/capped-list"
 import { ClearButton } from "@/components/kit/search-input"
-import { TAG_CLASS } from "@/components/kit/tag"
+import { StatusBadge } from "@/components/kit/status-badge"
+import { Tag, TAG_CLASS } from "@/components/kit/tag"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -59,7 +61,7 @@ export function OverflowList({
   lines = 2,
   max,
   searchAt = 20,
-  itemHeight = 24,
+  itemHeight,
   empty,
   className,
   "aria-label": ariaLabel,
@@ -76,7 +78,7 @@ export function OverflowList({
   max?: number
   /** The popover gets a search box past this many items. */
   searchAt?: number
-  /** One line's height in px (24: a chip; 20: compact badges). */
+  /** One line's height in px (auto-derived: 20 for compact tags/badges, 24 for chips/buttons). */
   itemHeight?: number
   /** Shown when there are no items. */
   empty?: React.ReactNode
@@ -127,11 +129,21 @@ export function OverflowList({
   }, [signature, lines, cap, n])
 
   if (!n) return empty ? <>{empty}</> : null
+  const first = items[0]
+  const resolvedItemHeight =
+    itemHeight ??
+    (isValidElement(first) &&
+    (first.type === Tag ||
+      first.type === Badge ||
+      first.type === StatusBadge) &&
+    (first.props as { size?: string }).size !== "regular"
+      ? 20
+      : 24)
   const rest = n - fit
   // "+N more" shares its line's height: 28px items (filter chips) get `sm`.
-  const moreSize = itemHeight >= 28 ? "sm" : "xs"
+  const moreSize = resolvedItemHeight >= 28 ? "sm" : "xs"
   const kind = clickable ? "button" : "label"
-  const clip = lines * itemHeight + (lines - 1) * GAP
+  const clip = lines * resolvedItemHeight + (lines - 1) * GAP
   return (
     <div
       ref={wrap}
@@ -276,6 +288,8 @@ function MoreControl({
     return (
       <button
         type="button"
+        {...props}
+        data-slot="tag"
         data-overflow-more="label"
         // The first-paint script may have set this text before React.
         suppressHydrationWarning
@@ -284,7 +298,6 @@ function MoreControl({
           "touch-hit relative cursor-default border border-border bg-pill bg-clip-border text-label-fg tabular-nums outline-hidden focus-visible:ring-2 focus-visible:ring-halo",
           className
         )}
-        {...props}
       >
         {text}
       </button>
@@ -295,9 +308,10 @@ function MoreControl({
       size={size}
       data-overflow-more="button"
       suppressHydrationWarning
-      // The chip's outline and fill, so a fold button and the chips beside it match.
+      // The chip's outline, fill, and horizontal padding, so a fold button and the chips beside it match.
       className={cn(
         "shrink-0 border-action-line bg-chip tabular-nums",
+        size === "xs" && "px-1.5",
         className
       )}
       {...props}
@@ -382,7 +396,7 @@ function AllPopover({
         >
           <p
             id={`${id}-title`}
-            className="px-0.5 text-xs leading-4 text-muted-foreground"
+            className="text-xs leading-4 text-muted-foreground"
           >
             All {num(items.length)} {noun}
           </p>
@@ -402,8 +416,8 @@ function AllPopover({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 className={cn(
-                  "h-8 pl-8 shadow-none",
-                  query ? "pr-8" : "pr-2.5"
+                  "h-8 pl-8 shadow-none pointer-coarse:h-10 pointer-coarse:text-base",
+                  query ? "pr-8 pointer-coarse:pr-10" : "pr-2.5"
                 )}
               />
               <ClearButton
@@ -416,7 +430,7 @@ function AllPopover({
                   searchInputRef.current?.focus()
                 }}
                 className={cn(
-                  "absolute top-1/2 right-[3px] -translate-y-1/2",
+                  "absolute top-1/2 right-[3px] -translate-y-1/2 pointer-coarse:right-[5px] pointer-coarse:size-7",
                   query
                     ? "scale-100 opacity-100"
                     : "pointer-events-none scale-75 opacity-0"
@@ -431,7 +445,7 @@ function AllPopover({
             // no ragged two-per-line wrap.
             <ul
               aria-labelledby={`${id}-title`}
-              className="flex flex-col items-start gap-1 p-0.5"
+              className="flex flex-col items-start gap-1"
             >
               {shown.map(([item, i]) => (
                 <li key={i} className="flex max-w-full min-w-0">

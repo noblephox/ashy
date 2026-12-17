@@ -309,18 +309,37 @@ export function columnGrow(col: { grow?: number }): number {
     : 1
 }
 
+/** Independent outer-edge padding flags (left `+4px` when first cell, right `+4px` when last cell). */
+export type EdgePad = boolean | { left?: boolean; right?: boolean }
+
+function edgePadPx(edge?: EdgePad): number {
+  if (!edge) return 0
+  if (typeof edge === "boolean") return EDGE_PAD_PX
+  return (edge.left ? EDGE_PAD_PX : 0) + (edge.right ? EDGE_PAD_PX : 0)
+}
+
 /** A head's width from its label's: padding, the sort arrow, a hair to spare. */
 export function columnHeadPx(
   labelPx: number,
-  options: { sortable?: boolean; edge?: boolean } = {}
+  options: {
+    sortable?: boolean
+    edge?: EdgePad
+    leftEdge?: boolean
+    rightEdge?: boolean
+  } = {}
 ): number {
+  const pad =
+    options.leftEdge !== undefined || options.rightEdge !== undefined
+      ? (options.leftEdge ? EDGE_PAD_PX : 0) +
+        (options.rightEdge ? EDGE_PAD_PX : 0)
+      : edgePadPx(options.edge)
   return Math.min(
     MAX_HEAD_PX,
     Math.ceil(labelPx) +
       2 +
       CELL_PAD_PX +
       (options.sortable ? SORT_PX : 0) +
-      (options.edge ? EDGE_PAD_PX : 0)
+      pad
   )
 }
 
@@ -328,10 +347,11 @@ export function columnHeadPx(
  * A cell's width from its content's: padding and a little room, in steps of
  * 4px, so a letter more or less in a polled row moves nothing.
  */
-export function columnCellPx(contentPx: number, edge = false): number {
-  return (
-    Math.ceil((contentPx + 2 + CELL_PAD_PX + (edge ? EDGE_PAD_PX : 0)) / 4) * 4
-  )
+export function columnCellPx(
+  contentPx: number,
+  edge: EdgePad = false
+): number {
+  return Math.ceil((contentPx + 2 + CELL_PAD_PX + edgePadPx(edge)) / 4) * 4
 }
 
 type SizedColumn = {

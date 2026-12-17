@@ -5,6 +5,7 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import {
   Drawer,
+  DrawerBody,
   DrawerClose,
   DrawerContent,
   DrawerDescription,
@@ -23,20 +24,22 @@ export function DrawerExample() {
         Open swipe drawer
       </DrawerTrigger>
       <DrawerContent>
-        <div className="mx-auto w-full max-w-md">
-          <DrawerHeader>
+        <DrawerHeader>
+          <div className="mx-auto flex w-full max-w-md flex-col gap-1">
             <DrawerTitle>Quick filters</DrawerTitle>
             <DrawerDescription>
               Drag down or press Escape to dismiss. Used by FilterBar on mobile
               viewports.
             </DrawerDescription>
-          </DrawerHeader>
-          <div className="px-4 py-4 text-sm text-muted-foreground">
+          </div>
+        </DrawerHeader>
+        <DrawerBody>
+          <p className="mx-auto w-full max-w-md text-sm text-muted-foreground">
             Base UI Drawer handles touch swipe velocity, backdrop opacity, and
             focus restoration without extra dependencies.
-          </div>
-        </div>
-        <DrawerFooter className="flex-row justify-end">
+          </p>
+        </DrawerBody>
+        <DrawerFooter>
           <DrawerClose render={<Button variant="outline" />}>
             Close
           </DrawerClose>

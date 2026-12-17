@@ -74,7 +74,9 @@ export function ActivityFeed({
               ) : null}
             </div>
             {item.detail ? (
-              <div className="text-xs text-muted-foreground">{item.detail}</div>
+              <div className="min-w-0 text-xs break-words text-muted-foreground [overflow-wrap:anywhere]">
+                {item.detail}
+              </div>
             ) : null}
           </div>
         </li>

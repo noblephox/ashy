@@ -39,6 +39,7 @@ import { StatusBadge, statusOf } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
 import { Button } from "@/components/ui/button"
+import { CARD_BLEED, CARD_INSET } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { toast } from "@/components/ui/toast"
 import { useSearchState } from "@/hooks/use-search-state"
@@ -46,7 +47,6 @@ import { facet, picksOf } from "@/lib/facets"
 import { DASH, dur, num, plural } from "@/lib/format"
 import { ChartCard } from "@/components/widgets/chart-card"
 import { KpiStrip, KpiStripItem } from "@/components/widgets/kpi-strip"
-import { CARD_BLEED, CARD_INSET } from "@/components/widgets/ranked-list"
 import { cn } from "@/lib/utils"
 
 const SCHEDULE_FILTER_DEFAULTS = {
@@ -535,7 +535,7 @@ export function SchedulesScreen({
   )
 
   return (
-    <div className="grid gap-6">
+    <>
       <PageHeader
         title="Schedules"
         actions={
@@ -684,7 +684,7 @@ export function SchedulesScreen({
                   {/* The whole week fits at any width: where the cells are too
                     narrow for a number they show the tone alone, and the
                     hours are named every six. */}
-                  <div className="@container pb-1">
+                  <div className="@container">
                     <div
                       ref={heatGridRef}
                       role="grid"
@@ -800,9 +800,17 @@ export function SchedulesScreen({
                           clearSelectedSlot()
                         }
                       }}
-                      className="mt-3 grid animate-in gap-2 border-t pt-3 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"
+                      className={cn(
+                        "mt-3 grid animate-in gap-2 border-t pt-3 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 slide-in-from-top-1 motion-reduce:animate-none",
+                        CARD_BLEED
+                      )}
                     >
-                      <div className="flex items-center justify-between gap-2">
+                      <div
+                        className={cn(
+                          "flex items-center justify-between gap-2",
+                          CARD_INSET
+                        )}
+                      >
                         <p className="text-xs font-medium text-foreground tabular-nums">
                           {DAY_LONG[activeSlot.day]}{" "}
                           {String(activeSlot.hour).padStart(2, "0")}:00 UTC{" "}
@@ -825,12 +833,7 @@ export function SchedulesScreen({
                           <XIcon aria-hidden />
                         </Button>
                       </div>
-                      <ul
-                        className={cn(
-                          "grid divide-y border-t text-sm",
-                          CARD_BLEED
-                        )}
-                      >
+                      <ul className="grid divide-y border-t text-sm">
                         {activeSlotSchedules.map((item) => (
                           <li
                             key={item.id}
@@ -881,7 +884,7 @@ export function SchedulesScreen({
                   renderItem={(item) => (
                     // One line whose columns line up from row to row; on a phone
                     // two: what starts over when.
-                    <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-1 px-4 py-3 @xl/upcoming:grid-cols-[7rem_5rem_minmax(0,1fr)_6rem_5.5rem] @xl/upcoming:gap-x-3 @3xl/upcoming:grid-cols-[7rem_5rem_minmax(0,1fr)_6rem_5.5rem_5.5rem]">
+                    <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-1 @xl/upcoming:grid-cols-[7rem_5rem_minmax(0,1fr)_6rem_5.5rem] @xl/upcoming:gap-x-3 @3xl/upcoming:grid-cols-[7rem_5rem_minmax(0,1fr)_6rem_5.5rem_5.5rem]">
                       <div className="col-start-1 row-start-2 flex min-w-0 items-center gap-2 @xl/upcoming:contents">
                         <Time
                           iso={item.nextRunAt}
@@ -928,6 +931,6 @@ export function SchedulesScreen({
           </TabsContent>
         </Filtered>
       </Tabs>
-    </div>
+    </>
   )
 }

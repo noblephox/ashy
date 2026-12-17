@@ -72,17 +72,17 @@ test("KPI cards are one height with or without a trend, two per row on a phone",
     new Set(all.map((box) => Math.round(box.y))).size
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto("/demo")
-  const wide = await boxes(page, "[data-slot=kpi-card]")
+  const wide = await boxes(page, "[data-widget=kpi-card]")
   expect(wide).toHaveLength(4)
   expect(rows(wide)).toBe(1)
   // No taller than the cards of a screen with no trends at all.
   await page.goto("/demo/reports")
-  const plain = await boxes(page, "[data-slot=kpi-card]")
+  const plain = await boxes(page, "[data-widget=kpi-card]")
   expect(wide[0].height).toBeCloseTo(plain[0].height, 0)
 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto("/demo")
-  expect(rows(await boxes(page, "[data-slot=kpi-card]"))).toBe(2)
+  expect(rows(await boxes(page, "[data-widget=kpi-card]"))).toBe(2)
   expect(rows(await boxes(page, "[data-slot=kpi-strip-item]"))).toBe(3)
 })
 
@@ -91,7 +91,7 @@ test("a chart card's head is one line, and its note gives way to the title", asy
 }) => {
   await page.goto("/demo/reports", { waitUntil: "networkidle" })
   const card = page
-    .locator("[data-slot=chart-card]")
+    .locator("[data-widget=chart-card]")
     .filter({ hasText: "Top firing checks" })
   const note = card.locator("[data-slot=card-header] [data-slot=cut-text]")
   await expect(note).toBeVisible()
@@ -303,7 +303,7 @@ test("chart tooltips position next to the pointer on first hover and re-entry, n
   // 1. /demo TimeSeries: first hover, cold re-entry, warm re-entry
   await page.goto("/demo", { waitUntil: "networkidle" })
   const throughputChart = page
-    .locator("[data-slot=chart-card]")
+    .locator("[data-widget=chart-card]")
     .filter({ hasText: "Request throughput" })
     .locator("[data-slot=chart]")
     .first()
@@ -327,7 +327,7 @@ test("chart tooltips position next to the pointer on first hover and re-entry, n
 
   // 2. /demo DonutChart first hover
   const donutChart = page
-    .locator("[data-slot=chart-card]")
+    .locator("[data-widget=chart-card]")
     .filter({ hasText: "Items by category" })
     .locator("[data-slot=chart]")
     .first()

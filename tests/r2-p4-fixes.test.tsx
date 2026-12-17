@@ -696,50 +696,53 @@ describe("r2 P4 fixes (buttons and clickable chips)", () => {
       </>
     )
 
+    const iconGuard =
+      ":not([data-size^=icon]):not([class~=size-6]):not([class~=size-7]):not([class~=size-8]):not([class~=size-9])"
+
     const drawerFooter = document.querySelector<HTMLElement>(
       '[data-slot="drawer-footer"]'
     )!
     expect(drawerFooter.className).toContain(
-      "pointer-coarse:*:data-[slot=drawer-close]:h-10"
+      "pointer-coarse:[&_[data-slot=drawer-close]]:h-10"
     )
     expect(drawerFooter.className).toContain(
-      "pointer-coarse:*:data-[slot=drawer-close]:px-4"
+      `pointer-coarse:[&_[data-slot=drawer-close]${iconGuard}]:px-4`
     )
 
     const dialogFooter = document.querySelector<HTMLElement>(
       '[data-slot="dialog-footer"]'
     )!
     expect(dialogFooter.className).toContain(
-      "pointer-coarse:*:data-[slot=dialog-close]:h-10"
+      "pointer-coarse:[&_[data-slot=dialog-close]]:h-10"
     )
     expect(dialogFooter.className).toContain(
-      "pointer-coarse:*:data-[slot=dialog-close]:px-4"
+      `pointer-coarse:[&_[data-slot=dialog-close]${iconGuard}]:px-4`
     )
 
     const alertFooter = document.querySelector<HTMLElement>(
       '[data-slot="alert-dialog-footer"]'
     )!
     expect(alertFooter.className).toContain(
-      "pointer-coarse:*:data-[slot=alert-dialog-cancel]:h-10"
+      "pointer-coarse:[&_[data-slot=alert-dialog-cancel]]:h-10"
     )
     expect(alertFooter.className).toContain(
-      "pointer-coarse:*:data-[slot=alert-dialog-cancel]:px-4"
+      `pointer-coarse:[&_[data-slot=alert-dialog-cancel]${iconGuard}]:px-4`
     )
     expect(alertFooter.className).toContain(
-      "pointer-coarse:*:data-[slot=alert-dialog-action]:h-10"
+      "pointer-coarse:[&_[data-slot=alert-dialog-action]]:h-10"
     )
     expect(alertFooter.className).toContain(
-      "pointer-coarse:*:data-[slot=alert-dialog-action]:px-4"
+      `pointer-coarse:[&_[data-slot=alert-dialog-action]${iconGuard}]:px-4`
     )
 
     const sheetFooter = document.querySelector<HTMLElement>(
       '[data-slot="sheet-footer"]'
     )!
     expect(sheetFooter.className).toContain(
-      "pointer-coarse:*:data-[slot=sheet-close]:h-10"
+      "pointer-coarse:[&_[data-slot=sheet-close]]:h-10"
     )
     expect(sheetFooter.className).toContain(
-      "pointer-coarse:*:data-[slot=sheet-close]:px-4"
+      `pointer-coarse:[&_[data-slot=sheet-close]${iconGuard}]:px-4`
     )
   })
 

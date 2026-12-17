@@ -76,7 +76,7 @@ export default function NavigationPage() {
           <>
             The sidebar (product icon and name on one line, grouped nav, an
             optional footer such as <code>OperatorBadge</code>) and a sticky
-            50px (<code>h-(--shell-bar-h)</code>) top bar with the toggle, the
+            50px top bar (<code>h-(--shell-bar-h)</code>) with the toggle, the
             breadcrumb, page actions, and{" "}
             <code>ThemeSwitcher</code>. It folds to an icon rail on desktop (⌘B)
             and on tablets, and becomes a sheet below md. Props worth knowing:{" "}

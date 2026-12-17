@@ -1,10 +1,11 @@
+import { CardGrid } from "@/components/kit/layout"
 import { CHART_TONE, ChartCard } from "@/components/widgets/chart-card"
 import { DonutChart } from "@/components/widgets/donut-chart"
 import { GaugeChart } from "@/components/widgets/gauge-chart"
 
 export function ChartPartsExample() {
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <CardGrid cols={2}>
       <ChartCard title="Account allocation" description="4 accounts">
         <DonutChart
           summary="Balance by account."
@@ -45,6 +46,6 @@ export function ChartPartsExample() {
           ]}
         />
       </ChartCard>
-    </div>
+    </CardGrid>
   )
 }

@@ -46,7 +46,7 @@ export function PoliciesScreen({ initial }: { initial: FleetPolicy[] }) {
   }))
 
   return (
-    <div className="grid gap-6">
+    <>
       <PageHeader title="Policies" />
 
       <Filtered
@@ -83,6 +83,6 @@ export function PoliciesScreen({ initial }: { initial: FleetPolicy[] }) {
           }
         />
       </Filtered>
-    </div>
+    </>
   )
 }

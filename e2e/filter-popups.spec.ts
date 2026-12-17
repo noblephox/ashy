@@ -216,7 +216,7 @@ test("in the dark a popup wears a control-grade --popup-line border and quiet sh
   expect(look.shadow).not.toBe("none")
 })
 
-test("cards side by side are 8px apart, as far as the filters above them", async ({
+test("entry cards side by side (/demo/groups LinkCard grid) are 8px apart, as far as the filters above them", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })

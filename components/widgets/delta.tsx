@@ -38,7 +38,7 @@ export function Delta({
         data-slot="delta"
         data-good={good === null ? undefined : good}
         className={cn(
-          "font-medium tabular-nums",
+          "shrink-0 font-medium whitespace-nowrap tabular-nums",
           good === null
             ? "text-muted-foreground"
             : good
@@ -56,7 +56,7 @@ export function Delta({
       data-slot="delta"
       data-good={good === null ? undefined : good}
       className={cn(
-        "inline-flex h-5 shrink-0 items-center gap-0.5 rounded-full border px-1.5 text-xs leading-(--pill-leading) font-medium whitespace-nowrap tabular-nums transition-[background-color,border-color] duration-150",
+        "inline-flex h-(--pill-h) shrink-0 items-center gap-0.5 rounded-full border px-(--pill-px) text-(length:--pill-text) leading-(--pill-leading) font-medium whitespace-nowrap tabular-nums transition-[background-color,border-color] duration-150 [&>svg]:size-(--pill-icon)",
         good === null
           ? "border-border bg-pill bg-clip-border text-label-fg"
           : good
@@ -65,7 +65,7 @@ export function Delta({
         className
       )}
     >
-      <Icon className="size-3" aria-hidden />
+      <Icon className="shrink-0" aria-hidden />
       <span className="sr-only">{direction}: </span>
       {text}
     </span>

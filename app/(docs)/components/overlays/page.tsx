@@ -12,7 +12,10 @@ import {
 } from "@/components/docs/doc"
 import { CommandPaletteExample } from "@/components/examples/command-palette"
 import { ContextMenuExample } from "@/components/examples/context-menu"
-import { DialogsExample } from "@/components/examples/dialogs"
+import {
+  DialogsExample,
+  ScrollingFormDialogExample,
+} from "@/components/examples/dialogs"
 import { DrawerExample } from "@/components/examples/drawer"
 import { MenusExample } from "@/components/examples/menus"
 import { RowMenuExample } from "@/components/examples/row-menu"
@@ -33,8 +36,9 @@ export default function OverlaysPage() {
               <code>ConfirmDialog</code>.
             </>,
             <>
-              Reading a record without leaving the list: a centred{" "}
-              <code>Dialog</code> (never a side sheet).
+              Reading a record or running a focused quick edit without leaving
+              the list: a centred 3-zone <code>Dialog</code> (never a side
+              sheet).
             </>,
             <>
               A row’s or card’s actions: <code>RowMenu</code> (⋯).
@@ -49,7 +53,7 @@ export default function OverlaysPage() {
           ]}
           avoid={[
             {
-              when: "Create and edit forms.",
+              when: "Multi-section create and edit forms.",
               instead: "a page of its own",
               href: "/patterns/create-edit",
             },
@@ -77,14 +81,43 @@ export default function OverlaysPage() {
             <code>onConfirm</code> resolves; if it throws, the server’s message
             shows inside and the dialog stays. <code>typeToConfirm</code> asks
             for the name before a delete that can’t be undone.{" "}
-            <code>destructive={"{false}"}</code> for a review-and-save. A record
-            is previewed in a centred <code>Dialog</code>: read-only definitions
-            first, its form under them, never a right-side sheet.
+            <code>destructive={"{false}"}</code> for a review-and-save.{" "}
+            <code>ConfirmDialog</code> uses <code>AlertDialogBody</code> (
+            <code>py-4</code>, left-aligned <code>AlertDialogHeader</code> with{" "}
+            <code>border-b pb-3</code>) so long change lists scroll cleanly in a
+            single region while title and buttons stay pinned. Centred{" "}
+            <code>Dialog</code>s support{" "}
+            <code>size=&quot;sm&quot; | &quot;default&quot; | &quot;lg&quot; | &quot;xl&quot;</code>{" "}
+            (clamped with <code>min(..., calc(100%-2rem))</code>) and compose
+            into 3 zones: pinned <code>DialogHeader</code> (
+            <code>border-b border-border pb-3</code>), dedicated scrollable{" "}
+            <code>DialogBody</code> (keyboard-focusable via{" "}
+            <code>tabIndex={"{0}"}</code> with <code>scroll-fade-y</code> edge
+            cues; pass <code>scrollable={"{false}"}</code> when a child surface
+            like <code>CodeBlockContent</code> owns scrolling instead of
+            overriding with <code>overflow-hidden</code>), and pinned{" "}
+            <code>DialogFooter</code>. Wrap dialog forms in{" "}
+            <code>&lt;form className=&quot;contents&quot;&gt;</code> around all
+            three zones (or attach footer buttons via{" "}
+            <code>form=&quot;...&quot;</code>) without padding hacks on{" "}
+            <code>DialogBody</code>, render dialog-level{" "}
+            <code>otherErrors</code> in a framed{" "}
+            <code>role=&quot;alert&quot;</code> box (
+            <code>data-slot=&quot;dialog-error&quot;</code>), and set safe{" "}
+            <code>initialFocus</code> (never an icon-only{" "}
+            <code>CopyButton</code> with a tooltip). Nested popups (
+            <code>SelectField</code>, <code>SearchSelect</code>,{" "}
+            <code>DateField</code>) automatically bind to{" "}
+            <code>DialogBody</code> and ignore background{" "}
+            <code>#shell-foot</code> bars.
           </>
         }
       >
         <Example file="components/examples/dialogs.tsx">
           <DialogsExample />
+        </Example>
+        <Example file="components/examples/dialogs.tsx">
+          <ScrollingFormDialogExample />
         </Example>
       </DocSection>
 
@@ -232,8 +265,8 @@ export default function OverlaysPage() {
               why: "“Delete item” → “Delete item” → “Item deleted”: one verb, no ellipsis.",
             },
             {
-              rule: "Edits get their own page, never a modal.",
-              why: "A form in a dialog loses its draft on Esc and can’t be linked to.",
+              rule: "Focused edits fit a 3-zone Dialog; multi-section forms get their own page.",
+              why: "Use DialogHeader + DialogBody + DialogFooter (with useCloseGuard) for quick single-focus edits, and a dedicated FormGrid route for large forms that benefit from deep links and FormBar.",
             },
             {
               rule: "Tooltips explain; they never hold the only copy of a fact.",

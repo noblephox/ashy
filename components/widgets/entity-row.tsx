@@ -38,13 +38,13 @@ export function EntityRow({
   return (
     <div
       data-slot="entity-row"
-      className="row-host flex items-center justify-between gap-4 px-4 py-3"
+      className="@container/row row-host flex items-center justify-between gap-4 px-4 py-3"
     >
       <RowLink href={href} label={`Open ${name}`} />
       <div className="grid min-w-0 flex-1 gap-0.5">
         <NameLine
           mono={mono}
-          className="text-sm max-sm:[&>[data-slot=badge]~[data-slot=tag]]:hidden"
+          className="text-sm @max-[28rem]/row:[&>[data-slot=badge]~[data-slot=tag]]:hidden"
           trailing={badges}
         >
           {name}

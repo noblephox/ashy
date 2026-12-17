@@ -1561,6 +1561,11 @@ export function updateGroup(
       (SERVICE_KINDS as readonly string[]).includes(String(k))
     )
   }
+  if (Array.isArray(body.excludedServices)) {
+    group.excludedServices = body.excludedServices.filter(
+      (s): s is string => typeof s === "string" && s.trim().length > 0
+    )
+  }
   if (body.expiresAt === null || typeof body.expiresAt === "string") {
     group.expiresAt = body.expiresAt || null
   }

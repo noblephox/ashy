@@ -56,7 +56,7 @@ export type RowMenuItem = {
    *
    * `"dialog"`: destructive, but a ConfirmDialog follows; placed and styled
    * the same, no toast here: the dialog's confirm raises the Undo toast.
-   * Labels never end in "..." (docs/DESIGN_GUIDELINES.md §13).
+   * Labels never end in "..." (docs/DESIGN_GUIDELINES.md §8).
    */
   destructive?: { title: string; onUndo: () => void } | "dialog"
   /** Start a new group above this item. */
@@ -101,7 +101,7 @@ function runItem(item: RowMenuItem) {
 }
 
 /**
- * The "⋯" row menu (§5 Menus: not ☰, which means navigation). Items in the
+ * The "⋯" row menu (docs/DESIGN_GUIDELINES.md §6: not ☰, which means navigation). Items in the
  * order given, destructive ones last after a separator, each destructive
  * item followed by an Undo toast. Controlled `open` lets a row open it
  * from right-click or Shift+F10.
@@ -142,7 +142,7 @@ export function RowMenu({
   align?: "start" | "center" | "end"
   /**
    * `icon-sm`/ghost in a table row. In a page header next to other buttons,
-   * match them: `size="icon"` and `variant="outline"` (docs/DESIGN_GUIDELINES.md §7 RowMenu).
+   * match them: `size="icon"` and `variant="outline"` (docs/DESIGN_GUIDELINES.md §3).
    */
   size?: "icon-xs" | "icon-sm" | "icon"
   variant?: "ghost" | "outline"
@@ -235,6 +235,7 @@ export function RowMenu({
       "data-slot": "row-action",
       className: cn(
         !only.destructive && variant === "ghost" && "text-muted-foreground",
+        "in-data-[slot=table-cell]:-my-0.5 in-data-[slot=table-cell]:-mr-1.5",
         className
       ),
     }

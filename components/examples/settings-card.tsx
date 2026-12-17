@@ -2,109 +2,149 @@
 
 import { useState } from "react"
 
+import { ActionButton } from "@/components/kit/action-button"
+import { FieldRow, FormField } from "@/components/kit/form-layout"
+import { useFormState, type FormSpec } from "@/components/kit/form-state"
+import { NumberField } from "@/components/kit/number-field"
 import { Button } from "@/components/ui/button"
 import {
   Card,
   CardContent,
-  CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group"
-import { Spinner } from "@/components/ui/spinner"
+import { FieldGroup } from "@/components/ui/field"
 import { Switch } from "@/components/ui/switch"
 import { toast } from "@/components/ui/toast"
-import { cn } from "@/lib/utils"
+import { plural } from "@/lib/format"
 
-const SAVED = { keepDays: "30", workers: "16", alerts: true }
+type RetentionDraft = {
+  keepDays: number | null
+  workers: number | null
+  alerts: boolean
+}
 
-/** One settings card: its own Save, enabled only when dirty, inline validation. */
+const SAVED: RetentionDraft = { keepDays: 30, workers: 16, alerts: true }
+
+const FIELDS: FormSpec<RetentionDraft> = {
+  keepDays: {
+    label: "Keep history for",
+    show: (value) => (value === null ? "empty" : plural(value, "day")),
+    check: (value) =>
+      value === null || !Number.isInteger(value) || value < 1 || value > 365
+        ? "Enter 1 to 365 days"
+        : null,
+  },
+  workers: {
+    label: "Worker concurrency",
+    show: (value) => (value === null ? "empty" : plural(value, "slot")),
+    check: (value) =>
+      value === null || !Number.isInteger(value) || value < 1 || value > 64
+        ? "Enter 1 to 64 slots"
+        : null,
+  },
+  alerts: {
+    label: "Failure alerts",
+  },
+}
+
+/** One settings card on standard Card + CardFooter + FormField + submit-time validation. */
 export function SettingsCardExample() {
-  const [saved, setSaved] = useState(SAVED)
-  const [draft, setDraft] = useState(SAVED)
+  const { form, formRef } = useFormState<RetentionDraft>(SAVED, FIELDS)
   const [busy, setBusy] = useState(false)
-
-  const dirty = JSON.stringify(draft) !== JSON.stringify(saved)
-  const keepDays = Number(draft.keepDays)
-  const keepError = !Number.isInteger(keepDays) || keepDays < 1 || keepDays > 365 ? "Between 1 and 365 days." : null
-  const workers = Number(draft.workers)
-  const workersError = !Number.isInteger(workers) || workers < 1 || workers > 64 ? "Between 1 and 64." : null
-  const invalid = Boolean(keepError || workersError)
 
   async function save(event: React.FormEvent) {
     event.preventDefault()
-    if (invalid) return
+    if (!form.check()) return
     setBusy(true)
     await new Promise((resolve) => setTimeout(resolve, 700))
-    setSaved(draft)
+    form.saveAs(form.draft)
     setBusy(false)
     toast.add({ title: "Retention saved", type: "success" })
   }
 
   return (
-    <Card className="max-w-3xl">
-      <form onSubmit={save} noValidate className="contents">
+    <form
+      ref={formRef}
+      onSubmit={save}
+      noValidate
+      className="mx-auto w-full max-w-2xl"
+    >
+      <Card>
         <CardHeader>
-          <CardTitle>Retention</CardTitle>
-          <CardDescription>How long sync history is kept, and when the workspace alerts.</CardDescription>
+          <CardTitle as="h2">Retention</CardTitle>
         </CardHeader>
-        <CardContent className="@container divide-y border-t px-0">
-          <SettingRow id="keep-days" label="Keep history for" help="Older records are pruned nightly." note="1–365 days · default 30" error={keepError}>
-            <InputGroup className="w-36">
-              <InputGroupInput id="keep-days" inputMode="numeric" className="tabular-nums" value={draft.keepDays} aria-invalid={keepError ? true : undefined} aria-describedby="keep-days-help keep-days-note" onChange={(e) => setDraft({ ...draft, keepDays: e.target.value })} />
-              <InputGroupAddon align="inline-end"><InputGroupText>days</InputGroupText></InputGroupAddon>
-            </InputGroup>
-          </SettingRow>
-          <SettingRow id="workers" label="Worker concurrency" help="Maximum sync jobs running at once." note="1–64 · default 16" error={workersError}>
-            <InputGroup className="w-36">
-              <InputGroupInput id="workers" inputMode="numeric" className="tabular-nums" value={draft.workers} aria-invalid={workersError ? true : undefined} aria-describedby="workers-help workers-note" onChange={(e) => setDraft({ ...draft, workers: e.target.value })} />
-              <InputGroupAddon align="inline-end"><InputGroupText>slots</InputGroupText></InputGroupAddon>
-            </InputGroup>
-          </SettingRow>
-          <SettingRow id="alerts" label="Failure alerts" help="Send a webhook notification when a sync fails." note="Default on.">
-            <Switch id="alerts" checked={draft.alerts} aria-labelledby="alerts-label" aria-describedby="alerts-help alerts-note" onCheckedChange={(checked) => setDraft({ ...draft, alerts: checked })} />
-          </SettingRow>
-        </CardContent>
-        <CardFooter className="justify-end gap-2 py-3">
-          <Button type="button" variant="outline" disabled={!dirty || busy} onClick={() => setDraft(saved)}>Discard</Button>
-          <Button type="submit" variant={dirty ? "default" : "outline"} disabled={!dirty || busy || invalid}>
-            {busy ? <Spinner data-icon="inline-start" /> : null}
-            Save retention
-          </Button>
-        </CardFooter>
-      </form>
-    </Card>
-  )
-}
+        <CardContent>
+          <FieldGroup>
+            <FieldRow>
+              <FormField
+                form={form}
+                name="keepDays"
+                id="ex-keep-days"
+                hint="Older records are pruned nightly (1–365 days)"
+              >
+                {({ id, value, onChange, invalid }) => (
+                  <NumberField
+                    id={id}
+                    value={value}
+                    onValueChange={onChange}
+                    min={1}
+                    max={365}
+                    step={1}
+                    unit="days"
+                    invalid={invalid}
+                  />
+                )}
+              </FormField>
+              <FormField
+                form={form}
+                name="workers"
+                id="ex-workers"
+                hint="Maximum sync jobs running at once (1–64)"
+              >
+                {({ id, value, onChange, invalid }) => (
+                  <NumberField
+                    id={id}
+                    value={value}
+                    onValueChange={onChange}
+                    min={1}
+                    max={64}
+                    step={1}
+                    unit="slots"
+                    invalid={invalid}
+                  />
+                )}
+              </FormField>
+            </FieldRow>
 
-function SettingRow({
-  id,
-  label,
-  help,
-  note,
-  error,
-  children,
-}: {
-  id: string
-  label: string
-  help: string
-  note: string
-  error?: string | null
-  children: React.ReactNode
-}) {
-  return (
-    <div className="grid gap-2 px-4 py-3 @lg:grid-cols-[minmax(0,1fr)_20rem] @lg:items-start @lg:gap-6">
-      <div className="grid gap-0.5">
-        <label id={`${id}-label`} htmlFor={id} className="text-sm font-medium">{label}</label>
-        <p id={`${id}-help`} className="text-xs text-muted-foreground">{help}</p>
-      </div>
-      <div className="grid justify-items-start gap-1">
-        {children}
-        <p id={`${id}-note`} aria-live="polite" className={cn("min-h-4 text-xs leading-4 tabular-nums", error ? "text-danger-fg" : "text-muted-foreground")}>
-          {error ?? note}
-        </p>
-      </div>
-    </div>
+            <FormField
+              form={form}
+              name="alerts"
+              id="ex-alerts"
+              layout="switch"
+              hint="Send a webhook notification when a sync fails"
+            >
+              {({ id, value, onChange }) => (
+                <Switch id={id} checked={value} onCheckedChange={onChange} />
+              )}
+            </FormField>
+          </FieldGroup>
+        </CardContent>
+        <CardFooter className="justify-end gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!form.dirty || busy}
+            onClick={form.discard}
+          >
+            Discard
+          </Button>
+          <ActionButton type="submit" busy={busy} disabled={!form.dirty}>
+            Save retention
+          </ActionButton>
+        </CardFooter>
+      </Card>
+    </form>
   )
 }

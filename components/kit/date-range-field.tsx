@@ -43,7 +43,11 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { dayRange } from "@/lib/format"
-import { TOUCH_CLEAR, TOUCH_FIELD } from "@/lib/touch-field"
+import {
+  TOUCH_CLEAR,
+  TOUCH_CLEAR_PADDING,
+  TOUCH_FIELD,
+} from "@/lib/touch-field"
 import { cn } from "@/lib/utils"
 
 export type { DateDirection, DateRangePreset }
@@ -350,15 +354,19 @@ export function DateRangeField({
             }
           }}
           className={cn(
-            "justify-start gap-2 border-input text-sm font-normal tabular-nums disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity)",
+            "justify-start gap-1.5 border-input text-sm font-normal tabular-nums disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity)",
             !field && "text-foreground",
             !field && size === "default" && TOUCH_FIELD,
-            effectiveClearable ? "w-full min-w-0" : "w-auto",
+            effectiveClearable ? "w-full min-w-0" : "w-auto min-w-0",
             // Over its ×, the field stays lit and the × takes one step more.
             effectiveClearable &&
               // eslint-disable-next-line no-restricted-syntax -- split-field parent group-hover keeps field lit over sibling clear button
               "not-disabled:not-aria-disabled:group-hover/date-range-field:bg-control-hover",
-            showTriggerClear ? "pr-8" : !field && "pr-2",
+            !field && "pl-2.5",
+            "has-[>svg:first-child:not(:last-child)]:pl-2.5 has-[>svg:last-child:not(:first-child)]:pr-2",
+            showTriggerClear
+              ? cn("pr-8", size === "default" && TOUCH_CLEAR_PADDING)
+              : !field && "pr-2",
             !effectiveClearable && !field && DATE_FIELD_CAP,
             !effectiveClearable && className,
             filterTriggerClass(field),
@@ -409,9 +417,11 @@ export function DateRangeField({
           {display || placeholder}
         </span>
       )}
-      {/* Trailing chevron matches SelectField/MultiSelect; hidden when the inline ×
-          shows (and in a FilterField, last child is hidden by the pill's ×). */}
-      {!showTriggerClear && !field?.valueOnly ? (
+      {/* Trailing chevron matches SelectField/MultiSelect; omitted when the inline ×
+          or FilterField's × shows so Button's `:has(>svg:last-child)` never triggers. */}
+      {!showTriggerClear &&
+      !field?.valueOnly &&
+      !(field?.active && field.clearable) ? (
         <ChevronDownIcon
           className={cn(
             "ml-auto size-4 shrink-0 transition-[color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
@@ -449,7 +459,7 @@ export function DateRangeField({
           data-slot="date-range-field"
           style={cap}
           className={cn(
-            "group/date-range-field relative inline-flex w-auto items-center text-sm",
+            "group/date-range-field relative inline-flex w-auto min-w-0 items-center text-sm",
             // Its cap is in characters of the text it holds.
             "in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base",
             DATE_FIELD_CAP,
@@ -482,7 +492,7 @@ export function DateRangeField({
         anchor={field?.anchorRef}
         sideOffset={6}
         collisionPadding={collisionPadding}
-        className="w-auto p-0"
+        className="max-h-(--available-height) w-auto overflow-y-auto p-0"
         ref={popup}
         initialFocus={() => dayToFocus(popup.current)}
         finalFocus={finalFocus}

@@ -72,7 +72,14 @@ async function hitAreas(page: Page, within = "body") {
           continue
         const r = el.getBoundingClientRect()
         if (r.width < 2 || r.height < 2) continue
-        if (r.bottom < 0 || r.top > innerHeight) continue
+        const scrollClip = el
+          .closest(
+            '[data-slot="dialog-body"], [data-slot="alert-dialog-body"], [data-slot="main-scroll"]'
+          )
+          ?.getBoundingClientRect()
+        const clipTop = scrollClip ? scrollClip.top : 0
+        const clipBottom = scrollClip ? scrollClip.bottom : innerHeight
+        if (r.bottom <= clipTop || r.top >= clipBottom) continue
         const style = getComputedStyle(el)
         if (style.visibility === "hidden" || style.pointerEvents === "none")
           continue
@@ -108,7 +115,8 @@ async function hitAreas(page: Page, within = "body") {
         const cx = (box.l + box.r) / 2
         const cy = (box.t + box.b) / 2
         const lands = (x: number, y: number) => {
-          if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return true
+          if (x < 0 || y < clipTop || x > innerWidth || y > clipBottom)
+            return true
           const at = document.elementFromPoint(x, y)
           return Boolean(at && el.contains(at))
         }
@@ -144,7 +152,13 @@ async function hitAreas(page: Page, within = "body") {
             Math.min(it.box.r, other.box.r) - Math.max(it.box.l, other.box.l)
           const y =
             Math.min(it.box.b, other.box.b) - Math.max(it.box.t, other.box.t)
-          if (x > 0.5 && y > 0.5) overlaps.push(other.name)
+          // ButtonGroup collapses adjacent 1px borders via -ml-px / -mt-px.
+          const sharedGroup =
+            it.el.closest('[data-slot="button-group"]') !== null &&
+            it.el.closest('[data-slot="button-group"]') ===
+              other.el.closest('[data-slot="button-group"]')
+          const seam = sharedGroup ? 1.5 : 0.5
+          if (x > seam && y > seam) overlaps.push(other.name)
         }
         return {
           name: it.name,
@@ -326,5 +340,19 @@ test("NumberField stepper buttons have unclipped 40px hit areas", async ({
   )
   expect(hits.some((hit) => /"Decrease"/.test(hit.name))).toBe(true)
   expect(hits.some((hit) => /"Increase"/.test(hit.name))).toBe(true)
+  expectTouchable(hits)
+})
+
+test("open Edit rule Dialog on phone keeps 40px non-overlapping touch targets (P5-15)", async ({
+  page,
+}) => {
+  await page.goto("/demo/rules?inspect=rule-004", { waitUntil: "networkidle" })
+  const dialog = page.locator('[data-slot="dialog-content"]')
+  await expect(dialog).toBeVisible()
+  await dialog.evaluate((el) =>
+    Promise.all(el.getAnimations().map((a) => a.finished.catch(() => {})))
+  )
+  const hits = await hitAreas(page, '[data-slot="dialog-content"]')
+  expect(hits.length).toBeGreaterThanOrEqual(4)
   expectTouchable(hits)
 })

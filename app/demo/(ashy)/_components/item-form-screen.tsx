@@ -202,7 +202,7 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
   }
 
   return (
-    <div className="grid gap-6">
+    <>
       <PageHeader
         title={
           initial ? (
@@ -399,10 +399,26 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
                           onChange(Array.isArray(next) ? next[0] : next)
                         }
                       />
-                      <span className="min-w-[4ch] shrink-0 text-right text-sm tabular-nums">
+                      <span className="w-11 shrink-0 text-right text-sm tabular-nums">
                         {value}%
                       </span>
                     </div>
+                  )}
+                </FormField>
+
+                <FormField
+                  form={form}
+                  name="autoRetry"
+                  id="item-auto-retry"
+                  layout="switch"
+                  hint="Runs a failed batch again, as the routing policy says"
+                >
+                  {({ id, value, onChange }) => (
+                    <Switch
+                      id={id}
+                      checked={value}
+                      onCheckedChange={onChange}
+                    />
                   )}
                 </FormField>
 
@@ -448,22 +464,6 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
                     )}
                   </FormField>
                 </FieldRow>
-
-                <FormField
-                  form={form}
-                  name="autoRetry"
-                  id="item-auto-retry"
-                  layout="switch"
-                  hint="Runs a failed batch again, as the routing policy says"
-                >
-                  {({ id, value, onChange }) => (
-                    <Switch
-                      id={id}
-                      checked={value}
-                      onCheckedChange={onChange}
-                    />
-                  )}
-                </FormField>
               </FormCard>
 
               <FormCard title="Routing policy">
@@ -507,6 +507,6 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
         guard={guard}
         changes={form.changes.map((change) => change.label)}
       />
-    </div>
+    </>
   )
 }

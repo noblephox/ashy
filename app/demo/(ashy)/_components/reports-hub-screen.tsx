@@ -41,7 +41,7 @@ export function ReportsHubScreen({ hub }: { hub: ReportsHubPayload }) {
   const lowest = [...hub.groups].sort((a, b) => a.healthPct - b.healthPct)[0]
   const mostFired = Math.max(1, ...hub.topChecks.map((check) => check.count))
   return (
-    <div className="grid gap-6">
+    <>
       <PageHeader title="Reports" />
 
       <CardStack>
@@ -131,7 +131,7 @@ export function ReportsHubScreen({ hub }: { hub: ReportsHubPayload }) {
           ))}
         </ul>
       </Section>
-    </div>
+    </>
   )
 }
 
@@ -164,7 +164,7 @@ function GroupRow({ group }: { group: ReportGroupSummary }) {
       ]}
     >
       <ShareBar
-        className="w-36 max-md:hidden"
+        className="w-36 @max-[38rem]/row:hidden"
         names={false}
         summary={`Streams: ${counts.join(", ")}.`}
         parts={[

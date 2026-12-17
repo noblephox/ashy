@@ -212,18 +212,129 @@ const SCREEN_FILES = ["app/**/*.tsx", "components/examples/**/*.tsx"]
 const SCREEN_IGNORES = ["app/(docs)/**", "app/layout.tsx"]
 
 const ARBITRARY_PX_RE = "/(^|\\s|:)-?[a-z][a-z-]*-\\[-?[0-9.]+px\\]/"
+const ARBITRARY_SIZE_UNIT_RE =
+  "/(^|\\s|:)-?((min-|max-)?[wh]|gap(-[xy])?|[pm][xytrblse]?)-\\[-?[0-9.]+(rem|em|%|ch|[dsl]?v[hw])\\]/"
+const ARBITRARY_SPACING_MATH_RE =
+  "/(^|\\s|:)-?(gap(-[xy])?|[pm][xytrblse]?)-\\[(calc|min|max|clamp)\\(/"
+const FRACTIONAL_SPACING_RE =
+  "/(^|\\s|:)-?(gap(-[xy])?|[pm][xytrblse]?)-[0-9]+\\.(?!5(?:\\s|$|!))[0-9]+(\\s|$|!)/"
+const IMPORTANT_LAYOUT_RE =
+  "/(^|\\s|:)(!-?(gap(-[xy])?|p[xytrblse]?|m[xytrblse]?|(min-|max-)?[hw]|items|justify|self)-[^\\s]+|-?(gap(-[xy])?|p[xytrblse]?|m[xytrblse]?|(min-|max-)?[hw]|items|justify|self)-[^\\s]+!(\\s|$))/"
+const PADDING_OVERRIDE_RE =
+  "/(^|\\s|:)!?p([xytrblse])?-(?:[0-9]|px\\b|\\[|\\()/"
 
 const SCREEN_RULES = [
   {
-    selector: `${STYLE_HOST} :matches(Literal[value=${ARBITRARY_PX_RE}], TemplateElement[value.raw=${ARBITRARY_PX_RE}])`,
+    // Any string literal/template (matching NEUTRAL_FILL_RE) so module-level constants cannot bypass lint.
+    selector: `:matches(Literal[value=${ARBITRARY_PX_RE}], TemplateElement[value.raw=${ARBITRARY_PX_RE}])`,
     message:
       "No hand-tuned pixel sizes in screens (w-[113px]): use the spacing scale, a kit prop, or fix the kit component that needs the nudge (docs/KIT_MAP.md).",
   },
   {
-    selector:
-      "JSXOpeningElement[name.name='ScrollArea'] JSXAttribute[name.name='className'] :matches(Literal[value=/(^|\\s|:)(max-)?h-(\\d|\\[|\\()/], TemplateElement[value.raw=/(^|\\s|:)(max-)?h-(\\d|\\[|\\()/])",
+    selector: `:matches(Literal[value=${ARBITRARY_SIZE_UNIT_RE}], TemplateElement[value.raw=${ARBITRARY_SIZE_UNIT_RE}])`,
     message:
-      "No fixed-height scroll areas in screens: a card is as tall as its content, and a sticky MainAside caps it at the page area and scrolls it inside (docs/DESIGN_GUIDELINES.md §5).",
+      "No hand-tuned arbitrary rem/em/%/ch/vh/vw sizes (w-[...], min-h-[...], max-w-[...], gap-[...], p-[...], m-[...]) in screens: use the spacing scale, a kit prop, or a semantic CSS variable (docs/DESIGN_GUIDELINES.md §2).",
+  },
+  {
+    selector: `:matches(Literal[value=${ARBITRARY_SPACING_MATH_RE}], TemplateElement[value.raw=${ARBITRARY_SPACING_MATH_RE}])`,
+    message:
+      "No CSS math functions (calc/min/max/clamp) on padding, margin, or gap utilities in screens: use the spacing scale or fix the kit component (docs/DESIGN_GUIDELINES.md §2).",
+  },
+  {
+    selector: `:matches(Literal[value=${FRACTIONAL_SPACING_RE}], TemplateElement[value.raw=${FRACTIONAL_SPACING_RE}])`,
+    message:
+      "No non-.5 fractional spacing utilities (e.g. p-3.25, px-4.75) in screens: stick to the 4px spacing grid and standard .5 steps (docs/DESIGN_GUIDELINES.md §2).",
+  },
+  {
+    selector: `:matches(Literal[value=${IMPORTANT_LAYOUT_RE}], TemplateElement[value.raw=${IMPORTANT_LAYOUT_RE}])`,
+    message:
+      "No !important layout, spacing, or alignment overrides (!gap-*, gap-*!, !p-*, !m-*, !h-*, !w-*, items-*!, justify-*!, self-*!) in screens: fix the kit component or pass its prop instead (docs/KIT_MAP.md).",
+  },
+  {
+    selector: `JSXOpeningElement[name.name=/^(Card|CardHeader|CardContent|CardFooter|AccordionTrigger|AccordionContent|Item|TabsContent|DialogHeader|DialogFooter|PopoverContent|Section|Facts)$/] > JSXAttribute[name.name='className'] :matches(Literal[value=${PADDING_OVERRIDE_RE}], TemplateElement[value.raw=${PADDING_OVERRIDE_RE}])`,
+    message:
+      "No padding override utilities (p-*, px-*, py-*, pt-*, pb-*, pl-*, pr-*, ps-*, pe-*) on kit/UI primitives in screens: use built-in variants/props (Item variant=\"row\", Section inset, Card size) or fix the primitive (docs/DESIGN_GUIDELINES.md §2).",
+  },
+  {
+    selector: `JSXOpeningElement[name.name='DefinitionList'] > JSXAttribute[name.name='className'] :matches(Literal[value=${PADDING_OVERRIDE_RE}]:not([value=/^surface p-4$|^p-4 surface$/]), TemplateElement[value.raw=${PADDING_OVERRIDE_RE}])`,
+    message:
+      "No padding override utilities on DefinitionList in screens: wrap it in Card/CardContent or use standalone \"surface p-4\" (docs/DESIGN_GUIDELINES.md §2).",
+  },
+  {
+    selector:
+      "JSXAttribute[name.name='style'] Property:matches([key.name=/^padding(Top|Right|Bottom|Left|Inline|InlineStart|InlineEnd|Block|BlockStart|BlockEnd)?$/], [key.value=/^padding(Top|Right|Bottom|Left|Inline|InlineStart|InlineEnd|Block|BlockStart|BlockEnd)?$/])",
+    message:
+      "No inline style={{ padding* }} in screens: use the spacing scale and kit primitives (docs/DESIGN_GUIDELINES.md §2).",
+  },
+  {
+    selector:
+      "JSXOpeningElement[name.name='ScrollArea'] > JSXAttribute[name.name='className'] :matches(Literal[value=/(^|\\s|:)(max-)?h-(\\d|\\[|\\()/], TemplateElement[value.raw=/(^|\\s|:)(max-)?h-(\\d|\\[|\\()/])",
+    message:
+      "No fixed-height scroll areas in screens: a card is as tall as its content, and a sticky MainAside caps it at the page area and scrolls it inside (docs/DESIGN_GUIDELINES.md §2).",
+  },
+  {
+    selector:
+      "JSXOpeningElement[name.name=/^(Card|ChartCard|FormCard|MainAside)$/] > JSXAttribute[name.name='className'] :matches(Literal[value=/(^|\\s|:)(max-)?h-(\\d|\\[|\\()/], TemplateElement[value.raw=/(^|\\s|:)(max-)?h-(\\d|\\[|\\()/])",
+    message:
+      "No fixed heights (h-* / max-h-*) on Card, ChartCard, FormCard, or MainAside in screens: cards size to their content (docs/DESIGN_GUIDELINES.md §2).",
+  },
+  {
+    selector:
+      "JSXOpeningElement[name.name='Card'] > JSXAttribute[name.name='className'] :matches(Literal[value=/(^|\\s|:)overflow-hidden(\\s|$)/], TemplateElement[value.raw=/(^|\\s|:)overflow-hidden(\\s|$)/])",
+    message:
+      "Use overflow-clip instead of overflow-hidden on Card so rings clip without creating an accidental scroll container (docs/DESIGN_GUIDELINES.md §2).",
+  },
+  {
+    selector: `${STYLE_HOST} :matches(Literal[value=/(^|\\s)surface(\\s|$).*overflow-hidden|overflow-hidden.*(^|\\s)surface(\\s|$)/], TemplateElement[value.raw=/(^|\\s)surface(\\s|$).*overflow-hidden|overflow-hidden.*(^|\\s)surface(\\s|$)/])`,
+    message:
+      "Use overflow-clip instead of overflow-hidden on .surface panels (docs/DESIGN_GUIDELINES.md §2).",
+  },
+  {
+    selector:
+      "JSXOpeningElement[name.name='DialogContent'] > JSXAttribute[name.name='className'] :matches(Literal[value=/(^|\\s|:)(max-)?h-(\\d|\\[|\\()/], TemplateElement[value.raw=/(^|\\s|:)(max-)?h-(\\d|\\[|\\()/])",
+    message:
+      "No fixed heights (h-* / max-h-*) on DialogContent in screens: compose 3-zone DialogHeader + DialogBody + DialogFooter so tall content scrolls cleanly inside the viewport (docs/DESIGN_GUIDELINES.md §2).",
+  },
+  {
+    selector:
+      "JSXOpeningElement[name.name='DialogContent'] > JSXAttribute[name.name='className'] :matches(Literal[value=/(^|\\s|:)overflow-hidden(\\s|$)/], TemplateElement[value.raw=/(^|\\s|:)overflow-hidden(\\s|$)/])",
+    message:
+      "No overflow-hidden on DialogContent in screens: use DialogBody for 3-zone viewport scrolling (or overflow-clip for custom shells) (docs/DESIGN_GUIDELINES.md §2).",
+  },
+  {
+    selector:
+      "JSXOpeningElement[name.name=/^(DialogBody|AlertDialogBody)$/] > JSXAttribute[name.name='className'] :matches(Literal[value=/(^|\\s|:)overflow-hidden(\\s|$)/], TemplateElement[value.raw=/(^|\\s|:)overflow-hidden(\\s|$)/])",
+    message:
+      "No overflow-hidden override on DialogBody/AlertDialogBody in screens: pass <DialogBody scrollable={false}> when a child surface owns scrolling (docs/DESIGN_GUIDELINES.md §2).",
+  },
+  {
+    selector: `JSXOpeningElement[name.name=/^(DialogBody|AlertDialogBody)$/] > JSXAttribute[name.name='className'] :matches(Literal[value=/(^|\\s|:)(!?p([xytrblse])?-(?:[0-9]|px\\b|\\[|\\()|-?mt-\\S+)/], TemplateElement[value.raw=/(^|\\s|:)(!?p([xytrblse])?-(?:[0-9]|px\\b|\\[|\\()|-?mt-\\S+)/])`,
+    message:
+      "No padding (p-*, px-*, py-*, pt-*, pb-*, pl-*, pr-*, ps-*, pe-*) or mt-* overrides on DialogBody/AlertDialogBody in screens: wrap all three zones in <form className=\"contents\"> so DialogBody keeps its standard px-(--overlay-px) py-4 padding and scroll-fade clearance (docs/DESIGN_GUIDELINES.md §2).",
+  },
+  {
+    selector:
+      "JSXOpeningElement[name.name=/^(DialogBody|AlertDialogBody)$/] > JSXAttribute[name.name='className'] :matches(Literal[value=/(^|\\s|:)(max-)?h-(\\d|\\[|\\()/], TemplateElement[value.raw=/(^|\\s|:)(max-)?h-(\\d|\\[|\\()/])",
+    message:
+      "No fixed heights (h-* / max-h-*) on DialogBody/AlertDialogBody in screens: 3-zone DialogBody sizes automatically inside DialogContent's viewport cap (docs/DESIGN_GUIDELINES.md §2).",
+  },
+  {
+    selector:
+      "JSXElement[openingElement.name.name='CardStack'] > JSXElement[openingElement.name.name='Section']",
+    message:
+      "Keep <Section> outside <CardStack>: CardStack groups cards at --card-gap while top-level Sections sit at the page's gap-6 rhythm (docs/DESIGN_GUIDELINES.md §2).",
+  },
+  {
+    selector:
+      "JSXElement[openingElement.name.name='Definition'] JSXOpeningElement[name.name='Meter']:has(JSXAttribute[name.name='variant'][value.value='inline']):not(:has(JSXAttribute[name.name='hideLabel']))",
+    message:
+      "Pass hideLabel on inline <Meter variant=\"inline\" hideLabel /> inside <Definition> so the label is not duplicated and the bar keeps its min-w-24 track (docs/DESIGN_GUIDELINES.md §2).",
+  },
+  {
+    selector:
+      "JSXElement[openingElement.name.name=/^(PageHeader|CardHeader|FilterBar)$/] JSXOpeningElement[name.name='TabsList']",
+    message:
+      "Never place TabsList inside PageHeader, CardHeader, or FilterBar: tabs open the content they switch at an 8px gap (docs/DESIGN_GUIDELINES.md §2).",
   },
   {
     selector: "JSXOpeningElement[name.name=/^(table|thead|tbody|tr|td|th)$/]",
@@ -297,6 +408,20 @@ const SCREEN_IMPORT_RULES = {
   ],
 }
 
+const DOCS_EXAMPLE_RULES = [
+  {
+    selector:
+      "JSXOpeningElement[name.name='Example'] > JSXAttribute[name.name='className'] :matches(Literal[value=/(^|\\s|:)pb-0(\\s|$)/], TemplateElement[value.raw=/(^|\\s|:)pb-0(\\s|$)/])",
+    message:
+      "Do not pass pb-0 on <Example> (it collides with FormBar's negative bottom bleed): use default padding or <Example compact> instead (docs/DESIGN_GUIDELINES.md §2).",
+  },
+  {
+    selector: `JSXOpeningElement[name.name='Example']:has(JSXAttribute[name.name='bleed']) > JSXAttribute[name.name='className'] :matches(Literal[value=${PADDING_OVERRIDE_RE}], TemplateElement[value.raw=${PADDING_OVERRIDE_RE}])`,
+    message:
+      "Do not combine bleed with p-* padding overrides on <Example>: use <Example compact> for compact framed examples (docs/DESIGN_GUIDELINES.md §2).",
+  },
+]
+
 const LINK_AND_UI_FILES = [
   "components/kit/entity-chip.tsx",
   "components/kit/link-button.tsx",
@@ -332,6 +457,19 @@ const eslintConfig = defineConfig([
     files: ["app/**/*.ts", "components/**/*.ts", "lib/**/*.ts", "hooks/**/*.ts"],
     rules: {
       "no-restricted-syntax": ["error", ...SHARED_STYLE_AND_CONTROL_RULES],
+    },
+  },
+  // Docs pages: keep shared style/link rules plus targeted <Example> padding guards.
+  {
+    files: ["app/(docs)/**/*.tsx"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...LINK_AND_CLICK_RULES,
+        ...SHARED_STYLE_AND_CONTROL_RULES,
+        BG_SIDEBAR_SURFACE_RULE,
+        ...DOCS_EXAMPLE_RULES,
+      ],
     },
   },
   // Screens: the same rules, plus the ones that keep them on the kit.
@@ -372,9 +510,14 @@ const eslintConfig = defineConfig([
         {
           patterns: [
             {
-              group: ["@/components/kit/*", "@/app/*", "@/components/examples/*"],
+              group: [
+                "@/components/kit/*",
+                "@/components/widgets/*",
+                "@/app/*",
+                "@/components/examples/*",
+              ],
               message:
-                "components/ui is the bottom layer: it cannot import the kit or screens (docs/KIT_MAP.md).",
+                "components/ui is the bottom layer: it cannot import the kit, widgets, or screens (docs/KIT_MAP.md).",
             },
           ],
         },
@@ -389,9 +532,14 @@ const eslintConfig = defineConfig([
         {
           patterns: [
             {
-              group: ["@/app/*", "@/components/examples/*", "@/components/docs/*"],
+              group: [
+                "@/components/widgets/*",
+                "@/app/*",
+                "@/components/examples/*",
+                "@/components/docs/*",
+              ],
               message:
-                "The kit never imports screens, examples or docs (docs/KIT_MAP.md).",
+                "The kit never imports widgets, screens, examples or docs (docs/KIT_MAP.md).",
             },
           ],
         },

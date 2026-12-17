@@ -1,4 +1,5 @@
 import { LoadingFigures } from "@/app/demo/(ashy)/_components/loading-figures"
+import { CardStack } from "@/components/kit/layout"
 import {
   PageSkeleton,
   SkeletonCard,
@@ -13,7 +14,7 @@ export default function DemoSchedulesLoading() {
       <div className="grid gap-2 *:min-w-0">
         <Skeleton className="h-8 w-60 pointer-coarse:h-10" />
         <SkeletonFilters />
-        <div className="grid gap-2">
+        <CardStack>
           <LoadingFigures
             figures={[
               { label: "Active schedules", value: "65", note: "7 paused" },
@@ -26,8 +27,8 @@ export default function DemoSchedulesLoading() {
               { label: "Most at once", value: "3", note: "Sun 01:00 UTC" },
             ]}
           />
-          <SkeletonCard className="h-69.5 sm:h-80" />
-        </div>
+          <SkeletonCard className="h-69.5 @min-[50rem]/page:h-80" />
+        </CardStack>
       </div>
     </PageSkeleton>
   )

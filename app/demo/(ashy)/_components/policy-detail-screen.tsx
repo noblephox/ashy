@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useMemo, useState } from "react"
+import { useCallback, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import {
   BanIcon,
@@ -26,18 +26,21 @@ import { BulkButton, useBulkRunner } from "@/components/kit/bulk-bar"
 import { CopyButton } from "@/components/kit/copy-button"
 import { SetCrumb } from "@/components/kit/crumbs"
 import { DataTable, type Columns } from "@/components/kit/data-table"
+import { Definition } from "@/components/kit/definition"
 import { Facts } from "@/components/kit/facts"
-import { useFormErrors } from "@/components/kit/form-errors"
+import { DialogError, useFormErrors } from "@/components/kit/form-errors"
+import { FieldRow } from "@/components/kit/form-layout"
+import { CardStack } from "@/components/kit/layout"
 import { LeaveGuardDialog, useCloseGuard } from "@/components/kit/leave-guard"
 import { NameLine } from "@/components/kit/name-line"
 import { NumberField } from "@/components/kit/number-field"
-import { OverflowList } from "@/components/kit/overflow-list"
 import { PageHeader, Section } from "@/components/kit/page-header"
 import { RowMenu, rowMenuOpeners } from "@/components/kit/row-menu"
 import { Segmented } from "@/components/kit/segmented"
 import { StatusBadge, statusOf } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   CodeBlock,
   CodeBlockActions,
@@ -53,6 +56,7 @@ import {
 } from "@/components/ui/field"
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -148,6 +152,7 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
   }
 
   const [previewOpen, setPreviewOpen] = useState(false)
+  const jsonCodeRef = useRef<HTMLPreElement>(null)
   const [menuOpenSlug, setMenuOpenSlug] = useState<string | null>(null)
 
   // Keep last selected entry mounted while the dialog is closed so the exit
@@ -262,7 +267,7 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
       {
         accessorKey: "checkLabel",
         header: "Check",
-        meta: { hideable: false, priority: 1, minWidth: 200 },
+        meta: { hideable: false, priority: 1, minWidth: 200, grow: 2.2 },
         cell: ({ row }) => (
           <NameLine secondary={row.original.unit}>
             {row.original.checkLabel}
@@ -276,7 +281,7 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
             ? "Override"
             : `Inherited from ${entry.inheritedFrom ?? "BasePolicy"}`,
         header: "Source",
-        meta: { priority: 3, width: "fit", minWidth: 120, wrap: "truncate" },
+        meta: { priority: 3, minWidth: 140, grow: 1.5, wrap: "truncate" },
         cell: ({ row }) =>
           row.original.overridden ? (
             <Tag>Override</Tag>
@@ -299,7 +304,7 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
         accessorKey: "warnThreshold",
         header: "Warning",
         enableGlobalFilter: false,
-        meta: { align: "end", priority: 2, width: "fit" },
+        meta: { align: "end", priority: 2, minWidth: 104, grow: 0.8 },
         cell: ({ row }) =>
           formatThreshold(row.original.warnThreshold, row.original.unit),
       },
@@ -307,7 +312,7 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
         accessorKey: "criticalThreshold",
         header: "Critical",
         enableGlobalFilter: false,
-        meta: { align: "end", priority: 2, width: "fit" },
+        meta: { align: "end", priority: 2, minWidth: 104, grow: 0.8 },
         cell: ({ row }) =>
           formatThreshold(row.original.criticalThreshold, row.original.unit),
       },
@@ -386,7 +391,7 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
     : { unit: "", min: 0, max: 100, step: 1 }
 
   return (
-    <div className="grid gap-6">
+    <>
       <SetCrumb segment={policy.id} label={policy.name} />
       <PageHeader
         title={policy.name}
@@ -404,67 +409,69 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
         }
       />
 
-      <Facts
-        items={[
-          {
-            label: "Parent",
-            value:
-              policy.parentId && policy.parentName ? (
-                <fleetEntities.Chip
-                  to={{ kind: "policy", id: policy.parentId }}
-                >
-                  {policy.parentName}
-                </fleetEntities.Chip>
-              ) : (
-                "Root policy"
-              ),
-          },
-          {
-            label: "Inheritance depth",
-            value: num(policy.depth),
-          },
-          {
-            label: "Own overrides",
-            value: `${formatNumber(policy.ownOverrides)} of ${formatNumber(policy.entries.length)}`,
-          },
-          {
-            label: "Enabled checks",
-            value: `${formatNumber(policy.enabledCount)} of ${formatNumber(policy.entries.length)}`,
-          },
-          {
-            label: "Attached groups",
-            tone: policy.groupIds.length === 0 ? "muted" : undefined,
-            value:
-              policy.groupIds.length === 0 ? (
-                DASH
-              ) : policy.groupIds.length === 1 ? (
-                <fleetEntities.Chip
-                  to={{ kind: "group", id: policy.groupIds[0] }}
-                >
-                  {policy.groupNames[0] ?? policy.groupIds[0]}
-                </fleetEntities.Chip>
-              ) : (
-                <OverflowList
-                  noun="groups"
-                  lines={1}
-                  className="w-full"
-                  texts={policy.groupIds.map(
-                    (gid, idx) => policy.groupNames[idx] ?? gid
-                  )}
-                >
-                  {policy.groupIds.map((gid, idx) => (
-                    <fleetEntities.Chip
-                      key={gid}
-                      to={{ kind: "group", id: gid }}
-                    >
-                      {policy.groupNames[idx] ?? gid}
-                    </fleetEntities.Chip>
-                  ))}
-                </OverflowList>
-              ),
-          },
-        ]}
-      />
+      <CardStack>
+        <Facts
+          items={[
+            {
+              label: "Inheritance depth",
+              value: num(policy.depth),
+            },
+            {
+              label: "Own overrides",
+              value: `${formatNumber(policy.ownOverrides)} of ${formatNumber(policy.entries.length)}`,
+            },
+            {
+              label: "Enabled checks",
+              value: `${formatNumber(policy.enabledCount)} of ${formatNumber(policy.entries.length)}`,
+            },
+            {
+              label: "Attached groups",
+              tone: policy.groupIds.length === 0 ? "muted" : undefined,
+              value: num(policy.groupIds.length),
+            },
+          ]}
+        />
+
+        <Card>
+          <CardHeader>
+            <CardTitle as="h2">Inheritance &amp; scope</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <dl
+              data-badge-size="regular"
+              className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-[auto_minmax(0,1fr)]"
+            >
+              <Definition label="Parent policy">
+                {policy.parentId && policy.parentName ? (
+                  <fleetEntities.Chip
+                    to={{ kind: "policy", id: policy.parentId }}
+                  >
+                    {policy.parentName}
+                  </fleetEntities.Chip>
+                ) : (
+                  "Root policy"
+                )}
+              </Definition>
+              <Definition label="Attached groups">
+                {policy.groupIds.length === 0 ? (
+                  DASH
+                ) : (
+                  <div className="flex flex-wrap gap-1.5">
+                    {policy.groupIds.map((gid, idx) => (
+                      <fleetEntities.Chip
+                        key={gid}
+                        to={{ kind: "group", id: gid }}
+                      >
+                        {policy.groupNames[idx] ?? gid}
+                      </fleetEntities.Chip>
+                    ))}
+                  </div>
+                )}
+              </Definition>
+            </dl>
+          </CardContent>
+        </Card>
+      </CardStack>
 
       <Section id="policy-checks" title="Effective checks">
         <DataTable<PolicyRuleEntry>
@@ -506,117 +513,128 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
         />
       </Section>
 
-      {/* Effective JSON: a wide dialog; the code scrolls inside it, the
-          dialog never grows past the viewport (kept mounted for the exit). */}
+      {/* Effective JSON: 3-zone dialog; header and footer stay pinned while CodeBlockContent scrolls. */}
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-        <DialogContent
-          size="lg"
-          className="grid-rows-[auto_minmax(0,1fr)] overflow-hidden"
-        >
+        <DialogContent size="lg" initialFocus={jsonCodeRef}>
           <DialogHeader>
             <DialogTitle>Effective policy JSON</DialogTitle>
             <DialogDescription>
               Resolved checks for {policy.name} after inheritance.
             </DialogDescription>
           </DialogHeader>
-          <CodeBlock size="sm" className="min-h-0">
-            <CodeBlockHeader>
-              <CodeBlockTitle>{policy.id}.json</CodeBlockTitle>
-              <CodeBlockActions>
-                <CopyButton
-                  value={effectiveJson}
-                  label="effective policy JSON"
-                  size="icon-xs"
-                />
-              </CodeBlockActions>
-            </CodeBlockHeader>
-            <CodeBlockContent lineNumbers>{effectiveJson}</CodeBlockContent>
-          </CodeBlock>
+          <DialogBody scrollable={false}>
+            <CodeBlock size="sm" className="min-h-0 flex-1">
+              <CodeBlockHeader>
+                <CodeBlockTitle>{policy.id}.json</CodeBlockTitle>
+                <CodeBlockActions>
+                  <CopyButton
+                    value={effectiveJson}
+                    label="effective policy JSON"
+                    size="icon-xs"
+                  />
+                </CodeBlockActions>
+              </CodeBlockHeader>
+              <CodeBlockContent
+                ref={jsonCodeRef}
+                lineNumbers
+                className="min-h-0 flex-1"
+              >
+                {effectiveJson}
+              </CodeBlockContent>
+            </CodeBlock>
+          </DialogBody>
+          <DialogFooter showCloseButton />
         </DialogContent>
       </Dialog>
 
-      {/* The check override: a centred dialog (kept mounted while closed) */}
+      {/* The check override: 3-zone centred dialog (kept mounted while closed) */}
       <Dialog open={entryOpen} onOpenChange={entryGuard.onOpenChange}>
         <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              {lastEntry?.checkLabel ?? "Override threshold"}
-            </DialogTitle>
-            <DialogDescription>
-              {lastEntry
-                ? lastEntry.overridden
-                  ? `Set on ${policy.name}`
-                  : `Inherited from ${lastEntry.inheritedFrom ?? "BasePolicy"}`
-                : "Configure threshold override"}
-            </DialogDescription>
-          </DialogHeader>
-
           <form
             ref={formRef}
             onSubmit={saveEntry}
             noValidate
-            className="grid gap-4"
+            className="contents"
           >
-            <FieldGroup>
-              <Field>
-                <FieldLabel id="entry-mode-label">Mode</FieldLabel>
-                <Segmented<CheckMode>
-                  labelledBy="entry-mode-label"
-                  label="Check mode"
-                  value={draftMode}
-                  onChange={setDraftMode}
-                  options={MODE_OPTIONS}
-                />
-              </Field>
+            <DialogHeader>
+              <DialogTitle>
+                {lastEntry?.checkLabel ?? "Override threshold"}
+              </DialogTitle>
+              <DialogDescription>
+                {lastEntry
+                  ? lastEntry.overridden
+                    ? `Set on ${policy.name}`
+                    : `Inherited from ${lastEntry.inheritedFrom ?? "BasePolicy"}`
+                  : "Configure threshold override"}
+              </DialogDescription>
+            </DialogHeader>
 
-              <Field data-invalid={Boolean(errors.warnThreshold) || undefined}>
-                <FieldLabel htmlFor="entry-warn-threshold">
-                  Warning threshold
-                </FieldLabel>
-                <NumberField
-                  id="entry-warn-threshold"
-                  value={draftWarn}
-                  onValueChange={clears("warnThreshold", setDraftWarn)}
-                  min={activeSpec.min}
-                  max={activeSpec.max}
-                  step={activeSpec.step}
-                  unit={activeSpec.unit}
-                  invalid={Boolean(errors.warnThreshold)}
-                />
-                <div className="min-h-[1.125rem]">
-                  {errors.warnThreshold ? (
-                    <FieldError>{errors.warnThreshold}</FieldError>
-                  ) : null}
-                </div>
-              </Field>
+            <DialogBody>
+              <FieldGroup className="gap-4">
+                <Field>
+                  <FieldLabel id="entry-mode-label">Mode</FieldLabel>
+                  <Segmented<CheckMode>
+                    labelledBy="entry-mode-label"
+                    label="Check mode"
+                    value={draftMode}
+                    onChange={setDraftMode}
+                    options={MODE_OPTIONS}
+                  />
+                </Field>
 
-              <Field
-                data-invalid={Boolean(errors.criticalThreshold) || undefined}
-              >
-                <FieldLabel htmlFor="entry-critical-threshold">
-                  Critical threshold
-                </FieldLabel>
-                <NumberField
-                  id="entry-critical-threshold"
-                  value={draftCritical}
-                  onValueChange={clears("criticalThreshold", setDraftCritical)}
-                  min={activeSpec.min}
-                  max={activeSpec.max}
-                  step={activeSpec.step}
-                  unit={activeSpec.unit}
-                  invalid={Boolean(errors.criticalThreshold)}
-                />
-                <div className="min-h-[1.125rem]">
-                  {errors.criticalThreshold ? (
-                    <FieldError>{errors.criticalThreshold}</FieldError>
-                  ) : null}
-                </div>
-              </Field>
-            </FieldGroup>
+                <FieldRow>
+                  <Field
+                    data-invalid={Boolean(errors.warnThreshold) || undefined}
+                  >
+                    <FieldLabel htmlFor="entry-warn-threshold">
+                      Warning threshold
+                    </FieldLabel>
+                    <NumberField
+                      id="entry-warn-threshold"
+                      value={draftWarn}
+                      onValueChange={clears("warnThreshold", setDraftWarn)}
+                      min={activeSpec.min}
+                      max={activeSpec.max}
+                      step={activeSpec.step}
+                      unit={activeSpec.unit}
+                      invalid={Boolean(errors.warnThreshold)}
+                    />
+                    {errors.warnThreshold ? (
+                      <FieldError>{errors.warnThreshold}</FieldError>
+                    ) : null}
+                  </Field>
 
-            {otherErrors.length ? (
-              <FieldError>{otherErrors.join(" ")}</FieldError>
-            ) : null}
+                  <Field
+                    data-invalid={
+                      Boolean(errors.criticalThreshold) || undefined
+                    }
+                  >
+                    <FieldLabel htmlFor="entry-critical-threshold">
+                      Critical threshold
+                    </FieldLabel>
+                    <NumberField
+                      id="entry-critical-threshold"
+                      value={draftCritical}
+                      onValueChange={clears(
+                        "criticalThreshold",
+                        setDraftCritical
+                      )}
+                      min={activeSpec.min}
+                      max={activeSpec.max}
+                      step={activeSpec.step}
+                      unit={activeSpec.unit}
+                      invalid={Boolean(errors.criticalThreshold)}
+                    />
+                    {errors.criticalThreshold ? (
+                      <FieldError>{errors.criticalThreshold}</FieldError>
+                    ) : null}
+                  </Field>
+                </FieldRow>
+              </FieldGroup>
+
+              <DialogError errors={otherErrors} />
+            </DialogBody>
+
             <DialogFooter>
               <Button
                 type="button"
@@ -640,6 +658,6 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
           <LeaveGuardDialog guard={entryGuard} changes={entryChanges} />
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   )
 }

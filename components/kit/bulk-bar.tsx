@@ -54,19 +54,27 @@ function Line({ hidden }: { hidden?: boolean }) {
     />
   )
 }
-const activeBulkBars = new Map<symbol, number>()
+const activeBulkBars = new Map<symbol, { height: number; inBand: boolean }>()
 
 function syncBulkBarClearance() {
   if (typeof document === "undefined") return
   if (activeBulkBars.size === 0) {
     delete document.body.dataset.hasBulkBar
+    delete document.body.dataset.bulkBarInBand
     document.body.style.removeProperty("--bulk-bar-height")
     return
   }
   document.body.dataset.hasBulkBar = "true"
   let maxHeight = 0
-  for (const height of activeBulkBars.values()) {
-    if (height > maxHeight) maxHeight = height
+  let anyInBand = false
+  for (const entry of activeBulkBars.values()) {
+    if (entry.height > maxHeight) maxHeight = entry.height
+    if (entry.inBand) anyInBand = true
+  }
+  if (anyInBand) {
+    document.body.dataset.bulkBarInBand = "true"
+  } else {
+    delete document.body.dataset.bulkBarInBand
   }
   if (maxHeight > 0) {
     document.body.style.setProperty("--bulk-bar-height", `${maxHeight}px`)
@@ -232,11 +240,12 @@ export function BulkBar({
   }, [open, isInline, rendered])
 
   // Toggle body[data-has-bulk-bar] and sync --bulk-bar-height for floating
-  // sticky bars and footer-band bars alike so toasts and main-scroll bottom
-  // padding clear the active bar whether it sits on 1 row or wraps onto 2+
-  // rows at mid widths (640-850px, or 1024px with an expanded sidebar). Keyed
-  // on `open` rather than `rendered` so clearance and toasts glide back during
-  // the 150ms exit animation. Never shift page layout/toasts from docs examples.
+  // bars so toasts clear the active bar whether it sits on 1 row or wraps onto
+  // 2+ rows at mid widths. Only shell-foot (`inBand`) bars set
+  // `body[data-bulk-bar-in-band]` so `#main` adds bottom scroll clearance;
+  // in-flow `sticky` bars already occupy space. Keyed on `open` rather than
+  // `rendered` so clearance and toasts glide back during the 150ms exit
+  // animation. Never shift page layout/toasts from docs examples.
   useIsomorphicLayoutEffect(() => {
     if (isInline || !open || anchor.current?.closest("[data-slot=example]"))
       return
@@ -245,11 +254,15 @@ export function BulkBar({
     const bar = barRef.current
     const updateHeight = () => {
       const next = bar ? Math.ceil(bar.offsetHeight) : 0
-      if (activeBulkBars.get(token) === next) return
-      activeBulkBars.set(token, next)
+      const prev = activeBulkBars.get(token)
+      if (prev && prev.height === next && prev.inBand === inBand) return
+      activeBulkBars.set(token, { height: next, inBand })
       syncBulkBarClearance()
     }
-    activeBulkBars.set(token, bar ? Math.ceil(bar.offsetHeight) : 0)
+    activeBulkBars.set(token, {
+      height: bar ? Math.ceil(bar.offsetHeight) : 0,
+      inBand,
+    })
     syncBulkBarClearance()
     let observer: ResizeObserver | undefined
     if (bar && typeof ResizeObserver !== "undefined") {
@@ -271,8 +284,9 @@ export function BulkBar({
     if (!token || !activeBulkBars.has(token)) return
     const bar = barRef.current
     const next = bar ? Math.ceil(bar.offsetHeight) : 0
-    if (activeBulkBars.get(token) === next) return
-    activeBulkBars.set(token, next)
+    const prev = activeBulkBars.get(token)
+    if (prev && prev.height === next && prev.inBand === inBand) return
+    activeBulkBars.set(token, { height: next, inBand })
     syncBulkBarClearance()
   }, [open, isInline, inBand, selected, off, hasTrailing])
 
@@ -287,7 +301,8 @@ export function BulkBar({
     if (!bar || !parent) return
     const check = () => {
       const parentW = parent.clientWidth
-      const avail = inBand ? parentW - 32 : parentW
+      const sideMargin = parentW >= 640 ? 48 : 32
+      const avail = inBand ? parentW - sideMargin : parentW
       if (avail <= 0) return
       const chipEl = bar.querySelector<HTMLElement>('[data-slot="bulk-select"]')
       const actionsRow = bar.querySelector<HTMLElement>(
@@ -306,7 +321,7 @@ export function BulkBar({
         Math.max(0, actionChildren.length - 1) * 8
       const trailingW = trailingEl?.getBoundingClientRect().width ?? 0
       const dividers = (trailingEl ? 2 : 1) * 25
-      const needed = chipW + actionsW + trailingW + dividers + 18
+      const needed = chipW + actionsW + trailingW + dividers + 26
       setWrapped(needed > avail + 1)
     }
     check()
@@ -407,9 +422,10 @@ export function BulkBar({
     <Button
       type="button"
       variant="ghost"
+      size="sm"
       aria-label="Clear selection"
       onClick={onClear}
-      className="h-8 px-2 font-normal text-muted-foreground"
+      className="px-2 font-normal text-muted-foreground has-data-[icon=inline-start]:pl-2 has-[>svg:first-child:not(:last-child)]:pl-2"
     >
       <XIcon data-icon="inline-start" aria-hidden />
       Clear
@@ -503,21 +519,21 @@ export function BulkBar({
         isInline
           ? "flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-muted py-0.5 pr-1 pl-3 text-sm text-foreground animate-in fade-in-0 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none"
           : cn(
-              "mx-auto flex min-h-12 w-max flex-wrap items-center gap-y-2 rounded-xl border border-popup-line bg-floating-bar bg-clip-border px-2 py-1.5 text-sm text-popover-foreground shadow-popup outline-hidden backdrop-blur-md duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none motion-reduce:transition-none max-md:gap-x-3 max-sm:grid max-sm:w-[calc(100%-2rem)]",
+              "mx-auto flex min-h-12 w-max flex-wrap items-center gap-y-2 rounded-xl border border-popup-line bg-floating-bar bg-clip-border px-3 py-1.5 text-sm text-popover-foreground shadow-popup outline-hidden backdrop-blur-md duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none motion-reduce:transition-none max-md:gap-x-3 max-sm:grid",
               shownTrailing
                 ? "max-sm:grid-cols-[minmax(0,1fr)_auto]"
                 : "max-sm:grid-cols-1",
               wrapped && "gap-x-3",
               inBand
-                ? "absolute inset-x-0 bottom-4 z-30 max-w-[calc(100%-2rem)]"
-                : "sticky bottom-3 z-20 max-w-full",
+                ? "absolute inset-x-0 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 max-w-[calc(100%-2*var(--page-px))] max-sm:w-[calc(100%-2*var(--page-px))]"
+                : "sticky bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 max-w-full max-sm:w-full",
               open
                 ? "animate-in fade-in-0 zoom-in-[0.98] slide-in-from-bottom-3"
                 : "pointer-events-none animate-out fade-out-0 zoom-out-[0.98] fill-mode-forwards slide-out-to-bottom-3"
             ),
-        // Touch: match FormBar's 40px buttons (the chip and Done carry their
-        // own data-slot, so match the element).
-        "pointer-coarse:[&_button]:h-10",
+        // Touch: match FormBar's 40px buttons & links (the chip and Done carry
+        // their own data-slot, so match both native buttons and [data-slot=button]).
+        "pointer-coarse:[&_:is(button,[data-slot=button])]:h-10 pointer-coarse:[&_:is(button,[data-slot=button]):not([data-size^=icon]):not([class~=size-6]):not([class~=size-7]):not([class~=size-8]):not([class~=size-9])]:px-4",
         className
       )}
     >
@@ -551,7 +567,7 @@ export function BulkBar({
                 <Line hidden={wrapped} />
                 <div
                   data-slot="bulk-trailing"
-                  className="flex items-center gap-2 max-sm:col-start-2 max-sm:row-start-1 max-sm:justify-self-end"
+                  className="flex items-center gap-2 sm:ml-auto max-sm:col-start-2 max-sm:row-start-1 max-sm:justify-self-end"
                 >
                   {shownTrailing}
                 </div>

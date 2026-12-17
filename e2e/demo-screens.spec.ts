@@ -37,7 +37,7 @@ test("searching the System log leaves the cards above it alone", async ({
 }) => {
   await page.goto("/demo/system", { waitUntil: "networkidle" })
   const card = page
-    .locator('[data-slot="chart-card"]')
+    .locator('[data-widget="chart-card"]')
     .filter({ hasText: "Events by level" })
   const feed = page.getByRole("list", { name: "Latest engine events" })
   const levels = await card.locator('[data-slot="chart-key"]').innerText()

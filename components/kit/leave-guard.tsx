@@ -561,8 +561,12 @@ export function LeaveGuardDialog({
         if (surface) {
           return (
             surface.querySelector<HTMLElement>(
-              "input:not([type=hidden]):not(:disabled),textarea:not(:disabled),button:not(:disabled)"
-            ) ?? surface
+              "input:not([type=hidden]):not(:disabled),textarea:not(:disabled),select:not(:disabled),[role=combobox]:not([aria-disabled=true]),[role=spinbutton]:not([aria-disabled=true])"
+            ) ??
+            surface.querySelector<HTMLElement>(
+              'button:not(:disabled):not([tabindex="-1"]):not([data-slot="copy-button"]):not([data-slot="dialog-close"]):not([data-slot="sheet-close"]):not([aria-label^="Copy "]),[role=radio][tabindex="0"]:not([aria-disabled=true]),[role=switch]:not([aria-disabled=true])'
+            ) ??
+            surface
           )
         }
         const status = document.querySelector<HTMLElement>(

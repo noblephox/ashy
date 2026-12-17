@@ -5,6 +5,7 @@ import {
   WrenchIcon,
 } from "lucide-react"
 
+import { CardGrid } from "@/components/kit/layout"
 import { ActivityFeed } from "@/components/widgets/activity-feed"
 import { ChartCard } from "@/components/widgets/chart-card"
 import { RankedList } from "@/components/widgets/ranked-list"
@@ -12,7 +13,7 @@ import { ShareBar } from "@/components/widgets/share-bar"
 
 export function ListWidgetsExample() {
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <CardGrid cols={2}>
       <ChartCard title="Top products" description="73% of sales">
         <div className="flex flex-col gap-4">
           <ShareBar
@@ -100,6 +101,6 @@ export function ListWidgetsExample() {
           ]}
         />
       </ChartCard>
-    </div>
+    </CardGrid>
   )
 }

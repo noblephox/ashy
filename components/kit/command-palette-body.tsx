@@ -422,6 +422,7 @@ export default function CommandPaletteBody({
     >
       <CommandInput
         ref={inputRef}
+        className="max-sm:pr-9 pointer-coarse:pr-9"
         placeholder={
           sources.length
             ? // The first two searches: the line stays whole on a phone too.
@@ -516,7 +517,7 @@ export default function CommandPaletteBody({
                     onSelect={() => runCommand(command)}
                   >
                     {command.icon ?? <CornerDownRightIcon aria-hidden />}
-                    {command.label}
+                    <span className="min-w-0 truncate">{command.label}</span>
                     {command.shortcut ? (
                       <CommandShortcut>{command.shortcut}</CommandShortcut>
                     ) : null}
@@ -561,7 +562,7 @@ export default function CommandPaletteBody({
                     onSelect={() => go(item.href)}
                   >
                     {item.icon ?? <CornerDownRightIcon aria-hidden />}
-                    {item.label}
+                    <span className="min-w-0 truncate">{item.label}</span>
                   </CommandItem>
                 ))}
               </CommandGroup>
@@ -611,7 +612,7 @@ export default function CommandPaletteBody({
                     onSelect={() => choose(() => setMode(value))}
                   >
                     <Icon aria-hidden />
-                    {label}
+                    <span className="min-w-0 truncate">{label}</span>
                     {/* D goes to Dark (and back, ThemeProvider): shown on the row it goes to. */}
                     {value === "dark" && scheme !== "dark" ? (
                       <CommandShortcut aria-hidden>D</CommandShortcut>
@@ -628,7 +629,9 @@ export default function CommandPaletteBody({
                   onSelect={() => choose(() => setColorContrast(level.id))}
                 >
                   <ContrastIcon aria-hidden />
-                  Contrast: {level.label}
+                  <span className="min-w-0 truncate">
+                    Contrast: {level.label}
+                  </span>
                 </CommandItem>
               ))}
               {grays.map((gray) => {
@@ -643,7 +646,7 @@ export default function CommandPaletteBody({
                   >
                     <span
                       aria-hidden="true"
-                      className="inline-flex size-4 items-center justify-center"
+                      className="inline-flex size-4 shrink-0 items-center justify-center"
                     >
                       <span
                         className={cn(
@@ -658,9 +661,9 @@ export default function CommandPaletteBody({
                         }}
                       />
                     </span>
-                    Base: {gray.label}
+                    <span className="min-w-0 truncate">Base: {gray.label}</span>
                     {clash ? (
-                      <span className="text-xs text-muted-foreground group-data-selected/command-item:text-foreground">
+                      <span className="shrink-0 text-xs text-muted-foreground group-data-selected/command-item:text-foreground">
                         (clashes)
                       </span>
                     ) : null}
@@ -679,7 +682,7 @@ export default function CommandPaletteBody({
                   >
                     <span
                       aria-hidden="true"
-                      className="inline-flex size-4 items-center justify-center"
+                      className="inline-flex size-4 shrink-0 items-center justify-center"
                     >
                       <span
                         className={cn(
@@ -694,9 +697,11 @@ export default function CommandPaletteBody({
                         }}
                       />
                     </span>
-                    Accent: {preset.label}
+                    <span className="min-w-0 truncate">
+                      Accent: {preset.label}
+                    </span>
                     {clash ? (
-                      <span className="text-xs text-muted-foreground group-data-selected/command-item:text-foreground">
+                      <span className="shrink-0 text-xs text-muted-foreground group-data-selected/command-item:text-foreground">
                         (clashes)
                       </span>
                     ) : null}
@@ -732,7 +737,7 @@ function SearchState({
     content = (
       <span
         data-slot="command-shortcut"
-        className="ml-auto flex items-center gap-1 text-xs text-muted-foreground group-data-selected/command-item:text-foreground"
+        className="ml-auto flex shrink-0 items-center gap-1 text-xs text-muted-foreground group-data-selected/command-item:text-foreground"
       >
         <Spinner className="size-3.5" aria-hidden />
         Searching...
@@ -742,7 +747,7 @@ function SearchState({
     content = (
       <span
         data-slot="command-shortcut"
-        className="ml-auto text-xs text-muted-foreground group-data-selected/command-item:text-foreground"
+        className="ml-auto shrink-0 text-xs text-muted-foreground group-data-selected/command-item:text-foreground"
       >
         Search failed
       </span>
@@ -751,7 +756,7 @@ function SearchState({
     content = (
       <span
         data-slot="command-shortcut"
-        className="ml-auto text-xs text-muted-foreground group-data-selected/command-item:text-foreground"
+        className="ml-auto shrink-0 text-xs text-muted-foreground group-data-selected/command-item:text-foreground"
       >
         No matches
       </span>

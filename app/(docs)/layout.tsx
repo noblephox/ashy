@@ -41,7 +41,7 @@ export default async function DocsLayout({
       // serializing every section + keyword into every docs page RSC payload.
       paletteIndexUrl="/docs-index.json"
       actions={
-        <span className="mr-1 hidden text-xs text-muted-foreground sm:inline">
+        <span className="hidden text-xs text-muted-foreground sm:inline">
           <Kbd>D</Kbd> toggles dark mode
         </span>
       }

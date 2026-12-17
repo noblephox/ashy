@@ -93,7 +93,7 @@ export function statusOf<K extends string>(
 }
 
 /**
- * Badge size (docs/DESIGN_GUIDELINES.md §6 Badges). Omit it: the badge takes its place's
+ * Badge size (docs/DESIGN_GUIDELINES.md §4 Badges). Omit it: the badge takes its place's
  * size (`data-badge-size` on an ancestor; compact in rows, regular in page
  * headers, definition lists, card and section headers). Pass it only to
  * override that.
@@ -186,7 +186,12 @@ export function StatusBadge({
       data-slot="badge"
       data-badge-size={size}
       title={title}
-      className={cn(PILL_CLASS, TONE_CLASS[look.tone], className)}
+      className={cn(
+        PILL_CLASS,
+        "pl-[calc(var(--pill-px)-0.125rem)]",
+        TONE_CLASS[look.tone],
+        className
+      )}
     >
       <Icon
         data-slot={look.busy ? "spinner" : undefined}

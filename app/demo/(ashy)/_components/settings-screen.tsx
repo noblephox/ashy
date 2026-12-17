@@ -14,7 +14,6 @@ import { ActionButton } from "@/components/kit/action-button"
 import { ChangeList } from "@/components/kit/change-list"
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
 import { DateField, DateTimeField } from "@/components/kit/date-field"
-import { Disclosure } from "@/components/kit/disclosure"
 import { FormBar } from "@/components/kit/form-bar"
 import {
   FieldRow,
@@ -29,7 +28,15 @@ import { NumberField } from "@/components/kit/number-field"
 import { PageHeader } from "@/components/kit/page-header"
 import { SecretField } from "@/components/kit/secret-field"
 import { SelectField } from "@/components/kit/select-field"
+import { Tag } from "@/components/kit/tag"
 import { Button } from "@/components/ui/button"
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Slider } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
@@ -146,7 +153,7 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
   }
 
   return (
-    <div className="grid gap-6">
+    <>
       <PageHeader title="Settings" />
 
       <form ref={formRef} onSubmit={onSubmit} noValidate>
@@ -223,133 +230,6 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
                 </FormField>
               </FormCard>
 
-              <FormCard title="Scheduling &amp; limits">
-                <FieldRow>
-                  <FormField
-                    form={form}
-                    name="exportBatchLimit"
-                    id="export-batch-limit"
-                  >
-                    {({ id, value, onChange, invalid }) => (
-                      <NumberField
-                        id={id}
-                        value={value}
-                        onValueChange={onChange}
-                        min={100}
-                        max={10_000}
-                        step={100}
-                        unit="rows"
-                        invalid={invalid}
-                      />
-                    )}
-                  </FormField>
-                  <FormField
-                    form={form}
-                    name="samplingThresholdPct"
-                    id="sampling-threshold"
-                  >
-                    {({ id, labelId, value, onChange }) => (
-                      <div className="flex min-h-8 items-center gap-3 in-data-[slot=field]:max-sm:min-h-10 in-data-[slot=field]:pointer-coarse:min-h-10">
-                        <Slider
-                          id={id}
-                          className="max-w-52"
-                          aria-labelledby={labelId}
-                          min={10}
-                          max={100}
-                          step={5}
-                          value={[value]}
-                          onValueChange={(next) =>
-                            onChange(Array.isArray(next) ? next[0] : next)
-                          }
-                        />
-                        <span className="min-w-[4ch] shrink-0 text-right text-sm tabular-nums">
-                          {value}%
-                        </span>
-                      </div>
-                    )}
-                  </FormField>
-                </FieldRow>
-
-                <FieldRow wide>
-                  <FormField
-                    form={form}
-                    name="maintenanceDate"
-                    id="settings-maint-date"
-                    optional
-                  >
-                    {({ id, labelId, value, onChange }) => (
-                      <DateField
-                        id={id}
-                        labelledBy={labelId}
-                        placeholder="No date"
-                        direction="future"
-                        today={DEMO_NOW.slice(0, 10)}
-                        clearable
-                        value={value}
-                        onChange={onChange}
-                      />
-                    )}
-                  </FormField>
-                  <FormField
-                    form={form}
-                    name="scheduledFreezeAt"
-                    id="settings-freeze-at"
-                    error={freezeTimeError}
-                    optional
-                  >
-                    {({ id, value, onChange, invalid }) => (
-                      <DateTimeField
-                        id={id}
-                        label="Freeze (UTC)"
-                        placeholder="No date"
-                        direction="future"
-                        today={DEMO_NOW.slice(0, 10)}
-                        value={value}
-                        onChange={onChange}
-                        onTimeErrorChange={setFreezeTimeError}
-                        aria-invalid={invalid}
-                      />
-                    )}
-                  </FormField>
-                </FieldRow>
-              </FormCard>
-            </>
-          }
-          right={
-            <>
-              <FormCard title="Defaults &amp; safeguards">
-                <FormField
-                  form={form}
-                  name="digestEnabled"
-                  id="digest-enabled"
-                  layout="switch"
-                  hint="Send one daily rollup of degraded or failed items"
-                >
-                  {({ id, value, onChange }) => (
-                    <Switch
-                      id={id}
-                      checked={value}
-                      onCheckedChange={onChange}
-                    />
-                  )}
-                </FormField>
-                <FormField
-                  form={form}
-                  name="strictValidation"
-                  id="strict-validation"
-                  layout="switch"
-                  hint="Reject names that are not a plain slug"
-                >
-                  {({ id, value, onChange }) => (
-                    <Switch
-                      id={id}
-                      checked={value}
-                      onCheckedChange={onChange}
-                    />
-                  )}
-                </FormField>
-              </FormCard>
-
               <FormCard title="Security &amp; alerts">
                 <FormField
                   form={form}
@@ -406,8 +286,143 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
                     />
                   )}
                 </FormField>
+              </FormCard>
+            </>
+          }
+          right={
+            <>
+              <FormCard title="Scheduling &amp; limits">
+                <FieldRow>
+                  <FormField
+                    form={form}
+                    name="exportBatchLimit"
+                    id="export-batch-limit"
+                  >
+                    {({ id, value, onChange, invalid }) => (
+                      <NumberField
+                        id={id}
+                        value={value}
+                        onValueChange={onChange}
+                        min={100}
+                        max={10_000}
+                        step={100}
+                        unit="rows"
+                        invalid={invalid}
+                      />
+                    )}
+                  </FormField>
+                  <FormField
+                    form={form}
+                    name="samplingThresholdPct"
+                    id="sampling-threshold"
+                  >
+                    {({ id, labelId, value, onChange }) => (
+                      <div className="flex min-h-8 items-center gap-3 in-data-[slot=field]:max-sm:min-h-10 in-data-[slot=field]:pointer-coarse:min-h-10">
+                        <Slider
+                          id={id}
+                          className="max-w-52"
+                          aria-labelledby={labelId}
+                          min={10}
+                          max={100}
+                          step={5}
+                          value={[value]}
+                          onValueChange={(next) =>
+                            onChange(Array.isArray(next) ? next[0] : next)
+                          }
+                        />
+                        <span className="w-11 shrink-0 text-right text-sm tabular-nums">
+                          {value}%
+                        </span>
+                      </div>
+                    )}
+                  </FormField>
+                </FieldRow>
 
-                <Disclosure summary="Environment overrides" meta="read-only">
+                <FieldRow wide>
+                  <FormField
+                    form={form}
+                    name="maintenanceDate"
+                    id="settings-maint-date"
+                    optional
+                  >
+                    {({ id, labelId, value, onChange }) => (
+                      <DateField
+                        id={id}
+                        labelledBy={labelId}
+                        placeholder="No date"
+                        direction="future"
+                        today={DEMO_NOW.slice(0, 10)}
+                        clearable
+                        value={value}
+                        onChange={onChange}
+                      />
+                    )}
+                  </FormField>
+                  <FormField
+                    form={form}
+                    name="scheduledFreezeAt"
+                    id="settings-freeze-at"
+                    error={freezeTimeError}
+                    optional
+                  >
+                    {({ id, value, onChange, invalid }) => (
+                      <DateTimeField
+                        id={id}
+                        label="Freeze (UTC)"
+                        placeholder="No date"
+                        direction="future"
+                        today={DEMO_NOW.slice(0, 10)}
+                        value={value}
+                        onChange={onChange}
+                        onTimeErrorChange={setFreezeTimeError}
+                        aria-invalid={invalid}
+                      />
+                    )}
+                  </FormField>
+                </FieldRow>
+              </FormCard>
+
+              <FormCard title="Defaults &amp; safeguards">
+                <FormField
+                  form={form}
+                  name="digestEnabled"
+                  id="digest-enabled"
+                  layout="switch"
+                  hint="Send one daily rollup of degraded or failed items"
+                >
+                  {({ id, value, onChange }) => (
+                    <Switch
+                      id={id}
+                      checked={value}
+                      onCheckedChange={onChange}
+                    />
+                  )}
+                </FormField>
+                <FormField
+                  form={form}
+                  name="strictValidation"
+                  id="strict-validation"
+                  layout="switch"
+                  hint="Reject names that are not a plain slug"
+                >
+                  {({ id, value, onChange }) => (
+                    <Switch
+                      id={id}
+                      checked={value}
+                      onCheckedChange={onChange}
+                    />
+                  )}
+                </FormField>
+              </FormCard>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle as="h2">Environment overrides</CardTitle>
+                  <CardAction>
+                    <Tag>Read-only</Tag>
+                  </CardAction>
+                </CardHeader>
+                <CardContent>
                   <KeyValueGrid
                     order={[
                       "region",
@@ -429,8 +444,8 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
                       maxBatchRows: 10000,
                     }}
                   />
-                </Disclosure>
-              </FormCard>
+                </CardContent>
+              </Card>
             </>
           }
         />
@@ -457,13 +472,9 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        className="data-[size=default]:sm:max-w-md"
+        className="sm:max-w-md"
         title={`Save ${plural(changes.length, "change")}?`}
-        description={
-          <div className="pt-1">
-            <ChangeList changes={changes} />
-          </div>
-        }
+        description={<ChangeList changes={changes} />}
         action="Save settings"
         destructive={false}
         onConfirm={save}
@@ -472,6 +483,6 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
         guard={guard}
         changes={changes.map((change) => change.label)}
       />
-    </div>
+    </>
   )
 }

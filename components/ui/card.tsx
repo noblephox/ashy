@@ -1,6 +1,18 @@
 import * as React from "react"
 import { cn } from "cn"
 
+/**
+ * A list inside a card reaches the card's edges, like a table: its hairlines
+ * run the full width and its rows are padded as the card is. At the card's
+ * end it takes the card's bottom padding too. Outside a card it changes
+ * nothing.
+ */
+const CARD_BLEED =
+  "-mx-[var(--card-spacing,0px)] last:-mb-[var(--card-spacing,0px)]"
+/** Its rows' own inset: `--card-spacing` inside a Card, 16px inside `.surface`, 0px unframed. */
+const CARD_INSET =
+  "px-[var(--card-spacing,0px)] in-[.surface]:px-[var(--card-spacing,1rem)]"
+
 function Card({
   className,
   size = "default",
@@ -11,7 +23,7 @@ function Card({
       data-slot="card"
       data-size={size}
       className={cn(
-        "group/card flex flex-col gap-(--card-spacing) overflow-clip rounded-xl bg-card py-(--card-spacing) text-sm text-card-foreground shadow-surface ring-1 ring-card-edge [--card-spacing:--spacing(4)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl",
+        "group/card flex flex-col gap-(--card-spacing) overflow-clip rounded-xl bg-card py-(--card-spacing) text-sm text-card-foreground shadow-surface ring-1 ring-card-edge has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 has-[>img:last-child]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl",
         className
       )}
       {...props}
@@ -26,7 +38,7 @@ function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card-header"
       className={cn(
-        "group/card-header @container/card-header grid auto-rows-min items-start gap-x-1 gap-y-0.5 rounded-t-xl px-(--card-spacing) has-data-[slot=card-action]:grid-cols-[1fr_auto] not-has-data-[slot=card-description]:items-center has-data-[slot=card-description]:grid-rows-[auto_auto] [.border-b]:pb-(--card-spacing)",
+        "group/card-header @container/card-header grid auto-rows-min items-start gap-x-3 gap-y-0.5 rounded-t-xl px-(--card-spacing) has-data-[slot=card-action]:grid-cols-[minmax(0,1fr)_auto] not-has-data-[slot=card-description]:items-center has-data-[slot=card-description]:grid-rows-[auto_auto] [.border-b]:pb-(--card-spacing)",
         className
       )}
       {...props}
@@ -70,7 +82,7 @@ function CardAction({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card-action"
       className={cn(
-        "col-start-2 row-span-2 row-start-1 -my-2 flex min-h-10 items-center self-start justify-self-end group-not-has-data-[slot=card-description]/card-header:row-span-1",
+        "col-start-2 row-span-2 row-start-1 -my-1 flex min-h-8 items-center self-start justify-self-end pointer-coarse:-my-2 pointer-coarse:min-h-10 group-not-has-data-[slot=card-description]/card-header:row-span-1 group-not-has-data-[slot=card-description]/card-header:self-center",
         className
       )}
       {...props}
@@ -102,6 +114,8 @@ function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 export {
+  CARD_BLEED,
+  CARD_INSET,
   Card,
   CardHeader,
   CardFooter,

@@ -397,7 +397,7 @@ describe("r2/P6 regression guards", () => {
     expect(document.activeElement).toBe(table)
   })
 
-  it("P6-7: DrawerHeader scopes centered alignment to max-md so md:text-left wins, and DrawerExample keeps DrawerFooter full-width", () => {
+  it("P6-7: DrawerHeader uses clean left-aligned default and DrawerExample keeps DrawerFooter full-width", () => {
     render(<DrawerExample />)
     fireEvent.click(screen.getByRole("button", { name: "Open swipe drawer" }))
 
@@ -411,10 +411,8 @@ describe("r2/P6 regression guards", () => {
       '[data-slot="drawer-content"]'
     )!
 
-    expect(header.className).toContain(
-      "max-md:group-data-[swipe-axis=y]/drawer-popup:text-center"
-    )
-    expect(header.className).toContain("md:text-left")
+    expect(header.className).toContain("text-left")
+    expect(header.className).not.toContain("text-center")
     expect(footer.parentElement).toBe(content)
   })
 

@@ -1,3 +1,4 @@
+import { CutText } from "@/components/kit/cut-text"
 import { BigNumber, FIGURE } from "@/components/kit/stat"
 import { Delta } from "@/components/widgets/delta"
 import { Sparkline } from "@/components/widgets/sparkline"
@@ -41,10 +42,19 @@ export function KpiCard({
   className?: string
 }) {
   return (
-    <Card data-slot="kpi-card" className={cn("@container/kpi", className)}>
-      <CardContent className="grid gap-2">
-        <div className="text-xs text-muted-foreground">{label}</div>
-        <div className="flex min-h-6 flex-col items-stretch justify-between gap-x-3 gap-y-2 @[12.5rem]/kpi:flex-row @[12.5rem]/kpi:items-center">
+    <Card
+      data-widget="kpi-card"
+      className={cn("@container/kpi min-w-0 py-3 sm:py-(--card-spacing)", className)}
+    >
+      <CardContent className="grid min-w-0 grid-cols-1 gap-2 px-3 sm:px-(--card-spacing)">
+        <CutText
+          as="div"
+          text={label}
+          className="h-4 min-w-0 text-xs leading-4 text-muted-foreground"
+        >
+          {label}
+        </CutText>
+        <div className="flex min-h-6 min-w-0 items-center justify-between gap-x-2 @[12.5rem]/kpi:gap-x-3">
           <div className={cn(FIGURE, "min-w-0 truncate leading-none")}>
             {typeof value === "number" ? <BigNumber value={value} /> : value}
           </div>
@@ -52,7 +62,7 @@ export function KpiCard({
             <Sparkline
               data={trend}
               height={24}
-              className="h-6 w-full max-w-none min-w-14 @[12.5rem]/kpi:max-w-28 @[12.5rem]/kpi:flex-1"
+              className="w-auto min-w-0 max-w-28 flex-1"
             />
           ) : null}
         </div>
@@ -69,7 +79,7 @@ export function KpiCard({
 }
 
 /** KPI cards side by side: two per row (a phone), then four as its own width allows.
- *  One block, like any CardGrid: 8px apart. */
+ *  One block, like any CardGrid: 12px apart. */
 export function KpiCardGrid({
   children,
   className,
@@ -79,7 +89,7 @@ export function KpiCardGrid({
 }) {
   return (
     <div data-slot="kpi-card-grid" className={cn("@container/kpis", className)}>
-      <div className="grid grid-cols-2 gap-2 @min-[56rem]/kpis:grid-cols-4">
+      <div className="grid grid-cols-2 gap-(--card-gap) @min-[56rem]/kpis:grid-cols-4">
         {children}
       </div>
     </div>

@@ -278,9 +278,26 @@ export function PageSkeletonFrame({
   const ref = useRef<HTMLDivElement>(null)
 
   useIsomorphicLayoutEffect(() => {
-    if (!routeLoading || delay <= 0 || !ref.current) return
-    return routeLoading.registerSkeleton(ref.current, delay)
-  }, [routeLoading, delay])
+    const el = ref.current
+    if (!el || el.closest("[data-slot=example]")) return
+    const isRouteSkeleton =
+      el.parentElement?.getAttribute("data-slot") === "page-body"
+    const foot =
+      isRouteSkeleton && variant === "form" && delay > 0 && delay !== 150
+        ? document.getElementById("shell-foot")
+        : null
+    if (foot) {
+      foot.style.setProperty("--skeleton-delay", `${delay}ms`)
+    }
+    const unregister =
+      routeLoading && delay > 0
+        ? routeLoading.registerSkeleton(el, delay)
+        : undefined
+    return () => {
+      unregister?.()
+      if (foot) foot.style.removeProperty("--skeleton-delay")
+    }
+  }, [routeLoading, variant, delay])
 
   return (
     <div

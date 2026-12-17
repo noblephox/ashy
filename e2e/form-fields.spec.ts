@@ -108,20 +108,25 @@ for (const route of [
       const { grid, columns, clipped } = await layout(width)
       const [left, right] = columns
       expect(right[0].y).toBe(left[0].y)
-      expect(right[0].x - left[0].right).toBeCloseTo(8, 0)
+      expect(right[0].x - left[0].right).toBeCloseTo(12, 0)
       expect(right[0].right).toBeCloseTo(grid.right, 0)
       for (const column of columns)
         column.slice(1).forEach((card, i) => {
-          expect(card.y - column[i].bottom).toBeCloseTo(8, 0)
+          expect(card.y - column[i].bottom).toBeCloseTo(12, 0)
         })
       expect(clipped).toEqual([])
     }
-    for (const width of [768, 390]) {
+    // Single column below 52rem: 12px card gap from sm (640px) up, 8px on phones (< 40rem).
+    for (const [width, expectedGap] of [
+      [768, 12],
+      [390, 8],
+    ] as const) {
       const { grid, columns, clipped } = await layout(width)
       const cards = columns.flat()
       cards.forEach((card, i) => {
         expect(card.width).toBeCloseTo(grid.width, 0)
-        if (i > 0) expect(card.y - cards[i - 1].bottom).toBeCloseTo(8, 0)
+        if (i > 0)
+          expect(card.y - cards[i - 1].bottom).toBeCloseTo(expectedGap, 0)
       })
       expect(clipped).toEqual([])
     }
@@ -255,4 +260,81 @@ test("clearable date and date-range fields keep their hovered background while h
       '[data-slot="date-range-field"] > button:first-child'
     )
   }
+})
+
+test("settings General card: uniform ~16px inter-field gaps, ~16px bottom padding, and Switch does not jump vertically on toggle", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "desktop form rhythm measurement")
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto("/demo/settings", { waitUntil: "networkidle" })
+
+  const generalCard = page
+    .locator('[data-slot="card"]')
+    .filter({
+      has: page.locator('[data-slot="card-title"]', { hasText: /^General$/ }),
+    })
+    .first()
+  await expect(generalCard).toBeVisible()
+
+  const spacing = await generalCard.evaluate((card) => {
+    const group = card.querySelector('[data-slot="field-group"]')!
+    const rows = Array.from(group.children).map((el) =>
+      el.getBoundingClientRect()
+    )
+    const gaps = rows
+      .slice(1)
+      .map((rect, i) => Math.round(rect.top - rows[i].bottom))
+    const bottomPad = Math.round(
+      card.getBoundingClientRect().bottom - rows[rows.length - 1].bottom
+    )
+    return { gaps, bottomPad }
+  })
+  expect(spacing.gaps.length).toBeGreaterThanOrEqual(2)
+  for (const gap of spacing.gaps) {
+    expect(gap).toBeGreaterThanOrEqual(14)
+    expect(gap).toBeLessThanOrEqual(18)
+  }
+  expect(spacing.bottomPad).toBeGreaterThanOrEqual(14)
+  expect(spacing.bottomPad).toBeLessThanOrEqual(18)
+
+  // Toggling a Switch keeps its top position steady (items-start, 0px jump) on both /demo/settings and hinted 2-line switches.
+  const sw = page.getByRole("switch", { name: "Strict slug validation" })
+  await expect(sw).toBeVisible()
+  const before = (await sw.boundingBox())!
+  await sw.click()
+  const after = (await sw.boundingBox())!
+  expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(1)
+})
+
+test("edit item at 1280px: hinted 2-line autoRetry Switch has 0px toggle jump and DateTimeField fits without truncation", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "desktop 1280px DateTimeField & switch stability check")
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto("/demo/items/item-018/edit", { waitUntil: "networkidle" })
+
+  // Hinted 2-line switch stays top-aligned with <= 1px vertical movement on toggle.
+  const autoRetry = page.locator('[data-name="autoRetry"] [role="switch"]')
+  await expect(autoRetry).toBeVisible()
+  const before = (await autoRetry.boundingBox())!
+  await autoRetry.click()
+  const after = (await autoRetry.boundingBox())!
+  expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(1)
+
+  // Populated DateTimeField inside 2-up FieldRow wide has zero horizontal truncation at 1280px.
+  const nextRunTrigger = page.locator("#item-next-run")
+  await expect(nextRunTrigger).toBeVisible()
+  const truncation = await nextRunTrigger.evaluate((btn) => {
+    const textSpan = btn.querySelector<HTMLElement>("span.truncate")
+    if (!textSpan) return { text: "", overflow: 0 }
+    return {
+      text: textSpan.textContent?.trim() ?? "",
+      overflow: textSpan.scrollWidth - textSpan.clientWidth,
+    }
+  })
+  expect(truncation.text.length).toBeGreaterThan(0)
+  expect(truncation.overflow).toBeLessThanOrEqual(1)
 })

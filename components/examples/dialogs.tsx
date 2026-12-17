@@ -4,9 +4,14 @@ import { useState } from "react"
 
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
 import { Definition, DefinitionList } from "@/components/kit/definition"
+import { FieldRow } from "@/components/kit/form-layout"
+import { NumberField } from "@/components/kit/number-field"
+import { SelectField } from "@/components/kit/select-field"
+import { StatusBadge } from "@/components/kit/status-badge"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -14,7 +19,27 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
+import { Separator } from "@/components/ui/separator"
+import { Switch } from "@/components/ui/switch"
+import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
+
+type DialogSize = "sm" | "default" | "lg" | "xl"
+
+const DIALOG_SIZES: { value: DialogSize; label: string }[] = [
+  { value: "sm", label: "sm (384px)" },
+  { value: "default", label: "default (512px)" },
+  { value: "lg", label: "lg (672px)" },
+  { value: "xl", label: "xl (896px)" },
+]
 
 export function DialogsExample() {
   const [open, setOpen] = useState(false)
@@ -64,11 +89,18 @@ export function DialogsExample() {
               Old signatures remain valid for 24 hours while consumers update.
             </DialogDescription>
           </DialogHeader>
+          <DialogBody>
+            <p className="text-sm text-muted-foreground">
+              Rotate the signing key when a downstream consumer is rebuilt or
+              decommissioned. Both secrets verify incoming requests during the
+              overlap window.
+            </p>
+          </DialogBody>
           <DialogFooter showCloseButton />
         </DialogContent>
       </Dialog>
 
-      {/* A record is previewed in a centred dialog, never a side sheet:
+      {/* A record is previewed in a centred 3-zone dialog, never a side sheet:
           read-only definitions first, its form (if any) under them. */}
       <Dialog>
         <DialogTrigger render={<Button variant="outline" />}>
@@ -83,12 +115,202 @@ export function DialogsExample() {
               Delivered to the billing webhook after one retry.
             </DialogDescription>
           </DialogHeader>
-          <DefinitionList columns={3}>
-            <Definition label="Status">Delivered</Definition>
-            <Definition label="Attempts">2</Definition>
-            <Definition label="Owner">billing</Definition>
-          </DefinitionList>
+          <DialogBody>
+            <DefinitionList columns={3}>
+              <Definition label="Status">
+                <StatusBadge look={{ label: "Delivered", tone: "ok" }} />
+              </Definition>
+              <Definition label="Attempts">2</Definition>
+              <Definition label="Owner">billing</Definition>
+            </DefinitionList>
+          </DialogBody>
           <DialogFooter showCloseButton />
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
+
+/**
+ * Tall 3-zone form dialog showcase: pinned DialogHeader, dedicated scrollable
+ * DialogBody (`scroll-fade-y`), and pinned DialogFooter wrapped in
+ * `<form className="contents">`, plus width-preset triggers
+ * (`sm` / `default` / `lg` / `xl`).
+ */
+export function ScrollingFormDialogExample() {
+  const [openSize, setOpenSize] = useState<DialogSize | null>(null)
+  const [lastSize, setLastSize] = useState<DialogSize>("default")
+  const [name, setName] = useState("webhook-5xx-burst")
+  const [trigger, setTrigger] = useState("threshold")
+  const [channel, setChannel] = useState("#ops-alerts")
+  const [threshold, setThreshold] = useState<number | null>(500)
+  const [cooldown, setCooldown] = useState<number | null>(15)
+  const [notes, setNotes] = useState(
+    "Page on-call immediately if 5xx error ratio exceeds 2% across two consecutive windows."
+  )
+  const [autoEscalate, setAutoEscalate] = useState(true)
+
+  const activeSize = openSize ?? lastSize
+
+  return (
+    <div className="flex flex-wrap gap-2">
+      {DIALOG_SIZES.map((preset) => (
+        <Button
+          key={preset.value}
+          type="button"
+          variant="outline"
+          onClick={() => {
+            setLastSize(preset.value)
+            setOpenSize(preset.value)
+          }}
+        >
+          Edit form ({preset.label})
+        </Button>
+      ))}
+
+      <Dialog
+        open={openSize !== null}
+        onOpenChange={(next) => {
+          if (!next) setOpenSize(null)
+        }}
+      >
+        <DialogContent size={activeSize}>
+          <form
+            className="contents"
+            onSubmit={(event) => {
+              event.preventDefault()
+              setOpenSize(null)
+              toast.add({ title: `Saved ${name}`, type: "success" })
+            }}
+          >
+            <DialogHeader>
+              <DialogTitle>
+                Edit <span className="font-mono">{name}</span>
+              </DialogTitle>
+              <DialogDescription>
+                3-zone dialog ({activeSize}): header and footer stay pinned
+                while the body scrolls on short viewports.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogBody>
+              <DefinitionList columns={3}>
+                <Definition label="Status">
+                  <StatusBadge look={{ label: "Enabled", tone: "ok" }} />
+                </Definition>
+                <Definition label="Matches (24h)">42</Definition>
+                <Definition label="Owner" span={activeSize === "sm"}>
+                  Elena Rostova
+                </Definition>
+              </DefinitionList>
+              <Separator />
+              <FieldGroup className="gap-4">
+                <Field>
+                  <FieldLabel htmlFor="ex-dlg-name">Rule name</FieldLabel>
+                  <Input
+                    id="ex-dlg-name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className="font-mono"
+                  />
+                </Field>
+                <FieldRow>
+                  <Field>
+                    <FieldLabel
+                      id="ex-dlg-trigger-label"
+                      htmlFor="ex-dlg-trigger"
+                    >
+                      Trigger
+                    </FieldLabel>
+                    <SelectField
+                      id="ex-dlg-trigger"
+                      labelledBy="ex-dlg-trigger-label"
+                      value={trigger}
+                      onValueChange={(next) => {
+                        if (next) setTrigger(next)
+                      }}
+                      options={[
+                        { value: "threshold", label: "Threshold" },
+                        { value: "anomaly", label: "Anomaly" },
+                        { value: "heartbeat", label: "Heartbeat" },
+                      ]}
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor="ex-dlg-channel">Channel</FieldLabel>
+                    <Input
+                      id="ex-dlg-channel"
+                      value={channel}
+                      onChange={(e) => setChannel(e.target.value)}
+                      className="font-mono"
+                    />
+                  </Field>
+                </FieldRow>
+                <FieldRow>
+                  <Field>
+                    <FieldLabel htmlFor="ex-dlg-threshold">
+                      Threshold
+                    </FieldLabel>
+                    <NumberField
+                      id="ex-dlg-threshold"
+                      value={threshold}
+                      onValueChange={setThreshold}
+                      min={50}
+                      max={30_000}
+                      step={50}
+                      unit="ms"
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor="ex-dlg-cooldown">Cooldown</FieldLabel>
+                    <NumberField
+                      id="ex-dlg-cooldown"
+                      value={cooldown}
+                      onValueChange={setCooldown}
+                      min={1}
+                      max={120}
+                      step={1}
+                      unit="min"
+                    />
+                  </Field>
+                </FieldRow>
+                <Field>
+                  <FieldLabel htmlFor="ex-dlg-notes">Runbook note</FieldLabel>
+                  <Textarea
+                    id="ex-dlg-notes"
+                    rows={3}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                  />
+                </Field>
+                <Field orientation="horizontal" className="items-start">
+                  <FieldContent>
+                    <FieldLabel htmlFor="ex-dlg-escalate">
+                      Auto-escalate
+                    </FieldLabel>
+                    <FieldDescription>
+                      Notify the secondary on-call rotation if unacknowledged
+                      after 10 minutes.
+                    </FieldDescription>
+                  </FieldContent>
+                  <Switch
+                    id="ex-dlg-escalate"
+                    checked={autoEscalate}
+                    onCheckedChange={setAutoEscalate}
+                  />
+                </Field>
+              </FieldGroup>
+            </DialogBody>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setOpenSize(null)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit">Save rule</Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
     </div>

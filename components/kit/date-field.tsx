@@ -50,7 +50,11 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { day as formatDayLabel } from "@/lib/format"
-import { TOUCH_CLEAR, TOUCH_FIELD } from "@/lib/touch-field"
+import {
+  TOUCH_CLEAR,
+  TOUCH_CLEAR_PADDING,
+  TOUCH_FIELD,
+} from "@/lib/touch-field"
 import { cn } from "@/lib/utils"
 
 export type { DateDirection, SingleDatePreset }
@@ -65,11 +69,11 @@ export function UnifiedCalendarSkeleton({
     <div
       aria-busy="true"
       className={cn(
-        "flex w-[294px] flex-col overflow-clip rounded-[inherit] sm:h-[337px] sm:w-[430px] sm:flex-row",
+        "flex w-[294px] flex-col overflow-clip rounded-[inherit] sm:h-[min(337px,var(--available-height,337px))] sm:w-[430px] sm:flex-row",
         delayed && "animate-skeleton-in"
       )}
     >
-      <div className="order-2 flex w-[294px] shrink-0 flex-col gap-1.5 border-t border-border bg-overlay-band px-2.5 py-2 sm:order-1 sm:w-[136px] sm:justify-between sm:gap-2 sm:border-t-0 sm:border-r sm:p-2">
+      <div className="order-2 flex w-[294px] shrink-0 flex-col gap-1.5 border-t border-border bg-overlay-band p-2 sm:order-1 sm:w-[136px] sm:justify-between sm:gap-2 sm:border-t-0 sm:border-r">
         <div className="flex flex-row flex-wrap gap-1 sm:flex-col sm:flex-nowrap sm:gap-0.5">
           {Array.from({ length: 6 }, (_, i) => (
             <Skeleton key={i} className="h-7 w-14 rounded-md sm:h-8 sm:w-full" />
@@ -161,7 +165,7 @@ export function LazyUnifiedCalendar(
       delayMs={150}
       minVisibleMs={350}
       fadeOutMs={150}
-      className="min-h-[337px] w-[294px] sm:w-[430px]"
+      className="min-h-[min(337px,var(--available-height,337px))] w-[294px] sm:w-[430px]"
     >
       {Panel ? <Panel {...props} /> : null}
     </LoadingGate>
@@ -194,7 +198,7 @@ export function longestDayLength() {
 
 /**
  * How wide a date field grows in a form column: its longest text, the icon
- * and the ×, never the column's 700px (docs/DESIGN_GUIDELINES.md §7). A phone
+ * and the ×, never the column's 700px (docs/DESIGN_GUIDELINES.md §5). A phone
  * gives it the full width; a caller widens it with `max-w-none`.
  */
 export const DATE_FIELD_CAP =
@@ -444,13 +448,17 @@ export function DateField({
             }
           }}
           className={cn(
-            effectiveClearable ? "w-full min-w-0" : "w-auto",
+            effectiveClearable ? "w-full min-w-0" : "w-auto min-w-0",
             // Over its ×, the field stays lit and the × takes one step more.
             effectiveClearable &&
               // eslint-disable-next-line no-restricted-syntax -- split-field parent group-hover keeps field lit over sibling clear button
               "not-disabled:not-aria-disabled:group-hover/date-field:bg-control-hover",
-            showTriggerClear ? "pr-8" : !field && "pr-2",
-            "justify-start gap-2 border-input text-sm font-normal tabular-nums disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity)",
+            !field && "pl-2.5",
+            "has-[>svg:first-child:not(:last-child)]:pl-2.5 has-[>svg:last-child:not(:first-child)]:pr-2",
+            showTriggerClear
+              ? cn("pr-8", size === "default" && TOUCH_CLEAR_PADDING)
+              : !field && "pr-2",
+            "justify-start gap-1.5 border-input text-sm font-normal tabular-nums disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity)",
             !field && "text-foreground",
             !field && size === "default" && TOUCH_FIELD,
             !effectiveClearable && !field && DATE_FIELD_CAP,
@@ -502,9 +510,11 @@ export function DateField({
           {display || placeholder}
         </span>
       )}
-      {/* Trailing chevron matches SelectField/MultiSelect; hidden when the inline ×
-          shows (and in a FilterField, last child is hidden by the pill's ×). */}
-      {!showTriggerClear && !field?.valueOnly ? (
+      {/* Trailing chevron matches SelectField/MultiSelect; omitted when the inline ×
+          or FilterField's × shows so Button's `:has(>svg:last-child)` never triggers. */}
+      {!showTriggerClear &&
+      !field?.valueOnly &&
+      !(field?.active && field.clearable) ? (
         <ChevronDownIcon
           className={cn(
             "ml-auto size-4 shrink-0 transition-[color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
@@ -539,7 +549,7 @@ export function DateField({
           data-slot="date-field"
           style={cap}
           className={cn(
-            "group/date-field relative inline-flex w-auto items-center text-sm",
+            "group/date-field relative inline-flex w-auto min-w-0 items-center text-sm",
             // Its cap is in characters of the text it holds.
             "in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base",
             DATE_FIELD_CAP,
@@ -571,7 +581,7 @@ export function DateField({
         anchor={field?.anchorRef}
         sideOffset={6}
         collisionPadding={collisionPadding}
-        className="w-auto p-0"
+        className="max-h-(--available-height) w-auto overflow-y-auto p-0"
         ref={popup}
         initialFocus={() => dayToFocus(popup.current)}
         finalFocus={finalFocus}
@@ -833,7 +843,7 @@ export function DateTimeField({
             }
           }}
           className={cn(
-            "w-20 shrink-0 px-2 tabular-nums",
+            "w-15 shrink-0 px-1.5 text-center tabular-nums max-sm:w-20 pointer-coarse:w-20",
             size === "sm"
               ? "h-7 in-data-[slot=field]:max-sm:h-7 in-data-[slot=field]:pointer-coarse:h-7"
               : "h-8"

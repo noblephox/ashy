@@ -12,6 +12,7 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group"
 import { TOUCH_FIELD } from "@/lib/touch-field"
+import { cn } from "@/lib/utils"
 
 /** What a hidden secret shows: one dot per character, at most 24. */
 const MASK = "•"
@@ -39,6 +40,7 @@ export function SecretField({
   rotated = false,
   onRotate,
   onUndo,
+  className,
 }: {
   id: string
   value: string
@@ -48,10 +50,17 @@ export function SecretField({
   rotated?: boolean
   onRotate?: () => void
   onUndo?: () => void
+  className?: string
 }) {
   const [shown, setShown] = useState(false)
   const secret = (
-    <InputGroup className={TOUCH_FIELD}>
+    <InputGroup
+      className={cn(
+        TOUCH_FIELD,
+        "max-sm:h-10 pointer-coarse:h-10",
+        onRotate ? "sm:flex-1" : className
+      )}
+    >
       <InputGroupInput
         id={id}
         readOnly
@@ -67,32 +76,46 @@ export function SecretField({
         data-bwignore=""
         data-form-type="other"
         data-masked={shown ? undefined : ""}
-        className="font-mono"
+        className="font-mono text-xs"
         onFocus={(event) => event.currentTarget.select()}
       />
-      <InputGroupAddon align="inline-end">
+      <InputGroupAddon
+        align="inline-end"
+        className="py-0 pr-1 has-[>button]:mr-0 has-[>button]:pr-1 max-sm:gap-1 max-sm:pr-0.5 max-sm:has-[>button]:pr-0.5 pointer-coarse:pr-0.5 pointer-coarse:has-[>button]:pr-0.5 pointer-coarse:has-[>button~button]:gap-1"
+      >
         <InputGroupButton
           size="icon-xs"
+          className="max-sm:size-9 pointer-coarse:size-9"
           aria-label={shown ? `Hide ${label}` : `Show ${label}`}
           aria-pressed={shown}
           onClick={() => setShown((value) => !value)}
         >
           {shown ? <EyeOffIcon aria-hidden /> : <EyeIcon aria-hidden />}
         </InputGroupButton>
-        <CopyButton value={value} label={label} size="icon-xs" />
+        <CopyButton
+          value={value}
+          label={label}
+          size="icon-xs"
+          className="max-sm:size-9 pointer-coarse:size-9"
+        />
       </InputGroupAddon>
     </InputGroup>
   )
   if (!onRotate) return secret
   const Icon = rotated ? Undo2Icon : RefreshCwIcon
   return (
-    <div className="flex min-w-0 items-center gap-2">
+    <div
+      className={cn(
+        "flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center",
+        className
+      )}
+    >
       {secret}
       {/* One button, one width: pressing it moves neither it nor the focus. */}
       <Button
         type="button"
         variant="outline"
-        className="min-w-24 max-sm:h-10 pointer-coarse:h-10"
+        className="min-w-24 self-start max-sm:h-10 sm:self-auto pointer-coarse:h-10"
         onClick={rotated ? onUndo : onRotate}
       >
         <Icon data-icon="inline-start" aria-hidden />

@@ -28,7 +28,7 @@ import { textWidth } from "@/lib/text-width"
 
 const HOUR = 3_600_000
 const DAY = 86_400_000
-const CHART_MARGIN = { left: 4, right: 4, top: 8 }
+const CHART_MARGIN = { top: 8, right: 4, bottom: 0, left: 0 }
 const Y_AXIS_TICK_LOOK = { size: 12 } as const
 // Recharts left YAxis places right-aligned tick labels at
 // `width - (tickSize + tickMargin)` = `width - 8` even when `tickLine={false}`;
@@ -46,7 +46,7 @@ export function valueAxisWidth(
   rows: readonly Record<string, unknown>[],
   keys: readonly string[],
   print: (value: number) => string,
-  { stacked = false, min = 40 }: { stacked?: boolean; min?: number } = {}
+  { stacked = false, min = 44 }: { stacked?: boolean; min?: number } = {}
 ) {
   let low = 0
   let high = 0
@@ -164,6 +164,7 @@ export function TimeSeries<T extends { at: string }>({
   data,
   series,
   height = 220,
+  mobileHeight,
   stacked = false,
   summary,
   tickFormat,
@@ -172,6 +173,8 @@ export function TimeSeries<T extends { at: string }>({
   data: T[]
   series: { key: keyof T & string; label: string; color: string }[]
   height?: number
+  /** Height in narrow containers (`< 28rem`); defaults to `Math.min(height, 220)`. */
+  mobileHeight?: number
   stacked?: boolean
   /** What the chart is, read first; the range, latest, high and low of
    *  each series follow it, from the data. */
@@ -235,16 +238,25 @@ export function TimeSeries<T extends { at: string }>({
     (value) => num(value),
     (at) => labelFormat(String(at))
   )}`
+  const narrowHeight = mobileHeight ?? Math.min(height, 220)
+  const heightStyle = useMemo(
+    () =>
+      ({
+        "--chart-h": `${height}px`,
+        "--chart-h-sm": `${narrowHeight}px`,
+      }) as React.CSSProperties,
+    [height, narrowHeight]
+  )
   const initialDimension = useMemo(() => ({ width: 320, height }), [height])
 
   if (!axis) {
     return (
-      <figure ref={box}>
+      <figure ref={box} className="@container/chart min-w-0">
         <figcaption className="sr-only">{caption}</figcaption>
         <div
           aria-hidden
-          style={{ height }}
-          className="flex w-full items-center justify-center rounded-lg border border-dashed text-xs text-muted-foreground"
+          style={heightStyle}
+          className="flex h-(--chart-h-sm) w-full items-center justify-center rounded-lg border border-dashed text-xs text-muted-foreground @[28rem]/chart:h-(--chart-h)"
         >
           No data
         </div>
@@ -253,13 +265,13 @@ export function TimeSeries<T extends { at: string }>({
   }
 
   return (
-    <figure ref={box} className="min-w-0 overflow-hidden">
+    <figure ref={box} className="@container/chart min-w-0 overflow-visible">
       <figcaption className="sr-only">{caption}</figcaption>
       <ChartContainer
         aria-hidden
         config={config}
-        className="aspect-auto w-full"
-        style={{ height }}
+        className="aspect-auto h-(--chart-h-sm) w-full @[28rem]/chart:h-(--chart-h)"
+        style={heightStyle}
         // Its real height before it is measured, so the legend starts in place.
         initialDimension={initialDimension}
       >
@@ -328,8 +340,11 @@ export function TimeSeries<T extends { at: string }>({
           ))}
           {series.length > 1 ? (
             // In the order the series were given, not alphabetical.
-            <ChartLegend itemSorter={null}
-              wrapperStyle={{ left: 0, right: 0, width: "auto" }} content={<ChartLegendContent />} />
+            <ChartLegend
+              itemSorter={null}
+              wrapperStyle={{ left: 0, right: 0, width: "auto" }}
+              content={<ChartLegendContent className="flex-wrap" />}
+            />
           ) : null}
         </AreaChart>
       </ChartContainer>

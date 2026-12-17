@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react"
 
+import { CardGrid } from "@/components/kit/layout"
 import { FIGURE } from "@/components/kit/stat"
 import { ChartCard } from "@/components/widgets/chart-card"
 import { Countdown } from "@/components/widgets/countdown"
@@ -66,7 +67,7 @@ export function LiveWidgetsExample() {
   }, [idle])
   const now = visitors[visitors.length - 1]
   return (
-    <div className="grid gap-4 lg:grid-cols-3">
+    <CardGrid cols={3}>
       <ChartCard title="Realtime visitors" description="30 readings">
         <div className="flex flex-col gap-4">
           <div className="flex items-end justify-between">
@@ -116,6 +117,6 @@ export function LiveWidgetsExample() {
           onRunningChange={setPaused}
         />
       </ChartCard>
-    </div>
+    </CardGrid>
   )
 }

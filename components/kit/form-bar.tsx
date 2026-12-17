@@ -11,13 +11,27 @@ import { cn } from "@/lib/utils"
 const BOTTOM_BAR_SELECTOR =
   "[data-slot=form-bar],[data-slot=bulk-bar][data-state=open]:not([data-variant=inline])"
 
+const MODAL_CONTENT_SELECTOR =
+  '[data-slot="dialog-content"],[data-slot="alert-dialog-content"]'
+
+const MODAL_HEADER_SELECTOR =
+  '[data-slot="dialog-header"]:not(.sr-only),[data-slot="alert-dialog-header"]:not(.sr-only)'
+
+const MODAL_FOOTER_SELECTOR =
+  '[data-slot="dialog-footer"],[data-slot="alert-dialog-footer"]'
+
+const POPOVER_SCROLL_ANCESTOR_SELECTOR =
+  '[data-slot="dialog-body"],[data-slot="dialog-scroll"],[data-slot="alert-dialog-body"],[data-slot="alert-dialog-scroll"],[data-slot="main-scroll"]'
+
 /**
  * Collision padding for a popover opened above the sticky save bar or a
  * floating bulk bar: its bottom edge stops at the bar's top (plus 8px), so a
- * calendar or menu flips or shifts up instead of covering the bar. Measured
- * when `open` turns true; 8px all round when there is no bar.
+ * calendar or menu flips or shifts up instead of covering the bar. When
+ * `anchorEl` sits inside a modal Dialog/AlertDialog, background page bars in
+ * `#shell-foot` are ignored and the modal's own footer is accounted for when
+ * the dialog sits near the viewport bottom.
  */
-export function formBarPadding(): {
+export function formBarPadding(anchorEl?: Element | null): {
   top: number
   right: number
   bottom: number
@@ -27,6 +41,19 @@ export function formBarPadding(): {
     return { top: 8, right: 8, bottom: 8, left: 8 }
   }
   const vh = typeof window !== "undefined" ? window.innerHeight : 0
+  const modal = anchorEl?.closest<HTMLElement>(MODAL_CONTENT_SELECTOR) ?? null
+  if (modal) {
+    const footer = modal.querySelector<HTMLElement>(MODAL_FOOTER_SELECTOR)
+    if (footer && vh > 0) {
+      const rect = footer.getBoundingClientRect()
+      if (rect.height > 0 && rect.top > 0 && rect.bottom >= vh - 32) {
+        const clearance = Math.ceil(Math.max(rect.height, vh - rect.top))
+        return { top: 8, right: 8, bottom: clearance + 8, left: 8 }
+      }
+    }
+    return { top: 8, right: 8, bottom: 8, left: 8 }
+  }
+
   let clearance = 0
   for (const bar of document.querySelectorAll<HTMLElement>(
     BOTTOM_BAR_SELECTOR
@@ -51,9 +78,10 @@ export function formBarPadding(): {
 
 /**
  * Keeps form popover/listbox `collisionPadding` in step with FormBar / BulkBar
- * height changes (e.g. mobile wrap) and closes the popup cleanly when a resize
- * or sidebar reflow pushes its trigger outside the visible scroll viewport
- * instead of leaving an orphaned popup floating over unrelated content.
+ * (or enclosing DialogFooter) height changes and closes the popup cleanly when
+ * scrolling, resizing, or sidebar reflow pushes its trigger outside the visible
+ * scroll viewport instead of leaving an orphaned popup floating over headers,
+ * footers, or backdrop.
  */
 export function useFormPopoverLayout({
   open,
@@ -79,13 +107,22 @@ export function useFormPopoverLayout({
     if (open) setAutoClosed(false)
   }
   const onAutoCloseRef = useRef(onAutoClose)
+  const fallbackFocusRef = useRef<HTMLElement | null>(null)
   useIsomorphicLayoutEffect(() => {
     onAutoCloseRef.current = onAutoClose
   })
 
+  const resolveAnchorEl = useCallback(() => {
+    const anchorCandidate = anchorRef?.current
+    const triggerCandidate = triggerRef.current
+    return anchorCandidate && anchorCandidate.getBoundingClientRect().width > 0
+      ? anchorCandidate
+      : (triggerCandidate ?? anchorCandidate ?? null)
+  }, [anchorRef, triggerRef])
+
   const syncOnOpen = useCallback(() => {
     setAutoClosed(false)
-    const pad = formBarPadding()
+    const pad = formBarPadding(resolveAnchorEl())
     setCollisionPadding((prev) =>
       prev.top === pad.top &&
       prev.right === pad.right &&
@@ -94,26 +131,30 @@ export function useFormPopoverLayout({
         ? prev
         : pad
     )
-  }, [])
+  }, [resolveAnchorEl])
 
   useEffect(() => {
     if (!open) return
-    const anchorCandidate = anchorRef?.current
-    const triggerCandidate = triggerRef.current
-    const anchorEl =
-      anchorCandidate && anchorCandidate.getBoundingClientRect().width > 0
-        ? anchorCandidate
-        : (triggerCandidate ?? anchorCandidate ?? null)
+    const anchorEl = resolveAnchorEl()
     if (!anchorEl) return
     const initialRect = anchorEl.getBoundingClientRect()
     const hadVisibleBox = initialRect.width > 0 && initialRect.height > 0
-    const main = anchorEl.closest<HTMLElement>('[data-slot="main-scroll"]')
-    const bars = Array.from(
-      document.querySelectorAll<HTMLElement>(BOTTOM_BAR_SELECTOR)
-    ).filter((bar) => !bar.closest("[data-slot=example]"))
+    const modal = anchorEl.closest<HTMLElement>(MODAL_CONTENT_SELECTOR)
+    const scrollContainer = anchorEl.closest<HTMLElement>(
+      POPOVER_SCROLL_ANCESTOR_SELECTOR
+    )
+    fallbackFocusRef.current = scrollContainer ?? modal ?? null
+    const modalFooter = modal?.querySelector<HTMLElement>(MODAL_FOOTER_SELECTOR)
+    const bars = modal
+      ? modalFooter
+        ? [modalFooter]
+        : []
+      : Array.from(
+          document.querySelectorAll<HTMLElement>(BOTTOM_BAR_SELECTOR)
+        ).filter((bar) => !bar.closest("[data-slot=example]"))
     let raf = 0
     const syncLayout = () => {
-      const pad = formBarPadding()
+      const pad = formBarPadding(anchorEl)
       setCollisionPadding((prev) =>
         prev.top === pad.top &&
         prev.right === pad.right &&
@@ -133,20 +174,45 @@ export function useFormPopoverLayout({
       let clipBottom = window.innerHeight
       let clipLeft = 0
       let clipRight = window.innerWidth
-      if (main) {
-        const mr = main.getBoundingClientRect()
-        clipTop = Math.max(clipTop, mr.top)
-        clipBottom = Math.min(clipBottom, mr.bottom)
-        clipLeft = Math.max(clipLeft, mr.left)
-        clipRight = Math.min(clipRight, mr.right)
+      if (scrollContainer) {
+        const sr = scrollContainer.getBoundingClientRect()
+        clipTop = Math.max(clipTop, sr.top)
+        clipBottom = Math.min(clipBottom, sr.bottom)
+        clipLeft = Math.max(clipLeft, sr.left)
+        clipRight = Math.min(clipRight, sr.right)
       }
-      for (const bar of document.querySelectorAll<HTMLElement>(
-        BOTTOM_BAR_SELECTOR
-      )) {
-        if (bar.closest("[data-slot=example]")) continue
-        const br = bar.getBoundingClientRect()
-        if (br.height > 0 && br.top > clipTop) {
-          clipBottom = Math.min(clipBottom, br.top)
+      if (modal) {
+        // Legacy single-scroller dialogs place sticky header/footer inside the
+        // scroll container; clip to the visible band between them.
+        const isLegacyScroll =
+          scrollContainer?.matches(
+            '[data-slot="dialog-scroll"],[data-slot="alert-dialog-scroll"]'
+          ) ?? false
+        if (isLegacyScroll) {
+          const header = modal.querySelector<HTMLElement>(MODAL_HEADER_SELECTOR)
+          if (header) {
+            const hr = header.getBoundingClientRect()
+            if (hr.height > 0 && hr.bottom < clipBottom) {
+              clipTop = Math.max(clipTop, hr.bottom)
+            }
+          }
+          const footer = modal.querySelector<HTMLElement>(MODAL_FOOTER_SELECTOR)
+          if (footer) {
+            const fr = footer.getBoundingClientRect()
+            if (fr.height > 0 && fr.top > clipTop) {
+              clipBottom = Math.min(clipBottom, fr.top)
+            }
+          }
+        }
+      } else {
+        for (const bar of document.querySelectorAll<HTMLElement>(
+          BOTTOM_BAR_SELECTOR
+        )) {
+          if (bar.closest("[data-slot=example]")) continue
+          const br = bar.getBoundingClientRect()
+          if (br.height > 0 && br.top > clipTop) {
+            clipBottom = Math.min(clipBottom, br.top)
+          }
         }
       }
       if (
@@ -166,19 +232,22 @@ export function useFormPopoverLayout({
     const ro =
       typeof ResizeObserver !== "undefined" ? new ResizeObserver(schedule) : null
     if (ro) {
-      if (main) ro.observe(main)
+      if (scrollContainer) ro.observe(scrollContainer)
+      else if (modal) ro.observe(modal)
       else ro.observe(document.documentElement)
       for (const bar of bars) ro.observe(bar)
     }
+    scrollContainer?.addEventListener("scroll", schedule, { passive: true })
     window.addEventListener("resize", schedule)
     window.addEventListener("ashy:sidebar-settled", schedule)
     return () => {
       window.cancelAnimationFrame(raf)
       ro?.disconnect()
+      scrollContainer?.removeEventListener("scroll", schedule)
       window.removeEventListener("resize", schedule)
       window.removeEventListener("ashy:sidebar-settled", schedule)
     }
-  }, [open, triggerRef, anchorRef])
+  }, [open, resolveAnchorEl])
 
   const autoCloseFinalFocus = useCallback(() => {
     const trigger = triggerRef.current
@@ -187,11 +256,27 @@ export function useFormPopoverLayout({
       trigger.isConnected &&
       trigger.getBoundingClientRect().width > 0
     ) {
-      trigger.focus({ preventScroll: true })
-      return false
+      const scroller = trigger.closest<HTMLElement>(
+        POPOVER_SCROLL_ANCESTOR_SELECTOR
+      )
+      const rect = trigger.getBoundingClientRect()
+      const sr = scroller?.getBoundingClientRect()
+      const visibleInScroller =
+        !sr ||
+        (rect.bottom > sr.top &&
+          rect.top < sr.bottom &&
+          rect.right > sr.left &&
+          rect.left < sr.right)
+      if (visibleInScroller) {
+        trigger.focus({ preventScroll: true })
+        return false
+      }
     }
-    const main = trigger?.closest<HTMLElement>('[data-slot="main-scroll"]')
-    main?.focus({ preventScroll: true })
+    const fallback =
+      trigger?.closest<HTMLElement>(POPOVER_SCROLL_ANCESTOR_SELECTOR) ??
+      trigger?.closest<HTMLElement>(MODAL_CONTENT_SELECTOR) ??
+      (fallbackFocusRef.current?.isConnected ? fallbackFocusRef.current : null)
+    fallback?.focus({ preventScroll: true })
     return false
   }, [triggerRef])
 
@@ -206,7 +291,7 @@ export function useFormPopoverLayout({
 }
 
 /**
- * Focus rule (docs/DESIGN_GUIDELINES.md §12): an action that removes or disables its own
+ * Focus rule (docs/DESIGN_GUIDELINES.md §5): an action that removes or disables its own
  * trigger (Save, Discard, a 422 with nothing to point at) moves focus
  * somewhere defined. In an editor that is the first invalid field, else the
  * save bar's status line, which says what just happened. `within` is the
@@ -215,9 +300,15 @@ export function useFormPopoverLayout({
 export function focusFormBarStatus(within?: Element | null) {
   if (typeof document === "undefined") return
   const form = within?.closest("form")
+  const inModal = Boolean(
+    (form ?? within)?.closest(
+      `${MODAL_CONTENT_SELECTOR},[data-slot="sheet-content"],[data-slot="drawer-popup"]`
+    )
+  )
   const scope = form ?? within ?? document
   // A bar in the shell's footer band sits outside its form: found by the
-  // form's id (data-form).
+  // form's id (data-form). Never leak focus to a background page FormBar
+  // when called from inside a modal or a specific form.
   const status =
     scope.querySelector<HTMLElement>("[data-slot=form-bar-status]") ??
     (form?.id
@@ -225,7 +316,9 @@ export function focusFormBarStatus(within?: Element | null) {
           `[data-slot=form-bar][data-form="${CSS.escape(form.id)}"] [data-slot=form-bar-status]`
         )
       : null) ??
-    document.querySelector<HTMLElement>("[data-slot=form-bar-status]")
+    (inModal || form
+      ? null
+      : document.querySelector<HTMLElement>("[data-slot=form-bar-status]"))
   status?.focus({ preventScroll: true })
 }
 
@@ -358,7 +451,26 @@ function FormStatus({ form }: { form: FormBarState }) {
  * - `contentClassName` caps the row to the form's column (`max-w-3xl`), so
  *   Save sits under the fields' right edge; the bar itself spans the page.
  */
-let mountedFormBars = 0
+const activeFormBars = new Map<symbol, number>()
+
+function syncFormBarHeight() {
+  if (typeof document === "undefined") return
+  if (activeFormBars.size === 0) {
+    delete document.body.dataset.hasFormBar
+    document.body.style.removeProperty("--form-bar-h")
+    return
+  }
+  document.body.dataset.hasFormBar = "true"
+  let maxHeight = 0
+  for (const height of activeFormBars.values()) {
+    if (height > maxHeight) maxHeight = height
+  }
+  if (maxHeight > 0) {
+    document.body.style.setProperty("--form-bar-h", `${maxHeight}px`)
+  } else {
+    document.body.style.removeProperty("--form-bar-h")
+  }
+}
 
 function formStatusKey(
   form: FormBarState | undefined,
@@ -421,15 +533,31 @@ export function FormBar({
   const [band, setBand] = useState<HTMLElement | null>(null)
   const [formId, setFormId] = useState<string | undefined>()
 
-  // Toggle body[data-has-form-bar] only for shell-band FormBars (never inline
-  // docs <Example> blocks) so body:has() is unnecessary and toasts clear the band.
+  // Toggle body[data-has-form-bar] and publish live --form-bar-h only for
+  // shell-band FormBars (never inline docs <Example> blocks) so sticky asides,
+  // BulkBar, and toasts track the real height even when FormBar wraps or shows
+  // server errors.
   useIsomorphicLayoutEffect(() => {
     if (!band) return
-    mountedFormBars += 1
-    document.body.dataset.hasFormBar = "true"
+    const token = Symbol("form-bar")
+    const barEl = ref.current
+    const updateHeight = () => {
+      const next = barEl ? Math.ceil(barEl.offsetHeight) : 0
+      if (activeFormBars.get(token) === next) return
+      activeFormBars.set(token, next)
+      syncFormBarHeight()
+    }
+    activeFormBars.set(token, barEl ? Math.ceil(barEl.offsetHeight) : 0)
+    syncFormBarHeight()
+    let observer: ResizeObserver | undefined
+    if (barEl && typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(updateHeight)
+      observer.observe(barEl)
+    }
     return () => {
-      mountedFormBars = Math.max(0, mountedFormBars - 1)
-      if (mountedFormBars === 0) delete document.body.dataset.hasFormBar
+      observer?.disconnect()
+      activeFormBars.delete(token)
+      syncFormBarHeight()
     }
   }, [band])
 
@@ -496,9 +624,10 @@ export function FormBar({
       // Off-row badges (the "v2 draft" tag next to the status) are regular.
       data-badge-size="regular"
       className={cn(
-        "flex min-h-(--shell-foot-h) flex-col justify-center border-t border-shell-line bg-shell-bar py-1 max-sm:py-2",
+        "flex min-h-(--shell-foot-h) flex-col justify-center border-t border-shell-line bg-shell-bar py-2.5",
+        band && "pb-[calc(0.625rem+env(safe-area-inset-bottom))]",
         !band &&
-          "sticky bottom-0 z-10 mt-auto -mx-4 px-4 sm:-mx-6 sm:px-6 [[data-slot=sidebar-inset]_&:not([data-slot=example]_*)]:absolute [[data-slot=sidebar-inset]_&:not([data-slot=example]_*)]:inset-x-0 [[data-slot=sidebar-inset]_&:not([data-slot=example]_*)]:bottom-0 [[data-slot=sidebar-inset]_&:not([data-slot=example]_*)]:mx-0 [[data-slot=sidebar-inset]_&:not([data-slot=example]_*)]:px-0",
+          "sticky bottom-0 z-10 mt-auto -mx-(--page-px) -mb-(--page-px) px-(--page-px) [[data-slot=sidebar-inset]_&:not([data-slot=example]_*)]:absolute [[data-slot=sidebar-inset]_&:not([data-slot=example]_*)]:inset-x-0 [[data-slot=sidebar-inset]_&:not([data-slot=example]_*)]:bottom-0 [[data-slot=sidebar-inset]_&:not([data-slot=example]_*)]:mx-0 [[data-slot=sidebar-inset]_&:not([data-slot=example]_*)]:mb-0 [[data-slot=sidebar-inset]_&:not([data-slot=example]_*)]:px-0",
         className
       )}
     >
@@ -508,8 +637,8 @@ export function FormBar({
       <div
         className={cn(
           band
-            ? "mx-auto w-full max-w-[96rem] px-4 sm:px-6"
-            : "[[data-slot=sidebar-inset]_&:not([data-slot=example]_*)]:mx-auto [[data-slot=sidebar-inset]_&:not([data-slot=example]_*)]:w-full [[data-slot=sidebar-inset]_&:not([data-slot=example]_*)]:max-w-[96rem] [[data-slot=sidebar-inset]_&:not([data-slot=example]_*)]:px-4 [[data-slot=sidebar-inset]_&:not([data-slot=example]_*)]:sm:px-6"
+            ? "mx-auto w-full max-w-[96rem] px-(--page-px)"
+            : "[[data-slot=sidebar-inset]_&:not([data-slot=example]_*)]:mx-auto [[data-slot=sidebar-inset]_&:not([data-slot=example]_*)]:w-full [[data-slot=sidebar-inset]_&:not([data-slot=example]_*)]:max-w-[96rem] [[data-slot=sidebar-inset]_&:not([data-slot=example]_*)]:px-(--page-px)"
         )}
       >
         <div className={cn("grid gap-2", contentClassName)}>
@@ -550,7 +679,7 @@ export function FormBar({
               ) : null}
             </p>
             {extra}
-            <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 pointer-coarse:*:data-[slot=button]:h-10 pointer-coarse:*:data-[slot=button]:px-4">
+            <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 pointer-coarse:[&_:is(button,[data-slot=button])]:h-10 pointer-coarse:[&_:is(button,[data-slot=button]):not([data-size^=icon]):not([class~=size-6]):not([class~=size-7]):not([class~=size-8]):not([class~=size-9])]:px-4">
               {children}
             </div>
           </div>

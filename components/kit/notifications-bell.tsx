@@ -485,8 +485,8 @@ export function NotificationsBell({
                               <Button
                                 variant="ghost"
                                 size="icon-sm"
-                                // Level with the title's first line.
-                                className="-my-0.5 shrink-0 text-muted-foreground"
+                                // Level with the title's first line; pull right so icon aligns to 12px inset.
+                                className="-my-0.5 -mr-1.5 shrink-0 text-muted-foreground"
                                 data-mark-read={isUnread ? "" : undefined}
                                 data-mark-toggle=""
                                 disabled={isPending || markingAll}
@@ -545,7 +545,7 @@ export function NotificationsBell({
           </LoadingGate>
         </FadeScroll>
         {safeAllHref ? (
-          <div className="border-t bg-overlay-band px-3 py-2">
+          <div className="border-t bg-overlay-band px-3 py-2.5">
             <LinkButton
               href={safeAllHref}
               variant="outline"

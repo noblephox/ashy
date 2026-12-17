@@ -235,10 +235,18 @@ export async function auditFoldControls(page: Page): Promise<string[]> {
 }
 
 /**
- * Cell tokens (docs/KIT_MAP.md, "Tables"): inside a table cell every token of
- * a kind is one size. Read-only tokens (badge, tag) are 20px high with 12px
- * text; actions are 24px (entity chip, fold button) or 28px (row menu), and
- * their text is 12px at weight 500.
+ * Cell tokens & contextual pill/tag padding (docs/KIT_MAP.md, "Tables" and
+ * "Chips and badges"):
+ * - Inside a table cell (compact): read-only tokens (badge, tag) are 20px high
+ *   with 12px text and compact horizontal padding (--pill-px 8px with 6px
+ *   optical leading/trailing icon trim, or 0px for dashed tags);
+ *   actions are 24px (entity chip & fold button 6px horizontal padding) or
+ *   28px (row menu), with 12px text at weight 500.
+ * - Inside regular header slots (PageHeader, Section header, CardHeader,
+ *   DialogHeader, AlertDialogHeader, SheetHeader, DrawerHeader): badge,
+ *   StatusBadge, Tag, and Delta look="badge" step up to 24px height and
+ *   regular horizontal padding (--pill-px 10px / 8px icon-trimmed);
+ *   EntityChip keeps 24px height and 6px horizontal padding.
  */
 export async function auditCellTokens(page: Page): Promise<string[]> {
   return page.evaluate(() => {
@@ -246,7 +254,15 @@ export async function auditCellTokens(page: Page): Promise<string[]> {
     const expect = (
       el: Element,
       kind: string,
-      want: { height?: number; width?: number; font?: string; weight?: string }
+      where: string,
+      want: {
+        height?: number
+        width?: number
+        font?: string
+        weight?: string
+        padLeft?: number
+        padRight?: number
+      }
     ) => {
       const box = el.getBoundingClientRect()
       if (box.width === 0 || el.closest("[aria-hidden='true']")) return
@@ -260,25 +276,159 @@ export async function auditCellTokens(page: Page): Promise<string[]> {
         got.push(`text ${style.fontSize}, not ${want.font}`)
       if (want.weight && style.fontWeight !== want.weight)
         got.push(`weight ${style.fontWeight}, not ${want.weight}`)
-      if (got.length) issues.push(`${kind} in a cell: ${got.join("; ")}`)
+      if (want.padLeft !== undefined) {
+        const pl = parseFloat(style.paddingLeft)
+        if (Math.abs(pl - want.padLeft) > 0.5)
+          got.push(`paddingLeft ${pl}px, not ${want.padLeft}px`)
+      }
+      if (want.padRight !== undefined) {
+        const pr = parseFloat(style.paddingRight)
+        if (Math.abs(pr - want.padRight) > 0.5)
+          got.push(`paddingRight ${pr}px, not ${want.padRight}px`)
+      }
+      if (got.length) issues.push(`${kind} ${where}: ${got.join("; ")}`)
     }
+
+    const badgePadding = (el: Element, regular: boolean) => {
+      const base = regular ? 10 : 8
+      const trim = base - 2
+      const cls = el.getAttribute("class") ?? ""
+      const trimmedLeft =
+        cls.includes("pl-[calc(var(--pill-px)-0.125rem)]") ||
+        el.matches(":has(>svg:first-child:not(:last-child))") ||
+        el.querySelector('[data-icon="inline-start"]') !== null
+      const trimmedRight =
+        el.matches(":has(>svg:last-child:not(:first-child))") ||
+        el.querySelector('[data-icon="inline-end"]') !== null
+      return {
+        padLeft: trimmedLeft ? trim : base,
+        padRight: trimmedRight ? trim : base,
+      }
+    }
+
+    const tagPadding = (el: Element, regular: boolean) => {
+      if (el.classList.contains("px-0")) return { padLeft: 0, padRight: 0 }
+      const px = regular ? 10 : 8
+      return { padLeft: px, padRight: px }
+    }
+
     const coarse = matchMedia("(pointer: coarse)").matches
     for (const cell of Array.from(document.querySelectorAll("tbody td"))) {
       if (!cell.checkVisibility()) continue
       const all = (selector: string) =>
         Array.from(cell.querySelectorAll(selector))
-      for (const el of all('[data-slot="badge"]'))
-        expect(el, "badge", { height: 20, font: "12px", weight: "500" })
-      for (const el of all('[data-slot="tag"], [data-overflow-more="label"]'))
-        expect(el, "tag", { height: 20, font: "12px", weight: "500" })
+      for (const el of all('[data-slot="badge"]')) {
+        const regular = el.getAttribute("data-badge-size") === "regular"
+        expect(el, "badge", "in a cell", {
+          height: regular ? 24 : 20,
+          font: regular ? "13px" : "12px",
+          weight: "500",
+          ...badgePadding(el, regular),
+        })
+      }
+      for (const el of all('[data-slot="tag"], [data-overflow-more="label"]')) {
+        const regular = el.getAttribute("data-badge-size") === "regular"
+        expect(el, "tag", "in a cell", {
+          height: regular ? 24 : 20,
+          font: regular ? "13px" : "12px",
+          weight: "500",
+          ...tagPadding(el, regular),
+        })
+      }
+      for (const el of all('[data-slot="delta"]')) {
+        if (!el.classList.contains("rounded-full")) continue
+        expect(el, "delta badge", "in a cell", {
+          height: 20,
+          font: "12px",
+          weight: "500",
+          padLeft: 8,
+          padRight: 8,
+        })
+      }
       for (const el of all('[data-slot="entity-chip"]'))
-        expect(el, "entity chip", { height: 24, font: "12px", weight: "500" })
+        expect(el, "entity chip", "in a cell", {
+          height: 24,
+          font: "12px",
+          weight: "500",
+          padLeft: 6,
+          padRight: 6,
+        })
       for (const el of all('[data-overflow-more="button"]'))
-        expect(el, "fold button", { height: 24, font: "12px", weight: "500" })
+        expect(el, "fold button", "in a cell", {
+          height: 24,
+          font: "12px",
+          weight: "500",
+          padLeft: 6,
+          padRight: 6,
+        })
       if (!coarse)
         for (const el of all('[data-slot="row-menu"]'))
-          expect(el, "row menu", { height: 28, width: 28 })
+          expect(el, "row menu", "in a cell", { height: 28, width: 28 })
     }
+
+    const regularHosts = Array.from(
+      document.querySelectorAll(
+        'header[data-badge-size="regular"], [data-slot="card-header"], [data-slot="dialog-header"], [data-slot="alert-dialog-header"], [data-slot="sheet-header"], [data-slot="drawer-header"], [data-slot="section"] > [data-badge-size="regular"]'
+      )
+    )
+    for (const host of regularHosts) {
+      if (!host.checkVisibility() || host.closest("[data-audit-skip]")) continue
+      const inRegularContext = (el: Element) => {
+        if (el.closest("[data-audit-skip]")) return false
+        const scope = el.closest('[data-badge-size], [data-slot="table"]')
+        if (
+          scope &&
+          (scope.getAttribute("data-badge-size") === "compact" ||
+            scope.getAttribute("data-slot") === "table")
+        )
+          return false
+        return true
+      }
+      for (const el of Array.from(host.querySelectorAll('[data-slot="badge"]'))) {
+        if (!inRegularContext(el)) continue
+        expect(el, "badge", "in a regular header", {
+          height: 24,
+          font: "13px",
+          weight: "500",
+          ...badgePadding(el, true),
+        })
+      }
+      for (const el of Array.from(
+        host.querySelectorAll('[data-slot="tag"], [data-overflow-more="label"]')
+      )) {
+        if (!inRegularContext(el)) continue
+        expect(el, "tag", "in a regular header", {
+          height: 24,
+          font: "13px",
+          weight: "500",
+          ...tagPadding(el, true),
+        })
+      }
+      for (const el of Array.from(host.querySelectorAll('[data-slot="delta"]'))) {
+        if (!inRegularContext(el) || !el.classList.contains("rounded-full"))
+          continue
+        expect(el, "delta badge", "in a regular header", {
+          height: 24,
+          font: "13px",
+          weight: "500",
+          padLeft: 10,
+          padRight: 10,
+        })
+      }
+      for (const el of Array.from(
+        host.querySelectorAll('[data-slot="entity-chip"]')
+      )) {
+        if (!inRegularContext(el)) continue
+        expect(el, "entity chip", "in a regular header", {
+          height: 24,
+          font: "12px",
+          weight: "500",
+          padLeft: 6,
+          padRight: 6,
+        })
+      }
+    }
+
     return Array.from(new Set(issues))
   })
 }

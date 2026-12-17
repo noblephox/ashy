@@ -4,8 +4,9 @@ import { DASH } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 /*
- * Label → value pairs (docs/DESIGN_GUIDELINES.md §7 Data display): ONE shape for every
- * field and definition list (Facts, Meta, detail panels, sheets).
+ * Label → value pairs (docs/DESIGN_GUIDELINES.md §2 Layout, Surfaces & Spacing):
+ * ONE shape for every field and definition list (Facts, Metadata, detail cards,
+ * dialogs).
  *   label: `text-xs leading-4 text-muted-foreground`, one 16px line
  *   gap:   4px (`gap-1`)
  *   value: `text-sm`, a 24px line (`min-h-6 leading-6`): text, a chip or a
@@ -21,7 +22,7 @@ export const DEFINITION_LABEL = "text-xs leading-4 text-muted-foreground"
 // the 24px line's top (a 24px badge fills it exactly; baseline alignment
 // dropped it 1px). Plain text spans keep the baseline.
 export const DEFINITION_VALUE =
-  "min-h-6 min-w-0 text-sm leading-6 break-words [&>[data-slot]]:align-top"
+  "min-h-6 min-w-0 text-sm leading-6 break-words [&>[data-slot]]:align-top [&>[data-slot=meter][data-variant=inline]]:min-h-6 [&>[data-slot=meter][data-variant=inline]]:items-center"
 
 /**
  * A `<dl>` grid of Definitions: equal columns, `gap-x-6 gap-y-4`.
@@ -42,15 +43,14 @@ export function DefinitionList({
   children: React.ReactNode
 }) {
   return (
-    <div className="@container min-w-0">
+    <div className={cn("@container min-w-0", className)}>
       <dl
         data-badge-size="regular"
         className={cn(
           "grid grid-cols-1 gap-x-6 gap-y-4",
           columns >= 2 && "@[22rem]:grid-cols-2",
-          columns >= 3 && "@[34rem]:grid-cols-3",
-          columns >= 4 && "@[46rem]:grid-cols-4",
-          className
+          columns >= 3 && "@[28rem]:grid-cols-3",
+          columns >= 4 && "@[42rem]:grid-cols-4"
         )}
       >
         {children}

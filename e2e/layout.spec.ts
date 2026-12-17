@@ -1,21 +1,19 @@
 import AxeBuilder from "@axe-core/playwright"
 import { expect, test, type Page } from "@playwright/test"
 
+import { DEMO_ROUTES } from "./routes"
+
 test.skip(
   ({ isMobile }) => isMobile,
   "Layout spec explicitly sweeps desktop, narrow, and mobile viewports"
 )
 
 const ROUTES = [
-  "/demo",
-  "/demo/items",
-  "/demo/items/item-010",
-  "/demo/items/item-010/edit",
-  "/demo/items/new",
-  "/demo/rules",
-  "/demo/activity",
-  "/demo/settings",
+  ...DEMO_ROUTES,
+  "/foundations/layout",
   "/foundations/themes",
+  "/layouts",
+  "/widgets",
   "/components/buttons",
   "/components/inputs",
   "/components/selects",
@@ -26,10 +24,12 @@ const ROUTES = [
   "/components/navigation",
 ]
 
+// Covers official VIEWPORT_FLOORS (375 mobile, 1024 desktop, 1440 standard, 1920 ultrawide).
 const VIEWPORTS = [
+  { name: "ultrawide", width: 1920, height: 1080 },
   { name: "desktop", width: 1440, height: 900 },
-  { name: "narrow", width: 1100, height: 800 },
-  { name: "mobile", width: 390, height: 844 },
+  { name: "desktop-floor", width: 1024, height: 800 },
+  { name: "mobile-floor", width: 375, height: 812 },
 ] as const
 
 async function setColorMode(
@@ -145,7 +145,7 @@ for (const mode of ["light", "dark"] as const) {
     test(`${mode} ${vp.name} (${vp.width}×${vp.height}): zero overflow, clipping, or wrapped badges`, async ({
       page,
     }) => {
-      test.setTimeout(90_000)
+      test.setTimeout(180_000)
       await setColorMode(page, mode)
       await page.setViewportSize({ width: vp.width, height: vp.height })
       await page.emulateMedia({ reducedMotion: "reduce" })
@@ -503,20 +503,24 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
   const saveRight = saveBtnBox!.x + saveBtnBox!.width
   expect(Math.abs(saveRight - formRight)).toBeLessThanOrEqual(1.5)
 
-  // 3b. Two-line Switch rows on /demo/settings vertically center the Switch.
+  // 3b. Switch rows on /demo/settings top-align the Switch to the label (items-start, not vertically centered across 2 lines).
   const switchRow = page
     .locator('[data-slot="field"]', { hasText: "Daily summary digest" })
     .first()
+  const switchLabel = switchRow.locator('[data-slot="field-label"]').first()
   const switchControl = switchRow.locator('[data-slot="switch"]').first()
-  const [rowBox, swBox] = await Promise.all([
+  const [rowBox, labelBox, swBox] = await Promise.all([
     switchRow.boundingBox(),
+    switchLabel.boundingBox(),
     switchControl.boundingBox(),
   ])
   expect(rowBox).not.toBeNull()
+  expect(labelBox).not.toBeNull()
   expect(swBox).not.toBeNull()
-  expect(
-    Math.abs(rowBox!.y + rowBox!.height / 2 - (swBox!.y + swBox!.height / 2))
-  ).toBeLessThanOrEqual(1.5)
+  expect(Math.abs(swBox!.y - labelBox!.y)).toBeLessThanOrEqual(4)
+  expect(swBox!.y + swBox!.height / 2).toBeLessThan(
+    rowBox!.y + rowBox!.height / 2
+  )
 
   // 4. FormBar Cancel and Create item buttons have equal heights on /demo/items/new,
   // and the Create form fills the page (no right-hand void).
@@ -720,7 +724,7 @@ test("TimeSeries chart tooltip renders on pointer hover", async ({ page }) => {
   // The throughput chart, not the KPI cards' trend lines above it (those are
   // decorative and have no tooltip).
   const card = page
-    .locator('[data-slot="chart-card"]')
+    .locator('[data-widget="chart-card"]')
     .filter({ hasText: "Request throughput" })
   const surface = card.locator(".recharts-surface").first()
   await expect(surface).toBeVisible()
@@ -1247,5 +1251,135 @@ test("Above-table controls hold together on every desktop width, set or unset", 
       expect(row.searchWidth, where).toBe(312)
       expect(row.pageOverflow, where).toBeLessThanOrEqual(0)
     }
+  }
+})
+
+test("CardStack and KpiCardGrid keep 12px desktop and 8px phone card-block gaps on /demo", async ({
+  page,
+}) => {
+  for (const [width, height, expected] of [
+    [1440, 900, 12],
+    [375, 812, 8],
+  ] as const) {
+    await page.setViewportSize({ width, height })
+    await page.goto("/demo", { waitUntil: "networkidle" })
+    const gaps = await page.evaluate(() => {
+      const kpis = Array.from(
+        document.querySelectorAll<HTMLElement>(
+          '[data-slot="kpi-card-grid"] [data-widget="kpi-card"]'
+        )
+      ).map((el) => el.getBoundingClientRect())
+      const stack = document.querySelector<HTMLElement>(
+        '[data-slot="card-stack"]'
+      )!
+      const stackKids = Array.from(stack.children).map((el) =>
+        el.getBoundingClientRect()
+      )
+      return {
+        kpiColGap: Math.round(kpis[1].left - kpis[0].right),
+        kpiRowGap:
+          kpis.length >= 3 && Math.round(kpis[2].top) > Math.round(kpis[0].top)
+            ? Math.round(kpis[2].top - kpis[0].bottom)
+            : null,
+        stackGap: Math.round(stackKids[1].top - stackKids[0].bottom),
+      }
+    })
+    expect(gaps.kpiColGap, `${width}px KpiCardGrid column gap`).toBeCloseTo(
+      expected,
+      0
+    )
+    if (gaps.kpiRowGap !== null) {
+      expect(gaps.kpiRowGap, `${width}px KpiCardGrid row gap`).toBeCloseTo(
+        expected,
+        0
+      )
+    }
+    expect(gaps.stackGap, `${width}px CardStack gap`).toBeCloseTo(expected, 0)
+  }
+})
+
+test("entry-card CardGrid on /demo/groups stays 8px and preserves auto-fill proportions when filtered", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/demo/groups", { waitUntil: "networkidle" })
+  const unfiltered = await page
+    .locator('[data-slot="card-grid"]')
+    .evaluate((el) => {
+      const boxes = Array.from(el.children).map((c) => c.getBoundingClientRect())
+      const gridBox = el.getBoundingClientRect()
+      return {
+        colGap: Math.round(boxes[1].left - boxes[0].right),
+        rowGap:
+          boxes.length >= 4
+            ? Math.round(boxes[3].top - boxes[0].bottom)
+            : null,
+        cardWidth: Math.round(boxes[0].width),
+        gridWidth: Math.round(gridBox.width),
+      }
+    })
+  expect(unfiltered.colGap).toBe(8)
+  if (unfiltered.rowGap !== null) expect(unfiltered.rowGap).toBe(8)
+
+  await page.goto("/demo/groups?q=EU%20Tier-1%20Payments", {
+    waitUntil: "networkidle",
+  })
+  const filtered = await page
+    .locator('[data-slot="card-grid"]')
+    .evaluate((el) => {
+      const boxes = Array.from(el.children).map((c) => c.getBoundingClientRect())
+      return {
+        count: boxes.length,
+        cardWidth: boxes[0] ? Math.round(boxes[0].width) : 0,
+        gridWidth: Math.round(el.getBoundingClientRect().width),
+      }
+    })
+  expect(filtered.count).toBeGreaterThanOrEqual(1)
+  expect(filtered.count).toBeLessThanOrEqual(2)
+  expect(Math.abs(filtered.cardWidth - unfiltered.cardWidth)).toBeLessThanOrEqual(
+    2
+  )
+  expect(filtered.cardWidth).toBeLessThan(filtered.gridWidth * 0.5)
+})
+
+test("PAGE_CONTAINER caps at 96rem and centers cleanly at 1920px ultrawide", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  await page.goto("/demo", { waitUntil: "networkidle" })
+  const metrics = await page.evaluate(() => {
+    const pageEl = document.querySelector<HTMLElement>('[data-slot="page"]')!
+    const bodyEl = document.querySelector<HTMLElement>('[data-slot="page-body"]')!
+    const container = document.getElementById("main")!.parentElement!
+    const p = pageEl.getBoundingClientRect()
+    const b = bodyEl.getBoundingClientRect()
+    const c = container.getBoundingClientRect()
+    return {
+      width: Math.round(p.width),
+      leftMargin: Math.round(b.left - c.left),
+      rightMargin: Math.round(c.right - b.right),
+    }
+  })
+  expect(metrics.width).toBeLessThanOrEqual(1537)
+  expect(Math.abs(metrics.leftMargin - metrics.rightMargin)).toBeLessThanOrEqual(
+    2
+  )
+})
+
+test("TabsList never renders inside PageHeader across demo routes", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  for (const route of [
+    "/demo/schedules",
+    "/demo/system",
+    "/demo/items/item-001",
+    "/demo/reports",
+  ]) {
+    await page.goto(route, { waitUntil: "networkidle" })
+    await expect(
+      page.locator('header [data-slot="tabs-list"]'),
+      `${route}: TabsList must not sit inside PageHeader`
+    ).toHaveCount(0)
   }
 })

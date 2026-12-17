@@ -182,7 +182,7 @@ function PillRadios<T extends string>({
       aria-label={label}
       onKeyDown={roving.onKeyDown}
       className={cn(
-        "relative isolate grid h-8 w-full items-center gap-0.5 rounded-lg bg-segment-track p-0.5 text-muted-foreground",
+        "relative isolate grid h-8 w-full items-center gap-0.5 rounded-lg bg-segment-track p-0.5 text-muted-foreground pointer-coarse:h-10",
         options.length === 2 ? "grid-cols-2" : "grid-cols-3"
       )}
     >
@@ -217,7 +217,7 @@ function PillRadios<T extends string>({
             tabIndex={index === roving.tabStop ? 0 : -1}
             onClick={() => onChange(id)}
             className={cn(
-              "touch-hit relative z-10 inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2 text-xs font-medium whitespace-nowrap transition-colors duration-100 select-none disabled:cursor-not-allowed aria-disabled:cursor-not-allowed",
+              "touch-hit relative z-10 inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2 text-xs font-medium whitespace-nowrap transition-colors duration-100 select-none disabled:cursor-not-allowed aria-disabled:cursor-not-allowed pointer-coarse:h-9",
               FOCUS,
               selected
                 ? pill
@@ -345,7 +345,7 @@ export function ThemeSwitcher({ className }: { className?: string }) {
         align="end"
         collisionPadding={16}
         aria-label="Appearance"
-        className="w-68 max-w-[calc(100vw-2rem)] gap-3 p-3 pointer-coarse:w-80"
+        className="w-70 max-w-[calc(100vw-2rem)] gap-3 pointer-coarse:w-80"
       >
         <PillRadios
           label="Color mode"

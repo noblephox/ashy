@@ -3,6 +3,7 @@
 import { useState } from "react"
 
 import { SearchSelect } from "@/components/kit/search-select"
+import { Field, FieldLabel } from "@/components/ui/field"
 
 // More than 15 options: a search, never a long plain list.
 const OWNERS = Array.from({ length: 24 }, (_, i) => {
@@ -17,10 +18,8 @@ const OWNERS = Array.from({ length: 24 }, (_, i) => {
 export function SearchSelectExample() {
   const [owner, setOwner] = useState("team-3")
   return (
-    <div className="grid max-w-xs gap-2">
-      <span id="owner-select-label" className="text-sm font-medium">
-        Owner
-      </span>
+    <Field className="max-w-xs">
+      <FieldLabel id="owner-select-label">Owner</FieldLabel>
       <SearchSelect
         id="owner-select"
         labelledBy="owner-select-label"
@@ -30,6 +29,6 @@ export function SearchSelectExample() {
         placeholder="Pick an owner"
         noun="owners"
       />
-    </div>
+    </Field>
   )
 }

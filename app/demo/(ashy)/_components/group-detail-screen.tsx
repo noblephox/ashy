@@ -1,9 +1,11 @@
 "use client"
 
 import { useState } from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
   BarChart3Icon,
+  EllipsisIcon,
   PauseIcon,
   PencilIcon,
   PlayIcon,
@@ -32,7 +34,14 @@ import {
 } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import {
   Progress,
   ProgressLabel,
@@ -138,14 +147,14 @@ export function GroupDetailScreen({
             <ProgressValue />
           </Progress>
         ) : null}
-        <DefinitionList columns={1}>
+        <DefinitionList columns={2}>
           <Definition label="Job status">
             <StatusBadge look={statusOf(REEVAL_STATUS_MAP, job.status)} />
           </Definition>
           <Definition label="Job ID" valueClassName="font-mono">
             {job.id}
           </Definition>
-          <Definition label="Last run">
+          <Definition label="Last run" span>
             <Time iso={job.startedAt} />
           </Definition>
         </DefinitionList>
@@ -154,7 +163,7 @@ export function GroupDetailScreen({
   )
 
   return (
-    <div className="grid gap-6">
+    <>
       <SetCrumb segment={group.id} label={group.name} />
       <PageHeader
         title={group.name}
@@ -165,6 +174,7 @@ export function GroupDetailScreen({
             <LinkButton
               href={`/demo/reports/groups/${group.id}`}
               variant="outline"
+              className="max-sm:hidden"
             >
               <BarChart3Icon data-icon="inline-start" aria-hidden />
               Health report
@@ -172,6 +182,7 @@ export function GroupDetailScreen({
             <ActionButton
               type="button"
               variant="outline"
+              className="max-sm:hidden"
               icon={<RefreshCwIcon />}
               busy={action.busy === "reeval"}
               disabled={
@@ -185,6 +196,7 @@ export function GroupDetailScreen({
             <ActionButton
               type="button"
               variant="outline"
+              className="max-sm:hidden"
               icon={group.status === "active" ? <PauseIcon /> : <PlayIcon />}
               busy={action.busy === "status"}
               disabled={
@@ -197,6 +209,55 @@ export function GroupDetailScreen({
             >
               {group.status === "active" ? "Pause" : "Activate"}
             </ActionButton>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    className="sm:hidden"
+                    aria-label="More group actions"
+                  />
+                }
+              >
+                <EllipsisIcon aria-hidden />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  render={<Link href={`/demo/reports/groups/${group.id}`} />}
+                >
+                  <BarChart3Icon aria-hidden />
+                  Health report
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  disabled={
+                    group.status === "expired" || action.busy !== null
+                  }
+                  onClick={() => void handleReEval()}
+                >
+                  <RefreshCwIcon aria-hidden />
+                  Re-evaluate
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  disabled={
+                    group.status === "expired" || action.busy !== null
+                  }
+                  onClick={() =>
+                    void setStatus(
+                      group.status === "active" ? "paused" : "active"
+                    )
+                  }
+                >
+                  {group.status === "active" ? (
+                    <PauseIcon aria-hidden />
+                  ) : (
+                    <PlayIcon aria-hidden />
+                  )}
+                  {group.status === "active" ? "Pause" : "Activate"}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <LinkButton
               href={`/demo/groups/${group.id}/edit`}
               variant="default"
@@ -232,13 +293,13 @@ export function GroupDetailScreen({
           ]}
         />
 
-        <MainAside width="sm" aside={aside} label="Re-evaluation job">
+        <MainAside width="md" aside={aside} label="Re-evaluation job">
           <Card>
             <CardHeader>
               <CardTitle as="h2">Scope &amp; routing</CardTitle>
             </CardHeader>
             <CardContent>
-              <DefinitionList columns={3}>
+              <DefinitionList columns={4}>
                 <Definition label="Description" span>
                   {group.description || DASH}
                 </Definition>
@@ -283,10 +344,7 @@ export function GroupDetailScreen({
                   <Time iso={group.expiresAt} />
                 </Definition>
                 {group.excludedServices.length > 0 ? (
-                  <Definition
-                    label="Excluded carve-outs"
-                    span={group.excludedServices.length > 4}
-                  >
+                  <Definition label="Excluded carve-outs">
                     <div className="flex flex-wrap gap-1.5">
                       {group.excludedServices.map((svc) => (
                         <Tag key={svc} mono>
@@ -300,50 +358,50 @@ export function GroupDetailScreen({
             </CardContent>
           </Card>
         </MainAside>
-
-        {streams.length > 0 ? (
-          <Section
-            title="Matched streams"
-            note={plural(streams.length, "stream")}
-          >
-            <ul className="min-w-0 divide-y divide-border overflow-clip surface">
-              {streams.map((stream) => (
-                <li key={stream.id}>
-                  <EntityRow
-                    href={`/demo/reports/streams/${stream.id}`}
-                    name={stream.name}
-                    mono
-                    badges={
-                      <>
-                        <StatusBadge
-                          look={statusOf(FLEET_LEVEL_STATUSES, stream.level)}
-                        />
-                        {/* The region is already the name's first word. */}
-                        <Tag>{stream.kind}</Tag>
-                      </>
-                    }
-                    facts={[
-                      `${decimal(stream.errorRate24h, 2)}% errors`,
-                      `p95 ${withUnit(stream.p95Ms, "ms")}`,
-                      `${compact(stream.records24h)} records`,
-                    ]}
-                  >
-                    <span
-                      className={cn(
-                        "text-sm font-medium tabular-nums",
-                        healthClass(stream.healthPct)
-                      )}
-                    >
-                      <span className="sr-only">Health </span>
-                      {decimal(stream.healthPct, 1)}%
-                    </span>
-                  </EntityRow>
-                </li>
-              ))}
-            </ul>
-          </Section>
-        ) : null}
       </CardStack>
-    </div>
+
+      {streams.length > 0 ? (
+        <Section
+          title="Matched streams"
+          note={plural(streams.length, "stream")}
+        >
+          <ul className="min-w-0 divide-y divide-border overflow-clip surface">
+            {streams.map((stream) => (
+              <li key={stream.id}>
+                <EntityRow
+                  href={`/demo/reports/streams/${stream.id}`}
+                  name={stream.name}
+                  mono
+                  badges={
+                    <>
+                      <StatusBadge
+                        look={statusOf(FLEET_LEVEL_STATUSES, stream.level)}
+                      />
+                      {/* The region is already the name's first word. */}
+                      <Tag>{stream.kind}</Tag>
+                    </>
+                  }
+                  facts={[
+                    `${decimal(stream.errorRate24h, 2)}% errors`,
+                    `p95 ${withUnit(stream.p95Ms, "ms")}`,
+                    `${compact(stream.records24h)} records`,
+                  ]}
+                >
+                  <span
+                    className={cn(
+                      "text-sm font-medium tabular-nums",
+                      healthClass(stream.healthPct)
+                    )}
+                  >
+                    <span className="sr-only">Health </span>
+                    {decimal(stream.healthPct, 1)}%
+                  </span>
+                </EntityRow>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      ) : null}
+    </>
   )
 }

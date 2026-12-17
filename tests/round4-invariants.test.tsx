@@ -231,7 +231,7 @@ describe("Round 4 regression invariants", () => {
     expect(onTimeErrorChange).toHaveBeenLastCalledWith(null)
   })
 
-  it("A3-35 & A3-34: FormField layout='switch' reserves its note track and labelled CopyButton locks width with both resting and Copied labels", async () => {
+  it("A3-35 & A3-34: FormField layout='switch' renders field-note conditionally with stable items-start alignment, and labelled CopyButton locks width with both resting and Copied labels", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
@@ -240,15 +240,31 @@ describe("Round 4 regression invariants", () => {
 
     function SwitchForm() {
       const { form } = useFormState(
-        { enabled: true },
-        { enabled: { label: "Enabled" } }
+        { enabled: true, reserved: false },
+        {
+          enabled: { label: "Enabled" },
+          reserved: { label: "Reserved" },
+        }
       )
       return (
-        <FormField form={form} name="enabled" id="item-enabled" layout="switch">
-          {({ id, value, onChange }) => (
-            <Switch id={id} checked={value} onCheckedChange={onChange} />
-          )}
-        </FormField>
+        <>
+          <FormField form={form} name="enabled" id="item-enabled" layout="switch">
+            {({ id, value, onChange }) => (
+              <Switch id={id} checked={value} onCheckedChange={onChange} />
+            )}
+          </FormField>
+          <FormField
+            form={form}
+            name="reserved"
+            id="item-reserved"
+            layout="switch"
+            reserveNote
+          >
+            {({ id, value, onChange }) => (
+              <Switch id={id} checked={value} onCheckedChange={onChange} />
+            )}
+          </FormField>
+        </>
       )
     }
 
@@ -259,9 +275,23 @@ describe("Round 4 regression invariants", () => {
       </div>
     )
 
-    // A3-35: switch layout keeps [data-slot="field-note"] mounted even without hint/error
-    const switchField = container.querySelector('[data-name="enabled"]')!
+    // A3-35 (FIX-14A / FIX-08): conditional field-note (absent at rest without hint/error,
+    // mounts when toggled/dirty or opt-in reserveNote), while Switch stays items-start with 0 class flip.
+    const switchField = container.querySelector<HTMLElement>('[data-name="enabled"]')!
+    expect(switchField.querySelector('[data-slot="field-note"]')).toBeNull()
+    expect(switchField.className).toContain("items-start")
+    expect(switchField.className).toContain("has-[>[role=switch]]:items-start")
+    const classBeforeToggle = switchField.className
+
+    const switchControl = screen.getByRole("switch", { name: "Enabled" })
+    await act(async () => {
+      fireEvent.click(switchControl)
+    })
     expect(switchField.querySelector('[data-slot="field-note"]')).not.toBeNull()
+    expect(switchField.className).toBe(classBeforeToggle)
+
+    const reservedField = container.querySelector<HTMLElement>('[data-name="reserved"]')!
+    expect(reservedField.querySelector('[data-slot="field-note"]')).not.toBeNull()
 
     // A3-34: labelled CopyButton overlays both resting and "Copied" labels in one inline-grid cell
     const copyBtn = screen.getByRole("button", { name: "Copy JSON" })

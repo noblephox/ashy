@@ -1,20 +1,73 @@
 "use client"
 
+import * as React from "react"
 import { useEffect, useRef, useState } from "react"
 
 import { focusField, focusFormBarStatus } from "@/components/kit/form-bar"
 import { describeError, fieldErrors } from "@/lib/api"
+import { cn } from "@/lib/utils"
+
+/**
+ * Dialog-level error banner for form or confirmation errors that cannot attach
+ * to one specific field (`otherErrors` from `useFormErrors`, or a failed
+ * `ConfirmDialog` action). Focusable by `focusFirstError` via `data-slot="dialog-error"`.
+ */
+export function DialogError({
+  message,
+  errors,
+  children,
+  className,
+  ...props
+}: Omit<React.ComponentProps<"div">, "children"> & {
+  /** Single error message; renders nothing when empty or nullish. */
+  message?: string | null
+  /** Multiple dialog-level errors (e.g. `otherErrors` from `useFormErrors`). */
+  errors?: readonly string[]
+  children?: React.ReactNode
+}) {
+  const content =
+    children ??
+    message ??
+    (errors && errors.length > 0 ? errors.join(" ") : null)
+  if (!content) return null
+  return (
+    <div
+      role="alert"
+      data-slot="dialog-error"
+      tabIndex={-1}
+      className={cn(
+        "animate-in rounded-lg border border-danger-edge bg-danger-bg px-3 py-2 text-xs text-danger-fg outline-none duration-150 fade-in-0 focus-visible:ring-3 focus-visible:ring-halo motion-reduce:animate-none",
+        className
+      )}
+      {...props}
+    >
+      {content}
+    </div>
+  )
+}
 
 /**
  * Goes to the form's first invalid field (`<Field data-invalid>`). With none,
- * focuses the save bar's status line.
+ * focuses a dialog-level error banner (`[data-slot="dialog-error"]`) when
+ * present, otherwise the save bar's status line.
  */
 export function focusFirstError(form: HTMLElement | null) {
   const field = form?.querySelector<HTMLElement>(
     "[data-slot=field][data-invalid=true]"
   )
-  if (field) focusField(field)
-  else focusFormBarStatus(form)
+  if (field) {
+    focusField(field)
+    return
+  }
+  const dialogError = form?.querySelector<HTMLElement>(
+    '[data-slot="dialog-error"]'
+  )
+  if (dialogError) {
+    dialogError.scrollIntoView?.({ block: "nearest" })
+    dialogError.focus({ preventScroll: true })
+    return
+  }
+  focusFormBarStatus(form)
 }
 
 /**
@@ -96,7 +149,7 @@ export function useFormErrors<K extends string>(names: readonly K[]) {
     },
     clear,
     clears:
-      <T>(name: K, set: (value: T) => void) =>
+      <T,>(name: K, set: (value: T) => void) =>
       (value: T) => {
         clear(name)
         set(value)

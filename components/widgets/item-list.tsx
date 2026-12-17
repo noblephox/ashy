@@ -2,7 +2,7 @@ import type { LucideIcon } from "lucide-react"
 
 import { CutText } from "@/components/kit/cut-text"
 import { RowLink } from "@/components/kit/row-link"
-import { CARD_BLEED, CARD_INSET } from "@/components/widgets/ranked-list"
+import { CARD_BLEED, CARD_INSET } from "@/components/ui/card"
 import { safeHref } from "@/lib/safe-href"
 import { cn } from "@/lib/utils"
 
@@ -34,7 +34,11 @@ export function ItemList({
     <ul
       aria-label={label}
       data-slot="item-list"
-      className={cn("divide-y border-t", CARD_BLEED, className)}
+      className={cn(
+        "divide-y border-t group-has-data-[slot=card-header]/card:in-data-[slot=card-content]:first:-mt-2",
+        CARD_BLEED,
+        className
+      )}
     >
       {items.map((item) => {
         const href = safeHref(item.href)
@@ -42,7 +46,7 @@ export function ItemList({
           <li
             key={item.key}
             className={cn(
-              "flex items-center gap-3 py-2.5",
+              "flex items-center gap-3 py-2.5 last:rounded-b-xl group-has-data-[slot=card-footer]/card:last:rounded-b-none",
               CARD_INSET,
               href && "row-host"
             )}

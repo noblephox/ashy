@@ -110,18 +110,10 @@ export default function ListPagePattern() {
         <Example file="components/examples/filter-bar.tsx">
           <FilterBarExample />
         </Example>
-        <Example
-          file="components/examples/list-table.tsx"
-          bleed
-          className="p-3 sm:p-4"
-        >
+        <Example file="components/examples/list-table.tsx" compact>
           <ListTableExample />
         </Example>
-        <Example
-          file="components/examples/bulk-actions.tsx"
-          bleed
-          className="p-3 sm:p-4"
-        >
+        <Example file="components/examples/bulk-actions.tsx" compact>
           <BulkActionsExample />
         </Example>
       </DocSection>

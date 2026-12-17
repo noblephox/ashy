@@ -193,11 +193,15 @@ function OptionsEditor<Row>({
   const picked = new Set(values)
 
   return (
-    <div data-slot="filter-editor" onKeyDown={moveInList}>
+    <div
+      data-slot="filter-editor"
+      className="flex flex-col gap-1"
+      onKeyDown={moveInList}
+    >
       {options.length > 6 ? (
         <div
           data-slot="select-header"
-          className="-mx-1 mb-1 border-b border-border px-1.5 pt-0.5 pb-1.5"
+          className="-mx-1 border-b border-border px-1.5 pt-0.5 pb-1.5"
         >
           <div className="relative">
             <SearchIcon
@@ -219,8 +223,8 @@ function OptionsEditor<Row>({
               placeholder={`Search ${field.label.toLowerCase()}...`}
               aria-label={`Search ${field.label}`}
               className={cn(
-                "h-8 pl-8 text-sm shadow-none pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden",
-                query ? "pr-8" : "pr-2.5"
+                "h-8 pl-8 text-sm shadow-none pointer-coarse:h-10 pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden",
+                query ? "pr-8 pointer-coarse:pr-10" : "pr-2.5"
               )}
             />
             <ClearButton
@@ -234,7 +238,7 @@ function OptionsEditor<Row>({
                 searchRef.current?.focus()
               }}
               className={cn(
-                "absolute top-1/2 right-[3px] -translate-y-1/2",
+                "absolute top-1/2 right-[3px] -translate-y-1/2 pointer-coarse:right-[5px] pointer-coarse:size-7",
                 query
                   ? "scale-100 opacity-100"
                   : "pointer-events-none scale-75 opacity-0"
@@ -355,7 +359,10 @@ function InputEditor<Row>({
   return (
     <form
       data-slot="filter-editor"
-      className="flex w-80 max-w-full flex-col gap-2 p-1"
+      className={cn(
+        "flex max-w-full flex-col gap-2 p-1",
+        range ? (field.kind === "number" ? "w-[26rem]" : "w-96") : "w-72"
+      )}
       onSubmit={(event) => {
         event.preventDefault()
         if (!ready) return
@@ -366,7 +373,7 @@ function InputEditor<Row>({
       <div
         className={
           range
-            ? "grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2"
+            ? "grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 max-sm:grid-cols-1 pointer-coarse:grid-cols-1"
             : "flex items-center gap-2"
         }
       >
@@ -483,12 +490,16 @@ function FilterChip<Row>({
 
   const valueLabel = () => {
     if (rule.values.length === 0) {
-      return <span className="text-muted-foreground">{field.placeholder ?? "pick..."}</span>
+      return (
+        <span className="min-w-0 truncate text-muted-foreground">
+          {field.placeholder ?? "pick..."}
+        </span>
+      )
     }
     if (op?.arity === "range") {
       if (!rule.values[0]?.trim() || !rule.values[1]?.trim()) {
         return (
-          <span className="text-muted-foreground tabular-nums">
+          <span className="min-w-0 truncate text-muted-foreground tabular-nums">
             {rule.values[0]?.trim()
               ? `${show(rule.values[0])} – ...`
               : (field.placeholder ?? "pick...")}
@@ -496,7 +507,7 @@ function FilterChip<Row>({
         )
       }
       return (
-        <span className="font-medium text-foreground tabular-nums">
+        <span className="min-w-0 truncate font-medium text-foreground tabular-nums">
           {show(rule.values[0])} – {show(rule.values[1])}
         </span>
       )
@@ -506,7 +517,12 @@ function FilterChip<Row>({
       return (
         <span className="flex min-w-0 items-center gap-1.5">
           <Dot className={first?.dotClass} />
-          <span className="max-w-40 truncate font-medium text-foreground">
+          <span
+            className={cn(
+              "min-w-0 truncate font-medium text-foreground",
+              !inSheet && "max-w-40"
+            )}
+          >
             {first?.label ?? rule.values[0]}
           </span>
           {rule.values.length > 1 ? (
@@ -520,7 +536,8 @@ function FilterChip<Row>({
     return (
       <span
         className={cn(
-          "max-w-40 truncate font-medium text-foreground",
+          "min-w-0 truncate font-medium text-foreground",
+          !inSheet && "max-w-40",
           field.kind !== "text" && "tabular-nums"
         )}
       >
@@ -563,7 +580,8 @@ function FilterChip<Row>({
         className={cn(
           SEGMENT,
           tone,
-          "cursor-default rounded-l-lg text-foreground [&_svg]:text-muted-foreground"
+          "cursor-default rounded-l-lg text-foreground [&_svg]:text-muted-foreground",
+          inSheet && "max-w-[40%] shrink overflow-hidden"
         )}
       >
         {field.icon}
@@ -592,12 +610,17 @@ function FilterChip<Row>({
                 op
                   ? "text-muted-foreground hover:text-foreground aria-expanded:text-foreground"
                   : "text-foreground",
-                inSheet && !hasValue && "flex-1"
+                inSheet &&
+                  (hasValue
+                    ? "min-w-0 shrink overflow-hidden"
+                    : "min-w-0 flex-1 overflow-hidden")
               )}
             />
           }
         >
-          {op?.label ?? "pick a condition"}
+          <span className="min-w-0 truncate">
+            {op?.label ?? "pick a condition"}
+          </span>
         </PopoverTrigger>
         <PopoverContent
           ref={opPopup}
@@ -648,7 +671,7 @@ function FilterChip<Row>({
             set
               ? "hover:bg-control-set-hover has-[[aria-expanded=true]]:bg-control-set-hover"
               : "hover:bg-control-hover has-[[aria-expanded=true]]:bg-control-hover",
-            inSheet && "flex-1"
+            inSheet && "min-w-0 flex-1 overflow-hidden"
           )}
         >
           <FilterFieldContext value={dateState}>
@@ -693,7 +716,7 @@ function FilterChip<Row>({
                   tone,
                   SEGMENT_BUTTON,
                   "-ml-px rounded-none",
-                  inSheet && "flex-1"
+                  inSheet && "min-w-0 flex-1 overflow-hidden"
                 )}
               />
             }
@@ -732,7 +755,10 @@ function FilterChip<Row>({
             }
             className={cn(
               LIST_POPUP,
-              optionSearch && "min-w-[max(var(--anchor-width),13rem)]"
+              optionSearch && "min-w-[max(var(--anchor-width),13rem)]",
+              !optionValue &&
+                op.arity === "range" &&
+                "max-w-[calc(100vw-2rem)]"
             )}
           >
             {optionValue ? (
@@ -898,7 +924,7 @@ function AddFilter<Row>({
         {search ? (
           <div
             data-slot="select-header"
-            className="-mx-1 mb-1 border-b border-border px-1.5 pt-0.5 pb-1.5"
+            className="-mx-1 border-b border-border px-1.5 pt-0.5 pb-1.5"
           >
             <div className="relative">
               <SearchIcon
@@ -920,8 +946,8 @@ function AddFilter<Row>({
                 placeholder="Search attributes..."
                 aria-label="Search attributes"
                 className={cn(
-                  "h-8 pl-8 text-sm shadow-none pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden",
-                  query ? "pr-8" : "pr-2.5"
+                  "h-8 pl-8 text-sm shadow-none pointer-coarse:h-10 pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden",
+                  query ? "pr-8 pointer-coarse:pr-10" : "pr-2.5"
                 )}
               />
               <ClearButton
@@ -935,7 +961,7 @@ function AddFilter<Row>({
                   searchRef.current?.focus()
                 }}
                 className={cn(
-                  "absolute top-1/2 right-[3px] -translate-y-1/2",
+                  "absolute top-1/2 right-[3px] -translate-y-1/2 pointer-coarse:right-[5px] pointer-coarse:size-7",
                   query
                     ? "scale-100 opacity-100"
                     : "pointer-events-none scale-75 opacity-0"
@@ -1141,6 +1167,7 @@ export function QueryFilters<Row = Record<string, unknown>>({
         active={active ?? setCount}
         onClear={onClear ?? (() => onChange([]))}
         onClearFields={() => onChange([])}
+        reserveReset={!trailing || rules.length > 0}
         className="flex-1"
       >
         {rules.map((rule, index) => {

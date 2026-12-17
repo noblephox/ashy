@@ -117,12 +117,14 @@ export type TableProps<T> = {
    * built from the table's sortable columns; pass `[]` to hide it.
    */
   sortOptions?: SortOption[]
-  /** Rows contain stacked lines (`leading-6`); stays middle-aligned unless `alignTop` is also set. */
+  /** Rows contain stacked lines (`py-2.5` vertical breathing room on data cells, including with `alignTop`; preserves dense, select, and menu cell padding). */
   multiline?: boolean
-  /** Opt-in top alignment for multi-paragraph prose tables (default stays `align-middle`). */
+  /** Opt-in top alignment (`align-top`, `leading-6`, and `data-multiline`) for multi-paragraph prose tables (default stays `align-middle`). */
   alignTop?: boolean
   /** Use `table-fixed` for strict non-scrollable viewport budget (auto-enabled when columns use `wrap`/`priority`/`width`). */
   fixedLayout?: boolean
+  /** Override the number of loading skeleton rows (defaults to 6 in `ListTable`, `Math.min(pageSize, 6)` in `DataTable`). */
+  skeletonRows?: number
   /** The skeleton bar inside each skeleton row: give it the loaded row's
    *  content height (`h-6` = a 44px row; two-line rows `h-9`). */
   skeletonClassName?: string
@@ -500,7 +502,7 @@ function PhoneRow<R>({
         ) : null}
       </div>
       {menu ? (
-        // The menu keeps the row at its height (one line: 44px).
+        // The menu keeps the row at its height (one line: 44px) with consistent -mr-2 (8px) right inset.
         <div className="-my-1.5 -mr-2 shrink-0">{menu.content}</div>
       ) : null}
     </div>
@@ -878,14 +880,14 @@ export function TableCore<T, R>({
             if (cell === null) return
             width = Math.max(width, cell)
           }
-          widest[c.id] = columnCellPx(
-            width,
-            at === 0 || at === shown.length - 1
-          )
+          widest[c.id] = columnCellPx(width, {
+            left: at === 0 && !showSelectColumn,
+            right: at === shown.length - 1,
+          })
         })
       )
       return widest
-    }, [measureRows, shown, useFixedLayout, panelNow]),
+    }, [measureRows, shown, useFixedLayout, panelNow, showSelectColumn]),
     lockedWidthIds
   )
   const budgetItems = useMemo<ColumnBudgetItem[]>(
@@ -907,12 +909,13 @@ export function TableCore<T, R>({
               ? undefined
               : columnHeadPx(headWidth, {
                   sortable: c.sortable,
-                  edge: at === 0 || at === shown.length - 1,
+                  leftEdge: at === 0 && !showSelectColumn,
+                  rightEdge: at === shown.length - 1,
                 }),
           cellPx: cellPx[c.id],
         }
       }),
-    [shown, cellPx]
+    [shown, cellPx, showSelectColumn]
   )
   const budgetScopeId = useId()
   const budget = useTableColumnBudget(surfaceRef, budgetItems, {
@@ -1521,7 +1524,6 @@ export function TableCore<T, R>({
                               interactive && "row-host",
                               marksActive &&
                                 "transition-[background-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] [&>td:first-child]:transition-[box-shadow] [&>td:first-child]:duration-150 [&>td:first-child]:ease-[cubic-bezier(0.22,1,0.36,1)] data-[active=true]:[&>td:first-child]:shadow-[inset_2px_0_0_var(--primary-edge)]",
-                              multiline && !alignTop && "[&>td]:py-2.5",
                               alignTop && "[&>td]:align-top [&>td]:leading-6"
                             )}
                           >
@@ -1536,19 +1538,28 @@ export function TableCore<T, R>({
                             ) : null}
                             {renderedColumns.map((column, at) => {
                               const content = column.cell(row, { index })
+                              const isFlexible =
+                                !column.width &&
+                                parseWidthClassPx(column.className) === null &&
+                                column.cellKind !== "menu"
+                              const effectiveWrap =
+                                column.wrap ??
+                                (useFixedLayout && isFlexible
+                                  ? "truncate"
+                                  : undefined)
                               // Inert directly on the other cells, and one element
                               // tree for the link cell, so toggling Select Mode
                               // never unmounts or remounts cell subtrees.
-                              const rendered = column.wrap ? (
+                              const rendered = effectiveWrap ? (
                                 <div
-                                  data-cell-wrap={column.wrap}
+                                  data-cell-wrap={effectiveWrap}
                                   inert={
                                     (inSelectMode && at === linkColumn) ||
                                     undefined
                                   }
                                   className={cn(
                                     "min-w-0",
-                                    columnWrapContentClass(column.wrap)
+                                    columnWrapContentClass(effectiveWrap)
                                   )}
                                 >
                                   {content}
@@ -1579,6 +1590,9 @@ export function TableCore<T, R>({
                                       : undefined)
                                   }
                                   className={cn(
+                                    multiline &&
+                                      column.cellKind !== "menu" &&
+                                      "py-2.5 in-[.table-dense]:pt-(--row-pad-top) in-[.table-dense]:pb-(--row-pad-bottom)",
                                     column.align === "end" &&
                                       "text-right tabular-nums",
                                     tableColumnClass({
@@ -1602,7 +1616,7 @@ export function TableCore<T, R>({
                     <TableRow>
                       <TableCell
                         colSpan={span}
-                        className="h-28 text-center whitespace-normal text-muted-foreground"
+                        className="h-28 text-center whitespace-normal text-muted-foreground has-data-[slot=empty]:h-auto has-data-[slot=empty]:p-0 has-data-[slot=empty]:first:pl-0 has-data-[slot=empty]:last:pr-0"
                       >
                         {empty}
                       </TableCell>
@@ -1697,7 +1711,7 @@ export function TableCore<T, R>({
                             <span
                               data-select-box=""
                               inert={select.slide === "out" || undefined}
-                              className="row-span-full flex items-start pt-1"
+                              className="row-span-full flex items-start pt-0.5"
                             >
                               <SelectRowCheckbox
                                 selection={selection}
@@ -1737,7 +1751,7 @@ export function TableCore<T, R>({
                 <div
                   tabIndex={-1}
                   data-table-home=""
-                  className="flex h-28 items-center justify-center p-4 text-center text-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                  className="flex min-h-44 items-center justify-center p-4 text-center text-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset has-data-[slot=empty]:p-0"
                 >
                   {empty}
                 </div>
@@ -1888,7 +1902,10 @@ function MobileSort({
             <span className="truncate">{current?.label ?? "Custom"}</span>
           </SelectValue>
         </SelectTrigger>
-        <SelectContent align="end">
+        <SelectContent
+          align="start"
+          className="w-max min-w-40 max-w-[calc(100vw-2rem)]"
+        >
           {options.map((option) => (
             <SelectItem
               key={option.value}

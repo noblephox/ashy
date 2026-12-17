@@ -45,7 +45,7 @@ export function Disclosure({
       className={cn("group/disclosure min-w-0", className)}
     >
       {/* Touch: a 40px hit area (`touch-hit`), same look. */}
-      <CollapsibleTrigger className="bg-control bg-clip-padding shadow-control group/trigger touch-hit relative flex min-h-8 w-full cursor-pointer items-center gap-x-2 gap-y-1 rounded-lg border border-input px-2.5 py-1 text-left text-sm transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) not-disabled:not-aria-disabled:hover:bg-control-hover">
+      <CollapsibleTrigger className={cn(DISCLOSURE_ROW, "group/trigger")}>
         <ChevronRightIcon
           className="size-4 shrink-0 text-muted-foreground transition-[color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-not-disabled/trigger:group-not-aria-disabled/trigger:group-hover/trigger:text-foreground group-data-panel-open/trigger:rotate-90 motion-reduce:transition-none"
           aria-hidden

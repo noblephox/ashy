@@ -3,6 +3,7 @@
 import { useState } from "react"
 
 import { CodeEditor } from "@/components/kit/code-editor"
+import { CardGrid } from "@/components/kit/layout"
 
 const SAMPLE = `def transform(record):
     # Drop empty prices, round the rest to cents.
@@ -20,7 +21,7 @@ const CONFIG = `{
 export function CodeEditorExample() {
   const [code, setCode] = useState(SAMPLE)
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <CardGrid cols={2}>
       <CodeEditor
         label="Transform (Python)"
         language="python"
@@ -35,6 +36,6 @@ export function CodeEditorExample() {
         readOnly
         minHeight="8rem"
       />
-    </div>
+    </CardGrid>
   )
 }

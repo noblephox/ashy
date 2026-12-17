@@ -440,8 +440,10 @@ describe("REVIEW.md Pass #10 structural fixes", () => {
       "w-40"
     )
     const section = container.querySelector("section")
+    expect(section).toHaveClass("grid-cols-[minmax(0,1fr)]")
     expect(section).toHaveClass("content-start")
-    expect(section).toHaveClass("grid-rows-[auto_minmax(0,1fr)]")
+    expect(section).toHaveClass("gap-3")
+    expect(section).not.toHaveClass("grid-rows-[auto_minmax(0,1fr)]")
   })
 
   it("ListTable keeps <th> headers whitespace-nowrap even when column sets wrap='clamp-2'", () => {
@@ -491,13 +493,15 @@ describe("REVIEW.md Pass #10 structural fixes", () => {
       </>
     )
     const dl = container.querySelector("dl")
-    expect(dl).toHaveClass("grid-cols-[minmax(7rem,auto)_minmax(0,1fr)]")
+    expect(dl).toHaveClass(
+      "grid-cols-[fit-content(min(14rem,42%))_minmax(0,1fr)]"
+    )
     const valSpan = container.querySelector("dd span")
     expect(valSpan).toHaveClass("[overflow-wrap:anywhere]")
 
     const popup = document.querySelector('[data-slot="dialog-content"]')
     expect(popup).toHaveAttribute("data-size", "lg")
-    expect(popup).toHaveClass("sm:max-w-2xl")
+    expect(popup).toHaveClass("sm:max-w-[min(42rem,calc(100%-2rem))]")
   })
 
   it("REVIEW.md Pass #12 (GEN-83 & GEN-86): LinkButton h-8 default, SearchInput optional id/aria-label, defineEntities zero-arg href, NumberField step='any'", () => {

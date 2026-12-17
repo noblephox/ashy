@@ -15,9 +15,13 @@ export type Fact = {
 /**
  * The facts strip of a detail page (fired · started · ended · runtime ·
  * items): hairline-divided cells, `surface-divided`. Adapts to its own
- * container (`@container/facts`): 2 columns below 480px, 2 or 3 from 480px,
- * and from 768px a single row for up to 6 items or a 4-column grid for 7+
- * — so a half-width card or 8-fact strip never crushes cells.
+ * container (`@container/facts`):
+ * - up to 6 items: 2 columns below 480px, 2 (for 2 or 4 items) or 3 from 480px,
+ *   and a single equal row from 768px (`@[48rem]/facts`);
+ * - 7 or 8 items: 2 columns on phones (`4x2`), 4 columns (`2x4`) from 576px
+ *   (`@[36rem]/facts`), and a compact single row (`1x7` / `1x8`) from 960px
+ *   (`@[60rem]/facts`), folding cleanly back to `2x4` as the viewport shrinks;
+ * - 9+ items: 2 columns below 576px and a 4-column grid from 576px up.
  *
  *   <Facts items={[{ label: "Fired", value: <Time iso={run.fired_at} /> }, ...]} />
  */
@@ -30,39 +34,48 @@ export function Facts({
 }) {
   const n = items.length
   const singleRow = n <= 6
-  // Never an empty slot (it would show the hairline colour as a slab): four
-  // facts go 2 × 2 at medium container widths, and the last cell spans
+  const denseSingleRow = n === 7 || n === 8
+  // Never an empty slot (it would show the hairline colour as a slab): two and
+  // four facts stay 2-up at medium container widths, and the last cell spans
   // whatever its row has left, resetting cleanly at wide container widths.
-  const midCols = n === 4 ? 2 : 3
-  const lastSpan = cn(
-    n % 2 === 1 && "col-span-2",
-    midCols === 3 && n % 3 === 0 && "@[480px]/facts:col-span-1",
-    midCols === 3 && n % 3 === 1 && "@[480px]/facts:col-span-3",
-    midCols === 3 && n % 3 === 2 && "@[480px]/facts:col-span-2",
-    singleRow
-      ? "@[48rem]/facts:col-span-1"
-      : n % 4 === 0
-        ? "@[48rem]/facts:col-span-1"
-        : n % 4 === 1
-          ? "@[48rem]/facts:col-span-4"
-          : n % 4 === 2
-            ? "@[48rem]/facts:col-span-3"
-            : "@[48rem]/facts:col-span-2"
-  )
+  const midCols = n === 2 || n === 4 ? 2 : 3
+  const lastSpan = singleRow
+    ? cn(
+        n % 2 === 1 && "col-span-2",
+        midCols === 3 && n % 3 === 0 && "@[480px]/facts:col-span-1",
+        midCols === 3 && n % 3 === 1 && "@[480px]/facts:col-span-3",
+        midCols === 3 && n % 3 === 2 && "@[480px]/facts:col-span-2",
+        "@[48rem]/facts:col-span-1"
+      )
+    : cn(
+        n % 2 === 1 && "col-span-2",
+        n % 4 === 0 && "@[36rem]/facts:col-span-1",
+        n % 4 === 1 && "@[36rem]/facts:col-span-4",
+        n % 4 === 2 && "@[36rem]/facts:col-span-3",
+        n % 4 === 3 && "@[36rem]/facts:col-span-2",
+        denseSingleRow && "@[60rem]/facts:col-span-1"
+      )
   return (
     <div data-slot="facts" className={cn("@container/facts min-w-0", className)}>
       <dl
         data-slot="facts-list"
         data-badge-size="regular"
         className={cn(
-          "surface-divided grid-cols-2",
-          midCols === 2
-            ? "@[480px]/facts:grid-cols-2"
-            : "@[480px]/facts:grid-cols-3",
+          "surface-divided grid-cols-2 *:px-(--strip-px) *:py-(--strip-py)",
           singleRow
-            ? "@[48rem]/facts:auto-cols-fr @[48rem]/facts:grid-flow-col @[48rem]/facts:grid-cols-none"
-            : "@[48rem]/facts:grid-cols-4",
-          "*:px-4 *:py-3"
+            ? cn(
+                midCols === 2
+                  ? "@[480px]/facts:grid-cols-2"
+                  : "@[480px]/facts:grid-cols-3",
+                "@[48rem]/facts:auto-cols-fr @[48rem]/facts:grid-flow-col @[48rem]/facts:grid-cols-none"
+              )
+            : cn(
+                "@[36rem]/facts:grid-cols-4",
+                n === 7 &&
+                  "@[60rem]/facts:grid-cols-7 @[60rem]/facts:*:px-3 @[60rem]/facts:*:py-2.5 @[60rem]/facts:*:first:pl-4 @[60rem]/facts:*:last:pr-4",
+                n === 8 &&
+                  "@[60rem]/facts:grid-cols-8 @[60rem]/facts:*:px-3 @[60rem]/facts:*:py-2.5 @[60rem]/facts:*:first:pl-4 @[60rem]/facts:*:last:pr-4"
+              )
         )}
       >
         {items.map((fact, index) => (

@@ -41,6 +41,15 @@ export function ringFigure(text: string) {
   )
 }
 
+/** Per-size SVG `<tspan>` baseline Y-offsets matching `ringFigure` font tiers. */
+export function ringFigureOffsets(text: string) {
+  if (text.length <= 5)
+    return { figure: 2, label: 20, gaugeFigure: -26, gaugeLabel: -6 }
+  if (text.length <= 8)
+    return { figure: 0, label: 17, gaugeFigure: -25, gaugeLabel: -6 }
+  return { figure: -1, label: 15, gaugeFigure: -23, gaugeLabel: -6 }
+}
+
 /** Parts shown before the rest fold into "Other (n)": four and Other. */
 export const DONUT_MAX_PARTS = 5
 
@@ -240,7 +249,8 @@ export function DonutChart({
       <div
         className={cn(
           "grid items-center gap-4",
-          rows.length > 0 && "@[26rem]/donut:grid-cols-[12.5rem_minmax(0,1fr)]"
+          rows.length > 0 &&
+            "@[26rem]/donut:mx-auto @[26rem]/donut:w-full @[26rem]/donut:max-w-[32rem] @[26rem]/donut:grid-cols-[12.5rem_minmax(0,18rem)] @[26rem]/donut:justify-center @[26rem]/donut:gap-6"
         )}
       >
         <ChartContainer
@@ -299,19 +309,21 @@ export function DonutChart({
                   if (!(viewBox && "cx" in viewBox && "cy" in viewBox))
                     return null
                   const cy = viewBox.cy ?? 0
+                  const totalText = print(total)
+                  const offsets = ringFigureOffsets(totalText)
                   return (
                     <text textAnchor="middle" x={viewBox.cx} y={cy}>
                       <tspan
-                        className={ringFigure(print(total))}
+                        className={ringFigure(totalText)}
                         x={viewBox.cx}
-                        y={cy + 5}
+                        y={cy + offsets.figure}
                       >
-                        {print(total)}
+                        {totalText}
                       </tspan>
                       <tspan
                         className="fill-muted-foreground text-xs"
                         x={viewBox.cx}
-                        y={cy + 25}
+                        y={cy + offsets.label}
                       >
                         {totalLabel}
                       </tspan>
@@ -324,6 +336,7 @@ export function DonutChart({
         </ChartContainer>
         {rows.length > 0 ? (
           <ChartKey
+            className="@[26rem]/donut:max-w-72"
             items={rows.map((row) => ({
               key: row.key,
               label: row.foldedParts?.length ? (

@@ -70,7 +70,7 @@ export function GroupsScreen({ initial: groups }: { initial: AlertGroup[] }) {
   }
 
   return (
-    <div className="grid gap-6">
+    <>
       <PageHeader
         title="Alert groups"
         actions={
@@ -155,7 +155,7 @@ export function GroupsScreen({ initial: groups }: { initial: AlertGroup[] }) {
             />
           )
         ) : (
-          <CardGrid cols={3}>
+          <CardGrid cols={3} density="entries">
             {filtered.map((group) => (
               <LinkCard
                 key={group.id}
@@ -207,6 +207,6 @@ export function GroupsScreen({ initial: groups }: { initial: AlertGroup[] }) {
           </CardGrid>
         )}
       </Filtered>
-    </div>
+    </>
   )
 }

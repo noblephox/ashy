@@ -19,6 +19,7 @@ export function CopyButton({
   text,
   size,
   variant = "ghost",
+  className,
   "aria-label": ariaLabel,
 }: {
   value: string
@@ -28,6 +29,7 @@ export function CopyButton({
   text?: string
   size?: React.ComponentProps<typeof Button>["size"]
   variant?: React.ComponentProps<typeof Button>["variant"]
+  className?: string
   "aria-label"?: string
 }) {
   const [copied, setCopied] = useState(false)
@@ -63,6 +65,7 @@ export function CopyButton({
     <Button
       variant={variant}
       size={size ?? (text ? "sm" : "icon-sm")}
+      className={className}
       onClick={copy}
       aria-label={ariaLabel ?? (text ? undefined : `Copy ${label}`)}
     >

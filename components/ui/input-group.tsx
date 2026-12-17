@@ -27,18 +27,18 @@ function InputGroup({ className, ...props }: React.ComponentProps<"div">) {
 // Touch: buttons side by side stand 16px apart, so their 40px hit areas
 // (`touch-hit`) meet without overlapping; the buttons keep their size.
 const inputGroupAddonVariants = cva(
-  "flex h-auto cursor-text items-center justify-center gap-2 py-1.5 pointer-coarse:has-[>button~button]:gap-4 text-sm font-medium text-muted-foreground select-none in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base [&>kbd]:rounded-[max(0px,calc(var(--radius)-5px))] [&>svg:not([class*='size-'])]:size-4",
+  "flex h-auto cursor-text items-center justify-center gap-2 pointer-coarse:has-[>button~button]:gap-4 text-sm font-medium text-muted-foreground select-none in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base [&>kbd]:rounded-[max(0px,calc(var(--radius)-5px))] [&>svg:not([class*='size-'])]:size-4",
   {
     variants: {
       align: {
         "inline-start":
-          "order-first pl-2 has-[>button]:ml-[-0.3rem] has-[>kbd]:ml-[-0.15rem]",
+          "order-first py-0 pl-2 has-[>button]:pl-1 has-[>kbd]:pl-1.5",
         "inline-end":
-          "order-last pr-2 has-[>button]:mr-[-0.3rem] has-[>kbd]:mr-[-0.15rem]",
+          "order-last py-0 pr-2 has-[>button]:pr-1 has-[>kbd]:pr-1.5",
         "block-start":
-          "order-first w-full justify-start px-2.5 pt-2 group-has-[>input]/input-group:pt-2 [.border-b]:pb-2",
+          "order-first w-full justify-start px-2.5 py-2",
         "block-end":
-          "order-last w-full justify-start px-2.5 pb-2 group-has-[>input]/input-group:pb-2 [.border-t]:pt-2",
+          "order-last w-full justify-start px-2.5 py-2",
       },
     },
     defaultVariants: {
@@ -70,15 +70,15 @@ function InputGroupAddon({
 }
 
 const inputGroupButtonVariants = cva(
-  "flex items-center gap-2 text-sm shadow-none",
+  "flex items-center text-sm shadow-none",
   {
     variants: {
       size: {
-        xs: "h-6 gap-1 rounded-[max(0px,calc(var(--radius)-3px))] px-1.5 [&>svg:not([class*='size-'])]:size-3.5",
-        sm: "",
+        xs: "h-6 gap-1 rounded-[max(0px,calc(var(--radius)-3px))] px-1.5 text-sm has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 has-[>svg:first-child:not(:last-child)]:pl-1.5 has-[>svg:last-child:not(:first-child)]:pr-1.5 [&>svg:not([class*='size-'])]:size-3.5",
+        sm: "h-7 gap-1 px-2.5",
         "icon-xs":
           "size-6 rounded-[max(0px,calc(var(--radius)-3px))] p-0 has-[>svg]:p-0",
-        "icon-sm": "size-8 p-0 has-[>svg]:p-0",
+        "icon-sm": "size-7 p-0 has-[>svg]:p-0",
       },
     },
     defaultVariants: {
@@ -97,13 +97,15 @@ function InputGroupButton({
   VariantProps<typeof inputGroupButtonVariants> & {
     type?: "button" | "submit" | "reset"
   }) {
+  const buttonSize = size ?? "xs"
   return (
     <Button
       type={type}
       data-slot="input-group-button"
-      data-size={size}
+      size={buttonSize}
+      data-size={buttonSize}
       variant={variant}
-      className={cn(inputGroupButtonVariants({ size }), className)}
+      className={cn(inputGroupButtonVariants({ size: buttonSize }), className)}
       {...props}
     />
   )

@@ -134,7 +134,7 @@ export function SelectHead({ className }: { className?: string }) {
   return (
     <TableHead
       data-cell="select"
-      className={cn("w-(--select-col) p-0 first:pl-0", className)}
+      className={cn("w-(--select-col) p-0 first:pl-0 [&+th]:pl-2", className)}
     >
       <span className="sr-only">Select</span>
     </TableHead>
@@ -158,7 +158,7 @@ export function SelectCell({
       data-cell="select"
       inert={leaving || undefined}
       aria-hidden={leaving || undefined}
-      className="p-0 first:pl-0"
+      className="p-0 first:pl-0 [&+td]:pl-2"
     >
       <span data-select-hit="">
         <SelectRowCheckbox {...props} />

@@ -76,17 +76,17 @@ describe("route skeletons", () => {
     expect(rows[0].children).toHaveLength(2)
   })
 
-  it("SkeletonFilters draws the requested pill count and reserves Reset's desktop lane", () => {
+  it("SkeletonFilters draws the requested pill count without obsolete pr-22 lane padding", () => {
     const { container } = render(<PageSkeleton filters={6} rows={2} delay={0} />)
     const bar = container.querySelector('[data-slot="skeleton-filters"]')!
     expect(bar).not.toBeNull()
-    expect(bar.className).toContain("pr-22")
+    expect(bar.className).not.toContain("pr-22")
     expect(
       container.querySelectorAll('[data-slot="skeleton-filter-pill"]')
     ).toHaveLength(6)
   })
 
-  it("SkeletonFilters supports search-only (pills={0}) and reset={false}", () => {
+  it("SkeletonFilters supports search-only (pills={0})", () => {
     const { container } = render(<SkeletonFilters pills={0} reset={false} />)
     const bar = container.querySelector('[data-slot="skeleton-filters"]')!
     expect(bar.className).not.toContain("pr-22")

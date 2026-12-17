@@ -167,7 +167,7 @@ export default function UnifiedDateCalendar(props: UnifiedDateCalendarProps) {
       {/* Sidemenu rail: left column on sm+, compact horizontal strip + Apply footer below grid on phones */}
       <div
         data-slot="calendar-rail"
-        className="order-2 flex w-[294px] shrink-0 flex-col gap-1.5 border-t border-border bg-overlay-band px-2.5 py-2 sm:order-1 sm:w-[136px] sm:gap-2 sm:border-t-0 sm:border-r sm:p-2"
+        className="order-2 flex w-[294px] shrink-0 flex-col gap-1.5 border-t border-border bg-overlay-band p-2 sm:order-1 sm:w-[136px] sm:gap-2 sm:border-t-0 sm:border-r"
       >
         <div
           data-slot="calendar-presets"

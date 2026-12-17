@@ -53,7 +53,7 @@ function ScrollBar({
 
 /**
  * Always-visible custom scrollbar wrapper for overflowing dropdowns and
- * popovers (SelectField, MultiSelect, ColumnsContextMenu). Hides the OS
+ * popovers (SelectField, MultiSelect, QueryFilters). Hides the OS
  * auto-hiding overlay scrollbar (`no-scrollbar`) and renders a persistent
  * Base UI thumb whenever content overflows vertically, automatically
  * reserving right padding so counts and checkmarks are never covered.

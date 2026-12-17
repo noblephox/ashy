@@ -103,7 +103,7 @@ for (const route of DEMO_ROUTES) {
       { timeout: 60_000 }
     )
     await page.waitForTimeout(600)
-    const final = await shapeOf(page, '[data-slot="page-body"] > *')
+    const final = await shapeOf(page, '[data-slot="page-body"]')
 
     expect(final).not.toBeNull()
     const f = final!

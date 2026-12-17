@@ -73,7 +73,7 @@ export function ColumnsMenu({
       <DropdownMenuContent
         align="end"
         collisionPadding={collisionPadding}
-        className="w-52"
+        className="w-max min-w-52 max-w-[min(22rem,calc(100vw-2rem))]"
       >
         <DropdownMenuGroup>
           <DropdownMenuLabel>Show columns</DropdownMenuLabel>
@@ -208,7 +208,7 @@ export function ColumnsContextMenu({
         anchor={anchor}
         sideOffset={0}
         collisionPadding={collisionPadding}
-        className="w-52"
+        className="w-max min-w-52 max-w-[min(22rem,calc(100vw-2rem))]"
         // Opened from the keyboard, start on the first box, not the frame.
         onFocus={(event) => {
           if (event.target !== event.currentTarget) return
@@ -396,21 +396,21 @@ export function TableFooter({
       <div
         data-slot="table-foot"
         className={cn(
-          "flex min-w-0 flex-wrap items-center justify-between gap-2 empty:hidden @[520px]/foot:grid @[520px]/foot:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @[520px]/foot:items-center",
+          "flex min-w-0 flex-wrap items-center justify-between gap-2 empty:hidden @max-[420px]/foot:gap-1.5 @[620px]/foot:grid @[620px]/foot:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @[620px]/foot:items-center pointer-coarse:min-h-10",
           pager || rowsPerPage || hasVisibleLeft
             ? "min-h-8"
-            : "min-h-0 focus-within:min-h-8 has-[[aria-expanded=true]]:min-h-8 pointer-coarse:min-h-10",
+            : "min-h-0 focus-within:min-h-8 has-[[aria-expanded=true]]:min-h-8",
           className
         )}
       >
         <div
           data-slot="table-foot-meta"
           className={cn(
-            "flex min-w-0 flex-wrap items-center gap-2 @[520px]/foot:col-start-1 @[520px]/foot:justify-self-start",
-            !hasAnyLeft && "hidden @[520px]/foot:flex",
+            "flex min-w-0 flex-wrap items-center gap-2 @[620px]/foot:col-start-1 @[620px]/foot:justify-self-start",
+            !hasAnyLeft && "hidden @[620px]/foot:flex",
             hasAnyLeft &&
               !hasVisibleLeft &&
-              "@max-[520px]/foot:pointer-fine:not-focus-within:not-has-[[aria-expanded=true]]:sr-only",
+              "@max-[620px]/foot:pointer-fine:not-focus-within:not-has-[[aria-expanded=true]]:sr-only",
             hasAnyLeft &&
               !summary &&
               !showSelectAction &&
@@ -421,14 +421,15 @@ export function TableFooter({
           {summary ? (
             <span
               data-slot="table-summary"
-              className="px-1 text-sm whitespace-nowrap text-muted-foreground tabular-nums"
+              className="text-sm whitespace-nowrap text-muted-foreground tabular-nums"
             >
               {summary}
             </span>
           ) : null}
           {resetPillRendered ? (
-            <button
+            <Button
               type="button"
+              variant="set"
               data-slot="columns-hidden-pill"
               data-state={showResetPill ? "open" : "closed"}
               aria-hidden={!showResetPill || undefined}
@@ -445,7 +446,7 @@ export function TableFooter({
               }
               title="Reset columns to default"
               className={cn(
-                "group inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-control-set-line bg-control-set bg-clip-padding px-2.5 text-sm whitespace-nowrap text-foreground shadow-control transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) not-disabled:not-aria-disabled:hover:bg-control-set-hover pointer-coarse:h-10",
+                "pointer-coarse:h-10",
                 showResetPill
                   ? animateResetIn &&
                       "animate-in fade-in-0 zoom-in-95 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
@@ -454,7 +455,8 @@ export function TableFooter({
               )}
             >
               <Columns3Icon
-                className="size-3.5 shrink-0 text-muted-foreground transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-not-disabled:group-not-aria-disabled:group-hover:text-foreground"
+                data-icon="inline-start"
+                className="size-3.5 text-muted-foreground transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-not-disabled/button:group-not-aria-disabled/button:group-hover/button:text-foreground"
                 aria-hidden
               />
               <span className="tabular-nums">
@@ -463,60 +465,60 @@ export function TableFooter({
                   : "Default columns"}
               </span>
               <RotateCcwIcon
-                className="size-3.5 shrink-0 text-muted-foreground transition-[color,rotate] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-not-disabled:group-not-aria-disabled:group-hover:-rotate-45 group-not-disabled:group-not-aria-disabled:group-hover:text-foreground"
+                data-icon="inline-end"
+                className="size-3.5 text-muted-foreground transition-[color,rotate] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-not-disabled/button:group-not-aria-disabled/button:group-hover/button:-rotate-45 group-not-disabled/button:group-not-aria-disabled/button:group-hover/button:text-foreground"
                 aria-hidden
               />
-            </button>
+            </Button>
           ) : null}
           {showSelectAction ? (
-            <button
+            <Button
               type="button"
+              variant={selectMode ? "set" : "outline"}
               data-slot="table-foot-select"
               aria-pressed={selectMode}
               aria-label={selectMode ? "Exit select mode" : selectLabel}
               onClick={onToggleSelect}
-              className={cn(
-                // not-sr-only also zeroes padding, height, and nowrap: restated after it.
-                "group/foot-select sr-only inline-flex h-8 min-w-[5.25rem] cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-input bg-control bg-clip-padding px-2.5 text-sm whitespace-nowrap text-foreground shadow-control transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:not-sr-only focus-visible:h-8 focus-visible:px-2.5 focus-visible:whitespace-nowrap focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) not-disabled:not-aria-disabled:hover:bg-control-hover pointer-coarse:not-sr-only pointer-coarse:h-10 pointer-coarse:px-2.5 pointer-coarse:whitespace-nowrap pointer-coarse:focus-visible:h-10",
-                selectMode &&
-                  "border-control-set-line bg-control-set not-disabled:not-aria-disabled:hover:bg-control-set-hover"
-              )}
+              className="sr-only absolute min-w-[5.25rem] focus-visible:not-sr-only focus-visible:relative focus-visible:h-8 focus-visible:border focus-visible:pr-2.5 focus-visible:pl-2 focus-visible:whitespace-nowrap pointer-coarse:not-sr-only pointer-coarse:relative pointer-coarse:h-10 pointer-coarse:border pointer-coarse:pr-2.5 pointer-coarse:pl-2 pointer-coarse:whitespace-nowrap pointer-coarse:focus-visible:h-10"
             >
               <ListChecksIcon
+                data-icon="inline-start"
                 className={cn(
-                  "size-4 shrink-0 text-muted-foreground transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-not-disabled/foot-select:group-not-aria-disabled/foot-select:group-hover/foot-select:text-foreground",
+                  "text-muted-foreground transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-not-disabled/button:group-not-aria-disabled/button:group-hover/button:text-foreground",
                   selectMode && "text-foreground"
                 )}
                 aria-hidden
               />
               <span>{selectMode ? "Done" : selectLabel}</span>
-            </button>
+            </Button>
           ) : null}
           {showColumnsAction ? (
-            <button
+            <Button
               type="button"
+              variant="outline"
               data-slot="table-foot-columns"
               aria-haspopup="dialog"
               aria-expanded={columnsOpen || undefined}
               onClick={(event) => onOpenColumns?.(event.currentTarget)}
               className={cn(
-                "group/foot-columns sr-only inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-input bg-control bg-clip-padding px-2.5 text-sm whitespace-nowrap text-foreground shadow-control transition-colors outline-none focus-visible:not-sr-only focus-visible:h-8 focus-visible:px-2.5 focus-visible:whitespace-nowrap focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo aria-expanded:not-sr-only aria-expanded:h-8 not-disabled:not-aria-disabled:aria-expanded:bg-control-hover aria-expanded:px-2.5 aria-expanded:whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) not-disabled:not-aria-disabled:hover:bg-control-hover pointer-coarse:not-sr-only pointer-coarse:h-10 pointer-coarse:px-2.5 pointer-coarse:whitespace-nowrap pointer-coarse:focus-visible:h-10 pointer-coarse:aria-expanded:h-10",
+                "sr-only absolute focus-visible:not-sr-only focus-visible:relative focus-visible:h-8 focus-visible:border focus-visible:pr-2.5 focus-visible:pl-2 focus-visible:whitespace-nowrap aria-expanded:not-sr-only aria-expanded:relative aria-expanded:h-8 aria-expanded:border aria-expanded:pr-2.5 aria-expanded:pl-2 aria-expanded:whitespace-nowrap pointer-coarse:not-sr-only pointer-coarse:relative pointer-coarse:h-10 pointer-coarse:border pointer-coarse:pr-2.5 pointer-coarse:pl-2 pointer-coarse:whitespace-nowrap pointer-coarse:focus-visible:h-10 pointer-coarse:aria-expanded:h-10",
                 hideColumnsOnMobile && "max-sm:hidden"
               )}
             >
               <Columns3Icon
-                className="size-4 shrink-0 text-muted-foreground transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-not-disabled/foot-columns:group-not-aria-disabled/foot-columns:group-hover/foot-columns:text-foreground group-not-disabled/foot-columns:group-not-aria-disabled/foot-columns:group-aria-expanded/foot-columns:text-foreground"
+                data-icon="inline-start"
+                className="text-muted-foreground transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-not-disabled/button:group-not-aria-disabled/button:group-hover/button:text-foreground group-not-disabled/button:group-not-aria-disabled/button:group-aria-expanded/button:text-foreground"
                 aria-hidden
               />
               <span>Columns</span>
-            </button>
+            </Button>
           ) : null}
         </div>
         <div
           data-slot="table-foot-center"
           className={cn(
-            "flex shrink-0 items-center @[520px]/foot:col-start-2 @[520px]/foot:justify-self-center",
-            !pager && "hidden @[520px]/foot:flex"
+            "flex shrink-0 items-center not-has-[:not([hidden])]:hidden @[620px]/foot:col-start-2 @[620px]/foot:flex @[620px]/foot:justify-self-center",
+            !pager && "hidden @[620px]/foot:flex"
           )}
         >
           {pager}
@@ -524,8 +526,8 @@ export function TableFooter({
         <div
           data-slot="table-foot-end"
           className={cn(
-            "flex shrink-0 items-center @[520px]/foot:col-start-3 @[520px]/foot:justify-self-end",
-            !rowsPerPage && "hidden @[520px]/foot:flex"
+            "flex shrink-0 items-center @[620px]/foot:col-start-3 @[620px]/foot:justify-self-end",
+            !rowsPerPage && "hidden @[620px]/foot:flex"
           )}
         >
           {rowsPerPage}

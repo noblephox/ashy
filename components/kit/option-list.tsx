@@ -358,7 +358,7 @@ export function OptionList({
         {search ? (
           <div
             data-slot="select-header"
-            className="-mx-1 mb-0.5 flex flex-col gap-1.5 border-b border-border px-1.5 pt-0.5 pb-1.5"
+            className="-mx-1 flex flex-col gap-1.5 border-b border-border px-1.5 pt-0.5 pb-1.5"
           >
             <div className="relative">
               <SearchIcon
@@ -385,8 +385,8 @@ export function OptionList({
                   setQuery(e.target.value)
                 }}
                 className={cn(
-                  "h-8 pl-8 text-sm shadow-none pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden",
-                  query ? "pr-8" : "pr-2.5"
+                  "h-8 pl-8 text-sm shadow-none pointer-coarse:h-10 pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden",
+                  query ? "pr-8 pointer-coarse:pr-10" : "pr-2.5"
                 )}
               />
               <ClearButton
@@ -399,7 +399,7 @@ export function OptionList({
                   searchRef.current?.focus()
                 }}
                 className={cn(
-                  "absolute top-1/2 right-[3px] -translate-y-1/2",
+                  "absolute top-1/2 right-[3px] -translate-y-1/2 pointer-coarse:right-[5px] pointer-coarse:size-7",
                   query
                     ? "scale-100 opacity-100"
                     : "pointer-events-none scale-75 opacity-0"

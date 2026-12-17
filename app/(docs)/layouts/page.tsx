@@ -3,6 +3,7 @@ import { ArrowRightIcon } from "lucide-react"
 
 import { Code, Source } from "@/components/docs/code"
 import { DesignRef, DocPage, DocSection, Rules } from "@/components/docs/doc"
+import { CardGrid } from "@/components/kit/layout"
 import { LinkButton } from "@/components/kit/link-button"
 import { RowLink } from "@/components/kit/row-link"
 
@@ -13,27 +14,27 @@ const SCREENS = [
     href: "/demo",
     title: "Overview",
     pattern: "/patterns/dashboard",
-    body: "Header with Freshness, a stat strip whose cells open filtered views, an attention queue, a time series, and ranked breakdowns.",
+    body: "KPI card grid with sparklines, operational KpiStrip, 2:1 SplitRow of request throughput and category donut, fleet capacity meters, and an attention CappedList.",
     sketch: [
       "▣ Ashy Fleet │ Ashy Fleet / Overview  ◐",
-      "Overview              updated 4s ↻",
-      "│ 48 │ 36 │ 5 │ 3 │",
-      "Needs attention  [degraded] [failed]",
-      "┌ Activity ────┐┌ Categories ┐",
-      "└──────────────┘└────────────┘",
+      "Overview                   [+ New item]",
+      "┌ Items ┐┌ Attn ┐┌ Req/m ┐┌ Err/m ┐",
+      "│ Rules │ Alerts │ Runtime │ CPU │ Mem │",
+      "┌ Throughput (24h) ────┐┌ Category ┐",
+      "Needs attention  [Failed] [Degraded]",
     ],
   },
   {
     href: "/demo/executions",
     title: "Executions",
     pattern: "/patterns/list-page",
-    body: "Server-paged fleet execution ledger with severity, region, and source filters, Select Mode bulk actions, and multi-shard detail views.",
+    body: "Server-paged fleet execution ledger with level, region, kind, and source filters, row selection bulk actions, and multi-shard detail views.",
     sketch: [
-      "Executions                         ↻",
-      "[Search...] [Level ▾] [Region ▾]",
-      "service        region  level    dur",
-      "orders_api     US-EAST Critical 4m12s",
-      "billing_worker EU-WEST Warning  1m08s",
+      "Executions",
+      "[Search...] [Level ▾] [Region ▾] [Kind ▾]",
+      "☐ service      region  level    dur",
+      "☐ orders_api   US-EAST Critical 4m12s",
+      "☐ billing_job  EU-WEST Warning  1m08s",
       "1–20 of 160             ‹ Prev Next ›",
     ],
   },
@@ -41,36 +42,39 @@ const SCREENS = [
     href: "/demo/reports",
     title: "Reports",
     pattern: "/patterns/dashboard",
-    body: "Multi-layer Operations Fleet reports hub with 14-day health strips, group rollups, and stream-level trend and baseline drilldowns.",
+    body: "Multi-layer fleet reports hub (KPI cards, level donut, top firing checks, group health rows) drilling into 30-day health calendar group and stream reports.",
     sketch: [
       "Reports",
-      "│ 24 streams │ 96.4% health │ 2 crit │",
-      "Core Checkout   ▪▪▪▪▪▪▪▪▪▪▪▪▪▪ 98.2%",
-      "Edge Gateways   ▪▪▪▪▪▪▪▪▪▪▪▪▫▪ 94.1%",
-      "Top checks: Error rate · P95 latency",
+      "┌ Streams ┐┌ Crit ┐┌ Warn ┐┌ Health ┐",
+      "┌ By level ────┐┌ Top checks ───────┐",
+      "Group health",
+      "EU Payments   ███████░░  94.2%",
+      "US Checkout   ████████░  98.1%",
     ],
   },
   {
     href: "/demo/groups",
     title: "Alert groups",
     pattern: "/patterns/list-page",
-    body: "Scoped alert groups linked to inheritance policies, with Select Mode bulk pause/resume, re-evaluation triggers, and detail/edit routes.",
+    body: "Entry CardGrid of LinkCards with URL-synced search, status, and region filters; each card opens its detail view with pause/activate, re-evaluate, and edit routes.",
     sketch: [
-      "Alert groups            [+ New group]",
+      "Alert groups              [+ New group]",
       "[Search...] [Status ▾] [Region ▾]",
-      "group          region  policy   state",
-      "Core Checkout  US-EAST Strict   Active",
-      "Batch Ingest   ALL     Default  Paused",
+      "┌ EU Payments ───┐┌ US Checkout ────┐",
+      "│ [Active] EU    ││ [Active] US     │",
+      "│ 94.2% · 12 str ││ 98.1% · 18 str  │",
+      "└────────────────┘└─────────────────┘",
     ],
   },
   {
     href: "/demo/policies",
     title: "Policies",
     pattern: "/patterns/detail-page",
-    body: "Hierarchical check-policy tree comparing inherited defaults against explicit per-check overrides with strict view/edit separation.",
+    body: "Hierarchical check-policy TreeList comparing inherited defaults against explicit per-check overrides on each policy’s detail page.",
     sketch: [
       "Policies",
-      "Base Default (8 checks)",
+      "[Search policies...]",
+      "Base Default (12 checks)",
       " ├─ Strict Tier-1 (3 overrides)",
       " └─ Batch Relaxed (2 overrides)",
       "Check          Mode    Warn   Crit",
@@ -80,108 +84,136 @@ const SCREENS = [
     href: "/demo/schedules",
     title: "Schedules",
     pattern: "/patterns/data",
-    body: "Tabbed schedule registry with a filterable client table, 7×24 UTC density heatmap, framed upcoming-starts list, and CSV export.",
+    body: "Tabbed schedule registry with a KpiStrip, 7×24 UTC density heatmap, upcoming-starts list, client-filtered table, and CSV export.",
     sketch: [
-      "Schedules              [Export CSV]",
-      "(Week)(Upcoming)(List)",
+      "Schedules                 [Export CSV]",
+      "(Heatmap)(Upcoming)(All schedules)",
+      "│ 65 active │ 359/wk │ 01:00 │ Max 3 │",
       "UTC  00 01 02 03 ... 22 23",
       "Mon  ░  ▒  ▓  █  ...  ▒  ░",
-      "Tue  ░  ▒  ▓  ▓  ...  ░  ░",
     ],
   },
   {
     href: "/demo/stream",
     title: "Live stream",
     pattern: "/patterns/scale",
-    body: "High-volume live telemetry feed: a paged DataTable with level and region filters and structured JSON payload inspection.",
+    body: "Live telemetry feed pairing a live rate strip, filtered DataTable, and a sticky MainAside inspector for structured JSON payloads.",
     sketch: [
-      "Live stream            1,200 events",
-      "[Search...] [Severity ▾] [Region ▾]",
-      "15:42:08  OK    US-EAST  orders_api",
-      "15:42:04  WARN  EU-WEST  edge_gw",
-      "15:41:59  ERR   AP-SOUTH ingest_job",
+      "Live stream                   [Pause]",
+      "│ 42/s │ 98.4% ok │ 1.2% warn │ 0.4% │",
+      "[Search...] [Level ▾] [Region ▾]",
+      "15:42:08  OK   orders_api ┌ Payload ┐",
+      "15:42:04  WARN edge_gw    │ { ... } │",
+      "15:41:59  ERR  ingest_job └─────────┘",
     ],
   },
   {
     href: "/demo/system",
     title: "System",
     pattern: "/patterns/list-page",
-    body: "Two independent server-paged ListTables (engine events and operator audit log) on one page using prefixed URL state (ev_* and aud_*).",
+    body: "Engine health KpiStrip, event feed + level donut CardGrid, and tabbed server-paged ListTables (engine events and audit log) using prefixed URL state (ev_* and aud_*).",
     sketch: [
       "System",
-      "│ Healthy │ 24 streams │ 6 policies │",
-      "Engine events   [ev_q]  ‹ 1–10 / 120 ›",
-      "Audit log      [aud_q]  ‹ 1–10 / 60  ›",
+      "│ Degraded │ 36 str │ 9 pol │ 60 aud │",
+      "┌ Latest events ──┐┌ By level ──────┐",
+      "(Engine events)(Audit log)",
+      "[ev_q...]                 ‹ 1–10 / 60 ›",
     ],
   },
   {
     href: "/demo/items",
-    title: "List",
+    title: "Items",
     pattern: "/patterns/list-page",
-    body: "URL-synced filter bar with facet counts, a sortable table with paging, Columns menu, selection, and the sticky bulk action bar.",
+    body: "URL-synced FilterBar with facet counts, sortable DataTable with paging, Columns menu, row selection, and the #shell-foot BulkBar.",
     sketch: [
-      "Items              ↻ [+ New item]",
-      "(All 48)(Active 36)(Degraded 5)(Failed 3)",
-      "[Search...] [Category ▾] [Owner ▾]",
-      "☐ name          status   owner ...",
-      "☐ catalog-sync  Active   core  ...",
-      "1–15 of 48              ‹ Prev Next ›",
+      "Items                      [+ New item]",
+      "[Search...] [Status ▾] [Category ▾] ...",
+      "☐ name          status   owner    ...",
+      "☐ catalog-sync  Active   core     ...",
+      "☐ invoice-job   Failed   billing  ...",
+      "1–20 of 48              ‹ Prev Next ›",
     ],
   },
   {
     href: "/demo/items/item-001",
     title: "Detail",
     pattern: "/patterns/detail-page",
-    body: "Back link, mono identifier title with status badge, Pause/Resume and Edit actions, facts strip, history, and a sticky properties aside.",
+    body: "Back link, mono identifier title with status badge and copy button, Pause/Edit/Delete actions, Facts strip, and MainAside (asideFirst) with sticky Metadata.",
     sketch: [
-      "‹ Back to Items",
-      "catalog-sync ⧉ [Active] pipeline",
-      "                 [Edit][Pause] ⋯",
-      "│ owner │ throughput │ latency │ ...",
-      "Activity ...       ┌ Properties ┐",
-      "History ...        └────────────┘",
+      "‹ Items",
+      "catalog-sync [Active] sync ⧉",
+      "               [Pause][Edit][Delete]",
+      "│ throughput │ latency │ errors │ upd │",
+      "┌ General / Runtime ──┐┌ Metadata ──┐",
+      "└─────────────────────┘└────────────┘",
     ],
   },
   {
     href: "/demo/items/new",
     title: "Create",
     pattern: "/patterns/create-edit",
-    body: "Single column of fieldsets, blur validation, server 422 errors placed under their fields, sticky FormBar, and unsaved-changes leave guard.",
+    body: "Full-width two-column FormGrid of FormCards, inline blur and submit validation, #shell-foot FormBar, and unsaved-changes leave guard.",
     sketch: [
-      "‹ All items",
+      "‹ Items",
       "New item",
-      "Identity  Name [billing-export]",
-      "Details   Category [Pipeline ▾]",
-      "────────────────────────────────",
-      "2 fields to fix  [Cancel][Create]",
+      "┌ General ─────────┐┌ Runtime ──────┐",
+      "│ Name [billing]   ││ Workers [4]   │",
+      "└──────────────────┘└───────────────┘",
+      "2 fields to fix       [Cancel][Create]",
     ],
   },
   {
     href: "/demo/items/item-001/edit",
     title: "Edit",
     pattern: "/patterns/create-edit",
-    body: "The same form preloaded with the item’s current values. Save stays outline and disabled until something changes.",
+    body: "The same two-column FormGrid preloaded with current values, per-field “Was ...” undo notes, and a #shell-foot FormBar disabled until dirty.",
     sketch: [
-      "‹ Back to catalog-sync",
+      "‹ catalog-sync",
       "Edit catalog-sync",
-      "Category [Pipeline ▾] Owner [core ▾]",
-      "Notes [Nightly catalog sync job]",
-      "────────────────────────────────",
-      "No changes.        [Cancel][Save]",
+      "┌ General ─────────┐┌ Runtime ──────┐",
+      "│ Owner [core ▾]   ││ Timeout [3000]│",
+      "└──────────────────┘└───────────────┘",
+      "No changes            [Cancel][Save]",
+    ],
+  },
+  {
+    href: "/demo/rules",
+    title: "Rules",
+    pattern: "/patterns/list-page",
+    body: "Client-paged routing rules DataTable with filter facets, bulk mute/enable/delete, and a modal Dialog editor showing read-only definitions above the form.",
+    sketch: [
+      "Rules                      [+ New rule]",
+      "[Search...] [Status ▾] [Trigger ▾]",
+      "☐ rule             trigger  matches",
+      "☐ high-error-page  thresh   18",
+      "☐ slow-checkout    anomaly  6",
+    ],
+  },
+  {
+    href: "/demo/activity",
+    title: "Activity",
+    pattern: "/patterns/list-page",
+    body: "Workspace audit log DataTable with five URL-synced filters (severity, actor, target, action, date range) and a record inspection Dialog.",
+    sketch: [
+      "Activity",
+      "[Search...] [Severity ▾] [Actor ▾] ...",
+      "when     severity actor  summary",
+      "4m ago   Info     elena  Updated item",
+      "18m ago  Danger   bot    Rule fired",
     ],
   },
   {
     href: "/demo/settings",
     title: "Settings",
     pattern: "/patterns/settings",
-    body: "Grouped cards of setting rows, a sticky summary aside showing old → new diffs, a review confirmation dialog, and per-row 422 errors.",
+    body: "Full-width two-column FormGrid of grouped FormCards, per-field “Was ...” undo notes, #shell-foot FormBar, and a review confirmation dialog before saving.",
     sketch: [
       "Settings",
-      "┌ Fleet ───────────┐┌ Save ─────┐",
-      "│ poll    [30] s   ││ 2 changes │",
-      "│ retain  [14] d   ││ 30 → 15   │",
-      "└──────────────────┘│ [Review]  │",
-      "┌ Alerts ──────────┐└───────────┘",
+      "┌ General ─────────┐┌ Alerts ───────┐",
+      "│ Refresh [30] s   ││ Webhook [on]  │",
+      "└──────────────────┘└───────────────┘",
+      "┌ Scheduling ──────┐┌ Maintenance ──┐",
+      "2 changes             [Discard][Save]",
     ],
   },
   {
@@ -210,9 +242,9 @@ export default function LayoutsPage() {
           Operations Fleet showcase demonstrates a complete internal operations
           panel: overview, executions, multi-layer reports, alert groups,
           inheritance policies, schedules with a 7×24 UTC heatmap, live
-          telemetry streaming, multi-table system logs, item CRUD, and grouped
-          settings. Every screen is built strictly from the kit against an
-          in-memory mock store in{" "}
+          telemetry streaming, multi-table system logs, item CRUD, routing
+          rules, activity audit logs, and grouped settings. Every screen is
+          built strictly from the kit against an in-memory mock store in{" "}
           <code className="font-mono text-sm">app/demo</code>.
         </p>
       }
@@ -222,50 +254,50 @@ export default function LayoutsPage() {
         title="The screens"
         description="Open any screen, resize the window, switch themes, tab through controls, or press ⌘K. Each card links to the pattern page explaining how it is built."
       >
-        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <CardGrid cols={2} density="entries">
           {SCREENS.map((screen) => (
-            <li
+            <article
               key={screen.href}
               // A column whose body takes the spare height, so the href and the
               // "How it’s built" footer sit at the bottom of every card in a row.
               className="flex h-full min-w-0 flex-col overflow-clip surface"
             >
-              <div className="group row-host flex flex-1 min-w-0 flex-col gap-3 p-4">
-              <RowLink
-                href={screen.href}
-                label={`Open the ${screen.title} screen`}
-              />
-              <pre
-                aria-hidden
-                className="overflow-x-auto rounded-lg border border-border bg-background p-3 font-mono text-[0.65rem] leading-snug text-muted-foreground"
-              >
-                {screen.sketch.join("\n")}
-              </pre>
-              <span className="flex items-center justify-between gap-2 font-medium">
-                <span>{screen.title}</span>
-                <ArrowRightIcon
-                  className="size-4 text-muted-foreground group-hover:text-foreground"
-                  aria-hidden
+              <div className="group row-host flex min-w-0 flex-1 flex-col gap-3 p-4">
+                <RowLink
+                  href={screen.href}
+                  label={`Open the ${screen.title} screen`}
                 />
-              </span>
-              <span className="flex-1 text-sm text-muted-foreground">
-                {screen.body}
-              </span>
-              <span className="text-xs text-muted-foreground">
-                <span className="font-mono">{screen.href}</span>
-              </span>
-              <LinkButton
-                href={screen.pattern}
-                variant="ghost"
-                size="xs"
-                className="-ml-2 w-fit"
-              >
-                How it’s built
-              </LinkButton>
+                <pre
+                  aria-hidden
+                  className="overflow-x-auto rounded-lg border border-border bg-background p-3 font-mono text-[0.65rem] leading-snug text-muted-foreground"
+                >
+                  {screen.sketch.join("\n")}
+                </pre>
+                <span className="flex items-center justify-between gap-2 font-medium">
+                  <span>{screen.title}</span>
+                  <ArrowRightIcon
+                    className="size-4 text-muted-foreground group-hover:text-foreground"
+                    aria-hidden
+                  />
+                </span>
+                <span className="flex-1 text-sm text-muted-foreground">
+                  {screen.body}
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  <span className="font-mono">{screen.href}</span>
+                </span>
+                <LinkButton
+                  href={screen.pattern}
+                  variant="ghost"
+                  size="xs"
+                  className="-ml-2 w-fit"
+                >
+                  How it’s built
+                </LinkButton>
               </div>
-            </li>
+            </article>
           ))}
-        </ul>
+        </CardGrid>
       </DocSection>
 
       <DocSection
@@ -277,9 +309,9 @@ export default function LayoutsPage() {
             top, grouped nav with attention badges, and the operator at the
             foot. A slim top bar holds the sidebar toggle, breadcrumb (Ashy
             Fleet / Items / New item), the ⌘K palette trigger, notifications
-            bell, and theme switcher. It collapses to an icon rail (⌘B) and
-            becomes a sheet on phones. Only the content under the top bar
-            scrolls.
+            bell, and theme switcher. It auto-folds to an icon rail below 1280px
+            (⌘B) and becomes a sheet on phones. Only the content under the top
+            bar scrolls.
           </>
         }
       >
@@ -290,30 +322,34 @@ export default function LayoutsPage() {
         <Code
           lang="bash"
           code={`app/
-  layout.tsx                     fonts, ThemeProvider, TooltipProvider, Toaster
+  layout.tsx                         fonts, ThemeProvider, TooltipProvider, Toaster
   not-found.tsx
-  api/[...path]/route.ts         forwards /api/* to BACKEND_URL
-  healthz/route.ts               container health check
-  demo/(ashy)/                   Operations Fleet showcase
-    layout.tsx                   <AshyProvider> + <AppShell>
-    loading.tsx                  <PageSkeleton> shaped like the overview
-    error.tsx                    <ErrorState> + refresh/reset
-    not-found.tsx                <EmptyState> + NotFoundCrumb
-    page.tsx                     overview (Server Component)
-    executions/page.tsx          server-paged fleet execution ledger
-    reports/page.tsx             multi-layer fleet reports hub → group → stream
-    groups/page.tsx              alert groups list, detail, create & edit
-    policies/page.tsx            policy inheritance tree & check overrides
-    schedules/page.tsx           schedules list, 7×24 UTC heatmap & CSV export
-    stream/page.tsx              live telemetry stream (paged DataTable)
-    system/page.tsx              dual independent server-paged tables (ev_* / aud_*)
-    items/page.tsx               list: initial server fetch → client view
-    items/new/page.tsx           create form
-    items/[id]/page.tsx          detail page
-    items/[id]/edit/page.tsx     edit form
-    rules/page.tsx               client-paged rules, a row opens its Dialog
-    activity/page.tsx            audit log stream with detail inspection
-    settings/page.tsx            grouped settings`}
+  api/[...path]/route.ts             forwards /api/* to BACKEND_URL
+  healthz/route.ts                   container health check
+  demo/(ashy)/                       Operations Fleet showcase
+    layout.tsx                       <AshyProvider> + <AppShell>
+    loading.tsx                      <PageSkeleton variant="title" /> neutral fallback
+    error.tsx                        <ErrorState> + refresh/reset
+    not-found.tsx                    <EmptyState> + NotFoundCrumb
+    (overview)/page.tsx              overview (Server Component)
+    (overview)/loading.tsx           overview-shaped skeleton
+    executions/(list)/page.tsx       server-paged fleet execution ledger (+ loading.tsx)
+    executions/[region]/[key]/       execution detail & shard breakdown (+ loading.tsx)
+    reports/(list)/page.tsx          fleet reports hub (+ loading.tsx)
+    reports/groups/[id]/             30-day group health report (+ loading.tsx)
+    reports/streams/[id]/            stream trend & baseline drilldown (+ loading.tsx)
+    groups/(list)/page.tsx           alert groups CardGrid (+ loading.tsx)
+    groups/new, [id], [id]/edit      group create, detail & edit (+ loading.tsx)
+    policies/(list)/page.tsx         policy inheritance tree (+ loading.tsx)
+    policies/[id]/                   effective checks & override dialog (+ loading.tsx)
+    schedules/page.tsx               heatmap, upcoming & schedules list (+ loading.tsx)
+    stream/page.tsx                  live telemetry stream + MainAside (+ loading.tsx)
+    system/page.tsx                  tabbed server-paged logs (ev_* / aud_*) (+ loading.tsx)
+    items/(list)/page.tsx            items DataTable (+ loading.tsx)
+    items/new, [id], [id]/edit       item create, detail & edit (+ loading.tsx)
+    rules/page.tsx                   client-paged rules + Dialog editor (+ loading.tsx)
+    activity/page.tsx                audit log stream + inspection Dialog (+ loading.tsx)
+    settings/page.tsx                2-column FormGrid settings + FormBar (+ loading.tsx)`}
         />
       </DocSection>
 

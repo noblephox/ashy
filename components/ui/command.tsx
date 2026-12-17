@@ -57,7 +57,7 @@ function CommandDialog({
     <Dialog {...props}>
       <DialogContent
         className={cn(
-          "top-[min(18dvh,8rem)] max-h-[min(32rem,calc(100dvh-2rem-min(18dvh,8rem)))] origin-top translate-y-0 overflow-clip rounded-xl! p-0",
+          "top-[min(18dvh,8rem)] max-h-[min(32rem,calc(100dvh-2rem-min(18dvh,8rem)))] origin-top translate-y-0 gap-0 overflow-clip rounded-xl! p-0",
           className
         )}
         showCloseButton={showCloseButton}
@@ -90,7 +90,7 @@ function CommandInput({
         ref={ref}
         data-slot="command-input"
         className={cn(
-          "flex h-11 w-full bg-transparent text-sm outline-hidden placeholder:text-placeholder disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity)",
+          "flex h-11 w-full bg-transparent text-sm outline-hidden placeholder:text-placeholder disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) max-sm:text-base pointer-coarse:text-base",
           className
         )}
         {...props}
@@ -107,7 +107,7 @@ function CommandList({
     <CommandPrimitive.List
       data-slot="command-list"
       className={cn(
-        "no-scrollbar h-[min(var(--cmdk-list-height),18rem)] max-h-72 scroll-py-1 overflow-x-hidden overflow-y-auto p-1 outline-hidden transition-[height] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] supports-[animation-timeline:scroll()]:scroll-fade-y [--scroll-fade-reveal:--spacing(3)] [--scroll-fade-size:--spacing(4)] [&_[cmdk-group]:not([hidden])~[cmdk-group]:not([hidden])]:border-t [&_[cmdk-group]:not([hidden])~[cmdk-group]:not([hidden])]:border-border",
+        "no-scrollbar h-[min(var(--cmdk-list-height),18rem)] max-h-72 scroll-py-1 overflow-x-hidden overflow-y-auto p-1 outline-hidden transition-[height] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] supports-[animation-timeline:scroll()]:scroll-fade-y [--scroll-fade-reveal:--spacing(3)] [--scroll-fade-size:--spacing(3)] [&_[cmdk-list-sizer]]:flex [&_[cmdk-list-sizer]]:flex-col [&_[cmdk-list-sizer]]:gap-0.5 [&_[cmdk-group]:not([hidden])~[cmdk-group]:not([hidden])]:mt-1 [&_[cmdk-group]:not([hidden])~[cmdk-group]:not([hidden])]:border-t [&_[cmdk-group]:not([hidden])~[cmdk-group]:not([hidden])]:border-border [&_[cmdk-group]:not([hidden])~[cmdk-group]:not([hidden])]:pt-1",
         className
       )}
       {...props}
@@ -123,7 +123,7 @@ function CommandEmpty({
     <CommandPrimitive.Empty
       data-slot="command-empty"
       className={cn(
-        "py-6 text-center text-sm text-muted-foreground",
+        "px-3 py-5 text-center text-sm text-muted-foreground",
         className
       )}
       {...props}
@@ -139,7 +139,7 @@ function CommandGroup({
     <CommandPrimitive.Group
       data-slot="command-group"
       className={cn(
-        "overflow-clip p-1 text-foreground **:[[cmdk-group-heading]]:px-2 **:[[cmdk-group-heading]]:py-1.5 **:[[cmdk-group-heading]]:text-xs **:[[cmdk-group-heading]]:font-medium **:[[cmdk-group-heading]]:text-muted-foreground",
+        "overflow-clip p-0 text-foreground [&_[cmdk-group-items]]:flex [&_[cmdk-group-items]]:flex-col [&_[cmdk-group-items]]:gap-0.5 **:[[cmdk-group-heading]]:px-2 **:[[cmdk-group-heading]]:py-1.5 **:[[cmdk-group-heading]]:text-xs **:[[cmdk-group-heading]]:font-medium **:[[cmdk-group-heading]]:text-muted-foreground",
         className
       )}
       {...props}
@@ -154,7 +154,7 @@ function CommandSeparator({
   return (
     <CommandPrimitive.Separator
       data-slot="command-separator"
-      className={cn("-mx-1 h-px bg-border", className)}
+      className={cn("-mx-1 my-1 h-px bg-border", className)}
       {...props}
     />
   )
@@ -169,7 +169,7 @@ function CommandItem({
     <CommandPrimitive.Item
       data-slot="command-item"
       className={cn(
-        "group/command-item relative flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 text-sm outline-hidden transition-colors duration-75 select-none in-data-[slot=dialog-content]:rounded-lg! data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-(--disabled-opacity) data-selected:bg-accent data-selected:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='text-'])]:text-muted-foreground [&_svg]:transition-colors [&_svg]:duration-75 [&_svg:not([class*='size-'])]:size-4 data-selected:[&_svg:not([class*='text-'])]:text-accent-foreground",
+        "group/command-item relative flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-hidden transition-colors duration-75 select-none in-data-[slot=dialog-content]:rounded-lg! data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-(--disabled-opacity) data-selected:bg-accent data-selected:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='text-'])]:text-muted-foreground [&_svg]:transition-colors [&_svg]:duration-75 [&_svg:not([class*='size-'])]:size-4 data-selected:[&_svg:not([class*='text-'])]:text-accent-foreground",
         className
       )}
       {...props}
@@ -188,7 +188,7 @@ function CommandShortcut({
     <span
       data-slot="command-shortcut"
       className={cn(
-        "ml-auto text-xs tracking-widest text-muted-foreground group-data-selected/command-item:text-foreground",
+        "ml-auto shrink-0 pl-3 text-xs tracking-widest text-muted-foreground group-data-selected/command-item:text-foreground",
         className
       )}
       {...props}

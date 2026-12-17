@@ -69,11 +69,15 @@ export function SearchSelect({
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  // The popup lines up with the whole field (input + chevron), as Select's
+  // popup does with its trigger, not with the inner input.
+  const anchor = useComboboxAnchor()
   const selectOnOpenRef = useRef(false)
   const { collisionPadding, syncOnOpen, finalFocus } = useFormPopoverLayout({
     open,
     onAutoClose: () => setOpen(false),
     triggerRef: inputRef,
+    anchorRef: anchor,
   })
   useEffect(() => {
     if (!open || !selectOnOpenRef.current) return
@@ -95,9 +99,6 @@ export function SearchSelect({
   // One item height per list (docs/DESIGN_GUIDELINES.md §6): two-line rows when any option
   // carries a detail, so a list never mixes 32px and 48px rows.
   const twoLine = options.some((o) => o.detail)
-  // The popup lines up with the whole field (input + chevron), as Select's
-  // popup does with its trigger, not with the inner input.
-  const anchor = useComboboxAnchor()
   return (
     <Combobox<SearchSelectOption>
       items={options}

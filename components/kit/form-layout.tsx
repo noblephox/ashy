@@ -34,11 +34,12 @@ import { cn } from "@/lib/utils"
  */
 
 /**
- * A form's cards in two columns that fill the page, 8px apart like any block
- * of cards. The caller says which cards go left and which go right, so a card
- * never moves as fields grow, and Tab goes down the left column and then the
- * right one. One column when the PAGE AREA is narrow (the sidebar counts),
- * the left cards first: put what comes first on the left.
+ * A form's cards in two columns that fill the page, `--card-gap` apart (12px
+ * desktop, 8px phone) like any block of cards. The caller says which cards go
+ * left and which go right, so a card never moves as fields grow, and Tab goes
+ * down the left column and then the right one. Splits into two columns at
+ * `52rem` of `@container/form` (only when `right` is provided), stacking in
+ * one column below `52rem` with the left cards first.
  *
  * Cards are as tall as their content; balance the two columns by what you put
  * in them. Anything wide (a code editor) is a card of its own.
@@ -58,11 +59,14 @@ export function FormGrid({
           about 1024 with the rail) gets two columns, a 768px portrait one. */}
       <div
         data-slot="form-grid"
-        className="grid min-w-0 grid-cols-1 items-start gap-2 @min-[52rem]/form:grid-cols-2"
+        className={cn(
+          "grid min-w-0 grid-cols-1 items-start gap-(--card-gap)",
+          right && "@min-[52rem]/form:grid-cols-2"
+        )}
       >
-        <div className="grid min-w-0 grid-cols-1 gap-2">{left}</div>
+        <div className="grid min-w-0 grid-cols-1 gap-(--card-gap)">{left}</div>
         {right ? (
-          <div className="grid min-w-0 grid-cols-1 gap-2">{right}</div>
+          <div className="grid min-w-0 grid-cols-1 gap-(--card-gap)">{right}</div>
         ) : null}
       </div>
     </div>
@@ -70,8 +74,9 @@ export function FormGrid({
 }
 
 /**
- * A form page still loading (`PageSkeleton variant="form"`'s children): its
- * cards at the heights they will have, so nothing jumps as they arrive.
+ * A form page still loading (`PageSkeleton variant="form"`'s children):
+ * card-shaped `.surface` frames at the heights the real `FormCard`s will have,
+ * with header and field-row skeletons inside, so nothing jumps as they arrive.
  *
  *   <PageSkeleton variant="form" back>
  *     <FormSkeleton left={["h-107", "h-26"]} right={["h-87"]} />
@@ -85,9 +90,38 @@ export function FormSkeleton({
   right: readonly string[]
 }) {
   const cards = (heights: readonly string[]) =>
-    heights.map((height, index) => (
-      <Skeleton key={index} className={cn("rounded-xl", height)} />
-    ))
+    heights.map((height, index) => {
+      const match = /\bh-(\d+(?:\.\d+)?)\b/.exec(height)
+      const px = match ? Number(match[1]) * 4 : 240
+      const compact = px < 120
+      const rows = compact
+        ? 0
+        : Math.max(1, Math.min(5, Math.floor((px - 52) / 68)))
+      return (
+        <div
+          key={index}
+          data-slot="form-skeleton-card"
+          className={cn(
+            "surface flex flex-col gap-4 overflow-hidden p-4",
+            height
+          )}
+        >
+          <Skeleton className="h-5 w-32 shrink-0" />
+          {compact ? (
+            <Skeleton className="h-5 w-48 shrink-0" />
+          ) : (
+            <div className="grid gap-4 overflow-hidden">
+              {Array.from({ length: rows }).map((_, rowIndex) => (
+                <div key={rowIndex} className="grid gap-1.5">
+                  <Skeleton className="h-3.5 w-24" />
+                  <Skeleton className="h-8 w-full rounded-lg" />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )
+    })
   return <FormGrid left={cards(left)} right={cards(right)} />
 }
 
@@ -108,7 +142,7 @@ export function FormCard({
         <CardTitle as={titleAs}>{title}</CardTitle>
       </CardHeader>
       <CardContent>
-        <FieldGroup className="gap-3">{children}</FieldGroup>
+        <FieldGroup className="gap-4">{children}</FieldGroup>
       </CardContent>
     </Card>
   )
@@ -120,18 +154,22 @@ export function FormCard({
  */
 export function FieldRow({
   wide = false,
+  className,
   children,
 }: {
   wide?: boolean
+  className?: string
   children: React.ReactNode
 }) {
   return (
     <div
+      data-slot="field-row"
       className={cn(
-        "grid items-start gap-x-4 gap-y-3",
+        "grid items-start gap-4 [--number-field-row-cap:15rem]",
         wide
-          ? "grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))]"
-          : "grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]"
+          ? "grid-cols-[repeat(auto-fit,minmax(min(100%,13.25rem),1fr))]"
+          : "grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))]",
+        className
       )}
     >
       {children}
@@ -172,8 +210,9 @@ export function FieldNote({
         data-slot="field-undo"
         aria-label={undoLabel ?? "Undo"}
         title={undoLabel ?? "Undo"}
-        // Taller than its line, which it must not stretch.
-        className="relative -my-1 shrink-0 after:absolute after:-inset-1.5"
+        // Taller than its line, which it must not stretch; keep coarse touch-hit
+        // top-flush so ::after extends downward instead of into the input above.
+        className="relative -my-1 shrink-0 pointer-coarse:after:top-0 pointer-coarse:after:-translate-x-1/2 pointer-coarse:after:translate-y-0"
         onMouseDown={(event) => {
           // Keep the edited control focused until click fires so blur-time
           // validation cannot swap or shift the note row out from under the pointer.
@@ -203,7 +242,7 @@ export function FieldNote({
       </FieldError>
     )
     return undo ? (
-      <div data-slot="field-error-row" className="flex min-w-0 items-start gap-1">
+      <div data-slot="field-error-row" className="flex min-w-0 items-center gap-1">
         {message}
         {undo}
       </div>
@@ -305,6 +344,7 @@ export function FormField<T extends object, K extends keyof T & string>({
   hideLabel = false,
   was,
   undo = true,
+  reserveNote = false,
   children,
 }: {
   form: FormState<T>
@@ -318,6 +358,8 @@ export function FormField<T extends object, K extends keyof T & string>({
   hideLabel?: boolean
   was?: string
   undo?: boolean
+  /** Reserve vertical height for the note line even when empty (default `false`). */
+  reserveNote?: boolean
   children: (field: FieldControl<T[K]>) => React.ReactNode
 }) {
   const { label } = form.fields[name]
@@ -332,9 +374,10 @@ export function FormField<T extends object, K extends keyof T & string>({
   const noteId = `${id}-note`
   const wasLine = before === null ? null : (was ?? `Was ${before}`)
   const hasNote = Boolean(error || wasLine || hint)
+  const showNote = hasNote || reserveNote
   const describe = (field: HTMLDivElement | null) =>
     describeControl(field, id, hasNote ? noteId : null)
-  const note = (
+  const note = showNote ? (
     <FieldNote
       id={noteId}
       error={error}
@@ -343,7 +386,7 @@ export function FormField<T extends object, K extends keyof T & string>({
       undoLabel={`Undo ${label}`}
       hint={hint}
     />
-  )
+  ) : null
   const control = (
     <FormFieldCheckScope
       key={form.resetSeq}
@@ -369,12 +412,15 @@ export function FormField<T extends object, K extends keyof T & string>({
       data-name={name}
       data-invalid={error ? true : undefined}
       orientation="horizontal"
+      className="items-start has-[>[role=switch]]:items-start [&>[role=switch]]:mt-0.5"
     >
       <FieldContent>
         {labelNode}
-        <div data-slot="field-note" className="min-h-[1.125rem]">
-          {note}
-        </div>
+        {showNote ? (
+          <div data-slot="field-note" className="min-h-[1.125rem]">
+            {note}
+          </div>
+        ) : null}
       </FieldContent>
       {control}
     </Field>
@@ -382,9 +428,11 @@ export function FormField<T extends object, K extends keyof T & string>({
     <Field ref={describe} data-name={name} data-invalid={error ? true : undefined}>
       {labelNode}
       {control}
-      <div data-slot="field-note" className="min-h-[1.125rem]">
-        {note}
-      </div>
+      {showNote ? (
+        <div data-slot="field-note" className="min-h-[1.125rem]">
+          {note}
+        </div>
+      ) : null}
     </Field>
   )
 }

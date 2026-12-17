@@ -640,7 +640,7 @@ export function SystemScreen({
   const log = logParams.log === "audit" ? "audit" : "events"
 
   return (
-    <div className="grid gap-6">
+    <>
       <PageHeader
         title="System"
       />
@@ -927,6 +927,6 @@ export function SystemScreen({
           </div>
         </TabsContent>
       </Tabs>
-    </div>
+    </>
   )
 }

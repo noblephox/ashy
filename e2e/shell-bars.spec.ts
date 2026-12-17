@@ -24,7 +24,7 @@ test("the top bar is 50px and a form's footer band 56px", async ({ page }) => {
   await expect(page.locator("#shell-foot")).toBeVisible()
   expect(header).toBe(50)
   expect(await height(page, "#shell-foot")).toBe(56)
-  // S-05: sidebar header uses generous edge breathing (pt-3.5 pb-3 around 32px mark).
+  // S-05: sidebar header uses constant py-3.5 around the 32px mark (61px total, intentionally taller than 50px right bar).
   expect(await height(page, '[data-slot="sidebar-header"]')).toBeGreaterThanOrEqual(56)
 })
 

@@ -184,8 +184,8 @@ export default function DataPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Call</TableHead>
-                <TableHead className="text-right">Value</TableHead>
-                <TableHead className="hidden text-right sm:table-cell">
+                <TableHead className="w-44 text-right sm:w-52">Value</TableHead>
+                <TableHead className="hidden w-48 text-right sm:table-cell">
                   Missing / edge
                 </TableHead>
               </TableRow>

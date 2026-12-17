@@ -50,9 +50,9 @@ export function filterTriggerClass(field: FilterFieldState | null) {
     FILTER_BARE,
     "w-auto max-w-full gap-1.5 text-sm",
     field.valueOnly
-      ? "px-2.5"
+      ? "px-2.5 has-data-[icon=inline-start]:pl-2.5 has-data-[icon=inline-end]:pr-2.5 has-[>svg:first-child:not(:last-child)]:pl-2.5 has-[>svg:last-child:not(:first-child)]:pr-2.5"
       : field.active && field.clearable
-        ? "pl-2.5 pr-[3px] [&>svg:last-child]:hidden"
-        : "pl-2.5 pr-2",
+        ? "pl-2.5 pr-[3px] has-data-[icon=inline-start]:pl-2.5 has-data-[icon=inline-end]:pr-[3px] has-[>svg:first-child:not(:last-child)]:pl-2.5 has-[>svg:last-child:not(:first-child)]:pr-[3px] [&>svg:last-child]:hidden"
+        : "pl-2.5 pr-2 has-data-[icon=inline-start]:pl-2.5 has-data-[icon=inline-end]:pr-2 has-[>svg:first-child:not(:last-child)]:pl-2.5 has-[>svg:last-child:not(:first-child)]:pr-2",
   ].join(" ")
 }

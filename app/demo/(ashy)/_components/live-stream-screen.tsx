@@ -413,7 +413,7 @@ export function LiveStreamScreen({
   )
 
   return (
-    <div className="grid gap-6">
+    <>
       <PageHeader
         title="Live stream"
         actions={
@@ -508,6 +508,7 @@ export function LiveStreamScreen({
       <Filtered by={filterBar}>
         <MainAside
           width="md"
+          sticky
           label="Telemetry payload inspector"
           aside={
             <Card ref={inspectorRef} className="min-w-0">
@@ -528,7 +529,7 @@ export function LiveStreamScreen({
                       <Tag mono>HTTP {selected.code}</Tag>
                     </div>
 
-                    <DefinitionList columns={1}>
+                    <DefinitionList columns={2}>
                       <Definition
                         label="Service"
                         valueClassName="font-mono font-medium"
@@ -551,7 +552,7 @@ export function LiveStreamScreen({
                       <Definition label="Captured">
                         <Time iso={selected.at} />
                       </Definition>
-                      <Definition label="Message">
+                      <Definition label="Message" span>
                         {selected.message}
                       </Definition>
                     </DefinitionList>
@@ -643,6 +644,6 @@ export function LiveStreamScreen({
           />
         </MainAside>
       </Filtered>
-    </div>
+    </>
   )
 }

@@ -145,20 +145,16 @@ export function AppShell({
         <SidebarAutoCollapse below={autoCollapseBelow} />
       ) : null}
       <Sidebar variant={variant} collapsible={collapsible}>
-        {/* S-05 rhythm: 16px horizontal / generous vertical breathing at rest
-            (collapsing cleanly to 8px in the 48px icon rail). Scroll-aware
-            hairlines fade in only when nav items overflow under header/footer. */}
-        <SidebarHeader className="justify-center px-4 py-3.5 group-data-[collapsible=icon]:px-2 group-data-[collapsible=icon]:py-3">
+        {/* S-05 rhythm: constant py-3.5 (61px, taller than the 50px right header)
+            in both expanded and collapsed states (px-4 -> px-2 in icon rail).
+            Scroll-aware hairlines fade in only when nav items overflow. */}
+        <SidebarHeader className="justify-center">
           <ProductMark product={product} icon={Icon} logo={logo} />
         </SidebarHeader>
         <SidebarContent className="py-2">
           <ShellNav groups={nav} home={home} />
         </SidebarContent>
-        {footer ? (
-          <SidebarFooter className="px-4 py-3.5 group-data-[collapsible=icon]:px-2 group-data-[collapsible=icon]:py-3">
-            {footer}
-          </SidebarFooter>
-        ) : null}
+        {footer ? <SidebarFooter>{footer}</SidebarFooter> : null}
         {/* No SidebarRail: the sidebar folds only from the top bar's toggle
             (or ⌘B), never from a hover strip along its edge. */}
       </Sidebar>
@@ -170,12 +166,12 @@ export function AppShell({
             "md:peer-data-[variant=inset]:h-[calc(100dvh-1rem)] md:peer-data-[variant=inset]:ring-1 md:peer-data-[variant=inset]:ring-border"
         )}
       >
-        <header className="flex h-(--shell-bar-h) shrink-0 items-center gap-2 border-b border-shell-line bg-shell-bar px-3">
+        <header className="flex h-(--shell-bar-h) shrink-0 items-center gap-2 border-b border-shell-line bg-shell-bar px-(--page-px)">
           {/* 32px like every other top-bar control (theme toggle, actions). */}
           <SidebarTrigger />
           <Separator
             orientation="vertical"
-            className="mr-1 data-vertical:h-4 data-vertical:self-center has-[+[data-slot=shell-actions]]:hidden"
+            className="data-vertical:h-4 data-vertical:self-center has-[+[data-slot=shell-actions]]:hidden"
           />
           {breadcrumb ?? (
             <ShellBreadcrumb groups={nav} home={home} labels={crumbs} />
@@ -282,10 +278,12 @@ export function ProductMark({
 
 /**
  * Every panel page sits in this column. One margin on all four sides, the same
- * as the gap between blocks: 24px, 16px on phones. The lane kept free for the
- * scrollbar counts as part of the right margin (`100cqw` is the page area with
- * the lane, `100%` without it), so both sides look the same wherever the
- * browser puts its scrollbar, with nothing measured in script.
+ * as the gap between blocks: 24px, 16px on phones. Inside `@container/page`,
+ * the lane kept free for the scrollbar counts as part of the right margin
+ * (`100cqw` is the page area with the lane, `100%` without it) up to 96rem,
+ * and splits symmetrically above 96rem so ultrawide content stays centered
+ * with `FormBar`. Outside `@container/page`, plain symmetric `p-4 sm:p-6`
+ * applies without collapsing.
  */
 // 96rem, so a 1536/1920 screen is used (two-column detail pages) instead of
 // a narrow column with a hole on the right. Prose keeps its own max-w-prose.
@@ -293,4 +291,4 @@ export function ProductMark({
 // content has a wide min-content (a table, a long mono line) would push past
 // the gutter on phones instead of shrinking to the column.
 export const PAGE_CONTAINER =
-  "mx-auto grid w-full max-w-[96rem] gap-6 p-4 pr-[max(0px,calc(1rem+100%-100cqw))] sm:p-6 sm:pr-[max(0px,calc(1.5rem+100%-100cqw))] [&>*]:min-w-0"
+  "mx-auto grid w-full max-w-[96rem] gap-6 p-(--page-px) @max-[96rem]/page:pr-[max(0px,calc(var(--page-px)+100%-100cqw))] @min-[96rem]/page:pl-[calc(var(--page-px)+max(0px,100cqw-96rem)/2-max(0px,100%-96rem)/2)] @min-[96rem]/page:pr-[max(0px,calc(var(--page-px)+100%-100cqw+max(0px,100cqw-96rem)/2-max(0px,100%-96rem)/2))] [&>*]:min-w-0"

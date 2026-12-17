@@ -72,14 +72,20 @@ export function Meter({
       <div
         data-slot="meter"
         data-variant="inline"
-        className={cn("flex min-w-0 items-center gap-1.5 text-xs", className)}
+        data-hide-label={hideLabel || undefined}
+        className={cn(
+          "flex w-full min-w-0 items-center gap-1.5 text-xs",
+          hideLabel &&
+            "min-w-28 max-w-48 group-data-[slot=meter-stack]/meter-stack:min-w-0 group-data-[slot=meter-stack]/meter-stack:max-w-none in-[[data-slot=table-cell]]:min-w-0 in-[[data-slot=table-cell]]:max-w-none",
+          className
+        )}
       >
         <span
           id={id}
           className={cn(
             hideLabel
               ? "sr-only"
-              : "min-w-8 max-w-16 shrink-0 truncate text-xs leading-4 text-muted-foreground"
+              : "min-w-8 max-w-28 shrink-0 truncate text-xs leading-4 text-muted-foreground"
           )}
         >
           {label}
@@ -91,7 +97,7 @@ export function Meter({
           aria-valuenow={valueNow}
           aria-labelledby={id}
           aria-valuetext={`${fmt(value)} of ${fmt(max)}`}
-          className="h-1.5 min-w-4 flex-1 overflow-hidden rounded-full bg-track"
+          className="h-1.5 min-w-24 flex-1 overflow-hidden rounded-full bg-track group-data-[slot=meter-stack]/meter-stack:min-w-4 group-has-[>[data-slot=meter]:not([data-hide-label])]/meter-stack:col-start-2 in-[[data-slot=table-cell]]:min-w-4"
         >
           <div
             className={cn(
@@ -103,7 +109,7 @@ export function Meter({
         </div>
         <span
           className={cn(
-            "min-w-8 shrink-0 text-right text-xs leading-4 font-medium tabular-nums transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            "min-w-8 shrink-0 text-right text-xs leading-4 font-medium tabular-nums transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-has-[>[data-slot=meter]:not([data-hide-label])]/meter-stack:col-start-3",
             valueTone ?? "text-foreground"
           )}
         >
@@ -169,10 +175,13 @@ export function MeterStack({
   children: React.ReactNode
 }) {
   return (
-    <div data-slot="meter-stack" className={cn(
-        "grid min-w-0 grid-cols-[auto_minmax(1rem,1fr)_auto] gap-1 *:col-span-full *:grid *:grid-cols-subgrid",
+    <div
+      data-slot="meter-stack"
+      className={cn(
+        "group/meter-stack grid min-w-0 grid-cols-[minmax(1rem,1fr)_auto] gap-1 has-[>[data-slot=meter]:not([data-hide-label])]:grid-cols-[auto_minmax(1rem,1fr)_auto] *:col-span-full *:grid *:grid-cols-subgrid",
         className
-      )}>
+      )}
+    >
       {children}
     </div>
   )

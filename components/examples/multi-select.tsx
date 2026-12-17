@@ -3,14 +3,13 @@
 import { useState } from "react"
 
 import { MultiSelect } from "@/components/kit/multi-select"
+import { Field, FieldLabel } from "@/components/ui/field"
 
 export function MultiSelectExample() {
   const [categories, setCategories] = useState<string[]>([])
   return (
-    <div className="grid gap-1">
-      <span id="category-label" className="text-xs text-muted-foreground">
-        Category
-      </span>
+    <Field className="max-w-xs">
+      <FieldLabel id="category-label">Category</FieldLabel>
       <MultiSelect
         labelledBy="category-label"
         multiple
@@ -25,6 +24,6 @@ export function MultiSelectExample() {
           { value: "webhook", label: "webhook", count: 0 },
         ]}
       />
-    </div>
+    </Field>
   )
 }

@@ -64,41 +64,43 @@ export function Countdown({
       role="timer"
       aria-label={label}
       data-slot="countdown"
-      className={cn("flex items-center justify-between gap-4", className)}
+      className={cn("@container/countdown min-w-0", className)}
     >
-      <div className={cn(FIGURE, "leading-none")}>
-        {mm}:{ss}
-      </div>
-      <div className="flex items-center gap-2">
-        {left !== seconds && !running ? (
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2.5 @[15rem]/countdown:flex-nowrap @[15rem]/countdown:gap-4">
+        <div className={cn(FIGURE, "shrink-0 leading-none")}>
+          {mm}:{ss}
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          {left !== seconds && !running ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-label="Reset"
+              onClick={() => setLeft(seconds)}
+            >
+              <RotateCcwIcon aria-hidden />
+            </Button>
+          ) : null}
           <Button
             type="button"
-            variant="outline"
-            size="icon"
-            aria-label="Reset"
-            onClick={() => setLeft(seconds)}
+            className="min-w-0 @[10rem]/countdown:min-w-24"
+            disabled={left === 0}
+            onClick={() => setRunning((on) => !on)}
           >
-            <RotateCcwIcon aria-hidden />
+            {running ? (
+              <>
+                <PauseIcon data-icon="inline-start" aria-hidden />
+                Pause
+              </>
+            ) : (
+              <>
+                <PlayIcon data-icon="inline-start" aria-hidden />
+                {left === seconds ? "Start" : "Resume"}
+              </>
+            )}
           </Button>
-        ) : null}
-        <Button
-          type="button"
-          className="min-w-24"
-          disabled={left === 0}
-          onClick={() => setRunning((on) => !on)}
-        >
-          {running ? (
-            <>
-              <PauseIcon data-icon="inline-start" aria-hidden />
-              Pause
-            </>
-          ) : (
-            <>
-              <PlayIcon data-icon="inline-start" aria-hidden />
-              {left === seconds ? "Start" : "Resume"}
-            </>
-          )}
-        </Button>
+        </div>
       </div>
     </div>
   )

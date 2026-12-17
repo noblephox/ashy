@@ -19,18 +19,16 @@ export default function DemoReportStreamLoading() {
           ]}
         />
         <MainAside
-          width="sm"
+          width="md"
           aside={
-            <CardStack>
+            <>
               <SkeletonCard className="h-59" />
               <SkeletonCard className="h-48.5" />
-            </CardStack>
+            </>
           }
         >
-          <CardStack>
-            <SkeletonCard className="h-82" />
-            <SkeletonCard className="h-32.5" />
-          </CardStack>
+          <SkeletonCard className="h-73 @min-[32rem]/page:h-82" />
+          <SkeletonCard className="h-70.5 max-sm:h-80.5 @min-[36rem]/page:h-51.5 @min-[78rem]/page:h-42" />
         </MainAside>
       </CardStack>
     </PageSkeleton>

@@ -100,11 +100,11 @@ export function DayStrip({
     : ["ok", "warn", "danger"]
 
   return (
-    <div className={cn("grid min-w-0 gap-2.5", className)}>
+    <div className={cn("@container grid min-w-0 gap-2.5", className)}>
       <div
         role="list"
         aria-label={label}
-        className="grid auto-cols-fr grid-flow-col gap-0.5 sm:gap-1"
+        className="grid grid-cols-6 gap-1.5 @[34rem]:grid-cols-10 @[52rem]:grid-cols-[repeat(15,minmax(0,1fr))] @[68rem]:grid-cols-[repeat(30,minmax(0,1fr))] @[68rem]:gap-1"
       >
         {days.map((cell, index) => {
           const { date, counts } = dayFacts(cell)
@@ -152,7 +152,7 @@ export function DayStrip({
                         }
                       }}
                       className={cn(
-                        "block h-8 w-full cursor-pointer rounded-sm transition-[opacity,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-foreground",
+                        "block h-8 w-full cursor-pointer rounded-sm transition-[opacity,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-foreground pointer-coarse:h-10",
                         DAY_TONE[cell.status],
                         !isPicked && "hover:ring-1 hover:ring-box-line-hover",
                         isPicked &&
@@ -255,6 +255,7 @@ const STREAM_COLUMNS: Columns<ReportStream> = [
     header: "Stream",
     meta: {
       minWidth: 180,
+      grow: 2.2,
       priority: 1,
       hideable: false,
       wrap: "truncate",
@@ -295,7 +296,8 @@ const STREAM_COLUMNS: Columns<ReportStream> = [
     accessorKey: "healthPct",
     header: "Health",
     meta: {
-      width: "w-24",
+      minWidth: 88,
+      grow: 0.9,
       align: "end",
       priority: 1,
     },
@@ -309,7 +311,8 @@ const STREAM_COLUMNS: Columns<ReportStream> = [
     accessorKey: "records24h",
     header: "24h records",
     meta: {
-      width: "w-28",
+      minWidth: 108,
+      grow: 1,
       align: "end",
       priority: 3,
     },
@@ -319,7 +322,8 @@ const STREAM_COLUMNS: Columns<ReportStream> = [
     accessorKey: "errorRate24h",
     header: "Errors",
     meta: {
-      width: "w-24",
+      minWidth: 88,
+      grow: 0.9,
       align: "end",
       priority: 1,
     },
@@ -329,7 +333,8 @@ const STREAM_COLUMNS: Columns<ReportStream> = [
     accessorKey: "p95Ms",
     header: "p95",
     meta: {
-      width: "w-24",
+      minWidth: 88,
+      grow: 0.9,
       align: "end",
       priority: 3,
     },
@@ -373,7 +378,7 @@ export function ReportGroupScreen({ report }: { report: GroupReportPayload }) {
   const okCount = streams.filter((s) => s.level === "ok").length
 
   return (
-    <div className="grid gap-6">
+    <>
       <SetCrumb segment={group.id} label={group.name} />
 
       <PageHeader
@@ -430,6 +435,31 @@ export function ReportGroupScreen({ report }: { report: GroupReportPayload }) {
           sortOptions={STREAM_SORT_OPTIONS}
           rowHref={streamRowHref}
           rowLabel={streamRowLabel}
+          mobileRow={(row) => (
+            <div className="min-w-0 space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate font-mono text-sm font-medium">
+                  {row.service}
+                </span>
+                <StatusBadge
+                  look={statusOf(FLEET_LEVEL_STATUSES, row.level)}
+                />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground tabular-nums">
+                <span className="inline-flex items-center gap-1.5">
+                  <Tag mono>{row.region}</Tag>
+                  <Tag>{row.kind}</Tag>
+                </span>
+                <span className="inline-flex items-center gap-2">
+                  <span className={healthClass(row.healthPct)}>
+                    {decimal(row.healthPct, 1)}%
+                  </span>
+                  <span>{decimal(row.errorRate24h, 2)}% err</span>
+                  <span>{withUnit(row.p95Ms, "ms")}</span>
+                </span>
+              </div>
+            </div>
+          )}
           columnsKey="demo-fleet-report-streams"
           pageSize={20}
           selection={selection}
@@ -467,6 +497,6 @@ export function ReportGroupScreen({ report }: { report: GroupReportPayload }) {
           router.refresh()
         }}
       />
-    </div>
+    </>
   )
 }

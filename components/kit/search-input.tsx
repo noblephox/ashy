@@ -7,7 +7,7 @@ import { FilterResetContext } from "@/components/kit/filter-context"
 import { Input } from "@/components/ui/input"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { isTypingTarget } from "@/lib/shortcuts"
-import { TOUCH_CLEAR } from "@/lib/touch-field"
+import { TOUCH_CLEAR, TOUCH_CLEAR_PADDING } from "@/lib/touch-field"
 import { cn } from "@/lib/utils"
 
 /**
@@ -192,7 +192,7 @@ export function SearchInput({
         className={cn(
           "h-8 pl-8 text-ellipsis pointer-coarse:h-10 pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden",
           hasQuery
-            ? "pr-8"
+            ? cn("pr-8 pointer-coarse:pr-10", TOUCH_CLEAR_PADDING)
             : "pr-2.5"
         )}
       />

@@ -6,6 +6,7 @@ import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 
 import {
   AlertDialog,
+  AlertDialogBody,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -18,8 +19,8 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { tableHome } from "@/components/kit/bulk-bar"
-import { FadeScroll } from "@/components/kit/capped-list"
 import { CopyButton } from "@/components/kit/copy-button"
+import { DialogError } from "@/components/kit/form-errors"
 import { ApiError } from "@/lib/api"
 import { MIN_ACTION_MS, withMinDuration } from "@/lib/min-duration"
 import { cn } from "@/lib/utils"
@@ -66,7 +67,7 @@ export function ConfirmDialog({
   typeToConfirm?: string
   destructive?: boolean
   onConfirm: () => Promise<void> | void
-  /** On the dialog box, e.g. `data-[size=default]:sm:max-w-md` for a confirm that lists changes. */
+  /** On the dialog box, e.g. `sm:max-w-md` for a confirm that lists changes. */
   className?: string
   /** First focus when the description holds the field to fill (Link baseline's input). */
   initialFocus?: React.RefObject<HTMLElement | null>
@@ -214,84 +215,68 @@ export function ConfirmDialog({
       >
         {/* A form, so Enter in the type-to-confirm box confirms. */}
         <form onSubmit={confirm} className="contents">
-          {/* Left-aligned at every width (the list under it is), and the
-              description scrolls inside a bounded area, so a long list of
-              changes never pushes Cancel / the action off a short screen. */}
-          <AlertDialogHeader
-            data-badge-size="regular"
-            className="min-w-0 place-items-start text-left"
-          >
+          {/* Left-aligned at every width (the list under it is). Title stays
+              pinned while AlertDialogBody owns the single scroll region, so a
+              long list of changes never pushes Cancel / the action off screen. */}
+          <AlertDialogHeader>
             <AlertDialogTitle>{activeShown.title}</AlertDialogTitle>
-            <FadeScroll className="max-h-[50dvh] w-full" label="Details">
-              <AlertDialogDescription render={<div />}>
-                {activeShown.description}
-              </AlertDialogDescription>
-            </FadeScroll>
           </AlertDialogHeader>
-          {phrase !== undefined ? (
-            // The label on its own line, the name as a mono block that
-            // breaks anywhere: a 60-character name never wraps mid-sentence.
-            <Field data-invalid={mismatch || undefined} className="min-w-0">
-              <FieldLabel htmlFor={inputId} className="font-normal">
-                Type this to confirm:
-              </FieldLabel>
-              {/* The phrase reads like the field under it: the input's font
-                  size and padding, a copy button at its end, and a clear
-                  gap before the input, so "what to type" and "where" never
-                  blur into one block. */}
-              <div className="mb-1.5 flex min-h-8 items-center gap-1 rounded-lg border border-border bg-control-readonly pr-1 pl-2.5 text-foreground">
-                <code
-                  id={`${inputId}-name`}
-                  // Typed back character for character: never machine-translated.
-                  translate="no"
-                  className="min-w-0 flex-1 py-1 font-mono text-sm break-all select-all in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base"
-                >
-                  {phrase}
-                </code>
-                <CopyButton
-                  value={phrase}
-                  label="the text to type"
-                  size="icon-xs"
+          <AlertDialogBody data-badge-size="regular">
+            <AlertDialogDescription render={<div />}>
+              {activeShown.description}
+            </AlertDialogDescription>
+            {phrase !== undefined ? (
+              // The label on its own line, the name as a mono block that
+              // breaks anywhere: a 60-character name never wraps mid-sentence.
+              <Field data-invalid={mismatch || undefined} className="min-w-0">
+                <FieldLabel htmlFor={inputId} className="font-normal">
+                  Type this to confirm:
+                </FieldLabel>
+                {/* The phrase reads like the field under it: the input's font
+                    size and padding, a copy button at its end, and a clear
+                    gap before the input, so "what to type" and "where" never
+                    blur into one block. */}
+                <div className="mb-1.5 flex min-h-8 items-center gap-1 rounded-lg border border-border bg-control-readonly pr-1 pl-2.5 text-foreground">
+                  <code
+                    id={`${inputId}-name`}
+                    // Typed back character for character: never machine-translated.
+                    translate="no"
+                    className="min-w-0 flex-1 py-1 font-mono text-sm break-all select-all in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base"
+                  >
+                    {phrase}
+                  </code>
+                  <CopyButton
+                    value={phrase}
+                    label="the text to type"
+                    size="icon-xs"
+                  />
+                </div>
+                <Input
+                  ref={inputRef}
+                  id={inputId}
+                  aria-describedby={`${inputId}-name${mismatch ? ` ${inputId}-why` : ""}`}
+                  aria-invalid={mismatch || undefined}
+                  autoComplete="off"
+                  spellCheck={false}
+                  className="font-mono text-foreground"
+                  value={typed}
+                  onChange={(event) => {
+                    setTyped(event.target.value)
+                    setRefused(false)
+                  }}
                 />
-              </div>
-              <Input
-                ref={inputRef}
-                id={inputId}
-                aria-describedby={`${inputId}-name${mismatch ? ` ${inputId}-why` : ""}`}
-                aria-invalid={mismatch || undefined}
-                autoComplete="off"
-                spellCheck={false}
-                className="font-mono text-foreground"
-                value={typed}
-                onChange={(event) => {
-                  setTyped(event.target.value)
-                  setRefused(false)
-                }}
-              />
-              {/* Polite: it updates while typing. */}
-              <div
-                id={`${inputId}-why`}
-                aria-live="polite"
-                className="min-h-5"
-              >
+                {/* Polite: updates while typing; omitted at rest to avoid blank void above footer. */}
                 {mismatch ? (
-                  <FieldError role="status">
+                  <FieldError id={`${inputId}-why`} role="status">
                     Doesn&apos;t match yet (case and outer spaces ignored).
                   </FieldError>
                 ) : null}
-              </div>
-            </Field>
-          ) : null}
-          {error ? (
-            <p
-              role="alert"
-              className="animate-in fade-in-0 duration-150 rounded-lg border border-danger-edge bg-danger-bg px-3 py-2 text-sm text-danger-fg"
-            >
-              {error}
-            </p>
-          ) : null}
+              </Field>
+            ) : null}
+            <DialogError message={error} />
+          </AlertDialogBody>
           {/* 40px buttons on touch screens, like the FormBar's (§7). */}
-          <AlertDialogFooter className="pointer-coarse:*:h-10 pointer-coarse:*:px-4">
+          <AlertDialogFooter>
             <AlertDialogCancel ref={cancelRef} disabled={busy}>
               {cancel}
             </AlertDialogCancel>
@@ -304,31 +289,27 @@ export function ConfirmDialog({
               aria-disabled={busy || blocked || stuck || undefined}
               aria-busy={busy || undefined}
             >
-              <span className="inline-grid place-items-center">
+              <span className="relative inline-flex items-center justify-center">
                 <span
-                  aria-hidden={busy || undefined}
                   className={cn(
-                    "col-start-1 row-start-1 inline-flex items-center gap-1.5 transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
-                    busy ? "invisible opacity-0" : "opacity-100"
+                    "transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                    busy ? "opacity-0" : "opacity-100"
                   )}
                 >
                   {activeShown.action}
                 </span>
-                <span
-                  aria-hidden={!busy || undefined}
-                  className={cn(
-                    "col-start-1 row-start-1 inline-flex items-center gap-1.5 transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
-                    busy ? "opacity-100" : "invisible opacity-0"
-                  )}
-                >
-                  <Spinner
-                    data-icon="inline-start"
+                {busy ? (
+                  <span
                     aria-hidden="true"
-                    role={undefined}
-                    aria-label={undefined}
-                  />
-                  {activeShown.action}
-                </span>
+                    className="absolute inset-0 inline-flex items-center justify-center"
+                  >
+                    <Spinner
+                      aria-hidden="true"
+                      role={undefined}
+                      aria-label={undefined}
+                    />
+                  </span>
+                ) : null}
               </span>
             </Button>
           </AlertDialogFooter>

@@ -1,12 +1,13 @@
 import { CreditCardIcon, HomeIcon, WifiIcon } from "lucide-react"
 
+import { CardGrid } from "@/components/kit/layout"
 import { ChartCard } from "@/components/widgets/chart-card"
 import { ItemList } from "@/components/widgets/item-list"
 import { QuoteCarousel } from "@/components/widgets/quote-carousel"
 
 export function ItemWidgetsExample() {
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <CardGrid cols={2}>
       <ChartCard title="Upcoming bills" description="3 due this month">
         <ItemList
           label="Upcoming bills"
@@ -63,6 +64,6 @@ export function ItemWidgetsExample() {
           ]}
         />
       </ChartCard>
-    </div>
+    </CardGrid>
   )
 }

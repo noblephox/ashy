@@ -140,8 +140,8 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
 }
 
 /**
- * Regular rows are 44px including the row's 1px border-b (docs/DESIGN_GUIDELINES.md §6, §10
- * Anchors): the 1px border takes one pixel of the row, and the 24px line
+ * Regular rows are 44px including the row's 1px border-b (docs/DESIGN_GUIDELINES.md §6):
+ * the 1px border takes one pixel of the row, and the 24px line
  * (the chip line) sits in the middle of the other 43 (`--row-pad-y`, derived
  * in kit.css, the same above and below), so in a middle-aligned row
  * every item sits on the row's centre. Top-aligned

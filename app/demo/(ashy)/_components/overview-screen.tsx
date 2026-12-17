@@ -1,6 +1,6 @@
 "use client"
 
-import { CardStack } from "@/components/kit/layout"
+import { CardStack, SplitRow } from "@/components/kit/layout"
 import {
   useCallback,
   useEffect,
@@ -169,7 +169,7 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
   }
 
   return (
-    <div className="grid gap-6">
+    <>
       <PageHeader
         title="Overview"
         actions={
@@ -282,9 +282,8 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
           />
         </KpiStrip>
 
-        <div className="grid gap-2 @min-[56rem]/page:grid-cols-3">
+        <SplitRow ratio="2:1">
           <ChartCard
-            className="@min-[56rem]/page:col-span-2"
             title={`Request throughput${hasCustomRange ? "" : " (24h)"}`}
             action={
               <FilterField
@@ -306,8 +305,8 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
             }
           >
             <TimeSeries
-              // As tall as the donut card beside it.
-              height={336}
+              height={280}
+              mobileHeight={220}
               data={seriesData}
               series={TELEMETRY_SERIES}
               summary={`Workspace request and error volume over ${
@@ -328,7 +327,7 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
               }))}
             />
           </ChartCard>
-        </div>
+        </SplitRow>
 
         <ChartCard title="Fleet capacity">
           <div className="@container">
@@ -396,7 +395,7 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
                   `Owned by ${item.owner}`,
                 ]}
               >
-                <MeterStack className="w-40 max-md:hidden">
+                <MeterStack className="w-40 @max-[38rem]/row:hidden">
                   <Meter
                     variant="inline"
                     label="CPU"
@@ -422,6 +421,6 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
           />
         )}
       </Section>
-    </div>
+    </>
   )
 }

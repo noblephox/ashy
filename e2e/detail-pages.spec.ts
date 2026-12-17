@@ -11,10 +11,8 @@ test("a card title sits at one height, with or without a control beside it", asy
   ]) {
     await page.goto(route, { waitUntil: "networkidle" })
     const tops = await page
-      // Cards and chart cards (a ChartCard is a Card with its own slot name).
-      .locator(
-        ':is([data-slot="card"], [data-slot="chart-card"]):has([data-slot="card-title"])'
-      )
+      // Cards and chart cards (ChartCard preserves data-slot="card" with data-widget="chart-card").
+      .locator('[data-slot="card"]:has([data-slot="card-title"])')
       .evaluateAll((cards) =>
         cards.map((card) => {
           const title = card.querySelector('[data-slot="card-title"]')!
@@ -48,7 +46,7 @@ test("a run's shard table has the page's width", async ({ page, isMobile }) => {
   const shards = isMobile
     ? page.getByRole("list", { name: "Execution shards" })
     : page.getByRole("table", { name: "Execution shards" })
-  const facts = page.locator('[data-slot="facts"]')
+  const facts = page.locator('[data-slot="facts"]').first()
   const width = (await shards.boundingBox())!.width
   expect(width).toBeGreaterThan((await facts.boundingBox())!.width - 4)
   if (page.viewportSize()!.width >= 1280) {
@@ -58,11 +56,15 @@ test("a run's shard table has the page's width", async ({ page, isMobile }) => {
   }
 })
 
-test("a fired check has the same space on every side", async ({ page }) => {
+test("a fired check has the same 16px space on every side, both collapsed and expanded", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" })
   await page.goto("/demo/executions/EU-WEST/run-0239", {
     waitUntil: "networkidle",
   })
-  const gaps = await page.locator('[data-slot="accordion"]').evaluate((el) => {
+  const accordion = page.locator('[data-slot="accordion"]')
+  const collapsed = await accordion.evaluate((el) => {
     const card = el.closest('[data-slot="card"]')!.getBoundingClientRect()
     const rows = el.querySelectorAll("button > span")
     const first = rows[0].getBoundingClientRect()
@@ -73,6 +75,190 @@ test("a fired check has the same space on every side", async ({ page }) => {
       bottom: card.bottom - last.bottom,
     }
   })
-  expect(Math.abs(gaps.top - gaps.left)).toBeLessThanOrEqual(1)
-  expect(Math.abs(gaps.bottom - gaps.left)).toBeLessThanOrEqual(1)
+  expect(Math.abs(collapsed.left - 16)).toBeLessThanOrEqual(1)
+  expect(Math.abs(collapsed.top - 16)).toBeLessThanOrEqual(1)
+  expect(Math.abs(collapsed.bottom - 16)).toBeLessThanOrEqual(1)
+
+  // Expanding the last accordion item must keep the same 16px bottom inset inside CardContent.
+  const triggers = accordion.locator('[data-slot="accordion-trigger"]')
+  const lastTrigger = triggers.last()
+  const lastContent = accordion.locator('[data-slot="accordion-content"]').last()
+  await lastTrigger.click()
+  await expect(lastTrigger).toHaveAttribute("aria-expanded", "true")
+  await expect(lastContent).toBeVisible()
+  await lastContent.evaluate((el) =>
+    Promise.all(el.getAnimations().map((a) => a.finished.catch(() => {})))
+  )
+  await expect
+    .poll(async () => {
+      const expanded = await accordion.evaluate((el) => {
+        const card = el.closest('[data-slot="card"]')!.getBoundingClientRect()
+        const items = el.querySelectorAll('[data-slot="accordion-item"]')
+        const lastItem = items[items.length - 1]
+        const lastBlock =
+          lastItem.querySelector('[data-slot="code-block"]') ??
+          lastItem.querySelector('[data-slot="accordion-content"] > div')!
+        const lastBox = lastBlock.getBoundingClientRect()
+        const first = el.querySelector("button > span")!.getBoundingClientRect()
+        return {
+          left: first.left - card.left,
+          bottom: card.bottom - lastBox.bottom,
+        }
+      })
+      return Math.max(
+        Math.abs(expanded.bottom - expanded.left),
+        Math.abs(expanded.bottom - 16)
+      )
+    })
+    .toBeLessThanOrEqual(1.5)
+})
+
+test("execution detail: 8-cell Facts renders 1x8 on desktop, folds to 2x4 at 900px, and Raw execution metrics is visible without a disclosure", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "desktop container breakpoint transitions")
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/demo/executions/EU-WEST/run-0239", {
+    waitUntil: "networkidle",
+  })
+
+  // Raw execution metrics renders as a 4-cell Facts strip (no collapsed Disclosure trigger).
+  const rawHeading = page.getByRole("heading", { name: "Raw execution metrics" })
+  await expect(rawHeading).toBeVisible()
+  const rawSection = rawHeading.locator("xpath=ancestor::section[1]")
+  const rawFacts = rawSection.locator('[data-slot="facts"]')
+  await expect(rawFacts).toBeVisible()
+  await expect(rawSection.locator('[data-slot="facts-list"] > div')).toHaveCount(4)
+  await expect(
+    page.getByRole("button", { name: /Raw execution metrics/ })
+  ).toHaveCount(0)
+
+  // Framed Section aligns its heading to x = 16px (pl-4) while keeping right actions flush (pr-0).
+  const copyJsonBtn = rawSection.getByRole("button", { name: "Copy JSON" })
+  const [rawH2Box, rawFactsBox, copyJsonBox] = await Promise.all([
+    rawHeading.boundingBox(),
+    rawFacts.boundingBox(),
+    copyJsonBtn.boundingBox(),
+  ])
+  expect(rawH2Box).not.toBeNull()
+  expect(rawFactsBox).not.toBeNull()
+  expect(copyJsonBox).not.toBeNull()
+  expect(Math.abs(rawH2Box!.x - (rawFactsBox!.x + 16))).toBeLessThanOrEqual(2)
+  expect(
+    Math.abs(
+      copyJsonBox!.x +
+        copyJsonBox!.width -
+        (rawFactsBox!.x + rawFactsBox!.width)
+    )
+  ).toBeLessThanOrEqual(2)
+
+  // Section headings align optically at x = 16px with table first column / framed card content.
+  const shardHeading = page.getByRole("heading", { name: "Shard breakdown" })
+  const firstTableHead = page
+    .getByRole("table", { name: "Execution shards" })
+    .locator("thead th")
+    .first()
+  const [shardH2Box, firstThBox] = await Promise.all([
+    shardHeading.boundingBox(),
+    firstTableHead.boundingBox(),
+  ])
+  expect(shardH2Box).not.toBeNull()
+  expect(firstThBox).not.toBeNull()
+  // th has pl-4 (16px); Section h2 sits at container.left + 16px.
+  expect(Math.abs(shardH2Box!.x - (firstThBox!.x + 16))).toBeLessThanOrEqual(2)
+
+  const rowCounts = async () =>
+    page
+      .locator('[data-slot="facts-list"]')
+      .first()
+      .locator("> div")
+      .evaluateAll((cells) => {
+        const rows = new Map<number, number>()
+        for (const cell of cells) {
+          const y = Math.round(cell.getBoundingClientRect().top / 4) * 4
+          rows.set(y, (rows.get(y) ?? 0) + 1)
+        }
+        return [...rows.values()]
+      })
+
+  // Wide desktop (>= 60rem container): 1 row of 8 cells.
+  expect(await rowCounts()).toEqual([8])
+
+  // Narrower viewport (900px): folds cleanly to 2 rows of 4 cells.
+  await page.setViewportSize({ width: 900, height: 900 })
+  expect(await rowCounts()).toEqual([4, 4])
+})
+
+test("item detail: Sample rate inline meter keeps >= 60px bar width and Recent activity sits full-width below MainAside", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "desktop MainAside layout check")
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto("/demo/items/item-001", { waitUntil: "networkidle" })
+
+  const sampleMeter = page
+    .locator('[data-slot="meter"][data-variant="inline"][data-hide-label="true"] [role="meter"]')
+    .first()
+  await expect(sampleMeter).toBeVisible()
+  const meterBox = (await sampleMeter.boundingBox())!
+  expect(meterBox.width).toBeGreaterThanOrEqual(60)
+
+  const recentSection = page
+    .getByRole("heading", { name: "Recent activity" })
+    .locator("xpath=ancestor::section[1]")
+  await expect(recentSection).toBeVisible()
+  const layout = await recentSection.evaluate((section) => {
+    const mainAside = document.querySelector('[data-slot="main-aside"]')!
+    const mainCol = mainAside.firstElementChild!
+    return {
+      insideMainAside: mainAside.contains(section),
+      sectionTop: section.getBoundingClientRect().top,
+      mainAsideBottom: mainAside.getBoundingClientRect().bottom,
+      sectionWidth: section.getBoundingClientRect().width,
+      mainColWidth: mainCol.getBoundingClientRect().width,
+    }
+  })
+  expect(layout.insideMainAside).toBe(false)
+  expect(layout.sectionTop).toBeGreaterThanOrEqual(layout.mainAsideBottom - 1)
+  expect(layout.sectionWidth).toBeGreaterThan(layout.mainColWidth + 100)
+
+  // Section heading ("Recent activity") aligns optically with CardTitle ("General") at x = 16px.
+  const [recentH2Box, cardTitleBox] = await Promise.all([
+    page.getByRole("heading", { name: "Recent activity" }).boundingBox(),
+    page.locator('[data-slot="card-title"]', { hasText: "General" }).boundingBox(),
+  ])
+  expect(recentH2Box).not.toBeNull()
+  expect(cardTitleBox).not.toBeNull()
+  expect(Math.abs(recentH2Box!.x - cardTitleBox!.x)).toBeLessThanOrEqual(2)
+})
+
+test("detail rails stay non-sticky and keep owner names & job IDs on 1 line", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "desktop MainAside proportion and single-line metadata check")
+  await page.setViewportSize({ width: 1440, height: 900 })
+
+  await page.goto("/demo/items/item-018", { waitUntil: "networkidle" })
+  const itemAsidePosition = await page
+    .locator('[data-slot="main-aside"] > aside')
+    .evaluate((el) => getComputedStyle(el).position)
+  expect(itemAsidePosition).not.toBe("sticky")
+
+  const ownerSpan = page
+    .locator('[data-slot="main-aside"] > aside')
+    .getByText("Soren Lindqvist")
+  await expect(ownerSpan).toBeVisible()
+  const ownerBox = (await ownerSpan.boundingBox())!
+  expect(ownerBox.height).toBeLessThanOrEqual(28)
+
+  await page.goto("/demo/groups/grp-eu-payments", { waitUntil: "networkidle" })
+  const jobId = page
+    .locator('[data-slot="main-aside"] > aside')
+    .getByText("job-grp-eu-payments")
+  await expect(jobId).toBeVisible()
+  const jobIdBox = (await jobId.boundingBox())!
+  expect(jobIdBox.height).toBeLessThanOrEqual(28)
 })

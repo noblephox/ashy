@@ -47,9 +47,20 @@ type GroupDraft = {
   expiresAt: string
   region: FleetRegion | "ALL"
   serviceKinds: string[]
+  excludedServices: string[]
   policyId: string
   channels: string[]
 }
+
+const DEFAULT_EXCLUDED_SERVICES = [
+  "ledger_legacy",
+  "catalog_legacy",
+  "invoice_legacy",
+  "metrics_legacy",
+  "checkout_legacy",
+  "settlement_legacy",
+  "billing_legacy",
+] as const
 
 const DEFAULT_CHANNELS = [
   "#ops-critical",
@@ -100,6 +111,7 @@ export function GroupFormScreen({
       expiresAt: toDateTimeInput(initial?.expiresAt),
       region: initial?.region ?? "ALL",
       serviceKinds: initial?.serviceKinds ?? ["api", "worker"],
+      excludedServices: initial?.excludedServices ?? [],
       policyId:
         initial?.policyId ??
         policies.find((p) => p.isDefault)?.id ??
@@ -129,6 +141,7 @@ export function GroupFormScreen({
         label: "Service kinds",
         check: (value) => (value.length === 0 ? "Pick at least one" : null),
       },
+      excludedServices: { label: "Excluded carve-outs" },
       policyId: {
         label: "Policy",
         show: (value) => policies.find((p) => p.id === value)?.name ?? value,
@@ -169,6 +182,12 @@ export function GroupFormScreen({
     const set = new Set<string>(DEFAULT_CHANNELS)
     for (const ch of initial?.channels ?? []) set.add(ch)
     return [...set].map((ch) => ({ value: ch, label: ch }))
+  }, [initial])
+
+  const excludedServiceOptions = useMemo(() => {
+    const set = new Set<string>(DEFAULT_EXCLUDED_SERVICES)
+    for (const svc of initial?.excludedServices ?? []) set.add(svc)
+    return [...set].map((svc) => ({ value: svc, label: svc }))
   }, [initial])
 
   const statusOptions = useMemo(() => {
@@ -222,7 +241,7 @@ export function GroupFormScreen({
   }
 
   return (
-    <div className="grid gap-6">
+    <>
       <PageHeader
         title={initial ? `Edit ${initial.name}` : "New alert group"}
         back={{ href: parent, label: initial ? initial.name : "Alert groups" }}
@@ -289,6 +308,7 @@ export function GroupFormScreen({
                     />
                   )}
                 </FormField>
+
                 <FormField form={form} name="status" id="group-status">
                   {({ id, labelId, value, onChange, invalid }) => (
                     <SelectField
@@ -359,6 +379,25 @@ export function GroupFormScreen({
                     />
                   )}
                 </FormField>
+                <FormField
+                  form={form}
+                  name="excludedServices"
+                  id="group-excluded-services"
+                  optional
+                >
+                  {({ id, labelId, value, onChange, invalid }) => (
+                    <MultiSelect
+                      multiple
+                      id={id}
+                      labelledBy={labelId}
+                      value={value}
+                      onChange={onChange}
+                      placeholder="No excluded services"
+                      invalid={invalid}
+                      options={excludedServiceOptions}
+                    />
+                  )}
+                </FormField>
               </FormCard>
 
               <FormCard title="Alerting">
@@ -421,6 +460,6 @@ export function GroupFormScreen({
         guard={guard}
         changes={form.changes.map((change) => change.label)}
       />
-    </div>
+    </>
   )
 }

@@ -90,20 +90,26 @@ export function ChartCard({
   className?: string
 }) {
   return (
-    <Card data-slot="chart-card" className={cn("min-w-0", className)}>
-      <CardHeader className="flex items-center gap-x-3">
+    <Card data-widget="chart-card" className={cn("min-w-0", className)}>
+      <CardHeader className="flex items-start gap-x-3 not-has-data-[slot=card-description]:items-start">
         <CardTitle as={titleAs} className="min-w-0">
           {title}
         </CardTitle>
         {description ? (
           // Gives up all of its width before the title gives up any.
-          <CutText className="ml-auto min-w-0 shrink-[9999] text-xs leading-6 text-muted-foreground">
+          <CutText
+            data-slot="card-description"
+            className="ml-auto min-w-0 shrink-[9999] text-xs leading-6 text-muted-foreground"
+          >
             {description}
           </CutText>
         ) : null}
         {action ? (
           <CardAction
-            className={cn("shrink-0", description ? undefined : "ml-auto")}
+            className={cn(
+              "shrink-0 group-not-has-data-[slot=card-description]/card-header:self-start",
+              description ? undefined : "ml-auto"
+            )}
           >
             {action}
           </CardAction>
@@ -115,7 +121,7 @@ export function ChartCard({
         {children}
       </CardContent>
       {footer ? (
-        <CardFooter className="text-sm text-muted-foreground">
+        <CardFooter className="text-xs text-muted-foreground">
           {footer}
         </CardFooter>
       ) : null}

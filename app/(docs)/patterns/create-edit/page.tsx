@@ -20,7 +20,7 @@ export default function CreateEditPattern() {
   return (
     <DocPage
       title="Create and edit"
-      lead="A form gets a page of its own, never a modal: cards in two columns that fill the page, what changed and what is wrong next to each field, a save bar that counts both, and a question before unsaved edits are lost."
+      lead="Multi-section create and edit forms get a page of their own (quick focused edits can live in a centred 3-zone Dialog): cards in two columns that fill the page, a uniform 16px field rhythm, what changed and what is wrong next to each field, a save bar that counts both, and a question before unsaved edits are lost."
     >
       <DocSection
         id="screen"
@@ -30,10 +30,22 @@ export default function CreateEditPattern() {
             Open the Workspace demo’s create (<code>/demo/items/new</code>) and
             edit (<code>/demo/items/item-001/edit</code>) pages. Change a
             field, press its undo, empty a number and save. New, Edit and{" "}
-            <code>/demo/settings</code> share one layout, <code>FormGrid</code>
-            , and one state, <code>useFormState</code>: a field says what it was
-            in its hint’s place, optional fields say so, and the record’s own
-            facts (status, ID) stand beside the title.
+            <code>/demo/settings</code> share one layout, <code>FormGrid</code>,
+            and one state, <code>useFormState</code>: <code>FormField</code>{" "}
+            renders its note line conditionally (only when a field carries a
+            hint, edit notice, or validation error, or explicit{" "}
+            <code>reserveNote</code>), keeping a uniform 16px (
+            <code>gap-4</code>) vertical rhythm across <code>FormCard</code>,{" "}
+            <code>FieldRow</code> (<code>12rem</code>, or{" "}
+            <code>13.25rem</code> with <code>wide</code>), and dialog forms.
+            Optional fields say so, switches sit right-hand and unconditionally
+            top-aligned (<code>items-start</code>, 0px jump on toggle even with
+            2-line hints), <code>Slider</code> readouts reserve{" "}
+            <code>w-11</code> so 100% never shifts the track, and the record’s
+            own facts (status, ID) stand beside the title. Never mix{" "}
+            <code>layout=&quot;stack&quot;</code> and{" "}
+            <code>layout=&quot;switch&quot;</code> inside one{" "}
+            <code>FieldRow</code>.
           </>
         }
       >
@@ -41,10 +53,7 @@ export default function CreateEditPattern() {
           <NextLink href="/demo/items/new" label="Open create form" />
           <NextLink href="/demo/items/item-001/edit" label="Open edit form" />
         </div>
-        <Example
-          file="components/examples/form-grid.tsx"
-          className="pb-0 sm:pb-0"
-        >
+        <Example file="components/examples/form-grid.tsx">
           <FormGridExample />
         </Example>
         <Example file="components/examples/form-controls.tsx">
@@ -87,20 +96,19 @@ try {
         title="FormBar and the leave guard"
         description={
           <>
-            <code>FormBar</code> sits as the page column’s last child, sticky at
-            the bottom at every width. Status goes on the left (“2 fields to
-            fix: Name, Owner”, each name a way to its field), then Cancel
-            (leaves; Discard on a settings page) and the primary action. ⌘S / Ctrl+S submits it. <code>useLeaveGuard(dirty)</code> asks
-            before a link, Back, or reload discards unsaved changes, and{" "}
-            <code>guard.done(to)</code> navigates cleanly after a successful
-            save.
+            <code>FormBar</code> portals into <code>#shell-foot</code> so submit
+            buttons stay pinned at the bottom of the viewport at every width
+            (keeping its content aligned with <code>PAGE_CONTAINER</code>).
+            Status goes on the left (“2 fields to fix: Name, Owner”, each name a
+            way to its field), then Cancel (leaves; Discard on a settings page)
+            and the primary action. ⌘S / Ctrl+S submits it.{" "}
+            <code>useLeaveGuard(dirty)</code> asks before a link, Back, or
+            reload discards unsaved changes, and <code>guard.done(to)</code>{" "}
+            navigates cleanly after a successful save.
           </>
         }
       >
-        <Example
-          file="components/examples/form-bar.tsx"
-          className="pb-0 sm:pb-0"
-        >
+        <Example file="components/examples/form-bar.tsx">
           <FormBarExample />
         </Example>
         <StateList
@@ -156,6 +164,14 @@ try {
             {
               rule: "Name the button by the action.",
               why: "“Create item”, “Save item”. The toast repeats the verb in the past tense.",
+            },
+            {
+              rule: "Uniform 16px (gap-4) field rhythm, no empty note spacers.",
+              why: "FormField mounts its note track only when a hint, change, or error is present (opt-in reserveNote for rare zero-shift fields), preventing oversized gaps and bottom card voids.",
+            },
+            {
+              rule: "Never mix stacked fields and switches in one FieldRow.",
+              why: "Keep every FieldRow same-orientation so controls share one vertical axis; switches always top-align (items-start) with 0px jump on toggle, and Slider readouts reserve w-11 (44px).",
             },
             {
               rule: "Mark optional fields, not required ones.",

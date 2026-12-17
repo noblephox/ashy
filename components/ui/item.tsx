@@ -44,6 +44,7 @@ const itemVariants = cva(
           "border-border bg-control [a]:not-aria-disabled:not-data-disabled:hover:bg-control-hover [button]:not-disabled:not-aria-disabled:not-data-disabled:hover:bg-control-hover",
         muted:
           "border-transparent bg-subtle [a]:not-aria-disabled:not-data-disabled:hover:bg-secondary-hover [button]:not-disabled:not-aria-disabled:not-data-disabled:hover:bg-secondary-hover",
+        row: "rounded-none border-0 [a]:not-aria-disabled:not-data-disabled:hover:bg-hover [button]:not-disabled:not-aria-disabled:not-data-disabled:hover:bg-hover",
       },
       size: {
         default: "gap-2.5 px-3 py-2.5",
@@ -52,6 +53,12 @@ const itemVariants = cva(
         xs: "gap-2 px-2.5 py-2 in-data-[slot=dropdown-menu-content]:p-0 in-data-[slot=menu-content]:p-0",
       },
     },
+    compoundVariants: [
+      {
+        variant: "row",
+        className: "px-4 py-3",
+      },
+    ],
     defaultVariants: {
       variant: "default",
       size: "default",

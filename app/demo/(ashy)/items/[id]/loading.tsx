@@ -19,17 +19,23 @@ export default function DemoItemDetailLoading() {
             { label: "Updated", value: <LoadingText>12m ago</LoadingText> },
           ]}
         />
-        <MainAside width="sm" aside={<SkeletonCard className="h-76.5" />}>
-          <CardStack>
-            <SkeletonCard className="h-50" />
-            <SkeletonCard className="h-104 sm:h-59" />
-            <SkeletonCard className="h-93.5" />
-            <Section title="Recent activity">
-              <SkeletonCard className="h-53 sm:h-48" />
-            </Section>
-          </CardStack>
+        <MainAside
+          width="md"
+          aside={
+            <>
+              <SkeletonCard className="h-75.5" />
+              <SkeletonCard className="h-64" />
+            </>
+          }
+        >
+          <SkeletonCard className="h-50" />
+          <SkeletonCard className="h-59 @min-[58rem]/page:h-44" />
+          <SkeletonCard className="h-57" />
         </MainAside>
       </CardStack>
+      <Section title="Recent activity">
+        <SkeletonCard className="h-53 @min-[40rem]/page:h-48" />
+      </Section>
     </PageSkeleton>
   )
 }

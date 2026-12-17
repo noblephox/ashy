@@ -116,6 +116,7 @@ export function ListTable<T>({
   onSortChange,
   columnsKey,
   defaultHidden,
+  skeletonRows = 6,
   ...props
 }: ListTableProps<T>) {
   const visibility = useColumnVisibility(
@@ -167,7 +168,7 @@ export function ListTable<T>({
       columnsKey={columnsKey}
       sort={sort}
       onSortChange={onSortChange}
-      skeletonRows={6}
+      skeletonRows={skeletonRows}
     />
   )
 }

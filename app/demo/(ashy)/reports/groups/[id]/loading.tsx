@@ -20,10 +20,10 @@ export default function DemoReportGroupLoading() {
             { label: "Group health", value: "89.1%", note: "30-day average" },
           ]}
         />
-        <SkeletonCard className="h-32.5" />
+        <SkeletonCard className="h-70.5 max-sm:h-80.5 @min-[36rem]/page:h-51.5 @min-[54rem]/page:h-42 @min-[70rem]/page:h-32.5" />
       </CardStack>
       <Section title="Member streams">
-        <SkeletonTable filters={false} rows={3} pager={false} />
+        <SkeletonTable filters={false} rows={3} pager={false} phoneSort />
       </Section>
     </PageSkeleton>
   )

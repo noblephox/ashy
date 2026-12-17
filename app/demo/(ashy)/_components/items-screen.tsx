@@ -573,7 +573,7 @@ export function ItemsScreen({
   )
 
   return (
-    <div className="grid gap-6">
+    <>
       <PageHeader
         title="Items"
         actions={
@@ -734,6 +734,6 @@ export function ItemsScreen({
           setConfirmBulk(null)
         }}
       />
-    </div>
+    </>
   )
 }

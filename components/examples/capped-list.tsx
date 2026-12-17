@@ -1,6 +1,7 @@
 "use client"
 
 import { CappedList, FadeScroll } from "@/components/kit/capped-list"
+import { CardGrid } from "@/components/kit/layout"
 
 const ALERTS = [
   "invoice-dispatcher failed: 3 retries exhausted",
@@ -24,27 +25,27 @@ const RECORDS = Array.from(
  */
 export function CappedListExample() {
   return (
-    <div className="grid gap-6 md:grid-cols-2">
+    <CardGrid cols={2}>
       <CappedList
         id="open-alerts"
         aria-label="Open alerts"
         items={ALERTS}
         cap={4}
         noun="alerts"
+        density="compact"
         getKey={(alert) => alert}
-        className="divide-y surface"
-        itemClassName="px-4 py-2.5 text-sm"
+        itemClassName="text-sm"
         renderItem={(alert) => alert}
       />
       <FadeScroll label="Recent records" className="max-h-48 surface">
         <ul className="divide-y">
           {RECORDS.map((record) => (
-            <li key={record} className="px-4 py-2 font-mono text-xs">
+            <li key={record} className="px-4 py-2.5 font-mono text-xs">
               {record}
             </li>
           ))}
         </ul>
       </FadeScroll>
-    </div>
+    </CardGrid>
   )
 }

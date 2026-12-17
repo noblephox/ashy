@@ -315,6 +315,7 @@ function DataTableView<TData extends RowData>({
   showTotal = true,
   activeRowId,
   onFirstRowChange,
+  skeletonRows,
   ...props
 }: DataTableProps<TData> & {
   /** Sort and page kept outside the table (the URL) in place of its own. */
@@ -556,6 +557,10 @@ function DataTableView<TData extends RowData>({
           )
         : null
 
+  const hasPrevPage = table.getCanPreviousPage()
+  const hasNextPage = table.getCanNextPage()
+  const showPager = steady || hasPrevPage || hasNextPage
+
   return (
     <TableCore
       {...props}
@@ -576,8 +581,9 @@ function DataTableView<TData extends RowData>({
       onSortChange={(token) =>
         setView({ sorting: parseSort(token), pageIndex: 0 })
       }
-      skeletonRows={Math.min(safePageSize, 6)}
+      skeletonRows={skeletonRows ?? Math.min(safePageSize, 6)}
       selectAll={{ count: allIds.length, ids: () => allIds }}
+      summary={!showPager ? resolvedSummary : null}
       pager={
         <Pager
           total={total}
@@ -586,14 +592,14 @@ function DataTableView<TData extends RowData>({
           page={pageIndex + 1}
           pageSize={safePageSize}
           totalPages={totalPages}
-          hasPrev={table.getCanPreviousPage()}
-          hasNext={table.getCanNextPage()}
+          hasPrev={hasPrevPage}
+          hasNext={hasNextPage}
           onPrev={() => table.previousPage()}
           onNext={() => table.nextPage()}
           onPageChange={(nextPage) => table.setPageIndex(nextPage - 1)}
           prevLabel="Previous"
           nextLabel="Next"
-          summary={resolvedSummary}
+          summary={null}
           // A filtered list keeps its footer the same whatever is left.
           steady={steady}
           loading={loading}

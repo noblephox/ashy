@@ -44,11 +44,7 @@ export function ItemListExample() {
         {EVENTS.map((ev, index) => (
           <Fragment key={ev.id}>
             {index > 0 ? <ItemSeparator className="my-0" /> : null}
-            <Item
-              role="listitem"
-              size="sm"
-              className="rounded-none border-0 px-4 py-3"
-            >
+            <Item role="listitem" variant="row" size="sm">
               <ItemMedia>
                 <Avatar size="sm">
                   <AvatarFallback>{ev.initials}</AvatarFallback>

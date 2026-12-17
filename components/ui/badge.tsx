@@ -4,7 +4,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
 const badgeVariants = cva(
-  "group/badge inline-flex h-(--pill-h) w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border border-transparent px-(--pill-px) text-(length:--pill-text) leading-(--pill-leading) font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-halo has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-danger-line [&>svg]:pointer-events-none [&>svg]:size-(--pill-icon)!",
+  "group/badge inline-flex h-(--pill-h) w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border border-transparent px-(--pill-px) text-(length:--pill-text) leading-(--pill-leading) font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-halo has-data-[icon=inline-end]:pr-[calc(var(--pill-px)-0.125rem)] has-data-[icon=inline-start]:pl-[calc(var(--pill-px)-0.125rem)] has-[>svg:first-child:not(:last-child)]:pl-[calc(var(--pill-px)-0.125rem)] has-[>svg:last-child:not(:first-child)]:pr-[calc(var(--pill-px)-0.125rem)] aria-invalid:border-danger-line [&>svg]:pointer-events-none [&>svg]:size-(--pill-icon)!",
   {
     variants: {
       variant: {
@@ -29,9 +29,13 @@ const badgeVariants = cva(
 function Badge({
   className,
   variant = "default",
+  size,
   render,
   ...props
-}: useRender.ComponentProps<"span"> & VariantProps<typeof badgeVariants>) {
+}: useRender.ComponentProps<"span"> &
+  VariantProps<typeof badgeVariants> & {
+    size?: "compact" | "regular"
+  }) {
   return useRender({
     defaultTagName: "span",
     props: mergeProps<"span">(
@@ -44,6 +48,7 @@ function Badge({
     state: {
       slot: "badge",
       variant,
+      "badge-size": size,
     },
   })
 }

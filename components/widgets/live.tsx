@@ -179,18 +179,35 @@ export function PulseBars({
     )
   }
   const { first, left } = run
+  const safeCount = Math.max(1, values.length)
   const top = Math.max(1, max ?? Math.max(...values, 1))
   // One bar and its gap (gap-0.5), as a share of the row.
-  const place = `(100% + 0.125rem) / ${values.length}`
+  const place = `(100% + 0.125rem) / ${safeCount}`
 
   useIsomorphicLayoutEffect(() => {
-    if (first === 0 || reduced) return
+    if (values.length === 0 || first === 0 || reduced) return
     const slide = row.current?.animate?.(
       [{ transform: `translateX(calc(${place}))` }, { transform: "none" }],
       { duration: 300, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
     )
     return () => slide?.cancel()
-  }, [first, reduced, place])
+  }, [values.length, first, reduced, place])
+
+  if (values.length === 0) {
+    return (
+      <div
+        role="img"
+        aria-label={summary}
+        data-slot="pulse-bars"
+        className={cn(
+          "flex h-36 items-center justify-center rounded-lg border border-dashed text-xs text-muted-foreground",
+          className
+        )}
+      >
+        <span aria-hidden>No data</span>
+      </div>
+    )
+  }
 
   const bar = (value: number) => {
     const pct = Math.min(1, Math.max(0, value / top)) * 100
@@ -220,13 +237,13 @@ export function PulseBars({
       <div
         ref={row}
         aria-hidden
-        className="relative flex h-full items-end gap-0.5"
+        className="relative flex h-full items-end justify-end gap-0.5"
       >
         {/* The reading that just left, so it slides out instead of vanishing. */}
         {left === undefined ? null : (
           <div
             className="absolute inset-y-0 right-full mr-0.5 flex items-end"
-            style={{ width: `calc(${place} - 0.125rem)` }}
+            style={{ width: `max(2px, calc(${place} - 0.125rem))` }}
           >
             {bar(left)}
           </div>
@@ -235,7 +252,7 @@ export function PulseBars({
           <div
             key={first + index}
             data-slot="pulse-bar"
-            className="relative flex h-full min-w-0 flex-1 items-end"
+            className="relative flex h-full min-w-0.5 flex-1 items-end"
           >
             {bar(value)}
           </div>

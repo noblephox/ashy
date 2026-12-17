@@ -26,6 +26,17 @@ const DEAD_NAMES = [
 const PATH_CHECK_DOCS = [
   ".agents/skills/ashy/SKILL.md",
   "docs/BUILDING_WITH_ASHY.md",
+  "docs/DESIGN_GUIDELINES.md",
+  "docs/KIT_MAP.md",
+] as const
+
+const SECTION_REF_FILES = [
+  "eslint.config.mjs",
+  "docs/DESIGN_GUIDELINES.md",
+  "docs/KIT_MAP.md",
+  "docs/BUILDING_WITH_ASHY.md",
+  ".agents/skills/ashy/SKILL.md",
+  "app/(docs)/foundations/layout/page.tsx",
 ] as const
 
 const LOCAL_FILE_PATH_RE =
@@ -112,7 +123,7 @@ describe("active documentation drift guard (FIX-010)", () => {
     expect(violations).toEqual([])
   })
 
-  it("cites only existing local file paths in SKILL.md and BUILDING_WITH_ASHY.md", () => {
+  it("cites only existing local file paths in SKILL.md, BUILDING_WITH_ASHY.md, DESIGN_GUIDELINES.md, and KIT_MAP.md", () => {
     const missing: string[] = []
     for (const rel of PATH_CHECK_DOCS) {
       const text = readFileSync(join(ROOT, rel), "utf8")
@@ -125,5 +136,86 @@ describe("active documentation drift guard (FIX-010)", () => {
       }
     }
     expect(missing).toEqual([])
+  })
+
+  it("verifies every guard test/spec path named in docs/KIT_MAP.md exists on disk (L5-27)", () => {
+    const kitMap = readFileSync(join(ROOT, "docs/KIT_MAP.md"), "utf8")
+    const guardPaths = new Set<string>()
+    for (const match of kitMap.matchAll(
+      /\b(?:tests|e2e)\/[A-Za-z0-9._/-]+\.(?:spec\.ts|test\.tsx?|ts)\b/g
+    )) {
+      guardPaths.add(match[0])
+    }
+    expect(guardPaths.size).toBeGreaterThan(10)
+    const missing = [...guardPaths]
+      .sort()
+      .filter((rel) => !existsSync(join(ROOT, rel)))
+    expect(missing).toEqual([])
+  })
+
+  it("validates docs/DESIGN_GUIDELINES.md §N cross-references and foundations/layout cited paths (L5-27)", () => {
+    const guidelines = readFileSync(
+      join(ROOT, "docs/DESIGN_GUIDELINES.md"),
+      "utf8"
+    )
+    const validSections = new Set<string>(
+      Array.from(guidelines.matchAll(/^## (\d+)\./gm), (m) => m[1])
+    )
+    expect(validSections.size).toBeGreaterThanOrEqual(8)
+
+    const broken: string[] = []
+    const sectionRefTargets = [
+      ...SECTION_REF_FILES.map((rel) => join(ROOT, rel)),
+      ...walkTsx(join(ROOT, "components", "ui")),
+      ...walkTsx(join(ROOT, "components", "kit")),
+    ]
+    for (const full of sectionRefTargets) {
+      const rel = relative(ROOT, full)
+      const text = readFileSync(full, "utf8")
+      for (const match of text.matchAll(
+        /docs\/DESIGN_GUIDELINES\.md\s*§(\d+)/g
+      )) {
+        if (!validSections.has(match[1])) {
+          broken.push(`${rel}: cites missing section §${match[1]}`)
+        }
+      }
+    }
+    expect(broken).toEqual([])
+
+    const layoutDoc = readFileSync(
+      join(ROOT, "app/(docs)/foundations/layout/page.tsx"),
+      "utf8"
+    )
+    const missingLayoutPaths: string[] = []
+    for (const match of layoutDoc.matchAll(LOCAL_FILE_PATH_RE)) {
+      if (!existsSync(join(ROOT, match[0]))) {
+        missingLayoutPaths.push(match[0])
+      }
+    }
+    expect(missingLayoutPaths).toEqual([])
+  })
+
+  it("verifies every exported *Example component in components/examples is imported in app/(docs) (P5-16)", () => {
+    const docsContent = walkTsx(join(ROOT, "app", "(docs)"))
+      .map((file) => readFileSync(file, "utf8"))
+      .join("\n")
+
+    const exampleFiles = walkTsx(join(ROOT, "components", "examples")).sort()
+    expect(exampleFiles.length).toBeGreaterThan(20)
+
+    const unused: string[] = []
+    for (const file of exampleFiles) {
+      const rel = relative(ROOT, file)
+      const text = readFileSync(file, "utf8")
+      for (const match of text.matchAll(
+        /^export\s+(?:function|const)\s+([A-Z][A-Za-z0-9]*Example)\b/gm
+      )) {
+        const name = match[1]
+        if (!new RegExp(`\\b${name}\\b`).test(docsContent)) {
+          unused.push(`${rel}: ${name}`)
+        }
+      }
+    }
+    expect(unused).toEqual([])
   })
 })

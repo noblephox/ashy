@@ -54,8 +54,9 @@ export default function DataDisplayPage() {
               <code>Time</code>.
             </>,
             <>
-              Structured code or JSON snippets: <code>CodeEditor</code>; masked
-              API keys: <code>SecretField</code>.
+              Read-only code or JSON snippets: <code>CodeBlock</code>; editable
+              scripts or JSON in forms: <code>CodeEditor</code>; masked API
+              keys: <code>SecretField</code>.
             </>,
           ]}
           avoid={[
@@ -83,10 +84,13 @@ export default function DataDisplayPage() {
         title="Stat and StatGrid"
         description={
           <>
-            Figures in a hairline grid. The hint line holds a unit or comparison
-            baseline without forcing arbitrary red/green coloring.{" "}
-            <code>href</code> makes the whole cell a link to the filtered list
-            behind the number.
+            Figures in a hairline grid adapting to its own container (
+            <code>@container/stats</code>): 2 columns below 480px, 2 (for 2 or 4
+            items) or 3 from 480px, and a single equal row for up to 6 items (or
+            a 4-column grid for 7+) from 768px up. The hint line holds a unit or
+            comparison baseline without forcing arbitrary red/green coloring. To
+            make a cell linkable, wrap a <code>RowLink</code> inside a{" "}
+            <code>.row-host</code> cell.
           </>
         }
       >
@@ -98,7 +102,19 @@ export default function DataDisplayPage() {
       <DocSection
         id="facts"
         title="Facts"
-        description="The strip under a detail page’s header: two columns on phones, three on tablets, one row from lg. Each fact can carry a muted hint."
+        description={
+          <>
+            The scalar summary strip under a detail page’s header, adapting to
+            its own container (<code>@container/facts</code>, never viewport
+            breakpoints). Keep values to concise scalars (never{" "}
+            <code>EntityChip</code> or <code>OverflowList</code> pills):{" "}
+            <code>n = 2</code> stays <code>50% / 50%</code> at 480px; up to 6
+            items form one equal row from <code>@[48rem]</code>; 7–8 items adapt
+            smoothly <code>1x8</code> (<code>@[60rem]</code>) → <code>2x4</code>{" "}
+            (<code>@[36rem]</code>) → <code>4x2</code> on phones. Each fact can
+            carry a muted hint.
+          </>
+        }
       >
         <Example file="components/examples/facts.tsx">
           <FactsExample />
@@ -111,9 +127,16 @@ export default function DataDisplayPage() {
         description={
           <>
             Label over value in a container-aware grid (1 column in narrow
-            asides/cards, expanding up to <code>columns</code> as container
-            width permits). <code>hint</code> explains the label on hover;{" "}
-            <code>span</code> takes a full row for chip lists.
+            desktop asides and 375px phones, expanding to 2 columns at{" "}
+            <code>@[22rem]</code>, 3 columns at <code>@[28rem]</code> so 3-item
+            metadata fits on one row in 480px dialogs, and 4 columns at{" "}
+            <code>@[42rem]</code> on wide cards, capped by <code>columns</code>
+            ). <code>hint</code> explains the label on hover; <code>span</code>{" "}
+            takes a full row for prose, dense chip lists, or trailing odd items
+            to prevent lonely orphan cells. Inside a <code>Definition</code>,
+            pass <code>hideLabel</code> on{" "}
+            <code>&lt;Meter variant=&quot;inline&quot; /&gt;</code> so the bar
+            centers vertically with a <code>min-w-24</code> track.
           </>
         }
       >
@@ -127,9 +150,15 @@ export default function DataDisplayPage() {
         title="KeyValueGrid"
         description={
           <>
-            Any flat record: keys in <code>order</code> first, the rest A–Z;
-            lists as tags; <code>compare</code> marks keys that differ;{" "}
-            <code>raw</code> adds a “JSON” disclosure. <code>inline</code>{" "}
+            Any flat config or inspect map: keys in <code>order</code> first,
+            the rest A–Z; compact tags for lists; tight{" "}
+            <code>fit-content(min(14rem, 42%))</code> label track so labels hug
+            their text without a horizontal gap; <code>compare</code> marks keys
+            that differ with a flush highlight; <code>raw</code> adds a “Raw
+            JSON” disclosure. Automatically splits 4+ short non-diff scalars
+            into a 4-track 2-column grid from <code>@[38rem]/kv</code> (pass{" "}
+            <code>columns={"{1}"}</code> to opt out). Use <code>Facts</code>{" "}
+            instead for small 2–8 item scalar metric strips. <code>inline</code>{" "}
             prints one line for headers and cells.
           </>
         }
@@ -178,10 +207,10 @@ export default function DataDisplayPage() {
         title="CodeEditor"
         description={
           <>
-            CodeMirror 6 styled directly from CSS tokens, supporting{" "}
-            <code>python</code> and <code>json</code> with a{" "}
-            <code>readOnly</code> mode for viewing configs and published scripts
-            inline.
+            CodeMirror 6 styled directly from CSS tokens for editable{" "}
+            <code>python</code> and <code>json</code> form fields. On read-only
+            detail pages, prefer <code>CodeBlock</code> over{" "}
+            <code>CodeEditor readOnly</code>.
           </>
         }
       >
@@ -222,8 +251,19 @@ export default function DataDisplayPage() {
 
       <DocSection
         id="accordion"
-        title="Accordion"
-        description="Multi-section collapsible inspector or settings breakdown backed by Base UI Accordion."
+        title="Accordion and Disclosure"
+        description={
+          <>
+            <code>Accordion</code> is for multi-section collapsible breakdowns
+            backed by Base UI Accordion (<code>AccordionTrigger</code> defaults
+            to <code>items-center gap-3</code>; unwrap a 1-item accordion into a
+            static card). <code>Disclosure</code> (reusing{" "}
+            <code>DISCLOSURE_ROW</code>) is a single bordered toggle row for
+            mid-page secondary blocks where collapsing saves space above primary
+            content — never place a collapsed <code>Disclosure</code> at the
+            bottom of a page or card, and never collapse 4 or fewer short keys.
+          </>
+        }
       >
         <Example file="components/examples/accordion.tsx">
           <AccordionExample />

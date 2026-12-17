@@ -2,6 +2,7 @@
 
 import {
   Children,
+  Fragment,
   isValidElement,
   useContext,
   useEffect,
@@ -23,6 +24,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
   Drawer,
+  DrawerBody,
   DrawerContent,
   DrawerDescription,
   DrawerFooter,
@@ -109,13 +111,34 @@ function CountBadge({ count }: { count: number }) {
       aria-hidden
       data-state={active ? "open" : "closed"}
       className={cn(
-        "pointer-events-none absolute -top-1.5 -right-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground px-1 text-[0.6875rem] leading-none font-semibold text-card tabular-nums transition-[scale,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+        "pointer-events-none absolute -top-1 -right-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground px-1 text-[0.6875rem] leading-none font-semibold text-card tabular-nums transition-[scale,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
         active ? "scale-100 opacity-100" : "scale-50 opacity-0"
       )}
     >
       {shownCount > 0 ? shownCount : null}
     </span>
   )
+}
+
+/** Recursively flattens `React.Fragment` wrappers so grouped fields count and clear reliably. */
+function flattenFields(children: React.ReactNode): React.ReactNode[] {
+  const out: React.ReactNode[] = []
+  Children.forEach(children, (child) => {
+    if (isValidElement(child) && child.type === Fragment) {
+      out.push(
+        ...flattenFields(
+          (child.props as { children?: React.ReactNode }).children
+        )
+      )
+    } else if (
+      child !== null &&
+      child !== undefined &&
+      typeof child !== "boolean"
+    ) {
+      out.push(child)
+    }
+  })
+  return out
 }
 
 function isSet(child: React.ReactNode) {
@@ -180,6 +203,7 @@ export function FilterBar({
   active,
   onClear,
   onClearFields,
+  reserveReset = true,
   className,
 }: {
   /** The SearchInput (give it an `aria-label`). */
@@ -190,6 +214,8 @@ export function FilterBar({
   onClear?: () => void
   /** Clears only the fields inside the phone drawer (leaving `search` outside intact). */
   onClearFields?: () => void
+  /** Keep Reset's row-1 slot reserved even while inactive so row 1 never shifts on first pick (default `true`). */
+  reserveReset?: boolean
   className?: string
 }) {
   const [open, setOpen] = useState(false)
@@ -205,6 +231,7 @@ export function FilterBar({
   }
   const title = useRef<HTMLHeadingElement>(null)
   const barRef = useRef<HTMLDivElement>(null)
+  const resetSlotRef = useRef<HTMLDivElement>(null)
   const sheetTriggerRef = useRef<HTMLButtonElement>(null)
   const resetRef = useRef<HTMLButtonElement>(null)
   const isDesktopRef = useRef(isDesktop)
@@ -254,7 +281,7 @@ export function FilterBar({
     }
   }, [isDesktop, open])
 
-  const fields = Children.toArray(children)
+  const fields = flattenFields(children)
   const fieldsActive = fields.filter(isSet).length
   const effectiveActive = active ?? fieldsActive
   const showReset = Boolean(onClear && effectiveActive >= 1)
@@ -279,6 +306,75 @@ export function FilterBar({
     )
     return () => window.clearTimeout(timer)
   }, [showReset, resetRendered])
+
+  const showResetSlot = Boolean(onClear && (resetRendered || reserveReset))
+
+  // Keep Reset pinned to the right edge of row 1 via CSS `order` without
+  // padding the whole container (`pr-22`), so wrapped rows 2+ reclaim full width.
+  useIsomorphicLayoutEffect(() => {
+    const bar = barRef.current
+    if (!bar) return
+
+    const collectItems = () => {
+      const items: HTMLElement[] = []
+      for (const child of Array.from(bar.children)) {
+        if (!(child instanceof HTMLElement)) continue
+        const slot = child.dataset.slot
+        if (slot === "filter-reset-slot" || slot === "filter-sheet-trigger")
+          continue
+        if (slot === "filter-pills") {
+          for (const pill of Array.from(child.children)) {
+            if (pill instanceof HTMLElement) items.push(pill)
+          }
+          continue
+        }
+        items.push(child)
+      }
+      return items
+    }
+
+    const syncOrder = () => {
+      const items = collectItems()
+      const slot = resetSlotRef.current
+      if (!isDesktop || !showResetSlot || !slot || bar.clientWidth <= 0) {
+        for (const el of items) el.style.order = ""
+        if (slot) slot.style.order = ""
+        return
+      }
+      const gap = parseFloat(window.getComputedStyle(bar).columnGap) || 8
+      const resetWidth = slot.offsetWidth || 80
+      const budget = bar.clientWidth - resetWidth - gap
+      const visible = items.filter((el) => el.offsetWidth > 0)
+      let used = 0
+      let row1Count = 0
+      for (const el of visible) {
+        const next = row1Count === 0 ? el.offsetWidth : used + gap + el.offsetWidth
+        if (next <= budget + 0.5) {
+          used = next
+          row1Count += 1
+        } else {
+          break
+        }
+      }
+      if (row1Count >= visible.length) {
+        for (const el of items) el.style.order = ""
+        slot.style.order = ""
+        return
+      }
+      for (const el of items) el.style.order = ""
+      for (let i = 0; i < visible.length; i++) {
+        visible[i].style.order = i < row1Count ? "0" : "2"
+      }
+      slot.style.order = "1"
+    }
+
+    syncOrder()
+    if (typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(syncOrder)
+    observer.observe(bar)
+    for (const el of collectItems()) observer.observe(el)
+    return () => observer.disconnect()
+  }, [isDesktop, drawerMounted, showResetSlot, children, search])
 
   const handleReset = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (!onClear) return
@@ -318,9 +414,6 @@ export function FilterBar({
       tabIndex={-1}
       className={cn(
         "relative flex w-full min-w-0 flex-wrap items-center gap-2 outline-none",
-        // Reset's place at the right end (its 80px and the 8px gap).
-        onClear &&
-          "sm:[@media_not_all_and_(max-height:500px)_and_(pointer:coarse)]:pr-22",
         className
       )}
     >
@@ -378,38 +471,46 @@ export function FilterBar({
           {children}
         </div>
       ) : null}
-      {resetRendered ? (
-        // The pills' own frame, icon and label, so it reads as one of the row.
-        <button
-          ref={resetRef}
-          type="button"
-          onFocus={() => {
-            desktopFilterFocusedRef.current = true
-          }}
-          onBlur={() => {
-            desktopFilterFocusedRef.current = false
-          }}
-          onClick={handleReset}
-          data-slot="filter-reset"
-          data-state={showReset ? "open" : "closed"}
-          aria-label="Reset filters"
-          aria-hidden={!showReset || undefined}
-          inert={!showReset || undefined}
-          className={cn(
-            PILL,
-            "group absolute top-0 right-0 w-20 cursor-pointer justify-center gap-1.5 border-dashed border-input bg-transparent text-muted-foreground outline-none hover:border-solid hover:text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo max-sm:hidden hover:bg-hover [@media(max-height:500px)_and_(pointer:coarse)]:hidden",
-            showReset
-              ? animateResetIn &&
-                  "animate-in fade-in-0 zoom-in-95 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
-              : "pointer-events-none animate-out fade-out-0 zoom-out-95 fill-mode-forwards duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
-          )}
+      {showResetSlot ? (
+        <div
+          ref={resetSlotRef}
+          data-slot="filter-reset-slot"
+          className="ml-auto flex h-8 min-w-20 shrink-0 items-center justify-end max-sm:hidden pointer-coarse:h-10 [@media(max-height:500px)_and_(pointer:coarse)]:hidden"
         >
-          <RotateCcwIcon
-            className="size-3.5 shrink-0 text-muted-foreground transition-[color,rotate] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-rotate-45 group-hover:text-foreground"
-            aria-hidden
-          />
-          Reset
-        </button>
+          {resetRendered ? (
+            // The pills' own frame, icon and label, so it reads as one of the row.
+            <button
+              ref={resetRef}
+              type="button"
+              onFocus={() => {
+                desktopFilterFocusedRef.current = true
+              }}
+              onBlur={() => {
+                desktopFilterFocusedRef.current = false
+              }}
+              onClick={handleReset}
+              data-slot="filter-reset"
+              data-state={showReset ? "open" : "closed"}
+              aria-label="Reset filters"
+              aria-hidden={!showReset || undefined}
+              inert={!showReset || undefined}
+              className={cn(
+                PILL,
+                "group min-w-20 cursor-pointer justify-center gap-1.5 border-dashed border-input bg-transparent px-2.5 text-muted-foreground outline-none hover:border-solid hover:bg-hover hover:text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo",
+                showReset
+                  ? animateResetIn &&
+                      "animate-in fade-in-0 zoom-in-95 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                  : "pointer-events-none animate-out fade-out-0 zoom-out-95 fill-mode-forwards duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              )}
+            >
+              <RotateCcwIcon
+                className="size-3.5 shrink-0 text-muted-foreground transition-[color,rotate] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-rotate-45 group-hover:text-foreground"
+                aria-hidden
+              />
+              Reset
+            </button>
+          ) : null}
+        </div>
       ) : null}
 
       {fields.length ? (
@@ -450,9 +551,8 @@ export function FilterBar({
           <DrawerContent
             initialFocus={title}
             finalFocus={() => (isDesktopRef.current ? false : true)}
-            className="max-h-[85dvh]"
           >
-            <DrawerHeader className="border-b pb-3.5 text-left!">
+            <DrawerHeader>
               <DrawerTitle ref={title} tabIndex={-1} className="outline-none">
                 Filters
               </DrawerTitle>
@@ -460,9 +560,9 @@ export function FilterBar({
                 Changes apply as you make them.
               </DrawerDescription>
             </DrawerHeader>
-            <div className="grid min-h-0 flex-1 content-start gap-3 overflow-y-auto overscroll-contain px-4 py-4">
+            <DrawerBody className="grid content-start gap-3">
               <FilterSheetContext value={true}>{children}</FilterSheetContext>
-            </div>
+            </DrawerBody>
             <DrawerFooter className="flex-row [&_[data-slot=button]]:h-10">
               {fieldsActive > 0 && (onClearFields || onClear) ? (
                 <Button
@@ -510,13 +610,20 @@ export function Filtered({
   children: React.ReactNode
   className?: string
 }) {
+  const items = flattenFields(children)
   return (
     <div
       data-slot="filtered"
       className={cn("grid min-w-0 grid-cols-1 gap-2", className)}
     >
       {by}
-      {children}
+      {items.length > 1 ? (
+        <div className="grid min-w-0 grid-cols-1 gap-(--card-gap)">
+          {children}
+        </div>
+      ) : (
+        children
+      )}
     </div>
   )
 }

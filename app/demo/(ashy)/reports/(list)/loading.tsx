@@ -41,7 +41,9 @@ export default function DemoReportsLoading() {
         </KpiCardGrid>
         <CardGrid cols={2}>
           <ChartCard title="Streams by level">
-            <Skeleton className="h-74 sm:h-50" />
+            <div className="@container">
+              <Skeleton className="h-74 @[26rem]:h-50" />
+            </div>
           </ChartCard>
           <ChartCard title="Top firing checks" description="Last 30 days">
             <Skeleton className="h-38" />

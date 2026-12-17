@@ -185,7 +185,7 @@ export function Segmented<T extends string>({
       // `w-fit!`: a form Field stretches its children; the track is as wide as
       // its choices, with no empty end.
       className={cn(
-        "relative scroll-px-[3px]",
+        "relative",
         SEGMENTED_TRACK,
         "w-fit!",
         className
@@ -228,7 +228,7 @@ export function Segmented<T extends string>({
             }}
             className={cn(
               SEGMENTED_ITEM,
-              "z-10",
+              "z-10 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 has-[>svg:first-child:not(:last-child)]:pl-1.5 has-[>svg:last-child:not(:first-child)]:pr-1.5",
               selected
                 ? pill
                   ? "text-foreground"

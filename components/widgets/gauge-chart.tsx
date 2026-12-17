@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { Label, Pie, PieChart } from "recharts"
 
 import {
@@ -13,19 +13,22 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart"
 import {
-  chartColor,
   ChartKey,
   type ChartSeries,
   type ValueUnit,
 } from "@/components/widgets/chart-card"
-import { ringFigure } from "@/components/widgets/donut-chart"
+import {
+  donutRows,
+  ringFigure,
+  ringFigureOffsets,
+} from "@/components/widgets/donut-chart"
 import { useReducedMotion } from "@/components/widgets/sparkline"
 import { partsCaption } from "@/lib/chart-caption"
 import { compact, num, percent } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 const EMPTY = [{ key: "none", value: 1, fill: "var(--track)" }]
-const INITIAL_DIMENSION = { width: 320, height: 176 }
+const GAUGE_MARGIN = { top: 0, right: 0, bottom: 0, left: 0 }
 
 /**
  * A total split into a few states, as a half ring (the donut's chunks): the total in the middle,
@@ -47,20 +50,26 @@ export function GaugeChart({
   className?: string
 }) {
   const reduced = useReducedMotion()
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const [boxWidth, setBoxWidth] = useState(280)
+
+  useEffect(() => {
+    const el = wrapRef.current
+    if (!el || typeof ResizeObserver === "undefined") return
+    const update = () => {
+      const next = Math.round(el.getBoundingClientRect().width)
+      if (next > 0) setBoxWidth(next)
+    }
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
   const print = (value: number) =>
     `${unit?.prefix ?? ""}${compact(value)}${unit?.suffix ?? ""}`
   const total = parts.reduce((sum, part) => sum + part.value, 0)
-  const rows = useMemo(
-    () =>
-      parts
-        // Coloured first, so a part keeps its colour when another is empty.
-        .map((part, index) => ({
-          ...part,
-          fill: part.color ?? chartColor(index),
-        }))
-        .filter((part) => part.value > 0),
-    [parts]
-  )
+  const rows = useMemo(() => donutRows(parts), [parts])
   const config = useMemo<ChartConfig>(
     () =>
       Object.fromEntries(
@@ -73,10 +82,18 @@ export function GaugeChart({
     [rows]
   )
   const shouldAnimate = useChartAnimateOnce(signature, reduced)
+  const outerRadius = Math.max(56, Math.min(108, Math.floor((boxWidth - 8) / 2)))
+  const innerRadius = Math.round(outerRadius * 0.78)
+  const cy = outerRadius + 4
+  const chartHeight = outerRadius + 8
+  const initialDimension = useMemo(
+    () => ({ width: Math.max(120, boxWidth), height: chartHeight }),
+    [boxWidth, chartHeight]
+  )
   return (
     <figure
       data-slot="gauge-chart"
-      className={cn("m-auto flex w-full max-w-80 flex-col gap-4", className)}
+      className={cn("m-auto flex w-full max-w-80 flex-col gap-3", className)}
     >
       <figcaption className="sr-only">
         {summary}{" "}
@@ -87,76 +104,81 @@ export function GaugeChart({
           caption
         )}
       </figcaption>
-      <ChartContainer
-        aria-hidden
-        config={config}
-        initialDimension={INITIAL_DIMENSION}
-        className="aspect-auto h-44 w-full"
-      >
-        <PieChart accessibilityLayer={false} cy="80%">
-          <ChartTooltip
-            cursor={false}
-            active={rows.length === 0 ? false : undefined}
-            content={
-              <ChartTooltipContent
-                hideLabel
-                nameKey="key"
-                className="min-w-40"
-                valueFormatter={(value) =>
-                  typeof value === "number" ? print(value) : String(value)
-                }
-              />
-            }
-          />
-          <Pie
-            key={rows.length > 0 ? "filled" : "empty"}
-            data={rows.length ? rows : EMPTY}
-            dataKey="value"
-            nameKey="key"
-            cy="80%"
-            startAngle={180}
-            endAngle={0}
-            innerRadius={86}
-            outerRadius={110}
-            paddingAngle={rows.length > 1 ? 3 : 0}
-            cornerRadius={6}
-            stroke="none"
-            // The ring is decorative (the key below it is the text): no tab stop.
-            rootTabIndex={-1}
-            isAnimationActive={shouldAnimate && rows.length > 0}
-            // At once: a Pie waits 400ms by default, an empty hole on load.
-            animationBegin={0}
-            animationDuration={CHART_ANIMATION_DURATION}
-            animationEasing={CHART_ANIMATION_EASING}
-          >
-            <Label
-              content={({ viewBox }) => {
-                if (!(viewBox && "cx" in viewBox && "cy" in viewBox))
-                  return null
-                const cy = viewBox.cy ?? 0
-                return (
-                  <text x={viewBox.cx} y={cy} textAnchor="middle">
-                    <tspan
-                      x={viewBox.cx}
-                      y={cy - 32}
-                      className={ringFigure(print(total))}
-                    >
-                      {print(total)}
-                    </tspan>
-                    <tspan
-                      x={viewBox.cx}
-                      y={cy - 8}
-                      className="fill-muted-foreground text-xs"
-                    >
-                      {caption}
-                    </tspan>
-                  </text>
-                )
-              }}
+      <div ref={wrapRef} className="w-full" style={{ height: chartHeight }}>
+        <ChartContainer
+          aria-hidden
+          config={config}
+          initialDimension={initialDimension}
+          className="aspect-auto h-full w-full"
+        >
+          <PieChart accessibilityLayer={false} cy={cy} margin={GAUGE_MARGIN}>
+            <ChartTooltip
+              cursor={false}
+              active={rows.length === 0 ? false : undefined}
+              content={
+                <ChartTooltipContent
+                  hideLabel
+                  nameKey="key"
+                  className="min-w-40"
+                  valueFormatter={(value) =>
+                    typeof value === "number" ? print(value) : String(value)
+                  }
+                />
+              }
             />
-          </Pie>
-        </PieChart>
-      </ChartContainer>
+            <Pie
+              key={rows.length > 0 ? "filled" : "empty"}
+              data={rows.length ? rows : EMPTY}
+              dataKey="value"
+              nameKey="key"
+              cy={cy}
+              startAngle={180}
+              endAngle={0}
+              innerRadius={innerRadius}
+              outerRadius={outerRadius}
+              paddingAngle={rows.length > 1 ? 3 : 0}
+              cornerRadius={6}
+              minAngle={3}
+              stroke="none"
+              // The ring is decorative (the key below it is the text): no tab stop.
+              rootTabIndex={-1}
+              isAnimationActive={shouldAnimate && rows.length > 0}
+              // At once: a Pie waits 400ms by default, an empty hole on load.
+              animationBegin={0}
+              animationDuration={CHART_ANIMATION_DURATION}
+              animationEasing={CHART_ANIMATION_EASING}
+            >
+              <Label
+                content={({ viewBox }) => {
+                  if (!(viewBox && "cx" in viewBox && "cy" in viewBox))
+                    return null
+                  const centerY = viewBox.cy ?? cy
+                  const totalText = print(total)
+                  const offsets = ringFigureOffsets(totalText)
+                  return (
+                    <text x={viewBox.cx} y={centerY} textAnchor="middle">
+                      <tspan
+                        x={viewBox.cx}
+                        y={centerY + offsets.gaugeFigure}
+                        className={ringFigure(totalText)}
+                      >
+                        {totalText}
+                      </tspan>
+                      <tspan
+                        x={viewBox.cx}
+                        y={centerY + offsets.gaugeLabel}
+                        className="fill-muted-foreground text-xs"
+                      >
+                        {caption}
+                      </tspan>
+                    </text>
+                  )
+                }}
+              />
+            </Pie>
+          </PieChart>
+        </ChartContainer>
+      </div>
       {rows.length > 0 ? (
         <ChartKey
           items={rows.map((part) => ({
@@ -165,6 +187,7 @@ export function GaugeChart({
             color: part.fill,
             value: print(part.value),
             share: total ? percent(part.value / total, 0) : undefined,
+            title: part.folded?.join(", "),
           }))}
         />
       ) : null}

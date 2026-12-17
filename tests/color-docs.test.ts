@@ -35,7 +35,7 @@ const GUIDE = read("docs/COLOR.md")
 
 /** Sizes, fonts and layout vars: not colours with a recipe of their own. */
 const NOT_A_COLOUR =
-  /^--(color-|tw-|font-|radius|row-(h|line|pad-)|shell-(bar|foot)-h$|pill-(h|px|text|leading|icon)$|tag-(h|px|text|icon)$|page-area|form-bar|bulk-bar|select-col|shadow-(surface|control|popup|toast|kbd))/
+  /^--(color-|tw-|font-|radius|row-(h|line|pad-)|shell-(bar|foot)-h$|pill-(h|px|text|leading|icon)$|tag-(h|px|text|icon)$|page-area|page-px$|card-gap$|card-spacing$|strip-p[xy]$|overlay-px$|popover-pad$|table-row-pad|number-field-row-cap$|form-bar|bulk-bar|select-col|shadow-(surface|control|popup|toast|kbd)|_?scroll-fade-)/
 /** Families the guide documents once. */
 const FAMILY: [RegExp, string][] = [
   [/^--(ok|warn|info|danger)-fg$/, "--*-fg"],

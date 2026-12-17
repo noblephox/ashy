@@ -1,5 +1,6 @@
 "use client"
 
+import { FormBar } from "@/components/kit/form-bar"
 import {
   FieldRow,
   FormCard,
@@ -7,10 +8,10 @@ import {
   FormGrid,
 } from "@/components/kit/form-layout"
 import { useFormState, type FormSpec } from "@/components/kit/form-state"
-import { FormBar } from "@/components/kit/form-bar"
 import { NumberField } from "@/components/kit/number-field"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 
 type Job = {
@@ -18,6 +19,7 @@ type Job = {
   notes: string
   workers: number | null
   timeout: number | null
+  autoRetry: boolean
 }
 
 // Each value: its label, how to say it, when it is wrong. In page order.
@@ -37,19 +39,25 @@ const FIELDS: FormSpec<Job> = {
     show: (value) => `${value} ms`,
     check: (value) => (value === null ? "Enter 100 to 60,000 ms" : null),
   },
+  autoRetry: { label: "Auto-retry" },
 }
 
 /** An Edit page: what changed and what is wrong stand next to the field. */
 export function FormGridExample() {
   const { form, formRef } = useFormState<Job>(
-    { name: "nightly-sync", notes: "", workers: 4, timeout: 3000 },
+    {
+      name: "nightly-sync",
+      notes: "",
+      workers: 4,
+      timeout: 3000,
+      autoRetry: true,
+    },
     FIELDS
   )
   return (
     <form
       ref={formRef}
       noValidate
-      className="grid gap-4"
       onSubmit={(event) => {
         event.preventDefault()
         if (form.check()) form.saveAs(form.draft)
@@ -72,6 +80,7 @@ export function FormGridExample() {
               {({ id, value, onChange }) => (
                 <Textarea
                   id={id}
+                  rows={3}
                   value={value}
                   onChange={(event) => onChange(event.target.value)}
                 />
@@ -110,6 +119,17 @@ export function FormGridExample() {
                 )}
               </FormField>
             </FieldRow>
+            <FormField
+              form={form}
+              name="autoRetry"
+              id="fg-auto-retry"
+              layout="switch"
+              hint="Re-run failed batches using exponential backoff"
+            >
+              {({ id, value, onChange }) => (
+                <Switch id={id} checked={value} onCheckedChange={onChange} />
+              )}
+            </FormField>
           </FormCard>
         }
       />

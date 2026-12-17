@@ -22,6 +22,12 @@ const isEmpty = (value: unknown) =>
   value === "" ||
   (Array.isArray(value) && value.length === 0)
 
+const isShortScalar = (value: unknown) =>
+  isEmpty(value) ||
+  typeof value === "boolean" ||
+  typeof value === "number" ||
+  (typeof value === "string" && value.length <= 36)
+
 /** One value as plain text (the inline form and titles). */
 export function valueText(value: unknown): string {
   if (isEmpty(value)) return DASH
@@ -64,7 +70,7 @@ function Value({
         noun={label.toLowerCase()}
         texts={texts}
         itemHeight={20}
-        className="w-full py-0.5"
+        className="w-full"
       >
         {texts.map((text, i) => (
           <Tag key={`${i}-${text}`} mono={mono}>
@@ -112,6 +118,7 @@ export function KeyValueGrid({
   mono = [],
   raw,
   compare,
+  columns = "auto",
   inline = false,
   empty = "No values.",
   className,
@@ -125,6 +132,12 @@ export function KeyValueGrid({
   mono?: readonly string[]
   raw?: Values | null
   compare?: Values | null
+  /**
+   * Column layout in wide containers (`>= 38rem`): `"auto"` (default) splits
+   * 4+ non-diff short-scalar entries into 2 pairs; `1` forces single-column;
+   * `2` always enables the 2-pair wide breakpoint.
+   */
+  columns?: 1 | 2 | "auto"
   /** One line, "mode full · limit 500 · ...", for headers and table cells. */
   inline?: boolean
   empty?: string
@@ -158,41 +171,61 @@ export function KeyValueGrid({
     )
   }
 
+  const twoColumns =
+    columns === 2 ||
+    (columns === "auto" &&
+      !compare &&
+      keys.length >= 4 &&
+      keys.every((key) => isShortScalar(values[key])))
+
   return (
-    <div className={cn("grid min-w-0 gap-3", className)}>
-      <dl className="grid grid-cols-[minmax(7rem,auto)_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
-        {keys.map((key) => (
-          <div key={key} className="contents">
-            <dt
-              className={cn(
-                "text-xs leading-5 text-muted-foreground",
-                changed(key) && "font-medium text-foreground"
-              )}
-            >
-              {labelOf(key)}
-            </dt>
-            {/* One value style: plain text on the label's 20px line,
-                whether text or tags; mono only for `mono` keys and JSON. */}
-            <dd
-              className={cn(
-                "flex min-h-5 min-w-0 items-start text-sm leading-5",
-                changed(key) && "rounded-sm bg-info-bg px-1"
-              )}
-            >
-              <Value
-                label={labelOf(key)}
-                value={values[key]}
-                mono={mono.includes(key)}
-              />
-            </dd>
-          </div>
-        ))}
+    <div className={cn("@container/kv grid min-w-0 gap-3", className)}>
+      <dl
+        data-badge-size="compact"
+        className={cn(
+          "grid grid-cols-[fit-content(min(14rem,42%))_minmax(0,1fr)] items-start gap-x-4 gap-y-2.5 text-sm",
+          twoColumns &&
+            "@[38rem]/kv:grid-cols-[fit-content(min(12rem,24%))_minmax(0,1fr)_fit-content(min(12rem,24%))_minmax(0,1fr)]"
+        )}
+      >
+        {keys.map((key, index) => {
+          const isChanged = changed(key)
+          return (
+            <div key={key} className="contents">
+              <dt
+                className={cn(
+                  "min-w-0 text-xs leading-5 break-words text-muted-foreground",
+                  isChanged && "font-medium text-foreground"
+                )}
+              >
+                {labelOf(key)}
+              </dt>
+              {/* One value style: plain text on the label's 20px line,
+                  whether text or tags; mono only for `mono` keys and JSON. */}
+              <dd
+                className={cn(
+                  "flex min-h-5 min-w-0 items-start text-sm leading-5",
+                  isChanged && "-mx-1 rounded-sm bg-info-bg px-1",
+                  twoColumns &&
+                    index % 2 === 0 &&
+                    (isChanged ? "@[38rem]/kv:mr-3" : "@[38rem]/kv:mr-4")
+                )}
+              >
+                <Value
+                  label={labelOf(key)}
+                  value={values[key]}
+                  mono={mono.includes(key)}
+                />
+              </dd>
+            </div>
+          )
+        })}
       </dl>
       {raw ? (
         <Collapsible>
           <CollapsibleTrigger className={DISCLOSURE_ROW}>
             <ChevronRightIcon
-              className="size-4 text-muted-foreground transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[panel-open]:rotate-90"
+              className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[panel-open]:rotate-90 motion-reduce:transition-none"
               aria-hidden
             />
             Raw JSON

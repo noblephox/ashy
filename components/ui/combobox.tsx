@@ -122,7 +122,7 @@ function ComboboxClear({ className, ...props }: ComboboxPrimitive.Clear.Props) {
     <ComboboxPrimitive.Clear
       data-slot="combobox-clear"
       className={cn(
-        "on-control touch-hit relative inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:bg-hover hover:text-foreground focus-visible:bg-hover focus-visible:text-foreground focus-visible:ring-3 focus-visible:ring-halo disabled:pointer-events-none disabled:opacity-(--disabled-opacity) aria-disabled:pointer-events-none aria-disabled:opacity-(--disabled-opacity)",
+        "on-control touch-hit relative inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:bg-hover hover:text-foreground focus-visible:bg-hover focus-visible:text-foreground focus-visible:ring-3 focus-visible:ring-halo disabled:pointer-events-none disabled:opacity-(--disabled-opacity) aria-disabled:pointer-events-none aria-disabled:opacity-(--disabled-opacity) in-data-[slot=field]:max-sm:size-7 in-data-[slot=field]:pointer-coarse:size-7",
         className
       )}
       aria-label="Clear"
@@ -153,14 +153,17 @@ function ComboboxInput({
         render={<InputGroupInput disabled={disabled} />}
         {...props}
       />
-      <InputGroupAddon align="inline-end">
+      <InputGroupAddon
+        align="inline-end"
+        className="in-data-[slot=field]:max-sm:has-[>button]:pr-[5px] in-data-[slot=field]:pointer-coarse:has-[>button]:pr-[5px]"
+      >
         {showTrigger && (
           <ComboboxTrigger
             // The input already opens the list and is the Tab stop; the
             // chevron is a pointer affordance with a name for screen readers.
             aria-label="Show options"
             tabIndex={-1}
-            className="on-control touch-hit relative inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 outline-none hover:bg-hover hover:text-foreground aria-expanded:bg-hover aria-expanded:text-foreground data-popup-open:bg-hover data-popup-open:text-foreground disabled:pointer-events-none disabled:opacity-(--disabled-opacity) aria-disabled:pointer-events-none aria-disabled:opacity-(--disabled-opacity) group-has-data-[slot=combobox-clear]/input-group:hidden"
+            className="on-control touch-hit relative inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 outline-none hover:bg-hover hover:text-foreground aria-expanded:bg-hover aria-expanded:text-foreground data-popup-open:bg-hover data-popup-open:text-foreground disabled:pointer-events-none disabled:opacity-(--disabled-opacity) aria-disabled:pointer-events-none aria-disabled:opacity-(--disabled-opacity) group-has-data-[slot=combobox-clear]/input-group:hidden in-data-[slot=field]:max-sm:size-7 in-data-[slot=field]:pointer-coarse:size-7"
             disabled={disabled}
           />
         )}
@@ -229,7 +232,7 @@ function ComboboxList({ className, ...props }: ComboboxPrimitive.List.Props) {
       data-slot="widget-scroll"
       className="relative flex min-h-0 flex-col"
     >
-      <ScrollAreaPrimitive.Viewport className="no-scrollbar max-h-[min(--spacing(69.5),calc(var(--available-height)---spacing(9)))] min-h-0 scroll-area-fade-y [--scroll-fade-size:--spacing(3)] overflow-x-hidden overflow-y-auto overscroll-contain outline-hidden data-[has-overflow-y]:pr-2">
+      <ScrollAreaPrimitive.Viewport className="no-scrollbar max-h-[min(--spacing(69.5),var(--available-height))] min-h-0 scroll-area-fade-y [--scroll-fade-size:--spacing(3)] overflow-x-hidden overflow-y-auto overscroll-contain outline-hidden group-has-[>:is([data-slot=input-group],[data-slot=combobox-input])]/combobox-content:max-h-[min(--spacing(69.5),calc(var(--available-height)---spacing(9)))] data-[has-overflow-y]:pr-2.5">
         <ScrollAreaPrimitive.Content className="min-w-0">
           <ComboboxPrimitive.List
             data-slot="combobox-list"
@@ -244,7 +247,7 @@ function ComboboxList({ className, ...props }: ComboboxPrimitive.List.Props) {
       <ScrollAreaPrimitive.Scrollbar
         orientation="vertical"
         data-slot="scroll-area-scrollbar"
-        className="absolute top-0 right-0 bottom-0 flex w-2 touch-none justify-center py-1 select-none"
+        className="absolute top-0 right-0 bottom-0 flex w-2 touch-none justify-center py-0.5 select-none"
       >
         <ScrollAreaPrimitive.Thumb
           data-slot="scroll-area-thumb"
@@ -285,7 +288,7 @@ function ComboboxGroup({ className, ...props }: ComboboxPrimitive.Group.Props) {
   return (
     <ComboboxPrimitive.Group
       data-slot="combobox-group"
-      className={cn(className)}
+      className={cn("grid gap-0.5", className)}
       {...props}
     />
   )
@@ -345,7 +348,7 @@ function ComboboxChips({
     <ComboboxPrimitive.Chips
       data-slot="combobox-chips"
       className={cn(
-        "flex min-h-8 flex-wrap items-center gap-1 rounded-lg border border-input bg-control bg-clip-padding px-2.5 py-1 text-sm transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:not-has-disabled:not-aria-invalid:not-has-aria-invalid:not-focus-within:border-control-set-line not-aria-invalid:not-has-aria-invalid:has-[:focus-visible:not([data-slot=combobox-chip-remove])]:border-ring not-aria-invalid:not-has-aria-invalid:has-[:focus-visible:not([data-slot=combobox-chip-remove])]:ring-3 not-aria-invalid:not-has-aria-invalid:has-[:focus-visible:not([data-slot=combobox-chip-remove])]:ring-halo has-disabled:cursor-not-allowed has-disabled:opacity-(--disabled-opacity) has-disabled:**:disabled:opacity-100 has-disabled:**:aria-disabled:opacity-100 has-disabled:**:data-[slot=combobox-chip]:opacity-100 aria-invalid:border-danger-line has-aria-invalid:border-danger-line aria-invalid:has-[:focus-visible:not([data-slot=combobox-chip-remove])]:ring-3 aria-invalid:has-[:focus-visible:not([data-slot=combobox-chip-remove])]:ring-danger-ring has-aria-invalid:has-[:focus-visible:not([data-slot=combobox-chip-remove])]:ring-3 has-aria-invalid:has-[:focus-visible:not([data-slot=combobox-chip-remove])]:ring-danger-ring has-data-[slot=combobox-chip]:px-1 in-data-[slot=field]:max-sm:min-h-10 in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:min-h-10 in-data-[slot=field]:pointer-coarse:text-base",
+        "flex min-h-8 flex-wrap items-center gap-1 rounded-lg border border-input bg-control bg-clip-padding px-2.5 py-1 text-sm transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:not-has-disabled:not-aria-invalid:not-has-aria-invalid:not-focus-within:border-control-set-line not-aria-invalid:not-has-aria-invalid:has-[:focus-visible:not([data-slot=combobox-chip-remove])]:border-ring not-aria-invalid:not-has-aria-invalid:has-[:focus-visible:not([data-slot=combobox-chip-remove])]:ring-3 not-aria-invalid:not-has-aria-invalid:has-[:focus-visible:not([data-slot=combobox-chip-remove])]:ring-halo has-disabled:cursor-not-allowed has-disabled:opacity-(--disabled-opacity) has-disabled:**:disabled:opacity-100 has-disabled:**:aria-disabled:opacity-100 has-disabled:**:data-[slot=combobox-chip]:opacity-100 aria-invalid:border-danger-line has-aria-invalid:border-danger-line aria-invalid:has-[:focus-visible:not([data-slot=combobox-chip-remove])]:ring-3 aria-invalid:has-[:focus-visible:not([data-slot=combobox-chip-remove])]:ring-danger-ring has-aria-invalid:has-[:focus-visible:not([data-slot=combobox-chip-remove])]:ring-3 has-aria-invalid:has-[:focus-visible:not([data-slot=combobox-chip-remove])]:ring-danger-ring has-data-[slot=combobox-chip]:pl-1.5 has-data-[slot=combobox-chip]:pr-2 in-data-[slot=field]:max-sm:min-h-10 in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:min-h-10 in-data-[slot=field]:pointer-coarse:text-base",
         className
       )}
       {...props}

@@ -27,7 +27,7 @@ export function FormBarExample() {
     <form
       ref={formRef}
       noValidate
-      className="grid gap-6"
+      className="grid gap-4"
       onSubmit={(event) => {
         event.preventDefault()
         if (form.check()) form.saveAs(form.draft)
