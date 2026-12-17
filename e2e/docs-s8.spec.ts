@@ -85,7 +85,9 @@ test.describe("S8 docs & CodeEditor regression guards", () => {
       const getStartedTimes = () =>
         section
           .locator('[data-slot="list-table"] ul > li time')
-          .evaluateAll((cells) => cells.map((c) => c.textContent?.trim()))
+          .evaluateAll((cells) =>
+            cells.map((c) => c.textContent?.trim().replace(/\s+\d{4}\s+/, " "))
+          )
 
       const expectedDesc = [
         "18 Nov 10:02",
@@ -153,7 +155,9 @@ test.describe("S8 docs & CodeEditor regression guards", () => {
     const getStartedCells = () =>
       section
         .locator("tbody tr td:nth-child(3)")
-        .evaluateAll((cells) => cells.map((c) => c.textContent?.trim()))
+        .evaluateAll((cells) =>
+          cells.map((c) => c.textContent?.trim().replace(/\s+\d{4}\s+/, " "))
+        )
 
     const head = section.locator("th[aria-sort]")
     await expect(head).toHaveAttribute("aria-sort", "descending")

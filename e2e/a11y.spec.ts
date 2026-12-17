@@ -22,6 +22,27 @@ for (const route of ROUTES) {
     })
     await page.goto(route)
     await page.waitForLoadState("networkidle")
+    // Ensure React client hydration & layout effects (ResizableHandle, FadeScroll)
+    // have flushed before running axe on slower CI runners.
+    await page.waitForFunction(
+      () => {
+        const root =
+          document.querySelector("#main") ?? document.querySelector("main")
+        if (!root) return true
+        return Object.keys(root).some(
+          (key) =>
+            key.startsWith("__reactFiber$") || key.startsWith("__reactProps$")
+        )
+      },
+      null,
+      { timeout: 10_000 }
+    )
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+        )
+    )
     expect(blocked, blocked.join("\n")).toEqual([])
     const results = await new AxeBuilder({
       page: page as unknown as ConstructorParameters<

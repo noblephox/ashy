@@ -334,7 +334,7 @@ export function FadeScroll({
       aria-label={scrolls && label ? label : undefined}
       tabIndex={scrolls ? 0 : undefined}
       className={cn(
-        "min-h-0 scroll-py-1 overflow-y-auto rounded-md outline-none [--scroll-fade-reveal:--spacing(3)] [--scroll-fade-size:--spacing(4)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+        "min-h-0 scroll-py-1 overflow-x-hidden overflow-y-auto rounded-md outline-none [--scroll-fade-reveal:--spacing(3)] [--scroll-fade-size:--spacing(4)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
         !hasHeightCap && "max-h-72",
         !isFlush && (hasExplicitFullWidth ? "-my-1 py-1" : "-m-1 p-1"),
         // Deterministic (it must not flicker as the data arrives):

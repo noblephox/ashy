@@ -254,8 +254,11 @@ test("tree fold chevrons, label-kind overflow controls, and toggles have 40px hi
   page,
 }) => {
   await page.goto("/components/lists", { waitUntil: "networkidle" })
+  await page.locator("#overflow-list").scrollIntoViewIfNeeded()
   const overflowMore = page
-    .locator('#overflow-list [data-slot="overflow-list"] [data-overflow-more="label"]')
+    .locator(
+      '#overflow-list [data-slot="overflow-list"] button[data-overflow-more="label"]'
+    )
     .first()
   await expect(overflowMore).toBeVisible()
   await expect(overflowMore).toHaveAttribute("aria-label", /Show all \d+ labels/)
