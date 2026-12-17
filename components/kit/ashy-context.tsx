@@ -12,11 +12,7 @@ import {
 import { usePathname } from "next/navigation"
 
 import { setUnauthorizedHandler } from "@/lib/api"
-import {
-  buildLoginUrl,
-  isAbsoluteHttpUrl,
-  type ResolvedAuthConfig,
-} from "@/lib/auth"
+import { buildLoginUrl, type ResolvedAuthConfig } from "@/lib/auth"
 
 /** A breadcrumb ancestor a page adds that its path doesn't hold. */
 export type CrumbLink = { href: string; label: string }
@@ -80,8 +76,21 @@ export function AshyProvider({
     }
     setUnauthorizedHandler(() => {
       if (typeof window === "undefined") return
-      const externalPortal = isAbsoluteHttpUrl(authLoginUrl)
-      if (!externalPortal && window.location.pathname === authLoginUrl) return
+      let target: URL
+      try {
+        target = new URL(authLoginUrl, window.location.origin)
+      } catch {
+        return
+      }
+      const norm = (value: string) => value.replace(/\/+$/, "") || "/"
+      const sameOrigin = target.origin === window.location.origin
+      if (
+        sameOrigin &&
+        norm(target.pathname) === norm(window.location.pathname)
+      ) {
+        return
+      }
+      const externalPortal = !sameOrigin
       const next = externalPortal
         ? window.location.href
         : `${window.location.pathname}${window.location.search}`

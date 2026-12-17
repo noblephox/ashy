@@ -125,6 +125,7 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
   /** Checked before asking to save: never two clicks to learn of one mistake. */
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (saving || !form.dirty) return
     if (form.check()) setConfirmOpen(true)
   }
 

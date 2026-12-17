@@ -79,26 +79,51 @@ function normalizeScopeApex(scope: string | undefined): string | null {
   return cleaned
 }
 
+function hasUnsafeUrlChars(value: string): boolean {
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i)
+    if (code <= 0x1f || code === 0x7f || code === 0x5c) return true
+  }
+  return false
+}
+
+function normalizePathname(pathname: string): string {
+  return pathname.replace(/\/+$/, "") || "/"
+}
+
 /**
  * Validates a `?next=` return URL to prevent open redirects:
- * - Relative same-origin paths (`/items/1?tab=logs`) are always allowed.
+ * - Relative same-origin paths (`/items/1?tab=logs`) are allowed when they
+ *   stay on the same origin and do not match `avoidPathname`.
  * - Cross-subdomain `https://` URLs are allowed ONLY when `scope` is set
- *   (e.g. `".domain.com"` or `"*.domain.com"`) and the hostname matches the
- *   scope apex or a subdomain of it.
- * - Everything else (protocol-relative `//evil.com`, `javascript:`, backslashes,
- *   foreign hosts) falls back to `fallback`.
+ *   (e.g. `".domain.com"` or `"*.domain.com"`), carry no embedded credentials,
+ *   and match the scope apex or a subdomain of it.
+ * - Everything else (control characters, backslashes, protocol-relative
+ *   `//evil.com`, `javascript:`, foreign hosts) falls back to `fallback`.
  */
 export function safeReturnUrl(
   next: string | null | undefined,
-  options?: { fallback?: string; scope?: string }
+  options?: { fallback?: string; scope?: string; avoidPathname?: string }
 ): string {
   const fallback = options?.fallback ?? "/"
-  if (!next) return fallback
+  if (!next || hasUnsafeUrlChars(next)) return fallback
   const trimmed = next.trim()
-  if (!trimmed || trimmed.includes("\\")) return fallback
+  if (!trimmed) return fallback
+
+  const avoid = options?.avoidPathname
+    ? normalizePathname(options.avoidPathname)
+    : null
 
   if (trimmed.startsWith("/")) {
     if (trimmed.startsWith("//")) return fallback
+    let parsed: URL
+    try {
+      parsed = new URL(trimmed, "http://kit.invalid")
+    } catch {
+      return fallback
+    }
+    if (parsed.origin !== "http://kit.invalid") return fallback
+    if (avoid && normalizePathname(parsed.pathname) === avoid) return fallback
     return trimmed
   }
 
@@ -111,6 +136,8 @@ export function safeReturnUrl(
   } catch {
     return fallback
   }
+
+  if (parsed.username || parsed.password) return fallback
 
   const isHttps = parsed.protocol === "https:"
   const isLocalHttp =
@@ -159,7 +186,7 @@ export async function submitLogin(
   try {
     response = await fetch(endpoint, {
       method: "POST",
-      credentials: "same-origin",
+      credentials: isAbsoluteHttpUrl(endpoint) ? "include" : "same-origin",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(credentials),
     })
@@ -184,7 +211,7 @@ export async function submitLogout(
   try {
     response = await fetch(endpoint, {
       method: "POST",
-      credentials: "same-origin",
+      credentials: isAbsoluteHttpUrl(endpoint) ? "include" : "same-origin",
     })
   } catch {
     throw new ApiError(0, "Could not reach the authentication service.")

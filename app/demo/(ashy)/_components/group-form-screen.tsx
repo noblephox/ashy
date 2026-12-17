@@ -210,6 +210,7 @@ export function GroupFormScreen({
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (saving || !form.dirty) return
     if (!form.check()) return
     const startedAt = performance.now()
     setSaving(true)

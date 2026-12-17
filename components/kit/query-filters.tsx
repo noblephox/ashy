@@ -356,25 +356,37 @@ function InputEditor<Row>({
   const [draft, setDraft] = React.useState<string[]>(
     range ? [values[0] ?? "", values[1] ?? ""] : [values[0] ?? ""]
   )
-  const ready = draft.every((v) => v.trim() !== "")
-  const input = (at: number, label: string) =>
-    field.kind === "number" ? (
-      <NumberField
-        key={at}
-        fullWidth
-        value={draft[at] === "" ? null : Number(draft[at])}
-        onValueChange={(v) =>
-          setDraft((d) => d.map((x, i) => (i === at ? (v === null ? "" : String(v)) : x)))
-        }
-        unit={field.unit}
-        placeholder={field.placeholder}
-        aria-label={label}
-        className={cn(
-          range ? "w-full min-w-0" : "min-w-0 flex-1",
-          TOUCH_NUMBER
-        )}
-      />
-    ) : (
+  const ready =
+    field.kind === "number"
+      ? draft.every((v) => v.trim() !== "" && Number.isFinite(Number(v)))
+      : draft.every((v) => v.trim() !== "")
+  const input = (at: number, label: string) => {
+    if (field.kind === "number") {
+      const raw = draft[at].trim()
+      const parsed = raw === "" ? null : Number(raw)
+      const numericValue =
+        parsed !== null && Number.isFinite(parsed) ? parsed : null
+      return (
+        <NumberField
+          key={at}
+          fullWidth
+          value={numericValue}
+          onValueChange={(v) =>
+            setDraft((d) =>
+              d.map((x, i) => (i === at ? (v === null ? "" : String(v)) : x))
+            )
+          }
+          unit={field.unit}
+          placeholder={field.placeholder}
+          aria-label={label}
+          className={cn(
+            range ? "w-full min-w-0" : "min-w-0 flex-1",
+            TOUCH_NUMBER
+          )}
+        />
+      )
+    }
+    return (
       <Input
         key={at}
         value={draft[at]}
@@ -392,6 +404,7 @@ function InputEditor<Row>({
         )}
       />
     )
+  }
   return (
     <form
       data-slot="filter-editor"
@@ -586,7 +599,7 @@ function FilterChip<Row>({
   )
   const unit = field.unit ? ` ${field.unit}` : ""
   const show = (v: string) =>
-    field.kind === "number" && v !== "" && !Number.isNaN(Number(v))
+    field.kind === "number" && v.trim() !== "" && Number.isFinite(Number(v))
       ? `${num(Number(v))}${unit}`
       : `${v}${unit}`
 

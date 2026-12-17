@@ -165,145 +165,153 @@ export function ShellNav({
     }, 4000)
   }
 
-  return groups.map((group, index) => (
-    <SidebarGroup key={group.label ?? index}>
-      {group.label ? (
-        <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
-      ) : null}
-      <SidebarGroupContent>
-        <SidebarMenu>
-          {group.items.map((item) => {
-            const subItems = item.children
-            const childActive = Boolean(
-              subItems?.some((child) => child.href === visualActiveHref)
-            )
-            const committedActive = item.href === activeHref
-            const visualActive = item.href === visualActiveHref
-            const hasBadge =
-              item.badge !== undefined &&
-              item.badge !== null &&
-              item.badge !== false &&
-              item.badge !== 0 &&
-              item.badge !== "0" &&
-              !(typeof item.badge === "string" && item.badge.trim() === "")
-            const badgeDisplay =
-              typeof item.badge === "number" ? num(item.badge) : item.badge
-            const badgeText = hasBadge ? (item.badgeLabel ?? badgeDisplay) : null
+  return (
+    <nav aria-label="Main navigation" className="flex min-w-0 flex-col">
+      {groups.map((group, index) => (
+        <SidebarGroup key={group.label ?? index}>
+          {group.label ? (
+            <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+          ) : null}
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {group.items.map((item) => {
+                const subItems = item.children
+                const childActive = Boolean(
+                  subItems?.some((child) => child.href === visualActiveHref)
+                )
+                const committedActive = item.href === activeHref
+                const visualActive = item.href === visualActiveHref
+                const hasBadge =
+                  item.badge !== undefined &&
+                  item.badge !== null &&
+                  item.badge !== false &&
+                  item.badge !== 0 &&
+                  item.badge !== "0" &&
+                  !(typeof item.badge === "string" && item.badge.trim() === "")
+                const badgeDisplay =
+                  typeof item.badge === "number" ? num(item.badge) : item.badge
+                const badgeText = hasBadge
+                  ? (item.badgeLabel ?? badgeDisplay)
+                  : null
 
-            if (subItems && subItems.length > 0) {
-              return (
-                <Collapsible
-                  key={item.href}
-                  defaultOpen={visualActive || childActive}
-                  className="group/collapsible"
-                  render={<SidebarMenuItem />}
-                >
-                  <CollapsibleTrigger
-                    render={
-                      <SidebarMenuButton
-                        isActive={visualActive}
-                        data-disclosure-toggle=""
-                        tooltip={item.label}
-                      />
-                    }
-                  >
-                    {item.icon}
-                    <span className="truncate whitespace-nowrap transition-opacity delay-75 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:text-clip! group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:delay-0 group-data-[collapsible=icon]:duration-75">
-                      {item.label}
-                    </span>
-                    <ChevronRightIcon
-                      aria-hidden="true"
-                      className="ml-auto size-3.5 shrink-0 text-muted-foreground transition-[color,rotate] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:hidden group-data-[open]/collapsible:rotate-90 group-not-disabled/menu-button:group-not-aria-disabled/menu-button:group-hover/menu-button:text-sidebar-accent-foreground group-data-active/menu-button:text-sidebar-accent-foreground"
-                    />
-                  </CollapsibleTrigger>
-                  <CollapsibleContent>
-                    <SidebarMenuSub>
-                      {subItems.map((sub) => {
-                        const subCommitted = sub.href === activeHref
-                        const subVisual = sub.href === visualActiveHref
-                        return (
-                          <SidebarMenuSubItem key={sub.href}>
-                            <SidebarMenuSubButton
-                              isActive={subVisual}
-                              render={
-                                <Link
-                                  href={sub.href}
-                                  aria-current={
-                                    subCommitted ? "page" : undefined
-                                  }
-                                  onClick={(event) =>
-                                    startOptimisticNav(event, sub.href)
-                                  }
-                                />
-                              }
-                            >
-                              <span>{sub.label}</span>
-                            </SidebarMenuSubButton>
-                          </SidebarMenuSubItem>
-                        )
-                      })}
-                    </SidebarMenuSub>
-                  </CollapsibleContent>
-                </Collapsible>
-              )
-            }
-
-            return (
-              <SidebarMenuItem key={item.href}>
-                <SidebarMenuButton
-                  isActive={visualActive}
-                  tooltip={
-                    hasBadge
-                      ? {
-                          children: (
-                            <>
-                              {item.label} · {badgeText}
-                            </>
-                          ),
+                if (subItems && subItems.length > 0) {
+                  return (
+                    <Collapsible
+                      key={item.href}
+                      defaultOpen={visualActive || childActive}
+                      className="group/collapsible"
+                      render={<SidebarMenuItem />}
+                    >
+                      <CollapsibleTrigger
+                        render={
+                          <SidebarMenuButton
+                            isActive={visualActive}
+                            data-disclosure-toggle=""
+                            tooltip={item.label}
+                          />
                         }
-                      : item.label
-                  }
-                  render={
-                    // Static sidebar sections use Next.js default viewport
-                    // prefetching so sidebar switches feel instant; polled row
-                    // links keep IntentLink (prefetch on hover/focus).
-                    <Link
-                      href={item.href}
-                      aria-current={committedActive ? "page" : undefined}
-                      onClick={(event) => startOptimisticNav(event, item.href)}
-                    />
-                  }
-                >
-                  {item.icon}
-                  <span className="truncate whitespace-nowrap transition-opacity delay-75 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:text-clip! group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:delay-0 group-data-[collapsible=icon]:duration-75">
-                    {item.label}
-                  </span>
-                  {hasBadge ? (
-                    <span className="sr-only">, {badgeText}</span>
-                  ) : null}
-                </SidebarMenuButton>
-                {hasBadge ? (
-                  <>
-                    <SidebarMenuBadge className="tabular-nums" aria-hidden>
-                      {badgeDisplay}
-                    </SidebarMenuBadge>
-                    {/* The icon rail has no room for the count: anchor a dot to
-                        the icon (left-5) and cross-fade so it never flies across
-                        the button or overlaps the right-aligned badge. */}
-                    <span
-                      data-slot="sidebar-menu-dot"
-                      aria-hidden
-                      className="pointer-events-none absolute top-1 left-5 size-2 rounded-full bg-warn opacity-0 ring-2 ring-sidebar transition-[opacity,box-shadow] delay-0 duration-75 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:opacity-100 group-data-[collapsible=icon]:delay-100 group-data-[collapsible=icon]:duration-100 peer-hover/menu-button:ring-sidebar-accent peer-data-active/menu-button:ring-sidebar-accent dark:bg-warn"
-                    />
-                  </>
-                ) : null}
-              </SidebarMenuItem>
-            )
-          })}
-        </SidebarMenu>
-      </SidebarGroupContent>
-    </SidebarGroup>
-  ))
+                      >
+                        {item.icon}
+                        <span className="truncate whitespace-nowrap transition-opacity delay-75 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:text-clip! group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:delay-0 group-data-[collapsible=icon]:duration-75">
+                          {item.label}
+                        </span>
+                        <ChevronRightIcon
+                          aria-hidden="true"
+                          className="ml-auto size-3.5 shrink-0 text-muted-foreground transition-[color,rotate] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:hidden group-data-[open]/collapsible:rotate-90 group-not-disabled/menu-button:group-not-aria-disabled/menu-button:group-hover/menu-button:text-sidebar-accent-foreground group-data-active/menu-button:text-sidebar-accent-foreground"
+                        />
+                      </CollapsibleTrigger>
+                      <CollapsibleContent>
+                        <SidebarMenuSub>
+                          {subItems.map((sub) => {
+                            const subCommitted = sub.href === activeHref
+                            const subVisual = sub.href === visualActiveHref
+                            return (
+                              <SidebarMenuSubItem key={sub.href}>
+                                <SidebarMenuSubButton
+                                  isActive={subVisual}
+                                  render={
+                                    <Link
+                                      href={sub.href}
+                                      aria-current={
+                                        subCommitted ? "page" : undefined
+                                      }
+                                      onClick={(event) =>
+                                        startOptimisticNav(event, sub.href)
+                                      }
+                                    />
+                                  }
+                                >
+                                  <span>{sub.label}</span>
+                                </SidebarMenuSubButton>
+                              </SidebarMenuSubItem>
+                            )
+                          })}
+                        </SidebarMenuSub>
+                      </CollapsibleContent>
+                    </Collapsible>
+                  )
+                }
+
+                return (
+                  <SidebarMenuItem key={item.href}>
+                    <SidebarMenuButton
+                      isActive={visualActive}
+                      tooltip={
+                        hasBadge
+                          ? {
+                              children: (
+                                <>
+                                  {item.label} · {badgeText}
+                                </>
+                              ),
+                            }
+                          : item.label
+                      }
+                      render={
+                        // Static sidebar sections use Next.js default viewport
+                        // prefetching so sidebar switches feel instant; polled row
+                        // links keep IntentLink (prefetch on hover/focus).
+                        <Link
+                          href={item.href}
+                          aria-current={committedActive ? "page" : undefined}
+                          onClick={(event) =>
+                            startOptimisticNav(event, item.href)
+                          }
+                        />
+                      }
+                    >
+                      {item.icon}
+                      <span className="truncate whitespace-nowrap transition-opacity delay-75 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:text-clip! group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:delay-0 group-data-[collapsible=icon]:duration-75">
+                        {item.label}
+                      </span>
+                      {hasBadge ? (
+                        <span className="sr-only">, {badgeText}</span>
+                      ) : null}
+                    </SidebarMenuButton>
+                    {hasBadge ? (
+                      <>
+                        <SidebarMenuBadge className="tabular-nums" aria-hidden>
+                          {badgeDisplay}
+                        </SidebarMenuBadge>
+                        {/* The icon rail has no room for the count: anchor a dot to
+                            the icon (left-5) and cross-fade so it never flies across
+                            the button or overlaps the right-aligned badge. */}
+                        <span
+                          data-slot="sidebar-menu-dot"
+                          aria-hidden
+                          className="pointer-events-none absolute top-1 left-5 size-2 rounded-full bg-warn opacity-0 ring-2 ring-sidebar transition-[opacity,box-shadow] delay-0 duration-75 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:opacity-100 group-data-[collapsible=icon]:delay-100 group-data-[collapsible=icon]:duration-100 peer-hover/menu-button:ring-sidebar-accent peer-data-active/menu-button:ring-sidebar-accent dark:bg-warn"
+                        />
+                      </>
+                    ) : null}
+                  </SidebarMenuItem>
+                )
+              })}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      ))}
+    </nav>
+  )
 }
 
 function decode(part: string) {

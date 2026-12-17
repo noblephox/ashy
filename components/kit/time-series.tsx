@@ -241,7 +241,7 @@ export function TimeSeries<T extends { at: string }>({
   }, [chartData, series, stacked])
   const shouldAnimate = useChartAnimateOnce(signature)
   const caption = `${summary} ${seriesCaption(
-    data,
+    chartData,
     "at",
     series,
     (value) => num(value),
@@ -332,21 +332,29 @@ export function TimeSeries<T extends { at: string }>({
               />
             }
           />
-          {series.map((item) => (
-            <Area
-              key={item.key}
-              dataKey={item.key as string}
-              type="monotone"
-              stackId={stacked ? "stack" : undefined}
-              stroke={`var(--color-${item.key})`}
-              fill={`var(--color-${item.key})`}
-              strokeWidth={1.5}
-              activeDot={ACTIVE_DOT}
-              isAnimationActive={shouldAnimate}
-              animationDuration={CHART_ANIMATION_DURATION}
-              animationEasing={CHART_ANIMATION_EASING}
-            />
-          ))}
+          {series.map((item) => {
+            const color = `var(--color-${item.key})`
+            return (
+              <Area
+                key={item.key}
+                dataKey={item.key as string}
+                type="monotone"
+                stackId={stacked ? "stack" : undefined}
+                dot={
+                  chartData.length === 1
+                    ? { r: 3, fill: color, strokeWidth: 0 }
+                    : false
+                }
+                stroke={color}
+                fill={color}
+                strokeWidth={1.5}
+                activeDot={ACTIVE_DOT}
+                isAnimationActive={shouldAnimate}
+                animationDuration={CHART_ANIMATION_DURATION}
+                animationEasing={CHART_ANIMATION_EASING}
+              />
+            )
+          })}
           {series.length > 1 ? (
             // In the order the series were given, not alphabetical.
             <ChartLegend

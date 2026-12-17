@@ -61,7 +61,7 @@ const PADDING_TIERS = [
     token: "--page-px",
     desktop: "24px",
     phone: "16px",
-    use: "PAGE_CONTAINER, AppShell top bar, and FormBar inner band (scrollbar-compensated).",
+    use: "PAGE_CONTAINER and FormBar inner band (scrollbar-compensated); AppShell top bar uses px-3 (12px).",
   },
   {
     tier: "Card & overlay body",
@@ -136,8 +136,8 @@ export default function LayoutPage() {
             ))}
           </div>
           <div className="min-w-0 flex-1">
-            <div className="flex h-(--shell-bar-h) items-center border-b px-4 text-xs text-muted-foreground sm:px-6">
-              top bar · 50px (--shell-bar-h) · toggle, breadcrumb, actions
+            <div className="flex h-(--shell-bar-h) items-center border-b px-3 text-xs text-muted-foreground">
+              top bar · 50px (--shell-bar-h) · px-3 (12px) · toggle, breadcrumb, actions
             </div>
             <div className="p-4 sm:p-6">
               <CardStack>

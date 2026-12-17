@@ -64,11 +64,18 @@ export const DEMO_ROUTES = [
   "/demo/system",
 ] as const
 
+/** Standalone demo auth screen (outside AppShell). */
+export const AUTH_ROUTES = ["/demo/login"] as const
+
+/** Routes gated by runtime env flags (e.g. `/login` is only active in `AUTH_MODE=proxy`). */
+export const CONDITIONAL_ROUTES = ["/login"] as const
+
 /** The scratch page (components/studio/studio.tsx): empty in every commit. */
 export const WORK_ROUTES = ["/studio"] as const
 
 export const ALL_ROUTES: readonly string[] = [
   ...DOCS_ROUTES,
   ...DEMO_ROUTES,
+  ...AUTH_ROUTES,
   ...WORK_ROUTES,
 ]

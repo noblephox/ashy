@@ -12,6 +12,7 @@ import { COLUMN_PREFS_COOKIE, parseColumnPrefsCookie } from "@/lib/column-prefs"
 import { NONCE_HEADER } from "@/lib/csp"
 import { foldBeforePaintScript } from "@/lib/fold"
 import {
+  PAGE_SIZE_COOKIE_SANITY_BOUNDS,
   PAGE_SIZE_PREFS_COOKIE,
   parsePageSizePrefsCookie,
 } from "@/lib/page-size-prefs"
@@ -119,7 +120,8 @@ export default async function RootLayout({
     cookieStore.get(COLUMN_PREFS_COOKIE)?.value
   )
   const initialPageSizes = parsePageSizePrefsCookie(
-    cookieStore.get(PAGE_SIZE_PREFS_COOKIE)?.value
+    cookieStore.get(PAGE_SIZE_PREFS_COOKIE)?.value,
+    PAGE_SIZE_COOKIE_SANITY_BOUNDS
   )
 
   return (

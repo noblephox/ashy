@@ -220,12 +220,13 @@ export function coerceValues(
 ): string[] {
   if (nextArity === "none") return []
   if (nextArity === "single") {
-    return prevValues.length > 0 && prevValues[0] !== "" ? [prevValues[0]] : []
+    const first = prevValues.find((v) => v.trim() !== "")
+    return first !== undefined ? [first] : []
   }
   if (nextArity === "range") {
     return prevValues.slice(0, 2)
   }
-  return [...new Set(prevValues.filter((v) => v !== ""))]
+  return [...new Set(prevValues.filter((v) => v.trim() !== ""))]
 }
 
 /** Flips a rule's operator to its semantic inverse while keeping all values intact.
@@ -265,6 +266,22 @@ function toStringList(raw: unknown): string[] {
   if (raw === null || raw === undefined) return []
   if (Array.isArray(raw)) return raw.map((item) => String(item))
   return [String(raw)]
+}
+
+function toBooleanString(raw: unknown): "true" | "false" | null {
+  if (raw === null || raw === undefined) return null
+  if (typeof raw === "boolean") return raw ? "true" : "false"
+  if (typeof raw === "string") {
+    const normalized = raw.trim().toLowerCase()
+    if (normalized === "") return null
+    if (normalized === "true") return "true"
+    if (normalized === "false") return "false"
+  }
+  return Boolean(raw) ? "true" : "false"
+}
+
+function isFiniteNumberToken(v: string | undefined): boolean {
+  return typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v))
 }
 
 /** Evaluates a single active rule against one extracted row value. */
@@ -323,7 +340,8 @@ export function matchesFilterRule(
   }
 
   if (kind === "boolean") {
-    const boolStr = String(Boolean(rawValue))
+    const boolStr = toBooleanString(rawValue)
+    if (boolStr === null) return false
     const target = rule.values[0] ?? "true"
     return op === "is_not" ? boolStr !== target : boolStr === target
   }
@@ -467,7 +485,8 @@ function compileRuleMatcher(
     const target = rule.values[0] ?? "true"
     const negate = op === "is_not"
     return (raw) => {
-      const boolStr = String(Boolean(raw))
+      const boolStr = toBooleanString(raw)
+      if (boolStr === null) return false
       return negate ? boolStr !== target : boolStr === target
     }
   }
@@ -752,6 +771,17 @@ export function parseFilterRules<Row = Record<string, unknown>>(
       if (op.arity === "range") {
         if (!parseDay(coerced[0]) || !parseDay(coerced[1])) continue
       } else if (!parseDay(coerced[0])) {
+        continue
+      }
+    }
+    if (schema?.kind === "number" && op.arity !== "none") {
+      if (op.arity === "range") {
+        if (!isFiniteNumberToken(coerced[0]) || !isFiniteNumberToken(coerced[1]))
+          continue
+      } else if (op.arity === "multi") {
+        if (coerced.length === 0 || !coerced.every(isFiniteNumberToken))
+          continue
+      } else if (!isFiniteNumberToken(coerced[0])) {
         continue
       }
     }

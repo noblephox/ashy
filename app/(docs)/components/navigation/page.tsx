@@ -148,7 +148,7 @@ export default function NavigationPage() {
       >
         <Example file="components/examples/crumbs.tsx" bleed>
           {/* The top bar as /projects/1042 shows it, then the page. */}
-          <div className="flex h-(--shell-bar-h) items-center border-b px-4 sm:px-6">
+          <div className="flex h-(--shell-bar-h) items-center border-b px-3">
             <ProjectCrumbs />
           </div>
           <div className="p-4 sm:p-6">
@@ -217,7 +217,7 @@ export default function NavigationPage() {
       <DocSection
         id="operator-badge"
         title="OperatorBadge"
-        description="Display-only sidebar footer identity resolved from upstream X-(*-)Auth-Username headers, falling back to Anonymous."
+        description="Sidebar footer identity resolved from X-Ashy-Username (plus X-(*-)Auth-Username compat, falling back to Anonymous) with a circular avatar and no chevrons. Display-only in headers mode; opens a clickable account / Sign out menu when logoutEndpoint or onLogout is wired."
       >
         <Example file="components/examples/operator-badge.tsx">
           <OperatorBadgeExample />

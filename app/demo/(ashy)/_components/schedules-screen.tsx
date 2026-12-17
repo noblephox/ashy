@@ -50,7 +50,7 @@ import { Button } from "@/components/ui/button"
 import { CARD_BLEED, CARD_INSET } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { toast } from "@/components/ui/toast"
-import { useSearchState } from "@/hooks/use-search-state"
+import { clearSearchParam, useSearchState } from "@/hooks/use-search-state"
 import { facet, picksOf } from "@/lib/facets"
 import { DASH, dur, num, plural } from "@/lib/format"
 import { ChartCard } from "@/components/widgets/chart-card"
@@ -63,7 +63,6 @@ const SCHEDULE_FILTER_DEFAULTS = {
   region: "",
   kind: "",
   status: "",
-  page: "1",
 } as const
 
 const SCHEDULE_STATUS = defineStatuses({
@@ -209,9 +208,10 @@ export function SchedulesScreen({
 
   const updateFilters = useCallback(
     (next: Partial<Record<"q" | "region" | "kind" | "status", string>>) => {
-      setParams({ ...next, page: "1" })
+      if (activeTab !== "list") clearSearchParam("page")
+      setParams(next)
     },
-    [setParams]
+    [activeTab, setParams]
   )
 
   const resetFilters = useCallback(() => {

@@ -3,7 +3,12 @@ import { join, relative, sep } from "node:path"
 
 import { describe, expect, it } from "vitest"
 
-import { ALL_ROUTES } from "../e2e/routes"
+import { ALL_ROUTES, CONDITIONAL_ROUTES } from "../e2e/routes"
+
+const REGISTERED_ROUTES: readonly string[] = [
+  ...ALL_ROUTES,
+  ...CONDITIONAL_ROUTES,
+]
 
 const APP = join(__dirname, "..", "app")
 
@@ -28,14 +33,16 @@ function pattern(file: string): RegExp {
 describe("e2e route registry", () => {
   it("lists every app page, so no screen skips the all-routes guards", () => {
     const missing = pages(APP)
-      .filter((file) => !ALL_ROUTES.some((route) => pattern(file).test(route)))
+      .filter(
+        (file) => !REGISTERED_ROUTES.some((route) => pattern(file).test(route))
+      )
       .map((file) => relative(APP, file))
     expect(missing).toEqual([])
   })
 
   it("lists no route without a page", () => {
     const patterns = pages(APP).map(pattern)
-    const stale = ALL_ROUTES.filter(
+    const stale = REGISTERED_ROUTES.filter(
       (route) => !patterns.some((p) => p.test(route))
     )
     expect(stale).toEqual([])

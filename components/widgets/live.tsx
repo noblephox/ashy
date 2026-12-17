@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { TONE_DOT } from "@/components/kit/status-badge"
 import { useReducedMotion } from "@/components/widgets/sparkline"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
-import { formatNumber } from "@/lib/format"
+import { decimal } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 // Exact cubic-bezier(0.22, 1, 0.36, 1) easing curve (Ashy Motion Budget).
@@ -91,13 +91,20 @@ export function TickerNumber({
   const reduced = useReducedMotion()
   const [shown, setShown] = useState(value)
   const from = useRef(value)
-  if (reduced && shown !== value) {
+  const immediate =
+    reduced || !Number.isFinite(value) || !Number.isFinite(shown)
+  if (immediate && !Object.is(shown, value)) {
     setShown(value)
   }
   useEffect(() => {
-    // Under reduced motion or when the figure hasn't moved (including first
-    // mount), nothing is stepped: skip the rAF loop.
-    if (reduced || from.current === value) {
+    // Under reduced motion, non-finite values, or when the figure hasn't moved
+    // (including first mount), nothing is stepped: skip the rAF loop.
+    if (
+      reduced ||
+      Object.is(from.current, value) ||
+      !Number.isFinite(value) ||
+      !Number.isFinite(from.current)
+    ) {
       from.current = value
       return
     }
@@ -116,14 +123,10 @@ export function TickerNumber({
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
   }, [value, reduced])
-  const print = (n: number) =>
-    formatNumber(n, {
-      minimumFractionDigits: places,
-      maximumFractionDigits: places,
-    })
+  const print = (n: number) => decimal(n, places)
   return (
     <span data-slot="ticker-number" className={cn("tabular-nums", className)}>
-      <span aria-hidden>{print(reduced ? value : shown)}</span>
+      <span aria-hidden>{print(immediate ? value : shown)}</span>
       <span className="sr-only">{print(value)}</span>
     </span>
   )
@@ -222,10 +225,9 @@ export function PulseBars({
   }
   const { first, left } = run
   const safeCount = Math.max(1, visible.length)
-  const top = Math.max(
-    1,
-    max !== undefined && Number.isFinite(max) ? max : maxFinite(visible, 1)
-  )
+  const resolvedMax =
+    max !== undefined && Number.isFinite(max) ? max : maxFinite(visible, 0)
+  const top = resolvedMax > 0 ? resolvedMax : 1
   // One bar and its gap (gap-0.5), as a share of the row.
   const place = `(100% + 0.125rem) / ${safeCount}`
 

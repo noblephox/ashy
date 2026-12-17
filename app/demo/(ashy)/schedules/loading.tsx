@@ -13,7 +13,7 @@ export default function DemoSchedulesLoading() {
     <PageSkeleton actions>
       <div className="grid gap-2 *:min-w-0">
         <Skeleton className="h-8 w-36 rounded-lg pointer-coarse:h-10" />
-        <SkeletonFilters pills={3} />
+        <SkeletonFilters />
         <CardStack>
           <LoadingFigures
             figures={[
@@ -27,7 +27,7 @@ export default function DemoSchedulesLoading() {
               { label: "Most at once", value: "3", note: "Sun 01:00 UTC" },
             ]}
           />
-          <SkeletonCard className="h-69.5 @min-[50rem]/page:h-80" />
+          <SkeletonCard className="h-67.5 @min-[50rem]/page:h-78" />
         </CardStack>
       </div>
     </PageSkeleton>

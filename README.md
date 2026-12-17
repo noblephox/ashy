@@ -27,7 +27,7 @@ Ashy is built for internal operations and admin consoles that stay dense, calm, 
 - **Generated palette: 3 contrast levels × 8 bases × 14 accents**: contrast levels (`crisp`, `balanced` default, `soft`: less contrast, more tint; cookie `ashy_contrast`), bases (`graphite` default, `clay`, `sand`, `moss`, `mist`, `steel`, `dusk`, `heather`; cookie `ashy_gray`) and accents (`ash` default, `flamingo`, `coral`, `papaya`, `marigold`, `citron`, `kiwi`, `mint`, `lagoon`, `glacier`, `sky`, `cornflower`, `periwinkle`, `lavender`: degrees on one Tailwind-step curve; cookie `ashy_theme`), all generated from one set of hue-agnostic offsets and checked against the rules in [docs/COLOR.md](./docs/COLOR.md), orthogonal to the **Light / Dark** mode (`D` toggles Dark) and persisted with zero FOUC under strict per-request CSP nonces.
 - **Curated admin kit (`components/kit/*`)**: `AppShell`, `PageHeader`, `MainAside`, `CardGrid`, `CardStack`, `ListTable` (server-paged), `DataTable` (client-paged, TanStack Table v9), `FilterBar`, `QueryFilters` (structured attribute/operator/value rules with negation & numeric ranges), `BulkBar`, `FormGrid` / `FormCard` / `FormField` / `FormBar`, `useLeaveGuard` / `useCloseGuard`, `ConfirmDialog`, `ActionButton` / `LoadingGate` (3-tier anti-blink hysteresis), `CommandPalette` (`⌘K` + live entity search), `NotificationsBell`, `ThemeSwitcher`, `SecretField`, `CodeEditor`, `TimeSeries`, and WCAG AA semantic status tones (`ok`, `info`, `warn`, `danger`, `neutral`).
 - **Dashboard widgets (`components/widgets/*`)**: `KpiCard`, `KpiStrip`, `ChartCard`, `SeriesChart`, `DonutChart`, `GaugeChart`, `Sparkline`, `ShareBar`, `RankedList`, `TreeList`, `EntityRow`, `ActivityFeed`, `ItemList`, `QuoteCarousel`, and reduced-motion-safe live telemetry (`LiveDot`, `TickerNumber`, `PulseBars`, `Waveform`, `Countdown`).
-- **Hardened server & proxy boundary**: Per-request `'strict-dynamic'` CSP nonces (`proxy.ts`), fail-closed `PROXY_SECRET` trust (`lib/proxy-trust.ts`), upstream auth header parsing (`X-(*-)Auth-Username`, defaulting to `"Anonymous"`), streaming 10 MiB body cap, same-origin `/api/*` proxy (`app/api/[...path]/route.ts`), `safeHref()` URL sanitization, and a read-only `nobody` standalone Docker template (`deploy/`).
+- **Hardened server, auth & proxy boundary**: Per-request `'strict-dynamic'` CSP nonces (`proxy.ts`), fail-closed `PROXY_SECRET` trust (`lib/proxy-trust.ts`), 4 configurable `AUTH_MODE` flows (`public`, `headers`, `proxy`, and `proxy` + `AUTH_SCOPE` SSO — see [docs/AUTH.md](./docs/AUTH.md)), canonical `X-Ashy-Username` header parsing (`X-(*-)Auth-Username` compat, defaulting to `"Anonymous"`), built-in `/login` (`<LoginScreen>`) and `<OperatorBadge>` logout menu, streaming 10 MiB body cap, same-origin `/api/*` proxy (`app/api/[...path]/route.ts`), `safeHref()` URL sanitization, and a read-only `nobody` standalone Docker template (`deploy/`).
 - **Agent-ready guardrails**: Built-in `AGENTS.md` / `CLAUDE.md` / `GEMINI.md`, `.agents/skills/ashy/SKILL.md`, `.agents/skills/ashy-color/SKILL.md`, `.agents/skills/ashy-fix/SKILL.md`, `.agents/skills/ashy-iterate/SKILL.md`, and AST-level ESLint rules (`eslint.config.mjs`) that catch raw `<table>`, native `<select>`/date/range pickers, `asChild`, clickable text, raw palette colors, `window.confirm`, `.toLocaleString()`, and screen `Sheet` imports at lint time.
 - **Upstream kit versioning**: Zero-dependency `scripts/ashy.mjs` + `ashy.manifest.json` track SemVer GitHub Releases and verify downstream kit integrity.
 
@@ -61,6 +61,7 @@ Open [http://localhost:3000](http://localhost:3000) — runs with a built-in moc
 | `/foundations/themes` | Live Light & Dark matrix for all 14 accents on the active base and contrast level |
 | `/widgets` | Dashboard widget gallery (KPIs, charts, feeds, live telemetry) |
 | `/demo` | Full multi-layer **Ashy Fleet** operations demo (Overview, Executions, Reports, Live stream, Items, Alert groups, Policies, Rules, Schedules, Activity, System, Settings) |
+| `/login` | Built-in sign-in route (`<LoginScreen>`, active in `AUTH_MODE=proxy` / SSO; `404` in `public` and `headers`) |
 | `/studio` | Scratchpad for visually evaluating kit tweaks in the real app (kept empty on commit) |
 | `/healthz` | Standalone container health endpoint |
 
@@ -87,6 +88,7 @@ app/
   demo/                  Operations Fleet reference demo (remove in downstream apps)
   mock-backend/          Built-in dev/showcase mock API (remove in downstream apps)
   api/[...path]/         Same-origin streaming proxy to BACKEND_URL
+  login/                 Built-in <LoginScreen> route (AUTH_MODE=proxy / SSO)
   healthz/               Health endpoint
   studio/                Visual design scratchpad (empty in commits)
   icon.svg, apple-icon.png
@@ -109,13 +111,14 @@ deploy/                  Standalone non-root Dockerfile & compose.yml
 
 1. **Clone / create from template** and run `npm install`.
 2. **Set product identity**:
-   - Edit `lib/ashy-meta.ts` (pure server-safe metadata: `productName`, `description`, `defaultMode`, `defaultContrast`, `defaultTheme`, `defaultGray`, `operatorHeader`, `stripTrailingSlash`, `numbers`).
+   - Edit `lib/ashy-meta.ts` (pure server-safe metadata: `productName`, `description`, `defaultMode`, `defaultContrast`, `defaultTheme`, `defaultGray`, `operatorHeader`, `auth`, `stripTrailingSlash`, `numbers`).
    - Edit `kit.config.ts` to pick your `icon` from `lucide-react` or set `logo: "/your-logo.svg"`.
    - Replace `app/icon.svg`, `app/apple-icon.png`, and `public/logo.svg` with your own brand mark (or use `lib/brand-mark.tsx` via `ashyMeta.brand`).
 3. **Configure environment** (`.env.local` locally; secrets in prod):
    - `BACKEND_URL` — upstream API origin (e.g. `http://127.0.0.1:8000`)
    - `BACKEND_TOKEN` *(optional)* — server-only Bearer token attached by `/api/*` and `lib/server-api.ts`
    - `PROXY_SECRET` — **required in production** (fails closed unless `ALLOW_UNAUTHENTICATED_PROXY=1` is set for isolated previews)
+   - `AUTH_MODE` *(optional, default `"headers"`)* — `"public"`, `"headers"`, or `"proxy"` (plus `AUTH_SCOPE`, `AUTH_LOGIN_URL`, `AUTH_LOGIN_ENDPOINT`, `AUTH_LOGOUT_ENDPOINT` for `proxy` and SSO flows; see [docs/AUTH.md](./docs/AUTH.md))
 4. **Build your routes** under `app/(app)/` using `createApi(fetcher)` over `request` (browser) and `backend` (RSC), isolating list skeletons in `(list)/` route groups.
 5. **Clean out showcase files** once your screens are wired (`app/(docs)/`, `app/demo/`, `app/mock-backend/`, `components/docs/`, `components/examples/`, demo-only tests) and snapshot your kit version with `node scripts/ashy.mjs init-downstream`.
 
@@ -150,6 +153,7 @@ npm run e2e                                  # Playwright + axe-core + cell-geom
 - **[docs/COLOR.md](./docs/COLOR.md)** — The colour guide: strict rules (R1–R23), what is free to tune, what is never done, and how to add an accent or base (`npm run palette`).
 - **[docs/THEMES.md](./docs/THEMES.md)** — Theme axes and the zero-FOUC SSR cookie architecture.
 - **[docs/BUILDING_WITH_ASHY.md](./docs/BUILDING_WITH_ASHY.md)** — New-panel checklist, Next.js 16 / Base UI / TanStack Table v9 gotchas, and snippet index.
+- **[docs/AUTH.md](./docs/AUTH.md)** — The four `AUTH_MODE` flows (`public`, `headers`, `proxy`, scoped SSO), `/login`, `<OperatorBadge>` logout menu, and upstream proxy contract.
 - **[docs/KIT_MAP.md](./docs/KIT_MAP.md)** — Kit layers, component families, invariants, and test guards.
 - **[docs/AGENT_SETUP.md](./docs/AGENT_SETUP.md)** & **[.agents/skills/ashy/SKILL.md](./.agents/skills/ashy/SKILL.md)** — Coding-agent setup, kit-first routing, and panel-building rules.
 - **[IMPROVE.md](./IMPROVE.md)** — Kit-level vs. project-level bug boundaries, upstream contribution flows, and SemVer GitHub Release tracking.

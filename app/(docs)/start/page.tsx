@@ -28,7 +28,7 @@ export const ashyMeta: AshyMeta = {
   productName: "Ops Console",
   description: "Internal operations panel.",
   numbers: { locale: "en-US", groupSeparator: null },
-  operatorHeader: "X-Auth-Username",
+  operatorHeader: "X-Ashy-Username",
   defaultMode: "light",
   defaultTheme: "ash",
   defaultGray: "sand",
@@ -63,13 +63,14 @@ export const ACCENTS = [
   },
   {
     id: "env",
-    title: "4. Configure backend proxy and trust headers",
+    title: "4. Configure backend proxy, auth mode, and trust headers",
     description:
-      "The built-in /api/[...path] route forwards same-origin browser calls to BACKEND_URL and attaches BACKEND_TOKEN on the server. In production, requests fail closed unless PROXY_SECRET matches the X-Proxy-Secret header sent by your access proxy (or ALLOW_UNAUTHENTICATED_PROXY=1 is explicitly set).",
+      "The built-in /api/[...path] route forwards same-origin browser calls to BACKEND_URL and attaches BACKEND_TOKEN on the server. In production, requests fail closed unless PROXY_SECRET matches the X-Proxy-Secret header sent by your access proxy (or ALLOW_UNAUTHENTICATED_PROXY=1 is explicitly set). Pick AUTH_MODE (public, headers default, or proxy / scoped SSO — see docs/AUTH.md) at runtime without rebuilding.",
     code: `# .env.local (never commit secrets; never use NEXT_PUBLIC_* for tokens)
 BACKEND_URL=http://127.0.0.1:8000
 BACKEND_TOKEN=replace-with-backend-token
-PROXY_SECRET=replace-with-shared-proxy-secret`,
+PROXY_SECRET=replace-with-shared-proxy-secret
+AUTH_MODE=headers # public | headers | proxy (see docs/AUTH.md)`,
     lang: "bash",
   },
   {

@@ -577,6 +577,7 @@ export default function CodeEditorImpl({
   const [tooltipCompartment] = useState(() => new Compartment())
   const [editorView, setEditorView] = useState<EditorView | null>(null)
   const viewRef = useRef<EditorView | null>(null)
+  const tooltipInnerRef = useRef<HTMLDivElement | null>(null)
   useIsomorphicLayoutEffect(() => {
     editorHandlers.set(token, { onChange, onSave, completions })
     return () => {
@@ -598,6 +599,7 @@ export default function CodeEditorImpl({
     const inner = document.createElement("div")
     outer.appendChild(inner)
     document.body.appendChild(outer)
+    tooltipInnerRef.current = inner
     const observed = syncTooltipHost(editorView.dom, outer, inner, inSidebar)
     const observer =
       observed.length > 0 && typeof MutationObserver !== "undefined"
@@ -615,6 +617,7 @@ export default function CodeEditorImpl({
       effects: tooltipCompartment.reconfigure(tooltips({ parent: inner })),
     })
     return () => {
+      tooltipInnerRef.current = null
       observer?.disconnect()
       outer.remove()
     }
@@ -647,15 +650,6 @@ export default function CodeEditorImpl({
       })
     }
   }, [value])
-  // Update aria-invalid via its own Compartment so validation flips never
-  // trigger a full StateEffect.reconfigure (which destroys an open search panel).
-  useIsomorphicLayoutEffect(() => {
-    const view = viewRef.current
-    if (!view) return
-    view.dispatch({
-      effects: invalidCompartment.reconfigure(invalidAttr(invalid)),
-    })
-  }, [invalid, invalidCompartment])
   const hasSave = onSave !== undefined
   const hasCompletions = completions !== undefined
   const extensions = useMemo(
@@ -727,6 +721,40 @@ export default function CodeEditorImpl({
       token,
     ]
   )
+  // Update aria-invalid via its own Compartment so validation flips never
+  // trigger a full StateEffect.reconfigure (which destroys an open search panel).
+  useIsomorphicLayoutEffect(() => {
+    const view = viewRef.current
+    if (!view) return
+    view.dispatch({
+      effects: invalidCompartment.reconfigure(invalidAttr(invalid)),
+    })
+  }, [invalid, invalidCompartment])
+  // @uiw/react-codemirror dispatches StateEffect.reconfigure.of(extensions) in
+  // its own useEffect whenever `extensions`, `readOnly`, or `minHeight` changes
+  // (e.g. resizing across the mobile breakpoint), resetting compartments back
+  // to their base definitions. Re-apply both compartments after that effect.
+  useEffect(() => {
+    const view = editorView ?? viewRef.current
+    if (!view) return
+    void extensions
+    void readOnly
+    void minHeight
+    view.dispatch({
+      effects: invalidCompartment.reconfigure(invalidAttr(invalid)),
+    })
+  }, [editorView, extensions, readOnly, minHeight, invalid, invalidCompartment])
+  useEffect(() => {
+    const view = editorView ?? viewRef.current
+    const parent = tooltipInnerRef.current
+    if (!view || !parent) return
+    void extensions
+    void readOnly
+    void minHeight
+    view.dispatch({
+      effects: tooltipCompartment.reconfigure(tooltips({ parent })),
+    })
+  }, [editorView, extensions, readOnly, minHeight, tooltipCompartment])
   return (
     <CodeMirror
       value={value}

@@ -834,7 +834,15 @@ export function TableCore<T, R>({
   const hrefs = rows.map((row) =>
     rowHref ? safeHref(rowHref(original(row))) : undefined
   )
-  const showSkeleton = loading && rows.length === 0
+  // Hold initial skeleton once revealed (>= 150ms) so responses landing right
+  // after reveal dwell calmly instead of flashing for a few frames.
+  const initialLoading = loading && rows.length === 0
+  const skeletonHold = usePendingPhase(initialLoading, {
+    delayMs: 150,
+    minVisibleMs: 400,
+    fadeOutMs: 0,
+  }).show
+  const showSkeleton = initialLoading || skeletonHold
   // Stale rows under a pending answer: dimmed with hysteresis so fast (<150ms)
   // refreshes never flash, while aria-busy stays immediate for Pager anchoring.
   const refreshing = loading && rows.length > 0
@@ -1806,20 +1814,30 @@ export function TableCore<T, R>({
             </div>
           ) : null}
         </div>
-        <TableFooter
-          pager={showView ? pager : null}
-          rowsPerPage={showView ? rowsPerPage : null}
-          summary={showView ? summary : null}
-          visibility={columnsKey ? visibility : undefined}
-          onOpenColumns={columnsKey ? openColumnsFromFooter : undefined}
-          columnsOpen={Boolean(headerMenu?.fromFooter)}
-          onToggleSelect={
-            canToggleNow && viewport !== false ? toggleSelect : undefined
-          }
-          selectMode={inSelectMode}
-          selectLabel={selectToggleLabel}
-          hideColumnsOnMobile
-        />
+        {showSkeleton ? (
+          showView && (pager || rowsPerPage || summary) ? (
+            <div
+              data-slot="table-foot"
+              aria-hidden="true"
+              className="min-h-8 pointer-coarse:min-h-10"
+            />
+          ) : null
+        ) : (
+          <TableFooter
+            pager={showView ? pager : null}
+            rowsPerPage={showView ? rowsPerPage : null}
+            summary={showView ? summary : null}
+            visibility={columnsKey ? visibility : undefined}
+            onOpenColumns={columnsKey ? openColumnsFromFooter : undefined}
+            columnsOpen={Boolean(headerMenu?.fromFooter)}
+            onToggleSelect={
+              canToggleNow && viewport !== false ? toggleSelect : undefined
+            }
+            selectMode={inSelectMode}
+            selectLabel={selectToggleLabel}
+            hideColumnsOnMobile
+          />
+        )}
       </div>
       {selection && bulkActions ? (
         <BulkBar

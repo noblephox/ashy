@@ -258,8 +258,8 @@ export default function FeedbackPage() {
               why: "Place ErrorState above the previous rows and mark Freshness stale so the operator can still work.",
             },
             {
-              rule: "A backend 401 is an error like any other.",
-              why: "Access is handled upstream by the proxy; a 401 from the backend usually means BACKEND_TOKEN needs attention.",
+              rule: "401 redirects in proxy mode; otherwise it is a normal error.",
+              why: "In proxy / SSO mode, AshyProvider redirects browser 401 responses to loginUrl. In public or headers mode, a backend 401 is surfaced directly and usually means BACKEND_TOKEN needs attention.",
             },
           ]}
         />

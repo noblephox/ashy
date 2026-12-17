@@ -18,6 +18,8 @@ when editing one, copy the exact change to the other two in the same commit.
   and the zero-FOUC cookie architecture.
 - **[docs/BUILDING_WITH_ASHY.md](./docs/BUILDING_WITH_ASHY.md)** — Quick-start checklist,
   Next.js 16 / Base UI / TanStack Table v9 gotchas, and snippet index.
+- **[docs/AUTH.md](./docs/AUTH.md)** — The 4 `AUTH_MODE` flows (`public`, `headers`, `proxy`,
+  `proxy` + `AUTH_SCOPE` SSO), upstream HTTP contract, `/login`, and `<OperatorBadge>` logout wiring.
 - **[IMPROVE.md](./IMPROVE.md)** — Project-level vs. kit-level bug boundaries, code vs.
   instruction contribution flows, and SemVer GitHub Release versioning (`ashy.manifest.json`, `scripts/ashy.mjs`).
 - **[docs/AGENT_SETUP.md](./docs/AGENT_SETUP.md)** & **[.agents/skills/ashy/SKILL.md](./.agents/skills/ashy/SKILL.md)** —
@@ -55,11 +57,15 @@ when editing one, copy the exact change to the other two in the same commit.
 - **Filters & async feedback**: use `FilterBar` for standard pill filters, `QueryFilters` (`lib/filter-engine.ts`) for structured operator/range/negation queries, `ActionButton`/`useActionBusy` for click mutations, and `usePendingPhase`/`LoadingGate` for inline refreshes (never flash spinners < 150ms). Isolate list skeletons in `(list)` route groups (`items/(list)/loading.tsx`).
 - **Keep pure server config separated**: edit `lib/ashy-meta.ts` for runtime metadata so server
   routes and `lib/utils.ts` (`cn`) never import React or `lucide-react`.
-- **Auth & Security**: no built-in auth and no assumed auth protocol — expect identity from
-  upstream headers matching `X-(*-)Auth-Username` (defaulting to `"Anonymous"` when absent;
-  group checks are opt-in only). `PROXY_SECRET` fails closed in production (`lib/proxy-trust.ts`);
-  sanitize data-supplied URLs with `safeHref()`; keep CSP nonces wired through `proxy.ts` and
-  `app/layout.tsx`.
+- **Auth & Security**: Ashy owns UI, safe redirects, and proxy-boundary trust only (upstream
+  owns user verification and session cookies; see `docs/AUTH.md`). Supports 4 `AUTH_MODE` flows
+  (`public`, `headers` default, `proxy`, and `proxy` + `AUTH_SCOPE` SSO), reads canonical
+  `X-Ashy-Username` (plus `X-(*-)Auth-Username` compat, defaulting to `"Anonymous"` when absent;
+  group checks are opt-in only), ships `app/login/page.tsx` + `<LoginScreen>` (60px logo, no
+  subtitle), `<OperatorBadge>` logout menu (`logoutEndpoint` / `onLogout`), and
+  `<AshyProvider auth={auth}>` `401` redirects in `proxy` mode. `PROXY_SECRET` fails closed in
+  production (`lib/proxy-trust.ts`); sanitize data-supplied URLs with `safeHref()`; keep CSP
+  nonces wired through `proxy.ts` and `app/layout.tsx`.
 - **Hydration & formatting**: never call `Date.now()` or `.toLocaleString()` during render; use
   `AshyProvider` / `useNow()` and `lib/format.ts`.
 - **Lean copyable examples & dashboard widgets**: `components/examples/*` holds short (~15–125 LOC), self-contained

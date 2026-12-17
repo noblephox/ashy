@@ -489,9 +489,9 @@ describe("S5-3-1: Form skeleton ghost hides inline form-bar-skeleton and coordin
       fireEvent.keyDown(input, { key: "s", metaKey: true })
       expect(onSubmit).not.toHaveBeenCalled()
 
-      // Finish hold + cross-fade, then Cmd+S submits cleanly.
+      // Finish 500ms dwell (450ms remaining) + 200ms cross-fade + paint cushion, then Cmd+S submits cleanly.
       act(() => {
-        vi.advanceTimersByTime(500)
+        vi.advanceTimersByTime(750)
       })
       expect(frame).not.toHaveAttribute("data-route-phase")
       fireEvent.keyDown(input, { key: "s", metaKey: true })

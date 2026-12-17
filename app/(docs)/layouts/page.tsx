@@ -327,6 +327,7 @@ export default function LayoutsPage() {
   layout.tsx                         fonts, ThemeProvider, TooltipProvider, Toaster
   not-found.tsx
   api/[...path]/route.ts             forwards /api/* to BACKEND_URL
+  login/page.tsx                     built-in <LoginScreen> route (AUTH_MODE=proxy / SSO)
   healthz/route.ts                   container health check
   demo/(ashy)/                       Operations Fleet showcase
     layout.tsx                       <AshyProvider> + <AppShell>

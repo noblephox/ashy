@@ -35,7 +35,9 @@ describe("S8 bug sweep regression guards", () => {
 
     const startedHead = screen.getByRole("columnheader", { name: "Started" })
     expect(startedHead).toHaveAttribute("aria-sort", "descending")
-    expect(getFirstColumnNames()).toEqual([
+    const descNames = getFirstColumnNames()
+    expect(descNames).toHaveLength(10)
+    expect(descNames.slice(0, 3)).toEqual([
       "nightly-backup",
       "catalogue-sync",
       "invoice-export",
@@ -44,10 +46,12 @@ describe("S8 bug sweep regression guards", () => {
     fireEvent.click(within(startedHead).getByRole("button"))
 
     expect(startedHead).toHaveAttribute("aria-sort", "ascending")
-    expect(getFirstColumnNames()).toEqual([
-      "nightly-backup",
-      "cleanup",
-      "invoice-export",
+    const ascNames = getFirstColumnNames()
+    expect(ascNames).toHaveLength(10)
+    expect(ascNames.slice(0, 3)).toEqual([
+      "quota-snapshot",
+      "webhook-drain",
+      "search-reindex",
     ])
   })
 
@@ -94,7 +98,7 @@ describe("S8 bug sweep regression guards", () => {
     }
 
     const rowLinks = container.querySelectorAll("tbody tr [data-row-link]")
-    expect(rowLinks).toHaveLength(3)
-    expect(rowLinks[0]).toHaveAttribute("href", "#job-j7")
+    expect(rowLinks).toHaveLength(10)
+    expect(rowLinks[0]).toHaveAttribute("href", "#job-j24")
   })
 })

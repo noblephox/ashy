@@ -4,6 +4,11 @@ import { DEFAULT_PAGE_SIZE } from "@/lib/page-size-prefs"
 
 export default async function ActivityLoading() {
   const rows = await skeletonRows("demo-activity", DEFAULT_PAGE_SIZE)
-  // Phone rows: the entry, its target, and who and when; plus the phone Sort select.
-  return <PageSkeleton filters={5} rows={rows} phoneList={{ lines: 3 }} />
+  return (
+    <PageSkeleton
+      filters
+      rows={rows}
+      phoneList={{ lines: 2, rowHeight: "min-h-22.25" }}
+    />
+  )
 }

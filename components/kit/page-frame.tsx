@@ -12,9 +12,9 @@ import {
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { cn } from "@/lib/utils"
 
-const MIN_SKELETON_DWELL_MS = 250
+const MIN_SKELETON_DWELL_MS = 500
 const SKELETON_REVEAL_MS = 150
-const ROUTE_CROSSFADE_MS = 150
+const ROUTE_CROSSFADE_MS = 200
 const FAST_ENTER_MS = 120
 
 type RouteLoadingContextValue = {
@@ -65,7 +65,8 @@ function sanitizeGhostTree(root: HTMLElement) {
  *   `.animate-page-enter` (120ms opacity fade) once on `[data-slot="page-body"]`.
  * - Slow dynamic loads (>= 150ms where `PageSkeleton` revealed): mounts a
  *   sanitized static ghost clone in `[data-slot="page-ghost"]`, holds until
- *   400ms total dwell elapses, then cross-fades cleanly over 150ms.
+ *   500ms dwell elapses (150ms fade-in + 350ms steady visibility), then
+ *   cross-fades cleanly over 200ms.
  *
  * `contained` (the panel column, PAGE_CONTAINER) marks the page as a stack of
  * blocks: on phones every block gap in it (`gap-6`) is 16px, the page's side
@@ -191,17 +192,33 @@ export function PageFrame({
           livePulseAnim && typeof livePulseAnim.currentTime === "number"
             ? livePulseAnim.currentTime
             : null
+        const rawPulseDelay = livePulseAnim?.effect?.getComputedTiming?.().delay
+        const livePulseDelay =
+          typeof rawPulseDelay === "number" && Number.isFinite(rawPulseDelay)
+            ? rawPulseDelay
+            : 0
 
         const clone = el.cloneNode(true) as HTMLElement
         sanitizeGhostTree(clone)
 
-        if (!reduced && livePulseMs !== null && livePulseMs > 0) {
-          const phaseDelay = `-${Math.round(livePulseMs % 2000)}ms`
-          clone
-            .querySelectorAll<HTMLElement>('[data-slot="skeleton"]')
-            .forEach((node) => {
-              node.style.animationDelay = phaseDelay
-            })
+        if (!reduced) {
+          let pulseDelay: string | null = null
+          if (livePulseMs !== null) {
+            const activeMs = livePulseMs - livePulseDelay
+            pulseDelay =
+              activeMs < 0
+                ? `${Math.max(0, Math.round(-activeMs))}ms`
+                : `-${Math.round(activeMs % 2000)}ms`
+          } else if (shownFor < SKELETON_REVEAL_MS) {
+            pulseDelay = `${Math.max(0, Math.round(SKELETON_REVEAL_MS - shownFor))}ms`
+          }
+          if (pulseDelay !== null) {
+            clone
+              .querySelectorAll<HTMLElement>('[data-slot="skeleton"]')
+              .forEach((node) => {
+                node.style.animationDelay = pulseDelay
+              })
+          }
         }
 
         const startOpacity = reduced

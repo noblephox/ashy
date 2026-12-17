@@ -134,6 +134,14 @@ export function useFormPopoverLayout({
     )
   }, [resolveAnchorEl])
 
+  const wasOpenRef = useRef(false)
+  useIsomorphicLayoutEffect(() => {
+    if (open && !wasOpenRef.current) {
+      syncOnOpen()
+    }
+    wasOpenRef.current = open
+  }, [open, syncOnOpen])
+
   useEffect(() => {
     if (!open) return
     const anchorEl = resolveAnchorEl()
@@ -576,7 +584,15 @@ export function FormBar({
     const at = anchor.current
     const slot = document.getElementById("shell-foot")
     const form = at?.closest("form")
-    if (!at || !slot || !form || at.closest("[data-slot=example]")) return
+    if (
+      !at ||
+      !slot ||
+      !form ||
+      at.closest("[data-slot=example]") ||
+      at.closest(MODAL_CONTENT_SELECTOR) ||
+      at.closest('[role="dialog"],[role="alertdialog"]')
+    )
+      return
     if (!form.id) form.id = `form-${fallbackId.replace(/[^\w-]/g, "")}`
     setFormId(form.id)
     setBand(slot)

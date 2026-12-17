@@ -13,7 +13,7 @@ This repository is a **self-contained GitHub template**. Start a new admin panel
    npm install
    ```
 2. **Set product identity (`lib/ashy-meta.ts` + `kit.config.ts`)**:
-   - Edit `lib/ashy-meta.ts` (server-safe metadata: `productName`, `description`, `defaultMode`, `defaultContrast`, `defaultTheme`, `defaultGray`, `operatorHeader`, `stripTrailingSlash`, `numbers`, optional `brand: { tile, glyph }` for `/icon` & `/apple-icon`).
+   - Edit `lib/ashy-meta.ts` (server-safe metadata: `productName`, `description`, `defaultMode`, `defaultContrast`, `defaultTheme`, `defaultGray`, `operatorHeader`, `auth`, `stripTrailingSlash`, `numbers`, optional `brand: { tile, glyph }` for `/icon` & `/apple-icon`).
    - Edit `kit.config.ts` to pick your `icon` from `lucide-react` (or a custom SVG component matching `ProductIcon`). **Important:** the template ships with `logo: "/logo.svg"` (Ashy's own artwork), which `ProductMark` renders *instead of* `icon` — remove or replace `logo` in `kit.config.ts` when switching to your `icon`.
    - Keep pure metadata in `lib/ashy-meta.ts` so server routes and `lib/utils.ts` (`cn`) never import React or `lucide-react`.
 3. **Choose default theme & base (`lib/ashy-meta.ts`)**:
@@ -22,8 +22,8 @@ This repository is a **self-contained GitHub template**. Start a new admin panel
 4. **Configure runtime environment**:
    - `BACKEND_URL` — upstream API origin reachable from the Next.js container (e.g. `http://api:8000`).
    - `BACKEND_TOKEN` *(optional)* — server-only Bearer token attached by `/api/*` and `lib/server-api.ts`.
-   - `PROXY_SECRET` — **required in production** (fails closed if unset unless `ALLOW_UNAUTHENTICATED_PROXY=1` is explicitly set for local previews). Verifies requests came through your upstream proxy before trusting `X-(*-)Auth-Username` headers.
-   - **Identity headers**: `ashy` does no auth itself and makes no assumption about what auth layer sits in front of it. By default `getOperator()` reads any header matching `X-(*-)Auth-Username` (e.g. `X-Auth-Username`, `X-mTLS-Auth-Username`, `X-stuff-Auth-Username`) and falls back to `"Anonymous"` via `getOperatorName()` / `<OperatorBadge />` when absent. Group headers are not checked by default (opt-in per project).
+   - `PROXY_SECRET` — **required in production** (fails closed if unset unless `ALLOW_UNAUTHENTICATED_PROXY=1` is explicitly set for local previews). Verifies requests came through your upstream proxy before trusting `X-Ashy-Username` / `X-(*-)Auth-Username` headers.
+   - **Auth flows & identity ([docs/AUTH.md](./AUTH.md))**: Ashy owns UI presentation, safe redirects, and proxy-boundary checks only (upstream owns verification and session cookies). Choose one of 4 `AUTH_MODE` flows via `lib/ashy-meta.ts` (`ashyMeta.auth`) or runtime env vars (`AUTH_MODE`, `AUTH_SCOPE`, `AUTH_LOGIN_URL`, `AUTH_LOGIN_ENDPOINT`, `AUTH_LOGOUT_ENDPOINT`, `AUTH_CONFIRM_LOGOUT`): `public` (no identity, `/login` returns `404`, footer hidden), `headers` (default — reads canonical `X-Ashy-Username` plus `X-(*-)Auth-Username` compat via `getOperatorName()`, falling back to `"Anonymous"`), `proxy` (enables built-in `app/login/page.tsx` + `<LoginScreen>`, `<OperatorBadge>` logout props `logoutEndpoint` / `loginUrl` / `logoutScope` / `logoutProduct` / `confirmLogout`, and `<AshyProvider auth={auth}>` `401` redirects), and `proxy` + `AUTH_SCOPE` (shared-domain SSO across `*.domain.com`). Group checks remain opt-in per project.
 5. **Define your typed API client**:
    - Follow `app/demo/_lib/api.ts`: write `createApi(fetcher: Fetcher)` once over `request` (browser → `/api/*`) and `backend` (`lib/server-api.ts`, RSC → `BACKEND_URL`).
    - Define domain status badges once with `defineStatuses()` (see `app/demo/_lib/filters.ts`).

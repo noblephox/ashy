@@ -16,11 +16,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { useOptionalSidebar } from "@/components/ui/sidebar"
+import { toast } from "@/components/ui/toast"
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { describeError } from "@/lib/api"
 import { DEFAULT_OPERATOR_NAME } from "@/lib/ashy-meta"
 import { DEFAULT_LOGIN_URL, submitLogout } from "@/lib/auth"
 import { cn } from "@/lib/utils"
@@ -81,6 +83,10 @@ export function OperatorBadge({
   )
   const tooltipDisabled = !isCollapsed
   const [confirmOpen, setConfirmOpen] = React.useState(false)
+  const [menuOpen, setMenuOpen] = React.useState(false)
+  const [loggingOut, setLoggingOut] = React.useState(false)
+  const loggingOutRef = React.useRef(false)
+  const triggerRef = React.useRef<HTMLButtonElement>(null)
 
   const avatar = (
     <Avatar className="shrink-0 rounded-full after:rounded-full">
@@ -98,7 +104,7 @@ export function OperatorBadge({
   const label = (
     <span
       data-slot="operator-label"
-      className="grid min-w-0 flex-1 transition-opacity delay-75 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:delay-0 group-data-[collapsible=icon]:duration-75"
+      className="grid min-w-0 flex-1 transition-opacity delay-75 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:w-0 group-data-[collapsible=icon]:flex-none group-data-[collapsible=icon]:overflow-clip group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:delay-0 group-data-[collapsible=icon]:duration-75"
     >
       <CutText className="text-sm leading-4 font-medium group-data-[collapsible=icon]:text-clip!">
         {displayName}
@@ -125,7 +131,7 @@ export function OperatorBadge({
       <Tooltip disabled={tooltipDisabled}>
         <TooltipTrigger
           render={
-            <div className="flex min-h-8 min-w-0 items-center gap-2.5 overflow-clip rounded-lg">
+            <div className="flex min-h-8 min-w-0 items-center gap-2.5 overflow-clip rounded-lg group-data-[collapsible=icon]:gap-0">
               {avatar}
               {label}
             </div>
@@ -143,25 +149,42 @@ export function OperatorBadge({
   const handleSignOutClick = () => {
     if (shouldConfirm) {
       setConfirmOpen(true)
-    } else {
-      void resolvedLogout()
+      return
     }
+    if (loggingOutRef.current) return
+    loggingOutRef.current = true
+    setLoggingOut(true)
+    void (async () => {
+      try {
+        await resolvedLogout()
+      } catch (err) {
+        toast.add({
+          title: "Sign-out failed",
+          description: describeError(err),
+          type: "error",
+        })
+      } finally {
+        loggingOutRef.current = false
+        setLoggingOut(false)
+      }
+    })()
   }
 
   return (
     <>
-      <DropdownMenu>
-        <Tooltip disabled={tooltipDisabled}>
+      <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+        <Tooltip disabled={tooltipDisabled || menuOpen}>
           <TooltipTrigger
             render={
               <DropdownMenuTrigger
                 render={
                   <button
+                    ref={triggerRef}
                     type="button"
                     aria-label={`Account menu (${displayName})`}
                     className={cn(
                       "flex min-h-8 min-w-0 cursor-pointer items-center gap-2.5 overflow-clip rounded-lg text-left transition-colors duration-150 outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-                      "-mx-2 -my-1.5 w-[calc(100%+1rem)] p-2 group-data-[collapsible=icon]:mx-0 group-data-[collapsible=icon]:my-0 group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0"
+                      "-mx-2 -my-1.5 w-[calc(100%+1rem)] p-2 group-data-[collapsible=icon]:mx-0 group-data-[collapsible=icon]:my-0 group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:p-0"
                     )}
                   >
                     {avatar}
@@ -196,6 +219,7 @@ export function OperatorBadge({
           <DropdownMenuSeparator />
           <DropdownMenuItem
             variant="destructive"
+            disabled={loggingOut}
             onClick={handleSignOutClick}
           >
             <LogOutIcon aria-hidden />
@@ -221,6 +245,7 @@ export function OperatorBadge({
           }
           action={logoutLabel}
           onConfirm={resolvedLogout}
+          returnFocus={() => triggerRef.current}
         />
       ) : null}
     </>

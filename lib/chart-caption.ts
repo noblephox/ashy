@@ -57,8 +57,10 @@ export function partsCaption(
   share: (ratio: number) => string,
   totalLabel = "Total"
 ): string {
-  const total = parts.reduce((sum, part) => sum + part.value, 0)
-  const shown = parts.filter((part) => part.value > 0)
+  const shown = parts.filter(
+    (part) => Number.isFinite(part.value) && part.value > 0
+  )
+  const total = shown.reduce((sum, part) => sum + part.value, 0)
   if (total <= 0 || shown.length === 0) return `${totalLabel}: none.`
   const list = shown
     .map(
@@ -80,5 +82,6 @@ export function trendCaption(
   const hi = Math.max(...finite)
   const first = finite[0]
   const last = finite[finite.length - 1]
-  return `Trend over ${finite.length} points: from ${print(first)} to ${print(last)}, low ${print(lo)}, high ${print(hi)}.`
+  const points = finite.length === 1 ? "1 point" : `${finite.length} points`
+  return `Trend over ${points}: from ${print(first)} to ${print(last)}, low ${print(lo)}, high ${print(hi)}.`
 }

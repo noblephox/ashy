@@ -76,8 +76,11 @@ export function GaugeChart({
     `${unit?.prefix ?? ""}${compact(value)}${unit?.suffix ?? ""}`
   const exact = (value: number) =>
     `${unit?.prefix ?? ""}${num(value)}${unit?.suffix ?? ""}`
-  const total = parts.reduce((sum, part) => sum + part.value, 0)
   const rows = useMemo(() => donutRows(parts), [parts])
+  const total = useMemo(
+    () => rows.reduce((sum, row) => sum + row.value, 0),
+    [rows]
+  )
   const config = useMemo<ChartConfig>(
     () =>
       Object.fromEntries(

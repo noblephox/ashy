@@ -1,10 +1,13 @@
 import type { NextRequest } from "next/server"
 
-import { capped } from "@/lib/body-limit"
 import { ashyMeta } from "@/lib/ashy-meta"
+import { getAuthMode } from "@/lib/auth"
+import { capped } from "@/lib/body-limit"
 import {
   PROXY_SECRET_HEADER,
   fromProxy,
+  isIdentityHeader,
+  operatorFrom,
   sameOriginWrite,
 } from "@/lib/proxy-trust"
 
@@ -17,8 +20,9 @@ import {
  * needs a public route, CORS or a second hostname. Set `BACKEND_TOKEN` when
  * the backend wants a bearer token; the browser never sees it, and any
  * browser-supplied `Authorization`, `Cookie`, or `X-Nonce` header is stripped
- * before forwarding. Upstream auth headers (e.g. `X-(*-)Auth-Username`)
- * are passed on like any other verified header.
+ * before forwarding. Incoming identity headers are stripped; in non-public
+ * modes, a single verified identity from `operatorFrom()` is forwarded as
+ * `ashyMeta.operatorHeader`.
  *
  * Redirects are never followed (`redirect: "manual"`), and a backend redirect
  * must not leak `BACKEND_URL` to the browser: any 3xx `Location` that points
@@ -127,10 +131,20 @@ async function forward(
   const headers = new Headers()
   request.headers.forEach((value, key) => {
     const lower = key.toLowerCase()
-    if (!DROP.has(lower) && !REQUEST_DROP.has(lower)) {
+    if (
+      !DROP.has(lower) &&
+      !REQUEST_DROP.has(lower) &&
+      !isIdentityHeader(lower)
+    ) {
       headers.set(key, value)
     }
   })
+  if (getAuthMode() !== "public") {
+    const operator = operatorFrom(request.headers)
+    if (operator) {
+      headers.set(ashyMeta.operatorHeader, operator)
+    }
+  }
   if (process.env.BACKEND_TOKEN) {
     headers.set("authorization", `Bearer ${process.env.BACKEND_TOKEN}`)
   }

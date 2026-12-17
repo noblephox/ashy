@@ -261,13 +261,16 @@ export default function DataDisplayPage() {
         description={
           <>
             <code>Accordion</code> is for multi-section collapsible breakdowns
-            backed by Base UI Accordion (<code>AccordionTrigger</code> defaults
-            to <code>items-center gap-3</code>; unwrap a 1-item accordion into a
-            static card). <code>Disclosure</code> (reusing{" "}
-            <code>DISCLOSURE_ROW</code>) is a single bordered toggle row for
-            mid-page secondary blocks where collapsing saves space above primary
-            content — never place a collapsed <code>Disclosure</code> at the
-            bottom of a page or card, and never collapse 4 or fewer short keys.
+            backed by Base UI Accordion (full-bleed card rows,{" "}
+            <code>AccordionTrigger</code> defaults to{" "}
+            <code>items-center gap-3</code> with a trailing{" "}
+            <code>size-7</code> chevron pill hover and zero row wash; unwrap a
+            1-item accordion into a static card). <code>Disclosure</code>{" "}
+            (reusing <code>DISCLOSURE_ROW</code>) is a single bordered toggle
+            row for mid-page secondary blocks where collapsing saves space above
+            primary content — never place a collapsed <code>Disclosure</code> at
+            the bottom of a page or card, and never collapse 4 or fewer short
+            keys.
           </>
         }
       >
@@ -279,7 +282,7 @@ export default function DataDisplayPage() {
       <DocSection
         id="code-block"
         title="CodeBlock"
-        description="Stock shadcn code viewer with copy button, line numbers, and added/removed/highlighted diff lines."
+        description="Stock shadcn code viewer with a CodeBlockHeader bottom divider (border-b border-border py-2, border-danger-edge on destructive), copy button, line numbers, and added/removed/highlighted diff lines."
       >
         <Example file="components/examples/code-block.tsx">
           <CodeBlockExample />

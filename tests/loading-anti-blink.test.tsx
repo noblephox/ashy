@@ -125,9 +125,9 @@ describe("3-tier loading & anti-blink state machine", () => {
     expect(screen.getByTestId("probe")).toHaveAttribute("data-phase", "exiting")
     expect(screen.getByTestId("probe")).toHaveAttribute("data-exiting", "true")
 
-    // After 150ms cross-fade -> idle
+    // After 150ms cross-fade + 24ms paint cushion -> idle
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(160)
+      await vi.advanceTimersByTimeAsync(180)
     })
     expect(screen.getByTestId("probe")).toHaveAttribute("data-phase", "idle")
     expect(screen.getByTestId("probe")).toHaveAttribute("data-show", "false")
@@ -223,7 +223,7 @@ describe("3-tier loading & anti-blink state machine", () => {
     expect(screen.getByTestId("skel")).toBeInTheDocument()
 
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(160)
+      await vi.advanceTimersByTimeAsync(180)
     })
     expect(screen.getByTestId("content")).toBeInTheDocument()
     expect(screen.queryByTestId("skel")).toBeNull()

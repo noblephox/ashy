@@ -95,9 +95,6 @@ export function FormSkeleton({
       const match = /\bh-(\d+(?:\.\d+)?)\b/.exec(height)
       const px = match ? Number(match[1]) * 4 : 240
       const compact = px < 120
-      const rows = compact
-        ? 0
-        : Math.max(1, Math.min(5, Math.floor((px - 52) / 68)))
       return (
         <div
           key={index}
@@ -111,21 +108,17 @@ export function FormSkeleton({
           {compact ? (
             <Skeleton className="h-5 w-48 shrink-0" />
           ) : (
-            <div className="grid gap-4 overflow-clip">
-              {Array.from({ length: rows }).map((_, rowIndex) => (
-                <div key={rowIndex} className="grid gap-1.5">
-                  <div className="flex h-5 items-center">
-                    <Skeleton className="h-3.5 w-24" />
-                  </div>
-                  <Skeleton className="h-8 w-full rounded-lg max-sm:h-10 pointer-coarse:h-10" />
-                </div>
-              ))}
-            </div>
+            <Skeleton className="min-h-0 w-full flex-1" />
           )}
         </div>
       )
     })
-  return <FormGrid left={cards(left)} right={cards(right)} />
+  return (
+    <FormGrid
+      left={cards(left)}
+      right={right.length ? cards(right) : undefined}
+    />
+  )
 }
 
 /** A card of fields in a FormGrid. */

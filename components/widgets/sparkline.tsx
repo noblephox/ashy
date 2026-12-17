@@ -152,7 +152,7 @@ export function Sparkline({
         aria-hidden="true"
         data-slot="sparkline"
         viewBox={`0 0 ${VIEW_W} ${height}`}
-        preserveAspectRatio="none"
+        preserveAspectRatio={finite.length === 1 ? "xMidYMid meet" : "none"}
         className="pointer-events-none absolute inset-0 block size-full"
       >
         {finite.length >= 2 ? (

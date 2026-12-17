@@ -5,6 +5,7 @@ import { createHash, timingSafeEqual } from "node:crypto"
 import {
   AUTH_USERNAME_HEADER_RE,
   DEFAULT_OPERATOR_NAME,
+  ashyMeta,
 } from "@/lib/ashy-meta"
 import { getAuthMode } from "@/lib/auth"
 
@@ -160,19 +161,37 @@ export function operatorName(value: string | null | undefined): string {
 }
 
 /**
- * Reads the username from a verified auth header, or returns `null`.
+ * True when `name` is any recognized upstream identity header: either matching
+ * `AUTH_USERNAME_HEADER_RE` (`X-Ashy-Username`, `X-(*-)Auth-Username`) or the
+ * panel's configured `ashyMeta.operatorHeader`.
+ */
+export function isIdentityHeader(
+  name: string,
+  operatorHeader: string = ashyMeta.operatorHeader
+): boolean {
+  const lower = name.trim().toLowerCase()
+  if (!lower) return false
+  return (
+    AUTH_USERNAME_HEADER_RE.test(lower) ||
+    lower === operatorHeader.trim().toLowerCase()
+  )
+}
+
+/**
+ * Reads the username from verified auth headers in a single fail-closed pass,
+ * or returns `null`.
  *
- * By default matches any header shaped `X-(*-)Auth-Username`
- * (`X-Auth-Username`, `X-mTLS-Auth-Username`, `X-stuff-Auth-Username`, ...).
- * Pass a literal header name to match only that specific header.
+ * By default inspects ALL recognized identity headers (`AUTH_USERNAME_HEADER_RE`
+ * and `ashyMeta.operatorHeader`) together. Pass a literal header name, RegExp,
+ * or predicate to match a specific subset.
  *
- * Refuses values containing a comma (Node joins repeated headers with ", ",
- * indicating a client-supplied header was appended instead of replaced) and
- * refuses conflicting values across multiple matching headers.
+ * Refuses empty values, values containing a comma (Node joins repeated headers
+ * with ", ", indicating a client-supplied header was appended instead of
+ * replaced), and conflicting values across multiple matching headers.
  */
 export function operatorFrom(
   headers: Headers,
-  matcher: string | RegExp = AUTH_USERNAME_HEADER_RE
+  matcher?: string | RegExp | ((name: string) => boolean)
 ): string | null {
   if (getAuthMode() === "public") return null
   if (!fromProxy(headers)) return null
@@ -182,9 +201,16 @@ export function operatorFrom(
     return value
   }
 
+  const matches =
+    typeof matcher === "function"
+      ? matcher
+      : matcher instanceof RegExp
+        ? (key: string) => matcher.test(key)
+        : (key: string) => isIdentityHeader(key)
+
   let matched: string | null = null
   for (const [key, raw] of headers.entries()) {
-    if (!matcher.test(key)) continue
+    if (!matches(key)) continue
     const value = raw.trim()
     if (!value || value.includes(",")) return null
     if (matched !== null && matched !== value) return null

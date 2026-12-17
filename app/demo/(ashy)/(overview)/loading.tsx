@@ -62,12 +62,7 @@ export default function DemoLoading() {
           ]}
         />
         <SplitRow ratio="2:1">
-          <ChartCard
-            title="Request throughput (24h)"
-            action={
-              <Skeleton className="h-8 w-24 rounded-lg pointer-coarse:h-10" />
-            }
-          >
+          <ChartCard title="Request throughput (24h)">
             <Skeleton className="h-55 @min-[30rem]/page:h-81.5" />
           </ChartCard>
           <ChartCard title="Items by category">
@@ -80,11 +75,17 @@ export default function DemoLoading() {
           </div>
         </ChartCard>
       </CardStack>
-      {/* Six rows of items needing attention and the "Show all" line. */}
-      <Section title="Needs attention" note={BLANK_LINE}>
+      {/* Six rows of items needing attention and quiet space for the "Show all" line. */}
+      <Section
+        title="Needs attention"
+        note={blank("10 degraded or failed items")}
+      >
         <div className="grid gap-2">
-          <SkeletonCard className="h-102.25" />
-          <Skeleton className="h-8 w-36 rounded-lg pointer-coarse:h-10" />
+          <SkeletonCard className="h-100.25" />
+          <div
+            aria-hidden="true"
+            className="min-h-8 pointer-coarse:min-h-10"
+          />
         </div>
       </Section>
     </PageSkeleton>

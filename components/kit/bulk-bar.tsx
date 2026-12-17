@@ -160,8 +160,15 @@ export function BulkBar({
   const clearanceToken = useRef<symbol | null>(null)
   const hadFocus = useRef(false)
   const open = count > 0 || active
-  const off = offPageCount(Math.min(offPage, count))
-  const everything = Boolean(all && all.count > 0 && count >= all.count)
+  const clampedOffPage = Math.min(Math.max(0, offPage), count)
+  const off = offPageCount(clampedOffPage)
+  const onPageSelected = count - clampedOffPage
+  const everything = Boolean(
+    all &&
+      all.count > 0 &&
+      count >= all.count &&
+      (!page || onPageSelected >= page.count)
+  )
   const selected =
     count > 0
       ? `${everything ? "All " : ""}${num(count)} ${count === 1 ? noun.one : noun.other} selected`

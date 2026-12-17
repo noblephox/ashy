@@ -83,7 +83,7 @@ const LOADING_TIERS = [
   {
     tier: "Cold / slow (≥ 150ms)",
     behavior:
-      "Shape-matched PageSkeleton fades in (150ms ease-out); PageFrame holds a 250ms minimum ghost and 150ms cross-fade",
+      "Shape-matched PageSkeleton fades in (150ms ease-out); PageFrame holds a 500ms dwell (150ms reveal + 350ms steady) and 200ms cross-fade (LoadingGate: 450ms / 200ms; TableCore initial skeleton: 400ms dwell)",
     why: "Each route’s loading.tsx mirrors its real layout (list, detail, form + aside, or stats) so resolved content lands cleanly in place without flashing.",
   },
   {

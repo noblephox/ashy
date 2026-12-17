@@ -7,6 +7,7 @@ import { ashyMeta } from "@/lib/ashy-meta"
 import {
   AUTH_USERNAME_HEADER_RE,
   DEFAULT_OPERATOR_NAME,
+  isIdentityHeader,
   operatorFrom,
   operatorName,
 } from "@/lib/proxy-trust"
@@ -30,15 +31,17 @@ import {
  */
 export const OPERATOR_HEADER = ashyMeta.operatorHeader.toLowerCase()
 
-export { AUTH_USERNAME_HEADER_RE, DEFAULT_OPERATOR_NAME, operatorName }
+export {
+  AUTH_USERNAME_HEADER_RE,
+  DEFAULT_OPERATOR_NAME,
+  isIdentityHeader,
+  operatorName,
+}
 
 /** Returns the verified username from headers, or `null` when absent. */
 export async function getOperator(): Promise<string | null> {
   const incoming = await headers()
-  return (
-    operatorFrom(incoming, AUTH_USERNAME_HEADER_RE) ??
-    operatorFrom(incoming, OPERATOR_HEADER)
-  )
+  return operatorFrom(incoming)
 }
 
 /** Returns the verified username, or `"Anonymous"` when no header is present. */

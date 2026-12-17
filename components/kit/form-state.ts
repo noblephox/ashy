@@ -222,7 +222,10 @@ export function useFormState<T extends object>(
   }, [resetSeq, formRef])
 
   const resolved = checkedFields.filter(
-    (name) => errors[name] && !fields[name].check?.(draft[name])
+    (name) =>
+      errors[name] &&
+      !fields[name].check?.(draft[name]) &&
+      !controlErrors[name]
   )
   if (resolved.length > 0) {
     for (const name of resolved) clear(name)
@@ -290,7 +293,7 @@ export function useFormState<T extends object>(
         const issue = fieldIssue || controlIssue || controlErrors[name]
         if (issue) {
           found[name] = issue
-          if (fields[name].check) checked.push(name)
+          if (fieldIssue) checked.push(name)
         }
       }
       if (Object.keys(found).length > 0) {

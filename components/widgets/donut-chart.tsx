@@ -93,10 +93,10 @@ export type DonutRow = DonutPart & {
  * the key both draw these rows, so they always agree.
  */
 export function donutRows(parts: readonly DonutPart[]): DonutRow[] {
-  // Filter zero-value parts before assigning shades so visible slices always
-  // use the strongest contiguous chart steps.
+  // Filter non-positive and non-finite parts before assigning shades so
+  // visible slices always use the strongest contiguous chart steps.
   const rows = parts
-    .filter((part) => part.value > 0)
+    .filter((part) => Number.isFinite(part.value) && part.value > 0)
     .map((part, index) => ({ ...part, fill: part.color ?? chartColor(index) }))
   if (rows.length <= DONUT_MAX_PARTS) return rows
   const kept = new Set(
@@ -282,8 +282,11 @@ export function DonutChart({
     `${unit?.prefix ?? ""}${compact(value)}${unit?.suffix ?? ""}`
   const exact = (value: number) =>
     `${unit?.prefix ?? ""}${num(value)}${unit?.suffix ?? ""}`
-  const total = parts.reduce((sum, part) => sum + part.value, 0)
   const rows = useMemo(() => donutRows(parts), [parts])
+  const total = useMemo(
+    () => rows.reduce((sum, row) => sum + row.value, 0),
+    [rows]
+  )
   const config = useMemo<ChartConfig>(
     () =>
       Object.fromEntries(

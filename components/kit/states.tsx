@@ -345,35 +345,30 @@ export function SkeletonCard({
 }
 
 /**
- * The filter row above a list. Pass `pills` (default 2) when the real
- * `FilterBar` carries more pills so the skeleton wraps onto the same rows
- * on narrower desktops.
+ * The filter row above a list: calm search bar plus, when filters exist, one
+ * quiet filter-group placeholder instead of per-pill / Columns button noise.
  */
 export function SkeletonFilters({
   pills = 2,
 }: {
-  /** Number of filter pills beside the search box (default 2). */
+  /** Number of filter pills beside the search box (0 = search-only; >0 renders one calm filter bar). */
   pills?: number
   /** @deprecated Reset now flows via CSS `order` in `FilterBar`; kept for compatibility. */
   reset?: boolean
 } = {}) {
-  const count = Math.max(0, Math.floor(pills))
+  const hasPills = Math.max(0, Math.floor(pills)) > 0
   return (
     <div
       data-slot="skeleton-filters"
       className="flex flex-wrap items-center gap-2"
     >
       <Skeleton className="h-8 w-[312px] max-w-full min-w-0 rounded-lg max-sm:w-auto max-sm:flex-1 pointer-coarse:h-10 [@media(max-height:500px)_and_(pointer:coarse)]:w-auto [@media(max-height:500px)_and_(pointer:coarse)]:flex-1" />
-      {count > 0 ? (
-        <Skeleton className="h-8 w-20 rounded-lg pointer-coarse:h-10 sm:[@media_not_all_and_(max-height:500px)_and_(pointer:coarse)]:hidden" />
-      ) : null}
-      {Array.from({ length: count }, (_, index) => (
+      {hasPills ? (
         <Skeleton
-          key={index}
           data-slot="skeleton-filter-pill"
-          className="h-8 w-28 rounded-lg max-sm:hidden pointer-coarse:h-10 [@media(max-height:500px)_and_(pointer:coarse)]:hidden"
+          className="h-8 w-44 rounded-lg max-sm:w-20 pointer-coarse:h-10 [@media(max-height:500px)_and_(pointer:coarse)]:w-20"
         />
-      ))}
+      ) : null}
     </div>
   )
 }
@@ -390,6 +385,8 @@ export type SkeletonPhoneList = {
   lines?: number
   /** The table has a phone Sort select (`sortOptions`; default true). */
   sort?: boolean
+  /** Optional mobile row height utility when a 2-line skeleton stands in for taller multi-line phone rows. */
+  rowHeight?: string
 }
 
 /** A table still loading: its filter row, header, rows and pager. */
@@ -420,10 +417,14 @@ export function SkeletonTable({
   phoneSort?: boolean
 }) {
   const filterPills = typeof filters === "number" ? filters : filters ? 2 : null
-  const phoneLines = Math.max(1, phoneList?.lines ?? 2)
+  const requestedPhoneLines = Math.max(1, phoneList?.lines ?? 2)
+  const phoneLines = Math.min(2, requestedPhoneLines)
   const phoneSort =
     phoneSortProp ?? (phoneList ? (phoneList.sort ?? true) : false)
+  const phoneRowHeight =
+    phoneList?.rowHeight ?? (requestedPhoneLines >= 3 ? "min-h-19" : undefined)
   const compact = density === "compact"
+  void showPageSize
   return (
     <div
       data-slot="data-table"
@@ -437,12 +438,9 @@ export function SkeletonTable({
           ) : null}
           {phoneSort ? (
             <div
-              data-slot="skeleton-phone-sort"
-              className="flex items-center gap-2 sm:hidden"
-            >
-              <Skeleton className="h-3 w-7" />
-              <Skeleton className="h-8 w-40 rounded-lg pointer-coarse:h-10" />
-            </div>
+              aria-hidden="true"
+              className="h-8 sm:hidden pointer-coarse:h-10"
+            />
           ) : null}
         </div>
       ) : null}
@@ -471,8 +469,9 @@ export function SkeletonTable({
             data-slot="skeleton-phone-row"
             // As the phone list's row: py-2.5 (py-2 compact), lines 4px apart, a hairline.
             className={cn(
-              "grid gap-1 border-b px-4 last:border-b-0 sm:hidden",
-              compact ? "py-2" : "py-2.5"
+              "grid content-start gap-1 border-b px-4 last:border-b-0 sm:hidden",
+              compact ? "py-2" : "py-2.5",
+              phoneRowHeight
             )}
           >
             {Array.from({ length: phoneLines }, (_, line) => (
@@ -489,26 +488,11 @@ export function SkeletonTable({
         ))}
       </div>
       {pager ? (
-        <div className="@container/foot min-w-0">
-          <div
-            data-slot="table-foot"
-            className="flex min-h-8 min-w-0 flex-wrap items-center justify-between gap-2 @max-[420px]/foot:gap-1.5 pointer-coarse:min-h-10 @[620px]/foot:grid @[620px]/foot:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @[620px]/foot:items-center"
-          >
-            <div className="hidden min-w-0 items-center @[620px]/foot:col-start-1 @[620px]/foot:flex @[620px]/foot:justify-self-start">
-              <Skeleton className="h-4 w-24" />
-            </div>
-            <div className="flex shrink-0 items-center gap-1 @[620px]/foot:col-start-2 @[620px]/foot:justify-self-center">
-              <Skeleton className="size-8 rounded-lg pointer-coarse:size-10" />
-              <Skeleton className="h-8 w-24 rounded-lg pointer-coarse:h-10" />
-              <Skeleton className="size-8 rounded-lg pointer-coarse:size-10" />
-            </div>
-            {showPageSize ? (
-              <div className="flex shrink-0 items-center @[620px]/foot:col-start-3 @[620px]/foot:justify-self-end">
-                <Skeleton className="h-8 w-28 rounded-lg pointer-coarse:h-10" />
-              </div>
-            ) : null}
-          </div>
-        </div>
+        <div
+          data-slot="table-foot"
+          aria-hidden="true"
+          className="min-h-8 pointer-coarse:min-h-10"
+        />
       ) : null}
     </div>
   )
@@ -616,7 +600,7 @@ export function PageSkeleton({
               <Skeleton
                 className={cn(
                   "h-8 max-w-full min-w-0",
-                  meta ? "w-56" : "w-full max-w-56"
+                  meta ? "w-44 sm:w-56" : "w-full max-w-56"
                 )}
               />
               {meta ? (
@@ -637,19 +621,7 @@ export function PageSkeleton({
                     "@max-[28rem]/page:order-last @max-[28rem]/page:mt-2 @max-[28rem]/page:justify-start"
                 )}
               >
-                {Array.from({ length: actionCount }, (_, index) => (
-                  <Skeleton
-                    key={index}
-                    className={cn(
-                      "h-8 shrink-0 rounded-lg",
-                      actionCount === 1
-                        ? "w-28"
-                        : index === actionCount - 1
-                          ? "w-20"
-                          : "w-28"
-                    )}
-                  />
-                ))}
+                <Skeleton className="h-8 w-28 shrink-0 rounded-lg" />
               </div>
             ) : null}
             {freshness ? (
@@ -689,52 +661,16 @@ export function PageSkeleton({
         </CardStack>
       ) : (
         <FormGrid
-          left={
-            <div className="grid gap-4 surface p-4">
-              <Skeleton className="h-6 w-36" />
-              <div className="grid gap-4">
-                {Array.from({ length: Math.ceil(rows / 2) }, (_, index) => (
-                  <div key={index} className="grid gap-1.5">
-                    <div className="flex h-5 items-center">
-                      <Skeleton className="h-3.5 w-32" />
-                    </div>
-                    <Skeleton className="h-8 w-full rounded-lg max-sm:h-10 pointer-coarse:h-10" />
-                  </div>
-                ))}
-              </div>
-            </div>
-          }
-          right={
-            <div className="grid gap-4 surface p-4">
-              <Skeleton className="h-6 w-36" />
-              <div className="grid gap-4">
-                {Array.from(
-                  { length: Math.max(1, Math.floor(rows / 2)) },
-                  (_, index) => (
-                    <div key={index} className="grid gap-1.5">
-                      <div className="flex h-5 items-center">
-                        <Skeleton className="h-3.5 w-32" />
-                      </div>
-                      <Skeleton className="h-8 w-full rounded-lg max-sm:h-10 pointer-coarse:h-10" />
-                    </div>
-                  )
-                )}
-              </div>
-            </div>
-          }
+          left={<SkeletonCard className="h-64" />}
+          right={<SkeletonCard className="h-64" />}
         />
       )}
       {variant === "form" ? (
         <div
           data-slot="form-bar-skeleton"
-          className="flex min-h-(--shell-foot-h) items-center justify-between gap-3 border-t border-shell-line py-2.5"
-        >
-          <Skeleton className="h-4 w-28" />
-          <div className="ml-auto flex items-center gap-2">
-            <Skeleton className="h-8 w-20 rounded-lg pointer-coarse:h-10" />
-            <Skeleton className="h-8 w-24 rounded-lg pointer-coarse:h-10" />
-          </div>
-        </div>
+          aria-hidden="true"
+          className="min-h-(--shell-foot-h) border-t border-shell-line"
+        />
       ) : null}
     </PageSkeletonFrame>
   )

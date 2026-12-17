@@ -150,7 +150,7 @@ export default function StatesPage() {
               <code className="font-mono">
                 variant=&quot;form&quot; rows={"{3}"}
               </code>
-              : two-column FormGrid card skeleton with bottom save bar.
+              : two-column FormGrid calm card frames with hairline footer reservation.
             </figcaption>
           </figure>
           <figure className="grid min-w-0 grid-rows-[minmax(0,1fr)_auto] gap-2 lg:col-span-2">
@@ -237,8 +237,8 @@ export default function StatesPage() {
               why: "“502 from the controller: upstream timed out”, not “Something went wrong”. ErrorState never renders an empty message.",
             },
             {
-              rule: "A backend 401 or 403 is an error like any other.",
-              why: "User access is handled by the proxy layer in front of the panel. A backend 401 usually means BACKEND_TOKEN is wrong or missing, so report the backend’s message clearly.",
+              rule: "401 redirects in proxy mode; otherwise errors report clearly.",
+              why: "In proxy / SSO mode, AshyProvider redirects browser 401 responses to loginUrl. In public or headers mode, a 401 or 403 is reported like any other error (typically a missing or invalid BACKEND_TOKEN).",
             },
             {
               rule: "A failed confirm keeps the dialog open.",

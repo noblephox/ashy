@@ -215,6 +215,10 @@ export function SeriesChart({
           {series.map((item) => {
             const color = `var(--color-${item.key})`
             const shape = item.as ?? "line"
+            const dot =
+              data.length === 1
+                ? { r: 3, fill: color, strokeWidth: 0 }
+                : false
             if (shape === "bar")
               return (
                 <Bar
@@ -234,6 +238,7 @@ export function SeriesChart({
                   dataKey={item.key}
                   type="monotone"
                   stackId={stacked ? "stack" : undefined}
+                  dot={dot}
                   stroke={color}
                   fill={color}
                   strokeWidth={1.5}
@@ -245,7 +250,7 @@ export function SeriesChart({
                 key={item.key}
                 dataKey={item.key}
                 type="monotone"
-                dot={false}
+                dot={dot}
                 stroke={color}
                 strokeLinecap="round"
                 strokeWidth={1.5}

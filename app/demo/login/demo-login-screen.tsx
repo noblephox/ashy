@@ -1,6 +1,6 @@
 "use client"
 
-import { useRouter, useSearchParams } from "next/navigation"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { LayoutGridIcon } from "lucide-react"
 
 import {
@@ -10,9 +10,11 @@ import {
 import { LoginScreen } from "@/components/kit/login-screen"
 import { toast } from "@/components/ui/toast"
 import { kitConfig } from "@/kit.config"
+import { safeReturnUrl } from "@/lib/auth"
 
 export function DemoLoginScreen() {
   const router = useRouter()
+  const pathname = usePathname()
   const searchParams = useSearchParams()
   const next = searchParams.get("next")
 
@@ -23,7 +25,14 @@ export function DemoLoginScreen() {
       title: `Signed in as ${DEMO_OPERATOR_NAME}`,
       type: "success",
     })
-    router.replace(target)
+    const avoidPathname =
+      pathname ??
+      (typeof window !== "undefined" ? window.location.pathname : "/demo/login")
+    const destination = safeReturnUrl(target, {
+      fallback: "/demo",
+      avoidPathname,
+    })
+    router.replace(destination)
     router.refresh()
   }
 

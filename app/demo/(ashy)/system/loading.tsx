@@ -33,12 +33,12 @@ export default async function DemoSystemLoading() {
         <CardGrid cols={2}>
           <ChartCard title="Latest engine events">
             <div className="@container">
-              <Skeleton className="h-80.5 @[26rem]:h-63.5" />
+              <Skeleton className="h-83 @[26rem]:h-66" />
             </div>
           </ChartCard>
           <ChartCard title="Events by level" description={BLANK_LINE}>
             <div className="@container">
-              <Skeleton className="h-81.5 @[26rem]:h-63.5" />
+              <Skeleton className="h-81.5 @[26rem]:h-66" />
             </div>
           </ChartCard>
         </CardGrid>
@@ -46,7 +46,11 @@ export default async function DemoSystemLoading() {
 
       <div className="grid gap-2">
         <Skeleton className="h-8 w-64 rounded-lg pointer-coarse:h-10" />
-        <SkeletonTable rows={rows} phoneList={{ lines: 3 }} />
+        <SkeletonTable
+          rows={rows}
+          rowHeight="h-9.5 @min-[68rem]/page:h-8"
+          phoneList={{ lines: 3 }}
+        />
       </div>
     </PageSkeleton>
   )

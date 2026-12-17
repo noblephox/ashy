@@ -209,6 +209,8 @@ export function NotificationsBell({
     setMarkingAll(true)
     try {
       await withMinDuration(() => onMarkAllRead(), MIN_ACTION_MS)
+    } catch {
+      // Caller owns error reporting; avoid unhandled rejections while cleaning up busy state.
     } finally {
       if (
         openRef.current &&
@@ -226,6 +228,8 @@ export function NotificationsBell({
     setPendingIds((prev) => new Set(prev).add(item.id))
     try {
       await withMinDuration(() => onMarkRead(item, read), MIN_ACTION_MS)
+    } catch {
+      // Caller owns error reporting; avoid unhandled rejections while cleaning up busy state.
     } finally {
       setPendingIds((prev) => {
         if (!prev.has(item.id)) return prev

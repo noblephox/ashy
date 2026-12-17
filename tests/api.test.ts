@@ -191,6 +191,7 @@ describe("requestRaw", () => {
 
 describe("backend (lib/server-api)", () => {
   it("sets redirect: manual, forwards verified operator header, and parses JSON", async () => {
+    vi.stubEnv("AUTH_MODE", "headers")
     vi.stubEnv("BACKEND_URL", "http://api:8000/v1")
     vi.stubEnv("BACKEND_TOKEN", "secret-token")
     vi.stubEnv("PROXY_SECRET", "proxy-sec")
@@ -209,7 +210,7 @@ describe("backend (lib/server-api)", () => {
     expect(init.redirect).toBe("manual")
     const sent = new Headers(init.headers)
     expect(sent.get("authorization")).toBe("Bearer secret-token")
-    expect(sent.get("x-auth-username")).toBe("alice")
+    expect(sent.get("x-ashy-username")).toBe("alice")
   })
 
   it("maps TimeoutError to 504 and caller AbortError to 499", async () => {

@@ -619,20 +619,21 @@ textarea:-webkit-autofill:focus {
 }
 
 /* Route-loading ghost hold + cross-fade coordinated by PageFrame: when
-   PageSkeleton unmounts shortly after revealing (150-400ms), PageFrame mounts a
-   static sanitized clone in [data-slot="page-ghost"] until min dwell (250ms)
-   elapses, then cross-fades smoothly into the resolved page. */
+   PageSkeleton unmounts shortly after revealing, PageFrame mounts a static
+   sanitized clone in [data-slot="page-ghost"] until min dwell (500ms: 150ms
+   reveal + 350ms calm visibility) elapses, then cross-fades smoothly over
+   200ms into the resolved page. */
 [data-route-phase="holding"] > [data-slot="page-body"] {
   opacity: 0;
   pointer-events: none;
 }
 [data-route-phase="exiting"] > [data-slot="page-body"] {
   opacity: 1;
-  transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 [data-route-phase="exiting"] > [data-slot="page-ghost"] {
   opacity: 0;
-  transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Delay child skeleton pulses until the route reveal fade finishes so bars
@@ -1671,7 +1672,7 @@ body[data-has-bulk-bar] {
   border-top: 1px solid var(--border);
   background-color: var(--shell-bar);
   opacity: 0;
-  transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 :is(
     [data-slot="page-body"] > [data-slot="page-skeleton"],
@@ -1712,7 +1713,7 @@ body[data-has-bulk-bar] {
   > [data-slot="form-bar"]
   > * {
   opacity: 1;
-  transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 [data-slot="sidebar-inset"]:has(
     [data-slot="main-scroll"]
@@ -1732,7 +1733,7 @@ body[data-has-bulk-bar] {
   > [data-slot="shell-foot"]
   > [data-slot="form-bar"] {
   opacity: 1;
-  transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 [data-slot="sidebar-inset"]:has(
     [data-slot="main-scroll"] [data-slot="page-body"].animate-page-enter

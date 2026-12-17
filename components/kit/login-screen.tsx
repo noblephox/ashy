@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { usePathname } from "next/navigation"
 import {
   AlertCircleIcon,
   EyeIcon,
@@ -94,11 +95,37 @@ export function LoginScreen({
     variant: "destructive" | "warn"
   } | null>(null)
 
-  const target = React.useMemo(
-    () => safeReturnUrl(next, { fallback, scope }),
-    [next, fallback, scope]
+  const pathname = usePathname()
+  const currentPathname =
+    pathname ??
+    (typeof window !== "undefined" ? window.location.pathname : undefined)
+
+  const destination = React.useMemo(() => {
+    const resolved = safeReturnUrl(next, {
+      fallback,
+      scope,
+      avoidPathname: currentPathname,
+    })
+    if (typeof window === "undefined") return resolved
+    const activePathname = pathname ?? window.location.pathname
+    const norm = (value: string) => value.replace(/\/+$/, "") || "/"
+    try {
+      const parsed = new URL(resolved, window.location.origin)
+      if (
+        parsed.origin === window.location.origin &&
+        norm(parsed.pathname) === norm(activePathname)
+      ) {
+        return fallback
+      }
+    } catch {
+      return fallback
+    }
+    return resolved
+  }, [next, fallback, scope, currentPathname, pathname])
+  const returnHost = React.useMemo(
+    () => returnHostOf(destination),
+    [destination]
   )
-  const returnHost = React.useMemo(() => returnHostOf(target), [target])
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
@@ -108,10 +135,10 @@ export function LoginScreen({
     try {
       const credentials = { username: username.trim(), password }
       if (onSubmit) {
-        await onSubmit(credentials, target)
+        await onSubmit(credentials, destination)
       } else {
         await submitLogin(credentials, endpoint)
-        window.location.assign(target)
+        window.location.assign(destination)
       }
     } catch (caught) {
       if (caught instanceof ApiError) {

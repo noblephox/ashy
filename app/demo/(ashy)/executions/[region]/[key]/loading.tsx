@@ -44,11 +44,7 @@ export default function DemoExecutionDetailLoading() {
           <Skeleton className="h-6 w-36" />
         </SkeletonCard>
       </Section>
-      <Section
-        title="Raw execution metrics"
-        note={BLANK_LINE}
-        actions={<Skeleton className="h-7 w-24 rounded-md" />}
-      >
+      <Section title="Raw execution metrics" note={BLANK_LINE}>
         <Facts
           items={[
             { label: "Partitions", value: <LoadingText>4</LoadingText> },

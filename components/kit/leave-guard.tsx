@@ -45,13 +45,28 @@ const MARK = "__kitLeaveGuard"
  * `useGuardedPush`, which asks the innermost guard first: router.push alone
  * skipped the guard.
  */
-const activeGuards: ((to: string) => boolean)[] = []
+type ActiveGuardEntry = {
+  id: symbol
+  ask: (to: string) => boolean
+}
+
+const activeGuards: ActiveGuardEntry[] = []
+
+function isInnermostGuard(id: symbol): boolean {
+  return (
+    activeGuards.length > 0 && activeGuards[activeGuards.length - 1].id === id
+  )
+}
 
 function registerActiveGuard(ask: (to: string) => boolean) {
-  activeGuards.push(ask)
-  return () => {
-    const index = activeGuards.lastIndexOf(ask)
-    if (index !== -1) activeGuards.splice(index, 1)
+  const id = Symbol("leave-guard")
+  activeGuards.push({ id, ask })
+  return {
+    id,
+    unregister: () => {
+      const index = activeGuards.findIndex((entry) => entry.id === id)
+      if (index !== -1) activeGuards.splice(index, 1)
+    },
   }
 }
 
@@ -60,7 +75,7 @@ export function useGuardedPush() {
   const router = useRouter()
   return (to: string) => {
     for (let i = activeGuards.length - 1; i >= 0; i--) {
-      if (activeGuards[i](to)) return
+      if (activeGuards[i].ask(to)) return
     }
     router.push(to)
   }
@@ -134,6 +149,19 @@ export function useLeaveGuard(when: boolean) {
     bypass.current = false
     armed.current = true
     if (!guarded()) pushSpare()
+    const ask = (to: string) => {
+      const url = new URL(to, window.location.href)
+      if (
+        url.origin !== window.location.origin ||
+        url.pathname === window.location.pathname
+      )
+        return false
+      dismissShellOverlays("guard")
+      setLeaveTo(url.pathname + url.search + url.hash)
+      return true
+    }
+    const { id: guardId, unregister: unregisterGuard } =
+      registerActiveGuard(ask)
     let lastHref = window.location.href
     const onPop = () => {
       if (skipPop.current) {
@@ -143,7 +171,10 @@ export function useLeaveGuard(when: boolean) {
         lastHref = window.location.href
         return
       }
-      if (bypass.current) return
+      if (bypass.current || !isInnermostGuard(guardId)) {
+        lastHref = window.location.href
+        return
+      }
       const here = window.location
       const last = new URL(lastHref)
       const hashOnly =
@@ -163,6 +194,7 @@ export function useLeaveGuard(when: boolean) {
     const onUnload = (event: BeforeUnloadEvent) => event.preventDefault()
     const onClick = (event: MouseEvent) => {
       if (
+        !isInnermostGuard(guardId) ||
         event.defaultPrevented ||
         event.button ||
         event.metaKey ||
@@ -193,18 +225,6 @@ export function useLeaveGuard(when: boolean) {
       dismissShellOverlays("guard")
       setLeaveTo(url.pathname + url.search + url.hash)
     }
-    const ask = (to: string) => {
-      const url = new URL(to, window.location.href)
-      if (
-        url.origin !== window.location.origin ||
-        url.pathname === window.location.pathname
-      )
-        return false
-      dismissShellOverlays("guard")
-      setLeaveTo(url.pathname + url.search + url.hash)
-      return true
-    }
-    const unregisterGuard = registerActiveGuard(ask)
     window.addEventListener("beforeunload", onUnload)
     window.addEventListener("popstate", onPop)
     document.addEventListener("click", onClick, { capture: true })
@@ -218,7 +238,12 @@ export function useLeaveGuard(when: boolean) {
       // so one Back press leaves again. (After an unmount, the page has
       // already gone somewhere else: leave the history alone.)
       queueMicrotask(() => {
-        if (mounted.current && !bypass.current && guarded()) {
+        if (
+          mounted.current &&
+          !bypass.current &&
+          guarded() &&
+          activeGuards.length === 0
+        ) {
           bypass.current = true
           // Saved, then edited again before this Back has landed: the new
           // guard is listening when its popstate arrives. Registered before
@@ -351,6 +376,21 @@ export function useCloseGuard({
       pushSpare()
       ownsSpare.current = true
     }
+    const ask = (to: string) => {
+      const url = new URL(to, window.location.href)
+      if (
+        url.origin !== window.location.origin ||
+        (url.pathname === window.location.pathname &&
+          url.search === window.location.search &&
+          url.hash === window.location.hash)
+      )
+        return false
+      dismissShellOverlays("guard")
+      setPending(url.pathname + url.search + url.hash)
+      return true
+    }
+    const { id: guardId, unregister: unregisterGuard } =
+      registerActiveGuard(ask)
     let lastHref = window.location.href
     const onPop = () => {
       if (skipPop.current) {
@@ -358,7 +398,10 @@ export function useCloseGuard({
         lastHref = window.location.href
         return
       }
-      if (bypass.current) return
+      if (bypass.current || !isInnermostGuard(guardId)) {
+        lastHref = window.location.href
+        return
+      }
       const here = window.location
       const last = new URL(lastHref)
       const hashOnly =
@@ -377,6 +420,7 @@ export function useCloseGuard({
     const onUnload = (event: BeforeUnloadEvent) => event.preventDefault()
     const onClick = (event: MouseEvent) => {
       if (
+        !isInnermostGuard(guardId) ||
         event.defaultPrevented ||
         event.button ||
         event.metaKey ||
@@ -406,20 +450,6 @@ export function useCloseGuard({
       dismissShellOverlays("guard")
       setPending(url.pathname + url.search + url.hash)
     }
-    const ask = (to: string) => {
-      const url = new URL(to, window.location.href)
-      if (
-        url.origin !== window.location.origin ||
-        (url.pathname === window.location.pathname &&
-          url.search === window.location.search &&
-          url.hash === window.location.hash)
-      )
-        return false
-      dismissShellOverlays("guard")
-      setPending(url.pathname + url.search + url.hash)
-      return true
-    }
-    const unregisterGuard = registerActiveGuard(ask)
     window.addEventListener("beforeunload", onUnload)
     window.addEventListener("popstate", onPop)
     document.addEventListener("click", onClick, { capture: true })
@@ -437,7 +467,8 @@ export function useCloseGuard({
           mounted.current &&
           !bypass.current &&
           ownsSpare.current &&
-          guarded()
+          guarded() &&
+          activeGuards.length === 0
         ) {
           bypass.current = true
           ownsSpare.current = false

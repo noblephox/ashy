@@ -116,8 +116,8 @@ export default function OverviewPage() {
         <Rules
           items={[
             {
-              rule: "Auth-agnostic by default.",
-              why: "No bundled login screen, session store, or assumed auth protocol. Expect identity from upstream headers matching X-(*-)Auth-Username (defaulting to Anonymous when absent); group checks are opt-in only.",
+              rule: "Optional built-in auth flows, upstream-owned sessions.",
+              why: "Ashy owns UI, safe redirects, and proxy-boundary trust (public, headers with X-Ashy-Username, proxy with /login and OperatorBadge Sign out, and scoped SSO via docs/AUTH.md); verification and cookies stay in your upstream gateway.",
             },
             {
               rule: "Dynamic shadcn OKLCH themes with orthogonal dark mode.",

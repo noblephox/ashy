@@ -36,7 +36,7 @@ Configure defaults in `lib/ashy-meta.ts` (`ashyMeta.auth`) and override at runti
 
 ### Layout (`app/(ashy)/layout.tsx`)
 
-Read `getAuthConfig()` and `getOperator()` once in your server layout, pass `auth` to `<AshyProvider>` (enables automatic `401` → login redirects on browser `/api/*` calls), and pass the logout contract to `<OperatorBadge>`:
+Read `getAuthConfig()` and `getOperatorName()` once in your server layout, pass `auth` to `<AshyProvider>` (enables automatic `401` → login redirects on browser `/api/*` calls), and pass the logout contract to `<OperatorBadge>`:
 
 ```tsx
 import { AppShell } from "@/components/kit/app-shell"

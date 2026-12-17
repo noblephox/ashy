@@ -96,7 +96,8 @@ describe("/api proxy request forwarding", () => {
     expect(secondUrl.href).toBe("http://api:8000/v1/items")
   })
 
-  it("strips browser cookie, x-nonce, proxy secret, and incoming authorization", async () => {
+  it("strips browser cookie, x-nonce, proxy secret, incoming authorization, and raw identity headers, forwarding only canonical operator header when valid", async () => {
+    vi.stubEnv("AUTH_MODE", "headers")
     const fetch = backendReturns(new Response("{}"))
     const req = new NextRequest("http://panel/api/items", {
       headers: {
@@ -115,8 +116,9 @@ describe("/api proxy request forwarding", () => {
     expect(forwarded.get("x-nonce")).toBeNull()
     expect(forwarded.get("authorization")).toBeNull()
     expect(forwarded.get("x-proxy-secret")).toBeNull()
-    expect(forwarded.get("x-auth-username")).toBe("alice")
-    expect(forwarded.get("x-mtls-auth-username")).toBe("alice")
+    expect(forwarded.get("x-auth-username")).toBeNull()
+    expect(forwarded.get("x-mtls-auth-username")).toBeNull()
+    expect(forwarded.get("x-ashy-username")).toBe("alice")
   })
 
   it("sets authorization only from BACKEND_TOKEN when configured", async () => {

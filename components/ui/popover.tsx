@@ -183,8 +183,13 @@ function PopoverContent({
   // focus that already moved to another control or popup on close.
   const resolvedFinalFocus = dismissCtx?.suppressFinalFocus ? false : finalFocus
   const handleClick: PopoverPrimitive.Popup.Props["onClick"] = (event) => {
+    const preventedBefore = event.defaultPrevented
     onClick?.(event)
+    // Next.js <Link> calls event.preventDefault() during normal client-side
+    // navigation before bubbling here, so only bail out when PopoverContent's
+    // own onClick handler newly prevents the event.
     if (
+      (!preventedBefore && event.defaultPrevented) ||
       !dismissCtx ||
       event.button !== 0 ||
       event.metaKey ||

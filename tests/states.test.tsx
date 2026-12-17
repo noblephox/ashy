@@ -45,24 +45,28 @@ describe("route skeletons", () => {
     expect(root.querySelector(".surface")).toBeNull()
   })
 
-  it("phoneList: below sm, a Sort row and two-line rows instead of a head", () => {
+  it("phoneList: below sm, calm two-line rows without a fake Sort row or noisy pager boxes", () => {
     const { container } = render(
       <SkeletonTable rows={3} phoneList={{ lines: 3 }} />
     )
     expect(
       container.querySelector('[data-slot="skeleton-phone-sort"]')
-    ).toHaveClass("sm:hidden")
+    ).toBeNull()
     const phoneRows = container.querySelectorAll(
       '[data-slot="skeleton-phone-row"]'
     )
     expect(phoneRows).toHaveLength(3)
-    // A 20px title line and 16px lines, as the phone list's row.
-    expect(phoneRows[0]!.children).toHaveLength(3)
+    // Capped at 2 calm lines (20px title + 16px subtitle) so phone skeletons stay low-noise.
+    expect(phoneRows[0]!.children).toHaveLength(2)
     expect(phoneRows[0]!.children[0]).toHaveClass("h-5")
     expect(phoneRows[0]!.children[1]).toHaveClass("h-4")
     // The table head and 44px rows are desktop-only.
     const surface = container.querySelector(".surface")!
     expect(surface.firstElementChild).toHaveClass("max-sm:hidden")
+    // Footer reserves vertical height cleanly without fake pagination / page-size skeletons.
+    const foot = container.querySelector('[data-slot="table-foot"]')!
+    expect(foot).not.toBeNull()
+    expect(foot.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(0)
   })
 
   it("without phoneList: the column-built phone list (two lines, no Sort row)", () => {
@@ -76,14 +80,14 @@ describe("route skeletons", () => {
     expect(rows[0].children).toHaveLength(2)
   })
 
-  it("SkeletonFilters draws the requested pill count without obsolete pr-22 lane padding", () => {
+  it("SkeletonFilters draws a single calm filter placeholder regardless of pill count (no fake per-pill/Columns noise)", () => {
     const { container } = render(<PageSkeleton filters={6} rows={2} delay={0} />)
     const bar = container.querySelector('[data-slot="skeleton-filters"]')!
     expect(bar).not.toBeNull()
     expect(bar.className).not.toContain("pr-22")
     expect(
       container.querySelectorAll('[data-slot="skeleton-filter-pill"]')
-    ).toHaveLength(6)
+    ).toHaveLength(1)
   })
 
   it("SkeletonFilters supports search-only (pills={0})", () => {

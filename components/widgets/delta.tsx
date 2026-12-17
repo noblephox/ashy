@@ -27,7 +27,7 @@ export function Delta({
   size?: "compact" | "regular"
   className?: string
 }) {
-  const flat = value === 0
+  const flat = !Number.isFinite(value) || value === 0
   const good = flat ? null : value > 0 === (goodWhen === "up")
   const Icon = flat
     ? MinusIcon

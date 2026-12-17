@@ -354,18 +354,19 @@ describe("r2 M1 & P6-4 table mode-switch guards", () => {
     expect(screen.queryByRole("option", { name: "Updated (high)" })).toBeNull()
   })
 
-  it("M1-9: /demo/stream route skeleton and LiveStreamScreen match its 3-line phone list and Sort row", () => {
-    const { container } = render(<DemoLiveStreamLoading />)
+  it("M1-9: /demo/stream route skeleton renders calm 2-line phone rows without fake Sort dropdown", async () => {
+    const ui = await DemoLiveStreamLoading()
+    const { container } = render(ui)
     expect(
       container.querySelector('[data-slot="skeleton-phone-sort"]')
-    ).not.toBeNull()
+    ).toBeNull()
     const phoneRows = container.querySelectorAll(
       '[data-slot="skeleton-phone-row"]'
     )
     expect(phoneRows).toHaveLength(20)
     expect(
       phoneRows[0].querySelectorAll('[data-slot="skeleton"]')
-    ).toHaveLength(3)
+    ).toHaveLength(2)
 
     const streamScreenSrc = readFileSync(
       resolve(
@@ -652,22 +653,22 @@ describe("r2 M1 & P6-4 table mode-switch guards", () => {
     }
   })
 
-  it("M1-12: /demo/activity route loading skeleton renders 5 filter pills matching ActivityScreen's FilterBar", async () => {
+  it("M1-12: /demo/activity route loading skeleton renders calm toolbar and 2-line phone rows", async () => {
     const ui = await ActivityLoading()
     const { container } = render(ui)
     const pills = container.querySelectorAll(
       '[data-slot="skeleton-filter-pill"]'
     )
-    expect(pills).toHaveLength(5)
+    expect(pills).toHaveLength(1)
     expect(
       container.querySelector('[data-slot="skeleton-phone-sort"]')
-    ).not.toBeNull()
+    ).toBeNull()
     const phoneRows = container.querySelectorAll(
       '[data-slot="skeleton-phone-row"]'
     )
     expect(phoneRows).toHaveLength(20)
     expect(
       phoneRows[0].querySelectorAll('[data-slot="skeleton"]')
-    ).toHaveLength(3)
+    ).toHaveLength(2)
   })
 })

@@ -2,7 +2,7 @@
 
 import * as React from "react"
 
-import { isTypingTarget } from "@/lib/shortcuts"
+import { hasOpenModalOverlay, isTypingTarget } from "@/lib/shortcuts"
 import {
   CONTRAST_COOKIE,
   CONTRAST_STORAGE_KEY,
@@ -343,8 +343,9 @@ function ThemeEffects() {
   React.useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.defaultPrevented || event.repeat || event.isComposing) return
-      if (event.metaKey || event.ctrlKey || event.altKey) return
+      if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
       if (event.key.toLowerCase() !== "d") return
+      if (hasOpenModalOverlay()) return
       if (isTypingTarget(event.target)) return
       toggleDark()
     }

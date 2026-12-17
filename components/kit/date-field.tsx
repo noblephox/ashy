@@ -73,46 +73,12 @@ export function UnifiedCalendarSkeleton({
         delayed && "animate-skeleton-in"
       )}
     >
-      <div className="order-2 flex w-[294px] shrink-0 flex-col gap-1.5 border-t border-border bg-overlay-band p-2 max-sm:pointer-coarse:w-[322px] sm:order-1 sm:w-[136px] sm:justify-between sm:gap-2 sm:border-t-0 sm:border-r">
-        <div className="flex flex-row flex-wrap gap-1 sm:flex-col sm:flex-nowrap sm:gap-0.5 sm:pointer-coarse:gap-1">
-          {Array.from({ length: 6 }, (_, i) => (
-            <Skeleton
-              key={i}
-              className="h-7 w-14 rounded-lg pointer-coarse:h-10 sm:h-8 sm:w-full sm:pointer-coarse:h-10"
-            />
-          ))}
-        </div>
-        <div className="flex flex-col gap-1 border-t border-border pt-1.5 sm:pt-2">
-          <Skeleton className="h-7 w-full rounded-lg pointer-coarse:h-10 sm:h-8 sm:pointer-coarse:h-10" />
-        </div>
+      <div className="order-2 flex w-[294px] shrink-0 flex-col border-t border-border bg-overlay-band p-2 max-sm:pointer-coarse:w-[322px] sm:order-1 sm:w-[136px] sm:border-t-0 sm:border-r">
+        <Skeleton className="h-14 w-full rounded-lg sm:h-full" />
       </div>
-      <div className="order-1 flex w-[294px] flex-col gap-3 p-3 pointer-coarse:w-[322px] sm:order-2">
-        <div className="flex h-8 items-center justify-between gap-2 pointer-coarse:h-10">
-          <div className="flex gap-0.5 pointer-coarse:gap-1">
-            <Skeleton className="size-7 rounded-md pointer-coarse:size-10" />
-            <Skeleton className="size-7 rounded-md pointer-coarse:size-10" />
-          </div>
-          <Skeleton className="h-5 w-28 rounded-md" />
-          <div className="flex gap-0.5 pointer-coarse:gap-1">
-            <Skeleton className="size-7 rounded-md pointer-coarse:size-10" />
-            <Skeleton className="size-7 rounded-md pointer-coarse:size-10" />
-          </div>
-        </div>
-        <div className="flex flex-col">
-          <div className="mb-1.5 grid grid-cols-7 gap-x-[3px] border-b border-border pb-1.5">
-            {Array.from({ length: 7 }, (_, i) => (
-              <Skeleton key={i} className="mx-auto h-5 w-7 rounded-sm" />
-            ))}
-          </div>
-          <div className="grid grid-cols-7 gap-x-[3px] gap-y-1">
-            {Array.from({ length: 42 }, (_, i) => (
-              <Skeleton
-                key={i}
-                className="size-9 rounded-md pointer-coarse:size-10"
-              />
-            ))}
-          </div>
-        </div>
+      <div className="order-1 flex w-[294px] flex-1 flex-col gap-3 p-3 pointer-coarse:w-[322px] sm:order-2">
+        <Skeleton className="h-7 w-32 shrink-0 rounded-md" />
+        <Skeleton className="min-h-60 w-full flex-1 rounded-lg" />
       </div>
     </div>
   )
@@ -169,8 +135,8 @@ export function LazyUnifiedCalendar(
       loading={!Panel}
       fallback={<UnifiedCalendarSkeleton delayed={false} />}
       delayMs={150}
-      minVisibleMs={350}
-      fadeOutMs={150}
+      minVisibleMs={450}
+      fadeOutMs={200}
       className="min-h-[min(337px,var(--available-height,337px))] w-[294px] pointer-coarse:w-[322px] sm:w-[430px] sm:pointer-coarse:w-[458px]"
     >
       {Panel ? <Panel {...props} /> : null}

@@ -20,13 +20,11 @@ export type { CodeLanguage, CompletionSource } from "./code-editor-impl"
 const loading = () => (
   <div
     role="status"
-    className="grid animate-skeleton-in content-start gap-2 px-2.5 py-2"
+    className="grid animate-skeleton-in content-start p-2.5"
   >
     {/* A live region reads its contents, not its label. */}
     <span className="sr-only">Loading the editor...</span>
-    <Skeleton className="h-3 w-2/3" />
-    <Skeleton className="h-3 w-1/2" />
-    <Skeleton className="h-3 w-3/5" />
+    <Skeleton className="h-16 w-full rounded-md" />
   </div>
 )
 

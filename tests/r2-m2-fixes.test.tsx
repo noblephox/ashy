@@ -274,7 +274,7 @@ describe("r2/M2 regression guards", () => {
     expect(document.activeElement).toBe(status)
   })
 
-  it("M2-5: PageSkeleton renders meta pill and multi-action wrapping container matching PageHeader", () => {
+  it("M2-5: PageSkeleton renders meta pill and multi-action wrapping container with one calm action skeleton", () => {
     const { container } = render(
       <PageSkeleton back meta actions={3} delay={0}>
         <div>Body</div>
@@ -287,7 +287,7 @@ describe("r2/M2 regression guards", () => {
       '[data-slot="skeleton-header-actions"]'
     )
     expect(actions).not.toBeNull()
-    expect(actions!.children).toHaveLength(3)
+    expect(actions!.children).toHaveLength(1)
     expect(actions!.className).toContain("@max-[56rem]/page:order-last")
     expect(actions!.parentElement!.className).toContain(
       "@max-[56rem]/page:grid-cols-[minmax(0,1fr)]"
@@ -301,10 +301,9 @@ describe("r2/M2 regression guards", () => {
         phoneList={{ lines: 2, sort: true }}
       />
     )
-    const phoneSort = tableContainer.querySelector<HTMLElement>(
-      '[data-slot="skeleton-phone-sort"]'
-    )
-    expect(phoneSort?.parentElement?.className).toContain("sm:hidden")
+    expect(
+      tableContainer.querySelector('[data-slot="skeleton-phone-sort"]')
+    ).toBeNull()
   })
 
   it("M2-4: DateField closes cleanly when resize or sidebar reflow pushes its trigger off-screen", async () => {

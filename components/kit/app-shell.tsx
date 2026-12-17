@@ -205,7 +205,7 @@ export function AppShell({
         {/* The box around it is as wide as the page area with the scrollbar's
             lane, so PAGE_CONTAINER can tell how wide that lane is. */}
         <div className="@container/page flex min-h-0 flex-1 flex-col">
-          <div
+          <main
             id="main"
             data-slot="main-scroll"
             tabIndex={-1}
@@ -217,7 +217,7 @@ export function AppShell({
             >
               {children}
             </PageFrame>
-          </div>
+          </main>
         </div>
         {/* The footer band under the scroller: a page's FormBar moves here,
             so it never scrolls or bounces, and the scrollbar ends above it.
