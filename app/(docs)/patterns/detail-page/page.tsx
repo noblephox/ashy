@@ -87,11 +87,12 @@ export default function DetailPagePattern() {
             <code>MainAside</code> — <code>Section</code> headers are
             framed-aware: over framed surfaces (tables, cards,{" "}
             <code>CappedList</code>, <code>TreeList</code>) they apply{" "}
-            <code>pl-4</code> with flush <code>pr-0</code> so the{" "}
+            <code>pl-4</code> left (and <code>pr-4</code> right for a plain{" "}
+            <code>note</code> without bordered <code>actions</code>; bordered{" "}
+            <code>actions</code> stay flush at <code>pr-0</code>) so the{" "}
             <code>h2</code> and note line up optically with{" "}
-            <code>CardTitle</code> and table column 1 while trailing actions sit
-            flush right; over unframed content they stay flush at{" "}
-            <code>pl-0</code>.
+            <code>CardTitle</code> and table column 1; over unframed content
+            they stay flush at <code>pl-0</code>.
           </>
         }
       >
@@ -128,7 +129,7 @@ export default function DetailPagePattern() {
                   </CardHeader>
                   <CardContent>
                     <DefinitionList columns={2}>
-                      <Definition label="ID" valueClassName="font-mono text-xs">
+                      <Definition label="ID" mono>
                         item-001
                       </Definition>
                       <Definition label="Owner">ops-billing</Definition>
@@ -193,9 +194,10 @@ export default function DetailPagePattern() {
             header and footer pinned; a multi-card aside scrolls as one
             container). Keep main and aside height-balanced (
             <code>&lt;= 2x</code> ratio) and place full-width trailing{" "}
-            <code>Section</code> blocks (framed-aware <code>pl-4</code> with
-            flush <code>pr-0</code> over framed surfaces, <code>pl-0</code> over
-            unframed content) outside{" "}
+            <code>Section</code> blocks (framed-aware <code>pl-4</code>, with{" "}
+            <code>pr-4</code> for a plain <code>note</code> and flush{" "}
+            <code>pr-0</code> when bordered <code>actions</code> sit right, or{" "}
+            <code>pl-0</code> over unframed content) outside{" "}
             <code>MainAside</code> and <code>CardStack</code>.{" "}
             <code>CardGrid</code> defaults to <code>min=&quot;19rem&quot;</code>{" "}
             with <code>auto-fill</code> so cards keep proportions and fit 3-up

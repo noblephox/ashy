@@ -16,7 +16,7 @@ const SCREENS = [
     pattern: "/patterns/dashboard",
     body: "KPI card grid with sparklines, operational KpiStrip, 2:1 SplitRow of request throughput and category donut, fleet capacity meters, and an attention CappedList.",
     sketch: [
-      "▣ Ashy Fleet │ Ashy Fleet / Overview  ◐",
+      "▣ Demo │ Demo / Overview             ◐",
       "Overview                   [+ New item]",
       "┌ Items ┐┌ Attn ┐┌ Req/m ┐┌ Err/m ┐",
       "│ Rules │ Alerts │ Runtime │ CPU │ Mem │",
@@ -28,10 +28,10 @@ const SCREENS = [
     href: "/demo/executions",
     title: "Executions",
     pattern: "/patterns/list-page",
-    body: "Server-paged fleet execution ledger with level, region, kind, and source filters, row selection bulk actions, and multi-shard detail views.",
+    body: "Server-paged fleet execution ledger with structured QueryFilters rules across 11 fields (service, level, region, group, check, source, records, duration, error rate, fired time, unjudged), row selection bulk actions, and multi-shard detail views.",
     sketch: [
       "Executions",
-      "[Search...] [Level ▾] [Region ▾] [Kind ▾]",
+      "[Level = Critical ×] [+ Filter]",
       "☐ service      region  level    dur",
       "☐ orders_api   US-EAST Critical 4m12s",
       "☐ billing_job  EU-WEST Warning  1m08s",
@@ -116,7 +116,7 @@ const SCREENS = [
       "System",
       "│ Degraded │ 36 str │ 9 pol │ 60 aud │",
       "┌ Latest events ──┐┌ By level ──────┐",
-      "(Engine events)(Audit log)",
+      "(Engine events)(Operator audit log)",
       "[ev_q...]                 ‹ 1–10 / 60 ›",
     ],
   },
@@ -138,7 +138,7 @@ const SCREENS = [
     href: "/demo/items/item-001",
     title: "Detail",
     pattern: "/patterns/detail-page",
-    body: "Back link, mono identifier title with status badge and copy button, Pause/Edit/Delete actions, Facts strip, and MainAside (asideFirst) with sticky Metadata.",
+    body: "Back link, mono identifier title with status badge and copy button, Pause/Edit/Delete actions, Facts strip, and a calm non-sticky MainAside (width=\"md\") with Metadata.",
     sketch: [
       "‹ Items",
       "catalog-sync [Active] sync ⧉",
@@ -173,7 +173,7 @@ const SCREENS = [
       "┌ General ─────────┐┌ Runtime ──────┐",
       "│ Owner [core ▾]   ││ Timeout [3000]│",
       "└──────────────────┘└───────────────┘",
-      "No changes            [Cancel][Save]",
+      "No changes yet        [Cancel][Save]",
     ],
   },
   {
@@ -193,11 +193,11 @@ const SCREENS = [
     href: "/demo/activity",
     title: "Activity",
     pattern: "/patterns/list-page",
-    body: "Server-paged workspace audit log ListTable with five URL-synced filters (severity, actor, target, action, date range) and a record inspection Dialog.",
+    body: "Server-paged workspace audit log ListTable with five URL-synced filters (scope, level, actor, date range, high impact) and a record inspection Dialog.",
     sketch: [
       "Activity",
-      "[Search...] [Severity ▾] [Actor ▾] ...",
-      "when     severity actor  summary",
+      "[Search...] [Scope ▾] [Level ▾] [Actor ▾]",
+      "when     level    actor  summary",
       "4m ago   Info     elena  Updated item",
       "18m ago  Danger   bot    Rule fired",
     ],
@@ -238,8 +238,8 @@ export default function LayoutsPage() {
       title="Screens"
       lead={
         <p>
-          The built-in <span className="font-mono text-sm">Ashy Fleet</span>{" "}
-          Operations Fleet showcase demonstrates a complete internal operations
+          The built-in <span className="font-mono text-sm">Demo</span>{" "}
+          (Operations Fleet) showcase demonstrates a complete internal operations
           panel: overview, executions, multi-layer reports, alert groups,
           inheritance policies, schedules with a 7×24 UTC heatmap, live
           telemetry streaming, multi-table system logs, item CRUD, routing
@@ -309,11 +309,11 @@ export default function LayoutsPage() {
           <>
             <code>AppShell</code> wraps the shadcn Sidebar: the product mark on
             top, grouped nav with attention badges, and the operator at the
-            foot. A slim top bar holds the sidebar toggle, breadcrumb (Ashy
-            Fleet / Items / New item), the ⌘K palette trigger, notifications
-            bell, and theme switcher. It auto-folds to an icon rail below 1280px
-            (⌘B) and becomes a sheet on phones. Only the content under the top
-            bar scrolls.
+            foot. A slim top bar holds the sidebar toggle, breadcrumb (Overview
+            / Items / New), the ⌘K palette trigger, notifications bell, and
+            theme switcher. It auto-folds to an icon rail below 1280px (⌘B) and
+            becomes a sheet on phones. Only the content under the top bar
+            scrolls.
           </>
         }
       >
@@ -332,7 +332,8 @@ export default function LayoutsPage() {
     layout.tsx                       <AshyProvider> + <AppShell>
     loading.tsx                      <PageSkeleton variant="title" /> neutral fallback
     error.tsx                        <ErrorState> + refresh/reset
-    not-found.tsx                    <EmptyState> + NotFoundCrumb
+    not-found.tsx                    <EmptyState> + NotFoundCrumb (+ nested not-found.tsx in executions/, groups/, items/, policies/, reports/)
+    [...rest]/page.tsx               unmatched demo paths -> notFound()
     (overview)/page.tsx              overview (Server Component)
     (overview)/loading.tsx           overview-shaped skeleton
     executions/(list)/page.tsx       server-paged fleet execution ledger (+ loading.tsx)
@@ -360,7 +361,7 @@ export default function LayoutsPage() {
           items={[
             {
               rule: "Group the sidebar, and keep it to about eight links.",
-              why: "Separate what the operator monitors and manages (Monitoring, Fleet & Policies, Automation) from how the panel is configured (Ashy). A panel that needs a deep tree is two panels.",
+              why: "Separate what the operator monitors and manages (Monitoring, Fleet & policies, Automation) from how the panel is configured (Ashy). A panel that needs a deep tree is two panels.",
             },
             {
               rule: "Sidebar links are sections, never actions or sub-pages.",

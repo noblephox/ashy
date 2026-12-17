@@ -488,7 +488,7 @@ const SCREEN_IMPORT_RULES = {
     {
       group: ["@/components/kit/page-frame"],
       message:
-        'AppShell already wraps routes in <PageFrame contained>: screens should return a <div className="grid gap-6"> (or fragment) instead of nesting another PageFrame.',
+        "AppShell already wraps routes in <PageFrame contained>: screens should return a React Fragment directly (no redundant grid wrapper) instead of nesting another PageFrame.",
     },
   ],
 }

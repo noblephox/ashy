@@ -52,9 +52,12 @@ npx --yes skills sync \
   -a claude-code --copy -y
 
 # 3. Optional: copy repo-owned ashy skills if your client doesn't scan .agents/skills/
-mkdir -p .claude/skills && cp -R .agents/skills/ashy .claude/skills/ashy
-# Also mirror .agents/skills/ashy-fix if maintaining the kit itself:
+mkdir -p .claude/skills
+cp -R .agents/skills/ashy .claude/skills/ashy
+cp -R .agents/skills/ashy-color .claude/skills/ashy-color
+# Also mirror maintainer-only skills if maintaining the kit itself:
 # cp -R .agents/skills/ashy-fix .claude/skills/ashy-fix
+# cp -R .agents/skills/ashy-iterate .claude/skills/ashy-iterate
 ```
 
 > **Why `--copy`?** Keeps real files instead of symlinks (matches repo hygiene rules and avoids broken links across worktrees). Restored upstream/vendor skills and client-specific mirrors are listed in `.gitignore` so running setup never dirties `git status`.
@@ -69,7 +72,11 @@ mkdir -p .claude/skills && cp -R .agents/skills/ashy .claude/skills/ashy
     ├── README.md           # Committed: directory conventions
     ├── ashy/               # Committed: repo-owned skill for operating this template
     │   └── SKILL.md
+    ├── ashy-color/         # Committed: colour designer skill (docs/COLOR.md)
+    │   └── SKILL.md
     ├── ashy-fix/           # Committed: maintainer procedure for fixing the kit itself
+    │   └── SKILL.md
+    ├── ashy-iterate/       # Committed: maintainer 9-step QA/polish iteration workflow
     │   └── SKILL.md
     ├── shadcn/             # Local (gitignored): restored from skills-lock.json
     ├── getting-started/    # Local (gitignored): synced from @tanstack/react-table

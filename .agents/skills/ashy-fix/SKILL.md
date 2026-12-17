@@ -34,7 +34,7 @@ tomorrow, would it hit this too?" If yes, the owner is in the kit, not the scree
 ## 3. Scope it
 
 ```bash
-node scripts/kit-map.mjs <owner>
+npm run kit:map -- <owner>
 ```
 
 From its output, check each of these and write down what you found:
@@ -93,8 +93,9 @@ Before the fix, make a check fail on the defect:
 Make the change at the owner. Then:
 
 ```bash
-npm run typecheck && npm run lint && npm test
+npm run palette:check && npm run typecheck && npm run lint && npm test
 npm run kit:check && npm run ashy:manifest && npm run ashy:verify
+cmp AGENTS.md CLAUDE.md && cmp AGENTS.md GEMINI.md
 npm run studio:check   # after npm run studio:reset: the studio is empty in every commit
 npm run e2e            # production build; set E2E_PORT if 3000 is taken
 npm run visual:diff    # every route that now looks different

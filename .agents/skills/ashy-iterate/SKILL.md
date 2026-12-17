@@ -64,7 +64,8 @@ The Fixer converges all reports into **N proposed fixes**:
   fixes duplicate or redo the same mechanism.
 - For `bug` fixes: propose the single right fix.
 - For `better-option` fixes: propose concrete options (A, B, optionally C) to
-  choose between.
+  choose between (this `/studio` multi-option flow takes precedence over
+  `ashy-color`'s single-decision rule during design explorations).
 - For `rule-change` fixes: specify the exact doc/skill/ESLint/test change.
 
 ### 5. Build Studio Workbench + Changelog
@@ -111,8 +112,10 @@ The Fixer produces two deliverables:
 Before handing off to the user, the coordinator independently reviews:
 - Every researcher issue vs. every proposed fix (nothing dropped silently, no
   rule violations, options make sense, compression is clean).
-- Studio builds cleanly (`npm run typecheck`, `npm run lint` — note `app/studio/`
-  is linted; ensure no lint errors) and renders cleanly at `/studio`.
+- Studio builds cleanly (`npm run typecheck`, `npm run lint` — note `app/studio/**/*.tsx`
+  is subject to all `SCREEN_RULES` in `eslint.config.mjs`: no `font-semibold`, raw
+  `<h1>`–`<h6>`, arbitrary `w-[...]`/`h-[...]`, or padding overrides on `Card*`) and
+  renders cleanly at `/studio`.
 
 ### 7. Signal Studio Ready
 Notify the user that `/studio` is ready (with the URL, convergence changelog

@@ -21,7 +21,7 @@ const RADII = [
   { name: "rounded-md", use: "chips inside controls, swatches" },
   { name: "rounded-lg", use: "buttons, inputs, filter pills, menus (--radius)" },
   { name: "rounded-xl", use: "cards, tables, panels" },
-  { name: "rounded-full", use: "badges, tags and filter pills" },
+  { name: "rounded-full", use: "badges, tags, status pills" },
 ]
 
 const SPACING_TIERS = [
@@ -449,8 +449,10 @@ export default function LayoutPage() {
             when small; one row of a filter bar or toolbar uses one height.
             Table rows are 44px (<code>--row-h</code>: one 24px line centred),
             and 36px under <code>table-dense</code> for tables inside cards,
-            popovers and dialogs. Icons are <code>size-4</code> in controls and{" "}
-            <code>size-3.5</code> in badges and dense UI.
+            popovers and dialogs. Icons are <code>size-4</code> in controls and
+            disclosure chevrons, <code>size-3.5</code> in regular badges and
+            tags, and <code>size-3</code> in compact badges,{" "}
+            <code>EntityChip</code>, and <code>xs</code> buttons.
           </>
         }
       >
@@ -540,10 +542,12 @@ export default function LayoutPage() {
             <code>overflow-clip</code>, not <code>overflow-hidden</code>: a
             hidden box is still a scroll container, so a <code>#hash</code> jump
             used to scroll it too and push the top bar off screen.{" "}
-            <code>FormBar</code> and <code>BulkBar</code> portal into{" "}
-            <code>#shell-foot</code> below <code>#main</code> so they never
-            scroll or bounce and the scrollbar ends above them; asides and TOCs
-            stick inside <code>#main</code>.
+            <code>FormBar</code> portals into <code>#shell-foot</code> below{" "}
+            <code>#main</code> so it never scrolls or bounces and the scrollbar
+            ends above it; <code>BulkBar</code> floats <code>absolute</code>{" "}
+            over the bottom of <code>#main</code> with{" "}
+            <code>--bulk-bar-clearance</code> reserving scroll room beneath the
+            last row. Asides and TOCs stick inside <code>#main</code>.
           </>
         }
       >
@@ -568,11 +572,11 @@ export default function LayoutPage() {
             {
               rule: (
                 <>
-                  <code>FormBar</code> and <code>BulkBar</code> mount in{" "}
-                  <code>#shell-foot</code>.
+                  <code>FormBar</code> mounts in <code>#shell-foot</code>;{" "}
+                  <code>BulkBar</code> floats over <code>#main</code>.
                 </>
               ),
-              why: "AppShell reserves a non-scrolling footer band below #main so save and bulk bars never shift with scroll momentum or overlap content.",
+              why: "AppShell reserves a non-scrolling #shell-foot band below #main for save bars, while BulkBar floats absolute over the bottom of #main with --bulk-bar-clearance so the last row clears the bar without shifting layout.",
             },
             {
               rule: "Frames clip, they don’t scroll.",

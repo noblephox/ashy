@@ -27,11 +27,13 @@ export default function SelectsPage() {
         <UseWhen
           use={[
             <>
-              One value from up to 15: <code>SelectField</code>.
+              One value from a short or medium list: <code>SelectField</code>{" "}
+              (grows a built-in search box automatically at{" "}
+              <code>searchAt</code> = 6 options).
             </>,
             <>
-              One value from more than 15: <code>SearchSelect</code> (a search
-              box over the list).
+              One value from a long list with descriptions or custom filtering:{" "}
+              <code>SearchSelect</code> (an inline combobox over the list).
             </>,
             <>
               A filter in a FilterBar, one or several values, with facet counts:{" "}
@@ -66,7 +68,8 @@ export default function SelectsPage() {
             <code>hint</code> at the end, <code>disabled</code> and a{" "}
             <code>separator</code> above. <code>size=&quot;sm&quot;</code> (h-7)
             in dense rows and popovers, <code>mono</code> for versions and keys.
-            The popup opens below the trigger at its width.
+            Past <code>searchAt</code> (6 by default) it grows a search box, and
+            the popup fits its content (at least trigger width, capped at 30rem).
           </>
         }
       >
@@ -91,9 +94,11 @@ export default function SelectsPage() {
         description={
           <>
             A filter facet: an empty value means “any”, <code>multiple</code>{" "}
-            picks several (“EU West, US East”), and each option shows its count.
-            A count of 0 disables the option, so a dead filter can’t be picked.
-            Past <code>searchAt</code> options it grows a search box.
+            picks several (compact “EU West +1” summary inside{" "}
+            <code>FilterField</code>, or removable <code>Tag</code> chips
+            standalone), and each option shows its count. A count of 0 disables
+            the option, so a dead filter can’t be picked. Past{" "}
+            <code>searchAt</code> options it grows a search box.
           </>
         }
       >
@@ -139,7 +144,9 @@ export default function SelectsPage() {
               state: "Invalid",
               what: (
                 <>
-                  Pass <code>aria-invalid</code>; the trigger wears{" "}
+                  Pass <code>invalid</code> (<code>SelectField</code>,{" "}
+                  <code>DateField</code>, and <code>DateRangeField</code> also
+                  accept <code>aria-invalid</code>); the trigger wears{" "}
                   <code>border-danger-line</code> at rest and a red focus ring (
                   <code>ring-danger-ring</code>) on focus, while the FieldError
                   under it names the fix.
@@ -186,12 +193,12 @@ export default function SelectsPage() {
         <Rules
           items={[
             {
-              rule: "Name a popup trigger with aria-labelledby.",
-              why: "Point it at the FieldLabel’s id. With htmlFor a click on the label would open the popup.",
+              rule: "Name a popup trigger with labelledBy (aria-labelledby).",
+              why: "Point labelledBy at the FieldLabel’s id. With htmlFor a click on the label would open the popup.",
             },
             {
               rule: "A pick from many is a search, never a long list.",
-              why: "Past 15 options use SearchSelect, or MultiSelect’s built-in search.",
+              why: "SelectField and MultiSelect add a search box past searchAt (6 by default); use SearchSelect when options need inline combobox filtering or detail lines.",
             },
             {
               rule: "Dates are UTC days, printed unambiguously.",

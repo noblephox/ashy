@@ -125,9 +125,10 @@ export default function FeedbackPage() {
             “updated 12s ago” and a refresh button. It ticks on its own and
             turns to the warning tone after <code>staleAfter</code> (60 s), so a
             frozen screen cannot pass for a live one. Pair it with{" "}
-            <code>usePoll</code> on client views, or use{" "}
-            <code>PageFreshness</code> with <code>router.refresh()</code> on
-            Server Component pages.
+            <code>usePoll</code> on client views, or copy the{" "}
+            <code>PageFreshness</code> reference pattern (
+            <code>components/examples/page-freshness.tsx</code>) with{" "}
+            <code>router.refresh()</code> on Server Component pages.
           </>
         }
       >

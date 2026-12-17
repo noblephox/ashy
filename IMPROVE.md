@@ -24,8 +24,8 @@ The authoritative boundary of the kit is the file list tracked in `ashy.manifest
 | **Kit hooks & utilities** | `hooks/**`, `lib/**` (excluding project-customized `lib/ashy-meta.ts`) | **Yes** |
 | **Kit styling & tokens** | `app/kit.css`, `scripts/palette/**` (generates `app/themes.css`, `lib/palette.generated.ts`), `app/globals.css`, `components.json` | **Yes** |
 | **Hardened shell, proxy & studio** | `app/layout.tsx`, `app/studio/layout.tsx`, `components/studio/**`, `app/healthz/route.ts`, `app/api/[...path]/route.ts`, `proxy.ts`, `next.config.ts` | **Yes** |
-| **Lint & agent instructions** | `eslint.config.mjs`, `tests/screen-rules.test.ts`, `.agents/skills/ashy/**`, `docs/DESIGN_GUIDELINES.md`, `docs/THEMES.md`, `docs/BUILDING_WITH_ASHY.md`, `docs/AGENT_SETUP.md`, `docs/KIT_MAP.md`, `IMPROVE.md` | **Yes** |
-| **Kit versioning & check tooling** | `scripts/ashy.mjs`, `scripts/kit-map.mjs`, `scripts/studio.mjs`, `ashy.manifest.json`, `CHANGELOG.md` | **Yes** |
+| **Lint & agent instructions** | `eslint.config.mjs`, `tests/screen-rules.test.ts`, `.agents/skills/ashy/**`, `.agents/skills/ashy-color/**`, `docs/DESIGN_GUIDELINES.md`, `docs/COLOR.md`, `docs/THEMES.md`, `docs/BUILDING_WITH_ASHY.md`, `docs/AGENT_SETUP.md`, `docs/KIT_MAP.md`, `IMPROVE.md` | **Yes** |
+| **Kit versioning & check tooling** | `scripts/ashy.mjs`, `scripts/kit-map.mjs`, `scripts/palette.mjs`, `scripts/studio.mjs` (manifest itself `ashy.manifest.json` & `CHANGELOG.md` live at repo root outside the hashed file list) | **Yes** |
 | **Project identity & overrides** | `lib/ashy-meta.ts`, `kit.config.ts`, `app/ashy.css` | **No** (customizable per project — only schema changes go upstream) |
 | **Project screens & backend** | `app/(your-app)/**`, project API clients, domain types, domain tests, project E2E | **No** (project-level only) |
 
@@ -71,6 +71,7 @@ Use this flow when the bug lives in **runtime code, CSS, accessibility, security
    - Update `"version"` in `package.json`, run `npm run ashy:manifest`, and add an entry to `CHANGELOG.md`.
 6. **Run the full Ashy verification gate:**
    ```bash
+   npm run palette:check
    npm run typecheck
    npm run lint
    npm test
@@ -173,12 +174,14 @@ When creating a new project from the `noblephox/ashy` template:
 ## 4. CI Enforcement (`.github/workflows/release.yml`)
 
 GitHub Actions (free tier) validates every PR and `v*` tag push on `noblephox/ashy`:
+- `npm run palette:check` (verifies all generated palette rules R1–R23)
 - `npm run typecheck`
 - `npm run lint`
 - `npm test`
 - `npm run studio:check` (`/studio`, the scratch page, is empty)
 - `npm run kit:check` (every kit file is in one family in `docs/KIT_MAP.md` and is used)
-- `npm run e2e` (Playwright: layout, table and cell geometry, accessibility on every route)
 - `npm run ashy:verify` (ensures no kit code or instruction file changed without refreshing `ashy.manifest.json`)
 - `cmp AGENTS.md CLAUDE.md && cmp AGENTS.md GEMINI.md`
-- `NEXT_DIST_DIR=.next-check npx next build`
+- On `v*` tags: checks tag matches `package.json` version
+- `npm run serve:build` (builds standalone `.next-serve/standalone/`)
+- Playwright 3-project matrix (`desktop`, `phone`, `webkit`: layout, table/cell geometry, accessibility on every route)

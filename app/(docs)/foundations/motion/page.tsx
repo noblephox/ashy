@@ -77,13 +77,14 @@ const ALLOWED = [
 const LOADING_TIERS = [
   {
     tier: "Fast / warm (< 150ms)",
-    behavior: "No skeleton painted; crisp swap inside PageFrame",
-    why: "CSS animation-fill-mode: both keeps PageSkeleton at opacity 0 during the 150ms delay, eliminating 1–3 frame skeleton strobes and blank-canvas fade blinks.",
+    behavior: "No skeleton painted; subtle 120ms opacity entrance (animate-page-enter)",
+    why: "CSS animation-fill-mode: both keeps PageSkeleton at opacity 0 during the 150ms delay, eliminating 1–3 frame skeleton strobes while animate-page-enter softens the arrival without layout shift.",
   },
   {
     tier: "Cold / slow (≥ 150ms)",
-    behavior: "Shape-matched PageSkeleton fades in (150ms ease-out)",
-    why: "Each route’s loading.tsx mirrors its real layout (list, detail, form + aside, or stats) so resolved content lands cleanly in place.",
+    behavior:
+      "Shape-matched PageSkeleton fades in (150ms ease-out); PageFrame holds a 250ms minimum ghost and 150ms cross-fade",
+    why: "Each route’s loading.tsx mirrors its real layout (list, detail, form + aside, or stats) so resolved content lands cleanly in place without flashing.",
   },
   {
     tier: "In-page update (filter / sort / poll)",

@@ -47,14 +47,20 @@ const PRODUCT_EXAMPLES: readonly {
 
 const SIZING = [
   {
-    size: "size-4 (16px)",
-    where: "Buttons, inputs, menu items, sidebar links, section actions",
-    sample: <SlidersHorizontalIcon className="size-4" aria-hidden />,
+    size: "size-3 (12px)",
+    where: "Compact badges and tags in tables, EntityChip, xs buttons",
+    sample: <ActivityIcon className="size-3" aria-hidden />,
   },
   {
     size: "size-3.5 (14px)",
-    where: "Badges, chips, dense inline indicators, disclosure chevrons",
+    where: "Regular badges and tags, dense inline indicators",
     sample: <ActivityIcon className="size-3.5" aria-hidden />,
+  },
+  {
+    size: "size-4 (16px)",
+    where:
+      "Buttons, inputs, menu items, sidebar links, section actions, disclosure chevrons",
+    sample: <SlidersHorizontalIcon className="size-4" aria-hidden />,
   },
   {
     size: "size-5 (20px)",

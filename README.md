@@ -28,7 +28,7 @@ Ashy is built for internal operations and admin consoles that stay dense, calm, 
 - **Curated admin kit (`components/kit/*`)**: `AppShell`, `PageHeader`, `MainAside`, `CardGrid`, `CardStack`, `ListTable` (server-paged), `DataTable` (client-paged, TanStack Table v9), `FilterBar`, `QueryFilters` (structured attribute/operator/value rules with negation & numeric ranges), `BulkBar`, `FormGrid` / `FormCard` / `FormField` / `FormBar`, `useLeaveGuard` / `useCloseGuard`, `ConfirmDialog`, `ActionButton` / `LoadingGate` (3-tier anti-blink hysteresis), `CommandPalette` (`⌘K` + live entity search), `NotificationsBell`, `ThemeSwitcher`, `SecretField`, `CodeEditor`, `TimeSeries`, and WCAG AA semantic status tones (`ok`, `info`, `warn`, `danger`, `neutral`).
 - **Dashboard widgets (`components/widgets/*`)**: `KpiCard`, `KpiStrip`, `ChartCard`, `SeriesChart`, `DonutChart`, `GaugeChart`, `Sparkline`, `ShareBar`, `RankedList`, `TreeList`, `EntityRow`, `ActivityFeed`, `ItemList`, `QuoteCarousel`, and reduced-motion-safe live telemetry (`LiveDot`, `TickerNumber`, `PulseBars`, `Waveform`, `Countdown`).
 - **Hardened server & proxy boundary**: Per-request `'strict-dynamic'` CSP nonces (`proxy.ts`), fail-closed `PROXY_SECRET` trust (`lib/proxy-trust.ts`), upstream auth header parsing (`X-(*-)Auth-Username`, defaulting to `"Anonymous"`), streaming 10 MiB body cap, same-origin `/api/*` proxy (`app/api/[...path]/route.ts`), `safeHref()` URL sanitization, and a read-only `nobody` standalone Docker template (`deploy/`).
-- **Agent-ready guardrails**: Built-in `AGENTS.md` / `CLAUDE.md` / `GEMINI.md`, `.agents/skills/ashy/SKILL.md`, `.agents/skills/ashy-fix/SKILL.md`, and AST-level ESLint rules (`eslint.config.mjs`) that catch raw `<table>`, native `<select>`/date/range pickers, `asChild`, clickable text, raw palette colors, `window.confirm`, `.toLocaleString()`, and screen `Sheet` imports at lint time.
+- **Agent-ready guardrails**: Built-in `AGENTS.md` / `CLAUDE.md` / `GEMINI.md`, `.agents/skills/ashy/SKILL.md`, `.agents/skills/ashy-color/SKILL.md`, `.agents/skills/ashy-fix/SKILL.md`, `.agents/skills/ashy-iterate/SKILL.md`, and AST-level ESLint rules (`eslint.config.mjs`) that catch raw `<table>`, native `<select>`/date/range pickers, `asChild`, clickable text, raw palette colors, `window.confirm`, `.toLocaleString()`, and screen `Sheet` imports at lint time.
 - **Upstream kit versioning**: Zero-dependency `scripts/ashy.mjs` + `ashy.manifest.json` track SemVer GitHub Releases and verify downstream kit integrity.
 
 ---
@@ -68,7 +68,7 @@ Open [http://localhost:3000](http://localhost:3000) — runs with a built-in moc
 
 ## Architecture & Layers
 
-Imports flow strictly downward (enforced by `eslint.config.mjs` and verified by `npm run kit:check`):
+Imports flow strictly downward (enforced by `eslint.config.mjs`; kit family membership and usage are verified by `npm run kit:check`):
 
 ```text
 app/themes.css, app/kit.css, app/globals.css   Layer 1   Semantic OKLCH tokens & base geometry
@@ -99,7 +99,7 @@ components/
 hooks/                   Data, URL state, pagination, selection & anti-blink hooks
 lib/                     API client, server fetcher, formatters, filter engine, CSP, themes
 public/logo.svg          Ashy brand mark
-scripts/                 ashy.mjs (manifest/versioning), kit-map.mjs, studio.mjs
+scripts/                 ashy.mjs (manifest/versioning), kit-map.mjs, palette.mjs + palette/, studio.mjs
 deploy/                  Standalone non-root Dockerfile & compose.yml
 ```
 
@@ -109,7 +109,7 @@ deploy/                  Standalone non-root Dockerfile & compose.yml
 
 1. **Clone / create from template** and run `npm install`.
 2. **Set product identity**:
-   - Edit `lib/ashy-meta.ts` (pure server-safe metadata: `productName`, `description`, `defaultTheme`, `defaultGray`, `operatorHeader`, `stripTrailingSlash`, `numbers`).
+   - Edit `lib/ashy-meta.ts` (pure server-safe metadata: `productName`, `description`, `defaultMode`, `defaultContrast`, `defaultTheme`, `defaultGray`, `operatorHeader`, `stripTrailingSlash`, `numbers`).
    - Edit `kit.config.ts` to pick your `icon` from `lucide-react` or set `logo: "/your-logo.svg"`.
    - Replace `app/icon.svg`, `app/apple-icon.png`, and `public/logo.svg` with your own brand mark (or use `lib/brand-mark.tsx` via `ashyMeta.brand`).
 3. **Configure environment** (`.env.local` locally; secrets in prod):
@@ -127,6 +127,8 @@ Full step-by-step guide: [docs/BUILDING_WITH_ASHY.md](./docs/BUILDING_WITH_ASHY.
 
 ```bash
 npm run dev                                  # Dev server at http://127.0.0.1:3000 (mock backend)
+npm run palette                              # Regenerate app/themes.css & lib/palette.generated.ts
+npm run palette:check                        # Verify palette rules (R1–R23)
 npm run typecheck                            # Strict TypeScript check (tsc --noEmit)
 npm run lint                                 # ESLint + AST design-rule guardrails
 npm test                                     # Vitest + Testing Library unit suite
