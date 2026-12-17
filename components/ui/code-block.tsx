@@ -37,7 +37,7 @@ function CodeBlock({
   size = "default",
   ...props
 }: React.ComponentProps<"div"> &
-  VariantProps<typeof codeBlockVariants> & { size?: "default" | "sm" }) {
+  VariantProps<typeof codeBlockVariants> & { size?: "default" | "sm" | "lg" }) {
   return (
     <div
       data-slot="code-block"
@@ -62,16 +62,54 @@ function CodeBlockHeader({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-function CodeBlockTitle({ className, ...props }: React.ComponentProps<"div">) {
+function CodeBlockTitle({
+  className,
+  children,
+  onMouseEnter,
+  ...props
+}: React.ComponentProps<"div">) {
+  const parts = React.Children.toArray(children)
+  const hasElement = parts.some((part) => React.isValidElement(part))
   return (
     <div
       data-slot="code-block-title"
+      onMouseEnter={(event) => {
+        onMouseEnter?.(event)
+        const el = event.currentTarget
+        const textNode =
+          el.querySelector<HTMLElement>("[data-slot=code-block-title-text]") ??
+          el
+        textNode.title =
+          textNode.scrollWidth > textNode.clientWidth + 1
+            ? (textNode.textContent ?? "")
+            : ""
+      }}
       className={cn(
-        "min-w-0 truncate font-sans text-sm font-medium text-foreground group-data-[size=sm]/code-block:text-xs group-data-[variant=destructive]/code-block:text-danger-fg [&_svg]:pointer-events-none [&_svg]:inline-block [&_svg]:align-middle [&_svg:not([class*='size-'])]:size-3.5 *:[svg]:me-1.5",
+        "flex min-w-0 items-center gap-1.5 font-sans text-sm font-medium text-foreground group-data-[size=sm]/code-block:text-xs group-data-[variant=destructive]/code-block:text-danger-fg [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
         className
       )}
       {...props}
-    />
+    >
+      {hasElement ? (
+        parts.map((part, index) =>
+          typeof part === "string" || typeof part === "number" ? (
+            <span
+              key={index}
+              data-slot="code-block-title-text"
+              className="min-w-0 truncate"
+            >
+              {part}
+            </span>
+          ) : (
+            part
+          )
+        )
+      ) : (
+        <span data-slot="code-block-title-text" className="min-w-0 truncate">
+          {children}
+        </span>
+      )}
+    </div>
   )
 }
 
@@ -86,7 +124,7 @@ function CodeBlockActions({
         // Touch: 2px lower and 4px in, so a button's 40px hit area clears
         // the block's edges, and over the code under it. Headerless floating
         // actions should use `variant="outline"` directly on their buttons.
-        "relative z-10 -my-1 ms-auto -me-1.5 flex shrink-0 items-center gap-1 pointer-fine:group-data-[size=sm]/code-block:in-data-[slot=code-block-header]:-me-1 pointer-coarse:-my-0.5 pointer-coarse:-me-0.5 [[data-slot=code-block]>&]:absolute [[data-slot=code-block]>&]:end-2 [[data-slot=code-block]>&]:top-2 [[data-slot=code-block]>&]:z-10 [[data-slot=code-block]>&]:m-0 [[data-slot=code-block]>&]:opacity-0 [[data-slot=code-block]>&]:transition-opacity [[data-slot=code-block]>&]:group-focus-within/code-block:opacity-100 [[data-slot=code-block]>&]:group-hover/code-block:opacity-100 group-data-[size=sm]/code-block:[[data-slot=code-block]>&]:end-1.5 group-data-[size=sm]/code-block:[[data-slot=code-block]>&]:top-1.5 [[data-slot=code-block]>&]:pointer-coarse:opacity-100",
+        "relative z-10 -my-1 ms-auto -me-1.5 flex shrink-0 items-center gap-1 pointer-fine:group-data-[size=sm]/code-block:in-data-[slot=code-block-header]:-me-1 pointer-coarse:-my-0.5 pointer-coarse:-me-0.5 [[data-slot=code-block]>&]:absolute [[data-slot=code-block]>&]:top-2 [[data-slot=code-block]>&]:right-2 [[data-slot=code-block]>&]:z-10 [[data-slot=code-block]>&]:m-0 [[data-slot=code-block]>&]:opacity-0 [[data-slot=code-block]>&]:transition-opacity [[data-slot=code-block]>&]:group-focus-within/code-block:opacity-100 [[data-slot=code-block]>&]:group-hover/code-block:opacity-100 group-data-[size=sm]/code-block:[[data-slot=code-block]>&]:top-1.5 group-data-[size=sm]/code-block:[[data-slot=code-block]>&]:right-1.5 [[data-slot=code-block]>&]:pointer-coarse:opacity-100",
         className
       )}
       {...props}
@@ -212,16 +250,18 @@ function CodeBlockContent({
       data-wrap={wrap || undefined}
       data-numbered={lineNumbers || undefined}
       dir="ltr"
+      translate="no"
       tabIndex={0}
       style={{ counterReset: `line ${startLine - 1}`, ...style }}
       className={cn(
-        "min-h-0 min-w-0 overflow-auto px-3 py-3 text-start font-mono leading-relaxed outline-none supports-[animation-timeline:scroll()]:scroll-fade-xy [--scroll-fade-reveal:--spacing(3)] [--scroll-fade-size:--spacing(4)] group-has-data-[slot=code-block-footer]/code-block:pb-2 group-has-data-[slot=code-block-header]/code-block:pt-2 group-has-[>[data-slot=code-block-actions]]/code-block:pe-10 group-data-[size=sm]/code-block:px-2.5 group-data-[size=sm]/code-block:py-2.5 group-data-[size=sm]/code-block:group-has-data-[slot=code-block-footer]/code-block:pb-1.5 group-data-[size=sm]/code-block:group-has-data-[slot=code-block-header]/code-block:pt-1.5 group-data-[size=sm]/code-block:group-has-[>[data-slot=code-block-actions]]/code-block:pe-9 data-wrap:wrap-break-word data-wrap:whitespace-pre-wrap data-wrap:supports-[animation-timeline:scroll()]:scroll-fade-y",
+        "min-h-0 min-w-0 overflow-auto px-3 py-3 text-start font-mono text-xs leading-5 outline-none supports-[animation-timeline:scroll()]:scroll-fade-xy [--scroll-fade-reveal:--spacing(3)] [--scroll-fade-size:--spacing(4)] group-has-data-[slot=code-block-footer]/code-block:pb-2 group-has-data-[slot=code-block-header]/code-block:pt-2 group-has-[>[data-slot=code-block-actions]]/code-block:pe-10 group-data-[size=lg]/code-block:text-sm group-data-[size=lg]/code-block:leading-relaxed group-data-[size=sm]/code-block:px-2.5 group-data-[size=sm]/code-block:py-2.5 group-data-[size=sm]/code-block:group-has-data-[slot=code-block-footer]/code-block:pb-1.5 group-data-[size=sm]/code-block:group-has-data-[slot=code-block-header]/code-block:pt-1.5 group-data-[size=sm]/code-block:group-has-[>[data-slot=code-block-actions]]/code-block:pe-9 data-wrap:wrap-break-word data-wrap:whitespace-pre-wrap data-wrap:supports-[animation-timeline:scroll()]:scroll-fade-y",
         className
       )}
       {...props}
     >
       <code
         data-slot="code-block-code"
+        translate="no"
         className="grid min-h-lh min-w-max content-start in-data-numbered:grid-cols-[auto_1fr] in-data-wrap:min-w-0"
       >
         {lineNumbers && typeof children === "string"

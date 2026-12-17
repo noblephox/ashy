@@ -52,7 +52,10 @@ export default function DemoReportsLoading() {
       </CardStack>
 
       <Section title="Group health" note={BLANK_LINE}>
-        <SkeletonCard className="h-200.75" />
+        <div className="grid gap-2">
+          <SkeletonCard className="h-134.5" />
+          <Skeleton className="h-8 w-44 rounded-lg pointer-coarse:h-10" />
+        </div>
       </Section>
     </PageSkeleton>
   )

@@ -103,20 +103,35 @@ const PRIORITY_CLASS: Record<ColumnPriority, string> = {
   4: "hidden @[1080px]/table:table-cell",
 }
 
+const COL_PRIORITY_CLASS: Record<ColumnPriority, string> = {
+  1: "",
+  2: "hidden @[600px]/table:table-column",
+  3: "hidden @[840px]/table:table-column",
+  4: "hidden @[1080px]/table:table-column",
+}
+
+const LEGACY_COL_VISIBILITY: Record<string, string> = {
+  "sm:table-cell": "sm:table-column",
+  "md:table-cell": "md:table-column",
+  "lg:table-cell": "lg:table-column",
+  "xl:table-cell": "xl:table-column",
+  "2xl:table-cell": "2xl:table-column",
+}
+
 export function columnPriorityClass(priority?: ColumnPriority): string {
   return priority ? PRIORITY_CLASS[priority] : ""
 }
 
 export function columnWrapClass(wrap?: ColumnWrap): string {
-  if (wrap === "clamp-2") return "whitespace-normal break-words"
-  if (wrap === "wrap") return "whitespace-normal break-words"
+  if (wrap === "clamp-2") return "whitespace-normal [overflow-wrap:anywhere]"
+  if (wrap === "wrap") return "whitespace-normal [overflow-wrap:anywhere]"
   if (wrap === "truncate") return "truncate"
   return ""
 }
 
 export function columnWrapContentClass(wrap?: ColumnWrap): string {
-  if (wrap === "clamp-2") return "whitespace-normal break-words"
-  if (wrap === "wrap") return "whitespace-normal break-words"
+  if (wrap === "clamp-2") return "whitespace-normal [overflow-wrap:anywhere]"
+  if (wrap === "wrap") return "whitespace-normal [overflow-wrap:anywhere]"
   if (wrap === "truncate") return "block truncate"
   return ""
 }
@@ -537,7 +552,10 @@ const part = (value: number, of: number) => {
  * (A percentage would not do: `calc()` with a percentage is `auto` on a
  * table cell.) A lone flexible column is `auto`: the rest of the table.
  */
-function widthsOf(active: readonly SizedColumn[]): Map<string, string> {
+function widthsOf(
+  active: readonly SizedColumn[],
+  tableWidth = "100cqw"
+): Map<string, string> {
   const widths = new Map<string, string>()
   const flex = active.filter((col) => col.kind === "flex")
   const blind = sharesBlindly(active)
@@ -551,7 +569,7 @@ function widthsOf(active: readonly SizedColumn[]): Map<string, string> {
     0
   )
   // Select Mode takes its column's width from the flexible columns.
-  const room = `100cqw - ${px(floors)} - var(--select-col)`
+  const room = `${tableWidth} - ${px(floors)} - var(--select-col)`
   const fitNeed = fit.reduce((sum, col) => sum + col.needPx - col.floorPx, 0)
   const flexNeed = flex.reduce((sum, col) => sum + col.needPx - col.floorPx, 0)
 
@@ -822,11 +840,13 @@ export function buildTableBudgetCss(
     if (revealPx <= ownMinPx) continue
     const col = escapeCssAttr(colId)
     const sel = `[data-table-budget="${scope}"] :is(th,td)[data-col-id="${col}"]`
+    const colSel = `[data-table-budget="${scope}"] col[data-col-id="${col}"]`
     const revealRule = `@container table (min-width:${revealPx}px){${sel}{display:table-cell}}`
+    const colRevealRule = `@container table (min-width:${revealPx}px){${colSel}{display:table-column}}`
     rules.push(
       viewportMinPx !== null
-        ? `${sel}{display:none}@media (min-width:${viewportMinPx}px){${revealRule}}`
-        : `${sel}{display:none}${revealRule}`
+        ? `${sel}{display:none}@media (min-width:${viewportMinPx}px){${revealRule}}${colSel}{display:none}@media (min-width:${viewportMinPx}px){${colRevealRule}}`
+        : `${sel}{display:none}${revealRule}${colSel}{display:none}${colRevealRule}`
     )
   }
   return rules.join("")
@@ -854,7 +874,7 @@ export function buildColumnWidthCss(
   const sized = sizeColumns(columns, rootFontPx)
   const scope = `[data-table-budget="${escapeCssAttr(scopeId)}"]`
   const widthRule = (id: string, width: string) =>
-    `${scope} th[data-col-id="${escapeCssAttr(id)}"]{width:${width}}`
+    `${scope} col[data-col-id="${escapeCssAttr(id)}"]{width:${width}}`
 
   // Columns hidden by viewport classes: which ones show is not known until
   // the table is measured.
@@ -890,7 +910,7 @@ export function buildColumnWidthCss(
     const hidden = steps.get(from)!
     const active = sized.filter((col) => !hidden.has(col.id))
     const rules: string[] = []
-    for (const [id, width] of widthsOf(active)) {
+    for (const [id, width] of widthsOf(active, "var(--table-w, 100cqw)")) {
       if (current.get(id) === width) continue
       current.set(id, width)
       rules.push(widthRule(id, width))
@@ -942,6 +962,35 @@ export function columnHeadStyle(
     }
   }
   return undefined
+}
+
+/**
+ * Composes SSR responsive visibility classes for a `<col>` element before JS
+ * column budgeting removes hidden columns from the DOM.
+ */
+export function tableColClass({
+  priority,
+  className,
+}: {
+  priority?: ColumnPriority
+  className?: string
+}): string {
+  const parts: string[] = []
+  if (priority && COL_PRIORITY_CLASS[priority]) {
+    parts.push(COL_PRIORITY_CLASS[priority])
+  }
+  if (className) {
+    const tokens = className.trim().split(/\s+/)
+    if (tokens.includes("hidden")) {
+      parts.push("hidden")
+      for (const token of tokens) {
+        if (LEGACY_COL_VISIBILITY[token]) {
+          parts.push(LEGACY_COL_VISIBILITY[token])
+        }
+      }
+    }
+  }
+  return cn(...parts)
 }
 
 /**

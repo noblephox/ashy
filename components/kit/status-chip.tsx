@@ -81,8 +81,8 @@ export function StatusChip({
           // Header height (32px), like the notifications bell.
           <Button
             variant="outline"
-            size="sm"
-            className="h-8 gap-1.5 px-2 text-muted-foreground"
+            size="default"
+            className="px-2 text-muted-foreground"
             aria-label={accessibleLabel ?? `${label}. Open details.`}
           />
         }
@@ -104,15 +104,21 @@ export function StatusChip({
             aria-label={undefined}
             className={cn(
               "col-start-1 row-start-1 size-3.5 transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
-              showBusy ? "opacity-100" : "opacity-0"
+              showBusy ? "opacity-100" : "opacity-0",
+              !showBusy && "animate-none"
             )}
           />
         </span>
-        <span className="text-xs">
+        <span className="text-sm">
           {label}
-          {detail ? <span className="max-sm:hidden"> {detail}</span> : null}
+          {detail ? (
+            <span className="tabular-nums max-sm:hidden"> {detail}</span>
+          ) : null}
         </span>
-        <ChevronDownIcon className="hidden size-3.5 sm:block" aria-hidden />
+        <ChevronDownIcon
+          className="hidden size-4 shrink-0 transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-aria-expanded/button:rotate-180 group-data-popup-open/button:rotate-180 sm:block"
+          aria-hidden
+        />
       </PopoverTrigger>
       <PopoverContent
         align="end"
@@ -123,9 +129,7 @@ export function StatusChip({
         <PopoverHeader>
           <PopoverTitle>{title}</PopoverTitle>
           {description ? (
-            <PopoverDescription className="text-xs">
-              {description}
-            </PopoverDescription>
+            <PopoverDescription>{description}</PopoverDescription>
           ) : null}
         </PopoverHeader>
         {children}

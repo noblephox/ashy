@@ -52,7 +52,7 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
       }
       tabIndex={scrolls ? 0 : undefined}
       className={cn(
-        "relative w-full overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+        "relative w-full overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset [--scroll-fade-reveal:--spacing(3)] [--scroll-fade-size:--spacing(4)]",
         fade === "right" && "scroll-fade-r",
         fade === "left" && "scroll-fade-l",
         fade === "both" && "scroll-fade-x"
@@ -131,7 +131,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
     <th
       data-slot="table-head"
       className={cn(
-        "h-9 px-3 text-left align-middle text-xs font-medium whitespace-nowrap text-foreground first:pl-4 last:pr-4 data-[cell=select]:pr-0",
+        "h-9 px-3 text-left align-middle text-xs font-medium whitespace-nowrap text-foreground first:pl-4 last:pr-4 data-[cell=select]:pr-0 pointer-coarse:h-10",
         className
       )}
       {...props}

@@ -38,7 +38,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { Slider } from "@/components/ui/slider"
+import { Slider, SliderValue } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
 import { toast } from "@/components/ui/toast"
 import { describeError, fieldErrors } from "@/lib/api"
@@ -241,6 +241,7 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
                     <Input
                       id={id}
                       type="url"
+                      translate="no"
                       value={value}
                       onChange={(e) => onChange(e.target.value)}
                       aria-invalid={invalid}
@@ -330,9 +331,9 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
                             onChange(Array.isArray(next) ? next[0] : next)
                           }
                         />
-                        <span className="w-11 shrink-0 text-right text-sm tabular-nums">
+                        <SliderValue className="w-11 text-right">
                           {value}%
-                        </span>
+                        </SliderValue>
                       </div>
                     )}
                   </FormField>
@@ -474,7 +475,15 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
         onOpenChange={setConfirmOpen}
         className="sm:max-w-md"
         title={`Save ${plural(changes.length, "change")}?`}
-        description={<ChangeList changes={changes} />}
+        description={
+          <ChangeList
+            changes={changes.map((change) =>
+              change.name === "alertWebhook"
+                ? { ...change, mono: true }
+                : change
+            )}
+          />
+        }
         action="Save settings"
         destructive={false}
         onConfirm={save}

@@ -1,6 +1,6 @@
 import { Fragment } from "react"
 
-import { DASH } from "@/lib/format"
+import { DASH, isNumericValue } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 /*
@@ -22,7 +22,7 @@ export const DEFINITION_LABEL = "text-xs leading-4 text-muted-foreground"
 // the 24px line's top (a 24px badge fills it exactly; baseline alignment
 // dropped it 1px). Plain text spans keep the baseline.
 export const DEFINITION_VALUE =
-  "min-h-6 min-w-0 text-sm leading-6 break-words [&>[data-slot]]:align-top [&>[data-slot=meter][data-variant=inline]]:min-h-6 [&>[data-slot=meter][data-variant=inline]]:items-center"
+  "min-h-5 min-w-0 text-sm leading-5 break-words [&>[data-slot]]:align-top [&>[data-slot=meter][data-variant=inline]]:min-h-6 [&>[data-slot=meter][data-variant=inline]]:items-center"
 
 /**
  * A `<dl>` grid of Definitions: equal columns, `gap-x-6 gap-y-4`.
@@ -45,6 +45,7 @@ export function DefinitionList({
   return (
     <div className={cn("@container min-w-0", className)}>
       <dl
+        data-slot="definition-list"
         data-badge-size="regular"
         className={cn(
           "grid grid-cols-1 gap-x-6 gap-y-4",
@@ -65,7 +66,7 @@ export function DefinitionList({
  * tokens (IDs, slugs, versions <= 20 chars with no whitespace) stay intact.
  * An email keeps its domain whole: "billing@" / "example.com".
  */
-function withBreaks(text: string) {
+export function withBreaks(text: string) {
   if (text.length <= 20 && !/\s/.test(text)) return text
   const at = text.lastIndexOf("@")
   const local = at > 0 ? text.slice(0, at + 1) : text
@@ -86,6 +87,7 @@ export function Definition({
   label,
   hint,
   span = false,
+  mono = false,
   className,
   valueClassName,
   children,
@@ -95,6 +97,8 @@ export function Definition({
   hint?: string
   /** Take the whole row (chip lists). */
   span?: boolean
+  /** Identifier, code or hash value: monospace and never translated. */
+  mono?: boolean
   className?: string
   valueClassName?: string
   children?: React.ReactNode
@@ -106,6 +110,7 @@ export function Definition({
     children === DASH
   return (
     <div
+      data-slot="definition"
       data-badge-size="regular"
       className={cn(DEFINITION, span && "col-span-full", className)}
     >
@@ -115,7 +120,15 @@ export function Definition({
       >
         {label}
       </dt>
-      <dd className={cn(DEFINITION_VALUE, valueClassName)}>
+      <dd
+        translate={mono ? "no" : undefined}
+        className={cn(
+          DEFINITION_VALUE,
+          !empty && isNumericValue(children) && "tabular-nums",
+          mono && "font-mono text-xs leading-5",
+          valueClassName
+        )}
+      >
         {empty ? (
           <span className="text-muted-foreground">{DASH}</span>
         ) : typeof children === "string" ? (

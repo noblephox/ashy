@@ -83,7 +83,7 @@ function useIsSmUp() {
 
 /** The pill every filter shares: one h-8 frame (h-10 on coarse pointers), with a stronger edge when set. */
 const PILL =
-  "inline-flex h-8 max-w-full min-w-0 items-center rounded-lg border text-sm whitespace-nowrap transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] pointer-coarse:h-10"
+  "inline-flex h-8 max-w-full min-w-0 items-center rounded-lg border bg-clip-padding text-sm whitespace-nowrap shadow-control transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] pointer-coarse:h-10"
 const PILL_OFF =
   "border-input bg-control text-muted-foreground not-has-[:disabled]:not-has-[[aria-disabled=true]]:not-has-[[data-disabled]:not([data-disabled=false])]:hover:text-foreground not-has-[:disabled]:not-has-[[aria-disabled=true]]:not-has-[[data-disabled]:not([data-disabled=false])]:has-[[aria-expanded=true]]:text-foreground not-has-[:disabled]:not-has-[[aria-disabled=true]]:not-has-[[data-disabled]:not([data-disabled=false])]:hover:bg-control-hover not-has-[:disabled]:not-has-[[aria-disabled=true]]:not-has-[[data-disabled]:not([data-disabled=false])]:has-[[aria-expanded=true]]:bg-control-hover"
 // Over its ×, the pill stays lit and the × takes one step more.
@@ -111,7 +111,7 @@ function CountBadge({ count }: { count: number }) {
       aria-hidden
       data-state={active ? "open" : "closed"}
       className={cn(
-        "pointer-events-none absolute -top-1 -right-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground px-1 text-[0.6875rem] leading-none font-semibold text-card tabular-nums transition-[scale,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+        "pointer-events-none absolute -top-1 -right-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground px-1 text-xs leading-none font-medium text-card tabular-nums transition-[scale,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
         active ? "scale-100 opacity-100" : "scale-50 opacity-0"
       )}
     >
@@ -203,6 +203,7 @@ export function FilterBar({
   active,
   onClear,
   onClearFields,
+  drawerResettable = false,
   reserveReset = true,
   className,
 }: {
@@ -214,6 +215,8 @@ export function FilterBar({
   onClear?: () => void
   /** Clears only the fields inside the phone drawer (leaving `search` outside intact). */
   onClearFields?: () => void
+  /** Show the Drawer Reset button even when fields are incomplete/draft (e.g. QueryFilters draft chips). */
+  drawerResettable?: boolean
   /** Keep Reset's row-1 slot reserved even while inactive so row 1 never shifts on first pick (default `true`). */
   reserveReset?: boolean
   className?: string
@@ -356,7 +359,7 @@ export function FilterBar({
           break
         }
       }
-      if (row1Count >= visible.length) {
+      if (row1Count === 0 || row1Count >= visible.length) {
         for (const el of items) el.style.order = ""
         slot.style.order = ""
         return
@@ -564,7 +567,8 @@ export function FilterBar({
               <FilterSheetContext value={true}>{children}</FilterSheetContext>
             </DrawerBody>
             <DrawerFooter className="flex-row [&_[data-slot=button]]:h-10">
-              {fieldsActive > 0 && (onClearFields || onClear) ? (
+              {(fieldsActive > 0 || drawerResettable) &&
+              (onClearFields || onClear) ? (
                 <Button
                   type="button"
                   variant="outline"
@@ -689,6 +693,7 @@ export function FilterField({
       data-active={active ? "true" : undefined}
       className={cn(
         PILL,
+        "inline-grid grid-cols-[minmax(0,1fr)_auto] [&>:not([data-slot=filter-clear])]:col-start-1 [&>:not([data-slot=filter-clear])]:row-start-1",
         active ? PILL_ON : PILL_OFF,
         PILL_DISABLED,
         PILL_FOCUS,
@@ -701,6 +706,12 @@ export function FilterField({
         {label}
       </label>
       <FilterFieldContext value={state}>{children}</FilterFieldContext>
+      <span
+        aria-hidden
+        className="pointer-events-none invisible h-0 min-w-0 truncate px-5 text-sm font-medium select-none"
+      >
+        {label}
+      </span>
       {showClear ? (
         <ClearButton
           surface="pill"
@@ -715,6 +726,7 @@ export function FilterField({
           // h-8 (30px inner) -> size-6 (24px) with 3px all round;
           // h-10 (38px inner, sheet or coarse pointer) -> size-7 (28px) with 5px all round.
           className={cn(
+            "col-start-2 row-start-1",
             animateClearIn &&
               "animate-in fade-in-0 zoom-in-95 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
             inSheet

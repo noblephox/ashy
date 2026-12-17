@@ -341,7 +341,7 @@ describe("r2 F1 fixes", () => {
     const chips = document.querySelectorAll('[data-slot="filter-chip"]')
     fireEvent.click(
       within(chips[1] as HTMLElement).getByRole("button", {
-        name: "Region value",
+        name: /^Region value:/,
       })
     )
     expect(

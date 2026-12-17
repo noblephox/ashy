@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react"
 
-import { CutText } from "@/components/kit/cut-text"
+import { CutText, CutTextList } from "@/components/kit/cut-text"
 import { RowLink } from "@/components/kit/row-link"
 import { CARD_BLEED, CARD_INSET } from "@/components/ui/card"
 import { safeHref } from "@/lib/safe-href"
@@ -13,11 +13,14 @@ import { cn } from "@/lib/utils"
  */
 export function ItemList({
   label,
+  "aria-label": ariaLabel,
   items,
+  empty,
   className,
 }: {
   /** Names the list for assistive tech. */
-  label: string
+  label?: string
+  "aria-label"?: string
   items: readonly {
     key: string
     icon: LucideIcon
@@ -28,11 +31,14 @@ export function ItemList({
     /** Same-origin path; the whole row becomes the link. */
     href?: string
   }[]
+  /** Shown when there are no items (returns `null` when omitted). */
+  empty?: React.ReactNode
   className?: string
 }) {
+  if (items.length === 0) return empty ? <>{empty}</> : null
   return (
-    <ul
-      aria-label={label}
+    <CutTextList
+      aria-label={ariaLabel ?? label}
       data-slot="item-list"
       className={cn(
         "divide-y border-t group-has-data-[slot=card-header]/card:in-data-[slot=card-content]:first:-mt-2",
@@ -42,6 +48,10 @@ export function ItemList({
     >
       {items.map((item) => {
         const href = safeHref(item.href)
+        const detailText =
+          typeof item.detail === "string" || typeof item.detail === "number"
+            ? String(item.detail)
+            : undefined
         return (
           <li
             key={item.key}
@@ -54,24 +64,36 @@ export function ItemList({
             {href ? <RowLink href={href} label={`Open ${item.title}`} /> : null}
             <item.icon
               aria-hidden
-              className="size-4 shrink-0 text-muted-foreground"
+              className={cn(
+                "size-4 shrink-0 text-muted-foreground",
+                Boolean(item.detail) && "mt-0.5 self-start"
+              )}
             />
-            <div className="min-w-0 flex-1">
+            <div className="grid min-w-0 flex-1 gap-0.5">
               <CutText as="div" className="text-sm font-medium">
                 {item.title}
               </CutText>
               {item.detail ? (
-                <div className="truncate text-xs text-muted-foreground">
+                <CutText
+                  as="div"
+                  text={detailText}
+                  className="text-xs text-muted-foreground"
+                >
                   {item.detail}
-                </div>
+                </CutText>
               ) : null}
             </div>
-            {item.value ? (
-              <div className="shrink-0 text-sm font-medium tabular-nums">{item.value}</div>
+            {item.value !== undefined &&
+            item.value !== null &&
+            item.value !== "" &&
+            item.value !== false ? (
+              <div className="shrink-0 text-sm font-medium tabular-nums">
+                {item.value}
+              </div>
             ) : null}
           </li>
         )
       })}
-    </ul>
+    </CutTextList>
   )
 }

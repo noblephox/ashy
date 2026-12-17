@@ -7,10 +7,11 @@ import {
   BellDotIcon,
   BellIcon,
   CheckCheckIcon,
-  CheckCircle2Icon,
   CheckIcon,
   CircleAlertIcon,
+  CircleCheckIcon,
   InfoIcon,
+  OctagonXIcon,
   RefreshCwIcon,
   TriangleAlertIcon,
   type LucideIcon,
@@ -18,6 +19,7 @@ import {
 
 import { ActionButton } from "@/components/kit/action-button"
 import { FadeScroll } from "@/components/kit/capped-list"
+import { cutTextTitles, titleWhenCut } from "@/components/kit/cut-text"
 import { LinkButton } from "@/components/kit/link-button"
 import { LoadingGate } from "@/components/kit/loading-gate"
 import { RowLink } from "@/components/kit/row-link"
@@ -36,7 +38,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
-import { ago, fullStamp } from "@/lib/format"
+import { ago, fullStamp, num } from "@/lib/format"
 import { MIN_ACTION_MS, withMinDuration } from "@/lib/min-duration"
 import { safeHref } from "@/lib/safe-href"
 import { dismissShellOverlays } from "@/lib/shortcuts"
@@ -68,9 +70,9 @@ const TONE_CHIP: Record<Exclude<Tone, "neutral">, string> = {
 }
 
 const TONE_ICON: Record<Exclude<Tone, "neutral">, LucideIcon> = {
-  danger: CircleAlertIcon,
+  danger: OctagonXIcon,
   warn: TriangleAlertIcon,
-  ok: CheckCircle2Icon,
+  ok: CircleCheckIcon,
   info: InfoIcon,
 }
 
@@ -252,7 +254,7 @@ export function NotificationsBell({
                   className="relative"
                   aria-label={
                     unread
-                      ? `${label}: ${unread} unread`
+                      ? `${label}: ${num(unread)} unread`
                       : `${label}: nothing unread`
                   }
                 />
@@ -268,7 +270,8 @@ export function NotificationsBell({
               aria-hidden
               className={cn(
                 "absolute top-1.5 right-1.5 size-2 rounded-full bg-foreground ring-2 ring-(--surface)",
-                animateDot && "animate-in duration-150 fade-in-0 zoom-in-50"
+                animateDot &&
+                  "animate-in duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 zoom-in-50"
               )}
             />
           ) : null}
@@ -295,8 +298,8 @@ export function NotificationsBell({
           <div className="flex min-w-0 items-center gap-2">
             <p className="text-sm font-medium">{label}</p>
             {unread > 0 ? (
-              <span className="inline-flex items-center rounded-full border border-border bg-pill bg-clip-border px-1.5 py-0.5 text-[11px] leading-none font-medium text-label-fg tabular-nums">
-                {unread}
+              <span className="inline-flex h-5 items-center justify-center rounded-full border border-border bg-pill bg-clip-border px-1.5 py-0.5 text-xs leading-none font-medium text-label-fg tabular-nums">
+                {num(unread)}
                 <span className="sr-only"> unread</span>
               </span>
             ) : sorted === null ? null : (
@@ -383,6 +386,7 @@ export function NotificationsBell({
               </div>
             ) : (
               <ul
+                {...cutTextTitles}
                 className="divide-y"
                 onClick={(event) => {
                   const target = event.target as HTMLElement
@@ -451,12 +455,14 @@ export function NotificationsBell({
                             />
                           ) : null}
                           <p
+                            data-cut-text={item.title}
                             onPointerEnter={(e) => {
                               const el = e.currentTarget
-                              el.title =
-                                el.scrollHeight > el.clientHeight + 2
-                                  ? item.title
-                                  : ""
+                              if (el.scrollHeight > el.clientHeight + 2) {
+                                el.title = item.title
+                              } else {
+                                el.removeAttribute("title")
+                              }
                             }}
                             className={cn(
                               "line-clamp-3 min-w-0 text-sm leading-snug [overflow-wrap:anywhere]",
@@ -470,7 +476,13 @@ export function NotificationsBell({
                           </p>
                         </div>
                         {time || item.body ? (
-                          <p className="line-clamp-2 text-xs [overflow-wrap:anywhere] text-muted-foreground">
+                          <p
+                            data-cut-text={item.body}
+                            onPointerEnter={
+                              item.body ? titleWhenCut(item.body) : undefined
+                            }
+                            className="line-clamp-2 text-xs [overflow-wrap:anywhere] text-muted-foreground"
+                          >
                             {time}
                             {time && item.body ? " · " : null}
                             {item.body}

@@ -1,5 +1,6 @@
 import { ArrowUpDownIcon, ArrowUpIcon } from "lucide-react"
 
+import { CutText } from "@/components/kit/cut-text"
 import { TableHead } from "@/components/ui/table"
 import { cn } from "@/lib/utils"
 
@@ -58,43 +59,56 @@ export function SortHead({
       )}
     >
       {onSort ? (
-        <button
-          type="button"
-          onClick={onSort}
+        <div
           className={cn(
-            "group/sort touch-hit relative inline-flex h-6 max-w-[calc(100%+0.875rem)] min-w-0 cursor-pointer items-center gap-0.5 rounded-md align-middle transition-[color,background-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-            align === "end"
-              ? "-mr-1.5 -ml-2 flex-row-reverse pr-1.5 pl-1"
-              : "-mr-2 -ml-1.5 pr-1 pl-1.5",
-            sorted && "text-foreground"
+            "flex min-w-0 items-center",
+            align === "end" && "justify-end"
           )}
         >
-          <span className="truncate">{children}</span>
-          <span
-            aria-hidden
-            className="inline-grid size-3 shrink-0 place-items-center"
+          <button
+            type="button"
+            onClick={onSort}
+            className={cn(
+              "group/sort touch-hit relative flex h-6 max-w-[calc(100%+0.875rem)] min-w-0 cursor-pointer items-center gap-0.5 rounded-md transition-[color,background-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+              align === "end"
+                ? "-mr-1.5 -ml-2 flex-row-reverse pr-1.5 pl-1"
+                : "-mr-2 -ml-1.5 pr-1 pl-1.5",
+              sorted && "text-foreground"
+            )}
           >
-            <ArrowUpIcon
-              className={cn(
-                "col-start-1 row-start-1 size-3 transition-[scale,rotate,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
-                sorted
-                  ? cn(
-                      "scale-100 opacity-100",
-                      sorted === "desc" && "rotate-180"
-                    )
-                  : "scale-75 opacity-0"
-              )}
-            />
-            <ArrowUpDownIcon
-              className={cn(
-                "col-start-1 row-start-1 size-3 transition-[scale,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
-                sorted
-                  ? "scale-75 opacity-0"
-                  : "scale-100 opacity-(--idle-arrow,0.5) group-hover/sort:opacity-100 group-focus-visible/sort:opacity-100"
-              )}
-            />
-          </span>
-        </button>
+            {typeof children === "string" && children.length > 0 ? (
+              <CutText>{children}</CutText>
+            ) : (
+              <span className="min-w-0 truncate">{children}</span>
+            )}
+            <span
+              aria-hidden
+              className="inline-grid size-3 shrink-0 place-items-center"
+            >
+              <ArrowUpIcon
+                className={cn(
+                  "col-start-1 row-start-1 size-3 transition-[scale,rotate,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                  sorted
+                    ? cn(
+                        "scale-100 opacity-100",
+                        sorted === "desc" && "rotate-180"
+                      )
+                    : "scale-75 opacity-0"
+                )}
+              />
+              <ArrowUpDownIcon
+                className={cn(
+                  "col-start-1 row-start-1 size-3 transition-[scale,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                  sorted
+                    ? "scale-75 opacity-0"
+                    : "scale-100 opacity-(--idle-arrow,0.5) group-hover/sort:opacity-100 group-focus-visible/sort:opacity-100"
+                )}
+              />
+            </span>
+          </button>
+        </div>
+      ) : typeof children === "string" && children.length > 0 ? (
+        <CutText>{children}</CutText>
       ) : (
         children
       )}

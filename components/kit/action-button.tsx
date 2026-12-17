@@ -69,6 +69,19 @@ export function ActionButton({
     })
   }
 
+  const iconSize =
+    props.size === "xs" || props.size === "icon-xs"
+      ? "size-3"
+      : props.size === "sm" || props.size === "icon-sm"
+        ? "size-3.5"
+        : "size-4"
+  const svgSize =
+    props.size === "xs" || props.size === "icon-xs"
+      ? "[&>svg]:size-3"
+      : props.size === "sm" || props.size === "icon-sm"
+        ? "[&>svg]:size-3.5"
+        : "[&>svg]:size-4"
+
   return (
     <Button
       {...props}
@@ -82,11 +95,12 @@ export function ActionButton({
         <span
           data-icon="inline-start"
           aria-hidden="true"
-          className="inline-grid size-4 shrink-0 place-items-center"
+          className={cn("inline-grid shrink-0 place-items-center", iconSize)}
         >
           <span
             className={cn(
-              "col-start-1 row-start-1 inline-flex items-center justify-center transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] [&>svg]:size-4",
+              "col-start-1 row-start-1 inline-flex items-center justify-center transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+              svgSize,
               isBusy ? "opacity-0" : "opacity-100"
             )}
           >
@@ -97,8 +111,10 @@ export function ActionButton({
             role={undefined}
             aria-label={undefined}
             className={cn(
-              "col-start-1 row-start-1 size-4 transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
-              isBusy ? "opacity-100" : "opacity-0"
+              "col-start-1 row-start-1 transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+              iconSize,
+              isBusy ? "opacity-100" : "opacity-0",
+              !isBusy && "animate-none"
             )}
           />
         </span>
@@ -123,8 +139,10 @@ export function ActionButton({
             role={undefined}
             aria-label={undefined}
             className={cn(
-              "col-start-1 row-start-1 size-4 transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
-              isBusy ? "opacity-100" : "opacity-0"
+              "col-start-1 row-start-1 transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+              iconSize,
+              isBusy ? "opacity-100" : "opacity-0",
+              !isBusy && "animate-none"
             )}
           />
         </span>

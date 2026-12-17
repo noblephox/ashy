@@ -38,6 +38,7 @@ import { CutText } from "@/components/kit/cut-text"
 import { DateRangeField } from "@/components/kit/date-range-field"
 import {
   FilterBar,
+  Filtered,
   FilterField,
   FilterToggle,
 } from "@/components/kit/filter-bar"
@@ -47,7 +48,7 @@ import { Meter } from "@/components/kit/meter"
 import { MultiSelect } from "@/components/kit/multi-select"
 import { NameLine } from "@/components/kit/name-line"
 import { PageHeader } from "@/components/kit/page-header"
-import { PageSizeSelect, Pager } from "@/components/kit/pager"
+import { MAX_PAGE_SIZE, PageSizeSelect, Pager } from "@/components/kit/pager"
 import { SearchInput } from "@/components/kit/search-input"
 import { EmptyState, ErrorState, NoMatches } from "@/components/kit/states"
 import {
@@ -58,10 +59,10 @@ import {
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
 import { toast } from "@/components/ui/toast"
-import { usePageSizePref } from "@/hooks/use-page-size-pref"
 import { usePendingPhase } from "@/hooks/use-pending-phase"
 import { useRowSelection } from "@/hooks/use-row-selection"
-import { clearSearchParam, useSearchState } from "@/hooks/use-search-state"
+import { useSearchState } from "@/hooks/use-search-state"
+import { useServerTableState } from "@/hooks/use-server-table-state"
 import { describeError } from "@/lib/api"
 import { picksOf } from "@/lib/facets"
 import { formatNumber, plural } from "@/lib/format"
@@ -102,19 +103,16 @@ export function ItemsScreen({
       sortFields: ITEM_SORT_FIELDS,
     }
   )
-  const [prefPageSize, setPrefPageSize] = usePageSizePref(
-    "demo-items",
-    initial.pageSize,
-    { min: 5, max: 200 }
+  const onPageChange = useCallback(
+    (nextPage: number) => setParams({ page: String(nextPage) }),
+    [setParams]
   )
-  const [overridePageSize, setOverridePageSize] = useState<number | null>(
-    urlPageSize ?? null
-  )
-  const [seenUrlPageSize, setSeenUrlPageSize] = useState(urlPageSize)
-  if (seenUrlPageSize !== urlPageSize) {
-    setSeenUrlPageSize(urlPageSize)
-    setOverridePageSize(urlPageSize ?? null)
-  }
+  const { pageSize, handlePageSizeChange, clampedPage } = useServerTableState({
+    tableKey: "demo-items",
+    initialPageSize: initial.pageSize,
+    urlPageSize,
+    onPageChange,
+  })
   const [data, setData] = useState<ListItemsResponse>(initial)
   const [inFlight, setInFlight] = useState(false)
   const { show: loading } = usePendingPhase(inFlight, {
@@ -128,7 +126,6 @@ export function ItemsScreen({
   } | null>(null)
 
   const page = parsePageParam(params.page)
-  const pageSize = overridePageSize ?? prefPageSize
   const sortToken = params.sort || "name"
   const queryKey = `${params.q}|${params.status}|${params.category}|${params.owner}|${params.tags}|${params.from}|${params.to}|${params.attention}|${sortToken}|${page}|${pageSize}`
 
@@ -214,7 +211,7 @@ export function ItemsScreen({
               attention: params.attention === "1",
               sort: sortToken,
               page: at,
-              pageSize: 200,
+              pageSize: MAX_PAGE_SIZE,
             },
             signal
           )
@@ -404,9 +401,13 @@ export function ItemsScreen({
     (selectedTags.length > 0 ? 1 : 0) +
     (hasDateRange ? 1 : 0) +
     (params.attention === "1" ? 1 : 0)
-  const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize))
-  const shownPage = Math.min(totalPages, parsePageParam(data.page))
-  const offset = (shownPage - 1) * data.pageSize
+  const {
+    totalPages,
+    page: shownPage,
+    offset,
+    hasPrev,
+    hasNext,
+  } = clampedPage(data.total, data.page, data.pageSize)
   const clampedQueryKey = `${params.q}|${params.status}|${params.category}|${params.owner}|${params.tags}|${params.from}|${params.to}|${params.attention}|${sortToken}|${shownPage}|${pageSize}`
 
   useEffect(() => {
@@ -434,8 +435,8 @@ export function ItemsScreen({
       page={shownPage}
       pageSize={data.pageSize}
       totalPages={totalPages}
-      hasPrev={shownPage > 1}
-      hasNext={shownPage < totalPages}
+      hasPrev={hasPrev}
+      hasNext={hasNext}
       prevLabel="Previous"
       nextLabel="Next"
       steady
@@ -512,6 +513,7 @@ export function ItemsScreen({
           id="demo-items-owner"
           labelledBy="demo-items-owner-label"
           icon={<UserIcon aria-hidden />}
+          noun="owners"
           value={selectedOwners}
           onChange={(next) => setParams({ owner: next.join(","), page: "1" })}
           options={ITEM_OWNERS.map((owner) => ({
@@ -584,21 +586,29 @@ export function ItemsScreen({
         }
       />
 
-      {/* No rows to show under an error: the filters still stand. */}
-      {error && data.items.length === 0 ? filterBar : null}
+      {error && data.items.length === 0 ? (
+        /* No rows to show under an error: the filters still stand. */
+        <Filtered by={filterBar}>
+          <ErrorState
+            what="items"
+            message={error}
+            retrying={loading}
+            onRetry={() => loadList()}
+          />
+        </Filtered>
+      ) : (
+        <>
+          {error ? (
+            <ErrorState
+              what="items"
+              stale
+              message={error}
+              retrying={loading}
+              onRetry={() => loadList()}
+            />
+          ) : null}
 
-      {error ? (
-        <ErrorState
-          what="items"
-          stale={data.items.length > 0}
-          message={error}
-          retrying={loading}
-          onRetry={() => loadList()}
-        />
-      ) : null}
-
-      {!error || data.items.length > 0 ? (
-        <ListTable<WorkspaceItem>
+          <ListTable<WorkspaceItem>
           id="workspace-items-table"
           label="Workspace items"
           columns={columns}
@@ -608,14 +618,14 @@ export function ItemsScreen({
           rowHref={itemRowHref}
           rowLabel={itemRowLabel}
           mobileRow={(row) => (
-            <div className="min-w-0 space-y-1">
-              <div className="flex items-center justify-between gap-2">
-                <span className="truncate font-mono text-sm font-medium">
+            <>
+              <div className="flex min-w-0 items-center justify-between gap-2">
+                <span translate="no" className="truncate font-mono font-medium">
                   {row.name}
                 </span>
                 <StatusBadge look={statusOf(ITEM_STATUS, row.status)} />
               </div>
-              <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+              <div className="flex min-w-0 items-center justify-between gap-2 text-xs text-muted-foreground">
                 <span className="truncate">
                   {[row.category, row.owner].filter(Boolean).join(" · ")}
                 </span>
@@ -624,7 +634,7 @@ export function ItemsScreen({
                   {formatNumber(row.cpuPct)}%
                 </span>
               </div>
-            </div>
+            </>
           )}
           sort={sortToken}
           sortOptions={[
@@ -698,19 +708,15 @@ export function ItemsScreen({
           }
           filters={filterBar}
           pager={bottomPager}
-          rowsPerPage={
-            <PageSizeSelect
-              value={pageSize}
-              onChange={(next) => {
-                setOverridePageSize(null)
-                setPrefPageSize(next)
-                clearSearchParam("pageSize")
-                setParams({ page: "1" })
-              }}
-            />
-          }
-        />
-      ) : null}
+            rowsPerPage={
+              <PageSizeSelect
+                value={pageSize}
+                onChange={handlePageSizeChange}
+              />
+            }
+          />
+        </>
+      )}
 
       <ConfirmDialog
         open={confirmBulk !== null}

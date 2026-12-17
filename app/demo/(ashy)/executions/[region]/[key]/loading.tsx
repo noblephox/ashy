@@ -1,4 +1,7 @@
-import { LoadingText } from "@/app/demo/(ashy)/_components/loading-figures"
+import {
+  BLANK_LINE,
+  LoadingText,
+} from "@/app/demo/(ashy)/_components/loading-figures"
 import { Facts } from "@/components/kit/facts"
 import { Section } from "@/components/kit/page-header"
 import {
@@ -24,25 +27,27 @@ export default function DemoExecutionDetailLoading() {
           { label: "Fired", value: <LoadingText>18 Nov 09:05</LoadingText> },
         ]}
       />
-      <Section title="Fired check evidence">
+      <Section title="Fired check evidence" note={BLANK_LINE}>
         <SkeletonCard className="h-92.5 sm:h-81.5" />
       </Section>
-      <Section title="Shard breakdown">
+      <Section title="Shard breakdown" note={BLANK_LINE}>
         <SkeletonTable
           filters={false}
-          rows={1}
+          density="compact"
+          rows={3}
           pager={false}
           phoneList={{ lines: 2, sort: true }}
         />
       </Section>
-      <Section title="Alert groups">
+      <Section title="Alert groups" note={BLANK_LINE}>
         <SkeletonCard className="h-14">
           <Skeleton className="h-6 w-36" />
         </SkeletonCard>
       </Section>
       <Section
         title="Raw execution metrics"
-        actions={<Skeleton className="h-8 w-24" />}
+        note={BLANK_LINE}
+        actions={<Skeleton className="h-7 w-24 rounded-md" />}
       >
         <Facts
           items={[

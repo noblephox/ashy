@@ -427,6 +427,9 @@
   [data-invalid],
   :has([aria-invalid="true"]),
   [aria-invalid="true"] *,
+  [data-variant="destructive"]:not(:disabled, [aria-disabled="true"]),
+  [data-variant="outline-danger"]:not(:disabled, [aria-disabled="true"]),
+  [data-variant="ghost-danger"]:not(:disabled, [aria-disabled="true"]),
   .shadow-popup:not(:focus-visible),
   .shadow-toast:not(:focus-visible)
 ) {
@@ -550,7 +553,7 @@
   }
   /* Align numbers in right-aligned table cells and badges without widening
      hyphens in regular text columns. */
-  :is(td, th).text-right,
+  :is(td, th):is(.text-right, .text-end),
   [data-slot="badge"] {
     font-variant-numeric: tabular-nums;
   }
@@ -638,15 +641,42 @@ textarea:-webkit-autofill:focus {
   animation-delay: calc(var(--skeleton-delay, 150ms) + 150ms);
 }
 
+@keyframes progress-indeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+[data-slot="progress-indicator"][data-indeterminate] {
+  width: 33.333333%;
+  will-change: transform;
+  animation: progress-indeterminate 1.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *:not([data-slot="spinner"]):not(.animate-spin):not(:-webkit-autofill),
   ::before,
   ::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+  }
+  *:not(:-webkit-autofill),
+  ::before,
+  ::after {
     transition-duration: 0.01ms !important;
     transition-delay: 0s !important;
     scroll-behavior: auto !important;
+  }
+  [data-slot="progress-indicator"][data-indeterminate] {
+    width: 40%;
+    margin-inline: auto;
+    transform: none;
+    will-change: auto;
+    animation: none;
+    opacity: 0.65;
   }
 }
 
@@ -710,7 +740,7 @@ textarea:-webkit-autofill:focus {
       [data-slot="alert-dialog-footer"],
       [data-slot="sheet-footer"],
       [data-slot="drawer-footer"],
-      [data-slot="form-bar"],
+      [data-slot="form-bar-actions"],
       [data-slot="bulk-bar"]
     )
     :is(
@@ -736,7 +766,7 @@ textarea:-webkit-autofill:focus {
       [data-slot="alert-dialog-footer"],
       [data-slot="sheet-footer"],
       [data-slot="drawer-footer"],
-      [data-slot="form-bar"],
+      [data-slot="form-bar-actions"],
       [data-slot="bulk-bar"]
     )
     :is(
@@ -761,7 +791,7 @@ textarea:-webkit-autofill:focus {
       [data-slot="alert-dialog-footer"],
       [data-slot="sheet-footer"],
       [data-slot="drawer-footer"],
-      [data-slot="form-bar"],
+      [data-slot="form-bar-actions"],
       [data-slot="bulk-bar"]
     )
     :is(
@@ -886,6 +916,7 @@ textarea:-webkit-autofill:focus {
       [data-slot="main-aside"] > aside,
       [data-slot="main-aside"] > aside [data-slot="card-content"],
       [data-slot="select-content"],
+      [data-slot="select-content"] [role="listbox"],
       [data-slot="code-block-content"],
       .code-block,
       .cm-scroller,
@@ -897,7 +928,13 @@ textarea:-webkit-autofill:focus {
       [data-slot="alert-dialog-body"],
       [data-slot="sheet-body"],
       [data-slot="drawer-body"],
-      [data-slot="dropdown-menu-content"]
+      [data-slot="dropdown-menu-content"],
+      [data-slot="dropdown-menu-sub-content"],
+      [data-slot="context-menu-content"],
+      [data-slot="context-menu-sub-content"],
+      [data-slot="popover-content"],
+      [data-slot="textarea"],
+      [data-slot="error-block-content"]
     ) {
       scrollbar-width: thin;
       scrollbar-color: var(--scrollbar) transparent;
@@ -910,6 +947,7 @@ textarea:-webkit-autofill:focus {
       [data-slot="main-aside"] > aside,
       [data-slot="main-aside"] > aside [data-slot="card-content"],
       [data-slot="select-content"],
+      [data-slot="select-content"] [role="listbox"],
       [data-slot="code-block-content"],
       .code-block,
       .cm-scroller,
@@ -921,13 +959,21 @@ textarea:-webkit-autofill:focus {
       [data-slot="alert-dialog-body"],
       [data-slot="sheet-body"],
       [data-slot="drawer-body"],
-      [data-slot="dropdown-menu-content"]
+      [data-slot="dropdown-menu-content"],
+      [data-slot="dropdown-menu-sub-content"],
+      [data-slot="context-menu-content"],
+      [data-slot="context-menu-sub-content"],
+      [data-slot="popover-content"],
+      [data-slot="textarea"],
+      [data-slot="error-block-content"]
     ):hover {
       scrollbar-color: var(--scrollbar-hover) transparent;
     }
   }
   [data-slot="code-block-content"] ::selection,
-  .code-block ::selection {
+  .code-block ::selection,
+  [data-slot="error-block-content"]::selection,
+  [data-slot="error-block-content"] ::selection {
     background-color: var(--code-selection);
   }
 }
@@ -986,6 +1032,7 @@ textarea:-webkit-autofill:focus {
 
 @utility table-dense {
   --row-h: 2.25rem;
+  --row-pad-y: calc((var(--row-h) - 1px - var(--row-line)) / 2);
   & [data-slot="table-head"] {
     height: 2rem;
     @media (pointer: coarse) {
@@ -1084,12 +1131,18 @@ ul.surface > :is(.row-host:first-child, li:first-child > .row-host) [data-row-li
   }
 }
 @media (min-width: 640px) {
+  .surface-divided:not(.sm\:grid-cols-2) > :first-child > .row-host [data-row-link],
+  .surface-divided:not(.sm\:grid-cols-2) > .row-host:first-child [data-row-link],
   .surface-divided.sm\:grid-cols-2 > :nth-child(2) > .row-host [data-row-link],
   .surface-divided.sm\:grid-cols-2 > .row-host:nth-child(2) [data-row-link] {
     border-top-right-radius: max(0px, calc(var(--radius-xl) - 1px));
   }
+  .surface-divided:not(.sm\:grid-cols-2) > :last-child > .row-host [data-row-link],
+  .surface-divided:not(.sm\:grid-cols-2) > .row-host:last-child [data-row-link],
   .surface-divided.sm\:grid-cols-2 > :nth-last-child(2):nth-child(odd) > .row-host [data-row-link],
-  .surface-divided.sm\:grid-cols-2 > .row-host:nth-last-child(2):nth-child(odd) [data-row-link] {
+  .surface-divided.sm\:grid-cols-2 > .row-host:nth-last-child(2):nth-child(odd) [data-row-link],
+  .surface-divided.sm\:grid-cols-2 > :last-child:nth-child(odd) > .row-host [data-row-link],
+  .surface-divided.sm\:grid-cols-2 > .row-host:last-child:nth-child(odd) [data-row-link] {
     border-bottom-left-radius: max(0px, calc(var(--radius-xl) - 1px));
   }
 }
@@ -1158,10 +1211,11 @@ ul.surface > :is(.row-host:first-child, li:first-child > .row-host) [data-row-li
   }
 }
 
-/* Contextual badge sizing: compact in tables/rows, regular in headers/cards. */
+/* Contextual badge sizing: compact in tables/rows, regular in the 14 containers
+   listed in docs/DESIGN_GUIDELINES.md §4 (with [data-badge-size] taking precedence). */
 :root,
-[data-badge-size="compact"],
-[data-slot="table"] {
+[data-slot="table"],
+[data-badge-size="compact"] {
   --pill-h: 1.25rem;
   --pill-px: 0.5rem;
   --pill-text: 0.75rem;
@@ -1172,13 +1226,25 @@ ul.surface > :is(.row-host:first-child, li:first-child > .row-host) [data-row-li
   --tag-icon: 0.75rem;
 }
 :is(
-  [data-badge-size="regular"],
-  [data-slot="card-header"],
-  [data-slot="dialog-header"],
-  [data-slot="alert-dialog-header"],
-  [data-slot="sheet-header"],
-  [data-slot="drawer-header"]
-) {
+    [data-slot="card-header"],
+    [data-slot="dialog-header"],
+    [data-slot="alert-dialog-header"],
+    [data-slot="sheet-header"],
+    [data-slot="drawer-header"],
+    [data-slot="page-header"],
+    [data-slot="section-header"],
+    [data-slot="facts"],
+    [data-slot="stat"],
+    [data-slot="stat-grid"],
+    [data-slot="kpi-strip"],
+    [data-slot="kpi-strip-item"],
+    [data-slot="definition-list"],
+    [data-slot="definition"],
+    [data-slot="form-bar"],
+    [data-slot="bulk-bar"],
+    [data-slot="alert-dialog-body"]
+  ):not([data-badge-size="compact"]),
+[data-badge-size="regular"] {
   --pill-h: 1.5rem;
   --pill-px: 0.625rem;
   --pill-text: 0.8125rem;
@@ -1211,16 +1277,25 @@ ul.surface > :is(.row-host:first-child, li:first-child > .row-host) [data-row-li
 [data-slot="table-cell"][data-cell="menu"] {
   --row-line: 1.75rem;
 }
-[data-slot="table-row"]:is([data-multiline], [data-multiline-pad])
+[data-slot="table-row"][data-multiline]
   > [data-slot="table-cell"]:not([data-cell="select"], [data-cell="menu"]) {
   --row-pad-top: 0.625rem;
   --row-pad-bottom: 0.625rem;
 }
 .table-dense
-  [data-slot="table-row"]:is([data-multiline], [data-multiline-pad])
+  [data-slot="table-row"][data-multiline]
   > [data-slot="table-cell"]:not([data-cell="select"], [data-cell="menu"]) {
   --row-pad-top: var(--row-pad-y);
   --row-pad-bottom: var(--row-pad-y);
+}
+.table-dense
+  :is(
+    ul[data-table-home] > li,
+    [data-slot="skeleton-phone-row"],
+    li:has(> [data-slot="phone-row"]),
+    li:has(> .contents > [data-slot="phone-row"])
+  ) {
+  padding-block: 0.5rem;
 }
 [data-slot="table-cell"] > :is([data-slot="row-menu"], [data-slot="row-action"]) {
   margin-block: -0.125rem;
@@ -1387,7 +1462,7 @@ ul[data-table-home]
       ),
     [data-slot="table-row"]:not([data-multiline])
       > [data-slot="table-cell"]
-      > [data-cell-wrap="truncate"]:not(
+      > :is([data-cell-wrap="truncate"], [data-cell-wrap="clamp-2"]):not(
         :has(
           [data-slot="entity-chip"],
           [data-slot="badge"],
@@ -1412,8 +1487,33 @@ ul[data-table-home]
     [data-slot="table-row"]:not([data-multiline])
       > [data-slot="table-cell"]
       .cell-line
-      > :not(.inline-flex, .inline-block, .inline-grid, [data-slot="badge"], [data-slot="tag"]) {
+      > :not(
+        .flex,
+        .inline-flex,
+        .inline-block,
+        .inline-grid,
+        [data-slot="badge"],
+        [data-slot="tag"]
+      ),
+    [data-slot="table-row"]:not([data-multiline])
+      > [data-slot="table-cell"]
+      [data-slot="name-line"]
+      > span.flex
+      > span.flex
+      > span {
       text-box: trim-both cap alphabetic;
+    }
+    /* Keep NameLine's h-6 overflow-hidden wrapper optically centred when
+       hasSecondary && !wrap while pushing any wrapped secondary line past the
+       clip edge and keeping ascenders/descenders unclipped. */
+    [data-slot="table-row"]:not([data-multiline])
+      > [data-slot="table-cell"]
+      [data-slot="name-line"]
+      > span.flex
+      > span.flex {
+      align-content: flex-start;
+      padding-block: calc((1.5rem - 1cap) / 2);
+      row-gap: 1.5rem;
     }
     /* Expand the overflow:hidden clip box of truncated/clamped items so
        ascenders and descenders (g, y, p, q, _) are never sliced by text-box trim. */
@@ -1422,7 +1522,7 @@ ul[data-table-home]
       .truncate:not([data-slot="entity-chip"] *),
     [data-slot="table-row"]:not([data-multiline])
       > [data-slot="table-cell"]
-      > [data-cell-wrap="truncate"]:not(
+      > :is([data-cell-wrap="truncate"], [data-cell-wrap="clamp-2"]):not(
         :has(
           [data-slot="entity-chip"],
           [data-slot="badge"],
@@ -1670,8 +1770,8 @@ body[data-has-form-bar]
 
 /* Select Mode's checkbox column. Every other column's width subtracts
    `--select-col` (table-columns.ts), so the names slide over and back with
-   this one length, at the bulk bar's pace. It starts at 4px, not 0: the name
-   column loses its edge padding (16px to 12px) as the new column comes in
+   this one length, at the bulk bar's pace. It starts at 8px, not 0: the name
+   column loses its edge padding (16px to 8px) as the new column comes in
    beside it, so the names leave from where they stood. */
 @property --select-col {
   syntax: "<length>";
@@ -1685,7 +1785,7 @@ body[data-has-form-bar]
   animation: select-col-in 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 [data-slot="table"][data-select-slide="out"] {
-  --select-col: 0.25rem;
+  --select-col: 0.5rem;
   animation: select-col-out 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 [data-select-slide="in"] [data-select-hit] {
@@ -1697,7 +1797,6 @@ body[data-has-form-bar]
 /* The phone list: the box's own track opens and closes. Clip only during
    the slide animation so resting checkboxes never slice focus rings or 44px touch targets. */
 [data-select-slide="in"] > li > [data-select-box] {
-  overflow: hidden;
   animation: select-track-in 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 [data-select-slide="out"] > li > [data-select-box] {
@@ -1706,7 +1805,7 @@ body[data-has-form-bar]
 }
 @keyframes select-col-in {
   from {
-    --select-col: 0.25rem;
+    --select-col: 0.5rem;
   }
 }
 @keyframes select-col-out {
@@ -1739,9 +1838,14 @@ body[data-has-form-bar]
     margin-inline-end: -0.75rem;
     opacity: 0;
   }
+  from,
+  99% {
+    overflow: hidden;
+  }
   to {
     width: 1rem;
     margin-inline-end: 0;
+    overflow: visible;
   }
 }
 @keyframes select-track-out {
@@ -1878,9 +1982,16 @@ html[data-sidebar-auto-fold="1"]
 }
 html[data-sidebar-auto-fold="1"]
   [data-slot="sidebar-wrapper"][data-auto-collapse="icon"]
-  [data-slot="sidebar"]:is([data-variant="floating"], [data-variant="inset"])
+  [data-slot="sidebar"][data-variant="inset"]
   :is([data-slot="sidebar-gap"], [data-slot="sidebar-container"]) {
   width: calc(var(--sidebar-width-icon) + 1rem);
+  transition: none !important;
+}
+html[data-sidebar-auto-fold="1"]
+  [data-slot="sidebar-wrapper"][data-auto-collapse="icon"]
+  [data-slot="sidebar"][data-variant="floating"]
+  :is([data-slot="sidebar-gap"], [data-slot="sidebar-container"]) {
+  width: calc(var(--sidebar-width-icon) + 1rem + 2px);
   transition: none !important;
 }
 html[data-sidebar-auto-fold="1"]
@@ -1940,6 +2051,15 @@ html[data-sidebar-auto-fold="1"]
   opacity: 1;
 }
 html[data-sidebar-auto-fold="1"]
+  [data-slot="sidebar-wrapper"][data-auto-collapse="icon"]
+  [data-slot="sidebar-menu-sub"],
+html[data-sidebar-auto-fold="1"]
+  [data-slot="sidebar-wrapper"][data-auto-collapse="icon"]
+  [data-slot="sidebar-menu-button"][data-disclosure-toggle]
+  > svg:last-child {
+  display: none;
+}
+html[data-sidebar-auto-fold="1"]
   [data-slot="sidebar-wrapper"][data-auto-collapse="offcanvas"]
   [data-slot="sidebar-gap"] {
   width: 0;
@@ -1957,17 +2077,45 @@ html[data-sidebar-auto-fold="1"]
   right: calc(var(--sidebar-width) * -1);
   transition: none !important;
 }
+@media (min-width: 48rem) {
+  html[data-sidebar-auto-fold="1"]
+    [data-slot="sidebar-wrapper"][data-auto-collapse="offcanvas"]
+    [data-slot="sidebar"][data-variant="inset"]
+    ~ [data-slot="sidebar-inset"] {
+    margin-left: 0.5rem;
+  }
+}
 
-.italic .truncate,
-.truncate.italic,
-.italic.truncate {
+.italic:is(.truncate, .text-ellipsis, .line-clamp-1, .line-clamp-2),
+.italic :is(.truncate, .text-ellipsis, .line-clamp-1, .line-clamp-2),
+[data-cell-wrap="truncate"]
+  > :is(span, time).italic:only-child:not(
+    .inline-flex,
+    .inline-block,
+    .inline-grid,
+    [data-slot="badge"],
+    [data-slot="tag"],
+    [data-slot="entity-chip"]
+  ),
+.italic
+  [data-cell-wrap="truncate"]
+  > :is(span, time):only-child:not(
+    .inline-flex,
+    .inline-block,
+    .inline-grid,
+    [data-slot="badge"],
+    [data-slot="tag"],
+    [data-slot="entity-chip"]
+  ) {
   padding-inline-end: 0.15em;
 }
 
-/* Section headings align to the x = 16px framed surface axis whenever the
-   Section wraps a framed surface (Card, Table, Facts, framed CappedList, etc.)
-   while staying flush (0px) over unframed prose or Tabs. Explicit inset={true}
-   or inset={false} sets data-inset="true" / "false" and bypasses auto-detect. */
+/* Section headings align to the interior text axis whenever the Section wraps
+   a framed surface (Card, Table, Facts, EmptyState, framed CappedList, etc.)
+   while staying flush (0px) over unframed prose or Tabs. Plain-text notes
+   without bordered actions align symmetrically to the right interior text axis,
+   while bordered actions stay flush at 0px to the outer frame edge. Explicit
+   inset={true} or inset={false} sets data-inset="true" / "false". */
 [data-slot="section"][data-inset="auto"]:has(
     > [data-slot="card"],
     > .surface,
@@ -1983,17 +2131,94 @@ html[data-sidebar-auto-fold="1"]
     > [data-slot="card-stack"],
     > [data-slot="main-aside"],
     > [data-slot="form-grid"],
-    > [data-slot="form-card"],
-    > [data-slot="capped-list"][data-framed],
+    > [data-slot="capped-list"]:where([data-framed]),
     > [data-slot="split-row"],
     > [data-slot="link-card"],
     > [data-slot="tree-list"],
     > [data-slot="code-block"],
     > [data-slot="alert"],
-    > div > ul.surface
+    > [data-slot="empty"],
+    > [data-slot="error-state"],
+    > [data-slot="error-strip"],
+    > :where(div) > :where(ul).surface
   )
   > [data-slot="section-header"] {
   padding-inline-start: 1rem;
+}
+[data-slot="section"][data-inset="true"]
+  > [data-slot="section-header"][data-has-note]:not([data-has-actions]),
+[data-slot="section"][data-inset="auto"]:has(
+    > [data-slot="card"],
+    > .surface,
+    > .surface-divided,
+    > [data-table-home],
+    > [data-slot="data-table"],
+    > [data-slot="list-table"],
+    > [data-slot="facts"],
+    > [data-slot="stat-grid"],
+    > [data-slot="kpi-strip"],
+    > [data-slot="kpi-card-grid"],
+    > [data-slot="card-grid"],
+    > [data-slot="card-stack"],
+    > [data-slot="main-aside"],
+    > [data-slot="form-grid"],
+    > [data-slot="capped-list"]:where([data-framed]),
+    > [data-slot="split-row"],
+    > [data-slot="link-card"],
+    > [data-slot="tree-list"],
+    > [data-slot="code-block"],
+    > [data-slot="alert"],
+    > [data-slot="empty"],
+    > [data-slot="error-state"],
+    > [data-slot="error-strip"],
+    > :where(div) > :where(ul).surface
+  )
+  > [data-slot="section-header"][data-has-note]:not([data-has-actions]) {
+  padding-inline-end: 1rem;
+}
+/* Compact Card (size="sm") uses 12px (--card-spacing: 0.75rem) interior inset. */
+[data-slot="section"]:is([data-inset="auto"], [data-inset="true"]):has(
+    > [data-slot="card"][data-size="sm"],
+    > [data-slot="card-grid"] > [data-slot="card"][data-size="sm"],
+    > [data-slot="card-stack"] > [data-slot="card"][data-size="sm"]
+  )
+  > [data-slot="section-header"] {
+  padding-inline-start: 0.75rem;
+}
+[data-slot="section"]:is([data-inset="auto"], [data-inset="true"]):has(
+    > [data-slot="card"][data-size="sm"],
+    > [data-slot="card-grid"] > [data-slot="card"][data-size="sm"],
+    > [data-slot="card-stack"] > [data-slot="card"][data-size="sm"]
+  )
+  > [data-slot="section-header"][data-has-note]:not([data-has-actions]) {
+  padding-inline-end: 0.75rem;
+}
+/* On phones (< 40rem), strips and KPI/entry card grids tighten to --strip-px (12px). */
+@media (max-width: 39.999rem) {
+  [data-slot="section"]:is([data-inset="auto"], [data-inset="true"]):has(
+      > [data-slot="facts"],
+      > [data-slot="stat-grid"],
+      > [data-slot="kpi-strip"],
+      > [data-slot="kpi-card-grid"],
+      > [data-slot="card-grid"] > [data-slot="link-card"],
+      > [data-slot="card-grid"] > [data-widget="kpi-card"],
+      > [data-slot="link-card"]
+    )
+    > [data-slot="section-header"] {
+    padding-inline-start: var(--strip-px, 0.75rem);
+  }
+  [data-slot="section"]:is([data-inset="auto"], [data-inset="true"]):has(
+      > [data-slot="facts"],
+      > [data-slot="stat-grid"],
+      > [data-slot="kpi-strip"],
+      > [data-slot="kpi-card-grid"],
+      > [data-slot="card-grid"] > [data-slot="link-card"],
+      > [data-slot="card-grid"] > [data-widget="kpi-card"],
+      > [data-slot="link-card"]
+    )
+    > [data-slot="section-header"][data-has-note]:not([data-has-actions]) {
+    padding-inline-end: var(--strip-px, 0.75rem);
+  }
 }
 
 /* Phones clamp page-level block gaps (gap-6 -> 16px, matching PAGE_CONTAINER's
@@ -2021,7 +2246,9 @@ html[data-sidebar-auto-fold="1"]
    own glyph squeezes them into one cell. */
 .truncate,
 .text-ellipsis,
-.line-clamp-1 {
+.line-clamp-1,
+.line-clamp-2,
+[data-cell-wrap="clamp-2"]:not(:has(> .cell-line)) {
   text-overflow: "...";
 }
 
@@ -2031,8 +2258,25 @@ html[data-sidebar-auto-fold="1"]
 .truncate,
 .text-ellipsis,
 .line-clamp-1,
-[data-cell-wrap="truncate"] > :is(span, time):only-child,
-[data-select-mode="true"] [data-cell-wrap][data-select-clamp="1"] {
+.line-clamp-2,
+[data-cell-wrap="clamp-2"]:not(:has(> .cell-line)),
+[data-cell-wrap="clamp-2"]
+  > .cell-line
+  > :not([data-slot="badge"], [data-slot="tag"], [data-slot="row-menu"], svg),
+[data-cell-wrap="truncate"]
+  > :is(span, time):only-child:not(
+    .inline-flex,
+    .inline-block,
+    .inline-grid,
+    [data-slot="badge"],
+    [data-slot="tag"],
+    [data-slot="entity-chip"]
+  ),
+[data-select-mode="true"] [data-cell-wrap][data-select-clamp="1"],
+[data-select-mode="true"]
+  [data-cell-wrap][data-select-clamp="1"]
+  .cell-line
+  > :not([data-slot="badge"], [data-slot="tag"], [data-slot="row-menu"], svg) {
   unicode-bidi: plaintext;
 }
 

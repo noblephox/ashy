@@ -1,5 +1,6 @@
 import { Undo2Icon } from "lucide-react"
 
+import { CutText } from "@/components/kit/cut-text"
 import { focusField } from "@/components/kit/form-bar"
 import {
   FormFieldCheckScope,
@@ -102,19 +103,21 @@ export function FormSkeleton({
           key={index}
           data-slot="form-skeleton-card"
           className={cn(
-            "surface flex flex-col gap-4 overflow-hidden p-4",
+            "surface flex flex-col gap-4 overflow-clip p-4",
             height
           )}
         >
-          <Skeleton className="h-5 w-32 shrink-0" />
+          <Skeleton className="h-6 w-32 shrink-0" />
           {compact ? (
             <Skeleton className="h-5 w-48 shrink-0" />
           ) : (
-            <div className="grid gap-4 overflow-hidden">
+            <div className="grid gap-4 overflow-clip">
               {Array.from({ length: rows }).map((_, rowIndex) => (
                 <div key={rowIndex} className="grid gap-1.5">
-                  <Skeleton className="h-3.5 w-24" />
-                  <Skeleton className="h-8 w-full rounded-lg" />
+                  <div className="flex h-5 items-center">
+                    <Skeleton className="h-3.5 w-24" />
+                  </div>
+                  <Skeleton className="h-8 w-full rounded-lg max-sm:h-10 pointer-coarse:h-10" />
                 </div>
               ))}
             </div>
@@ -242,7 +245,7 @@ export function FieldNote({
       </FieldError>
     )
     return undo ? (
-      <div data-slot="field-error-row" className="flex min-w-0 items-center gap-1">
+      <div data-slot="field-error-row" className="flex min-w-0 items-start gap-1">
         {message}
         {undo}
       </div>
@@ -257,13 +260,13 @@ export function FieldNote({
         data-slot="field-was"
         className="flex min-w-0 animate-in items-center gap-1 text-xs leading-normal font-normal text-muted-foreground duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"
       >
-        <span
+        <CutText
           id={id}
-          className="min-w-0 truncate"
-          title={typeof was === "string" ? was : undefined}
+          text={typeof was === "string" ? was : undefined}
+          className="min-w-0"
         >
           {was}
-        </span>
+        </CutText>
         {undo}
       </div>
     )
@@ -272,7 +275,7 @@ export function FieldNote({
 
 /** What a control under a FormField is: the element its id names, or the first focusable one inside it. */
 const CONTROL =
-  "input:not([type=hidden]):not([aria-hidden=true]),textarea,select,[contenteditable=true],[role=switch],[role=checkbox],[role=combobox],button:not([data-slot=field-undo],[data-slot=number-field-decrement],[data-slot=number-field-increment])"
+  "input:not([type=hidden]):not([aria-hidden=true]),textarea,select,[contenteditable=true],[role=switch],[role=checkbox],[role=radio],[role=combobox],button:not([data-slot=field-undo],[data-slot=number-field-decrement],[data-slot=number-field-increment])"
 
 /**
  * Points the field's control at its note line (`aria-describedby`), so a
@@ -412,7 +415,7 @@ export function FormField<T extends object, K extends keyof T & string>({
       data-name={name}
       data-invalid={error ? true : undefined}
       orientation="horizontal"
-      className="items-start has-[>[role=switch]]:items-start [&>[role=switch]]:mt-0.5"
+      className="items-start has-[>[role=switch]]:items-start [&>[role=switch]]:mt-0"
     >
       <FieldContent>
         {labelNode}

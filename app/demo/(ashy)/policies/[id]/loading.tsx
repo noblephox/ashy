@@ -1,4 +1,7 @@
-import { LoadingText } from "@/app/demo/(ashy)/_components/loading-figures"
+import {
+  BLANK_LINE,
+  LoadingText,
+} from "@/app/demo/(ashy)/_components/loading-figures"
 import { Facts } from "@/components/kit/facts"
 import { CardStack } from "@/components/kit/layout"
 import { Section } from "@/components/kit/page-header"
@@ -34,11 +37,11 @@ export default function DemoPolicyDetailLoading() {
         />
         <SkeletonCard className="h-29" />
       </CardStack>
-      <Section title="Effective checks">
+      <Section title="Effective checks" note={BLANK_LINE}>
         <SkeletonTable
           filters={false}
-          rows={12}
-          pager={false}
+          rows={10}
+          showPageSize={false}
           phoneList={{ lines: 2, sort: true }}
         />
       </Section>

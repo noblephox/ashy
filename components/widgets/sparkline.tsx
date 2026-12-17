@@ -90,7 +90,7 @@ export function Sparkline({
             stroke={color}
             strokeWidth={1.5}
             strokeLinecap="round"
-            dot={false}
+            dot={points.length === 1}
             activeDot={false}
             isAnimationActive={shouldAnimate}
             animationDuration={CHART_ANIMATION_DURATION}

@@ -124,7 +124,7 @@ export function MultiSelect({
       ? ""
       : value.length === 1
         ? textOf(value[0])
-        : `${textOf(value[0])} +${value.length - 1}`
+        : `${textOf(value[0])} +${num(value.length - 1)}`
   const asTags = !field && multiple && value.length > 0
   const standaloneValues =
     !field && value.length > 0 ? value.map(textOf).join(", ") : ""
@@ -198,7 +198,7 @@ export function MultiSelect({
         }
       >
         {field ? (
-          <span className="flex min-w-0 flex-1 items-center gap-1 text-left">
+          <span className="flex min-w-0 flex-1 items-baseline gap-1 text-left">
             <span
               className={cn(
                 "truncate",
@@ -209,7 +209,7 @@ export function MultiSelect({
             </span>
             {value.length > 1 ? (
               <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                +{value.length - 1}
+                +{num(value.length - 1)}
               </span>
             ) : null}
           </span>

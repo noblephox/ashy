@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { useEffect, useRef, useState } from "react"
+import { CircleAlertIcon } from "lucide-react"
 
 import { focusField, focusFormBarStatus } from "@/components/kit/form-bar"
 import { describeError, fieldErrors } from "@/lib/api"
@@ -25,10 +26,21 @@ export function DialogError({
   errors?: readonly string[]
   children?: React.ReactNode
 }) {
+  const list = errors?.filter(Boolean)
   const content =
     children ??
     message ??
-    (errors && errors.length > 0 ? errors.join(" ") : null)
+    (list && list.length === 1
+      ? list[0]
+      : list && list.length > 1
+        ? (
+            <ul className="ml-4 flex list-disc flex-col gap-1">
+              {list.map((item, index) => (
+                <li key={index}>{item}</li>
+              ))}
+            </ul>
+          )
+        : null)
   if (!content) return null
   return (
     <div
@@ -36,12 +48,13 @@ export function DialogError({
       data-slot="dialog-error"
       tabIndex={-1}
       className={cn(
-        "animate-in rounded-lg border border-danger-edge bg-danger-bg px-3 py-2 text-xs text-danger-fg outline-none duration-150 fade-in-0 focus-visible:ring-3 focus-visible:ring-halo motion-reduce:animate-none",
+        "flex animate-in items-start gap-2 rounded-lg border border-danger-edge bg-danger-bg px-3 py-2 text-sm leading-5 text-danger-fg outline-none duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 focus-visible:ring-3 focus-visible:ring-halo motion-reduce:animate-none",
         className
       )}
       {...props}
     >
-      {content}
+      <CircleAlertIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+      <div className="min-w-0 flex-1 break-words">{content}</div>
     </div>
   )
 }

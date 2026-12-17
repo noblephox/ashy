@@ -12,11 +12,18 @@ export const EXECUTION_FILTER_FIELDS = [
     id: "service",
     label: "Service",
     kind: "text",
+    mono: true,
     defaultOperator: "contains",
     operators: ["contains", "not_contains", "starts_with", "is", "is_not"],
   },
   { id: "level", label: "Level", kind: "select", defaultOperator: "any_of" },
-  { id: "region", label: "Region", kind: "select", defaultOperator: "any_of" },
+  {
+    id: "region",
+    label: "Region",
+    kind: "select",
+    mono: true,
+    defaultOperator: "any_of",
+  },
   {
     id: "group",
     label: "Alert group",
@@ -57,6 +64,7 @@ export const EXECUTION_FILTER_FIELDS = [
     id: "firedAt",
     label: "Fired",
     kind: "date",
+    dateDirection: "past",
     operators: ["is", "before", "after", "between", "not_between"],
   },
   {

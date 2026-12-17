@@ -89,9 +89,9 @@ export function ConfirmDialog({
   const [stuck, setStuck] = useState(false)
   // Shown once a confirm was refused, or the text is as long as the phrase.
   const [refused, setRefused] = useState(false)
-  // What the dialog says is snapshotted once when `open` transitions
-  // false → true, so inline JSX `description` props never re-trigger state
-  // updates on parent re-renders and closing animations keep the snapshot.
+  // Snapshot once when `open` transitions false -> true so closing animations
+  // keep the last copy if the parent clears its target state, while live props
+  // and controlled inputs inside `description` update smoothly while open.
   const [wasOpen, setWasOpen] = useState(open)
   const [shown, setShown] = useState({
     title,
@@ -99,7 +99,6 @@ export function ConfirmDialog({
     action,
     typeToConfirm,
   })
-  const justOpened = open && !wasOpen
   if (open !== wasOpen) {
     setWasOpen(open)
     if (open) {
@@ -111,7 +110,7 @@ export function ConfirmDialog({
       setStuck(false)
     }
   }
-  const activeShown = justOpened
+  const activeShown = open
     ? { title, description, action, typeToConfirm }
     : shown
   const phrase = activeShown.typeToConfirm
@@ -258,6 +257,7 @@ export function ConfirmDialog({
                   aria-invalid={mismatch || undefined}
                   autoComplete="off"
                   spellCheck={false}
+                  translate="no"
                   className="font-mono text-foreground"
                   value={typed}
                   onChange={(event) => {

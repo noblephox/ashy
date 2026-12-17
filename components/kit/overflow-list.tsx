@@ -1,6 +1,14 @@
 "use client"
 
-import { Children, isValidElement, useId, useRef, useState } from "react"
+import {
+  Children,
+  isValidElement,
+  useDeferredValue,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react"
 import { flushSync } from "react-dom"
 import { SearchIcon } from "lucide-react"
 
@@ -25,9 +33,23 @@ import { cn } from "@/lib/utils"
 const GAP = 4
 /** The measuring copy holds at most this many items per line (DOM size at 100+). */
 const PROBE_PER_LINE = 16
+/** Maximum items rendered simultaneously inside the "+N more" popover list. */
+const MAX_POPOVER_ITEMS = 100
+
+/** Recursively extract plain searchable text from a React node when `texts` is omitted. */
+function extractNodeText(node: React.ReactNode): string {
+  if (node === null || node === undefined || typeof node === "boolean")
+    return ""
+  if (typeof node === "string" || typeof node === "number") return String(node)
+  if (Array.isArray(node))
+    return node.map(extractNodeText).filter(Boolean).join(" ")
+  if (isValidElement<{ children?: React.ReactNode }>(node))
+    return extractNodeText(node.props.children)
+  return ""
+}
 
 /**
- * THE chip / badge list (docs/DESIGN_GUIDELINES.md §7 Lists): items wrap to at most
+ * THE chip / badge list (docs/DESIGN_GUIDELINES.md §6): items wrap to at most
  * `lines` lines (default 2), then one "+N more" control whose popover lists
  * **all** of them (searchable past `searchAt`, default 20).
  * 100 chips never grow a row or a field past two lines.
@@ -86,14 +108,17 @@ export function OverflowList({
   "aria-label"?: string
 }) {
   const items = Children.toArray(children)
-  // Re-measure when the items change (their keys, and the texts if given).
-  const signature =
-    items.map((item) => (isValidElement(item) ? item.key : "")).join("|") +
-    (texts ? `#${texts.join("|")}` : "")
   const n = items.length
   const cap = max !== undefined && n > max + 1 ? max : n
-  const probed = items.slice(0, Math.min(cap, PROBE_PER_LINE * lines))
-  const [fit, setFit] = useState(cap)
+  const probeLimit = Math.min(cap, PROBE_PER_LINE * lines)
+  const probed = items.slice(0, probeLimit)
+  // Re-measure when the item count or probed slice changes (bounded so 1,000+
+  // items never allocate a full concatenated signature string on every render).
+  const signature =
+    `${n}:` +
+    probed.map((item) => (isValidElement(item) ? item.key : "")).join("|") +
+    (texts ? `#${texts.slice(0, probeLimit).join("|")}` : "")
+  const [fit, setFit] = useState(probeLimit)
   // When even one item plus "+N more" can't share the last line, the first
   // item is squeezed (its chip truncates) instead of hiding every item.
   const [squeeze, setSqueeze] = useState<number | null>(null)
@@ -139,7 +164,8 @@ export function OverflowList({
     (first.props as { size?: string }).size !== "regular"
       ? 20
       : 24)
-  const rest = n - fit
+  const visibleFit = Math.min(fit, probeLimit)
+  const rest = n - visibleFit
   // "+N more" shares its line's height: 28px items (filter chips) get `sm`.
   const moreSize = resolvedItemHeight >= 28 ? "sm" : "xs"
   const kind = clickable ? "button" : "label"
@@ -196,7 +222,8 @@ export function OverflowList({
         // the edge for that frame; the row never grows.
         className={cn(
           "flex min-w-0 items-center gap-1",
-          measured && lines === 1 ? "flex-nowrap" : "flex-wrap"
+          measured && lines === 1 ? "flex-nowrap" : "flex-wrap",
+          clickable && lines > 1 && "pointer-coarse:gap-y-4"
         )}
         style={
           !measured
@@ -206,12 +233,12 @@ export function OverflowList({
               : undefined
         }
       >
-        {items.slice(0, fit).map((item, i) => (
+        {items.slice(0, visibleFit).map((item, i) => (
           <li
             key={i}
             suppressHydrationWarning
             className={cn(
-              "flex min-w-0",
+              "flex max-w-full min-w-0",
               measured && lines === 1 && "shrink-0"
             )}
             style={
@@ -234,7 +261,7 @@ export function OverflowList({
               texts={texts}
               noun={noun}
               rest={rest}
-              summary={fit === 0}
+              summary={visibleFit === 0}
               searchAt={searchAt}
             />
           </li>
@@ -342,15 +369,34 @@ function AllPopover({
   searchAt: number
 }) {
   const [query, setQuery] = useState("")
+  const deferredQuery = useDeferredValue(query)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const id = useId()
-  const searchable = !!texts && items.length > searchAt
-  const q = query.trim().toLowerCase()
-  const shown = items
-    .map((item, i) => [item, i] as const)
-    .filter(
-      ([, i]) => !q || !texts || (texts[i] ?? "").toLowerCase().includes(q)
-    )
+  const extractedTexts = useMemo(
+    () => (!texts && items.length > searchAt ? items.map(extractNodeText) : undefined),
+    [texts, items, searchAt]
+  )
+  const searchTexts = texts ?? extractedTexts
+  const hasSearchText =
+    Boolean(texts) ||
+    Boolean(searchTexts?.some((text) => text.trim().length > 0))
+  const searchable = items.length > searchAt && hasSearchText
+  const q = deferredQuery.trim().toLowerCase()
+  const shown = useMemo(() => {
+    const out: Array<readonly [React.ReactNode, number]> = []
+    for (let i = 0; i < items.length; i++) {
+      if (
+        !q ||
+        !searchTexts ||
+        (searchTexts[i] ?? "").toLowerCase().includes(q)
+      ) {
+        out.push([items[i], i] as const)
+      }
+    }
+    return out
+  }, [items, searchTexts, q])
+  const truncated = shown.length > MAX_POPOVER_ITEMS
+  const visible = truncated ? shown.slice(0, MAX_POPOVER_ITEMS) : shown
   return (
     <Popover
       onOpenChange={(open) => {
@@ -396,7 +442,7 @@ function AllPopover({
         >
           <p
             id={`${id}-title`}
-            className="text-xs leading-4 text-muted-foreground"
+            className="text-xs leading-4 text-muted-foreground tabular-nums"
           >
             All {num(items.length)} {noun}
           </p>
@@ -416,7 +462,7 @@ function AllPopover({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 className={cn(
-                  "h-8 pl-8 shadow-none pointer-coarse:h-10 pointer-coarse:text-base",
+                  "h-8 pl-8 shadow-none max-sm:text-base pointer-coarse:h-10 pointer-coarse:text-base",
                   query ? "pr-8 pointer-coarse:pr-10" : "pr-2.5"
                 )}
               />
@@ -440,25 +486,37 @@ function AllPopover({
           ) : null}
         </div>
         <FadeScroll contain className="max-h-72" label={`All ${noun}`}>
-          {shown.length ? (
+          {visible.length ? (
             // One item per row: long names read in full width,
             // no ragged two-per-line wrap.
             <ul
               aria-labelledby={`${id}-title`}
-              className="flex flex-col items-start gap-1"
+              className={cn(
+                "flex flex-col items-start gap-1",
+                kind === "button" && "pointer-coarse:gap-4"
+              )}
             >
-              {shown.map(([item, i]) => (
+              {visible.map(([item, i]) => (
                 <li key={i} className="flex max-w-full min-w-0">
                   {item}
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="px-3 py-5 text-center text-xs text-muted-foreground">
+            <p className="px-3 py-5 text-center text-sm leading-5 text-muted-foreground">
               No {noun} match
             </p>
           )}
         </FadeScroll>
+        {truncated ? (
+          <p
+            data-slot="overflow-popover-truncated"
+            className="-mx-2 border-t border-border px-2 pt-1.5 text-xs text-muted-foreground tabular-nums"
+          >
+            Showing first {num(MAX_POPOVER_ITEMS)} of {num(shown.length)}{" "}
+            {searchable ? "matching — refine search to narrow" : noun}
+          </p>
+        ) : null}
       </PopoverContent>
     </Popover>
   )

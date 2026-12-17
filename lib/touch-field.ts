@@ -1,11 +1,17 @@
 /**
- * A form field's size under a finger (docs/DESIGN_GUIDELINES.md §7): 40px tall
- * with 16px text on touch screens and phones, like the buttons of a form. Text
- * under 16px also makes iOS zoom the page on focus.
+ * A form field's size under a finger (docs/DESIGN_GUIDELINES.md §7): editable
+ * `<input>` and `<textarea>` controls scale to 40px (`h-10`) with 16px
+ * (`text-base`) text on phones and coarse touch so iOS Safari never zooms the
+ * page on focus, while form action buttons stay 14px (`text-sm`) inside 40px
+ * touch hit boxes.
  *
- * Only inside a `Field`: the same controls are filters and table controls
- * too, and those have their own size. Desktop is untouched.
+ * `TOUCH_FIELD` / `TOUCH_SELECT` scope height scaling to `in-data-[slot=field]`
+ * so toolbar and filter controls keep their own compact height; `TOUCH_INPUT_TEXT`
+ * guarantees 16px text on every editable `<input>` and `<textarea>` even
+ * outside `<Field>`. Desktop is untouched.
  */
+export const TOUCH_INPUT_TEXT = "max-sm:text-base pointer-coarse:text-base"
+
 export const TOUCH_FIELD =
   "in-data-[slot=field]:max-sm:h-10 in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:h-10 in-data-[slot=field]:pointer-coarse:text-base"
 

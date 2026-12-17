@@ -178,14 +178,14 @@ describe("C3 fixes", () => {
       </AshyProvider>
     )
 
-    // Collect all visible level badges on page 1 (20 rows; sync has 14 Critical + 25 Warning).
+    // Collect all visible level badges on page 1 (20 rows from the 200-row client buffer).
     const ascLevels = Array.from(
       container.querySelectorAll("tbody tr td:first-child")
     ).map((td) => td.textContent?.trim())
     const ascTransitions = ascLevels.filter(
       (v, i) => i === 0 || v !== ascLevels[i - 1]
     )
-    expect(ascTransitions).toEqual(["Critical", "Warning"])
+    expect(ascTransitions).toEqual(["Critical", "Warning", "Info", "Normal"])
 
     // Descending puts Normal first.
     setMockLocation("/demo/stream", "q=sync&sort=-severity")

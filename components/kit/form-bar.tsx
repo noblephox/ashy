@@ -5,6 +5,7 @@ import { createPortal } from "react-dom"
 import { CircleAlertIcon } from "lucide-react"
 
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
+import { plural } from "@/lib/format"
 import { dismissShellOverlays, hasOpenModalOverlay } from "@/lib/shortcuts"
 import { cn } from "@/lib/utils"
 
@@ -12,16 +13,16 @@ const BOTTOM_BAR_SELECTOR =
   "[data-slot=form-bar],[data-slot=bulk-bar][data-state=open]:not([data-variant=inline])"
 
 const MODAL_CONTENT_SELECTOR =
-  '[data-slot="dialog-content"],[data-slot="alert-dialog-content"]'
+  '[data-slot="dialog-content"],[data-slot="alert-dialog-content"],[data-slot="sheet-content"],[data-slot="drawer-popup"]'
 
 const MODAL_HEADER_SELECTOR =
-  '[data-slot="dialog-header"]:not(.sr-only),[data-slot="alert-dialog-header"]:not(.sr-only)'
+  '[data-slot="dialog-header"]:not(.sr-only),[data-slot="alert-dialog-header"]:not(.sr-only),[data-slot="sheet-header"]:not(.sr-only),[data-slot="drawer-header"]:not(.sr-only)'
 
 const MODAL_FOOTER_SELECTOR =
-  '[data-slot="dialog-footer"],[data-slot="alert-dialog-footer"]'
+  '[data-slot="dialog-footer"],[data-slot="alert-dialog-footer"],[data-slot="sheet-footer"],[data-slot="drawer-footer"]'
 
 const POPOVER_SCROLL_ANCESTOR_SELECTOR =
-  '[data-slot="dialog-body"],[data-slot="dialog-scroll"],[data-slot="alert-dialog-body"],[data-slot="alert-dialog-scroll"],[data-slot="main-scroll"]'
+  '[data-slot="dialog-body"],[data-slot="dialog-scroll"],[data-slot="alert-dialog-body"],[data-slot="alert-dialog-scroll"],[data-slot="sheet-body"],[data-slot="drawer-body"],[data-slot="main-scroll"]'
 
 /**
  * Collision padding for a popover opened above the sticky save bar or a
@@ -300,11 +301,7 @@ export function useFormPopoverLayout({
 export function focusFormBarStatus(within?: Element | null) {
   if (typeof document === "undefined") return
   const form = within?.closest("form")
-  const inModal = Boolean(
-    (form ?? within)?.closest(
-      `${MODAL_CONTENT_SELECTOR},[data-slot="sheet-content"],[data-slot="drawer-popup"]`
-    )
-  )
+  const inModal = Boolean((form ?? within)?.closest(MODAL_CONTENT_SELECTOR))
   const scope = form ?? within ?? document
   // A bar in the shell's footer band sits outside its form: found by the
   // form's id (data-form). Never leak focus to a background page FormBar
@@ -327,10 +324,19 @@ export function focusField(field: HTMLElement | null | undefined) {
   if (!field) return
   const control =
     field.querySelector<HTMLElement>(
-      "[aria-invalid=true]:not(:disabled,[aria-hidden=true])"
+      "[aria-invalid=true]:not(:disabled,[aria-hidden=true],[role=radiogroup],[role=radio])"
     ) ??
     field.querySelector<HTMLElement>(
-      "input:not([type=hidden],[aria-hidden=true],:disabled),textarea:not(:disabled),[contenteditable=true],[role=switch]:not([aria-disabled=true]),[role=checkbox]:not([aria-disabled=true]),button:not(:disabled,[data-slot=field-undo],[data-slot=number-field-decrement],[data-slot=number-field-increment])"
+      '[role=radio][aria-invalid=true][tabindex="0"]:not([aria-disabled=true]),[role=radio][aria-invalid=true][aria-checked="true"]:not([aria-disabled=true])'
+    ) ??
+    field.querySelector<HTMLElement>(
+      "[role=radio][aria-invalid=true]:not([aria-disabled=true])"
+    ) ??
+    field.querySelector<HTMLElement>(
+      'input:not([type=hidden],[aria-hidden=true],:disabled),textarea:not(:disabled),[contenteditable=true],[role=switch]:not([aria-disabled=true]),[role=checkbox]:not([aria-disabled=true]),[role=radio][tabindex="0"]:not([aria-disabled=true]),[role=radio][aria-checked="true"]:not([aria-disabled=true]),button:not(:disabled,[data-slot=field-undo],[data-slot=number-field-decrement],[data-slot=number-field-increment])'
+    ) ??
+    field.querySelector<HTMLElement>(
+      "[role=radio]:not([aria-disabled=true])"
     )
   field.scrollIntoView({ block: "center" })
   control?.focus({ preventScroll: true })
@@ -386,18 +392,21 @@ function FormStatus({ form }: { form: FormBarState }) {
   if (problems.length > 0)
     return (
       <span className="flex items-start gap-1.5 text-danger-fg">
-        <CircleAlertIcon aria-hidden className="mt-px size-3.5 shrink-0" />
-        <span className="min-w-0">
-          {problems.length === 1
-            ? "1 field to fix: "
-            : `${problems.length} fields to fix: `}
+        <CircleAlertIcon
+          aria-hidden
+          className="mt-0.5 size-3.5 shrink-0 pointer-coarse:mt-3"
+        />
+        <span className="min-w-0 pointer-coarse:flex pointer-coarse:flex-wrap pointer-coarse:items-center pointer-coarse:gap-2">
+          <span>{`${plural(problems.length, "field")} to fix: `}</span>
           {problems.map((problem, index) => (
             <Fragment key={problem.name}>
-              {index > 0 ? ", " : null}
+              {index > 0 ? (
+                <span className="pointer-coarse:hidden">, </span>
+              ) : null}
               <button
                 type="button"
                 data-form-jump={problem.name}
-                className="touch-hit relative cursor-pointer rounded-sm transition-[color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-halo"
+                className="touch-hit relative cursor-pointer rounded-sm transition-[color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-halo pointer-coarse:inline-flex pointer-coarse:min-h-10 pointer-coarse:min-w-10 pointer-coarse:items-center pointer-coarse:justify-center pointer-coarse:rounded-md pointer-coarse:border pointer-coarse:border-danger-edge pointer-coarse:bg-danger-bg pointer-coarse:px-2.5"
                 onClick={(event) => {
                   const bar = event.currentTarget.closest<HTMLElement>(
                     "[data-slot=form-bar]"
@@ -420,7 +429,7 @@ function FormStatus({ form }: { form: FormBarState }) {
   const changeCount = Math.max(changes.length, form.dirtyCount ?? 0)
   if (isNew) return changeCount > 0 ? "Not created yet" : "Nothing filled in yet"
   if (changeCount === 0) return "No changes yet"
-  return changeCount === 1 ? "1 change" : `${changeCount} changes`
+  return plural(changeCount, "change")
 }
 
 /**
@@ -645,13 +654,13 @@ export function FormBar({
           {errors?.length ? (
             <ul
               role="alert"
-              className="grid animate-in gap-1 text-xs text-danger-fg duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none"
+              className="grid animate-in gap-1 text-xs leading-normal text-danger-fg duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none"
             >
               {errors.map((line) => (
                 <li key={line} className="flex items-start gap-1.5">
                   <CircleAlertIcon
                     aria-hidden
-                    className="mt-px size-3.5 shrink-0"
+                    className="mt-0.5 size-3.5 shrink-0"
                   />
                   <span className="min-w-0 break-words">{line}</span>
                 </li>
@@ -662,7 +671,10 @@ export function FormBar({
             <p
               data-slot="form-bar-status"
               tabIndex={-1}
-              className="min-w-0 rounded-sm text-xs text-muted-foreground transition-[color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:ring-3 focus-visible:ring-halo max-sm:basis-full sm:flex-[1_1_14rem]"
+              className={cn(
+                "min-w-0 rounded-sm text-xs leading-normal text-muted-foreground tabular-nums transition-[color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:ring-3 focus-visible:ring-halo sm:flex-[1_1_14rem] empty:sr-only",
+                Boolean(status) && "max-sm:basis-full"
+              )}
               aria-live="polite"
             >
               {status ? (
@@ -679,7 +691,10 @@ export function FormBar({
               ) : null}
             </p>
             {extra}
-            <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 pointer-coarse:[&_:is(button,[data-slot=button])]:h-10 pointer-coarse:[&_:is(button,[data-slot=button]):not([data-size^=icon]):not([class~=size-6]):not([class~=size-7]):not([class~=size-8]):not([class~=size-9])]:px-4">
+            <div
+              data-slot="form-bar-actions"
+              className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 pointer-coarse:[&_:is(button,[data-slot=button])]:h-10 pointer-coarse:[&_:is(button,[data-slot=button]):not([data-size^=icon]):not([class~=size-6]):not([class~=size-7]):not([class~=size-8]):not([class~=size-9])]:px-4"
+            >
               {children}
             </div>
           </div>

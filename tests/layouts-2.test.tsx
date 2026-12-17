@@ -394,12 +394,12 @@ describe("layouts-2 deep-layout invariants", () => {
         .querySelector('[data-slot="field-note"]')
     ).not.toBeNull()
 
-    // Switch stays top-aligned (items-start + mt-0.5)
+    // Switch stays top-aligned (items-start + mt-0)
     const switchField = container.querySelector<HTMLElement>(
       '[data-name="enabled"]'
     )!
     expect(switchField.className).toContain("items-start")
-    expect(switchField.className).toContain("[&>[role=switch]]:mt-0.5")
+    expect(switchField.className).toContain("[&>[role=switch]]:mt-0")
 
     // FieldRow wide uses 13.25rem floor and --number-field-row-cap: 15rem
     const row = container.querySelector<HTMLElement>('[data-slot="field-row"]')!
@@ -493,7 +493,6 @@ describe("layouts-2 deep-layout invariants", () => {
       '[data-slot="dialog-title"]'
     )!
     expect(title.className).toContain("min-w-0")
-    expect(title.className).toContain("break-words")
     expect(title.className).toContain("[overflow-wrap:anywhere]")
 
     expect(legacyScroll).toBeDefined()

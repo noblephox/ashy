@@ -1,4 +1,7 @@
-import { LoadingText } from "@/app/demo/(ashy)/_components/loading-figures"
+import {
+  BLANK_LINE,
+  LoadingText,
+} from "@/app/demo/(ashy)/_components/loading-figures"
 import { Facts } from "@/components/kit/facts"
 import { CardStack, MainAside } from "@/components/kit/layout"
 import { Section } from "@/components/kit/page-header"
@@ -33,7 +36,7 @@ export default function DemoItemDetailLoading() {
           <SkeletonCard className="h-57" />
         </MainAside>
       </CardStack>
-      <Section title="Recent activity">
+      <Section title="Recent activity" note={BLANK_LINE}>
         <SkeletonCard className="h-53 @min-[40rem]/page:h-48" />
       </Section>
     </PageSkeleton>

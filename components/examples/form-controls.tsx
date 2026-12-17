@@ -7,7 +7,7 @@ import { SelectField } from "@/components/kit/select-field"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { Slider } from "@/components/ui/slider"
+import { Slider, SliderValue } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 
@@ -63,6 +63,7 @@ export function FormControlsExample() {
         {({ id, value, onChange, invalid }) => (
           <Input
             id={id}
+            translate="no"
             className="font-mono"
             value={value}
             onChange={(e) => onChange(e.target.value)}
@@ -107,6 +108,7 @@ export function FormControlsExample() {
         {({ id, value, onChange, invalid }) => (
           <Textarea
             id={id}
+            translate="no"
             className="font-mono"
             rows={3}
             value={value}
@@ -130,9 +132,7 @@ export function FormControlsExample() {
               step={1}
               aria-labelledby={labelId}
             />
-            <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
-              {value} / 64
-            </span>
+            <SliderValue>{value} / 64</SliderValue>
           </div>
         )}
       </FormField>

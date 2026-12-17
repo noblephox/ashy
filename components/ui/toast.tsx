@@ -130,7 +130,7 @@ function ToastViewport({ className, ...props }: ToastPrimitive.Viewport.Props) {
     <ToastPrimitive.Viewport
       data-slot="toast-viewport"
       className={cn(
-        "pointer-events-none fixed top-[calc(env(safe-area-inset-top,0px)+var(--shell-bar-h,0px)+0.75rem)] right-[max(1rem,env(safe-area-inset-right,0px))] bottom-auto left-[max(1rem,env(safe-area-inset-left,0px))] z-[70] mx-auto w-auto max-w-sm outline-hidden sm:top-auto sm:right-4 sm:bottom-4 sm:left-auto sm:mx-0 sm:w-full",
+        "pointer-events-none fixed top-[calc(env(safe-area-inset-top,0px)+var(--shell-bar-h,0px)+0.75rem)] right-[max(1rem,env(safe-area-inset-right,0px))] bottom-auto left-[max(1rem,env(safe-area-inset-left,0px))] z-70 mx-auto w-auto max-w-sm outline-hidden sm:top-auto sm:right-4 sm:bottom-4 sm:left-auto sm:mx-0 sm:w-full",
         className
       )}
       {...props}
@@ -151,7 +151,7 @@ function Toast({
         swipeDirection ?? (isPhone ? ["up", "right"] : ["down", "right"])
       }
       className={cn(
-        "group/toast pointer-events-auto absolute top-0 right-0 bottom-auto z-[calc(1000-var(--toast-index))] w-full origin-top rounded-xl border border-popup-line bg-popover bg-clip-border text-popover-foreground shadow-toast will-change-transform outline-hidden select-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-halo data-behind:shadow-toast-behind data-[type=error]:not-focus-visible:border-danger-button-edge sm:top-auto sm:bottom-0 sm:origin-bottom",
+        "group/toast pointer-events-auto absolute top-0 right-0 bottom-auto z-[calc(1000-var(--toast-index))] w-full origin-top rounded-xl border border-popup-line bg-popover bg-clip-border text-popover-foreground shadow-toast data-starting-style:will-change-transform data-ending-style:will-change-transform data-swiping:will-change-transform outline-hidden select-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-halo data-behind:shadow-toast-behind data-[type=error]:not-focus-visible:border-danger-button-edge sm:top-auto sm:bottom-0 sm:origin-bottom",
         "[--gap:0.75rem] [--height:var(--toast-frontmost-height,var(--toast-height))] [--offset-y:calc(var(--toast-offset-y)+calc(var(--toast-index)*var(--gap))+var(--toast-swipe-movement-y))] [--peek:0.5rem] [--scale:calc(max(0,1-(var(--toast-index)*0.1)))] [--shrink:calc(1-var(--scale))] sm:[--offset-y:calc(var(--toast-offset-y)*-1+calc(var(--toast-index)*var(--gap)*-1)+var(--toast-swipe-movement-y))]",
         "h-(--height) [transform:translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)+(var(--toast-index)*var(--peek))+(var(--shrink)*var(--height))))_scale(var(--scale))] [transition:transform_200ms_cubic-bezier(0.22,1,0.36,1),opacity_200ms_cubic-bezier(0.22,1,0.36,1),height_200ms_cubic-bezier(0.22,1,0.36,1)] sm:[transform:translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)-(var(--toast-index)*var(--peek))-(var(--shrink)*var(--height))))_scale(var(--scale))]",
         "after:absolute after:top-full after:left-0 after:h-[calc(var(--gap)+1px)] after:w-full after:content-['']",
@@ -181,7 +181,7 @@ function ToastContent({ className, ...props }: ToastPrimitive.Content.Props) {
     <ToastPrimitive.Content
       data-slot="toast-content"
       className={cn(
-        "flex h-full items-center gap-3 overflow-hidden px-4 py-3 transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] data-behind:opacity-0 data-expanded:opacity-100",
+        "flex h-full items-start gap-3 overflow-clip px-4 py-3 transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] data-behind:opacity-0 data-expanded:opacity-100",
         className
       )}
       {...props}
@@ -193,7 +193,10 @@ function ToastTitle({ className, ...props }: ToastPrimitive.Title.Props) {
   return (
     <ToastPrimitive.Title
       data-slot="toast-title"
-      className={cn("text-sm font-medium", className)}
+      className={cn(
+        "font-heading text-sm font-medium [overflow-wrap:anywhere]",
+        className
+      )}
       {...props}
     />
   )
@@ -207,7 +210,7 @@ function ToastDescription({
     <ToastPrimitive.Description
       data-slot="toast-description"
       className={cn(
-        "text-xs leading-relaxed text-muted-foreground",
+        "text-xs leading-normal text-muted-foreground [overflow-wrap:anywhere]",
         className
       )}
       {...props}
@@ -242,7 +245,7 @@ function ToastClose({
       aria-label="Close toast"
       render={render}
       className={cn(
-        "relative shrink-0 text-muted-foreground after:absolute after:-inset-2 after:content-[''] hover:text-foreground",
+        "relative shrink-0 text-muted-foreground hover:text-foreground",
         className
       )}
       {...props}
@@ -296,7 +299,7 @@ function ToastIcon({ type }: { type: string | undefined }) {
     <span
       data-slot="toast-icon"
       className={cn(
-        "flex size-7 shrink-0 items-center justify-center rounded-lg [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
+        "flex size-7 shrink-0 items-center justify-center rounded-full [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
         chipClass
       )}
     >
@@ -312,14 +315,14 @@ function ToastList() {
     <Toast key={toastItem.id} toast={toastItem}>
       <ToastContent>
         <ToastIcon type={toastItem.type} />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex min-w-0 flex-1 flex-col gap-1 pt-1">
           <ToastTitle />
           <ToastDescription />
           {toastItem.actionProps ? (
             <span className="sr-only">Press F6 to reach it.</span>
           ) : null}
         </div>
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1.5 pointer-coarse:gap-2">
           {toastItem.actionProps ? (
             // Local edit: the key that reaches the action, for keyboard
             // users who can see; hidden on touch screens.

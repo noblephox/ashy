@@ -4,6 +4,8 @@ import nextTs from "eslint-config-next/typescript"
 
 const STYLE_HOST =
   ":matches(JSXAttribute[name.name='className'], CallExpression[callee.name=/^(cn|cva)$/])"
+const CLASS_HOST =
+  ":matches(JSXAttribute[name.name=/^(className|.*ClassName)$/], CallExpression[callee.name=/^(cn|cva)$/])"
 
 const RAW_COLOR_RE =
   "/(^|\\s|\\S:)(bg|text|border|ring|fill|stroke|divide|outline|accent)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]|(^|\\s|\\S:)(bg|text|border|ring|fill|stroke|divide|outline|accent)-(white|black)(\\/|\\s|$)/"
@@ -35,6 +37,14 @@ const LINE_ALPHA_RE =
   "/(^|\\s|\\S:)(text|border|ring|inset-ring|outline|divide|stroke|decoration)-(ring|foreground|muted-foreground|accent-foreground|card-foreground|popover-foreground|secondary-foreground|primary-foreground|primary|primary-hover|primary-edge|primary-knob|accent-mark|tooltip|tooltip-fg|pill|label|label-fg|placeholder|background|border|input|card|popover|muted|subtle|secondary|accent|control|chip|track|table-hover|overlay-band|table-head|control-set|control-disabled|switch-track|switch-track-hover|action-line|box-line|box-line-hover|swatch-line|popup-line|tooltip-edge|sidebar-float-edge|danger-button-edge|danger-line|danger-edge|danger-ring|ok-edge|warn-edge|info-edge|card-edge|control-set-line|surface-line|shell-line|halo|kbd-line|kbd-line-inverse|sidebar|sidebar-accent|sidebar-foreground|sidebar-muted|sidebar-accent-foreground|sidebar-border|sidebar-primary|sidebar-primary-foreground|sidebar-ring)\\/[0-9[(]/"
 
 const UNDERLINE_RE = "/(^|\\s|\\S:)(hover:)?underline(\\s|$)/"
+const ARBITRARY_TYPO_RE =
+  "/(^|\\s|:)(?:text-\\[[^\\]]+\\]|leading-\\[(?!inherit\\])[^\\]]+\\]|tracking-\\[[^\\]]+\\])/"
+const UPPERCASE_RE = "/(^|\\s|:)uppercase(\\s|$)/"
+const TRACKING_WIDE_RE = "/(^|\\s|:)tracking-(wide|wider|widest)(\\s|$)/"
+const OFF_SCALE_WEIGHT_RE =
+  "/(^|\\s|:)font-(thin|extralight|light|bold|extrabold|black)(\\s|$)/"
+const IMPORTANT_TYPO_RE =
+  "/(^|\\s|:)(?:!(?:text-(?!clip(?:\\s|$))|font-|leading-|tracking-)[^\\s]+|(?:text-(?!clip!(?:\\s|$))|font-|leading-|tracking-)[^\\s]+!(?=\\s|$))/"
 const TEXT_DESTRUCTIVE_RE = "/(^|\\s|\\S:)text-destructive(\\/|\\s|$)/"
 const SOLID_STATUS_TEXT_RE = "/(^|\\s|\\S:)text-(ok|warn|info|danger)(\\s|$)/"
 const RESTING_DANGER_RING_RE = "/(^|\\s)ring-danger-ring(\\s|$)/"
@@ -59,6 +69,31 @@ const SHARED_STYLE_AND_CONTROL_RULES = [
     selector: `:matches(Literal[value=${UNDERLINE_RE}], TemplateElement[value.raw=${UNDERLINE_RE}])`,
     message:
       "No underlined text: links are LinkButtons or Buttons (docs/DESIGN_GUIDELINES.md §3).",
+  },
+  {
+    selector: `:matches(Literal[value=${ARBITRARY_TYPO_RE}], TemplateElement[value.raw=${ARBITRARY_TYPO_RE}])`,
+    message:
+      "No arbitrary typography bracket values (text-[...], leading-[...], tracking-[...]): use the canonical type scale or Tailwind v4 CSS-variable syntax (text-(length:--*), leading-(--*)) (docs/DESIGN_GUIDELINES.md §1).",
+  },
+  {
+    selector: `${CLASS_HOST} :matches(Literal[value=${UPPERCASE_RE}], TemplateElement[value.raw=${UPPERCASE_RE}])`,
+    message:
+      "No uppercase styling: Ashy uses sentence case everywhere (docs/DESIGN_GUIDELINES.md §1).",
+  },
+  {
+    selector: `:matches(Literal[value=${TRACKING_WIDE_RE}], TemplateElement[value.raw=${TRACKING_WIDE_RE}])`,
+    message:
+      "No wide letter-spacing (tracking-wide, tracking-wider, tracking-widest): use normal or tight tracking only (docs/DESIGN_GUIDELINES.md §1).",
+  },
+  {
+    selector: `:matches(Literal[value=${OFF_SCALE_WEIGHT_RE}], TemplateElement[value.raw=${OFF_SCALE_WEIGHT_RE}])`,
+    message:
+      "No off-scale font weights (font-thin/extralight/light/bold/extrabold/black): use font-normal (400), font-medium (500), or heading font-semibold (600) (docs/DESIGN_GUIDELINES.md §1).",
+  },
+  {
+    selector: `:matches(Literal[value=${IMPORTANT_TYPO_RE}], TemplateElement[value.raw=${IMPORTANT_TYPO_RE}])`,
+    message:
+      "No !important typography overrides (!text-*, !font-*, !leading-*, !tracking-* or trailing-bang equivalents): fix the underlying primitive or use its variant prop (docs/DESIGN_GUIDELINES.md §1).",
   },
   {
     selector: `:matches(Literal[value=${RAW_COLOR_RE}], TemplateElement[value.raw=${RAW_COLOR_RE}])`,
@@ -211,7 +246,11 @@ const LINK_AND_CLICK_RULES = [
 const SCREEN_FILES = ["app/**/*.tsx", "components/examples/**/*.tsx"]
 const SCREEN_IGNORES = ["app/(docs)/**", "app/layout.tsx"]
 
-const ARBITRARY_PX_RE = "/(^|\\s|:)-?[a-z][a-z-]*-\\[-?[0-9.]+px\\]/"
+const ARBITRARY_PX_RE =
+  "/(^|\\s|:)-?(?!(?:text|leading|tracking)-)[a-z][a-z-]*-\\[-?[0-9.]+px\\]/"
+const SCREEN_SEMIBOLD_RE = "/(^|\\s|:)font-semibold(\\s|$)/"
+const PRIMITIVE_TYPO_OVERRIDE_RE =
+  "/(^|\\s|:)!?(?:text-(?:xs|sm|base|lg|[2-9]?xl|\\[|\\()(?:\\/[^\\s!]+)?|font-(?:thin|extralight|light|normal|medium|semibold|bold|extrabold|black|sans|serif|mono|heading|\\[|\\()|leading-[^\\s!]+|tracking-[^\\s!]+)(?=\\s|$|!)/"
 const ARBITRARY_SIZE_UNIT_RE =
   "/(^|\\s|:)-?((min-|max-)?[wh]|gap(-[xy])?|[pm][xytrblse]?)-\\[-?[0-9.]+(rem|em|%|ch|[dsl]?v[hw])\\]/"
 const ARBITRARY_SPACING_MATH_RE =
@@ -222,6 +261,8 @@ const IMPORTANT_LAYOUT_RE =
   "/(^|\\s|:)(!-?(gap(-[xy])?|p[xytrblse]?|m[xytrblse]?|(min-|max-)?[hw]|items|justify|self)-[^\\s]+|-?(gap(-[xy])?|p[xytrblse]?|m[xytrblse]?|(min-|max-)?[hw]|items|justify|self)-[^\\s]+!(\\s|$))/"
 const PADDING_OVERRIDE_RE =
   "/(^|\\s|:)!?p([xytrblse])?-(?:[0-9]|px\\b|\\[|\\()/"
+const LEGACY_TABLE_CELL_HIDE_RE =
+  "/(^|\\s)(sm|md|lg|xl|2xl):table-cell(\\s|$)/"
 
 const SCREEN_RULES = [
   {
@@ -249,6 +290,21 @@ const SCREEN_RULES = [
     selector: `:matches(Literal[value=${IMPORTANT_LAYOUT_RE}], TemplateElement[value.raw=${IMPORTANT_LAYOUT_RE}])`,
     message:
       "No !important layout, spacing, or alignment overrides (!gap-*, gap-*!, !p-*, !m-*, !h-*, !w-*, items-*!, justify-*!, self-*!) in screens: fix the kit component or pass its prop instead (docs/KIT_MAP.md).",
+  },
+  {
+    selector: `:matches(Literal[value=${SCREEN_SEMIBOLD_RE}], TemplateElement[value.raw=${SCREEN_SEMIBOLD_RE}])`,
+    message:
+      "No ad-hoc font-semibold in screens: heading primitives (PageHeader, Section) own weight 600; use font-medium (500) or font-normal (400) in screen content (docs/DESIGN_GUIDELINES.md §1).",
+  },
+  {
+    selector: "JSXOpeningElement[name.name=/^h[1-6]$/]",
+    message:
+      "No raw <h1>-<h6> headings in screens: use PageHeader, Section, CardTitle, or overlay title primitives (docs/DESIGN_GUIDELINES.md §1).",
+  },
+  {
+    selector: `JSXOpeningElement[name.name=/^(CardTitle|DialogTitle|AlertDialogTitle|SheetTitle|DrawerTitle|Section|ItemDescription)$/] > JSXAttribute[name.name='className'] :matches(Literal[value=${PRIMITIVE_TYPO_OVERRIDE_RE}], TemplateElement[value.raw=${PRIMITIVE_TYPO_OVERRIDE_RE}])`,
+    message:
+      "No typography overrides (text-xs/sm/base/lg/xl, font-*, leading-*, tracking-*) on CardTitle, DialogTitle, AlertDialogTitle, SheetTitle, DrawerTitle, Section, or ItemDescription in screens: use semantic color tokens or the primitive's built-in scale (docs/DESIGN_GUIDELINES.md §1).",
   },
   {
     selector: `JSXOpeningElement[name.name=/^(Card|CardHeader|CardContent|CardFooter|AccordionTrigger|AccordionContent|Item|TabsContent|DialogHeader|DialogFooter|PopoverContent|Section|Facts)$/] > JSXAttribute[name.name='className'] :matches(Literal[value=${PADDING_OVERRIDE_RE}], TemplateElement[value.raw=${PADDING_OVERRIDE_RE}])`,
@@ -375,6 +431,35 @@ const SCREEN_RULES = [
     selector: "JSXOpeningElement[name.name='pre']",
     message:
       "No raw <pre> in screens: use CodeBlock from components/ui/code-block (docs/DESIGN_GUIDELINES.md §2).",
+  },
+  {
+    selector: `:matches(Literal[value=${LEGACY_TABLE_CELL_HIDE_RE}], TemplateElement[value.raw=${LEGACY_TABLE_CELL_HIDE_RE}])`,
+    message:
+      "No legacy viewport table-cell hiding (hidden sm:table-cell / md:table-cell / lg:table-cell): use column meta.priority (1..4) so TableCore budgets columns cleanly (docs/DESIGN_GUIDELINES.md §6).",
+  },
+  {
+    selector:
+      "JSXElement[openingElement.name.name=/^(CardGrid|Section)$/] > JSXElement[openingElement.name.name='FadeScroll']",
+    message:
+      "Do not place <FadeScroll> directly inside CardGrid or Section: FadeScroll belongs inside a fixed frame (CardContent, DialogBody, PopoverContent, DrawerBody) (docs/DESIGN_GUIDELINES.md §6).",
+  },
+  {
+    selector:
+      "JSXOpeningElement[name.name='FadeScroll']:not(JSXElement[openingElement.name.name=/^(CardContent|DialogBody|AlertDialogBody|PopoverContent|DrawerBody|SheetBody)$/] *) > JSXAttribute[name.name='className'] :matches(Literal[value=/(^|\\s|:)(max-)?h-(\\d|\\[|\\()/], TemplateElement[value.raw=/(^|\\s|:)(max-)?h-(\\d|\\[|\\()/])",
+    message:
+      "No fixed-height FadeScroll (h-* / max-h-*) outside a fixed frame (CardContent, DialogBody, PopoverContent, DrawerBody): paginate long page lists or wrap FadeScroll inside a bounded container (docs/DESIGN_GUIDELINES.md §6).",
+  },
+  {
+    selector:
+      "JSXOpeningElement[name.name=/^(DataTable|ListTable)$/] > JSXAttribute[name.name='pageSize'] > JSXExpressionContainer > :matches(Literal[raw=/^[0-9]+(\\.[0-9]+)?$/]:not([value=10]):not([value=20]):not([value=50]):not([value=100]):not([value=200]), UnaryExpression[operator='-'])",
+    message:
+      "Use a canonical pageSize from DEFAULT_PAGE_SIZE_OPTIONS (10, 20, 50, 100, 200; default DEFAULT_PAGE_SIZE = 20) on DataTable/ListTable (docs/DESIGN_GUIDELINES.md §6).",
+  },
+  {
+    selector:
+      "JSXOpeningElement[name.name='CappedList'] > JSXAttribute[name.name='cap'] > JSXExpressionContainer > Literal[value>20]",
+    message:
+      "CappedList cap must stay <= 20 (recommended 5–10): use DataTable or ListTable for larger collections (docs/DESIGN_GUIDELINES.md §6).",
   },
 ]
 

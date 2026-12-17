@@ -30,7 +30,7 @@ export function ClearButton({
       type="button"
       data-slot="clear-button"
       className={cn(
-        "on-control touch-hit relative inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-[color,background-color,border-color,box-shadow,opacity,scale] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:text-foreground focus-visible:text-foreground focus-visible:ring-3 focus-visible:ring-halo disabled:pointer-events-none disabled:opacity-(--disabled-opacity) aria-disabled:pointer-events-none aria-disabled:opacity-(--disabled-opacity)",
+        "on-control touch-hit relative inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-[color,background-color,border-color,box-shadow,opacity,scale] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:text-foreground focus-visible:text-foreground focus-visible:ring-3 focus-visible:ring-halo disabled:pointer-events-none disabled:opacity-(--disabled-opacity) aria-disabled:pointer-events-none aria-disabled:opacity-(--disabled-opacity)",
         surface === "pill"
           ? "hover:bg-press focus-visible:bg-press"
           : "hover:bg-hover focus-visible:bg-hover",
@@ -190,7 +190,7 @@ export function SearchInput({
         // fit ends in an ellipsis instead of a clipped glyph.
         data-active={hasQuery ? "true" : undefined}
         className={cn(
-          "h-8 pl-8 text-ellipsis pointer-coarse:h-10 pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden",
+          "h-8 pl-8 text-ellipsis max-sm:text-base pointer-coarse:h-10 pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden",
           hasQuery
             ? cn("pr-8 pointer-coarse:pr-10", TOUCH_CLEAR_PADDING)
             : "pr-2.5"

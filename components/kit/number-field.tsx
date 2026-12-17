@@ -172,9 +172,10 @@ export function NumberField({
         } as React.CSSProperties
       }
       className={cn(
-        "[--number-field-coarse:0px] sm:pointer-coarse:[--number-field-coarse:1.5rem]",
-        "w-40 max-w-[min(100%,calc(var(--number-field-w)+var(--number-field-coarse)))] min-w-0 max-sm:max-w-full sm:pointer-coarse:w-[min(100%,calc(var(--number-field-w)+var(--number-field-coarse)))]",
-        fullWidth && "max-w-none",
+        "[--number-field-coarse:0px] sm:pointer-coarse:[--number-field-coarse:1.5rem] min-w-0",
+        fullWidth
+          ? "w-full max-w-none"
+          : "w-40 max-w-[min(100%,calc(var(--number-field-w)+var(--number-field-coarse)))] max-sm:w-full max-sm:max-w-full sm:pointer-coarse:w-[min(100%,calc(var(--number-field-w)+var(--number-field-coarse)))]",
         className
       )}
     >
@@ -182,7 +183,7 @@ export function NumberField({
         data-slot="number-field-group"
         data-invalid={invalid || undefined}
         className={cn(
-          "group/number-field flex h-8 w-full min-w-0 items-center rounded-lg border border-input bg-control transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] data-disabled:cursor-not-allowed data-disabled:opacity-(--disabled-opacity) data-readonly:bg-control-readonly not-focus-within:not-data-disabled:not-data-invalid:data-readonly:border-border has-[[data-slot=number-field-input]:focus-visible]:border-ring has-[[data-slot=number-field-input]:focus-visible]:ring-3 has-[[data-slot=number-field-input]:focus-visible]:ring-halo",
+          "group/number-field flex h-8 w-full min-w-0 items-center rounded-lg border border-input bg-control bg-clip-padding shadow-control transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] data-disabled:cursor-not-allowed data-disabled:opacity-(--disabled-opacity) data-readonly:bg-control-readonly not-focus-within:not-data-disabled:not-data-invalid:data-readonly:border-border has-[[data-slot=number-field-input]:focus-visible]:border-ring has-[[data-slot=number-field-input]:focus-visible]:ring-3 has-[[data-slot=number-field-input]:focus-visible]:ring-halo",
           !invalid &&
             "hover:not-data-disabled:not-data-readonly:not-focus-within:border-control-set-line",
           TOUCH_FIELD,
@@ -192,7 +193,7 @@ export function NumberField({
         <NumberFieldPrimitive.Decrement
           data-slot="number-field-decrement"
           aria-label="Decrease"
-          className="touch-hit relative inline-flex h-full w-8 shrink-0 cursor-pointer items-center justify-center rounded-l-[calc(var(--radius-lg)-1px)] border-r border-input group-data-readonly/number-field:border-border text-muted-foreground transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none not-disabled:not-aria-disabled:not-data-readonly:hover:bg-hover not-disabled:not-aria-disabled:not-data-readonly:hover:text-foreground focus-visible:bg-hover focus-visible:text-foreground disabled:cursor-not-allowed group-not-data-disabled/number-field:disabled:opacity-(--disabled-opacity) aria-disabled:cursor-not-allowed group-not-data-disabled/number-field:aria-disabled:opacity-(--disabled-opacity) data-readonly:pointer-events-none group-not-data-disabled/number-field:data-readonly:opacity-(--disabled-opacity) in-data-[slot=field]:max-sm:w-10 in-data-[slot=field]:pointer-coarse:w-10"
+          className="touch-hit relative inline-flex h-full w-8 shrink-0 cursor-pointer items-center justify-center rounded-l-[max(0px,calc(var(--radius-lg)-1px))] border-r border-input group-data-readonly/number-field:border-border text-muted-foreground transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none not-disabled:not-aria-disabled:not-data-readonly:hover:bg-hover not-disabled:not-aria-disabled:not-data-readonly:hover:text-foreground focus-visible:bg-hover focus-visible:text-foreground disabled:cursor-not-allowed group-not-data-disabled/number-field:disabled:opacity-(--disabled-opacity) aria-disabled:cursor-not-allowed group-not-data-disabled/number-field:aria-disabled:opacity-(--disabled-opacity) data-readonly:pointer-events-none group-not-data-disabled/number-field:data-readonly:opacity-(--disabled-opacity) in-data-[slot=field]:max-sm:w-10 in-data-[slot=field]:pointer-coarse:w-10"
         >
           <MinusIcon className="size-3.5" aria-hidden />
         </NumberFieldPrimitive.Decrement>
@@ -210,13 +211,13 @@ export function NumberField({
               e.currentTarget.focus()
             }
           }}
-          className="h-full w-0 min-w-0 flex-1 bg-transparent px-2.5 text-sm text-foreground tabular-nums outline-none placeholder:text-placeholder in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base"
+          className="h-full w-0 min-w-0 flex-1 bg-transparent px-2.5 text-sm text-ellipsis text-foreground tabular-nums outline-none placeholder:text-placeholder max-sm:text-base pointer-coarse:text-base"
         />
 
         {unit ? (
           <span
             data-slot="number-field-unit"
-            className="shrink-0 pr-2.5 text-xs text-muted-foreground select-none"
+            className="shrink-0 pr-2.5 text-sm leading-5 text-muted-foreground select-none max-sm:text-base max-sm:leading-6 pointer-coarse:text-base pointer-coarse:leading-6"
           >
             {unit}
           </span>
@@ -225,7 +226,7 @@ export function NumberField({
         <NumberFieldPrimitive.Increment
           data-slot="number-field-increment"
           aria-label="Increase"
-          className="touch-hit relative inline-flex h-full w-8 shrink-0 cursor-pointer items-center justify-center rounded-r-[calc(var(--radius-lg)-1px)] border-l border-input group-data-readonly/number-field:border-border text-muted-foreground transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none not-disabled:not-aria-disabled:not-data-readonly:hover:bg-hover not-disabled:not-aria-disabled:not-data-readonly:hover:text-foreground focus-visible:bg-hover focus-visible:text-foreground disabled:cursor-not-allowed group-not-data-disabled/number-field:disabled:opacity-(--disabled-opacity) aria-disabled:cursor-not-allowed group-not-data-disabled/number-field:aria-disabled:opacity-(--disabled-opacity) data-readonly:pointer-events-none group-not-data-disabled/number-field:data-readonly:opacity-(--disabled-opacity) in-data-[slot=field]:max-sm:w-10 in-data-[slot=field]:pointer-coarse:w-10"
+          className="touch-hit relative inline-flex h-full w-8 shrink-0 cursor-pointer items-center justify-center rounded-r-[max(0px,calc(var(--radius-lg)-1px))] border-l border-input group-data-readonly/number-field:border-border text-muted-foreground transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none not-disabled:not-aria-disabled:not-data-readonly:hover:bg-hover not-disabled:not-aria-disabled:not-data-readonly:hover:text-foreground focus-visible:bg-hover focus-visible:text-foreground disabled:cursor-not-allowed group-not-data-disabled/number-field:disabled:opacity-(--disabled-opacity) aria-disabled:cursor-not-allowed group-not-data-disabled/number-field:aria-disabled:opacity-(--disabled-opacity) data-readonly:pointer-events-none group-not-data-disabled/number-field:data-readonly:opacity-(--disabled-opacity) in-data-[slot=field]:max-sm:w-10 in-data-[slot=field]:pointer-coarse:w-10"
         >
           <PlusIcon className="size-3.5" aria-hidden />
         </NumberFieldPrimitive.Increment>

@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react"
 import { ArrowLeftIcon, ArrowRightIcon, StarIcon } from "lucide-react"
 
+import { titleWhenCut } from "@/components/kit/cut-text"
 import { Button } from "@/components/ui/button"
+import { num } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 type Quote = {
@@ -50,7 +52,11 @@ function QuoteSlide({
         )
       ) : null}
       <div className="text-sm font-medium">{quote.author}</div>
-      <p className="line-clamp-3 min-h-[4.5em] text-sm text-muted-foreground">
+      <p
+        data-cut-text={quote.text}
+        onPointerEnter={inert ? undefined : titleWhenCut(quote.text)}
+        className="line-clamp-3 min-h-[4.5em] text-sm text-muted-foreground"
+      >
         {quote.text}
       </p>
     </>
@@ -83,8 +89,15 @@ export function QuoteCarousel({
     dir: 0,
     seq: 0,
   })
-  const quote = quotes[state.index]
-  const prevQuote = state.prev !== null ? quotes[state.prev] : undefined
+  const activeIndex =
+    quotes.length > 0 ? Math.min(state.index, quotes.length - 1) : 0
+  const quote = quotes[activeIndex]
+  const prevQuote =
+    state.prev !== null &&
+    state.prev < quotes.length &&
+    state.prev !== activeIndex
+      ? quotes[state.prev]
+      : undefined
   const hasRatings = quotes.some((item) => item.rating !== undefined)
 
   useEffect(() => {
@@ -100,12 +113,15 @@ export function QuoteCarousel({
   if (!quote) return null
   const step = (by: -1 | 1) => {
     if (quotes.length <= 1) return
-    setState((current) => ({
-      index: (current.index + by + quotes.length) % quotes.length,
-      prev: current.index,
-      dir: by,
-      seq: current.seq + 1,
-    }))
+    setState((current) => {
+      const cur = Math.min(current.index, quotes.length - 1)
+      return {
+        index: (cur + by + quotes.length) % quotes.length,
+        prev: cur,
+        dir: by,
+        seq: current.seq + 1,
+      }
+    })
   }
   return (
     <section
@@ -149,12 +165,22 @@ export function QuoteCarousel({
             <QuoteSlide quote={quote} hasRatings={hasRatings} />
           </div>
         </div>
-        <div className="flex shrink-0 gap-1 pointer-coarse:gap-4">
+        <div className="flex shrink-0 items-center gap-1 pointer-coarse:gap-4">
+          {quotes.length > 1 ? (
+            <span
+              aria-hidden
+              data-slot="quote-counter"
+              className="mr-1 text-xs text-muted-foreground tabular-nums"
+            >
+              {num(activeIndex + 1)} / {num(quotes.length)}
+            </span>
+          ) : null}
           <Button
             type="button"
             aria-label="Previous"
             size="icon-xs"
             variant="outline"
+            disabled={quotes.length <= 1}
             onClick={() => step(-1)}
           >
             <ArrowLeftIcon aria-hidden />
@@ -164,6 +190,7 @@ export function QuoteCarousel({
             aria-label="Next"
             size="icon-xs"
             variant="outline"
+            disabled={quotes.length <= 1}
             onClick={() => step(1)}
           >
             <ArrowRightIcon aria-hidden />
@@ -171,7 +198,7 @@ export function QuoteCarousel({
         </div>
       </div>
       <p aria-live="polite" className="sr-only">
-        {state.index + 1} of {quotes.length}
+        {num(activeIndex + 1)} of {num(quotes.length)}
       </p>
     </section>
   )

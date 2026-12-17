@@ -6,6 +6,7 @@ import { PauseIcon, Trash2Icon } from "lucide-react"
 import { BulkButton } from "@/components/kit/bulk-bar"
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
 import { ListTable, type ListColumn } from "@/components/kit/list-table"
+import { NameLine } from "@/components/kit/name-line"
 import { NoMatches } from "@/components/kit/states"
 import { StatusBadge, defineStatuses } from "@/components/kit/status-badge"
 import { toastUndo } from "@/components/kit/undo-toast"
@@ -39,10 +40,35 @@ const INITIAL_ITEMS: WorkspaceItem[] = [
 const NOUN = { one: "item", other: "items" }
 
 const columns: ListColumn<WorkspaceItem>[] = [
-  { id: "name", header: "Item", hideable: false, cell: (item) => <span className="font-mono text-xs font-medium">{item.name}</span> },
-  { id: "status", header: "Status", cell: (item) => <StatusBadge look={STATUS[item.status]} /> },
-  { id: "category", header: "Category", className: "hidden sm:table-cell", cell: (item) => item.category },
-  { id: "events", header: "Events / min", align: "end", cell: (item) => num(item.eventsPerMin) },
+  {
+    id: "name",
+    header: "Item",
+    hideable: false,
+    priority: 1,
+    cell: (item) => <NameLine mono>{item.name}</NameLine>,
+  },
+  {
+    id: "status",
+    header: "Status",
+    priority: 1,
+    width: "fit",
+    cell: (item) => <StatusBadge look={STATUS[item.status]} />,
+  },
+  {
+    id: "category",
+    header: "Category",
+    priority: 2,
+    width: "fit",
+    cell: (item) => item.category,
+  },
+  {
+    id: "events",
+    header: "Events / min",
+    align: "end",
+    priority: 1,
+    width: "fit",
+    cell: (item) => num(item.eventsPerMin),
+  },
 ]
 
 export function BulkActionsExample() {
@@ -84,6 +110,10 @@ export function BulkActionsExample() {
         rowHref={(item) => `#${item.id}`}
         rowLabel={(item) => `Open ${item.name}`}
         selection={selection}
+        selectAll={{
+          count: items.length,
+          ids: () => rowIds,
+        }}
         selectionNoun={NOUN}
         selectLabel={(item) => `Select ${item.name}`}
         bulkActions={(ids) => (
@@ -104,7 +134,11 @@ export function BulkActionsExample() {
           if (!open) setConfirming(null)
         }}
         title={`Delete ${confirming?.length ?? 0} ${confirming?.length === 1 ? NOUN.one : NOUN.other}?`}
-        description={<span className="font-mono text-xs">{confirming?.join(", ")}</span>}
+        description={
+          <span translate="no" className="font-mono text-xs leading-5">
+            {confirming?.join(", ")}
+          </span>
+        }
         action={`Delete ${confirming?.length === 1 ? NOUN.one : NOUN.other}`}
         onConfirm={() => {
           if (confirming) remove(confirming)

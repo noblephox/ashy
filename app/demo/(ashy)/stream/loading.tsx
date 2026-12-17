@@ -1,3 +1,5 @@
+import { skeletonRows } from "@/app/demo/(ashy)/_components/skeleton-rows"
+import { STREAM_TABLE_KEY } from "@/app/demo/_lib/fleet-entities"
 import { MainAside } from "@/components/kit/layout"
 import {
   PageSkeleton,
@@ -6,8 +8,10 @@ import {
   SkeletonTable,
 } from "@/components/kit/states"
 import { Skeleton } from "@/components/ui/skeleton"
+import { DEFAULT_PAGE_SIZE } from "@/lib/page-size-prefs"
 
-export default function DemoLiveStreamLoading() {
+export default async function DemoLiveStreamLoading() {
+  const rows = await skeletonRows(STREAM_TABLE_KEY, DEFAULT_PAGE_SIZE)
   return (
     <PageSkeleton actions>
       {/* The strip of live figures: one row, two rows, or stacked. */}
@@ -17,7 +21,7 @@ export default function DemoLiveStreamLoading() {
       <div className="grid gap-2 *:min-w-0">
         <SkeletonFilters />
         <MainAside width="md" sticky aside={<SkeletonCard className="h-161.5" />}>
-          <SkeletonTable filters={false} rows={20} phoneList={{ lines: 3 }} />
+          <SkeletonTable filters={false} rows={rows} phoneList={{ lines: 3 }} />
         </MainAside>
       </div>
     </PageSkeleton>

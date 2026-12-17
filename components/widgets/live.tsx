@@ -129,12 +129,43 @@ export function TickerNumber({
   )
 }
 
+/** Default trailing window of bars rendered by `PulseBars`. */
+export const PULSE_BARS_MAX = 60
+/** Maximum polyline points rendered by `Waveform` before bucket downsampling. */
+export const WAVEFORM_MAX_POINTS = 200
+
+/** Largest finite sample in `values`, or `fallback` when none is finite. */
+function maxFinite(values: readonly number[], fallback: number): number {
+  let hi = -Infinity
+  for (let i = 0; i < values.length; i++) {
+    const v = values[i]
+    if (Number.isFinite(v) && v > hi) hi = v
+  }
+  return hi === -Infinity ? fallback : hi
+}
+
+/** Lowest and highest finite samples in `values`, or `null` when none is finite. */
+function minMaxFinite(
+  values: readonly number[]
+): { low: number; high: number } | null {
+  let low = Infinity
+  let high = -Infinity
+  for (let i = 0; i < values.length; i++) {
+    const v = values[i]
+    if (!Number.isFinite(v)) continue
+    if (v < low) low = v
+    if (v > high) high = v
+  }
+  return low === Infinity ? null : { low, high }
+}
+
 /** The row moved one place left: all but its newest reading were there before. */
 function movedOn(before: readonly number[], after: readonly number[]) {
   if (before.length !== after.length || before.length < 2) return false
   // Only the newest bar changed: it grew where it stands.
-  if (before.slice(0, -1).every((value, i) => value === after[i])) return false
-  return before.slice(1).every((value, i) => value === after[i])
+  if (before.slice(0, -1).every((value, i) => Object.is(value, after[i])))
+    return false
+  return before.slice(1).every((value, i) => Object.is(value, after[i]))
 }
 
 /**
@@ -150,6 +181,7 @@ function movedOn(before: readonly number[], after: readonly number[]) {
 export function PulseBars({
   values,
   max,
+  maxBars = PULSE_BARS_MAX,
   quietZero = false,
   summary,
   className,
@@ -157,6 +189,8 @@ export function PulseBars({
   values: readonly number[]
   /** The top of the scale; by default the highest reading. */
   max?: number
+  /** Maximum trailing bars rendered (default 60) so large series stay bounded. */
+  maxBars?: number
   /** Zero is no alarm (nothing failed): its tick is grey, not red. */
   quietZero?: boolean
   summary: string
@@ -164,36 +198,47 @@ export function PulseBars({
 }) {
   const reduced = useReducedMotion()
   const row = useRef<HTMLDivElement>(null)
+  const cap = Math.max(
+    1,
+    Number.isFinite(maxBars) ? Math.floor(maxBars) : PULSE_BARS_MAX
+  )
+  const visible = useMemo(
+    () => (values.length > cap ? values.slice(-cap) : values),
+    [values, cap]
+  )
   // Each bar is known by its place in the whole run, so it stays the same
   // element as the row moves. `first` counts the readings that have left.
   const [run, setRun] = useState<{
     values: readonly number[]
     first: number
     left?: number
-  }>({ values, first: 0 })
-  if (run.values !== values) {
+  }>({ values: visible, first: 0 })
+  if (run.values !== visible) {
     setRun(
-      movedOn(run.values, values)
-        ? { values, first: run.first + 1, left: run.values[0] }
-        : { ...run, values }
+      movedOn(run.values, visible)
+        ? { values: visible, first: run.first + 1, left: run.values[0] }
+        : { ...run, values: visible }
     )
   }
   const { first, left } = run
-  const safeCount = Math.max(1, values.length)
-  const top = Math.max(1, max ?? Math.max(...values, 1))
+  const safeCount = Math.max(1, visible.length)
+  const top = Math.max(
+    1,
+    max !== undefined && Number.isFinite(max) ? max : maxFinite(visible, 1)
+  )
   // One bar and its gap (gap-0.5), as a share of the row.
   const place = `(100% + 0.125rem) / ${safeCount}`
 
   useIsomorphicLayoutEffect(() => {
-    if (values.length === 0 || first === 0 || reduced) return
+    if (visible.length === 0 || first === 0 || reduced) return
     const slide = row.current?.animate?.(
       [{ transform: `translateX(calc(${place}))` }, { transform: "none" }],
       { duration: 300, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
     )
     return () => slide?.cancel()
-  }, [values.length, first, reduced, place])
+  }, [visible.length, first, reduced, place])
 
-  if (values.length === 0) {
+  if (visible.length === 0) {
     return (
       <div
         role="img"
@@ -210,16 +255,17 @@ export function PulseBars({
   }
 
   const bar = (value: number) => {
-    const pct = Math.min(1, Math.max(0, value / top)) * 100
+    const safeValue = Number.isFinite(value) ? value : 0
+    const pct = Math.min(1, Math.max(0, safeValue / top)) * 100
     return (
       <div
         className={cn(
           "w-full origin-bottom rounded-xs transition-[height,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-          value === 0
+          safeValue === 0
             ? quietZero
               ? "bg-track"
               : "bg-chart-danger"
-            : value >= top * 0.8
+            : safeValue >= top * 0.8
               ? "bg-chart-1"
               : "bg-chart-2"
         )}
@@ -248,7 +294,7 @@ export function PulseBars({
             {bar(left)}
           </div>
         )}
-        {values.map((value, index) => (
+        {visible.map((value, index) => (
           <div
             key={first + index}
             data-slot="pulse-bar"
@@ -262,16 +308,46 @@ export function PulseBars({
   )
 }
 
+function downsampleWaveform(
+  values: readonly number[],
+  maxPoints = WAVEFORM_MAX_POINTS
+): number[] {
+  if (values.length <= maxPoints) return values as number[]
+  const out = new Array<number>(maxPoints)
+  const step = values.length / maxPoints
+  for (let i = 0; i < maxPoints; i++) {
+    const start = Math.floor(i * step)
+    const end = Math.max(start + 1, Math.floor((i + 1) * step))
+    let sum = 0
+    for (let j = start; j < end; j++) sum += values[j]
+    out[i] = sum / (end - start)
+  }
+  return out
+}
+
 function computeWaveformYs(
   values: readonly number[],
   lowBound?: number,
   highBound?: number
 ): number[] {
   if (values.length === 0) return []
-  const low = lowBound ?? Math.min(...values)
-  const high = highBound ?? Math.max(...values)
-  const span = high - low || 1
-  return values.map(
+  const finite: number[] = []
+  for (let i = 0; i < values.length; i++) {
+    const v = values[i]
+    if (Number.isFinite(v)) finite.push(v)
+  }
+  const bounds = minMaxFinite(finite)
+  if (!bounds) return []
+  const low =
+    lowBound !== undefined && Number.isFinite(lowBound) ? lowBound : bounds.low
+  const high =
+    highBound !== undefined && Number.isFinite(highBound)
+      ? highBound
+      : bounds.high
+  const sampled = downsampleWaveform(finite, WAVEFORM_MAX_POINTS)
+  if (high <= low) return sampled.map(() => 50)
+  const span = high - low
+  return sampled.map(
     (value) => 100 - ((Math.min(high, Math.max(low, value)) - low) / span) * 100
   )
 }
@@ -281,6 +357,10 @@ function sameNumbers(a: readonly number[], b: readonly number[]) {
 }
 
 function waveformPoints(ys: readonly number[]) {
+  if (ys.length === 1) {
+    const y = ys[0].toFixed(2)
+    return `0.00,${y} 100.00,${y}`
+  }
   const step = ys.length > 1 ? 100 / (ys.length - 1) : 100
   return ys
     .map((y, index) => `${(index * step).toFixed(2)},${y.toFixed(2)}`)
@@ -323,6 +403,7 @@ export function Waveform({
   }
   useEffect(() => {
     if (
+      targetYs.length === 0 ||
       reduced ||
       currentYs.current.length !== targetYs.length ||
       sameNumbers(currentYs.current, targetYs)
@@ -348,6 +429,21 @@ export function Waveform({
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
   }, [targetYs, reduced])
+  if (targetYs.length === 0) {
+    return (
+      <div
+        role="img"
+        aria-label={summary}
+        data-slot="waveform"
+        className={cn(
+          "flex h-16 w-full items-center justify-center rounded-lg border border-dashed text-xs text-muted-foreground",
+          className
+        )}
+      >
+        <span aria-hidden>No data</span>
+      </div>
+    )
+  }
   const points = waveformPoints(reduced ? targetYs : shownYs)
   return (
     <svg

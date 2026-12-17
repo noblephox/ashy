@@ -30,6 +30,7 @@ Signs a fix is in the wrong layer:
 - A screen sets a pixel size, an `!important` class, or a class that undoes a kit class: the kit component is missing an option or has a bug.
 - The same markup is written by hand in three screens: it is a kit component that does not exist yet.
 - A rule in layer 5 says "always remember to...": the kit should do it, or a check should catch it.
+- **Layer 4 -> Layer 3.5 promotion bar:** domain-specific data visualizations (e.g. `DayStrip`, `LiveStrip`, 7x24 schedule heatmaps) stay screen-local in Layer 4 (`app/**`) until they are reused across 2+ unrelated domains with a domain-agnostic data contract, theme-token-only styling, full keyboard and screen-reader summaries, and explicit high-cardinality bounds.
 
 ## Families
 
@@ -37,9 +38,9 @@ Each family lists its files, what must always hold, and what proves it.
 "Unguarded" is a known gap, not a licence.
 
 ### Tables
-Files: `components/kit/table-core.tsx`, `components/kit/data-table.tsx`, `components/kit/list-table.tsx`, `components/kit/table-columns.ts`, `components/kit/cell-width.ts`, `components/kit/table-prefs-provider.tsx`, `components/kit/columns-menu.tsx`, `components/kit/sort-head.tsx`, `components/kit/pager.tsx`, `components/kit/row-link.tsx`, `components/kit/row-select.tsx`, `components/kit/row-menu.tsx`, `components/kit/bulk-bar.tsx`
+Files: `components/kit/table-core.tsx`, `components/kit/data-table.tsx`, `components/kit/list-table.tsx`, `components/kit/table-columns.ts`, `components/kit/cell-width.ts`, `components/kit/table-prefs-provider.tsx`, `components/kit/columns-menu.tsx`, `components/kit/sort-head.tsx`, `components/kit/pager.tsx`, `components/kit/row-link.tsx`, `components/kit/row-select.tsx`, `components/kit/row-menu.tsx`, `components/kit/bulk-bar.tsx`, `hooks/use-server-table-state.ts`
 
-Related: `components/ui/table.tsx`, `hooks/use-table-column-budget.ts`, `hooks/use-column-visibility.ts`, `hooks/use-page-size-pref.ts`, `hooks/use-row-selection.ts`, the table block of `app/kit.css`.
+Related: `components/ui/table.tsx`, `hooks/use-table-column-budget.ts`, `hooks/use-column-visibility.ts`, `hooks/use-page-size-pref.ts`, `hooks/use-row-selection.ts`, `lib/page-size-prefs.ts`, the table block of `app/kit.css`.
 
 | Invariant | Guard |
 |---|---|
@@ -67,6 +68,7 @@ Related: `components/ui/table.tsx`, `hooks/use-table-column-budget.ts`, `hooks/u
 | A table never scrolls on its own: long data is paged, the page is its only vertical scroller | `e2e/table-rules.spec.ts` (every route) |
 | `DataTable` hides `<thead>` when empty and transitions `activeRowId` cleanly; `TableBody` delays refresh dimming by 100ms; Select Mode sets `inert` on `<TableCell>` without remounting cell subtrees | `tests/kit-components.test.tsx`, `e2e/table-rules.spec.ts` |
 | `ListTable` and `DataTable` behave the same for the same column: both are thin wrappers over `TableCore` | `tests/table-parity.test.tsx` |
+| Canonical page-size defaults (`DEFAULT_PAGE_SIZE = 20`, `DEFAULT_PAGE_SIZE_OPTIONS = [10, 20, 50, 100, 200]`, single clamp `[10, 200]`), strict integer persistence with SSR cookie fallback on corrupted `localStorage`, decoupled `pageSizeKey` (off when `showPageSize={false}`), `NaN` guard, `density="compact"` (`table-dense` on tables & `SkeletonTable`), `useServerTableState`, and short-final-page `Pager` math | `tests/data-1.test.tsx`, `tests/screen-rules.test.ts` |
 
 ### Filters
 Files: `components/kit/filter-bar.tsx`, `components/kit/filter-context.tsx`, `components/kit/search-input.tsx`, `components/kit/query-filters.tsx`
@@ -105,7 +107,7 @@ Related: `components/ui/calendar.tsx`.
 | Invariant | Guard |
 |---|---|
 | A picked value can always be cleared when the field is optional | `tests/calendar-date-field.test.tsx` |
-| A date field in a form is as wide as its longest date, the date next to its icon (full width on a phone); `DateField`/`DateRangeField` share the `pl-2.5` (`10px`) leading axis and `pr-8` clear clearance, and clearable `DateTimeField` (`w-16` time, `pl-2.5`, `gap-1.5`, `pr-8`) fits `"DD Mon YYYY"` in 2-up `<FieldRow wide>` at `1280px` without truncation | `e2e/form-fields.spec.ts`, `tests/layouts-4.test.tsx` |
+| A date field in a form is as wide as its longest date, the date next to its icon (full width on a phone); `DateField`/`DateRangeField` share the `pl-2.5` (`10px`) leading axis and `pr-8` clear clearance, and clearable `DateTimeField` (`w-15` time, `max-sm:w-20`, `pl-2.5`, `gap-1.5`, `pr-8`) fits `"DD Mon YYYY"` in 2-up `<FieldRow wide>` at `1280px` without truncation | `e2e/form-fields.spec.ts`, `tests/layouts-4.test.tsx` |
 | The popover fits the viewport, binds to enclosing dialog scroll containers, and ignores background `#shell-foot` bars inside modals | `PopoverContent` (`max-h-(--available-height)`), `DateField` fluid height, `useFormPopoverLayout` / `formBarPadding` (`components/kit/form-bar.tsx`) |
 
 ### Forms
@@ -122,7 +124,7 @@ Related: `components/ui/field.tsx`, `components/ui/input.tsx`, `components/ui/di
 | A number field is as wide as its range needs (expanding `+1.5rem` on coarse pointers, `--number-field-row-cap: 15rem` in `FieldRow`) | `e2e/form-fields.spec.ts`, `tests/layouts-2.test.tsx` |
 | A dirty form never loses edits silently | `tests/leave-guard-nav.test.tsx`, `e2e/layout.spec.ts` |
 | A confirm dialog never submits the form around it | `tests/confirm-in-form.test.tsx` |
-| `FormField` renders `[data-slot="field-note"]` conditionally (only with `error`, `was`, `hint`, or opt-in `reserveNote`), `FormCard` / `FieldRow` use uniform `16px` (`gap-4`) rhythm (never mixing `stack` + `switch` in one `FieldRow`), `layout="switch"` stays unconditionally top-aligned (`items-start`, 0px jump even with 2-line hints), and `SecretField` addon keeps `py-0 mr-0` (`0px` overflow) with stacked `onRotate` below `sm` | `tests/layouts-2.test.tsx`, `tests/layouts-3.test.tsx`, `tests/round4-invariants.test.tsx`, `e2e/form-fields.spec.ts` |
+| `FormField` renders `[data-slot="field-note"]` conditionally (only with `error`, `was`, `hint`, or opt-in `reserveNote`) with top-aligned `FieldNote` (`items-start`), `FormCard` / `FieldRow` use uniform `16px` (`gap-4`) rhythm (never mixing `stack` + `switch` in one `FieldRow`), `layout="switch"` stays unconditionally top-aligned (`items-start`, `mt-0`, 0px jump even with 2-line hints), `Slider` pairs with `<SliderValue>` (`tabular-nums`), and `SecretField` addon keeps `py-0 mr-0` (`0px` overflow) with stacked `onRotate` below `sm` | `tests/layouts-2.test.tsx`, `tests/layouts-3.test.tsx`, `tests/round4-invariants.test.tsx`, `e2e/form-fields.spec.ts` |
 | Overlays (`ConfirmDialog`, `CommandPalette`, `SearchSelect`, `OverflowList`) defer state resets to `onOpenChangeComplete`, and `CommandPalette` adds a mobile close button, `max-sm:text-base pointer-coarse:text-base` `CommandInput`, `top-[min(12dvh,8rem)]`, `p-1` `CommandList` + `p-0` `CommandGroup`, and matching `+2.75rem` placeholder height | `tests/kit-components.test.tsx`, `tests/layouts-2.test.tsx`, `tests/layouts-3.test.tsx`, `tests/layouts-4.test.tsx`, `e2e/dialog-forms.spec.ts` |
 | Controls in one row share one height | `e2e/layout.spec.ts` |
 
@@ -139,6 +141,7 @@ Related: `components/ui/badge.tsx`, the `--pill-*` and `--tag-*` tokens in `app/
 | No ellipsis character in source; cut-off text ends in three dots | `tests/no-ellipsis-char.test.ts` |
 | A badge or tag never wraps | `e2e/layout.spec.ts` |
 | Size & horizontal pill/tag padding (`--pill-px`) come from where the chip sits (table: compact; 14 regular containers: regular), not from a prop | Guarded: `e2e/cell-geometry.spec.ts` (`auditCellTokens`), `tests/layouts-4.test.tsx` |
+| `CappedList` obeys the `cap + 1` no-fold rule, caps inline expansion at `maxExpand = 30`, switches to a single `"View all N <noun>"` link via `moreHref` + `total`, accepts `empty`, and wires a fallback `useId()` `aria-controls` on `ShowAllButton`; `OverflowList` caps initial SSR render to `PROBE_PER_LINE * lines` and caps popover rendering at `100` items with deferred search & text extraction | `tests/data-1.test.tsx` |
 
 ### Data display
 Files: `components/kit/facts.tsx`, `components/kit/stat.tsx`, `components/kit/definition.tsx`, `components/kit/key-value-grid.tsx`, `components/kit/meter.tsx`, `components/kit/bar-list.tsx`, `components/kit/time-series.tsx`, `components/kit/time.tsx`, `components/kit/freshness.tsx`, `components/kit/disclosure.tsx`, `components/kit/name-line.tsx`, `components/kit/cut-text.tsx`, `components/kit/link-card.tsx`
@@ -149,7 +152,8 @@ Files: `components/kit/facts.tsx`, `components/kit/stat.tsx`, `components/kit/de
 | Charts animate once per data signature (`useChartAnimateOnce`, `CHART_ANIMATION_EASING`) without replaying on parent re-renders | `tests/widgets.test.tsx`, `e2e/dashboard-widgets.spec.ts` |
 | A share of 0 is not drawn; a donut's key sits beside it when there is room; axis labels are readable | `tests/share-bar.test.tsx`, `e2e/dashboard-widgets.spec.ts` |
 | `Facts` holds concise scalars only (`n=2` stays `50%/50%`, `n=7/8` adapts `1x8 -> 2x4 -> 4x2` via `@container/facts` preserving `first:pl-4 last:pr-4`, `FigureLine` adds `gap-y-0.5` and clips ReactNodes); `StatGrid` / `KpiStrip` add `@[480px]` 3-col step | `tests/layouts-2.test.tsx`, `tests/layouts-3.test.tsx`, `e2e/detail-pages.spec.ts` |
-| `DefinitionList` expands at `@[22rem]` (2-col), `@[28rem]` (3-col), and `@[42rem]` (4-col) with inline `Meter hideLabel` (`min-w-24` track); `KeyValueGrid` sizes labels tightly via `fit-content(min(14rem,42%))`, uses `-mx-1` compare + compact badges, and auto-splits 4+ short scalars into 4-track 2-col (`columns={1}` opt-out); small scalar strips use `<Facts>` | `tests/layouts-2.test.tsx`, `tests/layouts-3.test.tsx`, `tests/todo-features.test.tsx`, `e2e/detail-pages.spec.ts` |
+| `DefinitionList` expands at `@[22rem]` (2-col), `@[28rem]` (3-col), and `@[42rem]` (4-col) with inline `Meter hideLabel` (`min-w-24` track); `KeyValueGrid` sizes labels tightly via `fit-content(min(14rem,42%))`, uses `-mx-1` compare (including deleted `compare` keys) + compact badges + bounded JSON/`inline` caps, and auto-splits 4+ short scalars into 4-track 2-col (`columns={1}` opt-out); small scalar strips use `<Facts>` | `tests/layouts-2.test.tsx`, `tests/layouts-3.test.tsx`, `tests/todo-features.test.tsx`, `tests/data-1.test.tsx`, `e2e/detail-pages.spec.ts` |
+| `LinkCard` sanitizes `href` with `safeHref`, supports arrow-key navigation across `CardGrid` (`ArrowUp`/`ArrowDown`/`ArrowLeft`/`ArrowRight`), and wraps `>= 5` facts cleanly (`grid-cols-2` / `@[24rem]/card:grid-cols-3`); `Facts`, `StatGrid`, and `BarList` return `null` (or `empty`) at 0 items and `StatGrid`/`KpiStrip` share `dividedStripGridClasses` | `tests/data-1.test.tsx` |
 | `Disclosure` reuses `DISCLOSURE_ROW` for mid-page secondary blocks only (no bottom-of-page or `<= 4`-key collapsed disclosures); `AccordionTrigger` uses `items-center gap-3 border-0` (`0px` horizontal offset) and single-item accordions unwrap | `tests/layouts-2.test.tsx`, `tests/layouts-3.test.tsx`, `e2e/detail-pages.spec.ts` |
 | Nothing in a card, surface or aside reaches past it | `e2e/layout.spec.ts` (`assertLayoutIntegrity`) |
 | A native tooltip never repeats text that is readable in full; it shows cut-off text, or says something else | `e2e/cell-geometry.spec.ts` (`auditRepeatedTitles`, every route), `tests/cut-text.test.tsx` |
@@ -180,7 +184,7 @@ Related: `components/ui/sidebar.tsx`, `components/theme-provider.tsx`, `lib/them
 | The page margin is 24px on every side, the scrollbar's lane counted (16px on a phone) | `e2e/page-margins.spec.ts` |
 | Tabs sit 8px above what they switch | `e2e/tabs.spec.ts` |
 | The page never scrolls sideways | `e2e/layout.spec.ts`, `e2e/fleet-demo.spec.ts` |
-| `MainAside` defaults `sticky={false}` and `width="md"` (`minmax(20rem,32%)`) for static entity detail rails; opt-in `sticky` (live companions only) caps height at the page area less 24px above and below (`ASIDE_CAP`) with 12px (`--card-gap`, 8px phone) between columns; `<Section>` header row auto-insets `pl-4` over framed surfaces (`pl-0` over unframed prose/tabs, override via `inset`) with flush `pr-0` right actions | `tests/layouts-3.test.tsx`, `tests/layouts-4.test.tsx`, `e2e/aside-card.spec.ts`, `e2e/detail-pages.spec.ts`; ESLint (no sized `ScrollArea` or primitive padding overrides in screens) |
+| `MainAside` defaults `sticky={false}` and `width="md"` (`minmax(20rem,32%)`) for static entity detail rails; opt-in `sticky` (live companions only) caps height at the page area less 24px above and below (`ASIDE_CAP`) with 12px (`--card-gap`, 8px phone) between columns; `<Section>` header row enforces framed optical-edge symmetry (`pl-4` left and `pr-4` right for plain `note` without bordered `actions` — `12px` on `< sm` strips/KPIs and `Card size="sm"`, flush `pr-0` for bordered `actions`, baseline-aligned `note`, line-1 `actions` with `-my-1`, `pl-0` over unframed prose/tabs, override via `inset`) | `tests/layouts-3.test.tsx`, `tests/layouts-4.test.tsx`, `e2e/aside-card.spec.ts`, `e2e/detail-pages.spec.ts`; ESLint (no sized `ScrollArea` or primitive padding overrides in screens) |
 | `prefers-reduced-motion: reduce` collapses transitions and sets `transition-delay: 0s`, excluding `[data-slot="spinner"]` and autofill while preserving `animate-skeleton-in`'s 150ms delay | `tests/kit-components.test.tsx` |
 | No serious accessibility violation on any route | `e2e/a11y.spec.ts` (every route) |
 | The theme is right on first paint | `e2e/themes.spec.ts` |
@@ -198,8 +202,26 @@ Related: `components/widgets/NOTICE.md`, `components/ui/chart.tsx`.
 | Widgets use theme tokens only, never include tables/filters/shell, and expose accessible summaries for every chart | `tests/widgets.test.tsx`, `e2e/a11y.spec.ts` |
 | Charts (`SeriesChart`, `DonutChart`, `GaugeChart`, `Sparkline`) share `CHART_ANIMATION_EASING` and `useChartAnimateOnce`; `ChartCard` defaults to `titleAs="h2"` | `tests/widgets.test.tsx`, `e2e/dashboard-widgets.spec.ts` |
 | Live telemetry (`LiveDot`, `TickerNumber`, `PulseBars`, `Waveform`, `Countdown`) respects reduced motion and visibility | `tests/live-widgets.test.tsx`, `e2e/dashboard-widgets.spec.ts` |
-| `ShareBar` and `GaugeChart` hide zero shares; value bars unify on 300ms budget transitions | `tests/share-bar.test.tsx`, `e2e/dashboard-widgets.spec.ts` |
+| `ShareBar`, `DonutChart`, and `GaugeChart` hide zero shares and fold past 5 active parts into `"Other (n)"` (`FadeScroll`-bounded `FoldedBreakdown`, `share()` `<1%`/`>99%`, `ShareBar` `overflow-hidden`); value bars unify on 300ms budget transitions | `tests/share-bar.test.tsx`, `tests/data-1.test.tsx`, `e2e/dashboard-widgets.spec.ts` |
 | `RankedList` uses a plain transparent header (`border-b` only, no fill) matching other tables; `CARD_BLEED` / `CARD_INSET` live in `components/ui/card.tsx` (re-exported for compatibility) | `tests/widgets.test.tsx`, `tests/s3-studio-picks.test.tsx`, `tests/layouts-4.test.tsx` |
+| High-cardinality & edge-state safety: `KpiCardGrid` adapts desktop columns (`1/2/3/4`); `TreeList` guards parent cycles, honors `defaultExpandDepth`/`defaultCollapsed`, and unifies keyboard nav across mixed linked/unlinked nodes; `EntityRow` guards `safeHref` and omits empty `facts`; `ItemList`/`ActivityFeed`/`RankedList`/`KpiStrip`/`ChartKey` return `null` (or `empty`) at 0 items (`ActivityFeed` supports `cap`/`moreHref`); `PulseBars`/`Waveform` survive `NaN` and bound large series; `QuoteCarousel` clamps index on shrink and disables arrows at `<= 1`; `Countdown` syncs `seconds` when idle and formats `hh:mm:ss` at `>= 3600s` | `tests/data-1.test.tsx` |
+
+## Typography invariants
+
+Cross-cutting typography primitives, utilities, and CSS rules (`docs/DESIGN_GUIDELINES.md` §1). Each file keeps its primary family membership above; this index summarizes the typography contract they enforce together.
+
+| File | Role & Invariant | Guard |
+|---|---|---|
+| `app/kit.css` | Dark-mode / night-sidebar weight compensation (`400/500/600/700 -> 450/540/630/720`); automatic `tabular-nums` on `:is(td, th):is(.text-right, .text-end)` and `[data-slot="badge"]`; contextual `--pill-text` / `--tag-text` (`12px` compact vs `13px` across the 14 regular containers); table-only single-line `text-box-trim` + `±0.25rem` descender-clip expansion; framed `<Section>` optical-edge symmetry (`16px` / `12px` phone strips & `Card size="sm"`); ASCII `text-overflow: "..."`, `unicode-bidi: plaintext`, and italic truncation pad | `tests/layouts-3.test.tsx`, `tests/layouts-4.test.tsx`, `e2e/row-centring.spec.ts`, `e2e/tables-matrix.spec.ts`, `e2e/cell-geometry.spec.ts` |
+| `components/kit/cut-text.tsx` | Truncates strings and numbers cleanly; detects both horizontal overflow and vertical `line-clamp` clipping so native `title` tooltips appear only when text is actually cut off | `tests/cut-text.test.tsx`, `e2e/cell-geometry.spec.ts` (`auditRepeatedTitles`) |
+| `components/kit/name-line.tsx` | Pairs primary name (`text-sm font-medium`) and secondary identifier (`font-mono text-xs`, `translate="no"`); secondary truncates before primary and targets `text-box-trim` directly on text spans without clipping descenders | `tests/name-line.test.tsx`, `e2e/cell-geometry.spec.ts` |
+| `components/kit/time.tsx` | Renders timestamps in proportional sans (`whitespace-nowrap tabular-nums`, never `font-mono`) with exact UTC tooltip and SSR-safe `useNow()` | `tests/format.test.ts` |
+| `components/ui/code-block.tsx` | One-step optical mono default (`font-mono text-xs leading-5`, `size="lg"` for `14px` reading blocks), `translate="no"`, flex `items-center` `CodeBlockTitle` with overflow title | `tests/kit-components.test.tsx` |
+| `components/ui/kbd.tsx` | Framed keycap (`text-xs font-medium tabular-nums`) for tooltips, docs, and shortcut badges; distinct from plain unframed muted menu shortcuts (`CommandShortcut`, `DropdownMenuShortcut`, `ContextMenuShortcut` at `text-xs tracking-normal tabular-nums shrink-0`, no `tracking-widest`) | `tests/kit-components.test.tsx` |
+| `components/ui/label.tsx` | Unified `text-sm leading-5 font-medium select-none` form label baseline shared with `FieldLabel`, `FieldTitle`, and `FieldLegend variant="label"` | `tests/layouts-2.test.tsx` |
+| `components/ui/slider.tsx` | Exports canonical `SliderValue` readout (`shrink-0 text-sm text-muted-foreground tabular-nums max-sm:text-base pointer-coarse:text-base`) paired beside slider tracks (`w-11 text-right`) | `e2e/form-fields.spec.ts` |
+| `lib/format.ts` | Locale-safe number/date/duration formatting (`DASH` `—`, Unicode minus `−`) plus shared `isNumericValue()` guard (digits present, no word-hyphen) preventing widened hyphens on slugs in mixed string/number slots | `tests/format.test.ts` |
+| `lib/touch-field.ts` | `TOUCH_INPUT_TEXT` (`max-sm:text-base pointer-coarse:text-base`) guarantees `16px` text on every editable `<input>`/`<textarea>` even outside `<Field>` (preventing iOS Safari zoom), while `TOUCH_FIELD`/`TOUCH_SELECT` scope `40px` height to `in-data-[slot=field]` and action buttons stay `14px` | `e2e/touch-targets.spec.ts`, `e2e/form-fields.spec.ts` |
 
 ## Studio
 

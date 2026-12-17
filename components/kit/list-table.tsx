@@ -1,7 +1,8 @@
 "use client"
 
-import { useMemo } from "react"
+import { cloneElement, isValidElement, useMemo } from "react"
 
+import { Pager } from "@/components/kit/pager"
 import {
   TableCore,
   type HeadCell,
@@ -117,8 +118,18 @@ export function ListTable<T>({
   columnsKey,
   defaultHidden,
   skeletonRows = 6,
+  pager,
+  steady,
   ...props
 }: ListTableProps<T>) {
+  const resolvedSteady = steady ?? Boolean(props.filters)
+  const resolvedPager =
+    resolvedSteady &&
+    isValidElement<{ steady?: boolean }>(pager) &&
+    pager.type === Pager &&
+    pager.props.steady === undefined
+      ? cloneElement(pager, { steady: true })
+      : pager
   const visibility = useColumnVisibility(
     columnsKey ?? null,
     useMemo(() => listColumnOptions(columns), [columns]),
@@ -169,6 +180,8 @@ export function ListTable<T>({
       sort={sort}
       onSortChange={onSortChange}
       skeletonRows={skeletonRows}
+      steady={resolvedSteady}
+      pager={resolvedPager}
     />
   )
 }

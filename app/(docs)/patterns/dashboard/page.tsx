@@ -22,17 +22,17 @@ export default function DashboardPattern() {
   return (
     <DocPage
       title="Dashboard"
-      lead="The overview answers two questions in order: is anything wrong, and where. Start with a quiet stat strip, highlight what needs attention, then show charts that add context."
+      lead="An overview answers two questions at a glance: is the system healthy, and where to act next. Pair read-only headline figures with supporting trend and breakdown charts and a bounded preview of items needing attention."
     >
       <DocSection
         id="screen"
         title="The live reference screen"
         description={
           <>
-            Open the Workspace demo’s overview (<code>/demo</code>), rendered
-            from one <code>/overview</code> payload. KPI cards and stat strips
-            stay read-only telemetry; the attention list and supporting charts
-            sit directly beneath them.
+            Open the Workspace demo&apos;s overview (<code>/demo</code>),
+            rendered from one <code>/overview</code> payload. KPI cards and stat
+            strips stay read-only telemetry; supporting charts and a bounded
+            attention preview sit directly beneath them.
           </>
         }
       >
@@ -48,9 +48,9 @@ export default function DashboardPattern() {
         description={
           <>
             The route page awaits the overview payload on the server so the
-            first paint arrives complete. Interactive pieces—such as{" "}
+            first paint arrives complete. Interactive pieces — such as{" "}
             <code>PageFreshness</code> calling <code>router.refresh()</code>,
-            time-series tooltips, and clickable breakdown links—live in small
+            time-series tooltips, and clickable breakdown links — live in small
             client leaves.
           </>
         }
@@ -88,24 +88,28 @@ export default function DashboardPattern() {
         <Rules
           items={[
             {
-              rule: "Attention first, figures second, charts last.",
-              why: "The overview exists to send the operator somewhere actionable. Lead with where.",
+              rule: "Lead with scannable status, keep action lists bounded.",
+              why: "Place read-only KPI figures and supporting charts for orientation, and surface actionable exceptions in a bounded preview (CappedList + EntityRow) linking out to the full filtered list.",
+            },
+            {
+              rule: "One 'all' affordance per preview section.",
+              why: "When a dashboard preview is backed by a full list route, pre-slice to cap on the server and render a single 'View all N' link via CappedList moreHref (or one header LinkButton) — never pair inline 'Show all N' expansion with a header 'View all'.",
             },
             {
               rule: "A row of equal stats, no hero number.",
-              why: "Four figures read at a glance beat one oversized card; each explains what it counts in its hint.",
+              why: "Two to four balanced figures read at a glance beat one oversized card; KpiCardGrid adapts desktop columns to 2, 3, or 4 cards without leaving a right-side void.",
             },
             {
               rule: "KPI tiles stay read-only.",
-              why: "Infographic cards and stat strips are scannable readouts; keep navigation in the sidebar, explicit buttons, and LinkCards.",
+              why: "Infographic cards and stat strips are scannable readouts; keep navigation in the sidebar, explicit buttons, EntityRows, and LinkCards.",
             },
             {
               rule: "Print the scale and limits as text.",
               why: "Include peaks, ranges, and thresholds in the card description, never only inside a hover tooltip.",
             },
             {
-              rule: "Nothing wrong is a clear sentence, not an empty card.",
-              why: "Say “Nothing needs attention: every item is healthy.” A green zero claims more than it knows.",
+              rule: "An all-clear attention section says so clearly.",
+              why: "Render a calm EmptyState (such as 'All clear') or a quiet muted line via CappedList empty so zero exceptions reads as healthy rather than a blank box.",
             },
             {
               rule: "Long-range trends belong in a metrics tool.",
@@ -113,7 +117,7 @@ export default function DashboardPattern() {
             },
           ]}
         />
-        <DesignRef section="§2 Layout, Surfaces & Spacing · §4 Badges, Tags & Semantic Status Tones" />
+        <DesignRef section="§2 Layout, Surfaces & Spacing · §4 Badges, Tags & Semantic Status Tones · §6 Tables & Lists" />
       </DocSection>
     </DocPage>
   )

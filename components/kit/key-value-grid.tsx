@@ -1,7 +1,9 @@
 "use client"
 
+import { Fragment } from "react"
 import { ChevronRightIcon } from "lucide-react"
 
+import { CutText } from "@/components/kit/cut-text"
 import { DISCLOSURE_ROW } from "@/components/kit/disclosure"
 import { OverflowList } from "@/components/kit/overflow-list"
 import { ErrorBlock } from "@/components/kit/states"
@@ -11,7 +13,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible"
-import { DASH, num } from "@/lib/format"
+import { DASH, isNumericValue, num } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 type Values = Record<string, unknown>
@@ -28,6 +30,11 @@ const isShortScalar = (value: unknown) =>
   typeof value === "number" ||
   (typeof value === "string" && value.length <= 36)
 
+const MAX_JSON_PREVIEW = 240
+const MAX_JSON_TOOLTIP = 500
+const MAX_INLINE_KEYS = 8
+const MAX_INLINE_VALUE = 64
+
 /** One value as plain text (the inline form and titles). */
 export function valueText(value: unknown): string {
   if (isEmpty(value)) return DASH
@@ -36,7 +43,13 @@ export function valueText(value: unknown): string {
   // Numbers through the one formatter: "2,000", not "2000".
   if (typeof value === "number") return num(value)
   if (Array.isArray(value)) return value.map(String).join(", ")
-  if (typeof value === "object") return JSON.stringify(value)
+  if (typeof value === "object") {
+    try {
+      return JSON.stringify(value)
+    } catch {
+      return "[Object]"
+    }
+  }
   return String(value)
 }
 
@@ -80,21 +93,41 @@ function Value({
       </OverflowList>
     )
   }
-  if (typeof value === "object")
+  if (typeof value === "object") {
+    const full = valueText(value)
+    const shown =
+      full.length > MAX_JSON_PREVIEW
+        ? `${full.slice(0, MAX_JSON_PREVIEW)}...`
+        : full
+    const tooltip =
+      full.length > MAX_JSON_TOOLTIP
+        ? `${full.slice(0, MAX_JSON_TOOLTIP)}...`
+        : full
     return (
-      <code translate="no" className="font-mono text-xs break-all">
-        {valueText(value)}
-      </code>
+      <CutText
+        as="span"
+        text={tooltip}
+        translate="no"
+        className="max-w-full font-mono text-xs leading-5"
+      >
+        <code translate="no" className="font-mono text-xs leading-5">
+          {shown}
+        </code>
+      </CutText>
     )
+  }
+  const text = valueText(value)
+  const numeric = isNumericValue(value)
   return (
     <span
       translate={mono ? "no" : undefined}
       className={cn(
-        "min-w-0 [overflow-wrap:anywhere] tabular-nums",
-        mono && "font-mono text-xs"
+        "min-w-0 [overflow-wrap:anywhere]",
+        numeric && "tabular-nums",
+        mono && "font-mono text-xs leading-5"
       )}
     >
-      {valueText(value)}
+      {text}
     </span>
   )
 }
@@ -143,10 +176,12 @@ export function KeyValueGrid({
   empty?: string
   className?: string
 }) {
-  const keys = values ? orderedKeys(values, order) : []
-  if (!values || keys.length === 0)
+  const mergedForKeys: Values | null =
+    values || compare ? { ...(compare ?? {}), ...(values ?? {}) } : null
+  const keys = mergedForKeys ? orderedKeys(mergedForKeys, order) : []
+  if (!mergedForKeys || keys.length === 0)
     return inline ? (
-      <span className={cn("text-xs text-muted-foreground", className)}>
+      <span className={cn("text-sm text-muted-foreground", className)}>
         {empty}
       </span>
     ) : (
@@ -155,18 +190,50 @@ export function KeyValueGrid({
   // hasOwn: a backend key like `constructor` must not find Object's method.
   const labelOf = (key: string) =>
     Object.hasOwn(labels, key) ? labels[key] : key
-  const changed = (key: string) =>
-    compare != null &&
-    JSON.stringify(compare[key] ?? null) !== JSON.stringify(values[key] ?? null)
+  const changed = (key: string) => {
+    if (compare == null) return false
+    const hadPrev = Object.hasOwn(compare, key)
+    const hasCur = values != null && Object.hasOwn(values, key)
+    if (hadPrev !== hasCur) return true
+    return (
+      JSON.stringify(compare[key] ?? null) !==
+      JSON.stringify(values?.[key] ?? null)
+    )
+  }
 
   if (inline) {
+    const shownKeys = keys.slice(0, MAX_INLINE_KEYS)
+    const hiddenCount = keys.length - shownKeys.length
     return (
       <span className={cn("text-xs text-muted-foreground", className)}>
-        {keys
-          .map(
-            (key) => `${labelOf(key).toLowerCase()} ${valueText(values[key])}`
+        {shownKeys.map((key, index) => {
+          const rawValue = values?.[key]
+          const rawText = valueText(rawValue)
+          const text =
+            rawText.length > MAX_INLINE_VALUE
+              ? `${rawText.slice(0, MAX_INLINE_VALUE - 3)}...`
+              : rawText
+          const isMono = mono.includes(key)
+          const numeric = isNumericValue(rawValue)
+          return (
+            <Fragment key={key}>
+              {index > 0 ? " · " : null}
+              {labelOf(key).toLowerCase()}{" "}
+              <span
+                translate={isMono ? "no" : undefined}
+                className={cn(numeric && "tabular-nums", isMono && "font-mono")}
+              >
+                {text}
+              </span>
+            </Fragment>
           )
-          .join(" · ")}
+        })}
+        {hiddenCount > 0 ? (
+          <>
+            {shownKeys.length > 0 ? " · " : null}
+            <span className="tabular-nums">+{num(hiddenCount)} more</span>
+          </>
+        ) : null}
       </span>
     )
   }
@@ -176,7 +243,7 @@ export function KeyValueGrid({
     (columns === "auto" &&
       !compare &&
       keys.length >= 4 &&
-      keys.every((key) => isShortScalar(values[key])))
+      keys.every((key) => isShortScalar(values?.[key])))
 
   return (
     <div className={cn("@container/kv grid min-w-0 gap-3", className)}>
@@ -213,7 +280,7 @@ export function KeyValueGrid({
               >
                 <Value
                   label={labelOf(key)}
-                  value={values[key]}
+                  value={values?.[key]}
                   mono={mono.includes(key)}
                 />
               </dd>
@@ -230,7 +297,7 @@ export function KeyValueGrid({
             />
             Raw JSON
           </CollapsibleTrigger>
-          <CollapsibleContent className="pt-2">
+          <CollapsibleContent className="pt-3">
             <ErrorBlock label="raw values">
               {JSON.stringify(raw, null, 2)}
             </ErrorBlock>

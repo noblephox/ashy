@@ -7,12 +7,26 @@ import {
   DEFINITION_VALUE,
 } from "@/components/kit/definition"
 import { RowLink } from "@/components/kit/row-link"
+import type { FigureTone } from "@/components/kit/stat"
+import { isNumericValue } from "@/lib/format"
+import { safeHref } from "@/lib/safe-href"
 import { cn } from "@/lib/utils"
+
+const FACT_TONE: Record<FigureTone, string> = {
+  default: "",
+  ok: "text-ok-label",
+  warn: "text-warn-label",
+  info: "text-info-label",
+  danger: "text-danger-label",
+  muted: "text-muted-foreground",
+}
 
 export type LinkCardFact = {
   /** One or two words: "Health", "Open incidents". */
   label: string
   value: React.ReactNode
+  /** Semantic color tone so colored strings keep primitive CutText + tabular-nums. */
+  tone?: FigureTone
 }
 
 /**
@@ -60,6 +74,7 @@ export function LinkCard({
   children?: React.ReactNode
   className?: string
 }) {
+  const safe = safeHref(href)
   return (
     <div
       data-slot="link-card"
@@ -70,11 +85,13 @@ export function LinkCard({
         className
       )}
     >
-      <div className="row-host flex min-w-0 flex-1 flex-col">
-        <RowLink href={href} label={label} />
+      <div className={cn("flex min-w-0 flex-1 flex-col", safe && "row-host")}>
+        {safe ? <RowLink href={safe} label={label} /> : null}
         <div className="grid grid-cols-[minmax(0,1fr)] gap-1 px-(--strip-px) py-(--strip-py)">
         <div className="flex min-w-0 items-center justify-between gap-2">
-          <CutText className="min-w-0 leading-6 font-medium">{title}</CutText>
+          <CutText className="min-w-0 font-heading leading-5 font-medium">
+            {title}
+          </CutText>
           {badge ? <span className="flex shrink-0">{badge}</span> : null}
         </div>
         {tags || note ? (
@@ -88,29 +105,44 @@ export function LinkCard({
         // At the bottom, so the hairlines of a row of cards line up.
         <div className="mt-auto grid grid-cols-[minmax(0,1fr)] gap-3 border-t px-(--strip-px) py-(--strip-py)">
           {facts.length ? (
-            // 2x2 wrap on narrow cards; equal single-row columns once wide enough
-            // (24rem for 4+ facts so 304–360px 3-up cards never clip horizontally).
+            // 2-col wrap on narrow cards; equal single-row columns for up to 4 facts
+            // once wide enough; 3-col wrapping grid for 5+ facts so cards never clip.
             <dl
               className={cn(
                 "grid grid-cols-2 gap-x-3 gap-y-2",
-                facts.length >= 4
-                  ? "@[24rem]/card:auto-cols-[minmax(max-content,1fr)] @[24rem]/card:grid-flow-col @[24rem]/card:grid-cols-none"
-                  : "@[22rem]/card:auto-cols-[minmax(max-content,1fr)] @[22rem]/card:grid-flow-col @[22rem]/card:grid-cols-none"
+                facts.length >= 5
+                  ? "@[24rem]/card:grid-cols-3"
+                  : facts.length === 4
+                    ? "@[24rem]/card:auto-cols-fr @[24rem]/card:grid-flow-col @[24rem]/card:grid-cols-none"
+                    : "@[22rem]/card:auto-cols-fr @[22rem]/card:grid-flow-col @[22rem]/card:grid-cols-none"
               )}
             >
               {facts.map((fact) => (
                 <div key={fact.label} className={DEFINITION}>
-                  <dt className={cn(DEFINITION_LABEL, "whitespace-nowrap")}>
+                  <CutText
+                    as="dt"
+                    text={fact.label}
+                    className={cn(DEFINITION_LABEL, "min-w-0")}
+                  >
                     {fact.label}
-                  </dt>
-                  <dd
+                  </CutText>
+                  <CutText
+                    as="dd"
+                    text={
+                      typeof fact.value === "string" ||
+                      typeof fact.value === "number"
+                        ? String(fact.value)
+                        : undefined
+                    }
                     className={cn(
                       DEFINITION_VALUE,
-                      "font-medium whitespace-nowrap tabular-nums"
+                      "font-medium",
+                      isNumericValue(fact.value) && "tabular-nums",
+                      fact.tone && FACT_TONE[fact.tone]
                     )}
                   >
                     {fact.value}
-                  </dd>
+                  </CutText>
                 </div>
               ))}
             </dl>

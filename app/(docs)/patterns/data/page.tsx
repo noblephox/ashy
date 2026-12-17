@@ -164,9 +164,12 @@ export default function DataPage() {
             scroll jump) and reflects written values immediately while{" "}
             <code>useSearchParams</code> catches up. Server pages parse the same
             parameters (<code>app/demo/_lib/filters.ts</code>) so server and client
-            ask the same question. <code>useCursorPager(filtersKey)</code>{" "}
-            tracks cursor history and resets to page one whenever filters
-            change.
+            ask the same question. Pair <code>useSearchState</code> with{" "}
+            <code>useServerTableState</code> for numbered pagination, persisted
+            rows-per-page (<code>[10, 200]</code>), and{" "}
+            <code>?pageSize=</code> URL overrides; reserve{" "}
+            <code>useCursorPager(filtersKey)</code> for cursor-only backends
+            without total page counts.
           </>
         }
       >
@@ -180,12 +183,12 @@ export default function DataPage() {
         description="Each formatter handles both normal values and missing inputs. Unknown is never printed as zero."
       >
         <div className="overflow-clip surface">
-          <Table aria-label="Formatter examples" className="table-fixed">
+          <Table aria-label="Formatter examples" className="sm:table-fixed">
             <TableHeader>
               <TableRow>
                 <TableHead>Call</TableHead>
-                <TableHead className="w-44 text-right sm:w-52">Value</TableHead>
-                <TableHead className="hidden w-48 text-right sm:table-cell">
+                <TableHead className="w-36 text-right sm:w-48">Value</TableHead>
+                <TableHead className="w-32 text-right sm:w-44">
                   Missing / edge
                 </TableHead>
               </TableRow>
@@ -194,16 +197,21 @@ export default function DataPage() {
               {SAMPLES.map(([call, value, missing]) => (
                 <TableRow key={call}>
                   <TableCell>
-                    <CutText as="div" text={call} className="font-mono text-xs">
+                    <CutText
+                      as="div"
+                      text={call}
+                      translate="no"
+                      className="font-mono text-xs"
+                    >
                       {call}
                     </CutText>
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell className="text-right">
                     <CutText as="div" text={value}>
                       {value}
                     </CutText>
                   </TableCell>
-                  <TableCell className="hidden text-right text-muted-foreground tabular-nums sm:table-cell">
+                  <TableCell className="text-right text-muted-foreground">
                     <CutText as="div" text={missing}>
                       {missing}
                     </CutText>

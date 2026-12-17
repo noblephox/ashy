@@ -25,6 +25,7 @@ import { AshyProvider } from "@/components/kit/ashy-context"
 import { AshyBreadcrumb } from "@/components/kit/crumbs"
 import { OperatorBadge } from "@/components/kit/operator"
 import { kitConfig } from "@/kit.config"
+import { num } from "@/lib/format"
 import { getOperatorName } from "@/lib/operator"
 
 const DEMO_NAV: NavGroup[] = [
@@ -161,7 +162,10 @@ export default async function DemoLayout({
         ? {
             ...item,
             badge: overview.totals.attention,
-            badgeLabel: `${overview.totals.attention} need attention`,
+            badgeLabel:
+              overview.totals.attention === 1
+                ? "1 needs attention"
+                : `${num(overview.totals.attention)} need attention`,
           }
         : item
     ),

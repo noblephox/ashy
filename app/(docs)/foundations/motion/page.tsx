@@ -14,32 +14,62 @@ export const metadata: Metadata = { title: "Motion" }
 const ALLOWED = [
   {
     what: "Slow route skeleton",
-    how: "animate-skeleton-in on PageSkeleton: 150ms delay, then 150ms ease-out opacity",
+    how: "animate-skeleton-in on PageSkeleton: 150ms delay, then 150ms cubic-bezier(0.22,1,0.36,1) opacity",
     why: "Warm navigations (< 150ms) never strobe a skeleton; cold loads (>= 150ms) fade in smoothly without shifting layout.",
   },
   {
     what: "Menus, popovers, selects",
-    how: "Base UI data-starting-style / data-ending-style: opacity + scale-95 + 4px slide, 150ms cubic-bezier(0.22,1,0.36,1)",
+    how: "Base UI data-starting-style / data-ending-style: opacity + scale-95 + 6px slide, 100ms cubic-bezier(0.22,1,0.36,1)",
     why: "Shows where the popup came from and animates smoothly on both open and close.",
   },
   {
     what: "Dialogs and sheets",
-    how: "fade + zoom (dialog), slide from the edge (sheet)",
+    how: "fade + scale-[0.97] (dialog: 150ms in / 120ms out), slide from the edge (sheet: 250ms cubic-bezier(0.32,0.72,0,1))",
     why: "Says the page underneath is waiting.",
   },
   {
+    what: "Drawer",
+    how: "slide from the edge + swipe follow (250ms cubic-bezier(0.32,0.72,0,1); 0ms while swiping)",
+    why: "Tracks direct drag physics and settles cleanly onto snap points or off-screen.",
+  },
+  {
+    what: "Tooltip",
+    how: "opacity + scale-95 + 4px slide (150ms in / 100ms out cubic-bezier(0.22,1,0.36,1); instant when warm)",
+    why: "Confirms an icon or shortcut label without flashing when moving across adjacent triggers.",
+  },
+  {
+    what: "Toast",
+    how: "transform + opacity + height, 200ms cubic-bezier(0.22,1,0.36,1) with stack expand and swipe dismiss",
+    why: "Announces background results at the viewport edge and clears without disturbing page layout.",
+  },
+  {
+    what: "Accordion and Collapsible",
+    how: "panel height + opacity + chevron rotate, 200ms cubic-bezier(0.22,1,0.36,1)",
+    why: "Shows disclosure opening in place instead of snapping surrounding content downward.",
+  },
+  {
+    what: "Sidebar",
+    how: "width + edge slide, 200ms cubic-bezier(0.22,1,0.36,1) (first fold instant via data-sidebar-instant)",
+    why: "Keeps spatial orientation when collapsing to the icon rail or toggling off-canvas.",
+  },
+  {
     what: "BulkBar",
-    how: "fade-in + slide-in-from-bottom-2 when the first row is selected",
-    why: "Draws the eye to where the actions appeared.",
+    how: "fade-in-0 zoom-in-[0.98] slide-in-from-bottom-3 and symmetric exit, 150ms cubic-bezier(0.22,1,0.36,1)",
+    why: "Draws the eye to where the actions appeared and clears smoothly when selection empties.",
+  },
+  {
+    what: "Charts and value bars",
+    how: "one-shot chart draw-in (400ms), chart tooltip (120ms), Progress / RankedList / ShareBar fill (300ms) cubic-bezier(0.22,1,0.36,1)",
+    why: "Shows live value changes and first-paint series proportions without replaying on unrelated re-renders.",
   },
   {
     what: "Busy states",
-    how: "Spinner, the Freshness icon, busy StatusBadges spin",
+    how: "Spinner, the Freshness icon, busy StatusBadges spin; indeterminate Progress sweeps",
     why: "Something is happening right now; it stops when it’s done.",
   },
   {
     what: "Row hover",
-    how: "row-host background, 150ms",
+    how: "row-host background, 150ms cubic-bezier(0.22,1,0.36,1)",
     why: "Tells a whole-row link from a plain row.",
   },
 ]
@@ -123,13 +153,26 @@ export default function MotionPage() {
           lang="css"
           code={`/* app/kit.css */
 @media (prefers-reduced-motion: reduce) {
-  *:not([data-slot="spinner"]):not(.animate-spin),
+  *:not([data-slot="spinner"]):not(.animate-spin):not(:-webkit-autofill),
   ::before,
   ::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+  }
+  *:not(:-webkit-autofill),
+  ::before,
+  ::after {
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
     scroll-behavior: auto !important;
+  }
+  [data-slot="progress-indicator"][data-indeterminate] {
+    width: 40%;
+    margin-inline: auto;
+    transform: none;
+    will-change: auto;
+    animation: none;
+    opacity: 0.65;
   }
 }`}
         />

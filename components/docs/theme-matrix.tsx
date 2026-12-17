@@ -89,7 +89,7 @@ const ThemePreviewStrip = memo(function ThemePreviewStrip({
             <div
               key={swatch.label}
               className={cn(
-                "flex h-8 min-w-0 flex-col items-center justify-center rounded border px-1 text-[10px] font-medium",
+                "flex h-8 min-w-0 flex-col items-center justify-center overflow-hidden rounded border px-1 text-xs font-medium",
                 isSidebar && mode === "light"
                   ? "border-sidebar-border"
                   : isDanger
@@ -99,12 +99,12 @@ const ThemePreviewStrip = memo(function ThemePreviewStrip({
               style={{ backgroundColor: swatch.bg, color: swatch.fg }}
               title={`${theme.label} ${mode} ${swatch.label}`}
             >
-              <span className="truncate">{swatch.label}</span>
+              <span className="max-w-full truncate">{swatch.label}</span>
             </div>
           )
           // Card-calibrated Muted and Danger sit on a card wrapper so they reflect card fills.
           return isMuted || isDanger ? (
-            <div key={swatch.label} className="bg-card rounded">
+            <div key={swatch.label} className="min-w-0 rounded bg-card">
               {cell}
             </div>
           ) : (
@@ -153,11 +153,14 @@ const ThemeCard = memo(function ThemeCard({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-0.5">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-heading text-sm font-semibold">
               {theme.label}
             </h3>
-            <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+            <span
+              translate="no"
+              className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground"
+            >
               data-theme=&quot;{theme.id}&quot;
             </span>
           </div>

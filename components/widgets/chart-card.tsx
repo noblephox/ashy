@@ -91,15 +91,15 @@ export function ChartCard({
 }) {
   return (
     <Card data-widget="chart-card" className={cn("min-w-0", className)}>
-      <CardHeader className="flex items-start gap-x-3 not-has-data-[slot=card-description]:items-start">
+      <CardHeader className="flex items-baseline gap-x-3 not-has-data-[slot=card-description]:items-baseline">
         <CardTitle as={titleAs} className="min-w-0">
           {title}
         </CardTitle>
         {description ? (
           // Gives up all of its width before the title gives up any.
           <CutText
-            data-slot="card-description"
-            className="ml-auto min-w-0 shrink-[9999] text-xs leading-6 text-muted-foreground"
+            data-slot="chart-card-meta"
+            className="ml-auto min-w-0 shrink-[9999] text-xs leading-4 text-muted-foreground"
           >
             {description}
           </CutText>
@@ -107,7 +107,7 @@ export function ChartCard({
         {action ? (
           <CardAction
             className={cn(
-              "shrink-0 group-not-has-data-[slot=card-description]/card-header:self-start",
+              "shrink-0 self-start group-not-has-data-[slot=card-description]/card-header:self-start",
               description ? undefined : "ml-auto"
             )}
           >
@@ -151,6 +151,7 @@ export function ChartKey({
   }[]
   className?: string
 }) {
+  if (items.length === 0) return null
   return (
     <dl
       data-slot="chart-key"
@@ -180,7 +181,7 @@ export function ChartKey({
               style={{ backgroundColor: item.color }}
             />
             {typeof item.label === "string" ? (
-              <span className="truncate">{item.label}</span>
+              <CutText>{item.label}</CutText>
             ) : (
               item.label
             )}

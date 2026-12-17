@@ -1,8 +1,10 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 import { Label, Pie, PieChart } from "recharts"
 
+import { FadeScroll } from "@/components/kit/capped-list"
+import { CutText } from "@/components/kit/cut-text"
 import {
   CHART_ANIMATION_DURATION,
   CHART_ANIMATION_EASING,
@@ -29,10 +31,23 @@ import { partsCaption } from "@/lib/chart-caption"
 import { compact, isCompacted, num, share } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
-/** The figure inside a ring: bold visual anchor for short totals, stepping down as length grows. */
-export function ringFigure(text: string) {
+/**
+ * The figure inside a ring: bold visual anchor for short totals, stepping down
+ * as length grows or when a narrow gauge radius constrains the inner arch.
+ */
+export function ringFigure(text: string, outerRadius?: number) {
+  const base = "fill-foreground tracking-tight tabular-nums"
+  if (outerRadius !== undefined && outerRadius < 68) {
+    return cn(base, "text-lg font-medium")
+  }
+  if (outerRadius !== undefined && outerRadius < 80) {
+    return cn(
+      base,
+      text.length > 8 ? "text-lg font-medium" : "text-xl font-medium"
+    )
+  }
   return cn(
-    "fill-foreground tracking-tight tabular-nums",
+    base,
     text.length <= 5
       ? "text-3xl font-semibold"
       : text.length <= 8
@@ -42,7 +57,13 @@ export function ringFigure(text: string) {
 }
 
 /** Per-size SVG `<tspan>` baseline Y-offsets matching `ringFigure` font tiers. */
-export function ringFigureOffsets(text: string) {
+export function ringFigureOffsets(text: string, outerRadius?: number) {
+  if (outerRadius !== undefined && outerRadius < 68) {
+    return { figure: -1, label: 15, gaugeFigure: -17, gaugeLabel: -3 }
+  }
+  if (outerRadius !== undefined && outerRadius < 80) {
+    return { figure: 0, label: 17, gaugeFigure: -20, gaugeLabel: -5 }
+  }
   if (text.length <= 5)
     return { figure: 2, label: 20, gaugeFigure: -26, gaugeLabel: -6 }
   if (text.length <= 8)
@@ -52,10 +73,14 @@ export function ringFigureOffsets(text: string) {
 
 /** Parts shown before the rest fold into "Other (n)": four and Other. */
 export const DONUT_MAX_PARTS = 5
+/** Max folded parts shown inline in a hover tooltip before "+N more". */
+export const FOLDED_TOOLTIP_CAP = 12
+/** Max folded parts rendered inside the scrollable "Other (n)" popover. */
+export const FOLDED_POPOVER_CAP = 100
 
 type DonutPart = ChartSeries & { value: number }
 type FoldedPart = { key: string; label: string; value: number }
-type DonutRow = DonutPart & {
+export type DonutRow = DonutPart & {
   fill: string
   folded?: string[]
   foldedParts?: readonly FoldedPart[]
@@ -91,7 +116,7 @@ export function donutRows(parts: readonly DonutPart[]): DonutRow[] {
       })),
     {
       key: "__other",
-      label: `Other (${rest.length})`,
+      label: `Other (${num(rest.length)})`,
       value: rest.reduce((sum, row) => sum + row.value, 0),
       fill: chartColor(DONUT_MAX_PARTS - 1),
       folded: rest.map((row) => row.label),
@@ -104,15 +129,24 @@ export function donutRows(parts: readonly DonutPart[]): DonutRow[] {
 const EMPTY = [{ key: "none", value: 1, fill: "var(--track)" }]
 const INITIAL_DIMENSION = { width: 200, height: 200 }
 
-function FoldedBreakdown({
+export function FoldedBreakdown({
   row,
   exact,
+  maxItems = FOLDED_POPOVER_CAP,
 }: {
   row: DonutRow
   exact: (value: number) => string
+  /** Cap rendered folded rows so tooltips and popovers never grow unbounded. */
+  maxItems?: number
 }) {
   const folded = row.foldedParts
   if (!folded?.length) return null
+  const limit = Math.max(1, maxItems)
+  const visible =
+    folded.length > limit
+      ? [...folded].sort((a, b) => b.value - a.value).slice(0, limit)
+      : folded
+  const remaining = folded.length - visible.length
   return (
     <div className="grid w-full gap-1.5">
       <div className="flex w-full items-center gap-2">
@@ -131,29 +165,35 @@ function FoldedBreakdown({
           </span>
         </div>
       </div>
-      <ul
-        data-slot="donut-folded-list"
-        className="grid gap-1 border-t border-border pt-1.5"
-      >
-        {folded.map((part) => (
-          <li
-            key={part.key}
-            className="flex items-center justify-between gap-4 leading-none"
-          >
-            <span className="min-w-0 truncate text-muted-foreground">
-              {part.label}
-            </span>
-            <span className="shrink-0 font-medium text-foreground tabular-nums">
-              {exact(part.value)}
-            </span>
-          </li>
-        ))}
-      </ul>
+      <div className="border-t border-border pt-1.5">
+        <FadeScroll contain label={row.label} className="max-h-60">
+          <ul data-slot="donut-folded-list" className="grid gap-1">
+            {visible.map((part) => (
+              <li
+                key={part.key}
+                className="flex items-center justify-between gap-4 leading-none"
+              >
+                <CutText className="text-muted-foreground">
+                  {part.label}
+                </CutText>
+                <span className="shrink-0 font-medium text-foreground tabular-nums">
+                  {exact(part.value)}
+                </span>
+              </li>
+            ))}
+            {remaining > 0 ? (
+              <li className="pt-0.5 leading-none text-muted-foreground tabular-nums">
+                +{num(remaining)} more
+              </li>
+            ) : null}
+          </ul>
+        </FadeScroll>
+      </div>
     </div>
   )
 }
 
-function FoldedKeyLabel({
+export function FoldedKeyLabel({
   row,
   exact,
 }: {
@@ -161,6 +201,18 @@ function FoldedKeyLabel({
   exact: (value: number) => string
 }) {
   const [open, setOpen] = useState(false)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const popupRef = useRef<HTMLDivElement>(null)
+  const handleBlur = (event: React.FocusEvent<HTMLElement>) => {
+    const next = event.relatedTarget as Node | null
+    if (
+      next &&
+      (triggerRef.current?.contains(next) || popupRef.current?.contains(next))
+    ) {
+      return
+    }
+    setOpen(false)
+  }
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
@@ -169,12 +221,13 @@ function FoldedKeyLabel({
         closeDelay={180}
         render={
           <button
+            ref={triggerRef}
             type="button"
             data-slot="donut-other-trigger"
             onFocus={(event) => {
               if (event.currentTarget.matches(":focus-visible")) setOpen(true)
             }}
-            onBlur={() => setOpen(false)}
+            onBlur={handleBlur}
             className="relative touch-hit min-w-0 cursor-help truncate rounded-xs text-left transition-colors outline-none hover:text-foreground focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           />
         }
@@ -182,14 +235,20 @@ function FoldedKeyLabel({
         {row.label}
       </PopoverTrigger>
       <PopoverContent
+        ref={popupRef}
         align="start"
         side="top"
         sideOffset={6}
         initialFocus={false}
         aria-label={row.label}
-        className="w-fit min-w-40 max-w-64 gap-1.5 rounded-lg border border-popup-line bg-popover bg-clip-border px-2.5 py-1.5 text-xs text-popover-foreground shadow-popup outline-none"
+        onBlur={handleBlur}
+        className="w-fit min-w-40 max-w-64 gap-1.5 px-2.5 py-1.5 text-xs"
       >
-        <FoldedBreakdown row={row} exact={exact} />
+        <FoldedBreakdown
+          row={row}
+          exact={exact}
+          maxItems={FOLDED_POPOVER_CAP}
+        />
       </PopoverContent>
     </Popover>
   )
@@ -243,7 +302,7 @@ export function DonutChart({
       className={cn("@container/donut my-auto", className)}
     >
       <figcaption className="sr-only">
-        {summary} {partsCaption(parts, exact, share, totalLabel)}
+        {summary} {partsCaption(rows, exact, share, totalLabel)}
       </figcaption>
       {/* Inside the container: an element cannot size itself by its own query. */}
       <div
@@ -271,7 +330,11 @@ export function DonutChart({
                   formatter={(_value, _name, item) => {
                     const hovered = item.payload as DonutRow | undefined
                     return hovered?.foldedParts?.length ? (
-                      <FoldedBreakdown row={hovered} exact={exact} />
+                      <FoldedBreakdown
+                        row={hovered}
+                        exact={exact}
+                        maxItems={FOLDED_TOOLTIP_CAP}
+                      />
                     ) : undefined
                   }}
                   // Exact on hover: the ring and the key may say "1.2M".

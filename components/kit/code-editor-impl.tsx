@@ -54,11 +54,11 @@ const theme = EditorView.theme({
   "&": {
     color: "var(--foreground)",
     backgroundColor: "transparent",
-    // On the type scale (mono identifiers and code are 12px), with a fixed
-    // 20px line so CodeEditor can reserve the editor's height while it loads.
-    fontSize: "12px",
+    // On the type scale (mono identifiers and code are 0.75rem / 12px), with
+    // a fixed 1.25rem line so CodeEditor can reserve its height while loading.
+    fontSize: "0.75rem",
   },
-  ".cm-content, .cm-gutter": { lineHeight: "20px" },
+  ".cm-content, .cm-gutter": { lineHeight: "1.25rem" },
   ".cm-content": {
     fontFamily: "var(--font-mono)",
     caretColor: "var(--foreground)",
@@ -82,7 +82,7 @@ const theme = EditorView.theme({
     padding: "8px 0",
   },
   "&[data-cm-unmeasured] .cm-lineNumbers .cm-gutterElement:not(:first-child)": {
-    height: "20px !important",
+    height: "1.25rem !important",
     marginTop: "0 !important",
   },
   ".cm-activeLine": {
@@ -142,7 +142,7 @@ const theme = EditorView.theme({
   ".cm-searchMatch": {
     backgroundColor: "var(--search-match)",
     outline: "1px solid var(--search-match-edge)",
-    borderRadius: "2px",
+    borderRadius: "var(--radius-xs)",
   },
   ".cm-searchMatch.cm-searchMatch-selected": {
     backgroundColor: "var(--search-match-active)",
@@ -187,9 +187,10 @@ const theme = EditorView.theme({
       borderRadius: "var(--radius-md)",
       border: "1px solid var(--input)",
       backgroundColor: "var(--control)",
+      backgroundClip: "padding-box",
       color: "var(--foreground)",
       fontFamily: "var(--font-sans)",
-      fontSize: "0.8125rem",
+      fontSize: "0.875rem",
       lineHeight: "1.25rem",
       outline: "none",
       transition:
@@ -215,10 +216,11 @@ const theme = EditorView.theme({
       border: "1px solid var(--input)",
       backgroundImage: "none",
       backgroundColor: "var(--control)",
+      backgroundClip: "padding-box",
       color: "var(--foreground)",
       fontFamily: "var(--font-sans)",
       fontSize: "0.75rem",
-      fontWeight: "500",
+      fontWeight: "var(--font-weight-medium)",
       lineHeight: "1",
       cursor: "pointer",
       outline: "none",
@@ -255,9 +257,10 @@ const theme = EditorView.theme({
       height: "1rem",
       flexShrink: "0",
       margin: "0",
-      borderRadius: "4px",
+      borderRadius: "var(--radius-checkbox)",
       border: "1px solid var(--box-line)",
       backgroundColor: "var(--control)",
+      backgroundClip: "padding-box",
       color: "var(--primary-foreground)",
       display: "inline-grid",
       placeContent: "center",
@@ -346,7 +349,7 @@ const theme = EditorView.theme({
     ".cm-panel.cm-search label": {
       minHeight: "2.5rem",
       paddingInline: "0.25rem",
-      fontSize: "0.8125rem",
+      fontSize: "0.75rem",
     },
     ".cm-panel.cm-search [name=close]": {
       top: "0.25rem",
@@ -373,7 +376,7 @@ const highlight = HighlightStyle.define([
   {
     tag: t.function(t.definition(t.variableName)),
     color: "var(--syntax-fn)",
-    fontWeight: "600",
+    fontWeight: "var(--font-weight-semibold)",
   },
   {
     tag: [t.function(t.variableName), t.function(t.propertyName)],
@@ -382,7 +385,7 @@ const highlight = HighlightStyle.define([
   {
     tag: t.definition(t.className),
     color: "var(--foreground)",
-    fontWeight: "600",
+    fontWeight: "var(--font-weight-semibold)",
   },
   {
     tag: [t.operator, t.punctuation, t.bracket],

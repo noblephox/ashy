@@ -41,6 +41,7 @@ import {
   type PaletteSearch,
   type PaletteSearchItem,
 } from "@/lib/commands"
+import { plural } from "@/lib/format"
 import { safeHref } from "@/lib/safe-href"
 import { MODES, pairingOf } from "@/lib/themes"
 import { cn } from "@/lib/utils"
@@ -437,9 +438,7 @@ export default function CommandPaletteBody({
       />
       {/* What the entity searches found, for screen readers. */}
       <p role="status" className="sr-only">
-        {searching.length && !busy
-          ? `${found} ${found === 1 ? "result" : "results"} found`
-          : ""}
+        {searching.length && !busy ? `${plural(found, "result")} found` : ""}
       </p>
       <CommandList className="h-[min(var(--cmdk-list-height),24rem,60dvh)] max-h-[min(24rem,60dvh)]">
         <CommandEmpty>Nothing matches.</CommandEmpty>
@@ -468,7 +467,10 @@ export default function CommandPaletteBody({
                     <span className="flex min-w-[40%] flex-1 items-baseline gap-1.5">
                       <span className="min-w-0 truncate">{item.label}</span>
                       {item.secondary ? (
-                        <span className="shrink-0 font-mono text-xs text-muted-foreground group-data-selected/command-item:text-foreground">
+                        <span
+                          translate="no"
+                          className="shrink-0 font-mono text-xs text-muted-foreground group-data-selected/command-item:text-foreground"
+                        >
                           {item.secondary}
                         </span>
                       ) : null}

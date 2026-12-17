@@ -3,11 +3,8 @@
 import { useCallback, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import {
-  BanIcon,
   BracesIcon,
-  ShieldAlertIcon,
   SlidersHorizontalIcon,
-  TriangleAlertIcon,
 } from "lucide-react"
 
 import { fleetApi } from "@/app/demo/_lib/fleet-api"
@@ -26,7 +23,7 @@ import { BulkButton, useBulkRunner } from "@/components/kit/bulk-bar"
 import { CopyButton } from "@/components/kit/copy-button"
 import { SetCrumb } from "@/components/kit/crumbs"
 import { DataTable, type Columns } from "@/components/kit/data-table"
-import { Definition } from "@/components/kit/definition"
+import { Definition, DefinitionList } from "@/components/kit/definition"
 import { Facts } from "@/components/kit/facts"
 import { DialogError, useFormErrors } from "@/components/kit/form-errors"
 import { FieldRow } from "@/components/kit/form-layout"
@@ -34,6 +31,7 @@ import { CardStack } from "@/components/kit/layout"
 import { LeaveGuardDialog, useCloseGuard } from "@/components/kit/leave-guard"
 import { NameLine } from "@/components/kit/name-line"
 import { NumberField } from "@/components/kit/number-field"
+import { OverflowList } from "@/components/kit/overflow-list"
 import { PageHeader, Section } from "@/components/kit/page-header"
 import { RowMenu, rowMenuOpeners } from "@/components/kit/row-menu"
 import { Segmented } from "@/components/kit/segmented"
@@ -124,10 +122,15 @@ const MODE_OPTIONS: { value: CheckMode; label: string }[] = [
   { value: "disabled", label: "Disabled" },
 ]
 
+function modeIcon(mode: CheckMode): React.ReactNode {
+  const Icon = CHECK_MODE_MAP[mode].icon
+  return Icon ? <Icon data-icon="inline-start" aria-hidden /> : null
+}
+
 const MODE_ICON: Record<CheckMode, React.ReactNode> = {
-  strict: <ShieldAlertIcon data-icon="inline-start" aria-hidden />,
-  warn: <TriangleAlertIcon data-icon="inline-start" aria-hidden />,
-  disabled: <BanIcon data-icon="inline-start" aria-hidden />,
+  strict: modeIcon("strict"),
+  warn: modeIcon("warn"),
+  disabled: modeIcon("disabled"),
 }
 
 const CHECK_SORT_OPTIONS = [
@@ -414,7 +417,7 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
           items={[
             {
               label: "Inheritance depth",
-              value: num(policy.depth),
+              value: policy.depth,
             },
             {
               label: "Own overrides",
@@ -427,7 +430,7 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
             {
               label: "Attached groups",
               tone: policy.groupIds.length === 0 ? "muted" : undefined,
-              value: num(policy.groupIds.length),
+              value: policy.groupIds.length,
             },
           ]}
         />
@@ -437,10 +440,7 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
             <CardTitle as="h2">Inheritance &amp; scope</CardTitle>
           </CardHeader>
           <CardContent>
-            <dl
-              data-badge-size="regular"
-              className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-[auto_minmax(0,1fr)]"
-            >
+            <DefinitionList columns={2}>
               <Definition label="Parent policy">
                 {policy.parentId && policy.parentName ? (
                   <fleetEntities.Chip
@@ -453,27 +453,33 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
                 )}
               </Definition>
               <Definition label="Attached groups">
-                {policy.groupIds.length === 0 ? (
-                  DASH
-                ) : (
-                  <div className="flex flex-wrap gap-1.5">
-                    {policy.groupIds.map((gid, idx) => (
-                      <fleetEntities.Chip
-                        key={gid}
-                        to={{ kind: "group", id: gid }}
-                      >
-                        {policy.groupNames[idx] ?? gid}
-                      </fleetEntities.Chip>
-                    ))}
-                  </div>
-                )}
+                <OverflowList
+                  noun="alert groups"
+                  texts={policy.groupIds.map(
+                    (gid, idx) => policy.groupNames[idx] ?? gid
+                  )}
+                  empty={DASH}
+                >
+                  {policy.groupIds.map((gid, idx) => (
+                    <fleetEntities.Chip
+                      key={gid}
+                      to={{ kind: "group", id: gid }}
+                    >
+                      {policy.groupNames[idx] ?? gid}
+                    </fleetEntities.Chip>
+                  ))}
+                </OverflowList>
               </Definition>
-            </dl>
+            </DefinitionList>
           </CardContent>
         </Card>
       </CardStack>
 
-      <Section id="policy-checks" title="Effective checks">
+      <Section
+        id="policy-checks"
+        title="Effective checks"
+        note={plural(policy.entries.length, "check")}
+      >
         <DataTable<PolicyRuleEntry>
           id="policy-effective-checks-table"
           label="Effective checks"
@@ -483,7 +489,7 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
           urlState
           columnsKey={POLICY_CHECKS_TABLE_KEY}
           sortOptions={CHECK_SORT_OPTIONS}
-          pageSize={20}
+          pageSize={10}
           showPageSize={false}
           selection={selection}
           selectionNoun={{ one: "check", other: "checks" }}
@@ -525,7 +531,7 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
           <DialogBody scrollable={false}>
             <CodeBlock size="sm" className="min-h-0 flex-1">
               <CodeBlockHeader>
-                <CodeBlockTitle>{policy.id}.json</CodeBlockTitle>
+                <CodeBlockTitle translate="no">{policy.id}.json</CodeBlockTitle>
                 <CodeBlockActions>
                   <CopyButton
                     value={effectiveJson}

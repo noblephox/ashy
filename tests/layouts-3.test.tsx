@@ -117,7 +117,7 @@ describe("layouts-3 layout, modal, and form invariants", () => {
     expect(autoTwo.className).not.toContain("minmax(7rem")
   })
 
-  it("FIX-05A & FIX-16: Section header row uses framed-aware pl-4 + flush pr-0, Facts 8-item preserves first:pl-4 last:pr-4, and AccordionTrigger uses border-0", () => {
+  it("FIX-05A & FIX-16: Section header row uses framed-aware optical symmetry (data-has-note/data-has-actions), Facts 8-item preserves first:pl-4 last:pr-4, and AccordionTrigger uses border-0", () => {
     const { container } = render(
       <>
         <Section title="Shard breakdown" note="4 partitions">
@@ -151,7 +151,9 @@ describe("layouts-3 layout, modal, and form invariants", () => {
       '[data-slot="section-header"]'
     )!
     expect(section).toHaveAttribute("data-inset", "auto")
-    expect(sectionHeader.className).toContain("pr-0")
+    expect(sectionHeader).toHaveAttribute("data-has-note", "")
+    expect(sectionHeader).not.toHaveAttribute("data-has-actions")
+    expect(sectionHeader.className).toContain("items-baseline")
 
     const factsList = container.querySelector<HTMLElement>(
       '[data-slot="facts-list"]'
@@ -162,7 +164,7 @@ describe("layouts-3 layout, modal, and form invariants", () => {
     const trigger = container.querySelector<HTMLElement>(
       '[data-slot="accordion-trigger"]'
     )!
-    expect(trigger.className).toContain("border-transparent")
+    expect(trigger.className).toContain("border-0")
     expect(trigger.className).toContain("-mx-1.5")
     expect(trigger.className).toContain("px-1.5")
   })
@@ -325,7 +327,7 @@ describe("layouts-3 layout, modal, and form invariants", () => {
     )!
     expect(switchField.className).toContain("items-start")
     expect(switchField.className).toContain("has-[>[role=switch]]:items-start")
-    expect(switchField.className).toContain("[&>[role=switch]]:mt-0.5")
+    expect(switchField.className).toContain("[&>[role=switch]]:mt-0")
     expect(switchField.querySelector('[data-slot="field-note"]')).not.toBeNull()
 
     const addon = container.querySelector<HTMLElement>(

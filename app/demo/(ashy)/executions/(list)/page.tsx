@@ -5,6 +5,8 @@ import { EXECUTIONS_TABLE_KEY } from "@/app/demo/_lib/fleet-entities"
 import { serverFleetApi } from "@/app/demo/_lib/fleet-server-api"
 import { EXECUTION_SORT_FIELDS } from "@/app/demo/_lib/fleet-types"
 import {
+  MAX_PAGE_SIZE,
+  MIN_PAGE_SIZE,
   PAGE_SIZE_PREFS_COOKIE,
   readPageSizeFromCookie,
 } from "@/lib/page-size-prefs"
@@ -30,7 +32,7 @@ export default async function DemoExecutionsPage({
   const rawUrlSize = one("pageSize") ? Number(one("pageSize")) : undefined
   const urlPageSize =
     rawUrlSize && Number.isFinite(rawUrlSize)
-      ? Math.min(200, Math.max(10, Math.trunc(rawUrlSize)))
+      ? Math.min(MAX_PAGE_SIZE, Math.max(MIN_PAGE_SIZE, Math.trunc(rawUrlSize)))
       : undefined
   const cookiePageSize = readPageSizeFromCookie(
     cookieStore.get(PAGE_SIZE_PREFS_COOKIE)?.value,

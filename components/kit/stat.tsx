@@ -2,7 +2,7 @@ import { Children, Fragment, isValidElement } from "react"
 
 import { CutText } from "@/components/kit/cut-text"
 import { DEFINITION_LABEL, DEFINITION_VALUE } from "@/components/kit/definition"
-import { compact, isCompacted, num } from "@/lib/format"
+import { compact, isCompacted, isNumericValue, num } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 /**
@@ -41,18 +41,23 @@ export function BigNumber({
   )
 }
 
+/** Base headline figure typography without `tabular-nums` (use `figureClass(value)` to guard non-numeric strings). */
+export const FIGURE_BASE = "text-2xl font-medium tracking-tight"
+
 /**
  * How a headline figure is set, wherever one leads: a KpiCard, a live figure,
  * a timer. The figures of a strip are 14px (`FigureLine`).
  */
-export const FIGURE = "text-2xl font-medium tracking-tight tabular-nums"
+export const FIGURE = `${FIGURE_BASE} tabular-nums`
 
-/** Starts with a digit, after a sign or a currency: "270 ms", "$1,240", "01:00". */
-const NUMERIC = /^[^\p{L}\d]*\d/u
+/** Headline figure classes with `tabular-nums` applied only to numeric values. */
+export function figureClass(value: unknown): string {
+  return cn(FIGURE_BASE, isNumericValue(value) && "tabular-nums")
+}
 
 export type FigureTone = "default" | "ok" | "warn" | "info" | "danger" | "muted"
 
-const FIGURE_TONE: Record<FigureTone, string> = {
+export const FIGURE_TONE: Record<FigureTone, string> = {
   default: "",
   ok: "text-ok-label",
   warn: "text-warn-label",
@@ -95,7 +100,7 @@ export function FigureLine({
         <span
           className={cn(
             DEFINITION_VALUE,
-            "truncate font-medium",
+            "min-h-6 truncate leading-6 font-medium",
             FIGURE_TONE[tone]
           )}
         >
@@ -106,8 +111,8 @@ export function FigureLine({
           text={String(value)}
           className={cn(
             DEFINITION_VALUE,
-            "font-medium",
-            NUMERIC.test(String(value)) && "tabular-nums",
+            "min-h-6 leading-6 font-medium",
+            isNumericValue(value) && "tabular-nums",
             FIGURE_TONE[tone]
           )}
         >
@@ -117,7 +122,7 @@ export function FigureLine({
         <span
           className={cn(
             DEFINITION_VALUE,
-            "flex max-w-full flex-wrap items-center gap-1 font-medium not-has-[a,button,[data-slot=overflow-wrap],[data-slot=entity-chip]]:overflow-hidden [&>:not([data-slot=overflow-wrap]):not([data-slot=entity-chip]):not([data-slot=status-text]):not(a):not(button)]:min-w-0 [&>:not([data-slot=overflow-wrap]):not([data-slot=entity-chip]):not([data-slot=status-text]):not(a):not(button)]:max-w-full [&>:not([data-slot=overflow-wrap]):not([data-slot=entity-chip]):not([data-slot=status-text]):not(a):not(button)]:truncate",
+            "flex min-h-6 max-w-full flex-wrap items-center gap-1 leading-6 font-medium not-has-[a,button,[data-slot=overflow-wrap],[data-slot=entity-chip]]:overflow-hidden [&>:not([data-slot=overflow-wrap]):not([data-slot=entity-chip]):not([data-slot=status-text]):not(a):not(button)]:min-w-0 [&>:not([data-slot=overflow-wrap]):not([data-slot=entity-chip]):not([data-slot=status-text]):not(a):not(button)]:max-w-full [&>:not([data-slot=overflow-wrap]):not([data-slot=entity-chip]):not([data-slot=status-text]):not(a):not(button)]:truncate",
             !change && !note
               ? "w-full"
               : "has-[[data-slot=overflow-wrap]]:flex-1",
@@ -131,7 +136,10 @@ export function FigureLine({
       {note ? (
         <span
           data-slot="figure-note"
-          className="min-w-0 text-xs text-muted-foreground"
+          className={cn(
+            "min-w-0 text-xs text-muted-foreground",
+            (Boolean(change) || isNumericValue(note)) && "tabular-nums"
+          )}
         >
           {note}
         </span>
@@ -202,6 +210,73 @@ export function countDividedCells(children: React.ReactNode): number {
   return count
 }
 
+const DIVIDED_STRIP_CLASSES = {
+  stats: {
+    mid2: "@[480px]/stats:grid-cols-2",
+    mid3: "@[480px]/stats:grid-cols-3",
+    mid3Rem0: "@[480px]/stats:[&>*:last-child]:col-span-1",
+    mid3Rem1: "@[480px]/stats:[&>*:last-child]:col-span-3",
+    mid3Rem2: "@[480px]/stats:[&>*:last-child]:col-span-2",
+    singleRow:
+      "@[48rem]/stats:auto-cols-fr @[48rem]/stats:grid-flow-col @[48rem]/stats:grid-cols-none @[48rem]/stats:[&>*:last-child]:col-span-1",
+    wide4: "@[48rem]/stats:grid-cols-4",
+    wide4Rem0: "@[48rem]/stats:[&>*:last-child]:col-span-1",
+    wide4Rem1: "@[48rem]/stats:[&>*:last-child]:col-span-4",
+    wide4Rem2: "@[48rem]/stats:[&>*:last-child]:col-span-3",
+    wide4Rem3: "@[48rem]/stats:[&>*:last-child]:col-span-2",
+  },
+  strip: {
+    mid2: "@[480px]/strip:grid-cols-2",
+    mid3: "@[480px]/strip:grid-cols-3",
+    mid3Rem0: "@[480px]/strip:[&>*:last-child]:col-span-1",
+    mid3Rem1: "@[480px]/strip:[&>*:last-child]:col-span-3",
+    mid3Rem2: "@[480px]/strip:[&>*:last-child]:col-span-2",
+    singleRow:
+      "@[48rem]/strip:auto-cols-fr @[48rem]/strip:grid-flow-col @[48rem]/strip:grid-cols-none @[48rem]/strip:[&>*:last-child]:col-span-1",
+    wide4: "@[48rem]/strip:grid-cols-4",
+    wide4Rem0: "@[48rem]/strip:[&>*:last-child]:col-span-1",
+    wide4Rem1: "@[48rem]/strip:[&>*:last-child]:col-span-4",
+    wide4Rem2: "@[48rem]/strip:[&>*:last-child]:col-span-3",
+    wide4Rem3: "@[48rem]/strip:[&>*:last-child]:col-span-2",
+  },
+} as const
+
+/**
+ * Shared `.surface-divided` grid breakpoint & last-cell span classes used by
+ * `StatGrid` and `KpiStrip`: two columns below 480px, two (for 2 or 4 items)
+ * or three from 480px, and one horizontal row for up to 6 items or a 4-column
+ * grid for 7+ from 768px up.
+ */
+export function dividedStripGridClasses(
+  n: number,
+  container: keyof typeof DIVIDED_STRIP_CLASSES = "stats"
+): string {
+  const c = DIVIDED_STRIP_CLASSES[container]
+  const singleRow = n <= 6
+  const midCols = n === 2 || n === 4 ? 2 : 3
+  return cn(
+    "surface-divided grid-cols-2 *:px-(--strip-px) *:py-(--strip-py)",
+    n % 2 === 1 && "[&>*:last-child]:col-span-2",
+    midCols === 2
+      ? c.mid2
+      : cn(
+          c.mid3,
+          n % 3 === 0 && c.mid3Rem0,
+          n % 3 === 1 && c.mid3Rem1,
+          n % 3 === 2 && c.mid3Rem2
+        ),
+    singleRow
+      ? c.singleRow
+      : cn(
+          c.wide4,
+          n % 4 === 0 && c.wide4Rem0,
+          n % 4 === 1 && c.wide4Rem1,
+          n % 4 === 2 && c.wide4Rem2,
+          n % 4 === 3 && c.wide4Rem3
+        )
+  )
+}
+
 /**
  * A strip of stats separated by hairlines rather than chopped into cards.
  * Children are <Stat>s; adapts to its own container (`@container/stats`):
@@ -210,14 +285,16 @@ export function countDividedCells(children: React.ReactNode): number {
  */
 export function StatGrid({
   children,
+  empty,
   className,
 }: {
   children: React.ReactNode
+  /** Shown when there are no cells to render. */
+  empty?: React.ReactNode
   className?: string
 }) {
   const count = countDividedCells(children)
-  const singleRow = count <= 6
-  const midCols = count === 2 || count === 4 ? 2 : 3
+  if (count === 0) return empty ?? null
   return (
     <div
       data-slot="stat-grid"
@@ -225,27 +302,7 @@ export function StatGrid({
     >
       <div
         data-slot="stat-grid-list"
-        className={cn(
-          "surface-divided grid-cols-2 *:px-(--strip-px) *:py-(--strip-py)",
-          count % 2 === 1 && "[&>*:last-child]:col-span-2",
-          midCols === 2
-            ? "@[480px]/stats:grid-cols-2"
-            : cn(
-                "@[480px]/stats:grid-cols-3",
-                count % 3 === 0 && "@[480px]/stats:[&>*:last-child]:col-span-1",
-                count % 3 === 1 && "@[480px]/stats:[&>*:last-child]:col-span-3",
-                count % 3 === 2 && "@[480px]/stats:[&>*:last-child]:col-span-2"
-              ),
-          singleRow
-            ? "@[48rem]/stats:auto-cols-fr @[48rem]/stats:grid-flow-col @[48rem]/stats:grid-cols-none @[48rem]/stats:[&>*:last-child]:col-span-1"
-            : cn(
-                "@[48rem]/stats:grid-cols-4",
-                count % 4 === 0 && "@[48rem]/stats:[&>*:last-child]:col-span-1",
-                count % 4 === 1 && "@[48rem]/stats:[&>*:last-child]:col-span-4",
-                count % 4 === 2 && "@[48rem]/stats:[&>*:last-child]:col-span-3",
-                count % 4 === 3 && "@[48rem]/stats:[&>*:last-child]:col-span-2"
-              )
-        )}
+        className={dividedStripGridClasses(count, "stats")}
       >
         {children}
       </div>

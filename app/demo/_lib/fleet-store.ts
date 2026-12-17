@@ -43,7 +43,15 @@ import {
   parseFilterRules,
   type FilterFieldSchema,
 } from "@/lib/filter-engine"
+import { num, withUnit } from "@/lib/format"
+import {
+  DEFAULT_PAGE_SIZE,
+  MAX_PAGE_SIZE,
+  MIN_PAGE_SIZE,
+} from "@/lib/page-size-prefs"
 import { parsePageParam, resolveSortOrder } from "@/lib/sort-url"
+
+export const MAX_TELEMETRY_ROWS = 200
 
 const NOW_MS = Date.parse(DEMO_NOW)
 
@@ -521,6 +529,9 @@ type FleetState = {
   telemetry: LiveTelemetryRow[]
   engineEvents: EngineEventRow[]
   auditLogs: AuditLogRow[]
+  auditSeq: number
+  eventSeq: number
+  jobSeq: number
 }
 
 /** BasePolicy's limits. A reading is judged by them, so an execution's level,
@@ -616,11 +627,11 @@ function buildInitialPolicies(): FleetPolicy[] {
 
 /** How a check's reading is printed. */
 function withCheckUnit(slug: string, value: number): string {
-  if (slug === "p95_latency") return `${value} ms`
-  if (slug === "start_delay") return `${value} min`
-  if (slug === "throughput_floor") return `${value} rec/min`
-  if (slug === "record_drop") return `-${value}%`
-  return `${value}%`
+  if (slug === "p95_latency") return withUnit(value, "ms")
+  if (slug === "start_delay") return withUnit(value, "min")
+  if (slug === "throughput_floor") return withUnit(value, "rec/min")
+  if (slug === "record_drop") return `${num(-value)}%`
+  return `${num(value)}%`
 }
 
 /** A reading past a check's limit at that level: `at` 0 is just over it. */
@@ -1285,6 +1296,9 @@ function buildInitialFleetState(): FleetState {
     telemetry,
     engineEvents,
     auditLogs,
+    auditSeq: auditLogs.length,
+    eventSeq: engineEvents.length,
+    jobSeq: 0,
   }
 }
 
@@ -1347,7 +1361,10 @@ export function listExecutions(params: {
     return a.firedAt.localeCompare(b.firedAt) * dir
   })
 
-  const pageSize = Math.min(200, Math.max(10, Number(params.pageSize) || 20))
+  const pageSize = Math.min(
+    MAX_PAGE_SIZE,
+    Math.max(MIN_PAGE_SIZE, Number(params.pageSize) || DEFAULT_PAGE_SIZE)
+  )
   const total = filtered.length
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
   const page = Math.min(totalPages, parsePageParam(params.page))
@@ -1395,7 +1412,7 @@ export function bulkMarkExecutions(
   }
   if (updated > 0) {
     store.auditLogs.unshift({
-      id: `aud-${Date.now()}`,
+      id: `aud-${++store.auditSeq}`,
       at: demoNow(),
       actor,
       action: "update",
@@ -1498,7 +1515,7 @@ export function createGroup(
   }
   store.groups.unshift(group)
   store.auditLogs.unshift({
-    id: `aud-${Date.now()}`,
+    id: `aud-${++store.auditSeq}`,
     at: demoNow(),
     actor,
     action: "create",
@@ -1571,7 +1588,7 @@ export function updateGroup(
   }
   group.updatedAt = demoNow()
   store.auditLogs.unshift({
-    id: `aud-${Date.now()}`,
+    id: `aud-${++store.auditSeq}`,
     at: demoNow(),
     actor,
     action: "update",
@@ -1600,14 +1617,14 @@ export function triggerGroupReEval(
   }
   if (group.status === "evaluating") group.status = "active"
   group.reEvalJob = {
-    id: `job-${id}-${Date.now()}`,
+    id: `job-${++store.jobSeq}`,
     progress: 100,
     status: "done",
     startedAt: demoNow(),
   }
   group.updatedAt = demoNow()
   store.engineEvents.unshift({
-    id: `ev-${Date.now()}`,
+    id: `ev-${++store.eventSeq}`,
     at: demoNow(),
     kind: "job_finish",
     severity: "ok",
@@ -1617,7 +1634,7 @@ export function triggerGroupReEval(
     durationMs: 312,
   })
   store.auditLogs.unshift({
-    id: `aud-${Date.now()}`,
+    id: `aud-${++store.auditSeq}`,
     at: demoNow(),
     actor,
     action: "update",
@@ -1644,7 +1661,7 @@ export function bulkGroupStatus(
   }
   if (updated > 0) {
     store.auditLogs.unshift({
-      id: `aud-${Date.now()}`,
+      id: `aud-${++store.auditSeq}`,
       at: demoNow(),
       actor,
       action: action === "paused" ? "pause" : "resume",
@@ -1713,7 +1730,7 @@ export function updatePolicyEntry(
   ).length
   policy.updatedAt = demoNow()
   store.auditLogs.unshift({
-    id: `aud-${Date.now()}`,
+    id: `aud-${++store.auditSeq}`,
     at: demoNow(),
     actor,
     action: "update",
@@ -1835,7 +1852,7 @@ export function resetStreamBaseline(
     ]
   }
   store.auditLogs.unshift({
-    id: `aud-${Date.now()}`,
+    id: `aud-${++store.auditSeq}`,
     at: demoNow(),
     actor,
     action: "reset_baseline",
@@ -1905,7 +1922,8 @@ export function listTelemetry(params?: {
     if (regions.length > 0 && !regions.includes(row.region)) return false
     return true
   })
-  return { items, total: items.length }
+  const capped = items.slice(0, MAX_TELEMETRY_ROWS)
+  return { items: capped, total: capped.length }
 }
 
 export function listSystemEvents(params: {
@@ -1945,7 +1963,10 @@ export function listSystemEvents(params: {
     if (field === "target") return a.target.localeCompare(b.target) * dir
     return a.at.localeCompare(b.at) * dir
   })
-  const pageSize = Math.min(200, Math.max(10, Number(params.pageSize) || 10))
+  const pageSize = Math.min(
+    MAX_PAGE_SIZE,
+    Math.max(MIN_PAGE_SIZE, Number(params.pageSize) || DEFAULT_PAGE_SIZE)
+  )
   const total = sorted.length
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
   const page = Math.min(totalPages, parsePageParam(params.page))
@@ -2000,7 +2021,10 @@ export function listSystemAudit(params: {
     if (field === "action") return a.action.localeCompare(b.action) * dir
     return a.at.localeCompare(b.at) * dir
   })
-  const pageSize = Math.min(200, Math.max(10, Number(params.pageSize) || 10))
+  const pageSize = Math.min(
+    MAX_PAGE_SIZE,
+    Math.max(MIN_PAGE_SIZE, Number(params.pageSize) || DEFAULT_PAGE_SIZE)
+  )
   const total = sorted.length
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
   const page = Math.min(totalPages, parsePageParam(params.page))

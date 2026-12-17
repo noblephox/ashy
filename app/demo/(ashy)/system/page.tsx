@@ -13,6 +13,8 @@ import {
   SYSTEM_EVENTS_SORT_FIELDS,
 } from "@/app/demo/_lib/fleet-types"
 import {
+  MAX_PAGE_SIZE,
+  MIN_PAGE_SIZE,
   PAGE_SIZE_PREFS_COOKIE,
   readPageSizeFromCookie,
 } from "@/lib/page-size-prefs"
@@ -24,7 +26,7 @@ function clampPageSize(raw: string | undefined): number | undefined {
   if (!raw) return undefined
   const parsed = Number(raw)
   if (!Number.isFinite(parsed)) return undefined
-  return Math.min(200, Math.max(10, Math.trunc(parsed)))
+  return Math.min(MAX_PAGE_SIZE, Math.max(MIN_PAGE_SIZE, Math.trunc(parsed)))
 }
 
 export default async function DemoSystemPage({
@@ -100,7 +102,7 @@ export default async function DemoSystemPage({
     serverFleetApi.reportsHub(),
     serverFleetApi.policies(),
     auditFiltered
-      ? serverFleetApi.systemAudit({ page: 1, pageSize: 10 })
+      ? serverFleetApi.systemAudit({ page: 1, pageSize: MIN_PAGE_SIZE })
       : Promise.resolve(null),
   ])
 

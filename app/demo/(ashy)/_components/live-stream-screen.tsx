@@ -19,6 +19,7 @@ import {
   levelRank,
 } from "@/app/demo/_lib/levels"
 import { CopyButton } from "@/components/kit/copy-button"
+import { CutText } from "@/components/kit/cut-text"
 import { type Columns, DataTable } from "@/components/kit/data-table"
 import { Definition, DefinitionList } from "@/components/kit/definition"
 import { FilterBar, Filtered, FilterField } from "@/components/kit/filter-bar"
@@ -26,6 +27,7 @@ import { MainAside } from "@/components/kit/layout"
 import { MultiSelect } from "@/components/kit/multi-select"
 import { NameLine } from "@/components/kit/name-line"
 import { PageHeader } from "@/components/kit/page-header"
+import { DEFAULT_PAGE_SIZE } from "@/components/kit/pager"
 import { SearchInput } from "@/components/kit/search-input"
 import { EmptyState, ErrorState, NoMatches } from "@/components/kit/states"
 import { FIGURE } from "@/components/kit/stat"
@@ -55,6 +57,8 @@ import { describeError } from "@/lib/api"
 import { facet, picksOf } from "@/lib/facets"
 import { formatNumber, plural, withUnit } from "@/lib/format"
 import { cn } from "@/lib/utils"
+
+const MAX_CLIENT_ROWS = 200
 
 const telemetryRowId = (row: LiveTelemetryRow) => row.id
 const telemetryRowLabel = (row: LiveTelemetryRow) =>
@@ -99,7 +103,7 @@ function LiveFigure({
   children: React.ReactNode
 }) {
   return (
-    <div className="flex min-w-0 items-end justify-between gap-4 px-4 py-3">
+    <div className="flex min-w-0 items-end justify-between gap-4 px-(--strip-px) py-(--strip-py)">
       <div className="flex shrink-0 flex-col gap-2">
         <div className="text-xs text-muted-foreground">{label}</div>
         <div className="flex items-baseline gap-1.5">
@@ -122,7 +126,9 @@ export function LiveStreamScreen({
 }: {
   initial: { items: LiveTelemetryRow[]; total: number }
 }) {
-  const [rows, setRows] = useState<LiveTelemetryRow[]>(initial.items)
+  const [rows, setRows] = useState<LiveTelemetryRow[]>(() =>
+    initial.items.slice(0, MAX_CLIENT_ROWS)
+  )
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // Filters live in the URL, so reload, Back and a shared link keep them.
@@ -147,7 +153,7 @@ export function LiveStreamScreen({
     try {
       const next = await fleetApi.telemetry()
       if (seq === requestSeq.current) {
-        setRows(next.items)
+        setRows(next.items.slice(0, MAX_CLIENT_ROWS))
         setError(null)
       }
     } catch (err) {
@@ -185,12 +191,13 @@ export function LiveStreamScreen({
         (_, i) => rows[(cursor + i) % rows.length]
       )
     const recent = take(48)
-    // 30 groups of 8 events: how many of each need a look. Groups are cut
-    // from the start of the feed, so a finished one never changes: only the
-    // newest fills up, and then the row moves one place along.
-    const newest = cursor + 239
-    const buckets = Array.from({ length: 30 }, (_, b) => {
-      const start = (Math.floor(newest / 8) - 29 + b) * 8
+    // 25 groups of 8 events (200-row client ring buffer): how many of each
+    // need a look. Groups are cut from the start of the feed, so a finished
+    // one never changes: only the newest fills up, and then the row moves one
+    // place along.
+    const newest = cursor + MAX_CLIENT_ROWS - 1
+    const buckets = Array.from({ length: 25 }, (_, b) => {
+      const start = (Math.floor(newest / 8) - 24 + b) * 8
       let noisy = 0
       for (let at = start; at < start + 8 && at <= newest; at++) {
         const severity = rows[at % (rows.length || 1)]?.severity
@@ -198,7 +205,7 @@ export function LiveStreamScreen({
       }
       return noisy
     })
-    const last = take(240)
+    const last = take(MAX_CLIENT_ROWS)
     const count = (severity: StreamSeverity) =>
       last.filter((row) => row.severity === severity).length
     return {
@@ -287,7 +294,10 @@ export function LiveStreamScreen({
           wrap: "truncate",
         },
         cell: ({ row }) => (
-          <span className="font-mono text-xs text-muted-foreground">
+          <span
+            translate="no"
+            className="font-mono text-xs leading-5 text-muted-foreground"
+          >
             {row.original.traceId}
           </span>
         ),
@@ -320,7 +330,9 @@ export function LiveStreamScreen({
           priority: 3,
         },
         cell: ({ row }) => (
-          <span className="font-mono">{row.original.code}</span>
+          <span translate="no" className="font-mono text-xs leading-5">
+            {row.original.code}
+          </span>
         ),
       },
       {
@@ -371,7 +383,7 @@ export function LiveStreamScreen({
           aria-label="Search telemetry"
           value={q}
           onChange={setQ}
-          placeholder="Search service, trace, or message"
+          placeholder="Search telemetry"
         />
       }
     >
@@ -513,9 +525,7 @@ export function LiveStreamScreen({
           aside={
             <Card ref={inspectorRef} className="min-w-0">
               <CardHeader>
-                <CardTitle as="h2" className="truncate">
-                  Payload inspector
-                </CardTitle>
+                <CardTitle as="h2">Payload inspector</CardTitle>
               </CardHeader>
               <CardContent className="min-w-0">
                 {selected ? (
@@ -532,13 +542,14 @@ export function LiveStreamScreen({
                     <DefinitionList columns={2}>
                       <Definition
                         label="Service"
-                        valueClassName="font-mono font-medium"
+                        mono
+                        valueClassName="font-medium"
                       >
                         {selected.service}
                       </Definition>
-                      <Definition label="Trace ID">
-                        <span className="inline-flex max-w-full items-center gap-1.5 font-mono">
-                          <span className="truncate">{selected.traceId}</span>
+                      <Definition label="Trace ID" mono>
+                        <span className="inline-flex max-w-full min-w-0 items-center gap-1.5">
+                          <CutText>{selected.traceId}</CutText>
                           <CopyButton
                             value={selected.traceId}
                             label="trace ID"
@@ -561,7 +572,7 @@ export function LiveStreamScreen({
 
                     <CodeBlock size="sm">
                       <CodeBlockHeader>
-                        <CodeBlockTitle>payload.json</CodeBlockTitle>
+                        <CodeBlockTitle translate="no">payload.json</CodeBlockTitle>
                         <CodeBlockActions>
                           <CopyButton
                             value={selected.payload}
@@ -612,9 +623,9 @@ export function LiveStreamScreen({
             activeRowId={selected?.id ?? null}
             rowLabel={telemetryRowLabel}
             mobileRow={(row) => (
-              <div className="min-w-0 space-y-1">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="truncate font-mono text-sm font-medium">
+              <>
+                <div className="flex min-w-0 items-center justify-between gap-2">
+                  <span translate="no" className="truncate font-mono font-medium">
                     {row.service}
                   </span>
                   <StatusBadge look={statusOf(LEVELS, row.severity)} />
@@ -622,15 +633,17 @@ export function LiveStreamScreen({
                 <p className="line-clamp-2 text-xs text-muted-foreground">
                   {row.message}
                 </p>
-                <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                  <span className="truncate font-mono">{row.traceId}</span>
+                <div className="flex min-w-0 items-center justify-between gap-2 text-xs text-muted-foreground">
+                  <span translate="no" className="truncate font-mono">
+                    {row.traceId}
+                  </span>
                   <span className="shrink-0 tabular-nums">
                     {withUnit(row.latencyMs, "ms")}
                   </span>
                 </div>
-              </div>
+              </>
             )}
-            pageSize={20}
+            pageSize={DEFAULT_PAGE_SIZE}
             mobileSkeletonLines={3}
             columnsKey={STREAM_TABLE_KEY}
             steady
@@ -638,7 +651,11 @@ export function LiveStreamScreen({
               activeFilters > 0 ? (
                 <NoMatches what="telemetry events" />
               ) : (
-                "No telemetry events captured."
+                <EmptyState
+                  icon={RadioIcon}
+                  title="No telemetry events captured"
+                  description="Incoming service telemetry will appear here as events arrive."
+                />
               )
             }
           />

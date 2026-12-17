@@ -224,14 +224,22 @@ export function RowMenu({
     const Icon = only.icon
     const href = safeHref(only.href)
     const labelled = size === "icon"
+    const hasLabel = labelled || !Icon
+    const buttonSize = !hasLabel
+      ? size
+      : size === "icon-xs"
+        ? ("xs" as const)
+        : size === "icon-sm"
+          ? ("sm" as const)
+          : ("default" as const)
     const shared = {
       variant: only.destructive
         ? variant === "outline"
           ? ("outline-danger" as const)
           : ("ghost-danger" as const)
         : variant,
-      size: labelled ? ("default" as const) : size,
-      "aria-label": labelled ? undefined : only.label,
+      size: buttonSize,
+      "aria-label": hasLabel ? undefined : only.label,
       "data-slot": "row-action",
       className: cn(
         !only.destructive && variant === "ghost" && "text-muted-foreground",
@@ -244,7 +252,7 @@ export function RowMenu({
         {Icon ? (
           <Icon aria-hidden data-icon={labelled ? "inline-start" : undefined} />
         ) : null}
-        {labelled || !Icon ? only.label : null}
+        {hasLabel ? only.label : null}
       </>
     )
     const button =

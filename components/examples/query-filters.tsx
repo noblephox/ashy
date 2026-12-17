@@ -7,7 +7,7 @@ import {
   QueryFilters,
   type QueryFilterField,
 } from "@/components/kit/query-filters"
-import { TONE_DOT } from "@/components/kit/status-badge"
+import { defineStatuses } from "@/components/kit/status-badge"
 import { compileClientFilter, type FilterRule } from "@/lib/filter-engine"
 
 type SampleService = {
@@ -25,6 +25,12 @@ const SERVICES: SampleService[] = [
   { id: "svc-4", name: "nightly-export", status: "paused", cpu: 11, owner: null },
 ]
 
+const SERVICE_STATUS = defineStatuses({
+  active: { tone: "ok", label: "Active" },
+  degraded: { tone: "warn", label: "Degraded" },
+  paused: { tone: "neutral", label: "Paused" },
+})
+
 const FIELDS: QueryFilterField<SampleService>[] = [
   {
     id: "status",
@@ -32,9 +38,21 @@ const FIELDS: QueryFilterField<SampleService>[] = [
     kind: "select",
     icon: <CircleDotIcon aria-hidden />,
     options: [
-      { value: "active", label: "Active", dotClass: TONE_DOT.ok },
-      { value: "degraded", label: "Degraded", dotClass: TONE_DOT.warn },
-      { value: "paused", label: "Paused", dotClass: TONE_DOT.neutral },
+      {
+        value: "active",
+        label: SERVICE_STATUS.active.label,
+        status: SERVICE_STATUS.active,
+      },
+      {
+        value: "degraded",
+        label: SERVICE_STATUS.degraded.label,
+        status: SERVICE_STATUS.degraded,
+      },
+      {
+        value: "paused",
+        label: SERVICE_STATUS.paused.label,
+        status: SERVICE_STATUS.paused,
+      },
     ],
   },
   {

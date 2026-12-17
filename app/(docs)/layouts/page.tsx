@@ -84,10 +84,10 @@ const SCREENS = [
     href: "/demo/schedules",
     title: "Schedules",
     pattern: "/patterns/data",
-    body: "Tabbed schedule registry with a KpiStrip, 7×24 UTC density heatmap, upcoming-starts list, client-filtered table, and CSV export.",
+    body: "Tabbed schedule registry with a KpiStrip, 7×24 UTC density heatmap (Week), sortable client DataTable (List), and CSV export.",
     sketch: [
       "Schedules                 [Export CSV]",
-      "(Heatmap)(Upcoming)(All schedules)",
+      "(Week)(List)",
       "│ 65 active │ 359/wk │ 01:00 │ Max 3 │",
       "UTC  00 01 02 03 ... 22 23",
       "Mon  ░  ▒  ▓  █  ...  ▒  ░",
@@ -124,7 +124,7 @@ const SCREENS = [
     href: "/demo/items",
     title: "Items",
     pattern: "/patterns/list-page",
-    body: "URL-synced FilterBar with facet counts, sortable DataTable with paging, Columns menu, row selection, and the #shell-foot BulkBar.",
+    body: "URL-synced FilterBar with facet counts, server-paged ListTable with numbered Pager and PageSizeSelect, Columns menu, row selection, and the #shell-foot BulkBar.",
     sketch: [
       "Items                      [+ New item]",
       "[Search...] [Status ▾] [Category ▾] ...",
@@ -193,7 +193,7 @@ const SCREENS = [
     href: "/demo/activity",
     title: "Activity",
     pattern: "/patterns/list-page",
-    body: "Workspace audit log DataTable with five URL-synced filters (severity, actor, target, action, date range) and a record inspection Dialog.",
+    body: "Server-paged workspace audit log ListTable with five URL-synced filters (severity, actor, target, action, date range) and a record inspection Dialog.",
     sketch: [
       "Activity",
       "[Search...] [Severity ▾] [Actor ▾] ...",
@@ -269,7 +269,7 @@ export default function LayoutsPage() {
                 />
                 <pre
                   aria-hidden
-                  className="overflow-x-auto rounded-lg border border-border bg-background p-3 font-mono text-[0.65rem] leading-snug text-muted-foreground"
+                  className="overflow-x-auto rounded-lg border border-border bg-background p-3 font-mono text-xs leading-snug text-muted-foreground"
                 >
                   {screen.sketch.join("\n")}
                 </pre>
@@ -284,7 +284,9 @@ export default function LayoutsPage() {
                   {screen.body}
                 </span>
                 <span className="text-xs text-muted-foreground">
-                  <span className="font-mono">{screen.href}</span>
+                  <span className="font-mono" translate="no">
+                    {screen.href}
+                  </span>
                 </span>
                 <LinkButton
                   href={screen.pattern}
@@ -342,13 +344,13 @@ export default function LayoutsPage() {
     groups/new, [id], [id]/edit      group create, detail & edit (+ loading.tsx)
     policies/(list)/page.tsx         policy inheritance tree (+ loading.tsx)
     policies/[id]/                   effective checks & override dialog (+ loading.tsx)
-    schedules/page.tsx               heatmap, upcoming & schedules list (+ loading.tsx)
+    schedules/page.tsx               week heatmap & schedules list (+ loading.tsx)
     stream/page.tsx                  live telemetry stream + MainAside (+ loading.tsx)
     system/page.tsx                  tabbed server-paged logs (ev_* / aud_*) (+ loading.tsx)
-    items/(list)/page.tsx            items DataTable (+ loading.tsx)
+    items/(list)/page.tsx            server-paged items ListTable (+ loading.tsx)
     items/new, [id], [id]/edit       item create, detail & edit (+ loading.tsx)
-    rules/page.tsx                   client-paged rules + Dialog editor (+ loading.tsx)
-    activity/page.tsx                audit log stream + inspection Dialog (+ loading.tsx)
+    rules/page.tsx                   client-paged rules DataTable + Dialog editor (+ loading.tsx)
+    activity/page.tsx                server-paged audit log ListTable + inspection Dialog (+ loading.tsx)
     settings/page.tsx                2-column FormGrid settings + FormBar (+ loading.tsx)`}
         />
       </DocSection>

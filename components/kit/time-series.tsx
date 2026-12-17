@@ -23,9 +23,10 @@ import {
 } from "@/components/ui/chart"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { seriesCaption } from "@/lib/chart-caption"
-import { compact, day, hhmm, num } from "@/lib/format"
+import { compact, day, fullStamp, hhmm, num } from "@/lib/format"
 import { textWidth } from "@/lib/text-width"
 
+const MINUTE = 60_000
 const HOUR = 3_600_000
 const DAY = 86_400_000
 const CHART_MARGIN = { top: 8, right: 4, bottom: 0, left: 0 }
@@ -104,21 +105,28 @@ export function timeTicks(
   const span = to - from
   if (!Number.isFinite(span) || span <= 0)
     return { ticks: Number.isFinite(from) ? [from] : [], label: (t) => hhmm(iso(t)) }
-  const hourly = span <= 2 * DAY + HOUR
-  const unit = hourly ? HOUR : DAY
-  const steps = hourly ? [1, 2, 3, 4, 6, 12, 24] : [1, 2, 7, 14, 28]
+  const safeMost = Math.max(1, most)
+  const subHourly = span <= 2 * HOUR
+  const hourly = !subHourly && span <= 2 * DAY + HOUR
+  const unit = subHourly ? MINUTE : hourly ? HOUR : DAY
+  const steps = subHourly
+    ? [1, 5, 10, 15, 30]
+    : hourly
+      ? [1, 2, 3, 4, 6, 12, 24]
+      : [1, 2, 7, 14, 28]
   const count =
-    steps.find((n) => span / (n * unit) <= most) ??
-    Math.ceil(span / (most * DAY))
+    steps.find((n) => span / (n * unit) <= safeMost) ??
+    Math.ceil(span / (safeMost * unit))
   const step = count * unit
   // A tick too close to either end would be half cut off by the plot's
   // edge (its label is centred on it): about a third of a tick's room.
-  const edge = (0.3 * span) / most
+  const edge = (0.3 * span) / safeMost
   const ticks: number[] = []
   for (let t = Math.ceil(from / step) * step; t <= to; t += step)
     if (t - from >= edge && to - t >= edge) ticks.push(t)
+  if (ticks.length === 0) ticks.push(Math.round((from + to) / 2))
   const label = (t: number) =>
-    !hourly || t % DAY === 0 ? day(iso(t), now) : hhmm(iso(t))
+    (!subHourly && !hourly) || t % DAY === 0 ? day(iso(t), now) : hhmm(iso(t))
   return { ticks, label }
 }
 
@@ -168,7 +176,7 @@ export function TimeSeries<T extends { at: string }>({
   stacked = false,
   summary,
   tickFormat,
-  labelFormat = (at: string) => at.slice(0, 16).replace("T", " ") + "Z",
+  labelFormat = (at: string) => fullStamp(at, "minute"),
 }: {
   data: T[]
   series: { key: keyof T & string; label: string; color: string }[]

@@ -1,6 +1,7 @@
 "use client"
 
 import {
+  useCallback,
   useEffect,
   useId,
   useMemo,
@@ -100,6 +101,8 @@ export function DateRangeField({
   today,
   size = "default",
   align = "start",
+  open: openProp,
+  onOpenChange,
   "aria-label": ariaLabel,
   labelledBy,
   "aria-describedby": describedBy,
@@ -131,13 +134,26 @@ export function DateRangeField({
   size?: "default" | "sm"
   /** Horizontal alignment of the calendar popover against its trigger. */
   align?: "start" | "center" | "end"
+  /** Controlled open state of the calendar popover. */
+  open?: boolean
+  /** Called when the calendar popover opens or closes. */
+  onOpenChange?: (open: boolean) => void
   "aria-label"?: string
   labelledBy?: string
   "aria-describedby"?: string
   "aria-invalid"?: boolean
   className?: string
 }) {
-  const [open, setOpen] = useState(false)
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false)
+  const isOpenControlled = openProp !== undefined
+  const open = isDisabled ? false : isOpenControlled ? openProp : uncontrolledOpen
+  const setOpen = useCallback(
+    (next: boolean) => {
+      if (!isOpenControlled) setUncontrolledOpen(next)
+      onOpenChange?.(next)
+    },
+    [isOpenControlled, onOpenChange]
+  )
   const [openSeq, setOpenSeq] = useState(0)
   const [draft, setDraft] = useState<DateRange | undefined>(undefined)
   const [pickingEnd, setPickingEnd] = useState(false)
@@ -145,6 +161,10 @@ export function DateRangeField({
   const triggerRef = useRef<HTMLButtonElement>(null)
   const panelNow = useNow()
   const clientToday = useSyncExternalStore(noop, localTodayIso, () => "")
+
+  useEffect(() => {
+    if (open) void loadUnifiedCalendar()
+  }, [open])
 
   useEffect(() => {
     const idle =
@@ -188,6 +208,22 @@ export function DateRangeField({
     if (parsedTo) return { from: parsedTo, to: undefined }
     return undefined
   }, [parsedFrom, parsedTo])
+
+  const [prevOpen, setPrevOpen] = useState(open)
+  if (open !== prevOpen) {
+    setPrevOpen(open)
+    if (open) {
+      setOpenSeq((seq) => seq + 1)
+      setDraft(committedRange)
+      setPickingEnd(
+        Boolean(
+          committedRange?.from &&
+            !committedRange?.to &&
+            !isDateOutOfBounds(committedRange.from, minDate, maxDate)
+        )
+      )
+    }
+  }
 
   const disabled = useMemo(
     () => [
@@ -254,6 +290,7 @@ export function DateRangeField({
     pickingEnd,
     onChange,
     isControlled,
+    setOpen,
   ])
 
   const canApply = (() => {
@@ -312,15 +349,7 @@ export function DateRangeField({
   const handleOpenChange = (next: boolean) => {
     if (next && isDisabled) return
     if (next) {
-      setOpenSeq((seq) => seq + 1)
-      setDraft(committedRange)
-      setPickingEnd(
-        Boolean(
-          committedRange?.from &&
-            !committedRange?.to &&
-            !isDateOutOfBounds(committedRange.from, minDate, maxDate)
-        )
-      )
+      void loadUnifiedCalendar()
       syncOnOpen()
     }
     setOpen(next)
@@ -400,8 +429,16 @@ export function DateRangeField({
             incomplete && "text-muted-foreground",
             !display &&
               (field.valueOnly
-                ? "text-muted-foreground"
-                : "in-data-[slot=filter-value]:text-muted-foreground")
+                ? cn(
+                    "text-muted-foreground transition-colors duration-150",
+                    !isDisabled &&
+                      "group-hover/button:text-foreground group-aria-expanded/button:text-foreground"
+                  )
+                : cn(
+                    "in-data-[slot=filter-value]:text-muted-foreground in-data-[slot=filter-value]:transition-colors in-data-[slot=filter-value]:duration-150",
+                    !isDisabled &&
+                      "in-data-[slot=filter-value]:group-hover/button:text-foreground in-data-[slot=filter-value]:group-aria-expanded/button:text-foreground"
+                  ))
           )}
         >
           {display || field.label}
@@ -411,7 +448,15 @@ export function DateRangeField({
           id={exposeValueInDesc ? valueId : undefined}
           className={cn(
             "min-w-0 truncate text-left",
-            (!display || incomplete) && "text-muted-foreground"
+            (!display || incomplete) &&
+              cn(
+                "text-muted-foreground transition-colors duration-150",
+                !isDisabled &&
+                  (effectiveClearable
+                    ? "group-hover/date-range-field:text-foreground"
+                    : "group-hover/button:text-foreground"),
+                open && "text-foreground"
+              )
           )}
         >
           {display || placeholder}
@@ -424,7 +469,7 @@ export function DateRangeField({
       !(field?.active && field.clearable) ? (
         <ChevronDownIcon
           className={cn(
-            "ml-auto size-4 shrink-0 transition-[color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            "ml-auto size-4 shrink-0 transition-[color,rotate] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
             field
               ? "text-current"
               : cn(
@@ -461,7 +506,8 @@ export function DateRangeField({
           className={cn(
             "group/date-range-field relative inline-flex w-auto min-w-0 items-center text-sm",
             // Its cap is in characters of the text it holds.
-            "in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base",
+            size === "default" &&
+              "in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base",
             DATE_FIELD_CAP,
             className
           )}
@@ -492,7 +538,7 @@ export function DateRangeField({
         anchor={field?.anchorRef}
         sideOffset={6}
         collisionPadding={collisionPadding}
-        className="max-h-(--available-height) w-auto overflow-y-auto p-0"
+        className="max-h-(--available-height) w-auto max-w-[min(calc(100vw-1rem),var(--available-width))] overflow-y-auto p-0"
         ref={popup}
         initialFocus={() => dayToFocus(popup.current)}
         finalFocus={finalFocus}

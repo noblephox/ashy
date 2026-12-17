@@ -242,11 +242,13 @@ export async function auditFoldControls(page: Page): Promise<string[]> {
  *   optical leading/trailing icon trim, or 0px for dashed tags);
  *   actions are 24px (entity chip & fold button 6px horizontal padding) or
  *   28px (row menu), with 12px text at weight 500.
- * - Inside regular header slots (PageHeader, Section header, CardHeader,
- *   DialogHeader, AlertDialogHeader, SheetHeader, DrawerHeader): badge,
- *   StatusBadge, Tag, and Delta look="badge" step up to 24px height and
- *   regular horizontal padding (--pill-px 10px / 8px icon-trimmed);
- *   EntityChip keeps 24px height and 6px horizontal padding.
+ * - Inside regular containers (all 14 containers in docs/DESIGN_GUIDELINES.md §4:
+ *   PageHeader, Section header, CardHeader, DialogHeader, AlertDialogHeader,
+ *   SheetHeader, DrawerHeader, Facts, Stat/StatGrid/KpiStrip, DefinitionList/
+ *   Definition, FormBar, BulkBar, AlertDialogBody): badge, StatusBadge, Tag,
+ *   and Delta look="badge" step up to 24px height and regular horizontal padding
+ *   (--pill-px 10px / 8px icon-trimmed); EntityChip keeps 24px height and 6px
+ *   horizontal padding.
  */
 export async function auditCellTokens(page: Page): Promise<string[]> {
   return page.evaluate(() => {
@@ -308,8 +310,14 @@ export async function auditCellTokens(page: Page): Promise<string[]> {
 
     const tagPadding = (el: Element, regular: boolean) => {
       if (el.classList.contains("px-0")) return { padLeft: 0, padRight: 0 }
-      const px = regular ? 10 : 8
-      return { padLeft: px, padRight: px }
+      return badgePadding(el, regular)
+    }
+
+    const mediumWeight = (el: Element) => {
+      const dark =
+        document.documentElement.classList.contains("dark") ||
+        Boolean(el.closest('[data-sidebar-surface], [data-slot="sidebar-inner"]'))
+      return dark && !el.closest(".light") ? "540" : "500"
     }
 
     const coarse = matchMedia("(pointer: coarse)").matches
@@ -322,7 +330,7 @@ export async function auditCellTokens(page: Page): Promise<string[]> {
         expect(el, "badge", "in a cell", {
           height: regular ? 24 : 20,
           font: regular ? "13px" : "12px",
-          weight: "500",
+          weight: mediumWeight(el),
           ...badgePadding(el, regular),
         })
       }
@@ -331,25 +339,25 @@ export async function auditCellTokens(page: Page): Promise<string[]> {
         expect(el, "tag", "in a cell", {
           height: regular ? 24 : 20,
           font: regular ? "13px" : "12px",
-          weight: "500",
+          weight: mediumWeight(el),
           ...tagPadding(el, regular),
         })
       }
       for (const el of all('[data-slot="delta"]')) {
         if (!el.classList.contains("rounded-full")) continue
+        const regular = el.getAttribute("data-badge-size") === "regular"
         expect(el, "delta badge", "in a cell", {
-          height: 20,
-          font: "12px",
-          weight: "500",
-          padLeft: 8,
-          padRight: 8,
+          height: regular ? 24 : 20,
+          font: regular ? "13px" : "12px",
+          weight: mediumWeight(el),
+          ...badgePadding(el, regular),
         })
       }
       for (const el of all('[data-slot="entity-chip"]'))
         expect(el, "entity chip", "in a cell", {
           height: 24,
           font: "12px",
-          weight: "500",
+          weight: mediumWeight(el),
           padLeft: 6,
           padRight: 6,
         })
@@ -357,7 +365,7 @@ export async function auditCellTokens(page: Page): Promise<string[]> {
         expect(el, "fold button", "in a cell", {
           height: 24,
           font: "12px",
-          weight: "500",
+          weight: mediumWeight(el),
           padLeft: 6,
           padRight: 6,
         })
@@ -368,11 +376,35 @@ export async function auditCellTokens(page: Page): Promise<string[]> {
 
     const regularHosts = Array.from(
       document.querySelectorAll(
-        'header[data-badge-size="regular"], [data-slot="card-header"], [data-slot="dialog-header"], [data-slot="alert-dialog-header"], [data-slot="sheet-header"], [data-slot="drawer-header"], [data-slot="section"] > [data-badge-size="regular"]'
+        [
+          'header[data-badge-size="regular"]',
+          '[data-slot="page-header"]',
+          '[data-slot="section-header"]',
+          '[data-slot="card-header"]',
+          '[data-slot="dialog-header"]',
+          '[data-slot="alert-dialog-header"]',
+          '[data-slot="sheet-header"]',
+          '[data-slot="drawer-header"]',
+          '[data-slot="facts"]',
+          '[data-slot="stat"]',
+          '[data-slot="stat-grid"]',
+          '[data-slot="kpi-strip"]',
+          '[data-slot="kpi-strip-item"]',
+          '[data-slot="definition-list"]',
+          '[data-slot="definition"]',
+          '[data-slot="form-bar"]',
+          '[data-slot="bulk-bar"]',
+          '[data-slot="alert-dialog-body"]',
+        ].join(", ")
       )
     )
     for (const host of regularHosts) {
-      if (!host.checkVisibility() || host.closest("[data-audit-skip]")) continue
+      if (
+        !host.checkVisibility() ||
+        host.closest("[data-audit-skip]") ||
+        host.getAttribute("data-badge-size") === "compact"
+      )
+        continue
       const inRegularContext = (el: Element) => {
         if (el.closest("[data-audit-skip]")) return false
         const scope = el.closest('[data-badge-size], [data-slot="table"]')
@@ -386,10 +418,10 @@ export async function auditCellTokens(page: Page): Promise<string[]> {
       }
       for (const el of Array.from(host.querySelectorAll('[data-slot="badge"]'))) {
         if (!inRegularContext(el)) continue
-        expect(el, "badge", "in a regular header", {
+        expect(el, "badge", "in a regular container", {
           height: 24,
           font: "13px",
-          weight: "500",
+          weight: mediumWeight(el),
           ...badgePadding(el, true),
         })
       }
@@ -397,32 +429,31 @@ export async function auditCellTokens(page: Page): Promise<string[]> {
         host.querySelectorAll('[data-slot="tag"], [data-overflow-more="label"]')
       )) {
         if (!inRegularContext(el)) continue
-        expect(el, "tag", "in a regular header", {
+        expect(el, "tag", "in a regular container", {
           height: 24,
           font: "13px",
-          weight: "500",
+          weight: mediumWeight(el),
           ...tagPadding(el, true),
         })
       }
       for (const el of Array.from(host.querySelectorAll('[data-slot="delta"]'))) {
         if (!inRegularContext(el) || !el.classList.contains("rounded-full"))
           continue
-        expect(el, "delta badge", "in a regular header", {
+        expect(el, "delta badge", "in a regular container", {
           height: 24,
           font: "13px",
-          weight: "500",
-          padLeft: 10,
-          padRight: 10,
+          weight: mediumWeight(el),
+          ...badgePadding(el, true),
         })
       }
       for (const el of Array.from(
         host.querySelectorAll('[data-slot="entity-chip"]')
       )) {
         if (!inRegularContext(el)) continue
-        expect(el, "entity chip", "in a regular header", {
+        expect(el, "entity chip", "in a regular container", {
           height: 24,
           font: "12px",
-          weight: "500",
+          weight: mediumWeight(el),
           padLeft: 6,
           padRight: 6,
         })

@@ -1,20 +1,32 @@
+"use client"
+
 import * as React from "react"
 import { mergeProps } from "@base-ui/react/merge-props"
 import { useRender } from "@base-ui/react/use-render"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
-function ItemGroup({ className, ...props }: React.ComponentProps<"div">) {
+const ItemGroupContext = React.createContext(false)
+
+function ItemGroup({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<"div">) {
   return (
-    <div
-      role="list"
-      data-slot="item-group"
-      className={cn(
-        "group/item-group flex w-full flex-col gap-4 has-data-[size=sm]:gap-2.5 has-data-[size=xs]:gap-2",
-        className
-      )}
-      {...props}
-    />
+    <ItemGroupContext.Provider value={true}>
+      <div
+        role="list"
+        data-slot="item-group"
+        className={cn(
+          "group/item-group flex w-full flex-col gap-4 has-data-[size=sm]:gap-2.5 has-data-[size=xs]:gap-2",
+          className
+        )}
+        {...props}
+      >
+        {children}
+      </div>
+    </ItemGroupContext.Provider>
   )
 }
 
@@ -41,10 +53,10 @@ const itemVariants = cva(
         default:
           "border-transparent [a]:not-aria-disabled:not-data-disabled:hover:bg-hover [button]:not-disabled:not-aria-disabled:not-data-disabled:hover:bg-hover",
         outline:
-          "border-border bg-control [a]:not-aria-disabled:not-data-disabled:hover:bg-control-hover [button]:not-disabled:not-aria-disabled:not-data-disabled:hover:bg-control-hover",
+          "border-border bg-control bg-clip-padding [a]:not-aria-disabled:not-data-disabled:hover:bg-control-hover [button]:not-disabled:not-aria-disabled:not-data-disabled:hover:bg-control-hover",
         muted:
           "border-transparent bg-subtle [a]:not-aria-disabled:not-data-disabled:hover:bg-secondary-hover [button]:not-disabled:not-aria-disabled:not-data-disabled:hover:bg-secondary-hover",
-        row: "rounded-none border-0 [a]:not-aria-disabled:not-data-disabled:hover:bg-hover [button]:not-disabled:not-aria-disabled:not-data-disabled:hover:bg-hover",
+        row: "rounded-none border-0 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset [a]:not-aria-disabled:not-data-disabled:hover:bg-table-hover [button]:not-disabled:not-aria-disabled:not-data-disabled:hover:bg-table-hover",
       },
       size: {
         default: "gap-2.5 px-3 py-2.5",
@@ -56,7 +68,18 @@ const itemVariants = cva(
     compoundVariants: [
       {
         variant: "row",
+        size: "default",
         className: "px-4 py-3",
+      },
+      {
+        variant: "row",
+        size: "sm",
+        className: "px-4 py-2.5",
+      },
+      {
+        variant: "row",
+        size: "xs",
+        className: "px-4 py-2",
       },
     ],
     defaultVariants: {
@@ -73,10 +96,12 @@ function Item({
   render,
   ...props
 }: useRender.ComponentProps<"div"> & VariantProps<typeof itemVariants>) {
+  const inGroup = React.useContext(ItemGroupContext)
   return useRender({
     defaultTagName: "div",
     props: mergeProps<"div">(
       {
+        ...(inGroup ? { role: "listitem" } : undefined),
         className: cn(itemVariants({ variant, size, className })),
       },
       props
@@ -128,7 +153,7 @@ function ItemContent({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="item-content"
       className={cn(
-        "flex flex-1 flex-col gap-1 group-data-[size=xs]/item:gap-0 [&+[data-slot=item-content]]:flex-none",
+        "flex min-w-0 flex-1 flex-col gap-1 group-data-[size=sm]/item:gap-0.5 group-data-[size=xs]/item:gap-0 [&+[data-slot=item-content]]:flex-none",
         className
       )}
       {...props}
@@ -136,16 +161,26 @@ function ItemContent({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-function ItemTitle({ className, ...props }: React.ComponentProps<"div">) {
+function ItemTitle({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="item-title"
       className={cn(
-        "line-clamp-1 flex w-fit items-center gap-2 text-sm leading-snug font-medium underline-offset-4",
+        "flex min-w-0 items-center gap-2 text-sm leading-5 font-medium underline-offset-4",
         className
       )}
       {...props}
-    />
+    >
+      {typeof children === "string" || typeof children === "number" ? (
+        <span className="min-w-0 truncate">{children}</span>
+      ) : (
+        children
+      )}
+    </div>
   )
 }
 
@@ -155,7 +190,7 @@ function ItemDescription({ className, ...props }: React.ComponentProps<"p">) {
       data-slot="item-description"
       // Local edit: no underlined link text (docs/DESIGN_GUIDELINES.md §3).
       className={cn(
-        "line-clamp-2 text-left text-sm leading-normal font-normal text-muted-foreground group-data-[size=xs]/item:text-xs",
+        "line-clamp-2 text-left text-sm leading-5 font-normal text-pretty text-muted-foreground group-data-[size=sm]/item:text-xs group-data-[size=sm]/item:leading-4 group-data-[size=xs]/item:text-xs group-data-[size=xs]/item:leading-4",
         className
       )}
       {...props}

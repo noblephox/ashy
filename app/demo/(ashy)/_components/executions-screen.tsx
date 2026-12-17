@@ -41,31 +41,35 @@ import {
 } from "@/app/demo/_lib/fleet-types"
 import { LEVELS } from "@/app/demo/_lib/levels"
 import { BulkButton, useBulkRunner } from "@/components/kit/bulk-bar"
+import { Filtered } from "@/components/kit/filter-bar"
 import { ListTable, type ListColumn } from "@/components/kit/list-table"
 import { NameLine } from "@/components/kit/name-line"
 import { OverflowList } from "@/components/kit/overflow-list"
 import { PageHeader } from "@/components/kit/page-header"
-import { PageSizeSelect, Pager } from "@/components/kit/pager"
+import { MAX_PAGE_SIZE, PageSizeSelect, Pager } from "@/components/kit/pager"
 import {
   QueryFilters,
   type QueryFilterField,
 } from "@/components/kit/query-filters"
 import { SearchInput } from "@/components/kit/search-input"
 import { EmptyState, ErrorState, NoMatches } from "@/components/kit/states"
-import { StatusBadge, statusOf, TONE_DOT } from "@/components/kit/status-badge"
+import {
+  StatusBadge,
+  statusOf,
+  type StatusLook,
+} from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
 import { toast } from "@/components/ui/toast"
-import { usePageSizePref } from "@/hooks/use-page-size-pref"
 import { usePendingPhase } from "@/hooks/use-pending-phase"
 import { useRowSelection } from "@/hooks/use-row-selection"
-import { clearSearchParam, useSearchState } from "@/hooks/use-search-state"
+import { useSearchState } from "@/hooks/use-search-state"
+import { useServerTableState } from "@/hooks/use-server-table-state"
 import { describeError } from "@/lib/api"
 import {
   isRuleActive,
   parseFilterRules,
   serializeFilterRules,
-  type FilterOption,
   type FilterRule,
 } from "@/lib/filter-engine"
 import { DASH, dur, plural } from "@/lib/format"
@@ -124,21 +128,19 @@ export function ExecutionsScreen({
       sortFields: EXECUTION_SORT_FIELDS,
     }
   )
-  const [prefPageSize, setPrefPageSize] = usePageSizePref(
-    EXECUTIONS_TABLE_KEY,
-    initial.pageSize,
-    { min: 10, max: 200 }
+  const onPageChange = useCallback(
+    (nextPage: number) => setParams({ page: String(nextPage) }),
+    [setParams]
   )
-  const [overridePageSize, setOverridePageSize] = useState<number | null>(
-    urlPageSize ?? null
-  )
-  const [seenUrlPageSize, setSeenUrlPageSize] = useState(urlPageSize)
-  if (seenUrlPageSize !== urlPageSize) {
-    setSeenUrlPageSize(urlPageSize)
-    setOverridePageSize(urlPageSize ?? null)
-  }
+  const { pageSize, handlePageSizeChange, clampedPage } = useServerTableState({
+    tableKey: EXECUTIONS_TABLE_KEY,
+    initialPageSize: initial.pageSize,
+    urlPageSize,
+    onPageChange,
+  })
 
   const [data, setData] = useState<ExecutionListResponse>(initial)
+  const [loadedFilter, setLoadedFilter] = useState(params.filter)
   const [inFlight, setInFlight] = useState(false)
   const { show: loading } = usePendingPhase(inFlight, {
     delayMs: 150,
@@ -147,7 +149,6 @@ export function ExecutionsScreen({
   const [error, setError] = useState<string | null>(null)
 
   const page = parsePageParam(params.page)
-  const pageSize = overridePageSize ?? prefPageSize
   const sortToken = params.sort || "-firedAt"
   const queryKey = `${params.q}|${params.filter}|${sortToken}|${page}|${pageSize}`
 
@@ -190,6 +191,7 @@ export function ExecutionsScreen({
       if (seq === requestSeq.current) {
         loadedKey.current = queryKey
         setData(res)
+        setLoadedFilter(params.filter)
         setError(null)
         return res
       }
@@ -236,7 +238,7 @@ export function ExecutionsScreen({
               filter: params.filter || undefined,
               sort: sortToken,
               page: at,
-              pageSize: 200,
+              pageSize: MAX_PAGE_SIZE,
             },
             signal
           )
@@ -428,16 +430,19 @@ export function ExecutionsScreen({
   const fields = useMemo<QueryFilterField<FleetExecution>[]>(() => {
     const counted = (
       id: string,
-      options: readonly { value: string; label: string; dotClass?: string }[]
-    ): FilterOption[] =>
+      options: readonly { value: string; label: string; status?: StatusLook }[]
+    ) =>
       options.map((o) => ({ ...o, count: data.facets[id]?.[o.value] ?? 0 }))
-    const options: Record<string, FilterOption[]> = {
+    const options: Record<
+      string,
+      { value: string; label: string; status?: StatusLook; count: number }[]
+    > = {
       level: counted(
         "level",
         FLEET_LEVELS.map((level) => ({
           value: level,
           label: LEVELS[level].label,
-          dotClass: TONE_DOT[LEVELS[level].tone],
+          status: LEVELS[level],
         }))
       ),
       region: counted(
@@ -467,24 +472,40 @@ export function ExecutionsScreen({
 
   const ruleCounts = useMemo(() => {
     if (!data.ruleFacets && !data.matchedFacets) return undefined
+    const aligned = loadedFilter === params.filter
     const map: Record<string, Record<string, number>> = {}
     let activeIdx = 0
     for (const rule of rules) {
       if (isRuleActive(rule)) {
-        const byRule = data.ruleFacets?.[activeIdx]
+        const byRule = aligned
+          ? data.ruleFacets?.[activeIdx]
+          : data.facets[rule.field]
         if (byRule) map[rule.id] = byRule
         activeIdx++
       } else {
-        const byMatched = data.matchedFacets?.[rule.field]
+        const byMatched = aligned
+          ? data.matchedFacets?.[rule.field]
+          : data.facets[rule.field]
         if (byMatched) map[rule.id] = byMatched
       }
     }
     return map
-  }, [rules, data.ruleFacets, data.matchedFacets])
+  }, [
+    rules,
+    loadedFilter,
+    params.filter,
+    data.ruleFacets,
+    data.matchedFacets,
+    data.facets,
+  ])
 
-  const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize))
-  const shownPage = Math.min(totalPages, parsePageParam(data.page))
-  const offset = (shownPage - 1) * data.pageSize
+  const {
+    totalPages,
+    page: shownPage,
+    offset,
+    hasPrev,
+    hasNext,
+  } = clampedPage(data.total, data.page, data.pageSize)
   const clampedQueryKey = `${params.q}|${params.filter}|${sortToken}|${shownPage}|${pageSize}`
 
   useEffect(() => {
@@ -512,8 +533,8 @@ export function ExecutionsScreen({
       page={shownPage}
       pageSize={data.pageSize}
       totalPages={totalPages}
-      hasPrev={shownPage > 1}
-      hasNext={shownPage < totalPages}
+      hasPrev={hasPrev}
+      hasNext={hasNext}
       prevLabel="Previous"
       nextLabel="Next"
       steady
@@ -552,20 +573,28 @@ export function ExecutionsScreen({
         title="Executions"
       />
 
-      {error && data.items.length === 0 ? filterBar : null}
+      {error && data.items.length === 0 ? (
+        <Filtered by={filterBar}>
+          <ErrorState
+            what="executions"
+            message={error}
+            retrying={loading}
+            onRetry={() => loadList()}
+          />
+        </Filtered>
+      ) : (
+        <>
+          {error ? (
+            <ErrorState
+              what="executions"
+              stale
+              message={error}
+              retrying={loading}
+              onRetry={() => loadList()}
+            />
+          ) : null}
 
-      {error ? (
-        <ErrorState
-          what="executions"
-          stale={data.items.length > 0}
-          message={error}
-          retrying={loading}
-          onRetry={() => loadList()}
-        />
-      ) : null}
-
-      {!error || data.items.length > 0 ? (
-        <ListTable<FleetExecution>
+          <ListTable<FleetExecution>
           id="fleet-executions-table"
           label="Fleet executions"
           columns={columns}
@@ -575,22 +604,27 @@ export function ExecutionsScreen({
           rowHref={executionRowHref}
           rowLabel={executionRowLabel}
           mobileRow={(row) => (
-            <div className="min-w-0 space-y-1">
-              <div className="flex items-center justify-between gap-2">
-                <span className="truncate font-mono text-sm font-medium">
+            <>
+              <div className="flex min-w-0 items-center justify-between gap-2">
+                <span translate="no" className="truncate font-mono font-medium">
                   {row.service}
                 </span>
                 <StatusBadge look={statusOf(FLEET_LEVEL_STATUSES, row.level)} />
               </div>
-              <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                <span className="truncate tabular-nums">
-                  <span className="font-mono">{row.key}</span> ·{" "}
-                  <span className="font-mono">{row.region}</span> ·{" "}
-                  {dur(row.durationSec)}
+              <div className="flex min-w-0 items-center justify-between gap-2 text-xs text-muted-foreground">
+                <span className="truncate">
+                  <span translate="no" className="font-mono">
+                    {row.key}
+                  </span>{" "}
+                  ·{" "}
+                  <span translate="no" className="font-mono">
+                    {row.region}
+                  </span>{" "}
+                  · <span className="tabular-nums">{dur(row.durationSec)}</span>
                 </span>
                 <Time iso={row.firedAt} mode="slot" className="shrink-0" />
               </div>
-            </div>
+            </>
           )}
           sort={sortToken}
           sortOptions={[
@@ -651,19 +685,15 @@ export function ExecutionsScreen({
           }
           filters={filterBar}
           pager={bottomPager}
-          rowsPerPage={
-            <PageSizeSelect
-              value={pageSize}
-              onChange={(next) => {
-                setOverridePageSize(null)
-                setPrefPageSize(next)
-                clearSearchParam("pageSize")
-                setParams({ page: "1" })
-              }}
-            />
-          }
-        />
-      ) : null}
+            rowsPerPage={
+              <PageSizeSelect
+                value={pageSize}
+                onChange={handlePageSizeChange}
+              />
+            }
+          />
+        </>
+      )}
     </>
   )
 }

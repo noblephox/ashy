@@ -601,7 +601,7 @@ describe("r2/P3 regression guards", () => {
     expect(onZeroFmtChange).toHaveBeenLastCalledWith(11)
 
     // QueryFilters number editor keeps fractional Error rate values on blur & submit.
-    fireEvent.click(screen.getByRole("button", { name: "Error rate value" }))
+    fireEvent.click(screen.getByRole("button", { name: /^Error rate value:/ }))
     const qfInput = document.querySelector<HTMLInputElement>(
       '[data-slot="filter-editor"] [data-slot="number-field-input"]'
     )!
@@ -611,7 +611,7 @@ describe("r2/P3 regression guards", () => {
     expect(qfInput.value).toBe("1.5")
     fireEvent.submit(qfInput.closest("form")!)
     expect(latestRules[0].values).toEqual(["1.5"])
-    expect(screen.getByRole("button", { name: "Error rate value" })).toHaveTextContent(
+    expect(screen.getByRole("button", { name: /^Error rate value:/ })).toHaveTextContent(
       "1.5 %"
     )
 
@@ -637,7 +637,7 @@ describe("r2/P3 regression guards", () => {
     ]
     render(<QueryFilters fields={fields} rules={rules} onChange={() => {}} />)
 
-    fireEvent.click(screen.getByRole("button", { name: "Duration value" }))
+    fireEvent.click(screen.getByRole("button", { name: /^Duration value:/ }))
     const numRoot = document.querySelector<HTMLElement>(
       '[data-slot="filter-editor"] [data-slot="number-field"]'
     )!
@@ -655,7 +655,7 @@ describe("r2/P3 regression guards", () => {
     )
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }))
 
-    fireEvent.click(screen.getByRole("button", { name: "Service value" }))
+    fireEvent.click(screen.getByRole("button", { name: /^Service value:/ }))
     const textInput = document.querySelector<HTMLInputElement>(
       '[data-slot="filter-editor"] [data-slot="input"]'
     )!

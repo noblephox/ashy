@@ -1,9 +1,18 @@
 "use client"
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react"
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react"
 
 import { useInitialPageSizePref } from "@/components/kit/table-prefs-provider"
 import {
+  DEFAULT_PAGE_SIZE,
+  MAX_PAGE_SIZE,
+  MIN_PAGE_SIZE,
   backfillPageSizePref,
   parsePageSize,
   readPageSizePref,
@@ -11,6 +20,7 @@ import {
   subscribePageSizePrefs,
   syncPageSizeCookie,
   writePageSizePref,
+  type PageSizeBounds,
 } from "@/lib/page-size-prefs"
 
 /**
@@ -21,37 +31,54 @@ import {
 export function usePageSizePref(
   tableKey: string | null,
   defaultSize: number,
-  options?: { min?: number; max?: number }
+  options?: PageSizeBounds
 ): [number, (next: number) => void] {
-  const min = options?.min ?? 1
-  const max = options?.max ?? 500
-  const safeDefault = Math.min(max, Math.max(min, Math.trunc(defaultSize)))
+  const min = options?.min ?? MIN_PAGE_SIZE
+  const max = options?.max ?? MAX_PAGE_SIZE
+  const allowedKey = options?.allowed ? options.allowed.join(",") : ""
+  const bounds = useMemo<PageSizeBounds>(
+    () => ({
+      min,
+      max,
+      allowed: allowedKey
+        ? allowedKey.split(",").map((part) => Number(part))
+        : undefined,
+    }),
+    [allowedKey, max, min]
+  )
+  const finiteDefault = Number.isFinite(defaultSize)
+    ? Math.trunc(defaultSize)
+    : DEFAULT_PAGE_SIZE
+  const safeDefault = Math.min(max, Math.max(min, finiteDefault))
 
   const initialServerRaw = useInitialPageSizePref(tableKey)
   const storedRaw = useSyncExternalStore(
     subscribePageSizePrefs,
     () =>
       tableKey
-        ? readPageSizePrefWithFallback(tableKey, initialServerRaw)
+        ? readPageSizePrefWithFallback(tableKey, initialServerRaw, bounds)
         : null,
     () => initialServerRaw
   )
-  const stored = parsePageSize(storedRaw)
+  const stored = parsePageSize(storedRaw, bounds)
   useEffect(() => {
     if (!tableKey) return
     const localRaw = readPageSizePref(tableKey)
     if (localRaw === initialServerRaw) return
-    if (localRaw === null) {
-      if (initialServerRaw !== null) {
-        backfillPageSizePref(tableKey, initialServerRaw)
+    const parsedLocal = parsePageSize(localRaw, bounds)
+    if (parsedLocal === null) {
+      if (
+        initialServerRaw !== null &&
+        parsePageSize(initialServerRaw, bounds) !== null
+      ) {
+        backfillPageSizePref(tableKey, initialServerRaw, {
+          force: localRaw !== null,
+        })
       }
       return
     }
-    const parsed = parsePageSize(localRaw)
-    if (parsed !== null) {
-      syncPageSizeCookie(tableKey, parsed)
-    }
-  }, [initialServerRaw, storedRaw, tableKey])
+    syncPageSizeCookie(tableKey, parsedLocal)
+  }, [bounds, initialServerRaw, storedRaw, tableKey])
 
   const [localSize, setLocalSize] = useState(safeDefault)
   const [defaultSeen, setDefaultSeen] = useState(safeDefault)
@@ -61,18 +88,23 @@ export function usePageSizePref(
   }
 
   const value =
-    stored !== null ? Math.min(max, Math.max(min, Math.trunc(stored))) : localSize
+    stored !== null
+      ? Math.min(max, Math.max(min, Math.trunc(stored)))
+      : localSize
 
   const setValue = useCallback(
     (next: number) => {
-      const clamped = Math.min(max, Math.max(min, Math.trunc(next)))
+      const finiteNext = Number.isFinite(next)
+        ? Math.trunc(next)
+        : safeDefault
+      const clamped = Math.min(max, Math.max(min, finiteNext))
       if (tableKey) {
         writePageSizePref(tableKey, clamped)
       } else {
         setLocalSize(clamped)
       }
     },
-    [max, min, tableKey]
+    [max, min, safeDefault, tableKey]
   )
 
   return [value, setValue]

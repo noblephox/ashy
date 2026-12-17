@@ -97,8 +97,9 @@ export function CodeEditor({
       data-slot="code-editor"
       data-code-editor-save={onSave ? "true" : undefined}
       data-invalid={invalid || undefined}
+      translate="no"
       className={cn(
-        "relative grid min-w-0 grid-cols-[minmax(0,1fr)] overflow-clip rounded-lg border border-input bg-control transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] not-has-[.cm-search:focus-within]:focus-within:border-ring not-has-[.cm-search:focus-within]:focus-within:ring-3 not-has-[.cm-search:focus-within]:focus-within:ring-halo",
+        "relative grid min-w-0 grid-cols-[minmax(0,1fr)] overflow-clip rounded-lg border border-input bg-control bg-clip-padding shadow-control transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] not-has-[.cm-search:focus-within]:focus-within:border-ring not-has-[.cm-search:focus-within]:focus-within:ring-3 not-has-[.cm-search:focus-within]:focus-within:ring-halo",
         !readOnly && !invalid && "hover:not-focus-within:border-control-set-line",
         readOnly && "border-border bg-control-readonly",
         invalid &&
@@ -132,7 +133,7 @@ export function CodeEditor({
                 <div
                   key={index}
                   style={style}
-                  className="min-h-5 overflow-hidden pr-0.5 pl-1.5 whitespace-pre md:overflow-visible md:pl-(--cm-pl) md:break-words md:whitespace-break-spaces md:[overflow-wrap:anywhere] md:[text-indent:var(--cm-ti)]"
+                  className="min-h-5 overflow-hidden pr-0.5 pl-1.5 whitespace-pre md:overflow-visible md:pl-(--cm-pl) md:whitespace-break-spaces md:[overflow-wrap:anywhere] md:[text-indent:var(--cm-ti)]"
                 >
                   {line || "\u200b"}
                 </div>

@@ -1,5 +1,6 @@
 import { useId } from "react"
 
+import { CutText } from "@/components/kit/cut-text"
 import { num } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
@@ -66,7 +67,7 @@ export function Meter({
     const inlineValue = format
       ? format(value)
       : max === 100
-        ? `${Math.round((value / max) * 100)}%`
+        ? `${num(Math.round((value / max) * 100))}%`
         : `${num(value)}/${num(max)}`
     return (
       <div
@@ -80,16 +81,18 @@ export function Meter({
           className
         )}
       >
-        <span
-          id={id}
-          className={cn(
-            hideLabel
-              ? "sr-only"
-              : "min-w-8 max-w-28 shrink-0 truncate text-xs leading-4 text-muted-foreground"
-          )}
-        >
-          {label}
-        </span>
+        {hideLabel ? (
+          <span id={id} className="sr-only">
+            {label}
+          </span>
+        ) : (
+          <CutText
+            id={id}
+            className="min-w-8 max-w-28 shrink-0 text-xs leading-4 text-muted-foreground"
+          >
+            {label}
+          </CutText>
+        )}
         <div
           role="meter"
           aria-valuemin={0}
@@ -122,9 +125,9 @@ export function Meter({
   return (
     <div data-slot="meter" className={cn("grid gap-1.5", className)}>
       <div className="flex items-center justify-between gap-2 text-sm">
-        <span id={id} className="truncate font-medium">
+        <CutText id={id} className="font-medium">
           {label}
-        </span>
+        </CutText>
         <span className="shrink-0 tabular-nums">
           <span
             className={cn(
@@ -132,7 +135,7 @@ export function Meter({
               valueTone
             )}
           >
-            {ofHundred ? `${Math.round(value)}%` : fmt(value)}
+            {ofHundred ? `${num(Math.round(value))}%` : fmt(value)}
           </span>
           {ofHundred ? null : (
             <span className="text-muted-foreground">/{fmt(max)}</span>

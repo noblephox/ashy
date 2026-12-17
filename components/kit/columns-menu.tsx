@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { Columns3Icon, ListChecksIcon, RotateCcwIcon } from "lucide-react"
 
 import { tableHome } from "@/components/kit/bulk-bar"
+import { CutText } from "@/components/kit/cut-text"
 import { formBarPadding } from "@/components/kit/form-bar"
 import { Button } from "@/components/ui/button"
 import {
@@ -18,6 +19,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import type { ColumnVisibility } from "@/hooks/use-column-visibility"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
+import { num, plural } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 /**
@@ -61,7 +63,7 @@ export function ColumnsMenu({
             )}
             aria-label={
               hiddenCount
-                ? `Columns, ${hiddenCount} hidden`
+                ? `Columns, ${num(hiddenCount)} hidden`
                 : "Columns, all shown"
             }
           />
@@ -254,7 +256,7 @@ function ColumnItems({
       closeOnClick={false}
       onCheckedChange={(checked) => visibility.setVisible(column.id, checked)}
     >
-      <span className="min-w-0 truncate">{column.label}</span>
+      <CutText>{column.label}</CutText>
     </DropdownMenuCheckboxItem>
   ))
 }
@@ -303,8 +305,8 @@ const RESET_PILL_EXIT_MS = 150
  * What sits directly under a table's `.surface` card — a balanced 3-zone row:
  * - Left: columns reset pill (plus optional `summary` for unpaged tables, and
  * sr-only keyboard/touch Columns & Select triggers invisible to desktop mouse)
- * - Center: `pager` (`‹ 1–15 of 48 ›`)
- * - Right: `rowsPerPage` selector (`15 / page ▾`)
+ * - Center: `pager` (`‹ 1–20 of 48 ›`)
+ * - Right: `rowsPerPage` selector (`20 / page ▾`)
  * When none of these can be pressed (single-page table with no interactive
  * controls), the row collapses to `sr-only` on desktop mouse and on phone
  * (`hideColumnsOnMobile`), keeping any one-page summary readable to assistive
@@ -421,7 +423,7 @@ export function TableFooter({
           {summary ? (
             <span
               data-slot="table-summary"
-              className="text-sm whitespace-nowrap text-muted-foreground tabular-nums"
+              className="pl-(--strip-px) text-xs whitespace-nowrap text-muted-foreground tabular-nums sm:pl-4"
             >
               {summary}
             </span>
@@ -441,7 +443,7 @@ export function TableFooter({
               }}
               aria-label={
                 shownHiddenCount > 0
-                  ? `Reset columns (${shownHiddenCount} ${shownHiddenCount === 1 ? "column" : "columns"} hidden)`
+                  ? `Reset columns (${plural(shownHiddenCount, "column")} hidden)`
                   : "Reset columns to default"
               }
               title="Reset columns to default"
@@ -456,17 +458,17 @@ export function TableFooter({
             >
               <Columns3Icon
                 data-icon="inline-start"
-                className="size-3.5 text-muted-foreground transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-not-disabled/button:group-not-aria-disabled/button:group-hover/button:text-foreground"
+                className="size-4 text-muted-foreground transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-not-disabled/button:group-not-aria-disabled/button:group-hover/button:text-foreground"
                 aria-hidden
               />
               <span className="tabular-nums">
                 {shownHiddenCount > 0
-                  ? `${shownHiddenCount} ${shownHiddenCount === 1 ? "col" : "cols"} hidden`
+                  ? `${plural(shownHiddenCount, "col")} hidden`
                   : "Default columns"}
               </span>
               <RotateCcwIcon
                 data-icon="inline-end"
-                className="size-3.5 text-muted-foreground transition-[color,rotate] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-not-disabled/button:group-not-aria-disabled/button:group-hover/button:-rotate-45 group-not-disabled/button:group-not-aria-disabled/button:group-hover/button:text-foreground"
+                className="size-4 text-muted-foreground transition-[color,rotate] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-not-disabled/button:group-not-aria-disabled/button:group-hover/button:-rotate-45 group-not-disabled/button:group-not-aria-disabled/button:group-hover/button:text-foreground"
                 aria-hidden
               />
             </Button>
@@ -479,7 +481,7 @@ export function TableFooter({
               aria-pressed={selectMode}
               aria-label={selectMode ? "Exit select mode" : selectLabel}
               onClick={onToggleSelect}
-              className="sr-only absolute min-w-[5.25rem] focus-visible:not-sr-only focus-visible:relative focus-visible:h-8 focus-visible:border focus-visible:pr-2.5 focus-visible:pl-2 focus-visible:whitespace-nowrap pointer-coarse:not-sr-only pointer-coarse:relative pointer-coarse:h-10 pointer-coarse:border pointer-coarse:pr-2.5 pointer-coarse:pl-2 pointer-coarse:whitespace-nowrap pointer-coarse:focus-visible:h-10"
+              className="sr-only absolute h-px w-px border-0 p-0 focus-visible:not-sr-only focus-visible:relative focus-visible:h-8 focus-visible:w-auto focus-visible:min-w-[5.25rem] focus-visible:border focus-visible:pr-2.5 focus-visible:pl-2 focus-visible:whitespace-nowrap pointer-coarse:not-sr-only pointer-coarse:relative pointer-coarse:h-10 pointer-coarse:w-auto pointer-coarse:min-w-[5.25rem] pointer-coarse:border pointer-coarse:pr-2.5 pointer-coarse:pl-2 pointer-coarse:whitespace-nowrap pointer-coarse:focus-visible:h-10"
             >
               <ListChecksIcon
                 data-icon="inline-start"
@@ -501,7 +503,7 @@ export function TableFooter({
               aria-expanded={columnsOpen || undefined}
               onClick={(event) => onOpenColumns?.(event.currentTarget)}
               className={cn(
-                "sr-only absolute focus-visible:not-sr-only focus-visible:relative focus-visible:h-8 focus-visible:border focus-visible:pr-2.5 focus-visible:pl-2 focus-visible:whitespace-nowrap aria-expanded:not-sr-only aria-expanded:relative aria-expanded:h-8 aria-expanded:border aria-expanded:pr-2.5 aria-expanded:pl-2 aria-expanded:whitespace-nowrap pointer-coarse:not-sr-only pointer-coarse:relative pointer-coarse:h-10 pointer-coarse:border pointer-coarse:pr-2.5 pointer-coarse:pl-2 pointer-coarse:whitespace-nowrap pointer-coarse:focus-visible:h-10 pointer-coarse:aria-expanded:h-10",
+                "sr-only absolute h-px w-px border-0 p-0 focus-visible:not-sr-only focus-visible:relative focus-visible:h-8 focus-visible:w-auto focus-visible:border focus-visible:pr-2.5 focus-visible:pl-2 focus-visible:whitespace-nowrap aria-expanded:not-sr-only aria-expanded:relative aria-expanded:h-8 aria-expanded:w-auto aria-expanded:border aria-expanded:pr-2.5 aria-expanded:pl-2 aria-expanded:whitespace-nowrap pointer-coarse:not-sr-only pointer-coarse:relative pointer-coarse:h-10 pointer-coarse:w-auto pointer-coarse:border pointer-coarse:pr-2.5 pointer-coarse:pl-2 pointer-coarse:whitespace-nowrap pointer-coarse:focus-visible:h-10 pointer-coarse:aria-expanded:h-10",
                 hideColumnsOnMobile && "max-sm:hidden"
               )}
             >

@@ -12,8 +12,8 @@ export default function DemoSchedulesLoading() {
   return (
     <PageSkeleton actions>
       <div className="grid gap-2 *:min-w-0">
-        <Skeleton className="h-8 w-60 pointer-coarse:h-10" />
-        <SkeletonFilters />
+        <Skeleton className="h-8 w-36 rounded-lg pointer-coarse:h-10" />
+        <SkeletonFilters pills={3} />
         <CardStack>
           <LoadingFigures
             figures={[

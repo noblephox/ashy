@@ -96,7 +96,7 @@ const PADDING_TIERS = [
     token: "--pill-px",
     desktop: "8px (10px regular)",
     phone: "8px (10px regular)",
-    use: "Badge, StatusBadge, Delta, and Tag share --pill-px (dashed Tag uses 0px); step up to regular (10px) inside headers, Facts, DefinitionList, Section, and FormBar.",
+    use: "Badge, StatusBadge, Delta, and Tag share --pill-px (dashed Tag uses 0px); step up to regular (10px) inside the 14 regular header, meta, and bar containers.",
   },
 ]
 
@@ -186,20 +186,20 @@ export default function LayoutPage() {
             </TableHeader>
             <TableBody>
               {SPACING_TIERS.map((item) => (
-                <TableRow key={item.tier}>
+                <TableRow key={item.tier} data-multiline="">
                   <TableCell className="font-medium whitespace-nowrap">
                     {item.tier}
                   </TableCell>
                   <TableCell className="whitespace-nowrap">
                     <code className="font-mono text-xs">{item.token}</code>
                   </TableCell>
-                  <TableCell className="text-right text-muted-foreground tabular-nums">
+                  <TableCell className="text-right text-muted-foreground">
                     {item.desktop}
                   </TableCell>
-                  <TableCell className="text-right text-muted-foreground tabular-nums">
+                  <TableCell className="text-right text-muted-foreground">
                     {item.phone}
                   </TableCell>
-                  <TableCell className="text-muted-foreground">
+                  <TableCell className="min-w-56 whitespace-normal text-muted-foreground">
                     {item.use}
                   </TableCell>
                 </TableRow>
@@ -283,20 +283,20 @@ export default function LayoutPage() {
             </TableHeader>
             <TableBody>
               {PADDING_TIERS.map((item) => (
-                <TableRow key={item.tier}>
+                <TableRow key={item.tier} data-multiline="">
                   <TableCell className="font-medium whitespace-nowrap">
                     {item.tier}
                   </TableCell>
                   <TableCell className="whitespace-nowrap">
                     <code className="font-mono text-xs">{item.token}</code>
                   </TableCell>
-                  <TableCell className="text-right text-muted-foreground tabular-nums">
+                  <TableCell className="text-right text-muted-foreground">
                     {item.desktop}
                   </TableCell>
-                  <TableCell className="text-right text-muted-foreground tabular-nums">
+                  <TableCell className="text-right text-muted-foreground">
                     {item.phone}
                   </TableCell>
-                  <TableCell className="text-muted-foreground">
+                  <TableCell className="min-w-56 whitespace-normal text-muted-foreground">
                     {item.use}
                   </TableCell>
                 </TableRow>
@@ -318,6 +318,10 @@ export default function LayoutPage() {
             {
               rule: "Compact mobile step-down for 2-column KPIs and divided strips.",
               why: "Below 40rem, KpiCard (p-3) and divided strips (Facts, StatGrid, KpiStrip at 12x10px) recover 8px per cell inside 2-column phone grids while preserving 16px desktop alignment.",
+            },
+            {
+              rule: "Framed Section headers align plain text to the interior text axis on both edges.",
+              why: "When Section wraps a framed surface (Card, Table, Facts, EmptyState, framed CappedList), plain text indents to the interior text axis on both sides (pl-4 left, and pr-4 right when a plain note has no bordered actions; stepping to 12px on phones over strips and over Card size=\"sm\"), while bordered actions stay flush at pr-0 to align with the outer frame border.",
             },
           ]}
         />
@@ -502,7 +506,7 @@ export default function LayoutPage() {
                         <TableCell>
                           <div className="h-6 w-32 rounded bg-track" />
                         </TableCell>
-                        <TableCell className="text-right tabular-nums">
+                        <TableCell className="text-right">
                           {index ? "1,240" : "87"}
                         </TableCell>
                       </TableRow>

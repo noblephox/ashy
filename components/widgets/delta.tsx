@@ -16,12 +16,15 @@ export function Delta({
   text,
   goodWhen = "up",
   look = "badge",
+  size,
   className,
 }: {
   value: number
   text: string
   goodWhen?: "up" | "down"
   look?: "badge" | "text"
+  /** Override contextual badge sizing (`compact` in rows, `regular` in headers/strips). */
+  size?: "compact" | "regular"
   className?: string
 }) {
   const flat = value === 0
@@ -54,9 +57,10 @@ export function Delta({
   return (
     <span
       data-slot="delta"
+      data-badge-size={size}
       data-good={good === null ? undefined : good}
       className={cn(
-        "inline-flex h-(--pill-h) shrink-0 items-center gap-0.5 rounded-full border px-(--pill-px) text-(length:--pill-text) leading-(--pill-leading) font-medium whitespace-nowrap tabular-nums transition-[background-color,border-color] duration-150 [&>svg]:size-(--pill-icon)",
+        "inline-flex h-(--pill-h) shrink-0 items-center gap-1 rounded-full border px-(--pill-px) pl-[calc(var(--pill-px)-0.125rem)] text-(length:--pill-text) leading-(--pill-leading) font-medium whitespace-nowrap tabular-nums transition-[background-color,border-color] duration-150 [&>svg]:size-(--pill-icon)",
         good === null
           ? "border-border bg-pill bg-clip-border text-label-fg"
           : good

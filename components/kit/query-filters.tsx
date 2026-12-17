@@ -8,8 +8,10 @@ import {
   ListFilterIcon,
   SearchIcon,
   Trash2Icon,
+  XIcon,
 } from "lucide-react"
 
+import { CutText } from "@/components/kit/cut-text"
 import { DateField } from "@/components/kit/date-field"
 import { DateRangeField } from "@/components/kit/date-range-field"
 import { FilterBar } from "@/components/kit/filter-bar"
@@ -18,9 +20,15 @@ import {
   FilterSheetContext,
   type FilterFieldState,
 } from "@/components/kit/filter-context"
+import { useFormPopoverLayout } from "@/components/kit/form-bar"
 import { NumberField } from "@/components/kit/number-field"
-import { OptionRow } from "@/components/kit/option-list"
+import {
+  OptionRow,
+  OptionRows,
+  useOptionItems,
+} from "@/components/kit/option-list"
 import { ClearButton } from "@/components/kit/search-input"
+import { StatusText, type StatusLook } from "@/components/kit/status-badge"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -51,17 +59,27 @@ import {
 import { num } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
-export type QueryFilterField<Row = Record<string, unknown>> =
-  FilterFieldSchema<Row> & {
-    /** Leading icon rendered in the attribute menu and static chip anchor. */
-    readonly icon?: React.ReactNode
-  }
+export type QueryFilterOption = FilterOption & {
+  /** Canonical semantic status look rendered via `<StatusText>`. */
+  readonly status?: StatusLook
+  /** Optional leading semantic icon rendered in option rows and chip value summaries. */
+  readonly icon?: React.ReactNode
+}
+
+export type QueryFilterField<Row = Record<string, unknown>> = Omit<
+  FilterFieldSchema<Row>,
+  "options"
+> & {
+  /** Leading icon rendered in the attribute menu and static chip anchor. */
+  readonly icon?: React.ReactNode
+  readonly options?: readonly QueryFilterOption[]
+}
 
 type Stage = "operator" | "value"
 
 /** A chip segment: the filter pill's frame (FilterField), joined side by side. */
 const SEGMENT =
-  "inline-flex h-8 min-w-0 shrink-0 items-center gap-1.5 border px-2.5 text-sm whitespace-nowrap transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none pointer-coarse:h-10 in-data-[sheet=true]:h-10 [&_svg]:size-3.5 [&_svg]:shrink-0"
+  "inline-flex h-8 min-w-0 shrink-0 items-center gap-1.5 border bg-clip-padding px-2.5 text-sm whitespace-nowrap shadow-control transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none pointer-coarse:h-10 in-data-[sheet=true]:h-10 [&_svg]:size-3.5 [&_svg]:shrink-0"
 /** Unset (an incomplete rule): the quiet pill. Set: the filled pill. */
 const SEGMENT_OFF =
   "border-input bg-control [&:is(button)]:hover:bg-control-hover [&:is(button)]:aria-expanded:bg-control-hover"
@@ -73,7 +91,7 @@ const SEGMENT_BUTTON =
 const LIST_POPUP =
   "w-max max-w-[min(22rem,calc(100vw-2rem))] min-w-(--anchor-width) gap-1 p-1"
 const OPTION_KINDS = new Set(["select", "multiselect", "boolean"])
-const BOOLEAN_OPTIONS: readonly FilterOption[] = [
+const BOOLEAN_OPTIONS: readonly QueryFilterOption[] = [
   { value: "true", label: "Yes" },
   { value: "false", label: "No" },
 ]
@@ -85,7 +103,9 @@ function makeRuleId(): string {
   return `rule-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 }
 
-function optionsOf<Row>(field: QueryFilterField<Row>) {
+function optionsOf<Row>(
+  field: QueryFilterField<Row>
+): readonly QueryFilterOption[] {
   return field.kind === "boolean"
     ? (field.options ?? BOOLEAN_OPTIONS)
     : (field.options ?? [])
@@ -182,22 +202,18 @@ function OptionsEditor<Row>({
 }) {
   const [query, setQuery] = React.useState("")
   const searchRef = React.useRef<HTMLInputElement>(null)
+  const listId = React.useId()
   const options = optionsOf(field)
   const multi = getOperator(operatorId)?.arity === "multi"
   // A count of 0 rules an option out only where picking it narrows.
   const narrows = operatorId === "is" || operatorId === "any_of"
   const needle = query.trim().toLowerCase()
-  const shown = needle
-    ? options.filter((o) => o.label.toLowerCase().includes(needle))
-    : options
+  const shown = useOptionItems(options, (o) => o.label, needle)
   const picked = new Set(values)
+  const reserveTick = values.length > 0
 
   return (
-    <div
-      data-slot="filter-editor"
-      className="flex flex-col gap-1"
-      onKeyDown={moveInList}
-    >
+    <div data-slot="filter-editor" className="flex flex-col gap-1">
       {options.length > 6 ? (
         <div
           data-slot="select-header"
@@ -222,8 +238,9 @@ function OptionsEditor<Row>({
               }}
               placeholder={`Search ${field.label.toLowerCase()}...`}
               aria-label={`Search ${field.label}`}
+              aria-controls={listId}
               className={cn(
-                "h-8 pl-8 text-sm shadow-none pointer-coarse:h-10 pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden",
+                "h-8 pl-8 text-sm text-ellipsis shadow-none max-sm:text-base pointer-coarse:h-10 pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden",
                 query ? "pr-8 pointer-coarse:pr-10" : "pr-2.5"
               )}
             />
@@ -249,51 +266,68 @@ function OptionsEditor<Row>({
       ) : null}
       <WidgetScroll scrollable={shown.length > 8}>
         <ul
+          id={listId}
           role="listbox"
           aria-label={field.label}
           aria-multiselectable={multi || undefined}
           className="grid gap-0.5"
         >
-          {shown.map((option) => {
-            const selected = picked.has(option.value)
-            const count = counts ? (counts[option.value] ?? 0) : option.count
-            return (
-              <OptionRow
-                key={option.value}
-                mark={multi ? "box" : "tick"}
-                selected={selected}
-                disabled={narrows && count === 0 && !selected}
-                aria-label={
-                  count !== undefined
-                    ? `${option.label}, ${num(count)}`
-                    : option.label
-                }
-                label={
-                  <span className="flex min-w-0 items-center gap-2">
-                    <Dot className={option.dotClass} />
-                    <span className="truncate">{option.label}</span>
-                  </span>
-                }
-                hint={count}
-                onSelect={() => {
-                  if (!multi) {
-                    onCommit([option.value])
-                    onClose()
-                  } else {
-                    onHoldWidth?.()
-                    onCommit(
-                      selected
-                        ? values.filter((v) => v !== option.value)
-                        : [...values, option.value]
-                    )
+          <OptionRows
+            items={shown}
+            reserveTick={reserveTick}
+            render={({ option }) => {
+              const selected = picked.has(option.value)
+              const count = counts ? (counts[option.value] ?? 0) : option.count
+              const optionLabel = option.status ? (
+                <StatusText look={{ ...option.status, label: option.label }} />
+              ) : option.icon ? (
+                <span className="flex min-w-0 items-center gap-2 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground">
+                  {option.icon}
+                  <CutText>{option.label}</CutText>
+                </span>
+              ) : option.dotClass ? (
+                <span className="flex min-w-0 items-center gap-2">
+                  <Dot className={option.dotClass} />
+                  <CutText>{option.label}</CutText>
+                </span>
+              ) : (
+                option.label
+              )
+              return (
+                <OptionRow
+                  key={option.value}
+                  mark={multi ? "box" : "tick"}
+                  mono={field.mono}
+                  reserveTick={reserveTick}
+                  selected={selected}
+                  disabled={narrows && count === 0 && !selected}
+                  aria-label={
+                    count !== undefined
+                      ? `${option.label}, ${num(count)}`
+                      : option.label
                   }
-                }}
-              />
-            )
-          })}
+                  label={optionLabel}
+                  hint={count}
+                  onSelect={() => {
+                    if (!multi) {
+                      onCommit([option.value])
+                      onClose()
+                    } else {
+                      onHoldWidth?.()
+                      onCommit(
+                        selected
+                          ? values.filter((v) => v !== option.value)
+                          : [...values, option.value]
+                      )
+                    }
+                  }}
+                />
+              )
+            }}
+          />
         </ul>
         {shown.length === 0 ? (
-          <p className="px-3 py-5 text-center text-xs text-muted-foreground">
+          <p className="px-3 py-5 text-center text-sm leading-5 text-muted-foreground">
             No matches
           </p>
         ) : null}
@@ -303,7 +337,7 @@ function OptionsEditor<Row>({
 }
 
 const TOUCH_NUMBER =
-  "pointer-coarse:[&_[data-slot=number-field-group]]:h-10 pointer-coarse:[&_[data-slot=number-field-decrement]]:w-10 pointer-coarse:[&_[data-slot=number-field-increment]]:w-10 pointer-coarse:[&_[data-slot=number-field-input]]:text-base"
+  "max-sm:[&_[data-slot=number-field-group]]:h-10 max-sm:[&_[data-slot=number-field-decrement]]:w-10 max-sm:[&_[data-slot=number-field-increment]]:w-10 max-sm:[&_[data-slot=number-field-input]]:text-base pointer-coarse:[&_[data-slot=number-field-group]]:h-10 pointer-coarse:[&_[data-slot=number-field-decrement]]:w-10 pointer-coarse:[&_[data-slot=number-field-increment]]:w-10 pointer-coarse:[&_[data-slot=number-field-input]]:text-base"
 
 /** Text or number, one value or a range: drafts, applied with Enter or Apply. */
 function InputEditor<Row>({
@@ -327,6 +361,7 @@ function InputEditor<Row>({
     field.kind === "number" ? (
       <NumberField
         key={at}
+        fullWidth
         value={draft[at] === "" ? null : Number(draft[at])}
         onValueChange={(v) =>
           setDraft((d) => d.map((x, i) => (i === at ? (v === null ? "" : String(v)) : x)))
@@ -342,31 +377,40 @@ function InputEditor<Row>({
     ) : (
       <Input
         key={at}
-        autoFocus
         value={draft[at]}
         onChange={(e) =>
           setDraft((d) => d.map((x, i) => (i === at ? e.target.value : x)))
         }
         placeholder={field.placeholder ?? `Enter ${field.label.toLowerCase()}...`}
         aria-label={label}
-        className={
+        translate={field.mono ? "no" : undefined}
+        className={cn(
           range
-            ? "h-8 w-full min-w-0 pointer-coarse:h-10 pointer-coarse:text-base"
-            : "h-8 min-w-0 flex-1 pointer-coarse:h-10 pointer-coarse:text-base"
-        }
+            ? "h-8 w-full min-w-0 max-sm:h-10 max-sm:text-base pointer-coarse:h-10 pointer-coarse:text-base"
+            : "h-8 min-w-0 flex-1 max-sm:h-10 max-sm:text-base pointer-coarse:h-10 pointer-coarse:text-base",
+          field.mono && "font-mono text-xs leading-5"
+        )}
       />
     )
   return (
     <form
       data-slot="filter-editor"
       className={cn(
-        "flex max-w-full flex-col gap-2 p-1",
+        "flex max-w-full flex-col gap-2",
         range ? (field.kind === "number" ? "w-[26rem]" : "w-96") : "w-72"
       )}
       onSubmit={(event) => {
         event.preventDefault()
         if (!ready) return
-        onCommit(draft.map((v) => v.trim()))
+        let trimmed = draft.map((v) => v.trim())
+        if (range && field.kind === "number" && trimmed.length === 2) {
+          const a = Number(trimmed[0])
+          const b = Number(trimmed[1])
+          if (Number.isFinite(a) && Number.isFinite(b) && a > b) {
+            trimmed = [trimmed[1], trimmed[0]]
+          }
+        }
+        onCommit(trimmed)
         onClose()
       }}
     >
@@ -386,10 +430,19 @@ function InputEditor<Row>({
         ) : null}
       </div>
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" size="sm" onClick={onClose}>
+        <Button
+          type="button"
+          variant="ghost"
+          className="h-8 pointer-coarse:h-10"
+          onClick={onClose}
+        >
           Cancel
         </Button>
-        <Button type="submit" size="sm" disabled={!ready}>
+        <Button
+          type="submit"
+          className="h-8 pointer-coarse:h-10"
+          disabled={!ready}
+        >
           Apply
         </Button>
       </div>
@@ -413,6 +466,7 @@ function FilterChip<Row>({
   onUpdate,
   onDuplicate,
   onRemove,
+  onDraftDismiss,
 }: {
   rule: FilterRule
   index: number
@@ -425,26 +479,50 @@ function FilterChip<Row>({
   onUpdate: (next: FilterRule) => void
   onDuplicate: () => void
   onRemove: () => void
+  onDraftDismiss?: () => void
   /** Read by FilterBar to count the set filters. */
   active: boolean
 }) {
   const inSheet = React.useContext(FilterSheetContext)
   const [opOpen, setOpOpen] = React.useState(false)
   const [valOpen, setValOpen] = React.useState(false)
+  const [actionsOpen, setActionsOpen] = React.useState(false)
   const [valMinWidth, setValMinWidth] = React.useState<number | null>(null)
   // Bumped as the value popup opens: fresh drafts, never reset mid-exit.
   const [session, setSession] = React.useState(0)
   const opPopup = React.useRef<HTMLDivElement>(null)
   const valPopup = React.useRef<HTMLDivElement>(null)
+  const opTriggerRef = React.useRef<HTMLButtonElement>(null)
+  const valTriggerRef = React.useRef<HTMLButtonElement>(null)
+  const actionsTriggerRef = React.useRef<HTMLButtonElement>(null)
   const valueSegment = React.useRef<HTMLDivElement>(null)
+  const advancingToValueRef = React.useRef(false)
+  const committedInSessionRef = React.useRef(false)
 
   const op = getOperator(rule.operator)
   const set = isRuleActive(rule)
   const tone = set ? SEGMENT_ON : SEGMENT_OFF
   const hasValue = Boolean(op && op.arity !== "none")
+  const stackedSheet = inSheet && hasValue
   const dateValue = hasValue && field.kind === "date"
   const optionValue = OPTION_KINDS.has(field.kind)
   const optionSearch = optionValue && optionsOf(field).length > 6
+
+  const opLayout = useFormPopoverLayout({
+    open: opOpen,
+    onAutoClose: () => setOpOpen(false),
+    triggerRef: opTriggerRef,
+  })
+  const valLayout = useFormPopoverLayout({
+    open: valOpen && !dateValue,
+    onAutoClose: () => setValOpen(false),
+    triggerRef: valTriggerRef,
+  })
+  const actionsLayout = useFormPopoverLayout({
+    open: actionsOpen,
+    onAutoClose: () => setActionsOpen(false),
+    triggerRef: actionsTriggerRef,
+  })
 
   const holdValWidth = React.useCallback(() => {
     const width = valPopup.current?.offsetWidth ?? 0
@@ -458,8 +536,35 @@ function FilterChip<Row>({
     return () => window.cancelAnimationFrame(raf)
   }, [valOpen, optionValue, holdValWidth])
 
+  const openOperator = (next: boolean) => {
+    if (next) {
+      advancingToValueRef.current = false
+      opLayout.syncOnOpen()
+    } else if (!advancingToValueRef.current && !set) {
+      onDraftDismiss?.()
+    }
+    setOpOpen(next)
+  }
+
   const openValue = (next: boolean) => {
-    if (next) setSession((s) => s + 1)
+    if (next) {
+      advancingToValueRef.current = false
+      committedInSessionRef.current = false
+      valLayout.syncOnOpen()
+      setSession((s) => s + 1)
+    } else if (!committedInSessionRef.current && !set) {
+      onDraftDismiss?.()
+    }
+    setValOpen(next)
+  }
+
+  const handleDateOpenChange = (next: boolean) => {
+    if (next) {
+      advancingToValueRef.current = false
+      committedInSessionRef.current = false
+    } else if (!committedInSessionRef.current && !set) {
+      onDraftDismiss?.()
+    }
     setValOpen(next)
   }
 
@@ -469,17 +574,11 @@ function FilterChip<Row>({
   if (autoOpen && autoOpen.seq !== seen) {
     setSeen(autoOpen.seq)
     if (autoOpen.stage === "operator") setOpOpen(true)
-    else if (hasValue && !dateValue) {
-      setSession((s) => s + 1)
+    else if (hasValue) {
+      if (!dateValue) setSession((s) => s + 1)
       setValOpen(true)
     }
   }
-  // A date's value is the kit's DateField: open it as a click would.
-  const dateSeq = autoOpen?.stage === "value" && dateValue ? autoOpen.seq : null
-  React.useEffect(() => {
-    if (dateSeq !== null)
-      valueSegment.current?.querySelector<HTMLElement>("button")?.click()
-  }, [dateSeq])
 
   const byValue = new Map(optionsOf(field).map((o) => [o.value, o]))
   const unit = field.unit ? ` ${field.unit}` : ""
@@ -488,340 +587,499 @@ function FilterChip<Row>({
       ? `${num(Number(v))}${unit}`
       : `${v}${unit}`
 
+  const valuePlaceholder =
+    field.placeholder ?? (optionValue ? "Select..." : "Enter value")
+
+  const summaryText = (() => {
+    if (rule.values.length === 0) return ""
+    if (op?.arity === "range") {
+      if (rule.values[0]?.trim() && rule.values[1]?.trim()) {
+        return `${show(rule.values[0])} – ${show(rule.values[1])}`
+      }
+      return rule.values[0]?.trim() ? `${show(rule.values[0])} – ...` : ""
+    }
+    if (OPTION_KINDS.has(field.kind)) {
+      const firstText = byValue.get(rule.values[0])?.label ?? rule.values[0]
+      return rule.values.length > 1
+        ? `${firstText} +${num(rule.values.length - 1)}`
+        : firstText
+    }
+    return show(rule.values[0])
+  })()
+
+  const widthLockedValue = (text: string, className?: string) => (
+    <span className="inline-grid min-w-0">
+      <CutText className={cn("col-start-1 row-start-1", className)}>
+        {text}
+      </CutText>
+      <span
+        aria-hidden
+        className="invisible col-start-1 row-start-1 h-0 overflow-hidden truncate font-medium select-none"
+      >
+        {text}
+      </span>
+    </span>
+  )
+
   const valueLabel = () => {
     if (rule.values.length === 0) {
-      return (
-        <span className="min-w-0 truncate text-muted-foreground">
-          {field.placeholder ?? "pick..."}
-        </span>
-      )
+      return widthLockedValue(valuePlaceholder)
     }
     if (op?.arity === "range") {
       if (!rule.values[0]?.trim() || !rule.values[1]?.trim()) {
-        return (
-          <span className="min-w-0 truncate text-muted-foreground tabular-nums">
-            {rule.values[0]?.trim()
-              ? `${show(rule.values[0])} – ...`
-              : (field.placeholder ?? "pick...")}
-          </span>
+        return widthLockedValue(
+          rule.values[0]?.trim()
+            ? `${show(rule.values[0])} – ...`
+            : valuePlaceholder,
+          "tabular-nums"
         )
       }
       return (
-        <span className="min-w-0 truncate font-medium text-foreground tabular-nums">
-          {show(rule.values[0])} – {show(rule.values[1])}
-        </span>
+        <CutText
+          translate={field.mono ? "no" : undefined}
+          className={cn(
+            "min-w-0 font-medium text-foreground tabular-nums",
+            field.mono && "font-mono text-xs leading-5",
+            !inSheet && "max-w-48"
+          )}
+        >
+          {`${show(rule.values[0])} – ${show(rule.values[1])}`}
+        </CutText>
       )
     }
     if (OPTION_KINDS.has(field.kind)) {
       const first = byValue.get(rule.values[0])
+      const firstText = first?.label ?? rule.values[0]
       return (
-        <span className="flex min-w-0 items-center gap-1.5">
-          <Dot className={first?.dotClass} />
-          <span
-            className={cn(
-              "min-w-0 truncate font-medium text-foreground",
-              !inSheet && "max-w-40"
-            )}
-          >
-            {first?.label ?? rule.values[0]}
-          </span>
+        <span className="flex min-w-0 items-baseline gap-1">
+          {first?.status ? (
+            <span
+              translate={field.mono ? "no" : undefined}
+              className={cn(
+                "flex min-w-0 items-baseline font-medium text-foreground",
+                field.mono && "font-mono text-xs leading-5",
+                !inSheet && "max-w-40"
+              )}
+            >
+              <StatusText look={{ ...first.status, label: firstText }} />
+            </span>
+          ) : first?.icon ? (
+            <span
+              translate={field.mono ? "no" : undefined}
+              className={cn(
+                "flex min-w-0 items-center gap-1.5 font-medium text-foreground [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground",
+                field.mono && "font-mono text-xs leading-5",
+                !inSheet && "max-w-40"
+              )}
+            >
+              {first.icon}
+              <CutText>{firstText}</CutText>
+            </span>
+          ) : first?.dotClass ? (
+            <span
+              translate={field.mono ? "no" : undefined}
+              className={cn(
+                "flex min-w-0 items-baseline gap-1.5 font-medium text-foreground",
+                field.mono && "font-mono text-xs leading-5",
+                !inSheet && "max-w-40"
+              )}
+            >
+              <Dot className={cn(first.dotClass, "self-center")} />
+              <CutText>{firstText}</CutText>
+            </span>
+          ) : (
+            <CutText
+              translate={field.mono ? "no" : undefined}
+              className={cn(
+                "min-w-0 font-medium text-foreground",
+                field.mono && "font-mono text-xs leading-5",
+                !inSheet && "max-w-40"
+              )}
+            >
+              {firstText}
+            </CutText>
+          )}
           {rule.values.length > 1 ? (
             <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-              +{rule.values.length - 1}
+              +{num(rule.values.length - 1)}
             </span>
           ) : null}
         </span>
       )
     }
     return (
-      <span
+      <CutText
+        translate={field.mono ? "no" : undefined}
         className={cn(
-          "min-w-0 truncate font-medium text-foreground",
+          "min-w-0 font-medium text-foreground",
+          field.mono && "font-mono text-xs leading-5",
           !inSheet && "max-w-40",
           field.kind !== "text" && "tabular-nums"
         )}
       >
         {show(rule.values[0])}
-      </span>
+      </CutText>
     )
   }
 
-  const commit = (values: string[]) => onUpdate({ ...rule, values })
+  const commit = (values: string[]) => {
+    const updated = { ...rule, values }
+    if (isRuleActive(updated)) committedInSessionRef.current = true
+    onUpdate(updated)
+  }
   const negated = negateRule(rule, field)
   const dateState: FilterFieldState = {
-    label: field.placeholder ?? "pick a date",
+    label:
+      field.placeholder ??
+      (op?.arity === "range" ? "Pick date range" : "Pick a date"),
     active: set,
     clearable: false,
     anchorRef: valueSegment,
     valueOnly: true,
   }
 
+  const fieldSegment = (
+    <div
+      data-slot="filter-chip-field"
+      className={cn(
+        SEGMENT,
+        tone,
+        "min-w-0 shrink cursor-default overflow-hidden [&_svg]:text-muted-foreground",
+        stackedSheet ? "max-w-[50%] rounded-tl-lg rounded-bl-none" : "rounded-l-lg",
+        set ? "text-foreground" : "text-muted-foreground",
+        inSheet && !stackedSheet && "max-w-[40%]"
+      )}
+    >
+      {field.icon}
+      <CutText>{field.label}</CutText>
+    </div>
+  )
+
+  const operatorSegment = (
+    <Popover open={opOpen} onOpenChange={openOperator}>
+      <PopoverTrigger
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown" && !opOpen) {
+            event.preventDefault()
+            openOperator(true)
+          }
+        }}
+        render={
+          <button
+            ref={opTriggerRef}
+            type="button"
+            data-slot="filter-operator"
+            aria-label={`${field.label} condition: ${op?.label ?? "unset"}`}
+            aria-haspopup="listbox"
+            className={cn(
+              SEGMENT,
+              tone,
+              SEGMENT_BUTTON,
+              "-ml-px min-w-0 shrink overflow-hidden rounded-none text-muted-foreground hover:text-foreground aria-expanded:text-foreground",
+              (stackedSheet || (inSheet && !hasValue)) && "flex-1"
+            )}
+          />
+        }
+      >
+        <CutText>{op?.label ?? "Condition"}</CutText>
+      </PopoverTrigger>
+      <PopoverContent
+        ref={opPopup}
+        aria-label={`${field.label} condition`}
+        align="start"
+        sideOffset={6}
+        collisionPadding={opLayout.collisionPadding}
+        finalFocus={opLayout.finalFocus}
+        data-slot="select-content"
+        initialFocus={() => firstOption(opPopup.current)}
+        className={LIST_POPUP}
+        onKeyDown={moveInList}
+      >
+        <ul
+          role="listbox"
+          aria-label={`${field.label} conditions`}
+          className="grid gap-0.5"
+        >
+          {operatorsForField(field).map((next) => (
+            <OptionRow
+              key={next.id}
+              mark="tick"
+              selected={next.id === rule.operator}
+              data-default={
+                next.id === field.defaultOperator ? "true" : undefined
+              }
+              label={next.label}
+              onSelect={() => {
+                const values = coerceValues(rule.values, next.arity)
+                const updated = { ...rule, operator: next.id, values }
+                const willAutoOpen =
+                  next.arity !== "none" && !isRuleActive(updated)
+                advancingToValueRef.current = willAutoOpen
+                onUpdate(updated)
+                setOpOpen(false)
+                setValOpen(false)
+                if (willAutoOpen) onAutoOpen("value")
+              }}
+            />
+          ))}
+        </ul>
+      </PopoverContent>
+    </Popover>
+  )
+
+  const valueSegmentNode =
+    dateValue && op ? (
+      <div
+        ref={valueSegment}
+        data-slot="filter-value"
+        className={cn(
+          SEGMENT,
+          tone,
+          "min-w-0 shrink overflow-hidden px-0 has-[:focus-visible]:relative has-[:focus-visible]:z-10 has-[:focus-visible]:border-ring has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-halo",
+          stackedSheet
+            ? "-mt-px w-full rounded-t-none rounded-b-lg"
+            : "-ml-px rounded-none",
+          set
+            ? "hover:bg-control-set-hover has-[[aria-expanded=true]]:bg-control-set-hover"
+            : "hover:bg-control-hover has-[[aria-expanded=true]]:bg-control-hover",
+          inSheet && !stackedSheet && "flex-1"
+        )}
+      >
+        <FilterFieldContext value={dateState}>
+          {op.arity === "range" ? (
+            <DateRangeField
+              aria-label={`${field.label} value`}
+              open={valOpen}
+              onOpenChange={handleDateOpenChange}
+              direction={field.dateDirection}
+              value={{ from: rule.values[0] ?? "", to: rule.values[1] ?? "" }}
+              onChange={(v) => commit(v.from && v.to ? [v.from, v.to] : [])}
+            />
+          ) : (
+            <DateField
+              aria-label={`${field.label} value`}
+              open={valOpen}
+              onOpenChange={handleDateOpenChange}
+              direction={field.dateDirection}
+              value={rule.values[0] ?? ""}
+              onChange={(v) => commit(v ? [v] : [])}
+            />
+          )}
+        </FilterFieldContext>
+      </div>
+    ) : hasValue && op ? (
+      <Popover
+        open={valOpen}
+        onOpenChange={openValue}
+        onOpenChangeComplete={(next) => {
+          if (!next) setValMinWidth(null)
+        }}
+      >
+        <PopoverTrigger
+          onKeyDown={(event) => {
+            if (optionValue && event.key === "ArrowDown" && !valOpen) {
+              event.preventDefault()
+              openValue(true)
+            }
+          }}
+          render={
+            <button
+              ref={valTriggerRef}
+              type="button"
+              data-slot="filter-value"
+              aria-label={`${field.label} value: ${summaryText || "unset"}`}
+              aria-haspopup={optionValue ? "listbox" : "dialog"}
+              className={cn(
+                SEGMENT,
+                tone,
+                SEGMENT_BUTTON,
+                "min-w-0 shrink overflow-hidden",
+                stackedSheet
+                  ? "-mt-px w-full justify-start rounded-t-none rounded-b-lg"
+                  : "-ml-px rounded-none",
+                !set &&
+                  "text-muted-foreground hover:text-foreground aria-expanded:text-foreground",
+                inSheet && !stackedSheet && "flex-1"
+              )}
+            />
+          }
+        >
+          {valueLabel()}
+        </PopoverTrigger>
+        <PopoverContent
+          ref={valPopup}
+          aria-label={`${field.label} value`}
+          align="start"
+          sideOffset={6}
+          collisionPadding={valLayout.collisionPadding}
+          finalFocus={valLayout.finalFocus}
+          data-slot={optionValue ? "select-content" : "popover-content"}
+          initialFocus={
+            optionValue
+              ? () =>
+                  valPopup.current?.querySelector<HTMLElement>(
+                    'input[type="search"]'
+                  ) ?? firstOption(valPopup.current)
+              : () => {
+                  const inputs = Array.from(
+                    valPopup.current?.querySelectorAll<HTMLInputElement>(
+                      'input[data-slot="number-field-input"], input:not([type="hidden"]):not([type="number"])'
+                    ) ?? []
+                  )
+                  return inputs.find((el) => !el.value) ?? inputs[0] ?? true
+                }
+          }
+          style={
+            optionValue && valMinWidth
+              ? {
+                  minWidth: optionSearch
+                    ? `max(var(--anchor-width), 13rem, ${valMinWidth}px)`
+                    : `max(var(--anchor-width), ${valMinWidth}px)`,
+                }
+              : undefined
+          }
+          className={
+            optionValue
+              ? cn(
+                  LIST_POPUP,
+                  optionSearch && "min-w-[max(var(--anchor-width),13rem)]"
+                )
+              : "w-max max-w-[calc(100vw-2rem)] p-(--popover-pad)"
+          }
+          onKeyDown={optionValue ? moveInList : undefined}
+        >
+          {optionValue ? (
+            <OptionsEditor
+              key={session}
+              field={field}
+              operatorId={op.id}
+              values={rule.values}
+              counts={counts}
+              onCommit={commit}
+              onClose={() => openValue(false)}
+              onHoldWidth={holdValWidth}
+            />
+          ) : (
+            <InputEditor
+              key={`${session}:${op.arity}`}
+              field={field}
+              range={op.arity === "range"}
+              values={rule.values}
+              onCommit={commit}
+              onClose={() => openValue(false)}
+            />
+          )}
+        </PopoverContent>
+      </Popover>
+    ) : null
+
+  const actionsSegment = set ? (
+    <DropdownMenu
+      open={actionsOpen}
+      onOpenChange={(next) => {
+        if (next) actionsLayout.syncOnOpen()
+        setActionsOpen(next)
+      }}
+    >
+      <DropdownMenuTrigger
+        render={
+          <button
+            ref={actionsTriggerRef}
+            type="button"
+            data-slot="filter-actions"
+            aria-label={`${field.label} filter actions`}
+            className={cn(
+              SEGMENT,
+              tone,
+              SEGMENT_BUTTON,
+              "-ml-px w-8 justify-center px-0 text-muted-foreground hover:text-foreground aria-expanded:text-foreground pointer-coarse:w-10 in-data-[sheet=true]:w-10",
+              stackedSheet ? "rounded-tr-lg rounded-br-none" : "rounded-r-lg"
+            )}
+          />
+        }
+      >
+        <EllipsisVerticalIcon aria-hidden />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="end"
+        sideOffset={6}
+        collisionPadding={actionsLayout.collisionPadding}
+        finalFocus={actionsLayout.finalFocus}
+      >
+        <DropdownMenuItem onClick={onDuplicate}>
+          <CopyIcon aria-hidden />
+          Duplicate
+        </DropdownMenuItem>
+        {negated ? (
+          <DropdownMenuItem onClick={() => onUpdate(negated)}>
+            <ArrowLeftRightIcon aria-hidden />
+            Negate
+          </DropdownMenuItem>
+        ) : null}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem variant="destructive" onClick={onRemove}>
+          <Trash2Icon aria-hidden />
+          Remove
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  ) : (
+    <button
+      type="button"
+      data-slot="filter-remove"
+      aria-label={`Remove ${field.label} filter`}
+      onClick={onRemove}
+      className={cn(
+        SEGMENT,
+        tone,
+        SEGMENT_BUTTON,
+        "-ml-px w-8 justify-center px-0 text-muted-foreground hover:text-foreground pointer-coarse:w-10 in-data-[sheet=true]:w-10",
+        stackedSheet ? "rounded-tr-lg rounded-br-none" : "rounded-r-lg"
+      )}
+    >
+      <XIcon aria-hidden />
+    </button>
+  )
+
   return (
     <div
       role="group"
       aria-label={`${field.label} filter`}
+      aria-keyshortcuts="Delete Backspace"
       data-slot="filter-chip"
       data-rule-id={rule.id}
       data-index={index}
       data-active={set ? "true" : undefined}
       data-incomplete={rule.operator === null ? "true" : undefined}
       data-sheet={inSheet ? "true" : undefined}
+      data-stacked={stackedSheet ? "true" : undefined}
       tabIndex={focused ? 0 : -1}
       onFocus={(event) => {
         if (event.target === event.currentTarget) onFocusIndex(index)
       }}
       className={cn(
         "flex max-w-full min-w-0 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-halo",
-        inSheet && "w-full"
+        inSheet && "w-full",
+        stackedSheet && "flex-col"
       )}
     >
-      <div
-        data-slot="filter-chip-field"
-        className={cn(
-          SEGMENT,
-          tone,
-          "cursor-default rounded-l-lg text-foreground [&_svg]:text-muted-foreground",
-          inSheet && "max-w-[40%] shrink overflow-hidden"
-        )}
-      >
-        {field.icon}
-        <span className="truncate">{field.label}</span>
-      </div>
-
-      <Popover open={opOpen} onOpenChange={setOpOpen}>
-        <PopoverTrigger
-          onKeyDown={(event) => {
-            if (event.key === "ArrowDown" && !opOpen) {
-              event.preventDefault()
-              setOpOpen(true)
-            }
-          }}
-          render={
-            <button
-              type="button"
-              data-slot="filter-operator"
-              aria-label={`${field.label} condition`}
-              aria-haspopup="listbox"
-              className={cn(
-                SEGMENT,
-                tone,
-                SEGMENT_BUTTON,
-                "-ml-px rounded-none",
-                op
-                  ? "text-muted-foreground hover:text-foreground aria-expanded:text-foreground"
-                  : "text-foreground",
-                inSheet &&
-                  (hasValue
-                    ? "min-w-0 shrink overflow-hidden"
-                    : "min-w-0 flex-1 overflow-hidden")
-              )}
-            />
-          }
-        >
-          <span className="min-w-0 truncate">
-            {op?.label ?? "pick a condition"}
-          </span>
-        </PopoverTrigger>
-        <PopoverContent
-          ref={opPopup}
-          aria-label={`${field.label} condition`}
-          align="start"
-          sideOffset={6}
-          data-slot="select-content"
-          initialFocus={() => firstOption(opPopup.current)}
-          className={LIST_POPUP}
-        >
-          <ul
-            role="listbox"
-            aria-label={`${field.label} conditions`}
-            className="grid gap-0.5"
-            onKeyDown={moveInList}
-          >
-            {operatorsForField(field).map((next) => (
-              <OptionRow
-                key={next.id}
-                mark="tick"
-                selected={next.id === rule.operator}
-                data-default={
-                  next.id === field.defaultOperator ? "true" : undefined
-                }
-                label={next.label}
-                onSelect={() => {
-                  const values = coerceValues(rule.values, next.arity)
-                  const updated = { ...rule, operator: next.id, values }
-                  onUpdate(updated)
-                  setOpOpen(false)
-                  if (next.arity !== "none" && !isRuleActive(updated))
-                    onAutoOpen("value")
-                }}
-              />
-            ))}
-          </ul>
-        </PopoverContent>
-      </Popover>
-
-      {dateValue && op ? (
-        <div
-          ref={valueSegment}
-          data-slot="filter-value"
-          className={cn(
-            SEGMENT,
-            tone,
-            "-ml-px rounded-none px-0 has-[:focus-visible]:relative has-[:focus-visible]:z-10 has-[:focus-visible]:border-ring has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-halo",
-            set
-              ? "hover:bg-control-set-hover has-[[aria-expanded=true]]:bg-control-set-hover"
-              : "hover:bg-control-hover has-[[aria-expanded=true]]:bg-control-hover",
-            inSheet && "min-w-0 flex-1 overflow-hidden"
-          )}
-        >
-          <FilterFieldContext value={dateState}>
-            {op.arity === "range" ? (
-              <DateRangeField
-                aria-label={`${field.label} value`}
-                value={{ from: rule.values[0] ?? "", to: rule.values[1] ?? "" }}
-                onChange={(v) => commit(v.from && v.to ? [v.from, v.to] : [])}
-              />
-            ) : (
-              <DateField
-                aria-label={`${field.label} value`}
-                value={rule.values[0] ?? ""}
-                onChange={(v) => commit(v ? [v] : [])}
-              />
-            )}
-          </FilterFieldContext>
-        </div>
-      ) : hasValue && op ? (
-        <Popover
-          open={valOpen}
-          onOpenChange={openValue}
-          onOpenChangeComplete={(next) => {
-            if (!next) setValMinWidth(null)
-          }}
-        >
-          <PopoverTrigger
-            onKeyDown={(event) => {
-              if (optionValue && event.key === "ArrowDown" && !valOpen) {
-                event.preventDefault()
-                openValue(true)
-              }
-            }}
-            render={
-              <button
-                type="button"
-                data-slot="filter-value"
-                aria-label={`${field.label} value`}
-                aria-haspopup={optionValue ? "listbox" : "dialog"}
-                className={cn(
-                  SEGMENT,
-                  tone,
-                  SEGMENT_BUTTON,
-                  "-ml-px rounded-none",
-                  inSheet && "min-w-0 flex-1 overflow-hidden"
-                )}
-              />
-            }
-          >
-            {valueLabel()}
-          </PopoverTrigger>
-          <PopoverContent
-            ref={valPopup}
-            aria-label={`${field.label} value`}
-            align="start"
-            sideOffset={6}
-            data-slot="select-content"
-            initialFocus={
-              optionValue
-                ? () =>
-                    valPopup.current?.querySelector<HTMLElement>(
-                      'input[type="search"]'
-                    ) ?? firstOption(valPopup.current)
-                : () => {
-                    const inputs = Array.from(
-                      valPopup.current?.querySelectorAll<HTMLInputElement>(
-                        'input[data-slot="number-field-input"], input:not([type="hidden"]):not([type="number"])'
-                      ) ?? []
-                    )
-                    return inputs.find((el) => !el.value) ?? inputs[0] ?? true
-                  }
-            }
-            style={
-              valMinWidth
-                ? {
-                    minWidth: optionSearch
-                      ? `max(var(--anchor-width), 13rem, ${valMinWidth}px)`
-                      : `max(var(--anchor-width), ${valMinWidth}px)`,
-                  }
-                : undefined
-            }
-            className={cn(
-              LIST_POPUP,
-              optionSearch && "min-w-[max(var(--anchor-width),13rem)]",
-              !optionValue &&
-                op.arity === "range" &&
-                "max-w-[calc(100vw-2rem)]"
-            )}
-          >
-            {optionValue ? (
-              <OptionsEditor
-                key={session}
-                field={field}
-                operatorId={op.id}
-                values={rule.values}
-                counts={counts}
-                onCommit={commit}
-                onClose={() => setValOpen(false)}
-                onHoldWidth={holdValWidth}
-              />
-            ) : (
-              <InputEditor
-                key={`${session}:${op.arity}`}
-                field={field}
-                range={op.arity === "range"}
-                values={rule.values}
-                onCommit={commit}
-                onClose={() => setValOpen(false)}
-              />
-            )}
-          </PopoverContent>
-        </Popover>
-      ) : null}
-
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <button
-              type="button"
-              data-slot="filter-actions"
-              aria-label={`${field.label} filter actions`}
-              className={cn(
-                SEGMENT,
-                tone,
-                SEGMENT_BUTTON,
-                "-ml-px w-8 justify-center rounded-r-lg px-0 text-muted-foreground hover:text-foreground aria-expanded:text-foreground pointer-coarse:w-10 in-data-[sheet=true]:w-10"
-              )}
-            />
-          }
-        >
-          <EllipsisVerticalIcon aria-hidden />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" sideOffset={6} className="min-w-36">
-          <DropdownMenuItem onClick={onDuplicate}>
-            <CopyIcon aria-hidden />
-            Duplicate
-          </DropdownMenuItem>
-          {negated ? (
-            <DropdownMenuItem onClick={() => onUpdate(negated)}>
-              <ArrowLeftRightIcon aria-hidden />
-              Negate
-            </DropdownMenuItem>
-          ) : null}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" onClick={onRemove}>
-            <Trash2Icon aria-hidden />
-            Remove
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      {stackedSheet ? (
+        <>
+          <div className="flex w-full min-w-0">
+            {fieldSegment}
+            {operatorSegment}
+            {actionsSegment}
+          </div>
+          {valueSegmentNode}
+        </>
+      ) : (
+        <>
+          {fieldSegment}
+          {operatorSegment}
+          {valueSegmentNode}
+          {actionsSegment}
+        </>
+      )}
     </div>
   )
 }
@@ -844,6 +1102,14 @@ function AddFilter<Row>({
   const [minWidth, setMinWidth] = React.useState<number | null>(null)
   const popup = React.useRef<HTMLDivElement>(null)
   const searchRef = React.useRef<HTMLInputElement>(null)
+  const internalTriggerRef = React.useRef<HTMLButtonElement>(null)
+  const resolvedTriggerRef = triggerRef ?? internalTriggerRef
+  const listId = React.useId()
+  const { collisionPadding, syncOnOpen, finalFocus } = useFormPopoverLayout({
+    open,
+    onAutoClose: () => setOpen(false),
+    triggerRef: resolvedTriggerRef,
+  })
   const needle = query.trim().toLowerCase()
   const shown = needle
     ? fields.filter((f) => f.label.toLowerCase().includes(needle))
@@ -862,7 +1128,10 @@ function AddFilter<Row>({
   return (
     <Popover
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={(next) => {
+        if (next) syncOnOpen()
+        setOpen(next)
+      }}
       onOpenChangeComplete={(next) => {
         if (!next) {
           setQuery("")
@@ -874,12 +1143,13 @@ function AddFilter<Row>({
         onKeyDown={(event) => {
           if (event.key === "ArrowDown" && !open) {
             event.preventDefault()
+            syncOnOpen()
             setOpen(true)
           }
         }}
         render={
           <button
-            ref={triggerRef}
+            ref={resolvedTriggerRef}
             type="button"
             data-slot="filters-add"
             aria-haspopup="listbox"
@@ -887,8 +1157,10 @@ function AddFilter<Row>({
               SEGMENT,
               SEGMENT_OFF,
               SEGMENT_BUTTON,
-              "rounded-lg text-muted-foreground hover:text-foreground aria-expanded:text-foreground",
-              inSheet && "h-10 w-full justify-center"
+              "rounded-lg",
+              inSheet
+                ? "h-10 w-full justify-center font-medium text-foreground"
+                : "text-muted-foreground hover:text-foreground aria-expanded:text-foreground"
             )}
           />
         }
@@ -901,6 +1173,8 @@ function AddFilter<Row>({
         aria-label="Add a filter"
         align="start"
         sideOffset={6}
+        collisionPadding={collisionPadding}
+        finalFocus={finalFocus}
         data-slot="select-content"
         initialFocus={() =>
           popup.current?.querySelector<HTMLElement>("input") ??
@@ -945,8 +1219,9 @@ function AddFilter<Row>({
                 }}
                 placeholder="Search attributes..."
                 aria-label="Search attributes"
+                aria-controls={listId}
                 className={cn(
-                  "h-8 pl-8 text-sm shadow-none pointer-coarse:h-10 pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden",
+                  "h-8 pl-8 text-sm text-ellipsis shadow-none max-sm:text-base pointer-coarse:h-10 pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden",
                   query ? "pr-8 pointer-coarse:pr-10" : "pr-2.5"
                 )}
               />
@@ -972,6 +1247,7 @@ function AddFilter<Row>({
         ) : null}
         <WidgetScroll scrollable={shown.length > 8}>
           <ul
+            id={listId}
             role="listbox"
             aria-label="Filter attributes"
             className="grid gap-0.5"
@@ -980,13 +1256,18 @@ function AddFilter<Row>({
               <OptionRow
                 key={field.id}
                 mark="tick"
+                reserveTick={false}
                 selected={false}
                 aria-label={field.label}
                 label={
-                  <span className="flex min-w-0 items-center gap-2 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground">
-                    {field.icon}
-                    <span className="truncate">{field.label}</span>
-                  </span>
+                  field.icon ? (
+                    <span className="flex min-w-0 items-center gap-2 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground">
+                      {field.icon}
+                      <CutText>{field.label}</CutText>
+                    </span>
+                  ) : (
+                    field.label
+                  )
                 }
                 onSelect={() => {
                   setOpen(false)
@@ -996,7 +1277,7 @@ function AddFilter<Row>({
             ))}
           </ul>
           {shown.length === 0 ? (
-            <p className="px-3 py-5 text-center text-xs text-muted-foreground">
+            <p className="px-3 py-5 text-center text-sm leading-5 text-muted-foreground">
               No matches
             </p>
           ) : null}
@@ -1076,6 +1357,7 @@ export function QueryFilters<Row = Record<string, unknown>>({
   const [focusedIndex, setFocusedIndex] = React.useState(0)
   const toolbarRef = React.useRef<HTMLDivElement>(null)
   const addRef = React.useRef<HTMLButtonElement>(null)
+  const draftRuleIdRef = React.useRef<string | null>(null)
 
   const fieldMap = React.useMemo(
     () => new Map(fields.map((f) => [f.id, f])),
@@ -1101,6 +1383,7 @@ export function QueryFilters<Row = Record<string, unknown>>({
 
   const addAttribute = (field: QueryFilterField<Row>) => {
     const id = makeRuleId()
+    draftRuleIdRef.current = id
     onChange([
       ...rules,
       { id, field: field.id, operator: null, values: [] },
@@ -1113,6 +1396,7 @@ export function QueryFilters<Row = Record<string, unknown>>({
   }
 
   const removeRule = (id: string) => {
+    if (draftRuleIdRef.current === id) draftRuleIdRef.current = null
     const at = rules.findIndex((r) => r.id === id)
     const next = rules.filter((r) => r.id !== id)
     onChange(next)
@@ -1122,6 +1406,17 @@ export function QueryFilters<Row = Record<string, unknown>>({
       setFocusedIndex(0)
       requestAnimationFrame(() => addRef.current?.focus())
     }
+  }
+
+  const pruneDraftRule = (id: string) => {
+    if (draftRuleIdRef.current !== id) return
+    draftRuleIdRef.current = null
+    const next = rules.filter((r) => r.id !== id)
+    onChange(next)
+    setFocusedIndex((prev) =>
+      next.length > 0 ? Math.min(prev, next.length - 1) : 0
+    )
+    requestAnimationFrame(() => addRef.current?.focus())
   }
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -1164,9 +1459,19 @@ export function QueryFilters<Row = Record<string, unknown>>({
     >
       <FilterBar
         search={leading}
-        active={active ?? setCount}
-        onClear={onClear ?? (() => onChange([]))}
-        onClearFields={() => onChange([])}
+        active={Math.max(active ?? setCount, rules.length > 0 ? 1 : 0)}
+        onClear={
+          onClear ??
+          (() => {
+            draftRuleIdRef.current = null
+            onChange([])
+          })
+        }
+        onClearFields={() => {
+          draftRuleIdRef.current = null
+          onChange([])
+        }}
+        drawerResettable={rules.length > 0}
         reserveReset={!trailing || rules.length > 0}
         className="flex-1"
       >
@@ -1197,13 +1502,27 @@ export function QueryFilters<Row = Record<string, unknown>>({
                 }))
               }
               onFocusIndex={setFocusedIndex}
-              onUpdate={(next) =>
+              onUpdate={(next) => {
+                if (draftRuleIdRef.current === rule.id && isRuleActive(next)) {
+                  draftRuleIdRef.current = null
+                }
                 onChange(rules.map((r) => (r.id === rule.id ? next : r)))
-              }
+              }}
+              onDraftDismiss={() => pruneDraftRule(rule.id)}
               onDuplicate={() => {
+                if (!isRuleActive(rule)) return
+                const cloneId = makeRuleId()
                 const next = [...rules]
-                next.splice(index + 1, 0, { ...rule, id: makeRuleId() })
+                next.splice(index + 1, 0, { ...rule, id: cloneId })
                 onChange(next)
+                const op = getOperator(rule.operator)
+                if (op && op.arity !== "none") {
+                  setAutoOpen((prev) => ({
+                    ruleId: cloneId,
+                    stage: "value",
+                    seq: (prev?.seq ?? 0) + 1,
+                  }))
+                }
               }}
               onRemove={() => removeRule(rule.id)}
             />

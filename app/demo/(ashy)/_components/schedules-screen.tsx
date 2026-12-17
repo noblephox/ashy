@@ -9,6 +9,7 @@ import {
 } from "react"
 import {
   CalendarClockIcon,
+  CircleDotIcon,
   DownloadIcon,
   GlobeIcon,
   ShapesIcon,
@@ -27,15 +28,22 @@ import {
 } from "@/app/demo/_lib/fleet-types"
 import { levelRank } from "@/app/demo/_lib/levels"
 import { CappedList } from "@/components/kit/capped-list"
+import { CutText } from "@/components/kit/cut-text"
 import { DataTable, type Columns } from "@/components/kit/data-table"
 import { FilterBar, FilterField, Filtered } from "@/components/kit/filter-bar"
 import { CardStack } from "@/components/kit/layout"
 import { MultiSelect } from "@/components/kit/multi-select"
 import { NameLine } from "@/components/kit/name-line"
 import { PageHeader } from "@/components/kit/page-header"
+import { DEFAULT_PAGE_SIZE } from "@/components/kit/pager"
 import { SearchInput } from "@/components/kit/search-input"
 import { EmptyState, NoMatches } from "@/components/kit/states"
-import { StatusBadge, statusOf } from "@/components/kit/status-badge"
+import {
+  StatusBadge,
+  defineStatuses,
+  statusOf,
+  statusOptions,
+} from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
 import { Button } from "@/components/ui/button"
@@ -54,8 +62,17 @@ const SCHEDULE_FILTER_DEFAULTS = {
   q: "",
   region: "",
   kind: "",
+  status: "",
   page: "1",
 } as const
+
+const SCHEDULE_STATUS = defineStatuses({
+  enabled: { tone: "ok", label: "Enabled" },
+  paused: { tone: "neutral", label: "Paused" },
+})
+
+const DEFAULT_SCHEDULE_SORT = [{ id: "nextRunAt", desc: false }]
+const DEFAULT_HIDDEN_SCHEDULE_COLUMNS = ["avgDurationSec"]
 
 const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const
 const DAY_LONG = [
@@ -71,7 +88,7 @@ const HOURS = Array.from({ length: 24 }, (_, hour) => hour)
 
 const KIND_OPTIONS = SERVICE_KINDS.map((kind) => ({
   value: kind,
-  label: kind[0].toUpperCase() + kind.slice(1),
+  label: kind === "api" ? "API" : kind[0].toUpperCase() + kind.slice(1),
 }))
 
 const scheduleRowId = (row: FleetSchedule) => row.id
@@ -85,6 +102,8 @@ const SCHEDULE_SORT_OPTIONS = [
   { value: "region", label: "Region (A–Z)" },
   { value: "kind", label: "Kind (A–Z)" },
   { value: "lastStatus", label: "Last level" },
+  { value: "-avgDurationSec", label: "Duration (long)" },
+  { value: "avgDurationSec", label: "Duration (short)" },
 ]
 
 function csvCell(value: string | number | boolean): string {
@@ -157,7 +176,7 @@ function heatmapTone(count: number, maxCount: number): string {
 
 export function SchedulesScreen({
   initial,
-  initialPageSize = 20,
+  initialPageSize = DEFAULT_PAGE_SIZE,
 }: {
   initial: { items: FleetSchedule[]; heatmap: ScheduleHeatmapCell[] }
   initialPageSize?: number
@@ -167,35 +186,37 @@ export function SchedulesScreen({
     day: number
     hour: number
   } | null>(null)
-  const filterKey = `${params.q.trim()}|${params.region}|${params.kind}`
+  const filterKey = `${params.q.trim()}|${params.region}|${params.kind}|${params.status}`
   const [seenFilterKey, setSeenFilterKey] = useState(filterKey)
   if (seenFilterKey !== filterKey) {
     setSeenFilterKey(filterKey)
     setSelectedSlot(null)
   }
 
-  // The picture of the week first; the table is the last tab.
-  const activeTab: "list" | "heatmap" | "upcoming" =
-    params.tab === "list" || params.tab === "upcoming" ? params.tab : "heatmap"
-
-  const activeFilters =
-    (params.q.trim() ? 1 : 0) + (params.region ? 1 : 0) + (params.kind ? 1 : 0)
-
-  const updateFilters = useCallback(
-    (next: Partial<Record<"q" | "region" | "kind", string>>) => {
-      // List's DataTable resets page=1 itself when mounted; on Week/Upcoming it
-      // is unmounted, so clear any stale ?page= in the URL here.
-      setParams(activeTab === "list" ? next : { ...next, page: "1" })
-    },
-    [activeTab, setParams]
-  )
-
-  const resetFilters = useCallback(() => {
-    updateFilters({ q: "", region: "", kind: "" })
-  }, [updateFilters])
+  // The picture of the week first; the table is the second tab.
+  const activeTab: "list" | "heatmap" =
+    params.tab === "list" ? "list" : "heatmap"
 
   const regions = picksOf(params.region)
   const kinds = picksOf(params.kind)
+  const statuses = picksOf(params.status)
+
+  const activeFilters =
+    (params.q.trim() ? 1 : 0) +
+    (statuses.length > 0 ? 1 : 0) +
+    (regions.length > 0 ? 1 : 0) +
+    (kinds.length > 0 ? 1 : 0)
+
+  const updateFilters = useCallback(
+    (next: Partial<Record<"q" | "region" | "kind" | "status", string>>) => {
+      setParams({ ...next, page: "1" })
+    },
+    [setParams]
+  )
+
+  const resetFilters = useCallback(() => {
+    updateFilters({ q: "", region: "", kind: "", status: "" })
+  }, [updateFilters])
   const { rows: filtered, counts } = useMemo(() => {
     const q = params.q.trim().toLowerCase()
     return facet(
@@ -205,9 +226,13 @@ export function SchedulesScreen({
       {
         region: { picked: picksOf(params.region), of: (row) => row.region },
         kind: { picked: picksOf(params.kind), of: (row) => row.kind },
+        status: {
+          picked: picksOf(params.status),
+          of: (row) => (row.enabled ? "enabled" : "paused"),
+        },
       }
     )
-  }, [initial.items, params.q, params.region, params.kind])
+  }, [initial.items, params.q, params.region, params.kind, params.status])
 
   const heatmapData = useMemo(() => {
     const grid = new Map<string, number>()
@@ -365,14 +390,6 @@ export function SchedulesScreen({
   )
   const pausedCount = filtered.length - activeCount
 
-  const upcoming = useMemo(
-    () =>
-      filtered
-        .filter((s) => s.enabled)
-        .sort((a, b) => a.nextRunAt.localeCompare(b.nextRunAt)),
-    [filtered]
-  )
-
   const handleExportCsv = useCallback(() => {
     const csv = buildCsv(filtered)
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" })
@@ -432,7 +449,10 @@ export function SchedulesScreen({
         header: "Cron",
         meta: { width: "fit", priority: 2 },
         cell: ({ row }) => (
-          <span className="font-mono text-xs text-muted-foreground">
+          <span
+            translate="no"
+            className="font-mono text-xs leading-5 text-muted-foreground"
+          >
             {row.original.cron}
           </span>
         ),
@@ -476,6 +496,14 @@ export function SchedulesScreen({
             <span className="text-muted-foreground">{DASH}</span>
           ),
       },
+      {
+        accessorKey: "avgDurationSec",
+        header: "Avg duration",
+        sortDescFirst: true,
+        enableGlobalFilter: false,
+        meta: { width: "fit", align: "end", priority: 4 },
+        cell: ({ row }) => dur(row.original.avgDurationSec),
+      },
     ],
     []
   )
@@ -494,6 +522,25 @@ export function SchedulesScreen({
         />
       }
     >
+      <FilterField
+        id="demo-schedules-status"
+        label="Status"
+        active={statuses.length > 0}
+        onClear={() => updateFilters({ status: "" })}
+      >
+        <MultiSelect
+          id="demo-schedules-status"
+          labelledBy="demo-schedules-status-label"
+          icon={<CircleDotIcon aria-hidden />}
+          value={statuses}
+          onChange={(next) => updateFilters({ status: next.join(",") })}
+          options={statusOptions(
+            SCHEDULE_STATUS,
+            ["enabled", "paused"],
+            counts.status
+          )}
+        />
+      </FilterField>
       <FilterField
         id="demo-schedules-region"
         label="Region"
@@ -556,14 +603,13 @@ export function SchedulesScreen({
       <Tabs
         value={activeTab}
         onValueChange={(next) => {
-          if (next === "list" || next === "heatmap" || next === "upcoming") {
+          if (next === "list" || next === "heatmap") {
             setParams({ tab: next })
           }
         }}
       >
         <TabsList>
           <TabsTrigger value="heatmap">Week</TabsTrigger>
-          <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
           <TabsTrigger value="list">List</TabsTrigger>
         </TabsList>
         <Filtered by={filterBar}>
@@ -576,9 +622,11 @@ export function SchedulesScreen({
               filterKey={filterKey}
               getRowId={scheduleRowId}
               urlState
+              initialSorting={DEFAULT_SCHEDULE_SORT}
               sortOptions={SCHEDULE_SORT_OPTIONS}
               steady
               columnsKey={SCHEDULES_TABLE_KEY}
+              defaultHidden={DEFAULT_HIDDEN_SCHEDULE_COLUMNS}
               pageSize={initialPageSize}
               empty={
                 activeFilters > 0 ? (
@@ -610,7 +658,7 @@ export function SchedulesScreen({
                 <KpiStrip>
                   <KpiStripItem
                     label="Active schedules"
-                    value={num(activeCount)}
+                    value={activeCount}
                     period={
                       pausedCount > 0
                         ? `${num(pausedCount)} paused`
@@ -619,7 +667,7 @@ export function SchedulesScreen({
                   />
                   <KpiStripItem
                     label="Runs per week"
-                    value={num(heatmapData.totalWeeklyRuns)}
+                    value={heatmapData.totalWeeklyRuns}
                     period={`About ${num(Math.round(heatmapData.totalWeeklyRuns / 7))} a day`}
                   />
                   <KpiStripItem
@@ -638,7 +686,7 @@ export function SchedulesScreen({
                   />
                   <KpiStripItem
                     label="Most at once"
-                    value={num(heatmapData.maxCount)}
+                    value={heatmapData.maxCount}
                     period={
                       heatmapData.maxCount > 0
                         ? `${DAY_SHORT[heatmapData.peakDay]} ${String(heatmapData.peakHour).padStart(2, "0")}:00 UTC`
@@ -651,6 +699,7 @@ export function SchedulesScreen({
                   title="Runs by hour (UTC)"
                   action={
                     <div
+                      role="img"
                       className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground"
                       aria-label="Runs in an hour, from none to the most"
                     >
@@ -735,7 +784,11 @@ export function SchedulesScreen({
                               activeSlot?.day === day &&
                               activeSlot?.hour === hour
                             return (
-                              <div key={hour} role="gridcell">
+                              <div
+                                key={hour}
+                                role="gridcell"
+                                aria-label={count === 0 ? label : undefined}
+                              >
                                 {count > 0 ? (
                                   <button
                                     type="button"
@@ -769,13 +822,12 @@ export function SchedulesScreen({
                                     )}
                                   >
                                     <span className="hidden @2xl:inline">
-                                      {count}
+                                      {num(count)}
                                     </span>
                                   </button>
                                 ) : (
                                   <div
                                     title={label}
-                                    aria-label={label}
                                     className={cn(
                                       "flex h-6 items-center justify-center rounded-xs text-xs font-medium tabular-nums @2xl:h-7 @2xl:rounded-sm",
                                       heatmapTone(0, heatmapData.maxCount)
@@ -801,7 +853,7 @@ export function SchedulesScreen({
                         }
                       }}
                       className={cn(
-                        "mt-3 grid animate-in gap-2 border-t pt-3 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 slide-in-from-top-1 motion-reduce:animate-none",
+                        "mt-3 grid animate-in gap-2 border-t pt-3 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 slide-in-from-top-1 motion-reduce:animate-none [&_[data-slot=capped-list]>div]:px-[var(--card-spacing,0px)] [&_[data-slot=capped-list]>div]:pb-[var(--card-spacing,0px)]",
                         CARD_BLEED
                       )}
                     >
@@ -833,24 +885,35 @@ export function SchedulesScreen({
                           <XIcon aria-hidden />
                         </Button>
                       </div>
-                      <ul className="grid divide-y border-t text-sm">
-                        {activeSlotSchedules.map((item) => (
-                          <li
-                            key={item.id}
-                            className={cn(
-                              "flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5",
-                              CARD_INSET
-                            )}
-                          >
+                      <CappedList<FleetSchedule>
+                        id="schedules-slot-list"
+                        aria-label="Scheduled runs in selected hour"
+                        items={activeSlotSchedules}
+                        cap={8}
+                        noun="schedules"
+                        variant="plain"
+                        density="compact"
+                        className="divide-y border-t"
+                        itemClassName={cn("py-2.5", CARD_INSET)}
+                        getKey={(item) => item.id}
+                        renderItem={(item) => (
+                          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
                             <div className="flex min-w-0 items-center gap-2">
-                              <span className="truncate font-mono font-medium">
+                              <CutText
+                                as="span"
+                                translate="no"
+                                className="font-mono font-medium"
+                              >
                                 {item.service}
-                              </span>
+                              </CutText>
                               <Tag mono>{item.region}</Tag>
                               <Tag>{item.kind}</Tag>
                             </div>
                             <div className="flex items-center gap-2">
-                              <span className="font-mono text-xs text-muted-foreground">
+                              <span
+                                translate="no"
+                                className="font-mono text-xs leading-5 text-muted-foreground"
+                              >
                                 {item.cron}
                               </span>
                               <StatusBadge
@@ -860,73 +923,13 @@ export function SchedulesScreen({
                                 )}
                               />
                             </div>
-                          </li>
-                        ))}
-                      </ul>
+                          </div>
+                        )}
+                      />
                     </div>
                   ) : null}
                 </ChartCard>
               </CardStack>
-            )}
-          </TabsContent>
-
-          <TabsContent value="upcoming">
-            {upcoming.length > 0 ? (
-              // The rows' own width decides: columns, or the phone's two lines.
-              <div className="@container/upcoming">
-                <CappedList
-                  id="schedules-upcoming-list"
-                  aria-label="Upcoming scheduled executions"
-                  items={upcoming}
-                  cap={12}
-                  noun="upcoming starts"
-                  getKey={(item) => item.id}
-                  renderItem={(item) => (
-                    // One line whose columns line up from row to row; on a phone
-                    // two: what starts over when.
-                    <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-1 @xl/upcoming:grid-cols-[7rem_5rem_minmax(0,1fr)_6rem_5.5rem] @xl/upcoming:gap-x-3 @3xl/upcoming:grid-cols-[7rem_5rem_minmax(0,1fr)_6rem_5.5rem_5.5rem]">
-                      <div className="col-start-1 row-start-2 flex min-w-0 items-center gap-2 @xl/upcoming:contents">
-                        <Time
-                          iso={item.nextRunAt}
-                          className="shrink-0 text-xs text-muted-foreground @xl/upcoming:col-start-1 @xl/upcoming:row-start-1"
-                        />
-                        <span className="flex @xl/upcoming:col-start-2 @xl/upcoming:row-start-1">
-                          <Tag mono>{item.region}</Tag>
-                        </span>
-                      </div>
-                      <div className="col-span-2 col-start-1 row-start-1 flex min-w-0 items-center gap-2 @xl/upcoming:col-span-1 @xl/upcoming:col-start-3 @xl/upcoming:gap-3">
-                        <span className="min-w-0 truncate font-mono text-sm font-medium">
-                          {item.service}
-                        </span>
-                        <span className="flex @xl/upcoming:hidden @min-[40rem]/upcoming:flex">
-                          <Tag>{item.kind}</Tag>
-                        </span>
-                      </div>
-                      <div className="col-span-2 col-start-2 row-start-2 flex items-center justify-end gap-3 @xl/upcoming:contents">
-                        <span className="font-mono text-xs text-muted-foreground @xl/upcoming:col-start-4 @xl/upcoming:row-start-1">
-                          {item.cron}
-                        </span>
-                        <span className="hidden text-xs text-muted-foreground tabular-nums @3xl/upcoming:col-start-5 @3xl/upcoming:row-start-1 @3xl/upcoming:inline">
-                          avg {dur(item.avgDurationSec)}
-                        </span>
-                      </div>
-                      <div className="col-start-3 row-start-1 justify-self-end @xl/upcoming:-col-start-2 @xl/upcoming:justify-self-end">
-                        <StatusBadge
-                          look={statusOf(FLEET_LEVEL_STATUSES, item.lastStatus)}
-                        />
-                      </div>
-                    </div>
-                  )}
-                />
-              </div>
-            ) : activeFilters > 0 ? (
-              <NoMatches what="upcoming starts" />
-            ) : (
-              <EmptyState
-                icon={CalendarClockIcon}
-                title="No upcoming starts"
-                description="All schedules are currently paused."
-              />
             )}
           </TabsContent>
         </Filtered>

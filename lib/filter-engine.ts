@@ -59,6 +59,8 @@ export type FilterOption = {
   readonly dotClass?: string
   /** Optional static or server-provided hit count; overridden when live facet counts are computed. */
   readonly count?: number
+  /** Draw a divider above this option in option lists. */
+  readonly separator?: boolean
 }
 
 export type FilterFieldSchema<Row = Record<string, unknown>> = {
@@ -67,6 +69,10 @@ export type FilterFieldSchema<Row = Record<string, unknown>> = {
   readonly kind: FilterFieldKind
   readonly placeholder?: string
   readonly unit?: string
+  /** Render option rows and active chip values in monospace (`font-mono text-xs leading-5`, `translate="no"`). */
+  readonly mono?: boolean
+  /** Restrict date pickers to past (`<= today`), future (`>= today`), or any. */
+  readonly dateDirection?: "past" | "future" | "any"
   readonly options?: readonly FilterOption[]
   readonly operators?: readonly FilterOperatorId[]
   readonly defaultOperator?: FilterOperatorId

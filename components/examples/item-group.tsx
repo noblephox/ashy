@@ -37,14 +37,14 @@ const EVENTS = [
   },
 ]
 
-export function ItemListExample() {
+export function ItemGroupExample() {
   return (
     <div className="surface max-w-lg overflow-clip">
       <ItemGroup className="gap-0">
         {EVENTS.map((ev, index) => (
           <Fragment key={ev.id}>
             {index > 0 ? <ItemSeparator className="my-0" /> : null}
-            <Item role="listitem" variant="row" size="sm">
+            <Item variant="row" size="sm">
               <ItemMedia>
                 <Avatar size="sm">
                   <AvatarFallback>{ev.initials}</AvatarFallback>
@@ -52,9 +52,7 @@ export function ItemListExample() {
               </ItemMedia>
               <ItemContent>
                 <ItemTitle>{ev.summary}</ItemTitle>
-                <ItemDescription className="text-xs">
-                  by {ev.actor}
-                </ItemDescription>
+                <ItemDescription>by {ev.actor}</ItemDescription>
               </ItemContent>
               <ItemActions>
                 <StatusBadge look={ev.status} />

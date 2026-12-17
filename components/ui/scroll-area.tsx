@@ -17,7 +17,7 @@ function ScrollArea({
     >
       <ScrollAreaPrimitive.Viewport
         data-slot="scroll-area-viewport"
-        className="no-scrollbar size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:ring-halo focus-visible:outline-1"
+        className="no-scrollbar size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
       >
         {children}
       </ScrollAreaPrimitive.Viewport>
@@ -38,7 +38,7 @@ function ScrollBar({
       data-orientation={orientation}
       orientation={orientation}
       className={cn(
-        "flex touch-none p-px transition-colors select-none data-horizontal:h-2.5 data-horizontal:flex-col data-horizontal:border-t data-horizontal:border-t-transparent data-vertical:h-full data-vertical:w-2.5 data-vertical:border-l data-vertical:border-l-transparent",
+        "flex touch-none p-px transition-colors select-none data-horizontal:h-2.5 data-horizontal:flex-col data-horizontal:border-t data-horizontal:border-t-transparent data-vertical:w-2.5 data-vertical:border-l data-vertical:border-l-transparent",
         className
       )}
       {...props}
@@ -83,6 +83,7 @@ function WidgetScroll({
         tabIndex={-1}
         data-slot="fade-scroll"
         data-scrollable={scrollable ? "true" : undefined}
+        style={{ overflowX: "hidden", overflowY: "auto" }}
         className={cn(
           "no-scrollbar max-h-67.5 min-h-0 scroll-area-fade-y [--scroll-fade-size:--spacing(3)] overflow-x-hidden overflow-y-auto overscroll-contain outline-none data-[has-overflow-y]:pr-2.5",
           scrollable && "pr-2.5",

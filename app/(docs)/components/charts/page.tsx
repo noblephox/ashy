@@ -67,7 +67,9 @@ export default function ChartsPage() {
             status; the accent never draws data.{" "}
             <code>summary</code> is required as the chart’s accessible text
             equivalent. Ticks are evenly spaced round times (
-            <code>timeTicks</code>).
+            <code>timeTicks</code>). For multi-shape dashboard cards mixing
+            bars, areas, and dashed lines, use <code>SeriesChart</code> in{" "}
+            <code>components/widgets</code>.
           </>
         }
       >
@@ -83,8 +85,12 @@ export default function ChartsPage() {
           <>
             Horizontal bars on one shared grid (label, bar, value); the label
             and value carry the meaning, the bar shows proportion. Name it with{" "}
-            <code>labelledBy</code>. Any non-zero share is drawn at least 2%
-            wide so small counts stay visible.
+            <code>label</code> or <code>labelledBy</code>, and pass{" "}
+            <code>empty</code> for a zero-item fallback. Any non-zero share is
+            drawn at least 2% wide so small counts stay visible. Keep to 5-8
+            rows; use <code>RankedList</code> (on Widgets) when you need
+            multiple figure columns, badges, or deltas, and promote to{" "}
+            <code>DataTable</code> when sorting or more rows are needed.
           </>
         }
       >

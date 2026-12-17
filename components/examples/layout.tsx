@@ -12,7 +12,10 @@ export function MainAsideExample() {
           <p className="font-medium text-foreground">Aside</p>
           <p className="mt-1">
             Stays in document flow by default; pass{" "}
-            <code className="font-mono text-xs">sticky</code> for live
+            <code translate="no" className="font-mono text-xs leading-5">
+              sticky
+            </code>{" "}
+            for live
             interactive companion panels.
           </p>
         </div>
@@ -22,7 +25,11 @@ export function MainAsideExample() {
         <p className="font-medium text-foreground">Main column</p>
         <p className="mt-1">
           Scrolls with the page. Below 56rem the aside stacks underneath (or
-          above with <code className="font-mono text-xs">asideFirst</code>).
+          above with{" "}
+          <code translate="no" className="font-mono text-xs leading-5">
+            asideFirst
+          </code>
+          ).
         </p>
       </div>
     </MainAside>

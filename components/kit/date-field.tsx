@@ -69,30 +69,33 @@ export function UnifiedCalendarSkeleton({
     <div
       aria-busy="true"
       className={cn(
-        "flex w-[294px] flex-col overflow-clip rounded-[inherit] sm:h-[min(337px,var(--available-height,337px))] sm:w-[430px] sm:flex-row",
+        "flex w-[294px] flex-col overflow-clip rounded-[inherit] pointer-coarse:w-[322px] sm:h-[min(337px,var(--available-height,337px))] sm:w-[430px] sm:flex-row sm:pointer-coarse:h-auto sm:pointer-coarse:w-[458px]",
         delayed && "animate-skeleton-in"
       )}
     >
-      <div className="order-2 flex w-[294px] shrink-0 flex-col gap-1.5 border-t border-border bg-overlay-band p-2 sm:order-1 sm:w-[136px] sm:justify-between sm:gap-2 sm:border-t-0 sm:border-r">
-        <div className="flex flex-row flex-wrap gap-1 sm:flex-col sm:flex-nowrap sm:gap-0.5">
+      <div className="order-2 flex w-[294px] shrink-0 flex-col gap-1.5 border-t border-border bg-overlay-band p-2 max-sm:pointer-coarse:w-[322px] sm:order-1 sm:w-[136px] sm:justify-between sm:gap-2 sm:border-t-0 sm:border-r">
+        <div className="flex flex-row flex-wrap gap-1 sm:flex-col sm:flex-nowrap sm:gap-0.5 sm:pointer-coarse:gap-1">
           {Array.from({ length: 6 }, (_, i) => (
-            <Skeleton key={i} className="h-7 w-14 rounded-md sm:h-8 sm:w-full" />
+            <Skeleton
+              key={i}
+              className="h-7 w-14 rounded-lg pointer-coarse:h-10 sm:h-8 sm:w-full sm:pointer-coarse:h-10"
+            />
           ))}
         </div>
         <div className="flex flex-col gap-1 border-t border-border pt-1.5 sm:pt-2">
-          <Skeleton className="h-7 w-full rounded-md sm:h-8" />
+          <Skeleton className="h-7 w-full rounded-lg pointer-coarse:h-10 sm:h-8 sm:pointer-coarse:h-10" />
         </div>
       </div>
-      <div className="order-1 flex w-[294px] flex-col gap-3 p-3 sm:order-2">
-        <div className="flex h-8 items-center justify-between gap-2">
-          <div className="flex gap-0.5">
-            <Skeleton className="size-7 rounded-md" />
-            <Skeleton className="size-7 rounded-md" />
+      <div className="order-1 flex w-[294px] flex-col gap-3 p-3 pointer-coarse:w-[322px] sm:order-2">
+        <div className="flex h-8 items-center justify-between gap-2 pointer-coarse:h-10">
+          <div className="flex gap-0.5 pointer-coarse:gap-1">
+            <Skeleton className="size-7 rounded-md pointer-coarse:size-10" />
+            <Skeleton className="size-7 rounded-md pointer-coarse:size-10" />
           </div>
           <Skeleton className="h-5 w-28 rounded-md" />
-          <div className="flex gap-0.5">
-            <Skeleton className="size-7 rounded-md" />
-            <Skeleton className="size-7 rounded-md" />
+          <div className="flex gap-0.5 pointer-coarse:gap-1">
+            <Skeleton className="size-7 rounded-md pointer-coarse:size-10" />
+            <Skeleton className="size-7 rounded-md pointer-coarse:size-10" />
           </div>
         </div>
         <div className="flex flex-col">
@@ -103,7 +106,10 @@ export function UnifiedCalendarSkeleton({
           </div>
           <div className="grid grid-cols-7 gap-x-[3px] gap-y-1">
             {Array.from({ length: 42 }, (_, i) => (
-              <Skeleton key={i} className="size-9 rounded-lg" />
+              <Skeleton
+                key={i}
+                className="size-9 rounded-md pointer-coarse:size-10"
+              />
             ))}
           </div>
         </div>
@@ -165,7 +171,7 @@ export function LazyUnifiedCalendar(
       delayMs={150}
       minVisibleMs={350}
       fadeOutMs={150}
-      className="min-h-[min(337px,var(--available-height,337px))] w-[294px] sm:w-[430px]"
+      className="min-h-[min(337px,var(--available-height,337px))] w-[294px] pointer-coarse:w-[322px] sm:w-[430px] sm:pointer-coarse:w-[458px]"
     >
       {Panel ? <Panel {...props} /> : null}
     </LoadingGate>
@@ -261,6 +267,8 @@ export function DateField({
   today,
   size = "default",
   align = "start",
+  open: openProp,
+  onOpenChange,
   "aria-label": ariaLabel,
   labelledBy,
   "aria-describedby": describedBy,
@@ -289,6 +297,10 @@ export function DateField({
   size?: "default" | "sm"
   /** Horizontal alignment of the calendar popover against its trigger. */
   align?: "start" | "center" | "end"
+  /** Controlled open state of the calendar popover. */
+  open?: boolean
+  /** Called when the calendar popover opens or closes. */
+  onOpenChange?: (open: boolean) => void
   "aria-label"?: string
   labelledBy?: string
   "aria-describedby"?: string
@@ -297,13 +309,26 @@ export function DateField({
   className?: string
 }) {
   const invalid = invalidProp ?? ariaInvalid
-  const [open, setOpen] = useState(false)
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false)
+  const isOpenControlled = openProp !== undefined
+  const open = isDisabled ? false : isOpenControlled ? openProp : uncontrolledOpen
+  const setOpen = useCallback(
+    (next: boolean) => {
+      if (!isOpenControlled) setUncontrolledOpen(next)
+      onOpenChange?.(next)
+    },
+    [isOpenControlled, onOpenChange]
+  )
   const [openSeq, setOpenSeq] = useState(0)
   const [draft, setDraft] = useState<Date | undefined>(undefined)
   const popup = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const panelNow = useNow()
   const clientToday = useSyncExternalStore(noop, localTodayIso, () => "")
+
+  useEffect(() => {
+    if (open) void loadUnifiedCalendar()
+  }, [open])
 
   useEffect(() => {
     const idle =
@@ -340,6 +365,15 @@ export function DateField({
     : (uncontrolledValue ?? clampedTodayIso)
 
   const committedDate = useMemo(() => parseDay(activeValue), [activeValue])
+
+  const [prevOpen, setPrevOpen] = useState(open)
+  if (open !== prevOpen) {
+    setPrevOpen(open)
+    if (open) {
+      setOpenSeq((seq) => seq + 1)
+      setDraft(committedDate)
+    }
+  }
 
   const disabled = useMemo(
     () => [
@@ -381,6 +415,7 @@ export function DateField({
     draft,
     onChange,
     isControlled,
+    setOpen,
   ])
 
   const display = activeValue ? longDay(activeValue) : ""
@@ -413,8 +448,7 @@ export function DateField({
   const handleOpenChange = (next: boolean) => {
     if (next && isDisabled) return
     if (next) {
-      setOpenSeq((seq) => seq + 1)
-      setDraft(committedDate)
+      void loadUnifiedCalendar()
       syncOnOpen()
     }
     setOpen(next)
@@ -493,8 +527,16 @@ export function DateField({
             "min-w-0 flex-1 truncate text-left",
             !display &&
               (field.valueOnly
-                ? "text-muted-foreground"
-                : "in-data-[slot=filter-value]:text-muted-foreground")
+                ? cn(
+                    "text-muted-foreground transition-colors duration-150",
+                    !isDisabled &&
+                      "group-hover/button:text-foreground group-aria-expanded/button:text-foreground"
+                  )
+                : cn(
+                    "in-data-[slot=filter-value]:text-muted-foreground in-data-[slot=filter-value]:transition-colors in-data-[slot=filter-value]:duration-150",
+                    !isDisabled &&
+                      "in-data-[slot=filter-value]:group-hover/button:text-foreground in-data-[slot=filter-value]:group-aria-expanded/button:text-foreground"
+                  ))
           )}
         >
           {display || field.label}
@@ -504,7 +546,15 @@ export function DateField({
           id={exposeValueInDesc ? valueId : undefined}
           className={cn(
             "min-w-0 truncate text-left",
-            !display && "text-muted-foreground"
+            !display &&
+              cn(
+                "text-muted-foreground transition-colors duration-150",
+                !isDisabled &&
+                  (effectiveClearable
+                    ? "group-hover/date-field:text-foreground"
+                    : "group-hover/button:text-foreground"),
+                open && "text-foreground"
+              )
           )}
         >
           {display || placeholder}
@@ -517,7 +567,7 @@ export function DateField({
       !(field?.active && field.clearable) ? (
         <ChevronDownIcon
           className={cn(
-            "ml-auto size-4 shrink-0 transition-[color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            "ml-auto size-4 shrink-0 transition-[color,rotate] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
             field
               ? "text-current"
               : cn(
@@ -551,7 +601,8 @@ export function DateField({
           className={cn(
             "group/date-field relative inline-flex w-auto min-w-0 items-center text-sm",
             // Its cap is in characters of the text it holds.
-            "in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base",
+            size === "default" &&
+              "in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base",
             DATE_FIELD_CAP,
             className
           )}
@@ -581,7 +632,7 @@ export function DateField({
         anchor={field?.anchorRef}
         sideOffset={6}
         collisionPadding={collisionPadding}
-        className="max-h-(--available-height) w-auto overflow-y-auto p-0"
+        className="max-h-(--available-height) w-auto max-w-[min(calc(100vw-1rem),var(--available-width))] overflow-y-auto p-0"
         ref={popup}
         initialFocus={() => dayToFocus(popup.current)}
         finalFocus={finalFocus}
@@ -680,6 +731,17 @@ export function DateTimeField({
   const panelNow = useNow()
   const clientToday = useSyncExternalStore(noop, localTodayIso, () => "")
   const todayIso = today ?? (panelNow ? panelNow.slice(0, 10) : clientToday)
+  const clampedTodayIso = useMemo(() => {
+    const parsedToday = parseDay(todayIso)
+    if (!parsedToday) return ""
+    const { minDate, maxDate } = resolveDateBounds({
+      min,
+      max,
+      direction,
+      todayDate: parsedToday,
+    })
+    return formatDay(clampDate(parsedToday, minDate, maxDate))
+  }, [todayIso, min, max, direction])
   const day = value.slice(0, 10)
   const time = value.length >= 16 ? value.slice(11, 16) : ""
   const [seenValue, setSeenValue] = useState(value)
@@ -757,7 +819,7 @@ export function DateTimeField({
       .filter(Boolean)
       .join(" ") || undefined
   return (
-    <div className={cn("grid min-w-0 gap-1", className)}>
+    <div className={cn("grid min-w-0 gap-1.5", className)}>
       <div
         role="group"
         aria-label={label}
@@ -815,7 +877,7 @@ export function DateTimeField({
             const text = event.target.value
             draftRef.current = text
             setDraft(text)
-            const targetDay = day || todayIso
+            const targetDay = day || clampedTodayIso
             if (TIME.test(text) && targetDay) {
               draftRef.current = null
               setDraft(null)
@@ -845,7 +907,7 @@ export function DateTimeField({
           className={cn(
             "w-15 shrink-0 px-1.5 text-center tabular-nums max-sm:w-20 pointer-coarse:w-20",
             size === "sm"
-              ? "h-7 in-data-[slot=field]:max-sm:h-7 in-data-[slot=field]:pointer-coarse:h-7"
+              ? "h-7 text-sm max-sm:text-sm pointer-coarse:text-sm in-data-[slot=field]:max-sm:h-7 in-data-[slot=field]:max-sm:text-sm in-data-[slot=field]:pointer-coarse:h-7 in-data-[slot=field]:pointer-coarse:text-sm"
               : "h-8"
           )}
         />

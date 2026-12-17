@@ -131,8 +131,8 @@ export default function StatesPage() {
           <SkeletonExample />
         </Example>
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
-          <figure className="grid min-w-0 gap-2">
-            <div className="surface p-4">
+          <figure className="grid min-w-0 grid-rows-[minmax(0,1fr)_auto] gap-2">
+            <div className="rounded-xl bg-background p-4 ring-1 ring-border">
               <PageSkeleton variant="detail" actions delay={0} />
             </div>
             <figcaption className="text-xs text-muted-foreground">
@@ -142,8 +142,8 @@ export default function StatesPage() {
               : back, title, facts strip, a card.
             </figcaption>
           </figure>
-          <figure className="grid min-w-0 gap-2">
-            <div className="surface p-4">
+          <figure className="grid min-w-0 grid-rows-[minmax(0,1fr)_auto] gap-2">
+            <div className="rounded-xl bg-background p-4 ring-1 ring-border">
               <PageSkeleton variant="form" rows={3} delay={0} />
             </div>
             <figcaption className="text-xs text-muted-foreground">
@@ -153,8 +153,8 @@ export default function StatesPage() {
               : two-column FormGrid card skeleton with bottom save bar.
             </figcaption>
           </figure>
-          <figure className="grid min-w-0 gap-2 lg:col-span-2">
-            <div className="surface p-4">
+          <figure className="grid min-w-0 grid-rows-[minmax(0,1fr)_auto] gap-2 lg:col-span-2">
+            <div className="rounded-xl bg-background p-4 ring-1 ring-border">
               <PageSkeleton actions stats filters={false} rows={3} delay={0} />
             </div>
             <figcaption className="text-xs text-muted-foreground">

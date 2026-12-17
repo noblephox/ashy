@@ -84,9 +84,14 @@ export default function DetailPagePattern() {
             <code>{"<Meter variant=\"inline\" hideLabel />"}</code> inside a{" "}
             <code>Definition</code>). Cap event history with{" "}
             <code>CappedList</code> in a full-width <code>Section</code> below{" "}
-            <code>MainAside</code> — every <code>Section</code> header row uses
-            optical <code>px-4</code> alignment so its <code>h2</code>, note,
-            and actions line up with <code>CardTitle</code> and table column 1.
+            <code>MainAside</code> — <code>Section</code> headers are
+            framed-aware: over framed surfaces (tables, cards,{" "}
+            <code>CappedList</code>, <code>TreeList</code>) they apply{" "}
+            <code>pl-4</code> with flush <code>pr-0</code> so the{" "}
+            <code>h2</code> and note line up optically with{" "}
+            <code>CardTitle</code> and table column 1 while trailing actions sit
+            flush right; over unframed content they stay flush at{" "}
+            <code>pl-0</code>.
           </>
         }
       >
@@ -188,8 +193,9 @@ export default function DetailPagePattern() {
             header and footer pinned; a multi-card aside scrolls as one
             container). Keep main and aside height-balanced (
             <code>&lt;= 2x</code> ratio) and place full-width trailing{" "}
-            <code>Section</code> blocks (optically aligned at <code>px-4</code>{" "}
-            with <code>CardTitle</code> and table column 1) outside{" "}
+            <code>Section</code> blocks (framed-aware <code>pl-4</code> with
+            flush <code>pr-0</code> over framed surfaces, <code>pl-0</code> over
+            unframed content) outside{" "}
             <code>MainAside</code> and <code>CardStack</code>.{" "}
             <code>CardGrid</code> defaults to <code>min=&quot;19rem&quot;</code>{" "}
             with <code>auto-fill</code> so cards keep proportions and fit 3-up

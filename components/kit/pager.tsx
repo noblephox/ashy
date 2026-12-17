@@ -19,9 +19,20 @@ import {
 } from "@/components/ui/select"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { num } from "@/lib/format"
+import {
+  DEFAULT_PAGE_SIZE,
+  DEFAULT_PAGE_SIZE_OPTIONS,
+  MAX_PAGE_SIZE,
+  MIN_PAGE_SIZE,
+} from "@/lib/page-size-prefs"
 import { cn } from "@/lib/utils"
 
-export const DEFAULT_PAGE_SIZE_OPTIONS = [10, 20, 50, 100, 200] as const
+export {
+  DEFAULT_PAGE_SIZE,
+  DEFAULT_PAGE_SIZE_OPTIONS,
+  MAX_PAGE_SIZE,
+  MIN_PAGE_SIZE,
+}
 
 type PagerAnchor = {
   anchorTop: number
@@ -83,7 +94,7 @@ function capturePagerAnchor(
 
 /**
  * The table's pagination, centered in the bottom controls row (`TableFooter`):
- * Previous arrow, clickable jump-to-page range, Next arrow — `‹ 1–15 of 48 ›`.
+ * Previous arrow, clickable jump-to-page range, Next arrow — `‹ 1–20 of 48 ›`.
  *
  * - The range is the count: a paged table needs no separate "142 items".
  * - `steady` (a filtered list): the arrows and the range stay even when the
@@ -391,30 +402,73 @@ export function Pager({
     }
   }, [sliceKey, loading])
 
-  const resolvedTotalPages =
-    totalPagesProp ??
-    (pageSize && pageSize > 0
-      ? Math.max(1, Math.ceil(total / pageSize))
-      : count > 0
-        ? Math.max(1, Math.ceil(total / count))
-        : 1)
+  // Derive totalPages and current page without ever dividing by a short final
+  // page's `count` when `pageSize` and `totalPages` are omitted (e.g. cursor paging).
+  const safePageProp =
+    page !== undefined && Number.isFinite(page) && page >= 1
+      ? Math.trunc(page)
+      : undefined
+  const safePageSize =
+    pageSize !== undefined && Number.isFinite(pageSize) && pageSize > 0
+      ? Math.trunc(pageSize)
+      : undefined
+  const safeTotalPagesProp =
+    totalPagesProp !== undefined &&
+    Number.isFinite(totalPagesProp) &&
+    totalPagesProp >= 1
+      ? Math.trunc(totalPagesProp)
+      : undefined
 
-  const resolvedPage =
-    page ??
-    (pageSize && pageSize > 0
-      ? Math.floor(offset / pageSize) + 1
-      : count > 0
-        ? Math.floor(offset / count) + 1
-        : 1)
+  const inferredPageSize =
+    safePageSize ??
+    (safePageProp !== undefined && safePageProp > 1 && offset > 0
+      ? offset / (safePageProp - 1)
+      : hasNext && count > 0
+        ? count
+        : undefined)
 
-  const canJump = Boolean(onPageChange && resolvedTotalPages > 1)
+  const knownTotalPages: number | null =
+    safeTotalPagesProp !== undefined
+      ? safeTotalPagesProp
+      : safePageSize !== undefined
+        ? Math.max(1, Math.ceil(total / safePageSize))
+        : !hasNext
+          ? offset === 0
+            ? 1
+            : safePageProp !== undefined
+              ? safePageProp
+              : null
+          : inferredPageSize !== undefined && inferredPageSize > 0
+            ? Math.max(2, Math.ceil(total / inferredPageSize))
+            : null
+
+  const knownPage: number | null =
+    safePageProp !== undefined
+      ? safePageProp
+      : safePageSize !== undefined
+        ? Math.floor(offset / safePageSize) + 1
+        : offset === 0
+          ? 1
+          : hasNext && count > 0
+            ? Math.floor(offset / count) + 1
+            : knownTotalPages
+
+  const resolvedTotalPages = knownTotalPages ?? 1
+  const resolvedPage = knownPage ?? 1
+
+  const canJump = Boolean(
+    onPageChange &&
+      knownTotalPages !== null &&
+      knownTotalPages > 1 &&
+      knownPage !== null
+  )
 
   if (!hasPrev && !hasNext && !steady)
     return summary && total > 0 ? (
       <span
         ref={navRef}
         data-slot="table-summary"
-        className="text-sm whitespace-nowrap text-muted-foreground tabular-nums"
+        className="pl-(--strip-px) text-xs whitespace-nowrap text-muted-foreground tabular-nums sm:pl-4"
       >
         {summary}
       </span>
@@ -503,7 +557,7 @@ export function Pager({
               <button
                 type="button"
                 data-pager-jump=""
-                aria-label={`${range}, page ${resolvedPage} of ${resolvedTotalPages}. Jump to page`}
+                aria-label={`${range}, page ${num(resolvedPage)} of ${num(resolvedTotalPages)}. Jump to page`}
                 className="inline-flex h-8 cursor-pointer items-center justify-center rounded-lg px-2 text-sm whitespace-nowrap text-muted-foreground tabular-nums transition-[color,background-color,box-shadow] duration-150 outline-none hover:bg-hover hover:text-foreground focus-visible:ring-3 focus-visible:ring-halo aria-expanded:bg-hover aria-expanded:text-foreground @max-[420px]/foot:px-1.5 pointer-coarse:h-10"
               />
             }
@@ -548,12 +602,12 @@ export function Pager({
                     const digits = event.target.value.replace(/[^\d]/g, "")
                     setDraftPage(digits)
                   }}
-                  className="h-8 min-w-0 flex-1 px-2.5 text-sm tabular-nums"
+                  className="h-8 min-w-0 flex-1 px-2.5 text-sm tabular-nums max-sm:h-10 max-sm:text-base pointer-coarse:h-10 pointer-coarse:text-base"
                 />
                 <Button
                   type="submit"
                   variant="default"
-                  className="h-8 shrink-0 px-3 text-sm font-medium"
+                  className="h-8 shrink-0 px-3 text-sm font-medium max-sm:h-10 pointer-coarse:h-10"
                   disabled={!draftPage.trim()}
                 >
                   Go
@@ -593,7 +647,7 @@ export function Pager({
 
 /**
  * Compact rows-per-page selector for the right side of `TableFooter`:
- * pill trigger (`15 / page ▾`) matching the footer's `h-8` / `text-sm` chrome
+ * pill trigger (`20 / page ▾`) matching the footer's `h-8` / `text-sm` chrome
  * and opening upward (`side="top"`, `align="end"`) with standard dropdown rows.
  */
 export function PageSizeSelect({

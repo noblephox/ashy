@@ -66,6 +66,11 @@ export default function DataDisplayPage() {
               href: "/components/charts",
             },
             {
+              when: "A small browseable collection (~6-24 entities) with 2-4 facts each.",
+              instead: "CardGrid + LinkCard",
+              href: "/components/lists#link-card",
+            },
+            {
               when: "Many records with the same fields.",
               instead: "a table",
               href: "/components/tables",
@@ -154,7 +159,8 @@ export default function DataDisplayPage() {
             the rest A–Z; compact tags for lists; tight{" "}
             <code>fit-content(min(14rem, 42%))</code> label track so labels hug
             their text without a horizontal gap; <code>compare</code> marks keys
-            that differ with a flush highlight; <code>raw</code> adds a “Raw
+            that differ (including keys removed relative to the baseline) with a
+            flush highlight; <code>raw</code> adds a “Raw
             JSON” disclosure. Automatically splits 4+ short non-diff scalars
             into a 4-track 2-column grid from <code>@[38rem]/kv</code> (pass{" "}
             <code>columns={"{1}"}</code> to opt out). Use <code>Facts</code>{" "}

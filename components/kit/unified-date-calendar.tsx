@@ -167,11 +167,11 @@ export default function UnifiedDateCalendar(props: UnifiedDateCalendarProps) {
       {/* Sidemenu rail: left column on sm+, compact horizontal strip + Apply footer below grid on phones */}
       <div
         data-slot="calendar-rail"
-        className="order-2 flex w-[294px] shrink-0 flex-col gap-1.5 border-t border-border bg-overlay-band p-2 sm:order-1 sm:w-[136px] sm:gap-2 sm:border-t-0 sm:border-r"
+        className="order-2 flex w-[294px] shrink-0 flex-col gap-1.5 border-t border-border bg-overlay-band p-2 max-sm:pointer-coarse:w-[322px] sm:order-1 sm:w-[136px] sm:gap-2 sm:border-t-0 sm:border-r"
       >
         <div
           data-slot="calendar-presets"
-          className="flex flex-row flex-wrap gap-1 sm:flex-col sm:flex-nowrap sm:gap-0.5"
+          className="flex flex-row flex-wrap gap-1 pointer-coarse:gap-1 sm:flex-col sm:flex-nowrap sm:gap-0.5 sm:pointer-coarse:gap-1"
         >
           {presets.map((preset) => (
             <Button
@@ -193,7 +193,7 @@ export default function UnifiedDateCalendar(props: UnifiedDateCalendarProps) {
                 }
               }}
               className={cn(
-                "h-7 w-auto justify-center px-2 text-xs font-normal text-muted-foreground not-disabled:not-aria-disabled:hover:text-foreground sm:h-8 sm:w-full sm:justify-between sm:text-sm",
+                "h-7 w-auto justify-center rounded-sm px-2 text-sm font-normal text-muted-foreground not-disabled:not-aria-disabled:hover:text-foreground pointer-coarse:h-10 pointer-coarse:min-w-10 sm:h-8 sm:w-full sm:justify-between sm:pointer-coarse:h-10",
                 preset.active && "font-medium text-foreground"
               )}
             >
@@ -210,7 +210,7 @@ export default function UnifiedDateCalendar(props: UnifiedDateCalendarProps) {
 
         <div className="flex flex-col gap-1.5 sm:mt-auto">
           {pickingEnd ? (
-            <p className="animate-in fade-in-0 duration-150 px-1 text-center text-[11px] leading-4 text-muted-foreground sm:text-left">
+            <p className="animate-in fade-in-0 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] px-1 text-center text-xs leading-4 text-muted-foreground sm:text-left">
               Pick end date
             </p>
           ) : null}
@@ -223,7 +223,7 @@ export default function UnifiedDateCalendar(props: UnifiedDateCalendarProps) {
               variant="default"
               disabled={!canApply}
               onClick={onApply}
-              className="h-7 w-full text-xs sm:h-8 sm:text-sm"
+              className="h-7 w-full rounded-sm text-sm pointer-coarse:h-10 sm:h-8 sm:pointer-coarse:h-10"
             >
               Apply
             </Button>
@@ -234,7 +234,7 @@ export default function UnifiedDateCalendar(props: UnifiedDateCalendarProps) {
       {/* Single-month calendar grid */}
       <div
         data-picking-end={pickingEnd || undefined}
-        className="order-1 w-[294px] shrink-0 overflow-x-clip sm:order-2"
+        className="order-1 w-[294px] shrink-0 overflow-x-clip pointer-coarse:w-[322px] sm:order-2"
         onMouseLeave={() => {
           if (hoverDate) setHoverDate(undefined)
         }}

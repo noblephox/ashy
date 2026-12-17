@@ -336,6 +336,7 @@ export function GroupFormScreen({
                     label="Expires (UTC)"
                     placeholder="No date"
                     direction="future"
+                    today={DEMO_NOW.slice(0, 10)}
                     clearable
                     value={value}
                     onChange={onChange}
@@ -393,6 +394,7 @@ export function GroupFormScreen({
                       value={value}
                       onChange={onChange}
                       placeholder="No excluded services"
+                      noun="services"
                       invalid={invalid}
                       options={excludedServiceOptions}
                     />
@@ -433,6 +435,7 @@ export function GroupFormScreen({
                       value={value}
                       onChange={onChange}
                       placeholder="Select channels"
+                      noun="channels"
                       invalid={invalid}
                       options={channelOptions}
                     />

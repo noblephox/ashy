@@ -109,7 +109,10 @@ export function DialogsExample() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              Event <span className="font-mono">40129</span>
+              Event{" "}
+              <span translate="no" className="font-mono text-sm">
+                40129
+              </span>
             </DialogTitle>
             <DialogDescription>
               Delivered to the billing webhook after one retry.
@@ -185,7 +188,10 @@ export function ScrollingFormDialogExample() {
           >
             <DialogHeader>
               <DialogTitle>
-                Edit <span className="font-mono">{name}</span>
+                Edit{" "}
+                <span translate="no" className="font-mono text-sm">
+                  {name}
+                </span>
               </DialogTitle>
               <DialogDescription>
                 3-zone dialog ({activeSize}): header and footer stay pinned
@@ -210,6 +216,7 @@ export function ScrollingFormDialogExample() {
                     id="ex-dlg-name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
+                    translate="no"
                     className="font-mono"
                   />
                 </Field>
@@ -241,6 +248,7 @@ export function ScrollingFormDialogExample() {
                       id="ex-dlg-channel"
                       value={channel}
                       onChange={(e) => setChannel(e.target.value)}
+                      translate="no"
                       className="font-mono"
                     />
                   </Field>

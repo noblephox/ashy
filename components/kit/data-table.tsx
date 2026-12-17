@@ -30,7 +30,10 @@ import {
 
 import { contentWidth } from "@/components/kit/cell-width"
 import {
+  DEFAULT_PAGE_SIZE,
   DEFAULT_PAGE_SIZE_OPTIONS,
+  MAX_PAGE_SIZE,
+  MIN_PAGE_SIZE,
   PageSizeSelect,
   Pager,
 } from "@/components/kit/pager"
@@ -192,19 +195,21 @@ function isPlainFunction(value: unknown) {
  *   page that no longer exists is clamped. Changing the filter goes to page 1.
  * - The search matches columns that allow it; set `enableGlobalFilter: false`
  *   on columns like timestamps whose text would match everything.
- * - Filtering, sorting and paging run in the browser. That covers a few
- *   thousand rows; beyond that, page on the server with `ListTable`.
+ * - Filtering, sorting and paging run in the browser. That covers up to
+ *   200 rows; beyond that, page on the server with `ListTable`.
  *   A table never scrolls on its own: long data is always paged.
  * - Sorting follows the shared 3-state cycle (`first` -> opposite -> unsorted /
  *   `"none"`), matching `ListTable`.
  * - `loading` with no rows renders `Math.min(pageSize, 6)` skeleton rows
  *   (matching `ListTable`'s 6 rows and `SkeletonTable`'s default).
  * - The footer: centered `Pager` (or `summary` on one page) and the
- *   rows-per-page select, remembered under `columnsKey`. When everything fits
- *   on one page with no interactive footer controls, `TableFooter` collapses to
- *   `sr-only` on desktop mouse and phone (matching `ListTable`). The BulkBar
- *   offers "Select all N" (every row the filter matches). Needs `getRowId` for
- *   selection.
+ *   rows-per-page select, remembered under `pageSizeKey` (defaulting to
+ *   `columnsKey` when `showPageSize !== false`). Pass `density="compact"` for
+ *   tables inside cards or dialogs. When everything fits on one page with no
+ *   interactive footer controls, `TableFooter` collapses to `sr-only` on
+ *   desktop mouse and phone (matching `ListTable`). The BulkBar offers
+ *   "Select all N" (every row the filter matches). Pass `label` and `getRowId`
+ *   on screens for accessible naming and stable row identity.
  * - Column groups get a head row of their own.
  */
 export function DataTable<TData extends RowData>(
@@ -239,11 +244,28 @@ function parseSort(token: string): SortingState {
 }
 
 function DataTableInUrl<TData extends RowData>(props: DataTableProps<TData>) {
-  const { urlState, initialSorting = [] } = props
+  const { urlState, initialSorting = [], columns } = props
   const defaultSort = sortToken(initialSorting)
+  const sortFields = useMemo(
+    () =>
+      flattenTanStackLeafColumns(columns)
+        .filter(({ column }) => {
+          if (column.enableSorting === false) return false
+          if (column.enableSorting === true) return true
+          return (
+            ("accessorKey" in column && column.accessorKey !== undefined) ||
+            ("accessorFn" in column && column.accessorFn !== undefined)
+          )
+        })
+        .map(({ id }) => id),
+    [columns]
+  )
   const [params, setParams] = useSearchState(
     { sort: defaultSort, page: "1" },
-    typeof urlState === "string" ? { prefix: urlState } : undefined
+    {
+      prefix: typeof urlState === "string" ? urlState : undefined,
+      sortFields,
+    }
   )
   const sorting = useMemo(() => parseSort(params.sort), [params.sort])
   const pageIndex = Math.max(0, (Number.parseInt(params.page, 10) || 1) - 1)
@@ -272,12 +294,19 @@ export type DataTableProps<TData extends RowData> = TableProps<TData> & {
   filterKey?: string
   /** A stable id per row (the resource name), so rows keep identity across polls. */
   getRowId?: (row: TData) => string
+  /** Rows per page (defaults to `DEFAULT_PAGE_SIZE`, 20). */
   pageSize?: number
   /** Choices offered in the footer's rows-per-page selector (default `[10, 20, 50, 100, 200]`). */
   pageSizeOptions?: readonly number[]
+  /**
+   * Key under which the rows-per-page choice is persisted in localStorage and
+   * the SSR cookie. Defaults to `columnsKey` unless `showPageSize === false`;
+   * pass `false` to disable page-size persistence independently of `columnsKey`.
+   */
+  pageSizeKey?: string | false
   /** Show the rows-per-page selector in the footer (defaults to true for filtered or multi-page tables). */
   showPageSize?: boolean
-  /** Controlled page-size callback. When omitted, `DataTable` manages (and persists by `columnsKey`) its own page size. */
+  /** Controlled page-size callback. When omitted, `DataTable` manages (and persists by `pageSizeKey`) its own page size. */
   onPageSizeChange?: (pageSize: number) => void
   initialSorting?: SortingState
   /** Keep the sort and the page in the URL (`?sort=-name&page=2`) so reload,
@@ -302,8 +331,9 @@ function DataTableView<TData extends RowData>({
   filterKey,
   getRowId,
   loading = false,
-  pageSize = 10,
+  pageSize = DEFAULT_PAGE_SIZE,
   pageSizeOptions = DEFAULT_PAGE_SIZE_OPTIONS,
+  pageSizeKey,
   showPageSize,
   onPageSizeChange,
   initialSorting = [],
@@ -321,11 +351,36 @@ function DataTableView<TData extends RowData>({
   /** Sort and page kept outside the table (the URL) in place of its own. */
   view?: TableView
 }) {
-  const safePropPageSize = Math.max(1, pageSize)
+  const optionUpper = pageSizeOptions.reduce(
+    (acc, n) => (Number.isFinite(n) ? Math.max(acc, Math.trunc(n)) : acc),
+    MAX_PAGE_SIZE
+  )
+  const optionLower = pageSizeOptions.reduce(
+    (acc, n) =>
+      Number.isFinite(n) && n > 0 ? Math.min(acc, Math.trunc(n)) : acc,
+    MIN_PAGE_SIZE
+  )
+  const safePropPageSize =
+    Number.isFinite(pageSize) && pageSize >= 1
+      ? Math.min(optionUpper, Math.max(1, Math.trunc(pageSize)))
+      : DEFAULT_PAGE_SIZE
+  const prefMin = Math.min(optionLower, safePropPageSize)
+  const prefMax = Math.max(optionUpper, safePropPageSize)
+  const allowedPageSizes = useMemo(() => {
+    if (pageSizeOptions.length === 0) return undefined
+    return pageSizeOptions.includes(safePropPageSize)
+      ? pageSizeOptions
+      : [...pageSizeOptions, safePropPageSize]
+  }, [pageSizeOptions, safePropPageSize])
   const isPageSizeControlled = Boolean(onPageSizeChange)
+  const resolvedPageSizeKey =
+    isPageSizeControlled || showPageSize === false || pageSizeKey === false
+      ? null
+      : (pageSizeKey ?? columnsKey ?? null)
   const [prefPageSize, setPrefPageSize] = usePageSizePref(
-    !isPageSizeControlled ? (columnsKey ?? null) : null,
-    safePropPageSize
+    resolvedPageSizeKey,
+    safePropPageSize,
+    { min: prefMin, max: prefMax, allowed: allowedPageSizes }
   )
   const safePageSize = isPageSizeControlled ? safePropPageSize : prefPageSize
   const columnOptions = useMemo(() => columnOptionsOf(columns), [columns])
@@ -357,14 +412,16 @@ function DataTableView<TData extends RowData>({
   )
   const handlePageSizeChange = useCallback(
     (next: number) => {
-      const clamped = Math.max(1, next)
+      const clamped = Number.isFinite(next)
+        ? Math.min(prefMax, Math.max(prefMin, Math.trunc(next)))
+        : safePropPageSize
       if (onPageSizeChange) {
         onPageSizeChange(clamped)
       } else {
         setPrefPageSize(clamped)
       }
     },
-    [onPageSizeChange, setPrefPageSize]
+    [onPageSizeChange, prefMax, prefMin, safePropPageSize, setPrefPageSize]
   )
   // A new filter or page size starts from page 1. This render already shows
   // page 1; the stored page follows before paint.
@@ -471,11 +528,13 @@ function DataTableView<TData extends RowData>({
         const cell = row.getAllCellsByColumnId()[id]
         const def = cell?.column.columnDef.cell
         if (!cell) return null
-        return typeof def === "string" ? (
-          def
-        ) : (
-          <ColumnSlot render={def} context={cell.getContext()} />
-        )
+        if (typeof def === "string") return def
+        if (isPlainFunction(def)) {
+          return (def as (context: unknown) => React.ReactNode)(
+            cell.getContext()
+          )
+        }
+        return <ColumnSlot render={def} context={cell.getContext()} />
       },
       read: (row) => {
         const cell = row.getAllCellsByColumnId()[id]
@@ -505,7 +564,10 @@ function DataTableView<TData extends RowData>({
         .filter((leaf) => !leaf.subHeaders.length)
         .map((leaf) => leaf.column.id),
       placeholder: header.isPlaceholder,
-      content: header.isPlaceholder ? null : (
+      content: header.isPlaceholder ? null : typeof header.column.columnDef
+          .header === "string" ? (
+        header.column.columnDef.header
+      ) : (
         <ColumnSlot
           render={header.column.columnDef.header}
           context={header.getContext()}
@@ -545,6 +607,8 @@ function DataTableView<TData extends RowData>({
     [filteredRows]
   )
   const totalPages = Math.max(1, Math.ceil(total / safePageSize))
+  const totalOne = props.selectionNoun?.one ?? "item"
+  const totalOther = props.selectionNoun?.other ?? "items"
   const resolvedSummary =
     summary !== undefined
       ? summary
@@ -552,7 +616,7 @@ function DataTableView<TData extends RowData>({
         ? (
             <>
               <span className="font-medium text-foreground">{num(total)}</span>{" "}
-              {total === 1 ? "item" : "items"}
+              {total === 1 ? totalOne : totalOther}
             </>
           )
         : null

@@ -9,6 +9,7 @@ import { fleetApi } from "@/app/demo/_lib/fleet-api"
 import {
   FLEET_LEVEL_STATUSES,
   GROUP_STATUS_MAP,
+  REPORT_STREAMS_TABLE_KEY,
   fleetEntities,
 } from "@/app/demo/_lib/fleet-entities"
 import type {
@@ -27,9 +28,10 @@ import { BulkButton, tableHome } from "@/components/kit/bulk-bar"
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
 import { SetCrumb } from "@/components/kit/crumbs"
 import { DataTable, type Columns } from "@/components/kit/data-table"
+import { Facts } from "@/components/kit/facts"
 import { NameLine } from "@/components/kit/name-line"
 import { PageHeader, Section } from "@/components/kit/page-header"
-import { BigNumber, Stat, StatGrid } from "@/components/kit/stat"
+import { BigNumber } from "@/components/kit/stat"
 import { StatusBadge, statusOf } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Button } from "@/components/ui/button"
@@ -46,6 +48,7 @@ import {
 } from "@/components/widgets/chart-card"
 import { useRowSelection } from "@/hooks/use-row-selection"
 import { day, decimal, formatNumber, plural, withUnit } from "@/lib/format"
+import { offPageNote } from "@/lib/selection"
 import { cn } from "@/lib/utils"
 
 // A day cell is a chart mark: the chart tones, not the status dots'.
@@ -360,9 +363,10 @@ export function ReportGroupScreen({ report }: { report: GroupReportPayload }) {
   // A stream's page has "Reset baseline": the list does it for many.
   const rowIds = useMemo(() => streams.map(streamRowId), [streams])
   const selection = useRowSelection({ rowIds })
-  const [confirmReset, setConfirmReset] = useState<readonly string[] | null>(
-    null
-  )
+  const [confirmReset, setConfirmReset] = useState<{
+    ids: readonly string[]
+    offPage: readonly string[]
+  } | null>(null)
 
   const criticalCount = streams.filter((s) => s.level === "critical").length
   const warnCount = streams.filter((s) => s.level === "warn").length
@@ -399,32 +403,40 @@ export function ReportGroupScreen({ report }: { report: GroupReportPayload }) {
       />
 
       <CardStack>
-        <StatGrid>
-          <Stat
-            label="Member streams"
-            value={streams.length}
-            hint={okCount ? `${formatNumber(okCount)} normal` : "None normal"}
-          />
-          <Stat
-            label="Critical"
-            value={criticalCount}
-            hint={worst("critical")}
-          />
-          <Stat label="Warning" value={warnCount} hint={worst("warn")} />
-          <Stat
-            label="Group health"
-            value={`${decimal(group.healthPct, 1)}%`}
-            tone={healthTone(group.healthPct)}
-            hint="30-day average"
-          />
-        </StatGrid>
+        <Facts
+          items={[
+            {
+              label: "Member streams",
+              value: streams.length,
+              hint: okCount ? `${formatNumber(okCount)} normal` : "None normal",
+            },
+            {
+              label: "Critical",
+              value: criticalCount,
+              tone: criticalCount > 0 ? "danger" : "muted",
+              hint: worst("critical"),
+            },
+            {
+              label: "Warning",
+              value: warnCount,
+              tone: warnCount > 0 ? "warn" : "muted",
+              hint: worst("warn"),
+            },
+            {
+              label: "Group health",
+              value: `${decimal(group.healthPct, 1)}%`,
+              tone: healthTone(group.healthPct),
+              hint: "30-day average",
+            },
+          ]}
+        />
 
         <ChartCard title="30-day health calendar">
           <DayStrip days={days} label={`${group.name} 30-day health`} />
         </ChartCard>
       </CardStack>
 
-      <Section title="Member streams">
+      <Section title="Member streams" note={plural(streams.length, "stream")}>
         <DataTable<ReportStream>
           id="fleet-group-streams-table"
           label={`${group.name} member streams`}
@@ -436,21 +448,23 @@ export function ReportGroupScreen({ report }: { report: GroupReportPayload }) {
           rowHref={streamRowHref}
           rowLabel={streamRowLabel}
           mobileRow={(row) => (
-            <div className="min-w-0 space-y-1">
-              <div className="flex items-center justify-between gap-2">
-                <span className="truncate font-mono text-sm font-medium">
+            <>
+              <div className="flex min-w-0 items-center justify-between gap-2">
+                <span translate="no" className="truncate font-mono font-medium">
                   {row.service}
                 </span>
                 <StatusBadge
                   look={statusOf(FLEET_LEVEL_STATUSES, row.level)}
                 />
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground tabular-nums">
-                <span className="inline-flex items-center gap-1.5">
-                  <Tag mono>{row.region}</Tag>
-                  <Tag>{row.kind}</Tag>
+              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                <span className="min-w-0 truncate">
+                  <span translate="no" className="font-mono">
+                    {row.region}
+                  </span>{" "}
+                  · {row.kind}
                 </span>
-                <span className="inline-flex items-center gap-2">
+                <span className="inline-flex items-center gap-2 tabular-nums">
                   <span className={healthClass(row.healthPct)}>
                     {decimal(row.healthPct, 1)}%
                   </span>
@@ -458,17 +472,18 @@ export function ReportGroupScreen({ report }: { report: GroupReportPayload }) {
                   <span>{withUnit(row.p95Ms, "ms")}</span>
                 </span>
               </div>
-            </div>
+            </>
           )}
-          columnsKey="demo-fleet-report-streams"
-          pageSize={20}
+          columnsKey={REPORT_STREAMS_TABLE_KEY}
+          pageSize={10}
+          showPageSize={false}
           selection={selection}
           selectionNoun={{ one: "stream", other: "streams" }}
           selectLabel={(row) => `Select ${row.name}`}
-          bulkActions={(ids) => (
+          bulkActions={(ids, { offPage }) => (
             <BulkButton
               icon={<RotateCcwIcon data-icon="inline-start" aria-hidden />}
-              onClick={() => setConfirmReset(ids)}
+              onClick={() => setConfirmReset({ ids, offPage })}
             >
               Reset baseline
             </BulkButton>
@@ -483,12 +498,20 @@ export function ReportGroupScreen({ report }: { report: GroupReportPayload }) {
         returnFocus={() =>
           tableHome(document.getElementById("fleet-group-streams-table"))
         }
-        title={`Reset baseline for ${plural(confirmReset?.length ?? 0, "stream")}?`}
-        description="Starts a new baseline for each stream from the last 14 days. Volume and error-rate drift are measured against it from now on."
+        title={`Reset baseline for ${plural(confirmReset?.ids.length ?? 0, "stream")}?`}
+        description={
+          confirmReset && confirmReset.offPage.length > 0
+            ? `Starts a new baseline for each stream from the last 14 days. Volume and error-rate drift are measured against it from now on. ${offPageNote(
+                confirmReset.offPage.map(
+                  (id) => streams.find((s) => s.id === id)?.name ?? id
+                )
+              )}`
+            : "Starts a new baseline for each stream from the last 14 days. Volume and error-rate drift are measured against it from now on."
+        }
         action="Reset baseline"
         destructive={false}
         onConfirm={async () => {
-          const ids = confirmReset ?? []
+          const ids = confirmReset?.ids ?? []
           await Promise.all(ids.map((id) => fleetApi.resetStreamBaseline(id)))
           toast.add({
             title: `Baseline reset for ${plural(ids.length, "stream")}`,

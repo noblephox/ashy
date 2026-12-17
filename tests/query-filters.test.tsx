@@ -240,7 +240,7 @@ describe("QueryFilters UI", () => {
       />
     )
     expect(screen.getByTestId("count")).toHaveTextContent("1")
-    fireEvent.click(screen.getByRole("button", { name: "Status value" }))
+    fireEvent.click(screen.getByRole("button", { name: /^Status value:/ }))
     // Paused has 0 rows under "CPU > 30": "is" cannot pick it.
     expect(screen.getByRole("option", { name: /Paused, 0/ })).toBeDisabled()
     fireEvent.click(screen.getByRole("button", { name: "Reset filters" }))
@@ -293,7 +293,7 @@ describe("QueryFilters UI", () => {
         initial={[{ id: "r1", field: "cpu", operator: "gt", values: ["40"] }]}
       />
     )
-    fireEvent.click(screen.getByRole("button", { name: "CPU condition" }))
+    fireEvent.click(screen.getByRole("button", { name: /^CPU condition:/ }))
     fireEvent.click(screen.getByRole("option", { name: "is between" }))
 
     const editor = document.querySelector<HTMLElement>(
@@ -304,7 +304,7 @@ describe("QueryFilters UI", () => {
       "grid",
       "grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"
     )
-    expect(screen.getByRole("button", { name: "CPU value" })).toHaveTextContent(
+    expect(screen.getByRole("button", { name: /^CPU value:/ })).toHaveTextContent(
       "40 % – ..."
     )
   })
@@ -367,7 +367,14 @@ describe("QueryFilters UI", () => {
     expect(screen.getByRole("listbox", { name: "Status conditions" })).toBeInTheDocument()
     expect(screen.queryByRole("listbox", { name: "Status" })).toBeNull()
 
-    // Clicking the chip actions menu keeps rounded-r-lg even when Base UI inserts trailing guards.
+    // Incomplete chip renders a direct 1-click remove button with rounded-r-lg.
+    const removeBtn = screen.getByRole("button", { name: "Remove Status filter" })
+    expect(removeBtn.className).toContain("rounded-r-lg")
+    expect(removeBtn.className).not.toContain("rounded-none")
+
+    // Complete the rule and verify the active chip actions menu keeps rounded-r-lg even when Base UI inserts trailing guards.
+    fireEvent.click(screen.getByRole("option", { name: "is" }))
+    fireEvent.click(screen.getByRole("option", { name: /Active/ }))
     const menuBtn = screen.getByRole("button", { name: "Status filter actions" })
     fireEvent.click(menuBtn)
     expect(menuBtn.className).toContain("rounded-r-lg")
@@ -382,7 +389,7 @@ describe("QueryFilters UI", () => {
         ]}
       />
     )
-    fireEvent.click(screen.getByRole("button", { name: "Status condition" }))
+    fireEvent.click(screen.getByRole("button", { name: /^Status condition:/ }))
     const selectedOption = screen.getByRole("option", { name: "is not" })
     await waitFor(() => expect(document.activeElement).toBe(selectedOption))
     unmount()
@@ -456,7 +463,7 @@ describe("QueryFilters UI", () => {
     fireEvent.keyDown(addPop, { key: "Escape" })
 
     // Active segment uses light-mode hover step distinct from bg-muted.
-    const activeOp = screen.getByRole("button", { name: "Field 1 condition" })
+    const activeOp = screen.getByRole("button", { name: /^Field 1 condition:/ })
     expect(activeOp.className).toContain("hover:bg-control-set-hover")
 
     // Operator popup (no search) does not trap Tab via preventDefault.
@@ -472,7 +479,7 @@ describe("QueryFilters UI", () => {
     fireEvent.keyDown(opList, { key: "Escape" })
 
     // Searchable OptionsEditor has 13rem floor and ClearButton.
-    fireEvent.click(screen.getByRole("button", { name: "Field 1 value" }))
+    fireEvent.click(screen.getByRole("button", { name: /^Field 1 value:/ }))
     const valPop = document.querySelector<HTMLElement>(
       '[data-slot="select-content"]'
     )!
@@ -557,13 +564,13 @@ describe("QueryFilters UI", () => {
     expect(addZeroTab.defaultPrevented).toBe(false)
     fireEvent.keyDown(addSearch, { key: "Escape" })
 
-    const opTrigger = screen.getByRole("button", { name: "Field 1 condition" })
+    const opTrigger = screen.getByRole("button", { name: /^Field 1 condition:/ })
     fireEvent.keyDown(opTrigger, { key: "ArrowDown" })
     const opList = screen.getByRole("listbox", { name: "Field 1 conditions" })
     expect(opList).toBeInTheDocument()
     fireEvent.keyDown(opList, { key: "Escape" })
 
-    const valTrigger = screen.getByRole("button", { name: "Field 1 value" })
+    const valTrigger = screen.getByRole("button", { name: /^Field 1 value:/ })
     fireEvent.keyDown(valTrigger, { key: "ArrowDown" })
     const valSearch = screen.getByRole("searchbox", { name: "Search Field 1" })
     expect(valSearch).toBeInTheDocument()

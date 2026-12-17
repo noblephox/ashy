@@ -76,7 +76,8 @@ export function SecretField({
         data-bwignore=""
         data-form-type="other"
         data-masked={shown ? undefined : ""}
-        className="font-mono text-xs"
+        translate="no"
+        className="font-mono text-xs leading-5 max-sm:text-base pointer-coarse:text-base"
         onFocus={(event) => event.currentTarget.select()}
       />
       <InputGroupAddon

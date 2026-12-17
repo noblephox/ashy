@@ -112,7 +112,7 @@ function ComboboxTrigger({
       {...props}
     >
       {children}
-      <ChevronDownIcon className="pointer-events-none size-4 text-current transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-aria-expanded/combobox-trigger:rotate-180 group-data-popup-open/combobox-trigger:rotate-180" />
+      <ChevronDownIcon className="pointer-events-none size-4 shrink-0 text-current transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-aria-expanded/combobox-trigger:rotate-180 group-data-popup-open/combobox-trigger:rotate-180" />
     </ComboboxPrimitive.Trigger>
   )
 }
@@ -122,7 +122,7 @@ function ComboboxClear({ className, ...props }: ComboboxPrimitive.Clear.Props) {
     <ComboboxPrimitive.Clear
       data-slot="combobox-clear"
       className={cn(
-        "on-control touch-hit relative inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:bg-hover hover:text-foreground focus-visible:bg-hover focus-visible:text-foreground focus-visible:ring-3 focus-visible:ring-halo disabled:pointer-events-none disabled:opacity-(--disabled-opacity) aria-disabled:pointer-events-none aria-disabled:opacity-(--disabled-opacity) in-data-[slot=field]:max-sm:size-7 in-data-[slot=field]:pointer-coarse:size-7",
+        "on-control touch-hit relative inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:bg-hover hover:text-foreground focus-visible:bg-hover focus-visible:text-foreground focus-visible:ring-3 focus-visible:ring-halo disabled:pointer-events-none disabled:opacity-(--disabled-opacity) aria-disabled:pointer-events-none aria-disabled:opacity-(--disabled-opacity) in-data-[slot=field]:max-sm:size-7 in-data-[slot=field]:pointer-coarse:size-7",
         className
       )}
       aria-label="Clear"
@@ -163,7 +163,7 @@ function ComboboxInput({
             // chevron is a pointer affordance with a name for screen readers.
             aria-label="Show options"
             tabIndex={-1}
-            className="on-control touch-hit relative inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 outline-none hover:bg-hover hover:text-foreground aria-expanded:bg-hover aria-expanded:text-foreground data-popup-open:bg-hover data-popup-open:text-foreground disabled:pointer-events-none disabled:opacity-(--disabled-opacity) aria-disabled:pointer-events-none aria-disabled:opacity-(--disabled-opacity) group-has-data-[slot=combobox-clear]/input-group:hidden in-data-[slot=field]:max-sm:size-7 in-data-[slot=field]:pointer-coarse:size-7"
+            className="on-control touch-hit relative inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-colors duration-150 outline-none hover:bg-hover hover:text-foreground aria-expanded:bg-hover aria-expanded:text-foreground data-popup-open:bg-hover data-popup-open:text-foreground disabled:pointer-events-none disabled:opacity-(--disabled-opacity) aria-disabled:pointer-events-none aria-disabled:opacity-(--disabled-opacity) group-has-data-[slot=combobox-clear]/input-group:hidden in-data-[slot=field]:max-sm:size-7 in-data-[slot=field]:pointer-coarse:size-7"
             disabled={disabled}
           />
         )}
@@ -208,14 +208,14 @@ function ComboboxContent({
           anchor={anchor}
           collisionPadding={collisionPadding}
           data-sidebar-surface={inSidebar ? "" : undefined}
-          className="isolate z-50"
+          className="isolate z-60"
         >
           <ComboboxPrimitive.Popup
             data-slot="combobox-content"
             data-chips={!!anchor}
             finalFocus={resolvedFinalFocus}
             className={cn(
-              "group/combobox-content relative max-h-(--available-height) w-(--anchor-width) max-w-(--available-width) min-w-(--anchor-width) origin-(--transform-origin) overflow-clip rounded-lg border border-popup-line bg-popover bg-clip-border text-popover-foreground shadow-popup outline-hidden transition-[opacity,translate,scale] duration-100 ease-[cubic-bezier(0.22,1,0.36,1)] *:data-[slot=input-group]:m-1 *:data-[slot=input-group]:mb-0 *:data-[slot=input-group]:h-8 *:data-[slot=input-group]:border-input *:data-[slot=input-group]:bg-control *:data-[slot=input-group]:shadow-none data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:pointer-events-none data-ending-style:scale-95 data-ending-style:opacity-0 data-[side=bottom]:data-starting-style:-translate-y-1.5 data-[side=bottom]:data-ending-style:-translate-y-1.5 data-[side=top]:data-starting-style:translate-y-1.5 data-[side=top]:data-ending-style:translate-y-1.5 data-[side=left]:data-starting-style:translate-x-1.5 data-[side=left]:data-ending-style:translate-x-1.5 data-[side=right]:data-starting-style:-translate-x-1.5 data-[side=right]:data-ending-style:-translate-x-1.5",
+              "group/combobox-content relative max-h-(--available-height) w-(--anchor-width) max-w-(--available-width) min-w-(--anchor-width) origin-(--transform-origin) overflow-clip rounded-lg border border-popup-line bg-popover bg-clip-border text-popover-foreground shadow-popup outline-hidden transition-[opacity,translate,scale] duration-100 ease-[cubic-bezier(0.22,1,0.36,1)] *:data-[slot=input-group]:m-1 *:data-[slot=input-group]:mb-0 *:data-[slot=input-group]:rounded-sm *:data-[slot=input-group]:border-input *:data-[slot=input-group]:bg-control *:data-[slot=input-group]:shadow-none *:data-[slot=input-group]:max-sm:h-10 *:data-[slot=input-group]:pointer-coarse:h-10 data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:pointer-events-none data-ending-style:scale-95 data-ending-style:opacity-0 data-[side=bottom]:data-starting-style:-translate-y-1.5 data-[side=bottom]:data-ending-style:-translate-y-1.5 data-[side=top]:data-starting-style:translate-y-1.5 data-[side=top]:data-ending-style:translate-y-1.5 data-[side=left]:data-starting-style:translate-x-1.5 data-[side=left]:data-ending-style:translate-x-1.5 data-[side=right]:data-starting-style:-translate-x-1.5 data-[side=right]:data-ending-style:-translate-x-1.5",
               className
             )}
             {...props}
@@ -267,12 +267,12 @@ function ComboboxItem({
     <ComboboxPrimitive.Item
       data-slot="combobox-item"
       className={cn(
-        "group/combobox-item relative flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm leading-5 outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:[&_svg:not([class*='text-'])]:text-accent-foreground data-[selected]:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-(--disabled-opacity) [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
+        "group/combobox-item relative flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm leading-5 outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:[&_svg:not([class*='text-'])]:text-accent-foreground data-[selected]:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-(--disabled-opacity) [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
         className
       )}
       {...props}
     >
-      <span className="flex min-w-0 flex-1 items-center">{children}</span>
+      <span className="flex min-w-0 flex-1 items-center gap-2">{children}</span>
       <ComboboxPrimitive.ItemIndicator
         render={
           <span className="ml-auto flex shrink-0 items-center justify-center" />
@@ -301,7 +301,10 @@ function ComboboxLabel({
   return (
     <ComboboxPrimitive.GroupLabel
       data-slot="combobox-label"
-      className={cn("px-2 py-1.5 text-xs text-muted-foreground", className)}
+      className={cn(
+        "px-2 py-1.5 text-xs font-medium text-muted-foreground",
+        className
+      )}
       {...props}
     />
   )
@@ -318,7 +321,7 @@ function ComboboxEmpty({ className, ...props }: ComboboxPrimitive.Empty.Props) {
     <ComboboxPrimitive.Empty
       data-slot="combobox-empty"
       className={cn(
-        "hidden w-full justify-center px-3 py-5 text-center text-xs text-muted-foreground group-data-empty/combobox-content:flex",
+        "hidden w-full justify-center px-3 py-5 text-center text-sm leading-5 text-muted-foreground group-data-empty/combobox-content:flex",
         className
       )}
       {...props}
@@ -348,12 +351,21 @@ function ComboboxChips({
     <ComboboxPrimitive.Chips
       data-slot="combobox-chips"
       className={cn(
-        "flex min-h-8 flex-wrap items-center gap-1 rounded-lg border border-input bg-control bg-clip-padding px-2.5 py-1 text-sm transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:not-has-disabled:not-aria-invalid:not-has-aria-invalid:not-focus-within:border-control-set-line not-aria-invalid:not-has-aria-invalid:has-[:focus-visible:not([data-slot=combobox-chip-remove])]:border-ring not-aria-invalid:not-has-aria-invalid:has-[:focus-visible:not([data-slot=combobox-chip-remove])]:ring-3 not-aria-invalid:not-has-aria-invalid:has-[:focus-visible:not([data-slot=combobox-chip-remove])]:ring-halo has-disabled:cursor-not-allowed has-disabled:opacity-(--disabled-opacity) has-disabled:**:disabled:opacity-100 has-disabled:**:aria-disabled:opacity-100 has-disabled:**:data-[slot=combobox-chip]:opacity-100 aria-invalid:border-danger-line has-aria-invalid:border-danger-line aria-invalid:has-[:focus-visible:not([data-slot=combobox-chip-remove])]:ring-3 aria-invalid:has-[:focus-visible:not([data-slot=combobox-chip-remove])]:ring-danger-ring has-aria-invalid:has-[:focus-visible:not([data-slot=combobox-chip-remove])]:ring-3 has-aria-invalid:has-[:focus-visible:not([data-slot=combobox-chip-remove])]:ring-danger-ring has-data-[slot=combobox-chip]:pl-1.5 has-data-[slot=combobox-chip]:pr-2 in-data-[slot=field]:max-sm:min-h-10 in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:min-h-10 in-data-[slot=field]:pointer-coarse:text-base",
+        "flex min-h-8 flex-wrap items-center gap-1 rounded-lg border border-input bg-control bg-clip-padding px-2.5 py-1 text-sm shadow-control transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:not-has-disabled:not-aria-invalid:not-has-aria-invalid:not-focus-within:border-control-set-line not-aria-invalid:not-has-aria-invalid:has-[:focus-visible:not([data-slot=combobox-chip-remove])]:border-ring not-aria-invalid:not-has-aria-invalid:has-[:focus-visible:not([data-slot=combobox-chip-remove])]:ring-3 not-aria-invalid:not-has-aria-invalid:has-[:focus-visible:not([data-slot=combobox-chip-remove])]:ring-halo has-disabled:cursor-not-allowed has-disabled:opacity-(--disabled-opacity) has-disabled:**:disabled:opacity-100 has-disabled:**:aria-disabled:opacity-100 has-disabled:**:data-[slot=combobox-chip]:opacity-100 aria-invalid:border-danger-line has-aria-invalid:border-danger-line aria-invalid:has-[:focus-visible:not([data-slot=combobox-chip-remove])]:ring-3 aria-invalid:has-[:focus-visible:not([data-slot=combobox-chip-remove])]:ring-danger-ring has-aria-invalid:has-[:focus-visible:not([data-slot=combobox-chip-remove])]:ring-3 has-aria-invalid:has-[:focus-visible:not([data-slot=combobox-chip-remove])]:ring-danger-ring has-data-[slot=combobox-chip]:pl-1.5 has-data-[slot=combobox-chip]:pr-2 max-sm:text-base in-data-[slot=field]:max-sm:min-h-10 pointer-coarse:gap-2 pointer-coarse:py-1.5 pointer-coarse:text-base in-data-[slot=field]:pointer-coarse:min-h-10",
         className
       )}
       {...props}
     />
   )
+}
+
+function extractChipText(node: React.ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") return String(node)
+  if (Array.isArray(node)) return node.map(extractChipText).join("")
+  if (React.isValidElement<{ children?: React.ReactNode }>(node)) {
+    return extractChipText(node.props.children)
+  }
+  return ""
 }
 
 function ComboboxChip({
@@ -364,23 +376,24 @@ function ComboboxChip({
 }: ComboboxPrimitive.Chip.Props & {
   showRemove?: boolean
 }) {
+  const chipText = extractChipText(children).trim()
   return (
     <ComboboxPrimitive.Chip
       data-slot="combobox-chip"
       className={cn(
-        "flex h-5.5 w-fit items-center justify-center gap-1 rounded-full border border-border bg-label bg-clip-border px-2 text-xs leading-(--pill-leading) font-medium whitespace-nowrap text-label-fg has-disabled:pointer-events-none has-disabled:cursor-not-allowed has-disabled:opacity-(--disabled-opacity) has-disabled:**:disabled:opacity-100 has-data-[slot=combobox-chip-remove]:pr-0.5",
+        "flex h-5.5 w-fit max-w-full min-w-0 items-center justify-center gap-1 rounded-full border border-border bg-label bg-clip-border px-2 text-xs leading-4 font-medium whitespace-nowrap text-label-fg has-disabled:pointer-events-none has-disabled:cursor-not-allowed has-disabled:opacity-(--disabled-opacity) has-disabled:**:disabled:opacity-100 has-data-[slot=combobox-chip-remove]:pr-0.5 pointer-coarse:h-8 pointer-coarse:pl-2.5",
         className
       )}
       {...props}
     >
-      {children}
+      <span className="min-w-0 truncate">{children}</span>
       {showRemove && (
         <ComboboxPrimitive.ChipRemove
-          className="on-control touch-hit relative -ml-0.5 inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors duration-150 outline-none hover:bg-hover hover:text-foreground focus-visible:bg-hover focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-halo disabled:pointer-events-none disabled:opacity-(--disabled-opacity) aria-disabled:pointer-events-none aria-disabled:opacity-(--disabled-opacity)"
+          className="on-control touch-hit relative -ml-0.5 inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors duration-150 outline-none hover:bg-hover hover:text-foreground focus-visible:bg-hover focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-halo disabled:pointer-events-none disabled:opacity-(--disabled-opacity) aria-disabled:pointer-events-none aria-disabled:opacity-(--disabled-opacity) pointer-coarse:ml-0 pointer-coarse:size-7"
           data-slot="combobox-chip-remove"
-          aria-label="Remove"
+          aria-label={chipText ? `Remove ${chipText}` : "Remove"}
         >
-          <XIcon className="pointer-events-none size-3" />
+          <XIcon className="pointer-events-none size-3 pointer-coarse:size-3.5" />
         </ComboboxPrimitive.ChipRemove>
       )}
     </ComboboxPrimitive.Chip>
@@ -395,7 +408,7 @@ function ComboboxChipsInput({
     <ComboboxPrimitive.Input
       data-slot="combobox-chip-input"
       className={cn(
-        "min-w-16 flex-1 outline-none placeholder:text-placeholder",
+        "min-w-16 flex-1 text-ellipsis outline-none placeholder:text-placeholder max-sm:text-base pointer-coarse:text-base",
         className
       )}
       {...props}

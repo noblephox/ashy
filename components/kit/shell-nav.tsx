@@ -35,6 +35,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
+import { num } from "@/lib/format"
 import { dismissShellOverlays } from "@/lib/shortcuts"
 import { cn } from "@/lib/utils"
 
@@ -184,7 +185,9 @@ export function ShellNav({
               item.badge !== 0 &&
               item.badge !== "0" &&
               !(typeof item.badge === "string" && item.badge.trim() === "")
-            const badgeText = hasBadge ? (item.badgeLabel ?? item.badge) : null
+            const badgeDisplay =
+              typeof item.badge === "number" ? num(item.badge) : item.badge
+            const badgeText = hasBadge ? (item.badgeLabel ?? badgeDisplay) : null
 
             if (subItems && subItems.length > 0) {
               return (
@@ -209,7 +212,7 @@ export function ShellNav({
                     </span>
                     <ChevronRightIcon
                       aria-hidden="true"
-                      className="ml-auto size-3.5 shrink-0 text-muted-foreground transition-[color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:hidden group-data-[open]/collapsible:rotate-90 group-not-disabled/menu-button:group-not-aria-disabled/menu-button:group-hover/menu-button:text-sidebar-accent-foreground group-data-active/menu-button:text-sidebar-accent-foreground"
+                      className="ml-auto size-3.5 shrink-0 text-muted-foreground transition-[color,rotate] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:hidden group-data-[open]/collapsible:rotate-90 group-not-disabled/menu-button:group-not-aria-disabled/menu-button:group-hover/menu-button:text-sidebar-accent-foreground group-data-active/menu-button:text-sidebar-accent-foreground"
                     />
                   </CollapsibleTrigger>
                   <CollapsibleContent>
@@ -281,7 +284,7 @@ export function ShellNav({
                 {hasBadge ? (
                   <>
                     <SidebarMenuBadge className="tabular-nums" aria-hidden>
-                      {item.badge}
+                      {badgeDisplay}
                     </SidebarMenuBadge>
                     {/* The icon rail has no room for the count: anchor a dot to
                         the icon (left-5) and cross-fade so it never flies across
@@ -463,7 +466,7 @@ export function BreadcrumbTrail({
             <Fragment key={crumb.href}>
               <BreadcrumbItem className={cn("min-w-0", shown)}>
                 {crumb.pending ? (
-                  <span className="invisible" aria-hidden>
+                  <span className="invisible block min-w-0 truncate" aria-hidden>
                     {crumb.label}
                   </span>
                 ) : index === last ? (

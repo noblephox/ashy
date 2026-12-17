@@ -167,8 +167,9 @@ export function AppShell({
         )}
       >
         <header className="flex h-(--shell-bar-h) shrink-0 items-center gap-2 border-b border-shell-line bg-shell-bar px-(--page-px)">
-          {/* 32px like every other top-bar control (theme toggle, actions). */}
-          <SidebarTrigger />
+          {/* 32px like every other top-bar control (theme toggle, actions);
+              -ml-2 aligns the 16px icon flush with the page's left text axis. */}
+          <SidebarTrigger className="-ml-2" />
           <Separator
             orientation="vertical"
             className="data-vertical:h-4 data-vertical:self-center has-[+[data-slot=shell-actions]]:hidden"
@@ -179,7 +180,7 @@ export function AppShell({
           {/* Touch: 8px apart, so the icons' 40px hit areas don't overlap. */}
           <div
             data-slot="shell-actions"
-            className="ml-auto flex items-center gap-1 pointer-coarse:gap-2"
+            className="ml-auto flex shrink-0 items-center gap-1 pointer-coarse:gap-2"
           >
             {commandPalette ? (
               <CommandPalette
@@ -190,7 +191,7 @@ export function AppShell({
               />
             ) : null}
             {actions}
-            <ThemeSwitcher />
+            <ThemeSwitcher className="-mr-2" />
           </div>
         </header>
         <ShellScrollReset />
@@ -268,7 +269,7 @@ export function ProductMark({
         // The product's name, never machine-translated.
         data-slot="sidebar-brand-label"
         translate="no"
-        className="min-w-0 text-base font-semibold tracking-tight transition-opacity delay-75 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:text-clip! group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:delay-0 group-data-[collapsible=icon]:duration-75"
+        className="min-w-0 font-heading text-base font-semibold tracking-tight transition-opacity delay-75 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:text-clip! group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:delay-0 group-data-[collapsible=icon]:duration-75"
       >
         {product}
       </CutText>

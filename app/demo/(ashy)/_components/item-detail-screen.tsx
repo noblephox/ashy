@@ -2,7 +2,13 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { PauseIcon, PencilIcon, PlayIcon, Trash2Icon } from "lucide-react"
+import {
+  ActivityIcon,
+  PauseIcon,
+  PencilIcon,
+  PlayIcon,
+  Trash2Icon,
+} from "lucide-react"
 
 import { demoApi } from "@/app/demo/_lib/api"
 import { demoEntities } from "@/app/demo/_lib/entities"
@@ -23,9 +29,11 @@ import { Facts } from "@/components/kit/facts"
 import { CardStack, MainAside } from "@/components/kit/layout"
 import { LinkButton } from "@/components/kit/link-button"
 import { Meter, MeterStack } from "@/components/kit/meter"
+import { OverflowList } from "@/components/kit/overflow-list"
 import { PageHeader, Section } from "@/components/kit/page-header"
 import { SecretField } from "@/components/kit/secret-field"
 import { BigNumber } from "@/components/kit/stat"
+import { EmptyState } from "@/components/kit/states"
 import { StatusBadge, statusOf, TONE_DOT } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
@@ -160,10 +168,6 @@ export function ItemDetailScreen({
             >
               {item.status === "paused" ? "Resume" : "Pause"}
             </ActionButton>
-            <LinkButton href={`/demo/items/${item.id}/edit`} variant="default">
-              <PencilIcon data-icon="inline-start" aria-hidden />
-              Edit
-            </LinkButton>
             <ActionButton
               type="button"
               variant="destructive"
@@ -174,6 +178,10 @@ export function ItemDetailScreen({
             >
               Delete
             </ActionButton>
+            <LinkButton href={`/demo/items/${item.id}/edit`} variant="default">
+              <PencilIcon data-icon="inline-start" aria-hidden />
+              Edit
+            </LinkButton>
           </>
         }
       />
@@ -210,7 +218,8 @@ export function ItemDetailScreen({
                   <DefinitionList columns={2}>
                     <Definition
                       label="ID"
-                      valueClassName="font-mono whitespace-nowrap"
+                      mono
+                      valueClassName="whitespace-nowrap"
                     >
                       {item.id}
                     </Definition>
@@ -253,7 +262,10 @@ export function ItemDetailScreen({
                       <Separator />
                       <DefinitionList columns={1}>
                         <Definition label="Attached rules">
-                          <div className="flex flex-wrap gap-1.5">
+                          <OverflowList
+                            noun="rules"
+                            texts={relatedRules.map((rule) => rule.name)}
+                          >
                             {relatedRules.map((rule) => (
                               <demoEntities.Chip
                                 key={rule.id}
@@ -262,7 +274,7 @@ export function ItemDetailScreen({
                                 {rule.name}
                               </demoEntities.Chip>
                             ))}
-                          </div>
+                          </OverflowList>
                         </Definition>
                       </DefinitionList>
                     </>
@@ -286,17 +298,12 @@ export function ItemDetailScreen({
                   </DefinitionList>
                   <Separator />
                   <DefinitionList columns={1}>
-                    <Definition
-                      label="Runtime"
-                      valueClassName="font-mono text-xs"
-                    >
+                    <Definition label="Runtime" mono>
                       worker-3.2 · linux/amd64
                     </Definition>
-                    <Definition label="Checksum">
+                    <Definition label="Checksum" mono>
                       <span className="inline-flex max-w-full min-w-0 items-center gap-1.5">
-                        <CutText className="min-w-0 font-mono text-xs">
-                          {checksum}
-                        </CutText>
+                        <CutText className="min-w-0">{checksum}</CutText>
                         <CopyButton
                           value={checksum}
                           label="checksum"
@@ -318,15 +325,11 @@ export function ItemDetailScreen({
             <CardContent>
               <DefinitionList columns={1}>
                 <Definition label="Tags" span>
-                  {item.tags.length ? (
-                    <div className="flex flex-wrap gap-1.5">
-                      {item.tags.map((tag) => (
-                        <Tag key={tag}>{tag}</Tag>
-                      ))}
-                    </div>
-                  ) : (
-                    DASH
-                  )}
+                  <OverflowList noun="tags" texts={item.tags} empty={DASH}>
+                    {item.tags.map((tag) => (
+                      <Tag key={tag}>{tag}</Tag>
+                    ))}
+                  </OverflowList>
                 </Definition>
                 <Definition
                   label="Description"
@@ -382,7 +385,7 @@ export function ItemDetailScreen({
             <CardContent>
               <CodeBlock size="sm">
                 <CodeBlockHeader>
-                  <CodeBlockTitle>policy.json</CodeBlockTitle>
+                  <CodeBlockTitle translate="no">policy.json</CodeBlockTitle>
                   <CodeBlockActions>
                     <CopyButton
                       value={item.policyJson}
@@ -407,6 +410,13 @@ export function ItemDetailScreen({
           noun="events"
           getKey={(ev) => ev.id}
           aria-label="Recent events"
+          empty={
+            <EmptyState
+              icon={ActivityIcon}
+              title="No recent events"
+              description="Status changes and operator actions for this item will appear here."
+            />
+          }
           renderItem={(ev) => (
             <Item variant="row" size="sm">
               <ItemMedia>
@@ -417,9 +427,7 @@ export function ItemDetailScreen({
               </ItemMedia>
               <ItemContent className="min-w-0">
                 <ItemTitle>{ev.summary}</ItemTitle>
-                <ItemDescription className="text-xs">
-                  by {ev.actor}
-                </ItemDescription>
+                <ItemDescription>by {ev.actor}</ItemDescription>
               </ItemContent>
               <ItemActions>
                 <Time

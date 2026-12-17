@@ -25,22 +25,26 @@ export default function TablesPage() {
   return (
     <DocPage
       title="Tables"
-      lead="The most-built screen in any panel: a bordered table of records with a filter row, whole-row links to the detail page, and a menu per row. Two tables share one look; pick by where the paging happens."
+      lead="The most-built screen in any panel: a bordered table of records with a filter row, whole-row links to the detail page, and a menu per row. Two tables share one look; pick by where paging happens and how many rows exist."
     >
       <DocSection
         id="which"
         title="Which table"
-        description="Decide by who pages and how many rows there are."
+        description="Decide by dataset size and where filtering, sorting, and pagination execute."
       >
         <UseWhen
           use={[
             <>
-              <code>DataTable</code>: a client list up to a few thousand rows,
-              sorted, filtered, and paged in the browser (TanStack Table).
+              <code>DataTable</code>: bounded client datasets up to{" "}
+              <strong>200 rows</strong>, sorted, filtered, and paged in the
+              browser (TanStack Table).
             </>,
             <>
-              <code>ListTable</code>: the server sorts and pages with cursors
-              (items, events, audit logs, any list that grows).
+              <code>ListTable</code>: datasets past <strong>200 rows</strong> or
+              any growing catalog, log, or audit stream where the server filters,
+              sorts, and pages (numbered <code>Pager</code> +{" "}
+              <code>PageSizeSelect</code> + <code>useServerTableState</code> by
+              default, or <code>useCursorPager</code> for cursor-only APIs).
             </>,
           ]}
           avoid={[
@@ -50,14 +54,19 @@ export default function TablesPage() {
               href: "/components/data-display#definition",
             },
             {
-              when: "Past what the browser can hold.",
-              instead: "ListTable with a Pager",
+              when: "More than 200 rows in browser memory.",
+              instead: "ListTable with server paging",
               href: "#list-table",
             },
             {
-              when: "A short list on a card.",
+              when: "A short unpaged preview on a dashboard or detail card (<= 30 rows).",
               instead: "CappedList",
               href: "/components/lists#capped-list",
+            },
+            {
+              when: "A small browseable grid (~6-24 entities) with 2-4 facts each.",
+              instead: "CardGrid + LinkCard",
+              href: "/components/lists#link-card",
             },
           ]}
         />
@@ -69,18 +78,26 @@ export default function TablesPage() {
         description={
           <>
             Columns are TanStack <code>Columns&lt;T&gt;</code>;{" "}
-            <code>meta</code> sets <code>align</code>, responsive{" "}
-            <code>className</code>, <code>label</code>, and{" "}
-            <code>hideable</code>. <code>rowHref</code> and{" "}
-            <code>rowLabel</code> make each row a link. Null values sort last (
-            <code>sortUndefined</code>).
+            <code>meta</code> sets <code>align</code>, container-query{" "}
+            <code>priority</code> (1-4), <code>width</code> (
+            <code>&quot;fit&quot;</code> or utility class), <code>wrap</code>,{" "}
+            <code>label</code>, and <code>hideable</code>. Defaults to{" "}
+            <code>DEFAULT_PAGE_SIZE</code> (20) and{" "}
+            <code>DEFAULT_PAGE_SIZE_OPTIONS</code> (
+            <code>[10, 20, 50, 100, 200]</code>); pass <code>density</code> (
+            <code>&quot;default&quot;</code> or <code>&quot;compact&quot;</code>
+            ), <code>urlState</code> (with automatic <code>sortFields</code>{" "}
+            validation), and optional decoupled <code>pageSizeKey</code> (passes{" "}
+            <code>false</code> to disable page-size persistence independently of{" "}
+            <code>columnsKey</code>; persistence is automatically skipped when{" "}
+            <code>showPageSize={"{false}"}</code>). Null values sort last.
           </>
         }
       >
         <Example file="components/examples/data-table.tsx" compact>
           <DataTableExample />
         </Example>
-        <NextLink href="/demo/items" label="Open the full items list in Workspace demo" />
+        <NextLink href="/demo/items" label="Open the full server-paged list reference" />
       </DocSection>
 
       <DocSection
@@ -88,13 +105,18 @@ export default function TablesPage() {
         title="ListTable and Pager"
         description={
           <>
-            Renders the page it is given. <code>sort</code> is the API’s form (
-            <code>-started</code>); header buttons cycle it through{" "}
-            <code>onSortChange</code>, <code>sortFirst</code> picks the first
-            direction. Columns support responsive <code>priority</code> (1–4),{" "}
-            <code>wrap</code> (<code>clamp-2</code> / <code>truncate</code>),
-            and <code>width</code> helpers for non-scrollable desktop budgets.
-            Pass <code>rowHref</code> for links or <code>onRowOpen</code> for
+            Renders the server-fetched page it is given. <code>sort</code> is
+            the signed API token (<code>-started</code>); header buttons cycle
+            it through <code>onSortChange</code> with <code>sortFirst</code>{" "}
+            picking the initial direction. Pair numbered <code>Pager</code>{" "}
+            (jumpable, keyboard arrows, scroll-anchored) with{" "}
+            <code>PageSizeSelect</code> and <code>useServerTableState</code>{" "}
+            for URL + cookie pagination; reserve <code>useCursorPager</code> for
+            unbounded cursor-only backends that cannot report page totals.
+            Columns support <code>priority</code> (1-4), <code>wrap</code> (
+            <code>clamp-2</code> / <code>truncate</code>), and{" "}
+            <code>width</code> helpers for non-scrollable desktop budgets. Pass{" "}
+            <code>rowHref</code> for links or <code>onRowOpen</code> for
             drawer/dialog rows, and <code>mobileRow</code> for phones.
           </>
         }
@@ -105,22 +127,86 @@ export default function TablesPage() {
       </DocSection>
 
       <DocSection
+        id="sizing-and-density"
+        title="Page sizes and row density"
+        description={
+          <>
+            Every table shares one canonical paging contract exported from{" "}
+            <code>components/kit/pager.tsx</code> (and{" "}
+            <code>lib/page-size-prefs.ts</code>):{" "}
+            <code>DEFAULT_PAGE_SIZE = 20</code>,{" "}
+            <code>DEFAULT_PAGE_SIZE_OPTIONS = [10, 20, 50, 100, 200]</code>, and
+            one clamp range <code>[MIN_PAGE_SIZE, MAX_PAGE_SIZE]</code> (
+            <code>[10, 200]</code>) across URL params, cookies, localStorage,
+            and server stores.
+          </>
+        }
+      >
+        <StateList
+          items={[
+            {
+              state: 'density="default"',
+              what: (
+                <>
+                  <strong>44px rows, 36px head, pageSize=&#123;20&#125;</strong>.
+                  Use for primary list pages, multi-column operational
+                  worklists, and any table with wrapped or multiline cells.
+                </>
+              ),
+            },
+            {
+              state: 'density="compact"',
+              what: (
+                <>
+                  <strong>36px rows, 32px head, pageSize=&#123;10&#125;</strong>{" "}
+                  (wires <code>.table-dense</code> on <code>DataTable</code>,{" "}
+                  <code>ListTable</code>, and <code>SkeletonTable</code>). Use
+                  for secondary tables embedded inside a <code>Card</code>,{" "}
+                  <code>Dialog</code>, <code>Drawer</code>, or detail breakdown
+                  whose cells are single-line scalars.
+                </>
+              ),
+            },
+            {
+              state: "Persistence",
+              what: (
+                <>
+                  <code>DataTable</code> persists rows-per-page under{" "}
+                  <code>pageSizeKey</code> (defaulting to{" "}
+                  <code>columnsKey</code> unless{" "}
+                  <code>showPageSize={"{false}"}</code> or{" "}
+                  <code>pageSizeKey={"{false}"}</code>).{" "}
+                  <code>ListTable</code> screens use{" "}
+                  <code>useServerTableState</code> to share the same cookie,
+                  localStorage, URL override, and <code>clampServerPage</code>{" "}
+                  math without hand-wired boilerplate.
+                </>
+              ),
+            },
+          ]}
+        />
+      </DocSection>
+
+      <DocSection
         id="filter-bar"
         title="FilterBar"
         description={
           <>
             No labels above and no summary below. Every filter is always on
             screen: the search, then the pills, wrapping onto a second row when
-            one is not enough. A pill shows its label while unset (“State”)
-            and its value, in the same pill, with its own × once set (“Failed
-            +1 ×”): the pill is the applied-filter chip, and its icon still
-            says which filter it is. A yes/no filter is a checkbox pill. Pills
-            start at a compact minimum width and grow to fit their applied
-            value without truncating. On a phone the bar is the search and a
-            “Filters” button that opens them all in a sheet. Reset (an
-            icon and the word, framed like a pill) sits at the right end of
-            the first row, shown once any filter is set; it clears search and
-            filters while keeping the column sort. Pass the bar to a table’s <code>filters</code>.
+            one is not enough. A pill shows its label while unset (&quot;State&quot;)
+            and its value, in the same pill, with its own × once set (&quot;Failed
+            +1 ×&quot;): the pill is the applied-filter chip, and its icon still
+            says which filter it is. Build status filter choices with{" "}
+            <code>statusOptions()</code> so filter icons match table badges. A
+            yes/no filter is a checkbox pill. Pills start at a compact minimum
+            width and grow to fit their applied value without truncating. On a
+            phone the bar is the search and a &quot;Filters&quot; button that
+            opens them all in a Drawer. Reset (an icon and the word, framed like
+            a pill) sits at the right end of the first row, shown once any
+            filter is set (<code>active &gt;= 1</code>); it clears search and
+            filters while keeping the column sort. Pass the bar to a table&apos;s{" "}
+            <code>filters</code>.
           </>
         }
       >
@@ -138,12 +224,12 @@ export default function TablesPage() {
             numbers and ranges, dates, is empty); everything else uses a{" "}
             <code>FilterBar</code>. A <code>FilterBar</code> of joined chips (
             <code>Field | Operator | Value | ⋮</code>) in the pills&apos;
-            frame, with the bar&apos;s Reset and phone sheet: one quiet{" "}
+            frame, with the bar&apos;s Reset and phone Drawer: one quiet{" "}
             <code>Filters</code> pill at rest, then the operator and the value
             open in turn. Rules on different fields narrow together; one
             rule&apos;s picks widen. <code>filterRows</code> in{" "}
             <code>lib/filter-engine.ts</code> filters and counts (in the
-            browser, or on the server as on the demo&apos;s Executions), and{" "}
+            browser or on the server), and{" "}
             <code>serializeFilterRules</code> keeps the rules in one URL param.
           </>
         }
@@ -162,10 +248,10 @@ export default function TablesPage() {
             <code>ColumnsContextMenu</code> and remembers hidden ids per table
             in both <code>localStorage</code> and the{" "}
             <code>ashy_cols_&lt;slug&gt;</code> SSR cookie so reloads never
-            flash hidden columns. Hidden columns
-            surface a single-click reset pill on the left of{" "}
-            <code>TableFooter</code> (hidden where <code>mobileRow</code> takes
-            over). The primary column stays <code>hideable: false</code>.
+            flash hidden columns. Hidden columns surface a single-click reset
+            pill on the left of <code>TableFooter</code> (hidden where{" "}
+            <code>mobileRow</code> takes over). The primary column stays{" "}
+            <code>hideable: false</code>.
           </>
         }
       >
@@ -179,19 +265,22 @@ export default function TablesPage() {
         title="Selection and bulk actions"
         description={
           <>
-            <code>useRowSelection</code> plus <code>selection</code> and{" "}
-            <code>bulkActions</code>: rows show no checkboxes until the
-            operator right-clicks any row to enter Select Mode. Select Mode
-            reveals a checkbox on each row, switches row click to toggle
-            selection, tightens wrapped cells to one line, and opens the
-            floating <code>BulkBar</code> over the foot of the page, so nothing
-            above the table moves. Its chip (“3 items selected”) opens Select
-            this page, Select all and Clear selection; the actions follow, and
-            a selection outlives an action. “Done” or Esc leaves. Pass <code>selectionMode=&quot;always&quot;</code> when
-            checkboxes should stay visible. Delete confirms with the names,
-            asks to type the phrase past 10 rows, and ends with an Undo toast.
-            Actions are <code>BulkButton</code>s; when the bar goes away, focus
-            moves to the table.
+            <code>useRowSelection</code> plus <code>selection</code>,{" "}
+            <code>selectAll</code>, and <code>bulkActions</code>: rows show no
+            checkboxes until the operator right-clicks any row to enter Select
+            Mode. Select Mode reveals a checkbox on each row, switches row click
+            to toggle selection, tightens wrapped cells to one line, and opens
+            the floating <code>BulkBar</code> over the foot of the page, so
+            nothing above the table moves. Its chip (&quot;3 items selected&quot;)
+            opens Select this page, Select all (when <code>selectAll</code> is
+            wired on <code>ListTable</code>, automatic on <code>DataTable</code>
+            ), and Clear selection; the actions follow, and a selection outlives
+            an action. &quot;Done&quot; or Esc leaves. Pass{" "}
+            <code>selectionMode=&quot;always&quot;</code> when checkboxes should
+            stay visible. Delete confirms with the names, asks to type the
+            phrase past 10 rows, and ends with an Undo toast. Actions are{" "}
+            <code>BulkButton</code>s; when the bar goes away, focus moves to the
+            table.
           </>
         }
       >
@@ -224,7 +313,7 @@ export default function TablesPage() {
               what: (
                 <>
                   <code>loading</code> with no rows draws skeleton rows of the
-                  loaded row’s height.
+                  loaded row&apos;s height (matching <code>density</code>).
                 </>
               ),
             },
@@ -268,10 +357,10 @@ export default function TablesPage() {
               state: "Selected",
               what: (
                 <>
-                  The BulkBar names the count (“4 items selected”), announces
-                  it, and its chip offers Select this page, Select all and
-                  Clear selection. A filter change that clears it says
-                  “Selection cleared: filter changed”.
+                  The BulkBar names the count (&quot;4 items selected&quot;),
+                  announces it, and its chip offers Select this page, Select all
+                  and Clear selection. A filter change that clears it says
+                  &quot;Selection cleared: filter changed&quot;.
                 </>
               ),
             },
@@ -284,12 +373,9 @@ export default function TablesPage() {
           items={[
             [
               "Tab",
-              "Stops on each row’s link (inset ring), then on the controls inside the row.",
+              "Stops on each row's link (inset ring), then on the controls inside the row.",
             ],
-            [
-              "↑ / ↓",
-              "Move between rows.",
-            ],
+            ["↑ / ↓", "Move between rows."],
             [
               "Enter",
               "Opens the row. ⌘/Ctrl or middle click opens it in a new tab.",
@@ -319,20 +405,32 @@ export default function TablesPage() {
         <Rules
           items={[
             {
-              rule: "The row is a real link.",
-              why: "RowLink keeps middle-click, open in a new tab, and keyboard navigation working. Don’t also link the name cell.",
+              rule: "Use canonical page sizes only.",
+              why: "Default primary tables to DEFAULT_PAGE_SIZE (20) and compact embedded tables to 10; pick only from DEFAULT_PAGE_SIZE_OPTIONS ([10, 20, 50, 100, 200]) and clamp URL/cookie inputs to [10, 200].",
             },
             {
-              rule: "Filter chips show counts.",
-              why: "The filter doubles as a summary. A chip for a state with no rows stays visible.",
+              rule: "Match density to container role.",
+              why: "Primary list screens and multiline tables stay density=\"default\" (44px); secondary single-line tables inside Cards, Dialogs, Drawers, or detail breakdowns use density=\"compact\" (36px) with matching SkeletonTable density.",
+            },
+            {
+              rule: "Never add a duplicate flat-list view tab.",
+              why: "Do not add a second flat-list tab for a subset or sort order already covered by the table's own sort and filter controls, and never hand-roll a multi-column CSS grid inside CappedList to imitate a headerless table.",
+            },
+            {
+              rule: "The row is a real link.",
+              why: "RowLink keeps middle-click, open in a new tab, and keyboard navigation working. Do not also link the name cell.",
+            },
+            {
+              rule: "Filter chips show counts and share badge icons.",
+              why: "Build status filter options with statusOptions() so the filter doubles as a summary. A state with zero rows stays visible.",
             },
             {
               rule: "Numbers right-aligned, identifiers mono.",
-              why: "So digits line up, and a name reads as the exact string the API takes.",
+              why: "Digits line up in columns, and an identifier reads as the exact string the API accepts.",
             },
             {
-              rule: "On narrow containers, hide columns rather than squeezing them.",
-              why: "Name, state, and the main figure stay; set priority: 1..4 (container-query breakpoints on @container/table) and provide a mobileRow for phones.",
+              rule: "On narrow containers, hide columns by priority rather than viewport classes.",
+              why: "Set priority: 1..4 (container-query breakpoints on @container/table) instead of hidden sm:table-cell, and provide a mobileRow for phones.",
             },
             {
               rule: "Selection only with a bulk action worth having.",

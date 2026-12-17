@@ -4,6 +4,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
+  ActivityIcon,
   BarChart3Icon,
   EllipsisIcon,
   PauseIcon,
@@ -21,12 +22,15 @@ import {
 import type { AlertGroup, ReportStream } from "@/app/demo/_lib/fleet-types"
 import { healthClass, healthTone } from "@/app/demo/_lib/levels"
 import { ActionButton } from "@/components/kit/action-button"
+import { CappedList } from "@/components/kit/capped-list"
 import { SetCrumb } from "@/components/kit/crumbs"
 import { Definition, DefinitionList } from "@/components/kit/definition"
 import { Facts } from "@/components/kit/facts"
 import { CardStack, MainAside } from "@/components/kit/layout"
 import { LinkButton } from "@/components/kit/link-button"
+import { OverflowList } from "@/components/kit/overflow-list"
 import { PageHeader, Section } from "@/components/kit/page-header"
+import { EmptyState } from "@/components/kit/states"
 import {
   StatusBadge,
   defineStatuses,
@@ -55,7 +59,6 @@ import {
   DASH,
   compact,
   decimal,
-  formatNumber,
   plural,
   withUnit,
 } from "@/lib/format"
@@ -89,7 +92,7 @@ export function GroupDetailScreen({
 
   const action = useActionBusy()
 
-  // The list's bulk actions, for this one group.
+  // Activate or pause this alert group.
   async function setStatus(target: "active" | "paused") {
     try {
       const updated = await action.run("status", async () => {
@@ -122,7 +125,7 @@ export function GroupDetailScreen({
       router.refresh()
       toast.add({
         title: `Re-evaluated ${updated.name}`,
-        description: `${formatNumber(updated.matchedStreams)} streams evaluated under ${updated.policyName}.`,
+        description: `${plural(updated.matchedStreams, "stream")} evaluated under ${updated.policyName}.`,
         type: "success",
       })
     } catch (err) {
@@ -151,7 +154,7 @@ export function GroupDetailScreen({
           <Definition label="Job status">
             <StatusBadge look={statusOf(REEVAL_STATUS_MAP, job.status)} />
           </Definition>
-          <Definition label="Job ID" valueClassName="font-mono">
+          <Definition label="Job ID" mono>
             {job.id}
           </Definition>
           <Definition label="Last run" span>
@@ -300,7 +303,11 @@ export function GroupDetailScreen({
             </CardHeader>
             <CardContent>
               <DefinitionList columns={4}>
-                <Definition label="Description" span>
+                <Definition
+                  label="Description"
+                  span
+                  valueClassName="max-w-prose"
+                >
                   {group.description || DASH}
                 </Definition>
                 <Definition label="Region">
@@ -317,41 +324,44 @@ export function GroupDetailScreen({
                 </Definition>
                 <Definition label="Owner">{group.owner}</Definition>
                 <Definition label="Service kinds">
-                  {group.serviceKinds.length > 0 ? (
-                    <div className="flex flex-wrap gap-1.5">
-                      {group.serviceKinds.map((kind) => (
-                        <Tag key={kind}>{kind}</Tag>
-                      ))}
-                    </div>
-                  ) : (
-                    DASH
-                  )}
+                  <OverflowList
+                    noun="service kinds"
+                    texts={group.serviceKinds}
+                    empty={DASH}
+                  >
+                    {group.serviceKinds.map((kind) => (
+                      <Tag key={kind}>{kind}</Tag>
+                    ))}
+                  </OverflowList>
                 </Definition>
                 <Definition label="Channels">
-                  {group.channels.length > 0 ? (
-                    <div className="flex flex-wrap gap-1.5">
-                      {group.channels.map((channel) => (
-                        <Tag key={channel} mono>
-                          {channel}
-                        </Tag>
-                      ))}
-                    </div>
-                  ) : (
-                    DASH
-                  )}
+                  <OverflowList
+                    noun="channels"
+                    texts={group.channels}
+                    empty={DASH}
+                  >
+                    {group.channels.map((channel) => (
+                      <Tag key={channel} mono>
+                        {channel}
+                      </Tag>
+                    ))}
+                  </OverflowList>
                 </Definition>
                 <Definition label="Expires (UTC)">
                   <Time iso={group.expiresAt} />
                 </Definition>
                 {group.excludedServices.length > 0 ? (
                   <Definition label="Excluded carve-outs">
-                    <div className="flex flex-wrap gap-1.5">
+                    <OverflowList
+                      noun="excluded services"
+                      texts={group.excludedServices}
+                    >
                       {group.excludedServices.map((svc) => (
                         <Tag key={svc} mono>
                           {svc}
                         </Tag>
                       ))}
-                    </div>
+                    </OverflowList>
                   </Definition>
                 ) : null}
               </DefinitionList>
@@ -360,48 +370,60 @@ export function GroupDetailScreen({
         </MainAside>
       </CardStack>
 
-      {streams.length > 0 ? (
-        <Section
-          title="Matched streams"
-          note={plural(streams.length, "stream")}
-        >
-          <ul className="min-w-0 divide-y divide-border overflow-clip surface">
-            {streams.map((stream) => (
-              <li key={stream.id}>
-                <EntityRow
-                  href={`/demo/reports/streams/${stream.id}`}
-                  name={stream.name}
-                  mono
-                  badges={
-                    <>
-                      <StatusBadge
-                        look={statusOf(FLEET_LEVEL_STATUSES, stream.level)}
-                      />
-                      {/* The region is already the name's first word. */}
-                      <Tag>{stream.kind}</Tag>
-                    </>
-                  }
-                  facts={[
-                    `${decimal(stream.errorRate24h, 2)}% errors`,
-                    `p95 ${withUnit(stream.p95Ms, "ms")}`,
-                    `${compact(stream.records24h)} records`,
-                  ]}
-                >
-                  <span
-                    className={cn(
-                      "text-sm font-medium tabular-nums",
-                      healthClass(stream.healthPct)
-                    )}
-                  >
-                    <span className="sr-only">Health </span>
-                    {decimal(stream.healthPct, 1)}%
-                  </span>
-                </EntityRow>
-              </li>
-            ))}
-          </ul>
-        </Section>
-      ) : null}
+      <Section
+        title="Matched streams"
+        note={plural(streams.length, "stream")}
+      >
+        <CappedList<ReportStream>
+          items={streams}
+          cap={6}
+          noun="streams"
+          moreHref={`/demo/reports/groups/${group.id}`}
+          moreLabel="Open health report"
+          getKey={(stream) => stream.id}
+          aria-label="Matched streams"
+          empty={
+            <EmptyState
+              icon={ActivityIcon}
+              title="No matched streams"
+              description="Streams matching this group's region and service filters will appear here."
+            />
+          }
+          renderItem={(stream) => (
+            <EntityRow
+              href={`/demo/reports/streams/${stream.id}`}
+              name={stream.name}
+              mono
+              badges={
+                <>
+                  <StatusBadge
+                    look={statusOf(FLEET_LEVEL_STATUSES, stream.level)}
+                  />
+                  {/* The region is already the name's first word. */}
+                  <Tag>{stream.kind}</Tag>
+                </>
+              }
+              facts={[
+                `${decimal(stream.errorRate24h, 2)}% errors`,
+                `p95 ${withUnit(stream.p95Ms, "ms")}`,
+                stream.records24h === 1
+                  ? "1 record"
+                  : `${compact(stream.records24h)} records`,
+              ]}
+            >
+              <span
+                className={cn(
+                  "text-sm font-medium tabular-nums",
+                  healthClass(stream.healthPct)
+                )}
+              >
+                <span className="sr-only">Health </span>
+                {decimal(stream.healthPct, 1)}%
+              </span>
+            </EntityRow>
+          )}
+        />
+      </Section>
     </>
   )
 }

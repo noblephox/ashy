@@ -31,7 +31,7 @@ const buttonVariants = cva(
         "ghost-danger":
           "text-danger-fg not-disabled:not-aria-disabled:hover:bg-danger-bg not-disabled:not-aria-disabled:hover:text-danger-fg not-disabled:not-aria-disabled:aria-expanded:bg-danger-bg not-disabled:not-aria-disabled:aria-expanded:text-danger-fg not-disabled:not-aria-disabled:focus-visible:border-danger-line not-disabled:not-aria-disabled:focus-visible:ring-danger-ring disabled:text-foreground aria-disabled:text-foreground",
         "outline-danger":
-          "border-input bg-control bg-clip-border text-danger-fg shadow-control not-disabled:not-aria-disabled:hover:border-danger-button-edge not-disabled:not-aria-disabled:hover:bg-danger-bg not-disabled:not-aria-disabled:hover:text-danger-fg not-disabled:not-aria-disabled:aria-expanded:border-danger-button-edge not-disabled:not-aria-disabled:aria-expanded:bg-danger-bg not-disabled:not-aria-disabled:aria-expanded:text-danger-fg not-disabled:not-aria-disabled:focus-visible:border-danger-line not-disabled:not-aria-disabled:focus-visible:ring-danger-ring disabled:text-foreground aria-disabled:text-foreground",
+          "border-input bg-control text-danger-fg shadow-control not-disabled:not-aria-disabled:hover:border-danger-button-edge not-disabled:not-aria-disabled:hover:bg-danger-bg not-disabled:not-aria-disabled:hover:bg-clip-border not-disabled:not-aria-disabled:hover:text-danger-fg not-disabled:not-aria-disabled:aria-expanded:border-danger-button-edge not-disabled:not-aria-disabled:aria-expanded:bg-danger-bg not-disabled:not-aria-disabled:aria-expanded:bg-clip-border not-disabled:not-aria-disabled:aria-expanded:text-danger-fg not-disabled:not-aria-disabled:focus-visible:border-danger-line not-disabled:not-aria-disabled:focus-visible:ring-danger-ring disabled:text-foreground aria-disabled:text-foreground",
         destructive:
           "border-danger-button-edge bg-danger-bg bg-clip-border text-danger-fg not-disabled:not-aria-disabled:hover:bg-danger-bg-hover not-disabled:not-aria-disabled:aria-expanded:bg-danger-bg-hover not-disabled:not-aria-disabled:focus-visible:border-danger-line not-disabled:not-aria-disabled:focus-visible:ring-danger-ring disabled:border-input disabled:bg-control-disabled disabled:text-foreground aria-disabled:border-input aria-disabled:bg-control-disabled aria-disabled:text-foreground",
       },
@@ -39,13 +39,13 @@ const buttonVariants = cva(
         default:
           "h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 has-[>svg:first-child:not(:last-child)]:pl-2 has-[>svg:last-child:not(:first-child)]:pr-2",
         xs: "h-6 gap-1 rounded-[min(var(--radius-md),10px)] px-2 text-xs in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 has-[>svg:first-child:not(:last-child)]:pl-1.5 has-[>svg:last-child:not(:first-child)]:pr-1.5 [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-sm in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 has-[>svg:first-child:not(:last-child)]:pl-1.5 has-[>svg:last-child:not(:first-child)]:pr-1.5 [&_svg:not([class*='size-'])]:size-3.5",
+        sm: "h-7 gap-1 rounded-[min(var(--radius-md),10px)] px-2.5 text-sm in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 has-[>svg:first-child:not(:last-child)]:pl-1.5 has-[>svg:last-child:not(:first-child)]:pr-1.5 [&_svg:not([class*='size-'])]:size-3.5",
         lg: "h-9 gap-1.5 px-3 has-data-[icon=inline-end]:pr-2.5 has-data-[icon=inline-start]:pl-2.5 has-[>svg:first-child:not(:last-child)]:pl-2.5 has-[>svg:last-child:not(:first-child)]:pr-2.5",
         icon: "size-8",
         "icon-xs":
           "size-6 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3",
         "icon-sm":
-          "size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg",
+          "size-7 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3.5",
         "icon-lg": "size-9",
       },
     },

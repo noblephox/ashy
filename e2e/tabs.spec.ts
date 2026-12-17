@@ -67,7 +67,7 @@ test("the selected tab looks the same before and after hydration, and unlike a h
   expect(await first.evaluate(look, "[data-slot=tabs-trigger]")).toBe(pill)
   await still.close()
 
-  const other = page.getByRole("tab", { name: "Upcoming" })
+  const other = page.getByRole("tab", { name: "List" })
   await other.hover()
   await page.waitForTimeout(200)
   expect(

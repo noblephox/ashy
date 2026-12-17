@@ -4,6 +4,8 @@ import { ItemsScreen } from "@/app/demo/(ashy)/_components/items-screen"
 import { serverDemoApi } from "@/app/demo/_lib/server-api"
 import { ITEM_SORT_FIELDS } from "@/app/demo/_lib/store"
 import {
+  MAX_PAGE_SIZE,
+  MIN_PAGE_SIZE,
   PAGE_SIZE_PREFS_COOKIE,
   readPageSizeFromCookie,
 } from "@/lib/page-size-prefs"
@@ -28,7 +30,7 @@ export default async function DemoItemsPage({
   const rawUrlSize = one("pageSize") ? Number(one("pageSize")) : undefined
   const urlPageSize =
     rawUrlSize && Number.isFinite(rawUrlSize)
-      ? Math.min(200, Math.max(5, Math.trunc(rawUrlSize)))
+      ? Math.min(MAX_PAGE_SIZE, Math.max(MIN_PAGE_SIZE, Math.trunc(rawUrlSize)))
       : undefined
   const cookiePageSize = readPageSizeFromCookie(
     cookieStore.get(PAGE_SIZE_PREFS_COOKIE)?.value,

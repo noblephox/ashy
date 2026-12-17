@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
+import { plural, withUnit } from "@/lib/format"
 
 type Job = {
   name: string
@@ -31,12 +32,12 @@ const FIELDS: FormSpec<Job> = {
   notes: { label: "Notes" },
   workers: {
     label: "Workers",
-    show: (value) => `${value} workers`,
+    show: (value) => (value === null ? "empty" : plural(value, "worker")),
     check: (value) => (value === null ? "Enter 1 to 64 workers" : null),
   },
   timeout: {
     label: "Timeout",
-    show: (value) => `${value} ms`,
+    show: (value) => (value === null ? "empty" : withUnit(value, "ms")),
     check: (value) => (value === null ? "Enter 100 to 60,000 ms" : null),
   },
   autoRetry: { label: "Auto-retry" },

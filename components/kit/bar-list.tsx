@@ -29,17 +29,25 @@ export type Bar = {
  */
 export function BarList({
   bars,
+  label,
   labelledBy,
+  empty,
   className,
 }: {
   bars: readonly Bar[]
+  /** Accessible name for the list when there is no visible heading to reference. */
+  label?: string
   /** The id of the heading that names the list. */
-  labelledBy: string
+  labelledBy?: string
+  /** Shown when `bars` is empty. */
+  empty?: React.ReactNode
   className?: string
 }) {
+  if (bars.length === 0) return empty ?? null
   return (
     <div className={cn("@container min-w-0", className)}>
       <ul
+        aria-label={label}
         aria-labelledby={labelledBy}
         className="grid gap-y-4 @md:gap-y-3 @md:grid-cols-[minmax(0,10rem)_minmax(4rem,1fr)_auto] @md:gap-x-3"
       >
@@ -49,7 +57,7 @@ export function BarList({
             className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 text-sm @md:col-span-3 @md:grid-cols-subgrid"
           >
             <CutText text={bar.label} className="font-medium">{bar.label}</CutText>
-            <span className="text-right font-medium whitespace-nowrap tabular-nums @md:order-last">
+            <span className="text-end font-medium whitespace-nowrap tabular-nums @md:order-last">
               {bar.value}
             </span>
             <span

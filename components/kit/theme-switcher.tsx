@@ -217,7 +217,7 @@ function PillRadios<T extends string>({
             tabIndex={index === roving.tabStop ? 0 : -1}
             onClick={() => onChange(id)}
             className={cn(
-              "touch-hit relative z-10 inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2 text-xs font-medium whitespace-nowrap transition-colors duration-100 select-none disabled:cursor-not-allowed aria-disabled:cursor-not-allowed pointer-coarse:h-9",
+              "touch-hit relative z-10 inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2 text-sm font-medium whitespace-nowrap transition-colors duration-100 select-none disabled:cursor-not-allowed aria-disabled:cursor-not-allowed pointer-coarse:h-9",
               FOCUS,
               selected
                 ? pill

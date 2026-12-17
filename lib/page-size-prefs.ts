@@ -7,6 +7,17 @@
 import { ashyMeta } from "@/lib/ashy-meta"
 import { ashyStorageKey, slugOf } from "@/lib/utils"
 
+export const DEFAULT_PAGE_SIZE_OPTIONS = [10, 20, 50, 100, 200] as const
+export const DEFAULT_PAGE_SIZE = 20
+export const MIN_PAGE_SIZE = 10
+export const MAX_PAGE_SIZE = 200
+
+export type PageSizeBounds = {
+  min?: number
+  max?: number
+  allowed?: readonly number[]
+}
+
 export const PAGE_SIZE_PREFS_PREFIX = ashyStorageKey("page-size:")
 
 export function pageSizePrefsCookieName(productName: string): string {
@@ -26,9 +37,13 @@ const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"])
  * while rejecting prototype-polluting keys (`__proto__`, `constructor`, `prototype`).
  */
 export function parsePageSizePrefsCookie(
-  raw: string | undefined
+  raw: string | undefined,
+  options?: PageSizeBounds
 ): Record<string, number> {
   if (!raw) return {}
+  const min = options?.min ?? MIN_PAGE_SIZE
+  const max = options?.max ?? MAX_PAGE_SIZE
+  const allowed = options?.allowed
   try {
     const decoded = decodeURIComponent(raw)
     const parsed: unknown = JSON.parse(decoded)
@@ -36,8 +51,14 @@ export function parsePageSizePrefsCookie(
     const out: Record<string, number> = {}
     for (const [k, v] of Object.entries(parsed)) {
       if (UNSAFE_KEYS.has(k)) continue
-      if (typeof v === "number" && Number.isFinite(v) && v >= 1 && v <= 500) {
-        out[k] = Math.trunc(v)
+      if (
+        typeof v === "number" &&
+        Number.isInteger(v) &&
+        v >= min &&
+        v <= max &&
+        (!allowed || allowed.includes(v))
+      ) {
+        out[k] = v
       }
     }
     return out
@@ -49,9 +70,10 @@ export function parsePageSizePrefsCookie(
 /** Server-side helper: read one table's stored pageSize from the page-size cookie. */
 export function readPageSizeFromCookie(
   cookieValue: string | undefined,
-  tableKey: string
+  tableKey: string,
+  options?: PageSizeBounds
 ): number | undefined {
-  const map = parsePageSizePrefsCookie(cookieValue)
+  const map = parsePageSizePrefsCookie(cookieValue, options)
   return Object.hasOwn(map, tableKey) ? map[tableKey] : undefined
 }
 
@@ -125,10 +147,18 @@ function safeStorage(): StorageLike | null {
   }
 }
 
-export function parsePageSize(raw: string | null): number | null {
+export function parsePageSize(
+  raw: string | null,
+  options?: PageSizeBounds
+): number | null {
   if (!raw) return null
-  const n = Number.parseInt(raw, 10)
-  if (!Number.isFinite(n) || n < 1 || n > 500) return null
+  const trimmed = raw.trim()
+  if (!/^\d+$/.test(trimmed)) return null
+  const n = Number(trimmed)
+  const min = options?.min ?? MIN_PAGE_SIZE
+  const max = options?.max ?? MAX_PAGE_SIZE
+  if (!Number.isSafeInteger(n) || n < min || n > max) return null
+  if (options?.allowed && !options.allowed.includes(n)) return null
   return n
 }
 
@@ -185,20 +215,25 @@ export function readPageSizePref(tableKey: string): string | null {
 
 export function readPageSizePrefWithFallback(
   tableKey: string,
-  fallbackRaw: string | null
+  fallbackRaw: string | null,
+  options?: PageSizeBounds
 ): string | null {
   const raw = readPageSizePref(tableKey)
-  if (raw !== null) return raw
+  if (raw !== null && parsePageSize(raw, options) !== null) return raw
   if (explicitWrites.has(PAGE_SIZE_PREFS_PREFIX + tableKey)) return null
   return fallbackRaw
 }
 
-export function backfillPageSizePref(tableKey: string, raw: string): void {
+export function backfillPageSizePref(
+  tableKey: string,
+  raw: string,
+  options?: { force?: boolean }
+): void {
   const key = PAGE_SIZE_PREFS_PREFIX + tableKey
   if (explicitWrites.has(key)) return
   const storage = safeStorage()
   try {
-    if (storage && storage.getItem(key) === null) {
+    if (storage && (options?.force || storage.getItem(key) === null)) {
       storage.setItem(key, raw)
       cache.set(key, raw)
     }

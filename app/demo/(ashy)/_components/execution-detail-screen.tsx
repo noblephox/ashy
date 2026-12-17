@@ -14,12 +14,14 @@ import type {
   ExecutionShard,
   FleetExecution,
 } from "@/app/demo/_lib/fleet-types"
+import { levelRank } from "@/app/demo/_lib/levels"
 import { ActionButton } from "@/components/kit/action-button"
 import { CopyButton } from "@/components/kit/copy-button"
 import { SetCrumb } from "@/components/kit/crumbs"
 import { DataTable, type Columns } from "@/components/kit/data-table"
 import { Facts } from "@/components/kit/facts"
 import { NameLine } from "@/components/kit/name-line"
+import { OverflowList } from "@/components/kit/overflow-list"
 import { PageHeader, Section } from "@/components/kit/page-header"
 import { BigNumber } from "@/components/kit/stat"
 import { EmptyState } from "@/components/kit/states"
@@ -46,6 +48,18 @@ import { describeError } from "@/lib/api"
 import { DASH, decimal, dur, num, plural, withUnit } from "@/lib/format"
 
 const shardRowId = (row: ExecutionShard) => row.id
+
+const SHARD_SORT_OPTIONS = [
+  { value: "none", label: "Default" },
+  { value: "partition", label: "Partition (low)" },
+  { value: "-partition", label: "Partition (high)" },
+  { value: "host", label: "Host (A–Z)" },
+  { value: "status", label: "Level" },
+  { value: "-records", label: "Records (high)" },
+  { value: "-errorRate", label: "Errors (high)" },
+  { value: "-p95Ms", label: "p95 (high)" },
+  { value: "-durationSec", label: "Duration (long)" },
+]
 
 /** Keys already rendered in PageHeader or Facts, omitted from Raw execution metrics. */
 const REDUNDANT_METRIC_KEYS = new Set([
@@ -116,9 +130,9 @@ export function ExecutionDetailScreen({
     for (const [key, value] of Object.entries(parsed)) {
       if (REDUNDANT_METRIC_KEYS.has(key)) continue
       if (key === "cpu_avg_pct" && typeof value === "number") {
-        out[key] = `${value}%`
+        out[key] = `${num(value)}%`
       } else if (key === "mem_peak_mb" && typeof value === "number") {
-        out[key] = `${num(value)} MB`
+        out[key] = withUnit(value, "MB")
       } else if (key === "policy_eval_ms" && typeof value === "number") {
         out[key] = withUnit(value, "ms")
       } else {
@@ -161,7 +175,10 @@ export function ExecutionDetailScreen({
           hideable: false,
         },
         cell: ({ row }) => (
-          <span className="font-mono text-muted-foreground tabular-nums">
+          <span
+            translate="no"
+            className="font-mono text-xs leading-5 text-muted-foreground tabular-nums"
+          >
             #{row.original.partition}
           </span>
         ),
@@ -181,6 +198,8 @@ export function ExecutionDetailScreen({
       {
         accessorKey: "status",
         header: "Level",
+        sortFn: (a, b) =>
+          levelRank(a.original.status) - levelRank(b.original.status),
         meta: {
           width: "fit",
           priority: 1,
@@ -296,7 +315,10 @@ export function ExecutionDetailScreen({
 
       <Facts
         items={[
-          { label: "Region", value: execution.region },
+          {
+            label: "Region",
+            value: <span translate="no">{execution.region}</span>,
+          },
           { label: "Kind", value: execution.kind },
           { label: "Tier", value: execution.tier },
           { label: "Source", value: execution.source },
@@ -333,7 +355,7 @@ export function ExecutionDetailScreen({
             return (
               <Card>
                 <CardHeader>
-                  <CardTitle as="h3" className="text-sm leading-5">
+                  <CardTitle as="h3">
                     <span
                       data-badge-size="regular"
                       className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1"
@@ -342,7 +364,7 @@ export function ExecutionDetailScreen({
                         look={statusOf(FLEET_LEVEL_STATUSES, chk.level)}
                       />
                       <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                        <span className="font-medium">{chk.label}</span>
+                        <span>{chk.label}</span>
                         <span className="text-xs font-normal text-muted-foreground tabular-nums">
                           {chk.reading} ({chk.threshold})
                         </span>
@@ -352,9 +374,9 @@ export function ExecutionDetailScreen({
                 </CardHeader>
                 <CardContent className="grid gap-3">
                   <p className="text-sm text-muted-foreground">{chk.summary}</p>
-                  <CodeBlock size="sm" className="border-0">
+                  <CodeBlock size="sm">
                     <CodeBlockHeader>
-                      <CodeBlockTitle>{chk.slug}.json</CodeBlockTitle>
+                      <CodeBlockTitle translate="no">{chk.slug}.json</CodeBlockTitle>
                       <CodeBlockActions>
                         <CopyButton
                           value={chk.payloadJson}
@@ -397,9 +419,9 @@ export function ExecutionDetailScreen({
                       <p className="text-sm text-muted-foreground">
                         {chk.summary}
                       </p>
-                      <CodeBlock size="sm" className="border-0">
+                      <CodeBlock size="sm">
                         <CodeBlockHeader>
-                          <CodeBlockTitle>{chk.slug}.json</CodeBlockTitle>
+                          <CodeBlockTitle translate="no">{chk.slug}.json</CodeBlockTitle>
                           <CodeBlockActions>
                             <CopyButton
                               value={chk.payloadJson}
@@ -431,29 +453,38 @@ export function ExecutionDetailScreen({
           data={execution.shards}
           getRowId={shardRowId}
           urlState
+          sortOptions={SHARD_SORT_OPTIONS}
           columnsKey={EXECUTION_SHARDS_TABLE_KEY}
+          density="compact"
           pageSize={10}
           showPageSize={false}
           empty="No shard metrics recorded."
         />
       </Section>
 
-      <Section title="Alert groups">
+      <Section
+        title="Alert groups"
+        note={plural(execution.groupIds.length, "alert group")}
+      >
         <Card>
           <CardContent>
-            {execution.groupIds.length > 0 ? (
-              <div className="flex flex-wrap items-center gap-1.5">
-                {execution.groupIds.map((gid, idx) => (
-                  <fleetEntities.Chip key={gid} to={{ kind: "group", id: gid }}>
-                    {execution.groupNames[idx] ?? gid}
-                  </fleetEntities.Chip>
-                ))}
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                Not matched by any alert group.
-              </p>
-            )}
+            <OverflowList
+              noun="alert groups"
+              texts={execution.groupIds.map(
+                (gid, idx) => execution.groupNames[idx] ?? gid
+              )}
+              empty={
+                <p className="text-sm text-muted-foreground">
+                  Not matched by any alert group.
+                </p>
+              }
+            >
+              {execution.groupIds.map((gid, idx) => (
+                <fleetEntities.Chip key={gid} to={{ kind: "group", id: gid }}>
+                  {execution.groupNames[idx] ?? gid}
+                </fleetEntities.Chip>
+              ))}
+            </OverflowList>
           </CardContent>
         </Card>
       </Section>

@@ -44,7 +44,7 @@ import { StatusBadge, statusOf } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
 import { Input } from "@/components/ui/input"
-import { Slider } from "@/components/ui/slider"
+import { Slider, SliderValue } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
@@ -207,7 +207,10 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
         title={
           initial ? (
             <>
-              Edit <span className="font-mono">{initial.name}</span>
+              Edit{" "}
+              <span translate="no" className="font-mono text-xl tracking-normal">
+                {initial.name}
+              </span>
             </>
           ) : (
             "New item"
@@ -247,6 +250,7 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
                       aria-invalid={invalid}
                       autoComplete="off"
                       spellCheck={false}
+                      translate="no"
                       className="font-mono"
                     />
                   )}
@@ -399,9 +403,9 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
                           onChange(Array.isArray(next) ? next[0] : next)
                         }
                       />
-                      <span className="w-11 shrink-0 text-right text-sm tabular-nums">
+                      <SliderValue className="w-11 text-right">
                         {value}%
-                      </span>
+                      </SliderValue>
                     </div>
                   )}
                 </FormField>

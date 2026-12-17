@@ -29,6 +29,7 @@ import { DateRangeField } from "@/components/kit/date-range-field"
 import { EntityChip } from "@/components/kit/entity-chip"
 import {
   FilterBar,
+  Filtered,
   FilterField,
   FilterToggle,
 } from "@/components/kit/filter-bar"
@@ -60,9 +61,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Separator } from "@/components/ui/separator"
-import { usePageSizePref } from "@/hooks/use-page-size-pref"
 import { usePendingPhase } from "@/hooks/use-pending-phase"
-import { clearSearchParam, useSearchState } from "@/hooks/use-search-state"
+import { useSearchState } from "@/hooks/use-search-state"
+import { useServerTableState } from "@/hooks/use-server-table-state"
 import { describeError } from "@/lib/api"
 import { picksOf } from "@/lib/facets"
 import { parsePageParam } from "@/lib/sort-url"
@@ -75,6 +76,16 @@ const ACTIVITY_URL_DEFAULTS = {
 const SCOPE_OPTIONS: { value: "errors" | "changes"; label: string }[] = [
   { value: "errors", label: "Errors" },
   { value: "changes", label: "Changes" },
+]
+
+const ACTIVITY_SORT_OPTIONS = [
+  { value: "none", label: "Default" },
+  { value: "-at", label: "Newest first" },
+  { value: "at", label: "Oldest first" },
+  { value: "actor", label: "Actor (A–Z)" },
+  { value: "-actor", label: "Actor (Z–A)" },
+  { value: "target", label: "Target (A–Z)" },
+  { value: "-target", label: "Target (Z–A)" },
 ]
 
 const METADATA_ORDER = [
@@ -96,7 +107,7 @@ const METADATA_ORDER = [
 ] as const
 
 // Identifiers and codes: the only values set in mono.
-const METADATA_MONO = ["requestId", "region", "signature"] as const
+const METADATA_MONO = ["requestId", "region", "channel", "signature"] as const
 
 const METADATA_LABELS: Record<string, string> = {
   requestId: "Request ID",
@@ -166,19 +177,16 @@ export function ActivityScreen({
       sortFields: ACTIVITY_SORT_FIELDS,
     }
   )
-  const [prefPageSize, setPrefPageSize] = usePageSizePref(
-    "demo-activity",
-    initial.pageSize,
-    { min: 5, max: 200 }
+  const onPageChange = useCallback(
+    (nextPage: number) => setParams({ page: String(nextPage) }),
+    [setParams]
   )
-  const [overridePageSize, setOverridePageSize] = useState<number | null>(
-    urlPageSize ?? null
-  )
-  const [seenUrlPageSize, setSeenUrlPageSize] = useState(urlPageSize)
-  if (seenUrlPageSize !== urlPageSize) {
-    setSeenUrlPageSize(urlPageSize)
-    setOverridePageSize(urlPageSize ?? null)
-  }
+  const { pageSize, handlePageSizeChange, clampedPage } = useServerTableState({
+    tableKey: "demo-activity",
+    initialPageSize: initial.pageSize,
+    urlPageSize,
+    onPageChange,
+  })
   const [data, setData] = useState(initial)
   const [inFlight, setInFlight] = useState(false)
   const { show: loading } = usePendingPhase(inFlight, {
@@ -220,7 +228,6 @@ export function ActivityScreen({
   )
 
   const page = parsePageParam(params.page)
-  const pageSize = overridePageSize ?? prefPageSize
   const sort = params.sort || "-at"
   const scope: "all" | "errors" | "changes" =
     params.scope === "errors" || params.scope === "changes"
@@ -337,7 +344,6 @@ export function ActivityScreen({
         id: "at",
         header: "When",
         align: "end",
-        numeric: false,
         sort: "at",
         sortFirst: "desc",
         priority: 2,
@@ -350,9 +356,13 @@ export function ActivityScreen({
     []
   )
 
-  const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize))
-  const shownPage = Math.min(totalPages, parsePageParam(data.page))
-  const offset = (shownPage - 1) * data.pageSize
+  const {
+    totalPages,
+    page: shownPage,
+    offset,
+    hasPrev,
+    hasNext,
+  } = clampedPage(data.total, data.page, data.pageSize)
   const clampedQueryKey = `${params.q}|${params.severity}|${params.actor}|${scope}|${params.from}|${params.to}|${params.highImpact}|${sort}|${shownPage}|${pageSize}`
 
   useEffect(() => {
@@ -372,24 +382,132 @@ export function ActivityScreen({
     setParams,
   ])
 
+  const filterBar = (
+    <FilterBar
+      active={activeFilters}
+      onClear={resetParams}
+      search={
+        <SearchInput
+          id="activity-search"
+          aria-label="Search activity"
+          value={params.q}
+          onChange={(q) => setParams({ q, page: "1" })}
+          placeholder="Search activity"
+        />
+      }
+    >
+      <FilterField
+        id="activity-scope"
+        label="Scope"
+        active={scope !== "all"}
+        onClear={() => setParams({ scope: "all", page: "1" })}
+      >
+        <SelectField
+          id="activity-scope"
+          labelledBy="activity-scope-label"
+          icon={<BoxesIcon aria-hidden />}
+          value={scope === "all" ? null : scope}
+          onValueChange={(next) =>
+            setParams({ scope: next || "all", page: "1" })
+          }
+          options={SCOPE_OPTIONS}
+        />
+      </FilterField>
+      <FilterField
+        id="activity-severity"
+        label="Level"
+        active={selectedSeverities.length > 0}
+        onClear={() => setParams({ severity: "", page: "1" })}
+      >
+        <MultiSelect
+          id="activity-severity"
+          labelledBy="activity-severity-label"
+          icon={<SignalIcon aria-hidden />}
+          value={selectedSeverities}
+          onChange={(next) =>
+            setParams({ severity: next.join(","), page: "1" })
+          }
+          options={levelOptions(EVENT_LEVELS_WORST_FIRST, data.facets)}
+        />
+      </FilterField>
+      <FilterField
+        id="activity-actor"
+        label="Actor"
+        active={selectedActors.length > 0}
+        onClear={() => setParams({ actor: "", page: "1" })}
+      >
+        <MultiSelect
+          id="activity-actor"
+          labelledBy="activity-actor-label"
+          icon={<UserIcon aria-hidden />}
+          noun="actors"
+          value={selectedActors}
+          onChange={(next) => setParams({ actor: next.join(","), page: "1" })}
+          options={data.actors.map((actor) => ({
+            value: actor,
+            label: actor,
+            count: data.actorFacets[actor] ?? 0,
+          }))}
+        />
+      </FilterField>
+      <FilterField
+        id="activity-window"
+        label="Date"
+        active={hasWindow}
+        onClear={() => setParams({ from: "", to: "", page: "1" })}
+      >
+        <DateRangeField
+          id="activity-window"
+          labelledBy="activity-window-label"
+          direction="past"
+          today={DEMO_NOW.slice(0, 10)}
+          value={{ from: fromDay ?? "", to: toDay ?? "" }}
+          onChange={(next) =>
+            setParams({ from: next.from, to: next.to, page: "1" })
+          }
+        />
+      </FilterField>
+      <FilterToggle
+        id="activity-impact"
+        checked={params.highImpact === "1"}
+        onCheckedChange={(checked) =>
+          setParams({ highImpact: checked ? "1" : "", page: "1" })
+        }
+      >
+        High impact
+      </FilterToggle>
+    </FilterBar>
+  )
+
   return (
     <>
       <PageHeader
         title="Activity"
       />
 
-      {error ? (
-        <ErrorState
-          what="activity"
-          stale={data.entries.length > 0}
-          message={error}
-          retrying={loading}
-          onRetry={() => load()}
-        />
-      ) : null}
+      {error && data.entries.length === 0 ? (
+        /* No rows to show under an error: the filters still stand. */
+        <Filtered by={filterBar}>
+          <ErrorState
+            what="activity"
+            message={error}
+            retrying={loading}
+            onRetry={() => load()}
+          />
+        </Filtered>
+      ) : (
+        <>
+          {error ? (
+            <ErrorState
+              what="activity"
+              stale
+              message={error}
+              retrying={loading}
+              onRetry={() => load()}
+            />
+          ) : null}
 
-      {!(error && data.entries.length === 0) ? (
-        <ListTable<AuditEntry>
+          <ListTable<AuditEntry>
           id="workspace-activity-table"
           label="Workspace activity"
           columns={columns}
@@ -403,22 +521,25 @@ export function ActivityScreen({
           activeRowId={dialogOpen ? (inspected?.id ?? null) : null}
           rowLabel={(r) => `Inspect ${r.action}`}
           sort={sort}
+          sortOptions={ACTIVITY_SORT_OPTIONS}
           onSortChange={(next) => setParams({ sort: next, page: "1" })}
           mobileRow={(row) => (
-            <div className="min-w-0 space-y-1">
-              <div className="flex items-center justify-between gap-2">
+            <>
+              <div className="flex min-w-0 items-center justify-between gap-2">
                 <span className="truncate font-medium">{row.summary}</span>
                 <StatusBadge look={statusOf(LEVELS, row.severity)} />
               </div>
-              <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                <span className="truncate font-mono">{row.action}</span>
+              <div className="flex min-w-0 items-center justify-between gap-2 text-xs text-muted-foreground">
+                <span translate="no" className="truncate font-mono">
+                  {row.action}
+                </span>
                 <Time iso={row.at} mode="ago" className="shrink-0" />
               </div>
-              <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+              <div className="flex min-w-0 items-center justify-between gap-2 text-xs text-muted-foreground">
                 <span className="min-w-0 truncate">{row.actor}</span>
                 {renderTargetChip(row)}
               </div>
-            </div>
+            </>
           )}
           loading={loading}
           mobileSkeletonLines={3}
@@ -434,104 +555,7 @@ export function ActivityScreen({
               />
             )
           }
-          filters={
-            <FilterBar
-              active={activeFilters}
-              onClear={resetParams}
-              search={
-                <SearchInput
-                  id="activity-search"
-                  aria-label="Search activity"
-                  value={params.q}
-                  onChange={(q) => setParams({ q, page: "1" })}
-                  placeholder="Search activity"
-                />
-              }
-            >
-              <FilterField
-                id="activity-scope"
-                label="Scope"
-                active={scope !== "all"}
-                onClear={() => setParams({ scope: "all", page: "1" })}
-              >
-                <SelectField
-                  id="activity-scope"
-                  labelledBy="activity-scope-label"
-                  icon={<BoxesIcon aria-hidden />}
-                  value={scope === "all" ? "" : scope}
-                  onValueChange={(next) =>
-                    setParams({ scope: next || "all", page: "1" })
-                  }
-                  options={SCOPE_OPTIONS}
-                />
-              </FilterField>
-              <FilterField
-                id="activity-severity"
-                label="Level"
-                active={selectedSeverities.length > 0}
-                onClear={() => setParams({ severity: "", page: "1" })}
-              >
-                <MultiSelect
-                  id="activity-severity"
-                  labelledBy="activity-severity-label"
-                  icon={<SignalIcon aria-hidden />}
-                  value={selectedSeverities}
-                  onChange={(next) =>
-                    setParams({ severity: next.join(","), page: "1" })
-                  }
-                  options={levelOptions(EVENT_LEVELS_WORST_FIRST, data.facets)}
-                />
-              </FilterField>
-              <FilterField
-                id="activity-actor"
-                label="Actor"
-                active={selectedActors.length > 0}
-                onClear={() => setParams({ actor: "", page: "1" })}
-              >
-                <MultiSelect
-                  id="activity-actor"
-                  labelledBy="activity-actor-label"
-                  icon={<UserIcon aria-hidden />}
-                  noun="actors"
-                  value={selectedActors}
-                  onChange={(next) =>
-                    setParams({ actor: next.join(","), page: "1" })
-                  }
-                  options={data.actors.map((actor) => ({
-                    value: actor,
-                    label: actor,
-                    count: data.actorFacets[actor] ?? 0,
-                  }))}
-                />
-              </FilterField>
-              <FilterField
-                id="activity-window"
-                label="Date"
-                active={hasWindow}
-                onClear={() => setParams({ from: "", to: "", page: "1" })}
-              >
-                <DateRangeField
-                  id="activity-window"
-                  labelledBy="activity-window-label"
-                  direction="past"
-                  today={DEMO_NOW.slice(0, 10)}
-                  value={{ from: fromDay ?? "", to: toDay ?? "" }}
-                  onChange={(next) =>
-                    setParams({ from: next.from, to: next.to, page: "1" })
-                  }
-                />
-              </FilterField>
-              <FilterToggle
-                id="activity-impact"
-                checked={params.highImpact === "1"}
-                onCheckedChange={(checked) =>
-                  setParams({ highImpact: checked ? "1" : "", page: "1" })
-                }
-              >
-                High impact
-              </FilterToggle>
-            </FilterBar>
-          }
+          filters={filterBar}
           pager={
             <Pager
               total={data.total}
@@ -540,8 +564,8 @@ export function ActivityScreen({
               page={shownPage}
               pageSize={data.pageSize}
               totalPages={totalPages}
-              hasPrev={shownPage > 1}
-              hasNext={shownPage < totalPages}
+              hasPrev={hasPrev}
+              hasNext={hasNext}
               steady
               loading={loading}
               onPrev={() =>
@@ -553,33 +577,37 @@ export function ActivityScreen({
               onPageChange={(nextPage) => setParams({ page: String(nextPage) })}
             />
           }
-          rowsPerPage={
-            <PageSizeSelect
-              value={pageSize}
-              onChange={(next) => {
-                setOverridePageSize(null)
-                setPrefPageSize(next)
-                clearSearchParam("pageSize")
-                setParams({ page: "1" })
-              }}
-            />
-          }
-        />
-      ) : null}
+            rowsPerPage={
+              <PageSizeSelect
+                value={pageSize}
+                onChange={handlePageSizeChange}
+              />
+            }
+          />
+        </>
+      )}
 
       {/* 3-zone payload inspector Dialog: pinned header, scrollable body, pinned footer */}
       <Dialog open={dialogOpen} onOpenChange={handleDialogOpenChange}>
         <DialogContent size="default" initialFocus={inspectBodyRef}>
           <DialogHeader>
-            <DialogTitle className="font-mono">
-              {inspected?.action ?? "Event payload"}
+            <DialogTitle>
+              {inspected ? (
+                <span translate="no" className="font-mono text-sm leading-6">
+                  {inspected.action}
+                </span>
+              ) : (
+                "Event payload"
+              )}
             </DialogTitle>
             <DialogDescription>
               {inspected ? (
                 <>
                   {inspected.actor} · {inspected.targetLabel} ·{" "}
-                  <span className="font-mono text-xs">{inspected.id}</span> ·{" "}
-                  <Time iso={inspected.at} />
+                  <span translate="no" className="font-mono text-xs leading-5">
+                    {inspected.id}
+                  </span>{" "}
+                  · <Time iso={inspected.at} />
                 </>
               ) : (
                 "Audit event details"
@@ -606,7 +634,7 @@ export function ActivityScreen({
                 />
                 <CodeBlock size="sm">
                   <CodeBlockHeader>
-                    <CodeBlockTitle>payload.json</CodeBlockTitle>
+                    <CodeBlockTitle translate="no">payload.json</CodeBlockTitle>
                     <CodeBlockActions>
                       <CopyButton
                         value={JSON.stringify(inspected.metadata, null, 2)}

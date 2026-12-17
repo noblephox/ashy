@@ -10,25 +10,19 @@ import {
 } from "@/components/kit/filter-bar"
 import { MultiSelect } from "@/components/kit/multi-select"
 import { SearchInput } from "@/components/kit/search-input"
-import { TONE_DOT } from "@/components/kit/status-badge"
+import { defineStatuses, statusOptions } from "@/components/kit/status-badge"
 
-const dot = (tone: keyof typeof TONE_DOT, text: string) => (
-  <span className="inline-flex items-center gap-1.5">
-    <span className={`size-1.5 rounded-full ${TONE_DOT[tone]}`} aria-hidden />
-    {text}
-  </span>
-)
+const JOB_STATES = defineStatuses({
+  failed: { tone: "danger", label: "Failed" },
+  running: { tone: "info", label: "Running", busy: true },
+  done: { tone: "ok", label: "Done" },
+})
 
-const STATE_OPTIONS = [
-  { value: "failed", text: "Failed", label: dot("danger", "Failed"), count: 3 },
-  {
-    value: "running",
-    text: "Running",
-    label: dot("info", "Running"),
-    count: 5,
-  },
-  { value: "done", text: "Done", label: dot("ok", "Done"), count: 34 },
-]
+const STATE_OPTIONS = statusOptions(JOB_STATES, ["failed", "running", "done"], {
+  failed: 3,
+  running: 5,
+  done: 34,
+})
 
 const OWNER_OPTIONS = [
   { value: "billing", label: "billing", count: 12 },
@@ -38,8 +32,10 @@ const OWNER_OPTIONS = [
 
 /**
  * One row: the search, then a pill per filter. A pill names itself while
- * unset and shows its value with its own × once set. On a list page, pass the
- * bar to the table's `filters` so the pager and Columns share the row.
+ * unset and shows its value with its own x once set. On a list page, pass the
+ * bar to the table's `filters` prop so it sits directly above the table
+ * (Pager, PageSizeSelect, and the hidden-columns reset pill live in
+ * `TableFooter` below the table).
  */
 export function FilterBarExample({
   slashShortcut = true,
@@ -51,7 +47,7 @@ export function FilterBarExample({
 
   return (
     <FilterBar
-      // The search counts too: Reset shows once two filters are set.
+      // Search counts too: Reset appears as soon as any filter is active (`active >= 1`).
       active={
         (name.trim() ? 1 : 0) +
         (states.length ? 1 : 0) +

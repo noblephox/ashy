@@ -92,11 +92,14 @@ export function contentWidth(
     const font = withClasses(look, props.className)
     return textWidth(timeShape(mode, props.iso), font)
   }
-  if (type === Meter && props.variant === "inline")
-    return plus(
-      contentWidth(props.label as ReactNode, { size: 11 }),
-      props.max === 100 && !props.format ? 6 + 32 + 6 + 32 : 6 + 32 + 6 + 64
-    )
+  if (type === Meter && props.variant === "inline") {
+    const rest =
+      props.max === 100 && !props.format ? 32 + 6 + 32 : 32 + 6 + 64
+    if (Boolean(props.hideLabel)) return rest
+    const labelWidth = contentWidth(props.label as ReactNode, { size: 12 })
+    if (labelWidth === null) return null
+    return Math.min(112, Math.max(32, labelWidth)) + 6 + rest
+  }
   if (type === RowMenu) return 28
   if (type === BigNumber) {
     const prefix = typeof props.prefix === "string" ? props.prefix : ""

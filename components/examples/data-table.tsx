@@ -4,7 +4,9 @@ import { useState } from "react"
 
 import { DataTable, type Columns } from "@/components/kit/data-table"
 import { FilterBar } from "@/components/kit/filter-bar"
+import { NameLine } from "@/components/kit/name-line"
 import { SearchInput } from "@/components/kit/search-input"
+import { Segmented } from "@/components/kit/segmented"
 import { NoMatches } from "@/components/kit/states"
 import { StatusBadge, defineStatuses } from "@/components/kit/status-badge"
 import { num } from "@/lib/format"
@@ -43,40 +45,77 @@ const columns: Columns<Item> = [
   {
     accessorKey: "name",
     header: "Item",
-    cell: ({ row }) => <span className="font-mono text-xs font-medium">{row.original.name}</span>,
-    meta: { hideable: false },
+    cell: ({ row }) => <NameLine mono>{row.original.name}</NameLine>,
+    meta: { hideable: false, priority: 1 },
   },
   {
     accessorKey: "status",
     header: "Status",
     enableGlobalFilter: false,
     cell: ({ row }) => <StatusBadge look={STATUS[row.original.status]} />,
+    meta: { priority: 1, width: "fit" },
   },
-  { accessorKey: "category", header: "Category", meta: { className: "hidden sm:table-cell" } },
+  {
+    accessorKey: "category",
+    header: "Category",
+    meta: { priority: 2, width: "fit" },
+  },
   {
     accessorKey: "throughput",
     header: "Events / min",
     enableGlobalFilter: false,
     cell: ({ row }) => num(row.original.throughput),
-    meta: { align: "end" },
+    meta: { align: "end", priority: 1, width: "fit" },
   },
+]
+
+const DENSITY_OPTIONS: { value: "default" | "compact"; label: string }[] = [
+  { value: "default", label: "Default (44px)" },
+  { value: "compact", label: "Compact (36px)" },
 ]
 
 export function DataTableExample() {
   const [query, setQuery] = useState("")
+  const [density, setDensity] = useState<"default" | "compact">("default")
   return (
-    <DataTable
-      label="Workspace items"
-      columns={columns}
-      data={ITEMS}
-      getRowId={(item) => item.id}
-      globalFilter={query}
-      initialSorting={[{ id: "throughput", desc: true }]}
-      pageSize={6}
-      rowHref={(item) => `/demo/items/${item.id}`}
-      rowLabel={(item) => `Open ${item.name}`}
-      filters={<FilterBar search={<SearchInput id="items-table-search" aria-label="Search items" value={query} onChange={setQuery} placeholder="Search items" />} />}
-      empty={<NoMatches what="items" />}
-    />
+    <div className="grid gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Segmented
+          label="Table row density"
+          value={density}
+          onChange={setDensity}
+          options={DENSITY_OPTIONS}
+        />
+      </div>
+      <DataTable
+        label="Workspace items"
+        columns={columns}
+        data={ITEMS}
+        getRowId={(item) => item.id}
+        globalFilter={query}
+        initialSorting={[{ id: "throughput", desc: true }]}
+        pageSize={10}
+        density={density}
+        rowHref={(item) => `/demo/items/${item.id}`}
+        rowLabel={(item) => `Open ${item.name}`}
+        filters={
+          <FilterBar
+            active={query.trim() ? 1 : 0}
+            onClear={() => setQuery("")}
+            search={
+              <SearchInput
+                id="items-table-search"
+                aria-label="Search items"
+                slashShortcut={false}
+                value={query}
+                onChange={setQuery}
+                placeholder="Search items"
+              />
+            }
+          />
+        }
+        empty={<NoMatches what="items" />}
+      />
+    </div>
   )
 }

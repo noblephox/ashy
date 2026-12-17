@@ -4,7 +4,7 @@ import { useMemo } from "react"
 import { CircleDotIcon, GlobeIcon, LayersIcon, PlusIcon } from "lucide-react"
 
 import { GROUP_STATUS_MAP } from "@/app/demo/_lib/fleet-entities"
-import { healthClass } from "@/app/demo/_lib/levels"
+import { healthTone } from "@/app/demo/_lib/levels"
 import {
   FLEET_REGIONS,
   GROUP_STATUSES,
@@ -175,23 +175,13 @@ export function GroupsScreen({ initial: groups }: { initial: AlertGroup[] }) {
                 facts={[
                   {
                     label: "Health",
-                    value: (
-                      <span className={healthClass(group.healthPct)}>
-                        {decimal(group.healthPct, 1)}%
-                      </span>
-                    ),
+                    value: `${decimal(group.healthPct, 1)}%`,
+                    tone: healthTone(group.healthPct),
                   },
                   {
                     label: "Open incidents",
-                    value: (
-                      <span
-                        className={
-                          group.openIncidents > 0 ? "text-danger-label" : undefined
-                        }
-                      >
-                        {formatNumber(group.openIncidents)}
-                      </span>
-                    ),
+                    value: formatNumber(group.openIncidents),
+                    tone: group.openIncidents > 0 ? "danger" : "muted",
                   },
                   {
                     label: "Streams",

@@ -68,7 +68,7 @@ export function DemoBell({
         read: n.read,
       }))}
       allHref="/demo/activity"
-      allLabel="Open Activity"
+      allLabel="Open activity"
       onMarkRead={async (item, read) => {
         try {
           const next = await demoApi.markNotificationsRead(

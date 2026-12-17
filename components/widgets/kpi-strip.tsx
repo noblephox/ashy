@@ -1,5 +1,6 @@
 import {
   countDividedCells,
+  dividedStripGridClasses,
   Stat,
   type FigureTone,
 } from "@/components/kit/stat"
@@ -18,42 +19,22 @@ import { cn } from "@/lib/utils"
  */
 export function KpiStrip({
   children,
+  empty,
   className,
 }: {
   children: React.ReactNode
+  /** Shown when there are no items to render. */
+  empty?: React.ReactNode
   className?: string
 }) {
   const count = countDividedCells(children)
-  const singleRow = count <= 6
-  const midCols = count === 2 || count === 4 ? 2 : 3
+  if (count === 0) return empty ?? null
   return (
     <div
       data-slot="kpi-strip"
       className={cn("@container/strip min-w-0", className)}
     >
-      <div
-        className={cn(
-          "surface-divided grid-cols-2 *:px-(--strip-px) *:py-(--strip-py)",
-          count % 2 === 1 && "[&>*:last-child]:col-span-2",
-          midCols === 2
-            ? "@[480px]/strip:grid-cols-2"
-            : cn(
-                "@[480px]/strip:grid-cols-3",
-                count % 3 === 0 && "@[480px]/strip:[&>*:last-child]:col-span-1",
-                count % 3 === 1 && "@[480px]/strip:[&>*:last-child]:col-span-3",
-                count % 3 === 2 && "@[480px]/strip:[&>*:last-child]:col-span-2"
-              ),
-          singleRow
-            ? "@[48rem]/strip:auto-cols-fr @[48rem]/strip:grid-flow-col @[48rem]/strip:grid-cols-none @[48rem]/strip:[&>*:last-child]:col-span-1"
-            : cn(
-                "@[48rem]/strip:grid-cols-4",
-                count % 4 === 0 && "@[48rem]/strip:[&>*:last-child]:col-span-1",
-                count % 4 === 1 && "@[48rem]/strip:[&>*:last-child]:col-span-4",
-                count % 4 === 2 && "@[48rem]/strip:[&>*:last-child]:col-span-3",
-                count % 4 === 3 && "@[48rem]/strip:[&>*:last-child]:col-span-2"
-              )
-        )}
-      >
+      <div className={dividedStripGridClasses(count, "strip")}>
         {/* In two columns an odd last cell takes the whole row: no empty cell. */}
         {children}
       </div>
@@ -92,10 +73,10 @@ export function KpiStripItem({
       }
       hint={
         from ? (
-          <>
+          <span className="tabular-nums">
             from {from}
             {period ? <> · {period}</> : null}
-          </>
+          </span>
         ) : (
           period
         )

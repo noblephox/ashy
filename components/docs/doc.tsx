@@ -73,7 +73,7 @@ export function DocSection({
           </Button>
         </div>
         {description ? (
-          <div className="max-w-[68ch] text-sm text-pretty text-muted-foreground [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-px [&_code]:font-mono [&_code]:text-[0.8rem] [&_code]:text-foreground">
+          <div className="max-w-[68ch] text-sm text-pretty text-muted-foreground [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-px [&_code]:font-mono [&_code]:text-xs [&_code]:text-foreground">
             {description}
           </div>
         ) : null}
@@ -160,10 +160,10 @@ export function Rules({
     <dl className="surface-divided">
       {items.map((item, index) => (
         <div key={index} className={DOC_ROW}>
-          <dt className="text-sm font-medium [&_code]:font-mono [&_code]:text-[0.8rem]">
+          <dt className="text-sm font-medium [&_code]:font-mono [&_code]:text-xs">
             {item.rule}
           </dt>
-          <dd className="text-sm text-muted-foreground [&_code]:font-mono [&_code]:text-[0.8rem] [&_code]:text-foreground">
+          <dd className="text-sm text-muted-foreground [&_code]:font-mono [&_code]:text-xs [&_code]:text-foreground">
             {item.why}
           </dd>
         </div>
@@ -186,22 +186,22 @@ export function UseWhen({
   return (
     <div className="surface-divided sm:grid-cols-2">
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-2 bg-card p-4">
-        <h3 className="flex items-center gap-2 text-sm font-medium">
+        <h3 className="flex items-center gap-2 font-heading text-sm font-medium">
           <CheckIcon className="size-4 text-ok-icon" aria-hidden />
           Use it for
         </h3>
-        <ul className="grid min-w-0 grid-cols-[minmax(0,1fr)] list-disc gap-1.5 pl-5 text-sm text-muted-foreground [&_code]:font-mono [&_code]:text-[0.8rem] [&_code]:text-foreground">
+        <ul className="grid min-w-0 grid-cols-[minmax(0,1fr)] list-disc gap-1.5 pl-5 text-sm text-muted-foreground [&_code]:font-mono [&_code]:text-xs [&_code]:text-foreground">
           {use.map((item, index) => (
             <li key={index}>{item}</li>
           ))}
         </ul>
       </div>
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-2 bg-card p-4">
-        <h3 className="flex items-center gap-2 text-sm font-medium">
+        <h3 className="flex items-center gap-2 font-heading text-sm font-medium">
           <XIcon className="size-4 text-danger-icon" aria-hidden />
           Not for
         </h3>
-        <ul className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2.5 text-sm text-muted-foreground [&_code]:font-mono [&_code]:text-[0.8rem] [&_code]:text-foreground">
+        <ul className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2.5 text-sm text-muted-foreground [&_code]:font-mono [&_code]:text-xs [&_code]:text-foreground">
           {avoid.map((item, index) => (
             <li
               key={index}
@@ -249,7 +249,7 @@ export function Keys({
               </span>
             ))}
           </dt>
-          <dd className="text-sm text-muted-foreground [&_code]:font-mono [&_code]:text-[0.8rem] [&_code]:text-foreground">
+          <dd className="text-sm text-muted-foreground [&_code]:font-mono [&_code]:text-xs [&_code]:text-foreground">
             {what}
           </dd>
         </div>
@@ -269,7 +269,7 @@ export function StateList({
       {items.map((item) => (
         <div key={item.state} className="grid content-start gap-1 bg-card p-4">
           <dt className="text-sm font-medium">{item.state}</dt>
-          <dd className="text-sm text-muted-foreground [&_code]:font-mono [&_code]:text-[0.8rem] [&_code]:text-foreground">
+          <dd className="text-sm text-muted-foreground [&_code]:font-mono [&_code]:text-xs [&_code]:text-foreground">
             {item.what}
           </dd>
         </div>

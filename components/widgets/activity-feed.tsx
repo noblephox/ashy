@@ -1,5 +1,8 @@
 import type { LucideIcon } from "lucide-react"
 
+import { LinkButton } from "@/components/kit/link-button"
+import { num } from "@/lib/format"
+import { safeHref } from "@/lib/safe-href"
 import { cn } from "@/lib/utils"
 
 const TONE = {
@@ -17,12 +20,17 @@ const TONE = {
  */
 export function ActivityFeed({
   label,
+  "aria-label": ariaLabel,
   items,
+  cap,
+  moreHref,
+  moreLabel,
   empty,
   className,
 }: {
   /** Names the list for assistive tech. */
-  label: string
+  label?: string
+  "aria-label"?: string
   items: readonly {
     key: string
     icon: LucideIcon
@@ -32,21 +40,35 @@ export function ActivityFeed({
     when?: React.ReactNode
     tone?: keyof typeof TONE
   }[]
+  /** Maximum entries rendered before slicing. */
+  cap?: number
+  /** Same-origin link to the full activity view rendered when `items.length > cap`. */
+  moreHref?: string
+  /** Custom label for the `moreHref` link button. */
+  moreLabel?: string
   /** Shown when there are no items. */
   empty?: React.ReactNode
   className?: string
 }) {
   if (items.length === 0) return empty ? <>{empty}</> : null
-  return (
+  const safeCap =
+    cap !== undefined && Number.isFinite(cap)
+      ? Math.max(1, Math.trunc(cap))
+      : undefined
+  const isCapped = safeCap !== undefined && items.length > safeCap
+  const shown = isCapped ? items.slice(0, safeCap) : items
+  const safeMore = safeHref(moreHref)
+
+  const list = (
     <ol
-      aria-label={label}
+      aria-label={ariaLabel ?? label}
       data-slot="activity-feed"
       className={cn("flex flex-col", className)}
     >
-      {items.map((item, index) => (
+      {shown.map((item, index) => (
         <li key={item.key} className="relative flex gap-3 pb-4 last:pb-0">
           {/* The line down to the next entry. */}
-          {index < items.length - 1 ? (
+          {index < shown.length - 1 ? (
             <span
               aria-hidden
               className="absolute top-7 bottom-0 left-3.5 w-px -translate-x-1/2 bg-border"
@@ -62,9 +84,9 @@ export function ActivityFeed({
           >
             <item.icon className="size-3.5" />
           </span>
-          <div className="min-w-0 flex-1 pt-0.5">
+          <div className="grid min-w-0 flex-1 gap-0.5 pt-0.5">
             <div className="flex items-baseline justify-between gap-3">
-              <div className="min-w-0 text-sm font-medium break-words [overflow-wrap:anywhere]">
+              <div className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]">
                 {item.title}
               </div>
               {item.when ? (
@@ -74,7 +96,7 @@ export function ActivityFeed({
               ) : null}
             </div>
             {item.detail ? (
-              <div className="min-w-0 text-xs break-words text-muted-foreground [overflow-wrap:anywhere]">
+              <div className="min-w-0 text-xs text-muted-foreground [overflow-wrap:anywhere]">
                 {item.detail}
               </div>
             ) : null}
@@ -83,4 +105,21 @@ export function ActivityFeed({
       ))}
     </ol>
   )
+
+  if (isCapped && safeMore) {
+    return (
+      <div data-slot="activity-feed-wrap" className="grid gap-3">
+        {list}
+        <LinkButton
+          href={safeMore}
+          variant="outline"
+          className="w-fit pointer-coarse:h-10"
+        >
+          {moreLabel ?? `View all ${num(items.length)}`}
+        </LinkButton>
+      </div>
+    )
+  }
+
+  return list
 }

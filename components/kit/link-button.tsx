@@ -27,7 +27,15 @@ export function LinkButton({
   href: string
   children: React.ReactNode
   variant?: "default" | "outline" | "secondary" | "ghost" | "destructive"
-  size?: "default" | "xs" | "sm" | "lg" | "icon" | "icon-xs" | "icon-sm"
+  size?:
+    | "default"
+    | "xs"
+    | "sm"
+    | "lg"
+    | "icon"
+    | "icon-xs"
+    | "icon-sm"
+    | "icon-lg"
   className?: string
   "aria-label"?: string
   title?: string
@@ -41,14 +49,11 @@ export function LinkButton({
       <span
         data-slot="button"
         data-variant={variant}
+        data-size={size}
         aria-disabled="true"
         aria-label={rest["aria-label"]}
         title={rest.title}
-        className={cn(
-          buttonVariants({ variant, size }),
-          "pointer-events-none",
-          className
-        )}
+        className={cn(buttonVariants({ variant, size }), className)}
       >
         {children}
       </span>
@@ -59,6 +64,7 @@ export function LinkButton({
       href={safe}
       data-slot="button"
       data-variant={variant}
+      data-size={size}
       className={cn(buttonVariants({ variant, size }), className)}
       {...rest}
     >

@@ -64,7 +64,7 @@ function DialogOverlay({
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-backdrop transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] supports-backdrop-filter:backdrop-blur-xs data-starting-style:opacity-0 data-ending-style:pointer-events-none data-ending-style:opacity-0",
+        "fixed inset-0 isolate z-50 bg-backdrop transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] supports-backdrop-filter:backdrop-blur-xs data-starting-style:opacity-0 data-ending-style:pointer-events-none data-ending-style:opacity-0 data-ending-style:duration-120",
         className
       )}
       {...props}
@@ -133,6 +133,10 @@ function DialogContent({
     /(?:^|\s)(?:(?:p-0|overflow-hidden|overflow-clip)(?=$|\s|!)|grid-rows-)/.test(
       className
     )
+  const isZeroPadCustom =
+    hasCustomLayout &&
+    typeof className === "string" &&
+    /(?:^|\s)p-0(?=$|\s|!)/.test(className)
   const layout = hasBody ? "3-zone" : hasCustomLayout ? "custom" : "scroll"
 
   return (
@@ -160,8 +164,8 @@ function DialogContent({
         ) : (
           <div
             data-slot="dialog-scroll"
-            tabIndex={-1}
-            className="grid min-h-0 flex-auto grid-cols-1 content-start gap-4 overflow-x-hidden overflow-y-auto overscroll-contain px-(--overlay-px) scroll-pt-20 scroll-pb-16 outline-none *:min-w-0 [&:not(:has([data-slot=dialog-footer]))]:pb-4 [&:not(:has([data-slot=dialog-header]:not(.sr-only)))]:pt-4 [scrollbar-color:var(--scrollbar)_transparent] [scrollbar-width:thin] hover:[scrollbar-color:var(--scrollbar-hover)_transparent]"
+            tabIndex={0}
+            className="grid min-h-0 flex-auto grid-cols-1 content-start gap-4 overflow-x-hidden overflow-y-auto overscroll-contain px-(--overlay-px) scroll-pt-20 scroll-pb-16 outline-none *:min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset supports-[animation-timeline:scroll()]:scroll-fade-y [--scroll-fade-reveal:--spacing(3)] [--scroll-fade-size:--spacing(4)] [&:not(:has([data-slot=dialog-footer]))]:pb-4 [&:not(:has([data-slot=dialog-header]:not(.sr-only)))]:pt-4 [scrollbar-color:var(--scrollbar)_transparent] [scrollbar-width:thin] hover:[scrollbar-color:var(--scrollbar-hover)_transparent]"
           >
             {children}
           </div>
@@ -172,7 +176,10 @@ function DialogContent({
             render={
               <Button
                 variant="ghost"
-                className="absolute top-3 right-3 z-20 text-muted-foreground hover:text-foreground"
+                className={cn(
+                  "absolute top-3 right-3 z-20 text-muted-foreground hover:text-foreground",
+                  hasCustomLayout && !isZeroPadCustom && "top-3.5"
+                )}
                 size="icon-sm"
               />
             }
@@ -196,7 +203,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
       // button is rendered directly inside DialogContent.
       className={cn(
         !srOnly &&
-          "flex min-w-0 flex-col gap-1 bg-popover group-data-[layout=3-zone]/dialog-content:shrink-0 group-data-[layout=3-zone]/dialog-content:border-b group-data-[layout=3-zone]/dialog-content:border-border group-data-[layout=3-zone]/dialog-content:px-(--overlay-px) group-data-[layout=3-zone]/dialog-content:py-3.5 group-data-[layout=3-zone]/dialog-content:group-has-[>[data-slot=dialog-close]]/dialog-content:pr-12 group-data-[layout=scroll]/dialog-content:sticky group-data-[layout=scroll]/dialog-content:top-0 group-data-[layout=scroll]/dialog-content:z-10 group-data-[layout=scroll]/dialog-content:-mx-(--overlay-px) group-data-[layout=scroll]/dialog-content:border-b group-data-[layout=scroll]/dialog-content:border-border group-data-[layout=scroll]/dialog-content:px-(--overlay-px) group-data-[layout=scroll]/dialog-content:py-3.5 group-data-[layout=scroll]/dialog-content:group-has-[>[data-slot=dialog-close]]/dialog-content:pr-12 group-data-[layout=custom]/dialog-content:pt-0 group-data-[layout=custom]/dialog-content:group-has-[>[data-slot=dialog-close]]/dialog-content:pr-8 group-data-[layout=custom]/dialog-content:group-[.p-0]/dialog-content:px-(--overlay-px) group-data-[layout=custom]/dialog-content:group-[.p-0]/dialog-content:py-3.5 group-data-[layout=custom]/dialog-content:group-[.p-0]/dialog-content:group-has-[>[data-slot=dialog-close]]/dialog-content:pr-12",
+          "flex min-w-0 flex-col gap-1 bg-popover group-data-[layout=3-zone]/dialog-content:shrink-0 group-data-[layout=3-zone]/dialog-content:border-b group-data-[layout=3-zone]/dialog-content:border-border group-data-[layout=3-zone]/dialog-content:px-(--overlay-px) group-data-[layout=3-zone]/dialog-content:py-3.5 group-data-[layout=3-zone]/dialog-content:group-has-[>[data-slot=dialog-close]]/dialog-content:pr-12 group-data-[layout=scroll]/dialog-content:sticky group-data-[layout=scroll]/dialog-content:top-0 group-data-[layout=scroll]/dialog-content:z-10 group-data-[layout=scroll]/dialog-content:-mx-(--overlay-px) group-data-[layout=scroll]/dialog-content:border-b group-data-[layout=scroll]/dialog-content:border-border group-data-[layout=scroll]/dialog-content:px-(--overlay-px) group-data-[layout=scroll]/dialog-content:py-3.5 group-data-[layout=scroll]/dialog-content:group-has-[>[data-slot=dialog-close]]/dialog-content:pr-12 group-data-[layout=custom]/dialog-content:pt-0 group-data-[layout=custom]/dialog-content:group-has-[>[data-slot=dialog-close]]/dialog-content:pr-8 group-data-[layout=custom]/dialog-content:group-[.p-0]/dialog-content:border-b group-data-[layout=custom]/dialog-content:group-[.p-0]/dialog-content:border-border group-data-[layout=custom]/dialog-content:group-[.p-0]/dialog-content:px-(--overlay-px) group-data-[layout=custom]/dialog-content:group-[.p-0]/dialog-content:py-3.5 group-data-[layout=custom]/dialog-content:group-[.p-0]/dialog-content:group-has-[>[data-slot=dialog-close]]/dialog-content:pr-12",
         className
       )}
       {...props}
@@ -262,7 +269,7 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
     <DialogPrimitive.Title
       data-slot="dialog-title"
       className={cn(
-        "min-w-0 font-heading text-base leading-6 font-medium break-words [overflow-wrap:anywhere]",
+        "min-w-0 font-heading text-base leading-6 font-medium text-balance [overflow-wrap:anywhere]",
         className
       )}
       {...props}
@@ -277,7 +284,10 @@ function DialogDescription({
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"
-      className={cn("text-sm text-muted-foreground", className)}
+      className={cn(
+        "text-sm leading-5 text-pretty text-muted-foreground",
+        className
+      )}
       {...props}
     />
   )

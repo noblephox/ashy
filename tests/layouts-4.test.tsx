@@ -169,15 +169,15 @@ describe("layouts-4 padding architecture and invariants", () => {
     expect(regularBadge).toHaveAttribute("data-badge-size", "regular")
     expect(compactBadge.className).toContain("px-(--pill-px)")
     expect(compactBadge.className).toContain(
-      "has-[>svg:first-child:not(:last-child)]:pl-[calc(var(--pill-px)-0.125rem)]"
+      "has-[>svg:first-child:not(:last-child)]:ps-[calc(var(--pill-px)-0.125rem)]"
     )
     expect(compactBadge.className).toContain(
-      "has-[>svg:last-child:not(:first-child)]:pr-[calc(var(--pill-px)-0.125rem)]"
+      "has-[>svg:last-child:not(:first-child)]:pe-[calc(var(--pill-px)-0.125rem)]"
     )
 
     expect(statusBadge).toHaveAttribute("data-badge-size", "regular")
     expect(statusBadge.className).toContain("px-(--pill-px)")
-    expect(statusBadge.className).toContain("pl-[calc(var(--pill-px)-0.125rem)]")
+    expect(statusBadge.className).toContain("ps-[calc(var(--pill-px)-0.125rem)]")
   })
 
   it("FIX-02: EmptyState, NoMatches, LoadingState, and Accordion apply in-data-[slot=card-content] padding negotiation", () => {
@@ -322,7 +322,10 @@ describe("layouts-4 padding architecture and invariants", () => {
     const selectGroup = document.querySelector<HTMLElement>(
       '[data-slot="select-group"]'
     )!
-    expect(selectContent.className.split(/\s+/)).toContain("p-1")
+    const selectList = selectContent.querySelector<HTMLElement>(
+      '[role="listbox"]'
+    )!
+    expect(selectList.className.split(/\s+/)).toContain("p-1")
     expect(selectGroup.className.split(/\s+/)).not.toContain("p-1")
 
     const cmdList = document.querySelector<HTMLElement>(
@@ -561,16 +564,19 @@ describe("layouts-4 padding architecture and invariants", () => {
     expect(lists[1].querySelector("li")!.className).toContain("py-2.5")
   })
 
-  it("FIX-03: Section applies framed-aware pl-4 + flush pr-0 and supports explicit inset={true|false}", () => {
+  it("FIX-03: Section applies framed-aware optical symmetry (data-has-note/data-has-actions) and supports explicit inset={true|false}", () => {
     const { container } = render(
       <>
-        <Section title="Auto framed">
+        <Section title="Auto framed" note="4 items">
           <Card>
             <CardContent>Framed</CardContent>
           </Card>
         </Section>
         <Section title="Explicit inset" inset={true}>
           <p>Inset prose</p>
+        </Section>
+        <Section title="Explicit inset with note" note="2 notes" inset={true}>
+          <p>Inset prose with note</p>
         </Section>
         <Section title="Explicit flush" inset={false}>
           <Card>
@@ -587,18 +593,24 @@ describe("layouts-4 padding architecture and invariants", () => {
       container.querySelectorAll<HTMLElement>('[data-slot="section-header"]')
     )
     expect(sections[0]).toHaveAttribute("data-inset", "auto")
-    expect(headers[0].className).toContain("pr-0")
+    expect(headers[0]).toHaveAttribute("data-has-note", "")
+    expect(headers[0]).not.toHaveAttribute("data-has-actions")
     expect(headers[0].className).toContain("pl-0")
-    expect(readFileSync(join(ROOT, "app/kit.css"), "utf8")).toContain(
-      '[data-slot="section"][data-inset="auto"]:has('
+    const kitCss = readFileSync(join(ROOT, "app/kit.css"), "utf8")
+    expect(kitCss).toContain('[data-slot="section"][data-inset="auto"]:has(')
+    expect(kitCss).toContain(
+      '> [data-slot="section-header"][data-has-note]:not([data-has-actions])'
     )
 
     expect(sections[1]).toHaveAttribute("data-inset", "true")
-    expect(headers[1].className).toContain("pr-0")
+    expect(headers[1]).not.toHaveAttribute("data-has-note")
     expect(headers[1].className.split(/\s+/)).toContain("pl-4")
 
-    expect(sections[2]).toHaveAttribute("data-inset", "false")
-    expect(headers[2].className).toContain("pr-0")
-    expect(headers[2].className.split(/\s+/)).toContain("pl-0")
+    expect(sections[2]).toHaveAttribute("data-inset", "true")
+    expect(headers[2]).toHaveAttribute("data-has-note", "")
+    expect(headers[2].className.split(/\s+/)).toContain("px-4")
+
+    expect(sections[3]).toHaveAttribute("data-inset", "false")
+    expect(headers[3].className.split(/\s+/)).toContain("pl-0")
   })
 })

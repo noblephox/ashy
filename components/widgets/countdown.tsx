@@ -27,8 +27,18 @@ export function Countdown({
   onRunningChange?: (running: boolean) => void
   className?: string
 }) {
-  const [left, setLeft] = useState(seconds)
+  const safeSeconds = Number.isFinite(seconds)
+    ? Math.max(0, Math.floor(seconds))
+    : 0
+  const [left, setLeft] = useState(safeSeconds)
+  const [prevSeconds, setPrevSeconds] = useState(safeSeconds)
   const [running, setRunning] = useState(false)
+  if (prevSeconds !== safeSeconds) {
+    setPrevSeconds(safeSeconds)
+    if (!running) {
+      setLeft(safeSeconds)
+    }
+  }
   const onDoneRef = useRef(onDone)
   const onRunningChangeRef = useRef(onRunningChange)
   useEffect(() => {
@@ -57,8 +67,10 @@ export function Countdown({
   useEffect(() => {
     onRunningChangeRef.current?.(running)
   }, [running])
-  const mm = String(Math.floor(left / 60)).padStart(2, "0")
+  const hh = Math.floor(left / 3600)
+  const mm = String(Math.floor((left % 3600) / 60)).padStart(2, "0")
   const ss = String(left % 60).padStart(2, "0")
+  const display = hh > 0 ? `${hh}:${mm}:${ss}` : `${mm}:${ss}`
   return (
     <div
       role="timer"
@@ -66,18 +78,16 @@ export function Countdown({
       data-slot="countdown"
       className={cn("@container/countdown min-w-0", className)}
     >
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2.5 @[15rem]/countdown:flex-nowrap @[15rem]/countdown:gap-4">
-        <div className={cn(FIGURE, "shrink-0 leading-none")}>
-          {mm}:{ss}
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2.5 @[15rem]/countdown:gap-4">
+        <div className={cn(FIGURE, "shrink-0 leading-none")}>{display}</div>
         <div className="flex shrink-0 items-center gap-2">
-          {left !== seconds && !running ? (
+          {left !== safeSeconds && !running ? (
             <Button
               type="button"
               variant="outline"
               size="icon"
               aria-label="Reset"
-              onClick={() => setLeft(seconds)}
+              onClick={() => setLeft(safeSeconds)}
             >
               <RotateCcwIcon aria-hidden />
             </Button>
@@ -96,7 +106,7 @@ export function Countdown({
             ) : (
               <>
                 <PlayIcon data-icon="inline-start" aria-hidden />
-                {left === seconds ? "Start" : "Resume"}
+                {left === safeSeconds ? "Start" : "Resume"}
               </>
             )}
           </Button>

@@ -137,20 +137,24 @@ export function Freshness({
   return (
     <div
       className={cn(
-        "flex items-center gap-1 text-xs text-muted-foreground",
+        "flex items-center gap-0.5 text-xs text-muted-foreground",
         className
       )}
     >
       <span
         className={cn(
-          // Reserve "updated 59s ago" width in every slot (including page-status)
-          // so the Refresh button never nudges across 9s -> 10s or hydration.
-          "inline-grid whitespace-nowrap tabular-nums sm:text-right in-data-[slot=page-status]:sm:text-left",
+          // Reserve "updated 59s ago" width when right-aligned so the Refresh
+          // button stays pinned across 9s -> 10s; inside left-aligned page-status
+          // drop the invisible reservation so shorter strings sit snug beside Refresh.
+          "inline-grid text-right whitespace-nowrap tabular-nums in-data-[slot=page-status]:text-left",
           stale && "text-warn-fg",
           failed && "text-danger-fg"
         )}
       >
-        <span aria-hidden className="invisible col-start-1 row-start-1">
+        <span
+          aria-hidden
+          className="invisible col-start-1 row-start-1 in-data-[slot=page-status]:hidden"
+        >
           updated 59s ago
         </span>
         <span className="col-start-1 row-start-1">

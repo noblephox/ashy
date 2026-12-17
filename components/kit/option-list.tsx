@@ -1,8 +1,18 @@
 "use client"
 
-import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react"
+import {
+  createContext,
+  Fragment,
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react"
 import { CheckIcon, ChevronDownIcon, SearchIcon } from "lucide-react"
 
+import { CutText } from "@/components/kit/cut-text"
 import {
   filterTriggerClass,
   type FilterFieldState,
@@ -108,9 +118,11 @@ export function useOptionList({ holdWidth = false } = {}) {
 export type OptionListState = ReturnType<typeof useOptionList>
 
 const TRIGGER =
-  "flex w-fit cursor-pointer items-center justify-between gap-1.5 rounded-lg border border-input bg-control bg-clip-padding py-0 pr-2 pl-2.5 text-sm whitespace-nowrap transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) aria-expanded:text-foreground aria-invalid:border-danger-line not-disabled:not-data-disabled:hover:bg-control-hover not-disabled:not-data-disabled:aria-expanded:bg-control-hover"
+  "touch-hit relative flex w-fit cursor-pointer items-center justify-between gap-1.5 rounded-lg border border-input bg-control bg-clip-padding py-0 pr-2 pl-2.5 text-sm whitespace-nowrap shadow-control transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) data-disabled:cursor-not-allowed data-disabled:opacity-(--disabled-opacity) aria-disabled:cursor-not-allowed aria-disabled:opacity-(--disabled-opacity) aria-expanded:text-foreground aria-invalid:border-danger-line not-disabled:not-data-disabled:not-aria-disabled:hover:bg-control-hover not-disabled:not-data-disabled:not-aria-disabled:aria-expanded:bg-control-hover data-[size=sm]:[&_svg:not([class*='size-'])]:size-3.5"
 
 const RULE = <li role="separator" className="-mx-1 my-1 h-px bg-border" />
+
+const ReserveTickContext = createContext<boolean>(true)
 
 export function OptionList({
   list,
@@ -123,6 +135,7 @@ export function OptionList({
   invalid,
   size,
   active,
+  translate,
   triggerClassName,
   icon,
   iconLit,
@@ -134,6 +147,7 @@ export function OptionList({
   listLabel = noun,
   searchPlaceholder = `Search ${noun}...`,
   multiselectable,
+  reserveTick = true,
   summary,
   count,
   empty,
@@ -150,6 +164,8 @@ export function OptionList({
   size?: string
   /** `data-active` on the trigger. */
   active?: boolean
+  /** `translate` attribute on the trigger (e.g. `"no"` for mono identifiers). */
+  translate?: "yes" | "no"
   /** The caller's trigger classes (before the filter pill's). */
   triggerClassName?: Parameters<typeof cn>[number]
   icon?: React.ReactNode
@@ -166,6 +182,8 @@ export function OptionList({
   listLabel?: string
   searchPlaceholder?: string
   multiselectable?: boolean
+  /** Keep the trailing tick column reserved on unselected `mark="tick"` rows (default `true`). */
+  reserveTick?: boolean
   /** The value as text: in an active filter it names the trigger. */
   summary: string
   /** Rows shown: past 8 the scrollbar's gutter is kept. */
@@ -194,6 +212,7 @@ export function OptionList({
     anchorRef: field?.anchorRef,
   })
   const fieldLabel = field?.label?.toLowerCase()
+  const explicitNoun = noun && noun !== "options" ? noun : undefined
   const named = Boolean(field?.active && summary)
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
@@ -265,6 +284,7 @@ export function OptionList({
         data-slot="select-trigger"
         data-size={size}
         data-active={active ? "true" : undefined}
+        translate={translate}
         onKeyDown={(event) => {
           if (event.key === "ArrowDown" && !open && !disabled) {
             event.preventDefault()
@@ -302,7 +322,7 @@ export function OptionList({
         {/* Last child: a FilterField with its own × hides it. */}
         <ChevronDownIcon
           className={cn(
-            "pointer-events-none size-4 shrink-0 transition-[color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            "pointer-events-none size-4 shrink-0 transition-[color,rotate] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[size=sm]/select-trigger:size-3.5",
             field
               ? "text-current"
               : cn(
@@ -374,10 +394,14 @@ export function OptionList({
                 size={1}
                 autoComplete="off"
                 spellCheck={false}
-                aria-label={`Search ${fieldLabel ?? noun}`}
+                aria-label={`Search ${explicitNoun ?? fieldLabel ?? noun}`}
                 aria-controls={listId}
                 placeholder={
-                  fieldLabel ? `Search ${fieldLabel}...` : searchPlaceholder
+                  explicitNoun
+                    ? searchPlaceholder
+                    : fieldLabel
+                      ? `Search ${fieldLabel}...`
+                      : searchPlaceholder
                 }
                 value={query}
                 onChange={(e) => {
@@ -385,7 +409,7 @@ export function OptionList({
                   setQuery(e.target.value)
                 }}
                 className={cn(
-                  "h-8 pl-8 text-sm shadow-none pointer-coarse:h-10 pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden",
+                  "h-8 pl-8 text-sm text-ellipsis shadow-none max-sm:text-base pointer-coarse:h-10 pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden",
                   query ? "pr-8 pointer-coarse:pr-10" : "pr-2.5"
                 )}
               />
@@ -419,10 +443,10 @@ export function OptionList({
             }
             className="grid gap-0.5"
           >
-            {rows}
+            <ReserveTickContext value={reserveTick}>{rows}</ReserveTickContext>
           </ul>
           {empty ? (
-            <p className="px-3 py-5 text-center text-xs text-muted-foreground">
+            <p className="px-3 py-5 text-center text-sm leading-5 text-muted-foreground">
               No matches
             </p>
           ) : null}
@@ -436,16 +460,21 @@ export function OptionList({
 export function OptionRows<O>({
   items,
   render,
+  reserveTick,
 }: {
   items: OptionItem<O>[]
   render: (item: OptionItem<O>) => React.ReactNode
+  /** Override whether unselected `mark="tick"` rows reserve the trailing tick column. */
+  reserveTick?: boolean
 }) {
-  return items.map((item, index) => (
+  const rendered = items.map((item, index) => (
     <Fragment key={(item.option as { value: string }).value}>
       {index > 0 && item.group !== items[index - 1].group ? RULE : null}
       {render(item)}
     </Fragment>
   ))
+  if (reserveTick === undefined) return rendered
+  return <ReserveTickContext value={reserveTick}>{rendered}</ReserveTickContext>
 }
 
 let lastOptionPointer = { x: -1, y: -1 }
@@ -453,7 +482,9 @@ let lastOptionPointer = { x: -1, y: -1 }
 /**
  * One option: a checkbox (`mark="box"`, several picks) or a trailing tick
  * (`mark="tick"`, one pick), the label, and a muted count or hint at the end.
- * The tick keeps its place, so every hint ends in one column.
+ * The tick keeps its place while a selection is active (`reserveTick`), so
+ * every hint ends in one column; when nothing is selected and `reserveTick`
+ * is `false`, counts sit flush-right with no empty gutter.
  */
 export function OptionRow({
   selected,
@@ -466,6 +497,7 @@ export function OptionRow({
   hint,
   mono,
   quiet,
+  reserveTick,
 }: {
   selected: boolean
   disabled?: boolean
@@ -479,8 +511,13 @@ export function OptionRow({
   mono?: boolean
   /** The "no pick" row ("Any"): muted, its tick's place always kept. */
   quiet?: boolean
+  /** Reserve the trailing tick gutter when unselected (defaults to context or `true`). */
+  reserveTick?: boolean
 }) {
   const tick = mark === "tick"
+  const inheritedReserveTick = useContext(ReserveTickContext)
+  const shouldReserveTick = reserveTick ?? inheritedReserveTick
+  const showTickSlot = tick && (selected || quiet || shouldReserveTick)
   return (
     <li role="presentation">
       <button
@@ -490,6 +527,7 @@ export function OptionRow({
         aria-selected={selected}
         aria-label={ariaLabel}
         data-default={dataDefault}
+        translate={mono ? "no" : undefined}
         disabled={disabled}
         onClick={onSelect}
         onPointerMove={(event) => {
@@ -533,9 +571,9 @@ export function OptionRow({
           }
         }}
         className={cn(
-          "group/option flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm leading-5 transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-hidden select-none [[role=listbox]:not([data-kbd])_&]:not-disabled:hover:bg-accent [[role=listbox]:not([data-kbd])_&]:not-disabled:hover:text-accent-foreground [[role=listbox]:not([data-ptr])_&]:focus-visible:bg-accent [[role=listbox]:not([data-ptr])_&]:focus-visible:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity)",
+          "group/option flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm leading-5 outline-hidden select-none [[role=listbox]:not([data-kbd])_&]:not-disabled:hover:bg-accent [[role=listbox]:not([data-kbd])_&]:not-disabled:hover:text-accent-foreground [[role=listbox]:not([data-ptr])_&]:focus-visible:bg-accent [[role=listbox]:not([data-ptr])_&]:focus-visible:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity)",
           quiet && "text-muted-foreground",
-          mono && "font-mono text-xs",
+          mono && "font-mono text-xs leading-5",
           selected && "text-accent-foreground"
         )}
       >
@@ -545,7 +583,7 @@ export function OptionRow({
             data-checked={selected ? "true" : undefined}
             aria-hidden
             className={cn(
-              "bg-control flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-box-line transition-[color,background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+              "bg-control flex size-4 shrink-0 items-center justify-center rounded-(--radius-checkbox) border border-box-line transition-[color,background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
               selected
                 ? "border-transparent bg-primary text-primary-foreground"
                 : "group-disabled/option:bg-transparent"
@@ -560,8 +598,8 @@ export function OptionRow({
           </span>
         )}
         <span className="flex min-w-0 flex-1 items-center overflow-hidden">
-          {typeof label === "string" ? (
-            <span className="truncate">{label}</span>
+          {typeof label === "string" || typeof label === "number" ? (
+            <CutText>{label}</CutText>
           ) : (
             label
           )}
@@ -571,11 +609,11 @@ export function OptionRow({
           // stands clear of the label.
           <span className="ml-auto flex shrink-0 items-center gap-1.5 pl-3">
             {hint !== undefined ? (
-              <span className="font-sans text-xs leading-none text-muted-foreground tabular-nums [[role=listbox]:not([data-kbd])_&]:group-not-disabled/option:group-hover/option:text-accent-foreground [[role=listbox]:not([data-ptr])_&]:group-focus-visible/option:text-accent-foreground">
+              <span className="font-sans text-xs leading-4 text-muted-foreground tabular-nums [[role=listbox]:not([data-kbd])_&]:group-not-disabled/option:group-hover/option:text-accent-foreground [[role=listbox]:not([data-ptr])_&]:group-focus-visible/option:text-accent-foreground">
                 {typeof hint === "number" ? num(hint) : hint}
               </span>
             ) : null}
-            {tick ? (
+            {showTickSlot ? (
               <span className="flex size-3.5 shrink-0" aria-hidden>
                 {selected ? (
                   <CheckIcon

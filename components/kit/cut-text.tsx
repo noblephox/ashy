@@ -15,7 +15,10 @@ import { cn } from "@/lib/utils"
 export function titleWhenCut(text: string | undefined) {
   return (event: React.PointerEvent<HTMLElement>) => {
     const el = event.currentTarget
-    if (text && el.scrollWidth > el.clientWidth + 1) el.title = text
+    const isCut =
+      el.scrollWidth > el.clientWidth + 1 ||
+      el.scrollHeight > el.clientHeight + 1
+    if (text && isCut) el.title = text
     else el.removeAttribute("title")
   }
 }
@@ -23,7 +26,7 @@ export function titleWhenCut(text: string | undefined) {
 /** The text or explicit title under the pointer, if cut or titled: what its tooltip should say. */
 function cutTextAt(event: React.PointerEvent<HTMLElement>): string | null {
   for (const hit of document.elementsFromPoint(event.clientX, event.clientY)) {
-    const scope = hit.closest("td, .row-host")
+    const scope = hit.closest("th, td, .row-host")
     if (!scope || !event.currentTarget.contains(scope)) continue
     for (
       let el: Element | null = hit;
@@ -64,7 +67,7 @@ export const cutTextTitles = {
     if (event.pointerType !== "mouse" || event.buttons) return
     const target = event.target as HTMLElement
     const holder = target.closest<HTMLElement>(
-      "[data-row-link], [data-slot='tag'], [data-slot='badge'], td, .row-host"
+      "[data-row-link], [data-slot='tag'], [data-slot='badge'], th, td, .row-host"
     )
     if (!holder || target.closest('[title]:not([data-cut-title])')) return
     const text = cutTextAt(event)
@@ -84,6 +87,18 @@ export const cutTextTitles = {
     holder.removeAttribute("title")
     delete holder.dataset.cutTitle
   },
+}
+
+/** A `<ul>` with `cutTextTitles` wired, safe to render from Server Components. */
+export function CutTextList({
+  children,
+  ...props
+}: React.ComponentPropsWithoutRef<"ul">) {
+  return (
+    <ul {...cutTextTitles} {...props}>
+      {children}
+    </ul>
+  )
 }
 
 /**
@@ -108,7 +123,13 @@ export function CutText({
   /** The text; missing (null, undefined, "") shows "—". */
   children?: React.ReactNode
 } & Omit<React.HTMLAttributes<HTMLElement>, "title">) {
-  const full = text ?? (typeof children === "string" ? children : undefined)
+  const full =
+    text ??
+    (typeof children === "string"
+      ? children
+      : typeof children === "number"
+        ? String(children)
+        : undefined)
   return (
     <Tag
       data-slot="cut-text"

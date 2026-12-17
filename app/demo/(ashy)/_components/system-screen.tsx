@@ -13,6 +13,7 @@ import {
   BellRingIcon,
   CheckCircle2Icon,
   GlobeIcon,
+  HistoryIcon,
   RefreshCwIcon,
   RotateCcwIcon,
   ShapesIcon,
@@ -48,7 +49,7 @@ import { NameLine } from "@/components/kit/name-line"
 import { PageHeader } from "@/components/kit/page-header"
 import { PageSizeSelect, Pager } from "@/components/kit/pager"
 import { SearchInput } from "@/components/kit/search-input"
-import { ErrorState, NoMatches } from "@/components/kit/states"
+import { EmptyState, ErrorState, NoMatches } from "@/components/kit/states"
 import {
   StatusBadge,
   StatusText,
@@ -56,9 +57,9 @@ import {
 } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
-import { usePageSizePref } from "@/hooks/use-page-size-pref"
 import { usePendingPhase } from "@/hooks/use-pending-phase"
-import { clearSearchParam, useSearchState } from "@/hooks/use-search-state"
+import { useSearchState } from "@/hooks/use-search-state"
+import { useServerTableState } from "@/hooks/use-server-table-state"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ActivityFeed } from "@/components/widgets/activity-feed"
 import { ChartCard } from "@/components/widgets/chart-card"
@@ -66,7 +67,7 @@ import { DonutChart } from "@/components/widgets/donut-chart"
 import { KpiStrip, KpiStripItem } from "@/components/widgets/kpi-strip"
 import { describeError } from "@/lib/api"
 import { picksOf } from "@/lib/facets"
-import { num, withUnit } from "@/lib/format"
+import { plural, withUnit } from "@/lib/format"
 import { parsePageParam } from "@/lib/sort-url"
 
 type EventsPageData = {
@@ -182,19 +183,21 @@ export function SystemScreen({
       sortFields: SYSTEM_EVENTS_SORT_FIELDS,
     }
   )
-  const [evPrefSize, setEvPrefSize] = usePageSizePref(
-    SYSTEM_EVENTS_TABLE_KEY,
-    initialEvents.pageSize,
-    { min: 10, max: 200 }
+  const onEvPageChange = useCallback(
+    (nextPage: number) => setEvParams({ page: String(nextPage) }),
+    [setEvParams]
   )
-  const [evOverrideSize, setEvOverrideSize] = useState<number | null>(
-    eventsUrlPageSize ?? null
-  )
-  const [seenEvUrlSize, setSeenEvUrlSize] = useState(eventsUrlPageSize)
-  if (seenEvUrlSize !== eventsUrlPageSize) {
-    setSeenEvUrlSize(eventsUrlPageSize)
-    setEvOverrideSize(eventsUrlPageSize ?? null)
-  }
+  const {
+    pageSize: evPageSize,
+    handlePageSizeChange: handleEvPageSizeChange,
+    clampedPage: clampEvPage,
+  } = useServerTableState({
+    tableKey: SYSTEM_EVENTS_TABLE_KEY,
+    initialPageSize: initialEvents.pageSize,
+    urlPageSize: eventsUrlPageSize,
+    prefix: "ev_",
+    onPageChange: onEvPageChange,
+  })
   const [eventsData, setEventsData] = useState<EventsPageData>(initialEvents)
   const [eventsInFlight, setEventsInFlight] = useState(false)
   const { show: eventsLoading } = usePendingPhase(eventsInFlight, {
@@ -204,7 +207,6 @@ export function SystemScreen({
   const [eventsError, setEventsError] = useState<string | null>(null)
 
   const evPage = parsePageParam(evParams.page)
-  const evPageSize = evOverrideSize ?? evPrefSize
   const evSort = evParams.sort || "-at"
   const eventsQueryKey = `${evParams.q}|${evParams.region}|${evParams.severity}|${evSort}|${evPage}|${evPageSize}`
   const eventsLoadedKey = useRef(initialEventsQueryKey ?? eventsQueryKey)
@@ -261,19 +263,21 @@ export function SystemScreen({
       sortFields: SYSTEM_AUDIT_SORT_FIELDS,
     }
   )
-  const [audPrefSize, setAudPrefSize] = usePageSizePref(
-    SYSTEM_AUDIT_TABLE_KEY,
-    initialAudit.pageSize,
-    { min: 10, max: 200 }
+  const onAudPageChange = useCallback(
+    (nextPage: number) => setAudParams({ page: String(nextPage) }),
+    [setAudParams]
   )
-  const [audOverrideSize, setAudOverrideSize] = useState<number | null>(
-    auditUrlPageSize ?? null
-  )
-  const [seenAudUrlSize, setSeenAudUrlSize] = useState(auditUrlPageSize)
-  if (seenAudUrlSize !== auditUrlPageSize) {
-    setSeenAudUrlSize(auditUrlPageSize)
-    setAudOverrideSize(auditUrlPageSize ?? null)
-  }
+  const {
+    pageSize: audPageSize,
+    handlePageSizeChange: handleAudPageSizeChange,
+    clampedPage: clampAudPage,
+  } = useServerTableState({
+    tableKey: SYSTEM_AUDIT_TABLE_KEY,
+    initialPageSize: initialAudit.pageSize,
+    urlPageSize: auditUrlPageSize,
+    prefix: "aud_",
+    onPageChange: onAudPageChange,
+  })
   const [auditData, setAuditData] = useState<AuditPageData>(initialAudit)
   const [auditInFlight, setAuditInFlight] = useState(false)
   const { show: auditLoading } = usePendingPhase(auditInFlight, {
@@ -283,7 +287,6 @@ export function SystemScreen({
   const [auditError, setAuditError] = useState<string | null>(null)
 
   const audPage = parsePageParam(audParams.page)
-  const audPageSize = audOverrideSize ?? audPrefSize
   const audSort = audParams.sort || "-at"
   const auditQueryKey = `${audParams.q}|${audParams.resourceType}|${audSort}|${audPage}|${audPageSize}`
   const auditLoadedKey = useRef(initialAuditQueryKey ?? auditQueryKey)
@@ -341,7 +344,7 @@ export function SystemScreen({
         priority: 1,
         minWidth: 200,
         wrap: "clamp-2",
-        cell: (row) => <NameLine>{row.detail}</NameLine>,
+        cell: (row) => <NameLine wrap>{row.detail}</NameLine>,
       },
       {
         id: "severity",
@@ -409,7 +412,7 @@ export function SystemScreen({
         priority: 1,
         minWidth: 200,
         wrap: "clamp-2",
-        cell: (row) => <NameLine>{row.summary}</NameLine>,
+        cell: (row) => <NameLine wrap>{row.summary}</NameLine>,
       },
       {
         id: "action",
@@ -440,7 +443,10 @@ export function SystemScreen({
         minWidth: 112,
         wrap: "truncate",
         cell: (row) => (
-          <span className="font-mono text-xs text-muted-foreground">
+          <span
+            translate="no"
+            className="font-mono text-xs leading-5 text-muted-foreground"
+          >
             {row.resourceId}
           </span>
         ),
@@ -472,12 +478,13 @@ export function SystemScreen({
   )
 
   // ── Stationary Pagers derived strictly from loaded responses ────────────
-  const evTotalPages = Math.max(
-    1,
-    Math.ceil(eventsData.total / eventsData.pageSize)
-  )
-  const evShownPage = Math.min(evTotalPages, parsePageParam(eventsData.page))
-  const evOffset = (evShownPage - 1) * eventsData.pageSize
+  const {
+    totalPages: evTotalPages,
+    page: evShownPage,
+    offset: evOffset,
+    hasPrev: evHasPrev,
+    hasNext: evHasNext,
+  } = clampEvPage(eventsData.total, eventsData.page, eventsData.pageSize)
   const evClampedQueryKey = `${evParams.q}|${evParams.region}|${evParams.severity}|${evSort}|${evShownPage}|${evPageSize}`
 
   useEffect(() => {
@@ -498,12 +505,13 @@ export function SystemScreen({
     setEvParams,
   ])
 
-  const audTotalPages = Math.max(
-    1,
-    Math.ceil(auditData.total / auditData.pageSize)
-  )
-  const audShownPage = Math.min(audTotalPages, parsePageParam(auditData.page))
-  const audOffset = (audShownPage - 1) * auditData.pageSize
+  const {
+    totalPages: audTotalPages,
+    page: audShownPage,
+    offset: audOffset,
+    hasPrev: audHasPrev,
+    hasNext: audHasNext,
+  } = clampAudPage(auditData.total, auditData.page, auditData.pageSize)
   const audClampedQueryKey = `${audParams.q}|${audParams.resourceType}|${audSort}|${audShownPage}|${audPageSize}`
 
   useEffect(() => {
@@ -524,13 +532,17 @@ export function SystemScreen({
     setAudParams,
   ])
 
+  const selectedEvSeverities = picksOf(evParams.severity)
+  const selectedEvRegions = picksOf(evParams.region)
+  const selectedAudResources = picksOf(audParams.resourceType)
+
   const evActiveFilters =
     (evParams.q.trim() ? 1 : 0) +
-    (evParams.region ? 1 : 0) +
-    (evParams.severity ? 1 : 0)
+    (selectedEvSeverities.length > 0 ? 1 : 0) +
+    (selectedEvRegions.length > 0 ? 1 : 0)
 
   const audActiveFilters =
-    (audParams.q.trim() ? 1 : 0) + (audParams.resourceType ? 1 : 0)
+    (audParams.q.trim() ? 1 : 0) + (selectedAudResources.length > 0 ? 1 : 0)
 
   const eventsFilterBar = (
     <FilterBar
@@ -547,16 +559,36 @@ export function SystemScreen({
       }
     >
       <FilterField
+        id="demo-system-events-severity"
+        label="Level"
+        active={selectedEvSeverities.length > 0}
+        onClear={() => setEvParams({ severity: "", page: "1" })}
+      >
+        <MultiSelect
+          id="demo-system-events-severity"
+          labelledBy="demo-system-events-severity-label"
+          icon={<SignalIcon aria-hidden />}
+          value={selectedEvSeverities}
+          onChange={(next) =>
+            setEvParams({ severity: next.join(","), page: "1" })
+          }
+          options={levelOptions(
+            EVENT_LEVELS_WORST_FIRST,
+            eventsData.facets.severity
+          )}
+        />
+      </FilterField>
+      <FilterField
         id="demo-system-events-region"
         label="Region"
-        active={Boolean(evParams.region)}
+        active={selectedEvRegions.length > 0}
         onClear={() => setEvParams({ region: "", page: "1" })}
       >
         <MultiSelect
           id="demo-system-events-region"
           labelledBy="demo-system-events-region-label"
           icon={<GlobeIcon aria-hidden />}
-          value={picksOf(evParams.region)}
+          value={selectedEvRegions}
           onChange={(next) =>
             setEvParams({ region: next.join(","), page: "1" })
           }
@@ -565,26 +597,6 @@ export function SystemScreen({
             label: region,
             count: eventsData.facets.region[region] ?? 0,
           }))}
-        />
-      </FilterField>
-      <FilterField
-        id="demo-system-events-severity"
-        label="Level"
-        active={Boolean(evParams.severity)}
-        onClear={() => setEvParams({ severity: "", page: "1" })}
-      >
-        <MultiSelect
-          id="demo-system-events-severity"
-          labelledBy="demo-system-events-severity-label"
-          icon={<SignalIcon aria-hidden />}
-          value={picksOf(evParams.severity)}
-          onChange={(next) =>
-            setEvParams({ severity: next.join(","), page: "1" })
-          }
-          options={levelOptions(
-            EVENT_LEVELS_WORST_FIRST,
-            eventsData.facets.severity
-          )}
         />
       </FilterField>
     </FilterBar>
@@ -607,14 +619,14 @@ export function SystemScreen({
       <FilterField
         id="demo-system-audit-resource"
         label="Resource"
-        active={Boolean(audParams.resourceType)}
+        active={selectedAudResources.length > 0}
         onClear={() => setAudParams({ resourceType: "", page: "1" })}
       >
         <MultiSelect
           id="demo-system-audit-resource"
           labelledBy="demo-system-audit-resource-label"
           icon={<ShapesIcon aria-hidden />}
-          value={picksOf(audParams.resourceType)}
+          value={selectedAudResources}
           onChange={(next) =>
             setAudParams({ resourceType: next.join(","), page: "1" })
           }
@@ -662,17 +674,17 @@ export function SystemScreen({
           />
           <KpiStripItem
             label="Evaluated streams"
-            value={num(summary.evaluatedStreams)}
+            value={summary.evaluatedStreams}
             period="This cycle"
           />
           <KpiStripItem
             label="Active policies"
-            value={num(summary.activePolicies)}
+            value={summary.activePolicies}
             period="In force"
           />
           <KpiStripItem
             label="Audit entries"
-            value={num(summary.totalAuditEntries)}
+            value={summary.totalAuditEntries}
             period="All time"
           />
         </KpiStrip>
@@ -681,6 +693,7 @@ export function SystemScreen({
           <ChartCard title="Latest engine events">
             <ActivityFeed
               label="Latest engine events"
+              cap={5}
               items={board.latest.map((event) => ({
                 key: event.id,
                 icon: EVENT_ICON[event.kind],
@@ -694,7 +707,7 @@ export function SystemScreen({
 
           <ChartCard
             title="Events by level"
-            description={`The newest ${num(levelTotal)} events`}
+            description={`The newest ${plural(levelTotal, "event")}`}
           >
             <DonutChart
               totalLabel="Events"
@@ -741,6 +754,7 @@ export function SystemScreen({
                 getRowId={eventRowId}
                 sort={evSort}
                 sortOptions={[
+                  { value: "none", label: "Default" },
                   { value: "-at", label: "Newest first" },
                   { value: "at", label: "Oldest first" },
                   { value: "-durationMs", label: "Slowest first" },
@@ -750,33 +764,40 @@ export function SystemScreen({
                 ]}
                 onSortChange={(next) => setEvParams({ sort: next, page: "1" })}
                 loading={eventsLoading}
+                mobileSkeletonLines={3}
                 columnsKey={SYSTEM_EVENTS_TABLE_KEY}
                 mobileRow={(row) => (
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="truncate font-medium">{row.target}</span>
+                  <>
+                    <div className="flex min-w-0 items-start justify-between gap-2">
+                      <span className="line-clamp-2 min-w-0 font-medium">
+                        {row.detail}
+                      </span>
                       <StatusBadge look={statusOf(LEVELS, row.severity)} />
                     </div>
-                    <p className="line-clamp-2 text-xs text-muted-foreground">
-                      {row.detail}
-                    </p>
-                    <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                    <div className="flex min-w-0 items-center justify-between gap-2 text-xs text-muted-foreground">
                       <span className="truncate">
-                        {row.region} · {EVENT_KIND_LABELS[row.kind] ?? row.kind}{" "}
-                        ·{" "}
+                        {row.target} ·{" "}
+                        <span translate="no" className="font-mono">
+                          {row.region}
+                        </span>{" "}
+                        · {EVENT_KIND_LABELS[row.kind] ?? row.kind} ·{" "}
                         <span className="tabular-nums">
                           {withUnit(row.durationMs, "ms")}
                         </span>
                       </span>
                       <Time iso={row.at} className="shrink-0" />
                     </div>
-                  </div>
+                  </>
                 )}
                 empty={
                   evActiveFilters > 0 ? (
                     <NoMatches what="engine events" />
                   ) : (
-                    "No engine events recorded."
+                    <EmptyState
+                      icon={ActivityIcon}
+                      title="No engine events yet"
+                      description="Evaluation cycles, policy syncs, and alert dispatches will appear here."
+                    />
                   )
                 }
                 filters={eventsFilterBar}
@@ -788,8 +809,8 @@ export function SystemScreen({
                     page={evShownPage}
                     pageSize={eventsData.pageSize}
                     totalPages={evTotalPages}
-                    hasPrev={evShownPage > 1}
-                    hasNext={evShownPage < evTotalPages}
+                    hasPrev={evHasPrev}
+                    hasNext={evHasNext}
                     prevLabel="Previous"
                     nextLabel="Next"
                     steady
@@ -812,12 +833,7 @@ export function SystemScreen({
                 rowsPerPage={
                   <PageSizeSelect
                     value={evPageSize}
-                    onChange={(next) => {
-                      setEvOverrideSize(null)
-                      setEvPrefSize(next)
-                      clearSearchParam("ev_pageSize")
-                      setEvParams({ page: "1" })
-                    }}
+                    onChange={handleEvPageSizeChange}
                   />
                 }
               />
@@ -847,6 +863,7 @@ export function SystemScreen({
                 getRowId={auditRowId}
                 sort={audSort}
                 sortOptions={[
+                  { value: "none", label: "Default" },
                   { value: "-at", label: "Newest first" },
                   { value: "at", label: "Oldest first" },
                   { value: "actor", label: "Actor (A–Z)" },
@@ -856,29 +873,39 @@ export function SystemScreen({
                 ]}
                 onSortChange={(next) => setAudParams({ sort: next, page: "1" })}
                 loading={auditLoading}
+                mobileSkeletonLines={3}
                 columnsKey={SYSTEM_AUDIT_TABLE_KEY}
                 mobileRow={(row) => (
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="truncate font-medium">{row.actor}</span>
+                  <>
+                    <div className="flex min-w-0 items-start justify-between gap-2">
+                      <span className="line-clamp-2 min-w-0 font-medium">
+                        {row.summary}
+                      </span>
                       <Tag>{AUDIT_ACTION_LABELS[row.action] ?? row.action}</Tag>
                     </div>
-                    <p className="line-clamp-2 text-xs text-muted-foreground">
-                      {row.summary}
-                    </p>
-                    <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                      <span className="truncate font-mono">
-                        {row.resourceType} · {row.resourceId}
+                    <div className="flex min-w-0 items-center justify-between gap-2 text-xs text-muted-foreground">
+                      <span className="truncate">
+                        {row.actor} ·{" "}
+                        {row.resourceType[0].toUpperCase() +
+                          row.resourceType.slice(1)}{" "}
+                        ·{" "}
+                        <span translate="no" className="font-mono">
+                          {row.resourceId}
+                        </span>
                       </span>
                       <Time iso={row.at} className="shrink-0" />
                     </div>
-                  </div>
+                  </>
                 )}
                 empty={
                   audActiveFilters > 0 ? (
                     <NoMatches what="audit entries" />
                   ) : (
-                    "No operator audit entries yet."
+                    <EmptyState
+                      icon={HistoryIcon}
+                      title="No operator audit entries yet"
+                      description="Configuration edits, pauses, and baseline resets will appear here."
+                    />
                   )
                 }
                 filters={auditFilterBar}
@@ -890,8 +917,8 @@ export function SystemScreen({
                     page={audShownPage}
                     pageSize={auditData.pageSize}
                     totalPages={audTotalPages}
-                    hasPrev={audShownPage > 1}
-                    hasNext={audShownPage < audTotalPages}
+                    hasPrev={audHasPrev}
+                    hasNext={audHasNext}
                     prevLabel="Previous"
                     nextLabel="Next"
                     steady
@@ -914,12 +941,7 @@ export function SystemScreen({
                 rowsPerPage={
                   <PageSizeSelect
                     value={audPageSize}
-                    onChange={(next) => {
-                      setAudOverrideSize(null)
-                      setAudPrefSize(next)
-                      clearSearchParam("aud_pageSize")
-                      setAudParams({ page: "1" })
-                    }}
+                    onChange={handleAudPageSizeChange}
                   />
                 }
               />

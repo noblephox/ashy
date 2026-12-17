@@ -15,6 +15,12 @@ import {
 import { parseDay } from "@/components/kit/date-field-days"
 import { DEFAULT_OPERATOR_NAME } from "@/lib/ashy-meta"
 import { facet, picksOf } from "@/lib/facets"
+import { plural, withUnit } from "@/lib/format"
+import {
+  DEFAULT_PAGE_SIZE,
+  MAX_PAGE_SIZE,
+  MIN_PAGE_SIZE,
+} from "@/lib/page-size-prefs"
 import { parsePageParam, resolveSortOrder } from "@/lib/sort-url"
 
 export const DEMO_NOW = "2026-12-05T12:00:00.000Z"
@@ -218,6 +224,7 @@ export type OverviewPayload = {
   }
   byCategory: Array<{ category: ItemCategory; label: string; count: number }>
   attention: WorkspaceItem[]
+  attentionTotal: number
   throughputSeries: Array<{ at: string; throughput: number; errors: number }>
   throughputSeries7d: Array<{ at: string; throughput: number; errors: number }>
   throughputSeries30d: Array<{ at: string; throughput: number; errors: number }>
@@ -662,7 +669,7 @@ function seedActivity(
         : severity === "danger"
           ? `${item.name} failed after 3 retries (HTTP 503).`
           : severity === "warn"
-            ? `${item.name} p95 latency spiked to ${item.latencyMs} ms.`
+            ? `${item.name} p95 latency spiked to ${withUnit(item.latencyMs, "ms")}.`
             : severity === "info"
               ? `Updated runtime policy on ${item.name} (concurrency ${item.concurrency}).`
               : `${item.name} completed checkpoint cleanly.`
@@ -711,7 +718,7 @@ function seedNotifications(items: WorkspaceItem[]): DemoNotification[] {
     {
       id: "n-2",
       title: `Elevated latency on ${degraded?.name ?? "order-webhook"}`,
-      detail: "p95 response time crossed 300ms over the last 15 minutes.",
+      detail: `p95 response time crossed ${withUnit(300, "ms")} over the last 15 minutes.`,
       tone: "warn",
       at: isoAgo(44),
       href: degraded ? `/demo/items/${degraded.id}` : "/demo/items",
@@ -1019,7 +1026,7 @@ export function triggerRuntimeAction(
     recordActivity(store, {
       severity: "info",
       action: "runtime.health_check",
-      summary: `Completed runtime health probe across ${store.items.length} items.`,
+      summary: `Completed runtime health probe across ${plural(store.items.length, "item")}.`,
       actor,
       targetKind: "settings",
       targetId: "settings",
@@ -1030,6 +1037,8 @@ export function triggerRuntimeAction(
   }
   return getRuntimeStatus()
 }
+
+export const OVERVIEW_ATTENTION_CAP = 6
 
 export function getOverview(): OverviewPayload {
   const store = getStore()
@@ -1046,11 +1055,12 @@ export function getOverview(): OverviewPayload {
     memSum += item.memPct
   }
   const n = Math.max(1, store.items.length)
-  const attention = store.items
+  const allAttention = store.items
     .filter((i) => i.status === "failed" || i.status === "degraded")
     .sort((a, b) =>
       a.status === "failed" ? -1 : b.status === "failed" ? 1 : 0
     )
+  const attention = allAttention.slice(0, OVERVIEW_ATTENTION_CAP)
 
   return {
     now: DEMO_NOW,
@@ -1080,6 +1090,7 @@ export function getOverview(): OverviewPayload {
       count: catMap.get(category) ?? 0,
     })),
     attention,
+    attentionTotal: allAttention.length,
     throughputSeries: [...DEMO_THROUGHPUT_SERIES],
     throughputSeries7d: [...DEMO_THROUGHPUT_SERIES_7D],
     throughputSeries30d: [...DEMO_THROUGHPUT_SERIES_30D],
@@ -1211,7 +1222,10 @@ export function listItems(query: ListItemsQuery = {}): ListItemsResponse {
     return cmp || a.id.localeCompare(b.id)
   })
 
-  const pageSize = Math.min(Math.max(query.pageSize ?? 20, 5), 200)
+  const pageSize = Math.min(
+    Math.max(query.pageSize ?? DEFAULT_PAGE_SIZE, MIN_PAGE_SIZE),
+    MAX_PAGE_SIZE
+  )
   const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize))
   const page = Math.min(parsePageParam(query.page), totalPages)
   const start = (page - 1) * pageSize
@@ -1730,7 +1744,10 @@ export function listActivity(
     return cmp || a.id.localeCompare(b.id)
   })
 
-  const pageSize = Math.min(Math.max(query.pageSize ?? 20, 5), 200)
+  const pageSize = Math.min(
+    Math.max(query.pageSize ?? DEFAULT_PAGE_SIZE, MIN_PAGE_SIZE),
+    MAX_PAGE_SIZE
+  )
   const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize))
   const page = Math.min(parsePageParam(query.page), totalPages)
   const start = (page - 1) * pageSize

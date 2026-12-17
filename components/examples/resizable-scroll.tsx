@@ -28,15 +28,21 @@ export function ResizableScrollExample() {
                 Drag the divider to resize the split panes.
               </p>
             </div>
-            <p className="font-mono text-xs text-muted-foreground">
-              batch-4092 · 18 lines
+            <p className="text-xs text-muted-foreground">
+              <span translate="no" className="font-mono">
+                batch-4092
+              </span>{" "}
+              · 18 lines
             </p>
           </div>
         </ResizablePanel>
         <ResizableHandle withHandle />
         <ResizablePanel defaultSize="62%" minSize="35%">
           <ScrollArea className="h-full">
-            <div className="space-y-1.5 p-4 font-mono text-xs">
+            <div
+              translate="no"
+              className="space-y-1.5 p-4 font-mono text-xs leading-5"
+            >
               {LOG_LINES.map((line) => (
                 <div key={line.id} className="flex gap-3">
                   <span className="shrink-0 text-muted-foreground tabular-nums">

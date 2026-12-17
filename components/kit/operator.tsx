@@ -45,7 +45,7 @@ export function OperatorBadge({
     <Tooltip disabled={tooltipDisabled}>
       <TooltipTrigger
         render={
-          <div className="flex min-h-8 min-w-0 items-center gap-2.5 overflow-hidden rounded-md">
+          <div className="flex min-h-8 min-w-0 items-center gap-2.5 overflow-clip rounded-lg">
             <Avatar className="shrink-0 rounded-lg after:rounded-lg">
               <AvatarFallback className="rounded-lg bg-label text-xs font-medium text-label-fg">
                 {isAnonymous ? (
@@ -60,13 +60,13 @@ export function OperatorBadge({
             </Avatar>
             <span
               data-slot="operator-label"
-              className="grid min-w-0 leading-tight transition-opacity delay-75 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:delay-0 group-data-[collapsible=icon]:duration-75"
+              className="grid min-w-0 transition-opacity delay-75 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:delay-0 group-data-[collapsible=icon]:duration-75"
             >
-              <CutText className="text-sm font-medium group-data-[collapsible=icon]:text-clip!">
+              <CutText className="text-sm leading-4 font-medium group-data-[collapsible=icon]:text-clip!">
                 {displayName}
               </CutText>
               {detail ? (
-                <CutText className="text-xs text-muted-foreground group-data-[collapsible=icon]:text-clip!">
+                <CutText className="text-xs leading-4 text-muted-foreground group-data-[collapsible=icon]:text-clip!">
                   {detail}
                 </CutText>
               ) : null}

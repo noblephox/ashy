@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 import { Label, Pie, PieChart } from "recharts"
 
 import {
@@ -19,12 +19,17 @@ import {
 } from "@/components/widgets/chart-card"
 import {
   donutRows,
+  FOLDED_TOOLTIP_CAP,
+  FoldedBreakdown,
+  FoldedKeyLabel,
   ringFigure,
   ringFigureOffsets,
+  type DonutRow,
 } from "@/components/widgets/donut-chart"
 import { useReducedMotion } from "@/components/widgets/sparkline"
+import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { partsCaption } from "@/lib/chart-caption"
-import { compact, num, percent } from "@/lib/format"
+import { compact, isCompacted, num, share } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 const EMPTY = [{ key: "none", value: 1, fill: "var(--track)" }]
@@ -37,14 +42,14 @@ const GAUGE_MARGIN = { top: 0, right: 0, bottom: 0, left: 0 }
  */
 export function GaugeChart({
   parts,
-  caption,
+  caption = "Total",
   unit,
   summary,
   className,
 }: {
   parts: readonly (ChartSeries & { value: number })[]
   /** Under the total: what it counts. */
-  caption: string
+  caption?: string
   unit?: ValueUnit
   summary: string
   className?: string
@@ -53,14 +58,15 @@ export function GaugeChart({
   const wrapRef = useRef<HTMLDivElement>(null)
   const [boxWidth, setBoxWidth] = useState(280)
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const el = wrapRef.current
-    if (!el || typeof ResizeObserver === "undefined") return
+    if (!el) return
     const update = () => {
       const next = Math.round(el.getBoundingClientRect().width)
       if (next > 0) setBoxWidth(next)
     }
     update()
+    if (typeof ResizeObserver === "undefined") return
     const observer = new ResizeObserver(update)
     observer.observe(el)
     return () => observer.disconnect()
@@ -68,6 +74,8 @@ export function GaugeChart({
 
   const print = (value: number) =>
     `${unit?.prefix ?? ""}${compact(value)}${unit?.suffix ?? ""}`
+  const exact = (value: number) =>
+    `${unit?.prefix ?? ""}${num(value)}${unit?.suffix ?? ""}`
   const total = parts.reduce((sum, part) => sum + part.value, 0)
   const rows = useMemo(() => donutRows(parts), [parts])
   const config = useMemo<ChartConfig>(
@@ -96,13 +104,7 @@ export function GaugeChart({
       className={cn("m-auto flex w-full max-w-80 flex-col gap-3", className)}
     >
       <figcaption className="sr-only">
-        {summary}{" "}
-        {partsCaption(
-          parts,
-          (value) => `${unit?.prefix ?? ""}${num(value)}${unit?.suffix ?? ""}`,
-          (ratio) => percent(ratio, 0),
-          caption
-        )}
+        {summary} {partsCaption(rows, exact, share, caption)}
       </figcaption>
       <div ref={wrapRef} className="w-full" style={{ height: chartHeight }}>
         <ChartContainer
@@ -120,8 +122,19 @@ export function GaugeChart({
                   hideLabel
                   nameKey="key"
                   className="min-w-40"
+                  formatter={(_value, _name, item) => {
+                    const hovered = item.payload as DonutRow | undefined
+                    return hovered?.foldedParts?.length ? (
+                      <FoldedBreakdown
+                        row={hovered}
+                        exact={exact}
+                        maxItems={FOLDED_TOOLTIP_CAP}
+                      />
+                    ) : undefined
+                  }}
+                  // Exact on hover: the ring and the key may say "1.2M".
                   valueFormatter={(value) =>
-                    typeof value === "number" ? print(value) : String(value)
+                    typeof value === "number" ? exact(value) : String(value)
                   }
                 />
               }
@@ -154,13 +167,13 @@ export function GaugeChart({
                     return null
                   const centerY = viewBox.cy ?? cy
                   const totalText = print(total)
-                  const offsets = ringFigureOffsets(totalText)
+                  const offsets = ringFigureOffsets(totalText, outerRadius)
                   return (
                     <text x={viewBox.cx} y={centerY} textAnchor="middle">
                       <tspan
                         x={viewBox.cx}
                         y={centerY + offsets.gaugeFigure}
-                        className={ringFigure(totalText)}
+                        className={ringFigure(totalText, outerRadius)}
                       >
                         {totalText}
                       </tspan>
@@ -183,11 +196,15 @@ export function GaugeChart({
         <ChartKey
           items={rows.map((part) => ({
             key: part.key,
-            label: part.label,
+            label: part.foldedParts?.length ? (
+              <FoldedKeyLabel row={part} exact={exact} />
+            ) : (
+              part.label
+            ),
             color: part.fill,
             value: print(part.value),
-            share: total ? percent(part.value / total, 0) : undefined,
-            title: part.folded?.join(", "),
+            exact: isCompacted(part.value) ? exact(part.value) : undefined,
+            share: total ? share(part.value / total) : undefined,
           }))}
         />
       ) : null}

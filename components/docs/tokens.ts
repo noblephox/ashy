@@ -402,6 +402,7 @@ export async function readTokens(
   const pageLightEnv = new Map<string, string>([
     ...parseSelectorTokens(themesCss, ":root"),
     ...parseSelectorTokens(kitCss, ":root"),
+    ...parseSelectorTokens(kitCss, ":root:not(.dark)"),
     ...parseSelectorTokens(
       themesCss,
       `[data-theme="${theme}"][data-contrast="balanced"]`

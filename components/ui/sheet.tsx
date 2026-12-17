@@ -120,12 +120,14 @@ function SheetContent({
 }
 
 function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
+  const srOnly = typeof className === "string" && /\bsr-only\b/.test(className)
   return (
     <div
       data-slot="sheet-header"
       // Local edit: pr-12 applies only when a top-right close button is rendered directly inside SheetContent.
       className={cn(
-        "flex shrink-0 flex-col gap-1 border-b border-border px-(--overlay-px) py-3.5 group-has-[>[data-slot=sheet-close]]/sheet-content:pr-12",
+        !srOnly &&
+          "flex shrink-0 flex-col gap-1 border-b border-border px-(--overlay-px) py-3.5 group-has-[>[data-slot=sheet-close]]/sheet-content:pr-12",
         className
       )}
       {...props}
@@ -169,7 +171,7 @@ function SheetTitle({ className, ...props }: SheetPrimitive.Title.Props) {
     <SheetPrimitive.Title
       data-slot="sheet-title"
       className={cn(
-        "min-w-0 font-heading text-base leading-6 font-medium break-words text-foreground [overflow-wrap:anywhere]",
+        "min-w-0 font-heading text-base leading-6 font-medium text-balance text-foreground [overflow-wrap:anywhere]",
         className
       )}
       {...props}
@@ -184,7 +186,10 @@ function SheetDescription({
   return (
     <SheetPrimitive.Description
       data-slot="sheet-description"
-      className={cn("text-sm text-muted-foreground", className)}
+      className={cn(
+        "text-sm leading-5 text-pretty text-muted-foreground",
+        className
+      )}
       {...props}
     />
   )

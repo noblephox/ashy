@@ -1,4 +1,5 @@
 import { BarList } from "@/components/kit/bar-list"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { dur } from "@/lib/format"
 
 const STEPS = [
@@ -12,19 +13,23 @@ const STEPS = [
 export function BarListExample() {
   const max = Math.max(...STEPS.map((s) => s.seconds))
   return (
-    <div className="surface grid max-w-xl gap-3 p-4">
-      <h3 id="bar-list-steps" className="text-sm font-medium">
-        Time per step
-      </h3>
-      <BarList
-        labelledBy="bar-list-steps"
-        bars={STEPS.map((s) => ({
-          key: s.name,
-          label: s.name,
-          share: s.seconds / max,
-          value: dur(s.seconds),
-        }))}
-      />
-    </div>
+    <Card className="max-w-xl">
+      <CardHeader>
+        <CardTitle as="h3" id="bar-list-steps">
+          Time per step
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <BarList
+          labelledBy="bar-list-steps"
+          bars={STEPS.map((s) => ({
+            key: s.name,
+            label: s.name,
+            share: s.seconds / max,
+            value: dur(s.seconds),
+          }))}
+        />
+      </CardContent>
+    </Card>
   )
 }

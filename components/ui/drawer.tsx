@@ -194,11 +194,13 @@ function DrawerContent({
 }
 
 function DrawerHeader({ className, ...props }: React.ComponentProps<"div">) {
+  const srOnly = typeof className === "string" && /\bsr-only\b/.test(className)
   return (
     <div
       data-slot="drawer-header"
       className={cn(
-        "flex shrink-0 flex-col gap-1 border-b border-border px-(--overlay-px) py-3.5 text-left",
+        !srOnly &&
+          "flex shrink-0 flex-col gap-1 border-b border-border px-(--overlay-px) py-3.5 text-left group-data-[swipe-direction=down]/drawer-popup:group-has-[>[data-slot=drawer-swipe-handle]]/drawer-popup:pt-1.5",
         className
       )}
       {...props}
@@ -242,7 +244,7 @@ function DrawerTitle({ className, ...props }: DrawerPrimitive.Title.Props) {
     <DrawerPrimitive.Title
       data-slot="drawer-title"
       className={cn(
-        "min-w-0 font-heading text-base leading-6 font-medium break-words text-foreground [overflow-wrap:anywhere]",
+        "min-w-0 font-heading text-base leading-6 font-medium text-balance text-foreground [overflow-wrap:anywhere]",
         className
       )}
       {...props}
@@ -257,7 +259,10 @@ function DrawerDescription({
   return (
     <DrawerPrimitive.Description
       data-slot="drawer-description"
-      className={cn("text-sm text-muted-foreground", className)}
+      className={cn(
+        "text-sm leading-5 text-pretty text-muted-foreground",
+        className
+      )}
       {...props}
     />
   )

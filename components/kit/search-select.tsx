@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 
+import { titleWhenCut } from "@/components/kit/cut-text"
 import { useFormPopoverLayout } from "@/components/kit/form-bar"
 import {
   Combobox,
@@ -176,11 +177,18 @@ export function SearchSelect({
           }
         }}
         title={
-          !open && selected
-            ? selected.detail
-              ? `${selected.label} (${selected.detail})`
-              : selected.label
+          !open && selected?.detail
+            ? `${selected.label} (${selected.detail})`
             : undefined
+        }
+        onPointerEnter={
+          !open && selected && !selected.detail
+            ? titleWhenCut(selected.label)
+            : (e) => {
+                if (open || !selected?.detail) {
+                  e.currentTarget.removeAttribute("title")
+                }
+              }
         }
         placeholder={placeholder}
         className={cn(
@@ -194,7 +202,7 @@ export function SearchSelect({
         finalFocus={finalFocus}
         className="w-(--anchor-width) max-w-[calc(100vw-2rem)] min-w-72"
       >
-        <ComboboxEmpty>No {noun} match</ComboboxEmpty>
+        <ComboboxEmpty className="text-sm leading-5">No {noun} match</ComboboxEmpty>
         <ComboboxList>
           {(item: SearchSelectOption) => (
             <ComboboxItem key={item.value} value={item}>

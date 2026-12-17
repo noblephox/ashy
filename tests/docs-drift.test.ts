@@ -218,4 +218,59 @@ describe("active documentation drift guard (FIX-010)", () => {
     }
     expect(unused).toEqual([])
   })
+
+  it("keeps /foundations/typography and docs/DESIGN_GUIDELINES.md in sync on typography invariants (typo-1 FIX-17)", () => {
+    const typographyDoc = readFileSync(
+      join(ROOT, "app/(docs)/foundations/typography/page.tsx"),
+      "utf8"
+    )
+    const guidelines = readFileSync(
+      join(ROOT, "docs/DESIGN_GUIDELINES.md"),
+      "utf8"
+    )
+
+    // 1. Stat value is font-medium (500), never font-semibold (600).
+    const statBlock =
+      typographyDoc.match(/role:\s*"Stat value"[\s\S]*?sample:/)?.[0] ?? ""
+    expect(statBlock).toContain("font-medium")
+    expect(statBlock).not.toContain("font-semibold")
+    expect(guidelines).toContain(
+      "FIGURE` (`text-2xl font-medium tracking-tight tabular-nums`"
+    )
+
+    // 2. Structural headings use font-heading in both docs.
+    expect(typographyDoc).toContain("font-heading")
+    expect(guidelines).toContain("`font-heading`")
+
+    // 3. Dark-mode weight compensation (450 / 540 / 630 / 720) in both docs.
+    for (const weight of ["450", "540", "630", "720"]) {
+      expect(typographyDoc, `typography doc missing dark weight ${weight}`).toContain(
+        weight
+      )
+      expect(guidelines, `DESIGN_GUIDELINES missing dark weight ${weight}`).toContain(
+        weight
+      )
+    }
+
+    // 4. Custom theme font override vars use --theme-font-* consistently.
+    for (const fontVar of [
+      "--theme-font-sans",
+      "--theme-font-heading",
+      "--theme-font-mono",
+      "--theme-font-serif",
+    ]) {
+      expect(typographyDoc).toContain(fontVar)
+      expect(guidelines).toContain(fontVar)
+    }
+
+    // 5. DateTimeField time box documented as w-15 (not stale w-16).
+    expect(guidelines).toContain("`DateTimeField` (`w-15`")
+    expect(guidelines).not.toMatch(/`DateTimeField`\s*\(`w-16`/)
+
+    // 6. TableHead uses text-foreground (primary ink) in both docs.
+    expect(typographyDoc).toContain("text-foreground (TableHead)")
+    expect(guidelines).toContain(
+      "Table headers (`TableHead` / `SortHead`) | `text-xs font-medium whitespace-nowrap text-foreground`"
+    )
+  })
 })

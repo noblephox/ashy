@@ -16,6 +16,21 @@ import { ashyMeta, type AshyMeta } from "@/lib/ashy-meta"
 
 export const DASH = "—"
 
+const HAS_DIGIT = /\d/
+const WORD_HYPHEN = /[\p{L}]-[\p{L}\d_]|[\p{L}\d_]-[\p{L}]/u
+
+/**
+ * Whether a displayed value should wear `tabular-nums`: finite numbers, or
+ * strings with digits and no word-hyphen (so slugs like "item-018" or
+ * "tier-1" never get widened hyphens, while "-23.8%", "1,395", "32 active",
+ * "10 / 14", "05 Dec 11:54", "1d ago", and "47%" align).
+ */
+export function isNumericValue(value: unknown): boolean {
+  if (typeof value === "number") return Number.isFinite(value)
+  if (typeof value !== "string") return false
+  return HAS_DIGIT.test(value) && !WORD_HYPHEN.test(value)
+}
+
 type Maybe<T> = T | null | undefined
 type NumberConfig = AshyMeta["numbers"]
 

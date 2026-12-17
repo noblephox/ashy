@@ -260,22 +260,28 @@ function hostOf(el: Element) {
   return el.closest(".row-host")
 }
 
+function isGridHost(host: Element): boolean {
+  return (
+    host.closest('[data-slot="card-grid"]') !== null ||
+    host.parentElement?.getAttribute("data-slot") === "link-card"
+  )
+}
+
 function siblingRowHosts(host: Element): Element[] {
-  const tree = host.closest('[data-slot="tree-list"]')
-  if (tree) {
-    return Array.from(tree.querySelectorAll<HTMLElement>(".row-host")).filter(
-      (el) => !el.closest("[hidden]")
-    )
-  }
   const parent = host.parentElement
   if (!parent) return []
   const direct = Array.from(parent.children).filter((el) =>
     el.classList.contains("row-host")
   )
   if (direct.length > 1) return direct
-  // A `.row-host` wrapped inside a `<li>` (e.g. `EntityRow` in `<ul>` or `CappedList`):
-  // sibling rows live in the enclosing list's `<li>` children.
-  if (parent.tagName === "LI" && parent.parentElement) {
+  // A `.row-host` wrapped inside a `<li>` (e.g. `EntityRow` in `<ul>` or `CappedList`)
+  // or a `[data-slot="link-card"]` (e.g. `LinkCard` in `CardGrid` or a card container):
+  // sibling rows/cards live in the enclosing container's children.
+  if (
+    (parent.tagName === "LI" ||
+      parent.getAttribute("data-slot") === "link-card") &&
+    parent.parentElement
+  ) {
     const wrapped: Element[] = []
     for (const item of Array.from(parent.parentElement.children)) {
       if (item.classList.contains("row-host")) {
@@ -285,7 +291,13 @@ function siblingRowHosts(host: Element): Element[] {
         if (inner) wrapped.push(inner)
       }
     }
-    return wrapped
+    if (wrapped.length > 1) return wrapped
+  }
+  const cardGrid = host.closest('[data-slot="card-grid"]')
+  if (cardGrid) {
+    return Array.from(
+      cardGrid.querySelectorAll<HTMLElement>(".row-host")
+    ).filter((el) => !el.closest("[hidden]"))
   }
   return direct
 }
@@ -293,6 +305,9 @@ function siblingRowHosts(host: Element): Element[] {
 function moveRowFocus(current: HTMLElement, step: 1 | -1): boolean {
   const host = hostOf(current)
   if (!host) return false
+  // Inside `TreeList`, let the tree's own `onKeyDown` walk all `[data-slot="tree-row"]`
+  // items uniformly so linked rows never skip unlinked folder buttons.
+  if (host.closest('[data-slot="tree-list"]')) return false
   const hosts = siblingRowHosts(host)
   const index = hosts.indexOf(host)
   if (index === -1) return false
@@ -305,9 +320,23 @@ function moveRowFocus(current: HTMLElement, step: 1 | -1): boolean {
   return true
 }
 
+function arrowStepForKey(el: HTMLElement, key: string): 1 | -1 | null {
+  if (key === "ArrowDown") return 1
+  if (key === "ArrowUp") return -1
+  if (key === "ArrowRight" || key === "ArrowLeft") {
+    const host = hostOf(el)
+    if (host && isGridHost(host)) {
+      return key === "ArrowRight" ? 1 : -1
+    }
+  }
+  return null
+}
+
 function onRowArrowKey(event: React.KeyboardEvent<HTMLButtonElement>) {
-  if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return
-  if (moveRowFocus(event.currentTarget, event.key === "ArrowDown" ? 1 : -1)) {
+  if (event.metaKey || event.ctrlKey || event.altKey) return
+  const step = arrowStepForKey(event.currentTarget, event.key)
+  if (step === null) return
+  if (moveRowFocus(event.currentTarget, step)) {
     event.preventDefault()
   }
 }
@@ -328,8 +357,10 @@ function onRowLinkKey(event: React.KeyboardEvent<HTMLAnchorElement>) {
     link.click()
     return
   }
-  if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return
-  if (moveRowFocus(link, event.key === "ArrowDown" ? 1 : -1)) {
+  if (event.metaKey || event.ctrlKey || event.altKey) return
+  const step = arrowStepForKey(link, event.key)
+  if (step === null) return
+  if (moveRowFocus(link, step)) {
     event.preventDefault()
   }
 }

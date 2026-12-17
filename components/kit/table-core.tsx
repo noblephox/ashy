@@ -24,7 +24,7 @@ import {
   TableStrip,
   type ColumnsMenuPoint,
 } from "@/components/kit/columns-menu"
-import { cutTextTitles } from "@/components/kit/cut-text"
+import { cutTextTitles, titleWhenCut } from "@/components/kit/cut-text"
 import { Meter, MeterStack } from "@/components/kit/meter"
 import { NameLine } from "@/components/kit/name-line"
 import { RowAction, RowLink } from "@/components/kit/row-link"
@@ -47,6 +47,7 @@ import {
   columnWrapContentClass,
   parseLegacyResponsiveVisibility,
   parseWidthClassPx,
+  tableColClass,
   tableColumnClass,
   tableHeadClass,
   type ColumnBudgetItem,
@@ -117,6 +118,8 @@ export type TableProps<T> = {
    * built from the table's sortable columns; pass `[]` to hide it.
    */
   sortOptions?: SortOption[]
+  /** Row density: `"default"` (44px rows, 36px head) or `"compact"` (36px rows, 32px head via `.table-dense`, suited to tables inside cards and dialogs). */
+  density?: "default" | "compact"
   /** Rows contain stacked lines (`py-2.5` vertical breathing room on data cells, including with `alignTop`; preserves dense, select, and menu cell padding). */
   multiline?: boolean
   /** Opt-in top alignment (`align-top`, `leading-6`, and `data-multiline`) for multi-paragraph prose tables (default stays `align-middle`). */
@@ -208,7 +211,7 @@ function subscribeSm(onChange: () => void) {
   return () => mql.removeEventListener("change", onChange)
 }
 
-function getSmSnapshot() {
+function getSmSnapshot(): boolean | null {
   if (
     typeof window === "undefined" ||
     typeof window.matchMedia !== "function"
@@ -218,7 +221,11 @@ function getSmSnapshot() {
   return window.matchMedia(SM_QUERY).matches
 }
 
-const getSmServerSnapshot = () => true
+// On SSR the viewport width is unknown: returning `null` renders both the
+// `max-sm:hidden` desktop table and `sm:hidden` phone rows so mobile SSR paints
+// real rows (matching `SkeletonTable`) with zero hydration mismatch, then
+// immediately unmounts the inactive branch post-hydration.
+const getSmServerSnapshot = (): boolean | null => null
 
 const HIDDEN_TOKEN = /(^|\s)hidden(\s|$)/
 
@@ -276,7 +283,7 @@ function phoneMeterSummary(node: React.ReactNode): React.ReactNode | null {
     const inlineValue = format
       ? format(value)
       : max === 100
-        ? `${Math.round((value / max) * 100)}%`
+        ? `${num(Math.round((value / max) * 100))}%`
         : `${num(value)}/${num(max)}`
     const ratio = max > 0 ? value / max : 0
     const critical = dangerAt !== undefined && ratio >= dangerAt
@@ -458,18 +465,23 @@ function PhoneRow<R>({
         c.content !== ""
     )
     .sort((a, b) => (a.column.priority ?? 1) - (b.column.priority ?? 1))
+  const nameText = name ? nodeText(name.read) || undefined : undefined
   return (
     <div data-slot="phone-row" className="flex min-w-0 items-center gap-2">
       <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-1">
         <div className="flex min-w-0 items-center justify-between gap-2">
-          <div className="flex min-w-0 font-medium [&>*]:min-w-0">
+          <div className="flex min-w-0 [&>*]:min-w-0">
             {name ? (
               isValidElement(name.read) && name.read.type === NameLine ? (
                 // One line on a phone: a name that wraps in a wide table
                 // truncates here (the row's height stays the list's).
                 cloneElement(name.read as NameLineElement, { wrap: false })
               ) : (
-                <div className="min-w-0 truncate [&_.cell-line>*:not([data-slot=badge]):not([data-slot=tag]):not([data-slot=row-menu])]:min-w-0 [&_.cell-line>*:not([data-slot=badge]):not([data-slot=tag]):not([data-slot=row-menu])]:truncate">
+                <div
+                  data-cut-text={nameText}
+                  onPointerEnter={titleWhenCut(nameText)}
+                  className="min-w-0 truncate [&_.cell-line>*:not([data-slot=badge]):not([data-slot=tag]):not([data-slot=row-menu])]:min-w-0 [&_.cell-line>*:not([data-slot=badge]):not([data-slot=tag]):not([data-slot=row-menu])]:truncate"
+                >
                   {name.content}
                 </div>
               )
@@ -479,7 +491,7 @@ function PhoneRow<R>({
         </div>
         {rest.length ? (
           // Cut sideways only: a chip's 40px touch area reaches over and under.
-          <div className="min-w-0 overflow-x-clip text-ellipsis whitespace-nowrap text-xs text-muted-foreground [&>div]:inline-flex [&>div]:min-h-0 [&>div]:items-center [&>div]:align-baseline [&>div]:leading-[inherit]">
+          <div className="min-w-0 overflow-x-clip text-ellipsis whitespace-nowrap text-xs text-muted-foreground tabular-nums [&>div]:inline-flex [&>div]:min-h-0 [&>div]:items-center [&>div]:align-baseline [&>div]:leading-[inherit]">
             {rest.map((c, at) => {
               const meterSummary = phoneMeterSummary(c.read)
               return (
@@ -562,6 +574,7 @@ export function TableCore<T, R>({
   sortOptions,
   sort,
   onSortChange,
+  density = "default",
   multiline = false,
   alignTop = false,
   fixedLayout,
@@ -615,16 +628,19 @@ export function TableCore<T, R>({
   const [headerMenu, setHeaderMenu] = useState<
     (ColumnsMenuPoint & { fromFooter?: boolean }) | null
   >(null)
-  const isDesktop = useSyncExternalStore(
+  const viewport = useSyncExternalStore(
     subscribeSm,
     getSmSnapshot,
     getSmServerSnapshot
   )
   // Below `sm` every table is a list of phone rows (its own `mobileRow`,
   // else built from the columns): never a table scrolling sideways.
-  const showDesktopTable = isDesktop
-  const showMobileList = !isDesktop
-  if (showMobileList && headerMenu) setHeaderMenu(null)
+  // During SSR (`viewport === null`), both CSS-switched branches render so
+  // mobile receives real rows on first paint; post-hydration only the active
+  // branch stays mounted.
+  const showDesktopTable = viewport !== false
+  const showMobileList = viewport !== true
+  if (viewport === false && headerMenu) setHeaderMenu(null)
   const isSelectModeControlled = controlledSelectMode !== undefined
   const selectModeActive = isSelectModeControlled
     ? controlledSelectMode
@@ -1090,7 +1106,7 @@ export function TableCore<T, R>({
         el.style.removeProperty("--select-clamp-lines")
         clampTarget(el).style.removeProperty("min-height")
       }
-      table.style.setProperty("--select-col", "0.25rem", "important")
+      table.style.setProperty("--select-col", "0.5rem", "important")
 
       const measurements = measureCurrent()
 
@@ -1361,12 +1377,18 @@ export function TableCore<T, R>({
       ref={root}
       id={id}
       data-slot={slot}
+      data-density={density === "compact" ? "compact" : undefined}
       data-select-mode={inSelectMode ? "true" : undefined}
       className={cn("grid min-w-0 gap-2", className)}
     >
       <TableStrip filters={filters} view={mobileView} />
       <div className="grid min-w-0 gap-2">
-        <div className="min-w-0 overflow-clip surface">
+        <div
+          className={cn(
+            "min-w-0 overflow-clip surface",
+            density === "compact" && "table-dense"
+          )}
+        >
           {showDesktopTable ? (
             <div
               ref={surfaceRef}
@@ -1389,10 +1411,13 @@ export function TableCore<T, R>({
                   useFixedLayout && budget.overflowFallback ? "true" : undefined
                 }
                 style={
-                  useFixedLayout && budget.minTableWidth
-                    ? {
+                  useFixedLayout &&
+                  budget.overflowFallback &&
+                  budget.minTableWidth
+                    ? ({
                         minWidth: `calc(${budget.minTableWidth}px + var(--select-col))`,
-                      }
+                        "--table-w": `calc(${budget.minTableWidth}px + var(--select-col))`,
+                      } as React.CSSProperties)
                     : undefined
                 }
                 className={cn(
@@ -1400,8 +1425,33 @@ export function TableCore<T, R>({
                   useFixedLayout && "table-fixed"
                 )}
               >
+                <colgroup>
+                  {showSelectColumn && selection ? (
+                    <col data-cell="select" className="w-(--select-col)" />
+                  ) : null}
+                  {renderedColumns.map((column) => (
+                    <col
+                      key={column.id}
+                      data-col-id={column.id}
+                      className={
+                        budget.measured
+                          ? undefined
+                          : tableColClass({
+                              priority: column.priority,
+                              className: column.className,
+                            })
+                      }
+                      style={
+                        !useFixedLayout
+                          ? columnHeadStyle(column, budget.rootFontPx)
+                          : undefined
+                      }
+                    />
+                  ))}
+                </colgroup>
                 {showHeader ? (
                   <TableHeader
+                    {...cutTextTitles}
                     onContextMenu={
                       columnsKey
                         ? (event) => {
@@ -1451,16 +1501,6 @@ export function TableCore<T, R>({
                             <SortHead
                               key={head.key}
                               colId={head.colId}
-                              style={
-                                !useFixedLayout &&
-                                !head.placeholder &&
-                                colSpan === 1
-                                  ? columnHeadStyle(
-                                      head.layout,
-                                      budget.rootFontPx
-                                    )
-                                  : undefined
-                              }
                               sorted={head.sorted}
                               align={head.layout.align}
                               className={tableHeadClass({
@@ -1518,13 +1558,14 @@ export function TableCore<T, R>({
                                 ? "selected"
                                 : undefined
                             }
-                            // Opt-in top alignment: no optical centring (kit.css).
-                            data-multiline={alignTop || undefined}
+                            // Multiline or top alignment: disables single-line text-box-trim (kit.css).
+                            data-multiline={multiline || alignTop || undefined}
                             className={cn(
                               interactive && "row-host",
                               marksActive &&
                                 "transition-[background-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] [&>td:first-child]:transition-[box-shadow] [&>td:first-child]:duration-150 [&>td:first-child]:ease-[cubic-bezier(0.22,1,0.36,1)] data-[active=true]:[&>td:first-child]:shadow-[inset_2px_0_0_var(--primary-edge)]",
-                              alignTop && "[&>td]:align-top [&>td]:leading-6"
+                              (multiline || alignTop) && "[&>td]:leading-6",
+                              alignTop && "[&>td]:align-top"
                             )}
                           >
                             {showSelectColumn && selection ? (
@@ -1637,7 +1678,10 @@ export function TableCore<T, R>({
                     <div
                       key={i}
                       data-slot="skeleton-phone-row"
-                      className="grid gap-1 px-4 py-2.5"
+                      className={cn(
+                        "grid gap-1 px-4 in-[.table-dense]:py-2",
+                        density === "compact" ? "py-2" : "py-2.5"
+                      )}
                     >
                       {Array.from(
                         { length: Math.max(1, mobileSkeletonLines) },
@@ -1662,8 +1706,10 @@ export function TableCore<T, R>({
                 </div>
               ) : rows.length ? (
                 <ul
+                  {...cutTextTitles}
                   aria-label={label}
                   aria-busy={refreshing || undefined}
+                  data-badge-size="compact"
                   data-select-slide={select.slide}
                   tabIndex={-1}
                   data-table-home=""
@@ -1697,7 +1743,8 @@ export function TableCore<T, R>({
                           className={cn(
                             // minmax(0,1fr): a long name truncates instead of widening
                             // the track past the card (counts stay on screen).
-                            "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 px-4 py-2.5 text-sm transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] has-[[aria-expanded=true]]:bg-table-hover",
+                            "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 px-4 text-sm transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] has-[[aria-expanded=true]]:bg-table-hover in-[.table-dense]:py-2",
+                            density === "compact" ? "py-2" : "py-2.5",
                             showSelectColumn &&
                               "grid-cols-[auto_minmax(0,1fr)] gap-x-3",
                             interactive && "row-host",
@@ -1767,7 +1814,7 @@ export function TableCore<T, R>({
           onOpenColumns={columnsKey ? openColumnsFromFooter : undefined}
           columnsOpen={Boolean(headerMenu?.fromFooter)}
           onToggleSelect={
-            canToggleNow && !showMobileList ? toggleSelect : undefined
+            canToggleNow && viewport !== false ? toggleSelect : undefined
           }
           selectMode={inSelectMode}
           selectLabel={selectToggleLabel}
@@ -1880,16 +1927,18 @@ function MobileSort({
   onChange: (value: string) => void
 }) {
   const labelId = useId()
+  const hasNone = options.some((o) => o.value === "none")
+  const normalizedValue = !value && hasNone ? "none" : (value ?? "")
   const current =
-    options.find((o) => o.value === value) ??
-    fallbackOptions?.find((o) => o.value === value)
+    options.find((o) => o.value === normalizedValue) ??
+    fallbackOptions?.find((o) => o.value === normalizedValue)
   return (
     <div className="flex min-w-0 items-center gap-2">
       <span id={labelId} className="text-xs text-muted-foreground">
         Sort
       </span>
       <Select
-        value={value ?? ""}
+        value={normalizedValue}
         onValueChange={(next) => {
           if (next) onChange(String(next))
         }}

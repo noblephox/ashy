@@ -111,7 +111,7 @@ export function DemoStatusChip({
         </>
       }
     >
-      <dl className="grid grid-cols-2 gap-2 rounded-lg bg-subtle px-3 py-2 text-xs tabular-nums">
+      <dl className="grid grid-cols-2 gap-2 rounded-md bg-subtle px-3 py-2 text-xs tabular-nums">
         <div className="flex items-center justify-between gap-2">
           <dt className="text-muted-foreground">Healthy</dt>
           <dd className="font-medium text-foreground">

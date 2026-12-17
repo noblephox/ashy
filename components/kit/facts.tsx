@@ -27,12 +27,16 @@ export type Fact = {
  */
 export function Facts({
   items,
+  empty,
   className,
 }: {
   items: Fact[]
+  /** Shown when `items` is empty. */
+  empty?: React.ReactNode
   className?: string
 }) {
   const n = items.length
+  if (n === 0) return empty ?? null
   const singleRow = n <= 6
   const denseSingleRow = n === 7 || n === 8
   // Never an empty slot (it would show the hairline colour as a slab): two and
@@ -91,7 +95,7 @@ export function Facts({
             <CutText
               as="dt"
               text={fact.label}
-              className={cn(DEFINITION_LABEL, "h-4 min-w-0 leading-4")}
+              className={cn(DEFINITION_LABEL, "h-4 min-w-0")}
             >
               {fact.label}
             </CutText>

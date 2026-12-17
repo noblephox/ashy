@@ -1,8 +1,15 @@
+"use client"
+
+import { LayersIcon } from "lucide-react"
+
 import { CardGrid, CardStack } from "@/components/kit/layout"
 import { GROUP_STATUS_MAP } from "@/app/demo/_lib/fleet-entities"
 import type { ReportGroupSummary } from "@/app/demo/_lib/fleet-types"
-import { LEVELS, healthClass, levelColor } from "@/app/demo/_lib/levels"
+import { LEVELS, healthClass, healthTone, levelColor } from "@/app/demo/_lib/levels"
+import { CappedList } from "@/components/kit/capped-list"
+import { LinkButton } from "@/components/kit/link-button"
 import { PageHeader, Section } from "@/components/kit/page-header"
+import { EmptyState } from "@/components/kit/states"
 import { StatusBadge, statusOf } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { ChartCard } from "@/components/widgets/chart-card"
@@ -64,6 +71,7 @@ export function ReportsHubScreen({ hub }: { hub: ReportsHubPayload }) {
           <KpiCard
             label="Avg health"
             value={`${decimal(totals.avgHealthPct, 1)}%`}
+            tone={healthTone(totals.avgHealthPct)}
             caption={
               lowest
                 ? `Lowest ${decimal(lowest.healthPct, 1)}%, ${lowest.groupName}`
@@ -104,6 +112,7 @@ export function ReportsHubScreen({ hub }: { hub: ReportsHubPayload }) {
             <RankedList
               label="Check"
               columns={["Fired"]}
+              cap={6}
               rows={hub.topChecks.map((check) => ({
                 key: check.label,
                 name: check.label,
@@ -120,16 +129,28 @@ export function ReportsHubScreen({ hub }: { hub: ReportsHubPayload }) {
         title="Group health"
         note={plural(hub.groups.length, "alert group")}
       >
-        <ul
+        <CappedList<ReportGroupSummary>
+          items={hub.groups}
+          cap={8}
+          noun="groups"
+          moreHref="/demo/groups"
+          moreLabel="View all alert groups"
+          getKey={(group) => group.groupId}
           aria-label="Alert groups"
-          className="min-w-0 divide-y divide-border overflow-clip surface"
-        >
-          {hub.groups.map((group) => (
-            <li key={group.groupId}>
-              <GroupRow group={group} />
-            </li>
-          ))}
-        </ul>
+          empty={
+            <EmptyState
+              icon={LayersIcon}
+              title="No alert groups yet"
+              description="Create an alert group to monitor stream health and check coverage."
+              action={
+                <LinkButton href="/demo/groups/new" variant="default">
+                  New alert group
+                </LinkButton>
+              }
+            />
+          }
+          renderItem={(group) => <GroupRow group={group} />}
+        />
       </Section>
     </>
   )

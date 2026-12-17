@@ -17,6 +17,7 @@ import { ITEM_STATUS } from "@/app/demo/_lib/filters"
 import { RUNTIME_STATUS_MAP, runtimeState } from "@/app/demo/_lib/levels"
 import {
   DEMO_NOW,
+  OVERVIEW_ATTENTION_CAP,
   normalizeDayBounds,
   throughputSeriesForRange,
   type DemoNotification,
@@ -357,69 +358,68 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
 
       <Section
         title="Needs attention"
-        note={plural(data.attention.length, "degraded or failed item")}
-        actions={
-          <LinkButton href="/demo/items?attention=1" variant="outline">
-            View all
-          </LinkButton>
-        }
-      >
-        {data.attention.length === 0 ? (
-          <EmptyState
-            icon={CheckCircle2Icon}
-            title="All clear"
-            description="Every workspace item is currently healthy."
-          />
-        ) : (
-          <CappedList<WorkspaceItem>
-            items={data.attention}
-            cap={6}
-            noun="items"
-            getKey={(item) => item.id}
-            aria-label="Items needing attention"
-            renderItem={(item) => (
-              <EntityRow
-                href={`/demo/items/${item.id}`}
-                name={item.name}
-                mono
-                badges={
-                  <>
-                    <StatusBadge look={statusOf(ITEM_STATUS, item.status)} />
-                    <Tag>{item.category}</Tag>
-                  </>
-                }
-                // Why it is here first: a narrow line is cut at its end.
-                facts={[
-                  `${decimal(item.errorRate, 2)}% errors`,
-                  `p95 ${withUnit(item.latencyMs, "ms")}`,
-                  `Owned by ${item.owner}`,
-                ]}
-              >
-                <MeterStack className="w-40 @max-[38rem]/row:hidden">
-                  <Meter
-                    variant="inline"
-                    label="CPU"
-                    value={item.cpuPct}
-                    max={100}
-                    warnAt={0.75}
-                  />
-                  <Meter
-                    variant="inline"
-                    label="Memory"
-                    value={item.memPct}
-                    max={100}
-                    warnAt={0.8}
-                  />
-                </MeterStack>
-                <Time
-                  iso={item.updatedAt}
-                  mode="ago"
-                  className="min-w-16 text-end text-xs text-muted-foreground"
-                />
-              </EntityRow>
-            )}
-          />
+        note={plural(
+          data.attentionTotal ?? data.totals.attention,
+          "degraded or failed item"
         )}
+      >
+        <CappedList<WorkspaceItem>
+          items={data.attention}
+          cap={OVERVIEW_ATTENTION_CAP}
+          total={data.attentionTotal ?? data.totals.attention}
+          moreHref="/demo/items?attention=1"
+          noun="items"
+          getKey={(item) => item.id}
+          aria-label="Items needing attention"
+          empty={
+            <EmptyState
+              icon={CheckCircle2Icon}
+              title="All clear"
+              description="Every workspace item is currently healthy."
+            />
+          }
+          renderItem={(item) => (
+            <EntityRow
+              href={`/demo/items/${item.id}`}
+              name={item.name}
+              mono
+              badges={
+                <>
+                  <StatusBadge look={statusOf(ITEM_STATUS, item.status)} />
+                  <Tag>{item.category}</Tag>
+                </>
+              }
+              // Why it is here first: a narrow line is cut at its end.
+              facts={[
+                `${decimal(item.errorRate, 2)}% errors`,
+                `p95 ${withUnit(item.latencyMs, "ms")}`,
+                `Owned by ${item.owner}`,
+              ]}
+            >
+              <MeterStack className="w-40 @max-[38rem]/row:hidden">
+                <Meter
+                  variant="inline"
+                  label="CPU"
+                  value={item.cpuPct}
+                  max={100}
+                  warnAt={0.75}
+                />
+                <Meter
+                  variant="inline"
+                  label="Memory"
+                  value={item.memPct}
+                  max={100}
+                  warnAt={0.8}
+                />
+              </MeterStack>
+              <Time
+                iso={item.updatedAt}
+                mode="ago"
+                className="min-w-16 text-end text-xs text-muted-foreground"
+              />
+            </EntityRow>
+          )}
+        />
       </Section>
     </>
   )

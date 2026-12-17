@@ -50,7 +50,7 @@ export function EmptyState({
   return (
     <Empty
       className={cn(
-        "border border-dashed in-[td,.surface,[data-slot=card]]:border-0 in-[td,.surface,[data-slot=card]]:p-4 in-data-[slot=card-content]:p-0 in-data-[slot=card]:in-data-[slot=card-content]:p-0",
+        "in-[td,.surface,[data-slot=card]]:border-0 in-[td,.surface,[data-slot=card]]:not-in-data-[slot=card-content]:p-4 in-data-[slot=card-content]:p-0 in-data-[slot=card]:in-data-[slot=card-content]:p-0",
         className
       )}
     >
@@ -63,7 +63,7 @@ export function EmptyState({
             tabIndex={Title === "h1" ? -1 : undefined}
             className={cn(
               Title === "h1"
-                ? "text-lg font-semibold tracking-tight outline-none"
+                ? "text-2xl leading-8 font-semibold tracking-tight outline-none"
                 : "text-sm font-medium"
             )}
           >
@@ -160,7 +160,7 @@ export function ErrorState({
           className="mt-0.5 size-4 shrink-0 text-danger-fg"
           aria-hidden
         />
-        <p className="min-w-0 flex-1 text-sm leading-5 break-words">
+        <p className="min-w-0 flex-1 text-sm leading-5 text-pretty break-words">
           <span className="font-medium text-danger-fg">{heading}</span>{" "}
           <span className="text-foreground">{text}</span>
           {reference ? (
@@ -196,8 +196,8 @@ export function ErrorState({
             aria-hidden
           />
           <div className="grid min-w-0 flex-1 gap-1">
-            <p className="text-sm font-medium text-danger-fg">{heading}</p>
-            <p className="text-sm break-words text-foreground">{text}</p>
+            <p className="text-sm leading-5 font-medium text-danger-fg">{heading}</p>
+            <p className="text-sm leading-5 text-pretty break-words text-foreground">{text}</p>
             {reference ? (
               <p className="inline-flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
                 <span>Reference</span>
@@ -294,16 +294,17 @@ export function ErrorBlock({
   return (
     <div
       className={cn(
-        "relative rounded-lg border bg-control-readonly",
+        "relative overflow-clip rounded-lg border border-border bg-control-readonly transition-[border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] has-[>pre:focus-visible]:border-ring has-[>pre:focus-visible]:ring-3 has-[>pre:focus-visible]:ring-halo",
         className
       )}
     >
       <pre
+        data-slot="error-block-content"
         tabIndex={0}
         role="region"
         aria-label={label}
         translate="no"
-        className="max-h-56 overflow-auto rounded-[inherit] p-3 pr-10 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap outline-none focus-visible:ring-3 focus-visible:ring-halo"
+        className="max-h-56 overflow-auto rounded-[inherit] p-3 pr-10 font-mono text-xs leading-5 break-words whitespace-pre-wrap outline-none supports-[animation-timeline:scroll()]:scroll-fade-y [--scroll-fade-reveal:--spacing(3)] [--scroll-fade-size:--spacing(4)]"
       >
         {children}
       </pre>
@@ -335,7 +336,7 @@ export function SkeletonCard({
     <div className={cn("flex min-w-0 flex-col gap-4 surface p-4", className)}>
       {children ?? (
         <>
-          <Skeleton className="h-5 w-2/5 shrink-0" />
+          <Skeleton className="h-6 w-2/5 shrink-0" />
           <Skeleton className="min-h-0 w-full flex-1" />
         </>
       )}
@@ -362,15 +363,15 @@ export function SkeletonFilters({
       data-slot="skeleton-filters"
       className="flex flex-wrap items-center gap-2"
     >
-      <Skeleton className="h-8 w-[312px] max-w-full min-w-0 max-sm:w-auto max-sm:flex-1 pointer-coarse:h-10 [@media(max-height:500px)_and_(pointer:coarse)]:w-auto [@media(max-height:500px)_and_(pointer:coarse)]:flex-1" />
+      <Skeleton className="h-8 w-[312px] max-w-full min-w-0 rounded-lg max-sm:w-auto max-sm:flex-1 pointer-coarse:h-10 [@media(max-height:500px)_and_(pointer:coarse)]:w-auto [@media(max-height:500px)_and_(pointer:coarse)]:flex-1" />
       {count > 0 ? (
-        <Skeleton className="h-8 w-20 pointer-coarse:h-10 sm:[@media_not_all_and_(max-height:500px)_and_(pointer:coarse)]:hidden" />
+        <Skeleton className="h-8 w-20 rounded-lg pointer-coarse:h-10 sm:[@media_not_all_and_(max-height:500px)_and_(pointer:coarse)]:hidden" />
       ) : null}
       {Array.from({ length: count }, (_, index) => (
         <Skeleton
           key={index}
           data-slot="skeleton-filter-pill"
-          className="h-8 w-28 max-sm:hidden pointer-coarse:h-10 [@media(max-height:500px)_and_(pointer:coarse)]:hidden"
+          className="h-8 w-28 rounded-lg max-sm:hidden pointer-coarse:h-10 [@media(max-height:500px)_and_(pointer:coarse)]:hidden"
         />
       ))}
     </div>
@@ -396,17 +397,23 @@ export function SkeletonTable({
   filters = true,
   rows = 6,
   rowHeight = "h-6",
+  density = "default",
   phoneList,
   phoneSort: phoneSortProp,
   pager = true,
+  showPageSize = true,
 }: {
   /** Filter row above the table: `true` for 2 pills, or a pill count. */
   filters?: boolean | number
   rows?: number
   /** The count and pager under the rows; off when every row fits one page. */
   pager?: boolean
+  /** Whether the footer includes the `PageSizeSelect` skeleton (default `true`). */
+  showPageSize?: boolean
   /** The content height inside each 44px row; two-line rows `h-9`. */
   rowHeight?: string
+  /** Row density matching `DataTable` / `ListTable` (`"default"` 44px rows / 36px head, `"compact"` 36px rows / 32px head). */
+  density?: "default" | "compact"
   /** The table's phone list shape (`mobileRow`, `sortOptions`); default: the one built from its columns. */
   phoneList?: SkeletonPhoneList
   /** Override whether the mobile Sort select skeleton is shown (defaults to `phoneList?.sort ?? Boolean(phoneList)`). */
@@ -416,8 +423,13 @@ export function SkeletonTable({
   const phoneLines = Math.max(1, phoneList?.lines ?? 2)
   const phoneSort =
     phoneSortProp ?? (phoneList ? (phoneList.sort ?? true) : false)
+  const compact = density === "compact"
   return (
-    <div data-slot="data-table" className="grid gap-2">
+    <div
+      data-slot="data-table"
+      data-density={compact ? "compact" : undefined}
+      className="grid gap-2"
+    >
       {filterPills !== null || phoneSort ? (
         <div className={cn("grid gap-2", filterPills === null && "sm:hidden")}>
           {filterPills !== null ? (
@@ -429,18 +441,26 @@ export function SkeletonTable({
               className="flex items-center gap-2 sm:hidden"
             >
               <Skeleton className="h-3 w-7" />
-              <Skeleton className="h-8 w-40 pointer-coarse:h-10" />
+              <Skeleton className="h-8 w-40 rounded-lg pointer-coarse:h-10" />
             </div>
           ) : null}
         </div>
       ) : null}
-      <div className="overflow-clip surface">
-        <div className="h-9 border-b max-sm:hidden pointer-coarse:h-10" />
+      <div className={cn("overflow-clip surface", compact && "table-dense")}>
+        <div
+          className={cn(
+            "border-b max-sm:hidden pointer-coarse:h-10",
+            compact ? "h-8" : "h-9"
+          )}
+        />
         {Array.from({ length: rows }, (_, index) => (
           <div
             key={index}
-            // 44px with its hairline, as a table's row.
-            className="flex min-h-11 items-center border-b px-4 pt-[var(--row-pad-top,var(--row-pad-y))] pb-[var(--row-pad-bottom,var(--row-pad-y))] last:border-b-0 max-sm:hidden"
+            // 44px regular / 36px compact with its hairline, as a table's row.
+            className={cn(
+              "flex items-center border-b px-4 pt-[var(--row-pad-top,var(--row-pad-y))] pb-[var(--row-pad-bottom,var(--row-pad-y))] last:border-b-0 max-sm:hidden",
+              compact ? "min-h-9" : "min-h-11"
+            )}
           >
             <Skeleton className={cn("w-full", rowHeight)} />
           </div>
@@ -449,8 +469,11 @@ export function SkeletonTable({
           <div
             key={`phone-${index}`}
             data-slot="skeleton-phone-row"
-            // As the phone list's row: py-2.5, lines 4px apart, a hairline.
-            className="grid gap-1 border-b px-4 py-2.5 last:border-b-0 sm:hidden"
+            // As the phone list's row: py-2.5 (py-2 compact), lines 4px apart, a hairline.
+            className={cn(
+              "grid gap-1 border-b px-4 last:border-b-0 sm:hidden",
+              compact ? "py-2" : "py-2.5"
+            )}
           >
             {Array.from({ length: phoneLines }, (_, line) => (
               <div
@@ -479,9 +502,11 @@ export function SkeletonTable({
               <Skeleton className="h-8 w-24 rounded-lg pointer-coarse:h-10" />
               <Skeleton className="size-8 rounded-lg pointer-coarse:size-10" />
             </div>
-            <div className="flex shrink-0 items-center @[620px]/foot:col-start-3 @[620px]/foot:justify-self-end">
-              <Skeleton className="h-8 w-28 rounded-lg pointer-coarse:h-10" />
-            </div>
+            {showPageSize ? (
+              <div className="flex shrink-0 items-center @[620px]/foot:col-start-3 @[620px]/foot:justify-self-end">
+                <Skeleton className="h-8 w-28 rounded-lg pointer-coarse:h-10" />
+              </div>
+            ) : null}
           </div>
         </div>
       ) : null}
@@ -490,7 +515,7 @@ export function SkeletonTable({
 }
 
 /** A strip of four figures: one row, two by two on a phone. */
-const STRIP = "h-34.25 rounded-xl sm:h-17"
+const STRIP = "h-32.25 rounded-xl sm:h-34.25 @[51rem]/page:h-17"
 
 /**
  * First-load skeletons, shaped like the screen they stand in for. Pass the
@@ -511,6 +536,7 @@ export function PageSkeleton({
   stats = false,
   rows = 6,
   rowHeight = "h-6",
+  density = "default",
   phoneList,
   variant = "list",
   delay = 150,
@@ -533,6 +559,8 @@ export function PageSkeleton({
   rows?: number
   /** The content height inside each 44px row; two-line rows `h-9`. */
   rowHeight?: string
+  /** Table row density when `variant="list"` (`"default"` 44px or `"compact"` 36px). */
+  density?: "default" | "compact"
   /** The list's `mobileRow` shape below `sm` (SkeletonTable `phoneList`). */
   phoneList?: SkeletonPhoneList
   /**
@@ -613,7 +641,7 @@ export function PageSkeleton({
                   <Skeleton
                     key={index}
                     className={cn(
-                      "h-8 shrink-0",
+                      "h-8 shrink-0 rounded-lg",
                       actionCount === 1
                         ? "w-28"
                         : index === actionCount - 1
@@ -627,7 +655,7 @@ export function PageSkeleton({
             {freshness ? (
               <div
                 data-slot="skeleton-header-freshness"
-                className="col-span-full -mt-0.5 flex min-h-6 items-center"
+                className="col-span-full flex min-h-7 items-center"
               >
                 <Skeleton className="h-4 w-36" />
               </div>
@@ -651,6 +679,7 @@ export function PageSkeleton({
           filters={showFilters}
           rows={rows}
           rowHeight={rowHeight}
+          density={density}
           phoneList={phoneList}
         />
       ) : variant === "detail" ? (
@@ -662,12 +691,14 @@ export function PageSkeleton({
         <FormGrid
           left={
             <div className="grid gap-4 surface p-4">
-              <Skeleton className="h-5 w-36" />
+              <Skeleton className="h-6 w-36" />
               <div className="grid gap-4">
                 {Array.from({ length: Math.ceil(rows / 2) }, (_, index) => (
                   <div key={index} className="grid gap-1.5">
-                    <Skeleton className="h-4 w-32" />
-                    <Skeleton className="h-8 w-full max-sm:h-10 pointer-coarse:h-10" />
+                    <div className="flex h-5 items-center">
+                      <Skeleton className="h-3.5 w-32" />
+                    </div>
+                    <Skeleton className="h-8 w-full rounded-lg max-sm:h-10 pointer-coarse:h-10" />
                   </div>
                 ))}
               </div>
@@ -675,14 +706,16 @@ export function PageSkeleton({
           }
           right={
             <div className="grid gap-4 surface p-4">
-              <Skeleton className="h-5 w-36" />
+              <Skeleton className="h-6 w-36" />
               <div className="grid gap-4">
                 {Array.from(
                   { length: Math.max(1, Math.floor(rows / 2)) },
                   (_, index) => (
                     <div key={index} className="grid gap-1.5">
-                      <Skeleton className="h-4 w-32" />
-                      <Skeleton className="h-8 w-full max-sm:h-10 pointer-coarse:h-10" />
+                      <div className="flex h-5 items-center">
+                        <Skeleton className="h-3.5 w-32" />
+                      </div>
+                      <Skeleton className="h-8 w-full rounded-lg max-sm:h-10 pointer-coarse:h-10" />
                     </div>
                   )
                 )}
@@ -694,12 +727,12 @@ export function PageSkeleton({
       {variant === "form" ? (
         <div
           data-slot="form-bar-skeleton"
-          className="flex h-14 items-center justify-between gap-3 border-t border-shell-line"
+          className="flex min-h-(--shell-foot-h) items-center justify-between gap-3 border-t border-shell-line py-2.5"
         >
           <Skeleton className="h-4 w-28" />
           <div className="ml-auto flex items-center gap-2">
-            <Skeleton className="h-8 w-20" />
-            <Skeleton className="h-8 w-24" />
+            <Skeleton className="h-8 w-20 rounded-lg pointer-coarse:h-10" />
+            <Skeleton className="h-8 w-24 rounded-lg pointer-coarse:h-10" />
           </div>
         </div>
       ) : null}

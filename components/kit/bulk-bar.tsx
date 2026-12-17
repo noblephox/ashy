@@ -11,6 +11,7 @@ import {
 import { createPortal } from "react-dom"
 import { ChevronDownIcon, XIcon } from "lucide-react"
 
+import { titleWhenCut } from "@/components/kit/cut-text"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -301,7 +302,7 @@ export function BulkBar({
     if (!bar || !parent) return
     const check = () => {
       const parentW = parent.clientWidth
-      const sideMargin = parentW >= 640 ? 48 : 32
+      const sideMargin = window.innerWidth >= 640 ? 48 : 32
       const avail = inBand ? parentW - sideMargin : parentW
       if (avail <= 0) return
       const chipEl = bar.querySelector<HTMLElement>('[data-slot="bulk-select"]')
@@ -311,15 +312,16 @@ export function BulkBar({
       const trailingEl = bar.querySelector<HTMLElement>(
         '[data-slot="bulk-trailing"]'
       )
-      const chipW = chipEl?.getBoundingClientRect().width ?? 0
+      const chipW = chipEl?.offsetWidth ?? 0
       const actionChildren = actionsRow ? Array.from(actionsRow.children) : []
       const actionsW =
         actionChildren.reduce(
-          (sum, child) => sum + child.getBoundingClientRect().width,
+          (sum, child) =>
+            sum + (child instanceof HTMLElement ? child.offsetWidth : 0),
           0
         ) +
         Math.max(0, actionChildren.length - 1) * 8
-      const trailingW = trailingEl?.getBoundingClientRect().width ?? 0
+      const trailingW = trailingEl?.offsetWidth ?? 0
       const dividers = (trailingEl ? 2 : 1) * 25
       const needed = chipW + actionsW + trailingW + dividers + 26
       setWrapped(needed > avail + 1)
@@ -389,7 +391,7 @@ export function BulkBar({
 
   const label = (
     <span
-      title={shownTitle}
+      onPointerEnter={titleWhenCut(shownTitle)}
       className="min-w-0 truncate text-sm tabular-nums"
     >
       <span
@@ -456,7 +458,10 @@ export function BulkBar({
               )}
             />
           ) : null}
-          <span className="min-w-0 truncate">
+          <span
+            onPointerEnter={titleWhenCut(shownTitle)}
+            className="min-w-0 truncate"
+          >
             {shownSelected}
             {shownOff ? (
               <span className="font-normal text-muted-foreground group-hover/button:text-foreground group-aria-expanded/button:text-foreground">{` · ${shownOff}`}</span>
@@ -465,7 +470,7 @@ export function BulkBar({
         </span>
         <ChevronDownIcon
           aria-hidden
-          className="text-muted-foreground transition-[color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-not-disabled/button:group-not-aria-disabled/button:group-hover/button:text-foreground group-not-disabled/button:group-not-aria-disabled/button:group-aria-expanded/button:text-foreground group-aria-expanded/button:rotate-180"
+          className="text-muted-foreground transition-[color,rotate] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-not-disabled/button:group-not-aria-disabled/button:group-hover/button:text-foreground group-not-disabled/button:group-not-aria-disabled/button:group-aria-expanded/button:text-foreground group-aria-expanded/button:rotate-180"
         />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" side="top" sideOffset={10}>

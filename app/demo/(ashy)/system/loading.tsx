@@ -9,9 +9,10 @@ import { PageSkeleton, SkeletonTable } from "@/components/kit/states"
 import { StatusText } from "@/components/kit/status-badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ChartCard } from "@/components/widgets/chart-card"
+import { DEFAULT_PAGE_SIZE } from "@/lib/page-size-prefs"
 
 export default async function DemoSystemLoading() {
-  const rows = await skeletonRows(SYSTEM_EVENTS_TABLE_KEY, 10)
+  const rows = await skeletonRows(SYSTEM_EVENTS_TABLE_KEY, DEFAULT_PAGE_SIZE)
   return (
     <PageSkeleton>
       <CardStack>
@@ -44,7 +45,7 @@ export default async function DemoSystemLoading() {
       </CardStack>
 
       <div className="grid gap-2">
-        <Skeleton className="h-8 w-64 pointer-coarse:h-10" />
+        <Skeleton className="h-8 w-64 rounded-lg pointer-coarse:h-10" />
         <SkeletonTable rows={rows} phoneList={{ lines: 3 }} />
       </div>
     </PageSkeleton>

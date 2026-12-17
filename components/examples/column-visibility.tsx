@@ -1,6 +1,7 @@
 "use client"
 
 import { ListTable, type ListColumn } from "@/components/kit/list-table"
+import { NameLine } from "@/components/kit/name-line"
 import { NoMatches } from "@/components/kit/states"
 import { Time } from "@/components/kit/time"
 import { dur, money, num } from "@/lib/format"
@@ -47,41 +48,53 @@ const columns: ListColumn<Invoice>[] = [
     header: "Invoice",
     // The row's name: the menu lists it checked and disabled.
     hideable: false,
-    cell: (invoice) => (
-      <span className="font-mono text-xs">{invoice.id}</span>
-    ),
+    priority: 1,
+    cell: (invoice) => <NameLine mono>{invoice.id}</NameLine>,
   },
-  { id: "customer", header: "Customer", cell: (invoice) => invoice.customer },
+  {
+    id: "customer",
+    header: "Customer",
+    priority: 1,
+    cell: (invoice) => invoice.customer,
+  },
   {
     id: "issued",
     header: "Issued",
+    priority: 2,
+    width: "fit",
     cell: (invoice) => <Time iso={invoice.issued} />,
   },
   {
     id: "lines",
     header: "Lines",
     align: "end",
-    // Still width-hidden below md when ticked in the menu.
-    className: "hidden md:table-cell",
+    // Priority 3 yields automatically on narrower containers while staying toggleable.
+    priority: 3,
+    width: "fit",
     cell: (invoice) => num(invoice.lines),
   },
   {
     id: "took",
     header: "Render time",
     align: "end",
+    priority: 3,
+    width: "fit",
     cell: (invoice) => dur(invoice.took),
   },
   {
     id: "amount",
     header: "Amount",
     align: "end",
+    priority: 1,
+    width: "fit",
     cell: (invoice) => money(invoice.amount),
   },
 ]
 
 /**
- * `columnsKey` adds the Columns menu and remembers the choice per table in
- * localStorage; "Render time" starts hidden (`defaultHidden`).
+ * `columnsKey` enables the header right-click Columns menu and remembers hidden
+ * columns in both `localStorage` and the `ashy_cols_<slug>` SSR cookie so
+ * reloads never flash hidden columns; "Render time" starts hidden (`defaultHidden`).
  */
 export function ColumnVisibilityExample() {
   return (
@@ -99,7 +112,9 @@ export function ColumnVisibilityExample() {
       mobileRow={(invoice) => (
         <>
           <span className="flex min-w-0 items-center justify-between gap-2">
-            <span className="font-mono text-xs">{invoice.id}</span>
+            <span translate="no" className="truncate font-mono font-medium">
+              {invoice.id}
+            </span>
             <span className="tabular-nums">{money(invoice.amount)}</span>
           </span>
           <span className="flex justify-between gap-2 text-xs text-muted-foreground">

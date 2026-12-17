@@ -86,7 +86,7 @@ export function PageHeader({
             : "grid-cols-[minmax(0,1fr)]"
         )}
       >
-        <div className="col-start-1 row-start-1 flex min-h-8 min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+        <div className="col-start-1 row-start-1 flex min-h-8 min-w-0 flex-wrap items-start gap-x-3 gap-y-1">
           {/* tabIndex -1 is rendered, not set later: route changes and the
               skip link focus the h1, and an attribute added by script
               before hydration is a mismatch. */}
@@ -105,18 +105,22 @@ export function PageHeader({
           >
             {typeof title === "string" ? withBreaks(title) : title}
           </h1>
-          {meta ? <span className="contents">{meta}</span> : null}
+          {meta ? (
+            <div className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1 self-start">
+              {meta}
+            </div>
+          ) : null}
         </div>
         {liveLine ? (
           <div
             data-slot="page-status"
-            className="col-span-full row-start-2 flex min-h-6 items-center text-sm"
+            className="col-span-full row-start-2 flex min-h-7 items-center text-sm"
           >
             {liveLine}
           </div>
         ) : null}
         {description ? (
-          <p className="col-span-full max-w-3xl text-sm text-muted-foreground">
+          <p className="col-span-full max-w-3xl text-sm text-pretty text-muted-foreground">
             {description}
           </p>
         ) : null}
@@ -148,9 +152,9 @@ function StaticBack({ back }: { back: { href: string; label: string } }) {
       href={back.href}
       aria-label={`Back to ${back.label}`}
       title={`Back to ${back.label}`}
-      className="-ml-1 inline-flex w-fit max-w-full min-w-0 items-center gap-0.5 rounded-md px-1 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-halo"
+      className="-ml-1 inline-flex w-fit max-w-full min-w-0 items-center gap-0.5 rounded-md px-1 text-sm text-muted-foreground transition-colors duration-150 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-halo"
     >
-      <ChevronLeftIcon className="size-4 shrink-0" aria-hidden />
+      <ChevronLeftIcon className="-ml-1 size-4 shrink-0" aria-hidden />
       <span className="min-w-0 truncate">{back.label}</span>
     </Link>
   )
@@ -209,33 +213,44 @@ export function Section({
       {/* Title left, actions right; the title claims 12rem so descriptions
           never push actions down, while wide actions drop onto their own line
           instead of overflowing the page. Left inset aligns Section headings
-          onto x = 16px when framing a surface (or inset={true}) and stays flush
-          over unframed prose/tabs; right actions stay flush (pr-0) with card,
-          table, and PageHeader right edges. */}
+          onto the framed content text axis when framing a surface (or inset={true})
+          and stays flush over unframed prose/tabs; plain-text note aligns on
+          the interior right axis while bordered actions stay flush (pr-0). */}
       <div
         data-slot="section-header"
         data-badge-size="regular"
+        data-has-note={note ? "" : undefined}
+        data-has-actions={actions ? "" : undefined}
         className={cn(
-          "flex flex-wrap justify-between gap-x-4 gap-y-2 pr-0",
-          inset === true ? "pl-4" : "pl-0",
-          description ? "items-start" : "items-center"
+          "flex flex-wrap justify-between gap-x-4 gap-y-2",
+          inset === true ? (note && !actions ? "px-4" : "pl-4") : "pl-0",
+          actions
+            ? description
+              ? "items-start"
+              : "items-center"
+            : "items-baseline"
         )}
       >
         <div className="grid min-w-0 flex-[1_1_12rem] gap-0.5">
           <h2
             id={titleId}
-            className="font-heading text-base leading-6 font-semibold tracking-tight text-balance"
+            className="font-heading text-base leading-6 font-semibold tracking-tight text-balance [overflow-wrap:anywhere]"
           >
             {title}
           </h2>
           {description ? (
-            <p className="max-w-3xl text-sm text-muted-foreground">
+            <p className="max-w-3xl text-sm text-pretty text-muted-foreground">
               {description}
             </p>
           ) : null}
         </div>
         {note && actions ? (
-          <div className="flex min-h-8 max-w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+          <div
+            className={cn(
+              "flex min-h-8 max-w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-1",
+              description && "-my-1"
+            )}
+          >
             <span className="text-xs leading-4 text-muted-foreground tabular-nums">
               {note}
             </span>
@@ -244,16 +259,16 @@ export function Section({
             </div>
           </div>
         ) : note ? (
-          <span
-            className={cn(
-              "text-xs leading-4 text-muted-foreground tabular-nums sm:shrink-0",
-              description && "mt-1"
-            )}
-          >
+          <span className="text-xs leading-4 text-muted-foreground tabular-nums sm:shrink-0">
             {note}
           </span>
         ) : actions ? (
-          <div className="flex min-h-8 max-w-full min-w-0 flex-wrap items-center gap-2">
+          <div
+            className={cn(
+              "flex min-h-8 max-w-full min-w-0 flex-wrap items-center gap-2",
+              description && "-my-1"
+            )}
+          >
             {actions}
           </div>
         ) : null}

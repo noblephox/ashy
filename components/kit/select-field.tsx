@@ -145,13 +145,14 @@ export function SelectField<V extends string = string>({
           size={size}
           active={active || field?.active}
           summary={visibleSummary}
+          translate={mono ? "no" : undefined}
           triggerClassName={[
             "min-w-0",
             !field && [
               "data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)]",
               TOUCH_SELECT,
             ],
-            mono && "font-mono",
+            mono && "font-mono text-xs leading-5",
             active && !field && ACTIVE_TRIGGER,
             className,
           ]}
@@ -163,16 +164,19 @@ export function SelectField<V extends string = string>({
           noun="options"
           listLabel="Options"
           searchPlaceholder="Search..."
+          reserveTick={value !== null}
           count={filtered.length}
           empty={filtered.length === 0}
           rows={
             <OptionRows
               items={filtered}
+              reserveTick={value !== null}
               render={({ option }) => (
                 <OptionRow
                   key={option.value}
                   mark="tick"
                   mono={mono}
+                  reserveTick={value !== null}
                   selected={value === option.value}
                   disabled={
                     option.disabled ||
@@ -227,9 +231,10 @@ export function SelectField<V extends string = string>({
         aria-describedby={describedBy}
         aria-invalid={invalid || undefined}
         data-active={active ? "true" : undefined}
+        translate={mono ? "no" : undefined}
         className={cn(
           "group/select-trigger min-w-0",
-          mono && "font-mono",
+          mono && "font-mono text-xs leading-5",
           active && ACTIVE_TRIGGER,
           className
         )}
@@ -279,12 +284,13 @@ export function SelectField<V extends string = string>({
                 option.disabled ||
                 (option.hint === 0 && value !== option.value)
               }
-              className={cn(mono && "font-mono text-xs")}
+              translate={mono ? "no" : undefined}
+              className={cn(mono && "font-mono text-xs leading-5")}
             >
               <span className="flex w-full min-w-0 items-center justify-between gap-3">
                 <span className="truncate">{option.label}</span>
                 {option.hint !== undefined ? (
-                  <span className="shrink-0 font-sans text-xs text-muted-foreground tabular-nums group-focus/select-item:text-accent-foreground group-data-highlighted/select-item:text-accent-foreground">
+                  <span className="shrink-0 font-sans text-xs leading-4 text-muted-foreground tabular-nums group-focus/select-item:text-accent-foreground group-data-highlighted/select-item:text-accent-foreground">
                     {typeof option.hint === "number"
                       ? num(option.hint)
                       : option.hint}

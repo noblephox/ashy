@@ -35,6 +35,7 @@ import { MultiSelect } from "@/components/kit/multi-select"
 import { NameLine } from "@/components/kit/name-line"
 import { NumberField } from "@/components/kit/number-field"
 import { PageHeader } from "@/components/kit/page-header"
+import { DEFAULT_PAGE_SIZE } from "@/components/kit/pager"
 import {
   RowMenu,
   rowMenuOpeners,
@@ -349,19 +350,31 @@ export function RulesScreen({
         action,
         async () => {
           if (action === "delete") {
-            for (const id of ids) {
-              await demoApi.deleteRule(id)
+            const deletedIds = new Set<string>()
+            try {
+              for (const id of ids) {
+                await demoApi.deleteRule(id)
+                deletedIds.add(id)
+              }
+            } finally {
+              if (deletedIds.size > 0) {
+                setRules((prev) => prev.filter((r) => !deletedIds.has(r.id)))
+              }
             }
-            setRules((prev) => prev.filter((r) => !ids.includes(r.id)))
           } else {
             const nextStatus: RuleStatus =
               action === "enable" ? "enabled" : "muted"
             const updatedMap = new Map<string, RoutingRule>()
-            for (const id of ids) {
-              const u = await demoApi.updateRule(id, { status: nextStatus })
-              updatedMap.set(u.id, u)
+            try {
+              for (const id of ids) {
+                const u = await demoApi.updateRule(id, { status: nextStatus })
+                updatedMap.set(u.id, u)
+              }
+            } finally {
+              if (updatedMap.size > 0) {
+                setRules((prev) => prev.map((r) => updatedMap.get(r.id) ?? r))
+              }
             }
-            setRules((prev) => prev.map((r) => updatedMap.get(r.id) ?? r))
           }
           toast.add({
             title: `${plural(ids.length, "rule")} ${action === "delete" ? "deleted" : action === "enable" ? "enabled" : "muted"}`,
@@ -441,7 +454,10 @@ export function RulesScreen({
         header: "Channel",
         meta: { priority: 3, width: "fit", minWidth: 112, wrap: "truncate" },
         cell: ({ row }) => (
-          <span className="font-mono text-xs text-muted-foreground">
+          <span
+            translate="no"
+            className="font-mono text-xs leading-5 text-muted-foreground"
+          >
             {row.original.channel}
           </span>
         ),
@@ -594,7 +610,7 @@ export function RulesScreen({
         rowEvents={(rule) =>
           rowMenuOpeners((open) => setMenuOpenId(open ? rule.id : null))
         }
-        pageSize={10}
+        pageSize={DEFAULT_PAGE_SIZE}
         columnsKey="demo-rules"
         filters={
           <FilterBar
@@ -717,7 +733,10 @@ export function RulesScreen({
               <DialogTitle>
                 {editingRule ? (
                   <>
-                    Edit <span className="font-mono">{editingRule.name}</span>
+                    Edit{" "}
+                    <span translate="no" className="font-mono text-sm leading-6">
+                      {editingRule.name}
+                    </span>
                   </>
                 ) : (
                   "New routing rule"
@@ -745,11 +764,7 @@ export function RulesScreen({
                       {formatNumber(editingRule.matches24h)}
                     </Definition>
                     <Definition label="Owner">{editingRule.owner}</Definition>
-                    <Definition
-                      label="Expression"
-                      span
-                      valueClassName="font-mono text-xs"
-                    >
+                    <Definition label="Expression" span mono>
                       <span className="inline-flex max-w-full min-w-0 items-center gap-1.5">
                         <span className="min-w-0 [overflow-wrap:anywhere]">
                           {editingRule.expression}
@@ -773,6 +788,7 @@ export function RulesScreen({
                     id="rule-name"
                     value={draft.name}
                     onChange={(e) => set("name", e.target.value)}
+                    translate="no"
                     className="font-mono"
                     aria-invalid={Boolean(errors.name) || undefined}
                   />
@@ -801,6 +817,7 @@ export function RulesScreen({
                       id="rule-channel"
                       value={draft.channel}
                       onChange={(e) => set("channel", e.target.value)}
+                      translate="no"
                       className="font-mono"
                       aria-invalid={Boolean(errors.channel) || undefined}
                     />
@@ -854,14 +871,14 @@ export function RulesScreen({
 
                 <Field
                   orientation="horizontal"
-                  className="items-start [&>[role=switch]]:mt-0.5"
+                  className="items-start has-[>[role=switch]]:items-start [&>[role=switch]]:mt-0"
                 >
                   <FieldContent>
                     <FieldLabel htmlFor="rule-escalate">
                       Auto-escalate
                     </FieldLabel>
                     <FieldDescription>
-                      Notify secondary on-call if unacknowledged.
+                      Notify secondary on-call if unacknowledged
                     </FieldDescription>
                   </FieldContent>
                   <Switch

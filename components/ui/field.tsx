@@ -32,7 +32,7 @@ function FieldLegend({
       data-slot="field-legend"
       data-variant={variant}
       className={cn(
-        "data-[variant=label]:mb-1.5 data-[variant=label]:text-sm data-[variant=label]:font-medium data-[variant=legend]:mb-4 data-[variant=legend]:text-base data-[variant=legend]:leading-6 data-[variant=legend]:font-semibold",
+        "data-[variant=label]:mb-1.5 data-[variant=label]:text-sm data-[variant=label]:leading-5 data-[variant=label]:font-medium data-[variant=legend]:mb-4 data-[variant=legend]:font-heading data-[variant=legend]:text-base data-[variant=legend]:leading-6 data-[variant=legend]:font-semibold data-[variant=legend]:tracking-tight",
         className
       )}
       {...props}
@@ -61,9 +61,9 @@ const fieldVariants = cva(
         vertical:
           "flex-col gap-1.5 *:w-full [&>.sr-only]:w-auto [&>[data-slot=field-label]:not(:has(>[data-slot=field]))]:w-fit",
         horizontal:
-          "flex-row items-center has-[>[data-slot=field-content]]:items-start has-[>[role=switch]]:items-start *:data-[slot=field-label]:flex-auto has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px has-[>[data-slot=field-content]]:[&>[role=switch]]:mt-0.5",
+          "flex-row items-center has-[>[data-slot=field-content]]:items-start has-[>[role=switch]]:items-start has-[>[role=checkbox]]:items-start has-[>[role=radio]]:items-start *:data-[slot=field-label]:flex-auto [&>[role=checkbox]]:mt-0.5 [&>[role=radio]]:mt-0.5 [&>[role=switch]]:mt-0",
         responsive:
-          "flex-col gap-1.5 *:w-full [&>[data-slot=field-label]:not(:has(>[data-slot=field]))]:w-fit @md/field-group:flex-row @md/field-group:items-center @md/field-group:gap-2 @md/field-group:*:w-auto @md/field-group:has-[>[data-slot=field-content]]:items-start @md/field-group:has-[>[role=switch]]:items-start @md/field-group:*:data-[slot=field-label]:flex-auto [&>.sr-only]:w-auto @md/field-group:has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px @md/field-group:has-[>[data-slot=field-content]]:[&>[role=switch]]:mt-0.5",
+          "flex-col gap-1.5 @max-md/field-group:[&>:not([role=checkbox],[role=radio],[role=switch],[data-slot=field-label],.sr-only)]:w-full [&>[data-slot=field-label]:not(:has(>[data-slot=field]))]:w-fit @md/field-group:flex-row @md/field-group:items-center @md/field-group:gap-2 @md/field-group:has-[>[data-slot=field-content]]:items-start @md/field-group:has-[>[role=switch]]:items-start @md/field-group:has-[>[role=checkbox]]:items-start @md/field-group:has-[>[role=radio]]:items-start @md/field-group:*:data-[slot=field-label]:flex-auto @md/field-group:[&>[role=checkbox]]:mt-0.5 @md/field-group:[&>[role=radio]]:mt-0.5 @md/field-group:[&>[role=switch]]:mt-0",
       },
     },
     defaultVariants: {
@@ -74,7 +74,7 @@ const fieldVariants = cva(
 
 /** What a field's control is: the element its label names, or the first one. */
 const FIELD_CONTROL =
-  "input:not([type=hidden]):not([aria-hidden=true]),textarea,select,[contenteditable=true],[role=switch],[role=checkbox],[role=combobox],button:not([data-slot=field-undo],[data-slot=number-field-decrement],[data-slot=number-field-increment])"
+  "input:not([type=hidden]):not([aria-hidden=true]),textarea,select,[contenteditable=true],[role=switch],[role=checkbox],[role=radio],[role=combobox],button:not([data-slot=field-undo],[data-slot=number-field-decrement],[data-slot=number-field-increment])"
 /** On the control: the ids Field added to its `aria-describedby`. */
 const DESCRIBED = "data-field-describes"
 let noteSeq = 0
@@ -162,7 +162,7 @@ function FieldContent({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="field-content"
       className={cn(
-        "group/field-content flex flex-1 flex-col gap-0.5 leading-snug",
+        "group/field-content flex flex-1 flex-col gap-0.5 leading-5",
         className
       )}
       {...props}
@@ -228,7 +228,7 @@ function FieldLabel({
         }
       }}
       className={cn(
-        "group/field-label peer/field-label flex w-fit gap-2 leading-snug transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[disabled=true]/field:opacity-(--disabled-opacity) has-[>[data-slot=field]]:rounded-lg has-[>[data-slot=field]]:border has-[>[data-slot=field]]:border-input has-[>[data-slot=field]]:bg-control has-[>[data-slot=field]]:not-has-aria-invalid:not-has-[[data-invalid=true]]:has-data-checked:border-primary-edge has-[>[data-slot=field]]:has-aria-invalid:border-danger-line has-[>[data-slot=field]]:has-[[data-invalid=true]]:border-danger-line has-[>[data-slot=field]]:has-[:disabled,[aria-disabled=true],[data-disabled]:not([data-disabled=false])]:cursor-not-allowed has-[>[data-slot=field]]:has-[:disabled,[aria-disabled=true],[data-disabled]:not([data-disabled=false])]:opacity-(--disabled-opacity) has-[>[data-slot=field]]:has-[:disabled,[aria-disabled=true],[data-disabled]:not([data-disabled=false])]:[&_:disabled]:opacity-100 has-[>[data-slot=field]]:has-[:disabled,[aria-disabled=true],[data-disabled]:not([data-disabled=false])]:[&_[data-slot=checkbox]]:opacity-100 has-[>[data-slot=field]]:has-[:disabled,[aria-disabled=true],[data-disabled]:not([data-disabled=false])]:[&_[data-slot=radio-group-item]]:opacity-100 has-[>[data-slot=field]]:has-[:disabled,[aria-disabled=true],[data-disabled]:not([data-disabled=false])]:[&_[data-slot=switch]]:opacity-100 has-[>[data-slot=field]]:has-[:disabled,[aria-disabled=true],[data-disabled]:not([data-disabled=false])]:[&_[data-slot=field-label]]:opacity-100 has-[>[data-slot=field]]:has-[[readonly],[data-readonly]:not([data-readonly=false]),[aria-readonly=true]]:cursor-default has-[>[data-slot=field]]:not-has-[:disabled,[aria-disabled=true],[data-disabled]:not([data-disabled=false]),[readonly],[data-readonly]:not([data-readonly=false]),[aria-readonly=true]]:cursor-pointer has-[>[data-slot=field]]:not-has-[:disabled,[aria-disabled=true],[data-disabled]:not([data-disabled=false]),[readonly],[data-readonly]:not([data-readonly=false]),[aria-readonly=true]]:hover:bg-control-hover has-[>[data-slot=field]]:has-[:focus-visible]:border-ring has-[>[data-slot=field]]:has-[:focus-visible]:ring-3 has-[>[data-slot=field]]:has-[:focus-visible]:ring-halo *:data-[slot=field]:p-2.5",
+        "group/field-label peer/field-label flex w-fit gap-2 text-sm leading-5 font-medium transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[disabled=true]/field:opacity-(--disabled-opacity) has-[>[data-slot=field]]:rounded-lg has-[>[data-slot=field]]:border has-[>[data-slot=field]]:border-input has-[>[data-slot=field]]:bg-control has-[>[data-slot=field]]:bg-clip-padding has-[>[data-slot=field]]:not-has-aria-invalid:not-has-[[data-invalid=true]]:has-data-checked:border-primary-edge has-[>[data-slot=field]]:has-aria-invalid:border-danger-line has-[>[data-slot=field]]:has-[[data-invalid=true]]:border-danger-line has-[>[data-slot=field]]:has-[:disabled,[aria-disabled=true],[data-disabled]:not([data-disabled=false])]:cursor-not-allowed has-[>[data-slot=field]]:has-[:disabled,[aria-disabled=true],[data-disabled]:not([data-disabled=false])]:opacity-(--disabled-opacity) has-[>[data-slot=field]]:has-[:disabled,[aria-disabled=true],[data-disabled]:not([data-disabled=false])]:[&_:disabled]:opacity-100 has-[>[data-slot=field]]:has-[:disabled,[aria-disabled=true],[data-disabled]:not([data-disabled=false])]:[&_[data-slot=checkbox]]:opacity-100 has-[>[data-slot=field]]:has-[:disabled,[aria-disabled=true],[data-disabled]:not([data-disabled=false])]:[&_[data-slot=radio-group-item]]:opacity-100 has-[>[data-slot=field]]:has-[:disabled,[aria-disabled=true],[data-disabled]:not([data-disabled=false])]:[&_[data-slot=switch]]:opacity-100 has-[>[data-slot=field]]:has-[:disabled,[aria-disabled=true],[data-disabled]:not([data-disabled=false])]:[&_[data-slot=field-label]]:opacity-100 has-[>[data-slot=field]]:has-[[readonly],[data-readonly]:not([data-readonly=false]),[aria-readonly=true]]:cursor-default has-[>[data-slot=field]]:not-has-[:disabled,[aria-disabled=true],[data-disabled]:not([data-disabled=false]),[readonly],[data-readonly]:not([data-readonly=false]),[aria-readonly=true]]:cursor-pointer has-[>[data-slot=field]]:not-has-[:disabled,[aria-disabled=true],[data-disabled]:not([data-disabled=false]),[readonly],[data-readonly]:not([data-readonly=false]),[aria-readonly=true]]:hover:bg-control-hover has-[>[data-slot=field]]:has-[:focus-visible]:border-ring has-[>[data-slot=field]]:has-[:focus-visible]:ring-3 has-[>[data-slot=field]]:has-[:focus-visible]:ring-halo *:data-[slot=field]:p-2.5",
         "has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:flex-col",
         optional && "items-baseline",
         className
@@ -250,7 +250,7 @@ function FieldTitle({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="field-label"
       className={cn(
-        "flex w-fit items-center gap-2 text-sm font-medium group-data-[disabled=true]/field:opacity-(--disabled-opacity)",
+        "flex w-fit items-center gap-2 text-sm leading-5 font-medium select-none group-data-[disabled=true]/field:opacity-(--disabled-opacity)",
         className
       )}
       {...props}
@@ -263,7 +263,7 @@ function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
     <p
       data-slot="field-description"
       className={cn(
-        "text-left text-xs leading-normal font-normal text-muted-foreground group-has-data-horizontal/field:text-balance [[data-variant=legend]+&]:-mt-1.5",
+        "text-left text-xs leading-normal font-normal text-muted-foreground group-data-[orientation=horizontal]/field:text-balance [[data-variant=legend]+&]:-mt-1.5",
         "last:mt-0 nth-last-2:-mt-1",
         className
       )}
@@ -319,20 +319,30 @@ function FieldError({
       return null
     }
 
+    const validErrors = errors.filter(
+      (error): error is { message: string } =>
+        typeof error?.message === "string" && error.message.trim().length > 0
+    )
+
     const uniqueErrors = [
-      ...new Map(errors.map((error) => [error?.message, error])).values(),
+      ...new Map(
+        validErrors.map((error) => [error.message.trim(), error])
+      ).values(),
     ]
 
-    if (uniqueErrors?.length == 1) {
-      return uniqueErrors[0]?.message
+    if (uniqueErrors.length === 0) {
+      return null
+    }
+
+    if (uniqueErrors.length === 1) {
+      return uniqueErrors[0].message
     }
 
     return (
       <ul className="ml-4 flex list-disc flex-col gap-1">
-        {uniqueErrors.map(
-          (error, index) =>
-            error?.message && <li key={index}>{error.message}</li>
-        )}
+        {uniqueErrors.map((error, index) => (
+          <li key={index}>{error.message}</li>
+        ))}
       </ul>
     )
   }, [children, errors])

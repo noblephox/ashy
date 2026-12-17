@@ -9,6 +9,7 @@ import {
   type LucideIcon,
 } from "lucide-react"
 
+import { CutText } from "@/components/kit/cut-text"
 import { cn } from "@/lib/utils"
 
 /**
@@ -134,7 +135,7 @@ export function StatusText({ look }: { look: StatusLook }) {
         )}
         aria-hidden
       />
-      <span className="truncate">{look.label}</span>
+      <CutText>{look.label}</CutText>
     </span>
   )
 }
@@ -188,7 +189,7 @@ export function StatusBadge({
       title={title}
       className={cn(
         PILL_CLASS,
-        "pl-[calc(var(--pill-px)-0.125rem)]",
+        "ps-[calc(var(--pill-px)-0.125rem)]",
         TONE_CLASS[look.tone],
         className
       )}

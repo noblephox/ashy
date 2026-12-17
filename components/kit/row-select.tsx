@@ -108,7 +108,28 @@ export function useSelectSlide(
   animated: boolean
 ): { mounted: boolean; slide: "in" | "out" | undefined } {
   const [mounted, setMounted] = useState(show)
-  if (show && !mounted) setMounted(true)
+  const [prevShow, setPrevShow] = useState(show)
+  const [entering, setEntering] = useState(show && animated)
+  if (show !== prevShow) {
+    setPrevShow(show)
+    if (show) {
+      if (!mounted) setMounted(true)
+      if (animated) setEntering(true)
+    } else if (entering) {
+      setEntering(false)
+    }
+  }
+  useEffect(() => {
+    if (!show || !entering) return
+    const still =
+      !animated ||
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    const timer = window.setTimeout(
+      () => setEntering(false),
+      still ? 0 : SLIDE_MS
+    )
+    return () => window.clearTimeout(timer)
+  }, [show, entering, animated])
   useEffect(() => {
     if (show || !mounted) return
     const still =
@@ -122,7 +143,15 @@ export function useSelectSlide(
   }, [show, mounted, animated])
   return {
     mounted: show || (mounted && animated),
-    slide: !animated ? undefined : show ? "in" : mounted ? "out" : undefined,
+    slide: !animated
+      ? undefined
+      : show
+        ? entering
+          ? "in"
+          : undefined
+        : mounted
+          ? "out"
+          : undefined,
   }
 }
 

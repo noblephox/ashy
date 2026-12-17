@@ -62,7 +62,7 @@ function AlertDialogOverlay({
     <AlertDialogPrimitive.Backdrop
       data-slot="alert-dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-backdrop transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] supports-backdrop-filter:backdrop-blur-xs data-starting-style:opacity-0 data-ending-style:pointer-events-none data-ending-style:opacity-0",
+        "fixed inset-0 isolate z-50 bg-backdrop transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] supports-backdrop-filter:backdrop-blur-xs data-starting-style:opacity-0 data-ending-style:pointer-events-none data-ending-style:opacity-0 data-ending-style:duration-120",
         className
       )}
       {...props}
@@ -144,8 +144,8 @@ function AlertDialogContent({
         ) : (
           <div
             data-slot="alert-dialog-scroll"
-            tabIndex={-1}
-            className="grid min-h-0 flex-auto grid-cols-1 content-start gap-4 overflow-x-hidden overflow-y-auto overscroll-contain px-(--overlay-px) scroll-pt-20 scroll-pb-16 outline-none *:min-w-0 [&:not(:has([data-slot=alert-dialog-footer]))]:pb-4 [&:not(:has([data-slot=alert-dialog-header]:not(.sr-only)))]:pt-4 [scrollbar-color:var(--scrollbar)_transparent] [scrollbar-width:thin] hover:[scrollbar-color:var(--scrollbar-hover)_transparent]"
+            tabIndex={0}
+            className="grid min-h-0 flex-auto grid-cols-1 content-start gap-4 overflow-x-hidden overflow-y-auto overscroll-contain px-(--overlay-px) scroll-pt-20 scroll-pb-16 outline-none *:min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset supports-[animation-timeline:scroll()]:scroll-fade-y [--scroll-fade-reveal:--spacing(3)] [--scroll-fade-size:--spacing(4)] [&:not(:has([data-slot=alert-dialog-footer]))]:pb-4 [&:not(:has([data-slot=alert-dialog-header]:not(.sr-only)))]:pt-4 [scrollbar-color:var(--scrollbar)_transparent] [scrollbar-width:thin] hover:[scrollbar-color:var(--scrollbar-hover)_transparent]"
           >
             {children}
           </div>
@@ -159,11 +159,13 @@ function AlertDialogHeader({
   className,
   ...props
 }: React.ComponentProps<"div">) {
+  const srOnly = typeof className === "string" && /\bsr-only\b/.test(className)
   return (
     <div
       data-slot="alert-dialog-header"
       className={cn(
-        "grid min-w-0 grid-rows-[auto_1fr] place-items-start gap-1 bg-popover text-left group-data-[layout=3-zone]/alert-dialog-content:shrink-0 group-data-[layout=3-zone]/alert-dialog-content:border-b group-data-[layout=3-zone]/alert-dialog-content:border-border group-data-[layout=3-zone]/alert-dialog-content:px-(--overlay-px) group-data-[layout=3-zone]/alert-dialog-content:py-3.5 group-data-[layout=scroll]/alert-dialog-content:sticky group-data-[layout=scroll]/alert-dialog-content:top-0 group-data-[layout=scroll]/alert-dialog-content:z-10 group-data-[layout=scroll]/alert-dialog-content:-mx-(--overlay-px) group-data-[layout=scroll]/alert-dialog-content:border-b group-data-[layout=scroll]/alert-dialog-content:border-border group-data-[layout=scroll]/alert-dialog-content:px-(--overlay-px) group-data-[layout=scroll]/alert-dialog-content:py-3.5 has-data-[slot=alert-dialog-media]:grid-cols-[auto_minmax(0,1fr)] has-data-[slot=alert-dialog-media]:grid-rows-[auto_1fr] has-data-[slot=alert-dialog-media]:gap-x-4",
+        !srOnly &&
+          "group/alert-dialog-header grid min-w-0 place-items-start gap-1 bg-popover text-left group-data-[layout=3-zone]/alert-dialog-content:shrink-0 group-data-[layout=3-zone]/alert-dialog-content:border-b group-data-[layout=3-zone]/alert-dialog-content:border-border group-data-[layout=3-zone]/alert-dialog-content:px-(--overlay-px) group-data-[layout=3-zone]/alert-dialog-content:py-3.5 group-data-[layout=scroll]/alert-dialog-content:sticky group-data-[layout=scroll]/alert-dialog-content:top-0 group-data-[layout=scroll]/alert-dialog-content:z-10 group-data-[layout=scroll]/alert-dialog-content:-mx-(--overlay-px) group-data-[layout=scroll]/alert-dialog-content:border-b group-data-[layout=scroll]/alert-dialog-content:border-border group-data-[layout=scroll]/alert-dialog-content:px-(--overlay-px) group-data-[layout=scroll]/alert-dialog-content:py-3.5 has-data-[slot=alert-dialog-media]:grid-cols-[auto_minmax(0,1fr)] has-data-[slot=alert-dialog-media]:grid-rows-[auto_1fr] has-data-[slot=alert-dialog-media]:gap-x-4 has-data-[slot=alert-dialog-media]:not-has-data-[slot=alert-dialog-description]:grid-rows-1 has-data-[slot=alert-dialog-media]:not-has-data-[slot=alert-dialog-description]:items-center",
         className
       )}
       {...props}
@@ -213,7 +215,7 @@ function AlertDialogMedia({
     <div
       data-slot="alert-dialog-media"
       className={cn(
-        "row-span-2 inline-flex size-10 items-center justify-center rounded-md bg-muted *:[svg:not([class*='size-'])]:size-6",
+        "inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted group-has-data-[slot=alert-dialog-description]/alert-dialog-header:row-span-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 *:[svg:not([class*='size-'])]:size-6",
         className
       )}
       {...props}
@@ -229,7 +231,7 @@ function AlertDialogTitle({
     <AlertDialogPrimitive.Title
       data-slot="alert-dialog-title"
       className={cn(
-        "min-w-0 font-heading text-base leading-6 font-medium break-words [overflow-wrap:anywhere] group-has-data-[slot=alert-dialog-media]/alert-dialog-content:col-start-2",
+        "min-w-0 font-heading text-base leading-6 font-medium text-balance [overflow-wrap:anywhere] group-has-data-[slot=alert-dialog-media]/alert-dialog-header:col-start-2",
         className
       )}
       {...props}
@@ -244,7 +246,10 @@ function AlertDialogDescription({
   return (
     <AlertDialogPrimitive.Description
       data-slot="alert-dialog-description"
-      className={cn("text-sm text-pretty text-muted-foreground", className)}
+      className={cn(
+        "text-sm leading-5 text-pretty text-muted-foreground",
+        className
+      )}
       {...props}
     />
   )

@@ -38,6 +38,7 @@ export function NameLine({
 }) {
   const name = (
     <span
+      translate={mono ? "no" : undefined}
       className={cn(
         "max-w-full min-w-0 font-medium",
         mono && "font-mono",
@@ -53,13 +54,18 @@ export function NameLine({
       {leading}
       {hasSecondary && !wrap ? (
         // One line high and wrapping: when the id no longer fits beside the
-        // name it drops to a second line, which is clipped away. The outer
-        // span is the cell line's child (table rules pad and trim those);
-        // the inner one keeps its exact height whatever the outer is given.
+        // name it drops to a second line, which is clipped away. Table CSS
+        // (app/kit.css) targets the inner flex children for `text-box-trim`
+        // directly and centres line 1 vertically inside `h-6`, while `gap-y-6`
+        // pushes any wrapped secondary past the clip edge without clipping
+        // ascenders/descenders.
         <span className="flex min-w-0">
-          <span className="flex h-6 min-w-0 flex-wrap items-baseline gap-x-1.5 overflow-hidden">
+          <span className="flex h-6 min-w-0 flex-wrap content-start items-baseline gap-x-1.5 gap-y-6 overflow-hidden">
             {name}
-            <span className="font-mono text-xs whitespace-nowrap text-muted-foreground">
+            <span
+              translate="no"
+              className="font-mono text-xs whitespace-nowrap text-muted-foreground"
+            >
               {secondary}
             </span>
           </span>
@@ -68,7 +74,10 @@ export function NameLine({
         <>
           {name}
           {hasSecondary ? (
-            <span className="min-w-0 font-mono text-xs text-muted-foreground">
+            <span
+              translate="no"
+              className="min-w-0 font-mono text-xs text-muted-foreground"
+            >
               {secondary}
             </span>
           ) : null}

@@ -17,6 +17,8 @@ export function RankedList({
   label,
   columns,
   rows,
+  cap,
+  empty,
   className,
 }: {
   /** Names the list for assistive tech, and heads its first column. */
@@ -35,9 +37,18 @@ export function RankedList({
     values: readonly React.ReactNode[]
     delta?: KpiDelta
   }[]
+  /** Maximum rows to show (slices `rows` to the first `cap` entries). */
+  cap?: number
+  /** Shown when `rows` is empty. */
+  empty?: React.ReactNode
   className?: string
 }) {
-  const bars = rows.some((row) => row.share !== undefined)
+  const visibleRows =
+    cap !== undefined && Number.isFinite(cap)
+      ? rows.slice(0, Math.max(0, Math.floor(cap)))
+      : rows
+  if (visibleRows.length === 0) return empty ?? null
+  const bars = visibleRows.some((row) => row.share !== undefined)
   const trailingCols = (bars ? 1 : 0) + columns.length
   const gridTemplateColumns =
     trailingCols > 0
@@ -65,29 +76,40 @@ export function RankedList({
             CARD_INSET
           )}
         >
-          <div role="columnheader" className={cn(bars && "col-span-2")}>
+          <CutText
+            as="div"
+            role="columnheader"
+            className={cn(bars && "col-span-2")}
+          >
             {label}
-          </div>
+          </CutText>
           {columns.map((column) => (
-            <div key={column} role="columnheader" className="text-end">
+            <div
+              key={column}
+              role="columnheader"
+              className="text-end whitespace-nowrap"
+            >
               {column}
             </div>
           ))}
         </div>
-        {rows.map((row) => (
+        {visibleRows.map((row) => (
           <div
             key={row.key}
             role="row"
             className={cn(
-              "col-span-full grid min-h-11 grid-cols-subgrid items-center gap-x-4 border-b py-2 text-sm last:border-b-0",
+              "col-span-full grid min-h-11 grid-cols-subgrid items-center gap-x-4 border-b py-2 text-sm transition-colors duration-100 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-table-hover last:border-b-0",
               CARD_INSET
             )}
           >
             <div
               role="cell"
-              className={cn("min-w-0", bars && "@max-[24rem]/ranked:col-span-2")}
+              className={cn(
+                "grid min-w-0 gap-0.5",
+                bars && "@max-[24rem]/ranked:col-span-2"
+              )}
             >
-              <div className="flex min-w-0 items-center gap-2">
+              <div className="flex min-w-0 items-baseline gap-2 [&>[data-slot=badge]]:self-center [&>[data-slot=tag]]:self-center">
                 <CutText className="font-medium">{row.name}</CutText>
                 {row.badge}
                 {row.delta ? (
@@ -116,7 +138,7 @@ export function RankedList({
                 key={index}
                 role="cell"
                 className={cn(
-                  "text-end tabular-nums",
+                  "text-end whitespace-nowrap tabular-nums",
                   // The last figure leads; one before it is a note to it.
                   index < row.values.length - 1
                     ? "text-xs text-muted-foreground"

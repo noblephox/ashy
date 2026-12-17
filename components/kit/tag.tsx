@@ -1,11 +1,12 @@
 import { Children } from "react"
 
 import type { BadgeSize } from "@/components/kit/status-badge"
+import { isNumericValue } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 /** The tag shape (Tag, and any tenant/region badge a panel adds) (sized by `--tag-*`, docs/DESIGN_GUIDELINES.md §4). */
 export const TAG_CLASS =
-  "inline-flex h-(--tag-h) max-w-full min-w-0 shrink-0 items-center gap-0.5 rounded-full px-(--pill-px) text-(length:--tag-text) leading-(--pill-leading) font-medium whitespace-nowrap transition-[background-color,border-color] duration-150 [&_svg]:size-(--tag-icon) [&_svg]:shrink-0"
+  "inline-flex h-(--tag-h) max-w-full min-w-0 shrink-0 items-center gap-1 rounded-full px-(--pill-px) text-(length:--tag-text) leading-(--pill-leading) font-medium whitespace-nowrap transition-[background-color,border-color] duration-150 [&_svg]:size-(--tag-icon) [&_svg]:shrink-0"
 
 /**
  * The one small tag (docs/DESIGN_GUIDELINES.md §4). Compact in rows
@@ -41,11 +42,13 @@ export function Tag({
       title={title}
       data-slot="tag"
       data-badge-size={size}
+      translate={mono ? "no" : undefined}
       className={cn(
         TAG_CLASS,
         variant === "fill"
-          ? "border border-border bg-pill bg-clip-border text-label-fg"
+          ? "border border-border bg-pill bg-clip-border text-label-fg has-data-[icon=inline-end]:pe-[calc(var(--pill-px)-0.125rem)] has-data-[icon=inline-start]:ps-[calc(var(--pill-px)-0.125rem)] has-[>svg:first-child:not(:last-child)]:ps-[calc(var(--pill-px)-0.125rem)] has-[>svg:last-child:not(:first-child)]:pe-[calc(var(--pill-px)-0.125rem)]"
           : "border border-transparent px-0 text-muted-foreground",
+        isNumericValue(children) && "tabular-nums",
         mono && "font-mono",
         className
       )}

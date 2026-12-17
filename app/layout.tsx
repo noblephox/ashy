@@ -38,11 +38,14 @@ import { cn } from "@/lib/utils"
 // Cyrillic is loaded alongside Latin for international names, logs, and notes.
 const fontInter = Inter({
   subsets: ["latin", "cyrillic"],
+  axes: ["opsz"],
+  style: ["normal", "italic"],
   variable: "--font-inter",
 })
 
 const fontJetBrainsMono = JetBrains_Mono({
   subsets: ["latin", "cyrillic"],
+  style: ["normal", "italic"],
   variable: "--font-jetbrains-mono",
 })
 
