@@ -32,7 +32,7 @@
     "components/kit/code-editor-json.tsx": "e13050f4f6ffaf2f39abd32d24d1e4397664b054c5461063910f486df26d841a",
     "components/kit/code-editor-python.tsx": "160601755368c5d08bb9e7b8726ed76a0f3ba5aea6972fe8e15f6bfa6aeb8607",
     "components/kit/code-editor.tsx": "3b081cb05254a4d0e44a982cc8f462256aa6bf193dd10511d622b40270f99fb0",
-    "components/kit/columns-menu.tsx": "87744c6aeb1d6fa4b2bc0854bc65547ba6452319141960e9ec82f46d35dafe5b",
+    "components/kit/columns-menu.tsx": "7321dca01a2165ad645b4595e63ffd98d07cafc05c427899b5f8bbef471f886c",
     "components/kit/command-palette-body.tsx": "4bf5c2075a9b862cbff50ec48c14b280a884d248d84d47d63e6fc5ace68101e6",
     "components/kit/command-palette.tsx": "5d3bf25cd60487ed2dbfddc56198c327e5f4b4e926284630987e4b55d4e7fe7f",
     "components/kit/confirm-dialog.tsx": "96b6070966e8798321ef25cacc2faec19d1fe924c6c588dc7aa8e1bcf8eac900",

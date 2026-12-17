@@ -59,7 +59,10 @@ test.describe("desktop", () => {
     await expect(greater).toBeFocused()
     await page.keyboard.press("Space")
 
-    // The value editor opens; type and apply.
+    // The value editor opens; wait for focus to land in its input, then type and apply.
+    await expect(
+      page.locator('[data-slot="popover-content"] input').first()
+    ).toBeFocused()
     await page.keyboard.type("20000")
     await page.keyboard.press("Enter")
     await expect(page).toHaveURL(/filter=records%3Agt%3A20000/)

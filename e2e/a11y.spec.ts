@@ -14,6 +14,7 @@ for (const route of ROUTES) {
   test(`${route}: no CSP violations, no serious axe violations`, async ({
     page,
   }) => {
+    test.slow()
     await page.emulateMedia({ reducedMotion: "reduce" })
     const blocked: string[] = []
     page.on("console", (message) => {

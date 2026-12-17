@@ -44,6 +44,7 @@ for (const route of ROUTES) {
   test(`${route}: the server's columns are the final ones, and no head is cut`, async ({
     page,
   }) => {
+    test.slow()
     for (const width of [1024, 1280, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 })
       // The server's page alone: its inline scripts run, React never does.

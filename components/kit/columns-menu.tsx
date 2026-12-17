@@ -283,7 +283,7 @@ export function TableStrip({
   return (
     <div
       data-slot="table-strip"
-      className={cn("grid min-w-0 gap-2", className)}
+      className={cn("grid min-w-0 gap-2", !filters && "sm:hidden", className)}
     >
       {filters ? (
         <div data-slot="table-filters" className="min-w-0">
