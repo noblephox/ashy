@@ -12,10 +12,14 @@ import {
 } from "@/lib/proxy-trust"
 
 /**
- * The panel does no authentication itself; it expects an upstream auth layer
- * to pass the username via a request header matching `X-(*-)Auth-Username`
- * (e.g. `X-Auth-Username`, `X-mTLS-Auth-Username`, `X-stuff-Auth-Username`),
- * or the explicit `ashyMeta.operatorHeader` name.
+ * The panel does no credential verification itself. Depending on `AUTH_MODE`
+ * (`lib/auth.ts`, `docs/AUTH.md`):
+ *
+ * - `public`: no login; `getOperator()` always returns `null`.
+ * - `headers`: upstream authenticates and injects `X-Ashy-Username` (or any
+ *   `X-(*-)Auth-Username` header, or `ashyMeta.operatorHeader`).
+ * - `proxy`: upstream handles `/_auth/login` + `/_auth/logout` cookies (single-host
+ *   or scoped `*.domain.com` SSO) and injects `X-Ashy-Username` on verified requests.
  *
  * Groups are NOT checked by default — add group header parsing on demand when
  * a specific panel requires role checks.

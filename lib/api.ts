@@ -23,9 +23,9 @@
 
 export const API_PREFIX = "/api"
 
-// No sign-in here. Authentication is handled by the access proxy or auth layer
-// in front of the panel before requests reach the app, so there is no login
-// page, session store, or sign-out here. A 401 from the backend is just an error.
+// In `headers` / `public` modes a 401 is a plain ApiError. In `proxy` / SSO
+// modes `<AshyProvider auth={auth}>` registers `setUnauthorizedHandler` so a
+// 401 from `/api/*` redirects cleanly to the configured login URL.
 
 /** What a typed client is built over: `request` (browser) or `backend` (server). */
 export type Fetcher = <T>(path: string, init?: RequestOptions) => Promise<T>
@@ -257,6 +257,16 @@ export const segment = (value: string) => encodeURIComponent(value)
 export type RequestOptions = RequestInit & { timeoutMs?: number }
 
 const writeListeners = new Set<() => void>()
+let unauthorizedHandler: (() => void) | null = null
+
+/**
+ * Registers the browser-side `401 Unauthorized` handler (wired by
+ * `<AshyProvider auth={auth}>` in `proxy` / SSO modes to redirect to login).
+ * Pass `null` to clear.
+ */
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  unauthorizedHandler = handler
+}
 
 /**
  * Subscribe to successful browser-side API writes (`POST`, `PATCH`, `PUT`,
@@ -307,6 +317,9 @@ export async function requestRaw(
   }
 
   if (!response.ok) {
+    if (response.status === 401) {
+      unauthorizedHandler?.()
+    }
     const { message, detail } = await parseErrorResponse(response)
     const error = new ApiError(response.status, message, detail)
     throw write && NO_ANSWER.has(response.status)

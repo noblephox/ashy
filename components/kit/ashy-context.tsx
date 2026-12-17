@@ -4,11 +4,19 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   useSyncExternalStore,
 } from "react"
 import { usePathname } from "next/navigation"
+
+import { setUnauthorizedHandler } from "@/lib/api"
+import {
+  buildLoginUrl,
+  isAbsoluteHttpUrl,
+  type ResolvedAuthConfig,
+} from "@/lib/auth"
 
 /** A breadcrumb ancestor a page adds that its path doesn't hold. */
 export type CrumbLink = { href: string; label: string }
@@ -54,12 +62,33 @@ const CrumbContext = createContext<CrumbContextValue>({
  */
 export function AshyProvider({
   now = null,
+  auth,
   children,
 }: {
   now?: string | null
+  /** Optional runtime auth contract from `getAuthConfig()` to enable `401` login redirects in `proxy` mode. */
+  auth?: Pick<ResolvedAuthConfig, "mode" | "loginUrl">
   children: React.ReactNode
 }) {
   const pathname = usePathname() ?? ""
+  const authMode = auth?.mode
+  const authLoginUrl = auth?.loginUrl
+  useEffect(() => {
+    if (authMode !== "proxy" || !authLoginUrl) {
+      setUnauthorizedHandler(null)
+      return
+    }
+    setUnauthorizedHandler(() => {
+      if (typeof window === "undefined") return
+      const externalPortal = isAbsoluteHttpUrl(authLoginUrl)
+      if (!externalPortal && window.location.pathname === authLoginUrl) return
+      const next = externalPortal
+        ? window.location.href
+        : `${window.location.pathname}${window.location.search}`
+      window.location.assign(buildLoginUrl(authLoginUrl, next))
+    })
+    return () => setUnauthorizedHandler(null)
+  }, [authMode, authLoginUrl])
   const [crumbs, setCrumbs] = useState<Record<string, string>>({})
   const [parents, setParents] = useState<Record<string, readonly CrumbLink[]>>(
     {}

@@ -6,6 +6,7 @@ import {
   AUTH_USERNAME_HEADER_RE,
   DEFAULT_OPERATOR_NAME,
 } from "@/lib/ashy-meta"
+import { getAuthMode } from "@/lib/auth"
 
 export { AUTH_USERNAME_HEADER_RE, DEFAULT_OPERATOR_NAME }
 
@@ -43,14 +44,16 @@ function digest(value: string): Buffer {
 }
 
 /**
- * True when the request carries the proxy's secret.
+ * True when the request carries the proxy's secret (or when `AUTH_MODE=public`
+ * with no `PROXY_SECRET` configured).
  *
- * Fails CLOSED in production when `PROXY_SECRET` is unset, unless
- * `ALLOW_UNAUTHENTICATED_PROXY === "1"` is explicitly set.
+ * Fails CLOSED in production when `PROXY_SECRET` is unset in `headers`/`proxy`
+ * modes, unless `ALLOW_UNAUTHENTICATED_PROXY === "1"` is explicitly set.
  */
 export function fromProxy(headers: Headers): boolean {
   const secret = process.env.PROXY_SECRET
   if (!secret) {
+    if (getAuthMode() === "public") return true
     if (process.env.NODE_ENV === "production") {
       if (process.env.ALLOW_UNAUTHENTICATED_PROXY === "1") {
         warnOnce(
@@ -171,6 +174,7 @@ export function operatorFrom(
   headers: Headers,
   matcher: string | RegExp = AUTH_USERNAME_HEADER_RE
 ): string | null {
+  if (getAuthMode() === "public") return null
   if (!fromProxy(headers)) return null
   if (typeof matcher === "string") {
     const value = headers.get(matcher)?.trim()
