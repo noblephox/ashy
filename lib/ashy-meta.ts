@@ -1,12 +1,37 @@
 /**
  * Matches generic username headers injected by an upstream auth layer:
- * `X-Auth-Username`, `X-mTLS-Auth-Username`, `X-stuff-Auth-Username`, etc.
+ * `X-Ashy-Username`, `X-Auth-Username`, `X-mTLS-Auth-Username`,
+ * `X-stuff-Auth-Username`, etc.
  * Groups are intentionally NOT checked by default (opt-in per project).
  */
-export const AUTH_USERNAME_HEADER_RE = /^x-(?:[a-z0-9-]+-)?auth-username$/i
+export const AUTH_USERNAME_HEADER_RE =
+  /^x-(?:ashy-|(?:[a-z0-9-]+-)?auth-)username$/i
 
 /** Fallback display label when no username header is provided. */
 export const DEFAULT_OPERATOR_NAME = "Anonymous"
+
+/**
+ * Panel authentication integration mode (upstream owns verification):
+ * - `"public"`: open panel, no login UI or identity header required.
+ * - `"headers"`: upstream authenticates and injects `X-Ashy-Username` (+ `X-Proxy-Secret`).
+ * - `"proxy"`: upstream `forward_auth` cookie flow (single-host or scoped `*.domain.com` SSO)
+ *   paired with Ashy's `/login` UI and `OperatorBadge` sign-out.
+ */
+export type AuthMode = "public" | "headers" | "proxy"
+
+export type AuthConfig = {
+  mode: AuthMode
+  /** Same-origin or portal endpoint receiving `POST { username, password }` (default `"/_auth/login"`). */
+  loginEndpoint?: string
+  /** Same-origin or portal endpoint receiving `POST` to clear the session (default `"/_auth/logout"`). */
+  logoutEndpoint?: string
+  /** Login screen URL for 401/logout redirects (default `"/login"`, or `"https://auth.domain.com/login"`). */
+  loginUrl?: string
+  /** Optional parent cookie scope for SSO portals (e.g. `".domain.com"`). */
+  scope?: string
+  /** Ask for confirmation via `ConfirmDialog` before signing out. */
+  confirmLogout?: boolean
+}
 
 /**
  * Pure, server-safe panel metadata: zero React or icon imports so server route
@@ -30,12 +55,14 @@ export type AshyMeta = {
   }
   /**
    * Canonical request header for the authenticated username (default
-   * `X-Auth-Username`). At runtime `lib/operator.ts` accepts any header
-   * matching `X-(*-)Auth-Username` (`X-Auth-Username`, `X-mTLS-Auth-Username`,
-   * `X-stuff-Auth-Username`, ...) as well as this configured name, falling back
+   * `X-Ashy-Username`). At runtime `lib/operator.ts` accepts `X-Ashy-Username`
+   * and any header matching `X-(*-)Auth-Username` (`X-Auth-Username`,
+   * `X-mTLS-Auth-Username`, ...) as well as this configured name, falling back
    * to `"Anonymous"` when absent. Group headers are opt-in only.
    */
   operatorHeader: string
+  /** Optional auth integration mode and endpoints (`public`, `headers`, `proxy`, or `proxy` + `scope`). */
+  auth?: AuthConfig
   /**
    * How long the `/api` proxy and server backend helper wait for the backend
    * to start answering, in ms (default 30 000). Keep it under the browser's 60 s.
@@ -66,7 +93,7 @@ export const ashyMeta: AshyMeta = {
   productName: "Ashy",
   description: "Ashy — internal operations and administration UI kit.",
   numbers: { locale: "en-US", groupSeparator: null },
-  operatorHeader: "X-Auth-Username",
+  operatorHeader: "X-Ashy-Username",
   defaultMode: "light",
   defaultTheme: "ash",
   defaultGray: "graphite",

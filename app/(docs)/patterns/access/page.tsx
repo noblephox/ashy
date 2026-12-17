@@ -9,96 +9,128 @@ export default function AccessPage() {
   return (
     <DocPage
       title="Access"
-      lead="Panels do no authentication themselves and make no assumption about the auth mechanism in front of them. Identity arrives in request headers, defaulting to Anonymous when absent; group checks are strictly opt-in."
+      lead="Ashy owns login presentation, safe redirects, and proxy-boundary trust; upstream proxies own verification and cookies. One runtime contract supports public, headers, single-host proxy, and scoped *.domain.com SSO flows."
     >
       <DocSection
-        id="model"
-        title="Header-based identity & proxy boundary"
+        id="modes"
+        title="Four deployment flows"
         description={
           <>
-            Whatever sits in front of the panel authenticates the user and
-            passes their username in any header matching{" "}
-            <code>X-(*-)Auth-Username</code> (for example{" "}
-            <code>X-Auth-Username</code>, <code>X-mTLS-Auth-Username</code>, or{" "}
-            <code>X-stuff-Auth-Username</code>). The proxy attaches a shared{" "}
-            <code>X-Proxy-Secret</code> header (verified in constant time
-            against <code>PROXY_SECRET</code>) and strips client-supplied
-            copies. In production, <code>fromProxy()</code> fails closed when{" "}
-            <code>PROXY_SECRET</code> is unset unless{" "}
-            <code>ALLOW_UNAUTHENTICATED_PROXY=1</code> is explicitly set.
+            Set <code>AUTH_MODE</code> at runtime (or <code>ashyMeta.auth</code>{" "}
+            in <code>lib/ashy-meta.ts</code>) to switch between open panels,
+            header-injected identity, single-host cookie login, and scoped SSO
+            portals without changing panel code. See <code>docs/AUTH.md</code>{" "}
+            for the full upstream HTTP contract and Caddyfile recipes.
           </>
         }
       >
         <Code
           lang="bash"
-          code={`browser ──▶ upstream auth / reverse proxy ──http, 127.0.0.1:<PORT>──▶ panel ──BACKEND_URL──▶ backend
-                sets X-Proxy-Secret: <PROXY_SECRET>
-                sets X-(*-)Auth-Username: <username>   (optional; defaults to "Anonymous")
-                strips any client-supplied copies`}
+          code={`# 1. Public (no login, no OperatorBadge, identity headers ignored)
+AUTH_MODE=public
+
+# 2. Headers (default: upstream mTLS/VPN sets X-Ashy-Username + X-Proxy-Secret)
+AUTH_MODE=headers
+PROXY_SECRET=<shared-secret>
+
+# 3. Proxy — single-host cookie (enables /login + OperatorBadge Sign out + 401 redirect)
+AUTH_MODE=proxy
+PROXY_SECRET=<shared-secret>
+AUTH_LOGIN_ENDPOINT=/_auth/login
+AUTH_LOGOUT_ENDPOINT=/_auth/logout
+
+# 4. Proxy + scope — SSO across *.domain.com
+#   Portal (auth.domain.com):
+AUTH_MODE=proxy
+AUTH_SCOPE=.domain.com
+#   Each panel (app1.domain.com):
+AUTH_MODE=proxy
+AUTH_SCOPE=.domain.com
+AUTH_LOGIN_URL=https://auth.domain.com/login
+PROXY_SECRET=<shared-secret>`}
+        />
+      </DocSection>
+
+      <DocSection
+        id="model"
+        title="Proxy boundary & X-Ashy-Username"
+        description={
+          <>
+            In <code>headers</code> and <code>proxy</code> modes, the upstream
+            proxy authenticates the operator, strips client-supplied copies,
+            attaches <code>X-Proxy-Secret</code> (verified in constant time
+            against <code>PROXY_SECRET</code>), and passes the username in{" "}
+            <code>X-Ashy-Username</code> (Ashy also accepts{" "}
+            <code>X-(*-)Auth-Username</code> headers for compatibility). In
+            production, <code>fromProxy()</code> fails closed when{" "}
+            <code>PROXY_SECRET</code> is unset unless{" "}
+            <code>AUTH_MODE=public</code> or{" "}
+            <code>ALLOW_UNAUTHENTICATED_PROXY=1</code> is configured.
+          </>
+        }
+      >
+        <Code
+          lang="bash"
+          code={`browser ──▶ reverse proxy / forward_auth ──http, 127.0.0.1:<PORT>──▶ Ashy ──BACKEND_URL──▶ backend
+                /_auth/login & /_auth/logout ──▶ upstream auth service (HttpOnly cookie)
+                verified requests:
+                  X-Proxy-Secret: <PROXY_SECRET>
+                  X-Ashy-Username: <username>`}
         />
         <Source file="lib/proxy-trust.ts" />
       </DocSection>
 
       <DocSection
-        id="identity"
-        title="Reading the username (and Anonymous fallback)"
+        id="wiring"
+        title="Panel wiring (AshyProvider, OperatorBadge & /login)"
         description={
           <>
-            <code>getOperator()</code> matches any header shaped{" "}
-            <code>X-(*-)Auth-Username</code> (as well as the canonical{" "}
-            <code>ashyMeta.operatorHeader</code>, default{" "}
-            <code>X-Auth-Username</code>) and returns <code>null</code> when no
-            header is present. <code>getOperatorName()</code> resolves that to{" "}
-            <code>&quot;Anonymous&quot;</code> for every UI label featuring a
-            username. Groups are <strong>not</strong> inspected by default—add
-            group-header checks on demand only when a specific panel needs them.
+            Read <code>getAuthConfig()</code> and <code>getOperatorName()</code>{" "}
+            in your layout. Passing <code>auth</code> into{" "}
+            <code>&lt;AshyProvider auth=&#123;auth&#125;&gt;</code> wires browser{" "}
+            <code>401</code> responses on <code>/api/*</code> to redirect to{" "}
+            <code>loginUrl</code> with a safe <code>?next=</code> return path.
+            Passing <code>logoutEndpoint</code> into{" "}
+            <code>&lt;OperatorBadge&gt;</code> turns the sidebar footer into a
+            hoverable account menu with Sign out (without{" "}
+            <code>logoutEndpoint</code> or <code>onLogout</code>, it stays a
+            plain display-only badge). Built-in <code>app/login/page.tsx</code>{" "}
+            mounts <code>&lt;LoginScreen&gt;</code> automatically when{" "}
+            <code>AUTH_MODE=proxy</code>.
           </>
         }
       >
-        <Source file="lib/operator.ts" />
-      </DocSection>
-
-      <DocSection
-        id="showing"
-        title="Displaying the username in the shell"
-        description={
-          <>
-            Pass <code>&lt;OperatorBadge name=&#123;operator&#125; /&gt;</code>{" "}
-            into <code>AppShell footer</code>. When no auth header is sent (for
-            example in local dev or unauthenticated previews), it renders{" "}
-            <code>Anonymous</code> automatically.
-          </>
-        }
-      >
-        <Source file="app/demo/(ashy)/layout.tsx" />
+        <Source file="lib/auth.ts" />
+        <Source file="components/kit/login-screen.tsx" />
+        <Source file="components/kit/operator.tsx" />
       </DocSection>
 
       <DocSection id="rules" title="Rules">
         <Rules
           items={[
             {
-              rule: "No built-in auth, no assumed auth protocol.",
-              why: "Authentication lives in the layer in front of the panel and communicates solely through request headers (X-(*-)Auth-Username).",
+              rule: "Ashy never verifies passwords or signs cookies.",
+              why: "Credential verification, rate limiting, and HttpOnly session cookies stay in the upstream auth service; Caddy routes /_auth/* directly to it.",
             },
             {
-              rule: "Default to Anonymous when no username header is provided.",
-              why: "Every UI label showing a username stays predictable in local dev, previews, and header-optional deployments without fake placeholder emails.",
+              rule: "Use X-Ashy-Username as the canonical identity header.",
+              why: "One predictable contract across gateways; X-(*-)Auth-Username remains accepted for compatibility, and public mode ignores all identity headers.",
             },
             {
-              rule: "Group checks are opt-in, added on demand.",
-              why: "By default the panel only reads the username header and does not enforce or parse group/role headers.",
+              rule: "Validate every ?next= return URL via safeReturnUrl().",
+              why: "Single-host mode allows relative paths only; scoped SSO portals allow https:// URLs strictly matching AUTH_SCOPE (.domain.com), blocking open redirects.",
             },
             {
-              rule: "Keep PROXY_SECRET enabled in production.",
-              why: "lib/proxy-trust.ts fails closed in production so any container or process reaching the panel port directly cannot spoof auth headers.",
+              rule: "Return 302 for HTML and 401 JSON for /api/* on forward_auth failure.",
+              why: "Redirecting fetch() calls causes CORS/HTML parse failures; returning 401 lets AshyProvider navigate cleanly to login.",
+            },
+            {
+              rule: "Keep PROXY_SECRET enabled in headers and proxy production deployments.",
+              why: "lib/proxy-trust.ts fails closed in production so nothing reaching the panel port directly can spoof X-Ashy-Username.",
             },
             {
               rule: "Same-origin enforcement protects state-changing /api calls.",
-              why: "sameOriginWrite() validates Sec-Fetch-Site (and falls back to Origin against forwarded host and scheme) on every non-GET/HEAD/OPTIONS request.",
-            },
-            {
-              rule: "Secrets stay on the server.",
-              why: "BACKEND_TOKEN and PROXY_SECRET are read only by server routes and helpers—never put credentials in NEXT_PUBLIC_* variables.",
+              why: "sameOriginWrite() checks Sec-Fetch-Site (falling back to Origin against forwarded host and scheme) on every non-GET/HEAD/OPTIONS request.",
             },
           ]}
         />

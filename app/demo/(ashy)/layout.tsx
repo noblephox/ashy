@@ -1,4 +1,6 @@
+import { Suspense } from "react"
 import { cookies } from "next/headers"
+import { redirect } from "next/navigation"
 import {
   ActivityIcon,
   BarChart3Icon,
@@ -17,7 +19,14 @@ import {
 } from "lucide-react"
 
 import { DemoBell } from "@/app/demo/(ashy)/_components/demo-bell"
+import { DemoOperator } from "@/app/demo/(ashy)/_components/demo-operator"
 import { ItemSearch } from "@/app/demo/(ashy)/_components/item-search"
+import {
+  DEMO_LOGIN_PATH,
+  DEMO_OPERATOR_AVATAR,
+  DEMO_OPERATOR_NAME,
+  DEMO_SIGNED_OUT_COOKIE,
+} from "@/app/demo/_lib/demo-auth"
 import { serverDemoApi } from "@/app/demo/_lib/server-api"
 import { demoNow } from "@/app/demo/_lib/store"
 import { AppShell, type NavGroup } from "@/components/kit/app-shell"
@@ -26,7 +35,7 @@ import { AshyBreadcrumb } from "@/components/kit/crumbs"
 import { OperatorBadge } from "@/components/kit/operator"
 import { kitConfig } from "@/kit.config"
 import { num } from "@/lib/format"
-import { getOperatorName } from "@/lib/operator"
+import { getOperator } from "@/lib/operator"
 
 const DEMO_NAV: NavGroup[] = [
   {
@@ -147,13 +156,20 @@ export default async function DemoLayout({
   children: React.ReactNode
 }) {
   const cookieStore = await cookies()
+  if (
+    process.env.SHOWCASE_MOCK !== "1" &&
+    cookieStore.get(DEMO_SIGNED_OUT_COOKIE)?.value === "1"
+  ) {
+    redirect(DEMO_LOGIN_PATH)
+  }
   const sidebarState = cookieStore.get("sidebar_state")?.value
   const defaultOpen = sidebarState === undefined ? true : sidebarState === "true"
-  const [notifications, overview, operator] = await Promise.all([
+  const [notifications, overview, verifiedOperator] = await Promise.all([
     serverDemoApi.notifications(),
     serverDemoApi.overview(),
-    getOperatorName(),
+    getOperator(),
   ])
+  const operator = verifiedOperator ?? DEMO_OPERATOR_NAME
 
   const nav: NavGroup[] = DEMO_NAV.map((group) => ({
     ...group,
@@ -191,7 +207,19 @@ export default async function DemoLayout({
           />
         }
         actions={<DemoBell initial={notifications} />}
-        footer={<OperatorBadge name={operator} />}
+        footer={
+          <Suspense
+            fallback={
+              <OperatorBadge
+                name={operator}
+                detail="Demo account"
+                avatar={DEMO_OPERATOR_AVATAR}
+              />
+            }
+          >
+            <DemoOperator name={operator} />
+          </Suspense>
+        }
         effects={<ItemSearch />}
       >
         {children}

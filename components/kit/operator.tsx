@@ -1,9 +1,20 @@
 "use client"
 
-import { UserRoundIcon } from "lucide-react"
+import * as React from "react"
+import { LogOutIcon, UserRoundIcon } from "lucide-react"
 
+import { ConfirmDialog } from "@/components/kit/confirm-dialog"
 import { CutText } from "@/components/kit/cut-text"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { useOptionalSidebar } from "@/components/ui/sidebar"
 import {
   Tooltip,
@@ -11,6 +22,8 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { DEFAULT_OPERATOR_NAME } from "@/lib/ashy-meta"
+import { DEFAULT_LOGIN_URL, submitLogout } from "@/lib/auth"
+import { cn } from "@/lib/utils"
 
 function initialsFor(name: string): string {
   const parts = name
@@ -24,59 +37,192 @@ function initialsFor(name: string): string {
 
 /**
  * Sidebar footer identity badge (lib/operator.ts).
- * Display only: shows the authenticated username from `X-(*-)Auth-Username`
- * headers, falling back to `"Anonymous"` when no header is provided.
+ *
+ * - In `headers` mode (no `onLogout`): display only, showing the authenticated
+ *   username from `X-Ashy-Username` / `X-(*-)Auth-Username` headers (or
+ *   `"Anonymous"` when absent).
+ * - In `proxy` / SSO mode (`onLogout` passed): opens a compact account menu
+ *   with a Sign out action (and optional `ConfirmDialog` confirmation).
  */
 export function OperatorBadge({
   name,
   detail,
+  avatar: avatarSrc,
+  onLogout,
+  logoutEndpoint,
+  loginUrl,
+  confirmLogout = false,
+  logoutScope,
+  logoutProduct = "this panel",
 }: {
   name?: string | null
-  /** Second line: optional panel context (e.g. "Production"). */
+  /** Second line: optional panel or session context (e.g. "Production"). */
   detail?: string
+  /** Optional avatar image URL; falls back to initials (or user icon for Anonymous). */
+  avatar?: string
+  /** Custom logout handler; overrides `logoutEndpoint`. */
+  onLogout?: () => Promise<void> | void
+  /** Upstream logout endpoint (`POST`, e.g. `"/_auth/logout"`) for `proxy` / SSO flows. */
+  logoutEndpoint?: string
+  /** Destination after `logoutEndpoint` succeeds (default `"/login"`). */
+  loginUrl?: string
+  /** Ask for confirmation via `ConfirmDialog` before signing out. */
+  confirmLogout?: boolean
+  /** Optional SSO scope label (e.g. `"*.domain.com"`); switches copy to "Sign out everywhere". */
+  logoutScope?: string
+  /** Panel name shown in the confirmation dialog title (`"Sign out of <logoutProduct>?"`). */
+  logoutProduct?: string
 }) {
   const displayName = name?.trim() || DEFAULT_OPERATOR_NAME
   const isAnonymous = displayName === DEFAULT_OPERATOR_NAME
   const sidebar = useOptionalSidebar()
-  const tooltipDisabled =
-    !sidebar || sidebar.state !== "collapsed" || sidebar.isMobile
+  const isCollapsed = Boolean(
+    sidebar && sidebar.state === "collapsed" && !sidebar.isMobile
+  )
+  const tooltipDisabled = !isCollapsed
+  const [confirmOpen, setConfirmOpen] = React.useState(false)
+
+  const avatar = (
+    <Avatar className="shrink-0 rounded-full after:rounded-full">
+      {avatarSrc ? <AvatarImage src={avatarSrc} alt="" /> : null}
+      <AvatarFallback className="rounded-full bg-label text-xs font-medium text-label-fg">
+        {isAnonymous ? (
+          <UserRoundIcon className="size-4" aria-hidden />
+        ) : (
+          initialsFor(displayName)
+        )}
+      </AvatarFallback>
+    </Avatar>
+  )
+
+  const label = (
+    <span
+      data-slot="operator-label"
+      className="grid min-w-0 flex-1 transition-opacity delay-75 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:delay-0 group-data-[collapsible=icon]:duration-75"
+    >
+      <CutText className="text-sm leading-4 font-medium group-data-[collapsible=icon]:text-clip!">
+        {displayName}
+      </CutText>
+      {detail ? (
+        <CutText className="text-xs leading-4 text-muted-foreground group-data-[collapsible=icon]:text-clip!">
+          {detail}
+        </CutText>
+      ) : null}
+    </span>
+  )
+
+  const resolvedLogout = React.useMemo(() => {
+    if (onLogout) return onLogout
+    if (!logoutEndpoint) return undefined
+    return async () => {
+      await submitLogout(logoutEndpoint)
+      window.location.assign(loginUrl ?? DEFAULT_LOGIN_URL)
+    }
+  }, [onLogout, logoutEndpoint, loginUrl])
+
+  if (!resolvedLogout) {
+    return (
+      <Tooltip disabled={tooltipDisabled}>
+        <TooltipTrigger
+          render={
+            <div className="flex min-h-8 min-w-0 items-center gap-2.5 overflow-clip rounded-lg">
+              {avatar}
+              {label}
+            </div>
+          }
+        />
+        <TooltipContent side="right" align="center">
+          {detail ? `${displayName} · ${detail}` : displayName}
+        </TooltipContent>
+      </Tooltip>
+    )
+  }
+
+  const shouldConfirm = confirmLogout || Boolean(logoutScope)
+  const logoutLabel = logoutScope ? "Sign out everywhere" : "Sign out"
+  const handleSignOutClick = () => {
+    if (shouldConfirm) {
+      setConfirmOpen(true)
+    } else {
+      void resolvedLogout()
+    }
+  }
 
   return (
-    <Tooltip disabled={tooltipDisabled}>
-      <TooltipTrigger
-        render={
-          <div className="flex min-h-8 min-w-0 items-center gap-2.5 overflow-clip rounded-lg">
-            <Avatar className="shrink-0 rounded-lg after:rounded-lg">
-              <AvatarFallback className="rounded-lg bg-label text-xs font-medium text-label-fg">
-                {isAnonymous ? (
-                  <UserRoundIcon
-                    className="size-4"
-                    aria-hidden
-                  />
-                ) : (
-                  initialsFor(displayName)
-                )}
-              </AvatarFallback>
-            </Avatar>
-            <span
-              data-slot="operator-label"
-              className="grid min-w-0 transition-opacity delay-75 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:delay-0 group-data-[collapsible=icon]:duration-75"
-            >
-              <CutText className="text-sm leading-4 font-medium group-data-[collapsible=icon]:text-clip!">
+    <>
+      <DropdownMenu>
+        <Tooltip disabled={tooltipDisabled}>
+          <TooltipTrigger
+            render={
+              <DropdownMenuTrigger
+                render={
+                  <button
+                    type="button"
+                    aria-label={`Account menu (${displayName})`}
+                    className={cn(
+                      "flex min-h-8 min-w-0 cursor-pointer items-center gap-2.5 overflow-clip rounded-lg text-left transition-colors duration-150 outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+                      "-mx-2 -my-1.5 w-[calc(100%+1rem)] p-2 group-data-[collapsible=icon]:mx-0 group-data-[collapsible=icon]:my-0 group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0"
+                    )}
+                  >
+                    {avatar}
+                    {label}
+                  </button>
+                }
+              />
+            }
+          />
+          <TooltipContent side="right" align="center">
+            {detail ? `${displayName} · ${detail}` : displayName}
+          </TooltipContent>
+        </Tooltip>
+
+        <DropdownMenuContent
+          side={isCollapsed ? "right" : "top"}
+          align={isCollapsed ? "end" : "start"}
+          className="w-56"
+        >
+          <DropdownMenuGroup>
+            <DropdownMenuLabel className="grid gap-0.5 font-normal">
+              <span className="truncate font-medium text-foreground">
                 {displayName}
-              </CutText>
-              {detail ? (
-                <CutText className="text-xs leading-4 text-muted-foreground group-data-[collapsible=icon]:text-clip!">
-                  {detail}
-                </CutText>
+              </span>
+              {logoutScope || detail ? (
+                <span className="truncate text-xs text-muted-foreground">
+                  {logoutScope ? `Session · ${logoutScope}` : detail}
+                </span>
               ) : null}
-            </span>
-          </div>
-        }
-      />
-      <TooltipContent side="right" align="center">
-        {detail ? `${displayName} · ${detail}` : displayName}
-      </TooltipContent>
-    </Tooltip>
+            </DropdownMenuLabel>
+          </DropdownMenuGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            variant="destructive"
+            onClick={handleSignOutClick}
+          >
+            <LogOutIcon aria-hidden />
+            {logoutLabel}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      {shouldConfirm ? (
+        <ConfirmDialog
+          open={confirmOpen}
+          onOpenChange={setConfirmOpen}
+          destructive={Boolean(logoutScope)}
+          title={
+            logoutScope
+              ? `Sign out of ${logoutScope}?`
+              : `Sign out of ${logoutProduct}?`
+          }
+          description={
+            logoutScope
+              ? `This ends your active session across every panel under ${logoutScope}.`
+              : "You will need to sign in again to access this panel."
+          }
+          action={logoutLabel}
+          onConfirm={resolvedLogout}
+        />
+      ) : null}
+    </>
   )
 }
