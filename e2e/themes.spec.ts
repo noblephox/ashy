@@ -29,7 +29,7 @@ test("switches mode and accent via ThemeSwitcher, persists zero-FOUC via SSR coo
   await expect(page.locator("html")).toHaveAttribute("data-theme", "marigold")
 
   if (!isMobile) {
-    // D hotkey toggles dark -> back to Dual.
+    // D hotkey toggles dark -> back to Light.
     await page.keyboard.press("d")
     await expect(page.locator("html")).not.toHaveClass(/\bdark\b/)
 
@@ -46,7 +46,7 @@ test("switches mode and accent via ThemeSwitcher, persists zero-FOUC via SSR coo
   }
 })
 
-test("starts on the default Dual mode and Ash accent when no cookie is set and supports keyboard accent navigation", async ({
+test("starts on the default Light mode and Ash accent when no cookie is set and supports keyboard accent navigation", async ({
   page,
   context,
 }) => {
@@ -54,7 +54,7 @@ test("starts on the default Dual mode and Ash accent when no cookie is set and s
   const first = await page.goto("/demo")
   const html = await first!.text()
   expect(html).toContain('data-theme="ash"')
-  expect(html).toContain('data-mode="dual"')
+  expect(html).toContain('data-mode="light"')
   expect(html).toContain('data-gray="graphite"')
   expect(html).toContain('data-contrast="balanced"')
 
@@ -82,7 +82,7 @@ test("starts on the default Dual mode and Ash accent when no cookie is set and s
   ).toBeVisible()
 })
 
-test("a first visit follows a dark device before first paint, else Dual; a choice wins over both", async ({
+test("a first visit follows a dark device before first paint, else Light; a choice wins over both", async ({
   page,
   context,
 }) => {
@@ -98,7 +98,7 @@ test("a first visit follows a dark device before first paint, else Dual; a choic
 
   await page.emulateMedia({ colorScheme: "light" })
   await page.goto("/demo")
-  await expect(html).toHaveAttribute("data-mode", "dual")
+  await expect(html).toHaveAttribute("data-mode", "light")
 
   await page.waitForLoadState("networkidle")
   await page.getByRole("button", { name: /^Appearance/ }).click()

@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/tooltip"
 
 /**
- * Cycles Light, Dual and Dark. The `d` key goes to Dark and back from
+ * Toggles Light and Dark. The `d` key flips between Light and Dark from
  * anywhere (ThemeProvider).
  */
 export function ThemeToggle() {

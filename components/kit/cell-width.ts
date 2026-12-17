@@ -48,7 +48,7 @@ export function contentWidth(
         medium: true,
         mono: Boolean(props.mono),
       }),
-      props.variant === "dashed" ? 12 : 10
+      props.variant === "dashed" ? 4 : 20 // pill px (16) + border (2) + subpixel slack (2)
     )
   if (type === StatusBadge) {
     const status = props.look as { label?: string } | undefined

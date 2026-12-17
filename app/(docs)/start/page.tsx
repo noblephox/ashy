@@ -29,7 +29,7 @@ export const ashyMeta: AshyMeta = {
   description: "Internal operations panel.",
   numbers: { locale: "en-US", groupSeparator: null },
   operatorHeader: "X-Auth-Username",
-  defaultMode: "dual",
+  defaultMode: "light",
   defaultTheme: "ash",
   defaultGray: "sand",
   defaultContrast: "balanced",
@@ -50,7 +50,7 @@ export const kitConfig: KitConfig = {
     id: "theme",
     title: "3. Pick or add your default theme",
     description:
-      "Fourteen accents (ash default, flamingo, coral, papaya, marigold, citron, kiwi, mint, lagoon, glacier, sky, cornflower, periwinkle, lavender), seven tinted bases plus graphite (graphite default, clay, sand, moss, mist, steel, dusk, heather) and three contrast levels (crisp, balanced default, soft), in Light, Dual and Dark. Set defaultTheme, defaultGray and defaultContrast in lib/ashy-meta.ts. An accent is one number, a degree on the accent curve (Tailwind v4's hues at one step); the generator solves the rest against docs/COLOR.md.",
+      "Fourteen accents (ash default, flamingo, coral, papaya, marigold, citron, kiwi, mint, lagoon, glacier, sky, cornflower, periwinkle, lavender), seven tinted bases plus graphite (graphite default, clay, sand, moss, mist, steel, dusk, heather) and three contrast levels (crisp, balanced default, soft), in Light (with the base's dark night sidebar) and Dark. Set defaultTheme, defaultGray and defaultContrast in lib/ashy-meta.ts. An accent is one number, a degree on the accent curve (Tailwind v4's hues at one step); the generator solves the rest against docs/COLOR.md.",
     code: `// scripts/palette/spec.mjs
 export const ACCENTS = [
   // ...

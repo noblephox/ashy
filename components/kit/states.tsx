@@ -290,13 +290,18 @@ export function ErrorBlock({
   className?: string
 }) {
   return (
-    <div className={cn("relative", className)}>
+    <div
+      className={cn(
+        "relative rounded-lg border bg-control-readonly",
+        className
+      )}
+    >
       <pre
         tabIndex={0}
         role="region"
         aria-label={label}
         translate="no"
-        className="max-h-56 overflow-auto rounded-lg border bg-control-readonly p-3 pr-10 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap outline-none focus-visible:ring-3 focus-visible:ring-halo"
+        className="max-h-56 overflow-auto rounded-[inherit] p-3 pr-10 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap outline-none focus-visible:ring-3 focus-visible:ring-halo"
       >
         {children}
       </pre>

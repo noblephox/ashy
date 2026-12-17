@@ -31,7 +31,6 @@ const TOKEN_SWATCHES = [
 ] as const
 
 const CHART_SWATCHES = [
-  "--chart-value",
   "--chart-1",
   "--chart-2",
   "--chart-3",
@@ -82,19 +81,39 @@ const ThemePreviewStrip = memo(function ThemePreviewStrip({
       </div>
 
       <div className="grid grid-cols-3 gap-1 sm:grid-cols-6">
-        {TOKEN_SWATCHES.map((swatch) => (
-          <div
-            key={swatch.label}
-            className="flex h-8 min-w-0 flex-col items-center justify-center rounded border border-border px-1 text-[10px] font-medium"
-            style={{ backgroundColor: swatch.bg, color: swatch.fg }}
-            title={`${theme.label} ${mode} ${swatch.label}`}
-          >
-            <span className="truncate">{swatch.label}</span>
-          </div>
-        ))}
+        {TOKEN_SWATCHES.map((swatch) => {
+          const isMuted = swatch.label === "Muted"
+          const isDanger = swatch.label === "Danger"
+          const isSidebar = swatch.label === "Sidebar"
+          const cell = (
+            <div
+              key={swatch.label}
+              className={cn(
+                "flex h-8 min-w-0 flex-col items-center justify-center rounded border px-1 text-[10px] font-medium",
+                isSidebar && mode === "light"
+                  ? "border-sidebar-border"
+                  : isDanger
+                    ? "border-danger-edge"
+                    : "border-border"
+              )}
+              style={{ backgroundColor: swatch.bg, color: swatch.fg }}
+              title={`${theme.label} ${mode} ${swatch.label}`}
+            >
+              <span className="truncate">{swatch.label}</span>
+            </div>
+          )
+          // Card-calibrated Muted and Danger sit on a card wrapper so they reflect card fills.
+          return isMuted || isDanger ? (
+            <div key={swatch.label} className="bg-card rounded">
+              {cell}
+            </div>
+          ) : (
+            cell
+          )
+        })}
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md bg-card p-2 ring-1 ring-card-edge">
         <div className="flex items-center gap-1" aria-label="Chart palette">
           {CHART_SWATCHES.map((token) => (
             <span
@@ -105,8 +124,9 @@ const ThemePreviewStrip = memo(function ThemePreviewStrip({
             />
           ))}
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1">
           <StatusBadge look={statusOf(SAMPLE_STATUS, "ok")} />
+          <StatusBadge look={statusOf(SAMPLE_STATUS, "info")} />
           <StatusBadge look={statusOf(SAMPLE_STATUS, "warn")} />
           <StatusBadge look={statusOf(SAMPLE_STATUS, "danger")} />
         </div>

@@ -152,10 +152,11 @@ export function DayStrip({
                         }
                       }}
                       className={cn(
-                        "block h-8 w-full cursor-pointer rounded-sm transition-[opacity,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-card",
+                        "block h-8 w-full cursor-pointer rounded-sm transition-[opacity,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-foreground",
                         DAY_TONE[cell.status],
+                        !isPicked && "hover:ring-1 hover:ring-box-line-hover",
                         isPicked &&
-                          "ring-2 ring-ring ring-offset-1 ring-offset-card",
+                          "ring-2 ring-primary-edge ring-offset-1 ring-offset-(--surface)",
                         picked !== null && !isPicked && "opacity-40"
                       )}
                     />

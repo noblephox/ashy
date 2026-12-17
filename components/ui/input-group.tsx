@@ -15,7 +15,7 @@ function InputGroup({ className, ...props }: React.ComponentProps<"div">) {
       data-slot="input-group"
       role="group"
       className={cn(
-        "group/input-group relative flex h-8 w-full min-w-0 items-center rounded-lg border border-input bg-control transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none in-data-[slot=combobox-content]:focus-within:border-inherit in-data-[slot=combobox-content]:focus-within:ring-0 has-disabled:cursor-not-allowed has-disabled:opacity-50 has-[[data-slot=input-group-control]:read-only]:bg-control-readonly has-[[data-slot=input-group-control]:read-only:not(:focus-visible,:disabled)]:border-border has-[[data-slot=input-group-control]:focus-visible]:border-ring has-[[data-slot=input-group-control]:focus-visible]:ring-3 has-[[data-slot=input-group-control]:focus-visible]:ring-halo has-[[data-slot][aria-invalid=true]]:border-danger-line has-[>[data-align=block-end]]:h-auto! has-[>[data-align=block-end]]:flex-col has-[>[data-align=block-start]]:h-auto! has-[>[data-align=block-start]]:flex-col has-[>textarea]:h-auto! has-[>[data-align=block-end]]:[&>input]:pt-3 has-[>[data-align=block-start]]:[&>input]:pb-3 has-[>[data-align=inline-end]]:[&>input]:pr-1.5 has-[>[data-align=inline-start]]:[&>input]:pl-1.5",
+        "group/input-group relative flex h-8 w-full min-w-0 items-center rounded-lg border border-input bg-control transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none in-data-[slot=combobox-content]:focus-within:border-inherit in-data-[slot=combobox-content]:focus-within:ring-0 hover:not-has-[[data-slot=input-group-control]:disabled]:not-has-[[data-slot=input-group-control]:read-only]:not-has-[[data-slot][aria-invalid=true]]:not-focus-within:border-control-set-line has-[[data-slot=input-group-control]:disabled]:cursor-not-allowed has-[[data-slot=input-group-control]:disabled]:opacity-(--disabled-opacity) has-[[data-slot=input-group-control]:disabled]:**:disabled:opacity-100 has-[[data-slot=input-group-control]:disabled]:**:aria-disabled:opacity-100 has-[[data-slot=input-group-control]:read-only]:bg-control-readonly not-aria-invalid:not-has-[[data-slot][aria-invalid=true]]:has-[[data-slot=input-group-control]:read-only:not(:focus-visible,:disabled)]:border-border has-[[data-slot=input-group-control]:focus-visible]:border-ring has-[[data-slot=input-group-control]:focus-visible]:ring-3 has-[[data-slot=input-group-control]:focus-visible]:ring-halo has-[[data-slot][aria-invalid=true]]:border-danger-line has-[>[data-align=block-end]]:h-auto! has-[>[data-align=block-end]]:flex-col has-[>[data-align=block-start]]:h-auto! has-[>[data-align=block-start]]:flex-col has-[>textarea]:h-auto! has-[>[data-align=block-end]]:[&>input]:pt-3 has-[>[data-align=block-start]]:[&>input]:pb-3 has-[>[data-align=inline-end]]:[&>input]:pr-1.5 has-[>[data-align=inline-start]]:[&>input]:pl-1.5",
         TOUCH_FIELD,
         className
       )}
@@ -27,7 +27,7 @@ function InputGroup({ className, ...props }: React.ComponentProps<"div">) {
 // Touch: buttons side by side stand 16px apart, so their 40px hit areas
 // (`touch-hit`) meet without overlapping; the buttons keep their size.
 const inputGroupAddonVariants = cva(
-  "flex h-auto cursor-text items-center justify-center gap-2 py-1.5 pointer-coarse:has-[>button~button]:gap-4 text-sm font-medium text-muted-foreground select-none in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base group-data-[disabled=true]/input-group:opacity-50 [&>kbd]:rounded-[max(0px,calc(var(--radius)-5px))] [&>svg:not([class*='size-'])]:size-4",
+  "flex h-auto cursor-text items-center justify-center gap-2 py-1.5 pointer-coarse:has-[>button~button]:gap-4 text-sm font-medium text-muted-foreground select-none in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base [&>kbd]:rounded-[max(0px,calc(var(--radius)-5px))] [&>svg:not([class*='size-'])]:size-4",
   {
     variants: {
       align: {
@@ -100,6 +100,7 @@ function InputGroupButton({
   return (
     <Button
       type={type}
+      data-slot="input-group-button"
       data-size={size}
       variant={variant}
       className={cn(inputGroupButtonVariants({ size }), className)}

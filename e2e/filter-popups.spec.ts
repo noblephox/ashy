@@ -192,7 +192,7 @@ test("a long list opens on whole rows", async ({ page }) => {
   expect(cut).toEqual({ scrolls: true, rows: 0 })
 })
 
-test("in the dark a popup wears a crisp hairline edge and deep shadow", async ({
+test("in the dark a popup wears a control-grade --popup-line border and quiet shadow", async ({
   page,
 }) => {
   await page.emulateMedia({ colorScheme: "dark" })
@@ -203,13 +203,17 @@ test("in the dark a popup wears a crisp hairline edge and deep shadow", async ({
     .evaluate((el) => {
       const style = getComputedStyle(el)
       return {
-        ring: style.getPropertyValue("--tw-ring-color"),
+        borderWidth: style.borderTopWidth,
+        borderColor: style.borderTopColor,
+        popupLine: style.getPropertyValue("--popup-line").trim(),
         shadow: style.boxShadow,
       }
     })
-  // Dark popups pair a 12% foreground hairline (--popup-edge) with a deep shadow.
-  expect(look.ring).toContain("12%")
-  expect(look.shadow).toContain("32px")
+  // Dark popups pair a 1px --popup-line border with a quiet omnidirectional shadow.
+  expect(look.borderWidth).toBe("1px")
+  expect(look.popupLine).toBeTruthy()
+  expect(look.borderColor).not.toBe("rgba(0, 0, 0, 0)")
+  expect(look.shadow).not.toBe("none")
 })
 
 test("cards side by side are 8px apart, as far as the filters above them", async ({

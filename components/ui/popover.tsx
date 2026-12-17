@@ -5,6 +5,8 @@ import { ViewTransition } from "react"
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover"
 import { cn } from "cn"
 
+import { useInSidebarSurface } from "@/components/ui/sidebar-surface"
+
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { deferEscapeToTooltip, onDismissShellOverlays } from "@/lib/shortcuts"
 
@@ -220,6 +222,7 @@ function PopoverContent({
     }
     dismissCtx.dismiss({ suppressFinalFocus: !samePathname })
   }
+  const inSidebar = useInSidebarSurface()
   return (
     <ViewTransition default="none">
       <PopoverPrimitive.Portal>
@@ -232,6 +235,7 @@ function PopoverContent({
           collisionPadding={collisionPadding}
           sticky={sticky}
           collisionAvoidance={collisionAvoidance}
+          data-sidebar-surface={inSidebar ? "" : undefined}
           className="isolate z-50"
           render={(positionerProps, state) => (
             <FrozenOnClosePositioner {...positionerProps} open={state.open} />
@@ -242,7 +246,7 @@ function PopoverContent({
             finalFocus={resolvedFinalFocus}
             onClick={handleClick}
             className={cn(
-              "z-50 flex max-h-(--available-height) w-72 max-w-[calc(100vw-2rem)] origin-(--transform-origin) flex-col gap-2 overflow-x-hidden overflow-y-auto overscroll-contain rounded-lg bg-popover p-3 text-sm text-popover-foreground shadow-popup ring-1 transition-[opacity,translate,scale] duration-100 ease-[cubic-bezier(0.22,1,0.36,1)] outline-hidden data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:pointer-events-none data-ending-style:scale-95 data-ending-style:opacity-0 data-[side=bottom]:data-starting-style:-translate-y-1.5 data-[side=bottom]:data-ending-style:-translate-y-1.5 data-[side=top]:data-starting-style:translate-y-1.5 data-[side=top]:data-ending-style:translate-y-1.5 data-[side=left]:data-starting-style:translate-x-1.5 data-[side=left]:data-ending-style:translate-x-1.5 data-[side=right]:data-starting-style:-translate-x-1.5 data-[side=right]:data-ending-style:-translate-x-1.5",
+              "z-50 flex max-h-(--available-height) w-72 max-w-[calc(100vw-2rem)] origin-(--transform-origin) flex-col gap-2 overflow-x-hidden overflow-y-auto overscroll-contain rounded-lg border border-popup-line bg-popover bg-clip-border p-3 text-sm text-popover-foreground shadow-popup transition-[opacity,translate,scale] duration-100 ease-[cubic-bezier(0.22,1,0.36,1)] outline-hidden data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:pointer-events-none data-ending-style:scale-95 data-ending-style:opacity-0 data-[side=bottom]:data-starting-style:-translate-y-1.5 data-[side=bottom]:data-ending-style:-translate-y-1.5 data-[side=top]:data-starting-style:translate-y-1.5 data-[side=top]:data-ending-style:translate-y-1.5 data-[side=left]:data-starting-style:translate-x-1.5 data-[side=left]:data-ending-style:translate-x-1.5 data-[side=right]:data-starting-style:-translate-x-1.5 data-[side=right]:data-ending-style:-translate-x-1.5",
               className
             )}
             {...props}

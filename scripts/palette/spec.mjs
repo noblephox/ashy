@@ -7,7 +7,7 @@
  * changing anything here: it says which numbers are free to tune and which
  * are fixed.
  *
- * Three independent axes, plus the mode (Light, Dual, Dark):
+ * Three independent axes, plus the mode (Light, Dark):
  *   data-gray      the base: the hue and strength of the neutral tint
  *   data-theme     the accent: the hue of buttons, focus, ticks
  *   data-contrast  the level: contrast of texts and outlines, and the tint
@@ -42,55 +42,75 @@ export const DEFAULT_LEVEL = "balanced"
 
 /** The share of the full tint at each level, in every mode. Crisp is close
  *  to neutral; the base shows from balanced on. */
-export const TINT = [0.18, 0.53, 0.89]
+export const TINT = [0.2, 0.55, 0.9]
 /** The chroma of a full tint. */
 export const FULL_TINT = 0.018
-/** A base has one tint, the same in every mode: the full one, or less where
- *  its hue holds less than `full` chroma near white, at lightness `l`. */
-export const HOLD = { l: 0.95, full: 0.0328 }
+/** A base's near-white chroma limit: blended smoothly across L in [0.65, 0.92]
+ *  so hues like dusk keep full chroma in Dark & Night without a step cliff. */
+export const HOLD = { l: 0.95, full: 0.0328, ramp: [0.65, 0.92] }
 
 /* What a level sets, as [crisp, balanced, soft] contrast against the card.
-   The same in every mode. `spread` moves the fills a little; contrast belongs
-   to texts and outlines, because a fill that only gets darker looks dirty. */
+   The same in every mode except `muted` (Light drops further for cleaner
+   primary/secondary hierarchy; Dark stays brighter because Dark popovers +
+   labels stack higher). */
 export const CONTRAST = {
-  text: [16.5, 13.5, 11],
-  muted: [10.5, 8, 6.4],
+  text: { light: [16.0, 14.0, 12.2], dark: [14.85, 13.45, 12.15] },
+  // Light and Dark both maintain >= 1.55:1 primary-vs-muted hierarchy
+  // while clearing 4.5:1 AA on every fill, popover, and status box (and 10%+ level steps).
+  muted: { light: [8.6, 7.1, 6.2], dark: [9.52, 8.62, 7.82] },
   placeholder: [6, 4.6, 3.6],
-  line: [1.65, 1.42, 1.26],
-  control: [3, 2.1, 1.6],
-  spread: [1.25, 1.08, 0.95],
+  line: [1.62, 1.42, 1.28],
+  control: [3, 2.25, 2.02],
 }
 
-/* Fills, as [contrast off the card, weight of the tint].
-     row       a hovered table row: wide, so it stays lighter than the page
-     hover     anything small you point at (menu item, button, side menu item)
-     selected  pressed toggles, calendar ranges
-     quiet     muted blocks; track  the tab track: not highlights
-     page      by level. Light's is pale: what is lit on it goes past it. Dual's
-               is the deepest, most tinted surface: white cards stand on it, and
-               what is lit on it goes up toward white
-     lifted    Dual: where something lit on the page lands (PAGE_LIT)
-   `spread` moves all but the page.
-   Highlights always take the base, never the accent, in every mode.
-   `dark` steps upwards; only its page is below the card. */
+/* ── Unified surface brightness ladder ────────────────────────────────────
+   Every neutral surface and fill sits on one geometric contrast grid:
+     rung k  stands  r ** k  WCAG contrast off the card (down from #ffffff in
+             Light, up from DARK_CARD in Dark; only Dark's page steps down).
+   Constant contrast ratio per rung behaves almost uniformly in OKLab ΔL near
+   white (Light) and dynamically widens ΔL near black (Dark), while making
+   nested mixes additive in rung space (r^a * r^b = r^(a+b)). */
+export const LADDER = {
+  light: [1.07, 1.06, 1.053],
+  dark: [1.102, 1.094, 1.084],
+}
+
+/* Fills, as rung on LADDER (or [rung, tint weight] where a role defines its own
+   surface or ink vector: page, hover, label, popover, tooltip).
+     row       a hovered table row or clickable card: wide, strictly below quiet (1.5)
+     quiet     muted blocks, secondary buttons, read-only fields
+     page      Light: airy tinted canvas below white cards; Dark: below the card (-1.35 rung)
+     popover   Dark: monotonic rung +1.75 above cards (0) and quiet (+1.5), below hover (+2)
+     tooltip   Dark: monotonic rung +2.75 above popovers (+1.75) while clearing AAA text
+     hover     anything small you point at (menu item, button)
+     label     tags, neutral badges: clear even on hovered table rows
+     selected  latched toggles, calendar ranges, and sidebar active/hover fills (`--sidebar-accent`)
+     track     tab/segmented tracks
+     empty     unfilled part of meters, progress bars, sliders
+   Highlights always take the base, never the accent, in every mode. */
 export const FILLS = {
   light: {
-    row: [1.06, 1.1],
-    hover: [1.17, 1.7],
-    selected: [1.24, 2],
-    page: [[1.12, 1.12, 1.12], 0.85],
-    quiet: [1.085, 1.25],
-    track: [1.19, 1.5],
+    row: 1.2,
+    quiet: 1.5,
+    page: [2, 1.45],
+    hover: [3, 1.7],
+    label: [3.5, 0.85],
+    selected: 4,
+    track: 4.5,
+    empty: 5,
   },
-  // Dual is Light with a coloured page.
-  dual: { page: [[1.34, 1.31, 1.285], 2.44], lifted: [1.12, 0.85] },
   dark: {
-    row: [1.09, 1.2],
-    hover: [1.2, 1.5],
-    selected: [1.29, 1.8],
-    page: [[1.12, 1.12, 1.12], 1],
-    quiet: [1.13, 1.35],
-    track: [1.22, 1.6],
+    page: [1.35, 1],
+    sidebar: [0.58, 1.15],
+    row: 1.2,
+    quiet: 1.5,
+    popover: [1.75, 1.2],
+    hover: [2.5, 1.5],
+    selected: 3.45,
+    track: 3.2,
+    empty: 3,
+    tooltip: [2.75, 1.2],
+    label: [4.1, 1.6],
   },
 }
 
@@ -106,28 +126,26 @@ export const WEIGHT = {
   heat: 2.4,
 }
 
-/* Contrast off the card that no level changes, or as a multiple of the
-   level's control outline (`set`, a control holding a value). */
+/* Contrast off the card that no level changes, or per-level [crisp, balanced, soft],
+   or as a multiple of the level's control outline (`set`, a control holding a value). */
 export const OUTLINE = {
-  set: 1.25,
-  box: 2.4, // an unticked box stays findable at every level
+  set: 1.3,
+  box: [4.2, 3.3, 2.85], // an unticked box stays clearly stronger than filled-control `set` at every level
   boxHover: 1.35,
-  empty: 1.3,
-  off: 2,
-  offHover: 2.5,
-  popover: 1.1, // Dark's menus above their card
+  off: { light: [2.6, 2.35, 2.1], dark: [2.25, 2, 1.82] },
+  offHover: { light: [3.1, 2.8, 2.5], dark: [2.75, 2.5, 2.25] },
 }
 
 /** Dark's card lightness, by level. */
-export const DARK_CARD = { crisp: 0.21, balanced: 0.225, soft: 0.252 }
+export const DARK_CARD = { crisp: 0.205, balanced: 0.226, soft: 0.252 }
 
-/* Dual's sidebar: the base's night colour. Its lightness by level, the
-   step up to a hovered or current item (one fill), and its tint, far above the
-   page's: a night that is only grey looks dead. */
+/* Light's sidebar: the base's night colour. Its lightness by level and its tint,
+   capped so every stacked Night sub-surface stays <= 0.045 chroma (R20). Item fill is derived
+   from the night neutrals' selected step (rung 3.45) so contrast descends crisp -> soft. */
 export const NIGHT = {
-  l: { crisp: 0.2, balanced: 0.235, soft: 0.265 },
-  item: 0.105,
-  tint: [1.07, 1.5, 1.78],
+  l: { crisp: 0.215, balanced: 0.235, soft: 0.265 },
+  tint: [0.25, 0.72, 0.92],
+  maxChroma: 0.032,
 }
 
 /* The resting wash of a control (input, select, outlined button) in Dark,
@@ -150,25 +168,29 @@ export const CONTROL_REST = 0.11
    control is see-through, so nothing), pressed is pushed into the surface,
    disabled has no fill. Told apart everywhere (R23). */
 export const ON_SURFACE = {
+  "--control": ["--wash", "--control-a", "--control-ground"],
+  "--chip": ["--wash", "--control-a", "--control-ground"],
   "--state-hover": ["--wash", "--hover-a", null],
   "--state-selected": ["--press-ink", "--selected-a", null],
   "--control-hover": ["--press-ink", "--control-hover-a", "--control-ground"],
   "--control-on": ["--press-ink", "--control-selected-a", null],
   "--accent": ["--wash", "--hover-a", "--surface"],
   "--table-hover": ["--wash", "--row-a", "--surface"],
-  "--press": ["--wash", "--again-a", "--table-hover"],
+  "--pill-bg": ["--wash", "--pill-bg-a", "--status-ground"],
+  "--press": ["--wash", "--press-a", "--table-hover"],
   "--muted": ["--wash", "--quiet-a", "--surface"],
   "--secondary": ["--wash", "--quiet-a", "--surface"],
   "--secondary-hover": ["--wash", "--again-a", "--secondary"],
   "--control-readonly": ["--wash", "--readonly-a", "--surface"],
+  "--overlay-band": ["--overlay-band-ink", "--overlay-band-a", "--surface"],
   "--segment-track": ["--wash", "--still-a", "--surface"],
   "--segment-pill": ["--pill-ink", "--pill-a", "--segment-track"],
-  "--label": ["--wash", "--still-a", "--surface"],
+  "--label": ["--label-ink", "--label-a", "--surface"],
   "--label-hover": ["--wash", "--again-a", "--label"],
   // The empty part of a meter, a slider, a progress bar.
   "--track": ["--wash", "--track-a", "--surface"],
   "--skeleton": ["--wash", "--quiet-a", null],
-  "--heat-empty": ["--wash", "--quiet-a", null],
+  "--heat-empty": ["--wash", "--quiet-a", "--card"],
   "--code-highlight": ["--wash", "--quiet-a", null],
   "--border": ["--line-ink", "--line-a", null],
   "--surface-line": ["--line-ink", "--line-a", "--card"],
@@ -197,22 +219,25 @@ export const ON_SURFACE = {
 export const SURFACES = {
   "--background": [".bg-background", ".bg-shell-bar"],
   "--card": [".bg-card", ".surface", ".surface-divided > *"],
-  "--popover": [".bg-popover", ".bg-floating-bar"],
+  "--popover": [".bg-popover", ".bg-floating-bar", ".cm-tooltip"],
+  "--sidebar": [".bg-sidebar"],
+  "--sidebar-accent": [".bg-sidebar-accent"],
 }
-export const CONTROLS = [":is(.bg-control, .bg-control-set) > *", ".on-control"]
+export const CONTROLS = [
+  ':is(.bg-control, .bg-control-set, .bg-chip):not([data-slot="code-editor"], [data-slot="item"]) > *',
+  ".on-control",
+]
 /** In Light, what only sits on the page (labels, tab tracks)
  *  takes this much of its share there: the full one looks dirty beside the
  *  status badges. */
 export const STILL_ON_PAGE = 0.65
-
-/* Dual's page is darker than its highlights, so a fill on it goes the other way: up,
-   with white for ink. As contrast off white (`hover` and `still` land on
-   FILLS.dual.lifted). What is pressed still goes down, or it would look like
-   a resting white control; `pressed` is off the page. */
-export const PAGE_LIT = { quiet: 1.2, pressed: 1.1 }
 export const FILL_SURFACES = {
-  "--muted": [".bg-muted", ".bg-subtle"],
-  "--control-readonly": [".bg-control-readonly", ".bg-overlay-band"],
+  "--muted": [".bg-muted", ".bg-subtle", ".cm-panels"],
+  "--control-readonly": [".bg-control-readonly"],
+  "--overlay-band": [".bg-overlay-band"],
+  "--table-hover": [".bg-table-hover"],
+  "--secondary": [".bg-secondary"],
+  "--label": [".bg-label"],
   "--danger-bg": [".bg-danger-bg"],
   "--warn-bg": [".bg-warn-bg"],
   "--ok-bg": [".bg-ok-bg"],
@@ -291,7 +316,7 @@ export const DEFAULT_BASE = "graphite"
    contrast level and may sit on status hues (a decision). The thirteen sit 14-38 degrees apart
    around the circle. */
 export const ACCENT_STEP = 370
-export const ACCENT_HOVER_STEP = 50
+export const ACCENT_HOVER_STEP = 65
 export const ACCENTS = [
   {
     id: "ash",
@@ -364,8 +389,17 @@ export const STATUS_LABEL = {
   dark: { ratio: 8.2, times: 1.3 },
 }
 /** A hovered red button: this many times its wash. */
-export const DANGER_HOVER = 1.5
+export const DANGER_HOVER = { light: 2.0, dark: 1.65 }
+/** Crisp tinted red border for destructive / outline-danger buttons and error toasts,
+ *  matching border-input visual weight and never weaker than disabled. */
+export const DANGER_BUTTON_EDGE = { light: 2.5, dark: 2.65 }
 export const STATUS_WASH = { light: 1.18, dark: 1.26 }
+/** Calibrated interactive wash & border targets inside status boxes (Alert / ErrorState):
+ *  Dark ctrlHover stacks cleanly ABOVE CONTROL_REST (11%), clearing >= 4.5:1 AA on popovers too. */
+export const STATUS_BOX_STEPS = {
+  light: { hover: 1.14, ctrlHover: 1.16, selected: 1.22, on: 1.28 },
+  dark: { hover: 1.13, ctrlHover: 1.08, selected: 1.2, on: 1.09, input: 2.05 },
+}
 
 /* ── Charts ──────────────────────────────────────────────────────────────
    A chart is neutral, or it shows a status. The accent never draws data: it
@@ -378,10 +412,10 @@ export const STATUS_WASH = { light: 1.18, dark: 1.26 }
    Charts always pair a series with a legend, label or value, so a shade is
    never the only carrier. */
 export const CHART_INK = {
-  light: [7, 4, 2.6, 1.95, 1.55, 1.3],
-  dark: [9, 5, 3.2, 2.2, 1.7, 1.4],
+  light: [7.5, 4.5, 3, 2.2, 1.75, 1.45],
+  dark: [9.5, 5.6, 3.6, 2.5, 1.9, 1.55],
 }
 export const STATUS_LINE_STEP = { light: 480, dark: 400 }
 /* A heat ramp (calendars, density grids): four more greys of the base,
    quietest first, with the page's text on top (4.5:1, R10). */
-export const HEAT_INK = { light: [1.16, 1.34, 1.58, 1.9], dark: [1.25, 1.5, 1.8, 2.15] }
+export const HEAT_INK = { light: [1.22, 1.52, 1.92, 2.45], dark: [1.34, 1.72, 2.18, 2.68] }

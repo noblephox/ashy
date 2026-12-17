@@ -83,10 +83,13 @@ function useIsSmUp() {
 const PILL =
   "inline-flex h-8 max-w-full min-w-0 items-center rounded-lg border text-sm whitespace-nowrap transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] pointer-coarse:h-10"
 const PILL_OFF =
-  "border-input bg-control text-muted-foreground hover:text-foreground has-[[aria-expanded=true]]:text-foreground hover:bg-control-hover has-[[aria-expanded=true]]:bg-control-hover"
+  "border-input bg-control text-muted-foreground not-has-[:disabled]:not-has-[[aria-disabled=true]]:not-has-[[data-disabled]:not([data-disabled=false])]:hover:text-foreground not-has-[:disabled]:not-has-[[aria-disabled=true]]:not-has-[[data-disabled]:not([data-disabled=false])]:has-[[aria-expanded=true]]:text-foreground not-has-[:disabled]:not-has-[[aria-disabled=true]]:not-has-[[data-disabled]:not([data-disabled=false])]:hover:bg-control-hover not-has-[:disabled]:not-has-[[aria-disabled=true]]:not-has-[[data-disabled]:not([data-disabled=false])]:has-[[aria-expanded=true]]:bg-control-hover"
 // Over its ×, the pill stays lit and the × takes one step more.
 const PILL_ON =
-  "border-control-set-line bg-control-set font-medium text-foreground hover:bg-control-set-hover has-[[aria-expanded=true]]:bg-control-set-hover"
+  "border-control-set-line bg-control-set font-medium text-foreground not-has-[:disabled]:not-has-[[aria-disabled=true]]:not-has-[[data-disabled]:not([data-disabled=false])]:hover:bg-control-set-hover not-has-[:disabled]:not-has-[[aria-disabled=true]]:not-has-[[data-disabled]:not([data-disabled=false])]:has-[[aria-expanded=true]]:bg-control-set-hover"
+// Disabled pills (active or unset) normalize to border-input with a single disabled opacity.
+const PILL_DISABLED =
+  "has-[:disabled]:cursor-not-allowed has-[:disabled]:border-input has-[:disabled]:opacity-(--disabled-opacity) has-[:disabled]:**:disabled:opacity-100 has-[[aria-disabled=true]]:cursor-not-allowed has-[[aria-disabled=true]]:border-input has-[[aria-disabled=true]]:opacity-(--disabled-opacity) has-[[aria-disabled=true]]:**:aria-disabled:opacity-100 has-[[data-disabled]:not([data-disabled=false])]:cursor-not-allowed has-[[data-disabled]:not([data-disabled=false])]:border-input has-[[data-disabled]:not([data-disabled=false])]:opacity-(--disabled-opacity) has-[[data-disabled]:not([data-disabled=false])]:**:data-disabled:opacity-100"
 // One ring: the × wears its own.
 const PILL_FOCUS =
   "has-[:focus-visible:not([data-slot=filter-clear])]:border-ring has-[:focus-visible:not([data-slot=filter-clear])]:ring-3 has-[:focus-visible:not([data-slot=filter-clear])]:ring-halo"
@@ -106,7 +109,7 @@ function CountBadge({ count }: { count: number }) {
       aria-hidden
       data-state={active ? "open" : "closed"}
       className={cn(
-        "pointer-events-none absolute -top-1.5 -right-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground px-1 text-[0.6875rem] leading-none font-semibold text-background tabular-nums transition-[scale,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+        "pointer-events-none absolute -top-1.5 -right-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground px-1 text-[0.6875rem] leading-none font-semibold text-card tabular-nums transition-[scale,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
         active ? "scale-100 opacity-100" : "scale-50 opacity-0"
       )}
     >
@@ -580,6 +583,7 @@ export function FilterField({
       className={cn(
         PILL,
         active ? PILL_ON : PILL_OFF,
+        PILL_DISABLED,
         PILL_FOCUS,
         !inSheet && "min-w-[104px]",
         className,
@@ -592,6 +596,7 @@ export function FilterField({
       <FilterFieldContext value={state}>{children}</FilterFieldContext>
       {showClear ? (
         <ClearButton
+          surface="pill"
           data-slot="filter-clear"
           aria-label={`Clear ${label} filter`}
           onClick={() => {
@@ -645,6 +650,7 @@ export function FilterToggle({
       className={cn(
         PILL,
         checked ? PILL_ON : PILL_OFF,
+        PILL_DISABLED,
         PILL_FOCUS,
         "cursor-pointer gap-2 px-2.5 select-none",
         className,
@@ -656,7 +662,7 @@ export function FilterToggle({
         checked={checked}
         onCheckedChange={(next) => onCheckedChange(next === true)}
         // The pill carries the focus ring.
-        className="focus-visible:ring-0"
+        className="focus-visible:border-box-line focus-visible:ring-0 focus-visible:outline-none data-checked:focus-visible:border-transparent data-checked:focus-visible:outline-none data-indeterminate:focus-visible:border-transparent data-indeterminate:focus-visible:outline-none"
       />
       <span className="inline-grid min-w-0">
         <span className="col-start-1 row-start-1 truncate">{children}</span>

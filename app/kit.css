@@ -8,15 +8,17 @@
 @theme inline {
   --shadow-popup: var(--popup-shadow);
   --shadow-toast: var(--toast-shadow);
+  --shadow-toast-behind: var(--toast-shadow-behind);
   --shadow-surface: var(--surface-shadow);
   --shadow-control: var(--control-shadow);
   --color-shell-line: var(--border);
   --color-shell-bar: var(--shell-bar);
   --color-table-head: var(--table-head);
-  /* The foot and the side rail of a popup: the read-only fill. Quiet in Light;
-     none in Dark, where a lighter foot turns a danger button muddy. A popup's
-     head is its own colour, with a line under it. */
-  --color-overlay-band: var(--control-readonly);
+  /* The foot and the side rail of a popup: generated per mode (spec ON_SURFACE).
+     Quiet band over --popover in both Light and Dark so dialog/drawer footers
+     and calendar rails separate cleanly. A popup's head stays its own colour
+     with a divider. */
+  --color-overlay-band: var(--overlay-band);
   --color-backdrop: var(--backdrop);
   /* Semantic status tones. Components use these, never raw Tailwind palettes. */
   --color-ok: var(--ok);
@@ -46,6 +48,9 @@
   --color-warn-edge: var(--warn-edge);
   --color-info-edge: var(--info-edge);
   --color-danger-edge: var(--danger-edge);
+  --color-danger-button-edge: var(--danger-button-edge);
+  --color-sidebar-action-hover: var(--sidebar-action-hover);
+  --color-sidebar-float-edge: var(--sidebar-float-edge);
   --color-chart-value: var(--chart-value);
   --color-heat-1: var(--heat-1);
   --color-heat-2: var(--heat-2);
@@ -64,8 +69,8 @@
   --color-placeholder: var(--placeholder);
   --color-primary-hover: var(--primary-hover);
   --color-primary-edge: var(--primary-edge);
-  /* What sits on an accent fill as a mark (switch thumb, radio dot): the
-     accent's hue made deep, 3:1 off the fill (docs/COLOR.md). */
+  /* What sits on an accent fill as a mark (switch thumb, radio dot): matches
+     --primary-foreground (>= 4.5:1 on both fill and hover; --card in Ash). */
   --color-primary-knob: var(--primary-knob);
   /* Small accent marks (swatches, dots): the accent's fill. */
   --color-accent-mark: var(--accent-mark);
@@ -77,28 +82,33 @@
   /* Opaque row hover: prevents GPU compositing seam
      artifacts on translucent rows with positioned children (buttons, sr-only links). */
   --color-table-hover: var(--table-hover);
-  /* What sits in a row (docs/DESIGN_GUIDELINES.md §6, "What Sits in a Cell").
-     Read-only labels are one flat, opaque fill with no outline, the same on a lit row. */
+  /* Neutral pill fill (docs/DESIGN_GUIDELINES.md §6, "What Sits in a Cell"):
+     --card (white) in Light (including status boxes & hovered rows); in Dark &
+     Night rests steadily on --table-hover (no hover-row color shift), uses
+     --{status}-box-hover-a in Dark status boxes, and recesses onto
+     --seg-track-bg inside Dark/Night active tabs. */
+  --color-pill: var(--pill-bg);
+  /* Stepped neutral chip fill (e.g. ComboboxChip, Button variant="label");
+     recesses onto --seg-track-bg inside Dark/Night active tabs. */
   --color-label: var(--label);
   --color-label-hover: var(--label-hover);
   /* Outlined things in content (chips, fold buttons). */
   --color-chip: var(--chip);
-  /* The × of a lit pill: one hover step more. */
-  --color-mark-hover: var(--state-hover);
   /* The focus halo around a focused control's line. */
   --color-halo: var(--halo);
-  /* Two text greys only (docs/COLOR.md): a label reads as secondary text. */
-  --color-label-fg: var(--muted-foreground);
+  /* Labels/tags sit just slightly calmer than primary body text, calibrated to
+     clear >= 7:1 AAA on page/card/quiet/sidebar (Light 76% / Dark & Night 90%). */
+  --color-label-fg: var(--label-fg);
   /* The one outline of an outlined pressable, and its hover wash. */
-  --color-action-line: color-mix(in oklab, var(--input) 65%, transparent);
+  --color-action-line: color-mix(in oklab, var(--input) 86%, transparent);
   /* The other outlines that are a share of the text colour, one per job
      (docs/COLOR.md "Outlines"; the lint bans any other share). An unticked
      checkbox or radio, everywhere, and hovered; a colour swatch or chart
      dot; what floats; a key hint. */
   --color-box-line: var(--box-line);
   --color-box-line-hover: var(--box-line-hover);
-  --color-swatch-line: color-mix(in oklab, var(--foreground) 12%, transparent);
-  --color-popup-line: color-mix(in oklab, var(--foreground) var(--popup-edge), transparent);
+  --color-swatch-line: color-mix(in oklab, var(--foreground) var(--swatch-edge), transparent);
+  --color-popup-line: var(--popup-line);
   --color-kbd-line: var(--border);
   --color-kbd-line-inverse: var(--kbd-line-inverse);
   /* A frameless pressable in a row has no fill at rest. Pointed at or open,
@@ -125,21 +135,20 @@
   --color-control-set-line: var(--control-set-line);
   /* A pressed outline toggle. */
   --color-control-on: var(--control-on);
-  /* Disabled, every kind: no fill, the line and the text at half strength. */
+  /* Disabled, every kind: no fill, line and text at --disabled-opacity (60% Light / 45% Dark). */
   --color-control-disabled: transparent;
   /* The secondary button rests on --secondary; states mix over it. */
   --color-secondary-hover: var(--secondary-hover);
   --color-control-readonly: var(--control-readonly);
-  /* Table rows (opaque, over the card). */
   /* Fixed-purpose fills, one token each. */
   --color-subtle: var(--muted);
-  --color-loading: var(--muted);
   --color-skeleton: var(--skeleton);
   --color-kbd: var(--kbd);
   --color-kbd-hover: var(--kbd-hover);
   --color-kbd-inverse: var(--kbd-inverse);
   --color-switch-track: var(--switch-track);
   --color-switch-track-hover: var(--switch-track-hover);
+  --color-switch-thumb: var(--switch-thumb);
   --color-scrollbar: var(--scrollbar);
   --color-scrollbar-hover: var(--scrollbar-hover);
   --color-code-highlight: var(--code-highlight);
@@ -148,6 +157,8 @@
   --color-handle-hover: var(--handle-hover);
   --color-handle-active: var(--handle-active);
   --color-tooltip: var(--tooltip);
+  --color-tooltip-fg: var(--tooltip-fg);
+  --color-tooltip-edge: var(--tooltip-edge);
   --color-floating-bar: var(--floating-bar);
 }
 
@@ -155,30 +166,43 @@
    app/themes.css): the surface it sits on with a share of one ink (R22). */
 :root,
 .light,
-.dark {
+.dark,
+:is(:root:not(.dark), .light) :is([data-slot="sidebar-inner"], [data-sidebar-surface]):not(.dark :is([data-slot="sidebar-inner"], [data-sidebar-surface])),
+.dark .light :is([data-slot="sidebar-inner"], [data-sidebar-surface]):not(.dark .light .dark :is([data-slot="sidebar-inner"], [data-sidebar-surface])) {
   --scrollbar: color-mix(in oklab, var(--foreground) 20%, transparent);
   --scrollbar-hover: color-mix(in oklab, var(--foreground) 35%, transparent);
   --handle: color-mix(in oklab, var(--foreground) 20%, transparent);
   --handle-hover: color-mix(in oklab, var(--foreground) 35%, transparent);
   --handle-active: color-mix(in oklab, var(--foreground) 50%, transparent);
 }
-:root,
+:root:not(.dark),
 .light {
-  --chip: var(--card);
-  --kbd-line-inverse: color-mix(in oklab, var(--background) 25%, transparent);
+  --label-fg: color-mix(in oklab, var(--foreground) 76%, var(--muted-foreground));
+  --disabled-opacity: 0.6;
+  --kbd-shadow: 0 1px 0 var(--border);
+  --kbd-line-inverse: color-mix(in oklab, var(--card) 25%, transparent);
   --kbd: var(--card);
-  --kbd-hover: var(--card);
-  --kbd-inverse: color-mix(in oklab, var(--background) 20%, transparent);
-  --tooltip: var(--foreground);
+  --kbd-hover: color-mix(in oklab, var(--foreground) 6%, var(--card));
+  --kbd-inverse: color-mix(in oklab, var(--card) 20%, transparent);
+  --switch-thumb: var(--card);
+  --avatar-blend: darken;
+  --tooltip-fg: var(--card);
+  --tooltip-edge: color-mix(in oklab, var(--card) 22%, transparent);
   --floating-bar: color-mix(in oklab, var(--popover) 95%, transparent);
 }
-.dark {
-  --chip: transparent;
+.dark,
+:is(:root:not(.dark), .light) :is([data-slot="sidebar-inner"], [data-sidebar-surface]):not(.dark :is([data-slot="sidebar-inner"], [data-sidebar-surface])),
+.dark .light :is([data-slot="sidebar-inner"], [data-sidebar-surface]):not(.dark .light .dark :is([data-slot="sidebar-inner"], [data-sidebar-surface])) {
+  --label-fg: color-mix(in oklab, var(--foreground) 90%, var(--muted-foreground));
+  --disabled-opacity: 0.45;
+  --kbd-shadow: 0 1px 0 oklch(0 0 0 / 0.35);
   --kbd-line-inverse: color-mix(in oklab, var(--foreground) 18%, transparent);
   --kbd: color-mix(in oklab, var(--foreground) 9%, transparent);
-  --kbd-hover: color-mix(in srgb, var(--on-card-wash) var(--on-card-selected-a), transparent);
+  --kbd-hover: color-mix(in oklab, var(--foreground) 16%, transparent);
   --kbd-inverse: color-mix(in oklab, var(--foreground) 12%, transparent);
-  --tooltip: color-mix(in oklab, var(--popover) 86%, var(--foreground));
+  --switch-thumb: var(--foreground);
+  --avatar-blend: lighten;
+  --tooltip-fg: var(--foreground);
   --floating-bar: color-mix(in oklab, var(--popover) 95%, transparent);
 }
 
@@ -189,7 +213,7 @@
   --shell-bar-h: 3.125rem;
   --shell-foot-h: 3.5rem;
   --shell-bar: var(--background);
-  --card-edge: var(--surface-line);
+  --card-edge: var(--border);
   --table-head: transparent;
   /* --table-hover is generated (app/themes.css), opaque so rows never show
      compositing seams. Selected rows wear no fill in any mode: the checkbox
@@ -201,59 +225,163 @@
   --syntax-keyword: oklch(0.47 0.17 258);
   --syntax-string: oklch(0.45 0.11 154);
   --syntax-number: oklch(0.47 0.108 62);
-  --search-match: oklch(0.68 0.156 62 / 14%);
-  --search-match-edge: oklch(0.68 0.156 62 / 45%);
-  --search-match-active: oklch(0.68 0.156 62 / 32%);
+  --search-match: oklch(0.68 0.156 62 / 12%);
+  --search-match-edge: oklch(0.68 0.156 62 / 48%);
+  --search-match-active: oklch(0.68 0.156 62 / 22%);
   /* The strength of an area chart's fill. Chart colours are generated. */
-  --chart-area: 0.04;
+  --chart-area: 0.1;
   --surface-shadow: 0 0 #0000;
   --control-shadow: 0 0 #0000;
   /* In the base's colour, like the shadows: black turns white cards a dead grey. */
   --backdrop: oklch(from var(--shadow-ink) l c h / 0.27);
+  --nested-modal-brightness: 0.92;
+  /* Omnidirectional quiet shadows + control-grade --popup-line so floating
+     menus separate cleanly over bright white cards on every edge (including tops). */
   --popup-shadow:
-    0 8px 24px -6px oklch(from var(--shadow-ink) l c h / 0.14),
-    0 2px 6px -1px oklch(from var(--shadow-ink) l c h / 0.08);
+    0 1px 4px 0 oklch(from var(--shadow-ink) l c h / 0.1),
+    0 6px 20px -2px oklch(from var(--shadow-ink) l c h / 0.12);
   --toast-shadow:
-    0 10px 28px -6px oklch(from var(--shadow-ink) l c h / 0.16),
-    0 2px 8px -1px oklch(from var(--shadow-ink) l c h / 0.08);
-  --popup-edge: 8%;
+    0 1px 4px 0 oklch(from var(--shadow-ink) l c h / 0.1),
+    0 8px 24px -2px oklch(from var(--shadow-ink) l c h / 0.14);
+  --toast-shadow-behind:
+    0 1px 4px 0 oklch(from var(--shadow-ink) l c h / 0.08);
+  --sidebar-float-edge: oklch(from var(--shadow-ink) l c h / 0.28);
+  --swatch-edge: 12%;
+  --night-swatch-edge: 12%;
   /* Status tones (--ok, --ok-fg, --ok-bg, ..., --destructive, --chart-ok, ...)
      are generated into app/themes.css (scripts/palette, spec "Statuses"). */
 }
 
-.dark {
+:is(:root:not(.dark), .light)[data-contrast="crisp"] {
+  --sidebar-float-edge: oklch(from var(--shadow-ink) l c h / 0.34);
+  --swatch-edge: 14%;
+  --night-swatch-edge: 14%;
+}
+:is(:root:not(.dark), .light)[data-contrast="balanced"] {
+  --sidebar-float-edge: oklch(from var(--shadow-ink) l c h / 0.28);
+  --swatch-edge: 12%;
+  --night-swatch-edge: 12%;
+}
+:is(:root:not(.dark), .light)[data-contrast="soft"] {
+  --sidebar-float-edge: oklch(from var(--shadow-ink) l c h / 0.22);
+  --swatch-edge: 10%;
+  --night-swatch-edge: 10%;
+}
+
+.dark,
+:is(:root:not(.dark), .light) :is([data-slot="sidebar-inner"], [data-sidebar-surface]):not(.dark :is([data-slot="sidebar-inner"], [data-sidebar-surface])),
+.dark .light :is([data-slot="sidebar-inner"], [data-sidebar-surface]):not(.dark .light .dark :is([data-slot="sidebar-inner"], [data-sidebar-surface])) {
   --shell-bar: var(--background);
   --card-edge: transparent;
   --table-head: transparent;
   --chart-cursor: color-mix(in oklab, var(--foreground) 22%, transparent);
-  --syntax-fn: oklch(0.83 0.094 295);
-  --syntax-keyword: oklch(0.82 0.08 258);
-  --syntax-string: oklch(0.81 0.12 154);
-  --syntax-number: oklch(0.82 0.09 62);
-  --search-match: oklch(0.8 0.148 62 / 14%);
-  --search-match-edge: oklch(0.8 0.148 62 / 45%);
-  --search-match-active: oklch(0.8 0.148 62 / 32%);
+  /* Distinct code syntax hues separated from Dark status tones. */
+  --syntax-fn: oklch(0.84 0.1 312);
+  --syntax-keyword: oklch(0.84 0.085 245);
+  --syntax-string: oklch(0.84 0.115 168);
+  --syntax-number: oklch(0.85 0.105 84);
+  --search-match: oklch(0.58 0.14 62 / 18%);
+  --search-match-edge: oklch(0.76 0.15 62 / 55%);
+  --search-match-active: oklch(0.54 0.14 62 / 30%);
   --chart-area: 0.08;
   /* Use a 0px transparent layer (never `none`): Tailwind v4 combines shadow-*
      and ring-* into one comma-separated box-shadow, so `none` invalidates the
      whole declaration and drops ring-1 / focus-visible:ring-3 in Dark mode. */
   --surface-shadow: 0 0 #0000;
   --control-shadow: 0 0 #0000;
-  --backdrop: oklch(0 0 0 / 0.58);
-  --popup-shadow:
-    0 12px 32px -4px oklch(0 0 0 / 0.5), 0 4px 12px 0 oklch(0 0 0 / 0.35);
-  --toast-shadow:
-    0 12px 28px -4px oklch(0 0 0 / 0.55), 0 2px 8px 0 oklch(0 0 0 / 0.35);
-  /* Crisp hairline edge paired with deep shadow so dark popups separate cleanly
-     over dark cards and tables (4-tier outline hierarchy in DESIGN_GUIDELINES §2). */
-  --popup-edge: 12%;
+  --swatch-edge: 12%;
 }
 
-/* Text rendering in Dark, at every contrast level (docs/COLOR.md §1, "Separation without
-   lightness"): light text on dark renders thinner under grayscale antialiasing, so every weight
+/* Dark-canvas elevation shadows & backdrop stay scoped to `.dark` so Light's
+   floating night sidebar and mobile sidebar Sheet inherit Light's --shadow-ink
+   and --sidebar-float-edge over Light's pale page canvas. Portaled dark menus
+   opened from Light's night sidebar get Dark's shadow so they part cleanly over
+   the dark sidebar fill too. */
+.dark {
+  --backdrop: oklch(0 0 0 / 0.58);
+  --nested-modal-brightness: 0.82;
+  --popup-shadow:
+    0 2px 8px 0 oklch(0 0 0 / 0.4),
+    0 12px 28px -2px oklch(0 0 0 / 0.48);
+  --toast-shadow:
+    0 2px 8px 0 oklch(0 0 0 / 0.42),
+    0 12px 28px -2px oklch(0 0 0 / 0.52);
+  --toast-shadow-behind:
+    0 2px 8px 0 oklch(0 0 0 / 0.35);
+  --sidebar-float-edge: var(--popup-line);
+}
+:is(:root:not(.dark), .light) [data-sidebar-surface] :is(
+  [data-slot="popover-content"],
+  [data-slot="select-content"],
+  [data-slot="combobox-content"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="context-menu-content"],
+  [data-slot="tooltip-content"],
+  .cm-tooltip
+) {
+  --popup-shadow:
+    0 2px 8px 0 oklch(0 0 0 / 0.4),
+    0 12px 28px -2px oklch(0 0 0 / 0.48);
+}
+
+.dark[data-contrast="crisp"] {
+  --backdrop: oklch(0 0 0 / 0.64);
+  --swatch-edge: 14%;
+}
+.dark[data-contrast="balanced"] {
+  --backdrop: oklch(0 0 0 / 0.58);
+  --swatch-edge: 12%;
+}
+.dark[data-contrast="soft"] {
+  --backdrop: oklch(0 0 0 / 0.52);
+  --swatch-edge: 10%;
+}
+:is(:root:not(.dark), .light) :is([data-slot="sidebar-inner"], [data-sidebar-surface]):not(.dark :is([data-slot="sidebar-inner"], [data-sidebar-surface])),
+.dark .light :is([data-slot="sidebar-inner"], [data-sidebar-surface]):not(.dark .light .dark :is([data-slot="sidebar-inner"], [data-sidebar-surface])) {
+  --swatch-edge: var(--night-swatch-edge, 12%);
+}
+
+/* Nested grounded panels in Dark mode and Light's night sidebar restore a quiet
+   hairline so inner cards or alerts never vanish against their parent surface. */
+:is(
+  .dark :is(
+    .surface,
+    .bg-card,
+    .bg-popover,
+    [data-slot="card"],
+    .surface-divided,
+    [data-slot="dialog-content"],
+    [data-slot="alert-dialog-content"],
+    [data-slot="popover-content"],
+    [data-slot="sheet-content"],
+    [data-slot="drawer-content"],
+    [data-slot="drawer-popup"],
+    .bg-muted,
+    .bg-subtle,
+    .bg-secondary,
+    .bg-control-readonly,
+    .bg-overlay-band,
+    .bg-sidebar
+  ),
+  :is(:root:not(.dark), .light) :is([data-slot="sidebar-inner"], [data-sidebar-surface]):not(.dark :is([data-slot="sidebar-inner"], [data-sidebar-surface])),
+  .dark .light :is([data-slot="sidebar-inner"], [data-sidebar-surface]):not(.dark .light .dark :is([data-slot="sidebar-inner"], [data-sidebar-surface]))
+)
+  :is(.surface, [data-slot="card"], .surface-divided, [data-slot="alert"][data-variant="default"]) {
+  --card-edge: var(--border);
+}
+
+/* Avatar edge blends adapt to Light vs Dark & Light's night sidebar. */
+[data-slot="avatar"]::after {
+  mix-blend-mode: var(--avatar-blend);
+}
+
+/* Text rendering in Dark and Light's night sidebar (docs/COLOR.md §1, "Weight in Dark"):
+   light text on dark renders thinner under grayscale antialiasing, so every weight
    is drawn a notch heavier. The steps stay (400/500/600/700 become 450/540/630/720), so the
    hierarchy is unchanged. */
-.dark {
+.dark,
+:is(:root:not(.dark), .light) :is([data-slot="sidebar-inner"], [data-sidebar-surface]):not(.dark :is([data-slot="sidebar-inner"], [data-sidebar-surface])),
+.dark .light :is([data-slot="sidebar-inner"], [data-sidebar-surface]):not(.dark .light .dark :is([data-slot="sidebar-inner"], [data-sidebar-surface])) {
   --font-weight-normal: 450;
   --font-weight-medium: 540;
   --font-weight-semibold: 630;
@@ -270,58 +398,96 @@
 }
 
 /* The edge of everything that floats (lists, menus, dialogs, sheets, the bulk
-   bar, toasts), in one place: whatever casts a popup's shadow wears it, drawn
-   with a ring or with a border. Unlayered, so it wins over either's own colour. */
-.shadow-popup,
-.shadow-toast:not(:focus-visible) {
-  --tw-ring-color: color-mix(
-    in oklab,
-    var(--foreground) var(--popup-edge),
-    transparent
-  );
-  border-color: var(--tw-ring-color);
+   bar, toasts), layered in @layer base so explicit utility overrides (like
+   border-danger-button-edge on error toasts or ring-sidebar-float-edge on
+   floating night sidebars) win naturally with zero `!important`. */
+@layer base {
+  .shadow-popup:not(:focus-visible),
+  .shadow-toast:not(:focus-visible) {
+    --tw-ring-color: var(--popup-line);
+    border-color: var(--popup-line);
+  }
 }
 
-/* Ash's Light focus ring is the neutral's secondary text grey (about 5-6:1): when
-   a 1px `border-ring` carries focus, the 3px halo of `ring-halo` drops to a
-   quiet 16% (at 50% a grey halo reads as pressed). Chromatic accents keep their
-   halo. Controls using `ring-halo` without `border-ring` have no focused
-   border to carry focus, so their `:focus-visible` ring uses a full-opacity 2px
-   `--ring` (matching SortHead and RowLink) instead of a faint wash. Invalid
-   controls keep their red halo; floating edges keep --popup-edge. */
-.light[data-theme="ash"]
-  [class*="ring-halo"][class*="border-ring"]:not(
-    [aria-invalid="true"],
-    [data-invalid],
-    :has([aria-invalid="true"]),
-    [aria-invalid="true"] *,
-    .shadow-popup,
-    .shadow-toast:not(:focus-visible)
-  ) {
-  --tw-ring-color: color-mix(in oklab, var(--ring) 16%, transparent);
+/* Copy ticks are green only on neutral buttons over neutral surfaces; inside
+   colored status frames they inherit currentColor so green never clashes on red/amber/blue. */
+:is(.bg-danger-bg, .bg-warn-bg, .bg-ok-bg, .bg-info-bg) [data-copy-tick] {
+  color: currentColor;
 }
-[class*="ring-halo"]:not(
-  [class*="border-ring"],
+
+/* Bordered controls using `ring-halo` + `border-ring` take --halo-field, which
+   attenuates to a quiet 16% in Light (where --ring is neutral --muted-foreground
+   in every accent) and inherits cleanly by DOM proximity across nested previews
+   and Light's night sidebar. Unbordered `ring-halo` controls (without
+   `border-ring`) have no focused border to carry focus, so their `:focus-visible`
+   ring uses a solid 2px `--ring`, excluding accent-filled controls that draw
+   offset outline-foreground. */
+[class*="ring-halo"][class*="border-ring"]:not(
   [aria-invalid="true"],
   [data-invalid],
   :has([aria-invalid="true"]),
   [aria-invalid="true"] *,
-  .shadow-popup,
+  .shadow-popup:not(:focus-visible),
+  .shadow-toast:not(:focus-visible)
+) {
+  --tw-ring-color: var(--halo-field);
+}
+[class*="ring-halo"]:not(
+  [class*="border-ring"],
+  [data-variant="default"],
+  [data-filter-bare],
+  [data-slot="filter-field"] > *,
+  [aria-invalid="true"],
+  [data-invalid],
+  :has([aria-invalid="true"]),
+  [aria-invalid="true"] :not([data-slot="combobox-chip-remove"], [data-slot="combobox-clear"], [data-slot="input-group-button"]),
+  .shadow-popup:not(:focus-visible),
   .shadow-toast:not(:focus-visible),
   [data-slot="slider-thumb"],
+  [data-slot="switch"][data-checked],
+  [data-slot="checkbox"][data-checked],
+  [data-slot="checkbox"][data-indeterminate],
+  [data-slot="radio-group-item"][data-checked],
   [data-slot="field-label"] [data-slot="switch"]
 ):focus-visible {
   --tw-ring-color: var(--ring);
   --tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0
     calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);
 }
+/* Suppress any outer ring on ComboboxChips while a chip remove button holds focus. */
+[data-slot="combobox-chips"]:has([data-slot="combobox-chip-remove"]:focus-visible) {
+  --tw-ring-shadow: 0 0 #0000;
+}
 
-/* Invalid is a red line; focus adds the ring, red and whole. With a ring at
-   rest too, a focused invalid field looked like any invalid one. */
-[class*="ring-halo"]:is([aria-invalid="true"], [data-invalid]):is(:focus-visible, :has(:focus-visible)) {
+/* Invalid is a red line; focus adds the ring, red and whole. Excludes inner
+   choice-card controls, bare filter triggers, checked boxes/switches (which
+   shift their offset outline to --danger), and composite inputs when a child
+   action button (input-group-button, clear, chip-remove, copy) is focused. */
+[class*="ring-halo"]:not(
+  [data-filter-bare],
+  [data-slot="filter-field"] > *,
+  [data-slot="switch"][data-checked],
+  [data-slot="checkbox"][data-checked],
+  [data-slot="checkbox"][data-indeterminate],
+  [data-slot="radio-group-item"][data-checked],
+  [data-slot="field-label"] [data-slot="switch"],
+  [data-slot="field-label"] [data-slot="checkbox"],
+  [data-slot="field-label"] [data-slot="radio-group-item"],
+  [data-slot="input-group"]:has(:is([data-slot="input-group-button"], [data-slot="combobox-clear"], [data-slot="button"]):focus-visible),
+  [data-slot="combobox-chips"]:has([data-slot="combobox-chip-remove"]:focus-visible),
+  [data-slot="number-field-group"]:has(:is([data-slot="number-field-decrement"], [data-slot="number-field-increment"]):focus-visible),
+  [data-slot="code-editor"]:has(.cm-search :focus-within)
+):is([aria-invalid="true"], [data-invalid], :has([aria-invalid="true"])):is(:focus-visible, :has(:focus-visible)) {
   border-color: var(--danger);
   --tw-ring-color: var(--danger);
   --tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 2px var(--danger);
+}
+:is(
+  [data-slot="switch"][data-checked],
+  [data-slot="checkbox"]:is([data-checked], [data-indeterminate]),
+  [data-slot="radio-group-item"][data-checked]
+)[aria-invalid="true"]:focus-visible {
+  outline-color: var(--danger);
 }
 
 /* Windows high contrast drops fills and shadows, so lines say it: focus, the
@@ -342,28 +508,32 @@
 
 /* Floating overlays inherit default shadcn --popover / --accent / --muted tokens directly. */
 
-/* The focus halo: the accent itself, half see-through. The line inside it is
-   --ring, which clears 3:1; a halo of that deep colour was brown on yellows.
-   Ash, and a night sidebar, take it from their ring. */
+/* The focus halo: keyboard focus is neutral (--ring = --muted-foreground) in
+   every accent, so bright accents like Marigold/Citron/Kiwi never cast muddy
+   brown/olive halos. Bordered Light fields attenuate to 16% via --halo-field;
+   Dark and Light's night sidebar take 50% --ring. */
 :root,
 .light,
-.dark,
 [data-theme] {
-  --halo: color-mix(in oklab, var(--primary) 45%, transparent);
-}
-[data-theme="ash"],
-[data-slot="sidebar-inner"] {
   --halo: color-mix(in oklab, var(--ring) 50%, transparent);
+  --halo-field: color-mix(in oklab, var(--ring) 16%, transparent);
+}
+.dark,
+.dark[data-theme],
+:is(:root:not(.dark), .light) :is([data-slot="sidebar-inner"], [data-sidebar-surface]):not(.dark :is([data-slot="sidebar-inner"], [data-sidebar-surface])),
+.dark .light :is([data-slot="sidebar-inner"], [data-sidebar-surface]):not(.dark .light .dark :is([data-slot="sidebar-inner"], [data-sidebar-surface])) {
+  --halo: color-mix(in oklab, var(--ring) 50%, transparent);
+  --halo-field: var(--halo);
 }
 
-/* Opaque primary hover ramp + hue-matched primary boundary + code selection. */
+/* Code selection fill (--primary-hover and --primary-edge are generated per accent in app/themes.css). */
 :root,
 .light,
 .dark,
-[data-theme] {
-  /* --primary-hover is generated per accent (app/themes.css). */
-  --primary-edge: var(--primary);
-  --code-selection: color-mix(in srgb, var(--on-card-wash) calc(var(--on-card-selected-a) * 1.5), transparent);
+[data-theme],
+:is(:root:not(.dark), .light) :is([data-slot="sidebar-inner"], [data-sidebar-surface]):not(.dark :is([data-slot="sidebar-inner"], [data-sidebar-surface])),
+.dark .light :is([data-slot="sidebar-inner"], [data-sidebar-surface]):not(.dark .light .dark :is([data-slot="sidebar-inner"], [data-sidebar-surface])) {
+  --code-selection: color-mix(in srgb, var(--on-card-wash) calc(var(--on-card-selected-a) * 1.15), transparent);
 }
 
 
@@ -411,10 +581,12 @@
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
-textarea:-webkit-autofill {
+textarea:-webkit-autofill,
+textarea:-webkit-autofill:hover,
+textarea:-webkit-autofill:focus {
   -webkit-text-fill-color: var(--foreground);
   -webkit-box-shadow: 0 0 0 1000px
-    color-mix(in srgb, var(--pill-ink) var(--control-a), var(--card)) inset;
+    color-mix(in srgb, var(--wash) var(--control-a), var(--surface)) inset;
   caret-color: var(--foreground);
   transition: background-color 9999s ease-in-out 0s;
 }
@@ -546,8 +718,6 @@ textarea:-webkit-autofill {
 /* Token-colored scrollbars matching the active theme & color scheme. */
 :root {
   color-scheme: light;
-  --scrollbar: color-mix(in oklab, var(--foreground) 20%, transparent);
-  --scrollbar-hover: color-mix(in oklab, var(--foreground) 35%, transparent);
 }
 .light {
   color-scheme: light;
@@ -662,8 +832,8 @@ textarea:-webkit-autofill {
 }
 
 /* The sidebar hands its own colours to everything in it
-   (a sidebar drawn elsewhere, like a docs sketch, sets data-sidebar-surface): in Dual the
-   sidebar is night beside a light page (docs/COLOR.md "Sidebars"). */
+   (a sidebar drawn elsewhere, like a docs sketch, sets data-sidebar-surface): in Light the
+   sidebar is night beside an airy light page (docs/COLOR.md "Sidebars"). */
 [data-slot="sidebar-container"] {
   border-color: var(--sidebar-edge);
 }
@@ -685,6 +855,35 @@ textarea:-webkit-autofill {
   }
 }
 
+/* Popover rows (NotificationsBell) take --accent on hover/focus to match menu items;
+   table rows and clickable cards share unified --table-hover. */
+[data-slot="popover-content"] .row-host:is(
+  :hover,
+  :has([data-row-link]:focus-visible),
+  :has([data-row-select]:focus-visible)
+) {
+  background-color: var(--accent);
+}
+
+/* Neutral bordered pills, ComboboxChips, and ActivityFeed icon tiles inside
+   status boxes wear the status box's edge token instead of neutral grey --border. */
+.bg-ok-bg :is([data-slot="tag"], [data-slot="badge"], [data-overflow-more="label"], [data-slot="delta"], span[data-slot="entity-chip"], [data-slot="combobox-chip"]).border-border,
+:is(.bg-ok-bg [data-slot="activity-feed"], .bg-ok-bg[data-slot="activity-feed"]) > li > span.border-border {
+  border-color: var(--ok-edge);
+}
+.bg-warn-bg :is([data-slot="tag"], [data-slot="badge"], [data-overflow-more="label"], [data-slot="delta"], span[data-slot="entity-chip"], [data-slot="combobox-chip"]).border-border,
+:is(.bg-warn-bg [data-slot="activity-feed"], .bg-warn-bg[data-slot="activity-feed"]) > li > span.border-border {
+  border-color: var(--warn-edge);
+}
+.bg-info-bg :is([data-slot="tag"], [data-slot="badge"], [data-overflow-more="label"], [data-slot="delta"], span[data-slot="entity-chip"], [data-slot="combobox-chip"]).border-border,
+:is(.bg-info-bg [data-slot="activity-feed"], .bg-info-bg[data-slot="activity-feed"]) > li > span.border-border {
+  border-color: var(--info-edge);
+}
+.bg-danger-bg :is([data-slot="tag"], [data-slot="badge"], [data-overflow-more="label"], [data-slot="delta"], span[data-slot="entity-chip"], [data-slot="combobox-chip"]).border-border,
+:is(.bg-danger-bg [data-slot="activity-feed"], .bg-danger-bg[data-slot="activity-feed"]) > li > span.border-border {
+  border-color: var(--danger-edge);
+}
+
 .surface > :is(table, ul, div) :is(
   tbody > tr.row-host:last-child,
   ul > li:last-child > .row-host:not([data-slot="tree-row"]),
@@ -699,6 +898,37 @@ ul.surface > li.row-host:last-child:not([data-slot="tree-row"]) [data-row-link] 
 ul.surface > :is(.row-host:first-child, li:first-child > .row-host) [data-row-link] {
   border-top-left-radius: max(0px, calc(var(--radius-xl) - 1px));
   border-top-right-radius: max(0px, calc(var(--radius-xl) - 1px));
+}
+:is([data-slot="link-card"], .surface) > .row-host:only-child [data-row-link] {
+  border-radius: max(0px, calc(var(--radius-xl) - 1px));
+}
+.surface-divided > :first-child > .row-host [data-row-link],
+.surface-divided > .row-host:first-child [data-row-link] {
+  border-top-left-radius: max(0px, calc(var(--radius-xl) - 1px));
+}
+.surface-divided > :last-child > .row-host [data-row-link],
+.surface-divided > .row-host:last-child [data-row-link] {
+  border-bottom-right-radius: max(0px, calc(var(--radius-xl) - 1px));
+}
+@media (max-width: 639.98px) {
+  .surface-divided > :first-child > .row-host [data-row-link],
+  .surface-divided > .row-host:first-child [data-row-link] {
+    border-top-right-radius: max(0px, calc(var(--radius-xl) - 1px));
+  }
+  .surface-divided > :last-child > .row-host [data-row-link],
+  .surface-divided > .row-host:last-child [data-row-link] {
+    border-bottom-left-radius: max(0px, calc(var(--radius-xl) - 1px));
+  }
+}
+@media (min-width: 640px) {
+  .surface-divided.sm\:grid-cols-2 > :nth-child(2) > .row-host [data-row-link],
+  .surface-divided.sm\:grid-cols-2 > .row-host:nth-child(2) [data-row-link] {
+    border-top-right-radius: max(0px, calc(var(--radius-xl) - 1px));
+  }
+  .surface-divided.sm\:grid-cols-2 > :nth-last-child(2):nth-child(odd) > .row-host [data-row-link],
+  .surface-divided.sm\:grid-cols-2 > .row-host:nth-last-child(2):nth-child(odd) [data-row-link] {
+    border-bottom-left-radius: max(0px, calc(var(--radius-xl) - 1px));
+  }
 }
 
 @layer base {
@@ -715,7 +945,9 @@ ul.surface > :is(.row-host:first-child, li:first-child > .row-host) [data-row-li
       [role="checkbox"],
       [role="switch"],
       [role="combobox"],
-      [data-slot="tooltip-trigger"]
+      [data-slot="tooltip-trigger"],
+      [data-slot="tag"],
+      [data-slot="badge"]
     ):not([data-row-link]) {
     position: relative;
     z-index: 1;
@@ -735,7 +967,9 @@ ul.surface > :is(.row-host:first-child, li:first-child > .row-host) [data-row-li
       [role="button"],
       [role="switch"],
       [role="combobox"],
-      [data-slot="tooltip-trigger"]
+      [data-slot="tooltip-trigger"],
+      [data-slot="tag"],
+      [data-slot="badge"]
     ):not([data-row-link]):not([role="checkbox"]) {
     pointer-events: none;
   }
@@ -753,7 +987,9 @@ ul.surface > :is(.row-host:first-child, li:first-child > .row-host) [data-row-li
       input,
       label,
       [role="button"],
-      [data-slot="tooltip-trigger"]
+      [data-slot="tooltip-trigger"],
+      [data-slot="tag"],
+      [data-slot="badge"]
     ) {
     pointer-events: auto;
   }
@@ -769,7 +1005,6 @@ ul.surface > :is(.row-host:first-child, li:first-child > .row-host) [data-row-li
   --pill-leading: 1rem;
   --pill-icon: 0.75rem;
   --tag-h: 1.25rem;
-  --tag-px: 0.3125rem;
   --tag-text: 0.75rem;
   --tag-icon: 0.75rem;
 }
@@ -787,7 +1022,6 @@ ul.surface > :is(.row-host:first-child, li:first-child > .row-host) [data-row-li
   --pill-leading: 1.25rem;
   --pill-icon: 0.875rem;
   --tag-h: 1.5rem;
-  --tag-px: 0.4375rem;
   --tag-text: 0.8125rem;
   --tag-icon: 0.875rem;
 }
@@ -822,49 +1056,82 @@ ul.surface > :is(.row-host:first-child, li:first-child > .row-host) [data-row-li
    menu, row action, copy button, and other ghost buttons — including
    trigger-wrapped buttons whose data-slot is replaced by TooltipTrigger /
    PopoverTrigger): no fill at rest; one step above the hovered/lit row
-   (--color-press) when pointed at, pressed, or open, since every data row
-   (including unfilled active rows), phone table row with an open menu, and
-   .row-host lights up to --color-table-hover. */
-:is([data-slot="table-cell"], ul[data-table-home] > li, .row-host)
-  :is(button, a, [role="button"])[data-variant="ghost"] {
+   (--color-press) when hovered or open (no momentary :active press state),
+   since every data row, phone table row with an open menu, and .row-host
+   lights up to --color-table-hover. */
+:is(
+  tr:has(> td:nth-child(2)) > [data-slot="table-cell"],
+  ul[data-table-home] > li:is(.row-host, :has([aria-expanded="true"])),
+  .row-host
+)
+  :is(button, a, [role="button"])[data-variant="ghost"]:not([aria-pressed="true"]) {
   background-color: transparent;
 }
-:is([data-slot="table-cell"], ul[data-table-home] > li, .row-host)
-  :is(button, a, [role="button"])[data-variant="ghost"]:is(
+:is(
+  tr:has(> td:nth-child(2)) > [data-slot="table-cell"],
+  ul[data-table-home] > li:is(.row-host, :has([aria-expanded="true"])),
+  .row-host
+)
+  :is(button, a, [role="button"])[data-variant="ghost"]:not([aria-pressed="true"]):is(
     :hover:not(:disabled, [aria-disabled="true"]),
-    :active:not(:disabled, [aria-disabled="true"]),
-    [aria-expanded="true"]
+    [aria-expanded="true"]:not([data-disclosure-toggle])
   ) {
   background-color: var(--press);
   color: var(--foreground);
 }
-/* Outlined buttons in a cell (including PopoverTrigger-wrapped controls such
-   as OverflowList's "+N more") wear the chip's outline; hovered they take the
-   in-row press step, open the selected step over the hovered row.
-   Preserve `focus-visible:border-ring` when keyboard-focused. */
-[data-slot="table-cell"]
-  :is(button, a, [role="button"])[data-variant="outline"]:not(
-    [data-slot="toggle-group-item"]
+/* Outlined buttons and EntityChips in a hovered row wear the chip's fill and
+   action-line outline; hovered or open they take the in-row hover step
+   (--press) over the hovered row. Preserve latched aria-pressed="true",
+   focus-visible:border-ring, disabled transparency, and invalid borders. */
+:is(
+  tr:has(> td:nth-child(2)) > [data-slot="table-cell"],
+  ul[data-table-home] > li:is(.row-host, :has([aria-expanded="true"])),
+  .row-host
+)
+  :is(button, a[data-slot="button"], [role="button"])[data-variant="outline"]:not(
+    [data-slot="toggle-group-item"],
+    [aria-pressed="true"],
+    :disabled,
+    [aria-disabled="true"]
   ) {
   background-color: var(--chip);
 }
-[data-slot="table-cell"]
-  :is(button, a, [role="button"])[data-variant="outline"]:not(
+:is(
+  tr:has(> td:nth-child(2)) > [data-slot="table-cell"],
+  ul[data-table-home] > li:is(.row-host, :has([aria-expanded="true"])),
+  .row-host
+)
+  :is(button, a[data-slot="button"], [role="button"])[data-variant="outline"]:not(
     [data-slot="toggle-group-item"],
-    :focus-visible
+    [aria-pressed="true"],
+    :focus-visible,
+    [aria-invalid="true"]
   ) {
-  border-color: color-mix(in oklab, var(--input) 65%, transparent);
+  border-color: color-mix(in oklab, var(--input) 86%, transparent);
 }
-[data-slot="table-cell"]
-  :is(button, a, [role="button"])[data-variant="outline"]:not(
-    [data-slot="toggle-group-item"]
+:is(
+  tr:has(> td:nth-child(2)) > [data-slot="table-cell"],
+  ul[data-table-home] > li:is(.row-host, :has([aria-expanded="true"])),
+  .row-host
+)
+  :is(
+    :is(button, a[data-slot="button"], [role="button"])[data-variant="outline"]:not(
+      [data-slot="toggle-group-item"],
+      [aria-pressed="true"]
+    ),
+    a[data-slot="entity-chip"]
   ):hover:not(:disabled, [aria-disabled="true"]) {
   background-color: var(--press);
 }
-[data-slot="table-cell"]
-  :is(button, a, [role="button"])[data-variant="outline"]:not(
-    [data-slot="toggle-group-item"]
-  )[aria-expanded="true"] {
+:is(
+  tr:has(> td:nth-child(2)) > [data-slot="table-cell"],
+  ul[data-table-home] > li:is(.row-host, :has([aria-expanded="true"])),
+  .row-host
+)
+  :is(button, a[data-slot="button"], [role="button"])[data-variant="outline"]:not(
+    [data-slot="toggle-group-item"],
+    [aria-pressed="true"]
+  )[aria-expanded="true"]:not([data-disclosure-toggle]) {
   background-color: var(--press);
 }
 
@@ -882,14 +1149,15 @@ ul[data-table-home]
   > div
   > :first-child:has(> .text-muted-foreground)
   > :first-child {
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 /* Every data row lights up under the pointer, so a long row is easy to follow
    across (a message row, an empty "no matches" row or a skeleton has one
    cell and stays still). The cursor says whether pressing does something: the
-   hand over a row that opens (row-host) and over buttons and chips in any row;
-   the arrow over a row that does not open, and its labels and text. */
+   hand over a row that opens (row-host) and over buttons and linked chips;
+   the arrow over passive tags/badges (whose clicks still forward to RowLink),
+   overflow labels, and plain non-opening rows. */
 [data-slot="table"] tbody tr:has(> td:nth-child(2)):hover {
   background-color: var(--table-hover);
 }
@@ -898,11 +1166,15 @@ ul[data-table-home]
   cursor: default;
 }
 [data-slot="table"] tbody tr.row-host,
-[data-slot="table"]
-  tbody
-  tr.row-host
-  :is([data-row-link], [data-overflow-more="label"], td, [data-slot="tag"], [data-slot="badge"]) {
+[data-slot="table"] tbody tr.row-host :is([data-row-link], td) {
   cursor: pointer;
+}
+:is(.row-host, [data-slot="table"] tbody tr)
+  :is([data-overflow-more="label"], [data-slot="tag"], [data-slot="badge"]):not(
+    a[href],
+    button:not([data-overflow-more="label"])
+  ) {
+  cursor: default;
 }
 [data-slot="table"]
   tbody
@@ -916,34 +1188,6 @@ ul[data-table-home]
   cursor: pointer;
 }
 
-/* The fold control over labels ("+2 more"): a label with a stack behind it,
-   two small cards, each shorter and rounder than the last. Painted on the
-   item wrapper (which holds `pr-2.5` = 10px of stack room) so the button's
-   own `::after` stays free for `touch-hit`. Nothing is painted in the row's
-   colour, so it never shifts when the row changes state. */
-li:has(> [data-overflow-more="label"]) {
-  position: relative;
-}
-li:has(> [data-overflow-more="label"])::before,
-li:has(> [data-overflow-more="label"])::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  width: 3px;
-  translate: 0 -50%;
-  background-color: var(--label);
-  pointer-events: none;
-}
-li:has(> [data-overflow-more="label"])::before {
-  right: 5px;
-  height: 14px;
-  border-radius: 0 4px 4px 0;
-}
-li:has(> [data-overflow-more="label"])::after {
-  right: 0;
-  height: 8px;
-  border-radius: 0 3px 3px 0 / 0 4px 4px 0;
-}
 @layer base {
   [data-slot="table-cell"] > :is(.inline-flex, .inline-block, .inline-grid),
   [data-slot="table-cell"]
@@ -995,9 +1239,6 @@ li:has(> [data-overflow-more="label"])::after {
       > [data-slot="table-cell"]
       .cell-line
       > :not(.inline-flex, .inline-block, .inline-grid, [data-slot="badge"], [data-slot="tag"]) {
-      text-box: trim-both cap alphabetic;
-    }
-    [data-slot="tag"] {
       text-box: trim-both cap alphabetic;
     }
     /* Expand the overflow:hidden clip box of truncated/clamped items so
@@ -1407,7 +1648,7 @@ body[data-has-bulk-bar] [data-slot="main-scroll"] {
 }
 
 [data-theme-switching],
-[data-theme-switching] *,
+[data-theme-switching] *:not([data-slot="pill-radio-indicator"]),
 [data-theme-switching] *::before,
 [data-theme-switching] *::after {
   transition: none !important;

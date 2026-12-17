@@ -47,7 +47,7 @@ export type AshyMeta = {
    * work out of the box; set `true` for backends that redirect them (e.g. FastAPI).
    */
   stripTrailingSlash?: boolean
-  /** Mode of a first visit on a device not set to dark (`light`, `dual`, `dark`). */
+  /** Mode of a first visit on a device not set to dark (`light`, `dark`). */
   defaultMode?: string
   /** Default accent (`ash`, `flamingo`, `coral`, `papaya`, `marigold`, `citron`, `kiwi`, `mint`, `lagoon`, `glacier`, `sky`, `cornflower`, `periwinkle`, `lavender`; see docs/COLOR.md). */
   defaultTheme?: string
@@ -67,7 +67,7 @@ export const ashyMeta: AshyMeta = {
   description: "Ashy — internal operations and administration UI kit.",
   numbers: { locale: "en-US", groupSeparator: null },
   operatorHeader: "X-Auth-Username",
-  defaultMode: "dual",
+  defaultMode: "light",
   defaultTheme: "ash",
   defaultGray: "graphite",
   defaultContrast: "balanced",

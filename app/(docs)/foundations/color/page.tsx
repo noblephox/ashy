@@ -24,29 +24,65 @@ const GROUPS: {
 }[] = [
   {
     id: "surfaces",
-    title: "Surfaces and text",
+    title: "Surfaces, overlays and outlines",
     description:
-      "Tinted surfaces from the active base (data-gray), tinted and set apart by the mode (data-mode) and contrast level (data-contrast). Light cards sit on the background with a hairline; Dark cards stand out by their fill alone. Swatches show the active base, accent and contrast level.",
+      "Tinted surfaces from the active base (data-gray), lifted on the geometric surface ladder (LADDER) by mode (data-mode) and contrast level (data-contrast). Light cards sit on the background with --card-edge; Dark cards stand out by fill alone and restore --border when nested. Floating overlays step onto --popover with --popup-line, --overlay-band footers, and --tooltip / --tooltip-fg / --tooltip-edge bubbles. Outlines step by job (--border, --input, --control-set-line, --box-line, --ring, --halo). Values are resolved on each token's matching surface; translucent tokens show their composited hex and alpha.",
     names: [
       "background",
       "foreground",
+      "muted-foreground",
+      "placeholder",
       "card",
       "muted",
-      "muted-foreground",
+      "control-readonly",
+      "popover",
+      "floating-bar",
+      "overlay-band",
+      "popup-line",
+      "tooltip",
+      "tooltip-fg",
+      "tooltip-edge",
+      "card-edge",
       "border",
       "input",
+      "control-set-line",
+      "box-line",
       "ring",
+      "halo",
+    ],
+  },
+  {
+    id: "controls",
+    title: "Controls, chips, labels and tracks",
+    description:
+      "Surface-reactive control fills (resting, hovered, latched), interactive outlined chips, neutral pill fills (--pill-bg), passive pill ink and stepped label fills (--label, --label-fg), borderless tab tracks and active pills, and meter tracks.",
+    names: [
+      "control",
+      "control-hover",
+      "control-on",
+      "chip",
+      "pill-bg",
+      "label",
+      "label-fg",
+      "label-hover",
+      "segment-track",
+      "segment-pill",
+      "track",
     ],
   },
   {
     id: "brand",
     title: "Brand and accents",
     description:
-      "Each theme defines one primary accent for the main action, active focus states, and the product mark. Primary is never used to convey status meaning.",
+      "Each theme defines one primary accent for the main action, selected indicators, and the product mark (plus --primary-edge for line-only marks like Slider thumbs and checked choice-card borders). Focus rings (--ring, --halo) stay neutral, and primary is never used to convey status meaning.",
     names: [
       "primary",
       "primary-foreground",
+      "primary-hover",
+      "primary-edge",
+      "primary-knob",
       "secondary",
+      "secondary-hover",
       "secondary-foreground",
       "accent",
       "sidebar-primary",
@@ -54,14 +90,18 @@ const GROUPS: {
   },
   {
     id: "highlights",
-    title: "Highlights",
+    title: "Highlights and sidebar",
     description:
-      "One hover fill for menus and controls, a paler one for wide table rows, and one pressed fill, always in the base's tint, never the accent. Selected rows and choice cards wear no background fill — the checkbox or outline carries selection. The sidebar comes with the mode: white in Light, the base's night color in Dual.",
+      "One hover fill for menus and controls, a calmer unified row and clickable-card hover (--table-hover, rung 1.2), a stacked step (--press) for buttons inside lit rows, and one latched selection fill — always in the base's tint, never the accent. Selected rows and choice cards wear no background fill. The sidebar comes with the mode: the base's dark night color in Light, and rung -0.58 off the card in Dark, framed by --sidebar-float-edge when floating or in a mobile sheet.",
     names: [
+      "state-hover",
+      "state-selected",
       "table-hover",
-      "segment-track",
+      "press",
       "sidebar",
       "sidebar-accent",
+      "sidebar-action-hover",
+      "sidebar-float-edge",
       "wash",
     ],
   },
@@ -69,20 +109,40 @@ const GROUPS: {
     id: "tones",
     title: "Status tones",
     description:
-      "Semantic status tokens shared across every theme. Each tone provides a solid step (dots, bars, meters), a -fg step for AA text on the tinted -bg surface, and -bg itself.",
+      "Semantic status tokens generated in app/themes.css and shared across every theme. Each tone provides a solid step (dots, borders), -fg on the tinted -bg wash (plus -edge; danger also adds -bg-hover, -button-edge, -line, and -ring), standalone -label and -icon steps, and --chart-{tone} for status meters and chart series.",
     names: [
       "ok",
       "ok-fg",
       "ok-bg",
+      "ok-label",
+      "ok-icon",
+      "ok-edge",
       "warn",
       "warn-fg",
       "warn-bg",
+      "warn-label",
+      "warn-icon",
+      "warn-edge",
       "info",
       "info-fg",
       "info-bg",
-      "destructive",
+      "info-label",
+      "info-icon",
+      "info-edge",
+      "danger",
       "danger-fg",
       "danger-bg",
+      "danger-bg-hover",
+      "danger-label",
+      "danger-icon",
+      "danger-edge",
+      "danger-button-edge",
+      "danger-line",
+      "danger-ring",
+      "chart-ok",
+      "chart-warn",
+      "chart-info",
+      "chart-danger",
     ],
   },
   {
@@ -101,11 +161,47 @@ const GROUPS: {
   },
 ]
 
+const TOKEN_SURFACE: Record<
+  string,
+  "page" | "popover" | "sidebar" | "tooltip"
+> = {
+  background: "page",
+  sidebar: "page",
+  "sidebar-float-edge": "page",
+  "overlay-band": "popover",
+  "popup-line": "popover",
+  "tooltip-fg": "tooltip",
+  "tooltip-edge": "tooltip",
+  "sidebar-accent": "sidebar",
+  "sidebar-action-hover": "sidebar",
+  "sidebar-primary": "sidebar",
+}
+
 /** One token: a regular 44px table row (the swatch is the 24px line). */
 function TokenRow({ token }: { token: Token }) {
   const tokenName = `--${token.name}`
-  const value =
-    token.light === token.dark ? token.light : `${token.light} / ${token.dark}`
+  const surface = TOKEN_SURFACE[token.name] ?? "card"
+  const light =
+    surface === "page"
+      ? token.pageLight
+      : surface === "popover"
+        ? token.popoverLight
+        : surface === "sidebar"
+          ? token.sidebarLight
+          : surface === "tooltip"
+            ? token.tooltipLight
+            : token.light
+  const dark =
+    surface === "page"
+      ? token.pageDark
+      : surface === "popover"
+        ? token.popoverDark
+        : surface === "sidebar"
+          ? token.sidebarDark
+          : surface === "tooltip"
+            ? token.tooltipDark
+            : token.dark
+  const value = light === dark ? light : `${light} / ${dark}`
   return (
     <TableRow>
       <TableCell>
@@ -126,6 +222,7 @@ function TokenRow({ token }: { token: Token }) {
         <LiveSwatch
           token={token.name}
           mode="light"
+          surface={surface}
           label={`${token.name} light`}
         />
       </TableCell>
@@ -133,6 +230,7 @@ function TokenRow({ token }: { token: Token }) {
         <LiveSwatch
           token={token.name}
           mode="dark"
+          surface={surface}
           label={`${token.name} dark`}
         />
       </TableCell>
@@ -189,7 +287,7 @@ export default async function ColorPage() {
       <DocSection
         id="dynamic-themes"
         title="Dynamic shadcn themes"
-        description="Surfaces switch via data-gray and data-contrast, and accents and focus rings switch via data-theme on <html>; charts stay grey or show a status, while semantic status tones preserve clear contrast."
+        description="Surfaces switch via data-gray and data-contrast, and accents switch via data-theme on <html>; focus rings (--ring, --halo) stay neutral, charts stay grey or show a status, and semantic status tones preserve clear contrast."
       >
         <NextLink href="/foundations/themes" label="Compare all themes" />
       </DocSection>
@@ -232,8 +330,8 @@ export default async function ColorPage() {
                   <TableHead className="hidden sm:table-cell">
                     Default value (light / dark)
                   </TableHead>
-                  <TableHead className="w-20 sm:w-28">Light</TableHead>
-                  <TableHead className="w-20 sm:w-28">Dark</TableHead>
+                  <TableHead className="w-16 sm:w-22">Light</TableHead>
+                  <TableHead className="w-16 sm:w-22">Dark</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -267,11 +365,11 @@ export default async function ColorPage() {
             },
             {
               rule: "Primary is for the one main action per view.",
-              why: "Secondary actions are outline or ghost. Destructive actions use the destructive token and always confirm.",
+              why: "Secondary actions are outline or ghost. Destructive buttons use bg-danger-bg text-danger-fg border-danger-button-edge (invalid fields use border-danger-line / ring-danger-ring) and always confirm.",
             },
             {
-              rule: "Text on a tone background uses the -fg step.",
-              why: "The solid step fails AA contrast as text on light surfaces. The -fg step passes in both light and dark mode.",
+              rule: "Text on a tone background and 12–14px error prose use the -fg step; bare KPI/delta figures use -label.",
+              why: "The solid step fails AA contrast as text on light surfaces. The -fg step clears 4.5:1 AA in both light and dark mode, while -label stays lighter for large or short bare status figures.",
             },
           ]}
         />

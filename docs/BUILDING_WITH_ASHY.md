@@ -17,7 +17,7 @@ This repository is a **self-contained GitHub template**. Start a new admin panel
    - Edit `kit.config.ts` to pick your `icon` from `lucide-react` (or a custom SVG component matching `ProductIcon`).
    - Keep pure metadata in `lib/ashy-meta.ts` so server routes and `lib/utils.ts` (`cn`) never import React or `lucide-react`.
 3. **Choose default theme & base (`lib/ashy-meta.ts`)**:
-   - Set `defaultMode` (`light`, `dual`, `dark`; default `dual`) for first visits on a device not set to dark.
+   - Set `defaultMode` (`light`, `dark`; default `light`) for first visits on a device not set to dark.
    - Set `defaultTheme` to any of the 14 built-in accents (`ash`, `flamingo`, `coral`, `papaya`, `marigold`, `citron`, `kiwi`, `mint`, `lagoon`, `glacier`, `sky`, `cornflower`, `periwinkle`, `lavender`) and `defaultGray` to any of the 8 bases (`graphite`, `clay`, `sand`, `moss`, `mist`, `steel`, `dusk`, `heather`), or add a custom accent (a degree) or base in `scripts/palette/spec.mjs` and run `npm run palette` (see [docs/COLOR.md](./COLOR.md)).
 4. **Configure runtime environment**:
    - `BACKEND_URL` — upstream API origin reachable from the Next.js container (e.g. `http://api:8000`).
@@ -32,10 +32,14 @@ This repository is a **self-contained GitHub template**. Start a new admin panel
    - Put section list pages in `(list)` route groups (`items/(list)/page.tsx` + `items/(list)/loading.tsx`) and overview in `(overview)/` so navigating to a detail/edit page never flashes the list or overview skeleton.
    - Once your real screens are wired up, clean out all template showcase/demo artifacts:
      - Delete `app/(docs)/`, `app/demo/` (includes isolated `app/demo/_lib/`), `app/mock-backend/`, `components/docs/`, `components/examples/`.
-     - Delete demo/template-only tests (`tests/demo-store.test.ts`, `tests/demo-consistency.test.ts`, `tests/row-actions-rule.test.ts`, `tests/neutrality.test.ts`) and replace the template Playwright specs (`e2e/routes.ts` and `e2e/*.spec.ts`, which target `/demo/*` and docs routes) with E2E tests for your own routes.
+     - Delete demo/template-only tests (`tests/demo-store.test.ts`, `tests/demo-consistency.test.ts`, `tests/row-actions-rule.test.ts`, `tests/neutrality.test.ts`) — **keep** `tests/screen-rules.test.ts` (kit-owned, demo-free screen guardrails) — and replace the template Playwright specs (`e2e/routes.ts` and `e2e/*.spec.ts`, which target `/demo/*` and docs routes) with E2E tests for your own routes.
      - Keep `/studio` (`app/studio/`, `components/studio/`, `scripts/studio.mjs`): it is the kit's scratch page, not showcase.
      - Update `package.json` `dev` and `serve` scripts so `BACKEND_URL` points to your real backend (removing the `/mock-backend` fallback and `SHOWCASE_MOCK=1`), and remove `shiki` if unused.
-7. **Deploy with `deploy/Dockerfile` + `deploy/compose.yml`**:
+     - Snapshot your kit version with `node scripts/ashy.mjs init-downstream` (creates `.ashy-version.json` so `npm run ashy:check` tracks upstream kit releases).
+7. **Embedding Ashy inside a monorepo / subdirectory (e.g. `panel/web/`)**:
+   - Keep `.agents/skills/ashy/SKILL.md`, `docs/DESIGN_GUIDELINES.md`, `eslint.config.mjs`, `tests/screen-rules.test.ts`, and `.ashy-version.json` inside the panel directory.
+   - Add a pointer in the monorepo's root `AGENTS.md` / `CLAUDE.md` / `GEMINI.md` directing agents editing `panel/web/` to read `panel/web/.agents/skills/ashy/SKILL.md` and `panel/web/docs/DESIGN_GUIDELINES.md` (agents opened at the repo root only auto-discover root-level skills unless pointed down into the subdirectory).
+8. **Deploy with `deploy/Dockerfile` + `deploy/compose.yml`**:
    - Standalone Node 24 alpine image running as `nobody` (`65534:65534`), `read_only: true`, `cap_drop: [ALL]`, `/healthz` healthcheck decoupled from backend uptime.
 
 ---
@@ -51,8 +55,8 @@ This repository is a **self-contained GitHub template**. Start a new admin panel
 | **Trailing slashes on upstream APIs** | `ashyMeta.stripTrailingSlash` defaults to `false` (preserving Django/DRF URLs). Set it to `true` only if your FastAPI backend returns 307 redirects on trailing slashes. |
 | **SSR / hydration clock mismatches** | Never call `Date.now()` during render. Pass a server timestamp into `<AshyProvider now={...}>`; `useNow()` hydrates with that timestamp and then ticks live every minute on the client. |
 | **Strict CSP nonces** | `proxy.ts` emits a per-request `'strict-dynamic'` script nonce. Never add raw `<script>` tags or `dangerouslySetInnerHTML` scripts; the first-paint scripts in `app/layout.tsx` and Base UI receive the nonce automatically in `app/layout.tsx`. |
-| **ESLint design rules** | `eslint.config.mjs` blocks raw `<a href>`, clickable `<div>`/`<span>`, underlined text (including inside `components/ui/**`), `asChild`, native `<select>`, native date/time/color/range pickers, raw `type="search"`, `window.confirm`/`alert`/`prompt`, `.toLocaleString()` in screens, raw `<table>`, arbitrary pixel classes, sized `ScrollArea`, and `Sheet` imports in screens. Use `LinkButton`, `RowLink`, `EntityChip`, `SelectField`, `DateField`, `NumberField`, `Slider`, `SearchInput`, `ConfirmDialog`, `Dialog`, and `lib/format.ts`. |
-| **Contrast on destructive text** | Use `text-danger-fg` (not `text-destructive`) for text on light/card/tinted backgrounds so destructive labels pass WCAG AA 4.5:1. |
+| **ESLint design rules** | `eslint.config.mjs` enforces color/state tokens (bans raw Tailwind palettes, opacity modifiers on neutral/status/text/outline tokens, bare solid status text `text-ok`/`warn`/`info`/`danger`, `*-destructive`, momentary `active:` press states outside drag handles, `var(--color-*)` in TSX, resting danger rings, `.row-host` on `.surface`/`.bg-card`, `Button` hover overrides) alongside layout/semantic rules (raw `<a href>`, clickable `<div>`/`<span>`, underlined text, `asChild`, native `<select>`/date/time/color/range pickers, raw `type="search"`, `CopyButton` `"Copy "` double-prefix, `window.confirm`/`alert`/`prompt`, `.toLocaleString()` in screens, raw `<table>`/`<pre>`, arbitrary pixel classes, sized `ScrollArea`, `placeholder` in `<FilterField>`, mismatched `<Button>` sizes next to `<Input>`, raw `<div>` beside `<Switch>` in horizontal `<Field>`, and screen imports of `Sheet`/`ContextMenu`/`PageFrame`). |
+| **Contrast on status & destructive text** | Use `text-danger-fg` on tinted `--danger-bg` washes, `text-danger-label` for bare words/figures on cards or pages, and `text-danger-icon` for icons beside plain text (never `text-destructive` or bare `text-ok`/`text-warn`/`text-info`/`text-danger`). |
 | **Untrusted URLs from backend data** | Always sanitize data-driven `href`s through `safeHref()` (`lib/safe-href.ts`) — already built into `LinkButton`, `RowLink`, `EntityChip`, `Stat`, `RowMenu`, and `NotificationsBell`. |
 | **Non-destructive builds while dev server runs** | Run `NEXT_DIST_DIR=.next-check npx next build` so type/build checks never clobber a running `.next` dev server. |
 

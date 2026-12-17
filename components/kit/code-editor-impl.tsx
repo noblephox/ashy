@@ -10,11 +10,13 @@ import {
   type DecorationSet,
   EditorView,
   keymap,
+  tooltips,
   ViewPlugin,
   type ViewUpdate,
 } from "@codemirror/view"
 import { tags as t } from "@lezer/highlight"
 
+import { useInSidebarSurface } from "@/components/ui/sidebar-surface"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { useIsMobile } from "@/hooks/use-mobile"
 
@@ -105,16 +107,33 @@ const theme = EditorView.theme({
     outline: "1px solid var(--box-line)",
   },
   ".cm-tooltip": {
+    zIndex: "50",
+    overflow: "clip",
     backgroundColor: "var(--popover)",
+    backgroundClip: "border-box",
     color: "var(--popover-foreground)",
-    border:
-      "1px solid color-mix(in oklab, var(--foreground) var(--popup-edge), transparent)",
+    border: "1px solid var(--popup-line)",
     borderRadius: "var(--radius-lg)",
     boxShadow: "var(--popup-shadow)",
+  },
+  ".cm-tooltip-section:not(:first-child)": {
+    borderTop: "1px solid var(--border)",
+  },
+  ".cm-tooltip.cm-tooltip-autocomplete > ul > completion-section": {
+    borderBottom: "1px solid var(--border)",
+    color: "var(--muted-foreground)",
   },
   ".cm-tooltip-autocomplete > ul > li[aria-selected]": {
     backgroundColor: "var(--accent)",
     color: "var(--foreground)",
+  },
+  ".cm-tooltip-autocomplete-disabled ul li[aria-selected]": {
+    backgroundColor: "var(--muted)",
+    color: "var(--muted-foreground)",
+  },
+  ".cm-tooltip.cm-completionInfo": {
+    marginLeft: "4px",
+    marginRight: "4px",
   },
   ".cm-completionDetail": {
     color: "var(--muted-foreground)",
@@ -179,9 +198,12 @@ const theme = EditorView.theme({
     "& .cm-textfield::placeholder": {
       color: "var(--placeholder)",
     },
+    "& .cm-textfield:hover:not(:focus-visible)": {
+      borderColor: "var(--control-set-line)",
+    },
     "& .cm-textfield:focus-visible": {
       borderColor: "var(--ring)",
-      boxShadow: "0 0 0 3px color-mix(in oklch, var(--ring) 30%, transparent)",
+      boxShadow: "0 0 0 3px var(--halo-field)",
     },
     "& .cm-button": {
       display: "inline-flex",
@@ -208,13 +230,9 @@ const theme = EditorView.theme({
       backgroundColor: "var(--control-hover)",
       color: "var(--foreground)",
     },
-    "& .cm-button:active": {
-      backgroundImage: "none",
-      backgroundColor: "var(--control-hover)",
-    },
     "& .cm-button:focus-visible": {
       borderColor: "var(--ring)",
-      boxShadow: "0 0 0 3px color-mix(in oklch, var(--ring) 30%, transparent)",
+      boxShadow: "0 0 0 3px var(--halo-field)",
     },
     "& label": {
       display: "inline-flex",
@@ -238,7 +256,7 @@ const theme = EditorView.theme({
       flexShrink: "0",
       margin: "0",
       borderRadius: "4px",
-      border: "1px solid color-mix(in oklab, var(--foreground) 46%, transparent)",
+      border: "1px solid var(--box-line)",
       backgroundColor: "var(--control)",
       color: "var(--primary-foreground)",
       display: "inline-grid",
@@ -249,12 +267,15 @@ const theme = EditorView.theme({
         "color 150ms cubic-bezier(0.22,1,0.36,1), background-color 150ms cubic-bezier(0.22,1,0.36,1), border-color 150ms cubic-bezier(0.22,1,0.36,1), box-shadow 150ms cubic-bezier(0.22,1,0.36,1)",
     },
     "& input[type=checkbox]:hover:not(:checked)": {
-      borderColor: "color-mix(in oklab, var(--foreground) 60%, transparent)",
+      borderColor: "var(--box-line-hover)",
       backgroundColor: "var(--control-hover)",
     },
     "& input[type=checkbox]:checked": {
-      borderColor: "var(--primary)",
+      borderColor: "transparent",
       backgroundColor: "var(--primary)",
+    },
+    "& input[type=checkbox]:checked:hover": {
+      backgroundColor: "var(--primary-hover)",
     },
     "& input[type=checkbox]:checked::before": {
       content: '""',
@@ -266,7 +287,13 @@ const theme = EditorView.theme({
     },
     "& input[type=checkbox]:focus-visible": {
       borderColor: "var(--ring)",
-      boxShadow: "0 0 0 3px color-mix(in oklch, var(--ring) 30%, transparent)",
+      boxShadow: "0 0 0 3px var(--halo-field)",
+    },
+    "& input[type=checkbox]:checked:focus-visible": {
+      borderColor: "transparent",
+      boxShadow: "none",
+      outline: "2px solid var(--foreground)",
+      outlineOffset: "2px",
     },
     "& [name=close]": {
       position: "absolute",
@@ -296,21 +323,9 @@ const theme = EditorView.theme({
     },
     "& [name=close]:focus-visible": {
       borderColor: "var(--ring)",
-      boxShadow: "0 0 0 3px color-mix(in oklch, var(--ring) 30%, transparent)",
+      boxShadow: "0 0 0 3px var(--halo-field)",
     },
   },
-  ":where(.dark, .dark *):not(:where(.light, .light *)) & .cm-panel.cm-search .cm-textfield":
-    {
-      backgroundColor: "var(--control)",
-    },
-  ":where(.dark, .dark *):not(:where(.light, .light *)) & .cm-panel.cm-search .cm-button":
-    {
-      backgroundColor: "var(--control)",
-    },
-  ":where(.dark, .dark *):not(:where(.light, .light *)) & .cm-panel.cm-search .cm-button:hover":
-    {
-      backgroundColor: "var(--control-hover)",
-    },
   "@media (max-width: 639px), (pointer: coarse)": {
     ".cm-panel.cm-search": {
       padding: "0.5rem 3rem 0.5rem 0.5rem",
@@ -475,6 +490,70 @@ const gutterMeasureGuard = ViewPlugin.fromClass(
 const invalidAttr = (invalid: boolean): Extension =>
   invalid ? EditorView.contentAttributes.of({ "aria-invalid": "true" }) : []
 
+const THEME_ATTRS = ["data-gray", "data-theme", "data-contrast"] as const
+
+/**
+ * Mirrors nearest nested theme preview attributes (`.light`/`.dark`,
+ * `data-gray`, `data-theme`, `data-contrast`) onto `outer` and
+ * `data-sidebar-surface` onto a separate `inner` wrapper (never combining
+ * `.light`/`.dark` with `data-sidebar-surface` on one element, R22).
+ */
+function syncTooltipHost(
+  source: HTMLElement,
+  outer: HTMLElement,
+  inner: HTMLElement,
+  inSidebarContext: boolean
+): HTMLElement[] {
+  let modeClass: "light" | "dark" | null = null
+  const attrs: Record<(typeof THEME_ATTRS)[number], string | null> = {
+    "data-gray": null,
+    "data-theme": null,
+    "data-contrast": null,
+  }
+  const observed: HTMLElement[] = []
+  let insideSidebar = inSidebarContext
+  for (
+    let el = source.parentElement;
+    el && el !== document.body && el !== document.documentElement;
+    el = el.parentElement
+  ) {
+    let relevant = false
+    if (
+      !insideSidebar &&
+      el.matches('[data-slot="sidebar-inner"], [data-sidebar-surface]')
+    ) {
+      insideSidebar = true
+      relevant = true
+    }
+    if (modeClass === null) {
+      if (el.classList.contains("dark")) {
+        modeClass = "dark"
+        relevant = true
+      } else if (el.classList.contains("light")) {
+        modeClass = "light"
+        relevant = true
+      }
+    }
+    for (const attr of THEME_ATTRS) {
+      if (attrs[attr] === null && el.hasAttribute(attr)) {
+        attrs[attr] = el.getAttribute(attr)
+        relevant = true
+      }
+    }
+    if (relevant) observed.push(el)
+  }
+  outer.classList.toggle("light", modeClass === "light")
+  outer.classList.toggle("dark", modeClass === "dark")
+  for (const attr of THEME_ATTRS) {
+    const value = attrs[attr]
+    if (value !== null) outer.setAttribute(attr, value)
+    else outer.removeAttribute(attr)
+  }
+  if (insideSidebar) inner.setAttribute("data-sidebar-surface", "")
+  else inner.removeAttribute("data-sidebar-surface")
+  return observed
+}
+
 export default function CodeEditorImpl({
   value,
   onChange,
@@ -489,8 +568,11 @@ export default function CodeEditorImpl({
   onReady,
 }: CodeEditorImplProps & { support: LanguageSupport }) {
   const mobile = useIsMobile()
+  const inSidebar = useInSidebarSurface()
   const [token] = useState(() => ({}))
   const [invalidCompartment] = useState(() => new Compartment())
+  const [tooltipCompartment] = useState(() => new Compartment())
+  const [editorView, setEditorView] = useState<EditorView | null>(null)
   const viewRef = useRef<EditorView | null>(null)
   useIsomorphicLayoutEffect(() => {
     editorHandlers.set(token, { onChange, onSave, completions })
@@ -504,6 +586,36 @@ export default function CodeEditorImpl({
     },
     []
   )
+  // Mount CodeMirror tooltips in a body portal wrapper that propagates any
+  // nested theme preview attributes and `data-sidebar-surface` (R22-safe).
+  useEffect(() => {
+    if (!editorView || typeof document === "undefined") return
+    const outer = document.createElement("div")
+    outer.dataset.slot = "cm-tooltip-portal"
+    const inner = document.createElement("div")
+    outer.appendChild(inner)
+    document.body.appendChild(outer)
+    const observed = syncTooltipHost(editorView.dom, outer, inner, inSidebar)
+    const observer =
+      observed.length > 0 && typeof MutationObserver !== "undefined"
+        ? new MutationObserver(() => {
+            syncTooltipHost(editorView.dom, outer, inner, inSidebar)
+          })
+        : null
+    for (const el of observed) {
+      observer?.observe(el, {
+        attributes: true,
+        attributeFilter: ["class", ...THEME_ATTRS, "data-sidebar-surface"],
+      })
+    }
+    editorView.dispatch({
+      effects: tooltipCompartment.reconfigure(tooltips({ parent: inner })),
+    })
+    return () => {
+      observer?.disconnect()
+      outer.remove()
+    }
+  }, [editorView, inSidebar, tooltipCompartment])
   // Re-measure CodeMirror after web fonts (e.g. JetBrains Mono) finish loading
   // so gutter widths and wrapped line heights reflect the real mono metrics.
   useEffect(() => {
@@ -546,6 +658,9 @@ export default function CodeEditorImpl({
   const extensions = useMemo(
     () => [
       ...support.extensions(),
+      tooltipCompartment.of(
+        typeof document !== "undefined" ? tooltips({ parent: document.body }) : []
+      ),
       theme,
       gutterMeasureGuard,
       syntaxHighlighting(highlight),
@@ -602,6 +717,7 @@ export default function CodeEditorImpl({
       label,
       describedBy,
       invalidCompartment,
+      tooltipCompartment,
       hasCompletions,
       hasSave,
       mobile,
@@ -621,6 +737,7 @@ export default function CodeEditorImpl({
       basicSetup={readOnly ? BASIC_SETUP_READONLY : BASIC_SETUP_EDITABLE}
       onCreateEditor={(view) => {
         viewRef.current = view
+        setEditorView(view)
         if (invalid) {
           view.dispatch({
             effects: invalidCompartment.reconfigure(invalidAttr(true)),

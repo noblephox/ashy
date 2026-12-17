@@ -319,7 +319,6 @@ export function TimeSeries<T extends { at: string }>({
               stackId={stacked ? "stack" : undefined}
               stroke={`var(--color-${item.key})`}
               fill={`var(--color-${item.key})`}
-              fillOpacity={0.12}
               strokeWidth={1.5}
               activeDot={ACTIVE_DOT}
               isAnimationActive={shouldAnimate}

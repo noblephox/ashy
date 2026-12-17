@@ -269,18 +269,28 @@ const isTimeCell = (node: React.ReactNode): boolean => {
 function phoneMeterSummary(node: React.ReactNode): React.ReactNode | null {
   if (!isValidElement(node)) return null
   if (node.type === Meter) {
-    const { label, value, max, format, warnAt = 1 } =
+    const { label, value, max, format, warnAt = 1, dangerAt } =
       node.props as React.ComponentProps<typeof Meter>
     const inlineValue = format
       ? format(value)
       : max === 100
         ? `${Math.round((value / max) * 100)}%`
         : `${num(value)}/${num(max)}`
-    const hot = max > 0 && value / max >= warnAt
+    const ratio = max > 0 ? value / max : 0
+    const critical = dangerAt !== undefined && ratio >= dangerAt
+    const hot = !critical && ratio >= warnAt
     return (
       <span className="tabular-nums">
         {label ? <>{label} </> : null}
-        <span className={hot ? "font-medium text-warn-label" : undefined}>
+        <span
+          className={
+            critical
+              ? "font-medium text-danger-label"
+              : hot
+                ? "font-medium text-warn-label"
+                : undefined
+          }
+        >
           {inlineValue}
         </span>
       </span>

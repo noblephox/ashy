@@ -21,8 +21,6 @@ import { cn } from "@/lib/utils"
 
 /** Gap between items (`gap-1`), in px (the fold maths is in lib/fold.ts). */
 const GAP = 4
-/** Room after a label-shaped fold control for its stack of cards (app/kit.css). */
-const STACK_ROOM = "pr-2.5"
 /** The measuring copy holds at most this many items per line (DOM size at 100+). */
 const PROBE_PER_LINE = 16
 
@@ -167,7 +165,7 @@ export function OverflowList({
             </li>
           ))}
           {/* Both shapes of the widest control, last: the label, the button. */}
-          <li className={cn("flex", STACK_ROOM)}>
+          <li className="flex">
             <MoreControl kind="label" count={n} size={moreSize} />
           </li>
           <li className="flex">
@@ -215,7 +213,7 @@ export function OverflowList({
           <li
             data-fold-more={measured ? undefined : "real"}
             suppressHydrationWarning
-            className={cn("flex shrink-0", kind === "label" && STACK_ROOM)}
+            className="flex shrink-0"
           >
             <AllPopover
               kind={kind}
@@ -239,7 +237,7 @@ export function OverflowList({
                 data-fold-more={shape}
                 suppressHydrationWarning
                 style={{ display: "none" }}
-                className={cn("flex shrink-0", shape === "label" && STACK_ROOM)}
+                className="flex shrink-0"
               >
                 <MoreControl
                   kind={shape}
@@ -257,9 +255,9 @@ export function OverflowList({
 }
 
 /**
- * The fold control. `label`: a tag that says more when pointed at, so it looks
- * like the tags beside it: no outline, no lit fill (keyboard and touch still
- * reach it). `button`: an outline button.
+ * The fold control. `label`: a tag that says more when pointed at, so it wears
+ * the same bordered pill as the tags beside it with no lit hover fill (keyboard
+ * and touch still reach it). `button`: an outline button.
  */
 function MoreControl({
   kind,
@@ -283,7 +281,7 @@ function MoreControl({
         suppressHydrationWarning
         className={cn(
           TAG_CLASS,
-          "touch-hit relative cursor-default bg-label text-label-fg tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-halo",
+          "touch-hit relative cursor-default border border-border bg-pill bg-clip-border text-label-fg tabular-nums outline-hidden focus-visible:ring-2 focus-visible:ring-halo",
           className
         )}
         {...props}

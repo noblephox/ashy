@@ -224,7 +224,6 @@ export function SeriesChart({
                   stackId={stacked ? "stack" : undefined}
                   stroke={color}
                   fill={color}
-                  fillOpacity={0.12}
                   strokeWidth={1.5}
                   {...motion}
                 />

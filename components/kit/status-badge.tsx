@@ -19,18 +19,19 @@ import { cn } from "@/lib/utils"
 export type Tone = "ok" | "warn" | "danger" | "info" | "neutral"
 
 /**
- * Each tone is its generated status colour (docs/COLOR.md "Statuses"): a
- * soft wash and readable text, the same in every theme. No outline: outlines
- * belong to what can be pressed. ok is
- * green (Normal, Active, Enabled, Healthy), kept quiet by its wash; neutral
- * is the grey label. Charts agree: `CHART_TONE.ok` is the ok line.
+ * Each tone is its generated status colour (docs/COLOR.md "Statuses"): status
+ * tones wear a soft wash with a matching hairline edge
+ * (`border-{status}-edge bg-clip-border`) and readable text, the same in every
+ * theme (`ok` is green: Normal, Active, Enabled, Healthy); `neutral` wears the
+ * bordered neutral pill (`border-border bg-pill`, resting white in Light and
+ * surface-relative in Dark). Charts agree: `CHART_TONE.ok` is the ok line.
  */
 export const TONE_CLASS: Record<Tone, string> = {
-  ok: "border-transparent bg-ok-bg text-ok-fg",
-  warn: "border-transparent bg-warn-bg text-warn-fg",
-  danger: "border-transparent bg-danger-bg text-danger-fg",
-  info: "border-transparent bg-info-bg text-info-fg",
-  neutral: "border-transparent bg-label text-label-fg",
+  ok: "border-ok-edge bg-ok-bg bg-clip-border text-ok-fg",
+  warn: "border-warn-edge bg-warn-bg bg-clip-border text-warn-fg",
+  danger: "border-danger-edge bg-danger-bg bg-clip-border text-danger-fg",
+  info: "border-info-edge bg-info-bg bg-clip-border text-info-fg",
+  neutral: "border-border bg-pill bg-clip-border text-label-fg",
 }
 
 export const TONE_DOT: Record<Tone, string> = {
@@ -163,7 +164,7 @@ export function statusOptions<K extends string>(
 
 /** The pill shape every status / level / verdict badge shares. */
 export const PILL_CLASS =
-  "inline-flex h-(--pill-h) w-fit shrink-0 items-center gap-1 rounded-4xl border px-(--pill-px) text-(length:--pill-text) leading-(--pill-leading) font-medium whitespace-nowrap"
+  "inline-flex h-(--pill-h) w-fit shrink-0 items-center gap-1 rounded-full border px-(--pill-px) text-(length:--pill-text) leading-(--pill-leading) font-medium whitespace-nowrap transition-[background-color,border-color] duration-150"
 
 export function StatusBadge({
   look,

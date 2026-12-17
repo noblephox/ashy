@@ -12,7 +12,7 @@ export function TagExample() {
         <Tag size="regular">regular size</Tag>
       </div>
       {/* Plain Badge: a fixed category or a code, never a state (that is a
-          StatusBadge) and never amber (the accent is not a badge colour). */}
+          StatusBadge) and never the theme accent (primary is reserved for actions). */}
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="outline">catalog</Badge>
         <Badge variant="secondary">sync</Badge>

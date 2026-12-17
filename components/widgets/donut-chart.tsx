@@ -59,10 +59,11 @@ type DonutRow = DonutPart & {
  * the key both draw these rows, so they always agree.
  */
 export function donutRows(parts: readonly DonutPart[]): DonutRow[] {
-  // Coloured first, so a part keeps its colour when another is empty.
+  // Filter zero-value parts before assigning shades so visible slices always
+  // use the strongest contiguous chart steps.
   const rows = parts
-    .map((part, index) => ({ ...part, fill: part.color ?? chartColor(index) }))
     .filter((part) => part.value > 0)
+    .map((part, index) => ({ ...part, fill: part.color ?? chartColor(index) }))
   if (rows.length <= DONUT_MAX_PARTS) return rows
   const kept = new Set(
     [...rows]
@@ -90,8 +91,8 @@ export function donutRows(parts: readonly DonutPart[]): DonutRow[] {
   ]
 }
 
-/** The ring of a total of 0: the empty track. */
-const EMPTY = [{ key: "none", value: 1, fill: "var(--color-track)" }]
+/** The ring of a total of 0: the empty track (surface-aware var(--track)). */
+const EMPTY = [{ key: "none", value: 1, fill: "var(--track)" }]
 const INITIAL_DIMENSION = { width: 200, height: 200 }
 
 function FoldedBreakdown({
@@ -177,7 +178,7 @@ function FoldedKeyLabel({
         sideOffset={6}
         initialFocus={false}
         aria-label={row.label}
-        className="w-fit min-w-40 max-w-64 gap-1.5 rounded-lg border bg-popover px-2.5 py-1.5 text-xs text-popover-foreground shadow-toast"
+        className="w-fit min-w-40 max-w-64 gap-1.5 rounded-lg border border-popup-line bg-popover bg-clip-border px-2.5 py-1.5 text-xs text-popover-foreground shadow-popup outline-none"
       >
         <FoldedBreakdown row={row} exact={exact} />
       </PopoverContent>

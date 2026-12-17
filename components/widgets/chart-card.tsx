@@ -124,8 +124,7 @@ export function ChartCard({
 }
 
 /** The colour mark in every chart key and legend. */
-export const KEY_MARK =
-  "size-2 shrink-0 rounded-xs ring-1 ring-inset ring-swatch-line"
+export const KEY_MARK = "size-2 shrink-0 rounded-xs"
 
 /** A chart's key as a list: a colour mark, the name, the figure, and a share.
  *  The columns are shared, so the figures end on one edge whatever the share. */

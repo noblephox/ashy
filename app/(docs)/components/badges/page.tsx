@@ -62,9 +62,10 @@ export default function BadgesPage() {
         title="StatusBadge"
         description={
           <>
-            A tinted fill, an icon and the backend’s own word. In-progress
-            states (<code>busy</code>) spin. A badge with children shows a count
-            and takes a <code>title</code> naming it.
+            A tinted fill with a matching status border (
+            <code>border-{"{status}"}-edge</code>), an icon and the backend’s
+            own word. In-progress states (<code>busy</code>) spin. A badge with
+            children shows a count and takes a <code>title</code> naming it.
           </>
         }
       >
@@ -95,11 +96,23 @@ export default function BadgesPage() {
         title="Tag and Badge"
         description={
           <>
-            <code>Tag</code> is the one label chip: a muted fill for a
-            descriptive word, <code>dashed</code> for “not the normal case”
-            (off, expired, removed). Never a link, never a status colour. Plain{" "}
-            <code>Badge</code> variants: <code>outline</code> for categories,{" "}
-            <code>secondary</code> for a short code, and no others: a state
+            <code>Tag</code>, neutral <code>StatusBadge</code>,{" "}
+            <code>Badge variant=&quot;secondary&quot;</code>, and folded{" "}
+            <code>OverflowList</code> labels share one rounded bordered pill
+            style (
+            <code>rounded-full bg-pill border-border text-label-fg</code> using{" "}
+            <code>--pill-bg</code>, stepping fill on hovered rows and Dark/Night
+            active tabs so they stay readable, with no stacked-card strips
+            behind folded counts); <code>ComboboxChip</code> uses the stepped{" "}
+            <code>bg-label</code> fill inside inputs, while status{" "}
+            <code>StatusBadge</code> tones wear{" "}
+            <code>border-{"{status}"}-edge</code>.{" "}
+            <code>Tag</code> supports <code>dashed</code> for “not the normal
+            case” (off, expired, removed) and is never a link or a status
+            colour. Plain <code>Badge</code> variants are distinct:{" "}
+            <code>secondary</code> wears the filled pill, while{" "}
+            <code>outline</code> stays transparent with crisp{" "}
+            <code>border-input text-foreground</code> for categories. A state
             belongs in a StatusBadge, and primary stays reserved for actions.
           </>
         }
@@ -172,11 +185,11 @@ export default function BadgesPage() {
             },
             {
               rule: "Status tones stay separate from the theme accent.",
-              why: "Warnings use the semantic warn token (owned by app/kit.css, identical across every accent), so a warning never looks like a selected control or primary button.",
+              why: "Warnings use the semantic warn token (generated in app/themes.css from scripts/palette/spec.mjs, identical across every accent), so a warning never looks like a selected control or primary button.",
             },
             {
               rule: "Badges are not buttons.",
-              why: "A pill is never clickable. A filter belongs in a FilterBar, a link is an EntityChip.",
+              why: "A passive pill keeps the arrow cursor even inside clickable rows (while clicking through to the host RowLink so rows have no dead click zones). A filter belongs in a FilterBar, a link is an EntityChip.",
             },
           ]}
         />

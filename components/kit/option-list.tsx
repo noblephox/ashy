@@ -108,7 +108,7 @@ export function useOptionList({ holdWidth = false } = {}) {
 export type OptionListState = ReturnType<typeof useOptionList>
 
 const TRIGGER =
-  "flex w-fit cursor-pointer items-center justify-between gap-1.5 rounded-lg border border-input bg-control py-0 pr-2 pl-2.5 text-sm whitespace-nowrap transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo disabled:cursor-not-allowed disabled:opacity-50 aria-expanded:text-foreground aria-invalid:border-danger-line hover:bg-control-hover aria-expanded:bg-control-hover"
+  "flex w-fit cursor-pointer items-center justify-between gap-1.5 rounded-lg border border-input bg-control bg-clip-padding py-0 pr-2 pl-2.5 text-sm whitespace-nowrap transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) aria-expanded:text-foreground aria-invalid:border-danger-line not-disabled:not-data-disabled:hover:bg-control-hover not-disabled:not-data-disabled:aria-expanded:bg-control-hover"
 
 const RULE = <li role="separator" className="-mx-1 my-1 h-px bg-border" />
 
@@ -272,14 +272,25 @@ export function OptionList({
             setOpen(true)
           }
         }}
-        className={cn(TRIGGER, triggerClassName, filterTriggerClass(field))}
+        className={cn(
+          "group/select-trigger",
+          TRIGGER,
+          triggerClassName,
+          filterTriggerClass(field)
+        )}
       >
         <span className="flex min-w-0 flex-1 items-center gap-1.5 text-left">
           {icon ? (
             <span
               className={cn(
-                "inline-flex shrink-0 text-muted-foreground transition-colors duration-150 [&>svg]:size-3.5",
-                (iconLit || open) && "text-foreground"
+                "inline-flex shrink-0 transition-colors duration-150 [&>svg]:size-3.5",
+                field
+                  ? "text-current"
+                  : cn(
+                      "text-muted-foreground",
+                      !disabled && "group-hover/select-trigger:text-foreground",
+                      (iconLit || open) && "text-foreground"
+                    )
               )}
               aria-hidden
             >
@@ -291,7 +302,14 @@ export function OptionList({
         {/* Last child: a FilterField with its own × hides it. */}
         <ChevronDownIcon
           className={cn(
-            "pointer-events-none size-4 shrink-0 text-muted-foreground transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            "pointer-events-none size-4 shrink-0 transition-[color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            field
+              ? "text-current"
+              : cn(
+                  "text-muted-foreground",
+                  !disabled && "group-hover/select-trigger:text-foreground",
+                  open && "text-foreground"
+                ),
             open && "rotate-180"
           )}
           aria-hidden
@@ -515,7 +533,7 @@ export function OptionRow({
           }
         }}
         className={cn(
-          "group/option flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm leading-5 transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none [[role=listbox]:not([data-kbd])_&]:not-disabled:hover:bg-accent [[role=listbox]:not([data-kbd])_&]:not-disabled:hover:text-accent-foreground [[role=listbox]:not([data-ptr])_&]:focus-visible:bg-accent disabled:cursor-not-allowed disabled:opacity-50",
+          "group/option flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm leading-5 transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-hidden select-none [[role=listbox]:not([data-kbd])_&]:not-disabled:hover:bg-accent [[role=listbox]:not([data-kbd])_&]:not-disabled:hover:text-accent-foreground [[role=listbox]:not([data-ptr])_&]:focus-visible:bg-accent [[role=listbox]:not([data-ptr])_&]:focus-visible:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity)",
           quiet && "text-muted-foreground",
           mono && "font-mono text-xs",
           selected && "text-accent-foreground"
@@ -528,8 +546,9 @@ export function OptionRow({
             aria-hidden
             className={cn(
               "bg-control flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-box-line transition-[color,background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
-              selected &&
-                "border-transparent bg-primary text-primary-foreground"
+              selected
+                ? "border-transparent bg-primary text-primary-foreground"
+                : "group-disabled/option:bg-transparent"
             )}
           >
             <CheckIcon

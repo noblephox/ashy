@@ -34,13 +34,16 @@ function ItemSeparator({
 }
 
 const itemVariants = cva(
-  "group/item flex w-full flex-wrap items-center rounded-lg border text-sm transition-colors duration-100 outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-halo [a]:transition-colors [a]:hover:bg-hover",
+  "group/item flex w-full flex-wrap items-center rounded-lg border text-sm transition-colors duration-100 outline-hidden focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-halo disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) aria-disabled:cursor-not-allowed aria-disabled:opacity-(--disabled-opacity) data-disabled:cursor-not-allowed data-disabled:opacity-(--disabled-opacity) [a]:transition-colors [a]:not-aria-disabled:not-data-disabled:cursor-pointer [button]:transition-colors [button]:not-disabled:not-aria-disabled:not-data-disabled:cursor-pointer",
   {
     variants: {
       variant: {
-        default: "border-transparent",
-        outline: "border-border",
-        muted: "border-transparent bg-subtle",
+        default:
+          "border-transparent [a]:not-aria-disabled:not-data-disabled:hover:bg-hover [button]:not-disabled:not-aria-disabled:not-data-disabled:hover:bg-hover",
+        outline:
+          "border-border bg-control [a]:not-aria-disabled:not-data-disabled:hover:bg-control-hover [button]:not-disabled:not-aria-disabled:not-data-disabled:hover:bg-control-hover",
+        muted:
+          "border-transparent bg-subtle [a]:not-aria-disabled:not-data-disabled:hover:bg-secondary-hover [button]:not-disabled:not-aria-disabled:not-data-disabled:hover:bg-secondary-hover",
       },
       size: {
         default: "gap-2.5 px-3 py-2.5",

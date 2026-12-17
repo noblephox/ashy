@@ -54,7 +54,7 @@ function FieldGroup({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 const fieldVariants = cva(
-  "group/field flex w-full gap-2 data-[invalid=true]:text-danger-label",
+  "group/field flex w-full gap-2 data-[invalid=true]:[&>[data-slot=field-label]]:text-danger-fg data-[invalid=true]:[&>[data-slot=field-content]>[data-slot=field-label]]:text-danger-fg",
   {
     variants: {
       orientation: {
@@ -228,7 +228,7 @@ function FieldLabel({
         }
       }}
       className={cn(
-        "group/field-label peer/field-label flex w-fit gap-2 leading-snug transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[disabled=true]/field:opacity-50 has-data-checked:border-primary-edge has-[>[data-slot=field]]:rounded-lg has-[>[data-slot=field]]:border has-[>[data-slot=field]]:not-has-[:disabled,[data-disabled]]:hover:bg-hover has-[>[data-slot=field]]:has-[:focus-visible]:border-ring has-[>[data-slot=field]]:has-[:focus-visible]:ring-3 has-[>[data-slot=field]]:has-[:focus-visible]:ring-halo *:data-[slot=field]:p-2.5",
+        "group/field-label peer/field-label flex w-fit gap-2 leading-snug transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[disabled=true]/field:opacity-(--disabled-opacity) has-[>[data-slot=field]]:rounded-lg has-[>[data-slot=field]]:border has-[>[data-slot=field]]:border-input has-[>[data-slot=field]]:bg-control has-[>[data-slot=field]]:not-has-aria-invalid:not-has-[[data-invalid=true]]:has-data-checked:border-primary-edge has-[>[data-slot=field]]:has-aria-invalid:border-danger-line has-[>[data-slot=field]]:has-[[data-invalid=true]]:border-danger-line has-[>[data-slot=field]]:has-[:disabled,[aria-disabled=true],[data-disabled]:not([data-disabled=false])]:cursor-not-allowed has-[>[data-slot=field]]:has-[:disabled,[aria-disabled=true],[data-disabled]:not([data-disabled=false])]:opacity-(--disabled-opacity) has-[>[data-slot=field]]:has-[:disabled,[aria-disabled=true],[data-disabled]:not([data-disabled=false])]:[&_:disabled]:opacity-100 has-[>[data-slot=field]]:has-[:disabled,[aria-disabled=true],[data-disabled]:not([data-disabled=false])]:[&_[data-slot=checkbox]]:opacity-100 has-[>[data-slot=field]]:has-[:disabled,[aria-disabled=true],[data-disabled]:not([data-disabled=false])]:[&_[data-slot=radio-group-item]]:opacity-100 has-[>[data-slot=field]]:has-[:disabled,[aria-disabled=true],[data-disabled]:not([data-disabled=false])]:[&_[data-slot=switch]]:opacity-100 has-[>[data-slot=field]]:has-[:disabled,[aria-disabled=true],[data-disabled]:not([data-disabled=false])]:[&_[data-slot=field-label]]:opacity-100 has-[>[data-slot=field]]:has-[[readonly],[data-readonly]:not([data-readonly=false]),[aria-readonly=true]]:cursor-default has-[>[data-slot=field]]:not-has-[:disabled,[aria-disabled=true],[data-disabled]:not([data-disabled=false]),[readonly],[data-readonly]:not([data-readonly=false]),[aria-readonly=true]]:cursor-pointer has-[>[data-slot=field]]:not-has-[:disabled,[aria-disabled=true],[data-disabled]:not([data-disabled=false]),[readonly],[data-readonly]:not([data-readonly=false]),[aria-readonly=true]]:hover:bg-control-hover has-[>[data-slot=field]]:has-[:focus-visible]:border-ring has-[>[data-slot=field]]:has-[:focus-visible]:ring-3 has-[>[data-slot=field]]:has-[:focus-visible]:ring-halo *:data-[slot=field]:p-2.5",
         "has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:flex-col",
         optional && "items-baseline",
         className
@@ -250,7 +250,7 @@ function FieldTitle({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="field-label"
       className={cn(
-        "flex w-fit items-center gap-2 text-sm font-medium group-data-[disabled=true]/field:opacity-50",
+        "flex w-fit items-center gap-2 text-sm font-medium group-data-[disabled=true]/field:opacity-(--disabled-opacity)",
         className
       )}
       {...props}
@@ -292,7 +292,7 @@ function FieldSeparator({
       <Separator className="absolute inset-0 top-1/2" />
       {children && (
         <span
-          className="relative mx-auto block w-fit bg-background px-2 text-muted-foreground in-data-[slot=card]:bg-card"
+          className="relative mx-auto block w-fit bg-(--surface) px-2 text-muted-foreground"
           data-slot="field-separator-content"
         >
           {children}
@@ -346,7 +346,7 @@ function FieldError({
       role="alert"
       data-slot="field-error"
       className={cn(
-        "flex items-start gap-1.5 text-xs leading-normal font-normal text-danger-label",
+        "flex items-start gap-1.5 text-xs leading-normal font-normal text-danger-fg",
         className
       )}
       {...props}

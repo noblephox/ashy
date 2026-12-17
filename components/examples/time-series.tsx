@@ -19,13 +19,15 @@ const SERIES = [
 
 export function TimeSeriesExample() {
   return (
-    <TimeSeries
-      data={SERIES}
-      summary="Hourly workspace throughput over 12 hours."
-      series={[
-        { key: "records", label: "Records", color: "var(--chart-value)" },
-        { key: "webhooks", label: "Webhooks", color: "var(--chart-2)" },
-      ]}
-    />
+    <div className="surface p-4">
+      <TimeSeries
+        data={SERIES}
+        summary="Hourly workspace throughput over 12 hours."
+        series={[
+          { key: "records", label: "Records", color: "var(--chart-value)" },
+          { key: "webhooks", label: "Webhooks", color: "var(--chart-2)" },
+        ]}
+      />
+    </div>
   )
 }

@@ -25,6 +25,8 @@ when editing one, copy the exact change to the other two in the same commit.
 - **[docs/KIT_MAP.md](./docs/KIT_MAP.md)** & **[.agents/skills/ashy-fix/SKILL.md](./.agents/skills/ashy-fix/SKILL.md)** —
   Layers, component families, their invariants and guards; and the procedure for fixing the kit itself
   (reproduce, place, scope with `npm run kit:map -- <name>`, guard, fix at the owner, record in `CHANGELOG.md`).
+- **[.agents/skills/ashy-iterate/SKILL.md](./.agents/skills/ashy-iterate/SKILL.md)** —
+  9-step multi-agent QA/polish iteration workflow (scoped read-only researchers -> fixer convergence -> interactive `/studio` workbench with checkboxes, options, comments & JSON export -> targeted implementation).
 - **`/studio`** (`components/studio/studio.tsx`, `app/studio/`) — the scratch page for judging a look in the
   real app: build Specimens and tweaks there while deciding, never in a chat mock. It is **empty in every
   commit**: `npm run studio:reset` before committing; `npm run studio:check` (and CI) fails otherwise.

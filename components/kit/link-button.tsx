@@ -46,7 +46,7 @@ export function LinkButton({
         title={rest.title}
         className={cn(
           buttonVariants({ variant, size }),
-          "pointer-events-none opacity-50",
+          "pointer-events-none",
           className
         )}
       >

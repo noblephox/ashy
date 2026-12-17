@@ -64,7 +64,7 @@ describe("modes", () => {
     if (cookie) document.cookie = `${MODE_COOKIE}=${cookie}; path=/`
     const root = document.documentElement
     root.className = "light"
-    root.dataset.mode = "dual"
+    root.dataset.mode = "light"
     vi.stubGlobal("matchMedia", () => ({ matches: deviceDark }))
     new Function(MODE_SCRIPT)()
     const result = [root.dataset.mode, root.className]
@@ -73,13 +73,14 @@ describe("modes", () => {
     return result
   }
 
-  it("falls back from the cookie to a dark device to Dual", () => {
-    expect(resolveDefaultMode({})).toBe("dual")
+  it("falls back from the cookie to a dark device to Light", () => {
+    expect(resolveDefaultMode({})).toBe("light")
     expect(isModeId("system")).toBe(false)
-    expect(firstPaint(false)).toEqual(["dual", "light"])
+    expect(isModeId("dual")).toBe(false)
+    expect(firstPaint(false)).toEqual(["light", "light"])
     expect(firstPaint(true)).toEqual(["dark", "dark"])
     // A choice already made wins over the device: the server painted it.
-    expect(firstPaint(true, "dual")).toEqual(["dual", "light"])
+    expect(firstPaint(true, "light")).toEqual(["light", "light"])
   })
 })
 
@@ -108,11 +109,17 @@ describe("theme registry and CSS coverage", () => {
       "utf8"
     )
     for (const id of THEME_IDS) {
-      // Buttons and ring per contrast level.
-      const light = css.slice(css.indexOf(`[data-theme="${id}"][data-contrast=`))
+      // One Light block and one Dark block per accent (--ring is neutral var(--muted-foreground) across levels).
+      const lightStart = css.indexOf(`[data-theme="${id}"]:not(.dark) {`)
+      expect(lightStart, `light block for ${id}`).toBeGreaterThan(-1)
+      const light = css.slice(lightStart, css.indexOf("}", lightStart))
       expect(light).toContain("--primary:")
-      expect(light).toContain("--ring:")
-      expect(css).toContain(`.dark[data-theme="${id}"][data-contrast=`)
+      expect(light).toContain("--ring: var(--muted-foreground);")
+      const darkStart = css.indexOf(`.dark[data-theme="${id}"] {`)
+      expect(darkStart, `dark block for ${id}`).toBeGreaterThan(-1)
+      const dark = css.slice(darkStart, css.indexOf("}", darkStart))
+      expect(dark).toContain("--primary:")
+      expect(dark).toContain("--ring: var(--muted-foreground);")
     }
   })
 
@@ -139,20 +146,21 @@ describe("theme registry and CSS coverage", () => {
       path.join(process.cwd(), "app/themes.css"),
       "utf8"
     )
-    // One block per base and contrast level in light and dark, plus the two
-    // defaults, and two for Dual: its page, and the night sidebar's own set.
+    // One block per base and contrast level in light and dark, plus the
+    // 2 defaults (:root/.light, .dark) and the single proximity-bound
+    // ALL_NIGHT_SIDEBAR mapping (--night-background carries each base/level).
     for (const id of GRAY_IDS)
       for (const level of CONTRAST_IDS) {
         expect(css).toContain(`[data-gray="${id}"][data-contrast="${level}"]`)
         expect(css).toContain(
           `.dark[data-gray="${id}"][data-contrast="${level}"]`
         )
-        expect(css).toContain(
-          `[data-mode="dual"][data-gray="${id}"][data-contrast="${level}"]`
-        )
       }
     expect(css.match(/^  --background:/gm)).toHaveLength(
-      GRAY_IDS.length * CONTRAST_IDS.length * 4 + 2
+      GRAY_IDS.length * CONTRAST_IDS.length * 2 + 3
+    )
+    expect(css.match(/^  --night-background:/gm)).toHaveLength(
+      GRAY_IDS.length * CONTRAST_IDS.length + 1
     )
   })
 
@@ -229,18 +237,21 @@ describe("theme registry and CSS coverage", () => {
     )
 
     const trigger = screen.getByRole("button", { name: /^Appearance/ })
-    expect(trigger).toHaveAccessibleName("Appearance (Ash, Dual)")
+    expect(trigger).toHaveAccessibleName("Appearance (Ash, Light)")
     fireEvent.click(trigger)
 
     expect(screen.queryByRole("radio", { name: "Device" })).toBeNull()
-    fireEvent.click(screen.getByRole("radio", { name: "Light" }))
-    expect(document.documentElement.dataset.mode).toBe("light")
-    expect(document.documentElement).toHaveClass("light")
-    expect(document.cookie).toContain(`${MODE_COOKIE}=light`)
-    // D goes to Dark, and back to the light mode it came from.
-    fireEvent.keyDown(document.body, { key: "d" })
+    expect(screen.queryByRole("radio", { name: "Dual" })).toBeNull()
+    fireEvent.click(screen.getByRole("radio", { name: "Dark" }))
     expect(document.documentElement.dataset.mode).toBe("dark")
     expect(document.documentElement).toHaveClass("dark")
+    expect(document.cookie).toContain(`${MODE_COOKIE}=dark`)
+    // D flips between Light and Dark.
+    fireEvent.keyDown(document.body, { key: "d" })
+    expect(document.documentElement.dataset.mode).toBe("light")
+    expect(document.documentElement).toHaveClass("light")
+    fireEvent.keyDown(document.body, { key: "d" })
+    expect(document.documentElement.dataset.mode).toBe("dark")
     fireEvent.keyDown(document.body, { key: "d" })
     expect(document.documentElement.dataset.mode).toBe("light")
 

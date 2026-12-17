@@ -228,15 +228,16 @@ export default function LayoutsPage() {
               key={screen.href}
               // A column whose body takes the spare height, so the href and the
               // "How it’s built" footer sit at the bottom of every card in a row.
-              className="group row-host flex h-full min-w-0 flex-col gap-3 surface p-4"
+              className="flex h-full min-w-0 flex-col overflow-clip surface"
             >
+              <div className="group row-host flex flex-1 min-w-0 flex-col gap-3 p-4">
               <RowLink
                 href={screen.href}
                 label={`Open the ${screen.title} screen`}
               />
               <pre
                 aria-hidden
-                className="overflow-x-auto rounded-lg bg-subtle p-3 font-mono text-[0.65rem] leading-snug text-muted-foreground"
+                className="overflow-x-auto rounded-lg border border-border bg-background p-3 font-mono text-[0.65rem] leading-snug text-muted-foreground"
               >
                 {screen.sketch.join("\n")}
               </pre>
@@ -261,6 +262,7 @@ export default function LayoutsPage() {
               >
                 How it’s built
               </LinkButton>
+              </div>
             </li>
           ))}
         </ul>

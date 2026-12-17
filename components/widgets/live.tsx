@@ -204,7 +204,7 @@ export function PulseBars({
               : "bg-chart-danger"
             : value >= top * 0.8
               ? "bg-chart-1"
-              : "bg-chart-3"
+              : "bg-chart-2"
         )}
         style={{ height: `max(2px, ${pct}%)` }}
       />
@@ -285,7 +285,7 @@ export function Waveform({
   values: readonly number[]
   /** The scale's bottom and top; by default the readings' own. */
   domain?: readonly [number, number]
-  tone?: "neutral" | "ok" | "warn" | "danger"
+  tone?: "neutral" | "ok" | "warn" | "info" | "danger"
   summary: string
   className?: string
 }) {
@@ -342,12 +342,14 @@ export function Waveform({
       className={cn(
         "h-16 w-full transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
         tone === "ok"
-          ? "text-ok-icon"
+          ? "text-chart-ok"
           : tone === "warn"
-            ? "text-warn-icon"
-            : tone === "danger"
-              ? "text-danger-icon"
-              : "text-muted-foreground",
+            ? "text-chart-warn"
+            : tone === "info"
+              ? "text-chart-info"
+              : tone === "danger"
+                ? "text-chart-danger"
+                : "text-chart-value",
         className
       )}
     >
@@ -356,7 +358,7 @@ export function Waveform({
         x2="100"
         y1="50"
         y2="50"
-        stroke="var(--surface-line)"
+        stroke="var(--border)"
         strokeWidth="1"
         strokeDasharray="2 3"
         vectorEffect="non-scaling-stroke"

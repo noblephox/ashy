@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils"
  * (rotate it 90° when open), hover fill. Same as `Disclosure`'s summary.
  */
 export const DISCLOSURE_ROW =
-  "bg-control group touch-hit relative flex min-h-8 w-full cursor-pointer items-center gap-1.5 rounded-lg border border-input px-2.5 py-1 text-left text-sm text-foreground transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none focus-visible:ring-3 focus-visible:ring-halo hover:bg-control-hover"
+  "bg-control bg-clip-padding shadow-control group touch-hit relative flex min-h-8 w-full cursor-pointer items-center gap-1.5 rounded-lg border border-input px-2.5 py-1 text-left text-sm text-foreground transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) not-disabled:not-aria-disabled:hover:bg-control-hover"
 
 /**
  * A disclosure row: a full-width `h-8` bordered row with a leading chevron
@@ -45,9 +45,9 @@ export function Disclosure({
       className={cn("group/disclosure min-w-0", className)}
     >
       {/* Touch: a 40px hit area (`touch-hit`), same look. */}
-      <CollapsibleTrigger className="bg-control group/trigger touch-hit relative flex min-h-8 w-full cursor-pointer items-center gap-x-2 gap-y-1 rounded-lg border border-input px-2.5 py-1 text-left text-sm transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none focus-visible:ring-3 focus-visible:ring-halo hover:bg-control-hover">
+      <CollapsibleTrigger className="bg-control bg-clip-padding shadow-control group/trigger touch-hit relative flex min-h-8 w-full cursor-pointer items-center gap-x-2 gap-y-1 rounded-lg border border-input px-2.5 py-1 text-left text-sm transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) not-disabled:not-aria-disabled:hover:bg-control-hover">
         <ChevronRightIcon
-          className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-panel-open/trigger:rotate-90 motion-reduce:transition-none"
+          className="size-4 shrink-0 text-muted-foreground transition-[color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-not-disabled/trigger:group-not-aria-disabled/trigger:group-hover/trigger:text-foreground group-data-panel-open/trigger:rotate-90 motion-reduce:transition-none"
           aria-hidden
         />
         <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5">

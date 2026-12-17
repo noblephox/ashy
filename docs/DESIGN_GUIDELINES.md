@@ -53,16 +53,38 @@ Loaded in `app/layout.tsx` via `next/font/google` with both `latin` and `cyrilli
 |---|---|---|
 | `surface` | `rounded-xl bg-card text-card-foreground ring-1 ring-card-edge` | Standalone framed panels, tables, lists |
 | `surface-divided` | `grid gap-px overflow-clip rounded-xl bg-surface-line ring-1 ring-card-edge` | Hairline-divided strips (`StatGrid`, `Facts`, `DefinitionList`) |
-| `shadow-popup` | Crisp hairline edge (`--popup-edge`: `8%` light, `12%` dark) + deep shadow (`--popup-shadow`) lifts it cleanly over dark cards and tables | All floating overlays: dialogs, sheets, popovers, menus, tooltips, bulk bar, chart tooltips |
+| `shadow-popup` + `border-popup-line` | Control-grade outline (`--popup-line`, solved against `--popover` across Crisp / Balanced / Soft) + quiet omnidirectional shadow (`--popup-shadow`) lifts overlays cleanly over Light and Dark cards | All floating overlays: dialogs, alert dialogs, sheets, drawers, popovers, menus, selects, comboboxes, tooltips (`border-tooltip-edge`), bulk bar, floating sidebar (`border-sidebar-float-edge`), chart tooltips |
 | `shadow-toast` | Tight low-spread shadow (`--toast-shadow`) | Toasts floating over tables |
-| `bg-backdrop` | the shadow ink at 27% light, black 58% dark | Dialog, AlertDialog, and Sheet backdrops |
+| `bg-backdrop` | the shadow ink at 27% light; per-level dark scrim (`64% / 58% / 52%`) in Dark | Dialog, AlertDialog, and Sheet backdrops |
+
+### Surface Token Decision Matrix
+Pick one token per role so `--surface` propagation (`SURFACES` / `FILL_SURFACES` in `scripts/palette/spec.mjs`) always re-computes nested hovers, tags, and controls cleanly:
+
+| Role | Token | When to use |
+|---|---|---|
+| Quiet structural block | `bg-muted` | Neutral tinted inset blocks, input-group addons, secondary sections |
+| Card footer / quiet item | `bg-subtle` | Card footers (`CardFooter`), muted `Item` rows (same quiet rung as `bg-muted`, semantic footer name) |
+| Read-only field / code | `bg-control-readonly` | Read-only inputs, `CodeBlock`, `SecretField`, copyable read-only values (full quiet share, `border-border`) |
+| Overlay footer / side rail | `bg-overlay-band` | Dialog/drawer footers & sidebar rails inside popovers (quiet tint in Light; subtle `22%` recessed wash toward `--background` (~1.06–1.08:1 off `--popover`) with `border-t` in Dark so footers and calendar rails frame cleanly while preserving button/text contrast) |
+| Grounded panel | `.surface` / `bg-card` | Standalone cards, tables, standalone `Command`, framed lists |
+| Floating overlay | `bg-popover` / `bg-floating-bar` | Menus, dialogs, popovers (`bg-popover`), floating bulk/action bars (`bg-floating-bar` = 95% popover) |
+| Passive inline pill | `rounded-full bg-pill border border-border bg-clip-border text-label-fg` | `Tag`, neutral `StatusBadge`, `Badge variant="secondary"`, folded `OverflowList` labels, flat `Delta`, `NotificationsBell` count/tile, `ActivityFeed` neutral tile, unlinked `EntityChip` (`--pill-bg` stays white `#ffffff` in Light everywhere, rests on `--table-hover` in Dark & Night, steps to `--label` on hovered Dark/Night rows & popovers, recesses to `--seg-track-bg` inside Dark/Night active tabs, and uses calibrated status-box shares in Dark status boxes); `ComboboxChip` uses `bg-label`; distinct from transparent `Badge variant="outline"` (`border-input text-foreground`) |
+| Interactive inline token | `bg-chip border border-action-line` | `EntityChip` links and clickable fold buttons — outlined, hoverable, disabled-transparent |
+
+**Propagation & framing rules:**
+- Direct nesting of `FILL_SURFACES` (`bg-muted`, `bg-subtle`, `bg-control-readonly`, `bg-overlay-band`, `bg-table-hover`, `bg-secondary`, `bg-label`, `bg-{status}-bg`) is supported to depth 2 (`--within` / `--within-2`).
+- Variant-prefixed surface classes (`hover:bg-muted`, `in-data-[...]:bg-popover`) do **not** match `SURFACES`/`FILL_SURFACES` selectors and do not update `--surface` for descendants — pass an explicit surface class or React context instead.
+- Never combine `.row-host` with `.surface`/`.bg-card`, `FILL_SURFACES`, or `.bg-popover` (enforced by ESLint).
+- Any custom element painted with `bg-sidebar` outside `<Sidebar>` must carry `data-sidebar-surface=""` so Light's night sidebar tokens apply (and never put `data-sidebar-surface` on the same element as `.light`/`.dark`).
+- Apply `bg-clip-padding` on `border`-edged controls (`Button`, `Input`, `Disclosure`, `ColumnsMenu`, `OptionList`) and on floating/mobile night `Sidebar` (so translucent `--sidebar-float-edge` composites over Light's pale `--background`); floating overlays (`Popover`, `Dialog`, `DropdownMenu`, `Select`, `Combobox`, `Sheet`, `Drawer`, `Tooltip`, `BulkBar`, `ChartTooltip`) unify on `border border-popup-line bg-clip-border` (or `border-tooltip-edge`) so Windows `forced-colors` keeps every edge and borders never gap.
+- Every floating overlay must declare an explicit resting edge token (`border-popup-line`, `border-tooltip-edge`, `border-sidebar-float-edge`, or `border-danger-button-edge`) and `outline-hidden` so programmatic `:focus` never drops the edge or paints a stray outline (while still preserving forced-colors outlines).
 
 ### 4-Tier Outline Policy
 Every widget follows one consistent outline hierarchy:
-1. **Grounded panels** (`.surface`, `Card`, `Table`, `Facts`, `KpiCard`, `LinkCard`, `CodeBlock`): subtle hairline (`ring-1 ring-card-edge`) separating static panels from the canvas in Light; in Dark `--card-edge` is transparent and the card fill, one neutral step above the canvas, separates them.
-2. **Interactive controls** (`Input`, `Select`, `FilterField` pills, `Button outline`, `EntityChip`, `Checkbox`/`Radio`): stronger `border-input` (3 / 2.1 / 1.6:1 on the card at crisp / balanced / soft) or `border-action-line` (65% of it); unticked boxes `border-box-line` so editable/pressable controls stand out from static surfaces.
-3. **Floating overlays** (`shadow-popup` — `Popover`, `DropdownMenu`, `Dialog`, `Sheet`, `BulkBar`, `ChartTooltip`): elevated `bg-popover` + deep `shadow-popup` + hairline `--popup-edge` (`8%` light, `12%` dark) for clean separation over dark cards/tables.
-4. **Passive / nested elements** (`Tag`, neutral `StatusBadge`, `TabsList`/`Segmented` tracks, ghost buttons, `RowMenu`): no outline at all. An outline says "press me", so badges and tags are flat fills (`bg-label`, `bg-{status}-bg`).
+1. **Grounded panels** (`.surface`, `Card`, `Table`, `Facts`, `KpiCard`, `LinkCard`, standalone `Command`): subtle hairline (`ring-1 ring-card-edge`) separating static panels from the canvas in Light; in Dark `--card-edge` is transparent at top level (the card fill separates it) and automatically restores to `--border` when nested inside `.surface`, `.bg-card`, `.bg-popover`, `[data-slot="card"]`, `.surface-divided`, dialog/alert/popover/sheet/drawer content, `.bg-muted`, `.bg-subtle`, `.bg-secondary`, `.bg-control-readonly`, `.bg-overlay-band`, `.bg-sidebar`, or Light's night sidebar. `CodeBlock` uses `border border-border bg-control-readonly`. Never nest grounded panels unnecessarily or place `.row-host` directly on `.surface`/`.bg-card` in screens.
+2. **Interactive controls** (`Input`, `Select`, `FilterField` pills, `Button outline`, `EntityChip`, `Checkbox`/`Radio`, `FieldLabel` choice cards, `ButtonGroupText`): stronger `border-input` (3 / 2.25 / 2.02:1 on the card at crisp / balanced / soft) or `border-action-line` (86% of it); unticked boxes `border-box-line` (4.2 / 3.3 / 2.85:1) so editable/pressable controls stand out from static surfaces. **No momentary `:active` press states on buttons or controls** (enforced by ESLint; documented drag-handle exceptions: `Slider` thumb and `Drawer` swipe handle).
+3. **Floating overlays** (`shadow-popup` + `border border-popup-line bg-clip-border` — `Popover`, `DropdownMenu`, `ContextMenu`, `Select`, `Combobox`, `Dialog`, `AlertDialog`, `Sheet`, `Drawer`, `BulkBar`, `Tooltip`, `ChartTooltip`, floating `Sidebar`): elevated `bg-popover` + quiet omnidirectional `shadow-popup` + control-grade `--popup-line` (solved against `--popover` across Crisp / Balanced / Soft) for crisp separation over Light and Dark cards.
+4. **Passive / nested elements**: neutral passive pills (`Tag`, neutral `StatusBadge`, `Badge variant="secondary"`, folded `OverflowList` labels, flat `Delta`, `ActivityFeed` neutral tile) wear rounded pills (`rounded-full bg-pill`) framed by quiet separator hairline `border-border bg-clip-border` (`ComboboxChip` uses `bg-label`; both stay distinct from stronger `border-input`/`border-action-line` on pressables and transparent `Badge variant="outline"`). Colored status badges, pills, and icon tiles (`StatusBadge`, `Badge variant="destructive"`, `Delta`, `NotificationsBell`, `ActivityFeed`, `ToastIcon`) wear tinted washes with matching hairlines (`border-{status}-edge bg-{status}-bg bg-clip-border`). `TabsList`/`Segmented` tracks and active pills (`bg-segment-track`, `bg-segment-pill`), ghost buttons, and `RowMenu` remain borderless.
 
 ### Radii
 Derived dynamically from `--radius` (`0.625rem` default) and clamped with `max(0px, ...)` so sharp (`0rem`) themes never produce negative radii:
@@ -93,7 +115,7 @@ Enforced by `eslint.config.mjs` (`no-restricted-syntax`) and `app/kit.css` (`a {
 - Use one of the 4 sanctioned interactive link patterns:
   1. **`LinkButton`** (`components/kit/link-button.tsx`) — `<Link>` styled as a `Button` (`variant`, `size`), guarded by `safeHref`.
   2. **`Button render={<Link href="..." />} nativeButton={false}`** — Base UI composition (no Radix `asChild`).
-  3. **`RowLink` inside `.row-host`** — stretches across an entire table/list row or `Stat` cell with inset focus ring and `bg-table-hover` hover.
+  3. **`RowLink` inside `.row-host`** — stretches across an entire table/list row, `LinkCard`, or `Stat` cell with inset focus ring and unified `bg-table-hover` hover.
   4. **`EntityChip`** — pill-shaped inline entity link with leading icon and optional count badge.
 
 ### Button Variants & Sizes (`components/ui/button.tsx`)
@@ -101,9 +123,13 @@ Enforced by `eslint.config.mjs` (`no-restricted-syntax`) and `app/kit.css` (`a {
 |---|---|
 | `default` | Single primary action per view or dialog (`bg-primary text-primary-foreground`) |
 | `outline` | Secondary actions, Cancel/Discard, table toolbars, icon-button row triggers |
+| `set` | Active/latched outlined control pill (`border-control-set-line bg-control-set`, e.g. active filter pills) |
 | `secondary` | Lower-emphasis positive actions (a selected toggle is a `Toggle`, not a secondary button) |
+| `label` | Flat passive-surface button matching tag/label chrome (`bg-label text-label-fg`, e.g. inline count triggers) |
 | `ghost` | Top bar icons (`ThemeSwitcher`, `NotificationsBell`, `SidebarTrigger`), close buttons, `RowMenu` `⋯` |
-| `destructive` | Irreversible actions (`bg-danger-bg text-danger-fg` / destructive confirm button) |
+| `destructive` | Irreversible actions (`bg-danger-bg text-danger-fg border-danger-button-edge`; never nested inside `bg-danger-bg` frames) |
+| `outline-danger` | Lower-emphasis destructive action in neutral chrome (`border-danger-button-edge text-danger-fg`) |
+| `ghost-danger` | Unbordered destructive icon or inline action (`text-danger-fg`, hovers to `bg-danger-bg`) |
 
 | Size | Height | Typical Use |
 |---|---|---|
@@ -116,22 +142,22 @@ Enforced by `eslint.config.mjs` (`no-restricted-syntax`) and `app/kit.css` (`a {
 - Standard controls & buttons: `size-4` (`16px`), always `aria-hidden` when paired with visible text.
 - Compact badges, tags & inline chips: `size-3`–`size-3.5` (`12px`–`14px`).
 - Standalone icon-only buttons **must** have an accessible `aria-label` (or `<span className="sr-only">`).
-- `CopyButton` automatically wraps icon-only buttons in a `<Tooltip>`, locks its label width via `inline-grid` (zero horizontal shift on copy), and cross-scales a `text-ok` checkmark (`CopyButton` / `CodeBlockCopyButton`).
+- `CopyButton` automatically wraps icon-only buttons in a `<Tooltip>`, locks its label width via `inline-grid` (zero horizontal shift on copy), and cross-scales a checkmark (green `text-ok-icon` ONLY on neutral buttons over neutral surfaces; `text-current` matching button ink on colored/status buttons and inside status frames so green never clashes on colored backgrounds).
 
 ---
 
 ## 4. Badges, Tags & Semantic Status Tones
 
-### 5 Semantic Status Tones (`app/kit.css`)
+### 5 Semantic Status Tones (`app/themes.css`)
 Never use raw Tailwind palette classes (`bg-emerald-500/10`, `text-red-600`). Map domain states through `defineStatuses()` and render with `<StatusBadge look={statusOf(MAP, value)} />`:
 
 | Tone | Tokens | Meaning |
 |---|---|---|
-| `ok` | `--ok`, `--ok-fg`, `--ok-bg` | Healthy, active, completed, verified |
-| `info` | `--info`, `--info-fg`, `--info-bg` | Running, syncing, informational |
-| `warn` | `--warn`, `--warn-fg`, `--warn-bg` | Degraded, slow, expiring, attention needed |
-| `danger` | `--danger-fg`, `--danger-bg`, `--destructive` | Failed, error, destructive action (`text-danger-fg` on its wash, `text-danger-label` for a word alone, `text-danger-icon` for an icon beside a plain word) |
-| `neutral` | `--muted`, `--muted-foreground` | Paused, archived, inactive, draft |
+| `ok` | `--ok`, `--ok-fg`, `--ok-bg`, `--ok-label`, `--ok-icon`, `--ok-edge` | Healthy, active, completed, verified |
+| `info` | `--info`, `--info-fg`, `--info-bg`, `--info-label`, `--info-icon`, `--info-edge` | Running, syncing, informational |
+| `warn` | `--warn`, `--warn-fg`, `--warn-bg`, `--warn-label`, `--warn-icon`, `--warn-edge` | Degraded, slow, expiring, attention needed |
+| `danger` | `--danger`, `--danger-fg`, `--danger-bg`, `--danger-bg-hover`, `--danger-label`, `--danger-icon`, `--danger-edge`, `--danger-button-edge`, `--danger-line`, `--danger-ring`, `--destructive` | Failed, error, destructive action (`text-danger-fg` on washes and 12–14px error prose, `text-danger-label` for bare KPI/delta figures, `text-danger-icon` for an icon beside plain text, `border-danger-button-edge` on destructive buttons, `border-danger-line` / `ring-danger-ring` on invalid fields) |
+| `neutral` | `--pill-bg`, `--border`, `--label`, `--label-fg` | Paused, archived, inactive, draft |
 
 ### Contextual Sizing
 Badges and `<Tag>` size automatically by container context (no manual prop guessing):
@@ -157,7 +183,7 @@ Badges and `<Tag>` size automatically by container context (no manual prop guess
   - `Slider` (`components/ui/slider.tsx`) — continuous or stepped range selection.
   - `SearchInput` (`components/kit/search-input.tsx`) — search boxes (never raw `<Input type="search">`).
   - All 12 text and picker controls unify on `text-sm` + `TOUCH_FIELD` (`max-sm` / `pointer-coarse` 40px touch height from `lib/touch-field.ts`), `in-data-[slot=field]:bg-transparent`, shared `read-only:` styling, and normalized native spinners / autofill fills in `app/kit.css`.
-- **Field structure (`components/ui/field.tsx` & `FormField`)**: wrap every input in `<FormField>` (or `<Field data-invalid={Boolean(err) || undefined}>`) with `<FieldLabel>`, control (`aria-invalid`), optional `<FieldDescription>`, and `<FieldError>` (styled with WCAG AA `text-danger-label`). `FormField` reserves a 1-line note track (`min-h-[1.125rem]`, including `layout="switch"`) so showing an edit notice ("Was ...") or validation error causes 0px vertical shift; when invalid, `<FieldError>` replaces the hint instead of showing both.
+- **Field structure (`components/ui/field.tsx` & `FormField`)**: wrap every input in `<FormField>` (or `<Field data-invalid={Boolean(err) || undefined}>`) with `<FieldLabel>`, control (`aria-invalid`), optional `<FieldDescription>`, and `<FieldError>` (styled with WCAG AA `text-danger-fg`, while bare KPI/delta figures use lighter `text-danger-label`). `FormField` reserves a 1-line note track (`min-h-[1.125rem]`, including `layout="switch"`) so showing an edit notice ("Was ...") or validation error causes 0px vertical shift; when invalid, `<FieldError>` replaces the hint instead of showing both.
 - **Form submission & dirty state**:
   - End every create/edit/settings form with `<FormBar>` (portals into `#shell-foot`, binds `⌘S`, shows dirty status and form-level errors).
   - Guard unsaved edits with `const guard = useLeaveGuard(dirty, { onSave })` (pass `false` once saving succeeds) **and** render `<LeaveGuardDialog guard={guard} />` so in-app navigation shows the confirmation dialog instead of silently trapping the user.
@@ -204,16 +230,16 @@ Four kinds of thing, each one size inside a table (checked on every route by `e2
 | Kind | Component | In a cell | Pressable |
 |---|---|---|---|
 | Text | plain text, `NameLine`, `Time` | no box | no |
-| Badge | `StatusBadge` | tinted pill with no outline, `20px`, `12px` / 500; the neutral one is grey | no |
-| Label | `Tag` | a flat grey fill with no outline (`bg-label`), `20px`, `12px` / 500 | no |
-| Outlined action | `EntityChip`, fold button, outline `Button` | one hairline outline (`border-action-line`) on a clear fill, `24px`, `12px` / 500; a wash on hover | yes |
+| Badge | `StatusBadge` | tinted pill with hairline edge (`border-{status}-edge bg-{status}-bg bg-clip-border`, `20px`, `12px` / 500); `neutral` uses the rounded bordered pill (`border-border bg-pill bg-clip-border text-label-fg`) | no |
+| Label | `Tag` | rounded bordered pill (`rounded-full border-border bg-pill bg-clip-border text-label-fg`, `20px`, `12px` / 500; white in Light everywhere; rests on `--table-hover` in Dark/Night, steps to `--label` on hovered rows, uses `--{status}-box-pill-a` in Dark status boxes) | no |
+| Outlined action | `EntityChip`, fold button, outline `Button` | one hairline outline (`border-action-line`) on `bg-chip`, `24px`, `12px` / 500; `bg-control-hover` on hover | yes |
 | Frameless action | `RowMenu`, a single row action, ghost buttons (`CopyButton`) | no frame; `RowMenu` is `28px` | yes |
 
-- **A label never changes with its row** and never looks pressable: one flat, opaque fill (`bg-label`), a step past a hovered row, with no outline. Only what can be pressed (buttons, filter pills, `EntityChip` links) has one.
-- **Frameless actions have three fills**: none at rest; the hovered row's colour when pointed at; one hover step more (`--color-press`) when pointed at inside a lit row, or open. In a row that lights up on hover the row already holds the hovered step, so pointing at the button goes straight to brighter.
+- **Passive pills stay legible on hovered rows** and never look like interactive buttons: neutral pills (`Tag`, neutral `StatusBadge`, `Badge variant="secondary"`, folded `OverflowList` labels) wear `rounded-full border-border bg-pill bg-clip-border text-label-fg` (`ComboboxChip` uses `bg-label`), staying crisp white in Light and stepping to `bg-label` inside hovered Dark/Night rows (or recessed `--seg-track-bg` inside Dark/Night active tabs). Status badges/pills/tiles (`StatusBadge`, `Badge destructive`, `Delta`, `NotificationsBell`, `ActivityFeed`, `ToastIcon`) wear `border-{status}-edge bg-{status}-bg bg-clip-border`. Only pressable controls (buttons, filter pills, `EntityChip` links) wear stronger `border-input` / `border-action-line`.
+- **Frameless actions have three fills**: none at rest; the hovered row's colour when pointed at; one hover step more (`--press`) when pointed at inside a lit row, or open. In a row that lights up on hover the row already holds the hovered step, so pointing at the button goes straight to brighter.
 - **One status form**: `StatusBadge`. There is no dot variant.
-- **A folded list** ("+2 more", "3 checks") takes the shape of what it folds: a label like the ones beside it, no outline and no lit fill, with a small stack behind it over labels (opens on hover, click or Enter), an outlined button over links (opens on click). `OverflowList` decides; nothing is passed. Its popup is as wide as its content with `8px` padding; only a searchable one (20+ items) has a fixed width.
-- **Hover and cursor in a row**: every data row lights up under the pointer. The hand shows over a row that opens (and everything in it) and over buttons and chips in any row; a row that does not open keeps the arrow, so a row with buttons mixes both, on purpose. Outside table rows cursors are unchanged.
+- **A folded list** ("+2 more", "3 checks") takes the shape of what it folds: a clean rounded bordered pill matching neighbouring labels with no stacked-card strips behind it (opens on hover, click or Enter), or an outlined button over links (opens on click). `OverflowList` decides; nothing is passed. Its popup is as wide as its content with `8px` padding; only a searchable one (20+ items) has a fixed width.
+- **Hover and cursor in a row**: every data row and standalone clickable card (`LinkCard`) lights up to unified `bg-table-hover` under the pointer. The hand shows over a row that opens and over buttons and chips in any row; passive tags/badges (`Tag`, `StatusBadge`, `Badge`, folded `OverflowList` labels) keep the **arrow cursor (`cursor: default`)** even inside clickable rows while clicking through to the host `RowLink` (so rows have zero dead click zones). A row that does not open keeps the arrow, so a row with buttons mixes both, on purpose. Outside table rows cursors are unchanged.
 - **Tooltips never repeat readable text**: a name's full text is a tooltip only while the name is cut off (`CutText`).
 - **A name with an id** is a `NameLine`: when both do not fit, the id goes whole (never "run-0..."), then the name truncates.
 - A row lights up while a menu or popup inside it is open, so what is open has a visible owner.
@@ -229,7 +255,7 @@ Four kinds of thing, each one size inside a table (checked on every route by `e2
 
 ### Standalone Lists & Activity Feeds (`CappedList`, `Item`)
 - Standalone lists and activity feeds must be visually bounded (`surface divide-y divide-border`, the default `variant="framed"` on `CappedList`) and aligned to their section heading — never bare floating paragraphs with orphan left padding.
-- Compose rows with stock `Item` (`ItemMedia` + `Avatar` / `AvatarBadge`, `ItemContent`, `ItemTitle`, `ItemDescription`, `ItemActions`) and distinguish event severity with semantic tone dots (`bg-ok`, `bg-info`, `bg-warn`, `bg-danger`).
+- Compose rows with stock `Item` (`ItemMedia` + `Avatar` / `AvatarBadge`, `ItemContent`, `ItemTitle`, `ItemDescription`, `ItemActions`) and distinguish event severity with bordered semantic icon tiles (`border-ok-edge bg-ok-bg bg-clip-border text-ok-fg`, `border-info-edge bg-info-bg bg-clip-border text-info-fg`, `border-warn-edge bg-warn-bg bg-clip-border text-warn-fg`, `border-danger-edge bg-danger-bg bg-clip-border text-danger-fg`, or `border-border bg-pill bg-clip-border text-label-fg` for neutral; `ToastIcon` uses the same `border-{status}-edge bg-{status}-bg bg-clip-border text-{status}-fg` framing).
 
 ---
 

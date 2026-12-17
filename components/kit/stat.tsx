@@ -48,12 +48,13 @@ export const FIGURE = "text-2xl font-medium tracking-tight tabular-nums"
 /** Starts with a digit, after a sign or a currency: "270 ms", "$1,240", "01:00". */
 const NUMERIC = /^[^\p{L}\d]*\d/u
 
-export type FigureTone = "default" | "ok" | "warn" | "danger" | "muted"
+export type FigureTone = "default" | "ok" | "warn" | "info" | "danger" | "muted"
 
 const FIGURE_TONE: Record<FigureTone, string> = {
   default: "",
   ok: "text-ok-label",
   warn: "text-warn-label",
+  info: "text-info-label",
   danger: "text-danger-label",
   muted: "text-muted-foreground",
 }

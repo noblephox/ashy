@@ -59,6 +59,7 @@ export function ShowAllButton({
     <Button
       variant="outline"
       size="sm"
+      data-disclosure-toggle=""
       aria-expanded={capped.expanded}
       aria-controls={controls}
       onClick={capped.toggle}

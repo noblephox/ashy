@@ -16,6 +16,8 @@ export function Meter({
   max,
   /** Fraction of `max` from which the bar turns warn. */
   warnAt = 1,
+  /** Fraction of `max` from which the bar turns danger (takes precedence over `warnAt`). */
+  dangerAt,
   format,
   note,
   variant = "default",
@@ -26,6 +28,7 @@ export function Meter({
   value: number
   max: number
   warnAt?: number
+  dangerAt?: number
   format?: (n: number) => string
   note?: React.ReactNode
   /**
@@ -42,7 +45,18 @@ export function Meter({
   const fmt = format ?? ((n: number) => num(n))
   const safeMax = max > 0 ? max : 1
   const fraction = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0
-  const hot = max > 0 && value / max >= warnAt
+  const critical = dangerAt !== undefined && max > 0 && value / max >= dangerAt
+  const hot = !critical && max > 0 && value / max >= warnAt
+  const barTone = critical
+    ? "bg-chart-danger"
+    : hot
+      ? "bg-chart-warn"
+      : "bg-chart-value"
+  const valueTone = critical
+    ? "text-danger-label"
+    : hot
+      ? "text-warn-label"
+      : undefined
   // Out of 100 it is a percentage: "47%" says what "47/100" does.
   const ofHundred = max === 100 && !format
   const valueNow = max > 0 ? Math.min(Math.max(value, 0), max) : 0
@@ -82,7 +96,7 @@ export function Meter({
           <div
             className={cn(
               "h-full rounded-full transition-[width,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-              hot ? "bg-chart-warn" : "bg-chart-value"
+              barTone
             )}
             style={{ width: `${pct}%` }}
           />
@@ -90,7 +104,7 @@ export function Meter({
         <span
           className={cn(
             "min-w-8 shrink-0 text-right text-xs leading-4 font-medium tabular-nums transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
-            hot ? "text-warn-label" : "text-foreground"
+            valueTone ?? "text-foreground"
           )}
         >
           {inlineValue}
@@ -109,7 +123,7 @@ export function Meter({
           <span
             className={cn(
               "font-medium transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
-              hot && "text-warn-label"
+              valueTone
             )}
           >
             {ofHundred ? `${Math.round(value)}%` : fmt(value)}
@@ -131,7 +145,7 @@ export function Meter({
         <div
           className={cn(
             "h-full rounded-full transition-[width,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-            hot ? "bg-chart-warn" : "bg-chart-value"
+            barTone
           )}
           // A floor keeps a non-zero value visible.
           style={{ width: `${pct}%` }}

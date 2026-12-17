@@ -7,7 +7,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test"
  */
 test.skip(({ isMobile }) => isMobile, "hover needs a pointer")
 
-const LOOKS = ["light", "dual", "dark"].flatMap((mode) =>
+const LOOKS = ["light", "dark"].flatMap((mode) =>
   ["crisp", "soft"].map((level) => [mode, level] as const)
 )
 
@@ -95,12 +95,13 @@ const look = (mode: string) =>
 const X = "<i data-x></i>"
 const SAME_PLACE: [name: string, a: string, b: string][] = [
   ["a part of a control, on the page and on a card", `<div class="bg-control">${X}</div>`, `<div class="bg-card"><div class="bg-control"><b>${X}</b></div></div>`],
+  ["a part of a chip, on the page and on a card", `<div class="bg-chip">${X}</div>`, `<div class="bg-card"><div class="bg-chip"><b>${X}</b></div></div>`],
   ["a part laid over a field", `<div class="bg-control">${X}</div>`, `<div><div class="bg-control"></div><i data-x class="on-control"></i></div>`],
   ["a Light preview in a quiet block", `<div ${look("light")}>${X}</div>`, `<div class="bg-muted"><div ${look("light")}>${X}</div></div>`],
   ["a Dark preview in a card", `<div ${look("dark")}>${X}</div>`, `<div class="bg-card"><div ${look("dark")}>${X}</div></div>`],
-  ["a Light preview's sidebar", `<div ${look("light")}><div class="bg-card">${X}</div></div>`, `<div ${look("light")}><div data-sidebar-surface>${X}</div></div>`],
+  ["a Light preview's night sidebar", `<div ${look("light")}><div data-sidebar-surface>${X}</div></div>`, `<div ${look("dark")}><div class="bg-card"><div ${look("light")}><div data-sidebar-surface>${X}</div></div></div></div>`],
 ]
-for (const mode of ["light", "dual", "dark"])
+for (const mode of ["light", "dark"])
   test(`fills are laid where they stand, however nested (${mode})`, async ({ page }) => {
     await wear(page, mode, "balanced")
     await page.goto("/demo/items", { waitUntil: "networkidle" })
@@ -110,17 +111,45 @@ for (const mode of ["light", "dual", "dark"])
         host.innerHTML = html
         document.body.append(host)
         const style = getComputedStyle(host.querySelector("[data-x]")!)
-        const out = ["--surface", "--state-hover", "--label", "--muted", "--control-hover", "--track"].map(
-          (name) => `${name} ${style.getPropertyValue(name)}`
-        )
+        const out = [
+          "--surface",
+          "--state-hover",
+          "--label",
+          "--muted",
+          "--control",
+          "--chip",
+          "--control-hover",
+          "--control-readonly",
+          "--overlay-band",
+          "--pill-bg",
+          "--segment-pill",
+          "--track",
+        ].map((name) => `${name} ${style.getPropertyValue(name)}`)
         host.remove()
         return out
       }, html)
     for (const [name, a, b] of SAME_PLACE) expect(await fills(b), name).toEqual(await fills(a))
-    // A quiet block in a quiet block, and a status box in one, stand on it.
+    // A quiet block in a quiet block, and a status box in one, stand on it (depth-2 FILL_SURFACES).
     const [outer] = await fills(`<div class="bg-card"><div class="bg-muted">${X}</div></div>`)
     const [inner] = await fills(`<div class="bg-card"><div class="bg-muted"><div class="bg-muted">${X}</div></div></div>`)
     expect(inner, "a quiet block in a quiet block").not.toBe(outer)
+    const [statusDepth1] = await fills(`<div class="bg-card"><div class="bg-danger-bg">${X}</div></div>`)
+    const [statusDepth2] = await fills(`<div class="bg-card"><div class="bg-muted"><div class="bg-danger-bg">${X}</div></div></div>`)
+    expect(statusDepth2, "depth-2 status box inside quiet block").not.toBe(statusDepth1)
+    // Dark nested .surface inside .bg-popover restores --card-edge to --border.
+    if (mode === "dark") {
+      const cardEdge = await page.evaluate(() => {
+        const host = document.createElement("div")
+        host.innerHTML = `<div class="bg-popover"><div class="surface" data-nested></div></div>`
+        document.body.append(host)
+        const el = host.querySelector("[data-nested]")!
+        const edge = getComputedStyle(el).getPropertyValue("--card-edge").trim()
+        const border = getComputedStyle(el).getPropertyValue("--border").trim()
+        host.remove()
+        return { edge, border }
+      })
+      expect(cardEdge.edge, "Dark nested .surface restores --card-edge").toBe(cardEdge.border)
+    }
   })
 
 /**
@@ -138,7 +167,7 @@ const SCREENS = [
   "/components/feedback",
   "/components/data-display",
 ]
-for (const mode of ["light", "dual", "dark"])
+for (const mode of ["light", "dark"])
   test(`every highlight steps off what is behind it (${mode})`, async ({ page }) => {
     test.setTimeout(180_000)
     await wear(page, mode, "balanced")
@@ -173,7 +202,6 @@ for (const mode of ["light", "dual", "dark"])
           }
           return fills
         }
-        const pageLight = light([getComputedStyle(document.body).backgroundColor])
         const wrong: string[] = []
         let seen = 0
         for (const el of document.querySelectorAll<HTMLElement>("#main button, #main a")) {
@@ -188,7 +216,7 @@ for (const mode of ["light", "dual", "dark"])
           ctx.fillStyle = lit
           if (ctx.fillStyle === "#010203") wrong.push(`unreadable ${lit}`)
           const [from, to] = [light(under), light([...under, lit])]
-          const up = mode === "dark" || (mode === "dual" && Math.abs(from - pageLight) < 0.004)
+          const up = mode === "dark"
           const step = (Math.max(from, to) + 0.05) / (Math.min(from, to) + 0.05)
           seen++
           if (to > from !== up || step < 1.05)
@@ -201,18 +229,29 @@ for (const mode of ["light", "dual", "dark"])
     }
   })
 
-test("a highlight in a status box is one more wash of its own colour", async ({ page }) => {
+test("a highlight in a status box is one more wash of its own colour, and neutral children reset --input", async ({ page }) => {
   await page.goto("/components/feedback", { waitUntil: "networkidle" })
   for (const status of ["danger", "warn", "ok", "info"]) {
-    const [wash, ink] = await page.evaluate((status) => {
+    const result = await page.evaluate((status) => {
       const host = document.createElement("div")
-      host.innerHTML = `<div class="bg-card"><div class="bg-${status}-bg"><i></i></div></div>`
+      host.innerHTML = `<div class="bg-card"><div class="bg-${status}-bg"><i data-direct></i><i data-on-ctrl class="on-control"></i><div class="bg-card"><i data-neutral></i></div></div></div>`
       document.body.append(host)
-      const style = getComputedStyle(host.querySelector("i")!)
-      const out = [style.getPropertyValue("--wash"), style.getPropertyValue(`--${status}-ink`)]
+      const direct = getComputedStyle(host.querySelector("[data-direct]")!)
+      const onCtrl = getComputedStyle(host.querySelector("[data-on-ctrl]")!)
+      const neutral = getComputedStyle(host.querySelector("[data-neutral]")!)
+      const out = {
+        wash: direct.getPropertyValue("--wash").trim(),
+        onCtrlWash: onCtrl.getPropertyValue("--wash").trim(),
+        ink: direct.getPropertyValue(`--${status}-ink`).trim(),
+        boxInput: direct.getPropertyValue("--input").trim(),
+        neutralInput: neutral.getPropertyValue("--input").trim(),
+        surfaceInput: neutral.getPropertyValue("--surface-input").trim(),
+      }
       host.remove()
       return out
     }, status)
-    expect(wash, status).toBe(ink)
+    expect(result.wash, `${status} direct`).toBe(result.ink)
+    expect(result.onCtrlWash, `${status} .on-control`).toBe(result.ink)
+    expect(result.neutralInput, `${status} neutral child resets --input`).toBe(result.surfaceInput)
   }
 })

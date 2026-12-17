@@ -197,7 +197,8 @@ export function ShellNav({
                   <CollapsibleTrigger
                     render={
                       <SidebarMenuButton
-                        isActive={visualActive || childActive}
+                        isActive={visualActive}
+                        data-disclosure-toggle=""
                         tooltip={item.label}
                       />
                     }
@@ -208,7 +209,7 @@ export function ShellNav({
                     </span>
                     <ChevronRightIcon
                       aria-hidden="true"
-                      className="ml-auto size-3.5 shrink-0 text-muted-foreground transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:hidden group-data-[open]/collapsible:rotate-90"
+                      className="ml-auto size-3.5 shrink-0 text-muted-foreground transition-[color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:hidden group-data-[open]/collapsible:rotate-90 group-not-disabled/menu-button:group-not-aria-disabled/menu-button:group-hover/menu-button:text-sidebar-accent-foreground group-data-active/menu-button:text-sidebar-accent-foreground"
                     />
                   </CollapsibleTrigger>
                   <CollapsibleContent>
@@ -639,7 +640,7 @@ export function SkipLink() {
         target.focus({ preventScroll: true })
         target.scrollIntoView({ block: "nearest" })
       }}
-      className="sr-only z-50 rounded-md border bg-popover px-3 py-2 text-sm font-medium text-popover-foreground shadow-popup focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:ring-3 focus:ring-halo"
+      className="sr-only z-50 rounded-md border border-popup-line bg-popover bg-clip-border px-3 py-2 text-sm font-medium text-popover-foreground shadow-popup outline-hidden focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:border-foreground focus:ring-2 focus:ring-foreground focus:outline-2 focus:outline-offset-2 focus:outline-popover"
     >
       Skip to content
     </button>

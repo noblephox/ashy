@@ -19,8 +19,9 @@ export type LinkCardFact = {
  * A thing that opens, as a card: what a table row is to a table, for a dozen
  * things that read better side by side (in a CardGrid). Drawn like the table
  * and the Facts strip: 14px text, table-size badges and tags, a hairline, and
- * up to four short labelled facts under it. It lights up like a row (hover
- * fill) and draws the row's one focus ring; arrows move between the cards.
+ * up to four short labelled facts under it. Like table rows, clickable cards
+ * share unified `--table-hover` hover fill; it draws the row's one focus ring,
+ * and arrows move between cards.
  *
  *   <LinkCard
  *     href={`/groups/${group.id}`}
@@ -65,11 +66,12 @@ export function LinkCard({
       data-badge-size="compact"
       {...cutTextTitles}
       className={cn(
-        "row-host @container/card flex min-w-0 flex-col overflow-clip surface text-sm",
+        "@container/card flex min-w-0 flex-col overflow-clip surface text-sm",
         className
       )}
     >
-      <RowLink href={href} label={label} />
+      <div className="row-host flex min-w-0 flex-1 flex-col">
+        <RowLink href={href} label={label} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-1 px-4 py-3">
         <div className="flex min-w-0 items-center justify-between gap-2">
           <CutText className="min-w-0 leading-6 font-medium">{title}</CutText>
@@ -108,6 +110,7 @@ export function LinkCard({
           {children}
         </div>
       ) : null}
+      </div>
     </div>
   )
 }

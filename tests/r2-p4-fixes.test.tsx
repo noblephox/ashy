@@ -240,9 +240,11 @@ describe("r2 P4 fixes (buttons and clickable chips)", () => {
     expect(labelMore.className.split(/\s+/)).toContain("relative")
 
     const kitCss = readFileSync(join(ROOT, "app/kit.css"), "utf8")
-    expect(kitCss).toContain('li:has(> [data-overflow-more="label"])::before')
-    expect(kitCss).toContain('li:has(> [data-overflow-more="label"])::after')
+    expect(kitCss).not.toContain('li:has(> [data-overflow-more="label"])::before')
+    expect(kitCss).not.toContain('li:has(> [data-overflow-more="label"])::after')
     expect(kitCss).not.toContain('[data-overflow-more="label"]::after')
+    expect(labelMore.className).toContain("bg-pill")
+    expect(labelMore.className).toContain("border-border")
   })
 
   it("P4-3: CopyButton and CodeBlockCopyButton keep their tooltip open on click to show 'Copied'", async () => {

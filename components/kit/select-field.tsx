@@ -24,7 +24,7 @@ import { TOUCH_SELECT } from "@/lib/touch-field"
 import { cn } from "@/lib/utils"
 
 const ACTIVE_TRIGGER =
-  "border-control-set-line bg-control-set text-foreground hover:bg-control-set-hover aria-expanded:bg-control-set-hover data-popup-open:bg-control-set-hover"
+  "border-control-set-line bg-control-set text-foreground not-disabled:not-data-disabled:hover:bg-control-set-hover not-disabled:not-data-disabled:aria-expanded:bg-control-set-hover not-disabled:not-data-disabled:data-popup-open:bg-control-set-hover disabled:border-input data-disabled:border-input"
 
 export type SelectFieldOption<V extends string = string> = {
   value: V
@@ -228,7 +228,7 @@ export function SelectField<V extends string = string>({
         aria-invalid={invalid || undefined}
         data-active={active ? "true" : undefined}
         className={cn(
-          "min-w-0",
+          "group/select-trigger min-w-0",
           mono && "font-mono",
           active && ACTIVE_TRIGGER,
           className
@@ -239,6 +239,7 @@ export function SelectField<V extends string = string>({
             <span
               className={cn(
                 "inline-flex shrink-0 text-muted-foreground transition-colors duration-150 [[aria-expanded=true]_&]:text-foreground [[data-popup-open]_&]:text-foreground [&>svg]:size-3.5",
+                !disabled && "group-hover/select-trigger:text-foreground",
                 active && "text-foreground"
               )}
               aria-hidden
@@ -283,7 +284,7 @@ export function SelectField<V extends string = string>({
               <span className="flex w-full min-w-0 items-center justify-between gap-3">
                 <span className="truncate">{option.label}</span>
                 {option.hint !== undefined ? (
-                  <span className="shrink-0 font-sans text-xs text-muted-foreground tabular-nums">
+                  <span className="shrink-0 font-sans text-xs text-muted-foreground tabular-nums group-focus/select-item:text-accent-foreground group-data-highlighted/select-item:text-accent-foreground">
                     {typeof option.hint === "number"
                       ? num(option.hint)
                       : option.hint}

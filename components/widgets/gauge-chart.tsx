@@ -24,7 +24,7 @@ import { partsCaption } from "@/lib/chart-caption"
 import { compact, num, percent } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
-const EMPTY = [{ key: "none", value: 1, fill: "var(--color-track)" }]
+const EMPTY = [{ key: "none", value: 1, fill: "var(--track)" }]
 const INITIAL_DIMENSION = { width: 320, height: 176 }
 
 /**

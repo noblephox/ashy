@@ -13,15 +13,25 @@ import {
 } from "@/components/ui/dialog"
 import { SearchIcon, CheckIcon } from "lucide-react"
 
+const CommandSurfaceContext = React.createContext<"card" | "popover">("card")
+
 function Command({
   className,
+  surface,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive>) {
+}: React.ComponentProps<typeof CommandPrimitive> & {
+  surface?: "card" | "popover"
+}) {
+  const inheritedSurface = React.useContext(CommandSurfaceContext)
+  const resolvedSurface = surface ?? inheritedSurface
   return (
     <CommandPrimitive
       data-slot="command"
       className={cn(
-        "flex size-full flex-col overflow-clip rounded-xl! bg-popover text-popover-foreground",
+        "flex size-full flex-col overflow-clip rounded-xl!",
+        resolvedSurface === "popover"
+          ? "bg-popover text-popover-foreground"
+          : "surface",
         className
       )}
       {...props}
@@ -56,7 +66,7 @@ function CommandDialog({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
-        {children}
+        <CommandSurfaceContext value="popover">{children}</CommandSurfaceContext>
       </DialogContent>
     </Dialog>
   )
@@ -80,7 +90,7 @@ function CommandInput({
         ref={ref}
         data-slot="command-input"
         className={cn(
-          "flex h-11 w-full bg-transparent text-sm outline-hidden placeholder:text-placeholder disabled:cursor-not-allowed disabled:opacity-50",
+          "flex h-11 w-full bg-transparent text-sm outline-hidden placeholder:text-placeholder disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity)",
           className
         )}
         {...props}
@@ -97,7 +107,7 @@ function CommandList({
     <CommandPrimitive.List
       data-slot="command-list"
       className={cn(
-        "no-scrollbar h-[min(var(--cmdk-list-height),18rem)] max-h-72 scroll-py-1 overflow-x-hidden overflow-y-auto p-1 outline-none transition-[height] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] supports-[animation-timeline:scroll()]:scroll-fade-y [--scroll-fade-reveal:--spacing(3)] [--scroll-fade-size:--spacing(4)] [&_[cmdk-group]:not([hidden])~[cmdk-group]:not([hidden])]:border-t [&_[cmdk-group]:not([hidden])~[cmdk-group]:not([hidden])]:border-border",
+        "no-scrollbar h-[min(var(--cmdk-list-height),18rem)] max-h-72 scroll-py-1 overflow-x-hidden overflow-y-auto p-1 outline-hidden transition-[height] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] supports-[animation-timeline:scroll()]:scroll-fade-y [--scroll-fade-reveal:--spacing(3)] [--scroll-fade-size:--spacing(4)] [&_[cmdk-group]:not([hidden])~[cmdk-group]:not([hidden])]:border-t [&_[cmdk-group]:not([hidden])~[cmdk-group]:not([hidden])]:border-border",
         className
       )}
       {...props}
@@ -159,7 +169,7 @@ function CommandItem({
     <CommandPrimitive.Item
       data-slot="command-item"
       className={cn(
-        "group/command-item relative flex min-h-8 cursor-default items-center gap-1.5 rounded-md px-2 py-1.5 text-sm outline-hidden transition-colors duration-75 select-none in-data-[slot=dialog-content]:rounded-lg! data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-selected:bg-accent data-selected:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-muted-foreground [&_svg]:transition-colors [&_svg]:duration-75 [&_svg:not([class*='size-'])]:size-4 data-selected:*:[svg]:text-accent-foreground",
+        "group/command-item relative flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 text-sm outline-hidden transition-colors duration-75 select-none in-data-[slot=dialog-content]:rounded-lg! data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-(--disabled-opacity) data-selected:bg-accent data-selected:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='text-'])]:text-muted-foreground [&_svg]:transition-colors [&_svg]:duration-75 [&_svg:not([class*='size-'])]:size-4 data-selected:[&_svg:not([class*='text-'])]:text-accent-foreground",
         className
       )}
       {...props}

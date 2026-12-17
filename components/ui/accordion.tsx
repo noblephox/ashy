@@ -35,7 +35,7 @@ function AccordionTrigger({
         data-slot="accordion-trigger"
         // Local edit: no underline, rotating single chevron, narrow transition-colors.
         className={cn(
-          "group/accordion-trigger relative flex flex-1 cursor-pointer items-start justify-between rounded-lg border border-transparent py-2.5 text-left text-sm font-medium transition-colors duration-150 outline-none not-disabled:not-aria-disabled:hover:text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo focus-visible:after:border-ring disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 **:data-[slot=accordion-trigger-icon]:ml-auto **:data-[slot=accordion-trigger-icon]:size-4 **:data-[slot=accordion-trigger-icon]:text-muted-foreground",
+          "group/accordion-trigger relative -mx-1.5 flex flex-1 cursor-pointer items-start justify-between rounded-lg border border-transparent px-1.5 py-2.5 text-left text-sm font-medium transition-colors duration-150 outline-none not-disabled:not-aria-disabled:hover:bg-hover not-disabled:not-aria-disabled:hover:text-foreground not-disabled:not-aria-disabled:hover:**:data-[slot=accordion-trigger-icon]:text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) aria-disabled:cursor-not-allowed aria-disabled:opacity-(--disabled-opacity) **:data-[slot=accordion-trigger-icon]:ml-auto **:data-[slot=accordion-trigger-icon]:size-4 **:data-[slot=accordion-trigger-icon]:text-muted-foreground",
           className
         )}
         {...props}

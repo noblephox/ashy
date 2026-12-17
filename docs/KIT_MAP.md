@@ -57,7 +57,7 @@ Related: `components/ui/table.tsx`, `hooks/use-table-column-budget.ts`, `hooks/u
 | No screen builds its own right-click menu in a cell | `tests/row-actions-rule.test.ts` |
 | "Select this page" adds the page, or narrows to it when it is all in; "Select all N" only where every row id is known | `tests/selection.test.tsx` |
 | A row lights up while its menu is open | `e2e/table-rows.spec.ts` |
-| Every data row lights up on hover; the hand over a row that opens and over buttons and chips, the arrow over a row that does not open | `e2e/cell-geometry.spec.ts` (`auditRowCursors`, every route) |
+| Every data row and clickable card (`LinkCard`) lights up to unified `bg-table-hover` on hover; the hand shows over rows that open and over buttons/chips, while passive tags/badges keep the arrow cursor and click through to the host `RowLink` | `e2e/cell-geometry.spec.ts` (`auditRowCursors`, every route) |
 | No row changes height in any frame while the sidebar opens or closes | `e2e/table-resize.spec.ts` |
 | No horizontal scroll on desktop; headers never collide; columns keep their floor | `e2e/tables-matrix.spec.ts` |
 | Cell content is vertically centred; a row is 44px | `e2e/row-centring.spec.ts`, `e2e/tables-matrix.spec.ts` |
@@ -133,7 +133,7 @@ Related: `components/ui/badge.tsx`, the `--pill-*` and `--tag-*` tokens in `app/
 | Invariant | Guard |
 |---|---|
 | A chip given less room than its text truncates; it never paints past its box | `e2e/cell-geometry.spec.ts` |
-| A fold control looks like what it folds: a label over labels (opens on hover), a button over links | `e2e/cell-geometry.spec.ts` (`auditFoldControls`, every route), `e2e/fleet-demo.spec.ts` (hover), `tests/kit-components.test.tsx` |
+| A fold control looks like what it folds: a clean rounded bordered pill (`border-border bg-pill bg-clip-border text-label-fg`) over labels with no stacked-card strips (opens on hover), an outlined button over links | `e2e/cell-geometry.spec.ts` (`auditFoldControls`, every route), `e2e/fleet-demo.spec.ts` (hover), `tests/kit-components.test.tsx` |
 | A folded list is folded in its first paint: it never shows the full list and then collapses when the scripts arrive | `e2e/fold-first-paint.spec.ts` (scripts held back 600ms) |
 | No ellipsis character in source; cut-off text ends in three dots | `tests/no-ellipsis-char.test.ts` |
 | A badge or tag never wraps | `e2e/layout.spec.ts` |
@@ -181,7 +181,7 @@ Related: `components/ui/sidebar.tsx`, `components/theme-provider.tsx`, `lib/them
 | No serious accessibility violation on any route | `e2e/a11y.spec.ts` (every route) |
 | The theme is right on first paint | `e2e/themes.spec.ts` |
 | Every accent clears button ink 4.5:1, ring 3:1, and the first two chart greys 3:1 on every base in every mode | `tests/theme-colours.test.ts` |
-| Surfaces, outlines and highlights follow the engine's offsets for any hue (R1–R23), highlights always take the base, never the accent, and `dual` + `balanced` + `graphite` + `ash` is the default | `tests/theme-colours.test.ts`, `tests/themes.test.tsx` |
+| Surfaces, outlines and highlights follow the engine's offsets for any hue (R1–R23, including R22 `kitErrors`), docs recipes stay synced with generated CSS, highlights always take the base, never the accent, and `light` + `balanced` + `graphite` + `ash` is the default | `tests/theme-colours.test.ts`, `tests/color-docs.test.ts`, `tests/themes.test.tsx`, `e2e/fills-on-surfaces.spec.ts`, `e2e/hover-direction.spec.ts` |
 | A nested `data-theme` element draws its own accent, not the page's | Unguarded (seen in `/foundations/themes`) |
 
 ### Widgets

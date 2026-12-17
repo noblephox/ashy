@@ -333,25 +333,28 @@ describe("T1 table consistency guards", () => {
     expect(defaultOpt2).toHaveAttribute("aria-selected", "true")
   })
 
-  it("T1-16: app/kit.css scopes ghost-button --color-press rules to ul[data-table-home] > li phone rows", () => {
-    const css = readFileSync(join(process.cwd(), "app/kit.css"), "utf8")
-    expect(css).toContain(':is([data-slot="table-cell"], ul[data-table-home] > li, .row-host)')
-    expect(css).not.toContain("--color-press-selected")
+  it("T1-16: app/themes.css unifies .row-host hover onto --table-hover and re-anchors popover rows' --press off --accent", () => {
+    const themes = readFileSync(join(process.cwd(), "app/themes.css"), "utf8")
+    const kit = readFileSync(join(process.cwd(), "app/kit.css"), "utf8")
+    expect(themes).toContain('[data-slot="popover-content"] .row-host')
+    expect(themes).toContain(
+      "--press: color-mix(in srgb, var(--wash) var(--press-a), var(--accent));"
+    )
+    expect(kit).not.toContain("--color-press-selected")
   })
 
-  it("T1-18 & T1-19: app/kit.css keeps Light Ash 16% halo only on border-ring controls and gives borderless ring-halo controls full-opacity 2px --ring focus", () => {
+  it("T1-18 & T1-19: app/kit.css keeps Light 16% --halo-field across all Light accents on border-ring controls and gives borderless ring-halo controls full-opacity 2px --ring focus", () => {
     const css = readFileSync(join(process.cwd(), "app/kit.css"), "utf8")
-    // Light Ash 16% attenuation applies ONLY when a control also carries border-ring
+    // Light 16% attenuation applies via --halo-field across all Light accents on controls carrying border-ring
+    expect(css).toContain(
+      "--halo-field: color-mix(in oklab, var(--ring) 16%, transparent);"
+    )
     expect(css).toMatch(
-      /\.light\[data-theme="ash"\]\s+\[class\*="ring-halo"\]\[class\*="border-ring"\]:not\(/
+      /\[class\*="ring-halo"\]\[class\*="border-ring"\]:not\([\s\S]*?\)\s*\{\s*--tw-ring-color:\s*var\(--halo-field\);/
     )
     // Controls using ring-halo without border-ring get full-opacity 2px --ring on :focus-visible
     expect(css).toMatch(
       /\[class\*="ring-halo"\]:not\(\s*\[class\*="border-ring"[\s\S]*?\):focus-visible\s*\{\s*--tw-ring-color:\s*var\(--ring\);\s*--tw-ring-shadow:\s*var\(--tw-ring-inset,\s*\)\s*0 0 0\s+calc\(2px \+ var\(--tw-ring-offset-width\)\) var\(--tw-ring-color\);/
-    )
-    // Table-cell outline button resting border never clobbers focus-visible:border-ring
-    expect(css).toMatch(
-      /\[data-slot="table-cell"\]\s+:is\(button, a, \[role="button"\]\)\[data-variant="outline"\]:not\(\s*\[data-slot="toggle-group-item"\],\s*:focus-visible\s*\)\s*\{\s*border-color:\s*color-mix\(in oklab, var\(--input\) 65%, transparent\);/
     )
   })
 

@@ -3,11 +3,11 @@ import type { LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 const TONE = {
-  neutral: "bg-label text-label-fg",
-  ok: "bg-ok-bg text-ok-fg",
-  warn: "bg-warn-bg text-warn-fg",
-  danger: "bg-danger-bg text-danger-fg",
-  info: "bg-info-bg text-info-fg",
+  neutral: "border-border bg-pill bg-clip-border text-label-fg",
+  ok: "border-ok-edge bg-ok-bg bg-clip-border text-ok-fg",
+  warn: "border-warn-edge bg-warn-bg bg-clip-border text-warn-fg",
+  danger: "border-danger-edge bg-danger-bg bg-clip-border text-danger-fg",
+  info: "border-info-edge bg-info-bg bg-clip-border text-info-fg",
 } as const
 
 /**
@@ -53,9 +53,10 @@ export function ActivityFeed({
             />
           ) : null}
           <span
+            data-slot="activity-badge"
             aria-hidden
             className={cn(
-              "relative grid size-7 shrink-0 place-items-center rounded-full",
+              "relative grid size-7 shrink-0 place-items-center rounded-full border",
               TONE[item.tone ?? "neutral"]
             )}
           >

@@ -24,7 +24,7 @@ The authoritative boundary of the kit is the file list tracked in `ashy.manifest
 | **Kit hooks & utilities** | `hooks/**`, `lib/**` (excluding project-customized `lib/ashy-meta.ts`) | **Yes** |
 | **Kit styling & tokens** | `app/kit.css`, `scripts/palette/**` (generates `app/themes.css`, `lib/palette.generated.ts`), `app/globals.css`, `components.json` | **Yes** |
 | **Hardened shell, proxy & studio** | `app/layout.tsx`, `app/studio/layout.tsx`, `components/studio/**`, `app/healthz/route.ts`, `app/api/[...path]/route.ts`, `proxy.ts`, `next.config.ts` | **Yes** |
-| **Lint & agent instructions** | `eslint.config.mjs`, `.agents/skills/ashy/**`, `docs/DESIGN_GUIDELINES.md`, `docs/THEMES.md`, `docs/BUILDING_WITH_ASHY.md`, `docs/AGENT_SETUP.md`, `docs/KIT_MAP.md`, `IMPROVE.md` | **Yes** |
+| **Lint & agent instructions** | `eslint.config.mjs`, `tests/screen-rules.test.ts`, `.agents/skills/ashy/**`, `docs/DESIGN_GUIDELINES.md`, `docs/THEMES.md`, `docs/BUILDING_WITH_ASHY.md`, `docs/AGENT_SETUP.md`, `docs/KIT_MAP.md`, `IMPROVE.md` | **Yes** |
 | **Kit versioning & check tooling** | `scripts/ashy.mjs`, `scripts/kit-map.mjs`, `scripts/studio.mjs`, `ashy.manifest.json`, `CHANGELOG.md` | **Yes** |
 | **Project identity & overrides** | `lib/ashy-meta.ts`, `kit.config.ts`, `app/ashy.css` | **No** (customizable per project — only schema changes go upstream) |
 | **Project screens & backend** | `app/(your-app)/**`, project API clients, domain types, domain tests, project E2E | **No** (project-level only) |

@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 import Link from "next/link"
 
 import { cn } from "@/lib/utils"
@@ -43,8 +43,9 @@ export function IntentLink({
 /**
  * A row that opens something is clickable as a whole (docs/DESIGN_GUIDELINES.md › Rows that
  * open). No chevron, no arrow: the row gets `row-host` (kit.css: hover
- * background, pointer, `position: relative`) and one `RowLink` inside, a real
- * link stretched over the whole row. Because it is a real <a>:
+ * background — unified `--table-hover` for table/list rows and clickable cards,
+ * `--accent` for popover rows — pointer, `position: relative`) and one
+ * `RowLink` inside, a real link stretched over the whole row. Because it is a real <a>:
  *
  * - Tab focuses the row (one stop per row), the focus ring (2px, full
  *   `ring` colour, like Segmented's inset ring) is drawn inside the row, Enter opens it, ↑/↓ move to the previous/next row;
@@ -89,9 +90,12 @@ export function RowLink({
   className?: string
 }) {
   const id = useId()
+  const linkRef = useRef<HTMLAnchorElement>(null)
+  usePassiveBadgeClickForward(linkRef)
   return (
     <>
       <IntentLink
+        ref={linkRef}
         href={target}
         aria-label={label}
         aria-describedby={description ? id : undefined}
@@ -145,9 +149,12 @@ export function RowAction({
   className?: string
 }) {
   const id = useId()
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  usePassiveBadgeClickForward(buttonRef)
   return (
     <>
       <button
+        ref={buttonRef}
         type="button"
         aria-label={ariaHidden ? undefined : label}
         aria-describedby={!ariaHidden && description ? id : undefined}
@@ -177,6 +184,75 @@ export function RowAction({
       ) : null}
     </>
   )
+}
+
+/**
+ * Passive tags/badges sit at z-index: 1 above RowLink so hovering them keeps
+ * the arrow cursor and native `title` tooltips; forward clicks on passive
+ * (non-interactive) tags/badges back to the host RowLink / RowAction so they
+ * never create dead click zones in clickable rows.
+ */
+const INTERACTIVE_IN_ROW =
+  'a, button, input, select, textarea, label, summary, [role="button"], [role="checkbox"], [role="switch"], [role="combobox"], [data-overflow-more]'
+
+function usePassiveBadgeClickForward(
+  linkRef: React.RefObject<HTMLElement | null>
+) {
+  useEffect(() => {
+    const link = linkRef.current
+    const host = link?.closest(".row-host")
+    if (!link || !host) return
+    const passiveBadgeFor = (target: EventTarget | null) => {
+      if (!(target instanceof Element)) return null
+      if (target.closest("[data-row-link]")) return null
+      const badge = target.closest('[data-slot="tag"], [data-slot="badge"]')
+      if (!badge || badge.closest(".row-host") !== host) return null
+      const interactive = target.closest(INTERACTIVE_IN_ROW)
+      if (interactive && host.contains(interactive)) return null
+      return badge
+    }
+    const onClick = (event: Event) => {
+      const mouse = event as MouseEvent
+      if (mouse.defaultPrevented || mouse.button !== 0) return
+      if (!passiveBadgeFor(mouse.target)) return
+      const sel = window.getSelection()
+      if (sel && sel.type === "Range" && sel.toString().length > 0) return
+      mouse.stopPropagation()
+      if (
+        link instanceof HTMLAnchorElement &&
+        (mouse.metaKey || mouse.ctrlKey)
+      ) {
+        window.open(link.href, "_blank", "noopener,noreferrer")
+        return
+      }
+      link.dispatchEvent(
+        new MouseEvent("click", {
+          bubbles: true,
+          cancelable: true,
+          view: window,
+          button: mouse.button,
+          ctrlKey: mouse.ctrlKey,
+          shiftKey: mouse.shiftKey,
+          altKey: mouse.altKey,
+          metaKey: mouse.metaKey,
+        })
+      )
+    }
+    const onAuxClick = (event: Event) => {
+      const mouse = event as MouseEvent
+      if (mouse.defaultPrevented || mouse.button !== 1) return
+      if (!(link instanceof HTMLAnchorElement)) return
+      if (!passiveBadgeFor(mouse.target)) return
+      mouse.stopPropagation()
+      window.open(link.href, "_blank", "noopener,noreferrer")
+    }
+    host.addEventListener("click", onClick)
+    host.addEventListener("auxclick", onAuxClick)
+    return () => {
+      host.removeEventListener("click", onClick)
+      host.removeEventListener("auxclick", onAuxClick)
+    }
+  }, [linkRef])
 }
 
 /** The host of a row link: the nearest `row-host` ancestor. */

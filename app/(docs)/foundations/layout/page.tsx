@@ -17,18 +17,17 @@ const RADII = [
   { name: "rounded-md", use: "chips inside controls, swatches" },
   { name: "rounded-lg", use: "buttons, inputs, menus (--radius)" },
   { name: "rounded-xl", use: "cards, tables, panels" },
-  { name: "rounded-4xl", use: "badges and filter chips only" },
+  { name: "rounded-full", use: "badges, tags and filter pills" },
 ]
 
 const SPACE = [
-  { token: "gap-1.5 / 2", px: "6–8", use: "icon to label, badge groups" },
+  { token: "gap-1.5 / 2", px: "6–8", use: "icon to label, badge groups, cards in a CardGrid/CardStack" },
   {
     token: "gap-3 / 4",
     px: "12–16",
     use: "fields in a form, cells in a stat grid",
   },
-  { token: "gap-6", px: "24", use: "cards in a grid" },
-  { token: "gap-8", px: "32", use: "sections on a page (PAGE_CONTAINER)" },
+  { token: "gap-6", px: "24", use: "sections on a page (PAGE_CONTAINER)" },
 ]
 
 export default function LayoutPage() {
@@ -44,14 +43,13 @@ export default function LayoutPage() {
           <>
             The sidebar is 16rem, or a 3rem icon rail when collapsed. Every
             panel page sits beside it in <code>PAGE_CONTAINER</code>:{" "}
-            <code>max-w-[96rem]</code>, 16px gutters on phones, 24px from{" "}
-            <code>sm</code> and 32px from <code>lg</code>, 24px top, 64px
-            bottom, 32px between sections. Forms and settings cap their own
-            column (<code>max-w-2xl</code>) inside it.
+            <code>max-w-[96rem]</code>, 16px padding on phones and 24px from{" "}
+            <code>sm</code>, with 24px (<code>gap-6</code>) between sections.
+            Forms and prose keep their own comfortable column width inside it.
           </>
         }
       >
-        <div className="flex overflow-hidden surface">
+        <div className="flex overflow-clip surface">
           <div
             data-sidebar-surface=""
             className="hidden w-32 shrink-0 flex-col gap-2 border-r bg-sidebar p-3 text-xs text-muted-foreground sm:flex">
@@ -63,7 +61,7 @@ export default function LayoutPage() {
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex h-9 items-center border-b px-4 text-xs text-muted-foreground">
-              top bar · h-14 · toggle, section, actions
+              top bar · 50px (--shell-bar-h) · toggle, section, actions
             </div>
             <div className="mx-auto grid max-w-md gap-2 px-4 py-6">
               <div className="h-6 w-40 rounded bg-track" />
@@ -108,13 +106,22 @@ export default function LayoutPage() {
         title="Surfaces"
         description={
           <>
-            Two levels only. The page is <code>bg-background</code>. Anything
-            framed on it (cards, tables, stat strips, lists) is a{" "}
-            <code>surface</code>: <code>bg-card</code>, a 1px ring and{" "}
-            <code>rounded-xl</code>. Inside a surface, the header row and footer
-            use <code>bg-subtle</code> and hovered rows use{" "}
-            <code>bg-table-hover</code>. A table is never darker than the card
-            beside it.
+            The page is <code>bg-background</code>. Grounded panels on it
+            (cards, tables, stat strips, lists) are a <code>surface</code>:{" "}
+            <code>bg-card</code>, a 1px ring in Light (fill step in Dark; nested
+            cards inside another card, overlay, quiet block, or sidebar restore{" "}
+            <code>--border</code> automatically), and <code>rounded-xl</code>.
+            Floating overlays (menus, dialogs, popovers, toasts) sit a step
+            higher on <code>bg-popover</code> with <code>shadow-popup</code> and
+            explicit <code>border-popup-line</code> (solved to control-grade
+            outline contrast against <code>--popover</code> across Crisp /
+            Balanced / Soft in Light, Dark, and Night). Inside a surface, table
+            header rows stay flush on the card (<code>bg-table-head</code>),
+            footers use <code>bg-subtle</code>, quiet inset blocks use{" "}
+            <code>bg-muted</code>, read-only fields &amp; code blocks use{" "}
+            <code>bg-control-readonly</code>, overlay footers use{" "}
+            <code>bg-overlay-band</code>, and hovered rows use{" "}
+            <code>bg-table-hover</code>.
           </>
         }
       >
@@ -135,13 +142,42 @@ export default function LayoutPage() {
               <span className="text-sm">hairline gaps</span>
             </div>
           </div>
-          <div className="overflow-hidden surface sm:col-span-2">
-            <div className="border-b bg-subtle px-4 py-2 text-xs text-muted-foreground">
-              header row · bg-subtle
+          <div className="overflow-clip surface sm:col-span-2">
+            <div className="border-b bg-table-head px-4 py-2 text-xs text-muted-foreground">
+              header row · bg-table-head (flush on card)
             </div>
             <div className="px-4 py-2 text-sm">row on the card background</div>
-            <div className="border-t bg-subtle px-4 py-2 text-sm">
-              hovered row · bg-subtle
+            <div className="border-t bg-table-hover px-4 py-2 text-sm">
+              hovered row · bg-table-hover
+            </div>
+            <div className="border-t bg-subtle px-4 py-2 text-xs text-muted-foreground">
+              footer band · bg-subtle
+            </div>
+          </div>
+          <div className="grid content-start gap-2 surface p-4">
+            <code className="font-mono text-xs">Sub-surface fills</code>
+            <div className="grid gap-1.5 text-xs">
+              <div className="rounded-md bg-muted px-2.5 py-1.5 text-foreground">
+                <code>bg-muted</code> · inset quiet block
+              </div>
+              <div className="rounded-md border border-border bg-control-readonly px-2.5 py-1.5 text-foreground">
+                <code>bg-control-readonly</code> · read-only field / code
+              </div>
+            </div>
+          </div>
+          <div className="grid content-start gap-2 rounded-xl border border-popup-line bg-popover bg-clip-border p-4 text-popover-foreground shadow-popup">
+            <code className="font-mono text-xs">
+              bg-popover · shadow-popup · border-popup-line
+            </code>
+            <div className="grid gap-1 surface p-3">
+              <code className="font-mono text-xs">nested .surface</code>
+              <span className="text-xs text-muted-foreground">
+                Restores <code>--card-edge: var(--border)</code> in Dark &amp;
+                Night
+              </span>
+            </div>
+            <div className="rounded-md border border-border bg-overlay-band px-2.5 py-1.5 text-xs text-foreground">
+              <code>bg-overlay-band</code> · overlay footer / side rail
             </div>
           </div>
         </div>
@@ -260,7 +296,7 @@ export default function LayoutPage() {
         description={
           <>
             The page itself never scrolls. The shell is one screen tall and only{" "}
-            <code>#main</code>, the content under the 56px top bar, scrolls. The
+            <code>#main</code>, the content under the 50px (<code>--shell-bar-h</code>) top bar, scrolls. The
             shell boxes around it use <code>overflow-clip</code>, not{" "}
             <code>overflow-hidden</code>: a hidden box is still a scroll
             container, so a <code>#hash</code> jump used to scroll it too and

@@ -47,7 +47,7 @@ export function OperatorBadge({
         render={
           <div className="flex h-8 min-w-0 items-center gap-2.5 overflow-hidden rounded-md">
             <Avatar className="shrink-0 rounded-lg after:rounded-lg">
-              <AvatarFallback className="rounded-lg bg-label text-xs font-medium text-foreground">
+              <AvatarFallback className="rounded-lg bg-label text-xs font-medium text-label-fg">
                 {isAnonymous ? (
                   <UserRoundIcon
                     className="size-4"

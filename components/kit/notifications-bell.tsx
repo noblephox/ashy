@@ -61,10 +61,10 @@ export type Notification = {
 }
 
 const TONE_CHIP: Record<Exclude<Tone, "neutral">, string> = {
-  danger: "bg-danger-bg text-danger-fg",
-  warn: "bg-warn-bg text-warn-fg",
-  ok: "bg-ok-bg text-ok-fg",
-  info: "bg-info-bg text-info-fg",
+  danger: "border-danger-edge bg-danger-bg bg-clip-border text-danger-fg",
+  warn: "border-warn-edge bg-warn-bg bg-clip-border text-warn-fg",
+  ok: "border-ok-edge bg-ok-bg bg-clip-border text-ok-fg",
+  info: "border-info-edge bg-info-bg bg-clip-border text-info-fg",
 }
 
 const TONE_ICON: Record<Exclude<Tone, "neutral">, LucideIcon> = {
@@ -267,7 +267,7 @@ export function NotificationsBell({
             <span
               aria-hidden
               className={cn(
-                "absolute top-1.5 right-1.5 size-2 rounded-full bg-foreground ring-2 ring-shell-bar",
+                "absolute top-1.5 right-1.5 size-2 rounded-full bg-foreground ring-2 ring-(--surface)",
                 animateDot && "animate-in duration-150 fade-in-0 zoom-in-50"
               )}
             />
@@ -295,7 +295,7 @@ export function NotificationsBell({
           <div className="flex min-w-0 items-center gap-2">
             <p className="text-sm font-medium">{label}</p>
             {unread > 0 ? (
-              <span className="inline-flex items-center rounded-full bg-label px-1.5 py-0.5 text-[11px] font-medium text-foreground tabular-nums">
+              <span className="inline-flex items-center rounded-full border border-border bg-pill bg-clip-border px-1.5 py-0.5 text-[11px] leading-none font-medium text-label-fg tabular-nums">
                 {unread}
                 <span className="sr-only"> unread</span>
               </span>
@@ -359,7 +359,7 @@ export function NotificationsBell({
           >
             {sorted === null ? null : error && !sorted.length ? (
               <div role="alert" className="grid justify-items-start gap-2 p-3">
-                <p className="flex items-start gap-2 text-sm text-danger-label">
+                <p className="flex items-start gap-2 text-sm text-danger-fg">
                   <CircleAlertIcon
                     className="mt-0.5 size-4 shrink-0"
                     aria-hidden
@@ -421,7 +421,6 @@ export function NotificationsBell({
                         "flex items-start gap-2.5 px-3 py-2.5 transition-colors duration-150",
                         // Unread rows are not tinted: the dot, the bold title
                         // and the coloured icon mark them.
-                        "bg-popover",
                         href && "row-host"
                       )}
                     >
@@ -433,13 +432,12 @@ export function NotificationsBell({
                       ) : null}
                       <span
                         aria-hidden
+                        data-slot="notification-icon"
                         className={cn(
-                          "flex size-6 shrink-0 items-center justify-center rounded-md transition-colors duration-150",
-                          isUnread
-                            ? tone
-                              ? TONE_CHIP[tone]
-                              : "bg-label text-foreground"
-                            : "bg-label text-label-fg"
+                          "flex size-6 shrink-0 items-center justify-center rounded-full border transition-colors duration-150",
+                          isUnread && tone
+                            ? TONE_CHIP[tone]
+                            : "border-border bg-pill bg-clip-border text-label-fg"
                         )}
                       >
                         <Icon className="size-3.5" />

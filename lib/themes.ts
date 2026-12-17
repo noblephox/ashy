@@ -3,7 +3,7 @@
  * scripts/palette/spec.mjs -> app/themes.css + lib/palette.generated.ts
  * (`npm run palette`), under the rules in docs/COLOR.md.
  *
- *   data-mode      light, dual, dark (MODES), with the .light or .dark class
+ *   data-mode      light, dark (MODES), with the .light or .dark class
  *   data-theme     accent (THEMES)
  *   data-gray      base, the neutral tint (GRAYS)
  *   data-contrast  level, contrast of texts and outlines, and the tint (CONTRASTS)
@@ -18,6 +18,7 @@ import {
   DEFAULT_LEVEL,
   LEVEL_DATA,
   LEVEL_IDS,
+  PAGE_BG,
   PAIRING,
 } from "@/lib/palette.generated"
 
@@ -25,26 +26,23 @@ export type ColorMode = "light" | "dark"
 
 /* ── Modes (`data-mode`) ── */
 /**
- * Light: a pale page and a white sidebar. Dual: a coloured page beside a night
+ * Light: an airy tinted page and white cards beside the base's dark night
  * sidebar. Dark: all dark. `scheme` is the class the colours hang on.
  */
 export const MODES = [
   { id: "light", label: "Light", scheme: "light" },
-  { id: "dual", label: "Dual", scheme: "light" },
   { id: "dark", label: "Dark", scheme: "dark" },
 ] as const
 export type ModeId = (typeof MODES)[number]["id"]
-export const DEFAULT_MODE: ModeId = "dual"
+export const DEFAULT_MODE: ModeId = "light"
 export const MODE_COOKIE = "ashy_mode"
 export const MODE_STORAGE_KEY = "ashy:mode"
-/** The light mode `D` goes back to from Dark. */
-export const LIGHT_MODE_STORAGE_KEY = "ashy:mode-light"
 
 export function isModeId(value: string | null | undefined): value is ModeId {
   return MODES.some((mode) => mode.id === value)
 }
 
-/** The colour scheme of a mode: Dual is drawn on Light's white cards. */
+/** The colour scheme of a mode. */
 export function schemeOf(mode: ModeId): ColorMode {
   return mode === "dark" ? "dark" : "light"
 }
@@ -53,13 +51,22 @@ export function resolveDefaultMode(meta: { defaultMode?: string }): ModeId {
   return isModeId(meta.defaultMode) ? meta.defaultMode : DEFAULT_MODE
 }
 
+/** Page background hex for SSR viewport `themeColor` and pre-paint sync. */
+export function pageBgOf(
+  mode: ModeId,
+  contrast: ContrastId,
+  gray: GrayId
+): string {
+  return PAGE_BG[mode][contrast][gray]
+}
+
 /**
  * Runs before first paint on a visit with no mode cookie: a device set to
  * dark gets Dark; anything else keeps the default the server painted.
- * (Browsers say "light" when nobody chose, so it is not read as a choice.)
+ * Also updates `<meta name="theme-color">` immediately so browser chrome does
+ * not flash until React hydrates.
  */
-export const MODE_SCRIPT =
-  "(function(){try{if(/(?:^|;\\s*)ashy_mode=(?:light|dual|dark)(?:;|$)/.test(document.cookie))return;if(window.matchMedia('(prefers-color-scheme: dark)').matches){var r=document.documentElement;r.classList.remove('light');r.classList.add('dark');r.dataset.mode='dark'}}catch(e){}})()"
+export const MODE_SCRIPT = `(function(){try{if(/(?:^|;\\s*)ashy_mode=(?:light|dark)(?:;|$)/.test(document.cookie))return;if(window.matchMedia('(prefers-color-scheme: dark)').matches){var r=document.documentElement;r.classList.remove('light');r.classList.add('dark');r.dataset.mode='dark';var p=${JSON.stringify(PAGE_BG.dark)};var c=(p[r.dataset.contrast]||p.balanced)[r.dataset.gray||'graphite'];if(c){document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.setAttribute('content',c);m.removeAttribute('media')})}}}catch(e){}})()`
 
 /** A swatch fill and the ink drawn on it, per mode and contrast level. */
 type Swatches = {

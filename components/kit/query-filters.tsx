@@ -588,8 +588,10 @@ function FilterChip<Row>({
                 SEGMENT,
                 tone,
                 SEGMENT_BUTTON,
-                "rounded-none border-l-0",
-                op ? "text-muted-foreground" : "text-foreground",
+                "-ml-px rounded-none",
+                op
+                  ? "text-muted-foreground hover:text-foreground aria-expanded:text-foreground"
+                  : "text-foreground",
                 inSheet && !hasValue && "flex-1"
               )}
             />
@@ -642,7 +644,7 @@ function FilterChip<Row>({
           className={cn(
             SEGMENT,
             tone,
-            "rounded-none border-l-0 px-0 has-[:focus-visible]:relative has-[:focus-visible]:z-10 has-[:focus-visible]:border-ring has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-halo",
+            "-ml-px rounded-none px-0 has-[:focus-visible]:relative has-[:focus-visible]:z-10 has-[:focus-visible]:border-ring has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-halo",
             set
               ? "hover:bg-control-set-hover has-[[aria-expanded=true]]:bg-control-set-hover"
               : "hover:bg-control-hover has-[[aria-expanded=true]]:bg-control-hover",
@@ -690,7 +692,7 @@ function FilterChip<Row>({
                   SEGMENT,
                   tone,
                   SEGMENT_BUTTON,
-                  "rounded-none border-l-0",
+                  "-ml-px rounded-none",
                   inSheet && "flex-1"
                 )}
               />
@@ -769,7 +771,7 @@ function FilterChip<Row>({
                 SEGMENT,
                 tone,
                 SEGMENT_BUTTON,
-                "w-8 justify-center rounded-r-lg border-l-0 px-0 text-muted-foreground hover:text-foreground pointer-coarse:w-10 in-data-[sheet=true]:w-10"
+                "-ml-px w-8 justify-center rounded-r-lg px-0 text-muted-foreground hover:text-foreground aria-expanded:text-foreground pointer-coarse:w-10 in-data-[sheet=true]:w-10"
               )}
             />
           }

@@ -77,6 +77,8 @@ function syncBulkBarClearance() {
 
 /** Which bar a BulkButton sits in: it is a ghost button in the inline one. */
 const BulkBarVariant = createContext<"sticky" | "inline" | "footer">("sticky")
+/** True while Select Mode is open with zero rows selected yet. */
+const BulkBarIdle = createContext(false)
 
 /**
  * The bulk-action bar (docs/DESIGN_GUIDELINES.md §7 Tables).
@@ -289,7 +291,7 @@ export function BulkBar({
       if (avail <= 0) return
       const chipEl = bar.querySelector<HTMLElement>('[data-slot="bulk-select"]')
       const actionsRow = bar.querySelector<HTMLElement>(
-        '[data-slot="bulk-actions"] > div'
+        '[data-slot="bulk-actions"] > fieldset'
       )
       const trailingEl = bar.querySelector<HTMLElement>(
         '[data-slot="bulk-trailing"]'
@@ -388,17 +390,18 @@ export function BulkBar({
       ) : null}
     </span>
   )
-  // Nothing ticked yet (Select Mode just entered): the actions wait.
+  // Nothing ticked yet (Select Mode just entered): propagate real disabled
+  // state via <fieldset disabled> + BulkBarIdle so every button variant wears
+  // the uniform disabled look without compounding opacities.
   const actions = (
-    <div
-      inert={shownIdle || undefined}
-      className={cn(
-        "flex flex-wrap items-center gap-2 transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
-        shownIdle && "opacity-50"
-      )}
-    >
-      {shownChildren}
-    </div>
+    <BulkBarIdle.Provider value={shownIdle}>
+      <fieldset
+        disabled={shownIdle || undefined}
+        className="m-0 flex min-w-0 flex-wrap items-center gap-2 border-0 p-0"
+      >
+        {shownChildren}
+      </fieldset>
+    </BulkBarIdle.Provider>
   )
   const clear = !shownIdle ? (
     <Button
@@ -440,13 +443,13 @@ export function BulkBar({
           <span className="min-w-0 truncate">
             {shownSelected}
             {shownOff ? (
-              <span className="font-normal text-label-fg group-hover/button:text-foreground">{` · ${shownOff}`}</span>
+              <span className="font-normal text-muted-foreground group-hover/button:text-foreground group-aria-expanded/button:text-foreground">{` · ${shownOff}`}</span>
             ) : null}
           </span>
         </span>
         <ChevronDownIcon
           aria-hidden
-          className="text-muted-foreground transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-aria-expanded/button:rotate-180"
+          className="text-muted-foreground transition-[color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-not-disabled/button:group-not-aria-disabled/button:group-hover/button:text-foreground group-not-disabled/button:group-not-aria-disabled/button:group-aria-expanded/button:text-foreground group-aria-expanded/button:rotate-180"
         />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" side="top" sideOffset={10}>
@@ -500,7 +503,7 @@ export function BulkBar({
         isInline
           ? "flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-muted py-0.5 pr-1 pl-3 text-sm text-foreground animate-in fade-in-0 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none"
           : cn(
-              "mx-auto flex min-h-12 w-max flex-wrap items-center gap-y-2 rounded-xl border border-popup-line bg-floating-bar px-2 py-1.5 text-sm text-popover-foreground shadow-popup backdrop-blur-md duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] [--popup-edge:10%] motion-reduce:animate-none motion-reduce:transition-none max-md:gap-x-3 max-sm:grid max-sm:w-[calc(100%-2rem)]",
+              "mx-auto flex min-h-12 w-max flex-wrap items-center gap-y-2 rounded-xl border border-popup-line bg-floating-bar bg-clip-border px-2 py-1.5 text-sm text-popover-foreground shadow-popup outline-hidden backdrop-blur-md duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none motion-reduce:transition-none max-md:gap-x-3 max-sm:grid max-sm:w-[calc(100%-2rem)]",
               shownTrailing
                 ? "max-sm:grid-cols-[minmax(0,1fr)_auto]"
                 : "max-sm:grid-cols-1",
@@ -634,7 +637,8 @@ export function BulkButton({
   children: React.ReactNode
 }) {
   const shownBusy = useMinimumBusy(Boolean(busy), MIN_ACTION_MS)
-  const inert = shownBusy || blocked
+  const idle = useContext(BulkBarIdle)
+  const inert = shownBusy || blocked || idle
   const inline = useContext(BulkBarVariant) === "inline"
   return (
     <Button
@@ -649,6 +653,7 @@ export function BulkButton({
             : "outline"
       }
       size={inline ? "sm" : "default"}
+      disabled={idle || undefined}
       aria-disabled={inert || undefined}
       aria-busy={shownBusy || undefined}
       onClick={() => {

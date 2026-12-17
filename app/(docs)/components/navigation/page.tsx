@@ -76,7 +76,8 @@ export default function NavigationPage() {
           <>
             The sidebar (product icon and name on one line, grouped nav, an
             optional footer such as <code>OperatorBadge</code>) and a sticky
-            h-14 top bar with the toggle, the breadcrumb, page actions, and{" "}
+            50px (<code>h-(--shell-bar-h)</code>) top bar with the toggle, the
+            breadcrumb, page actions, and{" "}
             <code>ThemeSwitcher</code>. It folds to an icon rail on desktop (⌘B)
             and on tablets, and becomes a sheet below md. Props worth knowing:{" "}
             <code>crumbs</code> renames path segments, <code>breadcrumb</code>{" "}
@@ -147,7 +148,7 @@ export default function NavigationPage() {
       >
         <Example file="components/examples/crumbs.tsx" bleed>
           {/* The top bar as /projects/1042 shows it, then the page. */}
-          <div className="flex h-14 items-center border-b px-4 sm:px-6">
+          <div className="flex h-(--shell-bar-h) items-center border-b px-4 sm:px-6">
             <ProjectCrumbs />
           </div>
           <div className="p-4 sm:p-6">
@@ -180,10 +181,11 @@ export default function NavigationPage() {
         description={
           <>
             <code>AppShell</code> mounts <code>ThemeSwitcher</code> in the top
-            bar so operators can switch color mode (Light / Dual / Dark),
-            neutral scale, and accent independently. Use{" "}
+            bar so operators can switch color mode (Light / Dark), neutral base,
+            contrast level (Crisp / Balanced / Soft), and accent independently.
+            Use{" "}
             <code>ThemeToggle</code> where you only need a compact mode button
-            that cycles Light, Dual, and Dark.
+            that toggles Light and Dark.
           </>
         }
       >

@@ -7,8 +7,8 @@ export const metadata = { title: "Themes" }
 
 const CUSTOM_THEME_SNIPPET = `// scripts/palette/spec.mjs: an accent is one degree on the accent curve
 // (Tailwind v4's hues at ACCENT_STEP). The generator derives its fill,
-// hover, text, ring and chart hue, checks every rule in docs/COLOR.md, and
-// refuses to write a palette that breaks one.
+// hover, text, edge and knob (focus rings stay neutral), checks every rule
+// in docs/COLOR.md, and refuses to write a palette that breaks one.
 export const ACCENTS = [
   // ...
   { id: "orchid", label: "Orchid", description: "Pink-violet.", hue: 310 },
@@ -20,12 +20,12 @@ export default function ThemesPage() {
   return (
     <DocPage
       title="Themes"
-      lead="Three modes, three contrast levels, eight bases and fourteen accents, generated from one set of offsets that works for any hue, with zero-FOUC SSR cookies."
+      lead="Two modes (Light with a collapsible night sidebar, and Dark), three contrast levels, eight bases and fourteen accents, generated from one geometric ladder that works for any hue, with zero-FOUC SSR cookies."
     >
       <DocSection
         id="switcher"
         title="Live switcher"
-        description="The top-bar switcher opens on Light / Dual / Dark, the contrast level (Crisp / Balanced / Soft), 8 base swatches and 14 accent swatches. All are also in the command palette (⌘K), and D goes to Dark and back anywhere."
+        description="The top-bar switcher opens on Light / Dark, the contrast level (Crisp / Balanced / Soft), 8 base swatches and 14 accent swatches. All are also in the command palette (⌘K), and D toggles Dark anywhere."
       >
         <Example file="components/examples/theme-switcher.tsx">
           <ThemeSwitcherExample />
@@ -35,7 +35,7 @@ export default function ThemesPage() {
       <DocSection
         id="matrix"
         title="Accent matrix"
-        description="All 14 built-in accents rendered in Light, Dual and Dark, on the active base and contrast level, showing surfaces, primary buttons, switch contrast, chart palettes, and semantic status tones. Click Apply to switch the workspace."
+        description="All 14 built-in accents rendered in Light (with its night sidebar) and Dark, on the active base and contrast level, showing surfaces, primary buttons, switch contrast, chart palettes, and semantic status tones. Click Apply to switch the workspace."
       >
         <ThemeMatrix />
       </DocSection>
@@ -49,7 +49,7 @@ export default function ThemesPage() {
           items={[
             {
               rule: "Zero-FOUC SSR via cookie",
-              why: "app/layout.tsx reads the ashy_theme, ashy_gray and ashy_contrast cookies on the server and stamps data-theme, data-gray and data-contrast onto <html> before first paint.",
+              why: "app/layout.tsx reads the ashy_mode, ashy_theme, ashy_gray and ashy_contrast cookies on the server and stamps data-mode, data-theme, data-gray and data-contrast onto <html> before first paint.",
             },
             {
               rule: "Generated, never hand-picked",
@@ -61,7 +61,7 @@ export default function ThemesPage() {
             },
             {
               rule: "Contrast-safe semantic tones",
-              why: "Status tones (ok, warn, info, danger) stay semantic and identical across every accent, owned exclusively by app/kit.css.",
+              why: "Status tones (ok, warn, info, danger) stay semantic and identical across every accent, generated once per mode into app/themes.css from scripts/palette/spec.mjs.",
             },
             {
               rule: "Charts and code follow automatically",

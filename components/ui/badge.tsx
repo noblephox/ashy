@@ -4,20 +4,20 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
 const badgeVariants = cva(
-  "group/badge inline-flex h-(--pill-h) w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-4xl border border-transparent px-(--pill-px) text-(length:--pill-text) leading-(--pill-leading) font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-halo has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-danger-line [&>svg]:pointer-events-none [&>svg]:size-(--pill-icon)!",
+  "group/badge inline-flex h-(--pill-h) w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border border-transparent px-(--pill-px) text-(length:--pill-text) leading-(--pill-leading) font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-halo has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-danger-line [&>svg]:pointer-events-none [&>svg]:size-(--pill-icon)!",
   {
     variants: {
       variant: {
         default:
-          "border-transparent bg-primary text-primary-foreground [a]:hover:bg-primary-hover",
+          "border-transparent bg-primary text-primary-foreground [a]:hover:bg-primary-hover focus-visible:border-transparent focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground focus-visible:outline-solid",
         secondary:
-          "bg-label text-label-fg [a]:hover:bg-label-hover [a]:hover:text-foreground",
+          "border-border bg-pill bg-clip-border text-label-fg [a]:hover:bg-hover [a]:hover:text-foreground",
         destructive:
-          "bg-danger-bg text-danger-fg focus-visible:ring-danger-ring [a]:hover:bg-danger-bg-hover",
+          "border-danger-edge bg-danger-bg bg-clip-border text-danger-fg focus-visible:border-danger-line focus-visible:ring-danger-ring [a]:hover:bg-danger-bg-hover",
         outline:
-          "bg-label text-label-fg [a]:border-action-line [a]:hover:bg-label-hover [a]:hover:text-foreground",
+          "border-input bg-transparent text-foreground [a]:hover:bg-hover [a]:hover:text-foreground",
         ghost:
-          "text-muted-foreground hover:bg-hover hover:text-foreground",
+          "text-muted-foreground [a]:hover:bg-hover [a]:hover:text-foreground",
       },
     },
     defaultVariants: {

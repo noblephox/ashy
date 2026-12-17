@@ -187,8 +187,9 @@ export async function auditColumnShares(page: Page): Promise<string[]> {
 
 /**
  * Fold controls (docs/KIT_MAP.md, "Chips and badges"): the "+N more" of a
- * list looks like what it folds. Over labels it is a label (it paints like the
- * tag beside it, no border); over links and buttons it is a button.
+ * list looks like what it folds. Over labels it is a bordered pill (it paints
+ * like the tag beside it, with bg-pill and border-border); over links and
+ * buttons it is an outlined button.
  */
 export async function auditFoldControls(page: Page): Promise<string[]> {
   return page.evaluate(() => {
@@ -214,11 +215,12 @@ export async function auditFoldControls(page: Page): Promise<string[]> {
       const bordered = parseFloat(style.borderTopWidth) > 0
       if (expected === "label") {
         const tag = list.querySelector<HTMLElement>('[data-slot="tag"]')
-        if (bordered) issues.push(`${where}: a label fold control has a border`)
+        if (!bordered) issues.push(`${where}: a label fold control has no border`)
         if (tag) {
           const ref = getComputedStyle(tag)
           if (
             ref.backgroundColor !== style.backgroundColor ||
+            ref.borderTopColor !== style.borderTopColor ||
             ref.height !== style.height
           )
             issues.push(
@@ -344,9 +346,9 @@ export async function auditRowCursors(page: Page): Promise<string[]> {
       for (const el of all("[data-row-link]"))
         check(el, "row target", "pointer")
       for (const el of all(
-        '[data-slot="tag"], [data-slot="badge"], [data-overflow-more="label"]'
+        '[data-slot="tag"], [data-slot="badge"]:not(a):not(button), [data-overflow-more="label"]'
       ))
-        check(el, "label or badge", rowCursor)
+        check(el, "label or badge", "default")
       for (const el of all(
         '[data-slot="row-menu"], [data-slot="row-action"], a[data-slot="entity-chip"], [data-overflow-more="button"], [data-slot="button"]'
       ))

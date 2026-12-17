@@ -38,10 +38,15 @@ export function ButtonsExample() {
         >
           <Trash2Icon aria-hidden />
         </Button>
-        {/* Destructive: only the confirm button of a ConfirmDialog (and
-            destructive menu items). No secondary variant. */}
+        {/* Destructive triggers: always open a ConfirmDialog before acting. */}
         <Button variant="destructive" onClick={previewOnly}>
           Delete item
+        </Button>
+        <Button variant="outline-danger" onClick={previewOnly}>
+          Revoke key
+        </Button>
+        <Button variant="ghost-danger" onClick={previewOnly}>
+          Remove
         </Button>
       </div>
       {/* Sizes: h-8 default, h-7 sm in rows and toolbars, h-6 xs in dense spots. */}

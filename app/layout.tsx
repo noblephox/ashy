@@ -26,6 +26,7 @@ import {
   isGrayId,
   isModeId,
   isThemeId,
+  pageBgOf,
   resolveDefaultContrast,
   resolveDefaultGray,
   resolveDefaultMode,
@@ -53,11 +54,34 @@ export const metadata: Metadata = {
   description: ashyMeta.description,
 }
 
-export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#e1e1e1" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f0f0f" },
-  ],
+export async function generateViewport(): Promise<Viewport> {
+  const cookieStore = await cookies()
+  const cookieMode = cookieStore.get(MODE_COOKIE)?.value
+  const cookieGray = cookieStore.get(GRAY_COOKIE)?.value
+  const cookieContrast = cookieStore.get(CONTRAST_COOKIE)?.value
+  const gray = isGrayId(cookieGray) ? cookieGray : resolveDefaultGray(ashyMeta)
+  const contrast = isContrastId(cookieContrast)
+    ? cookieContrast
+    : resolveDefaultContrast(ashyMeta)
+  if (isModeId(cookieMode)) {
+    return { themeColor: pageBgOf(cookieMode, contrast, gray) }
+  }
+  const defaultMode = resolveDefaultMode(ashyMeta)
+  return {
+    themeColor: [
+      {
+        media: "(prefers-color-scheme: dark)",
+        color: pageBgOf("dark", contrast, gray),
+      },
+      {
+        media: "(prefers-color-scheme: light)",
+        color: pageBgOf(defaultMode, contrast, gray),
+      },
+      {
+        color: pageBgOf(defaultMode, contrast, gray),
+      },
+    ],
+  }
 }
 
 const SIDEBAR_AUTO_FOLD_SCRIPT =

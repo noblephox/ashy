@@ -167,7 +167,7 @@ export function AppShell({
         className={cn(
           "h-dvh min-w-0 overflow-clip",
           variant === "inset" &&
-            "md:peer-data-[variant=inset]:h-[calc(100dvh-1rem)] md:peer-data-[variant=inset]:ring-1 md:peer-data-[variant=inset]:ring-surface-line"
+            "md:peer-data-[variant=inset]:h-[calc(100dvh-1rem)] md:peer-data-[variant=inset]:ring-1 md:peer-data-[variant=inset]:ring-border"
         )}
       >
         <header className="flex h-(--shell-bar-h) shrink-0 items-center gap-2 border-b border-shell-line bg-shell-bar px-3">

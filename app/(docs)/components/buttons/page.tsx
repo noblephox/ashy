@@ -42,6 +42,12 @@ export default function ButtonsPage() {
               <code>ghost</code>.
             </>,
             <>
+              Destructive actions: <code>destructive</code> for confirmation
+              dialogs and detail-header delete triggers, <code>outline-danger</code>{" "}
+              for secondary destructive actions beside neutral buttons, and{" "}
+              <code>ghost-danger</code> inside dense toolbars and bulk bars.
+            </>,
+            <>
               Going to another page from a header or a card:{" "}
               <code>LinkButton</code>.
             </>,
@@ -182,8 +188,8 @@ export default function ButtonsPage() {
               why: "“Delete item” opens a confirm, and “Delete item” inside it does the deed: the same words, no ellipsis.",
             },
             {
-              rule: "Destructive only with a confirm.",
-              why: "The destructive variant sits in a ConfirmDialog or after a separator in a menu, never as a bare one-click action.",
+              rule: "Destructive only with a confirm — and never inside a red status frame.",
+              why: "Destructive buttons always confirm via ConfirmDialog (or sit after a separator in a menu). Never place a destructive button inside a danger-bg Alert or ErrorState: the frame already carries the danger tone, so inner actions use outline or ghost.",
             },
           ]}
         />

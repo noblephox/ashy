@@ -21,41 +21,52 @@ import {
   FULL_TINT,
   HEAT_INK,
   HOLD,
+  LADDER,
   LEVELS,
   NIGHT,
   OUTLINE,
-  PAGE_LIT,
   TINT,
   WEIGHT,
 } from "./spec.mjs"
 
-/** The three modes; Dual shares the .light class with Light. */
-export const LOOKS = ["light", "dual", "dark"]
+/** The two modes: Light (with the base's night sidebar) and Dark. */
+export const LOOKS = ["light", "dark"]
 /** The class a mode's colours hang on. */
 export const classOf = (mode) => (mode === "dark" ? "dark" : "light")
 
 const levelIndex = (levelId) => LEVELS.findIndex((l) => l.id === levelId)
 
 const holds = new Map()
-/** A base's chroma for an amount of tint: one value per hue, at any lightness. */
-export function tinted(hue, amount) {
+/** A base's chroma for an amount of tint: near-white hues blend smoothly into
+ *  HOLD across HOLD.ramp [lo, hi] so Dark & Night keep full chroma with no cliff. */
+export function tinted(hue, amount, l = HOLD.l) {
+  const [lo, hi] = HOLD.ramp
+  if (l <= lo) return FULL_TINT * amount
   if (!holds.has(hue))
     holds.set(hue, Math.min(1, maxChroma(HOLD.l, hue) / HOLD.full))
-  return FULL_TINT * amount * holds.get(hue)
+  const hold = holds.get(hue)
+  if (l >= hi) return FULL_TINT * amount * hold
+  const t = (l - lo) / (hi - lo)
+  const s = t * t * (3 - 2 * t)
+  return FULL_TINT * amount * (1 + (hold - 1) * s)
 }
 
-function at(l, hue, amount) {
+function at(l, hue, amount, maxC = Infinity) {
   if (hue === null || amount <= 0) return [l, 0, 0]
-  return fit([l, Math.min(tinted(hue, amount), maxChroma(l, hue) * 0.95), hue])
+  return fit([
+    l,
+    Math.min(tinted(hue, amount, l), maxChroma(l, hue) * 0.95, maxC),
+    hue,
+  ])
 }
 
 /** The colour standing `ratio` off an anchor: way -1 darker, 1 lighter. */
-export function off(anchor, ratio, way, hue, amount) {
+export function off(anchor, ratio, way, hue, amount, maxC = Infinity) {
   let [lo, hi] = way < 0 ? [0, anchor[0]] : [anchor[0], 1]
   let colour = anchor
   for (let i = 0; i < 24; i++) {
     const l = (lo + hi) / 2
-    colour = at(l, hue, amount)
+    colour = at(l, hue, amount, maxC)
     const far = contrast(colour, anchor) > ratio
     if (way < 0 ? far : !far) lo = l
     else hi = l
@@ -67,8 +78,8 @@ const schemes = new Map()
 
 /**
  * Every neutral of a mode, a level and a base hue (null: no hue). Highlights
- * included: they take the base in every mode, never the accent. Dual is
- * Light with another sidebar.
+ * included: they take the base in every mode, never the accent. Light pairs
+ * an airy tinted canvas and white cards with the base's dark night sidebar.
  */
 export function scheme(mode, levelId, baseHue) {
   const key = `${mode}/${levelId}/${baseHue}`
@@ -82,64 +93,80 @@ function solve(mode, levelId, base) {
   const card =
     mode === "dark" ? at(DARK_CARD[levelId], base, t * WEIGHT.card) : [1, 0, 0]
   const s = neutrals(classOf(mode), i, base, card, t, FILLS[mode])
+  // Light's sidebar is a Dark surface whose card is the night colour: every
+  // neutral inside it (and the sidebar's own text & active item) comes from
+  // the same offsets, capped below 0.045 chroma.
+  if (mode === "light") {
+    const nightFill = at(NIGHT.l[levelId], base, NIGHT.tint[i], NIGHT.maxChroma)
+    s.night = neutrals("dark", i, base, nightFill, NIGHT.tint[i], FILLS.dark, NIGHT.maxChroma)
+  }
   s.sidebar = sidebar(mode, levelId, base, s)
-  // Dual's sidebar is a Dark surface whose card is the night colour: every
-  // neutral inside it comes from the same offsets.
-  if (mode === "dual")
-    s.night = neutrals("dark", i, base, s.sidebar.fill, NIGHT.tint[i])
   return s
 }
 
 /** Every neutral around a card: Light's steps go down from it, Dark's up. */
-function neutrals(cls, i, base, card, t, look = FILLS[cls]) {
+function neutrals(cls, i, base, card, t, look = FILLS[cls], maxC = Infinity) {
   const dark = cls === "dark"
   const k = CONTRAST
   const way = dark ? 1 : -1
   const own = FILLS[cls]
-  const fill = ([ratio, weight]) =>
-    off(card, 1 + (ratio - 1) * k.spread[i], way, base, t * weight)
-  const ink = (ratio) => off(card, ratio, way, base, t * WEIGHT.ink)
+  const step = LADDER[cls][i]
+  const hoverWeight = own.hover[1]
+  const rung = (spec, dir = way) => {
+    const [rawN, weight] = Array.isArray(spec) ? spec : [spec, hoverWeight]
+    const n = Array.isArray(rawN) ? rawN[i] : rawN
+    return off(card, step ** n, dir, base, t * weight, maxC)
+  }
+  const ink = (ratio) => off(card, ratio, way, base, t * WEIGHT.ink, maxC)
   const line = (ratio, weight = WEIGHT.line) =>
-    off(card, ratio, way, base, t * weight)
+    off(card, ratio, way, base, t * weight, maxC)
 
-  const page = off(card, look.page[0][i], -1, base, t * look.page[1])
-  const text = ink(k.text[i])
-  const muted = ink(k.muted[i])
+  const page = rung(look.page, -1)
+  const text = ink((Array.isArray(k.text) ? k.text : k.text[cls])[i])
+  const muted = ink((Array.isArray(k.muted) ? k.muted : k.muted[cls])[i])
   const border = line(k.line[i])
-  const hover = fill(own.hover)
-  // Dark's menus float one step above the card; their highlight steps off them.
-  const popover = dark
-    ? off(card, OUTLINE.popover, 1, base, t * own.row[1])
-    : card
-  const strong = k.control[i] * OUTLINE.set
+  const hover = rung(own.hover)
+  // Dark's menus float cleanly on monotonic rung +1.75 above the card and quiet footers;
+  // Dark's tooltip sits on monotonic rung +2.75 above popovers while clearing AAA text.
+  const popover = dark ? rung(own.popover) : card
+  const tooltip = dark ? rung(own.tooltip) : text
+  const setMul = Array.isArray(OUTLINE.set) ? OUTLINE.set[i] : OUTLINE.set
+  const strong = k.control[i] * setMul
+  const boxRatio = Math.max(OUTLINE.box[i], strong)
+  const popupLine = dark
+    ? off(popover, k.control[i], 1, base, t * WEIGHT.line, maxC)
+    : line(k.control[i])
+  const tooltipEdge = dark
+    ? off(tooltip, k.control[i], 1, base, t * WEIGHT.line, maxC)
+    : null
   return {
+    levelIndex: i,
     card,
     page,
-    /** Dual: where something lit on the page lands. */
-    lifted: look.lifted ? off(card, look.lifted[0], -1, base, t * look.lifted[1]) : null,
     popover,
-    row: fill(own.row),
+    tooltip,
+    row: rung(own.row),
     hover,
-    selected: fill(own.selected),
-    menuHover: dark
-      ? off(popover, contrast(hover, card), 1, base, t * own.hover[1])
-      : hover,
+    selected: rung(own.selected),
     /** For what is not a highlight. */
-    quiet: fill(own.quiet),
-    track: fill(own.track),
+    quiet: rung(own.quiet),
+    track: rung(own.track),
+    label: rung(own.label),
     border,
     control: line(k.control[i]),
+    popupLine,
+    tooltipEdge,
     /** The outline of a control holding a value. */
     set: line(strong),
-    box: line(Math.max(OUTLINE.box, strong)),
-    boxHover: line(Math.max(OUTLINE.box, strong) * OUTLINE.boxHover),
+    box: line(boxRatio),
+    boxHover: line(boxRatio * OUTLINE.boxHover),
     placeholder: ink(k.placeholder[i]),
     muted,
     text,
-    /** The empty part of a meter: a fill, in the highlights' tint. */
-    empty: off(card, OUTLINE.empty, way, base, t * own.hover[1]),
-    off: line(OUTLINE.off, WEIGHT.off),
-    offHover: line(OUTLINE.offHover, WEIGHT.off),
+    /** The empty part of a meter: a fill on the surface ladder. */
+    empty: rung(own.empty),
+    off: line((Array.isArray(OUTLINE.off) ? OUTLINE.off : OUTLINE.off[cls])[i], WEIGHT.off),
+    offHover: line((Array.isArray(OUTLINE.offHover) ? OUTLINE.offHover : OUTLINE.offHover[cls])[i], WEIGHT.off),
     /** Data marks and heat: greys of the base, never the accent. */
     chart: CHART_INK[cls].map((ratio) => line(ratio, WEIGHT.chart)),
     heat: HEAT_INK[cls].map((ratio) => line(ratio, WEIGHT.heat)),
@@ -148,28 +175,40 @@ function neutrals(cls, i, base, card, t, look = FILLS[cls]) {
 }
 
 /** The sidebar is part of the frame, so it always takes the base. A hovered
- *  item and the current one share one fill (`item`). */
+ *  item and the current one share one fill (`item`, selected step); `actionHover`
+ *  steps one hover rung above `item` for `SidebarMenuAction`. */
 function sidebar(mode, levelId, base, s) {
-  if (mode === "dual") {
-    const { l, item } = NIGHT
-    const t = NIGHT.tint[levelIndex(levelId)]
-    const deep = (dl, weight) => at(l[levelId] + dl, base, t * weight)
+  const i = levelIndex(levelId)
+  if (mode === "light") {
+    const item = s.night.selected
+    const actionHover = off(
+      item,
+      contrast(s.night.hover, s.night.card),
+      1,
+      base,
+      NIGHT.tint[i] * FILLS.dark.hover[1],
+      NIGHT.maxChroma
+    )
     return {
       night: true,
-      fill: deep(0, 1),
-      item: deep(item, 1.5),
-      text: at(0.95, base, t * 0.3),
-      muted: at(0.78, base, t * 0.5),
-      itemText: [1, 0, 0],
+      fill: s.night.card,
+      item,
+      actionHover,
+      text: s.night.text,
+      muted: s.night.muted,
+      itemText: s.night.text,
     }
   }
+  const step = LADDER.dark[i]
+  const [sbRung, sbWeight] = FILLS.dark.sidebar
+  const fill = off(s.card, step ** sbRung, -1, base, TINT[i] * sbWeight)
+  const item = off(fill, contrast(s.selected, s.card), 1, base, TINT[i] * FILLS.dark.hover[1])
+  const actionHover = off(item, contrast(s.hover, s.card), 1, base, TINT[i] * FILLS.dark.hover[1])
   return {
     night: false,
-    fill:
-      mode === "dark"
-        ? at((s.page[0] + s.card[0]) / 2, base, TINT[levelIndex(levelId)])
-        : s.card,
-    item: s.hover,
+    fill,
+    item,
+    actionHover,
     text: s.text,
     muted: s.muted,
     itemText: s.text,
@@ -205,41 +244,38 @@ function inkFrom(card, colour) {
  */
 export function washOf(mode, s) {
   const ink = inkFrom(s.card, s.hover)
+  const labelInk = inkFrom(s.card, s.label)
   const line = inkFrom(s.card, s.border)
   const share = (name) => shareFor(ink, s.card, contrast(s[name], s.card))
   return {
     ink,
+    labelInk,
     line,
     row: share("row"),
     quiet: share("quiet"),
     track: share("track"),
+    label: shareFor(labelInk, s.card, contrast(s.label, s.card)),
     empty: share("empty"),
     hover: share("hover"),
-    /** A lit white control on a pale page: one hover step past the page. */
+    /** A lit white control on a pale page / quiet block / page-laid quiet block / label: one hover step past it. */
     pageLit: shareFor(ink, s.card, contrast(overlay(s.page, ink, share("hover")), s.card)),
+    quietLit: shareFor(ink, s.card, contrast(overlay(s.quiet, ink, share("hover")), s.card)),
+    pageQuietLit:
+      mode === "dark"
+        ? 0
+        : (() => {
+            const pq = overlay(s.page, ink, share("quiet"))
+            const target = contrast(s.hover, s.card)
+            let a = 0
+            while (a < 1) {
+              const col = overlay(s.card, ink, a)
+              if (col[0] < pq[0] && contrast(col, pq) >= target) break
+              a += 0.0005
+            }
+            return a
+          })(),
+    labelLit: shareFor(ink, s.card, contrast(overlay(s.label, ink, share("hover")), s.card)),
     selected: share("selected"),
     border: shareFor(line, s.card, contrast(s.border, s.card)),
-  }
-}
-
-/**
- * The same for what stands on Dual's page: fills go up toward the card, with
- * the card for ink (spec PAGE_LIT). What is pressed goes down, in the ink the
- * cards use.
- */
-export function pageWashOf(s, card) {
-  const up = (ratio) => {
-    let a = 0
-    while (a < 1 && contrast(overlay(s.page, s.card, a), s.card) > ratio) a += 0.0005
-    return a
-  }
-  const lifted = up(contrast(s.lifted, s.card))
-  return {
-    ink: s.card,
-    press: card.ink,
-    hover: lifted,
-    track: lifted,
-    quiet: up(PAGE_LIT.quiet),
-    selected: shareFor(card.ink, s.page, PAGE_LIT.pressed),
   }
 }

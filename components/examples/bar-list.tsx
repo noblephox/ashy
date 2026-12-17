@@ -12,7 +12,7 @@ const STEPS = [
 export function BarListExample() {
   const max = Math.max(...STEPS.map((s) => s.seconds))
   return (
-    <div className="grid max-w-xl gap-3">
+    <div className="surface grid max-w-xl gap-3 p-4">
       <h3 id="bar-list-steps" className="text-sm font-medium">
         Time per step
       </h3>

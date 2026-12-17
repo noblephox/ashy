@@ -94,12 +94,15 @@ export function CodeEditor({
   const step = INDENT_STEP[language]
   return (
     <div
+      data-slot="code-editor"
       data-code-editor-save={onSave ? "true" : undefined}
+      data-invalid={invalid || undefined}
       className={cn(
-        "relative grid min-w-0 grid-cols-[minmax(0,1fr)] overflow-clip rounded-lg border border-input bg-control transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus-within:border-ring focus-within:ring-3 focus-within:ring-halo",
+        "relative grid min-w-0 grid-cols-[minmax(0,1fr)] overflow-clip rounded-lg border border-input bg-control transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] not-has-[.cm-search:focus-within]:focus-within:border-ring not-has-[.cm-search:focus-within]:focus-within:ring-3 not-has-[.cm-search:focus-within]:focus-within:ring-halo",
+        !readOnly && !invalid && "hover:not-focus-within:border-control-set-line",
         readOnly && "border-border bg-control-readonly",
         invalid &&
-          "border-danger-line ring-3 ring-danger-ring focus-within:border-danger-line focus-within:ring-danger-ring",
+          "border-danger-line not-has-[.cm-search:focus-within]:focus-within:border-danger-line",
         className
       )}
     >

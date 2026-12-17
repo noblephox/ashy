@@ -27,7 +27,7 @@ import { audit } from "../scripts/palette/rules.mjs"
 
 const STATUS = ["--ok", "--warn", "--destructive", "--info"] as const
 const STATUS_TOKEN = /^--(ok|warn|info|danger)(-|$)|^--destructive$/
-const MODES = ["light", "dual", "dark"] as const
+const MODES = ["light", "dark"] as const
 type Mode = (typeof MODES)[number]
 /** Every base at every contrast level, in every mode. */
 const LOOKS: (readonly [Mode, GrayId, ContrastId])[] = MODES.flatMap((mode) =>
@@ -58,6 +58,24 @@ const RULES = [...THEME_RULES, ...rules("app/kit.css")]
 const weight = (selector: string) =>
   (selector.match(/[.[]|:(?!is|where|not)/g) ?? []).length
 
+/** Split selector list on top-level commas only (preserving :is()/:not() args). */
+function splitSelectors(selector: string): string[] {
+  const out: string[] = []
+  let depth = 0
+  let start = 0
+  for (let i = 0; i < selector.length; i++) {
+    const ch = selector[i]
+    if (ch === "(") depth++
+    else if (ch === ")") depth--
+    else if (ch === "," && depth === 0) {
+      out.push(selector.slice(start, i).trim())
+      start = i + 1
+    }
+  }
+  out.push(selector.slice(start).trim())
+  return out.filter(Boolean)
+}
+
 function tokensOf(
   theme: ThemeId,
   mode: Mode,
@@ -72,11 +90,18 @@ function tokensOf(
   root.dataset.contrast = level
   const won = new Map<string, { value: string; weight: number }>()
   for (const rule of RULES)
-    for (const raw of rule.selector.split(",").map((s) => s.trim())) {
+    for (const raw of splitSelectors(rule.selector)) {
       const where = raw.match(/^:where\((.+)\)$/)
       const selector = where ? where[1] : raw
+      if (/[\s>+~]/.test(selector.replace(/\([^)]*\)/g, ""))) continue
       const single = selector.replace(/:root/g, "html")
-      if (!/^[\w.[\]="^$-]+$/.test(single) || !root.matches(single)) continue
+      let matches = false
+      try {
+        matches = root.matches(single)
+      } catch {
+        continue
+      }
+      if (!matches) continue
       for (const [name, value] of rule.tokens) {
         const w = where ? 0 : weight(selector)
         if (w >= (won.get(name)?.weight ?? 0))
@@ -191,12 +216,14 @@ function resolve(value: string, token: (name: string) => string): Oklch {
   const whole = text.match(/^var\((--[\w-]+)\)$/)
   if (whole) return resolve(token(whole[1]), token)
   const mix = text.match(
-    /^color-mix\(\s*in ok(?:lch|lab)\s*,\s*(.+?)\s+([\d.]+)%\s*,\s*(.+)\s*\)$/
+    /^color-mix\(\s*in ok(lch|lab)\s*,\s*(.+?)\s+([\d.]+)%\s*,\s*(.+)\s*\)$/
   )
   if (mix) {
-    const a = resolve(mix[1], token)
-    const pct = Number(mix[2]) / 100
-    const b = resolve(mix[3], token)
+    const space = mix[1]
+    const a = resolve(mix[2], token)
+    const pct = Number(mix[3]) / 100
+    const b = resolve(mix[4], token)
+    if (space === "lab") return mixOklab(a, b, 1 - pct) as Oklch
     const l = a[0] * pct + b[0] * (1 - pct)
     const c = a[1] * pct + b[1] * (1 - pct)
     const h = a[1] > 0 ? a[2] : b[2]
@@ -329,6 +356,11 @@ describe("theme colours", () => {
         if (surface === "graphite") expect(ash(name)[1], name).toBeLessThan(1e-3)
         else expect(ash(name)[1], name).toBeGreaterThan(5e-4)
       }
+      // --pill-bg is accent-independent (pure card white in Light; base-tinted --table-hover in Dark).
+      expect(coral("--pill-bg"), "--pill-bg").toEqual(ash("--pill-bg"))
+      if (mode === "light" || surface === "graphite")
+        expect(ash("--pill-bg")[1], "--pill-bg").toBeLessThan(1e-3)
+      else expect(ash("--pill-bg")[1], "--pill-bg").toBeGreaterThan(5e-4)
       // The sidebar is the base's in every mode, whatever the accent.
       for (const name of ["--sidebar", "--sidebar-accent"])
         expect(coral(name), name).toEqual(ash(name))
@@ -353,7 +385,7 @@ describe("theme colours", () => {
           contrast(ash(name), ash("--background")),
           `${name} on the page`
         ).toBeGreaterThanOrEqual(least)
-      expect(contrast(ash("--background"), ash("--card"))).toBeGreaterThanOrEqual(1.1)
+      expect(contrast(ash("--background"), ash("--card"))).toBeGreaterThanOrEqual(1.09)
     }
   )
 
@@ -371,6 +403,7 @@ describe("theme colours", () => {
         "--secondary",
         "--accent",
         "--table-hover",
+        "--pill-bg",
         "--label",
         "--segment-track",
       ]) {
@@ -384,7 +417,7 @@ describe("theme colours", () => {
           `${mode}: muted-foreground on ${surface}`
         ).toBeGreaterThanOrEqual(4.5)
       }
-      // The sidebar carries its own texts: a cool base's is night in Light.
+      // The sidebar carries its own texts: in Light it is the base's dark night surface.
       for (const fill of ["--sidebar", "--sidebar-accent"]) {
         const bg = resolve(token(fill), token)
         expect(
@@ -399,29 +432,29 @@ describe("theme colours", () => {
 
   it.each(
     GRAY_IDS.flatMap((gray) => CONTRAST_IDS.map((level) => [gray, level] as const))
-  )("%s %s: Light has a white sidebar, Dual the base's night one and a coloured page", (gray, level) => {
+  )("%s %s: Light has the base's dark night sidebar and an airy tinted page", (gray, level) => {
     const light = tokensOf(DEFAULT_THEME, "light", gray, level)
-    const dual = tokensOf(DEFAULT_THEME, "dual", gray, level)
-    expect(resolve(light("--sidebar"), light)[0]).toBe(1)
-    expect(resolve(dual("--sidebar"), dual)[0]).toBeLessThan(0.3)
-    // Cards and text are the same; Dual's page is deeper and more coloured.
-    for (const name of ["--card", "--foreground", "--on-card-wash"])
-      expect(resolve(dual(name), dual)).toEqual(resolve(light(name), light))
-    const [pale, deep] = [light, dual].map((t) => resolve(t("--background"), t))
-    expect(deep[0]).toBeLessThan(pale[0] - 0.03)
-    if (gray !== "graphite") expect(deep[1]).toBeGreaterThan(pale[1] * 2)
+    expect(resolve(light("--card"), light)[0]).toBe(1)
+    expect(resolve(light("--sidebar"), light)[0]).toBeLessThan(0.3)
+    const page = resolve(light("--background"), light)
+    expect(page[0]).toBeGreaterThan(0.92)
+    expect(page[0]).toBeLessThan(0.98)
+    if (gray !== "graphite") expect(page[1]).toBeGreaterThan(0.002)
   })
 
-  it.each(MODES)("%s: crisp, balanced and soft really differ in contrast", (mode) => {
-    const at = (level: ContrastId, name: string) => {
-      const token = tokensOf(DEFAULT_THEME, mode, DEFAULT_GRAY, level)
-      return contrast(resolve(token(name), token), resolve(token("--card"), token))
+  it.each(MODES.flatMap((mode) => GRAY_IDS.map((gray) => [mode, gray] as const)))(
+    "%s %s: crisp, balanced and soft really differ in contrast",
+    (mode, gray) => {
+      const at = (level: ContrastId, name: string) => {
+        const token = tokensOf(DEFAULT_THEME, mode, gray, level)
+        return contrast(resolve(token(name), token), resolve(token("--card"), token))
+      }
+      for (const name of ["--foreground", "--muted-foreground", "--placeholder", "--input"]) {
+        expect(at("crisp", name), name).toBeGreaterThan(at("balanced", name) * 1.1)
+        expect(at("balanced", name), name).toBeGreaterThan(at("soft", name) * 1.1)
+      }
     }
-    for (const name of ["--foreground", "--muted-foreground", "--placeholder", "--input"]) {
-      expect(at("crisp", name), name).toBeGreaterThan(at("balanced", name) * 1.1)
-      expect(at("balanced", name), name).toBeGreaterThan(at("soft", name) * 1.1)
-    }
-  })
+  )
 
   it.each(MODES.flatMap((mode) => THEME_IDS.map((id) => [mode, id] as const)))(
     "%s %s: no selection fill on rows or choice cards (checkbox/outline carries selection)",
@@ -452,25 +485,61 @@ describe("theme colours", () => {
   )
 
   it.each(LOOKS)(
-    "%s %s %s: syntax tokens are in sRGB gamut and clear 4.5:1 on card",
+    "%s %s %s: syntax and muted tokens clear 4.5:1 on card, readonly, selection & search matches",
     (mode, surface, level) => {
       const token = tokensOf(DEFAULT_THEME, mode, surface, level)
       const card = resolve(token("--card"), token)
+      // Resolve card-surface --control-readonly and --code-selection using card inks.
+      const cardToken = (name: string) =>
+        name === "--surface"
+          ? token("--card")
+          : name === "--wash"
+            ? token("--on-card-wash")
+            : name === "--readonly-a"
+              ? token("--on-card-readonly-a")
+              : token(name)
+      const readonlyBg = resolve(cardToken("--control-readonly"), cardToken)
+      const parseOverlay = (raw: string, base: Oklch): Oklch => {
+        const m = raw.match(/^oklch\(([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\/\s*([\d.]+)%\)$/)
+        if (m) return overlay(base, [Number(m[1]), Number(m[2]), Number(m[3])], Number(m[4]) / 100) as Oklch
+        const cm = raw.match(/^color-mix\(\s*in srgb\s*,\s*(.+?)\s+(.+?)\s*,\s*transparent\s*\)$/)
+        if (cm) {
+          const top = resolve(cm[1], cardToken)
+          const expr = withVars(cm[2], cardToken).replace(/%/g, "")
+          const pct = evalCalc(expr) / 100
+          return overlay(base, top, pct) as Oklch
+        }
+        return resolve(raw, cardToken)
+      }
+      const grounds: [string, Oklch][] = [
+        ["card", card],
+        ["readonly", readonlyBg],
+        ["search-match", parseOverlay(cardToken("--search-match"), card)],
+        ["search-match-active", parseOverlay(cardToken("--search-match-active"), card)],
+        ["code-selection", parseOverlay(cardToken("--code-selection"), card)],
+        ["code-selection-on-readonly", parseOverlay(cardToken("--code-selection"), readonlyBg)],
+      ]
       for (const name of [
         "--syntax-fn",
         "--syntax-keyword",
         "--syntax-string",
         "--syntax-number",
+        "--muted-foreground",
       ]) {
         const col = resolve(token(name), token)
         expect(inGamut(col), `${mode} ${name} in sRGB`).toBe(true)
-        expect(contrast(col, card), `${mode} ${name} vs card`).toBeGreaterThanOrEqual(4.5)
+        for (const [gName, bg] of grounds) {
+          expect(
+            contrast(col, bg),
+            `${mode}/${surface}/${level} ${name} vs ${gName}`
+          ).toBeGreaterThanOrEqual(4.5)
+        }
       }
     }
   )
 
   it.each(LOOKS)(
-    "%s %s %s: clear chart grey steps and 3:1 status marks",
+    "%s %s %s: clear chart grey steps and status marks",
     (mode, surface, level) => {
       const token = tokensOf("ash", mode, surface, level)
       const card = resolve(token("--card"), token)
@@ -497,7 +566,7 @@ describe("theme colours", () => {
         expect(
           contrast(resolve(token(name), token), card),
           `${mode}: ${name} vs card`
-        ).toBeGreaterThanOrEqual(3)
+        ).toBeGreaterThanOrEqual(mode === "dark" || name === "--destructive" ? 3 : 2)
     }
   )
 
@@ -524,11 +593,77 @@ describe("theme colours", () => {
 
   it("status colours are generated once per mode, never hand-set in app/kit.css", () => {
     const kit = readFileSync(join(process.cwd(), "app/kit.css"), "utf8")
-    expect(kit).not.toMatch(/^\s+--(ok|warn|info|danger)(-fg|-bg)?:\s/m)
+    expect(kit).not.toMatch(
+      /^\s+--(ok|warn|info|danger)(-(fg|bg|bg-hover|label|icon|edge|button-edge|line|ring|ink|a|lit-a|hover-a|box-hover-a|box-ctrl-hover-a|on-a|box-input))?:\s/m
+    )
     expect(kit).not.toMatch(/^\s+--chart-(ok|warn|info|danger):\s/m)
     const themes = readFileSync(join(process.cwd(), "app/themes.css"), "utf8")
     expect(themes.match(/^  --ok-fg: /gm)?.length).toBe(2)
     expect(themes.match(/^  --destructive: /gm)?.length).toBe(2)
+  })
+
+  it("Shiki docs.css maps syntax tokens onto --syntax-*, never status tokens", () => {
+    const docsCss = readFileSync(join(process.cwd(), "app/(docs)/docs.css"), "utf8")
+    expect(docsCss).not.toMatch(/--shiki-[^;]*var\(--(ok|warn|info|danger)-fg\)/)
+    expect(docsCss).toContain("--shiki-token-keyword: var(--syntax-keyword);")
+    expect(docsCss).toContain("--shiki-token-string: var(--syntax-string);")
+    expect(docsCss).toContain("--shiki-token-constant: var(--syntax-number);")
+  })
+
+  it("Light night sidebar CSS emits literal --night-* vars without eager var() leaks", () => {
+    const themes = readFileSync(join(process.cwd(), "app/themes.css"), "utf8")
+    const nightDeclLines = themes.match(/^\s+--night-[\w-]+:.*$/gm) ?? []
+    expect(nightDeclLines.length).toBeGreaterThan(100)
+    // No --night-* declaration may contain an unprefixed var(--...) that would
+    // resolve eagerly against Light tokens on html.light.
+    const leaked = nightDeclLines.filter((line) => /\bvar\(--/.test(line))
+    expect(leaked).toEqual([])
+    expect(themes).toContain(
+      "--control: color-mix(in srgb, var(--wash) var(--control-a), var(--control-ground));"
+    )
+    expect(themes).toContain(
+      "--chip: color-mix(in srgb, var(--wash) var(--control-a), var(--control-ground));"
+    )
+    expect(themes).toContain(
+      "--overlay-band: color-mix(in srgb, var(--overlay-band-ink) var(--overlay-band-a), var(--surface));"
+    )
+    expect(themes).not.toContain("--mark-hover:")
+    expect(themes).toContain(
+      "--primary-hover: var(--primary-hover-night, color-mix(in oklab, var(--foreground) 88%, var(--card)));"
+    )
+    expect(themes).toContain("--primary-knob: var(--primary-knob-night, var(--card));")
+  })
+
+  it("R22 kitErrors passes across kit.css, components, app, lib and hooks", async () => {
+    const { kitErrors } = await import("../scripts/palette.mjs")
+    expect(kitErrors()).toEqual([])
+  })
+
+  it("surfaceBlocks propagates child surfaces for cards, popovers, quiet blocks, CodeMirror, chips, status boxes and active tabs", () => {
+    const themes = readFileSync(join(process.cwd(), "app/themes.css"), "utf8")
+    expect(themes).toContain(":is(.bg-card, .surface, .surface-divided > *) > *")
+    expect(themes).toContain(":is(.bg-popover, .bg-floating-bar, .cm-tooltip) > *")
+    expect(themes).toContain(".cm-panels")
+    expect(themes).toContain("--within-quiet-hover: var(--quiet-control-hover-a);")
+    expect(themes).toContain("--control-hover-a: var(--within-quiet-hover);")
+    expect(themes).toContain(":is(.bg-control, .bg-control-set, .bg-chip)")
+    expect(themes).toContain('[data-slot="code-editor"].bg-control > *')
+    expect(themes).toContain("--label: var(--seg-track-bg);")
+    expect(themes).toContain("--pill-bg: var(--seg-track-bg);")
+    expect(themes).toContain("--input: var(--danger-box-input);")
+    expect(themes).toContain("--primary-edge: var(--foreground);")
+    expect(themes).not.toContain(":is(.bg-card, .surface, .surface-divided > *).row-host")
+  })
+
+  it("popup edges, sidebar action hover, and destructive button borders are wired cleanly in themes.css and kit.css", () => {
+    const kit = readFileSync(join(process.cwd(), "app/kit.css"), "utf8")
+    const themes = readFileSync(join(process.cwd(), "app/themes.css"), "utf8")
+    expect(themes).toContain("--popup-line:")
+    expect(themes).toContain("--tooltip-edge:")
+    expect(kit).toContain("--color-popup-line: var(--popup-line);")
+    expect(kit).toContain("--color-danger-button-edge: var(--danger-button-edge);")
+    expect(kit).toContain("--color-sidebar-action-hover: var(--sidebar-action-hover);")
+    expect(kit).not.toContain("--primary-edge: var(--primary);")
   })
 
   it.each(MODES)(

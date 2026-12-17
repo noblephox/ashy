@@ -350,12 +350,13 @@ export function DateRangeField({
             }
           }}
           className={cn(
-            "justify-start gap-2 border-input text-sm font-normal tabular-nums disabled:cursor-not-allowed disabled:opacity-50",
-            !field && !invalid && "text-foreground",
+            "justify-start gap-2 border-input text-sm font-normal tabular-nums disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity)",
+            !field && "text-foreground",
             !field && size === "default" && TOUCH_FIELD,
             effectiveClearable ? "w-full min-w-0" : "w-auto",
             // Over its ×, the field stays lit and the × takes one step more.
             effectiveClearable &&
+              // eslint-disable-next-line no-restricted-syntax -- split-field parent group-hover keeps field lit over sibling clear button
               "not-disabled:not-aria-disabled:group-hover/date-range-field:bg-control-hover",
             showTriggerClear ? "pr-8" : !field && "pr-2",
             !effectiveClearable && !field && DATE_FIELD_CAP,
@@ -369,8 +370,17 @@ export function DateRangeField({
       {!field?.valueOnly ? (
         <CalendarIcon
           className={cn(
-            "size-3.5 shrink-0 text-muted-foreground transition-colors duration-150",
-            field && (field.active || open) && "text-foreground"
+            "size-3.5 shrink-0 transition-colors duration-150",
+            field
+              ? "text-current"
+              : cn(
+                  "text-muted-foreground",
+                  !isDisabled &&
+                    (effectiveClearable
+                      ? "group-hover/date-range-field:text-foreground"
+                      : "group-hover/button:text-foreground"),
+                  (hasValue || open) && "text-foreground"
+                )
           )}
           aria-hidden="true"
         />
@@ -404,7 +414,17 @@ export function DateRangeField({
       {!showTriggerClear && !field?.valueOnly ? (
         <ChevronDownIcon
           className={cn(
-            "ml-auto size-4 shrink-0 text-muted-foreground transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            "ml-auto size-4 shrink-0 transition-[color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            field
+              ? "text-current"
+              : cn(
+                  "text-muted-foreground",
+                  !isDisabled &&
+                    (effectiveClearable
+                      ? "group-hover/date-range-field:text-foreground"
+                      : "group-hover/button:text-foreground"),
+                  (hasValue || open) && "text-foreground"
+                ),
             open && "rotate-180"
           )}
           aria-hidden="true"
@@ -439,6 +459,7 @@ export function DateRangeField({
           {triggerEl}
           {showTriggerClear ? (
             <ClearButton
+              surface="pill"
               aria-label={ariaLabel ? `Clear ${ariaLabel}` : "Clear date range"}
               onClick={() => {
                 setDraft(undefined)

@@ -14,7 +14,6 @@ import {
   GRAY_STORAGE_KEY,
   GRAYS,
   DEFAULT_MODE,
-  LIGHT_MODE_STORAGE_KEY,
   MODE_COOKIE,
   MODE_STORAGE_KEY,
   MODES,
@@ -25,6 +24,7 @@ import {
   isGrayId,
   isModeId,
   isThemeId,
+  pageBgOf,
   schemeOf,
   type ColorMode,
   type ContrastId,
@@ -37,13 +37,13 @@ import {
 } from "@/lib/themes"
 
 type ColorThemeContextValue = {
-  /** Light, Dual (a coloured page, a night sidebar) or Dark (`data-mode`). */
+  /** Light (with the base's dark night sidebar) or Dark (`data-mode`). */
   mode: ModeId
   setMode: (mode: ModeId) => void
   modes: typeof MODES
-  /** What the colours follow: "light" for Light and Dual. */
+  /** What the colours follow: "light" or "dark". */
   scheme: ColorMode
-  /** What `D` does: Dark, or back to the light mode last used. */
+  /** What `D` does: flips between Light and Dark. */
   toggleDark: () => void
   colorTheme: ThemeId
   setColorTheme: (theme: ThemeId) => void
@@ -156,16 +156,22 @@ function applyContrastAttribute(contrast: ContrastId) {
   })
 }
 
-function syncBrowserThemeColor() {
+function syncBrowserThemeColor(
+  mode: ModeId,
+  contrast: ContrastId,
+  gray: GrayId
+) {
   if (typeof document === "undefined") return
-  const bg = window.getComputedStyle(document.body).backgroundColor
+  const bg = pageBgOf(mode, contrast, gray)
   if (!bg) return
-  // The first tag whose media matches wins, so every one gets the colour: the
-  // server's two follow the device, not the mode that was picked.
+  // Once a mode is resolved on the client, every tag takes the exact hex
+  // without stale prefers-color-scheme media queries.
   for (const meta of document.querySelectorAll<HTMLMetaElement>(
     'meta[name="theme-color"]'
-  ))
+  )) {
     meta.content = bg
+    meta.removeAttribute("media")
+  }
 }
 
 export type ThemeProviderProps = {
@@ -195,28 +201,10 @@ function ThemeProvider({
     applyMode(next)
     writeCookie(MODE_COOKIE, next)
     store(MODE_STORAGE_KEY, next)
-    if (next !== "dark") store(LIGHT_MODE_STORAGE_KEY, next)
   }, [])
   const toggleDark = React.useCallback(() => {
-    if (mode !== "dark") {
-      store(LIGHT_MODE_STORAGE_KEY, mode)
-      setMode("dark")
-      return
-    }
-    let back: string | null = null
-    try {
-      back = window.localStorage.getItem(LIGHT_MODE_STORAGE_KEY)
-    } catch {
-      // Ignore storage errors in private browsing.
-    }
-    setMode(
-      isModeId(back) && back !== "dark"
-        ? back
-        : initialMode !== "dark"
-          ? initialMode
-          : DEFAULT_MODE
-    )
-  }, [mode, setMode, initialMode])
+    setMode(mode === "dark" ? "light" : "dark")
+  }, [mode, setMode])
 
   const [colorTheme, setColorThemeState] = React.useState<ThemeId>(initialTheme)
   const [colorGray, setColorGrayState] = React.useState<GrayId>(initialGray)
@@ -342,14 +330,15 @@ function ThemeProvider({
 }
 
 function ThemeEffects() {
-  const { mode, toggleDark, colorTheme, colorGray, colorContrast } =
-    useColorTheme()
+  const { mode, toggleDark, colorGray, colorContrast } = useColorTheme()
 
-  // Keep browser chrome theme-color aligned with mode and accent changes.
+  // Keep browser chrome theme-color aligned with mode, contrast, and base changes.
   React.useEffect(() => {
-    const frame = requestAnimationFrame(syncBrowserThemeColor)
+    const frame = requestAnimationFrame(() =>
+      syncBrowserThemeColor(mode, colorContrast, colorGray)
+    )
     return () => cancelAnimationFrame(frame)
-  }, [mode, colorTheme, colorGray, colorContrast])
+  }, [mode, colorGray, colorContrast])
 
   React.useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {

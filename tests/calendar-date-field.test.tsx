@@ -13,6 +13,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { DateField, DateTimeField } from "@/components/kit/date-field"
 import { dayToFocus } from "@/components/kit/date-field-days"
 import { DateRangeField } from "@/components/kit/date-range-field"
+import { FilterField } from "@/components/kit/filter-bar"
 import { FilterFieldContext } from "@/components/kit/filter-context"
 import { Calendar } from "@/components/ui/calendar"
 
@@ -320,7 +321,7 @@ describe("DateField & DateTimeField", () => {
       name: "Maintenance: 18 Nov 2026",
     })
     const dateClear = screen.getByRole("button", { name: "Clear Maintenance" })
-    expect(dateClear).toHaveClass("hover:bg-mark-hover")
+    expect(dateClear).toHaveClass("hover:bg-press")
     expect(dateWrapper).toContainElement(dateTrigger)
     expect(dateWrapper).toContainElement(dateClear)
     expect(dateTrigger.className).toContain("group-hover/date-field:bg-control-hover")
@@ -450,42 +451,57 @@ describe("DateField & DateTimeField", () => {
     expect(onTimeError).toHaveBeenLastCalledWith(null)
   })
 
-  it("P1-8: brightens CalendarIcon to text-foreground when FilterField is active or open", async () => {
+  it("P1-8: CalendarIcon inherits text-current from FilterField (which toggles muted/foreground) and brightens standalone when open or set", async () => {
     const { rerender } = render(
-      <FilterFieldContext
-        value={{ label: "Updated", active: false, clearable: true }}
-      >
+      <FilterField id="updated" label="Updated" active={false}>
         <DateRangeField
           id="updated"
           value={{ from: "", to: "" }}
           today="2026-12-05"
         />
-      </FilterFieldContext>
+      </FilterField>
     )
+    const pill = document.querySelector<HTMLElement>('[data-slot="filter-field"]')!
     const btn = document.getElementById("updated")!
     const icon = btn.querySelector("svg")!
-    expect(icon).toHaveClass("text-muted-foreground")
-    expect(icon).not.toHaveClass("text-foreground")
+    expect(icon).toHaveClass("text-current")
+    expect(pill).toHaveClass("text-muted-foreground")
+    expect(pill.className).toContain("hover:text-foreground")
+    expect(pill.className).toContain("has-[[aria-expanded=true]]:text-foreground")
 
-    // Open while unset brightens icon
+    // Open while unset keeps icon inheriting pill color while trigger sets aria-expanded
     fireEvent.click(btn)
     await waitFor(() => expect(btn).toHaveAttribute("aria-expanded", "true"))
-    expect(btn.querySelector("svg")).toHaveClass("text-foreground")
+    expect(btn.querySelector("svg")).toHaveClass("text-current")
     fireEvent.click(btn)
 
-    // Active while closed brightens icon
+    // Active FilterField switches pill foreground to text-foreground; icon inherits text-current
     rerender(
-      <FilterFieldContext
-        value={{ label: "Updated", active: true, clearable: true }}
-      >
+      <FilterField id="updated" label="Updated" active={true} onClear={() => {}}>
         <DateRangeField
           id="updated"
           value={{ from: "2026-11-29", to: "2026-12-05" }}
           today="2026-12-05"
         />
-      </FilterFieldContext>
+      </FilterField>
     )
-    expect(btn.querySelector("svg")).toHaveClass("text-foreground")
+    expect(pill).toHaveClass("text-foreground")
+    expect(btn.querySelector("svg")).toHaveClass("text-current")
+
+    // Standalone DateRangeField (outside FilterField) directly brightens CalendarIcon when open or set
+    rerender(
+      <DateRangeField
+        id="standalone-updated"
+        value={{ from: "", to: "" }}
+        today="2026-12-05"
+      />
+    )
+    const standaloneBtn = document.getElementById("standalone-updated")!
+    expect(standaloneBtn.querySelector("svg")).toHaveClass("text-muted-foreground")
+    expect(standaloneBtn.querySelector("svg")).not.toHaveClass("text-foreground")
+    fireEvent.click(standaloneBtn)
+    await waitFor(() => expect(standaloneBtn).toHaveAttribute("aria-expanded", "true"))
+    expect(standaloneBtn.querySelector("svg")).toHaveClass("text-foreground")
   })
 
   it("P1-7: /components/selects docs match live date format, default clearable, and single-month layout", () => {
@@ -542,7 +558,7 @@ describe("DateField & DateTimeField", () => {
       'button[data-day="2026-11-18"]'
     )!
     expect(unselectedToday).toHaveAttribute("data-today", "true")
-    expect(unselectedToday).toHaveClass("border-muted-foreground")
+    expect(unselectedToday).toHaveClass("border-control-set-line")
 
     // Range endpoint that is also today keeps primary edge; active preset out-specifies ghost hover.
     rerender(
@@ -575,8 +591,8 @@ describe("DateField & DateTimeField", () => {
     expect(todayPreset).toHaveAttribute("aria-pressed", "true")
     expect(todayPreset).toHaveClass(
       // Ghost's pressed fills (one selected step, kept on hover).
-      "aria-pressed:bg-selected",
-      "aria-pressed:not-disabled:not-aria-disabled:hover:bg-selected"
+      "not-disabled:not-aria-disabled:aria-pressed:bg-selected",
+      "not-disabled:not-aria-disabled:aria-pressed:hover:bg-selected"
     )
   })
 

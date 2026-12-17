@@ -176,7 +176,7 @@ export function RowMenu({
         {item.hint ? (
           <span className="grid min-w-0">
             <span>{item.label}</span>
-            <span className="text-xs text-muted-foreground group-focus/dropdown-menu-item:text-foreground">
+            <span className="text-xs text-muted-foreground group-focus/dropdown-menu-item:text-foreground group-data-[variant=destructive]/dropdown-menu-item:text-danger-fg group-focus/dropdown-menu-item:group-data-[variant=destructive]/dropdown-menu-item:text-danger-fg">
               {item.hint}
             </span>
           </span>
@@ -225,14 +225,16 @@ export function RowMenu({
     const href = safeHref(only.href)
     const labelled = size === "icon"
     const shared = {
-      variant,
+      variant: only.destructive
+        ? variant === "outline"
+          ? ("outline-danger" as const)
+          : ("ghost-danger" as const)
+        : variant,
       size: labelled ? ("default" as const) : size,
       "aria-label": labelled ? undefined : only.label,
       "data-slot": "row-action",
       className: cn(
-        only.destructive
-          ? "text-danger-fg hover:text-danger-fg"
-          : variant === "ghost" && "text-muted-foreground",
+        !only.destructive && variant === "ghost" && "text-muted-foreground",
         className
       ),
     }

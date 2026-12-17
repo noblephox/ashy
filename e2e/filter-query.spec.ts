@@ -122,12 +122,19 @@ test.describe("desktop", () => {
     await page.locator('[data-slot="filter-value"]').click()
     const popup = page.locator('[data-slot="select-content"][data-open]')
     await expect(popup).toBeVisible()
-    const edge = await popup.evaluate((el) => ({
-      ring: getComputedStyle(el).getPropertyValue("--tw-ring-color"),
-      shadow: getComputedStyle(el).boxShadow,
-    }))
-    expect(edge.ring).toContain("12%")
-    expect(edge.shadow).toContain("32px")
+    const edge = await popup.evaluate((el) => {
+      const style = getComputedStyle(el)
+      return {
+        borderWidth: style.borderTopWidth,
+        borderColor: style.borderTopColor,
+        popupLine: style.getPropertyValue("--popup-line").trim(),
+        shadow: style.boxShadow,
+      }
+    })
+    expect(edge.borderWidth).toBe("1px")
+    expect(edge.popupLine).toBeTruthy()
+    expect(edge.borderColor).not.toBe("rgba(0, 0, 0, 0)")
+    expect(edge.shadow).not.toBe("none")
   })
 
   test("keyboard: arrows move between chips, Delete removes one", async ({

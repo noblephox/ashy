@@ -56,12 +56,12 @@ export function Delta({
       data-slot="delta"
       data-good={good === null ? undefined : good}
       className={cn(
-        "inline-flex h-5 shrink-0 items-center gap-0.5 rounded-full px-1.5 text-xs font-medium whitespace-nowrap tabular-nums",
+        "inline-flex h-5 shrink-0 items-center gap-0.5 rounded-full border px-1.5 text-xs leading-(--pill-leading) font-medium whitespace-nowrap tabular-nums transition-[background-color,border-color] duration-150",
         good === null
-          ? "bg-label text-muted-foreground"
+          ? "border-border bg-pill bg-clip-border text-label-fg"
           : good
-            ? "bg-ok-bg text-ok-fg"
-            : "bg-danger-bg text-danger-fg",
+            ? "border-ok-edge bg-ok-bg bg-clip-border text-ok-fg"
+            : "border-danger-edge bg-danger-bg bg-clip-border text-danger-fg",
         className
       )}
     >

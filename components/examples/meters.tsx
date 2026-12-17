@@ -9,7 +9,7 @@ const QUOTAS = [
 
 export function MetersExample() {
   return (
-    <div className="grid gap-5 sm:grid-cols-2">
+    <div className="surface grid gap-5 p-4 sm:grid-cols-2">
       {QUOTAS.map((quota) => (
         <Meter
           key={quota.label}

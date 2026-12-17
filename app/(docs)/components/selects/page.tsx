@@ -139,8 +139,10 @@ export default function SelectsPage() {
               state: "Invalid",
               what: (
                 <>
-                  Pass <code>aria-invalid</code>; the trigger gets the red ring
-                  and the FieldError under it names the fix.
+                  Pass <code>aria-invalid</code>; the trigger wears{" "}
+                  <code>border-danger-line</code> at rest and a red focus ring (
+                  <code>ring-danger-ring</code>) on focus, while the FieldError
+                  under it names the fix.
                 </>
               ),
             },

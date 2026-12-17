@@ -54,7 +54,7 @@ export function levelRank(level: LevelKey): number {
 /** A level's colour in a chart (the same in every theme). */
 export function levelColor(level: LevelKey): string {
   const { tone } = LEVELS[level]
-  return tone === "neutral" ? "var(--muted-foreground)" : CHART_TONE[tone]
+  return tone === "neutral" ? "var(--chart-2)" : CHART_TONE[tone]
 }
 
 /** A level filter's options (`MultiSelect`): the badge's icon and the word,
@@ -106,7 +106,7 @@ export function healthTone(pct: number): "danger" | "warn" | "default" {
   return tone === "danger" || tone === "warn" ? tone : "default"
 }
 
-/** The same as a text class, for a figure outside `Facts`/`Stat`. */
+/** The same as a text class, for bare metric/health figures outside `Facts`/`Stat`. */
 export function healthClass(pct: number): string | undefined {
   const tone = healthTone(pct)
   return tone === "danger"

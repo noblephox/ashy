@@ -63,7 +63,9 @@ export const cutTextTitles = {
   onPointerMove(event: React.PointerEvent<HTMLElement>) {
     if (event.pointerType !== "mouse" || event.buttons) return
     const target = event.target as HTMLElement
-    const holder = target.closest<HTMLElement>("[data-row-link], td")
+    const holder = target.closest<HTMLElement>(
+      "[data-row-link], [data-slot='tag'], [data-slot='badge'], td, .row-host"
+    )
     if (!holder || target.closest('[title]:not([data-cut-title])')) return
     const text = cutTextAt(event)
     if (text) {

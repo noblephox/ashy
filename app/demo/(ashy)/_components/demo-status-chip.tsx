@@ -120,13 +120,25 @@ export function DemoStatusChip({
         </div>
         <div className="flex items-center justify-between gap-2">
           <dt className="text-muted-foreground">Degraded</dt>
-          <dd className="font-medium text-warn-label">
+          <dd
+            className={
+              runtime.degraded > 0
+                ? "font-medium text-warn-fg"
+                : "font-medium text-muted-foreground"
+            }
+          >
             {formatNumber(runtime.degraded)}
           </dd>
         </div>
         <div className="flex items-center justify-between gap-2">
           <dt className="text-muted-foreground">Failed</dt>
-          <dd className="font-medium text-danger-label">
+          <dd
+            className={
+              runtime.failed > 0
+                ? "font-medium text-danger-fg"
+                : "font-medium text-muted-foreground"
+            }
+          >
             {formatNumber(runtime.failed)}
           </dd>
         </div>

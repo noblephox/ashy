@@ -445,7 +445,7 @@ export function TableFooter({
               }
               title="Reset columns to default"
               className={cn(
-                "group inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-control-set-line bg-control-set px-2.5 text-sm whitespace-nowrap text-foreground transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo hover:bg-control-set-hover pointer-coarse:h-10",
+                "group inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-control-set-line bg-control-set bg-clip-padding px-2.5 text-sm whitespace-nowrap text-foreground shadow-control transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) not-disabled:not-aria-disabled:hover:bg-control-set-hover pointer-coarse:h-10",
                 showResetPill
                   ? animateResetIn &&
                       "animate-in fade-in-0 zoom-in-95 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
@@ -454,7 +454,7 @@ export function TableFooter({
               )}
             >
               <Columns3Icon
-                className="size-3.5 shrink-0 text-muted-foreground"
+                className="size-3.5 shrink-0 text-muted-foreground transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-not-disabled:group-not-aria-disabled:group-hover:text-foreground"
                 aria-hidden
               />
               <span className="tabular-nums">
@@ -463,7 +463,7 @@ export function TableFooter({
                   : "Default columns"}
               </span>
               <RotateCcwIcon
-                className="size-3.5 shrink-0 text-muted-foreground transition-[color,rotate] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-rotate-45 group-hover:text-foreground"
+                className="size-3.5 shrink-0 text-muted-foreground transition-[color,rotate] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-not-disabled:group-not-aria-disabled:group-hover:-rotate-45 group-not-disabled:group-not-aria-disabled:group-hover:text-foreground"
                 aria-hidden
               />
             </button>
@@ -477,13 +477,16 @@ export function TableFooter({
               onClick={onToggleSelect}
               className={cn(
                 // not-sr-only also zeroes padding, height, and nowrap: restated after it.
-                "sr-only inline-flex h-8 min-w-[5.25rem] cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-input bg-control px-2.5 text-sm whitespace-nowrap text-foreground transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:not-sr-only focus-visible:h-8 focus-visible:px-2.5 focus-visible:whitespace-nowrap focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo hover:bg-control-hover pointer-coarse:not-sr-only pointer-coarse:h-10 pointer-coarse:px-2.5 pointer-coarse:whitespace-nowrap pointer-coarse:focus-visible:h-10",
+                "group/foot-select sr-only inline-flex h-8 min-w-[5.25rem] cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-input bg-control bg-clip-padding px-2.5 text-sm whitespace-nowrap text-foreground shadow-control transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:not-sr-only focus-visible:h-8 focus-visible:px-2.5 focus-visible:whitespace-nowrap focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) not-disabled:not-aria-disabled:hover:bg-control-hover pointer-coarse:not-sr-only pointer-coarse:h-10 pointer-coarse:px-2.5 pointer-coarse:whitespace-nowrap pointer-coarse:focus-visible:h-10",
                 selectMode &&
-                  "border-control-set-line bg-control-set hover:bg-control-set-hover"
+                  "border-control-set-line bg-control-set not-disabled:not-aria-disabled:hover:bg-control-set-hover"
               )}
             >
               <ListChecksIcon
-                className="size-4 shrink-0 text-muted-foreground"
+                className={cn(
+                  "size-4 shrink-0 text-muted-foreground transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-not-disabled/foot-select:group-not-aria-disabled/foot-select:group-hover/foot-select:text-foreground",
+                  selectMode && "text-foreground"
+                )}
                 aria-hidden
               />
               <span>{selectMode ? "Done" : selectLabel}</span>
@@ -497,12 +500,12 @@ export function TableFooter({
               aria-expanded={columnsOpen || undefined}
               onClick={(event) => onOpenColumns?.(event.currentTarget)}
               className={cn(
-                "sr-only inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-input bg-control px-2.5 text-sm whitespace-nowrap text-foreground transition-colors outline-none focus-visible:not-sr-only focus-visible:h-8 focus-visible:px-2.5 focus-visible:whitespace-nowrap focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo aria-expanded:not-sr-only aria-expanded:h-8 aria-expanded:px-2.5 aria-expanded:whitespace-nowrap hover:bg-control-hover pointer-coarse:not-sr-only pointer-coarse:h-10 pointer-coarse:px-2.5 pointer-coarse:whitespace-nowrap pointer-coarse:focus-visible:h-10 pointer-coarse:aria-expanded:h-10",
+                "group/foot-columns sr-only inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-input bg-control bg-clip-padding px-2.5 text-sm whitespace-nowrap text-foreground shadow-control transition-colors outline-none focus-visible:not-sr-only focus-visible:h-8 focus-visible:px-2.5 focus-visible:whitespace-nowrap focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo aria-expanded:not-sr-only aria-expanded:h-8 not-disabled:not-aria-disabled:aria-expanded:bg-control-hover aria-expanded:px-2.5 aria-expanded:whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) not-disabled:not-aria-disabled:hover:bg-control-hover pointer-coarse:not-sr-only pointer-coarse:h-10 pointer-coarse:px-2.5 pointer-coarse:whitespace-nowrap pointer-coarse:focus-visible:h-10 pointer-coarse:aria-expanded:h-10",
                 hideColumnsOnMobile && "max-sm:hidden"
               )}
             >
               <Columns3Icon
-                className="size-4 shrink-0 text-muted-foreground"
+                className="size-4 shrink-0 text-muted-foreground transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-not-disabled/foot-columns:group-not-aria-disabled/foot-columns:group-hover/foot-columns:text-foreground group-not-disabled/foot-columns:group-not-aria-disabled/foot-columns:group-aria-expanded/foot-columns:text-foreground"
                 aria-hidden
               />
               <span>Columns</span>

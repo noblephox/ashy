@@ -53,6 +53,11 @@ export function CopyButton({
     timer.current = setTimeout(() => setCopied(false), 1600)
   }
 
+  const isColoredVariant =
+    variant === "default" ||
+    variant === "destructive" ||
+    variant === "outline-danger" ||
+    variant === "ghost-danger"
   const iconAttr = text ? "inline-start" : undefined
   const button = (
     <Button
@@ -73,8 +78,10 @@ export function CopyButton({
           )}
         />
         <CheckIcon
+          data-copy-tick=""
           className={cn(
-            "col-start-1 row-start-1 text-ok-icon transition-[scale,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            "col-start-1 row-start-1 transition-[scale,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            isColoredVariant ? "text-current" : "text-ok-icon",
             copied ? "scale-100 opacity-100" : "scale-50 opacity-0"
           )}
         />

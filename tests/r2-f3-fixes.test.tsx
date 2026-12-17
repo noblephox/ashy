@@ -131,7 +131,7 @@ describe("r2 F3 fixes (ThemeSwitcher touch-hit, NotificationsBell footer mod-cli
         .querySelectorAll<HTMLButtonElement>('[role="radio"]')
     )
 
-    expect(modeRadios).toHaveLength(3)
+    expect(modeRadios).toHaveLength(2)
     expect(neutralSwatches).toHaveLength(8)
     expect(accentSwatches).toHaveLength(14)
 
@@ -145,7 +145,7 @@ describe("r2 F3 fixes (ThemeSwitcher touch-hit, NotificationsBell footer mod-cli
       const tokens = swatch.className.split(/\s+/)
       expect(tokens).toContain("touch-hit")
       expect(tokens).toContain("relative")
-      expect(tokens).toContain("size-6.5")
+      expect(tokens).toContain("size-6")
     }
   })
 

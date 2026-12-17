@@ -77,6 +77,7 @@ export const KIT_FILES = [
   "scripts/studio.mjs",
   "scripts/palette.mjs",
   "app/studio/layout.tsx",
+  "tests/screen-rules.test.ts",
 ]
 
 function toPosix(relPath) {

@@ -132,27 +132,27 @@ function buildCsv(rows: readonly FleetSchedule[]): string {
   return lines.join("\r\n")
 }
 
-const HEAT_EMPTY =
-  "bg-heat-empty ring-1 ring-inset ring-swatch-line text-muted-foreground"
+const HEAT_EMPTY = "bg-heat-empty text-muted-foreground"
 
-/** The cells' tones, quietest first: the theme's heat ramp (generated from
- *  the accent's curve), with normal text on top in every theme. */
+/** The cells' tones, quietest first: the base's neutral heat ramp (generated
+ *  from scripts/palette/spec.mjs HEAT_INK), with normal text on top. */
 const HEAT = [
-  "bg-heat-1 ring-1 ring-inset ring-swatch-line",
-  "bg-heat-2 ring-1 ring-inset ring-swatch-line",
-  "bg-heat-3 ring-1 ring-inset ring-swatch-line",
-  "bg-heat-4 ring-1 ring-inset ring-swatch-line",
+  "bg-heat-1",
+  "bg-heat-2",
+  "bg-heat-3",
+  "bg-heat-4",
 ] as const
 
 function heatmapTone(count: number, maxCount: number): string {
   if (count <= 0 || maxCount <= 0) {
     return HEAT_EMPTY
   }
-  const ratio = count / maxCount
-  if (ratio <= 0.25) return HEAT[0]
-  if (ratio <= 0.5) return HEAT[1]
-  if (ratio <= 0.75) return HEAT[2]
-  return HEAT[3]
+  if (maxCount === 1) return HEAT[3]
+  const idx = Math.min(
+    HEAT.length - 1,
+    Math.round(((count - 1) / (maxCount - 1)) * (HEAT.length - 1))
+  )
+  return HEAT[idx]
 }
 
 export function SchedulesScreen({
@@ -760,11 +760,12 @@ export function SchedulesScreen({
                                       )
                                     }
                                     className={cn(
-                                      "flex h-6 w-full cursor-pointer items-center justify-center rounded-xs text-xs font-medium tabular-nums transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring @2xl:h-7 @2xl:rounded-sm",
+                                      "relative flex h-6 w-full cursor-pointer items-center justify-center rounded-xs text-xs font-medium tabular-nums transition-[background-color,color,box-shadow] duration-150 outline-hidden hover:z-10 focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-foreground focus-visible:outline-solid @2xl:h-7 @2xl:rounded-sm",
                                       heatmapTone(count, heatmapData.maxCount),
                                       !isSelected &&
-                                        "hover:ring-1 hover:ring-box-line",
-                                      isSelected && "ring-2 ring-ring"
+                                        "hover:ring-1 hover:ring-box-line-hover",
+                                      isSelected &&
+                                        "z-10 ring-2 ring-primary-edge"
                                     )}
                                   >
                                     <span className="hidden @2xl:inline">

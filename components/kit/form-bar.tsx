@@ -292,7 +292,7 @@ function FormStatus({ form }: { form: FormBarState }) {
   const { problems, changes, isNew } = form
   if (problems.length > 0)
     return (
-      <span className="flex items-start gap-1.5 text-danger-label">
+      <span className="flex items-start gap-1.5 text-danger-fg">
         <CircleAlertIcon aria-hidden className="mt-px size-3.5 shrink-0" />
         <span className="min-w-0">
           {problems.length === 1
@@ -516,7 +516,7 @@ export function FormBar({
           {errors?.length ? (
             <ul
               role="alert"
-              className="grid animate-in gap-1 text-xs text-danger-label duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none"
+              className="grid animate-in gap-1 text-xs text-danger-fg duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none"
             >
               {errors.map((line) => (
                 <li key={line} className="flex items-start gap-1.5">

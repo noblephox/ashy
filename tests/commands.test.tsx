@@ -180,7 +180,7 @@ describe("CommandPalette", () => {
     fireEvent.keyDown(document.body, { key: "d" })
     expect(document.documentElement.dataset.mode).toBe("dark")
     fireEvent.keyDown(document.body, { key: "d" })
-    expect(document.documentElement.dataset.mode).toBe("dual")
+    expect(document.documentElement.dataset.mode).toBe("light")
 
     act(() => openCommandPalette())
     const input = await screen.findByRole(
@@ -191,7 +191,7 @@ describe("CommandPalette", () => {
     input.focus()
     fireEvent.keyDown(input, { key: "d" })
     fireEvent.keyDown(input, { key: "/" })
-    expect(document.documentElement.dataset.mode).toBe("dual")
+    expect(document.documentElement.dataset.mode).toBe("light")
     expect(document.activeElement).toBe(input)
   })
 
@@ -472,9 +472,9 @@ describe("CommandPalette appearance rows", () => {
       { name: "Mode: Dark" },
       { timeout: 4000 }
     )
-    // Dual now: D goes to dark.
+    // Light now: D goes to dark.
     expect(dark).toHaveTextContent("Mode: DarkD")
-    expect(screen.getByRole("option", { name: "Mode: Dual" })).toBeVisible()
+    expect(screen.getByRole("option", { name: "Mode: Light" })).toBeVisible()
     expect(
       screen
         .getAllByRole("option")

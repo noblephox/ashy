@@ -3,6 +3,19 @@
 All notable kit-level changes to **Ashy** (`noblephox/ashy`) are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Instructions
+- **Stronger static ESLint screen guardrails (`eslint.config.mjs`, covered by `tests/screen-guardrails.test.ts`)**:
+  - Forbid importing `@/components/kit/page-frame` (`AppShell` already renders `<PageFrame contained>`) and `@/components/ui/context-menu` in screens.
+  - Require `<FieldContent>` (forbid raw `<div>`) beside `<Switch>` inside `<Field orientation="horizontal">` so switches pin flush-right.
+  - Forbid `size="sm"`/`"xs"`/`"icon-sm"`/`"icon-xs"` `<Button>` siblings next to `<Input>`.
+  - Forbid double `"Copy "` prefixes in `<CopyButton label="Copy ...">`.
+  - Forbid `placeholder` on controls directly inside `<FilterField>`.
+  - Forbid raw `<pre>` in screens (use `CodeBlock`).
+- **Kit-owned, demo-free screen rules test (`tests/screen-rules.test.ts`, tracked in `ashy.manifest.json`)**: Scans `app/**/*.tsx` in both Ashy and downstream apps to enforce no `RowMenu` + `rowHref` mixing, `RowMenu` paired with `bulkActions` + `rowMenuOpeners` + `cellKind: "menu"`, `urlState` on screen `DataTable`s, `<NoMatches />` on filtered tables, and `<SetCrumb>` on dynamic `[param]` routes.
+- **Documentation & skill updates**: Clarified View vs. Edit guidance in `.agents/skills/ashy/SKILL.md` (read-only Detail + `/edit` for rich operational entities; direct edit allowed for simple CRUD config records with full form/crumb/bulk-action invariants), and added a monorepo/subdirectory embedding checklist to `docs/BUILDING_WITH_ASHY.md` (keeping `tests/screen-rules.test.ts` downstream).
+
 ## [2.0.0] - 2026-12-16
 
 Generated, rule-checked OKLCH palette engine with Light, Dual, and Dark modes, surface-relative state fills, stricter token/ESLint guardrails, and table Select Mode stability fixes.

@@ -520,7 +520,7 @@ describe("ListTable layout, right-click menus and bottom pager", () => {
     expect(bar).toHaveTextContent("1 row selected")
     expect(
       screen.getByRole("button", { name: "Pause" }).parentElement
-    ).not.toHaveAttribute("inert")
+    ).not.toHaveAttribute("disabled")
     // Filters and bottom pager stay untouched.
     expect(strip).not.toHaveAttribute("hidden")
     expect(foot.querySelector('[data-slot="pager"]')).not.toBeNull()
@@ -530,7 +530,7 @@ describe("ListTable layout, right-click menus and bottom pager", () => {
     expect(bar).toHaveTextContent("Select rows")
     expect(
       screen.getByRole("button", { name: "Pause" }).parentElement
-    ).toHaveAttribute("inert")
+    ).toHaveAttribute("disabled")
 
     fireEvent.click(screen.getByRole("button", { name: "Done" }))
     expect(

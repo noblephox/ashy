@@ -47,29 +47,29 @@ export const ACCENT_DATA = [
     "swatch": {
       "light": {
         "crisp": {
-          "fill": "oklch(0.239 0 0)",
+          "fill": "oklch(0.25 0 0)",
           "ink": "oklch(1 0 0)"
         },
         "balanced": {
-          "fill": "oklch(0.303 0 0)",
+          "fill": "oklch(0.292 0 0)",
           "ink": "oklch(1 0 0)"
         },
         "soft": {
-          "fill": "oklch(0.357 0 0)",
+          "fill": "oklch(0.33 0 0)",
           "ink": "oklch(1 0 0)"
         }
       },
       "dark": {
         "crisp": {
-          "fill": "oklch(0.975 0 0)",
-          "ink": "oklch(0.21 0 0)"
+          "fill": "oklch(0.936 0 0)",
+          "ink": "oklch(0.205 0 0)"
         },
         "balanced": {
           "fill": "oklch(0.92 0 0)",
-          "ink": "oklch(0.225 0 0)"
+          "ink": "oklch(0.226 0 0)"
         },
         "soft": {
-          "fill": "oklch(0.878 0 0)",
+          "fill": "oklch(0.909 0 0)",
           "ink": "oklch(0.252 0 0)"
         }
       }
@@ -832,6 +832,74 @@ export const LEVEL_DATA = [
     "description": "The least contrast and the most tint: gentle text, pale outlines."
   }
 ] as const
+
+/** Page background hex per mode × level × base (for SSR viewport themeColor). */
+export const PAGE_BG = {
+  "light": {
+    "crisp": {
+      "graphite": "#efefef",
+      "clay": "#f2efed",
+      "sand": "#f1efec",
+      "moss": "#eef0ed",
+      "mist": "#ecf1f0",
+      "steel": "#ecf0f2",
+      "dusk": "#efeff2",
+      "heather": "#f2eff2"
+    },
+    "balanced": {
+      "graphite": "#f2f2f2",
+      "clay": "#f9f0ea",
+      "sand": "#f7f1e7",
+      "moss": "#edf4eb",
+      "mist": "#e7f4f2",
+      "steel": "#e9f3f9",
+      "dusk": "#f0f1f9",
+      "heather": "#f8eff8"
+    },
+    "soft": {
+      "graphite": "#f3f3f3",
+      "clay": "#fef1e8",
+      "sand": "#fbf2e2",
+      "moss": "#ebf7e8",
+      "mist": "#e2f8f4",
+      "steel": "#e5f6fe",
+      "dusk": "#f0f3fe",
+      "heather": "#fdeffd"
+    }
+  },
+  "dark": {
+    "crisp": {
+      "graphite": "#050505",
+      "clay": "#050404",
+      "sand": "#050504",
+      "moss": "#040504",
+      "mist": "#040505",
+      "steel": "#040506",
+      "dusk": "#040506",
+      "heather": "#050405"
+    },
+    "balanced": {
+      "graphite": "#0e0e0e",
+      "clay": "#120d0a",
+      "sand": "#110e0a",
+      "moss": "#0c100c",
+      "mist": "#0a100f",
+      "steel": "#0a0f12",
+      "dusk": "#0d0e13",
+      "heather": "#100d10"
+    },
+    "soft": {
+      "graphite": "#181818",
+      "clay": "#1e1611",
+      "sand": "#1c1810",
+      "moss": "#151a13",
+      "mist": "#101b19",
+      "steel": "#101a1e",
+      "dusk": "#161820",
+      "heather": "#1c151c"
+    }
+  }
+} as const
 
 /** How well each accent goes with each base: docs/COLOR.md, "Bases x accents". */
 export const PAIRING = {

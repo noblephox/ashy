@@ -12,10 +12,10 @@ generated from `scripts/palette/spec.mjs` by `npm run palette`. Never edit `app/
 
 | Axis | DOM attribute | Values | Owner | Persistence |
 |---|---|---|---|---|
-| **Mode** | `data-mode`, with the class `light` (Light, Dual) or `dark` | `dual` *(default)*, `light`, `dark` | `useColorTheme()` (`mode`, `setMode`, `scheme`, `toggleDark`) | cookie `ashy_mode` + `localStorage` (`ashy:mode`); `D` goes to Dark and back |
-| **Contrast level** | `data-contrast` | `crisp`, `balanced` *(default)*, `soft` | `useColorTheme()` | cookie `ashy_contrast` + `localStorage` (`ashy:contrast`) |
-| **Base** (neutral tint) | `data-gray` | `graphite` *(default)*, `clay`, `sand`, `moss`, `mist`, `steel`, `dusk`, `heather` | `useColorTheme()` | cookie `ashy_gray` + `localStorage` (`ashy:gray`) |
-| **Accent** | `data-theme` | `ash` *(default)*, `flamingo`, `coral`, `papaya`, `marigold`, `citron`, `kiwi`, `mint`, `lagoon`, `glacier`, `sky`, `cornflower`, `periwinkle`, `lavender` | `useColorTheme()` | cookie `ashy_theme` + `localStorage` (`ashy:theme`) |
+| **Mode** | `data-mode`, with the class `light` or `dark` | `light` *(default)*, `dark` | `useColorTheme()` (`mode`, `setMode`, `scheme`, `toggleDark`) | SSR cookie `ashy_mode` + `localStorage` (`ashy:mode`, cross-tab sync only); `D` toggles Dark |
+| **Contrast level** | `data-contrast` | `crisp`, `balanced` *(default)*, `soft` | `useColorTheme()` | SSR cookie `ashy_contrast` + `localStorage` (`ashy:contrast`, cross-tab sync only) |
+| **Base** (neutral tint) | `data-gray` | `graphite` *(default)*, `clay`, `sand`, `moss`, `mist`, `steel`, `dusk`, `heather` | `useColorTheme()` | SSR cookie `ashy_gray` + `localStorage` (`ashy:gray`, cross-tab sync only) |
+| **Accent** | `data-theme` | `ash` *(default)*, `flamingo`, `coral`, `papaya`, `marigold`, `citron`, `kiwi`, `mint`, `lagoon`, `glacier`, `sky`, `cornflower`, `periwinkle`, `lavender` | `useColorTheme()` | SSR cookie `ashy_theme` + `localStorage` (`ashy:theme`, cross-tab sync only) |
 
 All four are in the top-bar `ThemeSwitcher` and the command palette (⌘K). Defaults come from
 `lib/ashy-meta.ts` (`defaultMode`, `defaultTheme`, `defaultGray`, `defaultContrast`).
@@ -24,7 +24,7 @@ All four are in the top-bar `ThemeSwitcher` and the command palette (⌘K). Defa
 
 1. The `ashy_mode` cookie: a choice already made. The server paints it.
 2. No cookie, and the device is set to dark: **Dark** (`MODE_SCRIPT`, before first paint).
-3. Otherwise the default: **Dual**, Balanced, on Graphite with Ash.
+3. Otherwise the default: **Light** (with the base's dark night sidebar), Balanced, on Graphite with Ash.
 
 A device that says "light" is not read as a choice: browsers report light when nobody chose. There is
 no "follow the device" option to pick; the device only matters until the first choice.
@@ -58,20 +58,23 @@ app/globals.css   → Tailwind v4 + tw-animate-css + Base UI state variants + @t
   │                   highlights with them, accent tokens (--primary, --primary-foreground,
   │                   --primary-hover, --ring, --primary-edge, --primary-knob) per
   │                   accent × level, highlight ink and strengths (--wash,
-  │                   --hover-a, --selected-a), statuses per mode, neutral
-  │                   charts (--chart-1..6, --heat-1..4) with the base
-  ├── ./kit.css     → State fills built from them, code colours,
-  │                   the --primary-edge fallback (Ash),
-  │                   shadows: identical in every theme
+  │                   --hover-a, --selected-a), surface-aware state fills (ON_SURFACE),
+  │                   statuses per mode, neutral charts (--chart-1..6, --heat-1..4) with the base
+  ├── ./kit.css     → Tailwind @theme inline mappings, fixed neutral fills, code colours,
+  │                   focus halos, shadows: identical in every theme
   └── ./ashy.css    → Project-local overrides (loaded last)
 ```
 
 Components use semantic tokens only (`bg-card`, `text-muted-foreground`, `bg-primary`), never
 raw colours or an opacity of a text or outline colour (COLOR.md §1 "Outlines", §2).
 
-**The sidebar comes with the mode** (`--sidebar*`): white in Light, the base's night colour in Dual
-(`[data-mode="dual"]`), half a step off the page in Dark. Anything inside
-`[data-slot="sidebar-inner"]` gets the sidebar's text and state colours under the usual token names.
+**The sidebar comes with the mode** (`--sidebar*`): the base's dark night colour in Light,
+half a step off the page in Dark (`LADDER` rung `-0.58`). Anything inside
+`[data-slot="sidebar-inner"]` or `[data-sidebar-surface]` gets the sidebar's text, control,
+and state colours under the usual token names. Portaled menus (`DropdownMenu`, `ContextMenu`,
+`Popover`, `Select`, `Combobox`) read `useInSidebarSurface()` and forward `data-sidebar-surface`
+onto their popup when opened from inside the sidebar. Never place `data-sidebar-surface` on the
+same element as `.light` or `.dark` (R22).
 
 ---
 
@@ -83,7 +86,7 @@ Follow [COLOR.md](./COLOR.md) §7 (or ask an agent to use the `ashy-color` skill
 # edit scripts/palette/spec.mjs, then:
 npm run palette          # regenerates; refuses and lists any broken rule
 npm run palette:check    # rules + generated files up to date (CI)
-npm test                 # tests/theme-colours.test.ts checks every combination too
+npm test                 # tests/theme-colours.test.ts (R1–R23 incl. R22) + tests/color-docs.test.ts
 ```
 
 `lib/themes.ts` reads ids, labels and swatches from the generated `lib/palette.generated.ts`, so

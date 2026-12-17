@@ -2,9 +2,9 @@ import { expect, test, type Page } from "@playwright/test"
 
 /**
  * Hover always moves a neutral fill the same way (docs/COLOR.md, R19): in
- * Dark a hovered thing gets lighter (or stays). In Light it gets darker (or
- * stays). In Dual too, except on the page, its deepest surface, where it gets
- * lighter; a white control on it still gets darker. At every contrast level. A className hover that
+ * Dark (and inside Light's dark night sidebar) a hovered thing gets lighter
+ * (or stays). In Light on the page and on cards it gets darker (or stays).
+ * At every contrast level. A className hover that
  * loses to a component's own hover on CSS order is the usual cause of a
  * control that goes the wrong way (the bulk-bar chip did, three times).
  *
@@ -19,15 +19,12 @@ const LOOKS = [
   ["light", "soft"],
   ["light", "balanced"],
   ["light", "crisp"],
-  ["dual", "soft"],
-  ["dual", "balanced"],
-  ["dual", "crisp"],
   ["dark", "soft"],
   ["dark", "balanced"],
   ["dark", "crisp"],
 ] as const
 const PROBE =
-  'button, [role="button"], [role="option"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="checkbox"], [role="radio"], [data-slot="field-label"]:has([data-slot="field"]), input[type="file"], a[data-slot="button"], tbody tr'
+  'button, [role="button"], [role="option"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="checkbox"], [role="radio"], [data-slot="field-label"]:has([data-slot="field"]), [data-slot="filter-toggle"], input[type="file"], a[data-slot="button"], a[data-slot="entity-chip"], a[data-slot="item"], a[data-slot="sidebar-menu-button"], [data-slot="filter-field"], tbody tr, .row-host'
 /** Lightness noise allowed (OKLab L): rounding in the compositor. */
 const SLACK = 0.004
 
@@ -36,17 +33,30 @@ const SLACK = 0.004
 async function tag(page: Page, scope = "body") {
   return page.evaluate(
     ([selector, root]) => {
-      const out: { id: number; name: string }[] = []
+      const out: { id: number; name: string; expectsFillMove: boolean }[] = []
       const start = Number(document.body.dataset.probeNext ?? 0)
       let id = start
       for (const el of document.querySelector(root)!.querySelectorAll<HTMLElement>(selector)) {
         if (el.dataset.probe) continue
         const r = el.getBoundingClientRect()
         if (r.width < 8 || r.height < 8) continue
-        if (el.matches(':disabled, [aria-disabled="true"], [role="switch"], [data-variant="default"], [data-variant="destructive"]')) continue
+        if (
+          el.matches(
+            ':disabled, [aria-disabled="true"], [role="switch"], [data-variant="default"], [data-variant="destructive"], [role="checkbox"][aria-checked="true"], [role="checkbox"][data-checked], [role="radio"][aria-checked="true"], [role="radio"][data-checked]'
+          )
+        )
+          continue
         el.dataset.probe = String(id)
+        const expectsFillMove =
+          !el.matches(
+            ':focus, [data-highlighted], [aria-expanded="true"], [aria-pressed="true"], [data-active], [aria-current="page"], [data-state="open"], [data-popup-open], [role="tab"], [role="checkbox"], [role="radio"], [data-variant="link"], input[type="file"]'
+          ) &&
+          el.matches(
+            'button[data-variant="outline"], button[data-variant="secondary"], button[data-variant="ghost"], button[data-variant="label"], [role="menuitem"], [role="option"], a[data-slot="entity-chip"], a[data-slot="item"], a[data-slot="sidebar-menu-button"], [data-slot="link-card"] > .row-host'
+          )
         out.push({
           id,
+          expectsFillMove,
           name: `${el.dataset.slot ?? el.tagName.toLowerCase()} "${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40)}"`,
         })
         id++
@@ -92,14 +102,14 @@ async function read(page: Page, ids: number[]) {
           ctx.fillRect(0, 0, 1, 1)
         }
         const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data
-        // Dual's page is the one light surface whose fills go up.
-        const onPage =
-          getComputedStyle(el).getPropertyValue("--surface") ===
-          getComputedStyle(document.documentElement).getPropertyValue("--surface")
-        return { ...lab(r, g, b), onPage }
+        // Light's night sidebar is a dark surface whose fills go up.
+        const inSidebar = Boolean(
+          el.closest('[data-slot="sidebar-inner"], [data-sidebar-surface]')
+        )
+        return { ...lab(r, g, b), inSidebar }
       }
       const html = document.documentElement
-      const out: Record<number, Record<string, { l: number; c: number; onPage: boolean }>> = {}
+      const out: Record<number, Record<string, { l: number; c: number; inSidebar: boolean }>> = {}
       for (const [mode, level] of looks) {
         html.classList.remove("light", "dark")
         html.classList.add(mode === "dark" ? "dark" : "light")
@@ -117,7 +127,12 @@ async function read(page: Page, ids: number[]) {
   )
 }
 
-async function prepare(page: Page, route: string) {
+async function prepare(
+  page: Page,
+  route: string,
+  gray = "graphite",
+  theme = "ash"
+) {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.goto(route, { waitUntil: "networkidle" })
@@ -125,15 +140,18 @@ async function prepare(page: Page, route: string) {
   await page.addStyleTag({
     content: "*, *::before, *::after { transition: none !important; animation: none !important; }",
   })
-  await page.evaluate(() => {
-    document.documentElement.dataset.gray = "graphite"
-    document.documentElement.dataset.theme = "ash"
-  })
+  await page.evaluate(
+    ([g, t]) => {
+      document.documentElement.dataset.gray = g
+      document.documentElement.dataset.theme = t
+    },
+    [gray, theme] as const
+  )
 }
 
 async function sweep(
   page: Page,
-  probes: { id: number; name: string }[],
+  probes: { id: number; name: string; expectsFillMove: boolean }[],
   { keepOpen = false } = {}
 ) {
   await page.mouse.move(-10, -10)
@@ -156,11 +174,15 @@ async function sweep(
       const a = rest[probe.id][look]
       const b = hovered[look]
       // Chromatic fills (primary, status, accent tints) may darken by design.
-      if (a.c > 0.04 || b.c > 0.04) continue
+      // Night sidebar tinted neutrals stay <= 0.045 chroma (R20) and are never skipped.
+      const chromaLimit = a.inSidebar ? 0.06 : 0.045
+      if (a.c > chromaLimit || b.c > chromaLimit) continue
       const delta = b.l - a.l
-      const up = mode === "dark" || (mode === "dual" && a.onPage && a.l < 0.985)
+      const up = mode === "dark" || a.inSidebar
       if (up ? delta < -SLACK : delta > SLACK)
         wrong.push(`${look} ${probe.name}: ${a.l.toFixed(3)} → ${b.l.toFixed(3)}`)
+      else if (probe.expectsFillMove && Math.abs(delta) < 0.001)
+        wrong.push(`${look} ${probe.name}: no-op hover (${a.l.toFixed(3)} → ${b.l.toFixed(3)})`)
     }
   }
   return wrong
@@ -213,5 +235,65 @@ test("hovered neutral fills move the right way on dense screens", async ({ page 
   await prepare(page, "/demo/settings")
   wrong.push(...(await sweep(page, await tag(page))))
 
+  // Schedules & Feedback: heatmap cells, alerts, toasts, code blocks, tinted base + chromatic accent.
+  await prepare(page, "/demo/schedules", "dusk", "periwinkle")
+  wrong.push(...(await sweep(page, await tag(page))))
+
+  await prepare(page, "/components/feedback", "dusk", "periwinkle")
+  wrong.push(...(await sweep(page, await tag(page))))
+
+  // Groups: standalone LinkCard hover must clear a visible fill delta on Light gray page.
+  await prepare(page, "/demo/groups")
+  wrong.push(...(await sweep(page, await tag(page))))
+
   expect(wrong, `went the wrong way on hover:\n${wrong.join("\n")}`).toEqual([])
+})
+
+test("floating popups render edges stronger than --border and standalone LinkCard clears visible hover delta", async ({
+  page,
+}) => {
+  await prepare(page, "/demo/groups")
+  const cardHost = page.locator('[data-slot="link-card"] > .row-host').first()
+  await expect(cardHost).toBeVisible()
+  await cardHost.scrollIntoViewIfNeeded()
+  const readLuminanceDelta = async () => {
+    const restBg = await cardHost.evaluate((el) => getComputedStyle(el).backgroundColor)
+    await cardHost.hover({ force: true })
+    const hoverBg = await cardHost.evaluate((el) => getComputedStyle(el).backgroundColor)
+    await page.mouse.move(-10, -10)
+    return { restBg, hoverBg }
+  }
+  const { restBg, hoverBg } = await readLuminanceDelta()
+  expect(hoverBg).not.toBe(restBg)
+
+  // Open a FilterField menu on /demo/items and verify its rendered border uses --popup-line in both Light and Dark.
+  await prepare(page, "/demo/items")
+  for (const mode of ["light", "dark"] as const) {
+    await page.evaluate((m) => {
+      document.documentElement.classList.remove("light", "dark")
+      document.documentElement.classList.add(m)
+      document.documentElement.dataset.mode = m
+    }, mode)
+    await page.getByRole("button", { name: "Status" }).first().click()
+    const popup = page
+      .locator(
+        '[data-slot="select-content"], [data-slot="popover-content"], [data-slot="combobox-content"]'
+      )
+      .first()
+    await expect(popup).toBeVisible()
+    const edgeCheck = await popup.evaluate((el) => {
+      const cs = getComputedStyle(el)
+      return {
+        borderWidth: cs.borderTopWidth,
+        borderColor: cs.borderTopColor,
+        popupLine: cs.getPropertyValue("--popup-line").trim(),
+        shadow: cs.boxShadow,
+      }
+    })
+    expect(edgeCheck.borderWidth, mode).toBe("1px")
+    expect(edgeCheck.popupLine, mode).toBeTruthy()
+    expect(edgeCheck.borderColor, mode).not.toBe("rgba(0, 0, 0, 0)")
+    expect(edgeCheck.shadow, mode).not.toBe("none")
+    await page.keyboard.press("Escape")
+  }
 })

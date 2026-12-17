@@ -193,14 +193,14 @@ export default function UnifiedDateCalendar(props: UnifiedDateCalendarProps) {
                 }
               }}
               className={cn(
-                "h-7 w-auto justify-center px-2 text-xs font-normal text-muted-foreground not-aria-disabled:hover:text-foreground sm:h-8 sm:w-full sm:justify-between sm:text-sm",
+                "h-7 w-auto justify-center px-2 text-xs font-normal text-muted-foreground not-disabled:not-aria-disabled:hover:text-foreground sm:h-8 sm:w-full sm:justify-between sm:text-sm",
                 preset.active && "font-medium text-foreground"
               )}
             >
               <span className="truncate">{preset.label}</span>
               {preset.active ? (
                 <CheckIcon
-                  className="hidden size-3.5 shrink-0 text-primary-edge sm:block"
+                  className="hidden size-3.5 shrink-0 text-foreground sm:block"
                   aria-hidden
                 />
               ) : null}
