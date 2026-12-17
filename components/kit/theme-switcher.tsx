@@ -23,7 +23,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { dismissShellOverlays } from "@/lib/shortcuts"
-import { getGrayMeta, getThemeMeta, pairingOf } from "@/lib/themes"
+import { getGrayMeta, getThemeMeta } from "@/lib/themes"
 import { cn } from "@/lib/utils"
 
 const ICON = "size-3.5 shrink-0"
@@ -345,7 +345,7 @@ export function ThemeSwitcher({ className }: { className?: string }) {
         align="end"
         collisionPadding={16}
         aria-label="Appearance"
-        className="w-70 max-w-[calc(100vw-2rem)] gap-3 pointer-coarse:w-80"
+        className="w-76 max-w-[calc(100vw-2rem)] gap-3 pointer-coarse:w-80"
       >
         <PillRadios
           label="Color mode"
@@ -368,133 +368,212 @@ export function ThemeSwitcher({ className }: { className?: string }) {
           />
         </div>
 
-        <div className="grid gap-2">
-          <div className="flex items-center justify-between gap-2 px-0.5">
-            <span className="shrink-0 text-xs font-medium text-muted-foreground">
-              Base
-            </span>
-            <span className="min-w-0 truncate text-xs font-medium text-foreground">
-              {hoverGray ?? getGrayMeta(colorGray).label}
-            </span>
+        <div className="grid gap-3 border-t border-border pt-3">
+          <div className="grid gap-2">
+            <div className="flex items-center justify-between gap-2 px-0.5">
+              <span className="shrink-0 text-xs font-medium text-muted-foreground">
+                Base
+              </span>
+              <span className="min-w-0 truncate text-xs font-medium text-foreground">
+                {hoverGray ?? getGrayMeta(colorGray).label}
+              </span>
+            </div>
+            <div
+              role="radiogroup"
+              aria-label="Base"
+              onKeyDown={grayRoving.onKeyDown}
+              className="grid grid-cols-[auto_1px_minmax(0,1fr)] items-center gap-x-1.5 pointer-coarse:grid-cols-4 pointer-coarse:place-items-center pointer-coarse:gap-x-0"
+            >
+              {grays.slice(0, 1).map((gray) => {
+                const selected = gray.id === colorGray
+                return (
+                  <div
+                    key={gray.id}
+                    className="flex w-8 items-center justify-center pointer-coarse:h-10 pointer-coarse:w-auto"
+                  >
+                    <button
+                      ref={(el) => {
+                        grayRoving.refs.current[0] = el
+                      }}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      aria-label={gray.label}
+                      tabIndex={grayRoving.tabStop === 0 ? 0 : -1}
+                      onMouseEnter={() => setHoverGray(gray.label)}
+                      onMouseLeave={() => setHoverGray(null)}
+                      onClick={() => setColorGray(gray.id)}
+                      style={{
+                        backgroundColor:
+                          gray.swatches[swatchMode][colorContrast].fill,
+                        color: gray.swatches[swatchMode][colorContrast].ink,
+                      }}
+                      className={cn(
+                        "touch-hit relative inline-flex size-6 cursor-pointer items-center justify-center rounded-full ring-1 ring-swatch-line transition-transform duration-100 hover:scale-105",
+                        SWATCH_FOCUS,
+                        selected &&
+                          "ring-2 ring-foreground ring-offset-2 ring-offset-popover focus-visible:outline-offset-4"
+                      )}
+                    >
+                      {selected ? (
+                        <CheckIcon className="size-3" aria-hidden="true" />
+                      ) : null}
+                    </button>
+                  </div>
+                )
+              })}
+              <span
+                aria-hidden="true"
+                className="h-5 w-px bg-border pointer-coarse:hidden"
+              />
+              <div className="grid grid-cols-7 place-items-center gap-x-1.5 gap-y-2.5 pointer-coarse:contents">
+                {grays.slice(1).map((gray, offset) => {
+                  const index = offset + 1
+                  const selected = gray.id === colorGray
+                  return (
+                    <div
+                      key={gray.id}
+                      className="flex items-center justify-center pointer-coarse:h-10"
+                    >
+                      <button
+                        ref={(el) => {
+                          grayRoving.refs.current[index] = el
+                        }}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        aria-label={gray.label}
+                        tabIndex={index === grayRoving.tabStop ? 0 : -1}
+                        onMouseEnter={() => setHoverGray(gray.label)}
+                        onMouseLeave={() => setHoverGray(null)}
+                        onClick={() => setColorGray(gray.id)}
+                        style={{
+                          backgroundColor:
+                            gray.swatches[swatchMode][colorContrast].fill,
+                          color: gray.swatches[swatchMode][colorContrast].ink,
+                        }}
+                        className={cn(
+                          "touch-hit relative inline-flex size-6 cursor-pointer items-center justify-center rounded-full ring-1 ring-swatch-line transition-transform duration-100 hover:scale-105",
+                          SWATCH_FOCUS,
+                          selected &&
+                            "ring-2 ring-foreground ring-offset-2 ring-offset-popover focus-visible:outline-offset-4"
+                        )}
+                      >
+                        {selected ? (
+                          <CheckIcon className="size-3" aria-hidden="true" />
+                        ) : null}
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
           </div>
-          <div
-            role="radiogroup"
-            aria-label="Base"
-            onKeyDown={grayRoving.onKeyDown}
-            className="grid grid-cols-8 place-items-center gap-2 pointer-coarse:auto-rows-[2.5rem] pointer-coarse:grid-cols-4 pointer-coarse:gap-0"
-          >
-            {grays.map((gray, index) => {
-              const selected = gray.id === colorGray
-              const clash = pairingOf(gray.id, colorTheme) === "avoid"
-              const name = clash
-                ? `${gray.label} (clashes with ${activeTheme.label})`
-                : gray.label
-              return (
-                <button
-                  key={gray.id}
-                  ref={(el) => {
-                    grayRoving.refs.current[index] = el
-                  }}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  aria-label={name}
-                  tabIndex={index === grayRoving.tabStop ? 0 : -1}
-                  onMouseEnter={() => setHoverGray(name)}
-                  onMouseLeave={() => setHoverGray(null)}
-                  onClick={() => setColorGray(gray.id)}
-                  style={{
-                    backgroundColor:
-                      gray.swatches[swatchMode][colorContrast].fill,
-                    color: gray.swatches[swatchMode][colorContrast].ink,
-                  }}
-                  className={cn(
-                    "touch-hit relative inline-flex size-6 cursor-pointer items-center justify-center rounded-full ring-1 ring-swatch-line transition-transform duration-100 hover:scale-105",
-                    SWATCH_FOCUS,
-                    clash &&
-                      !selected &&
-                      "outline-1 outline-offset-2 outline-muted-foreground outline-dashed",
-                    selected &&
-                      "ring-2 ring-foreground ring-offset-2 ring-offset-popover focus-visible:outline-offset-4"
-                  )}
-                >
-                  {selected ? (
-                    <CheckIcon className="size-3" aria-hidden="true" />
-                  ) : null}
-                </button>
-              )
-            })}
-          </div>
-        </div>
 
-        <div className="grid gap-2">
-          <div className="flex items-center justify-between gap-2 px-0.5">
-            <span className="shrink-0 text-xs font-medium text-muted-foreground">
-              Accent
-            </span>
-            <span className="min-w-0 truncate text-xs font-medium text-foreground">
-              {hoverTheme ?? activeTheme.label}
-            </span>
+          <div className="grid gap-2">
+            <div className="flex items-center justify-between gap-2 px-0.5">
+              <span className="shrink-0 text-xs font-medium text-muted-foreground">
+                Accent
+              </span>
+              <span className="min-w-0 truncate text-xs font-medium text-foreground">
+                {hoverTheme ?? activeTheme.label}
+              </span>
+            </div>
+            <div
+              role="radiogroup"
+              aria-label="Color theme"
+              onKeyDown={accentRoving.onKeyDown}
+              className="grid grid-cols-[auto_1px_minmax(0,1fr)] items-start gap-x-1.5 pointer-coarse:grid-cols-7 pointer-coarse:place-items-center pointer-coarse:gap-x-0"
+            >
+              {themes.slice(0, 1).map((preset) => {
+                const selected = preset.id === colorTheme
+                const isAsh = preset.id === "ash"
+                const { fill: swatch, ink } =
+                  preset.swatches[swatchMode][colorContrast]
+                return (
+                  <div
+                    key={preset.id}
+                    className="flex w-8 items-center justify-center pointer-coarse:h-10 pointer-coarse:w-auto"
+                  >
+                    <button
+                      ref={(el) => {
+                        accentRoving.refs.current[0] = el
+                      }}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      aria-label={preset.label}
+                      tabIndex={accentRoving.tabStop === 0 ? 0 : -1}
+                      onMouseEnter={() => setHoverTheme(preset.label)}
+                      onMouseLeave={() => setHoverTheme(null)}
+                      onClick={() => setColorTheme(preset.id)}
+                      style={{
+                        backgroundColor: isAsh ? "var(--foreground)" : swatch,
+                        color: isAsh ? "var(--card)" : ink,
+                      }}
+                      className={cn(
+                        "touch-hit relative inline-flex size-6 cursor-pointer items-center justify-center rounded-full ring-1 ring-swatch-line transition-transform duration-100 hover:scale-105",
+                        SWATCH_FOCUS,
+                        selected &&
+                          "ring-2 ring-foreground ring-offset-2 ring-offset-popover focus-visible:outline-offset-4"
+                      )}
+                    >
+                      {selected ? (
+                        <CheckIcon className="size-3" aria-hidden="true" />
+                      ) : null}
+                    </button>
+                  </div>
+                )
+              })}
+              <span
+                aria-hidden="true"
+                className="my-0.5 w-px self-stretch bg-border pointer-coarse:hidden"
+              />
+              <div className="grid grid-cols-7 place-items-center gap-x-1.5 gap-y-2.5 pointer-coarse:contents">
+                {themes.slice(1).map((preset, offset) => {
+                  const index = offset + 1
+                  const selected = preset.id === colorTheme
+                  const isAsh = preset.id === "ash"
+                  const { fill: swatch, ink } =
+                    preset.swatches[swatchMode][colorContrast]
+                  return (
+                    <div
+                      key={preset.id}
+                      className="flex items-center justify-center pointer-coarse:h-10"
+                    >
+                      <button
+                        ref={(el) => {
+                          accentRoving.refs.current[index] = el
+                        }}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        aria-label={preset.label}
+                        tabIndex={index === accentRoving.tabStop ? 0 : -1}
+                        onMouseEnter={() => setHoverTheme(preset.label)}
+                        onMouseLeave={() => setHoverTheme(null)}
+                        onClick={() => setColorTheme(preset.id)}
+                        style={{
+                          backgroundColor: isAsh ? "var(--foreground)" : swatch,
+                          color: isAsh ? "var(--card)" : ink,
+                        }}
+                        className={cn(
+                          "touch-hit relative inline-flex size-6 cursor-pointer items-center justify-center rounded-full ring-1 ring-swatch-line transition-transform duration-100 hover:scale-105",
+                          SWATCH_FOCUS,
+                          selected &&
+                            "ring-2 ring-foreground ring-offset-2 ring-offset-popover focus-visible:outline-offset-4"
+                        )}
+                      >
+                        {selected ? (
+                          <CheckIcon className="size-3" aria-hidden="true" />
+                        ) : null}
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
           </div>
-          <div
-            role="radiogroup"
-            aria-label="Color theme"
-            onKeyDown={accentRoving.onKeyDown}
-            className="grid grid-cols-7 place-items-center gap-2 pointer-coarse:auto-rows-[2.5rem] pointer-coarse:gap-0"
-          >
-            {themes.map((preset, index) => {
-              const selected = preset.id === colorTheme
-              const isAsh = preset.id === "ash"
-              const { fill: swatch, ink } =
-                preset.swatches[swatchMode][colorContrast]
-              // An accent that fights the base (docs/COLOR.md, "Bases x
-              // accents") stays selectable, outlined dashed, and says so.
-              const clash = pairingOf(colorGray, preset.id) === "avoid"
-              const name = clash
-                ? `${preset.label} (clashes with ${getGrayMeta(colorGray).label})`
-                : preset.label
-              return (
-                <button
-                  key={preset.id}
-                  ref={(el) => {
-                    accentRoving.refs.current[index] = el
-                  }}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  aria-label={name}
-                  tabIndex={index === accentRoving.tabStop ? 0 : -1}
-                  onMouseEnter={() => setHoverTheme(name)}
-                  onMouseLeave={() => setHoverTheme(null)}
-                  onClick={() => setColorTheme(preset.id)}
-                  style={{
-                    backgroundColor: isAsh ? "var(--foreground)" : swatch,
-                    color: isAsh ? "var(--card)" : ink,
-                  }}
-                  className={cn(
-                    "touch-hit relative inline-flex size-6 cursor-pointer items-center justify-center rounded-full ring-1 ring-swatch-line transition-transform duration-100 hover:scale-105",
-                    SWATCH_FOCUS,
-                    // Full colour (fading would make it look dirty), a dashed outline instead.
-                    clash &&
-                      !selected &&
-                      "outline-1 outline-offset-2 outline-muted-foreground outline-dashed",
-                    selected &&
-                      "ring-2 ring-foreground ring-offset-2 ring-offset-popover focus-visible:outline-offset-4"
-                  )}
-                >
-                  {selected ? (
-                    <CheckIcon className="size-3" aria-hidden="true" />
-                  ) : null}
-                </button>
-              )
-            })}
-          </div>
-          {pairingOf(colorGray, colorTheme) === "avoid" ? (
-            <p className="px-0.5 text-xs text-muted-foreground">
-              {activeTheme.label} clashes with {getGrayMeta(colorGray).label}:
-              pick another base or accent.
-            </p>
-          ) : null}
         </div>
       </PopoverContent>
     </Popover>

@@ -155,9 +155,11 @@ export function PageFrame({
 
         if (!wasRevealed) {
           if (reduced) return
-          body.classList.remove("animate-page-enter")
-          // Restart the fast-enter animation cleanly on the newly committed route.
-          void body.offsetWidth
+          if (body.classList.contains("animate-page-enter")) {
+            body.classList.remove("animate-page-enter")
+            // Only force a synchronous reflow when restarting an already-active enter animation.
+            void body.offsetWidth
+          }
           body.classList.add("animate-page-enter")
           timersRef.current.enterTimer = window.setTimeout(() => {
             timersRef.current.enterTimer = null
@@ -175,19 +177,48 @@ export function PageFrame({
 
         if (remaining === 0 && fadeOutMs === 0) return
 
+        // Sample the live composited opacity and skeleton pulse phase BEFORE
+        // cloning so the ghost continues seamlessly with zero opacity dip or
+        // pulse brightness jump.
+        const computedOpacity = Number.parseFloat(
+          window.getComputedStyle(el).opacity
+        )
+        const livePulseAnim = el
+          .querySelector<HTMLElement>('[data-slot="skeleton"]')
+          ?.getAnimations?.()
+          .find((a) => a.playState === "running")
+        const livePulseMs =
+          livePulseAnim && typeof livePulseAnim.currentTime === "number"
+            ? livePulseAnim.currentTime
+            : null
+
         const clone = el.cloneNode(true) as HTMLElement
         sanitizeGhostTree(clone)
 
+        if (!reduced && livePulseMs !== null && livePulseMs > 0) {
+          const phaseDelay = `-${Math.round(livePulseMs % 2000)}ms`
+          clone
+            .querySelectorAll<HTMLElement>('[data-slot="skeleton"]')
+            .forEach((node) => {
+              node.style.animationDelay = phaseDelay
+            })
+        }
+
         const startOpacity = reduced
           ? 1
-          : Math.min(1, Math.max(0.05, shownFor / SKELETON_REVEAL_MS))
+          : Number.isFinite(computedOpacity) && computedOpacity > 0
+            ? Math.min(1, computedOpacity)
+            : Math.min(1, Math.max(0.05, shownFor / SKELETON_REVEAL_MS))
         clone.style.opacity = String(startOpacity)
 
         ghost.replaceChildren(clone)
         frame.dataset.routePhase = "holding"
 
-        if (startOpacity < 1) {
-          const remainFadeIn = Math.max(16, Math.round(SKELETON_REVEAL_MS - shownFor))
+        if (startOpacity < 0.99) {
+          const remainFadeIn = Math.max(
+            16,
+            Math.round(SKELETON_REVEAL_MS - shownFor)
+          )
           timersRef.current.raf1 = window.requestAnimationFrame(() => {
             timersRef.current.raf1 = null
             clone.style.transition = `opacity ${remainFadeIn}ms cubic-bezier(0.22, 1, 0.36, 1)`
@@ -203,11 +234,12 @@ export function PageFrame({
             return
           }
           frame.dataset.routePhase = "exiting"
+          // +32ms paint cushion ensures opacity reaches 0.00 before DOM teardown.
           timersRef.current.exitTimer = window.setTimeout(() => {
             timersRef.current.exitTimer = null
             ghost.replaceChildren()
             delete frame.dataset.routePhase
-          }, fadeOutMs)
+          }, fadeOutMs + 32)
         }
 
         if (remaining > 0) {

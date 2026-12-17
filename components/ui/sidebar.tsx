@@ -559,10 +559,14 @@ function SidebarContent({
     if (!el) return
     const canUp = el.scrollTop > 2
     const canDown = el.scrollHeight - el.scrollTop - el.clientHeight > 2
-    if (canUp) el.dataset.canScrollUp = "true"
-    else delete el.dataset.canScrollUp
-    if (canDown) el.dataset.canScrollDown = "true"
-    else delete el.dataset.canScrollDown
+    if (canUp !== (el.dataset.canScrollUp === "true")) {
+      if (canUp) el.dataset.canScrollUp = "true"
+      else delete el.dataset.canScrollUp
+    }
+    if (canDown !== (el.dataset.canScrollDown === "true")) {
+      if (canDown) el.dataset.canScrollDown = "true"
+      else delete el.dataset.canScrollDown
+    }
   }, [])
 
   const setRefs = React.useCallback(
@@ -577,26 +581,34 @@ function SidebarContent({
   useIsomorphicLayoutEffect(() => {
     const el = localRef.current
     if (!el) return
-    const update = () => syncScrollEdges(el)
+    let raf = 0
+    const update = () => {
+      raf = 0
+      syncScrollEdges(el)
+    }
+    const schedule = () => {
+      if (!raf) raf = window.requestAnimationFrame(update)
+    }
     update()
 
     const ro =
       typeof ResizeObserver !== "undefined"
-        ? new ResizeObserver(update)
+        ? new ResizeObserver(schedule)
         : null
     ro?.observe(el)
     const mo =
       typeof MutationObserver !== "undefined"
-        ? new MutationObserver(update)
+        ? new MutationObserver(schedule)
         : null
     mo?.observe(el, { childList: true, subtree: true })
-    el.addEventListener("transitionend", update)
-    window.addEventListener("resize", update)
+    el.addEventListener("transitionend", schedule)
+    window.addEventListener("resize", schedule, { passive: true })
     return () => {
+      if (raf) window.cancelAnimationFrame(raf)
       ro?.disconnect()
       mo?.disconnect()
-      el.removeEventListener("transitionend", update)
-      window.removeEventListener("resize", update)
+      el.removeEventListener("transitionend", schedule)
+      window.removeEventListener("resize", schedule)
     }
   }, [syncScrollEdges])
 

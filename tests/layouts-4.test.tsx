@@ -41,7 +41,9 @@ import {
   CodeBlockContent,
   CodeBlockCopyButton,
   CodeBlockFooter,
+  CodeBlockHeader,
   CodeBlockLine,
+  CodeBlockTitle,
 } from "@/components/ui/code-block"
 import {
   Command,
@@ -218,8 +220,26 @@ describe("layouts-4 padding architecture and invariants", () => {
     const accordion = container.querySelector<HTMLElement>(
       '[data-slot="accordion"]'
     )!
-    expect(accordion.className).toContain("in-data-[slot=card-content]:first:-mt-2.5")
-    expect(accordion.className).toContain("in-data-[slot=card-content]:last:-mb-2.5")
+    expect(accordion.className).toContain(
+      "in-data-[slot=card-content]:-mx-(--card-spacing)"
+    )
+    expect(accordion.className).toContain(
+      "in-data-[slot=card-content]:first:-mt-(--card-spacing)"
+    )
+    expect(accordion.className).toContain(
+      "in-data-[slot=card-content]:last:-mb-(--card-spacing)"
+    )
+
+    const trigger = container.querySelector<HTMLElement>(
+      '[data-slot="accordion-trigger"]'
+    )!
+    expect(trigger.className).toContain(
+      "not-disabled:not-aria-disabled:hover:**:data-[slot=accordion-trigger-indicator]:bg-hover"
+    )
+    expect(trigger.className).not.toContain("hover:bg-table-hover")
+    expect(
+      trigger.querySelector('[data-slot="accordion-trigger-indicator"]')
+    ).not.toBeNull()
   })
 
   it("FIX-15: CodeBlock floating CodeBlockActions reserves pe-10/pe-9 clearance and size='sm' footer adds pb-1.5", () => {
@@ -233,6 +253,14 @@ describe("layouts-4 padding architecture and invariants", () => {
             <CodeBlockLine>const x = 1</CodeBlockLine>
           </CodeBlockContent>
           <CodeBlockFooter>JSON</CodeBlockFooter>
+        </CodeBlock>
+        <CodeBlock size="sm">
+          <CodeBlockHeader>
+            <CodeBlockTitle>payload.json</CodeBlockTitle>
+          </CodeBlockHeader>
+          <CodeBlockContent>
+            <CodeBlockLine>{"{}"}</CodeBlockLine>
+          </CodeBlockContent>
         </CodeBlock>
       </TooltipProvider>
     )
@@ -258,6 +286,15 @@ describe("layouts-4 padding architecture and invariants", () => {
     )
     expect(line.className).toContain(
       "group-data-[size=sm]/code-block:group-has-[>[data-slot=code-block-actions]]/code-block:pe-9"
+    )
+
+    const header = container.querySelector<HTMLElement>(
+      '[data-slot="code-block-header"]'
+    )!
+    expect(header.className).toContain("border-b")
+    expect(header.className).toContain("border-border")
+    expect(header.className).toContain(
+      "group-data-[variant=destructive]/code-block:border-danger-edge"
     )
   })
 

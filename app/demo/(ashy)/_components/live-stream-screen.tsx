@@ -121,6 +121,134 @@ function LiveFigure({
   )
 }
 
+/** Isolated live-ticking telemetry strip so 1.2s cursor advances never re-render the 200-row DataTable or inspector. */
+function TelemetryLiveStrip({
+  rows,
+  paused,
+}: {
+  rows: readonly LiveTelemetryRow[]
+  paused: boolean
+}) {
+  const [cursor, setCursor] = useState(0)
+  useEffect(() => {
+    if (paused || rows.length === 0) return
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        setCursor((at) => at + 1)
+      }
+    }, 1200)
+    return () => clearInterval(timer)
+  }, [paused, rows.length])
+
+  const summary = useMemo(() => {
+    let maxLatency = 100
+    const byLevel: Record<StreamSeverity, number> = {
+      ok: 0,
+      info: 0,
+      warn: 0,
+      danger: 0,
+    }
+    const len = Math.min(MAX_CLIENT_ROWS, rows.length)
+    for (let i = 0; i < len; i++) {
+      const row = rows[i]
+      if (row.latencyMs > maxLatency) maxLatency = row.latencyMs
+      byLevel[row.severity]++
+    }
+    return {
+      maxLatency,
+      total: len,
+      noisy: byLevel.warn + byLevel.danger,
+      normal: byLevel.ok,
+      levels: EVENT_LEVELS.map((severity) => ({
+        severity,
+        n: byLevel[severity],
+      })),
+    }
+  }, [rows])
+
+  const live = useMemo(() => {
+    const n = rows.length
+    const recentLen = Math.min(48, n)
+    const latency = new Array<number>(recentLen)
+    for (let i = 0; i < recentLen; i++) {
+      latency[i] = rows[(cursor + i) % n].latencyMs
+    }
+    const newest = cursor + MAX_CLIENT_ROWS - 1
+    const buckets = new Array<number>(25)
+    for (let b = 0; b < 25; b++) {
+      const start = (Math.floor(newest / 8) - 24 + b) * 8
+      let noisy = 0
+      for (let at = start; at < start + 8 && at <= newest; at++) {
+        const severity = rows[at % (n || 1)]?.severity
+        if (severity === "warn" || severity === "danger") noisy++
+      }
+      buckets[b] = noisy
+    }
+    return {
+      latency,
+      now: latency[recentLen - 1] ?? 0,
+      buckets,
+    }
+  }, [rows, cursor])
+
+  return (
+    <LiveStrip>
+      <LiveFigure
+        label="Warning or critical"
+        value={summary.noisy}
+        unit={`of ${formatNumber(summary.total)}`}
+        caption={
+          <>
+            <LiveDot paused={paused} /> · Last {plural(summary.total, "event")}
+          </>
+        }
+      >
+        <PulseBars
+          values={live.buckets}
+          max={Math.max(4, ...live.buckets)}
+          quietZero
+          summary={`Warning or critical events in each 8, over the last ${formatNumber(summary.total)}.`}
+          className="h-14"
+        />
+      </LiveFigure>
+      <LiveFigure
+        label="Latency"
+        value={live.now}
+        unit="ms"
+        caption={`Last ${plural(live.latency.length, "event")}`}
+      >
+        <Waveform
+          values={live.latency}
+          domain={[0, summary.maxLatency]}
+          summary={`Latency of the last ${plural(live.latency.length, "event")}.`}
+          className="h-14"
+        />
+      </LiveFigure>
+      <LiveFigure
+        label="Events by level"
+        value={summary.normal}
+        unit={LEVELS.ok.label.toLowerCase()}
+        caption={`Last ${plural(summary.total, "event")}`}
+      >
+        <ShareBar
+          summary={summary.levels
+            .map(
+              (level) =>
+                `${LEVELS[level.severity].label} ${formatNumber(level.n)}`
+            )
+            .join(", ")}
+          parts={summary.levels.map((level) => ({
+            key: level.severity,
+            label: `${LEVELS[level.severity].label} ${formatNumber(level.n)}`,
+            share: level.n,
+            color: levelColor(level.severity),
+          }))}
+        />
+      </LiveFigure>
+    </LiveStrip>
+  )
+}
+
 export function LiveStreamScreen({
   initial,
 }: {
@@ -166,61 +294,6 @@ export function LiveStreamScreen({
   const reducedMotion = useReducedMotion()
   const [pausedOverride, setPausedOverride] = useState<boolean | null>(null)
   const paused = pausedOverride ?? reducedMotion
-
-  // The feed "arrives": a cursor walks the captured events, so the strip
-  // above the table moves the way a live one would. It starts at zero, so
-  // the server's paint and the first client paint agree.
-  const [cursor, setCursor] = useState(0)
-  useEffect(() => {
-    if (paused || rows.length === 0) return
-    const timer = setInterval(() => {
-      if (document.visibilityState === "visible") {
-        setCursor((at) => at + 1)
-      }
-    }, 1200)
-    return () => clearInterval(timer)
-  }, [paused, rows.length])
-  const maxLatency = useMemo(
-    () => Math.max(100, ...rows.map((row) => row.latencyMs)),
-    [rows]
-  )
-  const live = useMemo(() => {
-    const take = (count: number) =>
-      Array.from(
-        { length: Math.min(count, rows.length) },
-        (_, i) => rows[(cursor + i) % rows.length]
-      )
-    const recent = take(48)
-    // 25 groups of 8 events (200-row client ring buffer): how many of each
-    // need a look. Groups are cut from the start of the feed, so a finished
-    // one never changes: only the newest fills up, and then the row moves one
-    // place along.
-    const newest = cursor + MAX_CLIENT_ROWS - 1
-    const buckets = Array.from({ length: 25 }, (_, b) => {
-      const start = (Math.floor(newest / 8) - 24 + b) * 8
-      let noisy = 0
-      for (let at = start; at < start + 8 && at <= newest; at++) {
-        const severity = rows[at % (rows.length || 1)]?.severity
-        if (severity === "warn" || severity === "danger") noisy++
-      }
-      return noisy
-    })
-    const last = take(MAX_CLIENT_ROWS)
-    const count = (severity: StreamSeverity) =>
-      last.filter((row) => row.severity === severity).length
-    return {
-      latency: recent.map((row) => row.latencyMs),
-      now: recent[recent.length - 1]?.latencyMs ?? 0,
-      buckets,
-      total: last.length,
-      noisy: count("warn") + count("danger"),
-      normal: count("ok"),
-      levels: EVENT_LEVELS.map((severity) => ({
-        severity,
-        n: count(severity),
-      })),
-    }
-  }, [rows, cursor])
 
   const { rows: filtered, counts } = useMemo(() => {
     const needle = q.trim().toLowerCase()
@@ -460,60 +533,7 @@ export function LiveStreamScreen({
         />
       ) : null}
 
-      <LiveStrip>
-        <LiveFigure
-          label="Warning or critical"
-          value={live.noisy}
-          unit={`of ${formatNumber(live.total)}`}
-          caption={
-            <>
-              <LiveDot paused={paused} /> · Last {plural(live.total, "event")}
-            </>
-          }
-        >
-          <PulseBars
-            values={live.buckets}
-            max={Math.max(4, ...live.buckets)}
-            quietZero
-            summary={`Warning or critical events in each 8, over the last ${formatNumber(live.total)}.`}
-            className="h-14"
-          />
-        </LiveFigure>
-        <LiveFigure
-          label="Latency"
-          value={live.now}
-          unit="ms"
-          caption={`Last ${plural(live.latency.length, "event")}`}
-        >
-          <Waveform
-            values={live.latency}
-            domain={[0, maxLatency]}
-            summary={`Latency of the last ${plural(live.latency.length, "event")}.`}
-            className="h-14"
-          />
-        </LiveFigure>
-        <LiveFigure
-          label="Events by level"
-          value={live.normal}
-          unit={LEVELS.ok.label.toLowerCase()}
-          caption={`Last ${plural(live.total, "event")}`}
-        >
-          <ShareBar
-            summary={live.levels
-              .map(
-                (level) =>
-                  `${LEVELS[level.severity].label} ${formatNumber(level.n)}`
-              )
-              .join(", ")}
-            parts={live.levels.map((level) => ({
-              key: level.severity,
-              label: `${LEVELS[level.severity].label} ${formatNumber(level.n)}`,
-              share: level.n,
-              color: levelColor(level.severity),
-            }))}
-          />
-        </LiveFigure>
-      </LiveStrip>
+      <TelemetryLiveStrip rows={rows} paused={paused} />
 
       {/* The filters run across both columns, so the table and the card
           beside it start level. */}

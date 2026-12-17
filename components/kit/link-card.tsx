@@ -105,16 +105,17 @@ export function LinkCard({
         // At the bottom, so the hairlines of a row of cards line up.
         <div className="mt-auto grid grid-cols-[minmax(0,1fr)] gap-3 border-t px-(--strip-px) py-(--strip-py)">
           {facts.length ? (
-            // 2-col wrap on narrow cards; equal single-row columns for up to 4 facts
-            // once wide enough; 3-col wrapping grid for 5+ facts so cards never clip.
+            // 2-col wrap only on very narrow cards (<18rem); 3-4 facts sit on one
+            // content-sized row (`justify-between`) so longer labels like "Open
+            // incidents" never truncate inside a 3-col CardGrid; 5+ facts wrap cleanly.
             <dl
               className={cn(
                 "grid grid-cols-2 gap-x-3 gap-y-2",
                 facts.length >= 5
                   ? "@[24rem]/card:grid-cols-3"
-                  : facts.length === 4
-                    ? "@[24rem]/card:auto-cols-fr @[24rem]/card:grid-flow-col @[24rem]/card:grid-cols-none"
-                    : "@[22rem]/card:auto-cols-fr @[22rem]/card:grid-flow-col @[22rem]/card:grid-cols-none"
+                  : facts.length >= 3
+                    ? "@[18rem]/card:flex @[18rem]/card:items-start @[18rem]/card:justify-between"
+                    : "@[18rem]/card:auto-cols-fr @[18rem]/card:grid-flow-col @[18rem]/card:grid-cols-none"
               )}
             >
               {facts.map((fact) => (

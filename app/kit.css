@@ -641,19 +641,37 @@ textarea:-webkit-autofill:focus {
   animation-delay: calc(var(--skeleton-delay, 150ms) + 150ms);
 }
 
+@keyframes sparkline-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@utility animate-sparkline-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: sparkline-draw 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @keyframes progress-indeterminate {
   0% {
-    transform: translateX(-100%);
+    transform: translateX(-100%) scaleX(0.75);
+  }
+  50% {
+    transform: translateX(100%) scaleX(1.15);
   }
   100% {
-    transform: translateX(300%);
+    transform: translateX(300%) scaleX(0.75);
   }
 }
 
 [data-slot="progress-indicator"][data-indeterminate] {
   width: 33.333333%;
   will-change: transform;
-  animation: progress-indeterminate 1.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  animation: progress-indeterminate 1.4s cubic-bezier(0.37, 0, 0.63, 1) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

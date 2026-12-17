@@ -296,28 +296,31 @@ export function FadeScroll({
   useIsomorphicLayoutEffect(() => {
     const el = ref.current
     if (!el) return
+    let raf = 0
     const update = () => {
+      raf = 0
       const more = el.scrollHeight - el.clientHeight > 1
       const top = more && el.scrollTop > 1
       const bottom =
         more && el.scrollTop + el.clientHeight < el.scrollHeight - 1
       setFade(top && bottom ? "both" : top ? "top" : bottom ? "bottom" : "none")
     }
-    update()
-    el.addEventListener("scroll", update, { passive: true })
-    if (typeof ResizeObserver === "undefined")
-      return () => el.removeEventListener("scroll", update)
-    let raf = 0
     const schedule = () => {
-      cancelAnimationFrame(raf)
-      raf = requestAnimationFrame(update)
+      if (!raf) raf = requestAnimationFrame(update)
     }
+    update()
+    el.addEventListener("scroll", schedule, { passive: true })
+    if (typeof ResizeObserver === "undefined")
+      return () => {
+        if (raf) cancelAnimationFrame(raf)
+        el.removeEventListener("scroll", schedule)
+      }
     const observer = new ResizeObserver(schedule)
     observer.observe(el)
     if (contentRef.current) observer.observe(contentRef.current)
     return () => {
-      cancelAnimationFrame(raf)
-      el.removeEventListener("scroll", update)
+      if (raf) cancelAnimationFrame(raf)
+      el.removeEventListener("scroll", schedule)
       observer.disconnect()
     }
   }, [])

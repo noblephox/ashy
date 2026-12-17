@@ -298,18 +298,20 @@ export function ConfirmDialog({
                 >
                   {activeShown.action}
                 </span>
-                {busy ? (
-                  <span
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "pointer-events-none absolute inset-0 inline-flex items-center justify-center transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                    busy ? "opacity-100" : "opacity-0"
+                  )}
+                >
+                  <Spinner
                     aria-hidden="true"
-                    className="absolute inset-0 inline-flex items-center justify-center"
-                  >
-                    <Spinner
-                      aria-hidden="true"
-                      role={undefined}
-                      aria-label={undefined}
-                    />
-                  </span>
-                ) : null}
+                    role={undefined}
+                    aria-label={undefined}
+                    className={cn(!busy && "animate-none")}
+                  />
+                </span>
               </span>
             </Button>
           </AlertDialogFooter>

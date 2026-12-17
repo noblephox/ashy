@@ -166,13 +166,12 @@ export function AppShell({
             "md:peer-data-[variant=inset]:h-[calc(100dvh-1rem)] md:peer-data-[variant=inset]:ring-1 md:peer-data-[variant=inset]:ring-border"
         )}
       >
-        <header className="flex h-(--shell-bar-h) shrink-0 items-center gap-2 border-b border-shell-line bg-shell-bar px-(--page-px)">
-          {/* 32px like every other top-bar control (theme toggle, actions);
-              -ml-2 aligns the 16px icon flush with the page's left text axis. */}
-          <SidebarTrigger className="-ml-2" />
+        <header className="flex h-(--shell-bar-h) shrink-0 items-center gap-2 border-b border-shell-line bg-shell-bar px-3">
+          {/* 32px like every other top-bar control (theme toggle, actions). */}
+          <SidebarTrigger />
           <Separator
             orientation="vertical"
-            className="data-vertical:h-4 data-vertical:self-center has-[+[data-slot=shell-actions]]:hidden"
+            className="mr-1 data-vertical:h-4 data-vertical:self-center has-[+[data-slot=shell-actions]]:hidden"
           />
           {breadcrumb ?? (
             <ShellBreadcrumb groups={nav} home={home} labels={crumbs} />
@@ -191,7 +190,7 @@ export function AppShell({
               />
             ) : null}
             {actions}
-            <ThemeSwitcher className="-mr-2" />
+            <ThemeSwitcher />
           </div>
         </header>
         <ShellScrollReset />

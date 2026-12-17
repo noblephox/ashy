@@ -43,7 +43,7 @@ import {
 } from "@/lib/commands"
 import { plural } from "@/lib/format"
 import { safeHref } from "@/lib/safe-href"
-import { MODES, pairingOf } from "@/lib/themes"
+import { MODES } from "@/lib/themes"
 import { cn } from "@/lib/utils"
 import { MODE_ICON } from "@/components/kit/theme-switcher"
 import { useGuardedPush } from "@/components/kit/leave-guard"
@@ -636,80 +636,54 @@ export default function CommandPaletteBody({
                   </span>
                 </CommandItem>
               ))}
-              {grays.map((gray) => {
-                const clash = pairingOf(gray.id, colorTheme) === "avoid"
-                return (
-                  <CommandItem
-                    key={gray.id}
-                    value={`gray:${gray.id}`}
-                    keywords={grayKeywords(gray)}
-                    data-checked={colorGray === gray.id || undefined}
-                    onSelect={() => choose(() => setColorGray(gray.id))}
+              {grays.map((gray) => (
+                <CommandItem
+                  key={gray.id}
+                  value={`gray:${gray.id}`}
+                  keywords={grayKeywords(gray)}
+                  data-checked={colorGray === gray.id || undefined}
+                  onSelect={() => choose(() => setColorGray(gray.id))}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex size-4 shrink-0 items-center justify-center"
                   >
                     <span
-                      aria-hidden="true"
-                      className="inline-flex size-4 shrink-0 items-center justify-center"
-                    >
-                      <span
-                        className={cn(
-                          "size-2.5 rounded-full ring-1 ring-swatch-line",
-                          clash &&
-                            colorGray !== gray.id &&
-                            "outline-1 outline-offset-1 outline-muted-foreground outline-dashed"
-                        )}
-                        style={{
-                          backgroundColor:
-                            gray.swatches[scheme][colorContrast].fill,
-                        }}
-                      />
-                    </span>
-                    <span className="min-w-0 truncate">Base: {gray.label}</span>
-                    {clash ? (
-                      <span className="shrink-0 text-xs text-muted-foreground group-data-selected/command-item:text-foreground">
-                        (clashes)
-                      </span>
-                    ) : null}
-                  </CommandItem>
-                )
-              })}
-              {colorThemes.map((preset) => {
-                const clash = pairingOf(colorGray, preset.id) === "avoid"
-                return (
-                  <CommandItem
-                    key={preset.id}
-                    value={`color-theme:${preset.id}`}
-                    keywords={accentKeywords(preset)}
-                    data-checked={colorTheme === preset.id || undefined}
-                    onSelect={() => choose(() => setColorTheme(preset.id))}
+                      className="size-2.5 rounded-full ring-1 ring-swatch-line"
+                      style={{
+                        backgroundColor:
+                          gray.swatches[scheme][colorContrast].fill,
+                      }}
+                    />
+                  </span>
+                  <span className="min-w-0 truncate">Base: {gray.label}</span>
+                </CommandItem>
+              ))}
+              {colorThemes.map((preset) => (
+                <CommandItem
+                  key={preset.id}
+                  value={`color-theme:${preset.id}`}
+                  keywords={accentKeywords(preset)}
+                  data-checked={colorTheme === preset.id || undefined}
+                  onSelect={() => choose(() => setColorTheme(preset.id))}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex size-4 shrink-0 items-center justify-center"
                   >
                     <span
-                      aria-hidden="true"
-                      className="inline-flex size-4 shrink-0 items-center justify-center"
-                    >
-                      <span
-                        className={cn(
-                          "size-2.5 rounded-full ring-1 ring-swatch-line",
-                          clash &&
-                            colorTheme !== preset.id &&
-                            "outline-1 outline-offset-1 outline-muted-foreground outline-dashed"
-                        )}
-                        style={{
-                          backgroundColor:
-                            preset.swatches[scheme][colorContrast].fill,
-                        }}
-                      />
-                    </span>
-                    <span className="min-w-0 truncate">
-                      Accent: {preset.label}
-                    </span>
-                    {clash ? (
-                      <span className="shrink-0 text-xs text-muted-foreground group-data-selected/command-item:text-foreground">
-                        (clashes)
-                      </span>
-                    ) : null}
-                  </CommandItem>
-                )
-              })}
+                      className="size-2.5 rounded-full ring-1 ring-swatch-line"
+                      style={{
+                        backgroundColor:
+                          preset.swatches[scheme][colorContrast].fill,
+                      }}
+                    />
+                  </span>
+                  <span className="min-w-0 truncate">
+                    Accent: {preset.label}
+                  </span>
+                </CommandItem>
+              ))}
             </CommandGroup>
           ),
         ]

@@ -149,6 +149,35 @@ function subscribeClock(listener: () => void) {
 const readClockMs = () => clientClockMs ?? (clientClockMs = Date.now())
 const serverClockMs = () => null
 
+const resolvedNowCache = new Map<string, string>()
+
+function resolveNowIso(now: string | null, clockMs: number): string {
+  const cacheKey = `${now ?? ""}\0${clockMs}`
+  const hit = resolvedNowCache.get(cacheKey)
+  if (hit !== undefined) return hit
+  let resolved: string
+  if (now === null) {
+    resolved = new Date(clockMs).toISOString()
+  } else {
+    const base = Date.parse(now)
+    if (!Number.isFinite(base)) {
+      resolved = new Date(clockMs).toISOString()
+    } else {
+      let anchor = nowAnchors.get(now)
+      if (anchor === undefined) {
+        anchor = clockMs
+        if (nowAnchors.size > 32) nowAnchors.clear()
+        nowAnchors.set(now, anchor)
+      }
+      const elapsed = Math.max(0, clockMs - anchor)
+      resolved = new Date(base + elapsed).toISOString()
+    }
+  }
+  if (resolvedNowCache.size > 16) resolvedNowCache.clear()
+  resolvedNowCache.set(cacheKey, resolved)
+  return resolved
+}
+
 /**
  * The panel's `now` as ISO: seeded from the server's `now` (AshyProvider) so
  * SSR and hydration agree, then advancing with the shared minute clock after
@@ -163,17 +192,7 @@ export function useNow(): string | null {
     serverClockMs
   )
   if (clockMs === null) return now
-  if (now === null) return new Date(clockMs).toISOString()
-  const base = Date.parse(now)
-  if (!Number.isFinite(base)) return new Date(clockMs).toISOString()
-  let anchor = nowAnchors.get(now)
-  if (anchor === undefined) {
-    anchor = clockMs
-    if (nowAnchors.size > 32) nowAnchors.clear()
-    nowAnchors.set(now, anchor)
-  }
-  const elapsed = Math.max(0, clockMs - anchor)
-  return new Date(base + elapsed).toISOString()
+  return resolveNowIso(now, clockMs)
 }
 
 export function useAshy(): AshyContextValue {

@@ -448,6 +448,17 @@ describe("data-1: Data widgets and high-cardinality safety", () => {
     expect(dl?.className).toContain("@[24rem]/card:grid-cols-3")
     expect(dl?.className).not.toContain("grid-flow-col")
 
+    const { container: fourWrap } = render(
+      <LinkCard
+        href="/groups/4"
+        title="Gamma"
+        facts={fiveFacts.slice(0, 4)}
+      />
+    )
+    const dl4 = fourWrap.querySelector("dl")
+    expect(dl4?.className).toContain("@[18rem]/card:flex")
+    expect(dl4?.className).toContain("@[18rem]/card:justify-between")
+
     links[0].focus()
     fireEvent.keyDown(links[0], { key: "ArrowRight" })
     expect(document.activeElement).toBe(links[1])

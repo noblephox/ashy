@@ -80,7 +80,7 @@ export const LADDER = {
      row       a hovered table row or clickable card: wide, strictly below quiet (1.5)
      quiet     muted blocks, secondary buttons, read-only fields
      page      Light: airy tinted canvas below white cards; Dark: below the card (-1.35 rung)
-     popover   Dark: monotonic rung +1.75 above cards (0) and quiet (+1.5), below hover (+2)
+     popover   Dark: monotonic rung +0.75 above cards (0), closer to page/card yet cleanly lifted
      tooltip   Dark: monotonic rung +2.75 above popovers (+1.75) while clearing AAA text
      hover     anything small you point at (menu item, button)
      label     tags, neutral badges: clear even on hovered table rows
@@ -104,7 +104,7 @@ export const FILLS = {
     sidebar: [0.58, 1.15],
     row: 1.2,
     quiet: 1.5,
-    popover: [1.75, 1.2],
+    popover: [0.75, 1.2],
     hover: [2.5, 1.5],
     selected: 3.45,
     track: 3.2,

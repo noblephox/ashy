@@ -336,22 +336,30 @@ export function FilterBar({
       return items
     }
 
+    const setOrder = (el: HTMLElement, next: string) => {
+      if (el.style.order !== next) el.style.order = next
+    }
+
     const syncOrder = () => {
       const items = collectItems()
       const slot = resetSlotRef.current
       if (!isDesktop || !showResetSlot || !slot || bar.clientWidth <= 0) {
-        for (const el of items) el.style.order = ""
-        if (slot) slot.style.order = ""
+        for (const el of items) setOrder(el, "")
+        if (slot) setOrder(slot, "")
         return
       }
       const gap = parseFloat(window.getComputedStyle(bar).columnGap) || 8
       const resetWidth = slot.offsetWidth || 80
       const budget = bar.clientWidth - resetWidth - gap
-      const visible = items.filter((el) => el.offsetWidth > 0)
+      const visible: { el: HTMLElement; width: number }[] = []
+      for (const el of items) {
+        const w = el.offsetWidth
+        if (w > 0) visible.push({ el, width: w })
+      }
       let used = 0
       let row1Count = 0
-      for (const el of visible) {
-        const next = row1Count === 0 ? el.offsetWidth : used + gap + el.offsetWidth
+      for (const entry of visible) {
+        const next = row1Count === 0 ? entry.width : used + gap + entry.width
         if (next <= budget + 0.5) {
           used = next
           row1Count += 1
@@ -360,15 +368,18 @@ export function FilterBar({
         }
       }
       if (row1Count === 0 || row1Count >= visible.length) {
-        for (const el of items) el.style.order = ""
-        slot.style.order = ""
+        for (const el of items) setOrder(el, "")
+        setOrder(slot, "")
         return
       }
-      for (const el of items) el.style.order = ""
-      for (let i = 0; i < visible.length; i++) {
-        visible[i].style.order = i < row1Count ? "0" : "2"
+      const visibleSet = new Set(visible.map((v) => v.el))
+      for (const el of items) {
+        if (!visibleSet.has(el)) setOrder(el, "")
       }
-      slot.style.order = "1"
+      for (let i = 0; i < visible.length; i++) {
+        setOrder(visible[i].el, i < row1Count ? "0" : "2")
+      }
+      setOrder(slot, "1")
     }
 
     syncOrder()

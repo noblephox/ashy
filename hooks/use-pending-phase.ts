@@ -123,10 +123,12 @@ export function usePendingPhase(
     // phase === "exiting"
     if (active) return
     const effectiveFade = prefersReducedMotion() ? 0 : fadeOutMs
+    // Small paint cushion when fading so opacity reaches 0 before unmount.
+    const exitWait = effectiveFade > 0 ? effectiveFade + 24 : 0
     const timer = window.setTimeout(() => {
       if (activeRef.current) return
       setPhase("idle")
-    }, effectiveFade)
+    }, exitWait)
     return () => window.clearTimeout(timer)
   }, [active, phase, delayMs, minVisibleMs, fadeOutMs])
 

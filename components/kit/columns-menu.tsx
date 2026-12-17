@@ -166,8 +166,11 @@ export function ColumnsContextMenu({
     const onResize = () => {
       latestOnClose.current()
     }
-    window.addEventListener("scroll", onScroll, true)
-    window.addEventListener("resize", onResize)
+    window.addEventListener("scroll", onScroll, {
+      capture: true,
+      passive: true,
+    })
+    window.addEventListener("resize", onResize, { passive: true })
     let observer: ResizeObserver | null = null
     const main = document.getElementById("main")
     if (main && typeof ResizeObserver !== "undefined") {

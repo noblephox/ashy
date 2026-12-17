@@ -282,7 +282,8 @@ describe("layouts-3 layout, modal, and form invariants", () => {
     )!
     expect(confirmBody.className).toContain("py-4")
     expect(confirmBody.className).not.toContain("pt-2")
-    expect(confirmAlert.querySelector('[data-slot="spinner"]')).toBeNull()
+    const confirmSpinner = confirmAlert.querySelector('[data-slot="spinner"]')
+    expect(confirmSpinner?.getAttribute("class")).toContain("animate-none")
 
     const cmdInput = document.querySelector<HTMLElement>(
       '[data-slot="command-input"]'

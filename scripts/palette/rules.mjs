@@ -346,7 +346,7 @@ export function audit() {
         // R19 monotonic surface/fill ordering on LADDER in both modes.
         const steps = {
           light: [["row", "card", 1.06], ["quiet", "row", 1.015], ["page", "row", 1.03], ["hover", "page", 1.035], ["selected", "hover", 1.05]],
-          dark: [["card", "page", 1.10], ["row", "card", 1.09], ["quiet", "row", 1.02], ["popover", "quiet", 1.02], ["hover", "popover", 1.015], ["selected", "hover", 1.07], ["label", "selected", 1.03]],
+          dark: [["card", "page", 1.10], ["popover", "card", 1.055], ["row", "card", 1.09], ["quiet", "row", 1.02], ["hover", "quiet", 1.05], ["selected", "hover", 1.07], ["label", "selected", 1.03]],
         }
         for (const [x, y, least] of steps[mode] ?? [])
           if (on(x, y) < least) fail("R19", where, `${x} and ${y} only ${on(x, y).toFixed(3)} apart`)

@@ -36,23 +36,32 @@ function cutTextAt(event: React.PointerEvent<HTMLElement>): string | null {
       if (el.hasAttribute("data-row-link")) continue
       const explicit = el.getAttribute("title")
       if (explicit && !el.hasAttribute("data-cut-title")) return explicit
+      const hCut = el.scrollWidth > el.clientWidth + 1
+      const vPossible = el.scrollHeight > el.clientHeight + 4
+      if (!hCut && !vPossible) continue
       const style = getComputedStyle(el)
-      const clamp = Number.parseInt(style.webkitLineClamp, 10)
-      const lineHeight = Number.parseFloat(style.lineHeight)
-      const verticalSlack = Number.isFinite(lineHeight)
-        ? Math.max(4, lineHeight * 0.85)
-        : 4
-      const cut =
-        el.scrollWidth > el.clientWidth + 1 ||
-        // A line-clamped box is cut downwards when at least one hidden line
-        // overflows (text-box-trim leaves ~0.5 line of slack on unclipped text).
-        (clamp > 0 && el.scrollHeight > el.clientHeight + verticalSlack)
-      if (cut && style.overflowX !== "visible")
+      if (style.overflowX === "visible") continue
+      if (hCut) {
         return el.getAttribute("data-cut-text") || el.textContent
+      }
+      const clamp = Number.parseInt(style.webkitLineClamp, 10)
+      if (clamp > 0) {
+        const lineHeight = Number.parseFloat(style.lineHeight)
+        const verticalSlack = Number.isFinite(lineHeight)
+          ? Math.max(4, lineHeight * 0.85)
+          : 4
+        if (el.scrollHeight > el.clientHeight + verticalSlack) {
+          return el.getAttribute("data-cut-text") || el.textContent
+        }
+      }
     }
   }
   return null
 }
+
+let lastCutTarget: EventTarget | null = null
+let lastCutX = -1
+let lastCutY = -1
 
 /**
  * Cut text anywhere in a table's body shows in full as a tooltip, though a
@@ -65,6 +74,16 @@ function cutTextAt(event: React.PointerEvent<HTMLElement>): string | null {
 export const cutTextTitles = {
   onPointerMove(event: React.PointerEvent<HTMLElement>) {
     if (event.pointerType !== "mouse" || event.buttons) return
+    if (
+      event.target === lastCutTarget &&
+      Math.abs(event.clientX - lastCutX) < 4 &&
+      Math.abs(event.clientY - lastCutY) < 4
+    ) {
+      return
+    }
+    lastCutTarget = event.target
+    lastCutX = event.clientX
+    lastCutY = event.clientY
     const target = event.target as HTMLElement
     const holder = target.closest<HTMLElement>(
       "[data-row-link], [data-slot='tag'], [data-slot='badge'], th, td, .row-host"
@@ -80,6 +99,7 @@ export const cutTextTitles = {
     }
   },
   onPointerOut(event: React.PointerEvent<HTMLElement>) {
+    lastCutTarget = null
     const holder = (event.target as HTMLElement).closest<HTMLElement>(
       "[data-cut-title]"
     )

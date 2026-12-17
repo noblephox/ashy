@@ -8,7 +8,7 @@ export default function DemoGroupsLoading() {
         {Array.from({ length: 12 }, (_, index) => (
           <SkeletonCard
             key={index}
-            className="h-48.25 @min-[76rem]/page:h-35.25"
+            className="h-31.25 sm:h-33.25"
           />
         ))}
       </CardGrid>

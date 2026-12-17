@@ -580,7 +580,10 @@ function FilterChip<Row>({
     }
   }
 
-  const byValue = new Map(optionsOf(field).map((o) => [o.value, o]))
+  const byValue = React.useMemo(
+    () => new Map(optionsOf(field).map((o) => [o.value, o])),
+    [field]
+  )
   const unit = field.unit ? ` ${field.unit}` : ""
   const show = (v: string) =>
     field.kind === "number" && v !== "" && !Number.isNaN(Number(v))
@@ -728,15 +731,19 @@ function FilterChip<Row>({
     onUpdate(updated)
   }
   const negated = negateRule(rule, field)
-  const dateState: FilterFieldState = {
-    label:
-      field.placeholder ??
-      (op?.arity === "range" ? "Pick date range" : "Pick a date"),
-    active: set,
-    clearable: false,
-    anchorRef: valueSegment,
-    valueOnly: true,
-  }
+  const dateLabel =
+    field.placeholder ??
+    (op?.arity === "range" ? "Pick date range" : "Pick a date")
+  const dateState = React.useMemo<FilterFieldState>(
+    () => ({
+      label: dateLabel,
+      active: set,
+      clearable: false,
+      anchorRef: valueSegment,
+      valueOnly: true,
+    }),
+    [dateLabel, set]
+  )
 
   const fieldSegment = (
     <div

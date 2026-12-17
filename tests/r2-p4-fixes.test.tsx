@@ -613,10 +613,10 @@ describe("r2 P4 fixes (buttons and clickable chips)", () => {
     // inner ends stay rounded to match the outer border radius.
     expect(group.className.split(/\s+/)).not.toContain("overflow-clip")
     expect(dec.className.split(/\s+/)).toContain(
-      "rounded-l-[calc(var(--radius-lg)-1px)]"
+      "rounded-l-[max(0px,calc(var(--radius-lg)-1px))]"
     )
     expect(inc.className.split(/\s+/)).toContain(
-      "rounded-r-[calc(var(--radius-lg)-1px)]"
+      "rounded-r-[max(0px,calc(var(--radius-lg)-1px))]"
     )
 
     // P4-11 & P4-13: cursor rules + guarded hover + touch-hit on both steppers.

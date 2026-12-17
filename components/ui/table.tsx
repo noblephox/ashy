@@ -17,7 +17,9 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
   useIsomorphicLayoutEffect(() => {
     const el = ref.current
     if (!el) return
+    let raf = 0
     const update = () => {
+      raf = 0
       const wide = el.scrollWidth - el.clientWidth > 1
       if (!wide) {
         setFade("none")
@@ -27,15 +29,22 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
       const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 0.5
       setFade(left && right ? "both" : left ? "left" : right ? "right" : "none")
     }
+    const schedule = () => {
+      if (!raf) raf = window.requestAnimationFrame(update)
+    }
     update()
-    el.addEventListener("scroll", update, { passive: true })
+    el.addEventListener("scroll", schedule, { passive: true })
     if (typeof ResizeObserver === "undefined")
-      return () => el.removeEventListener("scroll", update)
-    const observer = new ResizeObserver(update)
+      return () => {
+        if (raf) window.cancelAnimationFrame(raf)
+        el.removeEventListener("scroll", schedule)
+      }
+    const observer = new ResizeObserver(schedule)
     observer.observe(el)
     if (el.firstElementChild) observer.observe(el.firstElementChild)
     return () => {
-      el.removeEventListener("scroll", update)
+      if (raf) window.cancelAnimationFrame(raf)
+      el.removeEventListener("scroll", schedule)
       observer.disconnect()
     }
   }, [])

@@ -567,7 +567,7 @@ function solveWash(cls, s) {
     // step toward --background in Dark (~1.06-1.08:1 off --popover) so footers and
     // calendar rails frame cleanly while preserving button/text contrast.
     "readonly-a": w.quiet,
-    "overlay-band-a": dark ? 0.22 : w.quiet,
+    "overlay-band-a": dark ? 0.34 : w.quiet,
   }
   // A lit control goes past the pale page, quiet blocks, page-laid quiet blocks, and labels too, or it blends/inverts.
   const page = dark
