@@ -12,6 +12,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ### Fixed
 - **`basePath` & `trailingSlash` compatibility (`lib/utils.ts`, `components/kit/{shell-nav,leave-guard,nav-trail}.tsx`, `hooks/use-search-state.ts`, `lib/nav-trail.ts`)**: Normalized trailing slashes in `ShellNav`/`ShellBreadcrumb` so non-root `home` links (e.g. `/demo` under `trailingSlash: true`) keep their active highlight and group breadcrumb; stripped `basePath` from DOM link hrefs intercepted by `useLeaveGuard`/`useCloseGuard` before calling `router.replace`/`router.push` (preventing `/ashy/ashy/...` 404s) and guarded `beforeunload` with `bypass.current`; preserved `basePath` in `useSearchState`, `syncTrailUrl`, scroll restoration, and `BackButton`.
+- **Initial-mount scroll preservation (`components/kit/shell-nav.tsx`)**: Guarded `ShellScrollReset` with `if (handled.current === pathname) return` before resetting `#main` scroll position so hydration never yanks users or `#hash` anchors back to the top on initial page load.
 - **404 document title (`app/not-found.tsx`)**: Added `export const metadata: Metadata = { title: "Not found" }` so standalone/exported 404 pages render `Not found · Ashy` instead of `Ashy`.
 - **CI runtime parity (`.github/workflows/release.yml`)**: Aligned CI Node.js version to `24` to match `deploy/Dockerfile`.
 

@@ -339,8 +339,8 @@ test("chart tooltips position next to the pointer on first hover and re-entry, n
   const seriesChart = page
     .locator("[data-slot=series-chart] [data-slot=chart]")
     .first()
-  await seriesChart.scrollIntoViewIfNeeded()
   await expect(seriesChart.locator("svg text").first()).toBeVisible()
+  await seriesChart.scrollIntoViewIfNeeded()
   const scBox = (await seriesChart.boundingBox())!
   await page.mouse.move(
     scBox.x + scBox.width * 0.72,
@@ -351,8 +351,8 @@ test("chart tooltips position next to the pointer on first hover and re-entry, n
   const gaugeChart = page
     .locator("[data-slot=gauge-chart] [data-slot=chart]")
     .first()
-  await gaugeChart.scrollIntoViewIfNeeded()
   await expect(gaugeChart.locator("svg").first()).toBeVisible()
+  await gaugeChart.scrollIntoViewIfNeeded()
   const gBox = (await gaugeChart.boundingBox())!
   // GaugeChart centers its half-ring at cy = outerRadius + 4 = gBox.height - 4;
   // mid-ring radius ~96px at 30deg sits at (+83, -48) from (cx, cy).

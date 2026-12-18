@@ -565,20 +565,16 @@ function PageCrumbText({ label }: { label: string }) {
  */
 export function ShellScrollReset() {
   const pathname = usePathname()
-  // The path focus was last placed for: the first load and React's dev
-  // double-run of effects (same path) must not move focus to the h1.
+  // The path focus and scroll were last handled for: the first load and
+  // React's dev double-run of effects (same path) must not yank the reader
+  // back to the top (clobbering early scroll or #hash anchors) or steal focus.
   const handled = useRef(pathname)
   useIsomorphicLayoutEffect(() => {
+    if (handled.current === pathname) return
     const main = document.getElementById("main")
     if (!hasPendingScrollRestore(pathname)) {
       main?.scrollTo({ top: 0 })
     }
-    // A client navigation leaves focus on <body> (the link that had it is
-    // gone): move it to the new page, so keyboard users start there instead
-    // of tabbing through the shell again. Not on the first load (the
-    // browser's own start), and never away from a field the page focused
-    // itself (autoFocus on a /new form).
-    if (handled.current === pathname) return
     dismissShellOverlays("route")
     let observer: MutationObserver | null = null
     let giveUp = 0

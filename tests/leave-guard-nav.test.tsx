@@ -15,7 +15,11 @@ import {
   useGuardedPush,
   useLeaveGuard,
 } from "@/components/kit/leave-guard"
-import { ShellBreadcrumb, ShellNav } from "@/components/kit/shell-nav"
+import {
+  ShellBreadcrumb,
+  ShellNav,
+  ShellScrollReset,
+} from "@/components/kit/shell-nav"
 import { SidebarProvider } from "@/components/ui/sidebar"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { useSearchState } from "@/hooks/use-search-state"
@@ -240,6 +244,26 @@ describe("basePath & trailingSlash compatibility (GitHub Pages regressions)", ()
     const breadcrumb = screen.getByRole("navigation", { name: "Breadcrumb" })
     expect(within(breadcrumb).getByText("Monitoring")).toBeInTheDocument()
     unmount()
+    mockedPathname = "/edit"
+  })
+
+  it("ShellScrollReset does not yank #main scrollTop back to 0 on initial mount, only on route changes", () => {
+    mockedPathname = "/widgets"
+    const main = document.createElement("main")
+    main.id = "main"
+    const scrollTo = vi.fn()
+    main.scrollTo = scrollTo
+    document.body.append(main)
+
+    const { rerender, unmount } = render(<ShellScrollReset />)
+    expect(scrollTo).not.toHaveBeenCalled()
+
+    mockedPathname = "/demo"
+    rerender(<ShellScrollReset />)
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0 })
+
+    unmount()
+    main.remove()
     mockedPathname = "/edit"
   })
 })
