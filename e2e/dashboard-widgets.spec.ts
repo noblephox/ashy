@@ -326,6 +326,7 @@ test("chart tooltips position next to the pointer on first hover and re-entry, n
     .filter({ hasText: "Items by category" })
     .locator("[data-slot=chart]")
     .first()
+  await expect(donutChart.locator("svg").first()).toBeVisible()
   const dBox = (await donutChart.boundingBox())!
   await page.mouse.move(
     dBox.x + dBox.width / 2 + 58,
@@ -339,6 +340,7 @@ test("chart tooltips position next to the pointer on first hover and re-entry, n
     .locator("[data-slot=series-chart] [data-slot=chart]")
     .first()
   await seriesChart.scrollIntoViewIfNeeded()
+  await expect(seriesChart.locator("svg text").first()).toBeVisible()
   const scBox = (await seriesChart.boundingBox())!
   await page.mouse.move(
     scBox.x + scBox.width * 0.72,
@@ -350,6 +352,7 @@ test("chart tooltips position next to the pointer on first hover and re-entry, n
     .locator("[data-slot=gauge-chart] [data-slot=chart]")
     .first()
   await gaugeChart.scrollIntoViewIfNeeded()
+  await expect(gaugeChart.locator("svg").first()).toBeVisible()
   const gBox = (await gaugeChart.boundingBox())!
   // GaugeChart centers its half-ring at cy = outerRadius + 4 = gBox.height - 4;
   // mid-ring radius ~96px at 30deg sits at (+83, -48) from (cx, cy).
