@@ -257,7 +257,7 @@ test("tree fold chevrons, label-kind overflow controls, and toggles have 40px hi
   await page.locator("#overflow-list").scrollIntoViewIfNeeded()
   const overflowMore = page
     .locator(
-      '#overflow-list [data-slot="overflow-list"] button[data-overflow-more="label"]'
+      '#overflow-list [data-slot="overflow-list"] li:not([data-fold-more]) button[data-overflow-more="label"]'
     )
     .first()
   await expect(overflowMore).toBeVisible()

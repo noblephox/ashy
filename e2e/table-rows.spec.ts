@@ -201,7 +201,9 @@ for (const mode of ["light", "dark"] as const) {
     await page.goto("/demo/executions", { waitUntil: "networkidle" })
     await setMode(page, mode)
     const overflowBtn = page
-      .locator('tbody [data-slot="overflow-list"] [data-overflow-more="button"]:visible')
+      .locator(
+        'tbody [data-slot="overflow-list"] li:not([data-fold-more]) [data-overflow-more="button"]:visible'
+      )
       .first()
     await expect(overflowBtn).toBeVisible()
     const overflowRow = overflowBtn.locator("xpath=ancestor::tr[1]")

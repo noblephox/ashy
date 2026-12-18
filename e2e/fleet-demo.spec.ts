@@ -148,7 +148,9 @@ test.describe("Operations Fleet multi-layer showcase", () => {
     await page.goto("/demo/executions", { waitUntil: "networkidle" })
 
     const label = page
-      .locator('tbody [data-slot="overflow-list"] [data-overflow-more="label"]')
+      .locator(
+        'tbody [data-slot="overflow-list"] li:not([data-fold-more]) [data-overflow-more="label"]'
+      )
       .first()
     await expect(label).toBeVisible()
     await label.hover()
@@ -159,7 +161,7 @@ test.describe("Operations Fleet multi-layer showcase", () => {
 
     const button = page
       .locator(
-        'tbody [data-slot="overflow-list"] [data-overflow-more="button"]'
+        'tbody [data-slot="overflow-list"] li:not([data-fold-more]) [data-overflow-more="button"]'
       )
       .first()
     await button.hover()
