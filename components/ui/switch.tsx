@@ -3,6 +3,8 @@
 import { Switch as SwitchPrimitive } from "@base-ui/react/switch"
 import { cn } from "cn"
 
+import { useFieldLabelId } from "@/components/ui/field"
+
 // The ::after is the hit area: 8px either side, 6px over and under; on a
 // touch screen 40px tall (same look).
 function Switch({
@@ -12,6 +14,11 @@ function Switch({
 }: SwitchPrimitive.Root.Props & {
   size?: "sm" | "default"
 }) {
+  const ariaLabelledBy = useFieldLabelId(
+    props.id,
+    props["aria-label"],
+    props["aria-labelledby"]
+  )
   return (
     <SwitchPrimitive.Root
       data-slot="switch"
@@ -21,6 +28,7 @@ function Switch({
         className
       )}
       {...props}
+      aria-labelledby={ariaLabelledBy}
     >
       <SwitchPrimitive.Thumb
         data-slot="switch-thumb"

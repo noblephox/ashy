@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { FolderIcon, UserIcon } from "lucide-react"
+import { renderToStaticMarkup } from "react-dom/server"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("next/link", () => ({
@@ -20,6 +21,8 @@ vi.mock("next/link", () => ({
 import { EntityChip, defineEntities } from "@/components/kit/entity-chip"
 import { FilterBar, FilterField, FilterToggle } from "@/components/kit/filter-bar"
 import * as filterContext from "@/components/kit/filter-context"
+import { FormField } from "@/components/kit/form-layout"
+import { useFormState } from "@/components/kit/form-state"
 import { orderedKeys, valueText } from "@/components/kit/key-value-grid"
 import { ListTable, type ListColumn } from "@/components/kit/list-table"
 import { MultiSelect } from "@/components/kit/multi-select"
@@ -33,8 +36,11 @@ import { PageHeader } from "@/components/kit/page-header"
 import { SearchSelect } from "@/components/kit/search-select"
 import { SelectField } from "@/components/kit/select-field"
 import { ErrorState, LoadingState, NoMatches } from "@/components/kit/states"
+import { Field, FieldLabel } from "@/components/ui/field"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Select, SelectItem, SelectTrigger, SelectContent } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
+import { Switch } from "@/components/ui/switch"
 
 describe("defineEntities / EntityChip", () => {
   const entities = defineEntities({
@@ -801,5 +807,60 @@ describe("Pass #15 filter and select kit fixes", () => {
     expect(screen.getByText("No items match")).toBeInTheDocument()
     expect(fireEvent.keyDown(input, { key: "Enter" })).toBe(false)
     expect(onFormSubmit).not.toHaveBeenCalled()
+  })
+
+  it("emits SSR aria-labelledby on Base UI toggle controls before client hydration", () => {
+    const toggleHtml = renderToStaticMarkup(
+      <FilterToggle id="attention" checked={false} onCheckedChange={() => {}}>
+        Attention
+      </FilterToggle>
+    )
+    const toggleDoc = new DOMParser().parseFromString(toggleHtml, "text/html")
+    const toggleCheckbox = toggleDoc.querySelector('[role="checkbox"]')
+    const toggleLabelId = toggleCheckbox?.getAttribute("aria-labelledby")
+    expect(toggleLabelId).toBe("attention-label")
+    expect(toggleDoc.getElementById(toggleLabelId!)?.textContent).toContain(
+      "Attention"
+    )
+
+    function SwitchForm() {
+      const { form } = useFormState(
+        { enabled: false },
+        { enabled: { label: "Auto-retry" } }
+      )
+      return (
+        <FormField form={form} name="enabled" id="auto-retry" layout="switch">
+          {({ id, value, onChange }) => (
+            <Switch id={id} checked={value} onCheckedChange={onChange} />
+          )}
+        </FormField>
+      )
+    }
+    const switchHtml = renderToStaticMarkup(<SwitchForm />)
+    const switchDoc = new DOMParser().parseFromString(switchHtml, "text/html")
+    const switchEl = switchDoc.querySelector('[role="switch"]')
+    const switchLabelId = switchEl?.getAttribute("aria-labelledby")
+    expect(switchLabelId).toBe("auto-retry-label")
+    expect(switchDoc.getElementById(switchLabelId!)?.textContent).toContain(
+      "Auto-retry"
+    )
+
+    const radioHtml = renderToStaticMarkup(
+      <RadioGroup value="digest" onValueChange={() => {}}>
+        <FieldLabel htmlFor="delivery-digest">
+          <Field orientation="horizontal">
+            <RadioGroupItem id="delivery-digest" value="digest" />
+            <span>Hourly digest</span>
+          </Field>
+        </FieldLabel>
+      </RadioGroup>
+    )
+    const radioDoc = new DOMParser().parseFromString(radioHtml, "text/html")
+    const radioEl = radioDoc.querySelector('[role="radio"]')
+    const radioLabelId = radioEl?.getAttribute("aria-labelledby")
+    expect(radioLabelId).toBe("delivery-digest-label")
+    expect(radioDoc.getElementById(radioLabelId!)?.textContent).toContain(
+      "Hourly digest"
+    )
   })
 })

@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Field,
   FieldContent,
+  FieldControlLabelProvider,
   FieldDescription,
   FieldError,
   FieldGroup,
@@ -383,7 +384,7 @@ export function FormField<T extends object, K extends keyof T & string>({
       hint={hint}
     />
   ) : null
-  const control = (
+  const controlBody = (
     <FormFieldCheckScope
       key={form.resetSeq}
       registerCheck={form.registerCheck}
@@ -401,6 +402,13 @@ export function FormField<T extends object, K extends keyof T & string>({
         invalid: error ? true : undefined,
       })}
     </FormFieldCheckScope>
+  )
+  const control = hideLabel ? (
+    controlBody
+  ) : (
+    <FieldControlLabelProvider htmlFor={id} labelId={labelId}>
+      {controlBody}
+    </FieldControlLabelProvider>
   )
   return layout === "switch" ? (
     <Field

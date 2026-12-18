@@ -874,7 +874,7 @@ export function RulesScreen({
                   className="items-start has-[>[role=switch]]:items-start [&>[role=switch]]:mt-0"
                 >
                   <FieldContent>
-                    <FieldLabel htmlFor="rule-escalate">
+                    <FieldLabel id="rule-escalate-label" htmlFor="rule-escalate">
                       Auto-escalate
                     </FieldLabel>
                     <FieldDescription>
@@ -883,6 +883,7 @@ export function RulesScreen({
                   </FieldContent>
                   <Switch
                     id="rule-escalate"
+                    aria-labelledby="rule-escalate-label"
                     checked={draft.autoEscalate}
                     onCheckedChange={(next) => set("autoEscalate", next)}
                   />

@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useMemo, useRef } from "react"
+import { createContext, useCallback, useContext, useMemo, useRef } from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 import { CircleAlertIcon } from "lucide-react"
@@ -170,11 +170,49 @@ function FieldContent({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
+type FieldControlLabel = { htmlFor: string; labelId: string }
+
+/**
+ * Provides the associated `<FieldLabel>`'s `id` during SSR so Base UI's
+ * non-native toggle controls (`Checkbox`, `Switch`, `RadioGroupItem`) emit
+ * `aria-labelledby` in initial HTML rather than waiting for client hydration.
+ */
+const FieldControlLabelContext = createContext<FieldControlLabel | null>(null)
+
+function FieldControlLabelProvider({
+  htmlFor,
+  labelId,
+  children,
+}: {
+  htmlFor: string
+  labelId: string
+  children: React.ReactNode
+}) {
+  const value = useMemo(() => ({ htmlFor, labelId }), [htmlFor, labelId])
+  return (
+    <FieldControlLabelContext.Provider value={value}>
+      {children}
+    </FieldControlLabelContext.Provider>
+  )
+}
+
+function useFieldLabelId(
+  id: string | undefined,
+  ariaLabel: string | undefined,
+  ariaLabelledBy: string | undefined
+): string | undefined {
+  const ctx = useContext(FieldControlLabelContext)
+  if (ariaLabelledBy !== undefined || ariaLabel?.trim()) return ariaLabelledBy
+  if (ctx && id && ctx.htmlFor === id) return ctx.labelId
+  return undefined
+}
+
 // Local edit: `optional` says so beside the label; a required field says nothing.
 function FieldLabel({
   className,
   optional,
   children,
+  id,
   htmlFor,
   onPointerDownCapture,
   onClick,
@@ -185,10 +223,16 @@ function FieldLabel({
   // native label -> control click forwarding so it stays closed instead of
   // closing and immediately reopening.
   const suppressReopenRef = useRef(false)
+  const labelId = id ?? (htmlFor ? `${htmlFor}-label` : undefined)
+  const controlLabel = useMemo(
+    () => (htmlFor && labelId ? { htmlFor, labelId } : null),
+    [htmlFor, labelId]
+  )
 
   return (
     <Label
       data-slot="field-label"
+      id={labelId}
       htmlFor={htmlFor}
       onPointerDownCapture={(event) => {
         onPointerDownCapture?.(event)
@@ -235,7 +279,13 @@ function FieldLabel({
       )}
       {...props}
     >
-      {children}
+      {controlLabel ? (
+        <FieldControlLabelContext.Provider value={controlLabel}>
+          {children}
+        </FieldControlLabelContext.Provider>
+      ) : (
+        children
+      )}
       {optional ? (
         <span className="text-xs leading-none font-normal text-muted-foreground">
           optional
@@ -370,6 +420,7 @@ function FieldError({
 
 export {
   Field,
+  FieldControlLabelProvider,
   FieldLabel,
   FieldDescription,
   FieldError,
@@ -379,4 +430,5 @@ export {
   FieldSet,
   FieldContent,
   FieldTitle,
+  useFieldLabelId,
 }

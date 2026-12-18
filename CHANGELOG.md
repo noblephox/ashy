@@ -5,6 +5,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ## [Unreleased]
 
+### Fixed
+- **SSR accessible names on Base UI toggle controls (`components/ui/{field,checkbox,switch,radio-group}.tsx`, `components/kit/{filter-bar,form-layout}.tsx`)**: Wired `aria-labelledby` at SSR time for `FilterToggle`, `FormField`, and wrapping `FieldLabel` controls (`Checkbox`, `Switch`, `RadioGroupItem`) instead of waiting for Base UI's post-hydration `useLayoutEffect`, eliminating pre-hydration `aria-toggle-field-name` axe violations on slower runners.
+
 ## [3.1.0] - 2026-12-18
 
 Auth and proxy hardening (strict `X-Ashy-Username`-only identity header, opt-in cross-origin auth endpoints with CSP alignment, login/logout & `/api/*` proxy hardening), full `basePath` and `trailingSlash` navigation/leave-guard compatibility, initial-mount scroll preservation, standalone 404 metadata title, and CI Node 24 parity.

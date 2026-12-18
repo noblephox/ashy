@@ -4,7 +4,14 @@ import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox"
 import { cn } from "cn"
 import { CheckIcon, MinusIcon } from "lucide-react"
 
+import { useFieldLabelId } from "@/components/ui/field"
+
 function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
+  const ariaLabelledBy = useFieldLabelId(
+    props.id,
+    props["aria-label"],
+    props["aria-labelledby"]
+  )
   return (
     <CheckboxPrimitive.Root
       data-slot="checkbox"
@@ -14,6 +21,7 @@ function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
         className
       )}
       {...props}
+      aria-labelledby={ariaLabelledBy}
     >
       <CheckboxPrimitive.Indicator
         data-slot="checkbox-indicator"

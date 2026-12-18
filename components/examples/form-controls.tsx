@@ -152,10 +152,13 @@ export function FormControlsExample() {
       <Field orientation="horizontal">
         <Checkbox
           id="ex-notify"
+          aria-labelledby="ex-notify-label"
           checked={form.draft.notify}
           onCheckedChange={(checked) => form.set("notify", Boolean(checked))}
         />
-        <FieldLabel htmlFor="ex-notify">Alert on failure</FieldLabel>
+        <FieldLabel id="ex-notify-label" htmlFor="ex-notify">
+          Alert on failure
+        </FieldLabel>
       </Field>
     </FieldGroup>
   )

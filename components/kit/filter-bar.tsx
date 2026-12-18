@@ -773,8 +773,10 @@ export function FilterToggle({
   const inSheet = useContext(FilterSheetContext)
   const auto = useId()
   const boxId = id ?? `${auto}-toggle`
+  const labelId = `${boxId}-label`
   return (
     <label
+      id={labelId}
       data-slot="filter-toggle"
       data-active={checked ? "true" : undefined}
       className={cn(
@@ -789,6 +791,7 @@ export function FilterToggle({
     >
       <Checkbox
         id={boxId}
+        aria-labelledby={labelId}
         checked={checked}
         onCheckedChange={(next) => onCheckedChange(next === true)}
         // The pill carries the focus ring.

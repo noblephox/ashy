@@ -287,7 +287,10 @@ export function ScrollingFormDialogExample() {
                 </Field>
                 <Field orientation="horizontal" className="items-start">
                   <FieldContent>
-                    <FieldLabel htmlFor="ex-dlg-escalate">
+                    <FieldLabel
+                      id="ex-dlg-escalate-label"
+                      htmlFor="ex-dlg-escalate"
+                    >
                       Auto-escalate
                     </FieldLabel>
                     <FieldDescription>
@@ -297,6 +300,7 @@ export function ScrollingFormDialogExample() {
                   </FieldContent>
                   <Switch
                     id="ex-dlg-escalate"
+                    aria-labelledby="ex-dlg-escalate-label"
                     checked={autoEscalate}
                     onCheckedChange={setAutoEscalate}
                   />
