@@ -1,8 +1,13 @@
+import type { Metadata } from "next"
 import Link from "next/link"
 import { CompassIcon } from "lucide-react"
 
 import { EmptyState } from "@/components/kit/states"
 import { Button } from "@/components/ui/button"
+
+export const metadata: Metadata = {
+  title: "Not found",
+}
 
 export default function NotFound() {
   return (

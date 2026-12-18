@@ -12,7 +12,7 @@ import {
 import { usePathname } from "next/navigation"
 
 import { setUnauthorizedHandler } from "@/lib/api"
-import { buildLoginUrl, type ResolvedAuthConfig } from "@/lib/auth"
+import { buildLoginUrl, safeLoginUrl, type ResolvedAuthConfig } from "@/lib/auth"
 
 /** A breadcrumb ancestor a page adds that its path doesn't hold. */
 export type CrumbLink = { href: string; label: string }
@@ -74,11 +74,14 @@ export function AshyProvider({
       setUnauthorizedHandler(null)
       return
     }
+    let redirecting = false
+    let resetTimer: number | null = null
     setUnauthorizedHandler(() => {
-      if (typeof window === "undefined") return
+      if (typeof window === "undefined" || redirecting) return
+      const safeTarget = safeLoginUrl(authLoginUrl)
       let target: URL
       try {
-        target = new URL(authLoginUrl, window.location.origin)
+        target = new URL(safeTarget, window.location.origin)
       } catch {
         return
       }
@@ -90,13 +93,23 @@ export function AshyProvider({
       ) {
         return
       }
+      redirecting = true
+      resetTimer = window.setTimeout(() => {
+        redirecting = false
+        resetTimer = null
+      }, 2000)
       const externalPortal = !sameOrigin
       const next = externalPortal
         ? window.location.href
         : `${window.location.pathname}${window.location.search}`
-      window.location.assign(buildLoginUrl(authLoginUrl, next))
+      window.location.replace(
+        buildLoginUrl(safeTarget, next, { expired: true })
+      )
     })
-    return () => setUnauthorizedHandler(null)
+    return () => {
+      if (resetTimer !== null) window.clearTimeout(resetTimer)
+      setUnauthorizedHandler(null)
+    }
   }, [authMode, authLoginUrl])
   const [crumbs, setCrumbs] = useState<Record<string, string>>({})
   const [parents, setParents] = useState<Record<string, readonly CrumbLink[]>>(

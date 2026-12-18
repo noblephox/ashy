@@ -1,11 +1,10 @@
 /**
- * Matches generic username headers injected by an upstream auth layer:
- * `X-Ashy-Username`, `X-Auth-Username`, `X-mTLS-Auth-Username`,
- * `X-stuff-Auth-Username`, etc.
+ * Canonical username header injected by the upstream auth proxy.
+ * Wildcard header patterns are intentionally not accepted so reverse proxies
+ * can strip the exact header name cleanly before setting it.
  * Groups are intentionally NOT checked by default (opt-in per project).
  */
-export const AUTH_USERNAME_HEADER_RE =
-  /^x-(?:ashy-|(?:[a-z0-9-]+-)?auth-)username$/i
+export const CANONICAL_OPERATOR_HEADER = "X-Ashy-Username"
 
 /** Fallback display label when no username header is provided. */
 export const DEFAULT_OPERATOR_NAME = "Anonymous"
@@ -31,6 +30,12 @@ export type AuthConfig = {
   scope?: string
   /** Ask for confirmation via `ConfirmDialog` before signing out. */
   confirmLogout?: boolean
+  /**
+   * Allow cross-origin `https://` auth endpoints (`loginEndpoint` / `logoutEndpoint`)
+   * with `credentials: "include"` and include their origins in CSP `connect-src`.
+   * Disabled by default; keep same-origin endpoints proxied per host unless needed.
+   */
+  allowCrossOrigin?: boolean
 }
 
 /**
@@ -55,10 +60,9 @@ export type AshyMeta = {
   }
   /**
    * Canonical request header for the authenticated username (default
-   * `X-Ashy-Username`). At runtime `lib/operator.ts` accepts `X-Ashy-Username`
-   * and any header matching `X-(*-)Auth-Username` (`X-Auth-Username`,
-   * `X-mTLS-Auth-Username`, ...) as well as this configured name, falling back
-   * to `"Anonymous"` when absent. Group headers are opt-in only.
+   * `X-Ashy-Username`). At runtime `lib/operator.ts` accepts ONLY this exact
+   * header name (no wildcards), falling back to `"Anonymous"` when absent.
+   * Group headers are opt-in only.
    */
   operatorHeader: string
   /** Optional auth integration mode and endpoints (`public`, `headers`, `proxy`, or `proxy` + `scope`). */

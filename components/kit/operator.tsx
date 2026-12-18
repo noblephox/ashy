@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/tooltip"
 import { describeError } from "@/lib/api"
 import { DEFAULT_OPERATOR_NAME } from "@/lib/ashy-meta"
-import { DEFAULT_LOGIN_URL, submitLogout } from "@/lib/auth"
+import { DEFAULT_LOGIN_URL, safeLoginUrl, submitLogout } from "@/lib/auth"
 import { cn } from "@/lib/utils"
 
 function initialsFor(name: string): string {
@@ -41,8 +41,7 @@ function initialsFor(name: string): string {
  * Sidebar footer identity badge (lib/operator.ts).
  *
  * - In `headers` mode (no `onLogout`): display only, showing the authenticated
- *   username from `X-Ashy-Username` / `X-(*-)Auth-Username` headers (or
- *   `"Anonymous"` when absent).
+ *   username from `X-Ashy-Username` (or `"Anonymous"` when absent).
  * - In `proxy` / SSO mode (`onLogout` passed): opens a compact account menu
  *   with a Sign out action (and optional `ConfirmDialog` confirmation).
  */
@@ -52,8 +51,9 @@ export function OperatorBadge({
   avatar: avatarSrc,
   onLogout,
   logoutEndpoint,
+  allowCrossOrigin = false,
   loginUrl,
-  confirmLogout = false,
+  confirmLogout,
   logoutScope,
   logoutProduct = "this panel",
 }: {
@@ -66,9 +66,11 @@ export function OperatorBadge({
   onLogout?: () => Promise<void> | void
   /** Upstream logout endpoint (`POST`, e.g. `"/_auth/logout"`) for `proxy` / SSO flows. */
   logoutEndpoint?: string
+  /** Allow calling an absolute cross-origin `https://` `logoutEndpoint` (default `false`). */
+  allowCrossOrigin?: boolean
   /** Destination after `logoutEndpoint` succeeds (default `"/login"`). */
   loginUrl?: string
-  /** Ask for confirmation via `ConfirmDialog` before signing out. */
+  /** Ask for confirmation via `ConfirmDialog` before signing out (defaults to `true` when `logoutScope` is set, else `false`). */
   confirmLogout?: boolean
   /** Optional SSO scope label (e.g. `"*.domain.com"`); switches copy to "Sign out everywhere". */
   logoutScope?: string
@@ -121,10 +123,10 @@ export function OperatorBadge({
     if (onLogout) return onLogout
     if (!logoutEndpoint) return undefined
     return async () => {
-      await submitLogout(logoutEndpoint)
-      window.location.assign(loginUrl ?? DEFAULT_LOGIN_URL)
+      await submitLogout(logoutEndpoint, { allowCrossOrigin })
+      window.location.replace(safeLoginUrl(loginUrl, DEFAULT_LOGIN_URL))
     }
-  }, [onLogout, logoutEndpoint, loginUrl])
+  }, [onLogout, logoutEndpoint, allowCrossOrigin, loginUrl])
 
   if (!resolvedLogout) {
     return (
@@ -144,7 +146,7 @@ export function OperatorBadge({
     )
   }
 
-  const shouldConfirm = confirmLogout || Boolean(logoutScope)
+  const shouldConfirm = confirmLogout ?? Boolean(logoutScope)
   const logoutLabel = logoutScope ? "Sign out everywhere" : "Sign out"
   const handleSignOutClick = () => {
     if (shouldConfirm) {

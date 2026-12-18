@@ -50,6 +50,7 @@ export function LoginScreen({
   fallback = "/",
   scope,
   endpoint = DEFAULT_LOGIN_ENDPOINT,
+  allowCrossOrigin = false,
   onSubmit,
   notice,
   defaultUsername = "",
@@ -71,6 +72,8 @@ export function LoginScreen({
   scope?: string
   /** Upstream login endpoint for `POST { username, password }` (default `"/_auth/login"`). */
   endpoint?: string
+  /** Allow calling an absolute cross-origin `https://` `endpoint` (default `false`). */
+  allowCrossOrigin?: boolean
   /**
    * Optional custom submit handler (e.g. demo or custom client flow). When
    * omitted, posts JSON to `endpoint` via `submitLogin` and navigates to the
@@ -130,15 +133,24 @@ export function LoginScreen({
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
     if (busy) return
+    const credentials = { username: username.trim(), password }
+    if (!onSubmit && (!credentials.username || !credentials.password)) {
+      setError({
+        title: "Enter your credentials",
+        description: "Both username and password are required.",
+        variant: "destructive",
+      })
+      return
+    }
     setError(null)
+    setShowPassword(false)
     setBusy(true)
     try {
-      const credentials = { username: username.trim(), password }
       if (onSubmit) {
         await onSubmit(credentials, destination)
       } else {
-        await submitLogin(credentials, endpoint)
-        window.location.assign(destination)
+        await submitLogin(credentials, endpoint, { allowCrossOrigin })
+        window.location.replace(destination)
       }
     } catch (caught) {
       if (caught instanceof ApiError) {
@@ -276,7 +288,7 @@ export function LoginScreen({
 
               <Button type="submit" disabled={busy} className="w-full">
                 {busy ? <Spinner aria-hidden /> : null}
-                {busy ? "Signing in..." : submitLabel}
+                {submitLabel}
               </Button>
 
               {returnHost ? (

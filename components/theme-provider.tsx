@@ -77,7 +77,11 @@ const ColorThemeContext = React.createContext<ColorThemeContextValue>({
 
 function writeCookie(name: string, value: string) {
   try {
-    document.cookie = `${name}=${value}; path=/; max-age=31536000; SameSite=Lax`
+    const secure =
+      typeof window !== "undefined" && window.location.protocol === "https:"
+        ? "; Secure"
+        : ""
+    document.cookie = `${name}=${value}; path=/; max-age=31536000; SameSite=Lax${secure}`
   } catch {
     // Ignore cookie errors in restricted contexts.
   }

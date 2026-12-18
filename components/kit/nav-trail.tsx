@@ -18,7 +18,12 @@ import {
   trailLabel,
   type TrailEntry,
 } from "@/lib/nav-trail"
-import { ashyStorageKey } from "@/lib/utils"
+import {
+  ashyStorageKey,
+  detectBasePath,
+  normalizePath,
+  stripBasePath,
+} from "@/lib/utils"
 
 export { syncTrailUrl, trailLabel, type TrailEntry }
 
@@ -34,15 +39,16 @@ const SCROLL_KEY = ashyStorageKey("scroll")
 const SCROLL_SAVE_DEBOUNCE_MS = 150
 let positions: Record<string, number> = {}
 let positionsLoaded = false
+let knownBasePath = ""
 /**
  * The way back last taken (popstate, a BackButton click): the page it leads
  * to and where that page was left. Kept per page, so one that never arrives
  * can't scroll some other page opened afterwards.
  */
 let asked: { url: string; top: number; at: number } | null = null
-const askRestore = (href: string) => {
+const askRestore = (href: string, stripBase = false) => {
   loadPositions()
-  const url = pageUrl(href)
+  const url = pageUrl(href, stripBase)
   asked = { url, top: positions[url] ?? 0, at: Date.now() }
 }
 
@@ -54,7 +60,7 @@ const askRestore = (href: string) => {
 export function hasPendingScrollRestore(pathname: string): boolean {
   if (!asked || Date.now() - asked.at > 10_000) return false
   const askedPath = asked.url.split(/[?#]/)[0]
-  return asked.top > 0 && askedPath === pathname
+  return asked.top > 0 && askedPath === normalizePath(pathname)
 }
 
 function loadPositions() {
@@ -82,13 +88,16 @@ function savePositions() {
   }
 }
 
-/** Path and search, the search always encoded the same way. */
-function pageUrl(href: string) {
+/** Normalized app-relative path and search, the search always encoded the same way. */
+function pageUrl(href: string, stripBase = false) {
   const { pathname, searchParams } = new URL(href, window.location.href)
+  const cleanPath = normalizePath(
+    stripBase ? stripBasePath(pathname, knownBasePath) : pathname
+  )
   const search = searchParams.toString()
-  return search ? `${pathname}?${search}` : pathname
+  return search ? `${cleanPath}?${search}` : cleanPath
 }
-const currentUrl = () => pageUrl(window.location.href)
+const currentUrl = () => pageUrl(window.location.href, true)
 
 /** Scrolls #main to `target` once the page is tall enough, and focuses the
  *  row link of the page left (`from`). Returns what stops it. */
@@ -131,7 +140,12 @@ function restoreScroll(target: number, from: string | null) {
       main.querySelectorAll<HTMLAnchorElement>("a[data-row-link]")
     ).find(
       (a) =>
-        new URL(a.href, window.location.href).pathname === from &&
+        normalizePath(
+          stripBasePath(
+            new URL(a.href, window.location.href).pathname,
+            knownBasePath
+          )
+        ) === (from ? normalizePath(from) : null) &&
         // A list may draw a row twice (table and phone cards): the shown one.
         a.getClientRects().length > 0
     )
@@ -242,7 +256,7 @@ function useScrollMemory(url: string, pathname: string) {
       })
     }
     const onPop = (event: PopStateEvent) => {
-      askRestore(window.location.href)
+      askRestore(window.location.href, true)
       // React draws a popstate update at once, so when Next's listener is the
       // earlier one, the page has arrived already, during this very event
       // (capture doesn't help: on window listeners run as registered).
@@ -264,9 +278,10 @@ function useScrollMemory(url: string, pathname: string) {
   }, [])
   // Arriving: restore before first paint when this is a way back.
   useIsomorphicLayoutEffect(() => {
+    knownBasePath = detectBasePath(window.location.pathname, pathname)
     arrival.current = {
       from: arrival.current.path || null,
-      path: pathname,
+      path: normalizePath(pathname),
       at: performance.now(),
     }
     restoreIfAsked.current = () => {
@@ -377,16 +392,17 @@ export function BackButton({
   // is still the page we came from.
   // A create form is never a way back: after "Create" the form is gone
   // (the new page replaced it), so skip `/new` pages for the one before.
+  const normPathname = normalizePath(pathname)
   const back = entries.filter(
     (e, i) =>
-      !(i === entries.length - 1 && e.path === pathname) &&
+      !(i === entries.length - 1 && normalizePath(e.path) === normPathname) &&
       !/\/new\/?$/.test(e.path)
   )
   const prev = back[back.length - 1]
-  const fallbackPath = fallback.href.split(/[?#]/)[0]
+  const fallbackPath = normalizePath(fallback.href.split(/[?#]/)[0])
   const target = !prev
     ? fallback
-    : prev.path === fallbackPath
+    : normalizePath(prev.path) === fallbackPath
       ? { href: prev.url, label: fallback.label }
       : { href: prev.url, label: trailLabel(prev) }
   return (

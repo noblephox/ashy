@@ -43,17 +43,12 @@ import {
   updateSettings,
   type ValidationIssue,
 } from "@/app/demo/_lib/store"
-import { AUTH_USERNAME_HEADER_RE, DEFAULT_OPERATOR_NAME } from "@/lib/ashy-meta"
+import { DEFAULT_OPERATOR_NAME, ashyMeta } from "@/lib/ashy-meta"
 import { parsePageParam } from "@/lib/sort-url"
 
 function actorFromRequest(request: NextRequest): string {
-  for (const [key, value] of request.headers.entries()) {
-    if (AUTH_USERNAME_HEADER_RE.test(key)) {
-      const trimmed = value.trim()
-      if (trimmed) return trimmed
-    }
-  }
-  return DEFAULT_OPERATOR_NAME
+  const value = request.headers.get(ashyMeta.operatorHeader)?.trim()
+  return value || DEFAULT_OPERATOR_NAME
 }
 
 const ENABLED =

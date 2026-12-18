@@ -82,10 +82,21 @@ export default async function LoginPage({
     (Array.isArray(params.expired) ? params.expired[0] : params.expired) === "1"
 
   if (isAbsoluteHttpUrl(auth.loginUrl)) {
+    let portalOrigin: string | undefined
+    let portalPathname: string | undefined
+    try {
+      const portal = new URL(auth.loginUrl)
+      portalOrigin = portal.origin
+      portalPathname = portal.pathname
+    } catch {
+      portalOrigin = undefined
+      portalPathname = undefined
+    }
     const safePath = safeReturnUrl(rawNext, {
       fallback: "/",
       scope: auth.scope,
-      avoidPathname: "/login",
+      avoidPathname: portalPathname ?? "/login",
+      avoidOrigin: portalOrigin,
     })
     let target = safePath
     if (safePath.startsWith("/")) {
@@ -97,16 +108,25 @@ export default async function LoginPage({
           : candidate
       }
     }
-    redirect(buildLoginUrl(auth.loginUrl, target))
+    redirect(buildLoginUrl(auth.loginUrl, target, { expired }))
   }
+
+  const selfOrigin = publicOriginFrom(await headers()) ?? undefined
+  const safeNext = safeReturnUrl(rawNext, {
+    fallback: "/",
+    scope: auth.scope,
+    avoidPathname: "/login",
+    avoidOrigin: selfOrigin,
+  })
 
   return (
     <LoginScreen
       product={kitConfig.productName}
       logo={kitConfig.logo}
       endpoint={auth.loginEndpoint}
+      allowCrossOrigin={auth.allowCrossOrigin}
       scope={auth.scope}
-      next={rawNext}
+      next={safeNext}
       notice={
         expired
           ? {

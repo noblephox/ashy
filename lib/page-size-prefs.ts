@@ -5,7 +5,7 @@
  */
 
 import { ashyMeta } from "@/lib/ashy-meta"
-import { ashyStorageKey, slugOf } from "@/lib/utils"
+import { ashyStorageKey, cookieSecureAttr, slugOf } from "@/lib/utils"
 
 export const DEFAULT_PAGE_SIZE_OPTIONS = [10, 20, 50, 100, 200] as const
 export const DEFAULT_PAGE_SIZE = 20
@@ -117,8 +117,9 @@ export function syncPageSizeCookie(tableKey: string, pageSize: number | null) {
       const [oldest] = keys.splice(idx, 1)
       delete map[oldest]
     }
+    const secure = cookieSecureAttr()
     if (keys.length === 0) {
-      document.cookie = `${PAGE_SIZE_PREFS_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`
+      document.cookie = `${PAGE_SIZE_PREFS_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax${secure}`
       return
     }
     let encoded = encodeURIComponent(JSON.stringify(map))
@@ -133,10 +134,10 @@ export function syncPageSizeCookie(tableKey: string, pageSize: number | null) {
       encoded = encodeURIComponent(JSON.stringify(map))
     }
     if (keys.length === 0) {
-      document.cookie = `${PAGE_SIZE_PREFS_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`
+      document.cookie = `${PAGE_SIZE_PREFS_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax${secure}`
       return
     }
-    document.cookie = `${PAGE_SIZE_PREFS_COOKIE}=${encoded}; Path=/; Max-Age=31536000; SameSite=Lax`
+    document.cookie = `${PAGE_SIZE_PREFS_COOKIE}=${encoded}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`
   } catch {
     // Ignore cookie write errors in restricted contexts.
   }

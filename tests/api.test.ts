@@ -199,7 +199,7 @@ describe("backend (lib/server-api)", () => {
       async () =>
         new Headers({
           "x-proxy-secret": "proxy-sec",
-          "x-custom-auth-username": "alice",
+          "x-ashy-username": "alice",
         })
     )
     const fetch = respond(JSON.stringify({ ok: true }), { status: 200 })

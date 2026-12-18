@@ -1,4 +1,9 @@
-import { ashyStorageKey } from "@/lib/utils"
+import {
+  ashyStorageKey,
+  detectBasePath,
+  normalizePath,
+  stripBasePath,
+} from "@/lib/utils"
 
 /*
  * The in-app trail store (DESIGN.md §7 Shell and navigation): keeps a small
@@ -16,6 +21,7 @@ const KEY = ashyStorageKey("trail")
 const LIMIT = 30
 let trail: TrailEntry[] = []
 let loaded = false
+let knownBasePath = ""
 const listeners = new Set<() => void>()
 
 function load() {
@@ -85,12 +91,16 @@ function pageTitle() {
 
 export function recordTrailVisit(path: string, url: string) {
   load()
+  if (typeof window !== "undefined") {
+    knownBasePath = detectBasePath(window.location.pathname, path)
+  }
+  const norm = normalizePath(path)
   const top = trail[trail.length - 1]
   const below = trail[trail.length - 2]
-  if (top && top.path === path) {
-    save([...trail.slice(0, -1), { ...top, url }])
-  } else if (below && below.path === path) {
-    save([...trail.slice(0, -2), { ...below, url }])
+  if (top && normalizePath(top.path) === norm) {
+    save([...trail.slice(0, -1), { ...top, path, url }])
+  } else if (below && normalizePath(below.path) === norm) {
+    save([...trail.slice(0, -2), { ...below, path, url }])
   } else {
     save([...trail, { path, url, title: "" }])
   }
@@ -104,20 +114,25 @@ export function recordTrailVisit(path: string, url: string) {
  * `useSearchState` calls it after every write; call it after your own
  * replaceState.
  */
-export function syncTrailUrl() {
+export function syncTrailUrl(appPathname?: string) {
   if (typeof window === "undefined") return
   load()
-  const path = window.location.pathname
+  const path =
+    appPathname ?? stripBasePath(window.location.pathname, knownBasePath)
   const url = path + window.location.search
   const top = trail[trail.length - 1]
-  if (top && top.path === path && top.url !== url)
+  if (
+    top &&
+    normalizePath(top.path) === normalizePath(path) &&
+    top.url !== url
+  )
     save([...trail.slice(0, -1), { ...top, url }])
 }
 
 export function retitleTrail(path: string) {
   load()
   const top = trail[trail.length - 1]
-  if (!top || top.path !== path) return
+  if (!top || normalizePath(top.path) !== normalizePath(path)) return
   const title = pageTitle()
   if (title && title !== top.title)
     save([...trail.slice(0, -1), { ...top, title }])

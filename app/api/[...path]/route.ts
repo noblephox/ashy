@@ -199,27 +199,20 @@ async function forward(
     clearTimeout(timer)
   }
 
-  const hasGetSetCookie = typeof upstream.headers.getSetCookie === "function"
   const out = new Headers()
   upstream.headers.forEach((value, key) => {
     const lower = key.toLowerCase()
     if (
       DROP.has(lower) ||
       ASHY_OWNED.has(lower) ||
-      lower === "content-encoding"
+      lower === "content-encoding" ||
+      lower === "set-cookie"
     )
       return
-    if (lower === "set-cookie") {
-      if (!hasGetSetCookie) out.append(key, value)
-      return
-    }
     out.set(key, value)
   })
-  if (hasGetSetCookie) {
-    for (const cookie of upstream.headers.getSetCookie()) {
-      out.append("set-cookie", cookie)
-    }
-  }
+  // Never let intermediaries or browser caches retain authenticated API data.
+  out.set("cache-control", "private, no-store")
   const location = out.get("location")
   if (location) {
     const publicPath = toPublic(location, target, base)

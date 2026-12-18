@@ -1,12 +1,18 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
 import { preserveUserHistoryState } from "@/hooks/use-search-state"
 import { plural } from "@/lib/format"
 import { dismissShellOverlays } from "@/lib/shortcuts"
+import {
+  detectBasePath,
+  isWithinBasePath,
+  normalizePath,
+  stripBasePath,
+} from "@/lib/utils"
 
 /**
  * Asks before an editor with unsaved edits is left (docs/DESIGN_GUIDELINES.md §7 Inputs and forms).
@@ -129,7 +135,13 @@ function entryBefore(steps: number): URL | null {
 
 export function useLeaveGuard(when: boolean) {
   const router = useRouter()
+  const appPathname = usePathname()
+  const appPathnameRef = useRef(appPathname)
+  useEffect(() => {
+    appPathnameRef.current = appPathname
+  })
   const [leaveTo, setLeaveTo] = useState<string | null>(null)
+  const hardTarget = useRef(false)
   const bypass = useRef(false)
   const mounted = useRef(true)
   /** The guard is listening (dirty, effect running). */
@@ -150,12 +162,18 @@ export function useLeaveGuard(when: boolean) {
     armed.current = true
     if (!guarded()) pushSpare()
     const ask = (to: string) => {
+      const basePath = detectBasePath(
+        window.location.pathname,
+        appPathnameRef.current
+      )
+      const currentAppPath = stripBasePath(window.location.pathname, basePath)
       const url = new URL(to, window.location.href)
       if (
         url.origin !== window.location.origin ||
-        url.pathname === window.location.pathname
+        normalizePath(url.pathname) === normalizePath(currentAppPath)
       )
         return false
+      hardTarget.current = false
       dismissShellOverlays("guard")
       setLeaveTo(url.pathname + url.search + url.hash)
       return true
@@ -191,7 +209,10 @@ export function useLeaveGuard(when: boolean) {
       dismissShellOverlays("guard")
       setLeaveTo(BACK)
     }
-    const onUnload = (event: BeforeUnloadEvent) => event.preventDefault()
+    const onUnload = (event: BeforeUnloadEvent) => {
+      if (bypass.current) return
+      event.preventDefault()
+    }
     const onClick = (event: MouseEvent) => {
       if (
         !isInnermostGuard(guardId) ||
@@ -217,13 +238,22 @@ export function useLeaveGuard(when: boolean) {
         url.protocol === "blob:" ||
         url.protocol === "data:" ||
         url.origin !== window.location.origin ||
-        url.pathname === window.location.pathname
+        normalizePath(url.pathname) === normalizePath(window.location.pathname)
       )
         return
       event.preventDefault()
       event.stopPropagation()
+      const basePath = detectBasePath(
+        window.location.pathname,
+        appPathnameRef.current
+      )
+      const within = isWithinBasePath(url.pathname, basePath)
+      hardTarget.current = !within
+      const nextPath = within
+        ? stripBasePath(url.pathname, basePath)
+        : url.pathname
       dismissShellOverlays("guard")
-      setLeaveTo(url.pathname + url.search + url.hash)
+      setLeaveTo(nextPath + url.search + url.hash)
     }
     window.addEventListener("beforeunload", onUnload)
     window.addEventListener("popstate", onPop)
@@ -278,13 +308,19 @@ export function useLeaveGuard(when: boolean) {
     done: (to: string) => {
       if (!mounted.current) return
       bypass.current = true
+      hardTarget.current = false
       setLeaveTo(null)
+      const basePath = detectBasePath(
+        window.location.pathname,
+        appPathnameRef.current
+      )
       const spare = guarded() ? 1 : 0
       const before = entryBefore(spare + 1)
       const target = new URL(to, window.location.href)
       if (
         before &&
-        before.pathname === target.pathname &&
+        normalizePath(stripBasePath(before.pathname, basePath)) ===
+          normalizePath(target.pathname) &&
         before.search === target.search
       ) {
         afterPop(
@@ -303,18 +339,28 @@ export function useLeaveGuard(when: boolean) {
     },
     /** Go to `to`, asking first while there are unsaved edits. */
     leave: (to: string) => {
-      if (when) setLeaveTo(to)
-      else router.push(to)
+      if (when) {
+        hardTarget.current = false
+        setLeaveTo(to)
+      } else router.push(to)
     },
-    cancel: () => setLeaveTo(null),
+    cancel: () => {
+      hardTarget.current = false
+      setLeaveTo(null)
+    },
     confirm: () => {
       const to = leaveTo
+      const hard = hardTarget.current
+      hardTarget.current = false
       setLeaveTo(null)
       if (!to || !mounted.current) return
       bypass.current = true
       if (to === BACK) {
         // The spare entry, then the real step back.
         window.history.go(guarded() ? -2 : -1)
+      } else if (hard) {
+        if (guarded()) window.location.replace(to)
+        else window.location.assign(to)
       } else if (guarded()) {
         // Replace the spare entry, so Back from there returns here once.
         router.replace(to)
@@ -350,7 +396,13 @@ export function useCloseGuard({
   dirty: boolean
 }) {
   const router = useRouter()
+  const appPathname = usePathname()
+  const appPathnameRef = useRef(appPathname)
+  useEffect(() => {
+    appPathnameRef.current = appPathname
+  })
   const [pending, setPending] = useState<"close" | string | null>(null)
+  const hardTarget = useRef(false)
   const bypass = useRef(false)
   const mounted = useRef(true)
   const isArmed = useRef(false)
@@ -377,14 +429,20 @@ export function useCloseGuard({
       ownsSpare.current = true
     }
     const ask = (to: string) => {
+      const basePath = detectBasePath(
+        window.location.pathname,
+        appPathnameRef.current
+      )
+      const currentAppPath = stripBasePath(window.location.pathname, basePath)
       const url = new URL(to, window.location.href)
       if (
         url.origin !== window.location.origin ||
-        (url.pathname === window.location.pathname &&
+        (normalizePath(url.pathname) === normalizePath(currentAppPath) &&
           url.search === window.location.search &&
           url.hash === window.location.hash)
       )
         return false
+      hardTarget.current = false
       dismissShellOverlays("guard")
       setPending(url.pathname + url.search + url.hash)
       return true
@@ -417,7 +475,10 @@ export function useCloseGuard({
       dismissShellOverlays("guard")
       setPending(BACK)
     }
-    const onUnload = (event: BeforeUnloadEvent) => event.preventDefault()
+    const onUnload = (event: BeforeUnloadEvent) => {
+      if (bypass.current) return
+      event.preventDefault()
+    }
     const onClick = (event: MouseEvent) => {
       if (
         !isInnermostGuard(guardId) ||
@@ -441,14 +502,24 @@ export function useCloseGuard({
         url.protocol === "blob:" ||
         url.protocol === "data:" ||
         url.origin !== window.location.origin ||
-        (url.pathname === window.location.pathname &&
+        (normalizePath(url.pathname) ===
+          normalizePath(window.location.pathname) &&
           url.search === window.location.search)
       )
         return
       event.preventDefault()
       event.stopPropagation()
+      const basePath = detectBasePath(
+        window.location.pathname,
+        appPathnameRef.current
+      )
+      const within = isWithinBasePath(url.pathname, basePath)
+      hardTarget.current = !within
+      const nextPath = within
+        ? stripBasePath(url.pathname, basePath)
+        : url.pathname
       dismissShellOverlays("guard")
-      setPending(url.pathname + url.search + url.hash)
+      setPending(nextPath + url.search + url.hash)
     }
     window.addEventListener("beforeunload", onUnload)
     window.addEventListener("popstate", onPop)
@@ -510,9 +581,14 @@ export function useCloseGuard({
     onOpenChange: change,
     /** For the Cancel button. */
     close: () => change(false),
-    cancel: () => setPending(null),
+    cancel: () => {
+      hardTarget.current = false
+      setPending(null)
+    },
     confirm: () => {
       const target = pending
+      const hard = hardTarget.current
+      hardTarget.current = false
       setPending(null)
       if (!target || !mounted.current) return
       if (target === BACK) {
@@ -528,7 +604,10 @@ export function useCloseGuard({
         const replace = guarded()
         ownsSpare.current = false
         onOpenChange(false)
-        if (replace) router.replace(target)
+        if (hard) {
+          if (replace) window.location.replace(target)
+          else window.location.assign(target)
+        } else if (replace) router.replace(target)
         else router.push(target)
       }
     },

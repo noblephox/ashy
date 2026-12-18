@@ -45,15 +45,18 @@ import { ThemeProvider } from "@/components/theme-provider"
 import { toast } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { ApiError, request, setUnauthorizedHandler } from "@/lib/api"
-import { AUTH_USERNAME_HEADER_RE, ashyMeta } from "@/lib/ashy-meta"
+import { CANONICAL_OPERATOR_HEADER, ashyMeta } from "@/lib/ashy-meta"
 import {
+  authConnectOrigins,
   buildLoginUrl,
   getAuthConfig,
   returnHostOf,
+  safeLoginUrl,
   safeReturnUrl,
   submitLogin,
   submitLogout,
 } from "@/lib/auth"
+import { contentSecurityPolicy, withCsp } from "@/lib/csp"
 import { getOperator } from "@/lib/operator"
 import {
   fromProxy,
@@ -80,6 +83,7 @@ afterEach(() => {
   delete process.env.AUTH_LOGIN_ENDPOINT
   delete process.env.AUTH_LOGOUT_ENDPOINT
   delete process.env.AUTH_CONFIRM_LOGOUT
+  delete process.env.AUTH_ALLOW_CROSS_ORIGIN
   delete process.env.BACKEND_URL
   delete process.env.PROXY_SECRET
   vi.unstubAllGlobals()
@@ -89,6 +93,7 @@ afterEach(() => {
 function stubLocation(url: string) {
   const parsed = new URL(url)
   const assign = vi.fn()
+  const replace = vi.fn()
   vi.stubGlobal("location", {
     ...window.location,
     href: parsed.href,
@@ -101,19 +106,22 @@ function stubLocation(url: string) {
     search: parsed.search,
     hash: parsed.hash,
     assign,
+    replace,
   })
-  return assign
+  return { assign, replace }
 }
 
 describe("auth flow contract & UI", () => {
-  it("accepts X-Ashy-Username alongside X-(*-)Auth-Username headers", () => {
-    expect(AUTH_USERNAME_HEADER_RE.test("X-Ashy-Username")).toBe(true)
-    expect(AUTH_USERNAME_HEADER_RE.test("x-ashy-username")).toBe(true)
-    expect(AUTH_USERNAME_HEADER_RE.test("X-Auth-Username")).toBe(true)
-    expect(AUTH_USERNAME_HEADER_RE.test("X-mTLS-Auth-Username")).toBe(true)
+  it("accepts strictly X-Ashy-Username (no wildcards)", () => {
+    expect(CANONICAL_OPERATOR_HEADER).toBe("X-Ashy-Username")
+    expect(isIdentityHeader("X-Ashy-Username")).toBe(true)
+    expect(isIdentityHeader("x-ashy-username")).toBe(true)
+    expect(isIdentityHeader("X-Auth-Username")).toBe(false)
+    expect(isIdentityHeader("X-mTLS-Auth-Username")).toBe(false)
 
     const headers = new Headers({ "X-Ashy-Username": "elena.vance" })
     expect(operatorFrom(headers)).toBe("elena.vance")
+    expect(operatorFrom(new Headers({ "X-Auth-Username": "eve" }))).toBeNull()
   })
 
   it("validates return URLs strictly for single-host, control chars, creds, avoidPathname, and scoped SSO", () => {
@@ -199,9 +207,21 @@ describe("auth flow contract & UI", () => {
     expect(buildLoginUrl("/demo/login", "/demo/items")).toBe(
       "/demo/login?next=%2Fdemo%2Fitems"
     )
+
+    // safeLoginUrl blocks javascript:, protocol-relative, remote http://, and embedded credentials
+    expect(safeLoginUrl("/login")).toBe("/login")
+    expect(safeLoginUrl("https://auth.domain.com/login")).toBe(
+      "https://auth.domain.com/login"
+    )
+    expect(safeLoginUrl("javascript:alert(1)")).toBe("/login")
+    expect(safeLoginUrl("//evil.com/login")).toBe("/login")
+    expect(safeLoginUrl("http://auth.domain.com/login")).toBe("/login")
+    expect(safeLoginUrl("https://user:pass@auth.domain.com/login")).toBe(
+      "/login"
+    )
   })
 
-  it("uses same-origin credentials for relative auth endpoints and include for cross-origin portals", async () => {
+  it("blocks cross-origin auth endpoints by default, allows them only when opted in, wires CSP connect-src, and rejects redirects", async () => {
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
       .mockImplementation(async () => new Response(null, { status: 204 }))
@@ -209,77 +229,120 @@ describe("auth flow contract & UI", () => {
     await submitLogin({ username: "alice", password: "pw" }, "/_auth/login")
     expect(fetchSpy).toHaveBeenLastCalledWith(
       "/_auth/login",
-      expect.objectContaining({ credentials: "same-origin" })
+      expect.objectContaining({
+        credentials: "same-origin",
+        redirect: "manual",
+      })
     )
 
+    // Cross-origin endpoints are rejected by default
+    await expect(
+      submitLogin(
+        { username: "alice", password: "pw" },
+        "https://auth.domain.com/_auth/login"
+      )
+    ).rejects.toMatchObject({ status: 400 })
+    await expect(
+      submitLogout("https://auth.domain.com/_auth/logout")
+    ).rejects.toMatchObject({ status: 400 })
+
+    // Explicitly opted in: sends credentials: "include"
     await submitLogin(
       { username: "alice", password: "pw" },
-      "https://auth.domain.com/_auth/login"
+      "https://auth.domain.com/_auth/login",
+      { allowCrossOrigin: true }
     )
     expect(fetchSpy).toHaveBeenLastCalledWith(
       "https://auth.domain.com/_auth/login",
-      expect.objectContaining({ credentials: "include" })
+      expect.objectContaining({ credentials: "include", redirect: "manual" })
     )
 
     await submitLogout("/_auth/logout")
     expect(fetchSpy).toHaveBeenLastCalledWith(
       "/_auth/logout",
-      expect.objectContaining({ credentials: "same-origin" })
+      expect.objectContaining({
+        credentials: "same-origin",
+        redirect: "manual",
+        headers: { "Content-Type": "application/json" },
+      })
     )
 
-    await submitLogout("https://auth.domain.com/_auth/logout")
+    await submitLogout("https://auth.domain.com/_auth/logout", {
+      allowCrossOrigin: true,
+    })
     expect(fetchSpy).toHaveBeenLastCalledWith(
       "https://auth.domain.com/_auth/logout",
-      expect.objectContaining({ credentials: "include" })
+      expect.objectContaining({ credentials: "include", redirect: "manual" })
     )
+
+    // Redirect responses are rejected instead of treated as success
+    fetchSpy.mockResolvedValueOnce(
+      new Response(null, { status: 302, headers: { location: "/login" } })
+    )
+    await expect(
+      submitLogin({ username: "alice", password: "pw" }, "/_auth/login")
+    ).rejects.toMatchObject({ status: 502 })
+
+    // CSP connect-src stays 'self' by default and includes cross-origin auth origin only when opted in
+    process.env.AUTH_MODE = "proxy"
+    process.env.AUTH_LOGIN_ENDPOINT = "https://auth.domain.com/_auth/login"
+    process.env.AUTH_LOGOUT_ENDPOINT = "https://auth.domain.com/_auth/logout"
+    expect(authConnectOrigins()).toEqual([])
+    expect(contentSecurityPolicy("n", false, authConnectOrigins())).toContain(
+      "connect-src 'self';"
+    )
+
+    process.env.AUTH_ALLOW_CROSS_ORIGIN = "1"
+    expect(authConnectOrigins()).toEqual(["https://auth.domain.com"])
+    expect(contentSecurityPolicy("n", false, authConnectOrigins())).toContain(
+      "connect-src 'self' https://auth.domain.com;"
+    )
+
+    const cspRes = withCsp(new NextRequest("https://panel.domain.com/items"))
+    expect(cspRes.headers.get("content-security-policy")).toContain(
+      "connect-src 'self' https://auth.domain.com;"
+    )
+    expect(cspRes.headers.get("cache-control")).toBe("private, no-store")
   })
 
-  it("resolves all identity headers in one combined fail-closed pass with zero fallback", async () => {
+  it("enforces strictly ashyMeta.operatorHeader with zero wildcard matching", async () => {
     expect(isIdentityHeader("X-Ashy-Username")).toBe(true)
-    expect(isIdentityHeader("X-Auth-Username")).toBe(true)
-    expect(isIdentityHeader("X-mTLS-Auth-Username")).toBe(true)
+    expect(isIdentityHeader("X-Auth-Username")).toBe(false)
+    expect(isIdentityHeader("X-mTLS-Auth-Username")).toBe(false)
     expect(isIdentityHeader("X-Auth-Groups")).toBe(false)
 
-    // Default header conflict: X-Auth-Username vs X-Ashy-Username must fail closed (never fall back to X-Ashy-Username)
+    // Unrelated/spoofed wildcard header cannot spoof or erase X-Ashy-Username
     mockIncomingHeaders = new Headers({
       "X-Auth-Username": "bob",
       "X-Ashy-Username": "admin",
     })
-    expect(operatorFrom(mockIncomingHeaders)).toBeNull()
-    expect(await getOperator()).toBeNull()
+    expect(operatorFrom(mockIncomingHeaders)).toBe("admin")
+    expect(await getOperator()).toBe("admin")
 
-    // Comma-joined value on one identity header alongside another valid identity header must fail closed
+    // Comma-joined canonical header fails closed
     mockIncomingHeaders = new Headers({
-      "X-Ashy-Username": "alice",
-      "X-Auth-Username": "evil, alice",
+      "X-Ashy-Username": "evil, alice",
     })
     expect(operatorFrom(mockIncomingHeaders)).toBeNull()
     expect(await getOperator()).toBeNull()
 
-    // Custom ashyMeta.operatorHeader is checked in the same combined pass
+    // Custom ashyMeta.operatorHeader overrides the single accepted header
     ashyMeta.operatorHeader = "X-Custom-Operator"
     expect(isIdentityHeader("x-custom-operator")).toBe(true)
+    expect(isIdentityHeader("X-Ashy-Username")).toBe(false)
     mockIncomingHeaders = new Headers({
-      "X-Auth-Username": "alice",
+      "X-Ashy-Username": "alice",
       "X-Custom-Operator": "admin",
     })
-    expect(operatorFrom(mockIncomingHeaders)).toBeNull()
-    expect(await getOperator()).toBeNull()
-
-    // Agreeing headers across AUTH_USERNAME_HEADER_RE and custom operatorHeader succeed
-    mockIncomingHeaders = new Headers({
-      "X-Auth-Username": "alice",
-      "X-Custom-Operator": "alice",
-    })
-    expect(operatorFrom(mockIncomingHeaders)).toBe("alice")
-    expect(await getOperator()).toBe("alice")
+    expect(operatorFrom(mockIncomingHeaders)).toBe("admin")
+    expect(await getOperator()).toBe("admin")
   })
 
-  it("/api/[...path] strips all incoming identity headers and forwards only one validated canonical operator", async () => {
+  it("/api/[...path] strips canonical identity header in public mode and forwards strictly X-Ashy-Username in non-public modes", async () => {
     process.env.BACKEND_URL = "http://api:8000/v1"
     const routeParams = { params: Promise.resolve({ path: ["items"] }) }
 
-    // Public mode: strips every spoofed identity header and forwards none
+    // Public mode: strips X-Ashy-Username and forwards none
     process.env.AUTH_MODE = "public"
     const publicFetch = vi.fn(async () => new Response("{}"))
     vi.stubGlobal("fetch", publicFetch)
@@ -287,8 +350,6 @@ describe("auth flow contract & UI", () => {
       new NextRequest("http://panel/api/items", {
         headers: {
           "x-ashy-username": "admin",
-          "x-auth-username": "admin",
-          "x-mtls-auth-username": "admin",
           "x-custom": "keep-me",
         },
       }),
@@ -298,38 +359,34 @@ describe("auth flow contract & UI", () => {
       (publicFetch.mock.calls[0] as unknown as [URL, RequestInit])[1].headers
     )
     expect(publicHeaders.get("x-ashy-username")).toBeNull()
-    expect(publicHeaders.get("x-auth-username")).toBeNull()
-    expect(publicHeaders.get("x-mtls-auth-username")).toBeNull()
     expect(publicHeaders.get("x-custom")).toBe("keep-me")
 
-    // Conflict in headers mode: strips all identity headers and forwards none
+    // Headers mode: wildcard header alone is NOT promoted to X-Ashy-Username
     process.env.AUTH_MODE = "headers"
-    const conflictFetch = vi.fn(async () => new Response("{}"))
-    vi.stubGlobal("fetch", conflictFetch)
+    const wildcardFetch = vi.fn(async () => new Response("{}"))
+    vi.stubGlobal("fetch", wildcardFetch)
     await apiProxyGet(
       new NextRequest("http://panel/api/items", {
         headers: {
-          "x-auth-username": "bob",
-          "x-ashy-username": "admin",
+          "x-auth-username": "spoofed",
+          "x-mtls-auth-username": "spoofed",
         },
       }),
       routeParams
     )
-    const conflictHeaders = new Headers(
-      (conflictFetch.mock.calls[0] as unknown as [URL, RequestInit])[1].headers
+    const wildcardHeaders = new Headers(
+      (wildcardFetch.mock.calls[0] as unknown as [URL, RequestInit])[1].headers
     )
-    expect(conflictHeaders.get("x-ashy-username")).toBeNull()
-    expect(conflictHeaders.get("x-auth-username")).toBeNull()
+    expect(wildcardHeaders.get("x-ashy-username")).toBeNull()
 
-    // Valid single/agreeing identity in proxy mode: strips raw variants and forwards canonical ashyMeta.operatorHeader
+    // Valid X-Ashy-Username in proxy mode is forwarded cleanly
     process.env.AUTH_MODE = "proxy"
     const validFetch = vi.fn(async () => new Response("{}"))
     vi.stubGlobal("fetch", validFetch)
     await apiProxyGet(
       new NextRequest("http://panel/api/items", {
         headers: {
-          "x-auth-username": "elena.vance",
-          "x-mtls-auth-username": "elena.vance",
+          "x-ashy-username": "elena.vance",
         },
       }),
       routeParams
@@ -338,8 +395,6 @@ describe("auth flow contract & UI", () => {
       (validFetch.mock.calls[0] as unknown as [URL, RequestInit])[1].headers
     )
     expect(validHeaders.get("x-ashy-username")).toBe("elena.vance")
-    expect(validHeaders.get("x-auth-username")).toBeNull()
-    expect(validHeaders.get("x-mtls-auth-username")).toBeNull()
   })
 
   it("LoginPage resolves relative next against panel origin and validates scoped SSO targets", async () => {
@@ -430,8 +485,23 @@ describe("auth flow contract & UI", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }))
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(2))
-    // On successful submit, busy state remains active until redirect unmounts the page.
-    expect(screen.getByRole("button", { name: "Signing in..." })).toBeDisabled()
+    // On successful submit, busy state remains active with resting label until redirect unmounts the page.
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeDisabled()
+  })
+
+  it("LoginScreen rejects empty upstream submits without burning rate limit", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch")
+    render(
+      <ThemeProvider initialMode="dark" initialTheme="ash">
+        <TooltipProvider>
+          <LoginScreen product="Ashy" endpoint="/_auth/login" />
+        </TooltipProvider>
+      </ThemeProvider>
+    )
+
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }))
+    expect(await screen.findByText("Enter your credentials")).toBeInTheDocument()
+    expect(fetchSpy).not.toHaveBeenCalled()
   })
 
   it("LoginScreen and DemoLoginScreen fall back when next points back to the current login pathname", async () => {
@@ -585,10 +655,11 @@ describe("auth flow contract & UI", () => {
       loginUrl: "https://auth.domain.com/login",
       scope: ".domain.com",
       confirmLogout: true,
+      allowCrossOrigin: false,
     })
   })
 
-  it("AshyProvider 401 loop guard normalizes query params, trailing slashes, and same-origin absolute URLs", async () => {
+  it("AshyProvider 401 loop guard normalizes query params, trailing slashes, same-origin URLs, single-flights redirects, and appends expired=1", async () => {
     const mock401 = () =>
       vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
         new Response(JSON.stringify({ detail: "Session expired" }), {
@@ -598,7 +669,7 @@ describe("auth flow contract & UI", () => {
       )
 
     // Query params on loginUrl must not loop when already on /login
-    let assignSpy = stubLocation("https://panel.domain.com/login")
+    let loc = stubLocation("https://panel.domain.com/login")
     const r1 = render(
       <AshyProvider auth={{ mode: "proxy", loginUrl: "/login?expired=1" }}>
         <span>ok</span>
@@ -606,11 +677,11 @@ describe("auth flow contract & UI", () => {
     )
     mock401()
     await expect(request("/items")).rejects.toMatchObject({ status: 401 })
-    expect(assignSpy).not.toHaveBeenCalled()
+    expect(loc.replace).not.toHaveBeenCalled()
     r1.unmount()
 
     // Trailing slash difference must not loop
-    assignSpy = stubLocation("https://panel.domain.com/login/")
+    loc = stubLocation("https://panel.domain.com/login/")
     const r2 = render(
       <AshyProvider auth={{ mode: "proxy", loginUrl: "/login" }}>
         <span>ok</span>
@@ -618,11 +689,11 @@ describe("auth flow contract & UI", () => {
     )
     mock401()
     await expect(request("/items")).rejects.toMatchObject({ status: 401 })
-    expect(assignSpy).not.toHaveBeenCalled()
+    expect(loc.replace).not.toHaveBeenCalled()
     r2.unmount()
 
     // Same-origin absolute loginUrl must not loop on /login
-    assignSpy = stubLocation("https://panel.domain.com/login")
+    loc = stubLocation("https://panel.domain.com/login")
     const r3 = render(
       <AshyProvider
         auth={{ mode: "proxy", loginUrl: "https://panel.domain.com/login/" }}
@@ -632,11 +703,11 @@ describe("auth flow contract & UI", () => {
     )
     mock401()
     await expect(request("/items")).rejects.toMatchObject({ status: 401 })
-    expect(assignSpy).not.toHaveBeenCalled()
+    expect(loc.replace).not.toHaveBeenCalled()
     r3.unmount()
 
-    // Same-origin absolute loginUrl from another page passes relative next
-    assignSpy = stubLocation("https://panel.domain.com/items?page=2")
+    // Same-origin absolute loginUrl from another page passes relative next + expired=1 and single-flights concurrent 401s
+    loc = stubLocation("https://panel.domain.com/items?page=2")
     const r4 = render(
       <AshyProvider
         auth={{ mode: "proxy", loginUrl: "https://panel.domain.com/login" }}
@@ -645,14 +716,19 @@ describe("auth flow contract & UI", () => {
       </AshyProvider>
     )
     mock401()
-    await expect(request("/items")).rejects.toMatchObject({ status: 401 })
-    expect(assignSpy).toHaveBeenCalledWith(
-      "https://panel.domain.com/login?next=%2Fitems%3Fpage%3D2"
+    mock401()
+    await Promise.all([
+      expect(request("/items")).rejects.toMatchObject({ status: 401 }),
+      expect(request("/groups")).rejects.toMatchObject({ status: 401 }),
+    ])
+    expect(loc.replace).toHaveBeenCalledTimes(1)
+    expect(loc.replace).toHaveBeenCalledWith(
+      "https://panel.domain.com/login?next=%2Fitems%3Fpage%3D2&expired=1"
     )
     r4.unmount()
 
-    // Cross-origin portal loginUrl passes full href
-    assignSpy = stubLocation("https://panel.domain.com/items?page=2")
+    // Cross-origin portal loginUrl passes full href + expired=1
+    loc = stubLocation("https://panel.domain.com/items?page=2")
     const r5 = render(
       <AshyProvider
         auth={{ mode: "proxy", loginUrl: "https://auth.domain.com/login" }}
@@ -662,23 +738,25 @@ describe("auth flow contract & UI", () => {
     )
     mock401()
     await expect(request("/items")).rejects.toMatchObject({ status: 401 })
-    expect(assignSpy).toHaveBeenCalledWith(
-      "https://auth.domain.com/login?next=https%3A%2F%2Fpanel.domain.com%2Fitems%3Fpage%3D2"
+    expect(loc.replace).toHaveBeenCalledWith(
+      "https://auth.domain.com/login?next=https%3A%2F%2Fpanel.domain.com%2Fitems%3Fpage%3D2&expired=1"
     )
     r5.unmount()
   })
 
-  it("OperatorBadge logoutEndpoint posts to upstream logout endpoint", async () => {
+  it("OperatorBadge logoutEndpoint posts to upstream logout endpoint, uses replace(), and honors confirmLogout={false} in SSO mode", async () => {
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce(new Response(null, { status: 204 }))
-    const assignSpy = stubLocation("https://panel.domain.com/items")
+      .mockResolvedValue(new Response(null, { status: 204 }))
+    const loc = stubLocation("https://panel.domain.com/items")
 
     render(
       <TooltipProvider>
         <OperatorBadge
           name="Salem Saberhagen"
           logoutEndpoint="/_auth/logout"
+          logoutScope=".domain.com"
+          confirmLogout={false}
           loginUrl="/login"
         />
       </TooltipProvider>
@@ -687,14 +765,20 @@ describe("auth flow contract & UI", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Account menu (Salem Saberhagen)" })
     )
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Sign out" }))
+    fireEvent.click(
+      await screen.findByRole("menuitem", { name: "Sign out everywhere" })
+    )
 
     await waitFor(() =>
       expect(fetchSpy).toHaveBeenCalledWith(
         "/_auth/logout",
-        expect.objectContaining({ method: "POST", credentials: "same-origin" })
+        expect.objectContaining({
+          method: "POST",
+          credentials: "same-origin",
+          redirect: "manual",
+        })
       )
     )
-    await waitFor(() => expect(assignSpy).toHaveBeenCalledWith("/login"))
+    await waitFor(() => expect(loc.replace).toHaveBeenCalledWith("/login"))
   })
 })

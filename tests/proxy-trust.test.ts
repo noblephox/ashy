@@ -160,7 +160,7 @@ describe("fromProxy and operatorFrom (S3)", () => {
     vi.stubEnv("PROXY_SECRET", "")
     vi.stubEnv("ALLOW_UNAUTHENTICATED_PROXY", "")
     expect(fromProxy(h({}))).toBe(false)
-    expect(operatorFrom(h({ "x-auth-username": "alice" }))).toBeNull()
+    expect(operatorFrom(h({ "x-ashy-username": "alice" }))).toBeNull()
     expect(err).toHaveBeenCalledTimes(1)
   })
 
@@ -170,7 +170,7 @@ describe("fromProxy and operatorFrom (S3)", () => {
     vi.stubEnv("PROXY_SECRET", "")
     vi.stubEnv("ALLOW_UNAUTHENTICATED_PROXY", "1")
     expect(fromProxy(h({}))).toBe(true)
-    expect(operatorFrom(h({ "x-auth-username": "alice" }))).toBe("alice")
+    expect(operatorFrom(h({ "x-ashy-username": "alice" }))).toBe("alice")
     expect(
       operatorFrom(h({ "x-custom-identity": "bob" }), "x-custom-identity")
     ).toBe("bob")
@@ -187,51 +187,43 @@ describe("fromProxy and operatorFrom (S3)", () => {
 
   it("ignores the identity header without the secret, and refuses a joined value", () => {
     vi.stubEnv("PROXY_SECRET", "s3cret-value")
-    const id = { "x-auth-username": "alice" }
+    const id = { "x-ashy-username": "alice" }
     expect(operatorFrom(h(id))).toBeNull()
     const ok = { ...id, "x-proxy-secret": "s3cret-value" }
     expect(operatorFrom(h(ok))).toBe("alice")
     expect(
-      operatorFrom(h({ ...ok, "x-auth-username": "evil, alice" }))
+      operatorFrom(h({ ...ok, "x-ashy-username": "evil, alice" }))
     ).toBeNull()
   })
 
-  it("matches generic X-(*-)Auth-Username wildcard headers and ignores unrelated/group headers", () => {
+  it("accepts strictly X-Ashy-Username (no wildcards) and ignores other headers", () => {
     vi.stubEnv("PROXY_SECRET", "s3cret-value")
     const sec = { "x-proxy-secret": "s3cret-value" }
 
-    // No wildcard prefix: X-Auth-Username
-    expect(operatorFrom(h({ ...sec, "X-Auth-Username": "alice" }))).toBe("alice")
-    // Prefixed variants: X-mTLS-Auth-Username, X-stuff-Auth-Username, multi-segment
-    expect(operatorFrom(h({ ...sec, "X-mTLS-Auth-Username": "bob" }))).toBe("bob")
-    expect(operatorFrom(h({ ...sec, "X-stuff-Auth-Username": "carol" }))).toBe(
-      "carol"
+    expect(operatorFrom(h({ ...sec, "X-Ashy-Username": "alice" }))).toBe(
+      "alice"
     )
-    expect(
-      operatorFrom(h({ ...sec, "X-OAuth2-Proxy-Auth-Username": "dave" }))
-    ).toBe("dave")
+    expect(operatorFrom(h({ ...sec, "x-ashy-username": "bob" }))).toBe("bob")
 
-    // Unrelated or group headers are ignored by default
+    // Wildcard/alternate headers are ignored by default (cannot spoof or erase identity)
+    expect(operatorFrom(h({ ...sec, "X-Auth-Username": "eve" }))).toBeNull()
+    expect(
+      operatorFrom(h({ ...sec, "X-mTLS-Auth-Username": "eve" }))
+    ).toBeNull()
+    expect(
+      operatorFrom(h({ ...sec, "X-Evil-Auth-Username": "eve" }))
+    ).toBeNull()
     expect(operatorFrom(h({ ...sec, "X-Auth-Groups": "admin,ops" }))).toBeNull()
     expect(operatorFrom(h({ ...sec, "Auth-Username": "eve" }))).toBeNull()
     expect(operatorFrom(h({ ...sec, "X-User": "eve" }))).toBeNull()
 
-    // Conflicting multiple matching headers are refused; matching duplicates agree
+    // An attacker sending X-Evil-Auth-Username alongside a real X-Ashy-Username cannot erase identity
     expect(
       operatorFrom(
         h({
           ...sec,
-          "X-Auth-Username": "alice",
-          "X-mTLS-Auth-Username": "bob",
-        })
-      )
-    ).toBeNull()
-    expect(
-      operatorFrom(
-        h({
-          ...sec,
-          "X-Auth-Username": "alice",
-          "X-mTLS-Auth-Username": "alice",
+          "X-Ashy-Username": "alice",
+          "X-Evil-Auth-Username": "attacker",
         })
       )
     ).toBe("alice")

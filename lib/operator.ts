@@ -5,7 +5,7 @@ import { headers } from "next/headers"
 
 import { ashyMeta } from "@/lib/ashy-meta"
 import {
-  AUTH_USERNAME_HEADER_RE,
+  CANONICAL_OPERATOR_HEADER,
   DEFAULT_OPERATOR_NAME,
   isIdentityHeader,
   operatorFrom,
@@ -17,8 +17,8 @@ import {
  * (`lib/auth.ts`, `docs/AUTH.md`):
  *
  * - `public`: no login; `getOperator()` always returns `null`.
- * - `headers`: upstream authenticates and injects `X-Ashy-Username` (or any
- *   `X-(*-)Auth-Username` header, or `ashyMeta.operatorHeader`).
+ * - `headers`: upstream authenticates and injects `X-Ashy-Username` (or
+ *   `ashyMeta.operatorHeader`; no wildcards).
  * - `proxy`: upstream handles `/_auth/login` + `/_auth/logout` cookies (single-host
  *   or scoped `*.domain.com` SSO) and injects `X-Ashy-Username` on verified requests.
  *
@@ -32,7 +32,7 @@ import {
 export const OPERATOR_HEADER = ashyMeta.operatorHeader.toLowerCase()
 
 export {
-  AUTH_USERNAME_HEADER_RE,
+  CANONICAL_OPERATOR_HEADER,
   DEFAULT_OPERATOR_NAME,
   isIdentityHeader,
   operatorName,

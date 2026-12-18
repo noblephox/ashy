@@ -5,10 +5,18 @@ export const DEMO_LOGIN_PATH = "/demo/login"
 
 export function markDemoSignedOut(): void {
   if (typeof document === "undefined") return
-  document.cookie = `${DEMO_SIGNED_OUT_COOKIE}=1; path=/; SameSite=Lax`
+  const secure =
+    typeof window !== "undefined" && window.location.protocol === "https:"
+      ? "; Secure"
+      : ""
+  document.cookie = `${DEMO_SIGNED_OUT_COOKIE}=1; path=/; SameSite=Lax${secure}`
 }
 
 export function clearDemoSignedOut(): void {
   if (typeof document === "undefined") return
-  document.cookie = `${DEMO_SIGNED_OUT_COOKIE}=; path=/; max-age=0; SameSite=Lax`
+  const secure =
+    typeof window !== "undefined" && window.location.protocol === "https:"
+      ? "; Secure"
+      : ""
+  document.cookie = `${DEMO_SIGNED_OUT_COOKIE}=; path=/; max-age=0; SameSite=Lax${secure}`
 }

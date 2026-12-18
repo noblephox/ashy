@@ -37,7 +37,7 @@ import {
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { num } from "@/lib/format"
 import { dismissShellOverlays } from "@/lib/shortcuts"
-import { cn } from "@/lib/utils"
+import { cn, normalizePath } from "@/lib/utils"
 
 export type NavSubItem = {
   href: string
@@ -75,11 +75,14 @@ export type NavGroup = { label?: string; items: NavItem[] }
  * live under their section’s path (/jobs/new, /jobs/2041) and keep it lit.
  */
 function useActiveHref(groups: NavGroup[], home: string) {
-  const pathname = usePathname()
-  const matches = (href: string) =>
-    href === home
-      ? pathname === href
-      : pathname === href || pathname.startsWith(`${href}/`)
+  const pathname = normalizePath(usePathname() ?? "")
+  const normHome = normalizePath(home)
+  const matches = (href: string) => {
+    const normHref = normalizePath(href)
+    return normHref === normHome
+      ? pathname === normHref
+      : pathname === normHref || pathname.startsWith(`${normHref}/`)
+  }
   return groups
     .flatMap((group) =>
       group.items.flatMap((item) => [
@@ -401,14 +404,17 @@ export function ShellBreadcrumb({
 
   const hiddenSet = new Set(hidden.map((entry) => entry.toLowerCase()))
   const names = { ...SEGMENT_LABELS, ...labels }
+  const normPathname = normalizePath(pathname)
+  const normItemHref = normalizePath(item.href)
+  const normHome = normalizePath(home)
   const rest =
-    item.href === home
+    normItemHref === normHome
       ? []
-      : pathname.slice(item.href.length).split("/").filter(Boolean)
+      : normPathname.slice(normItemHref.length).split("/").filter(Boolean)
   const crumbs = [
     { href: item.href, label: item.label, pending: false },
     ...rest.flatMap((part, index) => {
-      const href = `${item.href}/${rest.slice(0, index + 1).join("/")}`
+      const href = `${normItemHref === "/" ? "" : normItemHref}/${rest.slice(0, index + 1).join("/")}`
       if (hiddenSet.has(part.toLowerCase()) || hiddenSet.has(href.toLowerCase()))
         return []
       const named = Object.hasOwn(names, part)

@@ -318,10 +318,10 @@ export function useSearchState<K extends string>(
       window.history.replaceState(
         preserveUserHistoryState(window.history.state),
         "",
-        `${qs ? `${pathname}?${qs}` : pathname}${hash}`
+        `${qs ? `${window.location.pathname}?${qs}` : window.location.pathname}${hash}`
       )
       // "Back to ..." returns with these filters (the trail's top entry).
-      syncTrailUrl()
+      syncTrailUrl(pathname)
     },
     [
       dirParamKey,

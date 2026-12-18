@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server"
 
+import { authConnectOrigins, getAuthConfig } from "@/lib/auth"
+
 /**
  * The Content-Security-Policy, with a fresh nonce per request (DESIGN.md §15).
  *
@@ -15,14 +17,19 @@ import { NextResponse, type NextRequest } from "next/server"
  */
 export const NONCE_HEADER = "x-nonce"
 
-export function contentSecurityPolicy(nonce: string, dev = false): string {
+export function contentSecurityPolicy(
+  nonce: string,
+  dev = false,
+  extraConnectSrc: readonly string[] = []
+): string {
+  const connectSources = ["'self'", ...extraConnectSrc].join(" ")
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data:",
     "font-src 'self'",
-    "connect-src 'self'",
+    `connect-src ${connectSources}`,
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'self'",
@@ -32,15 +39,20 @@ export function contentSecurityPolicy(nonce: string, dev = false): string {
 
 /** For proxy.ts: a new nonce, on the request (for rendering) and the response. */
 export function withCsp(request: NextRequest): NextResponse {
+  const auth = getAuthConfig()
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64")
   const policy = contentSecurityPolicy(
     nonce,
-    process.env.NODE_ENV === "development"
+    process.env.NODE_ENV === "development",
+    authConnectOrigins(auth)
   )
   const headers = new Headers(request.headers)
   headers.set(NONCE_HEADER, nonce)
   headers.set("content-security-policy", policy)
   const response = NextResponse.next({ request: { headers } })
   response.headers.set("content-security-policy", policy)
+  if (auth.mode !== "public" || request.nextUrl.pathname === "/login") {
+    response.headers.set("cache-control", "private, no-store")
+  }
   return response
 }

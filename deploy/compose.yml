@@ -1,6 +1,6 @@
 # Configuration is written here literally (no .env); secrets come from an
 # env_file outside the repo. The port is published on 127.0.0.1 only: the
-# upstream proxy is the one way in, and injects X-(*-)Auth-Username if used.
+# upstream proxy is the one way in, and injects X-Ashy-Username if used.
 # Nothing else on the host may reach this port (firewall it to the proxy).
 name: "<name>"
 services:

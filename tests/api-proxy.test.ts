@@ -27,7 +27,7 @@ function backendReturns(response: Response) {
 }
 
 describe("/api proxy response headers (S6, S8)", () => {
-  it("keeps every Set-Cookie and drops the backend's security headers", async () => {
+  it("drops backend Set-Cookie and security headers, and sets private no-store Cache-Control", async () => {
     const h = new Headers()
     h.append("set-cookie", "a=1")
     h.append("set-cookie", "b=2")
@@ -36,9 +36,10 @@ describe("/api proxy response headers (S6, S8)", () => {
     h.set("x-custom", "kept")
     backendReturns(new Response("{}", { headers: h }))
     const res = await GET(new NextRequest("http://panel/api/x"), params(["x"]))
-    expect(res.headers.getSetCookie()).toEqual(["a=1", "b=2"])
+    expect(res.headers.getSetCookie()).toEqual([])
     expect(res.headers.get("content-security-policy")).toBeNull()
     expect(res.headers.get("x-frame-options")).toBeNull()
+    expect(res.headers.get("cache-control")).toBe("private, no-store")
     expect(res.headers.get("x-custom")).toBe("kept")
   })
 
@@ -96,7 +97,7 @@ describe("/api proxy request forwarding", () => {
     expect(secondUrl.href).toBe("http://api:8000/v1/items")
   })
 
-  it("strips browser cookie, x-nonce, proxy secret, incoming authorization, and raw identity headers, forwarding only canonical operator header when valid", async () => {
+  it("strips browser cookie, x-nonce, proxy secret, incoming authorization, and forwards only canonical X-Ashy-Username", async () => {
     vi.stubEnv("AUTH_MODE", "headers")
     const fetch = backendReturns(new Response("{}"))
     const req = new NextRequest("http://panel/api/items", {
@@ -105,8 +106,7 @@ describe("/api proxy request forwarding", () => {
         "x-nonce": "csp-nonce-123",
         authorization: "Bearer forged-client-token",
         "x-proxy-secret": "edge-secret",
-        "x-auth-username": "alice",
-        "x-mtls-auth-username": "alice",
+        "x-ashy-username": "alice",
       },
     })
     await GET(req, params(["items"]))
@@ -116,8 +116,6 @@ describe("/api proxy request forwarding", () => {
     expect(forwarded.get("x-nonce")).toBeNull()
     expect(forwarded.get("authorization")).toBeNull()
     expect(forwarded.get("x-proxy-secret")).toBeNull()
-    expect(forwarded.get("x-auth-username")).toBeNull()
-    expect(forwarded.get("x-mtls-auth-username")).toBeNull()
     expect(forwarded.get("x-ashy-username")).toBe("alice")
   })
 

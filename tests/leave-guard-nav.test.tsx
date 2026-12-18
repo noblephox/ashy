@@ -1,11 +1,12 @@
-import { act, renderHook } from "@testing-library/react"
+import { act, render, renderHook, screen, within } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 
 const push = vi.fn()
 const replace = vi.fn()
+let mockedPathname = "/edit"
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push, replace, back: vi.fn() }),
-  usePathname: () => "/edit",
+  usePathname: () => mockedPathname,
   useSearchParams: () => new URLSearchParams(),
 }))
 
@@ -14,6 +15,9 @@ import {
   useGuardedPush,
   useLeaveGuard,
 } from "@/components/kit/leave-guard"
+import { ShellBreadcrumb, ShellNav } from "@/components/kit/shell-nav"
+import { SidebarProvider } from "@/components/ui/sidebar"
+import { TooltipProvider } from "@/components/ui/tooltip"
 import { useSearchState } from "@/hooks/use-search-state"
 
 describe("guarded navigation from code (C3)", () => {
@@ -167,5 +171,75 @@ describe("downloads are not navigation (kit 3.0.2)", () => {
     // A plain link to another page still asks.
     click({ href: "/nodes" })
     expect(result.current.leaveTo).toBe("/nodes")
+  })
+})
+
+describe("basePath & trailingSlash compatibility (GitHub Pages regressions)", () => {
+  it("strips basePath before passing intercepted link hrefs to router.replace and suppresses beforeunload after confirm()", () => {
+    mockedPathname = "/demo/items/item-018/edit/"
+    window.history.replaceState(null, "", "/ashy/demo/items/item-018/edit/")
+    replace.mockClear()
+    push.mockClear()
+
+    const { result, unmount } = renderHook(() => useLeaveGuard(true))
+    const a = document.createElement("a")
+    a.setAttribute("href", "/ashy/demo/items/item-018/")
+    document.body.append(a)
+    const stop = (event: Event) => event.preventDefault()
+    window.addEventListener("click", stop)
+    act(() => a.click())
+    window.removeEventListener("click", stop)
+    a.remove()
+
+    expect(result.current.leaveTo).toBe("/demo/items/item-018/")
+    act(() => result.current.confirm())
+    expect(replace).toHaveBeenCalledWith("/demo/items/item-018/")
+
+    // After confirming discard, beforeunload must not trigger the native browser dialog.
+    const unloadEvent = new Event("beforeunload", { cancelable: true })
+    window.dispatchEvent(unloadEvent)
+    expect(unloadEvent.defaultPrevented).toBe(false)
+
+    unmount()
+    mockedPathname = "/edit"
+  })
+
+  it("useSearchState preserves basePath in window.location.pathname", () => {
+    mockedPathname = "/demo/items/"
+    window.history.replaceState(null, "", "/ashy/demo/items/")
+    const { result, unmount } = renderHook(() => useSearchState({ q: "" }))
+    act(() => result.current[1]({ q: "alert" }))
+    expect(window.location.pathname).toBe("/ashy/demo/items/")
+    expect(window.location.search).toBe("?q=alert")
+    unmount()
+    mockedPathname = "/edit"
+  })
+
+  it("ShellNav and ShellBreadcrumb keep non-root home active when trailingSlash is enabled", () => {
+    mockedPathname = "/demo/"
+    const groups = [
+      {
+        label: "Monitoring",
+        items: [
+          { href: "/demo", label: "Overview" },
+          { href: "/demo/items", label: "Items" },
+        ],
+      },
+    ]
+    const { unmount } = render(
+      <TooltipProvider>
+        <SidebarProvider>
+          <ShellNav groups={groups} home="/demo" />
+          <ShellBreadcrumb groups={groups} home="/demo" />
+        </SidebarProvider>
+      </TooltipProvider>
+    )
+    const overviewLink = screen.getByRole("link", { name: "Overview" })
+    expect(overviewLink).toHaveAttribute("aria-current", "page")
+    expect(overviewLink).toHaveAttribute("data-active")
+    const breadcrumb = screen.getByRole("navigation", { name: "Breadcrumb" })
+    expect(within(breadcrumb).getByText("Monitoring")).toBeInTheDocument()
+    unmount()
+    mockedPathname = "/edit"
   })
 })

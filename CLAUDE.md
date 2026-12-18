@@ -59,9 +59,10 @@ when editing one, copy the exact change to the other two in the same commit.
   routes and `lib/utils.ts` (`cn`) never import React or `lucide-react`.
 - **Auth & Security**: Ashy owns UI, safe redirects, and proxy-boundary trust only (upstream
   owns user verification and session cookies; see `docs/AUTH.md`). Supports 4 `AUTH_MODE` flows
-  (`public`, `headers` default, `proxy`, and `proxy` + `AUTH_SCOPE` SSO), reads canonical
-  `X-Ashy-Username` (plus `X-(*-)Auth-Username` compat, defaulting to `"Anonymous"` when absent;
-  group checks are opt-in only), ships `app/login/page.tsx` + `<LoginScreen>` (60px logo, no
+  (`public`, `headers` default, `proxy`, and `proxy` + `AUTH_SCOPE` SSO), reads strictly
+  `X-Ashy-Username` (no wildcards, defaulting to `"Anonymous"` when absent;
+  group checks are opt-in only), disables cross-origin auth endpoints by default
+  (`AUTH_ALLOW_CROSS_ORIGIN=1` opt-in), ships `app/login/page.tsx` + `<LoginScreen>` (60px logo, no
   subtitle), `<OperatorBadge>` logout menu (`logoutEndpoint` / `onLogout`), and
   `<AshyProvider auth={auth}>` `401` redirects in `proxy` mode. `PROXY_SECRET` fails closed in
   production (`lib/proxy-trust.ts`); sanitize data-supplied URLs with `safeHref()`; keep CSP

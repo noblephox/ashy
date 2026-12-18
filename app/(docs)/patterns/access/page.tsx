@@ -60,10 +60,9 @@ PROXY_SECRET=<shared-secret>`}
             proxy authenticates the operator, strips client-supplied copies,
             attaches <code>X-Proxy-Secret</code> (verified in constant time
             against <code>PROXY_SECRET</code>), and passes the username in{" "}
-            <code>X-Ashy-Username</code> (Ashy also accepts{" "}
-            <code>X-(*-)Auth-Username</code> headers for compatibility). In
-            production, <code>fromProxy()</code> fails closed when{" "}
-            <code>PROXY_SECRET</code> is unset unless{" "}
+            <code>X-Ashy-Username</code> (strictly one canonical header — no
+            wildcards). In production, <code>fromProxy()</code> fails closed
+            when <code>PROXY_SECRET</code> is unset unless{" "}
             <code>AUTH_MODE=public</code> or{" "}
             <code>ALLOW_UNAUTHENTICATED_PROXY=1</code> is configured.
           </>
@@ -113,8 +112,8 @@ PROXY_SECRET=<shared-secret>`}
               why: "Credential verification, rate limiting, and HttpOnly session cookies stay in the upstream auth service; Caddy routes /_auth/* directly to it.",
             },
             {
-              rule: "Use X-Ashy-Username as the canonical identity header.",
-              why: "One predictable contract across gateways; X-(*-)Auth-Username remains accepted for compatibility, and public mode ignores all identity headers.",
+              rule: "Use X-Ashy-Username as the sole canonical identity header.",
+              why: "No wildcard header patterns are accepted, so reverse proxies only need to strip and set X-Ashy-Username cleanly, and public mode ignores it.",
             },
             {
               rule: "Validate every ?next= return URL via safeReturnUrl().",

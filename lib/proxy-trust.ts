@@ -3,13 +3,13 @@
 import { createHash, timingSafeEqual } from "node:crypto"
 
 import {
-  AUTH_USERNAME_HEADER_RE,
+  CANONICAL_OPERATOR_HEADER,
   DEFAULT_OPERATOR_NAME,
   ashyMeta,
 } from "@/lib/ashy-meta"
 import { getAuthMode } from "@/lib/auth"
 
-export { AUTH_USERNAME_HEADER_RE, DEFAULT_OPERATOR_NAME }
+export { CANONICAL_OPERATOR_HEADER, DEFAULT_OPERATOR_NAME }
 
 /**
  * What the panel checks before it trusts a request (DESIGN.md §15).
@@ -161,29 +161,28 @@ export function operatorName(value: string | null | undefined): string {
 }
 
 /**
- * True when `name` is any recognized upstream identity header: either matching
- * `AUTH_USERNAME_HEADER_RE` (`X-Ashy-Username`, `X-(*-)Auth-Username`) or the
- * panel's configured `ashyMeta.operatorHeader`.
+ * True when `name` matches the panel's configured upstream identity header
+ * (`ashyMeta.operatorHeader`, default `X-Ashy-Username`). Wildcard header
+ * patterns are intentionally rejected so reverse proxies can strip a single
+ * exact header name cleanly.
  */
 export function isIdentityHeader(
   name: string,
   operatorHeader: string = ashyMeta.operatorHeader
 ): boolean {
   const lower = name.trim().toLowerCase()
-  if (!lower) return false
-  return (
-    AUTH_USERNAME_HEADER_RE.test(lower) ||
-    lower === operatorHeader.trim().toLowerCase()
-  )
+  const expected = operatorHeader.trim().toLowerCase()
+  if (!lower || !expected) return false
+  return lower === expected
 }
 
 /**
- * Reads the username from verified auth headers in a single fail-closed pass,
- * or returns `null`.
+ * Reads the username from the verified upstream identity header in a single
+ * fail-closed pass, or returns `null`.
  *
- * By default inspects ALL recognized identity headers (`AUTH_USERNAME_HEADER_RE`
- * and `ashyMeta.operatorHeader`) together. Pass a literal header name, RegExp,
- * or predicate to match a specific subset.
+ * By default inspects ONLY `ashyMeta.operatorHeader` (`X-Ashy-Username`, no
+ * wildcards). Pass an explicit header name, RegExp, or predicate to match a
+ * custom header.
  *
  * Refuses empty values, values containing a comma (Node joins repeated headers
  * with ", ", indicating a client-supplied header was appended instead of
@@ -195,6 +194,11 @@ export function operatorFrom(
 ): string | null {
   if (getAuthMode() === "public") return null
   if (!fromProxy(headers)) return null
+  if (matcher === undefined) {
+    const value = headers.get(ashyMeta.operatorHeader)?.trim()
+    if (!value || value.includes(",")) return null
+    return value
+  }
   if (typeof matcher === "string") {
     const value = headers.get(matcher)?.trim()
     if (!value || value.includes(",")) return null
@@ -204,9 +208,7 @@ export function operatorFrom(
   const matches =
     typeof matcher === "function"
       ? matcher
-      : matcher instanceof RegExp
-        ? (key: string) => matcher.test(key)
-        : (key: string) => isIdentityHeader(key)
+      : (key: string) => matcher.test(key)
 
   let matched: string | null = null
   for (const [key, raw] of headers.entries()) {
