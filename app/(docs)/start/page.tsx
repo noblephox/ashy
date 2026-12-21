@@ -28,7 +28,7 @@ export const ashyMeta: AshyMeta = {
   productName: "Ops Console",
   description: "Internal operations panel.",
   numbers: { locale: "en-US", groupSeparator: null },
-  operatorHeader: "X-Ashy-Username",
+  operatorHeader: "X-Forwarded-User",
   defaultMode: "light",
   defaultTheme: "ash",
   defaultGray: "sand",

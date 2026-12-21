@@ -62,14 +62,37 @@ export function AshyProvider({
   children,
 }: {
   now?: string | null
-  /** Optional runtime auth contract from `getAuthConfig()` to enable `401` login redirects in `proxy` mode. */
-  auth?: Pick<ResolvedAuthConfig, "mode" | "loginUrl">
+  /**
+   * Optional runtime auth contract from `getAuthConfig()`, plus the request's
+   * `method` from `getAuthMethod()`. A `401` from `/api/*` then sends the
+   * browser to sign in again: in `proxy` mode to `loginUrl`; in `headers`
+   * mode with an SSO session (`method: "sso"`) by reloading, so the auth
+   * proxy redirects the signed-out browser to its login page.
+   */
+  auth?: Pick<ResolvedAuthConfig, "mode" | "loginUrl"> & {
+    method?: string | null
+  }
   children: React.ReactNode
 }) {
   const pathname = usePathname() ?? ""
   const authMode = auth?.mode
   const authLoginUrl = auth?.loginUrl
+  const authMethod = auth?.method
   useEffect(() => {
+    if (authMode === "headers" && authMethod === "sso") {
+      setUnauthorizedHandler(() => {
+        if (typeof window === "undefined") return
+        // One reload per 10 s at most: if the API keeps answering 401 while
+        // pages still load, reloading again would only loop.
+        const key = "ashy:session-reload"
+        const now = Date.now()
+        const last = Number(window.sessionStorage.getItem(key) ?? 0)
+        if (now - last < 10_000) return
+        window.sessionStorage.setItem(key, String(now))
+        window.location.reload()
+      })
+      return () => setUnauthorizedHandler(null)
+    }
     if (authMode !== "proxy" || !authLoginUrl) {
       setUnauthorizedHandler(null)
       return
@@ -110,7 +133,7 @@ export function AshyProvider({
       if (resetTimer !== null) window.clearTimeout(resetTimer)
       setUnauthorizedHandler(null)
     }
-  }, [authMode, authLoginUrl])
+  }, [authMode, authLoginUrl, authMethod])
   const [crumbs, setCrumbs] = useState<Record<string, string>>({})
   const [parents, setParents] = useState<Record<string, readonly CrumbLink[]>>(
     {}

@@ -24,7 +24,12 @@ import {
 } from "@/components/ui/tooltip"
 import { describeError } from "@/lib/api"
 import { DEFAULT_OPERATOR_NAME } from "@/lib/ashy-meta"
-import { DEFAULT_LOGIN_URL, safeLoginUrl, submitLogout } from "@/lib/auth"
+import {
+  DEFAULT_LOGIN_URL,
+  safeLoginUrl,
+  submitLogout,
+  type AfterLogout,
+} from "@/lib/auth"
 import { cn } from "@/lib/utils"
 
 function initialsFor(name: string): string {
@@ -41,7 +46,7 @@ function initialsFor(name: string): string {
  * Sidebar footer identity badge (lib/operator.ts).
  *
  * - In `headers` mode (no `onLogout`): display only, showing the authenticated
- *   username from `X-Ashy-Username` (or `"Anonymous"` when absent).
+ *   username from `X-Forwarded-User` (or `"Anonymous"` when absent).
  * - In `proxy` / SSO mode (`onLogout` passed): opens a compact account menu
  *   with a Sign out action (and optional `ConfirmDialog` confirmation).
  */
@@ -53,6 +58,7 @@ export function OperatorBadge({
   logoutEndpoint,
   allowCrossOrigin = false,
   loginUrl,
+  afterLogout = "login",
   confirmLogout,
   logoutScope,
   logoutProduct = "this panel",
@@ -70,6 +76,12 @@ export function OperatorBadge({
   allowCrossOrigin?: boolean
   /** Destination after `logoutEndpoint` succeeds (default `"/login"`). */
   loginUrl?: string
+  /**
+   * After `logoutEndpoint` succeeds: go to `loginUrl` (`"login"`, default), or
+   * reload so the auth proxy sends the signed-out browser to its own login
+   * page (`"reload"`; see `signOutFor()` in lib/auth.ts).
+   */
+  afterLogout?: AfterLogout
   /** Ask for confirmation via `ConfirmDialog` before signing out (defaults to `true` when `logoutScope` is set, else `false`). */
   confirmLogout?: boolean
   /** Optional SSO scope label (e.g. `"*.domain.com"`); switches copy to "Sign out everywhere". */
@@ -124,9 +136,13 @@ export function OperatorBadge({
     if (!logoutEndpoint) return undefined
     return async () => {
       await submitLogout(logoutEndpoint, { allowCrossOrigin })
+      if (afterLogout === "reload") {
+        window.location.reload()
+        return
+      }
       window.location.replace(safeLoginUrl(loginUrl, DEFAULT_LOGIN_URL))
     }
-  }, [onLogout, logoutEndpoint, allowCrossOrigin, loginUrl])
+  }, [onLogout, logoutEndpoint, allowCrossOrigin, loginUrl, afterLogout])
 
   if (!resolvedLogout) {
     return (

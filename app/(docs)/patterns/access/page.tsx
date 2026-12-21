@@ -29,7 +29,8 @@ export default function AccessPage() {
           code={`# 1. Public (no login, no OperatorBadge, identity headers ignored)
 AUTH_MODE=public
 
-# 2. Headers (default: upstream mTLS/VPN sets X-Ashy-Username + X-Proxy-Secret)
+# 2. Headers (default: upstream mTLS/VPN/SSO gateway sets X-Forwarded-User + X-Proxy-Secret;
+#    with X-Auth-Method: sso, OperatorBadge offers Sign out and reloads after it)
 AUTH_MODE=headers
 PROXY_SECRET=<shared-secret>
 
@@ -53,14 +54,14 @@ PROXY_SECRET=<shared-secret>`}
 
       <DocSection
         id="model"
-        title="Proxy boundary & X-Ashy-Username"
+        title="Proxy boundary & X-Forwarded-User"
         description={
           <>
             In <code>headers</code> and <code>proxy</code> modes, the upstream
             proxy authenticates the operator, strips client-supplied copies,
             attaches <code>X-Proxy-Secret</code> (verified in constant time
             against <code>PROXY_SECRET</code>), and passes the username in{" "}
-            <code>X-Ashy-Username</code> (strictly one canonical header — no
+            <code>X-Forwarded-User</code> (strictly one canonical header — no
             wildcards). In production, <code>fromProxy()</code> fails closed
             when <code>PROXY_SECRET</code> is unset unless{" "}
             <code>AUTH_MODE=public</code> or{" "}
@@ -74,7 +75,8 @@ PROXY_SECRET=<shared-secret>`}
                 /_auth/login & /_auth/logout ──▶ upstream auth service (HttpOnly cookie)
                 verified requests:
                   X-Proxy-Secret: <PROXY_SECRET>
-                  X-Ashy-Username: <username>`}
+                  X-Forwarded-User: <username>
+                  X-Auth-Method: sso | mtls | token   (optional)`}
         />
         <Source file="lib/proxy-trust.ts" />
       </DocSection>
@@ -112,8 +114,8 @@ PROXY_SECRET=<shared-secret>`}
               why: "Credential verification, rate limiting, and HttpOnly session cookies stay in the upstream auth service; Caddy routes /_auth/* directly to it.",
             },
             {
-              rule: "Use X-Ashy-Username as the sole canonical identity header.",
-              why: "No wildcard header patterns are accepted, so reverse proxies only need to strip and set X-Ashy-Username cleanly, and public mode ignores it.",
+              rule: "Use X-Forwarded-User as the sole canonical identity header.",
+              why: "No wildcard header patterns are accepted, so reverse proxies only need to strip and set X-Forwarded-User cleanly, and public mode ignores it.",
             },
             {
               rule: "Validate every ?next= return URL via safeReturnUrl().",
@@ -125,7 +127,7 @@ PROXY_SECRET=<shared-secret>`}
             },
             {
               rule: "Keep PROXY_SECRET enabled in headers and proxy production deployments.",
-              why: "lib/proxy-trust.ts fails closed in production so nothing reaching the panel port directly can spoof X-Ashy-Username.",
+              why: "lib/proxy-trust.ts fails closed in production so nothing reaching the panel port directly can spoof X-Forwarded-User.",
             },
             {
               rule: "Same-origin enforcement protects state-changing /api calls.",

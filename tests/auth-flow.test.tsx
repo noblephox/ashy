@@ -112,14 +112,14 @@ function stubLocation(url: string) {
 }
 
 describe("auth flow contract & UI", () => {
-  it("accepts strictly X-Ashy-Username (no wildcards)", () => {
-    expect(CANONICAL_OPERATOR_HEADER).toBe("X-Ashy-Username")
-    expect(isIdentityHeader("X-Ashy-Username")).toBe(true)
-    expect(isIdentityHeader("x-ashy-username")).toBe(true)
+  it("accepts strictly X-Forwarded-User (no wildcards)", () => {
+    expect(CANONICAL_OPERATOR_HEADER).toBe("X-Forwarded-User")
+    expect(isIdentityHeader("X-Forwarded-User")).toBe(true)
+    expect(isIdentityHeader("x-forwarded-user")).toBe(true)
     expect(isIdentityHeader("X-Auth-Username")).toBe(false)
     expect(isIdentityHeader("X-mTLS-Auth-Username")).toBe(false)
 
-    const headers = new Headers({ "X-Ashy-Username": "elena.vance" })
+    const headers = new Headers({ "X-Forwarded-User": "elena.vance" })
     expect(operatorFrom(headers)).toBe("elena.vance")
     expect(operatorFrom(new Headers({ "X-Auth-Username": "eve" }))).toBeNull()
   })
@@ -306,22 +306,22 @@ describe("auth flow contract & UI", () => {
   })
 
   it("enforces strictly ashyMeta.operatorHeader with zero wildcard matching", async () => {
-    expect(isIdentityHeader("X-Ashy-Username")).toBe(true)
+    expect(isIdentityHeader("X-Forwarded-User")).toBe(true)
     expect(isIdentityHeader("X-Auth-Username")).toBe(false)
     expect(isIdentityHeader("X-mTLS-Auth-Username")).toBe(false)
     expect(isIdentityHeader("X-Auth-Groups")).toBe(false)
 
-    // Unrelated/spoofed wildcard header cannot spoof or erase X-Ashy-Username
+    // Unrelated/spoofed wildcard header cannot spoof or erase X-Forwarded-User
     mockIncomingHeaders = new Headers({
       "X-Auth-Username": "bob",
-      "X-Ashy-Username": "admin",
+      "X-Forwarded-User": "admin",
     })
     expect(operatorFrom(mockIncomingHeaders)).toBe("admin")
     expect(await getOperator()).toBe("admin")
 
     // Comma-joined canonical header fails closed
     mockIncomingHeaders = new Headers({
-      "X-Ashy-Username": "evil, alice",
+      "X-Forwarded-User": "evil, alice",
     })
     expect(operatorFrom(mockIncomingHeaders)).toBeNull()
     expect(await getOperator()).toBeNull()
@@ -329,27 +329,27 @@ describe("auth flow contract & UI", () => {
     // Custom ashyMeta.operatorHeader overrides the single accepted header
     ashyMeta.operatorHeader = "X-Custom-Operator"
     expect(isIdentityHeader("x-custom-operator")).toBe(true)
-    expect(isIdentityHeader("X-Ashy-Username")).toBe(false)
+    expect(isIdentityHeader("X-Forwarded-User")).toBe(false)
     mockIncomingHeaders = new Headers({
-      "X-Ashy-Username": "alice",
+      "X-Forwarded-User": "alice",
       "X-Custom-Operator": "admin",
     })
     expect(operatorFrom(mockIncomingHeaders)).toBe("admin")
     expect(await getOperator()).toBe("admin")
   })
 
-  it("/api/[...path] strips canonical identity header in public mode and forwards strictly X-Ashy-Username in non-public modes", async () => {
+  it("/api/[...path] strips canonical identity header in public mode and forwards strictly X-Forwarded-User in non-public modes", async () => {
     process.env.BACKEND_URL = "http://api:8000/v1"
     const routeParams = { params: Promise.resolve({ path: ["items"] }) }
 
-    // Public mode: strips X-Ashy-Username and forwards none
+    // Public mode: strips X-Forwarded-User and forwards none
     process.env.AUTH_MODE = "public"
     const publicFetch = vi.fn(async () => new Response("{}"))
     vi.stubGlobal("fetch", publicFetch)
     await apiProxyGet(
       new NextRequest("http://panel/api/items", {
         headers: {
-          "x-ashy-username": "admin",
+          "x-forwarded-user": "admin",
           "x-custom": "keep-me",
         },
       }),
@@ -358,10 +358,10 @@ describe("auth flow contract & UI", () => {
     const publicHeaders = new Headers(
       (publicFetch.mock.calls[0] as unknown as [URL, RequestInit])[1].headers
     )
-    expect(publicHeaders.get("x-ashy-username")).toBeNull()
+    expect(publicHeaders.get("x-forwarded-user")).toBeNull()
     expect(publicHeaders.get("x-custom")).toBe("keep-me")
 
-    // Headers mode: wildcard header alone is NOT promoted to X-Ashy-Username
+    // Headers mode: wildcard header alone is NOT promoted to X-Forwarded-User
     process.env.AUTH_MODE = "headers"
     const wildcardFetch = vi.fn(async () => new Response("{}"))
     vi.stubGlobal("fetch", wildcardFetch)
@@ -377,16 +377,16 @@ describe("auth flow contract & UI", () => {
     const wildcardHeaders = new Headers(
       (wildcardFetch.mock.calls[0] as unknown as [URL, RequestInit])[1].headers
     )
-    expect(wildcardHeaders.get("x-ashy-username")).toBeNull()
+    expect(wildcardHeaders.get("x-forwarded-user")).toBeNull()
 
-    // Valid X-Ashy-Username in proxy mode is forwarded cleanly
+    // Valid X-Forwarded-User in proxy mode is forwarded cleanly
     process.env.AUTH_MODE = "proxy"
     const validFetch = vi.fn(async () => new Response("{}"))
     vi.stubGlobal("fetch", validFetch)
     await apiProxyGet(
       new NextRequest("http://panel/api/items", {
         headers: {
-          "x-ashy-username": "elena.vance",
+          "x-forwarded-user": "elena.vance",
         },
       }),
       routeParams
@@ -394,7 +394,7 @@ describe("auth flow contract & UI", () => {
     const validHeaders = new Headers(
       (validFetch.mock.calls[0] as unknown as [URL, RequestInit])[1].headers
     )
-    expect(validHeaders.get("x-ashy-username")).toBe("elena.vance")
+    expect(validHeaders.get("x-forwarded-user")).toBe("elena.vance")
   })
 
   it("LoginPage resolves relative next against panel origin and validates scoped SSO targets", async () => {
@@ -641,7 +641,7 @@ describe("auth flow contract & UI", () => {
     expect(getAuthConfig().mode).toBe("public")
     expect(fromProxy(new Headers())).toBe(true)
     expect(
-      operatorFrom(new Headers({ "X-Ashy-Username": "spoofed" }))
+      operatorFrom(new Headers({ "X-Forwarded-User": "spoofed" }))
     ).toBeNull()
 
     process.env.AUTH_MODE = "proxy"

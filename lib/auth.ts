@@ -259,6 +259,53 @@ function parseCrossOriginEndpointOrigin(endpoint: string): string | null {
   return parsed.origin
 }
 
+/** What happens after a successful sign-out (`OperatorBadge` `afterLogout`). */
+export type AfterLogout = "login" | "reload"
+
+/** How `OperatorBadge` signs this request's operator out. */
+export type SignOut = {
+  logoutEndpoint: string
+  loginUrl?: string
+  afterLogout: AfterLogout
+  scope?: string
+  confirmLogout: boolean
+  allowCrossOrigin: boolean
+}
+
+/**
+ * The sign-out wiring for `<OperatorBadge>`, or `null` when the operator has
+ * nothing to sign out of (an mTLS certificate, a token, a VPN).
+ *
+ * - `proxy` mode: always; POST `logoutEndpoint`, then go to `loginUrl`.
+ * - `headers` mode: when the proxy says the request came from an SSO session
+ *   (`X-Auth-Method: sso`). Ashy doesn't need to know where the login page
+ *   is: after POSTing the same-origin `logoutEndpoint` it reloads, and the
+ *   proxy sends the now-anonymous browser to its login page. An explicitly
+ *   configured `AUTH_LOGIN_URL` is used instead when set.
+ */
+export function signOutFor(
+  auth: ResolvedAuthConfig,
+  method: string | null
+): SignOut | null {
+  const base = {
+    logoutEndpoint: auth.logoutEndpoint,
+    scope: auth.scope,
+    confirmLogout: auth.confirmLogout,
+    allowCrossOrigin: auth.allowCrossOrigin,
+  }
+  if (auth.mode === "proxy") {
+    return { ...base, loginUrl: auth.loginUrl, afterLogout: "login" }
+  }
+  if (auth.mode === "headers" && method === "sso") {
+    const configured =
+      process.env.AUTH_LOGIN_URL?.trim() || ashyMeta.auth?.loginUrl
+    return configured
+      ? { ...base, loginUrl: safeLoginUrl(configured), afterLogout: "login" }
+      : { ...base, afterLogout: "reload" }
+  }
+  return null
+}
+
 /**
  * Returns the validated cross-origin origins that should be added to CSP
  * `connect-src` when `allowCrossOrigin` is explicitly enabled. Returns `[]`

@@ -60,11 +60,13 @@ when editing one, copy the exact change to the other two in the same commit.
 - **Auth & Security**: Ashy owns UI, safe redirects, and proxy-boundary trust only (upstream
   owns user verification and session cookies; see `docs/AUTH.md`). Supports 4 `AUTH_MODE` flows
   (`public`, `headers` default, `proxy`, and `proxy` + `AUTH_SCOPE` SSO), reads strictly
-  `X-Ashy-Username` (no wildcards, defaulting to `"Anonymous"` when absent;
+  `X-Forwarded-User` (no wildcards, defaulting to `"Anonymous"` when absent;
   group checks are opt-in only), disables cross-origin auth endpoints by default
   (`AUTH_ALLOW_CROSS_ORIGIN=1` opt-in), ships `app/login/page.tsx` + `<LoginScreen>` (60px logo, no
-  subtitle), `<OperatorBadge>` logout menu (`logoutEndpoint` / `onLogout`), and
-  `<AshyProvider auth={auth}>` `401` redirects in `proxy` mode. `PROXY_SECRET` fails closed in
+  subtitle), `<OperatorBadge>` logout menu (`logoutEndpoint` / `onLogout`; wire it with
+  `signOutFor(auth, await getAuthMethod())`, which in `headers` mode offers Sign out only when the
+  proxy sends `X-Auth-Method: sso` and then reloads), and `<AshyProvider auth={{ ...auth, method }}>`
+  `401` handling (redirect in `proxy` mode, one reload for `headers`-mode SSO sessions). `PROXY_SECRET` fails closed in
   production (`lib/proxy-trust.ts`); sanitize data-supplied URLs with `safeHref()`; keep CSP
   nonces wired through `proxy.ts` and `app/layout.tsx`.
 - **Hydration & formatting**: never call `Date.now()` or `.toLocaleString()` during render; use

@@ -176,7 +176,7 @@ Related: `components/ui/sidebar.tsx`, `components/theme-provider.tsx`, `lib/them
 
 | Invariant | Guard |
 |---|---|
-| Auth modes (`public`, `headers`, `proxy`, scoped SSO) enforce `X-Proxy-Secret` in non-public modes, accept `X-Ashy-Username`, validate `?next=` strictly via `safeReturnUrl`, and keep `<LoginScreen>` busy through redirect | `tests/auth-flow.test.tsx`, `tests/proxy-trust.test.ts` |
+| Auth modes (`public`, `headers`, `proxy`, scoped SSO) enforce `X-Proxy-Secret` in non-public modes, accept `X-Forwarded-User`, validate `?next=` strictly via `safeReturnUrl`, and keep `<LoginScreen>` busy through redirect | `tests/auth-flow.test.tsx`, `tests/proxy-trust.test.ts` |
 | The `AppShell` top bar is 50px with `px-3` (`12px`) horizontal padding; the sidebar header sits taller at a constant 61px (`py-3.5`) with a scroll-aware hairline; the footer band is 56px (+ `env(safe-area-inset-bottom)` on bottom bars) | `e2e/shell-bars.spec.ts`, `tests/layouts-4.test.tsx` |
 | `ShellBreadcrumb` holds prefixed record slugs (`run-*`, `item-*`, `grp-*`, `pol-*`, `str-*`) pending until `<SetCrumb>` resolves | `tests/crumbs-ids.test.tsx` |
 | `CardGrid` (`min="19rem"` default) uses `auto-fill` so 1–2 filtered cards keep card proportions instead of stretching full width; `CardGrid` / `CardStack` / `KpiCardGrid` / `SplitRow` use `--card-gap` (`12px` desktop / `8px` phone), while entry-card grids (`density="entries"` / `LinkCard`) stay `8px` | `e2e/layout.spec.ts`, `e2e/filter-popups.spec.ts`, `tests/layouts-1.test.tsx` |

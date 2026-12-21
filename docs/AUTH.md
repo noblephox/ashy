@@ -9,9 +9,11 @@ Ashy owns **UI presentation, safe redirects, and proxy-boundary checks** — nev
 | Flow | `AUTH_MODE` | How identity arrives | `/login` route | `OperatorBadge` footer |
 |---|---|---|---|---|
 | **Public** | `public` | None (open panel; spoofed identity headers are ignored) | Disabled (`404`) | Hidden (`footer={undefined}`) |
-| **Headers** *(default)* | `headers` | Upstream authenticates (mTLS, VPN, Zero Trust) and sets `X-Ashy-Username` + `X-Proxy-Secret` | Disabled (`404`) | Display-only label (non-interactive) |
-| **Proxy (single-host)** | `proxy` | Upstream `forward_auth` validates a host-only `HttpOnly` cookie and injects `X-Ashy-Username` + `X-Proxy-Secret` | Active at `/login` (`POST /_auth/login`) | Clickable account menu → **Sign out** (`POST /_auth/logout`) |
-| **Proxy + Scope (SSO)** | `proxy` + `AUTH_SCOPE` | Dedicated portal (`auth.domain.com`) sets a `Domain=.domain.com` `HttpOnly` cookie; every panel under `*.domain.com` trusts the proxy's `X-Ashy-Username` | Portal serves `/login`; panels set `AUTH_LOGIN_URL=https://auth.domain.com/login` | Clickable account menu → **Sign out everywhere** |
+| **Headers** *(default)* | `headers` | Upstream authenticates (mTLS, VPN, Zero Trust, an SSO gateway) and sets `X-Forwarded-User` + `X-Proxy-Secret`, optionally `X-Auth-Method` | Disabled (`404`) | Display-only label; **Sign out** when `X-Auth-Method: sso` ([§3](#session-sign-out-in-headers-mode)) |
+| **Proxy (single-host)** | `proxy` | Upstream `forward_auth` validates a host-only `HttpOnly` cookie and injects `X-Forwarded-User` + `X-Proxy-Secret` | Active at `/login` (`POST /_auth/login`) | Clickable account menu → **Sign out** (`POST /_auth/logout`) |
+| **Proxy + Scope (SSO)** | `proxy` + `AUTH_SCOPE` | Dedicated portal (`auth.domain.com`) sets a `Domain=.domain.com` `HttpOnly` cookie; every panel under `*.domain.com` trusts the proxy's `X-Forwarded-User` | Portal serves `/login`; panels set `AUTH_LOGIN_URL=https://auth.domain.com/login` | Clickable account menu → **Sign out everywhere** |
+
+The identity header defaults to `X-Forwarded-User` (the name oauth2-proxy and Aegis use); change `ashyMeta.operatorHeader` if your proxy sends another one.
 
 ---
 
@@ -22,7 +24,7 @@ Configure defaults in `lib/ashy-meta.ts` (`ashyMeta.auth`) and override at runti
 | Env variable | `ashyMeta.auth` field | Default | Purpose |
 |---|---|---|---|
 | `AUTH_MODE` | `mode` | `"headers"` | `"public"`, `"headers"`, or `"proxy"` |
-| `AUTH_LOGIN_URL` | `loginUrl` | `"/login"` | Login page URL used for `401` and post-logout redirects (set to `"https://auth.domain.com/login"` on panels in SSO mode) |
+| `AUTH_LOGIN_URL` | `loginUrl` | `"/login"` | Login page URL used for `401` and post-logout redirects in `proxy` mode (set to `"https://auth.domain.com/login"` on panels in SSO mode). In `headers` mode it is used only when set; otherwise Ashy reloads after sign-out and lets the proxy redirect |
 | `AUTH_LOGIN_ENDPOINT` | `loginEndpoint` | `"/_auth/login"` | Same-origin endpoint receiving `POST { username, password }` from `<LoginScreen>` (or cross-origin portal endpoint when `AUTH_ALLOW_CROSS_ORIGIN=1`) |
 | `AUTH_LOGOUT_ENDPOINT` | `logoutEndpoint` | `"/_auth/logout"` | Same-origin endpoint receiving `POST` from `<OperatorBadge>` (or cross-origin portal endpoint when `AUTH_ALLOW_CROSS_ORIGIN=1`) |
 | `AUTH_ALLOW_CROSS_ORIGIN` | `allowCrossOrigin` | `false` | Opt-in to allow cross-origin `https://` `AUTH_LOGIN_ENDPOINT` / `AUTH_LOGOUT_ENDPOINT` with `credentials: "include"` and include their origins in CSP `connect-src` |
@@ -37,15 +39,15 @@ Configure defaults in `lib/ashy-meta.ts` (`ashyMeta.auth`) and override at runti
 
 ### Layout (`app/(ashy)/layout.tsx`)
 
-Read `getAuthConfig()` and `getOperatorName()` once in your server layout, pass `auth` to `<AshyProvider>` (enables automatic `401` → login redirects on browser `/api/*` calls), and pass the logout contract to `<OperatorBadge>`:
+Read `getAuthConfig()`, `getOperatorName()` and `getAuthMethod()` once in your server layout. Pass `auth` (with the method) to `<AshyProvider>`, which turns a `401` from `/api/*` into a fresh sign-in, and let `signOutFor()` decide whether this request gets a **Sign out** action:
 
 ```tsx
 import { AppShell } from "@/components/kit/app-shell"
 import { AshyProvider } from "@/components/kit/ashy-context"
 import { OperatorBadge } from "@/components/kit/operator"
 import { kitConfig } from "@/kit.config"
-import { getAuthConfig } from "@/lib/auth"
-import { getOperatorName } from "@/lib/operator"
+import { getAuthConfig, signOutFor } from "@/lib/auth"
+import { getAuthMethod, getOperatorName } from "@/lib/operator"
 
 export default async function PanelLayout({
   children,
@@ -54,9 +56,11 @@ export default async function PanelLayout({
 }) {
   const auth = getAuthConfig()
   const operator = auth.mode === "public" ? null : await getOperatorName()
+  const method = auth.mode === "public" ? null : await getAuthMethod()
+  const signOut = signOutFor(auth, method)
 
   return (
-    <AshyProvider now={new Date().toISOString()} auth={auth}>
+    <AshyProvider now={new Date().toISOString()} auth={{ ...auth, method }}>
       <AppShell
         product={kitConfig.productName}
         icon={kitConfig.icon}
@@ -66,14 +70,13 @@ export default async function PanelLayout({
           auth.mode === "public" ? undefined : (
             <OperatorBadge
               name={operator}
-              logoutEndpoint={
-                auth.mode === "proxy" ? auth.logoutEndpoint : undefined
-              }
-              allowCrossOrigin={auth.allowCrossOrigin}
-              loginUrl={auth.loginUrl}
-              logoutScope={auth.scope}
+              logoutEndpoint={signOut?.logoutEndpoint}
+              allowCrossOrigin={signOut?.allowCrossOrigin}
+              loginUrl={signOut?.loginUrl}
+              afterLogout={signOut?.afterLogout}
+              logoutScope={signOut?.scope}
               logoutProduct={kitConfig.productName}
-              confirmLogout={auth.confirmLogout}
+              confirmLogout={signOut?.confirmLogout}
             />
           )
         }
@@ -84,6 +87,14 @@ export default async function PanelLayout({
   )
 }
 ```
+
+### Session sign-out in headers mode
+
+Some proxies authenticate a request in more than one way: a client certificate, an API token, or an SSO session cookie (Aegis does all three). Only the session can be signed out, and only the proxy knows which one it was. It says so in `X-Auth-Method` (`mtls`, `token`, `sso`, ...), which Ashy trusts only together with a valid `X-Proxy-Secret`:
+
+- `X-Auth-Method: sso`: `signOutFor()` returns `logoutEndpoint` (default `/_auth/logout`) and `afterLogout: "reload"`. **Sign out** POSTs to that same-origin path, which the proxy routes to its auth service, and then reloads the page. The browser is now anonymous, so the proxy sends it to its own login page, wherever that is: Ashy never needs the portal's URL. Set `AUTH_LOGIN_URL` only if your proxy answers anonymous page loads with a `401` instead of a redirect.
+- Any other method (or no header): the footer stays display-only.
+- `<AshyProvider auth={{ ...auth, method }}>` treats a `401` from `/api/*` during an SSO session as an expired session and reloads once (at most every 10 s, so a misbehaving backend can't cause a loop).
 
 ### Login route (`app/login/page.tsx`)
 
@@ -102,11 +113,14 @@ Ashy already ships [`app/login/page.tsx`](../app/login/page.tsx) wired to `getAu
 
 Before forwarding an authenticated request to Ashy, the reverse proxy MUST:
 
-1. **Strip** any client-supplied `X-Proxy-Secret` and `X-Ashy-Username` headers (before `forward_auth` and before `reverse_proxy`).
+1. **Strip** any client-supplied `X-Proxy-Secret`, `X-Forwarded-User` and `X-Auth-Method` headers (before `forward_auth` and before `reverse_proxy`).
 2. **Set** `X-Proxy-Secret: <PROXY_SECRET>` (checked in constant time by `lib/proxy-trust.ts`).
-3. **Set** `X-Ashy-Username: <username>` (the single canonical identity header — wildcard `X-*-Auth-Username` headers are intentionally not accepted so proxies only need to strip one exact header name).
+3. **Set** `X-Forwarded-User: <username>` (the single canonical identity header — wildcard `X-*-User` headers are intentionally not accepted so proxies only need to strip one exact header name).
+4. **Optionally set** `X-Auth-Method: <method>`; `sso` marks a session the operator can sign out of ([§3](#session-sign-out-in-headers-mode)).
 
-Ashy's `/api/[...path]` route handler strips browser `Cookie`, `Authorization`, `X-Nonce`, and `X-Proxy-Secret`, drops backend `Set-Cookie` headers, sets `Cache-Control: private, no-store`, enforces `sameOriginWrite()` CSRF checks on non-`GET`/`HEAD`/`OPTIONS` calls, and forwards `X-Ashy-Username` + server-side `Authorization: Bearer <BACKEND_TOKEN>` to `BACKEND_URL`. In non-`public` modes and on `/login`, `proxy.ts` (`lib/csp.ts`) also sets `Cache-Control: private, no-store` on HTML responses.
+> **Caddy:** strip with `request_header -Name` as its own step, never with `header_up -Name` in the same block that sets `header_up Name value`. Caddy applies a block's deletes *after* its sets, so that pair silently removes the header you just set.
+
+Ashy's `/api/[...path]` route handler strips browser `Cookie`, `Authorization`, `X-Nonce`, and `X-Proxy-Secret`, drops backend `Set-Cookie` headers, sets `Cache-Control: private, no-store`, enforces `sameOriginWrite()` CSRF checks on non-`GET`/`HEAD`/`OPTIONS` calls, and forwards the verified `X-Forwarded-User` (and `X-Auth-Method`) + server-side `Authorization: Bearer <BACKEND_TOKEN>` to `BACKEND_URL`. In non-`public` modes and on `/login`, `proxy.ts` (`lib/csp.ts`) also sets `Cache-Control: private, no-store` on HTML responses.
 
 ### B. `forward_auth` unauthenticated behavior (`proxy` & SSO)
 
@@ -115,7 +129,7 @@ When a request has no valid session cookie:
 - **Browser navigation (`Accept` includes `text/html`, path is not `/api/*`):** return `302 Found` with `Location: /login?next=<encoded path+query>` (single-host) or `Location: https://auth.domain.com/login?next=<encoded full URL>` (scoped SSO).
 - **API / XHR call (`/api/*` or `Accept: application/json`):** return `401 Unauthorized` JSON (`{ "detail": "Authentication required." }`). Never `302` redirect `fetch()` requests — `<AshyProvider auth={auth}>` handles `401` cleanly in the browser (single-flight redirect with `?expired=1` via `window.location.replace`). Reserve `401` on `/api/*` for session expiry; translate downstream `BACKEND_TOKEN` auth errors to `502`/`503` so a bad backend token never triggers a login redirect loop.
 
-Always bypass `forward_auth` (and strip `X-Ashy-Username` + `X-Proxy-Secret`) for:
+In `proxy` mode, always bypass `forward_auth` (identity headers are still stripped) for:
 - `/login`
 - `/_next/static/*`, `/logo.svg`, `/icon.svg`, `/apple-icon.png`, `/healthz`
 - `/_auth/login` and `/_auth/logout` (routed directly to the auth service — Ashy's Next.js server never sees passwords)
@@ -141,14 +155,16 @@ Always bypass `forward_auth` (and strip `X-Ashy-Username` + `X-Proxy-Secret`) fo
 
 ## 5. Reference Caddyfile examples
 
+Every example strips the identity headers first, in a `request_header` step of their own (Caddy runs `request_header` before `handle`, `forward_auth` and `reverse_proxy`), and only *sets* headers inside `reverse_proxy`.
+
 ### Public (`AUTH_MODE=public`)
 
 ```caddyfile
 panel.domain.com {
-    reverse_proxy 127.0.0.1:3000 {
-        header_up -X-Ashy-Username
-        header_up -X-Proxy-Secret
-    }
+    request_header -X-Forwarded-User
+    request_header -X-Auth-Method
+    request_header -X-Proxy-Secret
+    reverse_proxy 127.0.0.1:3000
 }
 ```
 
@@ -156,12 +172,40 @@ panel.domain.com {
 
 ```caddyfile
 panel.domain.com {
+    request_header -X-Forwarded-User
+    request_header -X-Auth-Method
+    request_header -X-Proxy-Secret
+
     # Upstream auth middleware verifies identity and sets {http.auth.user.id}
     reverse_proxy 127.0.0.1:3000 {
-        header_up -X-Ashy-Username
-        header_up -X-Proxy-Secret
         header_up X-Proxy-Secret {$PROXY_SECRET}
-        header_up X-Ashy-Username {http.auth.user.id}
+        header_up X-Forwarded-User {http.auth.user.id}
+    }
+}
+```
+
+### Headers with an SSO gateway (`AUTH_MODE=headers`, sign-out per request)
+
+The gateway's `/internal/verify` answers `200` with `X-Forwarded-User` and `X-Auth-Method`, or redirects an anonymous browser to its login portal. The panel needs no login or logout URLs.
+
+```caddyfile
+app1.domain.com {
+    request_header -X-Forwarded-User
+    request_header -X-Auth-Method
+    request_header -X-Proxy-Secret
+
+    handle /_auth/logout {
+        reverse_proxy 127.0.0.1:8081
+    }
+
+    handle {
+        forward_auth 127.0.0.1:8081 {
+            uri /internal/verify
+            copy_headers X-Forwarded-User X-Auth-Method
+        }
+        reverse_proxy 127.0.0.1:3000 {
+            header_up X-Proxy-Secret {$PROXY_SECRET}
+        }
     }
 }
 ```
@@ -170,6 +214,10 @@ panel.domain.com {
 
 ```caddyfile
 panel.domain.com {
+    request_header -X-Forwarded-User
+    request_header -X-Auth-Method
+    request_header -X-Proxy-Secret
+
     @auth_api path /_auth/login /_auth/logout
     handle @auth_api {
         reverse_proxy 127.0.0.1:8081
@@ -178,25 +226,17 @@ panel.domain.com {
     @public path /login /_next/static/* /logo.svg /icon.svg /apple-icon.png /healthz
     handle @public {
         reverse_proxy 127.0.0.1:3000 {
-            header_up -X-Ashy-Username
-            header_up -X-Proxy-Secret
+            header_up X-Proxy-Secret {$PROXY_SECRET}
         }
     }
 
     handle {
-        route {
-            # Must run inside `route` so `request_header` strips spoofed headers
-            # BEFORE `forward_auth` runs (Caddy's default order runs forward_auth first).
-            request_header -X-Ashy-Username
-            request_header -X-Proxy-Secret
-            forward_auth 127.0.0.1:8081 {
-                uri /internal/verify
-                copy_headers X-Ashy-Username
-            }
-            reverse_proxy 127.0.0.1:3000 {
-                header_up -X-Proxy-Secret
-                header_up X-Proxy-Secret {$PROXY_SECRET}
-            }
+        forward_auth 127.0.0.1:8081 {
+            uri /internal/verify
+            copy_headers X-Forwarded-User
+        }
+        reverse_proxy 127.0.0.1:3000 {
+            header_up X-Proxy-Secret {$PROXY_SECRET}
         }
     }
 }
@@ -208,13 +248,16 @@ panel.domain.com {
 
 ```caddyfile
 auth.domain.com {
+    request_header -X-Forwarded-User
+    request_header -X-Auth-Method
+    request_header -X-Proxy-Secret
+
     handle /_auth/* {
         reverse_proxy 127.0.0.1:8081
     }
     handle {
         reverse_proxy 127.0.0.1:3001 {
-            header_up -X-Ashy-Username
-            header_up -X-Proxy-Secret
+            header_up X-Proxy-Secret {$PROXY_SECRET}
         }
     }
 }
@@ -224,6 +267,10 @@ auth.domain.com {
 
 ```caddyfile
 app1.domain.com {
+    request_header -X-Forwarded-User
+    request_header -X-Auth-Method
+    request_header -X-Proxy-Secret
+
     handle /_auth/logout {
         reverse_proxy 127.0.0.1:8081
     }
@@ -231,23 +278,17 @@ app1.domain.com {
     @public path /login /_next/static/* /logo.svg /icon.svg /apple-icon.png /healthz
     handle @public {
         reverse_proxy 127.0.0.1:3000 {
-            header_up -X-Ashy-Username
-            header_up -X-Proxy-Secret
+            header_up X-Proxy-Secret {$PROXY_SECRET}
         }
     }
 
     handle {
-        route {
-            request_header -X-Ashy-Username
-            request_header -X-Proxy-Secret
-            forward_auth 127.0.0.1:8081 {
-                uri /internal/verify?portal=https://auth.domain.com/login
-                copy_headers X-Ashy-Username
-            }
-            reverse_proxy 127.0.0.1:3000 {
-                header_up -X-Proxy-Secret
-                header_up X-Proxy-Secret {$PROXY_SECRET}
-            }
+        forward_auth 127.0.0.1:8081 {
+            uri /internal/verify?portal=https://auth.domain.com/login
+            copy_headers X-Forwarded-User
+        }
+        reverse_proxy 127.0.0.1:3000 {
+            header_up X-Proxy-Secret {$PROXY_SECRET}
         }
     }
 }

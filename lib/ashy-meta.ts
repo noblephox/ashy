@@ -1,10 +1,18 @@
 /**
- * Canonical username header injected by the upstream auth proxy.
+ * Canonical username header injected by the upstream auth proxy
+ * (`X-Forwarded-User`, the name oauth2-proxy and Aegis use).
  * Wildcard header patterns are intentionally not accepted so reverse proxies
  * can strip the exact header name cleanly before setting it.
  * Groups are intentionally NOT checked by default (opt-in per project).
  */
-export const CANONICAL_OPERATOR_HEADER = "X-Ashy-Username"
+export const CANONICAL_OPERATOR_HEADER = "X-Forwarded-User"
+
+/**
+ * How the proxy authenticated this request (`sso`, `mtls`, `token`, ...).
+ * Optional: when it says `sso`, the operator has a session that can be
+ * signed out, so `headers` mode offers Sign out (docs/AUTH.md).
+ */
+export const AUTH_METHOD_HEADER = "X-Auth-Method"
 
 /** Fallback display label when no username header is provided. */
 export const DEFAULT_OPERATOR_NAME = "Anonymous"
@@ -12,7 +20,8 @@ export const DEFAULT_OPERATOR_NAME = "Anonymous"
 /**
  * Panel authentication integration mode (upstream owns verification):
  * - `"public"`: open panel, no login UI or identity header required.
- * - `"headers"`: upstream authenticates and injects `X-Ashy-Username` (+ `X-Proxy-Secret`).
+ * - `"headers"`: upstream authenticates and injects `X-Forwarded-User` (+ `X-Proxy-Secret`,
+ *   and optionally `X-Auth-Method`; `sso` enables Sign out).
  * - `"proxy"`: upstream `forward_auth` cookie flow (single-host or scoped `*.domain.com` SSO)
  *   paired with Ashy's `/login` UI and `OperatorBadge` sign-out.
  */
@@ -60,11 +69,13 @@ export type AshyMeta = {
   }
   /**
    * Canonical request header for the authenticated username (default
-   * `X-Ashy-Username`). At runtime `lib/operator.ts` accepts ONLY this exact
+   * `X-Forwarded-User`). At runtime `lib/operator.ts` accepts ONLY this exact
    * header name (no wildcards), falling back to `"Anonymous"` when absent.
    * Group headers are opt-in only.
    */
   operatorHeader: string
+  /** Header telling how the request was authenticated (default `X-Auth-Method`). */
+  authMethodHeader?: string
   /** Optional auth integration mode and endpoints (`public`, `headers`, `proxy`, or `proxy` + `scope`). */
   auth?: AuthConfig
   /**
@@ -97,7 +108,7 @@ export const ashyMeta: AshyMeta = {
   productName: "Ashy",
   description: "Ashy — internal operations and administration UI kit.",
   numbers: { locale: "en-US", groupSeparator: null },
-  operatorHeader: "X-Ashy-Username",
+  operatorHeader: "X-Forwarded-User",
   defaultMode: "light",
   defaultTheme: "ash",
   defaultGray: "graphite",

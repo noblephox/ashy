@@ -117,7 +117,7 @@ export default function OverviewPage() {
           items={[
             {
               rule: "Optional built-in auth flows, upstream-owned sessions.",
-              why: "Ashy owns UI, safe redirects, and proxy-boundary trust (public, headers with X-Ashy-Username, proxy with /login and OperatorBadge Sign out, and scoped SSO via docs/AUTH.md); verification and cookies stay in your upstream gateway.",
+              why: "Ashy owns UI, safe redirects, and proxy-boundary trust (public, headers with X-Forwarded-User, proxy with /login and OperatorBadge Sign out, and scoped SSO via docs/AUTH.md); verification and cookies stay in your upstream gateway.",
             },
             {
               rule: "Dynamic shadcn OKLCH themes with orthogonal dark mode.",

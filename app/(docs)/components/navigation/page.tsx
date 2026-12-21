@@ -217,7 +217,7 @@ export default function NavigationPage() {
       <DocSection
         id="operator-badge"
         title="OperatorBadge"
-        description="Sidebar footer identity resolved from X-Ashy-Username (falling back to Anonymous when absent) with a circular avatar and no chevrons. Display-only in headers mode; opens a clickable account / Sign out menu when logoutEndpoint or onLogout is wired."
+        description="Sidebar footer identity resolved from X-Forwarded-User (falling back to Anonymous when absent) with a circular avatar and no chevrons. Display-only in headers mode; opens a clickable account / Sign out menu when logoutEndpoint or onLogout is wired."
       >
         <Example file="components/examples/operator-badge.tsx">
           <OperatorBadgeExample />
