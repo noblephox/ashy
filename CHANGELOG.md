@@ -5,8 +5,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ## [Unreleased]
 
+## [3.1.1] - 2026-12-20
+
+Fixes found while building a panel on Ashy 3.1.0: filter pill counts that read as misaligned, a search bar that an agent could place outside its table without any check catching it, and a filter bar whose Reset jumped up a row on every page load.
+
+> **Upgrade note:** the Reset fix adds an inline script to `app/layout.tsx` (`filterOrderBeforePaintScript`, next to `foldBeforePaintScript`). Projects with their own root layout add it there too; without it, Reset still ends up on row 1, just after hydration as before.
+
 ### Fixed
+- **Reset stays on the filter bar's first row from the first paint (`lib/filter-order.ts`, `components/kit/filter-bar.tsx`, `app/layout.tsx`, `tests/filter-order.test.ts`, `e2e/filter-reset.spec.ts`)**: Keeping Reset at the end of row 1 when pills wrap was done only in a layout effect, so a server-rendered bar first painted Reset wherever the row wrapped (row 2 once the pills fill row 1) and moved it up at hydration: a visible jump on every load with enough filters set, and a race that `e2e/filter-reset.spec.ts` lost on slower machines. The placement rule now lives in a standalone `orderFilterBar()` shared by the component and a new root-layout inline script that orders server-rendered bars before their first paint (as `foldBeforePaintScript` does for `OverflowList`). It also measures with sub-pixel rects instead of rounded `offsetWidth`, and the component now watches Reset's own slot for size changes. A new e2e test records Reset's row on every frame from first paint and fails if it ever moves.
+- **`+N` count in filter pills sits level with the label (`components/kit/{multi-select,query-filters}.tsx`, `tests/multi-select-match.test.tsx`)**: The `+1`/`+2` count after the first picked value was set in `text-xs` next to a `text-sm` label. Both share a baseline, but a smaller `+` beside the label's capitals reads as sunk. The count now inherits the label's size and stays muted.
 - **SSR accessible names on Base UI toggle controls (`components/ui/{field,checkbox,switch,radio-group}.tsx`, `components/kit/{filter-bar,form-layout}.tsx`)**: Wired `aria-labelledby` at SSR time for `FilterToggle`, `FormField`, and wrapping `FieldLabel` controls (`Checkbox`, `Switch`, `RadioGroupItem`) instead of waiting for Base UI's post-hydration `useLayoutEffect`, eliminating pre-hydration `aria-toggle-field-name` axe violations on slower runners.
+
+### Instructions
+- **Search and filters go to the table, never beside it (`eslint.config.mjs`, `tests/screen-guardrails.test.ts`, `AGENTS.md`, `.agents/skills/ashy/SKILL.md`, `docs/BUILDING_WITH_ASHY.md`)**: A `<SearchInput>` or `<FilterBar>` rendered as its own block next to a `<DataTable>`/`<ListTable>` becomes a separate `PageFrame` section, so it floats `24px` above the table instead of the strip's `8px`, and loses the phone filter drawer and the `NoMatches` reset. New ESLint screen rule flags the sibling form; the instructions say to pass the bar via `filters={filterBar}` (or `<Filtered by>`).
 
 ## [3.1.0] - 2026-12-18
 
