@@ -5,6 +5,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-21
+
+### Changed
+- **Identity header is now `X-Forwarded-User`, plus optional `X-Auth-Method` (`lib/ashy-meta.ts`, `lib/proxy-trust.ts`, `lib/operator.ts`, `app/api/[...path]/route.ts`, `docs/AUTH.md`)**: `ashyMeta.operatorHeader` defaults to the widely used `X-Forwarded-User` instead of `X-Ashy-Username`. Proxies may also send `X-Auth-Method` (`sso`, `mtls`, `token`, ...), read by the new `getAuthMethod()` / `authMethodFrom()` only behind a valid `X-Proxy-Secret`, stripped from browser requests and forwarded to the backend with the operator.
+- **Per-request sign-out in `headers` mode (`lib/auth.ts`, `components/kit/operator.tsx`, `components/kit/ashy-context.tsx`, `docs/AUTH.md`)**: New `signOutFor(auth, method)` wires `<OperatorBadge>`: always in `proxy` mode; in `headers` mode only for SSO sessions (`X-Auth-Method: sso`), POSTing the same-origin `/_auth/logout` and then reloading (new `afterLogout="reload"`) so the proxy sends the signed-out browser to its own login page, with no portal URL configured in the panel. `<AshyProvider auth={{ ...auth, method }}>` reloads once on an `/api/*` `401` during such a session.
+- **Theme shared across a domain (`lib/theme-cookie.ts`, `components/theme-provider.tsx`, `app/layout.tsx`, `docs/THEMES.md`)**: The mode, accent, base and contrast cookies are set on the parent domain (`AUTH_SCOPE`, or the host without its first label), so every panel under `*.example.com` shows one theme. Cookies saved on a single host are moved over on the next visit, and an open tab picks up a change when it gets focus.
+- **Level cards & column balance (`docs/DESIGN_GUIDELINES.md` §2)**: Peer cards keep the same rows in every state, growing lists get their own card, card footers never wrap (two buttons at most), and a danger zone is a full-width card at the end.
+
+> **Migration notes:** a proxy that still sends `X-Ashy-Username` needs either to send `X-Forwarded-User`, or the panel to set `ashyMeta.operatorHeader = "X-Ashy-Username"`. Layouts adopt per-request sign-out by passing `signOutFor(auth, await getAuthMethod())` to `<OperatorBadge>` (see `docs/AUTH.md` §3); existing `proxy`-mode wiring keeps working unchanged.
+
+### Fixed
+- **Caddy examples no longer drop the headers they set (`docs/AUTH.md`)**: The reference Caddyfiles paired `header_up -X-Proxy-Secret` with `header_up X-Proxy-Secret ...` in one block; Caddy applies deletes after sets, so the secret never arrived. Stripping is now a separate `request_header` step on every site.
+
 ## [3.1.1] - 2026-12-20
 
 Fixes found while building a panel on Ashy 3.1.0: filter pill counts that read as misaligned, a search bar that an agent could place outside its table without any check catching it, and a filter bar whose Reset jumped up a row on every page load.
