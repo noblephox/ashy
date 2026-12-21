@@ -55,6 +55,18 @@ describe("MultiSelect: picks mean any of them", () => {
     expect(pill()).not.toHaveTextContent("&")
   })
 
+  it("sets +N in the label's size, so it doesn't sit low beside capitals", () => {
+    render(<Tags start={["canary", "audited"]} />)
+    const count = Array.from(pill().querySelectorAll("span")).find(
+      (el) => el.textContent === "+1"
+    )
+    expect(count).toBeDefined()
+    // A smaller font (text-xs) on the same baseline reads as sunk next to
+    // the label's capitals; the count inherits the label's size instead.
+    expect(count!.className).not.toMatch(/\btext-xs\b/)
+    expect(count!.className).toMatch(/\btext-muted-foreground\b/)
+  })
+
   it("stays open for multiple picks inside the phone Filters sheet", () => {
     render(
       <FilterSheetContext value={true}>

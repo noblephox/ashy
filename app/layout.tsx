@@ -10,6 +10,7 @@ import { Toaster } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { COLUMN_PREFS_COOKIE, parseColumnPrefsCookie } from "@/lib/column-prefs"
 import { NONCE_HEADER } from "@/lib/csp"
+import { filterOrderBeforePaintScript } from "@/lib/filter-order"
 import { foldBeforePaintScript } from "@/lib/fold"
 import {
   PAGE_SIZE_COOKIE_SANITY_BOUNDS,
@@ -159,6 +160,13 @@ export default async function RootLayout({
         <script
           nonce={nonce}
           dangerouslySetInnerHTML={{ __html: foldBeforePaintScript() }}
+        />
+        {/* Keeps a FilterBar's Reset on the first row from the first paint
+            (components/kit/filter-bar.tsx), so it never starts on row 2 and
+            jumps up when the scripts arrive. */}
+        <script
+          nonce={nonce}
+          dangerouslySetInnerHTML={{ __html: filterOrderBeforePaintScript() }}
         />
         <CSPProvider nonce={nonce}>
           <ThemeProvider

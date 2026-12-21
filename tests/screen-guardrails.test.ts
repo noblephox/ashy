@@ -131,4 +131,31 @@ describe("ESLint screen guardrails", () => {
       )
     ).toBe(true)
   })
+
+  it("forbids a search box or filter bar beside a table, allows filters={...}", async () => {
+    const isSibling = (m: { ruleId: string | null; message: string }) =>
+      m.ruleId === "no-restricted-syntax" &&
+      m.message.includes("Pass search and filters to the table")
+
+    // The Aegis panel's first pass: a wrapped SearchInput above the table.
+    const wrapped = await lint(
+      `export function Screen() {\n  return (\n    <>\n      <div className="max-w-sm">\n        <SearchInput value={q} onChange={setQ} aria-label="Search" />\n      </div>\n      <DataTable data={rows} columns={columns} />\n    </>\n  )\n}\n`
+    )
+    expect(wrapped.some(isSibling)).toBe(true)
+
+    const bareBar = await lint(
+      `export function Screen() {\n  return (\n    <>\n      <FilterBar active={0} onClear={reset} />\n      <ListTable rows={rows} columns={columns} />\n    </>\n  )\n}\n`
+    )
+    expect(bareBar.some(isSibling)).toBe(true)
+
+    const good = await lint(
+      `export function Screen() {\n  const filterBar = (\n    <FilterBar active={0} onClear={reset} search={<SearchInput value={q} onChange={setQ} aria-label="Search" />} />\n  )\n  return (\n    <>\n      <PageHeader title="Items" />\n      <DataTable data={rows} columns={columns} filters={filterBar} />\n    </>\n  )\n}\n`
+    )
+    expect(good.some(isSibling)).toBe(false)
+
+    const inline = await lint(
+      `export function Screen() {\n  return <DataTable data={rows} columns={columns} filters={<FilterBar active={0} onClear={reset} />} />\n}\n`
+    )
+    expect(inline.some(isSibling)).toBe(false)
+  })
 })

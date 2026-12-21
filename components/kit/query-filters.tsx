@@ -716,7 +716,7 @@ function FilterChip<Row>({
             </CutText>
           )}
           {rule.values.length > 1 ? (
-            <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+            <span className="shrink-0 text-muted-foreground tabular-nums">
               +{num(rule.values.length - 1)}
             </span>
           ) : null}

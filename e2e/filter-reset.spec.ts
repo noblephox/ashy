@@ -86,6 +86,44 @@ for (const width of [760, 900, 1024, 1180]) {
   })
 }
 
+for (const width of [900, 1024, 1180]) {
+  test(`${width}px: Reset is on row 1 from the first paint, never moved up at hydration`, async ({
+    page,
+  }) => {
+    // Record Reset's row on every frame from the moment it is in the page,
+    // before any of the page's own scripts have run.
+    await page.addInitScript(() => {
+      const tops: number[] = []
+      ;(window as unknown as { __resetTops: number[] }).__resetTops = tops
+      const t0 = performance.now()
+      const frame = () => {
+        const bar = document.querySelector('[data-slot="filter-bar"]')
+        const slot = bar?.querySelector('[data-slot="filter-reset-slot"]')
+        if (bar && slot && bar.getBoundingClientRect().width > 0)
+          tops.push(
+            Math.round(
+              slot.getBoundingClientRect().top - bar.getBoundingClientRect().top
+            )
+          )
+        if (performance.now() - t0 < 3000) requestAnimationFrame(frame)
+      }
+      requestAnimationFrame(frame)
+    })
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto(
+      "/demo/items?status=failed,degraded&category=billing,sync&owner=Elena%20Vance,Marcus%20Chen&tags=canary&attention=1",
+      { waitUntil: "networkidle" }
+    )
+    await expect(reset(page)).toBeVisible()
+    await page.waitForTimeout(500)
+    const tops = await page.evaluate(
+      () => (window as unknown as { __resetTops: number[] }).__resetTops
+    )
+    expect(tops.length).toBeGreaterThan(0)
+    expect(new Set(tops)).toEqual(new Set([0]))
+  })
+}
+
 test("/demo/items: Status and Attention combine (AND) and stay in the URL", async ({
   page,
 }) => {

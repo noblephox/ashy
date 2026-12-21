@@ -80,7 +80,7 @@ Related: `lib/filter-engine.ts`, `lib/facets.ts`, `components/ui/button-group.ts
 | Every filter is on screen; none overlaps or leaves the strip | `e2e/layout.spec.ts` ("Above-table controls") |
 | A pill does not change size when set, beyond fitting its value | `e2e/layout.spec.ts` |
 | An option's count is what picking it would give with every other filter applied | `tests/facets.test.ts` |
-| Reset shows once any filter is set, at the right end of the strip's first row, its icon and label centred; no pill sits under it | `e2e/filter-reset.spec.ts` |
+| Reset shows once any filter is set, at the right end of the strip's first row from the first paint (the root layout's `filterOrderBeforePaintScript` orders server-rendered bars before React; `lib/filter-order.ts` is shared with the component), its icon and label centred; no pill sits under it | `e2e/filter-reset.spec.ts`, `tests/filter-order.test.ts` |
 | Picks in one filter mean any of them; there is no Any / All switch | `tests/multi-select-match.test.tsx` |
 | `FilterBar` counts and `QueryFilters` match through one engine (`filterRows`) | `tests/facets.test.ts`, `tests/query-filters.test.tsx` |
 | Structured `QueryFilters` chips preserve `Field | Operator | Value | ⋮`, coerce values cleanly across operators, support semantic negation, compute cross-facet counts, and serialize URI-safely | `tests/query-filters.test.tsx` |

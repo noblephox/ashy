@@ -32,6 +32,7 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
+import { orderFilterBar } from "@/lib/filter-order"
 import { cn } from "@/lib/utils"
 
 export {
@@ -313,80 +314,28 @@ export function FilterBar({
   const showResetSlot = Boolean(onClear && (resetRendered || reserveReset))
 
   // Keep Reset pinned to the right edge of row 1 via CSS `order` without
-  // padding the whole container (`pr-22`), so wrapped rows 2+ reclaim full width.
+  // padding the whole container (`pr-22`), so wrapped rows 2+ reclaim full
+  // width. The same rule runs before first paint on server-rendered bars
+  // (`filterOrderBeforePaintScript`, lib/filter-order.ts), so Reset never
+  // starts on row 2 and jumps up at hydration.
   useIsomorphicLayoutEffect(() => {
     const bar = barRef.current
     if (!bar) return
-
-    const collectItems = () => {
-      const items: HTMLElement[] = []
-      for (const child of Array.from(bar.children)) {
-        if (!(child instanceof HTMLElement)) continue
-        const slot = child.dataset.slot
-        if (slot === "filter-reset-slot" || slot === "filter-sheet-trigger")
-          continue
-        if (slot === "filter-pills") {
-          for (const pill of Array.from(child.children)) {
-            if (pill instanceof HTMLElement) items.push(pill)
-          }
-          continue
-        }
-        items.push(child)
-      }
-      return items
-    }
-
-    const setOrder = (el: HTMLElement, next: string) => {
-      if (el.style.order !== next) el.style.order = next
-    }
-
-    const syncOrder = () => {
-      const items = collectItems()
-      const slot = resetSlotRef.current
-      if (!isDesktop || !showResetSlot || !slot || bar.clientWidth <= 0) {
-        for (const el of items) setOrder(el, "")
-        if (slot) setOrder(slot, "")
-        return
-      }
-      const gap = parseFloat(window.getComputedStyle(bar).columnGap) || 8
-      const resetWidth = slot.offsetWidth || 80
-      const budget = bar.clientWidth - resetWidth - gap
-      const visible: { el: HTMLElement; width: number }[] = []
-      for (const el of items) {
-        const w = el.offsetWidth
-        if (w > 0) visible.push({ el, width: w })
-      }
-      let used = 0
-      let row1Count = 0
-      for (const entry of visible) {
-        const next = row1Count === 0 ? entry.width : used + gap + entry.width
-        if (next <= budget + 0.5) {
-          used = next
-          row1Count += 1
-        } else {
-          break
-        }
-      }
-      if (row1Count === 0 || row1Count >= visible.length) {
-        for (const el of items) setOrder(el, "")
-        setOrder(slot, "")
-        return
-      }
-      const visibleSet = new Set(visible.map((v) => v.el))
-      for (const el of items) {
-        if (!visibleSet.has(el)) setOrder(el, "")
-      }
-      for (let i = 0; i < visible.length; i++) {
-        setOrder(visible[i].el, i < row1Count ? "0" : "2")
-      }
-      setOrder(slot, "1")
-    }
-
+    const syncOrder = () => orderFilterBar(bar, isDesktop && showResetSlot)
     syncOrder()
     if (typeof ResizeObserver === "undefined") return
     const observer = new ResizeObserver(syncOrder)
     observer.observe(bar)
-    for (const el of collectItems()) observer.observe(el)
+    for (const child of Array.from(bar.children)) {
+      if (!(child instanceof HTMLElement)) continue
+      if (child.dataset.slot === "filter-pills") {
+        for (const pill of Array.from(child.children))
+          if (pill instanceof HTMLElement) observer.observe(pill)
+      } else {
+        // Search, Reset's slot and any other direct child.
+        observer.observe(child)
+      }
+    }
     return () => observer.disconnect()
   }, [isDesktop, drawerMounted, showResetSlot, children, search])
 

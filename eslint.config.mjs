@@ -416,6 +416,16 @@ const SCREEN_RULES = [
       'Use <FieldContent> (not a raw <div>) beside <Switch> inside <Field orientation="horizontal"> so the switch pins flush-right (components/ui/field.tsx).',
   },
   {
+    // A search box or filter bar rendered as its own block next to a table
+    // becomes a separate page section (PageFrame's section gap) instead of
+    // sitting in the table's strip, and loses the phone filter drawer and the
+    // NoMatches reset.
+    selector:
+      ":matches(JSXElement, JSXFragment):has(> JSXElement[openingElement.name.name=/^(DataTable|ListTable|Filtered)$/]) > JSXElement:not([openingElement.name.name=/^(DataTable|ListTable|Filtered)$/]) JSXOpeningElement[name.name=/^(SearchInput|FilterBar|QueryFilters)$/]",
+    message:
+      "Pass search and filters to the table, not as a block beside it: <DataTable filters={filterBar}>, <ListTable filters={filterBar}> or <Filtered by={filterBar}>. As a sibling it gets a page-section gap instead of the table strip's (docs/BUILDING_WITH_ASHY.md).",
+  },
+  {
     selector:
       "JSXElement:has(> JSXElement[openingElement.name.name='Input']) > JSXElement[openingElement.name.name='Button'] JSXAttribute[name.name='size'][value.value=/^(sm|xs|icon-sm|icon-xs)$/]",
     message:
