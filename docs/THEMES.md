@@ -46,6 +46,22 @@ to the defaults.
    transitions for one frame so colours swap atomically), writes the cookie and `localStorage`
    (cross-tab sync), and updates `<meta name="theme-color">`.
 
+### One theme for every panel on a domain
+
+The four theme cookies are set on the **parent domain** (`lib/theme-cookie.ts`), so
+`vault.example.com` and `auth.example.com` share one theme. A tab left open takes over a theme picked
+in another panel when it gets focus again.
+
+- **Which domain:** `AUTH_SCOPE` when the host is inside it, otherwise the host without its first label
+  (`vault.example.com` → `example.com`). `localhost`, IP addresses and public suffixes (`github.io`)
+  keep the cookie on the host.
+- **Older cookies** saved on one host alone are moved to the shared domain on the next visit; a theme
+  that is already shared wins.
+- **Keep the defaults neutral.** Panels that share a domain should all keep `defaultTheme: "ash"` and
+  `defaultGray: "graphite"`: until someone picks a theme there is no cookie, and per-panel defaults
+  make siblings look unrelated.
+- Sidebar, column and page-size cookies stay with their own panel.
+
 ---
 
 ## 2. CSS layering and token contract
