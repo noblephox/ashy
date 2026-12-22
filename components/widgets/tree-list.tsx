@@ -249,7 +249,7 @@ export function TreeList({
                   // cell; a level is 16px, 24px where there is room (clamped at 6
                   // levels so deeply nested trees stay legible). The hairline is
                   // inside the 44px, as in a table.
-                  "grid min-h-11 grid-cols-[1.5rem_minmax(0,1fr)] content-center items-center gap-x-1 gap-y-1 border-t py-2 pr-4 @lg/tree:grid-cols-[1.5rem_minmax(0,1fr)_auto] @lg/tree:gap-y-0",
+                  "grid min-h-11 grid-cols-[1.5rem_minmax(0,1fr)] content-center items-center gap-x-1 gap-y-1 border-t border-(--divider) py-2 pr-4 @lg/tree:grid-cols-[1.5rem_minmax(0,1fr)_auto] @lg/tree:gap-y-0",
                   TREE_ROW_INDENT,
                   // No hairline over the first row; the end rows' focus ring
                   // follows the frame's corners.

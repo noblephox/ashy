@@ -383,10 +383,10 @@ export default function LayoutPage() {
               <div className="px-4 py-2 text-sm">
                 row on the card background
               </div>
-              <div className="border-t bg-table-hover px-4 py-2 text-sm">
+              <div className="border-t border-(--divider) bg-table-hover px-4 py-2 text-sm">
                 hovered row · bg-table-hover
               </div>
-              <div className="border-t bg-subtle px-4 py-2 text-xs text-muted-foreground">
+              <div className="border-t border-(--divider) bg-subtle px-4 py-2 text-xs text-muted-foreground">
                 footer band · bg-subtle
               </div>
             </div>

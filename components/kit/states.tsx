@@ -471,7 +471,7 @@ export function SkeletonTable({
             key={index}
             // 44px regular / 36px compact with its hairline, as a table's row.
             className={cn(
-              "flex items-center border-b px-4 pt-[var(--row-pad-top,var(--row-pad-y))] pb-[var(--row-pad-bottom,var(--row-pad-y))] last:border-b-0 max-sm:hidden",
+              "flex items-center border-b border-(--divider) px-4 pt-[var(--row-pad-top,var(--row-pad-y))] pb-[var(--row-pad-bottom,var(--row-pad-y))] last:border-b-0 max-sm:hidden",
               compact ? "min-h-9" : "min-h-11"
             )}
           >
@@ -484,7 +484,7 @@ export function SkeletonTable({
             data-slot="skeleton-phone-row"
             // As the phone list's row: py-2.5 (py-2 compact), lines 4px apart, a hairline.
             className={cn(
-              "grid content-start gap-1 border-b px-4 last:border-b-0 sm:hidden",
+              "grid content-start gap-1 border-b border-(--divider) px-4 last:border-b-0 sm:hidden",
               compact ? "py-2" : "py-2.5",
               phoneRowHeight
             )}

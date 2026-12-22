@@ -11,7 +11,7 @@ const DEPTHS = [0, 1, 2, 3, 1, 2, 1, 1, 1] as const
 export default function DemoPoliciesLoading() {
   return (
     <PageSkeleton filters={0}>
-      <div className="@container/tree divide-y overflow-clip surface">
+      <div className="@container/tree divide-y divide-(--divider) overflow-clip surface">
         {DEPTHS.map((depth, index) => (
           // Matches TreeList row padding and responsive @lg/tree indentation:
           // 68px + hairline on narrow containers, 54px + hairline beside meta.

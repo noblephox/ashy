@@ -1697,7 +1697,7 @@ export function TableCore<T, R>({
           {showMobileList ? (
             <div className="min-w-0 sm:hidden">
               {showSkeleton ? (
-                <div className="animate-skeleton-in divide-y" aria-busy="true">
+                <div className="animate-skeleton-in divide-y divide-(--divider)" aria-busy="true">
                   {Array.from({ length: skeletonRows }, (_, i) => (
                     <div
                       key={i}

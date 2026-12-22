@@ -98,7 +98,7 @@ export function RankedList({
             key={row.key}
             role="row"
             className={cn(
-              "col-span-full grid min-h-11 grid-cols-subgrid items-center gap-x-4 border-b py-2 text-sm transition-colors duration-100 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-table-hover last:border-b-0",
+              "col-span-full grid min-h-11 grid-cols-subgrid items-center gap-x-4 border-b border-(--divider) py-2 text-sm transition-colors duration-100 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-table-hover last:border-b-0",
               CARD_INSET
             )}
           >

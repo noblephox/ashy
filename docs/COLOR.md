@@ -251,7 +251,7 @@ Every outline is one of these. A share of the text colour chosen in a component 
 
 | Token | For | Light | Dark |
 |---|---|---|---|
-| `border-border` (`--border`), `--shell-line`, `--surface-line` | separators, table lines, card sections, quiet neutral-pill hairlines | 1.62 / 1.42 / 1.28 off the card by level | 1.62 / 1.42 / 1.28 |
+| `border-border` (`--border`), `--shell-line`, `--surface-line` | separators, the line under a table head, quiet neutral-pill hairlines | 1.62 / 1.42 / 1.28 off the card by level | 1.62 / 1.42 / 1.28 |
 | `ring-card-edge` | the edge of a card | `--border` | none at top level (`--border` when nested inside cards, overlays, muted blocks, or Light's night sidebar) |
 | `border-input` | inputs, selects, outlined buttons, `Badge variant="outline"` | 3 / 2.25 / 2.02 | 3 / 2.25 / 2.02 |
 | `border-control-set-line` | a control holding a value, a latched toggle, calendar today | uniform 1.3 × the control outline (`OUTLINE.set`) | same |
@@ -461,7 +461,7 @@ step on the card (`--on-card-*`); on Light's page static labels and tab tracks t
 |---|---|
 | `--foreground`, `--muted-foreground`, `--placeholder` | text, muted, placeholder; `--*-foreground` repeat the text |
 | `--border` (also `border-shell-line`, `border-kbd-line`), `--surface-line` | the line ink (`--line-ink`) at `--line-a`, see-through; laid on the card |
-| `--divider` | the quiet hairline inside a card and between table rows: `--line-ink` at `--divider-a` (`DIVIDER`, 66% of `--line-a`), laid on the card. A table head keeps the full `--border` under it |
+| `--divider` | the quiet hairline inside a card and between the rows of a table or list, loading rows too: `--line-ink` at `--divider-a` (`DIVIDER`, 66% of `--line-a`), laid on the card. A table head keeps the full `--border` under it |
 | `--input`, `--surface-input` | control (`--surface-input` stores the neutral control outline so neutral containers inside status boxes reset `--input` cleanly) |
 | `--control-set-line`, `--box-line`, `--box-line-hover` | see "Outlines" |
 | `--track` (empty part of meters, bars, sliders, rings) | the surface with `--track-a`: rung `5` in Light / rung `3` in Dark (`FILLS.*.empty`) |

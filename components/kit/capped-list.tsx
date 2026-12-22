@@ -194,7 +194,7 @@ export function CappedList<T>({
         aria-label={ariaLabel ?? label}
         className={cn(
           "min-w-0",
-          variant === "framed" && "overflow-clip divide-y divide-border surface",
+          variant === "framed" && "overflow-clip divide-y divide-(--divider) surface",
           className
         )}
       >
