@@ -1471,7 +1471,9 @@ ul[data-table-home]
   }
   @supports (text-box: trim-both cap alphabetic) {
     [data-slot="table-row"]:not([data-multiline])
-      > [data-slot="table-cell"][data-cell="text"],
+      > [data-slot="table-cell"][data-cell="text"]:not(
+        :has(> [data-cell-wrap="clamp-2"])
+      ),
     [data-slot="table-row"]:not([data-multiline])
       > [data-slot="table-cell"]
       > :is(
@@ -1487,7 +1489,7 @@ ul[data-table-home]
       ),
     [data-slot="table-row"]:not([data-multiline])
       > [data-slot="table-cell"]
-      > :is([data-cell-wrap="truncate"], [data-cell-wrap="clamp-2"]):not(
+      > [data-cell-wrap="truncate"]:not(
         :has(
           [data-slot="entity-chip"],
           [data-slot="badge"],
@@ -1511,7 +1513,7 @@ ul[data-table-home]
       ),
     [data-slot="table-row"]:not([data-multiline])
       > [data-slot="table-cell"]
-      .cell-line
+      .cell-line:not([data-cell-wrap="clamp-2"] > *)
       > :not(
         .flex,
         .inline-flex,
@@ -1547,7 +1549,7 @@ ul[data-table-home]
       .truncate:not([data-slot="entity-chip"] *),
     [data-slot="table-row"]:not([data-multiline])
       > [data-slot="table-cell"]
-      > :is([data-cell-wrap="truncate"], [data-cell-wrap="clamp-2"]):not(
+      > [data-cell-wrap="truncate"]:not(
         :has(
           [data-slot="entity-chip"],
           [data-slot="badge"],
@@ -1556,11 +1558,6 @@ ul[data-table-home]
           .cell-line
         )
       ),
-    [data-slot="table-row"]:not([data-multiline])
-      > [data-slot="table-cell"]
-      > [data-cell-wrap="clamp-2"]
-      > .cell-line
-      > :not([data-slot="badge"], [data-slot="tag"], [data-slot="row-menu"]),
     [data-select-mode="true"]
       [data-slot="table-row"]:not([data-multiline])
       > [data-slot="table-cell"]
@@ -1574,6 +1571,17 @@ ul[data-table-home]
         )
       ) {
       padding-block: 0.25rem;
+      margin-block: -0.25rem;
+    }
+    /* Clamped text can be two lines, and the browser then trims only the top:
+       it keeps its full lines, which centre by themselves and hold the
+       descenders. The margin takes back what the trim saved, so a two-line
+       row is no taller. */
+    [data-slot="table-row"]:not([data-multiline])
+      > [data-slot="table-cell"]
+      > [data-cell-wrap="clamp-2"]
+      > .cell-line
+      > :not([data-slot="badge"], [data-slot="tag"], [data-slot="row-menu"]) {
       margin-block: -0.25rem;
     }
   }

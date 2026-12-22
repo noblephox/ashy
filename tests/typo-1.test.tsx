@@ -1089,7 +1089,7 @@ describe("typo-1 FIX-10: Universal touch 16px inputs, checkbox/radio/switch alig
 })
 
 describe("typo-1 FIX-11: text-box-trim fixes & table-only scope", () => {
-  it("stamps data-multiline on multiline={true} without alignTop, keeps NameLine inner flex wrapper, and expands clamp-2 descender clip box", () => {
+  it("stamps data-multiline on multiline={true} without alignTop, keeps NameLine inner flex wrapper, and expands the truncated cell's descender clip box", () => {
     const { container } = render(
       <>
         <ListTable
@@ -1124,7 +1124,7 @@ describe("typo-1 FIX-11: text-box-trim fixes & table-only scope", () => {
     expect(innerFlex.className).toContain("overflow-hidden")
 
     expect(KIT_CSS).toContain(
-      '> :is([data-cell-wrap="truncate"], [data-cell-wrap="clamp-2"]):not('
+      '> [data-cell-wrap="truncate"]:not('
     )
     expect(KIT_CSS).toContain("padding-block: 0.25rem;")
     expect(KIT_CSS).toContain("margin-block: -0.25rem;")
