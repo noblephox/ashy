@@ -12,7 +12,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "border-transparent bg-primary text-primary-foreground not-disabled:not-aria-disabled:hover:bg-primary-hover focus-visible:border-transparent focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground focus-visible:outline-solid disabled:border-input disabled:bg-control-disabled disabled:text-foreground aria-disabled:border-input aria-disabled:bg-control-disabled aria-disabled:text-foreground",
+          "border-transparent bg-primary bg-clip-border text-primary-foreground not-disabled:not-aria-disabled:hover:bg-primary-hover focus-visible:border-transparent focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground focus-visible:outline-solid disabled:border-input disabled:bg-control-disabled disabled:text-foreground aria-disabled:border-input aria-disabled:bg-control-disabled aria-disabled:text-foreground",
         outline:
           "border-input bg-control shadow-control not-disabled:not-aria-disabled:hover:bg-control-hover not-disabled:not-aria-disabled:hover:text-foreground not-disabled:not-aria-disabled:not-data-disclosure-toggle:aria-expanded:bg-control-hover not-disabled:not-aria-disabled:not-data-disclosure-toggle:aria-expanded:text-foreground not-disabled:not-aria-disabled:aria-pressed:border-control-set-line not-disabled:not-aria-disabled:aria-pressed:bg-control-on not-disabled:not-aria-disabled:aria-pressed:text-foreground not-disabled:not-aria-disabled:aria-pressed:hover:bg-control-on",
         secondary:

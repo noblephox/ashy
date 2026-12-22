@@ -22,6 +22,9 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Kit options**: `CopyButton` `onCopy`, controlled `Disclosure`, `mono` on facts and stats, `clearTrail()` and `clearScrollMemory()`, `safeExternalUrl()`, and `retryAfterSeconds` / `skipUnauthorizedRedirect` in `lib/api.ts`.
 - **Lint rules (`eslint.config.mjs`)**: Twelve more screen rules from the panels.
 
+### Fixed
+- **Primary button (`components/ui/button.tsx`, `app/kit.css`)**: The fill reaches the button's edge, inside cards too, so it is as tall as the buttons beside it.
+
 ## [3.2.0] - 2026-12-21
 
 ### Changed

@@ -2323,7 +2323,7 @@ html[data-sidebar-auto-fold="1"]
 [data-slot="card"] .divide-y > :not(:last-child),
 [data-slot="card"] > [data-slot="card-header"].border-b,
 [data-slot="card"] > [data-slot="card-footer"],
-[data-slot="card-content"] .rounded-lg.border:not(.bg-danger-bg, .bg-warn-bg, .bg-ok-bg, .bg-info-bg),
+[data-slot="card-content"] .rounded-lg.border:not(.border-transparent, .bg-danger-bg, .bg-warn-bg, .bg-ok-bg, .bg-info-bg),
 [data-slot="table-body"] > tr > td,
 [data-slot="table-footer"] > tr > td,
 [data-table-home].divide-y > :not(:last-child) {
