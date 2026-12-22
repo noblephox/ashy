@@ -66,7 +66,7 @@ const theme = EditorView.theme({
   },
   ".cm-gutters": {
     backgroundColor: "transparent",
-    color: "var(--muted-foreground)",
+    color: "var(--placeholder)",
     border: "none",
     borderRight: "1px solid var(--border)",
     fontFamily: "var(--font-mono)",

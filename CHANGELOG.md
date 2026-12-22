@@ -33,6 +33,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Quiet hairlines in lists**: Rows of `CappedList`, `RankedList` and `TreeList`, the line inside a `LinkCard` and loading rows use the same `--divider` as table rows.
 - **`SeriesChart` with bars**: Pointing at a bar lights a band behind it, instead of a thin line drawn through it.
 - **`TimeSeries` lines**: The second grey line is dashed and the third dotted, so greys are not told apart by shade alone. A line in a status colour stays solid.
+- **`CodeEditor` line numbers**: The same quiet grey as in `CodeBlock`, so they no longer compete with the code.
 - **Form controls in cards (`app/kit.css`)**: Fields, number fields, date buttons and the code editor keep their full outline inside a card, and focus and error borders show their colour again. The quiet hairline is for passive frames only.
 
 ## [3.2.0] - 2026-12-21

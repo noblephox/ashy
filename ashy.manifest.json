@@ -28,7 +28,7 @@
     "components/kit/capped-list.tsx": "0e2844ecd6eecd90e1262439f3a6c7441193b0e22e6a44210f8c4d4a0eef6704",
     "components/kit/cell-width.ts": "394652b17eddcc6cf74fd67aec9a28dddf63b7909ab140a5884f97d0ceeecdd6",
     "components/kit/change-list.tsx": "ad83a09139a917fa61345ee94996dafb9f0c3cca8c9f919992c3ab9a0553d82a",
-    "components/kit/code-editor-impl.tsx": "222b04813458bf72808124b3ffdc0497d3d692604df03735614abe466fef3b31",
+    "components/kit/code-editor-impl.tsx": "aebfa63d6c6b231afb3b17efed3ed6b22ca1cf80a1e4ac72afcdb3ea67ec2e91",
     "components/kit/code-editor-json.tsx": "e13050f4f6ffaf2f39abd32d24d1e4397664b054c5461063910f486df26d841a",
     "components/kit/code-editor-python.tsx": "160601755368c5d08bb9e7b8726ed76a0f3ba5aea6972fe8e15f6bfa6aeb8607",
     "components/kit/code-editor.tsx": "3b081cb05254a4d0e44a982cc8f462256aa6bf193dd10511d622b40270f99fb0",
