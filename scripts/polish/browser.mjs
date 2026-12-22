@@ -126,6 +126,10 @@ export async function snap(browser, base, { route, view, steps, file, full = tru
     // "2m ago" becomes "11m ago" between two runs and moves what is beside it.
     await page.evaluate(() => {
       for (const time of document.querySelectorAll("time")) time.textContent = "12:00"
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+      for (let node = walker.nextNode(); node; node = walker.nextNode())
+        if (/\d+\s?\w+ ago|just now/.test(node.data))
+          node.data = node.data.replace(/\d+\s?\w+ ago|just now/g, "1m ago")
     })
     mkdirSync(dirname(file), { recursive: true })
     await page.screenshot({
