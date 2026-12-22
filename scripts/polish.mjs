@@ -443,9 +443,22 @@ const COMMANDS = {
         const { names, failed } = await shootAll(b, BASE_URL(), await allRoutes(), GUARD_VIEWS, AFTER_SHOTS)
         problems.push(...failed.map((x) => `Will not load: ${x}`))
         const pixels = await compare(b, names, BASE_SHOTS, AFTER_SHOTS, diffs)
+        const isChanged = (name) => pixels[name] > 40 + 3 * (ledger.base.noise[name] ?? 0)
         const inReach = (name) =>
           f.reach.some((r) => (r === "*" ? true : r.endsWith("*") ? name.startsWith(slug(r.slice(0, -1) || "/")) : name.startsWith(`${slug(r)}@`)))
-        const changed = names.filter((name) => pixels[name] > 40 + 3 * (ledger.base.noise[name] ?? 0))
+        // Live figures move by themselves: a page nobody named gets two more
+        // looks, and counts only when it differs every time.
+        for (let look = 0; look < 2; look++) {
+          const doubtful = names.filter((name) => isChanged(name) && !inReach(name))
+          if (!doubtful.length) break
+          for (const name of doubtful) {
+            const [page, view] = name.split("@")
+            const route = (await allRoutes()).find((r) => slug(r) === page)
+            await shootAll(b, BASE_URL(), [route], [view], AFTER_SHOTS)
+          }
+          Object.assign(pixels, await compare(b, doubtful, BASE_SHOTS, AFTER_SHOTS, diffs))
+        }
+        const changed = names.filter(isChanged)
         f.changed = changed
         const surprise = changed.filter((name) => !inReach(name))
         if (surprise.length) problems.push(`Pages that were not named in reach changed:\n  ${surprise.join("\n  ")}`)
