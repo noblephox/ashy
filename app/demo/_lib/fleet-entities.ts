@@ -1,6 +1,7 @@
 import {
   BellIcon,
   CalendarClockIcon,
+  CalendarXIcon,
   CircleOffIcon,
   GitBranchIcon,
   LayersIcon,
@@ -18,7 +19,8 @@ export { LEVELS as FLEET_LEVEL_STATUSES } from "@/app/demo/_lib/levels"
 export const GROUP_STATUS_MAP = defineStatuses<GroupStatus>({
   active: { label: "Active", tone: "ok" },
   paused: { label: "Paused", tone: "neutral" },
-  expired: { label: "Expired", tone: "warn" },
+  // Over, not in trouble: neutral, with an icon that is not Paused's.
+  expired: { label: "Expired", tone: "neutral", icon: CalendarXIcon },
   evaluating: { label: "Evaluating", tone: "info", busy: true },
 })
 
