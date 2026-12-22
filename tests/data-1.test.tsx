@@ -153,23 +153,25 @@ describe("data-1: CappedList, EntityRow, and Item invariants", () => {
     expect(screen.getByText("Nothing here yet.")).toBeInTheDocument()
   })
 
-  it("EntityRow filters unsafe href via safeHref, supports optional href, and omits <p> when facts is empty", () => {
+  it("EntityRow filters unsafe href via safeHref, supports optional href, and omits the facts line when facts is empty", () => {
     const { container: unsafe } = render(
       <EntityRow href="javascript:alert(1)" name="Bad Link" facts={[]} />
     )
     expect(unsafe.querySelector("a")).toBeNull()
     expect(unsafe.querySelector(".row-host")).toBeNull()
-    expect(unsafe.querySelector("p")).toBeNull()
+    expect(unsafe.querySelector('[data-slot="fact-line"]')).toBeNull()
 
     const { container: passive } = render(<EntityRow name="Static Row" />)
     expect(passive.querySelector("a")).toBeNull()
-    expect(passive.querySelector("p")).toBeNull()
+    expect(passive.querySelector('[data-slot="fact-line"]')).toBeNull()
 
     const { container: valid } = render(
       <EntityRow href="/items/1" name="Valid Row" facts={["eu-west", "42 ms"]} />
     )
     expect(valid.querySelector("a")).toHaveAttribute("href", "/items/1")
-    expect(valid.querySelector("p")).toHaveTextContent("eu-west · 42 ms")
+    expect(valid.querySelector('[data-slot="fact-line"]')).toHaveTextContent(
+      "eu-west · 42 ms"
+    )
   })
 
   it("Item applies min-w-0 on ItemContent, respects variant='row' sizes, and sets role='listitem' inside ItemGroup only", () => {

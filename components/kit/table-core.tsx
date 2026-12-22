@@ -25,6 +25,7 @@ import {
   type ColumnsMenuPoint,
 } from "@/components/kit/columns-menu"
 import { cutTextTitles, titleWhenCut } from "@/components/kit/cut-text"
+import { FactLine } from "@/components/kit/fact-line"
 import { Meter, MeterStack } from "@/components/kit/meter"
 import { NameLine } from "@/components/kit/name-line"
 import { RowAction, RowLink } from "@/components/kit/row-link"
@@ -472,25 +473,16 @@ function PhoneRow<R>({
     .sort((a, b) => (a.column.priority ?? 1) - (b.column.priority ?? 1))
   const facts = rest.flatMap((c) => {
     const meters = phoneMeterSummary(c.read)
-    if (meters)
-      return Children.toArray(meters).map((meter, at) => ({
-        key: `${c.column.id}-${at}`,
-        fact: meter,
-      }))
+    if (meters) return Children.toArray(meters)
     const head =
       c.column.align === "end" && typeof c.column.header === "string"
         ? c.column.header
         : ""
     return [
-      {
-        key: c.column.id,
-        fact: (
-          <>
-            {head ? <span>{head} </span> : null}
-            {c.content}
-          </>
-        ),
-      },
+      <Fragment key={c.column.id}>
+        {head ? <span>{head} </span> : null}
+        {c.content}
+      </Fragment>,
     ]
   })
   const nameText = name ? nodeText(name.read) || undefined : undefined
@@ -524,18 +516,11 @@ function PhoneRow<R>({
           {status ? <div className="shrink-0">{status.content}</div> : null}
         </div>
         {facts.length ? (
-          <div className="whole-facts min-w-0 text-muted-foreground tabular-nums">
-            {facts.map(({ key, fact }, at) => (
-              <div
-                key={key}
-                data-slot="phone-fact"
-                className="overflow-x-clip text-xs text-ellipsis whitespace-nowrap [&>div]:inline-flex [&>div]:min-h-0 [&>div]:items-center [&>div]:align-baseline [&>div]:leading-[inherit]"
-              >
-                {at > 0 ? <span className="whitespace-pre"> · </span> : null}
-                {fact}
-              </div>
-            ))}
-          </div>
+          <FactLine
+            facts={facts}
+            factSlot="phone-fact"
+            className="text-muted-foreground tabular-nums"
+          />
         ) : null}
       </div>
       {menu ? (

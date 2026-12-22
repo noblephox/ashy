@@ -144,7 +144,7 @@ Related: `components/ui/badge.tsx`, the `--pill-*` and `--tag-*` tokens in `app/
 | `CappedList` obeys the `cap + 1` no-fold rule, caps inline expansion at `maxExpand = 30`, switches to a single `"View all N <noun>"` link via `moreHref` + `total`, accepts `empty`, and wires a fallback `useId()` `aria-controls` on `ShowAllButton`; `OverflowList` caps initial SSR render to `PROBE_PER_LINE * lines` and caps popover rendering at `100` items with deferred search & text extraction | `tests/data-1.test.tsx` |
 
 ### Data display
-Files: `components/kit/facts.tsx`, `components/kit/stat.tsx`, `components/kit/definition.tsx`, `components/kit/key-value-grid.tsx`, `components/kit/meter.tsx`, `components/kit/bar-list.tsx`, `components/kit/time-series.tsx`, `components/kit/time.tsx`, `components/kit/freshness.tsx`, `components/kit/disclosure.tsx`, `components/kit/name-line.tsx`, `components/kit/cut-text.tsx`, `components/kit/link-card.tsx`
+Files: `components/kit/facts.tsx`, `components/kit/fact-line.tsx`, `components/kit/stat.tsx`, `components/kit/definition.tsx`, `components/kit/key-value-grid.tsx`, `components/kit/meter.tsx`, `components/kit/bar-list.tsx`, `components/kit/time-series.tsx`, `components/kit/time.tsx`, `components/kit/freshness.tsx`, `components/kit/disclosure.tsx`, `components/kit/name-line.tsx`, `components/kit/cut-text.tsx`, `components/kit/link-card.tsx`
 
 | Invariant | Guard |
 |---|---|

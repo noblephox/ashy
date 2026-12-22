@@ -158,10 +158,10 @@ export default function ListsPage() {
             <code>name</code> (set <code>mono</code> for identifiers) with{" "}
             <code>badges</code>, a 12px dot-joined <code>facts</code> line (2-3
             concise facts, numeric tokens in <code>tabular-nums</code>,{" "}
-            <code>CutText</code> tooltip on overflow), and optional trailing
-            content. Passing a same-origin <code>href</code> makes the entire
-            row a keyboard-navigable <code>RowLink</code>; omit <code>href</code>{" "}
-            for read-only rows. Use <code>EntityRow</code> for structured
+            one that does not fit is left out whole and the tooltip has them
+            all), and optional trailing content. Passing a same-origin{" "}
+            <code>href</code> makes the entire row a keyboard-navigable{" "}
+            <code>RowLink</code>; omit <code>href</code> for read-only rows. Use <code>EntityRow</code> for structured
             clickable entities, <code>Item</code>/<code>ItemGroup</code> for
             custom framed rows (avatars, mixed actions), and widget{" "}
             <code>ItemList</code> only for 3-6 compact icon-and-value rows

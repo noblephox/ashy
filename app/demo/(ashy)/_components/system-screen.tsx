@@ -42,6 +42,7 @@ import {
   levelColor,
   levelOptions,
 } from "@/app/demo/_lib/levels"
+import { FactLine } from "@/components/kit/fact-line"
 import { FilterBar, FilterField } from "@/components/kit/filter-bar"
 import { ListTable, type ListColumn } from "@/components/kit/list-table"
 import { MultiSelect } from "@/components/kit/multi-select"
@@ -155,24 +156,6 @@ const RESOURCE_OPTIONS = AUDIT_RESOURCE_TYPES.map((resource) => ({
 
 const eventRowId = (row: EngineEventRow) => row.id
 const auditRowId = (row: AuditLogRow) => row.id
-
-/** A phone row's muted facts, as the kit's own phone rows show them: a fact
- *  that does not fit is left out whole. */
-function RowFacts({ facts }: { facts: React.ReactNode[] }) {
-  return (
-    <div className="whole-facts min-w-0 tabular-nums">
-      {facts.map((fact, at) => (
-        <div
-          key={at}
-          className="overflow-x-clip text-xs text-ellipsis whitespace-nowrap"
-        >
-          {at > 0 ? <span className="whitespace-pre"> · </span> : null}
-          {fact}
-        </div>
-      ))}
-    </div>
-  )
-}
 
 export function SystemScreen({
   initialEvents,
@@ -793,7 +776,8 @@ export function SystemScreen({
                       <StatusBadge look={statusOf(LEVELS, row.severity)} />
                     </div>
                     <div className="flex min-w-0 items-center justify-between gap-2 text-xs text-muted-foreground">
-                      <RowFacts
+                      <FactLine
+                        className="tabular-nums"
                         facts={[
                           row.target,
                           <span key="region" translate="no" className="font-mono">
@@ -902,7 +886,8 @@ export function SystemScreen({
                       <Tag>{AUDIT_ACTION_LABELS[row.action] ?? row.action}</Tag>
                     </div>
                     <div className="flex min-w-0 items-center justify-between gap-2 text-xs text-muted-foreground">
-                      <RowFacts
+                      <FactLine
+                        className="tabular-nums"
                         facts={[
                           row.actor,
                           row.resourceType[0].toUpperCase() +

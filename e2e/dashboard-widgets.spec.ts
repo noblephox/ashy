@@ -127,7 +127,7 @@ test("every row of the needs-attention list keeps its error rate readable on a p
   await page.goto("/demo")
   const facts = page
     .getByRole("list", { name: "Items needing attention" })
-    .locator("[data-slot=entity-row] p")
+    .locator("[data-slot=entity-row] [data-slot=fact-line]")
   await expect(facts.first()).toBeVisible()
   for (const text of await facts.allInnerTexts())
     expect(text).toMatch(/^[\d.]+% errors · p95/)

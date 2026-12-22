@@ -389,7 +389,7 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
                   <Tag>{item.category}</Tag>
                 </>
               }
-              // Why it is here first: a narrow line is cut at its end.
+              // Why it is here first: a narrow line drops facts from its end.
               facts={[
                 `${decimal(item.errorRate, 2)}% errors`,
                 `p95 ${withUnit(item.latencyMs, "ms")}`,
