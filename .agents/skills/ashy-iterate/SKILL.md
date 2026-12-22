@@ -58,6 +58,9 @@ read-only. Give each the brief below, its looks, and the scope's rulebooks.
 > - `taste`: no rule is broken but it looks off. Only if you would defend it to
 >   a designer, with two or three real options. At most two from you.
 >
+> Do not change data on `/demo` (Pause, Save, Delete, Mark read): the demo keeps
+> it, and every later picture differs. Use the docs pages for busy and done states.
+>
 > Name the `owner`: the one file whose job this is (`npm run kit:map -- <name>`).
 > The same defect on five pages is one finding. Do not say how to fix a bug.
 > Finding nothing is a good result; a weak finding costs more than a missed one.
@@ -124,7 +127,8 @@ answers one, add what it teaches to `VISION.md`.
 
 ### 4. Fix: one at a time
 
-`polish base` once per commit the pictures do not match, then for each
+`polish base` once per commit the pictures do not match. If anyone changed data
+on `/demo`, restart the app first: its data lives in memory. Then for each
 confirmed finding, **one agent at a time**, never in parallel:
 
 > Fix this one finding at its owner, following `.agents/skills/ashy-fix/SKILL.md`

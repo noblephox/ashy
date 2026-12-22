@@ -61,7 +61,7 @@ export const SCOPES = [
       s("icon buttons and copy buttons", ["/components/buttons", "/demo/items/item-001"], ["hover", "copied"]),
       s("status badges", ["/components/badges", "/demo/items"]),
       s("tags and entity chips", ["/components/badges", "/demo/groups"], ["hover", "keyboard focus"]),
-      s("folded lists of labels", ["/components/badges", "/demo/rules"], ["unfolded"]),
+      s("folded lists of labels", ["/components/lists", "/demo/executions"], ["unfolded"]),
       s("segmented controls and toggles", ["/components/navigation", "/components/buttons"], ["hover", "selected", "keyboard focus"]),
     ],
   },
