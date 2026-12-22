@@ -54,6 +54,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Form controls in cards (`app/kit.css`)**: Fields, number fields, date buttons and the code editor keep their full outline inside a card, and focus and error borders show their colour again. The quiet hairline is for passive frames only.
 - **Type scale docs (`docs/DESIGN_GUIDELINES.md`, `app/(docs)/foundations/{typography,layout}/page.tsx`)**: Card titles, KPI figures, kickers and phone strips are given at the sizes the kit uses since the restyle.
 - **Filter pills (`app/kit.css`)**: A pill reached with the keyboard has the same strong outline as a focused field; in Light it was barely marked. Outlined controls rest at the contrast `docs/COLOR.md` gives.
+- **Secret on an item page (`app/kit.css`)**: The field has the size of every other field, so tapping it on a phone no longer zooms the page.
 
 ## [3.2.0] - 2026-12-21
 

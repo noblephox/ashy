@@ -2578,7 +2578,7 @@ html[data-sidebar-auto-fold="1"]
   color: var(--muted-foreground);
 }
 [data-slot="facts-list"] [data-slot="figure-line"] > span:first-child .font-mono,
-[data-slot="definition-list"] .font-mono,
+[data-slot="definition-list"] .font-mono:not(input, textarea),
 [data-slot="card-content"] .font-mono:not(input, textarea):not(pre):not(pre *):not([data-slot="tag"]) {
   font-size: 0.8125rem;
   line-height: 1.375rem;
