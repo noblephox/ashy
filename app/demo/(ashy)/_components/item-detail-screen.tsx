@@ -111,7 +111,7 @@ export function ItemDetailScreen({
       })
     } catch (err) {
       toast.add({
-        title: "Action failed",
+        title: `Could not ${item.status === "paused" ? "resume" : "pause"} ${item.name}`,
         description: describeError(err),
         type: "error",
       })
