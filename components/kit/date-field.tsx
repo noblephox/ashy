@@ -875,7 +875,8 @@ export function DateTimeField({
             }
           }}
           className={cn(
-            "w-15 shrink-0 px-1.5 text-center tabular-nums max-sm:w-20 pointer-coarse:w-20",
+            // Side padding small enough for all of "HH:MM".
+            "w-15 shrink-0 px-0.5 text-center tabular-nums max-sm:w-20 max-sm:px-1.5 pointer-coarse:w-20 pointer-coarse:px-1.5",
             size === "sm"
               ? "h-7 text-sm max-sm:text-sm pointer-coarse:text-sm in-data-[slot=field]:max-sm:h-7 in-data-[slot=field]:max-sm:text-sm in-data-[slot=field]:pointer-coarse:h-7 in-data-[slot=field]:pointer-coarse:text-sm"
               : "h-8"

@@ -60,6 +60,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Backend failures (`lib/api.ts`)**: Under a "Could not ..." title the message gives the cause, "The backend is down or failing.", instead of saying "Could not" again. It is right after a failed save too.
 - **Failure titles (`components/kit/{login-screen,operator}.tsx`, `lib/auth.ts`, `/demo`)**: Signing in and out, re-evaluating a group and acknowledging an execution say "Could not ..." and what, like every other failure.
 - **Names on two lines in a table (`app/kit.css`)**: They sit in the middle of the row, level with the badges and times beside them, instead of 4px too high.
+- **Empty time field (`components/kit/date-field.tsx`)**: On desktop it shows all of "HH:MM", not "HH:...".
 - **An execution's partitions (`app/demo/(ashy)/_components/execution-detail-screen.tsx`)**: They are called partitions everywhere on the page, not also shards and parts.
 
 ## [3.2.0] - 2026-12-21
