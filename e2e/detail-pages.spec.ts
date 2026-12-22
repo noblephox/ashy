@@ -44,8 +44,8 @@ test("a run's shard table has the page's width", async ({ page, isMobile }) => {
     waitUntil: "networkidle",
   })
   const shards = isMobile
-    ? page.getByRole("list", { name: "Execution shards" })
-    : page.getByRole("table", { name: "Execution shards" })
+    ? page.getByRole("list", { name: "Execution partitions" })
+    : page.getByRole("table", { name: "Execution partitions" })
   const facts = page.locator('[data-slot="facts"]').first()
   const width = (await shards.boundingBox())!.width
   expect(width).toBeGreaterThan((await facts.boundingBox())!.width - 4)
@@ -168,9 +168,9 @@ test("execution detail: 8-cell Facts renders 1x8 on desktop, folds to 2x4 at 900
   ).toBeLessThanOrEqual(2)
 
   // Section headings align optically at x = 16px with table first column / framed card content.
-  const shardHeading = page.getByRole("heading", { name: "Shard breakdown" })
+  const shardHeading = page.getByRole("heading", { name: "Partition breakdown" })
   const firstTableHead = page
-    .getByRole("table", { name: "Execution shards" })
+    .getByRole("table", { name: "Execution partitions" })
     .locator("thead th")
     .first()
   const [shardH2Box, firstThBox] = await Promise.all([

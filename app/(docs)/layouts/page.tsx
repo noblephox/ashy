@@ -28,7 +28,7 @@ const SCREENS = [
     href: "/demo/executions",
     title: "Executions",
     pattern: "/patterns/list-page",
-    body: "Server-paged fleet execution ledger with structured QueryFilters rules across 11 fields (service, level, region, group, check, source, records, duration, error rate, fired time, unjudged), row selection bulk actions, and multi-shard detail views.",
+    body: "Server-paged fleet execution ledger with structured QueryFilters rules across 11 fields (service, level, region, group, check, source, records, duration, error rate, fired time, unjudged), row selection bulk actions, and multi-partition detail views.",
     sketch: [
       "Executions",
       "[Level = Critical ×] [+ Filter]",
@@ -338,7 +338,7 @@ export default function LayoutsPage() {
     (overview)/page.tsx              overview (Server Component)
     (overview)/loading.tsx           overview-shaped skeleton
     executions/(list)/page.tsx       server-paged fleet execution ledger (+ loading.tsx)
-    executions/[region]/[key]/       execution detail & shard breakdown (+ loading.tsx)
+    executions/[region]/[key]/       execution detail & partition breakdown (+ loading.tsx)
     reports/(list)/page.tsx          fleet reports hub (+ loading.tsx)
     reports/groups/[id]/             30-day group health report (+ loading.tsx)
     reports/streams/[id]/            stream trend & baseline drilldown (+ loading.tsx)

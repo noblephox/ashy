@@ -57,6 +57,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Secret on an item page (`app/kit.css`)**: The field has the size of every other field, so tapping it on a phone no longer zooms the page.
 - **Backend failures (`lib/api.ts`)**: Under a "Could not ..." title the message gives the cause, "The backend is down or failing.", instead of saying "Could not" again. It is right after a failed save too.
 - **Failure titles (`components/kit/{login-screen,operator}.tsx`, `lib/auth.ts`, `/demo`)**: Signing in and out, re-evaluating a group and acknowledging an execution say "Could not ..." and what, like every other failure.
+- **An execution's partitions (`app/demo/(ashy)/_components/execution-detail-screen.tsx`)**: They are called partitions everywhere on the page, not also shards and parts.
 
 ## [3.2.0] - 2026-12-21
 

@@ -170,9 +170,9 @@ export function ExecutionDetailScreen({
     () => [
       {
         accessorKey: "partition",
-        header: "Part",
+        header: "Partition",
         meta: {
-          width: "w-20",
+          width: "fit",
           priority: 1,
           hideable: false,
         },
@@ -443,11 +443,11 @@ export function ExecutionDetailScreen({
       </Section>
 
       <Section
-        title="Shard breakdown"
+        title="Partition breakdown"
         note={plural(execution.shards.length, "partition")}
       >
         <DataTable<ExecutionShard>
-          label="Execution shards"
+          label="Execution partitions"
           columns={shardColumns}
           data={execution.shards}
           getRowId={shardRowId}
@@ -457,7 +457,7 @@ export function ExecutionDetailScreen({
           density="compact"
           pageSize={10}
           showPageSize={false}
-          empty="No shard metrics recorded."
+          empty="No partition metrics recorded."
         />
       </Section>
 
