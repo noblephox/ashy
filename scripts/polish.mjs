@@ -66,6 +66,21 @@ function update(change) {
   save(now)
 }
 
+/** Two runs at once would write over each other's pictures. */
+function takeTurn() {
+  const file = join(DIR, "busy")
+  const other = existsSync(file) ? Number(readFileSync(file, "utf8")) : 0
+  let alive = false
+  try {
+    alive = other > 0 && process.kill(other, 0)
+  } catch {
+    // That run is gone.
+  }
+  if (alive) refuse(`Another base or check is running (process ${other}). Wait for it.`)
+  writeFileSync(file, String(process.pid))
+  process.on("exit", () => rmSync(file, { force: true }))
+}
+
 const git = (...args) =>
   execFileSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 28 }).trimEnd()
 const head = () => git("rev-parse", "HEAD")
@@ -381,6 +396,7 @@ const COMMANDS = {
     help: "Pictures of every page as committed, to compare fixes with. Taken twice, to learn what moves by itself.",
     async run() {
       needCleanTree()
+      takeTurn()
       const at = head()
       const routes = await allRoutes()
       const again = join(DIR, "base-again")
@@ -432,6 +448,7 @@ const COMMANDS = {
       const f = ledger.findings.find((x) => x.status === "fixing") ?? refuse("Nothing is being fixed.")
       const files = changedFiles()
       if (!files.length) refuse("Nothing was changed yet.")
+      takeTurn()
       const problems = []
       const runTool = (label, command, args) => {
         try {
