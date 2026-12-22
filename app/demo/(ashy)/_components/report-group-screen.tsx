@@ -203,7 +203,7 @@ export function DayStrip({
                 cellRefs.current[safeActive]?.focus()
               }
             }}
-            className="flex animate-in items-center justify-between gap-2 border-t pt-3 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"
+            className="flex animate-in items-center justify-between gap-2 border-t border-(--divider) pt-3 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"
           >
             <p className="min-w-0 text-xs text-muted-foreground tabular-nums">
               <span className="font-medium text-foreground">

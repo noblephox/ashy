@@ -97,7 +97,7 @@ export function CappedListExample() {
           <FadeScroll
             label="Recent records"
             flush
-            className={cn("rounded-none border-t", CARD_BLEED)}
+            className={cn("rounded-none border-t border-(--divider)", CARD_BLEED)}
           >
             <ul className="divide-y">
               {RECORDS.map((record) => (

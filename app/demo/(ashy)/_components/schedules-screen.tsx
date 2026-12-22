@@ -853,7 +853,7 @@ export function SchedulesScreen({
                         }
                       }}
                       className={cn(
-                        "mt-3 grid animate-in gap-2 border-t pt-3 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 slide-in-from-top-1 motion-reduce:animate-none [&_[data-slot=capped-list]>div]:px-[var(--card-spacing,0px)] [&_[data-slot=capped-list]>div]:pb-[var(--card-spacing,0px)]",
+                        "mt-3 grid animate-in gap-2 border-t border-(--divider) pt-3 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 slide-in-from-top-1 motion-reduce:animate-none [&_[data-slot=capped-list]>div]:px-[var(--card-spacing,0px)] [&_[data-slot=capped-list]>div]:pb-[var(--card-spacing,0px)]",
                         CARD_BLEED
                       )}
                     >
@@ -893,7 +893,7 @@ export function SchedulesScreen({
                         noun="schedules"
                         variant="plain"
                         density="compact"
-                        className="divide-y border-t"
+                        className="divide-y border-t border-(--divider)"
                         itemClassName={cn("py-2.5", CARD_INSET)}
                         getKey={(item) => item.id}
                         renderItem={(item) => (
