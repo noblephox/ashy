@@ -23,6 +23,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Lint rules (`eslint.config.mjs`)**: Twelve more screen rules from the panels.
 
 ### Fixed
+- **Close button of a dialog (`components/ui/{dialog,sheet}.tsx`)**: It is level with the title. It sat 2px too low.
 - **Page titles that are identifiers (`components/kit/page-header.tsx`)**: They sit on one middle line with the badges and buttons beside them. They were 2px too high.
 - **Values in a detail card (`components/kit/definition.tsx`)**: Plain text, meters, tags and chips in one row share one middle line. Text sat 2px higher.
 - **Reports on a tablet (`app/demo/(ashy)/_components/reports-hub-screen.tsx`)**: "Streams by level" and "Top firing checks" each get their own row, so no card is half empty and the checks keep their bars.

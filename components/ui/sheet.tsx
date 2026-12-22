@@ -104,8 +104,8 @@ function SheetContent({
             render={
               <Button
                 variant="ghost"
-                // Local edit: top-3 aligns 28px close button to SheetTitle's 26px centerY.
-                className="absolute top-3 right-3 z-10 text-muted-foreground hover:text-foreground"
+                // Local edit: top-2.5 centres the 28px cross on the title's first 24px line (py-3 header).
+                className="absolute top-2.5 right-3 z-10 text-muted-foreground hover:text-foreground"
                 size="icon-sm"
               />
             }

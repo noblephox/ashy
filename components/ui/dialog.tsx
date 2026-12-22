@@ -182,8 +182,10 @@ function DialogContent({
             render={
               <Button
                 variant="ghost"
+                // Local edit: top-2.5 centres the 28px cross on the title's
+                // first 24px line (py-3 header); top-3.5 in a padded custom popup.
                 className={cn(
-                  "absolute top-3 right-3 z-20 text-muted-foreground hover:text-foreground",
+                  "absolute top-2.5 right-3 z-20 text-muted-foreground hover:text-foreground",
                   hasCustomLayout && !isZeroPadCustom && "top-3.5"
                 )}
                 size="icon-sm"
@@ -204,7 +206,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-header"
-      // Local edit: symmetric py-3.5 header matching Sheet/Drawer; pr-12 (or
+      // Local edit: symmetric py-3 header matching Sheet/Drawer; pr-12 (or
       // pr-8 inside a padded custom popup) applies only when a top-right close
       // button is rendered directly inside DialogContent.
       className={cn(
