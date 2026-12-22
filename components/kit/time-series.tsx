@@ -84,6 +84,20 @@ export function valueAxisWidth(
 }
 const X_DOMAIN: [string, string] = ["dataMin", "dataMax"]
 const ACTIVE_DOT = { r: 3.5 }
+/** The dash of a second line, in every chart. */
+export const LINE_DASH = "4 4"
+/** Greys differ in kind, not by shade alone: solid, dashed, dotted. */
+const LINE_KINDS = [undefined, LINE_DASH, "1 4"]
+/** A status line stays solid: a dashed one means a threshold (the stream report). */
+const STATUS_COLOR = /^var\(--chart-(?:ok|warn|info|danger)\)$/
+
+/** Each series' dash, by its order among the neutral ones. */
+function lineDashes(series: readonly { color: string }[]) {
+  let neutral = 0
+  return series.map(({ color }) =>
+    STATUS_COLOR.test(color) ? undefined : LINE_KINDS[neutral++]
+  )
+}
 
 /**
  * Time-axis ticks for a range in epoch ms: evenly spaced, on round UTC
@@ -167,7 +181,8 @@ export function useTickBudget(
  * For categorical/labelled or mixed line/area/bar series use `<SeriesChart>`.
  *
  * Colour rule: the series that matters is `var(--chart-value)`; context series are
- * greys from the chart scale. More than three series is a table.
+ * greys from the chart scale. The first grey line is solid, the second dashed,
+ * the third dotted; a status line is solid. More than three series is a table.
  */
 export function TimeSeries<T extends { at: string }>({
   data,
@@ -240,6 +255,7 @@ export function TimeSeries<T extends { at: string }>({
     return `${stacked ? 1 : 0};${keys};${points}`
   }, [chartData, series, stacked])
   const shouldAnimate = useChartAnimateOnce(signature)
+  const dashes = lineDashes(series)
   const caption = `${summary} ${seriesCaption(
     chartData,
     "at",
@@ -332,7 +348,7 @@ export function TimeSeries<T extends { at: string }>({
               />
             }
           />
-          {series.map((item) => {
+          {series.map((item, index) => {
             const color = `var(--color-${item.key})`
             return (
               <Area
@@ -348,6 +364,8 @@ export function TimeSeries<T extends { at: string }>({
                 stroke={color}
                 fill={color}
                 strokeWidth={1.5}
+                strokeLinecap={dashes[index] ? "round" : undefined}
+                strokeDasharray={dashes[index]}
                 activeDot={ACTIVE_DOT}
                 isAnimationActive={shouldAnimate}
                 animationDuration={CHART_ANIMATION_DURATION}

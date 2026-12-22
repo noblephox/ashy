@@ -30,7 +30,7 @@ import {
   type ValueUnit,
 } from "@/components/widgets/chart-card"
 import { useReducedMotion } from "@/components/widgets/sparkline"
-import { valueAxisWidth } from "@/components/kit/time-series"
+import { LINE_DASH, valueAxisWidth } from "@/components/kit/time-series"
 import { seriesCaption } from "@/lib/chart-caption"
 import { compact, num } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -292,7 +292,7 @@ export function SeriesChart({
                 stroke={color}
                 strokeLinecap="round"
                 strokeWidth={1.5}
-                strokeDasharray={shape === "dashed" ? "4 4" : undefined}
+                strokeDasharray={shape === "dashed" ? LINE_DASH : undefined}
                 {...motion}
               />
             )
