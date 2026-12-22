@@ -118,6 +118,10 @@ export async function snap(browser, base, { route, view, steps, file, full = tru
       await settle(page)
     }
     await runSteps(page, steps)
+    // "2m ago" becomes "11m ago" between two runs and moves what is beside it.
+    await page.evaluate(() => {
+      for (const time of document.querySelectorAll("time")) time.textContent = "12:00"
+    })
     mkdirSync(dirname(file), { recursive: true })
     await page.screenshot({
       path: file,
