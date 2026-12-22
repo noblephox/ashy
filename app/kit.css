@@ -2374,14 +2374,6 @@ html[data-sidebar-auto-fold="1"]
   color: color-mix(in oklab, var(--foreground) 80%, var(--muted-foreground));
 }
 
-/* Balanced crisp controls (preserve clickable contrast) */
-.dark :is([data-slot="button"][data-variant="outline"]:not([data-slot="filter-field"] *), [data-slot="select-trigger"]:not([data-slot="filter-field"] *), [data-slot="filter-field"]:not([data-active="true"]), [data-slot="filter-toggle"]:not([data-active="true"]), [data-slot="input"].bg-control, [data-slot="textarea"].bg-control):not(:hover, :focus-visible, [aria-expanded="true"], [aria-pressed="true"], [aria-invalid="true"], :disabled, [aria-disabled="true"], [readonly]) {
-  border-color: color-mix(in oklab, var(--input) 92%, var(--surface));
-}
-:is(:root:not(.dark), .light) :is([data-slot="button"][data-variant="outline"]:not([data-slot="filter-field"] *), [data-slot="select-trigger"]:not([data-slot="filter-field"] *), [data-slot="filter-field"]:not([data-active="true"]), [data-slot="filter-toggle"]:not([data-active="true"]), [data-slot="input"].bg-control, [data-slot="textarea"].bg-control):not([data-slot="sidebar-inner"] *, [data-sidebar-surface] *, :hover, :focus-visible, [aria-expanded="true"], [aria-pressed="true"], [aria-invalid="true"], :disabled, [aria-disabled="true"], [readonly]) {
-  border-color: color-mix(in oklab, var(--input) 92%, var(--surface));
-}
-
 /* ── Card internals (#4 Instrument Cluster + Action Cards 15px/13px + #11 Borderless Split-Tick Plate + #8 Kickers) ── */
 [data-slot="card"]:not([data-widget="kpi-card"]):has(> [data-slot="card-header"]):has(> [data-slot="card-content"]) {
   gap: var(--surface-pad);
