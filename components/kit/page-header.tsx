@@ -97,10 +97,11 @@ export function PageHeader({
             className={cn(
               // Every title line is a 32px line box, the actions' height, so a
               // wrapped (mono) title's first line shares the actions' centre.
-              "max-w-full min-w-0 leading-8 font-semibold text-balance [overflow-wrap:anywhere] outline-none",
+              // `leading-8` follows the size, which sets its own line height.
+              "max-w-full min-w-0 font-semibold text-balance [overflow-wrap:anywhere] outline-none",
               mono
-                ? "font-mono text-xl tracking-normal"
-                : "font-heading text-2xl tracking-tight"
+                ? "font-mono text-xl leading-8 tracking-normal"
+                : "font-heading text-2xl leading-8 tracking-tight"
             )}
           >
             {typeof title === "string" ? withBreaks(title) : title}
