@@ -43,7 +43,6 @@ export function DemoLoginScreen() {
       icon={LayoutGridIcon}
       next={next}
       fallback="/demo"
-      usernamePlaceholder="salem.saberhagen"
       onSubmit={handleSubmit}
     />
   )
