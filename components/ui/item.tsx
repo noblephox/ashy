@@ -69,17 +69,17 @@ const itemVariants = cva(
       {
         variant: "row",
         size: "default",
-        className: "px-4 py-3",
+        className: "px-(--surface-pad) py-3",
       },
       {
         variant: "row",
         size: "sm",
-        className: "px-4 py-2.5",
+        className: "px-(--surface-pad) py-2.5",
       },
       {
         variant: "row",
         size: "xs",
-        className: "px-4 py-2",
+        className: "px-(--surface-pad) py-2",
       },
     ],
     defaultVariants: {

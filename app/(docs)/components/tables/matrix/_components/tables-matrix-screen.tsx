@@ -946,7 +946,7 @@ export function TablesMatrixScreen() {
                   {row.endpoint}
                 </span>
               </div>
-              <div className="-my-1.5 -mr-2 shrink-0">
+              <div className="-my-1.5 -mr-1 shrink-0">
                 {renderStressRowMenu(row, fullContextRowId, setFullContextRowId)}
               </div>
             </div>

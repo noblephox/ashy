@@ -558,7 +558,7 @@ describe("layouts-4 padding architecture and invariants", () => {
     expect(alert).toHaveTextContent("Server rejected changes.")
   })
 
-  it("FIX-04: Item variant='row' applies border-0 rounded-none px-4 py-3 and CappedList supports comfortable/compact row densities", () => {
+  it("FIX-04: Item variant='row' applies border-0 rounded-none px-(--surface-pad) py-3 and CappedList supports comfortable/compact row densities", () => {
     const { container } = render(
       <>
         <CappedList
@@ -587,7 +587,7 @@ describe("layouts-4 padding architecture and invariants", () => {
     expect(item).toHaveAttribute("data-variant", "row")
     expect(item.className).toContain("border-0")
     expect(item.className).toContain("rounded-none")
-    expect(item.className).toContain("px-4")
+    expect(item.className).toContain("px-(--surface-pad)")
     expect(item.className).toContain("py-3")
 
     const lists = Array.from(
@@ -598,7 +598,7 @@ describe("layouts-4 padding architecture and invariants", () => {
       "has-[>[data-slot=item]]:p-0"
     )
     expect(lists[1]).toHaveAttribute("data-density", "compact")
-    expect(lists[1].querySelector("li")!.className).toContain("px-4")
+    expect(lists[1].querySelector("li")!.className).toContain("px-(--surface-pad)")
     expect(lists[1].querySelector("li")!.className).toContain("py-2.5")
   })
 

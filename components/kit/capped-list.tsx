@@ -167,7 +167,10 @@ export function CappedList<T>({
 
   if (items.length === 0) return empty ? <>{empty}</> : null
 
-  const defaultRowPad = density === "compact" ? "px-4 py-2.5" : "px-4 py-3"
+  const defaultRowPad =
+    density === "compact"
+      ? "px-(--surface-pad) py-2.5"
+      : "px-(--surface-pad) py-3"
   const linkMode = Boolean(safeMore)
   const hasMoreLink =
     linkMode && (resolvedTotal > items.length || resolvedTotal > safeCap + 1)

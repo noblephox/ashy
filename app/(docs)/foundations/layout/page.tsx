@@ -309,7 +309,7 @@ export default function LayoutPage() {
           items={[
             {
               rule: "Framed list rows use two tiers: 16x12px rich or 16x10px compact.",
-              why: "Multi-line rows (EntityRow, Item variant=\"row\", default CappedList) use 16x12px (px-4 py-3); dense single-line lists (ItemList, phone table rows, CappedList density=\"compact\") use 16x10px (px-4 py-2.5); tabular lists (RankedList, TreeList) keep a 44px row floor (min-h-11 py-2).",
+              why: "Multi-line rows (EntityRow, Item variant=\"row\", default CappedList) use 16x12px (py-3); dense single-line lists (ItemList, phone table rows, CappedList density=\"compact\") use 16x10px (py-2.5); both start at --surface-pad, so 12px in on phones, as cards do; tabular lists (RankedList, TreeList) keep a 44px row floor (min-h-11 py-2).",
             },
             {
               rule: "Children inside CardContent negotiate padding in the primitive.",

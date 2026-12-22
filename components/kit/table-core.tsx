@@ -524,8 +524,8 @@ function PhoneRow<R>({
         ) : null}
       </div>
       {menu ? (
-        // The menu keeps the row at its height (one line: 44px) with consistent -mr-2 (8px) right inset.
-        <div className="-my-1.5 -mr-2 shrink-0">{menu.content}</div>
+        // The menu keeps the row at its height (one line: 44px) and sits 8px from the card edge, so its 40px touch area is not clipped.
+        <div className="-my-1.5 -mr-1 shrink-0">{menu.content}</div>
       ) : null}
     </div>
   )
@@ -1699,7 +1699,7 @@ export function TableCore<T, R>({
                       key={i}
                       data-slot="skeleton-phone-row"
                       className={cn(
-                        "grid gap-1 px-4 in-[.table-dense]:py-2",
+                        "grid gap-1 px-(--surface-pad) in-[.table-dense]:py-2",
                         density === "compact" ? "py-2" : "py-2.5"
                       )}
                     >
@@ -1763,7 +1763,7 @@ export function TableCore<T, R>({
                           className={cn(
                             // minmax(0,1fr): a long name truncates instead of widening
                             // the track past the card (counts stay on screen).
-                            "@container/row grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 px-4 text-sm transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] in-[.table-dense]:py-2 has-[[aria-expanded=true]]:bg-table-hover",
+                            "@container/row grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 px-(--surface-pad) text-sm transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] in-[.table-dense]:py-2 has-[[aria-expanded=true]]:bg-table-hover",
                             density === "compact" ? "py-2" : "py-2.5",
                             showSelectColumn &&
                               "grid-cols-[auto_minmax(0,1fr)] gap-x-3",
