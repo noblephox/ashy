@@ -35,6 +35,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **`TimeSeries` lines**: The second grey line is dashed and the third dotted, so greys are not told apart by shade alone. A line in a status colour stays solid.
 - **`CodeEditor` line numbers**: The same quiet grey as in `CodeBlock`, so they no longer compete with the code.
 - **`KeyValueGrid` with `compare`**: A changed value is marked with a quiet grey and medium weight, not the blue of an info status.
+- **Maintenance on `/demo`**: A neutral status with a wrench, not the blue of something running.
 - **Form controls in cards (`app/kit.css`)**: Fields, number fields, date buttons and the code editor keep their full outline inside a card, and focus and error borders show their colour again. The quiet hairline is for passive frames only.
 
 ## [3.2.0] - 2026-12-21

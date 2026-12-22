@@ -1,3 +1,5 @@
+import { WrenchIcon } from "lucide-react"
+
 import { defineStatuses, statusOptions } from "@/components/kit/status-badge"
 import { CHART_TONE } from "@/components/widgets/chart-card"
 
@@ -73,7 +75,8 @@ export function levelOptions<K extends LevelKey>(
 export const RUNTIME_STATUS_MAP = defineStatuses({
   healthy: { tone: "ok", label: "Healthy" },
   degraded: { tone: "warn", label: "Degraded" },
-  maintenance: { tone: "info", label: "Maintenance" },
+  // Neutral: someone did it on purpose.
+  maintenance: { tone: "neutral", label: "Maintenance", icon: WrenchIcon },
 })
 
 export type RuntimeStatusKey = keyof typeof RUNTIME_STATUS_MAP
