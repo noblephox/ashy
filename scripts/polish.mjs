@@ -442,6 +442,33 @@ const COMMANDS = {
     },
   },
 
+  reprobe: {
+    help: "<file.json> --by <agent> --why <text>  Replace a probe that cannot pass. It has to fail with the fix set aside.",
+    async run(ledger, [file], { by, why }) {
+      const f = ledger.findings.find((x) => x.status === "fixing" && x.probe) ?? refuse("No bug is being fixed.")
+      const probe = readJson(file)
+      const bad = probeProblems(probe)
+      if (bad.length) refuse(bad.join("\n"))
+      if (!by || !text(why, 15)) refuse("Say who and why: --by, --why")
+      if (!changedFiles().length) refuse("There is no fix to set aside.")
+      takeTurn()
+      const settle = () => new Promise((done) => setTimeout(done, 5000))
+      git("stash", "push", "-q", "--include-untracked", "--", ".", ...OUTSIDE)
+      let before
+      try {
+        await settle()
+        before = await withBrowser((b) => runProbe(b, probe))
+      } finally {
+        git("stash", "pop", "-q")
+        await settle()
+      }
+      if (before.broken) refuse(`The new probe is broken: ${before.broken}`)
+      if (before.ok) refuse("The new probe already holds without the fix, so it proves nothing.")
+      update((now) => Object.assign(find(now, f.id), { probe, before: before.value, checked: null, reprobed: { by, why, was: f.probe } }))
+      say(`Without the fix it measures ${JSON.stringify(before.value)}. Run: polish check`)
+    },
+  },
+
   check: {
     help: "Does the fix hold, did an older one break, and which pages changed?",
     async run(ledger) {
