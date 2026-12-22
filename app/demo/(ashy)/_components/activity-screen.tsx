@@ -526,8 +526,10 @@ export function ActivityScreen({
           onSortChange={(next) => setParams({ sort: next, page: "1" })}
           mobileRow={(row) => (
             <>
-              <div className="flex min-w-0 items-center justify-between gap-2">
-                <span className="truncate font-medium">{row.summary}</span>
+              <div className="flex min-w-0 items-start justify-between gap-2">
+                <span className="line-clamp-2 min-w-0 font-medium">
+                  {row.summary}
+                </span>
                 <StatusBadge look={statusOf(LEVELS, row.severity)} />
               </div>
               <div className="flex min-w-0 items-center justify-between gap-2 text-xs text-muted-foreground">
@@ -543,7 +545,7 @@ export function ActivityScreen({
             </>
           )}
           loading={loading}
-          mobileSkeletonLines={3}
+          mobileSkeletonLines={4}
           columnsKey="demo-activity"
           empty={
             activeFilters > 0 ? (

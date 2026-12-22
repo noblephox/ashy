@@ -8,7 +8,7 @@ export default async function ActivityLoading() {
     <PageSkeleton
       filters={5}
       rows={rows}
-      phoneList={{ lines: 2, rowHeight: "min-h-22.25" }}
+      phoneList={{ lines: 2, rowHeight: "min-h-27.25" }}
     />
   )
 }
