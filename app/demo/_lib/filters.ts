@@ -1,3 +1,5 @@
+import { BellOffIcon } from "lucide-react"
+
 import { defineStatuses } from "@/components/kit/status-badge"
 import type { ItemStatus, RuleStatus } from "@/app/demo/_lib/store"
 
@@ -10,7 +12,7 @@ export const ITEM_STATUS = defineStatuses({
 
 export const RULE_STATUS = defineStatuses({
   enabled: { tone: "ok", label: "Enabled" },
-  muted: { tone: "warn", label: "Muted" },
+  muted: { tone: "neutral", label: "Muted", icon: BellOffIcon },
   draft: { tone: "neutral", label: "Draft" },
 }) satisfies Record<RuleStatus, { tone: string; label: string }>
 

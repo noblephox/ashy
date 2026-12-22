@@ -207,7 +207,7 @@ Never use raw Tailwind palette classes (`bg-emerald-500/10`, `text-red-600`). Ma
 | `info` | `--info`, `--info-fg`, `--info-bg`, `--info-label`, `--info-icon`, `--info-edge` | Running, syncing, informational |
 | `warn` | `--warn`, `--warn-fg`, `--warn-bg`, `--warn-label`, `--warn-icon`, `--warn-edge` | Degraded, slow, expiring, attention needed |
 | `danger` | `--danger`, `--danger-fg`, `--danger-bg`, `--danger-bg-hover`, `--danger-label`, `--danger-icon`, `--danger-edge`, `--danger-button-edge`, `--danger-line`, `--danger-ring`, `--destructive` | Failed, error, destructive action (`text-danger-fg` on washes and 12–14px error prose, `text-danger-label` for bare KPI/delta figures, `text-danger-icon` for an icon beside plain text, `border-danger-button-edge` on destructive buttons, `border-danger-line` / `ring-danger-ring` on invalid fields) |
-| `neutral` | `--pill-bg`, `--border`, `--label`, `--label-fg` | Paused, archived, inactive, draft |
+| `neutral` | `--pill-bg`, `--border`, `--label`, `--label-fg` | Paused, muted, archived, inactive, draft |
 
 ### Contextual Sizing & Pill Padding
 `Badge`, `StatusBadge`, `Delta` (`look="badge"`), and `<Tag>` size automatically by container context (no manual prop guessing; `Badge`, `StatusBadge`, `Delta`, and `Tag` all accept an optional `size?: "compact" | "regular"` override when needed):
