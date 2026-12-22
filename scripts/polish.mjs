@@ -59,6 +59,13 @@ function save(ledger) {
   renameSync(`${LEDGER}.tmp`, LEDGER)
 }
 
+/** For commands that take a while: others may have written the ledger since. */
+function update(change) {
+  const now = load()
+  change(now)
+  save(now)
+}
+
 const git = (...args) =>
   execFileSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 28 }).trimEnd()
 const head = () => git("rev-parse", "HEAD")
@@ -341,7 +348,7 @@ const COMMANDS = {
       f.status = verdict === "reject" ? "rejected" : f.type === "taste" ? "yours" : "confirmed"
       f.judgedBy = by
       f.why = why
-      save(ledger)
+      update((now) => Object.assign(find(now, id), f))
       say(line(f))
     },
   },
@@ -374,6 +381,7 @@ const COMMANDS = {
     help: "Pictures of every page as committed, to compare fixes with. Taken twice, to learn what moves by itself.",
     async run(ledger) {
       needCleanTree()
+      const at = head()
       const routes = await allRoutes()
       const again = join(DIR, "base-again")
       rmSync(BASE_SHOTS, { recursive: true, force: true })
@@ -386,8 +394,9 @@ const COMMANDS = {
       rmSync(again, { recursive: true, force: true })
       if (result.failed.length) refuse(`Pages that would not load:\n  ${result.failed.join("\n  ")}`)
       const restless = Object.entries(result.noise).filter(([, n]) => n > 0)
-      ledger.base = { head: head(), noise: Object.fromEntries(restless) }
-      save(ledger)
+      update((now) => {
+        now.base = { head: at, noise: Object.fromEntries(restless) }
+      })
       say(`${Object.keys(result.noise).length} pictures.`, ...restless.map(([name, n]) => `moves by itself: ${name} (${n} px)`))
     },
   },
@@ -471,7 +480,7 @@ const COMMANDS = {
         say(`Changed: ${changed.length} of ${names.length} pictures${changed.length ? ` (.polish/base, .polish/after, .polish/diff)\n  ${changed.join("\n  ")}` : ""}`)
       })
       f.checked = problems.length ? null : treeHash()
-      save(ledger)
+      update((now) => Object.assign(find(now, f.id), { checked: f.checked, changed: f.changed, after: f.after }))
       if (problems.length) refuse(`NOT OK\n${problems.join("\n")}`)
       say("OK. Look at the changed pictures, then: polish keep or polish drop.")
     },
