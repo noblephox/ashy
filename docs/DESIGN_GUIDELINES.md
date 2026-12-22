@@ -188,7 +188,7 @@ Enforced by `eslint.config.mjs` (`no-restricted-syntax`) and `app/kit.css` (`a {
 | `default` / `icon` | `32px` (`h-8`) | `PageHeader` actions, top-bar controls, primary form actions, `FormBar`, dialog footers |
 | `lg` / `icon-lg` | `36px` (`h-9`) | Hero or prominent call-to-action buttons |
 
-A `Toggle` has the height and sides of the `Button` of its size (joined ones, `spacing={0}`, are tighter); with only an icon it is square.
+A labelled `Button` has a tighter side next to its icon (`8px` at `default`, `6px` at `sm`), also when the label is bare text, and a `Toggle` has the height and sides of the `Button` of its size (joined ones, `spacing={0}`, are tighter); with only an icon either is square.
 
 ### Icon Sizing & Copy Buttons
 - Standard controls & buttons: `size-4` (`16px`), always `aria-hidden` when paired with visible text.

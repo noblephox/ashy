@@ -6,7 +6,8 @@ import { ToggleGroup as ToggleGroupPrimitive } from "@base-ui/react/toggle-group
 import { type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
-import { toggleContent, toggleVariants } from "@/components/ui/toggle"
+import { toggleVariants } from "@/components/ui/toggle"
+import { labelContent } from "@/lib/label-content"
 
 const ToggleGroupContext = React.createContext<
   VariantProps<typeof toggleVariants> & {
@@ -83,7 +84,7 @@ function ToggleGroupItem({
       )}
       {...props}
     >
-      {toggleContent(children)}
+      {labelContent(children)}
     </TogglePrimitive>
   )
 }

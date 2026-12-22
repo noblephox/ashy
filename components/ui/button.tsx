@@ -4,6 +4,8 @@ import { mergeProps } from "@base-ui/react/merge-props"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
+import { labelContent } from "@/lib/label-content"
+
 // Touch: `touch-hit` gives every button under 40px a 40px hit area, same
 // look (app/kit.css); `relative` places it (a className's position wins).
 const buttonVariants = cva(
@@ -147,7 +149,11 @@ function Button({
     )
     const combinedRef = mergeRefs(ref, renderRef)
     if (combinedRef !== undefined) merged.ref = combinedRef
-    return React.cloneElement(render, merged, renderChildren ?? children)
+    return React.cloneElement(
+      render,
+      merged,
+      labelContent(renderChildren ?? children)
+    )
   }
 
   return (
@@ -159,7 +165,9 @@ function Button({
       data-size={size}
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
-    />
+    >
+      {labelContent(props.children)}
+    </ButtonPrimitive>
   )
 }
 
