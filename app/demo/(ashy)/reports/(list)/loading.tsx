@@ -39,14 +39,14 @@ export default function DemoReportsLoading() {
             caption={blank("Lowest 88.1%, EU Catalog & Search")}
           />
         </KpiCardGrid>
-        <CardGrid cols={2}>
+        <CardGrid cols={2} min="28rem">
           <ChartCard title="Streams by level">
             <div className="@container">
               <Skeleton className="h-74 @[26rem]:h-50" />
             </div>
           </ChartCard>
           <ChartCard title="Top firing checks" description="Last 30 days">
-            <Skeleton className="h-38" />
+            <Skeleton className="h-36" />
           </ChartCard>
         </CardGrid>
       </CardStack>

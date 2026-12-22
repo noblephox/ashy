@@ -80,7 +80,7 @@ export function ReportsHubScreen({ hub }: { hub: ReportsHubPayload }) {
           />
         </KpiCardGrid>
 
-        <CardGrid cols={2}>
+        <CardGrid cols={2} min="28rem">
           <ChartCard title="Streams by level">
             <DonutChart
               totalLabel="Streams"
