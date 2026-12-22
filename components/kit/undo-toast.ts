@@ -7,7 +7,7 @@ import { toast } from "@/components/ui/toast"
  * every delete"; after a save: "Saved 3 changes · 12 records affected").
  * Returns the toast id (`toast.close(id)` to drop it early).
  *
- *   toastUndo({ title: "Invoice 2041 archived", onUndo: () => restore(id) })
+ *   toastUndo({ title: "Archived invoice 2041", onUndo: () => restore(id) })
  *   (restore that record, not "undo last": the toast outlives later edits)
  *   toastUndo({ title: "Saved 3 changes", description: "12 records affected",
  *     onUndo: () => api.revert(batchId), type: "success" })

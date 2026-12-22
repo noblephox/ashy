@@ -48,9 +48,9 @@ export function DemoStatusChip({
         title:
           kind === "toggle-maintenance"
             ? next.maintenanceMode
-              ? "Maintenance mode enabled"
-              : "Maintenance mode disabled"
-            : "Health check completed",
+              ? "Started maintenance"
+              : "Ended maintenance"
+            : "Checked runtime health",
         type:
           kind === "toggle-maintenance" && next.maintenanceMode
             ? "warning"

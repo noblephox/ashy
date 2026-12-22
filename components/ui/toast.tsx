@@ -20,7 +20,7 @@ const manager = ToastPrimitive.createToastManager()
 
 // Local edit: a toast belongs to the page it was raised on (or the
 // page a create/save redirects to). Each one counts page changes; the
-// second one closes it, so "Selector created" doesn't ride along to the
+// second one closes it, so "Created selector" doesn't ride along to the
 // next form as if it were news about that page.
 const pageChanges = new Map<string, number>()
 const toast: typeof manager = {

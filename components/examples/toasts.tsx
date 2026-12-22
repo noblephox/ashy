@@ -4,15 +4,15 @@ import { Button } from "@/components/ui/button"
 import { toast } from "@/components/ui/toast"
 
 /**
- * Toasts confirm a mutation or report its failure. The title repeats the
- * action’s verb; an error carries the server’s message as the description.
+ * Toasts confirm a mutation or report its failure. The title puts the
+ * action’s verb first, then what it was done to; an error carries the server’s message as the description.
  */
 export function ToastsExample() {
   return (
     <div className="flex flex-wrap gap-2">
       <Button
         variant="outline"
-        onClick={() => toast.add({ title: "Settings saved", type: "success" })}
+        onClick={() => toast.add({ title: "Saved settings", type: "success" })}
       >
         Success
       </Button>
@@ -39,7 +39,7 @@ export function ToastsExample() {
           setTimeout(
             () =>
               toast.update(id, {
-                title: "Catalog synced",
+                title: "Synced catalog",
                 description: "184 records updated",
                 type: "success",
                 timeout: 4000,

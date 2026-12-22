@@ -87,8 +87,9 @@ export default function FeedbackPage() {
           <>
             Base UI’s toast manager, mounted once in the root layout; call{" "}
             <code>toast.add({"{ title, description, type }"})</code> from
-            anywhere. Title in the past tense, the object in the description, no
-            links. Toasts lift automatically above a pinned FormBar or BulkBar.
+            anywhere. The title is the verb in the past tense, then the name or
+            the count; details go in the description, no links. Toasts lift
+            automatically above a pinned FormBar or BulkBar.
           </>
         }
       >
@@ -250,8 +251,8 @@ export default function FeedbackPage() {
               why: "“502 from upstream: request timed out”, not “Something went wrong”.",
             },
             {
-              rule: "Toast titles are the past tense.",
-              why: "“Item paused”, “Settings saved”. The object goes in the description.",
+              rule: "Toast titles start with the verb, in the past tense.",
+              why: "“Paused catalog-sync”, “Deleted 3 items”, “Saved settings”. Details go in the description.",
             },
             {
               rule: "Never blank good data on a failed refresh.",

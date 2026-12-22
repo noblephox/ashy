@@ -140,7 +140,7 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
       })
       form.saveAs(next)
       setConfirmOpen(false)
-      toast.add({ title: "Settings saved", type: "success" })
+      toast.add({ title: "Saved settings", type: "success" })
     } catch (err) {
       const { fields, other } = fieldErrors(err, Object.keys(FIELDS))
       // Anything but a 422 is the ConfirmDialog's to show: it stays open.

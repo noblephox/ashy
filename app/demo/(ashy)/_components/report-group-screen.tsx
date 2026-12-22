@@ -487,7 +487,7 @@ export function ReportGroupScreen({ report }: { report: GroupReportPayload }) {
           const ids = confirmReset?.ids ?? []
           await Promise.all(ids.map((id) => fleetApi.resetStreamBaseline(id)))
           toast.add({
-            title: `Baseline reset for ${plural(ids.length, "stream")}`,
+            title: `Reset baseline for ${plural(ids.length, "stream")}`,
             type: "success",
           })
           router.refresh()

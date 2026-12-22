@@ -16,7 +16,7 @@ export function RowMenuExample() {
           icon: CopyIcon,
           shortcut: "⌘D",
           onSelect: () => {
-            toast.add({ title: "Invoice 2041 duplicated" })
+            toast.add({ title: "Duplicated invoice 2041" })
           },
         },
         {
@@ -25,8 +25,8 @@ export function RowMenuExample() {
           onSelect: () => {},
           // Last, red, and followed by an Undo toast.
           destructive: {
-            title: "Invoice 2041 archived",
-            onUndo: () => toast.add({ title: "Invoice 2041 restored" }),
+            title: "Archived invoice 2041",
+            onUndo: () => toast.add({ title: "Restored invoice 2041" }),
           },
         },
       ]}

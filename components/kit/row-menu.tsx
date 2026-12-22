@@ -49,7 +49,7 @@ export type RowMenuItem = {
   /**
    * Destructive items (Delete, Reset item) are moved after a separator at
    * the end, styled red, and must say how to undo: after onSelect an Undo
-   * toast shows `title` and calls this item's own `onUndo`. Make it restore
+   * toast shows `title` ("Archived invoice 2041") and calls this item's own `onUndo`. Make it restore
    * exactly what this item removed (e.g. re-insert that line at its position),
    * not a generic "undo last edit": the toast outlives later edits, and a blind undo would
    * revert whatever was done last instead.
@@ -118,7 +118,7 @@ function runItem(item: RowMenuItem) {
  *     { label: "Duplicate", icon: CopyIcon, onSelect: ... },
  *     { label: "Edit", href: `/invoices/${id}/edit` },
  *     { label: "Delete", icon: Trash2Icon, shortcut: "⌘⌫", onSelect: () => archive(id),
- *       destructive: { title: "Invoice 2041 archived", onUndo: () => restore(id) } },
+ *       destructive: { title: "Archived invoice 2041", onUndo: () => restore(id) } },
  *   ]} />
  */
 export function RowMenu({

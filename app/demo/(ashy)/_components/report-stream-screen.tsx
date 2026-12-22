@@ -277,7 +277,7 @@ export function ReportStreamScreen({ initial }: { initial: ReportStream }) {
           const updated = await fleetApi.resetStreamBaseline(stream.id)
           setStream(updated)
           toast.add({
-            title: `Baseline reset to ${updated.baselineVersion}`,
+            title: `Reset baseline for ${updated.service} to ${updated.baselineVersion}`,
             type: "success",
           })
         }}

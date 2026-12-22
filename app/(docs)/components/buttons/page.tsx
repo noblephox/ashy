@@ -183,7 +183,7 @@ export default function ButtonsPage() {
             },
             {
               rule: "Name the button by its verb and object.",
-              why: "“Create item”, “Save settings”, never “Submit” or “OK”. The toast repeats the verb: “Item created”.",
+              why: "“Create item”, “Save settings”, never “Submit” or “OK”. The toast repeats the verb: “Created catalog-sync”.",
             },
             {
               rule: "No ellipsis on a label.",

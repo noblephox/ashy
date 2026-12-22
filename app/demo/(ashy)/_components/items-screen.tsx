@@ -276,7 +276,7 @@ export function ItemsScreen({
             })
           } else {
             toast.add({
-              title: `${plural(res.succeeded.length, "item")} ${action === "delete" ? "deleted" : `${action}d`}`,
+              title: `${action === "delete" ? "Deleted" : action === "pause" ? "Paused" : "Resumed"} ${plural(res.succeeded.length, "item")}`,
               type: "success",
             })
           }

@@ -33,7 +33,7 @@ export function ContextMenuExample() {
           Edit item
         </ContextMenuItem>
         <ContextMenuItem
-          onClick={() => toast.add({ title: "Item paused", type: "info" })}
+          onClick={() => toast.add({ title: "Paused item", type: "info" })}
         >
           <PauseIcon aria-hidden />
           Pause

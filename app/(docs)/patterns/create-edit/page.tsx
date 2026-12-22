@@ -139,7 +139,7 @@ try {
             },
             {
               state: "Saved",
-              what: "A toast in the past tense (“Item created”), then navigate to the record’s detail page.",
+              what: "A toast in the past tense (“Created catalog-sync”), then navigate to the record’s detail page.",
             },
           ]}
         />

@@ -64,7 +64,7 @@ test("member streams are selectable and reset their baselines in bulk", async ({
   const dialog = page.getByRole("alertdialog")
   await expect(dialog).toContainText("Reset baseline for 1 stream?")
   await dialog.getByRole("button", { name: "Reset baseline" }).click()
-  await expect(page.getByText("Baseline reset for 1 stream")).toBeVisible()
+  await expect(page.getByText("Reset baseline for 1 stream")).toBeVisible()
 })
 
 test("right-clicking a rule opens its row menu", async ({ page }) => {

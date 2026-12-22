@@ -11,7 +11,7 @@ export function UndoToastExample() {
       variant="outline"
       onClick={() =>
         toastUndo({
-          title: "3 API keys revoked",
+          title: "Revoked 3 API keys",
           onUndo: () => {
             // restore exactly those three keys
           },

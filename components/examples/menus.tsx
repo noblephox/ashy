@@ -44,7 +44,7 @@ export function MenusExample() {
         <DropdownMenuContent align="start" className="w-44">
           <DropdownMenuItem
             onClick={() =>
-              toast.add({ title: "Sync started", type: "success" })
+              toast.add({ title: "Started sync", type: "success" })
             }
           >
             <PlayIcon aria-hidden />

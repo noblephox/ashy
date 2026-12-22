@@ -276,7 +276,7 @@ export default function TypographyPage() {
             },
             {
               rule: "Buttons name the action and keep the name.",
-              why: "“Delete item” opens a dialog whose button says “Delete item”, and the toast says “Item deleted”.",
+              why: "“Delete item” opens a dialog whose button says “Delete item”, and the toast says “Deleted catalog-sync”.",
             },
           ]}
         />

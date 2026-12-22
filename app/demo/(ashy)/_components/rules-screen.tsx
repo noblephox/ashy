@@ -305,7 +305,7 @@ export function RulesScreen({
         if (!updated) return
         setRules((prev) => prev.map((r) => (r.id === updated.id ? updated : r)))
         toast.add({
-          title: `${updated.name} ${nextStatus}`,
+          title: `${nextStatus === "muted" ? "Muted" : "Enabled"} ${updated.name}`,
           type: "success",
         })
       } catch (err) {
@@ -377,7 +377,7 @@ export function RulesScreen({
             }
           }
           toast.add({
-            title: `${plural(ids.length, "rule")} ${action === "delete" ? "deleted" : action === "enable" ? "enabled" : "muted"}`,
+            title: `${action === "delete" ? "Deleted" : action === "enable" ? "Enabled" : "Muted"} ${plural(ids.length, "rule")}`,
             type: "success",
           })
         },

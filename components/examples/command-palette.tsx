@@ -25,7 +25,7 @@ export function CommandPaletteExample() {
       icon: <PlayIcon aria-hidden />,
       run: () => {
         setRuns((n) => n + 1)
-        toast.add({ title: "Retries started", description: "3 items" })
+        toast.add({ title: "Retried 3 items" })
       },
     },
     {

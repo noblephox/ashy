@@ -68,7 +68,7 @@ export function DialogsExample() {
         action="Delete schedule"
         onConfirm={async () => {
           await new Promise((resolve) => setTimeout(resolve, 800))
-          toast.add({ title: "Schedule deleted", type: "success" })
+          toast.add({ title: "Deleted daily-sync", type: "success" })
         }}
       />
 
@@ -83,7 +83,7 @@ export function DialogsExample() {
         action="Delete item"
         typeToConfirm="invoice-dispatcher"
         onConfirm={() => {
-          toast.add({ title: "Item deleted", type: "success" })
+          toast.add({ title: "Deleted invoice-dispatcher", type: "success" })
         }}
       />
 

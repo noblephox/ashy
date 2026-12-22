@@ -61,7 +61,7 @@ export function SettingsCardExample() {
     await new Promise((resolve) => setTimeout(resolve, 700))
     form.saveAs(form.draft)
     setBusy(false)
-    toast.add({ title: "Retention saved", type: "success" })
+    toast.add({ title: "Saved retention", type: "success" })
   }
 
   return (

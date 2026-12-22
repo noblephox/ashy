@@ -262,7 +262,7 @@ export default function OverlaysPage() {
           items={[
             {
               rule: "One verb through the flow.",
-              why: "“Delete item” → “Delete item” → “Item deleted”: one verb, no ellipsis.",
+              why: "“Delete item” → “Delete item” → “Deleted catalog-sync”: one verb, no ellipsis.",
             },
             {
               rule: "Focused edits fit a 3-zone Dialog; multi-section forms get their own page.",

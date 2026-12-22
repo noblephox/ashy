@@ -26,8 +26,8 @@ const FLOW = [
   { where: "Dialog button", text: "Pause item", note: "the exact same verb" },
   {
     where: "Toast",
-    text: "Item paused · catalog-sync",
-    note: "past tense; the object in the description",
+    text: "Paused catalog-sync",
+    note: "the verb in the past tense, then what it was done to",
   },
 ]
 
@@ -63,7 +63,7 @@ export default function CopyPage() {
       <DocSection
         id="toasts"
         title="Toasts"
-        description="A toast reports a result. The title is the past tense of the verb; the object goes in the description; there are no links in it (a toast closes on its own). A failure says what failed in the server’s words. After a delete, an Undo restores exactly what was removed."
+        description="A toast reports a result. The title is the verb in the past tense, then the name or the count; details go in the description; there are no links in it (a toast closes on its own). A failure says what failed in the server’s words. After a delete, an Undo restores exactly what was removed."
       >
         <Example file="components/examples/toasts.tsx">
           <ToastsExample />
@@ -85,7 +85,7 @@ export default function CopyPage() {
               why: "“Delete item” both opens the confirm and, inside it, performs the action. Buttons keep their resting label with a spinner when busy (ActionButton); reserve “...” for passive placeholders (“Loading...”, “Search...”).",
             },
             {
-              rule: "“Item deleted” · catalog-sync",
+              rule: "“Deleted catalog-sync”, “Deleted 3 items”",
               why: "Not “Success!” or “The item was deleted successfully”.",
             },
             {
