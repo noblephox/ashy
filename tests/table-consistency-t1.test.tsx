@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
-import { fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("next/navigation", () => ({
@@ -104,6 +104,38 @@ describe("T1 table consistency guards", () => {
     expect(row.querySelector('[data-slot="meter-stack"]')).toBeNull()
     expect(row.querySelector('[data-slot="meter"]')).toBeNull()
     expect(row).toHaveTextContent("CPU 64% · Mem 91% · Req/s 0")
+  })
+
+  it("PhoneRow colours a full meter only when it has a warnAt", () => {
+    asPhone()
+    type Row = { id: string; name: string }
+    const cols: ListColumn<Row>[] = [
+      { id: "name", header: "Service", hideable: false, priority: 1, cell: (r) => r.name },
+      {
+        id: "rate",
+        header: "Rates",
+        priority: 2,
+        cell: () => (
+          <MeterStack>
+            <Meter variant="inline" label="Sample" value={100} max={100} />
+            <Meter variant="inline" label="CPU" value={99} max={99} warnAt={0.85} />
+          </MeterStack>
+        ),
+      },
+    ]
+    const { container } = render(
+      <ListTable
+        label="Services"
+        columns={cols}
+        rows={[{ id: "s1", name: "Catalog Search" }]}
+        getRowId={(r) => r.id}
+        empty="none"
+      />
+    )
+    const row = container.querySelector<HTMLElement>('[data-slot="phone-row"]')!
+    expect(row).toHaveTextContent("Sample 100% · CPU 99/99")
+    expect(within(row).getByText("100%")).not.toHaveClass("text-warn-label")
+    expect(within(row).getByText("99/99")).toHaveClass("text-warn-label")
   })
 
   it("T1-8: ListTable follows the 3-state sort cycle (sortFirst -> opposite -> none)", () => {

@@ -283,7 +283,7 @@ function phoneMeterSummary(node: React.ReactNode): React.ReactNode | null {
       value,
       max,
       format,
-      warnAt = 1,
+      warnAt,
       dangerAt,
     } = node.props as React.ComponentProps<typeof Meter>
     const inlineValue = format
@@ -293,7 +293,7 @@ function phoneMeterSummary(node: React.ReactNode): React.ReactNode | null {
         : `${num(value)}/${num(max)}`
     const ratio = max > 0 ? value / max : 0
     const critical = dangerAt !== undefined && ratio >= dangerAt
-    const hot = !critical && ratio >= warnAt
+    const hot = !critical && warnAt !== undefined && ratio >= warnAt
     return (
       <span className="tabular-nums">
         {label ? <>{label} </> : null}

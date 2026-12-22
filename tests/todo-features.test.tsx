@@ -161,6 +161,21 @@ describe("Meter variant='inline' & MeterStack", () => {
     expect(screen.getByText("120%")).toHaveClass("text-warn-label")
     expect(screen.getByText("Memory")).not.toHaveClass("w-8")
   })
+
+  it("turns amber only from warnAt: a full meter without it stays neutral", () => {
+    render(
+      <>
+        <Meter label="Sample rate" value={100} max={100} />
+        <Meter label="CPU" value={100} max={100} warnAt={0.85} />
+      </>
+    )
+    const [rate, cpu] = screen.getAllByRole("meter")
+    expect(rate.firstElementChild).toHaveClass("bg-chart-value")
+    expect(cpu.firstElementChild).toHaveClass("bg-chart-warn")
+    const [rateValue, cpuValue] = screen.getAllByText("100%")
+    expect(rateValue).not.toHaveClass("text-warn-label")
+    expect(cpuValue).toHaveClass("text-warn-label")
+  })
 })
 
 describe("DateField clearable & DateRangeField", () => {

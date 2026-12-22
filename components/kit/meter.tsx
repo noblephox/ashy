@@ -15,8 +15,8 @@ export function Meter({
   label,
   value,
   max,
-  /** Fraction of `max` from which the bar turns warn. */
-  warnAt = 1,
+  /** Fraction of `max` from which the bar turns warn. Left out, it never does. */
+  warnAt,
   /** Fraction of `max` from which the bar turns danger (takes precedence over `warnAt`). */
   dangerAt,
   format,
@@ -47,7 +47,8 @@ export function Meter({
   const safeMax = max > 0 ? max : 1
   const fraction = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0
   const critical = dangerAt !== undefined && max > 0 && value / max >= dangerAt
-  const hot = !critical && max > 0 && value / max >= warnAt
+  const hot =
+    !critical && warnAt !== undefined && max > 0 && value / max >= warnAt
   const barTone = critical
     ? "bg-chart-danger"
     : hot
