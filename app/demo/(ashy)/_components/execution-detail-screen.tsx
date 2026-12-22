@@ -118,7 +118,9 @@ export function ExecutionDetailScreen({
     } catch (err) {
       toast.add({
         title:
-          kind === "ack" ? "Could not acknowledge" : "Could not queue replay",
+          kind === "ack"
+            ? `Could not acknowledge ${execution.key}`
+            : "Could not queue replay",
         description: describeError(err),
         type: "error",
       })

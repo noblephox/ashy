@@ -130,7 +130,7 @@ export function GroupDetailScreen({
       })
     } catch (err) {
       toast.add({
-        title: "Re-evaluation failed",
+        title: `Could not re-evaluate ${group.name}`,
         description: describeError(err),
         type: "error",
       })

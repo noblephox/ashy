@@ -629,7 +629,7 @@ describe("auth flow contract & UI", () => {
     await waitFor(() =>
       expect(toastSpy).toHaveBeenCalledWith(
         expect.objectContaining({
-          title: "Sign-out failed",
+          title: "Could not sign out",
           type: "error",
         })
       )

@@ -177,7 +177,7 @@ export function OperatorBadge({
         await resolvedLogout()
       } catch (err) {
         toast.add({
-          title: "Sign-out failed",
+          title: "Could not sign out",
           description: describeError(err),
           type: "error",
         })

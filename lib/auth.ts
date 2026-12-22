@@ -398,7 +398,7 @@ export async function submitLogin(
         "The authentication service took too long to answer."
       )
     }
-    throw new ApiError(0, "Could not reach the authentication service.")
+    throw new ApiError(0, "The authentication service did not answer.")
   }
 
   if (isRedirectResponse(response)) {
@@ -450,7 +450,7 @@ export async function submitLogout(
         "The authentication service took too long to answer."
       )
     }
-    throw new ApiError(0, "Could not reach the authentication service.")
+    throw new ApiError(0, "The authentication service did not answer.")
   }
 
   if (isRedirectResponse(response)) {

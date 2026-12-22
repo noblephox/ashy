@@ -166,14 +166,14 @@ export function LoginScreen({
         } else {
           setError({
             title:
-              caught.status === 401 ? "Invalid credentials" : "Sign-in failed",
+              caught.status === 401 ? "Invalid credentials" : "Could not sign in",
             description: caught.message,
             variant: "destructive",
           })
         }
       } else {
         setError({
-          title: "Sign-in failed",
+          title: "Could not sign in",
           description: "Something went wrong. Try again.",
           variant: "destructive",
         })
