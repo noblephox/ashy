@@ -34,6 +34,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Panels that open inside a card (`app/demo/(ashy)/_components/{schedules,report-group}-screen.tsx`, `components/examples/capped-list.tsx`)**: The lines around a picked hour or day, and above a scrolling list, are as quiet as the lines between rows.
 - **`Meter` without `warnAt` (`components/kit/{meter,table-core}.tsx`)**: It stays neutral when full, in phone rows too, so a setting at its maximum ("Sample rate 100%") is no longer amber. The old default was `warnAt={1}`: a load meter that wants amber now has to pass `warnAt`.
 - **`SeriesChart` with bars**: Pointing at a bar lights a band behind it, instead of a thin line drawn through it.
+- **Note beside a chart card title (`app/kit.css`)**: It sits on the title's baseline, not 4px above it.
 - **Clicking a chart (`components/ui/chart.tsx`)**: A click or tap no longer leaves the browser's dark focus outline around the plot.
 - **`TimeSeries` lines**: The second grey line is dashed and the third dotted, so greys are not told apart by shade alone. A line in a status colour stays solid.
 - **`CodeEditor` line numbers**: The same quiet grey as in `CodeBlock`, so they no longer compete with the code.
