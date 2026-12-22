@@ -32,7 +32,7 @@ export function EmptyExample() {
 export function ErrorExample() {
   return (
     <ErrorState
-      title="Couldn’t load records"
+      title="Could not load records"
       message="502 from the workspace API: upstream timed out. The table below is from 4 minutes ago."
       onRetry={previewOnly}
     />

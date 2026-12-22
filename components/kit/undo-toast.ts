@@ -48,7 +48,7 @@ export function toastUndo({
           .then(onUndo)
           .catch(() => {
             toast.add({
-              title: "Couldn’t undo",
+              title: "Could not undo",
               description: "Nothing was restored. Try the action again.",
               type: "error",
             })

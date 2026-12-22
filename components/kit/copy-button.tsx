@@ -54,7 +54,7 @@ export function CopyButton({
         await navigator.clipboard.writeText(value)
       } catch {
         // No permission or an insecure context: say so rather than doing nothing.
-        toast.add({ title: `Couldn’t copy ${label}`, type: "error" })
+        toast.add({ title: `Could not copy ${label}`, type: "error" })
         return
       }
     }

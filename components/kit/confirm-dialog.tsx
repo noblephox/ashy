@@ -184,7 +184,7 @@ export function ConfirmDialog({
       setError(
         caught instanceof Error && caught.message
           ? visibleText(caught.message)
-          : "That didn’t work. Try again."
+          : "Could not do that. Try again."
       )
       setBusy(false)
     }

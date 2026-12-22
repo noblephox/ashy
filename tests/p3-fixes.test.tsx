@@ -251,7 +251,7 @@ describe("r2/P3 regression guards", () => {
       await Promise.resolve()
     })
     expect(toastSpy).toHaveBeenCalledWith({
-      title: "Couldn’t copy settings.json",
+      title: "Could not copy settings.json",
       type: "error",
     })
 

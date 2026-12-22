@@ -20,7 +20,7 @@ export function ToastsExample() {
         variant="outline"
         onClick={() =>
           toast.add({
-            title: "Couldn’t pause invoice-dispatcher",
+            title: "Could not pause invoice-dispatcher",
             description: "invoice-dispatcher is already paused.",
             type: "error",
           })

@@ -81,7 +81,7 @@ function runItem(item: RowMenuItem) {
   }
   const failed = () => {
     toast.add({
-      title: `Couldn’t ${item.label.toLowerCase()}`,
+      title: `Could not ${item.label.toLowerCase()}`,
       description: item.destructive
         ? "Nothing to undo. Try again, or reload to see where it stands."
         : "Try again, or reload to see where it stands.",

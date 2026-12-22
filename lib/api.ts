@@ -421,7 +421,7 @@ export function backendUrl(base: string, path: string): URL {
 
 /** What an operator reads when the backend can't be reached. */
 export const BACKEND_DOWN =
-  "Couldn’t get data from the backend. The panel is fine: retry, or check the backend."
+  "Could not get data from the backend. The panel is fine: retry, or check the backend."
 
 /**
  * One line an operator can act on, for anything a request or a render threw:

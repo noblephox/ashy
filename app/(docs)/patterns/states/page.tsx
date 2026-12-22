@@ -250,7 +250,7 @@ export default function StatesPage() {
             },
             {
               rule: "An outage reads as an outage, not a crash.",
-              why: "“Couldn’t get data from the backend. The panel is fine: retry, or check the backend.” A framework’s message (“Minified React error #441”) is never shown; the digest is, as a reference.",
+              why: "“Could not get data from the backend. The panel is fine: retry, or check the backend.” A framework’s message (“Minified React error #441”) is never shown; the digest is, as a reference.",
             },
           ]}
         />

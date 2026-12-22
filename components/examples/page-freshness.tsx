@@ -57,7 +57,7 @@ export function PageFreshness({ every = 30_000 }: { every?: number }) {
     async (signal) => {
       await new Promise<void>((resolve, reject) => {
         const timer = setTimeout(
-          () => reject(new Error("The page didn’t refresh.")),
+          () => reject(new Error("Could not refresh the page.")),
           GIVE_UP_MS
         )
         const onLand = () => {

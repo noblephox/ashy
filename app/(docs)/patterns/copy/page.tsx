@@ -89,7 +89,7 @@ export default function CopyPage() {
               why: "Not “Success!” or “The item was deleted successfully”.",
             },
             {
-              rule: "“Couldn’t pause catalog-sync” · “catalog-sync is already paused.”",
+              rule: "“Could not pause catalog-sync” · “catalog-sync is already paused.”",
               why: "Not “Oops, something went wrong”. Errors don’t apologise and are never vague.",
             },
             {
