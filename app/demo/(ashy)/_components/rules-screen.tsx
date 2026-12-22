@@ -310,7 +310,7 @@ export function RulesScreen({
         })
       } catch (err) {
         toast.add({
-          title: "Could not update rule",
+          title: `Could not ${nextStatus === "muted" ? "mute" : "enable"} ${rule.name}`,
           description: describeError(err),
           type: "error",
         })
@@ -739,7 +739,7 @@ export function RulesScreen({
                     </span>
                   </>
                 ) : (
-                  "New routing rule"
+                  "New rule"
                 )}
               </DialogTitle>
               {editingRule ? (

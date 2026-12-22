@@ -92,7 +92,10 @@ export function GroupDetailScreen({
 
   const action = useActionBusy()
 
-  // Activate or pause this alert group.
+  // A group still in its first evaluation was never paused: it activates.
+  const resumeVerb = group.status === "evaluating" ? "Activate" : "Resume"
+
+  // Pause this alert group, or start it again.
   async function setStatus(target: "active" | "paused") {
     try {
       const updated = await action.run("status", async () => {
@@ -103,12 +106,12 @@ export function GroupDetailScreen({
       setGroup(updated)
       router.refresh()
       toast.add({
-        title: `${target === "active" ? "Activated" : "Paused"} ${updated.name}`,
+        title: `${target === "active" ? `${resumeVerb}d` : "Paused"} ${updated.name}`,
         type: "success",
       })
     } catch (err) {
       toast.add({
-        title: `Could not ${target === "active" ? "activate" : "pause"} the group`,
+        title: `Could not ${target === "active" ? resumeVerb.toLowerCase() : "pause"} the group`,
         description: describeError(err),
         type: "error",
       })
@@ -210,7 +213,7 @@ export function GroupDetailScreen({
                 void setStatus(group.status === "active" ? "paused" : "active")
               }
             >
-              {group.status === "active" ? "Pause" : "Activate"}
+              {group.status === "active" ? "Pause" : resumeVerb}
             </ActionButton>
             <DropdownMenu>
               <DropdownMenuTrigger
@@ -257,7 +260,7 @@ export function GroupDetailScreen({
                   ) : (
                     <PlayIcon aria-hidden />
                   )}
-                  {group.status === "active" ? "Pause" : "Activate"}
+                  {group.status === "active" ? "Pause" : resumeVerb}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -351,7 +354,7 @@ export function GroupDetailScreen({
                   <Time iso={group.expiresAt} />
                 </Definition>
                 {group.excludedServices.length > 0 ? (
-                  <Definition label="Excluded carve-outs">
+                  <Definition label="Excluded services">
                     <OverflowList
                       noun="excluded services"
                       texts={group.excludedServices}

@@ -33,15 +33,15 @@ test("an execution's page acknowledges it and queues a replay", async ({
   await expect(page.getByText(/^Queued replay for run-/)).toBeVisible()
 })
 
-test("an alert group's page pauses and activates it", async ({ page }) => {
+test("an alert group's page pauses and resumes it", async ({ page }) => {
   await page.goto("/demo/groups/grp-edge-gateways", {
     waitUntil: "networkidle",
   })
   const header = page.locator('[data-slot="page-actions"]')
-  const toggle = header.getByRole("button", { name: /^(Pause|Activate)$/ })
+  const toggle = header.getByRole("button", { name: /^(Pause|Resume)$/ })
   // innerText: the button also holds its hidden "...ing" label.
   const first = (await toggle.innerText()).trim()
-  const second = first === "Pause" ? "Activate" : "Pause"
+  const second = first === "Pause" ? "Resume" : "Pause"
   await toggle.click()
   await expect(header.getByRole("button", { name: second })).toBeVisible()
   await header.getByRole("button", { name: second }).click()

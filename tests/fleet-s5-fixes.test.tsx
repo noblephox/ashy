@@ -86,9 +86,9 @@ describe("S5-1-1: Re-evaluate preserves Paused status and blocks Expired groups"
     const reEvalSpy = vi.spyOn(fleetApi, "reEvalGroup")
     const { rerender } = render(<GroupDetailScreen initial={expired} />)
     const reevalBtn = screen.getByRole("button", { name: "Re-evaluate" })
-    const activateBtn = screen.getByRole("button", { name: "Activate" })
+    const resumeBtn = screen.getByRole("button", { name: "Resume" })
     expect(reevalBtn).toHaveAttribute("aria-disabled", "true")
-    expect(activateBtn).toHaveAttribute("aria-disabled", "true")
+    expect(resumeBtn).toHaveAttribute("aria-disabled", "true")
     fireEvent.click(reevalBtn)
     expect(reEvalSpy).not.toHaveBeenCalled()
 
@@ -278,7 +278,7 @@ describe("S5-2-1 & S5-2-2: Router Cache refresh on detail mutations and kit-leve
     await waitFor(() => {
       expect(routerRefresh).toHaveBeenCalledTimes(1)
       expect(
-        screen.getByRole("button", { name: "Activate" })
+        screen.getByRole("button", { name: "Resume" })
       ).toBeInTheDocument()
     })
 

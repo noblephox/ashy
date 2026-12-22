@@ -56,7 +56,7 @@ const SCREENS = [
     href: "/demo/groups",
     title: "Alert groups",
     pattern: "/patterns/list-page",
-    body: "Entry CardGrid of LinkCards with URL-synced search, status, and region filters; each card opens its detail view with pause/activate, re-evaluate, and edit routes.",
+    body: "Entry CardGrid of LinkCards with URL-synced search, status, and region filters; each card opens its detail view with pause/resume, re-evaluate, and edit routes.",
     sketch: [
       "Alert groups              [+ New group]",
       "[Search...] [Status ▾] [Region ▾]",

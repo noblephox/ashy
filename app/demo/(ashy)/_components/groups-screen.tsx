@@ -34,7 +34,7 @@ const REGION_VALUES = ["ALL", ...FLEET_REGIONS] as const
 /**
  * Alert groups as cards, not a table: a dozen things with a health figure
  * each read better side by side. The filter bar is the same one a table
- * gets, and each card opens its group. (Pause and Activate are on the
+ * gets, and each card opens its group. (Pause and Resume are on the
  * group's own page.)
  */
 export function GroupsScreen({ initial: groups }: { initial: AlertGroup[] }) {

@@ -1667,7 +1667,7 @@ export function bulkGroupStatus(
       action: action === "paused" ? "pause" : "resume",
       resourceType: "group",
       resourceId: ids[0] ?? "batch",
-      summary: `${action === "paused" ? "Paused" : "Activated"} ${updated} alert groups`,
+      summary: `${action === "paused" ? "Paused" : "Resumed"} ${updated} alert groups`,
     })
   }
   return { updated }

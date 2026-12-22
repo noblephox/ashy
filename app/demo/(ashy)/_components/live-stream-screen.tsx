@@ -580,7 +580,7 @@ export function LiveStreamScreen({
                       <Definition label="Latency" valueClassName="tabular-nums">
                         {withUnit(selected.latencyMs, "ms")}
                       </Definition>
-                      <Definition label="Captured">
+                      <Definition label="Time">
                         <Time iso={selected.at} />
                       </Definition>
                       <Definition label="Message" span>

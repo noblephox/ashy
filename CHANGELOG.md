@@ -30,6 +30,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Live stream figures (`app/demo/(ashy)/_components/live-stream-screen.tsx`)**: Their labels are kickers, like the label over every other figure.
 - **Failure texts (`components/kit/{row-menu,copy-button,undo-toast,confirm-dialog}`, `components/ui/code-block.tsx`, `lib/api.ts`)**: They all say "Could not ...", as error screens and bulk actions do, never "Couldn't".
 - **Success messages (`app/demo/(ashy)/_components`, `components/examples`, `app/(docs)/patterns/copy/page.tsx`)**: They all start with the verb, for one or for many ("Paused invoice-dispatcher", "Muted 3 rules", "Saved settings"), as failures do.
+- **Names in the demo (`app/demo/(ashy)/_components/{rules,group-detail,group-form,live-stream}-screen.tsx`)**: One thing has one name: "New rule" opens "New rule", a paused alert group offers "Resume", the live stream's inspector says "Time" like its column, and a group lists "Excluded services". A rule that cannot be muted or enabled is named in the message.
 - **Pausing an item that fails (`app/demo/(ashy)/_components/item-detail-screen.tsx`)**: The message says what failed ("Could not pause invoice-dispatcher"), not "Action failed".
 - **Alert group report (`app/demo/(ashy)/_components/report-group-screen.tsx`)**: Its streams are "Matched streams", as on the group's own page.
 - **Demo sign-in (`app/demo/login/demo-login-screen.tsx`)**: The empty user name field no longer shows a made-up name.

@@ -141,7 +141,7 @@ export function GroupFormScreen({
         label: "Service kinds",
         check: (value) => (value.length === 0 ? "Pick at least one" : null),
       },
-      excludedServices: { label: "Excluded carve-outs" },
+      excludedServices: { label: "Excluded services" },
       policyId: {
         label: "Policy",
         show: (value) => policies.find((p) => p.id === value)?.name ?? value,
