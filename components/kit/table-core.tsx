@@ -439,7 +439,9 @@ export function rowName<R>(columns: CoreColumn<R>[], row: R, index: number) {
  * name, its StatusBadge at the right; under them, one muted line of the
  * other columns that show from a narrow table (priority 1-2, the most
  * needed first; a figure carries its head: "Health 99.2%"); the row menu
- * at the end. Columns hidden by the reader or by width stay out.
+ * at the end. Columns hidden by the reader or by width stay out. Beside a
+ * status, a narrow row (28rem, as in EntityRow) drops the name's descriptive
+ * tag; a dashed one ("Paused") says something the status doesn't and stays.
  */
 function PhoneRow<R>({
   columns,
@@ -476,7 +478,13 @@ function PhoneRow<R>({
     <div data-slot="phone-row" className="flex min-w-0 items-center gap-2">
       <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-1">
         <div className="flex min-w-0 items-center justify-between gap-2">
-          <div className="flex min-w-0 [&>*]:min-w-0">
+          <div
+            className={cn(
+              "flex min-w-0 [&>*]:min-w-0",
+              status &&
+                "@max-[28rem]/row:[&_[data-slot=name-line]>[data-slot=tag]:not(.border-transparent)]:hidden"
+            )}
+          >
             {name ? (
               isValidElement(name.read) && name.read.type === NameLine ? (
                 // One line on a phone: a name that wraps in a wide table
@@ -1759,7 +1767,7 @@ export function TableCore<T, R>({
                           className={cn(
                             // minmax(0,1fr): a long name truncates instead of widening
                             // the track past the card (counts stay on screen).
-                            "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 px-4 text-sm transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] in-[.table-dense]:py-2 has-[[aria-expanded=true]]:bg-table-hover",
+                            "@container/row grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 px-4 text-sm transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] in-[.table-dense]:py-2 has-[[aria-expanded=true]]:bg-table-hover",
                             density === "compact" ? "py-2" : "py-2.5",
                             showSelectColumn &&
                               "grid-cols-[auto_minmax(0,1fr)] gap-x-3",
