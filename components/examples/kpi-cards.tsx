@@ -13,7 +13,7 @@ export function KpiCardsExample() {
       <KpiCard
         label="New customers"
         value="1,234"
-        delta={{ value: -20, text: "-20%" }}
+        delta={{ value: -20, text: "−20%" }}
         caption="from 1,543 last month"
         trend={[62, 60, 61, 55, 52, 54, 48, 45, 46, 41, 38, 36]}
       />
@@ -27,7 +27,7 @@ export function KpiCardsExample() {
       <KpiCard
         label="p95 latency"
         value="182 ms"
-        delta={{ value: -8.4, text: "-8.4%", goodWhen: "down" }}
+        delta={{ value: -8.4, text: "−8.4%", goodWhen: "down" }}
         caption="from 199 ms last month"
         trend={[240, 236, 229, 231, 220, 214, 209, 211, 198, 192, 187, 182]}
       />

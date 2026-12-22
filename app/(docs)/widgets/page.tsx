@@ -177,8 +177,8 @@ export default function WidgetsPage() {
           <div className="surface grid gap-6 p-4">
             <div className="flex flex-wrap items-center gap-3">
               <Delta value={12.5} text="+12.5%" />
-              <Delta value={-20} text="-20%" />
-              <Delta value={-8.4} text="-8.4%" goodWhen="down" />
+              <Delta value={-20} text="−20%" />
+              <Delta value={-8.4} text="−8.4%" goodWhen="down" />
               <Delta value={0} text="0%" />
               <span className="text-sm text-muted-foreground">
                 <Delta value={15.8} text="+15.8%" look="text" /> vs last week

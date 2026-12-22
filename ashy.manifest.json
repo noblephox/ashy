@@ -156,7 +156,7 @@
     "components/widgets/activity-feed.tsx": "f8b17b7936e6d2cee20f2c6068b3fe651289d907f52bff0b8c0365686f66e141",
     "components/widgets/chart-card.tsx": "d3462e0cf263f328c5e14514524d4c4c0cd3b7949606f386f01352d5ef63d6d8",
     "components/widgets/countdown.tsx": "0d9ed326248de7d2fca21bd182a45278084e6e6e5099674fb07893f60305209b",
-    "components/widgets/delta.tsx": "77cbbb4cc56e168504f38b51ff14cc9a491af0c8577efa2e30ff5d87c0808163",
+    "components/widgets/delta.tsx": "78da6293b4d57b3d1420a3041023485d41ec616f50c69ebda5503f72bc9c85bc",
     "components/widgets/donut-chart.tsx": "5fc8cf250f0bf01bfb8d80cd158f2a9dbce034bef4137f5e57bbdf24514fceb7",
     "components/widgets/entity-row.tsx": "daca83766e7a71f883414136575b90d39fef98492ae0b73a303ac542abc07796",
     "components/widgets/gauge-chart.tsx": "2ea8133dd99cfc87cce53f76e77c9c0a447f9ca29bb3e2bdcd53bf5112df4393",

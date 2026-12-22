@@ -50,7 +50,7 @@ export function ListWidgetsExample() {
                 detail: "Accessories",
                 share: 0.5,
                 values: ["9%", "$4,370"],
-                delta: { value: -4, text: "-4%" },
+                delta: { value: -4, text: "−4%" },
               },
               {
                 key: "4",

@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils"
 /**
  * A change against the previous period: an arrow and the figure, green when
  * the change is good and red when it is bad. `value` is a signed number;
- * `text` is what to print (so the caller formats it: "+12.5%", "-$410").
+ * `text` is what to print (so the caller formats it: "+12.5%", "−$410").
  * A drop is bad unless `goodWhen="down"` (latency, error rate, cost).
  *
  * `look="badge"` is a filled pill; `look="text"` is coloured text for a line

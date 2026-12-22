@@ -21,7 +21,7 @@ export function KpiStripExample() {
         <KpiStripItem
           label="Pageviews"
           value="547.9k"
-          delta={{ value: -3.3, text: "-3.3%" }}
+          delta={{ value: -3.3, text: "−3.3%" }}
           from="566.8k"
           period="last 4 weeks"
         />
@@ -35,7 +35,7 @@ export function KpiStripExample() {
         <KpiStripItem
           label="Bounce rate"
           value="38.6%"
-          delta={{ value: -5.6, text: "-5.6%", goodWhen: "down" }}
+          delta={{ value: -5.6, text: "−5.6%", goodWhen: "down" }}
           from="40.9%"
           period="last 4 weeks"
         />
