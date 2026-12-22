@@ -215,7 +215,8 @@ export async function auditFoldControls(page: Page): Promise<string[]> {
       const bordered = parseFloat(style.borderTopWidth) > 0
       if (expected === "label") {
         const tag = list.querySelector<HTMLElement>('[data-slot="tag"]')
-        if (!bordered) issues.push(`${where}: a label fold control has no border`)
+        if (!bordered)
+          issues.push(`${where}: a label fold control has no border`)
         if (tag) {
           const ref = getComputedStyle(tag)
           if (
@@ -237,7 +238,7 @@ export async function auditFoldControls(page: Page): Promise<string[]> {
 /**
  * Cell tokens & contextual pill/tag padding (docs/KIT_MAP.md, "Tables" and
  * "Chips and badges"):
- * - Inside a table cell (compact): read-only tokens (badge, tag) are 20px high
+ * - Inside a table cell (compact): read-only tokens (badge, tag) are 21px high
  *   with 12px text and compact horizontal padding (--pill-px 8px with 6px
  *   optical leading/trailing icon trim, or 0px for dashed tags);
  *   actions are 24px (entity chip & fold button 6px horizontal padding) or
@@ -318,7 +319,9 @@ export async function auditCellTokens(page: Page): Promise<string[]> {
     const mediumWeight = (el: Element) => {
       const dark =
         document.documentElement.classList.contains("dark") ||
-        Boolean(el.closest('[data-sidebar-surface], [data-slot="sidebar-inner"]'))
+        Boolean(
+          el.closest('[data-sidebar-surface], [data-slot="sidebar-inner"]')
+        )
       return dark && !el.closest(".light") ? "540" : "500"
     }
 
@@ -330,7 +333,7 @@ export async function auditCellTokens(page: Page): Promise<string[]> {
       for (const el of all('[data-slot="badge"]')) {
         const regular = el.getAttribute("data-badge-size") === "regular"
         expect(el, "badge", "in a cell", {
-          height: regular ? 24 : 20,
+          height: regular ? 24 : 21,
           font: regular ? "13px" : "12px",
           weight: mediumWeight(el),
           ...badgePadding(el, regular),
@@ -339,7 +342,7 @@ export async function auditCellTokens(page: Page): Promise<string[]> {
       for (const el of all('[data-slot="tag"], [data-overflow-more="label"]')) {
         const regular = el.getAttribute("data-badge-size") === "regular"
         expect(el, "tag", "in a cell", {
-          height: regular ? 24 : 20,
+          height: regular ? 24 : 21,
           font: regular ? "13px" : "12px",
           weight: mediumWeight(el),
           ...tagPadding(el, regular),
@@ -349,7 +352,7 @@ export async function auditCellTokens(page: Page): Promise<string[]> {
         if (!el.classList.contains("rounded-full")) continue
         const regular = el.getAttribute("data-badge-size") === "regular"
         expect(el, "delta badge", "in a cell", {
-          height: regular ? 24 : 20,
+          height: regular ? 24 : 21,
           font: regular ? "13px" : "12px",
           weight: mediumWeight(el),
           ...badgePadding(el, regular),
@@ -418,7 +421,9 @@ export async function auditCellTokens(page: Page): Promise<string[]> {
           return false
         return true
       }
-      for (const el of Array.from(host.querySelectorAll('[data-slot="badge"]'))) {
+      for (const el of Array.from(
+        host.querySelectorAll('[data-slot="badge"]')
+      )) {
         if (!inRegularContext(el)) continue
         expect(el, "badge", "in a regular container", {
           height: 24,
@@ -438,7 +443,9 @@ export async function auditCellTokens(page: Page): Promise<string[]> {
           ...tagPadding(el, true),
         })
       }
-      for (const el of Array.from(host.querySelectorAll('[data-slot="delta"]'))) {
+      for (const el of Array.from(
+        host.querySelectorAll('[data-slot="delta"]')
+      )) {
         if (!inRegularContext(el) || !el.classList.contains("rounded-full"))
           continue
         expect(el, "delta badge", "in a regular container", {

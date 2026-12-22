@@ -35,7 +35,7 @@ const GUIDE = read("docs/COLOR.md")
 
 /** Sizes, fonts and layout vars: not colours with a recipe of their own. */
 const NOT_A_COLOUR =
-  /^--(color-|tw-|font-|radius|row-(h|line|pad-)|shell-(bar|foot)-h$|pill-(h|px|text|leading|icon)$|tag-(h|px|text|icon)$|page-area|page-px$|card-gap$|card-spacing$|strip-p[xy]$|overlay-px$|popover-pad$|table-row-pad|number-field-row-cap$|form-bar|bulk-bar|select-col|shadow-(surface|control|popup|toast|kbd)|_?scroll-fade-)/
+  /^--(color-|tw-|font-|radius|row-(h|line|pad-)|shell-(bar|foot)-h$|pill-(h|px|text|leading|icon)$|tag-(h|px|text|icon)$|page-area|page-px$|card-gap$|card-spacing$|strip-p[xy]$|surface-pad$|card-(title|note)|kpi-figure|select-next-pl$|overlay-px$|popover-pad$|table-row-pad|number-field-row-cap$|form-bar|bulk-bar|select-col|shadow-(surface|control|popup|tooltip|toast|kbd)|_?scroll-fade-)/
 /** Families the guide documents once. */
 const FAMILY: [RegExp, string][] = [
   [/^--(ok|warn|info|danger)-fg$/, "--*-fg"],
@@ -53,12 +53,18 @@ const FAMILY: [RegExp, string][] = [
   [/^--on-page-/, "--on-page-*"],
   [/^--night-/, "--night-*"],
   [/^--(ok|warn|info|danger)-ink$/, "--{status}-ink"],
-  [/^--(ok|warn|info|danger)-(box-hover|box-pill|box-ctrl-hover|hover|lit|on)-a$/, "--{status}-box-hover-a"],
+  [
+    /^--(ok|warn|info|danger)-(box-hover|box-pill|box-ctrl-hover|hover|lit|on)-a$/,
+    "--{status}-box-hover-a",
+  ],
   [/^--(ok|warn|info|danger)-a$/, "--{status}-a"],
   [/^--(ok|warn|info|danger)-box-input$/, "--{status}-box-input"],
   [/-foreground$/, "--*-foreground"],
   [/^--(scrollbar|handle)-(hover|active)$/, "--handle"],
-  [/^--(primary|accent-mark)(-(fg|hover|edge|knob))?-night$/, "--primary-hover-night"],
+  [
+    /^--(primary|accent-mark)(-(fg|hover|edge|knob))?-night$/,
+    "--primary-hover-night",
+  ],
   [/^--halo-field$/, "--halo-field"],
 ]
 
@@ -75,7 +81,9 @@ describe("the colour guide", () => {
     const missing = [...tokens].filter((token) => {
       if (NOT_A_COLOUR.test(token)) return false
       const family = FAMILY.find(([re]) => re.test(token))?.[1]
-      return !GUIDE.includes(`\`${token}`) && !(family && GUIDE.includes(family))
+      return (
+        !GUIDE.includes(`\`${token}`) && !(family && GUIDE.includes(family))
+      )
     })
     expect(missing).toEqual([])
   })
@@ -141,16 +149,18 @@ describe("the colour guide", () => {
     expect(GUIDE).toContain(
       `| Control outline | ${CONTRAST.control.join(" | ")} |`
     )
-    expect(GUIDE).toContain(
-      `| Separator | ${CONTRAST.line.join(" | ")} |`
-    )
+    expect(GUIDE).toContain(`| Separator | ${CONTRAST.line.join(" | ")} |`)
     expect(GUIDE).toContain(
       `danger ${STATUS_HUES.danger}, warn ${STATUS_HUES.warn}, ok ${STATUS_HUES.ok}, info ${STATUS_HUES.info}`
     )
     expect(GUIDE).toContain(`\`${STATUS_STEP.light}\` (\`STATUS_STEP.light\`)`)
     expect(GUIDE).toContain(`\`${STATUS_STEP.dark}\` (\`STATUS_STEP.dark\`)`)
-    expect(GUIDE).toContain(`\`${STATUS_LINE_STEP.light}\` (\`STATUS_LINE_STEP.light\`)`)
-    expect(GUIDE).toContain(`\`${STATUS_LINE_STEP.dark}\` (\`STATUS_LINE_STEP.dark\`)`)
+    expect(GUIDE).toContain(
+      `\`${STATUS_LINE_STEP.light}\` (\`STATUS_LINE_STEP.light\`)`
+    )
+    expect(GUIDE).toContain(
+      `\`${STATUS_LINE_STEP.dark}\` (\`STATUS_LINE_STEP.dark\`)`
+    )
     expect(GUIDE).toContain(`**${STATUS_TEXT.light}:1**`)
     expect(GUIDE).toContain(`**${STATUS_TEXT.dark}:1**`)
     expect(GUIDE).toContain(`**${STATUS_LABEL.light.ratio}:1**`)

@@ -87,7 +87,7 @@ describe("Pass #14 kit bug fixes (GEN-90..GEN-93)", () => {
     const dt = screen.getByText("Active series")
     expect(dt.className).toContain("truncate")
     expect(dt.className).toContain("h-4")
-    expect(dt.className).toContain("leading-4")
+    expect(dt.className).toContain("kicker")
     // Readable in full: no tooltip repeating it (tests/cut-text.test.tsx).
     expect(dt).not.toHaveAttribute("title")
 

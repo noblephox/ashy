@@ -138,8 +138,8 @@ export function MainAside({
         // (or when `asideFirst` places a card aside above a leading main card)
         // it stays one block with them.
         asideFirst
-          ? "sm:@max-[56rem]/page:has-[>div>:first-child:is(section,[data-slot=data-table],[data-slot=list-table])]:gap-6 max-sm:has-[>div>:first-child:is(section,[data-slot=data-table],[data-slot=list-table])]:gap-4"
-          : "sm:@max-[56rem]/page:has-[>div_:is(section,[data-slot=data-table],[data-slot=list-table])]:gap-6 max-sm:has-[>div_:is(section,[data-slot=data-table],[data-slot=list-table])]:gap-4",
+          ? "max-sm:has-[>div>:first-child:is(section,[data-slot=data-table],[data-slot=list-table])]:gap-4 sm:@max-[56rem]/page:has-[>div>:first-child:is(section,[data-slot=data-table],[data-slot=list-table])]:gap-6"
+          : "max-sm:has-[>div_:is(section,[data-slot=data-table],[data-slot=list-table])]:gap-4 sm:@max-[56rem]/page:has-[>div_:is(section,[data-slot=data-table],[data-slot=list-table])]:gap-6",
         ASIDE_WIDTH[width],
         className
       )}
@@ -184,10 +184,9 @@ const MIN_WIDTH = {
  * 1280px); `cols` caps the columns. The cards' own content decides the height;
  * put the longer, list-like card LAST so a reflow puts it at the bottom.
  *
- * Infographic/widget cards sit `--card-gap` apart (12px desktop, 8px phone).
- * Collection entry cards (`density="entries"`, or automatically whenever the
- * grid holds `LinkCard` items) tighten to `8px` (`0.5rem`) so scannable item
- * grids read as compact records while keeping the page's block gap around them.
+ * Every card, entry cards included, sits `--card-gap` apart (12px desktop, 8px
+ * phone). `density="entries"` marks a grid of collection entries; it no longer
+ * changes the gap.
  *
  *   <CardGrid min="19rem" cols={3}>
  *     <Card>...</Card><Card>...</Card><Card>...</Card>
@@ -203,7 +202,7 @@ export function CardGrid({
   children: React.ReactNode
   min?: keyof typeof MIN_WIDTH
   cols?: 2 | 3 | 4
-  /** `"default"`: 12px desktop / 8px phone (`--card-gap`); `"entries"`: 8px for collection entry cards (auto-applied to `LinkCard` grids). */
+  /** `"entries"` marks a grid of collection entries (`data-density`); the gap is the same. */
   density?: "default" | "entries"
   className?: string
 }) {
@@ -213,9 +212,6 @@ export function CardGrid({
       data-density={density}
       className={cn(
         "grid min-w-0 items-stretch gap-(--card-gap) *:min-w-0",
-        density === "entries"
-          ? "[--card-gap:0.5rem]"
-          : "[&:has(>[data-slot=link-card])]:[--card-gap:0.5rem]",
         MIN_WIDTH[min],
         // auto-fill with a cap: max(min, (100% - gaps) / cols) per column so
         // 1–2 filtered cards keep card proportions instead of stretching 100%.

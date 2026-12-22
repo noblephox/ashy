@@ -169,7 +169,7 @@ describe("layouts-3 layout, modal, and form invariants", () => {
     expect(trigger.className).toContain("px-1.5")
   })
 
-  it("FIX-06A, FIX-07A, FIX-08A, FIX-11 & FIX-12: Dialog presets clamp viewport margins, headers have border-b py-3.5, AlertDialogHeader left-aligns, DialogBody scrollable toggles cleanly, ConfirmDialog has py-4 and no resting spinner, and CommandInput prevents iOS zoom", () => {
+  it("FIX-06A, FIX-07A, FIX-08A, FIX-11 & FIX-12: Dialog presets clamp viewport margins, headers have border-b py-3, AlertDialogHeader left-aligns, DialogBody scrollable toggles cleanly, ConfirmDialog has py-4 and no resting spinner, and CommandInput prevents iOS zoom", () => {
     render(
       <>
         <Dialog open>
@@ -229,8 +229,12 @@ describe("layouts-3 layout, modal, and form invariants", () => {
     const xlDialog = document.querySelector<HTMLElement>(
       '[data-slot="dialog-content"][data-size="xl"]'
     )!
-    expect(lgDialog.className).toContain("sm:max-w-[min(42rem,calc(100%-2rem))]")
-    expect(xlDialog.className).toContain("sm:max-w-[min(56rem,calc(100%-2rem))]")
+    expect(lgDialog.className).toContain(
+      "sm:max-w-[min(42rem,calc(100%-2rem))]"
+    )
+    expect(xlDialog.className).toContain(
+      "sm:max-w-[min(56rem,calc(100%-2rem))]"
+    )
 
     const dialogHeader = lgDialog.querySelector<HTMLElement>(
       '[data-slot="dialog-header"]'
@@ -239,7 +243,7 @@ describe("layouts-3 layout, modal, and form invariants", () => {
       "group-data-[layout=3-zone]/dialog-content:border-b"
     )
     expect(dialogHeader.className).toContain(
-      "group-data-[layout=3-zone]/dialog-content:py-3.5"
+      "group-data-[layout=3-zone]/dialog-content:py-3"
     )
 
     const scrollableBody = lgDialog.querySelector<HTMLElement>(
@@ -256,7 +260,9 @@ describe("layouts-3 layout, modal, and form invariants", () => {
     expect(innerScrollBody.className).toContain("overflow-hidden")
 
     const alertHeaders = Array.from(
-      document.querySelectorAll<HTMLElement>('[data-slot="alert-dialog-header"]')
+      document.querySelectorAll<HTMLElement>(
+        '[data-slot="alert-dialog-header"]'
+      )
     )
     for (const ah of alertHeaders) {
       expect(ah.className).toContain("place-items-start")
@@ -265,7 +271,7 @@ describe("layouts-3 layout, modal, and form invariants", () => {
         "group-data-[layout=3-zone]/alert-dialog-content:border-b"
       )
       expect(ah.className).toContain(
-        "group-data-[layout=3-zone]/alert-dialog-content:py-3.5"
+        "group-data-[layout=3-zone]/alert-dialog-content:py-3"
       )
     }
 
@@ -275,7 +281,9 @@ describe("layouts-3 layout, modal, and form invariants", () => {
     expect(alertDesc.className).not.toContain("text-balance")
 
     const confirmAlert = Array.from(
-      document.querySelectorAll<HTMLElement>('[data-slot="alert-dialog-content"]')
+      document.querySelectorAll<HTMLElement>(
+        '[data-slot="alert-dialog-content"]'
+      )
     ).find((el) => el.textContent?.includes("Delete rule?"))!
     const confirmBody = confirmAlert.querySelector<HTMLElement>(
       '[data-slot="alert-dialog-body"]'

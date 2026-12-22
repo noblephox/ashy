@@ -143,6 +143,7 @@ function neutrals(cls, i, base, card, t, look = FILLS[cls], maxC = Infinity) {
     levelIndex: i,
     card,
     page,
+    table: dark ? rung(own.table, -1) : card,
     popover,
     tooltip,
     row: rung(own.row),
@@ -163,6 +164,8 @@ function neutrals(cls, i, base, card, t, look = FILLS[cls], maxC = Infinity) {
     placeholder: ink(k.placeholder[i]),
     muted,
     text,
+    /** A resting sidebar item. */
+    nav: ink(k.nav[i]),
     /** The empty part of a meter: a fill on the surface ladder. */
     empty: rung(own.empty),
     off: line((Array.isArray(OUTLINE.off) ? OUTLINE.off : OUTLINE.off[cls])[i], WEIGHT.off),
@@ -194,7 +197,7 @@ function sidebar(mode, levelId, base, s) {
       fill: s.night.card,
       item,
       actionHover,
-      text: s.night.text,
+      text: s.night.nav,
       muted: s.night.muted,
       itemText: s.night.text,
     }
@@ -209,7 +212,7 @@ function sidebar(mode, levelId, base, s) {
     fill,
     item,
     actionHover,
-    text: s.text,
+    text: s.nav,
     muted: s.muted,
     itemText: s.text,
   }

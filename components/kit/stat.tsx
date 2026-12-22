@@ -76,12 +76,15 @@ export const FIGURE_TONE: Record<FigureTone, string> = {
 export function FigureLine({
   as: Line = "div",
   value,
+  mono = false,
   tone = "default",
   change,
   note,
 }: {
   as?: "div" | "dd"
   value: React.ReactNode
+  /** Monospace identifier/parameter styling on the same baseline as sibling figures. */
+  mono?: boolean
   /** Semantic color tone so colored strings keep primitive CutText + tabular-nums. */
   tone?: FigureTone
   /** Between the two: a Delta. */
@@ -109,10 +112,12 @@ export function FigureLine({
       ) : typeof value === "string" ? (
         <CutText
           text={String(value)}
+          translate={mono ? "no" : undefined}
           className={cn(
             DEFINITION_VALUE,
             "min-h-6 leading-6 font-medium",
-            isNumericValue(value) && "tabular-nums",
+            mono && "font-mono text-xs",
+            (mono || isNumericValue(value)) && "tabular-nums",
             FIGURE_TONE[tone]
           )}
         >
@@ -122,7 +127,7 @@ export function FigureLine({
         <span
           className={cn(
             DEFINITION_VALUE,
-            "flex min-h-6 max-w-full flex-wrap items-center gap-1 leading-6 font-medium not-has-[a,button,[data-slot=overflow-wrap],[data-slot=entity-chip]]:overflow-hidden [&>:not([data-slot=overflow-wrap]):not([data-slot=entity-chip]):not([data-slot=status-text]):not(a):not(button)]:min-w-0 [&>:not([data-slot=overflow-wrap]):not([data-slot=entity-chip]):not([data-slot=status-text]):not(a):not(button)]:max-w-full [&>:not([data-slot=overflow-wrap]):not([data-slot=entity-chip]):not([data-slot=status-text]):not(a):not(button)]:truncate",
+            "flex min-h-6 max-w-full flex-wrap items-center gap-1 leading-6 font-medium not-has-[a,button,[data-slot=overflow-wrap],[data-slot=entity-chip]]:overflow-hidden [&>:not([data-slot=overflow-wrap]):not([data-slot=entity-chip]):not([data-slot=status-text]):not(a):not(button)]:max-w-full [&>:not([data-slot=overflow-wrap]):not([data-slot=entity-chip]):not([data-slot=status-text]):not(a):not(button)]:min-w-0 [&>:not([data-slot=overflow-wrap]):not([data-slot=entity-chip]):not([data-slot=status-text]):not(a):not(button)]:truncate",
             !change && !note
               ? "w-full"
               : "has-[[data-slot=overflow-wrap]]:flex-1",

@@ -119,6 +119,7 @@ describe("layouts-4 padding architecture and invariants", () => {
     const kitCss = readFileSync(join(ROOT, "app/kit.css"), "utf8")
     for (const token of [
       "--page-px:",
+      "--surface-pad:",
       "--card-spacing:",
       "--strip-px:",
       "--strip-py:",
@@ -145,7 +146,9 @@ describe("layouts-4 padding architecture and invariants", () => {
     )
     expect(badgeDelta.className).toContain("px-(--pill-px)")
     expect(badgeDelta.className).not.toMatch(/(?:^|\s)px-1\.5(?:\s|$)/)
-    expect(badgeDelta.className).not.toContain("in-data-[badge-size=regular]:px-2")
+    expect(badgeDelta.className).not.toContain(
+      "in-data-[badge-size=regular]:px-2"
+    )
     expect(textDelta.className).not.toContain("px-(--pill-px)")
   })
 
@@ -157,10 +160,7 @@ describe("layouts-4 padding architecture and invariants", () => {
           Beta
         </Badge>
         <Badge size="regular">Featured</Badge>
-        <StatusBadge
-          size="regular"
-          look={{ tone: "ok", label: "Healthy" }}
-        />
+        <StatusBadge size="regular" look={{ tone: "ok", label: "Healthy" }} />
       </>
     )
 
@@ -179,7 +179,9 @@ describe("layouts-4 padding architecture and invariants", () => {
 
     expect(statusBadge).toHaveAttribute("data-badge-size", "regular")
     expect(statusBadge.className).toContain("px-(--pill-px)")
-    expect(statusBadge.className).toContain("ps-[calc(var(--pill-px)-0.125rem)]")
+    expect(statusBadge.className).toContain(
+      "ps-[calc(var(--pill-px)-0.125rem)]"
+    )
   })
 
   it("FIX-02: EmptyState, NoMatches, LoadingState, and Accordion apply in-data-[slot=card-content] padding negotiation", () => {
@@ -359,9 +361,8 @@ describe("layouts-4 padding architecture and invariants", () => {
     const selectGroup = document.querySelector<HTMLElement>(
       '[data-slot="select-group"]'
     )!
-    const selectList = selectContent.querySelector<HTMLElement>(
-      '[role="listbox"]'
-    )!
+    const selectList =
+      selectContent.querySelector<HTMLElement>('[role="listbox"]')!
     expect(selectList.className.split(/\s+/)).toContain("p-1")
     expect(selectGroup.className.split(/\s+/)).not.toContain("p-1")
 
@@ -410,7 +411,7 @@ describe("layouts-4 padding architecture and invariants", () => {
     }
   })
 
-  it("FIX-05 & FIX-19: DialogHeader and SheetHeader gate pr-12 on direct close button and all 4 overlay headers unify on py-3.5", () => {
+  it("FIX-05 & FIX-19: DialogHeader and SheetHeader gate pr-12 on direct close button and all 4 overlay headers unify on py-3", () => {
     render(
       <>
         <Dialog open>
@@ -458,7 +459,7 @@ describe("layouts-4 padding architecture and invariants", () => {
       '[data-slot="dialog-header"]'
     )!
     expect(dialogHeader.className).toContain(
-      "group-data-[layout=3-zone]/dialog-content:py-3.5"
+      "group-data-[layout=3-zone]/dialog-content:py-3"
     )
     expect(dialogHeader.className).toContain(
       "group-has-[>[data-slot=dialog-close]]/dialog-content:pr-12"
@@ -474,7 +475,7 @@ describe("layouts-4 padding architecture and invariants", () => {
     const sheetHeader = sheetContent.querySelector<HTMLElement>(
       '[data-slot="sheet-header"]'
     )!
-    expect(sheetHeader.className).toContain("py-3.5")
+    expect(sheetHeader.className).toContain("py-3")
     expect(sheetHeader.className).toContain(
       "group-has-[>[data-slot=sheet-close]]/sheet-content:pr-12"
     )
@@ -484,16 +485,16 @@ describe("layouts-4 padding architecture and invariants", () => {
       '[data-slot="alert-dialog-header"]'
     )!
     expect(alertHeader.className).toContain(
-      "group-data-[layout=3-zone]/alert-dialog-content:py-3.5"
+      "group-data-[layout=3-zone]/alert-dialog-content:py-3"
     )
     expect(alertHeader.className).toContain(
-      "group-data-[layout=scroll]/alert-dialog-content:py-3.5"
+      "group-data-[layout=scroll]/alert-dialog-content:py-3"
     )
 
     const drawerHeader = document.querySelector<HTMLElement>(
       '[data-slot="drawer-header"]'
     )!
-    expect(drawerHeader.className).toContain("py-3.5")
+    expect(drawerHeader.className).toContain("py-3")
   })
 
   it("FIX-07 & FIX-16: DateField aligns to pl-2.5/pr-8 standalone and omits hidden chevron when active+clearable in FilterField", () => {

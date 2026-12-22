@@ -155,7 +155,7 @@ describe("r2 F2 fixes", () => {
       '[data-slot="drawer-footer"]'
     )!
 
-    expect(header.className).toContain("py-3.5")
+    expect(header.className).toContain("py-3")
     expect(header.className).toContain("border-b")
     expect(body.className).toContain("py-4")
     expect(body.nextElementSibling).toBe(footer)
@@ -170,7 +170,9 @@ describe("r2 F2 fixes", () => {
     const def = listExecutions({ sort: "-firedAt" })
     const none = listExecutions({ sort: "none" })
 
-    expect(asc.items[0]!.service.localeCompare(desc.items[0]!.service)).toBeLessThan(0)
+    expect(
+      asc.items[0]!.service.localeCompare(desc.items[0]!.service)
+    ).toBeLessThan(0)
     expect(none.items.map((e) => e.key)).toEqual(def.items.map((e) => e.key))
 
     const screenSrc = readFileSync(
@@ -185,7 +187,9 @@ describe("r2 F2 fixes", () => {
       join(process.cwd(), "app/mock-backend/[...path]/route.ts"),
       "utf8"
     )
-    expect(routeSrc).not.toContain('dir: sp.get("dir") === "asc" ? "asc" : "desc"')
+    expect(routeSrc).not.toContain(
+      'dir: sp.get("dir") === "asc" ? "asc" : "desc"'
+    )
   })
 
   it("M1-6: defaultSortOptions labels right-aligned timestamp columns (desc)/(asc) instead of (high)/(low)", () => {

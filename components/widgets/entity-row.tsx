@@ -44,7 +44,7 @@ export function EntityRow({
       data-slot="entity-row"
       {...cutTextTitles}
       className={cn(
-        "@container/row flex items-center justify-between gap-4 px-4 py-3 text-sm",
+        "@container/row flex items-center justify-between gap-4 px-(--surface-pad) py-3 text-sm",
         safe && "row-host"
       )}
     >
@@ -77,7 +77,9 @@ export function EntityRow({
         ) : null}
       </div>
       {children ? (
-        <div className="flex shrink-0 items-center gap-6 text-sm">{children}</div>
+        <div className="flex shrink-0 items-center gap-6 text-sm">
+          {children}
+        </div>
       ) : null}
     </div>
   )

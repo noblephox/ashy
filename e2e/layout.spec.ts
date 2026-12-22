@@ -270,7 +270,9 @@ test("overlays reserve title clearance and transition real CSS translate/scale p
   // The one Sheet left is the phone sidebar: it slides (`translate`).
   await page.setViewportSize({ width: 390, height: 844 })
   await page.getByRole("button", { name: "Toggle Sidebar" }).first().click()
-  const sheet = page.locator('[data-slot="sheet-content"][data-sidebar="sidebar"][data-mobile="true"]')
+  const sheet = page.locator(
+    '[data-slot="sheet-content"][data-sidebar="sidebar"][data-mobile="true"]'
+  )
   await expect(sheet).toBeVisible()
   const sheetTransition = await sheet.evaluate((el) => ({
     prop: getComputedStyle(el).transitionProperty,
@@ -384,9 +386,9 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
     "data-state",
     "collapsed"
   )
-  await expect(
-    page.locator('[data-sidebar-transitioning="true"]')
-  ).toHaveCount(0)
+  await expect(page.locator('[data-sidebar-transitioning="true"]')).toHaveCount(
+    0
+  )
   await expect
     .poll(() =>
       page
@@ -1013,7 +1015,9 @@ test("Table chrome: filters-only top strip, tight bottom pager, header right-cli
     .locator('[data-slot="list-table"] thead th')
     .first()
     .click({ button: "right" })
-  const colsMenu = page.locator('[data-slot="dropdown-menu-content"][data-columns-menu]')
+  const colsMenu = page.locator(
+    '[data-slot="dropdown-menu-content"][data-columns-menu]'
+  )
   await expect(colsMenu).toBeVisible()
   await expect(colsMenu).toContainText("Show columns")
   const menuItemFont = await colsMenu
@@ -1299,7 +1303,7 @@ test("CardStack and KpiCardGrid keep 12px desktop and 8px phone card-block gaps 
   }
 })
 
-test("entry-card CardGrid on /demo/groups stays 8px and preserves auto-fill proportions when filtered", async ({
+test("entry-card CardGrid on /demo/groups keeps the 12px card gap and preserves auto-fill proportions when filtered", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -1307,20 +1311,20 @@ test("entry-card CardGrid on /demo/groups stays 8px and preserves auto-fill prop
   const unfiltered = await page
     .locator('[data-slot="card-grid"]')
     .evaluate((el) => {
-      const boxes = Array.from(el.children).map((c) => c.getBoundingClientRect())
+      const boxes = Array.from(el.children).map((c) =>
+        c.getBoundingClientRect()
+      )
       const gridBox = el.getBoundingClientRect()
       return {
         colGap: Math.round(boxes[1].left - boxes[0].right),
         rowGap:
-          boxes.length >= 4
-            ? Math.round(boxes[3].top - boxes[0].bottom)
-            : null,
+          boxes.length >= 4 ? Math.round(boxes[3].top - boxes[0].bottom) : null,
         cardWidth: Math.round(boxes[0].width),
         gridWidth: Math.round(gridBox.width),
       }
     })
-  expect(unfiltered.colGap).toBe(8)
-  if (unfiltered.rowGap !== null) expect(unfiltered.rowGap).toBe(8)
+  expect(unfiltered.colGap).toBe(12)
+  if (unfiltered.rowGap !== null) expect(unfiltered.rowGap).toBe(12)
 
   await page.goto("/demo/groups?q=EU%20Tier-1%20Payments", {
     waitUntil: "networkidle",
@@ -1328,7 +1332,9 @@ test("entry-card CardGrid on /demo/groups stays 8px and preserves auto-fill prop
   const filtered = await page
     .locator('[data-slot="card-grid"]')
     .evaluate((el) => {
-      const boxes = Array.from(el.children).map((c) => c.getBoundingClientRect())
+      const boxes = Array.from(el.children).map((c) =>
+        c.getBoundingClientRect()
+      )
       return {
         count: boxes.length,
         cardWidth: boxes[0] ? Math.round(boxes[0].width) : 0,
@@ -1337,9 +1343,9 @@ test("entry-card CardGrid on /demo/groups stays 8px and preserves auto-fill prop
     })
   expect(filtered.count).toBeGreaterThanOrEqual(1)
   expect(filtered.count).toBeLessThanOrEqual(2)
-  expect(Math.abs(filtered.cardWidth - unfiltered.cardWidth)).toBeLessThanOrEqual(
-    2
-  )
+  expect(
+    Math.abs(filtered.cardWidth - unfiltered.cardWidth)
+  ).toBeLessThanOrEqual(2)
   expect(filtered.cardWidth).toBeLessThan(filtered.gridWidth * 0.5)
 })
 
@@ -1350,7 +1356,9 @@ test("PAGE_CONTAINER caps at 96rem and centers cleanly at 1920px ultrawide", asy
   await page.goto("/demo", { waitUntil: "networkidle" })
   const metrics = await page.evaluate(() => {
     const pageEl = document.querySelector<HTMLElement>('[data-slot="page"]')!
-    const bodyEl = document.querySelector<HTMLElement>('[data-slot="page-body"]')!
+    const bodyEl = document.querySelector<HTMLElement>(
+      '[data-slot="page-body"]'
+    )!
     const container = document.getElementById("main")!.parentElement!
     const p = pageEl.getBoundingClientRect()
     const b = bodyEl.getBoundingClientRect()
@@ -1362,9 +1370,9 @@ test("PAGE_CONTAINER caps at 96rem and centers cleanly at 1920px ultrawide", asy
     }
   })
   expect(metrics.width).toBeLessThanOrEqual(1537)
-  expect(Math.abs(metrics.leftMargin - metrics.rightMargin)).toBeLessThanOrEqual(
-    2
-  )
+  expect(
+    Math.abs(metrics.leftMargin - metrics.rightMargin)
+  ).toBeLessThanOrEqual(2)
 })
 
 test("TabsList never renders inside PageHeader across demo routes", async ({

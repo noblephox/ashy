@@ -54,10 +54,13 @@ export const HOLD = { l: 0.95, full: 0.0328, ramp: [0.65, 0.92] }
    primary/secondary hierarchy; Dark stays brighter because Dark popovers +
    labels stack higher). */
 export const CONTRAST = {
-  text: { light: [16.0, 14.0, 12.2], dark: [14.85, 13.45, 12.15] },
+  text: { light: [16.0, 14.0, 12.2], dark: [14.76, 13.4, 12.15] },
   // Light and Dark both maintain >= 1.55:1 primary-vs-muted hierarchy
   // while clearing 4.5:1 AA on every fill, popover, and status box (and 10%+ level steps).
-  muted: { light: [8.6, 7.1, 6.2], dark: [9.52, 8.62, 7.82] },
+  muted: { light: [8.6, 7.1, 6.2], dark: [9.03, 8.16, 7.38] },
+  // Resting sidebar items, on Dark and on Light's night sidebar: a step under
+  // `text`, so the current item stands out by its ink as well as its fill.
+  nav: [11.2, 10.1, 9.05],
   placeholder: [6, 4.6, 3.6],
   line: [1.62, 1.42, 1.28],
   control: [3, 2.25, 2.02],
@@ -79,9 +82,10 @@ export const LADDER = {
    surface or ink vector: page, hover, label, popover, tooltip).
      row       a hovered table row or clickable card: wide, strictly below quiet (1.5)
      quiet     muted blocks, secondary buttons, read-only fields
-     page      Light: airy tinted canvas below white cards; Dark: below the card (-1.35 rung)
-     popover   Dark: monotonic rung +0.75 above cards (0), closer to page/card yet cleanly lifted
-     tooltip   Dark: monotonic rung +2.75 above popovers (+1.75) while clearing AAA text
+     page      Light: airy tinted canvas below white cards; Dark: below the card (-1.44 / -1.735 / -1.89 rung by level)
+     table     Dark: full-width tables, a little below the card so rows of text sit calmer; Light: the card
+     popover   Dark: monotonic rung +1 above cards (0), closer to page/card yet cleanly lifted
+     tooltip   Dark: monotonic rung +2.5, above popovers (+1) while clearing AAA text
      hover     anything small you point at (menu item, button)
      label     tags, neutral badges: clear even on hovered table rows
      selected  latched toggles, calendar ranges, and sidebar active/hover fills (`--sidebar-accent`)
@@ -92,7 +96,7 @@ export const FILLS = {
   light: {
     row: 1.2,
     quiet: 1.5,
-    page: [2, 1.45],
+    page: [2.2, 1.45],
     hover: [3, 1.7],
     label: [3.5, 0.85],
     selected: 4,
@@ -100,16 +104,17 @@ export const FILLS = {
     empty: 5,
   },
   dark: {
-    page: [1.35, 1],
-    sidebar: [0.58, 1.15],
+    page: [[1.44, 1.735, 1.89], 1],
+    table: [[0.335, 0.42, 0.54], 1.1],
+    sidebar: [0.83, 1.15],
     row: 1.2,
     quiet: 1.5,
-    popover: [0.75, 1.2],
+    popover: [1, 1.2],
     hover: [2.5, 1.5],
     selected: 3.45,
     track: 3.2,
     empty: 3,
-    tooltip: [2.75, 1.2],
+    tooltip: [2.5, 1.2],
     label: [4.1, 1.6],
   },
 }
@@ -137,7 +142,7 @@ export const OUTLINE = {
 }
 
 /** Dark's card lightness, by level. */
-export const DARK_CARD = { crisp: 0.205, balanced: 0.226, soft: 0.252 }
+export const DARK_CARD = { crisp: 0.214, balanced: 0.235, soft: 0.258 }
 
 /* Light's sidebar: the base's night colour. Its lightness by level and its tint,
    capped so every stacked Night sub-surface stays <= 0.045 chroma (R20). Item fill is derived
@@ -150,7 +155,11 @@ export const NIGHT = {
 
 /* The resting wash of a control (input, select, outlined button) in Dark,
    as a share of --wash; the states stack on it. Light's rest on the card. */
-export const CONTROL_REST = 0.11
+export const CONTROL_REST = 0.095
+
+/* `--divider`: the hairline inside a card or between table rows, as a share of
+   the separator's strength. A table head's own rule stays a full `--border`. */
+export const DIVIDER = 0.66
 
 /* ── Fills on a surface ──────────────────────────────────────────────────
    One ink (--wash) and one share per role. A fill is always the surface it
@@ -194,6 +203,7 @@ export const ON_SURFACE = {
   "--code-highlight": ["--wash", "--quiet-a", null],
   "--border": ["--line-ink", "--line-a", null],
   "--surface-line": ["--line-ink", "--line-a", "--card"],
+  "--divider": ["--line-ink", "--divider-a", "--card"],
   // A status in Light is laid on white wherever it stands: over a tinted page
   // red turns brown. Its own colour sets it off there. Dark's is laid in place.
   "--status-ground": ["--card", "--clean-a", "--surface"],
@@ -219,6 +229,10 @@ export const ON_SURFACE = {
 export const SURFACES = {
   "--background": [".bg-background", ".bg-shell-bar"],
   "--card": [".bg-card", ".surface", ".surface-divided > *"],
+  "--table": [
+    '.dark .surface:has([data-slot="table-container"], [data-table-home])',
+    '.dark [data-slot="table-container"]:not([data-slot="card"] *)',
+  ],
   "--popover": [".bg-popover", ".bg-floating-bar", ".cm-tooltip"],
   "--sidebar": [".bg-sidebar"],
   "--sidebar-accent": [".bg-sidebar-accent"],

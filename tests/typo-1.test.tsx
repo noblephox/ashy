@@ -134,7 +134,11 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover"
-import { Progress, ProgressLabel, ProgressValue } from "@/components/ui/progress"
+import {
+  Progress,
+  ProgressLabel,
+  ProgressValue,
+} from "@/components/ui/progress"
 import {
   Select,
   SelectContent,
@@ -258,16 +262,16 @@ describe("typo-1 FIX-01: Section optical edge symmetry, baseline note & responsi
     expect(headers[2].className).toContain("items-center")
   })
 
-  it("enforces optical symmetry rules, Card sm 0.75rem, phone --strip-px, EmptyState framing, and zero dead form-card or nested :has() in app/kit.css", () => {
+  it("enforces optical symmetry rules, Card sm 0.75rem, shared --surface-pad, EmptyState framing, and zero dead form-card or nested :has() in app/kit.css", () => {
     expect(KIT_CSS).toContain(
-      '> [data-slot="section-header"][data-has-note]:not([data-has-actions]) {\n  padding-inline-end: 1rem;'
+      '> [data-slot="section-header"][data-has-note]:not([data-has-actions]) {\n  padding-inline-end: var(--surface-pad);'
     )
     expect(KIT_CSS).toContain('> [data-slot="card"][data-size="sm"]')
     expect(KIT_CSS).toContain("padding-inline-start: 0.75rem;")
     expect(KIT_CSS).toContain("padding-inline-end: 0.75rem;")
-    expect(KIT_CSS).toContain("@media (max-width: 39.999rem)")
-    expect(KIT_CSS).toContain("padding-inline-start: var(--strip-px, 0.75rem);")
-    expect(KIT_CSS).toContain("padding-inline-end: var(--strip-px, 0.75rem);")
+    // Phones step --surface-pad itself, so no section rule needs its own query.
+    expect(KIT_CSS).toContain("padding-inline-start: var(--surface-pad);")
+    expect(KIT_CSS).toContain("--strip-px: var(--surface-pad);")
     expect(KIT_CSS).toContain('> [data-slot="empty"]')
     expect(KIT_CSS).not.toContain('data-slot="form-card"')
     expect(KIT_CSS).not.toMatch(/:has\([^)]*:has\(/)
@@ -369,10 +373,14 @@ describe("typo-1 FIX-02: Unified heading typography contract", () => {
     for (const sel of headingSlots) {
       const el = document.querySelector<HTMLElement>(sel)
       expect(el, `missing ${sel}`).not.toBeNull()
-      expect(el!.className, `${sel} missing font-heading`).toContain("font-heading")
+      expect(el!.className, `${sel} missing font-heading`).toContain(
+        "font-heading"
+      )
     }
 
-    const legend = container.querySelector<HTMLElement>('[data-slot="field-legend"]')!
+    const legend = container.querySelector<HTMLElement>(
+      '[data-slot="field-legend"]'
+    )!
     expect(legend.className).toContain("data-[variant=legend]:font-heading")
 
     const linkCardTitle = container.querySelector<HTMLElement>(
@@ -380,10 +388,7 @@ describe("typo-1 FIX-02: Unified heading typography contract", () => {
     )!
     expect(linkCardTitle.className).toContain("font-heading")
 
-    const toastSrc = readFileSync(
-      join(ROOT, "components/ui/toast.tsx"),
-      "utf8"
-    )
+    const toastSrc = readFileSync(join(ROOT, "components/ui/toast.tsx"), "utf8")
     expect(toastSrc).toContain('data-slot="toast-title"')
     expect(toastSrc).toContain("font-heading text-sm font-medium")
 
@@ -392,10 +397,14 @@ describe("typo-1 FIX-02: Unified heading typography contract", () => {
     )!
     expect(emptyTitle.className).not.toContain("tracking-tight")
 
-    const cardTitle = container.querySelector<HTMLElement>('[data-slot="card-title"]')!
+    const cardTitle = container.querySelector<HTMLElement>(
+      '[data-slot="card-title"]'
+    )!
     expect(cardTitle.className).toContain("group-data-[size=sm]/card:leading-5")
 
-    const cardAction = container.querySelector<HTMLElement>('[data-slot="card-action"]')!
+    const cardAction = container.querySelector<HTMLElement>(
+      '[data-slot="card-action"]'
+    )!
     expect(cardAction.className).toContain("self-start")
 
     const chartHeader = container.querySelector<HTMLElement>(
@@ -570,9 +579,13 @@ describe("typo-1 FIX-04: Canonical type scale & off-scale micro/calendar cleanup
       '[data-slot="avatar-group-count"]'
     )!
     expect(groupCount.className).toContain("tabular-nums")
-    expect(groupCount.className).toContain("group-has-data-[size=sm]/avatar-group:text-xs")
+    expect(groupCount.className).toContain(
+      "group-has-data-[size=sm]/avatar-group:text-xs"
+    )
 
-    const calendar = container.querySelector<HTMLElement>('[data-slot="calendar"]')!
+    const calendar = container.querySelector<HTMLElement>(
+      '[data-slot="calendar"]'
+    )!
     expect(calendar.innerHTML).not.toMatch(/text-\[/)
 
     const filterCount = container.querySelector<HTMLElement>(
@@ -600,7 +613,8 @@ describe("typo-1 FIX-04: Canonical type scale & off-scale micro/calendar cleanup
 describe("typo-1 FIX-05: Font loading & font-stack integrity", () => {
   it("loads Inter with opsz + normal/italic, JetBrains Mono with normal/italic, and hoists Ashy Dots ahead of --theme-font-mono", () => {
     expect(LAYOUT_TSX).toContain('axes: ["opsz"]')
-    const styleMatches = LAYOUT_TSX.match(/style:\s*\["normal",\s*"italic"\]/g) ?? []
+    const styleMatches =
+      LAYOUT_TSX.match(/style:\s*\["normal",\s*"italic"\]/g) ?? []
     expect(styleMatches.length).toBeGreaterThanOrEqual(2)
 
     const monoBlock = GLOBALS_CSS.match(/--font-mono:[\s\S]*?;/)?.[0] ?? ""
@@ -661,7 +675,9 @@ describe("typo-1 FIX-06: Universal font-mono optical sizing & translate='no' con
     expect(selectFieldSrc).toContain('mono && "font-mono text-xs leading-5"')
 
     const codeContents = Array.from(
-      container.querySelectorAll<HTMLElement>('[data-slot="code-block-content"]')
+      container.querySelectorAll<HTMLElement>(
+        '[data-slot="code-block-content"]'
+      )
     )
     expect(codeContents[0]).toHaveAttribute("translate", "no")
     expect(codeContents[0].className).toContain("text-xs")
@@ -674,7 +690,9 @@ describe("typo-1 FIX-06: Universal font-mono optical sizing & translate='no' con
       "group-data-[size=lg]/code-block:text-sm"
     )
 
-    const changeDds = Array.from(container.querySelectorAll("dl")[0].querySelectorAll("dd"))
+    const changeDds = Array.from(
+      container.querySelectorAll("dl")[0].querySelectorAll("dd")
+    )
     expect(changeDds[0].className).toContain("text-sm")
     expect(changeDds[0].className).not.toContain("font-mono")
     expect(changeDds[0]).not.toHaveAttribute("translate")
@@ -727,7 +745,9 @@ describe("typo-1 FIX-07: Universal tabular-nums policy & non-numeric hyphen guar
       null,
       undefined,
     ]) {
-      expect(isNumericValue(no), `${String(no)} should NOT be numeric`).toBe(false)
+      expect(isNumericValue(no), `${String(no)} should NOT be numeric`).toBe(
+        false
+      )
     }
   })
 
@@ -769,12 +789,16 @@ describe("typo-1 FIX-07: Universal tabular-nums policy & non-numeric hyphen guar
     expect(tags[0].className).toContain("tabular-nums")
     expect(tags[1].className).not.toContain("tabular-nums")
 
-    const defValues = container.querySelectorAll<HTMLElement>("dl")[0].querySelectorAll("dd")
+    const defValues = container
+      .querySelectorAll<HTMLElement>("dl")[0]
+      .querySelectorAll("dd")
     expect(defValues[0].className).toContain("tabular-nums")
     expect(defValues[1].className).not.toContain("tabular-nums")
 
     expect(screen.getByText("3").className).toContain("tabular-nums")
-    expect(screen.getAllByText("item-018")[1].className).not.toContain("tabular-nums")
+    expect(screen.getAllByText("item-018")[1].className).not.toContain(
+      "tabular-nums"
+    )
 
     const linkDds = container.querySelectorAll<HTMLElement>(
       '[data-slot="link-card"] dd'
@@ -787,9 +811,12 @@ describe("typo-1 FIX-07: Universal tabular-nums policy & non-numeric hyphen guar
     )
     expect(kpiCards[0].querySelector("p")?.className).toContain("tabular-nums")
     expect(
-      kpiCards[0].querySelector('[data-slot="cut-text"]:last-of-type')?.className
+      kpiCards[0].querySelector('[data-slot="cut-text"]:last-of-type')
+        ?.className
     ).toContain("tabular-nums")
-    const nonNumKpiVal = kpiCards[1].querySelectorAll('[data-slot="cut-text"]')[1]
+    const nonNumKpiVal = kpiCards[1].querySelectorAll(
+      '[data-slot="cut-text"]'
+    )[1]
     expect(nonNumKpiVal.className).not.toContain("tabular-nums")
 
     const formBarStatus = container.querySelector<HTMLElement>(
@@ -851,7 +878,9 @@ describe("typo-1 FIX-08: Form & read-only label/value hierarchy", () => {
       </>
     )
 
-    const baseLabel = container.querySelector<HTMLElement>('[data-slot="label"]')!
+    const baseLabel = container.querySelector<HTMLElement>(
+      '[data-slot="label"]'
+    )!
     expect(baseLabel.className).toContain("leading-5")
     expect(baseLabel.className).toContain("select-none")
 
@@ -863,7 +892,9 @@ describe("typo-1 FIX-08: Form & read-only label/value hierarchy", () => {
     expect(fieldLabels[1].className).toContain("leading-5")
     expect(fieldLabels[1].className).toContain("select-none")
 
-    const legend = container.querySelector<HTMLElement>('[data-slot="field-legend"]')!
+    const legend = container.querySelector<HTMLElement>(
+      '[data-slot="field-legend"]'
+    )!
     expect(legend.className).toContain("data-[variant=label]:leading-5")
 
     const selectLabel = document.querySelector<HTMLElement>(
@@ -926,10 +957,7 @@ describe("typo-1 FIX-09: Hints, descriptions, popup empties & error feedback", (
     expect(items).toHaveLength(2)
     expect(items[0].textContent).toBe("First problem")
 
-    const toastSrc = readFileSync(
-      join(ROOT, "components/ui/toast.tsx"),
-      "utf8"
-    )
+    const toastSrc = readFileSync(join(ROOT, "components/ui/toast.tsx"), "utf8")
     expect(toastSrc).toContain("text-xs leading-normal text-muted-foreground")
 
     const progressVal = container.querySelector<HTMLElement>(
@@ -1024,7 +1052,9 @@ describe("typo-1 FIX-10: Universal touch 16px inputs, checkbox/radio/switch alig
       "components/kit/query-filters.tsx",
     ]) {
       const src = readFileSync(join(ROOT, rel), "utf8")
-      expect(src, `${rel} missing max-sm:text-base`).toContain("max-sm:text-base")
+      expect(src, `${rel} missing max-sm:text-base`).toContain(
+        "max-sm:text-base"
+      )
       expect(src, `${rel} missing pointer-coarse:text-base`).toContain(
         "pointer-coarse:text-base"
       )
@@ -1034,7 +1064,9 @@ describe("typo-1 FIX-10: Universal touch 16px inputs, checkbox/radio/switch alig
       '[data-slot="field"][data-orientation="horizontal"]'
     )!
     expect(horizField.className).toContain("[&>[role=radio]]:mt-0.5")
-    expect(horizField.className).not.toContain("[&>[role=checkbox],[role=radio]]")
+    expect(horizField.className).not.toContain(
+      "[&>[role=checkbox],[role=radio]]"
+    )
     expect(horizField.className).toContain("[&>[role=switch]]:mt-0")
 
     const timeInput = container.querySelector<HTMLInputElement>(
@@ -1081,7 +1113,9 @@ describe("typo-1 FIX-11: text-box-trim fixes & table-only scope", () => {
     const bodyRow = container.querySelector<HTMLElement>("tbody tr")!
     expect(bodyRow).toHaveAttribute("data-multiline", "true")
 
-    const nameLine = container.querySelector<HTMLElement>('[data-slot="name-line"]')!
+    const nameLine = container.querySelector<HTMLElement>(
+      '[data-slot="name-line"]'
+    )!
     const innerFlex = nameLine.querySelector<HTMLElement>(
       ":scope > span.flex > span.flex"
     )!
@@ -1192,7 +1226,9 @@ describe("typo-1 FIX-12 (Option B): Badges, tags, chips, Delta, unframed shortcu
       expect(sc.className).not.toContain("border-kbd-line")
     }
 
-    const kbdGroup = container.querySelector<HTMLElement>('[data-slot="kbd-group"]')!
+    const kbdGroup = container.querySelector<HTMLElement>(
+      '[data-slot="kbd-group"]'
+    )!
     expect(kbdGroup.tagName).toBe("KBD")
 
     const regularSlots = [
@@ -1252,8 +1288,18 @@ describe("typo-1 FIX-13 & FIX-14: Row parity, cell-width 12px meter, CutText & C
             rows={[{ id: "1", name: "alpha", count: 42 }]}
             getRowId={(r) => r.id}
             columns={[
-              { id: "name", header: "Name", hideable: false, cell: (r) => r.name },
-              { id: "count", header: "Count", align: "end", cell: (r) => r.count },
+              {
+                id: "name",
+                header: "Name",
+                hideable: false,
+                cell: (r) => r.name,
+              },
+              {
+                id: "count",
+                header: "Count",
+                align: "end",
+                cell: (r) => r.count,
+              },
             ]}
             empty="None"
           />
@@ -1275,7 +1321,9 @@ describe("typo-1 FIX-13 & FIX-14: Row parity, cell-width 12px meter, CutText & C
       const meterWidth = contentWidth(
         <Meter variant="inline" label="Memory" value={50} max={100} />
       )
-      expect(meterWidth).toBe(textWidth("Memory", { size: 12 }) + 6 + 32 + 6 + 32)
+      expect(meterWidth).toBe(
+        textWidth("Memory", { size: 12 }) + 6 + 32 + 6 + 32
+      )
       const shortMeterWidth = contentWidth(
         <Meter variant="inline" label="CPU" value={50} max={100} />
       )
@@ -1298,12 +1346,20 @@ describe("typo-1 FIX-13 & FIX-14: Row parity, cell-width 12px meter, CutText & C
         '[data-slot="cut-text"][data-cut-text="12345"]'
       )!
       expect(numCut).not.toBeNull()
-      Object.defineProperty(numCut, "scrollHeight", { value: 48, configurable: true })
-      Object.defineProperty(numCut, "clientHeight", { value: 20, configurable: true })
+      Object.defineProperty(numCut, "scrollHeight", {
+        value: 48,
+        configurable: true,
+      })
+      Object.defineProperty(numCut, "clientHeight", {
+        value: 20,
+        configurable: true,
+      })
       fireEvent.pointerEnter(numCut)
       expect(numCut.getAttribute("title")).toBe("12345")
 
-      expect(KIT_CSS).toContain('.line-clamp-2,\n[data-cell-wrap="clamp-2"]:not(:has(> .cell-line)) {\n  text-overflow: "...";')
+      expect(KIT_CSS).toContain(
+        '.line-clamp-2,\n[data-cell-wrap="clamp-2"]:not(:has(> .cell-line)) {\n  text-overflow: "...";'
+      )
       expect(KIT_CSS).toContain("unicode-bidi: plaintext;")
       expect(KIT_CSS).toContain(
         ".italic:is(.truncate, .text-ellipsis, .line-clamp-1, .line-clamp-2)"

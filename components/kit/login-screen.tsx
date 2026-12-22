@@ -11,7 +11,7 @@ import {
 } from "lucide-react"
 
 import type { ProductIcon } from "@/components/kit/app-shell"
-import { ThemeSwitcher } from "@/components/kit/theme-switcher"
+import { GateShell } from "@/components/kit/gate-shell"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -79,7 +79,10 @@ export function LoginScreen({
    * omitted, posts JSON to `endpoint` via `submitLogin` and navigates to the
    * validated return URL.
    */
-  onSubmit?: (credentials: LoginCredentials, target: string) => Promise<void> | void
+  onSubmit?: (
+    credentials: LoginCredentials,
+    target: string
+  ) => Promise<void> | void
   /** Optional informational banner above the form (e.g. session expired). */
   notice?: { title: string; description?: string } | null
   defaultUsername?: string
@@ -182,130 +185,98 @@ export function LoginScreen({
   }
 
   return (
-    <main className="relative flex min-h-dvh flex-col items-center justify-center bg-background px-4 py-12">
-      <div className="absolute top-3 right-3">
-        <ThemeSwitcher />
-      </div>
+    <GateShell product={product} logo={logo} icon={Icon}>
+      <Card>
+        <CardContent>
+          <form onSubmit={handleSubmit} className="grid gap-4">
+            {error ? (
+              <Alert variant={error.variant}>
+                <AlertCircleIcon aria-hidden />
+                <AlertTitle>{error.title}</AlertTitle>
+                {error.description ? (
+                  <AlertDescription>{error.description}</AlertDescription>
+                ) : null}
+              </Alert>
+            ) : notice ? (
+              <Alert variant="info">
+                <KeyRoundIcon aria-hidden />
+                <AlertTitle>{notice.title}</AlertTitle>
+                {notice.description ? (
+                  <AlertDescription>{notice.description}</AlertDescription>
+                ) : null}
+              </Alert>
+            ) : null}
 
-      <div className="grid w-full max-w-sm gap-5">
-        <div className="flex flex-col items-center gap-3 text-center">
-          {logo ? (
-            /* eslint-disable-next-line @next/next/no-img-element -- static local SVG brand mark */
-            <img
-              src={logo}
-              alt=""
-              aria-hidden
-              className="size-15 object-contain"
-            />
-          ) : (
-            <span className="flex size-15 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
-              {Icon ? (
-                <Icon className="size-7" aria-hidden />
-              ) : (
-                <KeyRoundIcon className="size-7" aria-hidden />
-              )}
-            </span>
-          )}
-          <h1
-            translate="no"
-            className="font-heading text-xl font-semibold tracking-tight text-foreground"
-          >
-            {product}
-          </h1>
-        </div>
+            <Field>
+              <FieldLabel htmlFor={`${id}-username`}>Username</FieldLabel>
+              <Input
+                id={`${id}-username`}
+                name="username"
+                type="text"
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
+                disabled={busy}
+                aria-invalid={error?.variant === "destructive" || undefined}
+                autoComplete="username"
+                autoFocus
+                placeholder={usernamePlaceholder}
+              />
+            </Field>
 
-        <Card>
-          <CardContent>
-            <form onSubmit={handleSubmit} className="grid gap-4">
-              {error ? (
-                <Alert variant={error.variant}>
-                  <AlertCircleIcon aria-hidden />
-                  <AlertTitle>{error.title}</AlertTitle>
-                  {error.description ? (
-                    <AlertDescription>{error.description}</AlertDescription>
-                  ) : null}
-                </Alert>
-              ) : notice ? (
-                <Alert variant="info">
-                  <KeyRoundIcon aria-hidden />
-                  <AlertTitle>{notice.title}</AlertTitle>
-                  {notice.description ? (
-                    <AlertDescription>{notice.description}</AlertDescription>
-                  ) : null}
-                </Alert>
-              ) : null}
-
-              <Field>
-                <FieldLabel htmlFor={`${id}-username`}>Username</FieldLabel>
-                <Input
-                  id={`${id}-username`}
-                  name="username"
-                  type="text"
-                  value={username}
-                  onChange={(event) => setUsername(event.target.value)}
+            <Field>
+              <FieldLabel htmlFor={`${id}-password`}>Password</FieldLabel>
+              <InputGroup>
+                <InputGroupInput
+                  id={`${id}-password`}
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
                   disabled={busy}
                   aria-invalid={error?.variant === "destructive" || undefined}
-                  autoComplete="username"
-                  autoFocus
-                  placeholder={usernamePlaceholder}
+                  autoComplete="current-password"
+                  placeholder={passwordPlaceholder}
                 />
-              </Field>
-
-              <Field>
-                <FieldLabel htmlFor={`${id}-password`}>Password</FieldLabel>
-                <InputGroup>
-                  <InputGroupInput
-                    id={`${id}-password`}
-                    name="password"
-                    type={showPassword ? "text" : "password"}
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
+                <InputGroupAddon align="inline-end">
+                  <InputGroupButton
+                    type="button"
+                    size="icon-xs"
+                    variant="ghost"
                     disabled={busy}
-                    aria-invalid={error?.variant === "destructive" || undefined}
-                    autoComplete="current-password"
-                    placeholder={passwordPlaceholder}
-                  />
-                  <InputGroupAddon align="inline-end">
-                    <InputGroupButton
-                      type="button"
-                      size="icon-xs"
-                      variant="ghost"
-                      disabled={busy}
-                      aria-label={
-                        showPassword ? "Hide password" : "Show password"
-                      }
-                      onClick={() => setShowPassword((cur) => !cur)}
-                    >
-                      {showPassword ? (
-                        <EyeOffIcon aria-hidden />
-                      ) : (
-                        <EyeIcon aria-hidden />
-                      )}
-                    </InputGroupButton>
-                  </InputGroupAddon>
-                </InputGroup>
-              </Field>
+                    aria-label={
+                      showPassword ? "Hide password" : "Show password"
+                    }
+                    onClick={() => setShowPassword((cur) => !cur)}
+                  >
+                    {showPassword ? (
+                      <EyeOffIcon aria-hidden />
+                    ) : (
+                      <EyeIcon aria-hidden />
+                    )}
+                  </InputGroupButton>
+                </InputGroupAddon>
+              </InputGroup>
+            </Field>
 
-              <Button type="submit" disabled={busy} className="w-full">
-                {busy ? <Spinner aria-hidden /> : null}
-                {submitLabel}
-              </Button>
+            <Button type="submit" disabled={busy} className="w-full">
+              {busy ? <Spinner aria-hidden /> : null}
+              {submitLabel}
+            </Button>
 
-              {returnHost ? (
-                <p className="flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
-                  <GlobeIcon className="size-3.5 shrink-0" aria-hidden />
-                  <span>
-                    Continuing to{" "}
-                    <span className="font-mono text-foreground" translate="no">
-                      {returnHost}
-                    </span>
+            {returnHost ? (
+              <p className="flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
+                <GlobeIcon className="size-3.5 shrink-0" aria-hidden />
+                <span>
+                  Continuing to{" "}
+                  <span className="font-mono text-foreground" translate="no">
+                    {returnHost}
                   </span>
-                </p>
-              ) : null}
-            </form>
-          </CardContent>
-        </Card>
-      </div>
-    </main>
+                </span>
+              </p>
+            ) : null}
+          </form>
+        </CardContent>
+      </Card>
+    </GateShell>
   )
 }

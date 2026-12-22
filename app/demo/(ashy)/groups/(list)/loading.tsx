@@ -6,10 +6,7 @@ export default function DemoGroupsLoading() {
     <PageSkeleton actions filters>
       <CardGrid cols={3} density="entries">
         {Array.from({ length: 12 }, (_, index) => (
-          <SkeletonCard
-            key={index}
-            className="h-31.25 sm:h-33.25"
-          />
+          <SkeletonCard key={index} className="h-34" />
         ))}
       </CardGrid>
     </PageSkeleton>

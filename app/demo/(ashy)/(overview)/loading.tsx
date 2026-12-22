@@ -15,6 +15,9 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { ChartCard } from "@/components/widgets/chart-card"
 import { KpiCard, KpiCardGrid } from "@/components/widgets/kpi-card"
 
+/** Holds the sparkline's place, so the card is as tall as the loaded one. */
+const BLANK_TREND = [0, 0]
+
 /** The overview's shape, in its own route group so it stands in for /demo only. */
 export default function DemoLoading() {
   return (
@@ -35,11 +38,15 @@ export default function DemoLoading() {
             label="Requests / min"
             value={<SkeletonFigure />}
             caption={blank("−23.8% from 1,830 a day ago")}
+            trend={BLANK_TREND}
+            className="[&_svg]:invisible"
           />
           <KpiCard
             label="Errors / min"
             value={<SkeletonFigure />}
             caption={blank("+14.3% from 28 a day ago")}
+            trend={BLANK_TREND}
+            className="[&_svg]:invisible"
           />
         </KpiCardGrid>
         <LoadingFigures
@@ -52,9 +59,7 @@ export default function DemoLoading() {
             { label: "Unread alerts", value: "2", note: "1 critical" },
             {
               label: "Runtime",
-              value: (
-                <StatusText look={{ tone: "warn", label: "Degraded" }} />
-              ),
+              value: <StatusText look={{ tone: "warn", label: "Degraded" }} />,
               note: "4 items failed",
             },
             { label: "Avg CPU", value: "47%", note: "Highest 97%" },
@@ -82,10 +87,7 @@ export default function DemoLoading() {
       >
         <div className="grid gap-2">
           <SkeletonCard className="h-100.25" />
-          <div
-            aria-hidden="true"
-            className="min-h-8 pointer-coarse:min-h-10"
-          />
+          <div aria-hidden="true" className="min-h-8 pointer-coarse:min-h-10" />
         </div>
       </Section>
     </PageSkeleton>

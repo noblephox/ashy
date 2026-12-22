@@ -16,8 +16,8 @@ import { cn } from "@/lib/utils"
  */
 // Cells stretch to their row (a self-start cell left a two-tone
 // strip under the shorter of two side-by-side cells); content stays on top.
-export const DEFINITION = "grid min-w-0 content-start gap-1"
-export const DEFINITION_LABEL = "text-xs leading-4 text-muted-foreground"
+export const DEFINITION = "grid min-w-0 content-start gap-1.25"
+export const DEFINITION_LABEL = "kicker"
 // Component boxes (badges, chips: `data-slot`) straight in the value sit on
 // the 24px line's top (a 24px badge fills it exactly; baseline alignment
 // dropped it 1px). Plain text spans keep the baseline.

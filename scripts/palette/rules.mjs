@@ -354,7 +354,11 @@ export function audit() {
         // R20 a sidebar carries its own texts, and always the base's hue.
         const r = s.sidebar
         for (const [name, f] of [["sidebar", r.fill], ["its lit item", r.item]]) {
-          if (contrast(r.text, f) < 7) fail("R20", where, `text on ${name} < 7`)
+          // The current (or hovered) item wears --sidebar-accent-foreground; the
+          // resting ink only crosses its fill while the colours change.
+          const ink = f === r.item ? r.itemText : r.text
+          if (contrast(ink, f) < 7) fail("R20", where, `text on ${name} < 7`)
+          if (contrast(r.text, f) < 4.5) fail("R20", where, `resting text on ${name} < 4.5`)
           if (contrast(r.muted, f) < 4.5) fail("R20", where, `muted text on ${name} < 4.5`)
           if (b === null ? f[1] > 0.001 : f[1] > 0.001 && hueGap(f[2], b) > 3)
             fail("R20", where, `${name} is not in the base's hue`)
@@ -362,8 +366,8 @@ export function audit() {
         if (contrast(r.item, r.fill) < 1.12) fail("R20", where, "the lit item blends into the sidebar")
         if (contrast(r.actionHover, r.item) < 1.12)
           fail("R20", where, `--sidebar-action-hover (${contrast(r.actionHover, r.item).toFixed(3)}) blends into --sidebar-accent`)
-        if (contrast(r.text, r.actionHover) < 7)
-          fail("R20", where, `text on --sidebar-action-hover ${ratio(contrast(r.text, r.actionHover))} < 7`)
+        if (contrast(r.itemText, r.actionHover) < 7)
+          fail("R20", where, `text on --sidebar-action-hover ${ratio(contrast(r.itemText, r.actionHover))} < 7`)
         if (s.night) {
           if (contrast(s.night.text, s.night.card) > 17)
             fail("R2", where, `night text on sidebar ${ratio(contrast(s.night.text, s.night.card))} > 17`)

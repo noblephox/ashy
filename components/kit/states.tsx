@@ -50,7 +50,7 @@ export function EmptyState({
   return (
     <Empty
       className={cn(
-        "in-[td,.surface,[data-slot=card]]:border-0 in-[td,.surface,[data-slot=card]]:not-in-data-[slot=card-content]:p-4 in-data-[slot=card-content]:p-0 in-data-[slot=card]:in-data-[slot=card-content]:p-0",
+        "in-data-[slot=card-content]:p-0 in-data-[slot=card]:in-data-[slot=card-content]:p-0 in-[td,.surface,[data-slot=card]]:border-0 in-[td,.surface,[data-slot=card]]:not-in-data-[slot=card-content]:p-4",
         className
       )}
     >
@@ -196,8 +196,12 @@ export function ErrorState({
             aria-hidden
           />
           <div className="grid min-w-0 flex-1 gap-1">
-            <p className="text-sm leading-5 font-medium text-danger-fg">{heading}</p>
-            <p className="text-sm leading-5 text-pretty break-words text-foreground">{text}</p>
+            <p className="text-sm leading-5 font-medium text-danger-fg">
+              {heading}
+            </p>
+            <p className="text-sm leading-5 text-pretty break-words text-foreground">
+              {text}
+            </p>
             {reference ? (
               <p className="inline-flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
                 <span>Reference</span>
@@ -271,7 +275,7 @@ export function NoMatches({ what = "rows" }: { what?: string }) {
   return (
     <div
       data-slot="no-matches"
-      className="flex h-28 items-center justify-center surface p-4 text-center text-sm text-muted-foreground in-[.surface,[data-slot=card]]:bg-transparent in-[.surface,[data-slot=card]]:shadow-none in-[.surface,[data-slot=card]]:ring-0 in-data-[slot=card-content]:p-0 in-[td,[data-table-home]]:contents"
+      className="flex h-28 items-center justify-center surface p-4 text-center text-sm text-muted-foreground in-data-[slot=card-content]:p-0 in-[.surface,[data-slot=card]]:bg-transparent in-[.surface,[data-slot=card]]:shadow-none in-[.surface,[data-slot=card]]:ring-0 in-[td,[data-table-home]]:contents"
     >
       <span>No {what} match these filters.</span>
     </div>
@@ -304,7 +308,7 @@ export function ErrorBlock({
         role="region"
         aria-label={label}
         translate="no"
-        className="max-h-56 overflow-auto rounded-[inherit] p-3 pr-10 font-mono text-xs leading-5 break-words whitespace-pre-wrap outline-none supports-[animation-timeline:scroll()]:scroll-fade-y [--scroll-fade-reveal:--spacing(3)] [--scroll-fade-size:--spacing(4)]"
+        className="max-h-56 overflow-auto rounded-[inherit] p-3 pr-10 font-mono text-xs leading-5 break-words whitespace-pre-wrap outline-none [--scroll-fade-reveal:--spacing(3)] [--scroll-fade-size:--spacing(4)] supports-[animation-timeline:scroll()]:scroll-fade-y"
       >
         {children}
       </pre>
@@ -587,7 +591,10 @@ export function PageSkeleton({
   return (
     <PageSkeletonFrame variant={variant} delay={delay}>
       {header ? (
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 pointer-coarse:gap-4">
+        <div
+          data-slot="skeleton-header"
+          className="grid grid-cols-[minmax(0,1fr)] gap-2 pointer-coarse:gap-3"
+        >
           {showBack ? <Skeleton className="h-5 w-24" /> : null}
           {/* Mirrors PageHeader's conditional flow rows: one action stays on
               the title line, while 2+ actions drop to the bottom row below

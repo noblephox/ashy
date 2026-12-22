@@ -56,8 +56,9 @@ Crisp → balanced → soft: **contrast falls and tint rises**, the same in ever
 | | Crisp | Balanced | Soft |
 |---|---|---|---|
 | Tint (`TINT`) | 0.2 | 0.55 | 0.9 |
-| Text on a card (Light / Dark) | 16 / 14.85 | 14 / 13.45 | 12.2 / 12.15 |
-| Muted text (Light / Dark) | 8.6 / 9.52 | 7.1 / 8.62 | 6.2 / 7.82 |
+| Text on a card (Light / Dark) | 16 / 14.76 | 14 / 13.4 | 12.2 / 12.15 |
+| Muted text (Light / Dark) | 8.6 / 9.03 | 7.1 / 8.16 | 6.2 / 7.38 |
+| Resting sidebar item | 11.2 | 10.1 | 9.05 |
 | Placeholder | 6 | 4.6 | 3.6 |
 | Control outline | 3 | 2.25 | 2.02 |
 | Separator | 1.62 | 1.42 | 1.28 |
@@ -97,20 +98,21 @@ a single contrast step $r$ per mode × contrast level (`Light: 1.07 / 1.06 / 1.0
 
 | Role | For | Light (`r = 1.07 / 1.06 / 1.053`) | Dark (`r = 1.102 / 1.094 / 1.084`) |
 |---|---|---|---|
-| card | cards, fields | white (`0`) | L 0.205 / 0.226 / 0.252 (`DARK_CARD`, `0`) |
+| card | cards, fields | white (`0`) | L 0.214 / 0.235 / 0.258 (`DARK_CARD`, `0`) |
+| table | full-width tables | white (`0`) | rung `-0.335 / -0.42 / -0.54` × 1.1 (`--table`: a little below the card, so rows of text sit calmer) |
 | row | a hovered table row or clickable card | rung `1.2` | rung `1.2` |
 | quiet | muted blocks, secondary button, read-only | rung `1.5` | rung `1.5` |
-| page | the page, top bar | rung `2` × 1.45 | rung `-1.35` × 1 (below the card) |
-| sidebar | Dark navigation rail | night (`NIGHT`: L 0.215 / 0.235 / 0.265) | rung `-0.58` × 1.15 (mid-step off the page) |
-| popover | floating menus, dialogs, drawers | white (`0`) + shadow | rung `0.75` × 1.2 (cleanly lifted above cards, closer to page/card) |
+| page | the page, top bar | rung `2.2` × 1.45 | rung `-1.44 / -1.735 / -1.89` × 1 (below the card) |
+| sidebar | Dark navigation rail | night (`NIGHT`: L 0.215 / 0.235 / 0.265) | rung `-0.83` × 1.15 (mid-step off the page) |
+| popover | floating menus, dialogs, drawers | white (`0`) + shadow | rung `1` × 1.2 (cleanly lifted above cards) |
 | hover | a menu item, button or sidebar item you point at | rung `3` × 1.7 | rung `2.5` × 1.5 |
 | label | tags, neutral badges (`--label-ink`, `--label-a`) | rung `3.5` × 0.85 | rung `4.1` × 1.6 |
 | selected | latched toggles (`aria-pressed`), calendar ranges | rung `4` | rung `3.45` |
 | track | tab/segmented tracks | rung `4.5` | rung `3.2` |
-| tooltip | floating tooltip bubbles | `--foreground` | rung `2.75` × 1.2 (above popovers) |
+| tooltip | floating tooltip bubbles | `--foreground` | rung `2.5` × 1.2 (above popovers) |
 | empty | unfilled meters, bars, sliders | rung `5` | rung `3` |
 
-**One consistent direction per mode.** In Light the page sits at rung `2` below white cards (`1.14 / 1.12 / 1.11×`) and every highlight steps down past it on both cards and the page. In Dark everything steps up from the card (only the page at rung `-1.35` and the sidebar at rung `-0.58` sit below it); nested states add cleanly in rung space ($r^a \cdot r^b = r^{a+b}$).
+**One consistent direction per mode.** In Light the page sits at rung `2.2` below white cards (`1.16 / 1.14 / 1.12×`) and every highlight steps down past it on both cards and the page. In Dark everything steps up from the card (only the page, the sidebar at rung `-0.83` and full-width tables sit below it); nested states add cleanly in rung space ($r^a \cdot r^b = r^{a+b}$).
 
 **A wide fill is paler than a small one** (R19): a hovered row runs across the whole table.
 
@@ -138,7 +140,7 @@ nothing in Dark.
 - **See-through** is what appears under the pointer: it may lie on a lit row or an open control. **Solid** is what
   must not change as its row lights up (labels, badges), and whole rows (a see-through row shows seams).
 - **In a status box the ink is the status's own**, so a hovered button on red lights up in red. Grey on red is mud.
-- **A control has four looks, apart on every surface** (R23): at rest its own white (or 11% wash in Dark), lit one hover step on that rest,
+- **A control has four looks, apart on every surface** (R23): at rest its own white (or 9.5% wash in Dark), lit one hover step on that rest,
   pressed pushed into what it stands on, disabled no fill at all with line and text at `--disabled-opacity` (`0.60` Light / `0.45` Dark & Night). One disabled look for
   every button and field.
 - On Light's page it is the cards' ink, and what only sits there (labels, tab tracks) takes 65% of its
@@ -394,8 +396,8 @@ neutral or show a status (see Charts).
   `--syntax-string`, `--syntax-number`, `--syntax-fn`, search `--search-match*`, in `app/kit.css`), so a keyword
   never reads as info or a number as a warning.
 - Today: Light danger `#ed0027` (text `#b9001c`, label `#e20033`, chart `#fc3b41`, button edge `#ff7c74`), warn `#da7e00` (text `#884c00`, label `#ba5200`, chart `#f99000`), ok `#00a95d`
-  (text `#006938`, label `#008241`, chart `#00c76f`), info `#0076fc` (text `#0056bd`, label `#006edd`, chart `#3689ff`). Dark danger `#ff5f5b` (text `#fcb6b0`, label `#ffb1a9`, chart `#ff6964`, button edge `#c24240`), warn
-  `#ffa54c` (text `#f8bf8e`, label `#feb573`, chart `#ff9613`), ok `#50e890` (text `#89e1a7`, label `#60db90`, chart `#00dd7c`), info `#7ab0ff` (text `#a8cafc`, label `#a0c6ff`, chart `#5d9fff`).
+  (text `#006938`, label `#008241`, chart `#00c76f`), info `#0076fc` (text `#0056bd`, label `#006edd`, chart `#3689ff`). Dark danger `#ff5f5b` (text `#fcb6b0`, label `#ffb3ac`, chart `#ff6964`, button edge `#c24240`), warn
+  `#ffa54c` (text `#f5bc8b`, label `#ffb777`, chart `#ff9613`), ok `#50e890` (text `#86dea4`, label `#62dd91`, chart `#00dd7c`), info `#7ab0ff` (text `#a8c9fb`, label `#a3c8ff`, chart `#5d9fff`).
 
 ### Charts: neutral, or a status
 
@@ -438,10 +440,11 @@ step on the card (`--on-card-*`); on Light's page static labels and tab tracks t
 
 | Token | What |
 |---|---|
-| `--background`, `--card`, `--popover`, `--tooltip` | page (`LADDER` rung `2` Light / `-1.35` Dark); card (`0`); the card in Light, rung `0.75` above it in Dark; `--foreground` in Light, rung `2.75` above the card in Dark |
+| `--table` | what a full-width table paints: the card in Light, just below it in Dark (`FILLS.dark.table`) |
+| `--background`, `--card`, `--popover`, `--tooltip` | page (`LADDER` rung `2.2` Light / `-1.735` Dark balanced); card (`0`); the card in Light, rung `1` above it in Dark; `--foreground` in Light, rung `2.5` above the card in Dark |
 | `--surface`, `--within`, `--within-2`, `--within-quiet-hover`, `--seg-within`, `--seg-track-bg` | what things here stand on (in a control: see-through); a fill that holds things itself, handed to them (depth 1 & 2); the page-vs-card `--quiet-control-hover-a` passed into quiet blocks; the tab/segmented surface handed to trigger children (`--seg-track-bg` captures the parent track fill before `ON_SURFACE` re-lays `--segment-track` on children) |
 | `--state-hover`, `--state-selected` | `--wash` at `--hover-a`; `--press-ink` at `--selected-a` |
-| `--control` (rest), `--control-hover`, `--control-on` | Laid in `ON_SURFACE` (`--wash` at `--control-a` over `--control-ground`: Light `0%` over `--card`; Dark `CONTROL_REST` 11% over transparent, so Dark status boxes tint controls in status ink). Lit: `--press-ink` at `--control-hover-a` over `--control-ground` (stepping past card-laid & page-laid quiet blocks via `--quiet-control-hover-a` / `--within-quiet-hover`, and `.bg-label` via `--on-label-control-hover-a`). On: `--press-ink` at `--control-selected-a`, see-through |
+| `--control` (rest), `--control-hover`, `--control-on` | Laid in `ON_SURFACE` (`--wash` at `--control-a` over `--control-ground`: Light `0%` over `--card`; Dark `CONTROL_REST` 9.5% over transparent, so Dark status boxes tint controls in status ink). Lit: `--press-ink` at `--control-hover-a` over `--control-ground` (stepping past card-laid & page-laid quiet blocks via `--quiet-control-hover-a` / `--within-quiet-hover`, and `.bg-label` via `--on-label-control-hover-a`). On: `--press-ink` at `--control-selected-a`, see-through |
 | `--accent` (menu highlight), `--table-hover`, `--press` (`--press-a`) | the surface with `--hover-a`; with `--row-a`; the lit row (`--table-hover`, or `--accent` inside popover rows) with `--press-a` (Dark `w.selected`, Light card `1.18 × w.hover`, Light page `w.hover`) |
 | `--pill-bg`, `--pill-bg-a` (`bg-pill`) | `--wash` at `--pill-bg-a` over `--status-ground`: Light `0%` (pure `#ffffff` card everywhere including hovered rows & status boxes); Dark & Night steady `w.row` (`--table-hover`, no hover-row shift), recessed to `--seg-track-bg` in Dark/Night active tabs, and using `--{status}-box-pill-a` (`boxHoverAlpha`) in Dark status boxes |
 | `--muted` (also `bg-subtle`), `--secondary`; `--secondary-hover` | the surface with `--quiet-a`; and `--again-a` more |
@@ -458,6 +461,7 @@ step on the card (`--on-card-*`); on Light's page static labels and tab tracks t
 |---|---|
 | `--foreground`, `--muted-foreground`, `--placeholder` | text, muted, placeholder; `--*-foreground` repeat the text |
 | `--border` (also `border-shell-line`, `border-kbd-line`), `--surface-line` | the line ink (`--line-ink`) at `--line-a`, see-through; laid on the card |
+| `--divider` | the quiet hairline inside a card and between table rows: `--line-ink` at `--divider-a` (`DIVIDER`, 66% of `--line-a`), laid on the card. A table head keeps the full `--border` under it |
 | `--input`, `--surface-input` | control (`--surface-input` stores the neutral control outline so neutral containers inside status boxes reset `--input` cleanly) |
 | `--control-set-line`, `--box-line`, `--box-line-hover` | see "Outlines" |
 | `--track` (empty part of meters, bars, sliders, rings) | the surface with `--track-a`: rung `5` in Light / rung `3` in Dark (`FILLS.*.empty`) |
@@ -471,7 +475,7 @@ is the surface. Inside a status box, interactive highlights and neutral pills us
 
 | Token | Light | Dark |
 |---|---|---|
-| `--sidebar` | `NIGHT.l` at `NIGHT.tint` (`0.25 / 0.72 / 0.92`, chroma ≤ 0.032; handed down via `--night-*`) | `LADDER` rung `-0.58` (between page and card) |
+| `--sidebar` | `NIGHT.l` at `NIGHT.tint` (`0.25 / 0.72 / 0.92`, chroma ≤ 0.032; handed down via `--night-*`) | `LADDER` rung `-0.83` (between page and card) |
 | `--sidebar-foreground`, `--sidebar-muted` | `s.night.text`, `s.night.muted` (level-scaled, base-tinted) | text, muted |
 | `--sidebar-accent` (hovered and current) | `s.night.selected` (rung `3.45`, descends crisp → soft) | sidebar + card selected contrast step (rung `3.45`) |
 | `--sidebar-action-hover` (`SidebarMenuAction` hover) | one hover step above `--sidebar-accent` (chroma ≤ 0.045) | one hover step above `--sidebar-accent` |
@@ -492,9 +496,10 @@ is the surface. Inside a status box, interactive highlights and neutral pills us
 | `--card-edge` | `--border` | none (`--border` when nested inside a card, overlay, quiet block, sidebar, or Light's night sidebar) |
 | `--label-fg` (flat-label ink exception) | 76% `--foreground` / 24% `--muted-foreground` | 90% `--foreground` / 10% `--muted-foreground` (R1-checked ≥ 7:1 AAA on page/card/quiet/sidebar, ≥ 6.5:1 on elevated Soft popovers) |
 | `--disabled-opacity` | `0.6` | `0.45` |
-| `--tooltip-fg`, `--tooltip-edge`, `--floating-bar` | `--card`; card 22% (composited via `bg-clip-border` over dark `--tooltip`); popover 95% (`--tooltip` is generated) | `--foreground`; solved off Dark `--tooltip` in `app/themes.css`; popover 95% (`--tooltip` is generated at rung `2.75`) |
+| `--tooltip-fg`, `--tooltip-edge`, `--floating-bar` | `--card`; card 22% (composited via `bg-clip-border` over dark `--tooltip`); popover 95% (`--tooltip` is generated) | `--foreground`; solved off Dark `--tooltip` in `app/themes.css`; popover 95% (`--tooltip` is generated at rung `2.5`) |
 | `--popup-line`, `--swatch-edge`, `--kbd-line-inverse`, `--kbd-shadow` | solved off `--popover` in `app/themes.css` (see "Outlines"); `0 1px 0 var(--border)` | solved off `--popover` in `app/themes.css` (see "Outlines"); `0 1px 0 oklch(0 0 0 / 0.35)` |
 | `--backdrop`, `--nested-modal-brightness` | the shadow ink (the base's) 27%; nested modal `0.92` | black 64% / 58% / 52% by level (Crisp → Soft; scoped to `.dark`); nested modal `0.82` |
+| `--tooltip-shadow` | `--shadow-ink` at 10%, one small layer | black 24% |
 | `--popup-shadow`, `--toast-shadow`, `--toast-shadow-behind` | omnidirectional `--shadow-ink` at 10%+12%; 10%+14%; 8% | omnidirectional black 40%+48%; 42%+52%; 35% (also applies to Light night-sidebar portaled popups) |
 | `--surface-shadow`, `--control-shadow` | none (flat) | none |
 
@@ -536,16 +541,16 @@ syntax token and `--muted-foreground` ≥ 4.5:1 in both editable and read-only b
 
 | | Light | Dark |
 |---|---|---|
-| page / sidebar / card | `#f0f1f9` / `#1c1e24` / `#ffffff` | `#0d0e13` / `#15161c` / `#1a1c21` |
-| muted / border / control outline | `#f4f5f9` / `#d6d8e1` / `#aaacb7` | `#25272e` / `#34363f` / `#52545d` |
-| set outline / unticked box | `#9497a1` / `#8b8d98` | `#63656e` / `#6b6d77` |
-| text / muted text / placeholder | `#2b2c2e` / `#58585a` / `#757577` | `#e4e4e6` / `#b8b8ba` / `#848487` |
-| on a card: row / hover / selected | `#f6f7fa` / `#e9ebf4` / `#e2e4f0` | `#23252c` / `#2c2d36` / `#32333c` |
-| on the page: hover / label / pressed | `#dcdfef` / `#e2e4ee` / `#d6daec` | `#212229` / `#2a2c34` / `#272931` |
+| page / sidebar / card | `#eef0f8` / `#1c1e24` / `#ffffff` | `#0b0c11` / `#15161c` / `#1d1e24` |
+| muted / border / control outline | `#f4f5f9` / `#d6d8e1` / `#aaacb7` | `#272930` / `#363740` / `#53555f` |
+| set outline / unticked box | `#9497a1` / `#8b8d98` | `#646670` / `#6c6e78` |
+| text / muted text / placeholder | `#2b2c2e` / `#58585a` / `#757577` | `#e6e6e8` / `#b5b5b7` / `#868688` |
+| on a card: row / hover / selected | `#f6f7fa` / `#e9ebf4` / `#e2e4f0` | `#25272e` / `#2d2f37` / `#33353e` |
+| on the page: hover / label / pressed | `#dbdeee` / `#e1e3ec` / `#d5d9eb` | `#1f2028` / `#292a32` / `#26272f` |
 | the cards' ink | `#7681b9` | `#878b9f` |
 | sidebar item / action hover | `#333540` / `#41434f` | `#2e3038` / `#3d3f47` |
 | button / hover / text | `#8598ff` / `#6d7eff` / near-black | `#8598ff` / `#a2b3ff` / near-black |
-| ring / edge / knob | `#58585a` / `#8598ff` / `#090b14` | `#b8b8ba` / `#8598ff` / `#090b14` |
+| ring / edge / knob | `#58585a` / `#8598ff` / `#090b14` | `#b5b5b7` / `#8598ff` / `#090b14` |
 
 ---
 
@@ -575,7 +580,7 @@ for 24 trial hues no base or accent uses, and by `tests/theme-colours.test.ts`. 
 | **R17** | Statuses are generated per mode: text ≥ `STATUS_TEXT` (5.6 Light / 9 Dark) on every card and ≥ 4.5:1 on its own wash (and on `--danger-bg-hover`); `--*-label` clears `STATUS_LABEL` (4.5 Light / 8.2 Dark) across card/row, page, and quiet grounds and `--*-icon` clears ≥ 3:1 across card/row, page, and quiet grounds; the wash stands `STATUS_WASH` (1.18 Light / 1.26 Dark) off the card and `--*-edge` uses relative `oklch(from pigment l c h / 25%|35%)`; `--danger-button-edge` clears `DANGER_BUTTON_EDGE` (2.5 Light / 2.65 Dark) off grounds; Dark solids and Light `--danger` solid ≥ 3:1 on every card and page (other Light dots ≥ 2:1); Dark `--chart-*` ≥ 3:1 and Light `--chart-*` ≥ 1.65:1 + OKLab ≥ 0.14 off cards and hovered rows; Critical ≥ 0.08 darker than Warning and > 0.15 apart; the four status lines distinct. | A status must read clearly, look consistent across Light and Dark, and never be mistaken for another. |
 | **R18** | Every highlight wears the base's hue, in every mode; without a base hue it is plain grey. | Another hue reads as another palette. Accent highlights fought most bases. |
 | **R19** | Monotonic ladder ordering from the card. **Light** (down): `row` off card (≥ 1.06), `quiet` off `row` (≥ 1.015), `page` off `row` (≥ 1.03), `hover` off `page` (≥ 1.035), `selected` off `hover` (≥ 1.05). **Dark** (up): `card` off `page` (≥ 1.10), `popover` off `card` (≥ 1.055), `row` off `card` (≥ 1.09), `quiet` off `row` (≥ 1.02), `hover` off `quiet` (≥ 1.05), `selected` off `hover` (≥ 1.07), `label` off `selected` (≥ 1.03). | A highlight never blends into the page or swaps order with a neighbouring elevation. |
-| **R20** | A sidebar's own text ≥ 7:1 and muted text ≥ 4.5:1 on it and on its lit item, both in the base's hue; the item ≥ 1.12 off the sidebar; its focus ring ≥ 3:1; every actual Night CSS `color-mix` fill stays ≤ 0.045 chroma. | The night sidebar cannot use the page's text colours or oversaturate on big surfaces. |
+| **R20** | A sidebar's own text ≥ 7:1 on it, the active item's text ≥ 7:1 on the lit item and the action hover (resting text ≥ 4.5:1 there, it only crosses them while colours change), muted text ≥ 4.5:1 on both, all in the base's hue; the item ≥ 1.12 off the sidebar; its focus ring ≥ 3:1; every actual Night CSS `color-mix` fill stays ≤ 0.045 chroma. | The night sidebar cannot use the page's text colours or oversaturate on big surfaces. |
 | **R21** | **Every fill stands off everything it can sit on**: page, card, popover, quiet block (both card-laid and page-laid), Dark sidebar, and Light's night sidebar (including night popover & quiet). Hover ≥ 1.14, selected / `--control-on` ≥ 1.19, `--segment-pill` ≥ 1.10 off `--segment-track`, `--label-hover` ≥ 1.10 off `--label`, `--secondary-hover` ≥ 1.12 off `--secondary`, `--press` ≥ 1.12 off `--table-hover` (and ≥ 1.15 off `--accent` in popover rows), `--danger-bg-hover` ≥ 1.14 off `--danger-bg`, labels/tab tracks/meters' empty parts ≥ 1.10, a lit row (`--table-hover`) ≥ 1.055, Dark `--pill-bg` ≥ 1.055 off every surface (and status-box `--pill-bg` ≥ 1.14 Light / 1.10 Dark off its wash), quiet blocks / `--control-readonly` / skeleton / heat-empty ≥ 1.06, `--overlay-band` ≥ 1.055 (Light everywhere, Dark/Night on popover); card-laid `--label` ≥ 1.11, `--border` ≥ 1.20, and status washes OKLab ≥ 0.025 Light / 0.036 Dark off `--table-hover`; a status wash parts by colour (OKLab ≥ 0.016 Light / 0.022 Dark); a label shows in a lit control (≥ 1.12). | A fill measured only on the card vanishes elsewhere. |
 | **R22** | `app/kit.css` sets no fill, surface or ink that the generator lays (`ON_SURFACE`), reads none at a theme root (including attribute-qualified roots), never combines `[data-sidebar-surface]` with `.light`/`.dark` on the same element, and neither CSS nor components/libs/hooks reference `:root`-resolved `var(--color-*)` tokens. | A hand-mixed copy, or one finished at the root, is laid for the page and worn everywhere. |
 | **R23** | A control at rest, lit, pressed and disabled are ≥ 1.035 apart on every surface (including inside status boxes; white and no fill on a white card excepted: `--disabled-opacity` tells them), and a lit control in a status box ≥ 1.1 off the box. | Disabled controls never read as lit or resting. |
@@ -615,6 +620,7 @@ These are free to tune in `spec.mjs` as long as the rules still pass. This is th
 | `ON_SURFACE`, `SURFACES`, `FILL_SURFACES`, `CONTROLS` | R21, R23 | Which role a fill takes, and what counts as a surface. |
 | `STILL_ON_PAGE` | R19, R21 | How strong labels and tab tracks are on Light's page. |
 | `CONTROL_REST` | 0.08–0.14 | How far a Dark control's resting fill lifts off its surface. |
+| `DIVIDER` | 0.5–1 | How quiet hairlines inside cards and tables are beside a separator. |
 | A base's `hue` | any | Its character. The only per-base knob. |
 | An accent's degree | 0–359, ≥ 12° from every other accent | Identity. The only per-accent knob. |
 | `ACCENT_STEP` | 300–500 | The whole set at once: lower is lighter and softer, higher deeper. |

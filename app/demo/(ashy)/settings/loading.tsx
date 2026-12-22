@@ -6,13 +6,13 @@ export default function DemoSettingsLoading() {
     <PageSkeleton variant="form">
       <FormSkeleton
         left={[
-          "h-86.25 @min-[30rem]/page:h-68 @min-[55rem]/page:h-86.25 @min-[58rem]/page:h-68 max-sm:h-94.25",
-          "h-63.5 max-sm:h-84",
+          "h-87.25 @min-[30rem]/page:h-69 @min-[55rem]/page:h-87.25 @min-[58rem]/page:h-69 max-sm:h-92.5",
+          "h-64.5 max-sm:h-82",
         ]}
         right={[
-          "h-86.25 @min-[30rem]/page:h-68 @min-[35rem]/page:h-50 @min-[55rem]/page:h-86.25 @min-[58rem]/page:h-68 @min-[63rem]/page:h-50 max-sm:h-94.25",
-          "h-40.5 max-sm:h-45",
-          "h-47.25",
+          "h-87.25 @min-[30rem]/page:h-69 @min-[35rem]/page:h-50.5 @min-[55rem]/page:h-87.25 @min-[58rem]/page:h-69 @min-[63rem]/page:h-50.5 max-sm:h-92.5",
+          "h-41.5 max-sm:h-38.5",
+          "h-48 max-sm:h-45",
         ]}
       />
     </PageSkeleton>

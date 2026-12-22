@@ -75,10 +75,8 @@ test("KPI cards are one height with or without a trend, two per row on a phone",
   const wide = await boxes(page, "[data-widget=kpi-card]")
   expect(wide).toHaveLength(4)
   expect(rows(wide)).toBe(1)
-  // No taller than the cards of a screen with no trends at all.
-  await page.goto("/demo/reports")
-  const plain = await boxes(page, "[data-widget=kpi-card]")
-  expect(wide[0].height).toBeCloseTo(plain[0].height, 0)
+  // Cards with and without a trend share the row's height.
+  for (const card of wide) expect(card.height).toBeCloseTo(wide[0].height, 0)
 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto("/demo")
@@ -93,7 +91,9 @@ test("a chart card's head is one line, and its note gives way to the title", asy
   const card = page
     .locator("[data-widget=chart-card]")
     .filter({ hasText: "Top firing checks" })
-  const note = card.locator("[data-slot=card-header] [data-slot=chart-card-meta]")
+  const note = card.locator(
+    "[data-slot=card-header] [data-slot=chart-card-meta]"
+  )
   await expect(note).toBeVisible()
   const read = () =>
     card.evaluate((el) => {
@@ -113,7 +113,7 @@ test("a chart card's head is one line, and its note gives way to the title", asy
   const wide = await read()
   expect(wide.sameLine).toBeLessThanOrEqual(4)
   expect(wide.noteCut).toBe(false)
-  await card.evaluate((el) => (el.style.width = "15rem"))
+  await card.evaluate((el) => (el.style.width = "13rem"))
   const narrow = await read()
   expect(narrow.titleHeight).toBe(wide.titleHeight)
   expect(narrow.sameLine).toBeLessThanOrEqual(4)
@@ -248,7 +248,12 @@ test("GaugeChart center total sits inside the hollow below the half-ring arc", a
     const [total, caption] = Array.from(
       el.querySelectorAll("svg text tspan")
     ).map((t) => t.getBoundingClientRect())
-    return { innerTop, arcBottom, totalTop: total.top, captionBottom: caption.bottom }
+    return {
+      innerTop,
+      arcBottom,
+      totalTop: total.top,
+      captionBottom: caption.bottom,
+    }
   })
   expect(geometry.totalTop).toBeGreaterThan(geometry.innerTop)
   expect(geometry.captionBottom).toBeLessThanOrEqual(geometry.arcBottom)
@@ -356,10 +361,7 @@ test("chart tooltips position next to the pointer on first hover and re-entry, n
   const gBox = (await gaugeChart.boundingBox())!
   // GaugeChart centers its half-ring at cy = outerRadius + 4 = gBox.height - 4;
   // mid-ring radius ~96px at 30deg sits at (+83, -48) from (cx, cy).
-  await page.mouse.move(
-    gBox.x + gBox.width / 2 + 83,
-    gBox.y + gBox.height - 52
-  )
+  await page.mouse.move(gBox.x + gBox.width / 2 + 83, gBox.y + gBox.height - 52)
   await assertPositioned(gaugeChart, gBox.width / 2 + 83, 140)
 })
 

@@ -6,6 +6,8 @@ import { cn } from "@/lib/utils"
 export type Fact = {
   label: string
   value: React.ReactNode
+  /** Render string values in JetBrains Mono (`text-xs`, `translate="no"`) on the same baseline as sibling cells. */
+  mono?: boolean
   /** Semantic color tone so colored strings keep primitive CutText + tabular-nums. */
   tone?: FigureTone
   /** A few muted words beside the value (under it where there is no room). */
@@ -60,7 +62,10 @@ export function Facts({
         denseSingleRow && "@[60rem]/facts:col-span-1"
       )
   return (
-    <div data-slot="facts" className={cn("@container/facts min-w-0", className)}>
+    <div
+      data-slot="facts"
+      className={cn("@container/facts min-w-0", className)}
+    >
       <dl
         data-slot="facts-list"
         data-badge-size="regular"
@@ -102,6 +107,7 @@ export function Facts({
             <FigureLine
               as="dd"
               value={fact.value}
+              mono={fact.mono}
               tone={fact.tone}
               note={fact.hint}
             />

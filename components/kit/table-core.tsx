@@ -278,8 +278,14 @@ const isTimeCell = (node: React.ReactNode): boolean => {
 function phoneMeterSummary(node: React.ReactNode): React.ReactNode | null {
   if (!isValidElement(node)) return null
   if (node.type === Meter) {
-    const { label, value, max, format, warnAt = 1, dangerAt } =
-      node.props as React.ComponentProps<typeof Meter>
+    const {
+      label,
+      value,
+      max,
+      format,
+      warnAt = 1,
+      dangerAt,
+    } = node.props as React.ComponentProps<typeof Meter>
     const inlineValue = format
       ? format(value)
       : max === 100
@@ -491,7 +497,7 @@ function PhoneRow<R>({
         </div>
         {rest.length ? (
           // Cut sideways only: a chip's 40px touch area reaches over and under.
-          <div className="min-w-0 overflow-x-clip text-ellipsis whitespace-nowrap text-xs text-muted-foreground tabular-nums [&>div]:inline-flex [&>div]:min-h-0 [&>div]:items-center [&>div]:align-baseline [&>div]:leading-[inherit]">
+          <div className="min-w-0 overflow-x-clip text-xs text-ellipsis whitespace-nowrap text-muted-foreground tabular-nums [&>div]:inline-flex [&>div]:min-h-0 [&>div]:items-center [&>div]:align-baseline [&>div]:leading-[inherit]">
             {rest.map((c, at) => {
               const meterSummary = phoneMeterSummary(c.read)
               return (
@@ -657,6 +663,7 @@ export function TableCore<T, R>({
     Boolean(selection && (selectionMode === "always" || selectModeActive)),
     selectionMode === "toggle"
   )
+  const alwaysSelectColumn = Boolean(selection && selectionMode === "always")
   const showSelectColumn = Boolean(selection && select.mounted)
   const inSelectMode = Boolean(
     selection && selectionMode === "toggle" && selectModeActive
@@ -714,8 +721,7 @@ export function TableCore<T, R>({
         : null
     const hadFocusInTable = Boolean(
       prev &&
-        (root.current?.contains(prev) ||
-          prev.closest('[data-slot="bulk-bar"]'))
+      (root.current?.contains(prev) || prev.closest('[data-slot="bulk-bar"]'))
     )
     selection?.clear()
     setSelectMode(false)
@@ -905,13 +911,13 @@ export function TableCore<T, R>({
             width = Math.max(width, cell)
           }
           widest[c.id] = columnCellPx(width, {
-            left: at === 0 && !showSelectColumn,
+            left: at === 0 && !alwaysSelectColumn,
             right: at === shown.length - 1,
           })
         })
       )
       return widest
-    }, [measureRows, shown, useFixedLayout, panelNow, showSelectColumn]),
+    }, [measureRows, shown, useFixedLayout, panelNow, alwaysSelectColumn]),
     lockedWidthIds
   )
   const budgetItems = useMemo<ColumnBudgetItem[]>(
@@ -933,13 +939,13 @@ export function TableCore<T, R>({
               ? undefined
               : columnHeadPx(headWidth, {
                   sortable: c.sortable,
-                  leftEdge: at === 0 && !showSelectColumn,
+                  leftEdge: at === 0 && !alwaysSelectColumn,
                   rightEdge: at === shown.length - 1,
                 }),
           cellPx: cellPx[c.id],
         }
       }),
-    [shown, cellPx, showSelectColumn]
+    [shown, cellPx, alwaysSelectColumn]
   )
   const budgetScopeId = useId()
   const budget = useTableColumnBudget(surfaceRef, budgetItems, {
@@ -1057,7 +1063,10 @@ export function TableCore<T, R>({
       }
       const snapshot = () => {
         if (surface.closest('[data-sidebar-transitioning="true"]')) return
-        const rowsMap = new Map<HTMLElement, { lines: number; height: number }>()
+        const rowsMap = new Map<
+          HTMLElement,
+          { lines: number; height: number }
+        >()
         for (const m of measureCurrent()) {
           rowsMap.set(m.el, { lines: m.lines, height: m.height })
         }
@@ -1504,7 +1513,9 @@ export function TableCore<T, R>({
                       }
                       return (
                         <TableRow key={depth}>
-                          {showSelectColumn && selection ? <SelectHead /> : null}
+                          {showSelectColumn && selection ? (
+                            <SelectHead />
+                          ) : null}
                           {visibleHeads.map(({ head, colSpan }) => (
                             <SortHead
                               key={head.key}
@@ -1678,10 +1689,7 @@ export function TableCore<T, R>({
           {showMobileList ? (
             <div className="min-w-0 sm:hidden">
               {showSkeleton ? (
-                <div
-                  className="animate-skeleton-in divide-y"
-                  aria-busy="true"
-                >
+                <div className="animate-skeleton-in divide-y" aria-busy="true">
                   {Array.from({ length: skeletonRows }, (_, i) => (
                     <div
                       key={i}
@@ -1751,7 +1759,7 @@ export function TableCore<T, R>({
                           className={cn(
                             // minmax(0,1fr): a long name truncates instead of widening
                             // the track past the card (counts stay on screen).
-                            "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 px-4 text-sm transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] has-[[aria-expanded=true]]:bg-table-hover in-[.table-dense]:py-2",
+                            "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 px-4 text-sm transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] in-[.table-dense]:py-2 has-[[aria-expanded=true]]:bg-table-hover",
                             density === "compact" ? "py-2" : "py-2.5",
                             showSelectColumn &&
                               "grid-cols-[auto_minmax(0,1fr)] gap-x-3",
@@ -1971,7 +1979,7 @@ function MobileSort({
         </SelectTrigger>
         <SelectContent
           align="start"
-          className="w-max min-w-40 max-w-[calc(100vw-2rem)]"
+          className="w-max max-w-[calc(100vw-2rem)] min-w-40"
         >
           {options.map((option) => (
             <SelectItem

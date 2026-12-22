@@ -67,10 +67,20 @@ function useSlidingPill(
       setPill(null)
       return
     }
-    const left = active.offsetLeft
-    const top = active.offsetTop
-    const width = active.offsetWidth
-    const height = active.offsetHeight
+    // Sub-pixel box of the active item in the track's scroll coordinates.
+    // offsetLeft/offsetWidth round to whole pixels: with text-sized items the
+    // pill then misses the item by up to a pixel, and can poke past the
+    // track's end padding, which makes the track scroll (and fade its end).
+    // Divide by the track's scale so a zooming popover doesn't skew it
+    // (offsetHeight is rounded too, so ignore sub-percent differences).
+    const t = track.getBoundingClientRect()
+    const a = active.getBoundingClientRect()
+    const scale = track.offsetHeight ? t.height / track.offsetHeight : 1
+    const k = scale > 0 && Math.abs(scale - 1) > 0.01 ? 1 / scale : 1
+    const left = (a.left - t.left) * k - track.clientLeft + track.scrollLeft
+    const top = (a.top - t.top) * k - track.clientTop + track.scrollTop
+    const width = a.width * k
+    const height = a.height * k
     if (width === 0 || height === 0) return
     setPill((prev) => {
       if (
@@ -301,8 +311,7 @@ export function ThemeSwitcher({ className }: { className?: string }) {
   })
 
   const ModeIcon = MODE_ICON[mode]
-  const activeModeLabel =
-    modes.find((item) => item.id === mode)?.label ?? mode
+  const activeModeLabel = modes.find((item) => item.id === mode)?.label ?? mode
   const triggerLabel = `Appearance (${activeTheme.label}, ${activeModeLabel})`
 
   return (

@@ -7,7 +7,11 @@ import { Definition, DefinitionList } from "@/components/kit/definition"
 import { FieldRow } from "@/components/kit/form-layout"
 import { NumberField } from "@/components/kit/number-field"
 import { SelectField } from "@/components/kit/select-field"
-import { StatusBadge } from "@/components/kit/status-badge"
+import {
+  defineStatuses,
+  StatusBadge,
+  statusOf,
+} from "@/components/kit/status-badge"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -31,6 +35,11 @@ import { Separator } from "@/components/ui/separator"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
+
+const STATES = defineStatuses({
+  delivered: { label: "Delivered", tone: "ok" },
+  enabled: { label: "Enabled", tone: "ok" },
+})
 
 type DialogSize = "sm" | "default" | "lg" | "xl"
 
@@ -121,7 +130,7 @@ export function DialogsExample() {
           <DialogBody>
             <DefinitionList columns={3}>
               <Definition label="Status">
-                <StatusBadge look={{ label: "Delivered", tone: "ok" }} />
+                <StatusBadge look={statusOf(STATES, "delivered")} />
               </Definition>
               <Definition label="Attempts">2</Definition>
               <Definition label="Owner">billing</Definition>
@@ -201,7 +210,7 @@ export function ScrollingFormDialogExample() {
             <DialogBody>
               <DefinitionList columns={3}>
                 <Definition label="Status">
-                  <StatusBadge look={{ label: "Enabled", tone: "ok" }} />
+                  <StatusBadge look={statusOf(STATES, "enabled")} />
                 </Definition>
                 <Definition label="Matches (24h)">42</Definition>
                 <Definition label="Owner" span={activeSize === "sm"}>

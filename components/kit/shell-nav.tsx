@@ -220,7 +220,7 @@ export function ShellNav({
                         </span>
                         <ChevronRightIcon
                           aria-hidden="true"
-                          className="ml-auto size-3.5 shrink-0 text-muted-foreground transition-[color,rotate] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:hidden group-data-[open]/collapsible:rotate-90 group-not-disabled/menu-button:group-not-aria-disabled/menu-button:group-hover/menu-button:text-sidebar-accent-foreground group-data-active/menu-button:text-sidebar-accent-foreground"
+                          className="ml-auto size-3.5 shrink-0 text-muted-foreground transition-[color,rotate] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-not-disabled/menu-button:group-not-aria-disabled/menu-button:group-hover/menu-button:text-sidebar-accent-foreground group-data-[collapsible=icon]:hidden group-data-[open]/collapsible:rotate-90 group-data-active/menu-button:text-sidebar-accent-foreground"
                         />
                       </CollapsibleTrigger>
                       <CollapsibleContent>
@@ -276,6 +276,11 @@ export function ShellNav({
                         // links keep IntentLink (prefetch on hover/focus).
                         <Link
                           href={item.href}
+                          aria-label={
+                            hasBadge
+                              ? `${item.label}, ${badgeText}`
+                              : item.label
+                          }
                           aria-current={committedActive ? "page" : undefined}
                           onClick={(event) =>
                             startOptimisticNav(event, item.href)
@@ -415,7 +420,10 @@ export function ShellBreadcrumb({
     { href: item.href, label: item.label, pending: false },
     ...rest.flatMap((part, index) => {
       const href = `${normItemHref === "/" ? "" : normItemHref}/${rest.slice(0, index + 1).join("/")}`
-      if (hiddenSet.has(part.toLowerCase()) || hiddenSet.has(href.toLowerCase()))
+      if (
+        hiddenSet.has(part.toLowerCase()) ||
+        hiddenSet.has(href.toLowerCase())
+      )
         return []
       const named = Object.hasOwn(names, part)
       const label = named ? names[part] : decode(part)
@@ -481,7 +489,10 @@ export function BreadcrumbTrail({
             <Fragment key={crumb.href}>
               <BreadcrumbItem className={cn("min-w-0", shown)}>
                 {crumb.pending ? (
-                  <span className="invisible block min-w-0 truncate" aria-hidden>
+                  <span
+                    className="invisible block min-w-0 truncate"
+                    aria-hidden
+                  >
                     {crumb.label}
                   </span>
                 ) : index === last ? (
@@ -510,7 +521,9 @@ export function BreadcrumbTrail({
                 <BreadcrumbSeparator
                   className={cn(
                     shown,
-                    index + 1 === last && crumbs[index + 1]?.pending && "invisible"
+                    index + 1 === last &&
+                      crumbs[index + 1]?.pending &&
+                      "invisible"
                   )}
                 />
               ) : null}
@@ -545,10 +558,7 @@ function PageCrumbText({ label }: { label: string }) {
   const head = at > 0 ? label.slice(0, at) : label
   return (
     <>
-      <span
-        className="min-w-0 truncate"
-        onPointerEnter={titleWhenCut(label)}
-      >
+      <span className="min-w-0 truncate" onPointerEnter={titleWhenCut(label)}>
         {head}
       </span>
       {at > 0 ? (

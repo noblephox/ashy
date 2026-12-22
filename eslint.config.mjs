@@ -38,7 +38,7 @@ const LINE_ALPHA_RE =
 
 const UNDERLINE_RE = "/(^|\\s|\\S:)(hover:)?underline(\\s|$)/"
 const ARBITRARY_TYPO_RE =
-  "/(^|\\s|:)(?:text-\\[[^\\]]+\\]|leading-\\[(?!inherit\\])[^\\]]+\\]|tracking-\\[[^\\]]+\\])/"
+  "/(^|\\s|:)(?:text-\\[[^\\]]+\\]|leading-\\[(?!inherit\\])[^\\]]+\\]|tracking-\\[[^\\]]+\\]|\\[word-spacing:[^\\]]+\\])/"
 const UPPERCASE_RE = "/(^|\\s|:)uppercase(\\s|$)/"
 const TRACKING_WIDE_RE = "/(^|\\s|:)tracking-(wide|wider|widest)(\\s|$)/"
 const OFF_SCALE_WEIGHT_RE =
@@ -302,9 +302,9 @@ const SCREEN_RULES = [
       "No raw <h1>-<h6> headings in screens: use PageHeader, Section, CardTitle, or overlay title primitives (docs/DESIGN_GUIDELINES.md §1).",
   },
   {
-    selector: `JSXOpeningElement[name.name=/^(CardTitle|DialogTitle|AlertDialogTitle|SheetTitle|DrawerTitle|Section|ItemDescription)$/] > JSXAttribute[name.name='className'] :matches(Literal[value=${PRIMITIVE_TYPO_OVERRIDE_RE}], TemplateElement[value.raw=${PRIMITIVE_TYPO_OVERRIDE_RE}])`,
+    selector: `JSXOpeningElement[name.name=/^(CardTitle|CardDescription|DialogTitle|AlertDialogTitle|SheetTitle|DrawerTitle|Section|ItemDescription)$/] > JSXAttribute[name.name='className'] :matches(Literal[value=${PRIMITIVE_TYPO_OVERRIDE_RE}], TemplateElement[value.raw=${PRIMITIVE_TYPO_OVERRIDE_RE}])`,
     message:
-      "No typography overrides (text-xs/sm/base/lg/xl, font-*, leading-*, tracking-*) on CardTitle, DialogTitle, AlertDialogTitle, SheetTitle, DrawerTitle, Section, or ItemDescription in screens: use semantic color tokens or the primitive's built-in scale (docs/DESIGN_GUIDELINES.md §1).",
+      "No typography overrides (text-xs/sm/base/lg/xl, font-*, leading-*, tracking-*) on CardTitle, CardDescription, DialogTitle, AlertDialogTitle, SheetTitle, DrawerTitle, Section, or ItemDescription in screens: use semantic color tokens or the primitive's built-in scale (docs/DESIGN_GUIDELINES.md §1).",
   },
   {
     selector: `JSXOpeningElement[name.name=/^(Card|CardHeader|CardContent|CardFooter|AccordionTrigger|AccordionContent|Item|TabsContent|DialogHeader|DialogFooter|PopoverContent|Section|Facts)$/] > JSXAttribute[name.name='className'] :matches(Literal[value=${PADDING_OVERRIDE_RE}], TemplateElement[value.raw=${PADDING_OVERRIDE_RE}])`,
@@ -470,6 +470,78 @@ const SCREEN_RULES = [
       "JSXOpeningElement[name.name='CappedList'] > JSXAttribute[name.name='cap'] > JSXExpressionContainer > Literal[value>20]",
     message:
       "CappedList cap must stay <= 20 (recommended 5–10): use DataTable or ListTable for larger collections (docs/DESIGN_GUIDELINES.md §6).",
+  },
+  {
+    selector:
+      "CallExpression[callee.name=/^(useCloseGuard|useLeaveGuard)$/] LogicalExpression[operator='&&']:has(UnaryExpression[operator='!'][argument.name=/^(saving|busy|isSaving|submitting|pending)$/])",
+    message:
+      "Keep leave/close guards armed while saving (pass dirty, not dirty && !saving) so navigation or dismissal mid-save is blocked (docs/DESIGN_GUIDELINES.md §7).",
+  },
+  {
+    selector:
+      "JSXElement[openingElement.name.name='DialogContent'] JSXOpeningElement > JSXAttribute[name.name='autoFocus']",
+    message:
+      "Do not set autoFocus inside DialogContent: let Base UI Dialog manage initial focus cleanly so animations and return-focus work reliably.",
+  },
+  {
+    selector:
+      "JSXElement[openingElement.name.name='Card'] JSXOpeningElement > JSXAttribute[name.name='className'] :matches(Literal[value=/(^|\\s)surface(\\s|$)/], TemplateElement[value.raw=/(^|\\s)surface(\\s|$)/])",
+    message:
+      "Do not nest a .surface panel inside <Card>: use CappedList or Item variant=\"row\" directly inside CardContent (docs/DESIGN_GUIDELINES.md §2).",
+  },
+  {
+    selector:
+      "JSXOpeningElement[name.name='StatusBadge'] > JSXAttribute[name.name='look'] > JSXExpressionContainer > ObjectExpression",
+    message:
+      "Declare StatusBadge looks via defineStatuses() + statusOf() instead of inline look={{ ... }} objects (.agents/skills/ashy/SKILL.md §1).",
+  },
+  {
+    selector:
+      "JSXElement:has(> JSXOpeningElement > JSXAttribute[name.name='className'] :matches(Literal[value=/(^|\\s)border(\\s|$)/], TemplateElement[value.raw=/(^|\\s)border(\\s|$)/])):has(> JSXElement[openingElement.name.name='Field'] > JSXElement[openingElement.name.name='Switch'])",
+    message:
+      "Do not place <Switch> inside a bordered frame: render unframed <Field orientation=\"horizontal\"> rows (.agents/skills/ashy/SKILL.md §3).",
+  },
+  {
+    selector:
+      "JSXElement[openingElement.name.name='DialogContent'] JSXOpeningElement > JSXAttribute[name.name='className'] :matches(Literal[value=/(^|\\s)(sm|md|lg|xl|2xl):grid-cols-/], TemplateElement[value.raw=/(^|\\s)(sm|md|lg|xl|2xl):grid-cols-/])",
+    message:
+      "Do not use viewport grid-cols-* (sm:/md:/lg:grid-cols-*) inside DialogContent: use container queries (@[26rem]:grid-cols-*) so dialog columns respond to modal width (.agents/skills/ashy/SKILL.md §1).",
+  },
+  {
+    selector:
+      "JSXElement[openingElement.name.name='StatusBadge'][children.length>0]:not(:has(JSXOpeningElement[name.name='StatusBadge'] > JSXAttribute[name.name='title']))",
+    message:
+      "When overriding StatusBadge children (e.g. a version/count), pass title so the underlying state label remains accessible to screen readers (components/kit/status-badge.tsx).",
+  },
+  {
+    selector:
+      "JSXOpeningElement[name.name='CardAction'] > JSXAttribute[name.name='className'] :matches(Literal[value=/(^|\\s)self-center(\\s|$)/], TemplateElement[value.raw=/(^|\\s)self-center(\\s|$)/])",
+    message:
+      "Do not override CardAction with self-center: CardAction stays line-1 aligned (self-start with -my-1 overhang; docs/DESIGN_GUIDELINES.md §1).",
+  },
+  {
+    selector:
+      "JSXOpeningElement[name.name='PopoverContent'] > JSXAttribute[name.name='className'] :matches(Literal[value=/(^|\\s)grid(\\s|$)/], TemplateElement[value.raw=/(^|\\s)grid(\\s|$)/])",
+    message:
+      "Do not override PopoverContent display with grid: PopoverContent relies on flex flex-col for --available-height scroll containment (docs/DESIGN_GUIDELINES.md §2).",
+  },
+  {
+    selector:
+      "JSXOpeningElement > JSXAttribute[name.name='className'] :matches(Literal[value=/(?=.*(^|\\s)bg-control(\\s|$))(?=.*(^|\\s)border-border(\\s|$))/], TemplateElement[value.raw=/(?=.*(^|\\s)bg-control(\\s|$))(?=.*(^|\\s)border-border(\\s|$))/])",
+    message:
+      "Do not pair interactive bg-control with static separator border-border: use border-input or border-action-line with bg-clip-padding, or an Ashy Button variant (docs/DESIGN_GUIDELINES.md §2).",
+  },
+  {
+    selector:
+      "JSXOpeningElement:has(JSXAttribute[name.name='role'][value.value=/^(meter|progressbar)$/]):not(:has(JSXAttribute[name.name='data-slot'][value.value='progress-track']))",
+    message:
+      "Custom role=\"meter\" or role=\"progressbar\" tracks in screens must carry data-slot=\"progress-track\" so Windows forced-colors keeps the track outline (docs/DESIGN_GUIDELINES.md §2).",
+  },
+  {
+    selector:
+      "JSXOpeningElement > JSXAttribute[name.name='className'] :matches(Literal[value=/(?=.*(^|\\s)focus-visible:border-ring(\\s|$))(?=.*(^|\\s)focus-visible:ring-halo(\\s|$))(?!.*(^|\\s)border(\\s|$))/], TemplateElement[value.raw=/(?=.*(^|\\s)focus-visible:border-ring(\\s|$))(?=.*(^|\\s)focus-visible:ring-halo(\\s|$))(?!.*(^|\\s)border(\\s|$))/])",
+    message:
+      "Do not combine focus-visible:border-ring + focus-visible:ring-halo on a borderless element (Light mode falls back to a 16% halo with no visible border): use focus-visible:ring-2 focus-visible:ring-ring instead (app/kit.css).",
   },
 ]
 

@@ -23,6 +23,7 @@ import {
   STATUS_WASH,
   STATUS_BOX_STEPS,
   CONTROL_REST,
+  DIVIDER,
   ACCENT_STEP,
   ACCENT_HOVER_STEP,
   PAIRING_ANGLES,
@@ -59,6 +60,7 @@ export function tokensOf(s) {
   return {
     "--background": s.page,
     "--card": s.card,
+    "--table": s.table,
     "--popover": s.popover,
     "--tooltip": s.tooltip,
     "--foreground": s.text,
@@ -592,6 +594,7 @@ function solveWash(cls, s) {
     line: w.line,
     shared: {
       "--line-a": w.border,
+      "--divider-a": w.border * DIVIDER,
       "--control-a": rest,
       // The lit tab: pure card white in Light, a clear bright lift off its track in Dark.
       "--pill-a": dark ? stack(w.selected, w.hover * 0.06) : 1,
@@ -654,6 +657,7 @@ export function surfacesOf(cls, s) {
   return {
     page: s.page,
     card: s.card,
+    table: s.table,
     popover: s.popover,
     quiet: s.quiet,
   }

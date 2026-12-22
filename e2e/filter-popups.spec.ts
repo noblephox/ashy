@@ -9,11 +9,7 @@ import { expect, test } from "@playwright/test"
 test.skip(({ isMobile }) => isMobile, "filters open in a sheet on a phone")
 
 // Executions filters with QueryFilters (e2e/filter-query.spec.ts).
-const ROUTES = [
-  "/demo/items",
-  "/demo/rules",
-  "/demo/groups",
-]
+const ROUTES = ["/demo/items", "/demo/rules", "/demo/groups"]
 
 for (const route of ROUTES) {
   test(`${route}: each filter's option list fits its longest option`, async ({
@@ -37,11 +33,9 @@ for (const route of ROUTES) {
       }
       // The entrance animation scales the popup: measure once it has settled.
       await page.waitForTimeout(220)
-      const anchor = (
-        await pill
-          .locator('xpath=ancestor::*[@data-slot="filter-field"][1]')
-          .boundingBox()
-      )!.width
+      const anchor = (await pill
+        .locator('xpath=ancestor::*[@data-slot="filter-field"][1]')
+        .boundingBox())!.width
       const fit = await popup.evaluate((el) => {
         const text = (node: Element) => {
           const range = document.createRange()
@@ -216,7 +210,7 @@ test("in the dark a popup wears a control-grade --popup-line border and quiet sh
   expect(look.shadow).not.toBe("none")
 })
 
-test("entry cards side by side (/demo/groups LinkCard grid) are 8px apart, as far as the filters above them", async ({
+test("entry cards side by side (/demo/groups LinkCard grid) are one card gap (12px) apart", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -225,7 +219,7 @@ test("entry cards side by side (/demo/groups LinkCard grid) are 8px apart, as fa
     const [a, b, , d] = [...el.children].map((c) => c.getBoundingClientRect())
     return [b.left - a.right, d.top - a.bottom].map(Math.round)
   })
-  expect(gaps).toEqual([8, 8])
+  expect(gaps).toEqual([12, 12])
 })
 
 for (const route of ["/demo/groups", "/demo/policies"]) {

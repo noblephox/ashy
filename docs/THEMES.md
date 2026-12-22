@@ -85,7 +85,7 @@ Components use semantic tokens only (`bg-card`, `text-muted-foreground`, `bg-pri
 raw colours or an opacity of a text or outline colour (COLOR.md §1 "Outlines", §2).
 
 **The sidebar comes with the mode** (`--sidebar*`): the base's dark night colour in Light,
-half a step off the page in Dark (`LADDER` rung `-0.58`). Anything inside
+half a step off the page in Dark (`LADDER` rung `-0.83`). Anything inside
 `[data-slot="sidebar-inner"]` or `[data-sidebar-surface]` gets the sidebar's text, control,
 and state colours under the usual token names. Portaled menus (`DropdownMenu`, `ContextMenu`,
 `Popover`, `Select`, `Combobox`) read `useInSidebarSurface()` and forward `data-sidebar-surface`

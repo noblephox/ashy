@@ -82,6 +82,14 @@ for (const mode of MODES) {
             ) {
               continue
             }
+            // Kickers (label over a figure or value) are the one place for 11px capitals.
+            if (
+              el.closest(
+                '.kicker, [data-slot="stat-grid-list"] > div > [data-slot="cut-text"]:first-child, [data-slot="facts-list"] > div > :first-child'
+              ) &&
+              Number.parseFloat(getComputedStyle(el).fontSize) >= 10.9
+            )
+              continue
             const style = getComputedStyle(el)
             if (style.textTransform === "uppercase") {
               uppercaseViolations.push(
@@ -99,7 +107,8 @@ for (const mode of MODES) {
           // Tabular-nums on numeric KPI figures, right-aligned table cells, and badges.
           const tabularViolations: string[] = []
           const checkTabular = (el: HTMLElement, label: string) => {
-            if (!el.checkVisibility() || el.closest("[aria-hidden='true']")) return
+            if (!el.checkVisibility() || el.closest("[aria-hidden='true']"))
+              return
             const text = (el.textContent ?? "").trim()
             if (!/\d/.test(text)) return
             // Skip slugs like item-018 / tier-1 which intentionally avoid tabular-nums.
@@ -168,7 +177,8 @@ for (const mode of MODES) {
               '[data-slot="table-row"]:not([data-multiline]) [data-slot="table-cell"] .truncate, [data-slot="table-row"]:not([data-multiline]) [data-cell-wrap="clamp-2"]'
             )
           )) {
-            if (!el.checkVisibility() || el.closest("[aria-hidden='true']")) continue
+            if (!el.checkVisibility() || el.closest("[aria-hidden='true']"))
+              continue
             const style = getComputedStyle(el)
             if (style.overflowY === "visible") continue
             const fontSize = Number.parseFloat(style.fontSize) || 14

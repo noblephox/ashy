@@ -64,7 +64,7 @@ function DialogOverlay({
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-backdrop transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] supports-backdrop-filter:backdrop-blur-xs data-starting-style:opacity-0 data-ending-style:pointer-events-none data-ending-style:opacity-0 data-ending-style:duration-120",
+        "fixed inset-0 isolate z-50 bg-backdrop transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] data-ending-style:pointer-events-none data-ending-style:opacity-0 data-ending-style:duration-120 data-starting-style:opacity-0 supports-backdrop-filter:backdrop-blur-xs",
         className
       )}
       {...props}
@@ -91,7 +91,10 @@ function containsDialogBody(children: React.ReactNode): boolean {
     ) {
       return
     }
-    if (child.type === DialogBody || child.props["data-slot"] === "dialog-body") {
+    if (
+      child.type === DialogBody ||
+      child.props["data-slot"] === "dialog-body"
+    ) {
       found = true
       return
     }
@@ -102,7 +105,10 @@ function containsDialogBody(children: React.ReactNode): boolean {
     ) {
       return
     }
-    if (child.props.children !== undefined && containsDialogBody(child.props.children)) {
+    if (
+      child.props.children !== undefined &&
+      containsDialogBody(child.props.children)
+    ) {
       found = true
     }
   })
@@ -147,7 +153,7 @@ function DialogContent({
         data-size={size}
         data-layout={layout}
         className={cn(
-          "group/dialog-content fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-popup-line bg-popover bg-clip-border text-sm text-popover-foreground shadow-popup transition-[opacity,scale,filter] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-hidden data-starting-style:scale-[0.97] data-starting-style:opacity-0 data-ending-style:pointer-events-none data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-ending-style:duration-120",
+          "group/dialog-content fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-popup-line bg-popover bg-clip-border text-sm text-popover-foreground shadow-popup outline-hidden transition-[opacity,scale,filter] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] data-ending-style:pointer-events-none data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-ending-style:duration-120 data-starting-style:scale-[0.97] data-starting-style:opacity-0",
           hasCustomLayout
             ? "grid gap-4 overflow-y-auto overscroll-contain p-(--overlay-px)"
             : "flex flex-col gap-0 overflow-clip p-0",
@@ -165,7 +171,7 @@ function DialogContent({
           <div
             data-slot="dialog-scroll"
             tabIndex={0}
-            className="grid min-h-0 flex-auto grid-cols-1 content-start gap-4 overflow-x-hidden overflow-y-auto overscroll-contain px-(--overlay-px) scroll-pt-20 scroll-pb-16 outline-none *:min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset supports-[animation-timeline:scroll()]:scroll-fade-y [--scroll-fade-reveal:--spacing(3)] [--scroll-fade-size:--spacing(4)] [&:not(:has([data-slot=dialog-footer]))]:pb-4 [&:not(:has([data-slot=dialog-header]:not(.sr-only)))]:pt-4 [scrollbar-color:var(--scrollbar)_transparent] [scrollbar-width:thin] hover:[scrollbar-color:var(--scrollbar-hover)_transparent]"
+            className="grid min-h-0 flex-auto scroll-pt-20 scroll-pb-16 [scrollbar-width:thin] [scrollbar-color:var(--scrollbar)_transparent] grid-cols-1 content-start gap-4 overflow-x-hidden overflow-y-auto overscroll-contain px-(--overlay-px) outline-none [--scroll-fade-reveal:--spacing(3)] [--scroll-fade-size:--spacing(4)] *:min-w-0 hover:[scrollbar-color:var(--scrollbar-hover)_transparent] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset supports-[animation-timeline:scroll()]:scroll-fade-y [&:not(:has([data-slot=dialog-footer]))]:pb-4 [&:not(:has([data-slot=dialog-header]:not(.sr-only)))]:pt-4"
           >
             {children}
           </div>
@@ -203,7 +209,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
       // button is rendered directly inside DialogContent.
       className={cn(
         !srOnly &&
-          "flex min-w-0 flex-col gap-1 bg-popover group-data-[layout=3-zone]/dialog-content:shrink-0 group-data-[layout=3-zone]/dialog-content:border-b group-data-[layout=3-zone]/dialog-content:border-border group-data-[layout=3-zone]/dialog-content:px-(--overlay-px) group-data-[layout=3-zone]/dialog-content:py-3.5 group-data-[layout=3-zone]/dialog-content:group-has-[>[data-slot=dialog-close]]/dialog-content:pr-12 group-data-[layout=scroll]/dialog-content:sticky group-data-[layout=scroll]/dialog-content:top-0 group-data-[layout=scroll]/dialog-content:z-10 group-data-[layout=scroll]/dialog-content:-mx-(--overlay-px) group-data-[layout=scroll]/dialog-content:border-b group-data-[layout=scroll]/dialog-content:border-border group-data-[layout=scroll]/dialog-content:px-(--overlay-px) group-data-[layout=scroll]/dialog-content:py-3.5 group-data-[layout=scroll]/dialog-content:group-has-[>[data-slot=dialog-close]]/dialog-content:pr-12 group-data-[layout=custom]/dialog-content:pt-0 group-data-[layout=custom]/dialog-content:group-has-[>[data-slot=dialog-close]]/dialog-content:pr-8 group-data-[layout=custom]/dialog-content:group-[.p-0]/dialog-content:border-b group-data-[layout=custom]/dialog-content:group-[.p-0]/dialog-content:border-border group-data-[layout=custom]/dialog-content:group-[.p-0]/dialog-content:px-(--overlay-px) group-data-[layout=custom]/dialog-content:group-[.p-0]/dialog-content:py-3.5 group-data-[layout=custom]/dialog-content:group-[.p-0]/dialog-content:group-has-[>[data-slot=dialog-close]]/dialog-content:pr-12",
+          "flex min-w-0 flex-col gap-1 bg-popover group-data-[layout=3-zone]/dialog-content:shrink-0 group-data-[layout=3-zone]/dialog-content:border-b group-data-[layout=3-zone]/dialog-content:border-border group-data-[layout=3-zone]/dialog-content:px-(--overlay-px) group-data-[layout=3-zone]/dialog-content:py-3 group-data-[layout=3-zone]/dialog-content:group-has-[>[data-slot=dialog-close]]/dialog-content:pr-12 group-data-[layout=custom]/dialog-content:pt-0 group-data-[layout=custom]/dialog-content:group-has-[>[data-slot=dialog-close]]/dialog-content:pr-8 group-data-[layout=scroll]/dialog-content:sticky group-data-[layout=scroll]/dialog-content:top-0 group-data-[layout=scroll]/dialog-content:z-10 group-data-[layout=scroll]/dialog-content:-mx-(--overlay-px) group-data-[layout=scroll]/dialog-content:border-b group-data-[layout=scroll]/dialog-content:border-border group-data-[layout=scroll]/dialog-content:px-(--overlay-px) group-data-[layout=scroll]/dialog-content:py-3 group-data-[layout=scroll]/dialog-content:group-has-[>[data-slot=dialog-close]]/dialog-content:pr-12 group-data-[layout=custom]/dialog-content:group-[.p-0]/dialog-content:border-b group-data-[layout=custom]/dialog-content:group-[.p-0]/dialog-content:border-border group-data-[layout=custom]/dialog-content:group-[.p-0]/dialog-content:px-(--overlay-px) group-data-[layout=custom]/dialog-content:group-[.p-0]/dialog-content:py-3 group-data-[layout=custom]/dialog-content:group-[.p-0]/dialog-content:group-has-[>[data-slot=dialog-close]]/dialog-content:pr-12",
         className
       )}
       {...props}
@@ -226,7 +232,7 @@ function DialogBody({
       tabIndex={scrollable ? (tabIndex ?? 0) : tabIndex}
       className={cn(
         scrollable
-          ? "grid min-h-0 flex-1 grid-cols-1 content-start gap-4 overflow-x-hidden overflow-y-auto overscroll-contain px-(--overlay-px) py-4 scroll-py-2 outline-none *:min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset supports-[animation-timeline:scroll()]:scroll-fade-y [--scroll-fade-reveal:--spacing(3)] [--scroll-fade-size:--spacing(4)] [scrollbar-color:var(--scrollbar)_transparent] [scrollbar-width:thin] hover:[scrollbar-color:var(--scrollbar-hover)_transparent]"
+          ? "grid min-h-0 flex-1 scroll-py-2 [scrollbar-width:thin] [scrollbar-color:var(--scrollbar)_transparent] grid-cols-1 content-start gap-4 overflow-x-hidden overflow-y-auto overscroll-contain px-(--overlay-px) py-4 outline-none [--scroll-fade-reveal:--spacing(3)] [--scroll-fade-size:--spacing(4)] *:min-w-0 hover:[scrollbar-color:var(--scrollbar-hover)_transparent] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset supports-[animation-timeline:scroll()]:scroll-fade-y"
           : "flex min-h-0 flex-1 flex-col overflow-hidden px-(--overlay-px) py-4",
         className
       )}
@@ -249,7 +255,7 @@ function DialogFooter({
       className={cn(
         // Pinned bottom in 3-zone mode; sticky bottom-0 in legacy scroll mode.
         // Wraps compactly on narrow phones instead of stacking 3 buttons into 161px.
-        "flex flex-wrap items-center justify-end gap-2 rounded-b-xl border-t border-border bg-overlay-band px-(--overlay-px) py-3 group-data-[layout=3-zone]/dialog-content:shrink-0 group-data-[layout=scroll]/dialog-content:sticky group-data-[layout=scroll]/dialog-content:bottom-0 group-data-[layout=scroll]/dialog-content:z-10 group-data-[layout=scroll]/dialog-content:-mx-(--overlay-px) group-data-[layout=custom]/dialog-content:-mx-(--overlay-px) group-data-[layout=custom]/dialog-content:-mb-(--overlay-px) group-data-[layout=custom]/dialog-content:group-[.p-0]/dialog-content:mx-0 group-data-[layout=custom]/dialog-content:group-[.p-0]/dialog-content:mb-0 sm:flex-row sm:justify-end pointer-coarse:[&_[data-slot=button]]:h-10 pointer-coarse:[&_[data-slot=button]:not([data-size^=icon]):not([class~=size-6]):not([class~=size-7]):not([class~=size-8]):not([class~=size-9])]:px-4 pointer-coarse:[&_[data-slot=dialog-close]]:h-10 pointer-coarse:[&_[data-slot=dialog-close]:not([data-size^=icon]):not([class~=size-6]):not([class~=size-7]):not([class~=size-8]):not([class~=size-9])]:px-4",
+        "flex flex-wrap items-center justify-end gap-2 rounded-b-xl border-t border-border bg-overlay-band px-(--overlay-px) py-3 group-data-[layout=3-zone]/dialog-content:shrink-0 group-data-[layout=custom]/dialog-content:-mx-(--overlay-px) group-data-[layout=custom]/dialog-content:-mb-(--overlay-px) group-data-[layout=scroll]/dialog-content:sticky group-data-[layout=scroll]/dialog-content:bottom-0 group-data-[layout=scroll]/dialog-content:z-10 group-data-[layout=scroll]/dialog-content:-mx-(--overlay-px) group-data-[layout=custom]/dialog-content:group-[.p-0]/dialog-content:mx-0 group-data-[layout=custom]/dialog-content:group-[.p-0]/dialog-content:mb-0 sm:flex-row sm:justify-end pointer-coarse:[&_[data-slot=button]]:h-10 pointer-coarse:[&_[data-slot=button]:not([data-size^=icon]):not([class~=size-6]):not([class~=size-7]):not([class~=size-8]):not([class~=size-9])]:px-4 pointer-coarse:[&_[data-slot=dialog-close]]:h-10 pointer-coarse:[&_[data-slot=dialog-close]:not([data-size^=icon]):not([class~=size-6]):not([class~=size-7]):not([class~=size-8]):not([class~=size-9])]:px-4",
         className
       )}
       {...props}

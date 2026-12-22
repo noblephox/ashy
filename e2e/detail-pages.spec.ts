@@ -56,9 +56,11 @@ test("a run's shard table has the page's width", async ({ page, isMobile }) => {
   }
 })
 
-test("a fired check has the same 16px space on every side, both collapsed and expanded", async ({
+test("a fired check has the same space on every side (16px, 12px on a phone), both collapsed and expanded", async ({
   page,
+  isMobile,
 }) => {
+  const inset = isMobile ? 12 : 16
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.goto("/demo/executions/EU-WEST/run-0239", {
     waitUntil: "networkidle",
@@ -77,14 +79,16 @@ test("a fired check has the same 16px space on every side, both collapsed and ex
       bottom: card.bottom - last.bottom,
     }
   })
-  expect(Math.abs(collapsed.left - 16)).toBeLessThanOrEqual(1)
-  expect(Math.abs(collapsed.top - 16)).toBeLessThanOrEqual(1)
-  expect(Math.abs(collapsed.bottom - 16)).toBeLessThanOrEqual(1)
+  expect(Math.abs(collapsed.left - inset)).toBeLessThanOrEqual(1)
+  expect(Math.abs(collapsed.top - inset)).toBeLessThanOrEqual(1)
+  expect(Math.abs(collapsed.bottom - inset)).toBeLessThanOrEqual(1)
 
   // Expanding the last accordion item must keep the same 16px bottom inset inside CardContent.
   const triggers = accordion.locator('[data-slot="accordion-trigger"]')
   const lastTrigger = triggers.last()
-  const lastContent = accordion.locator('[data-slot="accordion-content"]').last()
+  const lastContent = accordion
+    .locator('[data-slot="accordion-content"]')
+    .last()
   await lastTrigger.click()
   await expect(lastTrigger).toHaveAttribute("aria-expanded", "true")
   await expect(lastContent).toBeVisible()
@@ -113,7 +117,7 @@ test("a fired check has the same 16px space on every side, both collapsed and ex
       })
       return Math.max(
         Math.abs(expanded.bottom - expanded.left),
-        Math.abs(expanded.bottom - 16)
+        Math.abs(expanded.bottom - inset)
       )
     })
     .toBeLessThanOrEqual(1.5)
@@ -130,12 +134,16 @@ test("execution detail: 8-cell Facts renders 1x8 on desktop, folds to 2x4 at 900
   })
 
   // Raw execution metrics renders as a 4-cell Facts strip (no collapsed Disclosure trigger).
-  const rawHeading = page.getByRole("heading", { name: "Raw execution metrics" })
+  const rawHeading = page.getByRole("heading", {
+    name: "Raw execution metrics",
+  })
   await expect(rawHeading).toBeVisible()
   const rawSection = rawHeading.locator("xpath=ancestor::section[1]")
   const rawFacts = rawSection.locator('[data-slot="facts"]')
   await expect(rawFacts).toBeVisible()
-  await expect(rawSection.locator('[data-slot="facts-list"] > div')).toHaveCount(4)
+  await expect(
+    rawSection.locator('[data-slot="facts-list"] > div')
+  ).toHaveCount(4)
   await expect(
     page.getByRole("button", { name: /Raw execution metrics/ })
   ).toHaveCount(0)
@@ -205,7 +213,9 @@ test("item detail: Sample rate inline meter keeps >= 60px bar width and Recent a
   await page.goto("/demo/items/item-001", { waitUntil: "networkidle" })
 
   const sampleMeter = page
-    .locator('[data-slot="meter"][data-variant="inline"][data-hide-label="true"] [role="meter"]')
+    .locator(
+      '[data-slot="meter"][data-variant="inline"][data-hide-label="true"] [role="meter"]'
+    )
     .first()
   await expect(sampleMeter).toBeVisible()
   const meterBox = (await sampleMeter.boundingBox())!
@@ -233,7 +243,9 @@ test("item detail: Sample rate inline meter keeps >= 60px bar width and Recent a
   // Section heading ("Recent activity") aligns optically with CardTitle ("General") at x = 16px.
   const [recentH2Box, cardTitleBox] = await Promise.all([
     page.getByRole("heading", { name: "Recent activity" }).boundingBox(),
-    page.locator('[data-slot="card-title"]', { hasText: "General" }).boundingBox(),
+    page
+      .locator('[data-slot="card-title"]', { hasText: "General" })
+      .boundingBox(),
   ])
   expect(recentH2Box).not.toBeNull()
   expect(cardTitleBox).not.toBeNull()
@@ -244,7 +256,10 @@ test("detail rails stay non-sticky and keep owner names & job IDs on 1 line", as
   page,
   isMobile,
 }) => {
-  test.skip(isMobile, "desktop MainAside proportion and single-line metadata check")
+  test.skip(
+    isMobile,
+    "desktop MainAside proportion and single-line metadata check"
+  )
   await page.setViewportSize({ width: 1440, height: 900 })
 
   await page.goto("/demo/items/item-018", { waitUntil: "networkidle" })

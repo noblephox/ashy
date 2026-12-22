@@ -61,7 +61,7 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
       }
       tabIndex={scrolls ? 0 : undefined}
       className={cn(
-        "relative w-full overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset [--scroll-fade-reveal:--spacing(3)] [--scroll-fade-size:--spacing(4)]",
+        "relative w-full overflow-x-auto outline-none [--scroll-fade-reveal:--spacing(3)] [--scroll-fade-size:--spacing(4)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
         fade === "right" && "scroll-fade-r",
         fade === "left" && "scroll-fade-l",
         fade === "both" && "scroll-fade-x"
@@ -72,7 +72,7 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
         // Local edit: border-separate border-spacing-0 puts each row's 1px border-b
         // strictly in [height-1, height] identically across Chromium, WebKit, and Firefox.
         className={cn(
-          "w-full border-separate border-spacing-0 caption-bottom text-sm",
+          "w-full caption-bottom border-separate border-spacing-0 text-sm",
           className
         )}
         {...props}
@@ -85,7 +85,10 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
   return (
     <thead
       data-slot="table-header"
-      className={cn("bg-table-head [&>tr>th]:border-b", className)}
+      className={cn(
+        "bg-table-head [&>tr>th]:border-b [&>tr>th]:bg-table-head",
+        className
+      )}
       {...props}
     />
   )
@@ -96,7 +99,7 @@ function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
     <tbody
       data-slot="table-body"
       className={cn(
-        "[&>tr>td]:border-b [&>tr:last-child>td]:border-b-0",
+        "[&>tr:last-child>td]:border-b-0 [&>tr>td]:border-b",
         className
       )}
       {...props}
@@ -109,7 +112,7 @@ function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
     <tfoot
       data-slot="table-footer"
       className={cn(
-        "bg-subtle font-medium [&>tr>td]:border-t [&>tr:last-child>td]:border-b-0",
+        "bg-subtle font-medium [&>tr:last-child>td]:border-b-0 [&>tr>td]:border-t",
         className
       )}
       {...props}
@@ -140,7 +143,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
     <th
       data-slot="table-head"
       className={cn(
-        "h-9 px-3 text-left align-middle text-xs font-medium whitespace-nowrap text-foreground first:pl-4 last:pr-4 data-[cell=select]:pr-0 pointer-coarse:h-10",
+        "h-9 px-3 text-left align-middle text-xs font-medium whitespace-nowrap text-foreground first:pl-(--surface-pad) last:pr-(--surface-pad) data-[cell=select]:pr-0 pointer-coarse:h-10",
         className
       )}
       {...props}
@@ -173,7 +176,7 @@ function TableCell({
       data-slot="table-cell"
       data-cell={autoCell}
       className={cn(
-        "h-(--row-h) px-3 pt-(--row-pad-top) pb-(--row-pad-bottom) align-middle whitespace-nowrap first:pl-4 last:pr-4 data-[cell=menu]:pl-0.5 data-[cell=menu]:align-middle! data-[cell=select]:pr-0",
+        "h-(--row-h) px-3 pt-(--row-pad-top) pb-(--row-pad-bottom) align-middle whitespace-nowrap first:pl-(--surface-pad) last:pr-(--surface-pad) data-[cell=menu]:pl-0.5 data-[cell=menu]:align-middle! data-[cell=select]:pr-0",
         className
       )}
       {...props}
