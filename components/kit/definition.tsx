@@ -7,11 +7,11 @@ import { cn } from "@/lib/utils"
  * Label → value pairs (docs/DESIGN_GUIDELINES.md §2 Layout, Surfaces & Spacing):
  * ONE shape for every field and definition list (Facts, Metadata, detail cards,
  * dialogs).
- *   label: `text-xs leading-4 text-muted-foreground`, one 16px line
- *   gap:   4px (`gap-1`)
- *   value: `text-sm`, a 24px line (`min-h-6 leading-6`): text, a chip or a
- *          badge all fill the same 24px box, so the space under a value is
- *          the same whatever it holds ("Used by" chips vs an "Errors" rate).
+ *   label: `kicker` (11px capitals), one 16px line
+ *   gap:   5px (`gap-1.25`)
+ *   value: `text-sm`, a 20px line (`min-h-5 leading-5`). A 24px part (tag,
+ *          chip, badge, inline meter) is centred on it (`CENTRED_PARTS`), so
+ *          the values of a row line up whatever they hold.
  * Badges inside a value take the regular size (`data-badge-size`).
  */
 // Cells stretch to their row (a self-start cell left a two-tone
@@ -19,10 +19,14 @@ import { cn } from "@/lib/utils"
 export const DEFINITION = "grid min-w-0 content-start gap-1.25"
 export const DEFINITION_LABEL = "kicker"
 // Component boxes (badges, chips: `data-slot`) straight in the value sit on
-// the 24px line's top (a 24px badge fills it exactly; baseline alignment
-// dropped it 1px). Plain text spans keep the baseline.
+// the line's top (baseline alignment dropped them 1px). Plain text spans keep
+// the baseline.
 export const DEFINITION_VALUE =
   "min-h-5 min-w-0 text-sm leading-5 break-words [&>[data-slot]]:align-top [&>[data-slot=meter][data-variant=inline]]:min-h-6 [&>[data-slot=meter][data-variant=inline]]:items-center"
+// 24px parts reach 2px over the 20px line on both sides, so they share the
+// middle of the text beside them.
+const CENTRED_PARTS =
+  "[&>:is([data-slot=meter][data-variant=inline],[data-slot=tag],[data-slot=badge],[data-slot=entity-chip],[data-slot=overflow-wrap])]:-my-0.5"
 
 /**
  * A `<dl>` grid of Definitions: equal columns, `gap-x-6 gap-y-4`.
@@ -124,6 +128,7 @@ export function Definition({
         translate={mono ? "no" : undefined}
         className={cn(
           DEFINITION_VALUE,
+          CENTRED_PARTS,
           !empty && isNumericValue(children) && "tabular-nums",
           mono && "font-mono text-xs leading-5",
           valueClassName

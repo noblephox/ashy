@@ -35,7 +35,7 @@ export default function DemoPolicyDetailLoading() {
             },
           ]}
         />
-        <SkeletonCard className="h-29" />
+        <SkeletonCard className="h-27.75" />
       </CardStack>
       <Section title="Effective checks" note={BLANK_LINE}>
         <SkeletonTable

@@ -45,7 +45,7 @@ export function BigNumber({
 export const FIGURE_BASE = "text-2xl font-medium tracking-tight"
 
 /**
- * How a headline figure is set, wherever one leads: a KpiCard, a live figure,
+ * How a headline figure is set, wherever one leads: a live figure,
  * a timer. The figures of a strip are 14px (`FigureLine`).
  */
 export const FIGURE = `${FIGURE_BASE} tabular-nums`
@@ -153,7 +153,7 @@ export function FigureLine({
   )
 }
 
-/** A labelled, read-only figure in two lines: the 12px label, then the figure
+/** A labelled, read-only figure in two lines: the kicker label, then the figure
  *  with its note beside it. Use in a row of 2–6, inside a Card or a StatGrid. */
 export function Stat({
   label,

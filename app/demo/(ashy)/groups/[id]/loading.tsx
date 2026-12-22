@@ -23,7 +23,7 @@ export default function DemoGroupDetailLoading() {
           ]}
         />
         <MainAside width="md" aside={<SkeletonCard className="h-57" />}>
-          <SkeletonCard className="h-136 @min-[36rem]/page:h-80 @min-[70rem]/page:h-65" />
+          <SkeletonCard className="h-129.5 @min-[36rem]/page:h-77.5 @min-[70rem]/page:h-63.25" />
         </MainAside>
       </CardStack>
       <Section title="Matched streams" note={BLANK_LINE}>

@@ -31,8 +31,8 @@ export default function DemoItemDetailLoading() {
             </>
           }
         >
-          <SkeletonCard className="h-50" />
-          <SkeletonCard className="h-59 @min-[58rem]/page:h-44" />
+          <SkeletonCard className="h-47" />
+          <SkeletonCard className="h-59 @min-[58rem]/page:h-42" />
           <SkeletonCard className="h-57" />
         </MainAside>
       </CardStack>
