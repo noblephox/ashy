@@ -258,7 +258,11 @@ export function LoginScreen({
               </InputGroup>
             </Field>
 
-            <Button type="submit" disabled={busy} className="w-full">
+            <Button
+              type="submit"
+              disabled={busy}
+              className="w-full max-sm:h-10 pointer-coarse:h-10"
+            >
               {busy ? <Spinner aria-hidden /> : null}
               {submitLabel}
             </Button>
