@@ -419,9 +419,10 @@ export function backendUrl(base: string, path: string): URL {
 
 // ── operator copy for a failure ───────────────────────────────────────────
 
-/** What an operator reads when the backend can't be reached. */
+/** What an operator reads when the backend is down or answers 5xx: the cause,
+ *  since the title above it already says "Could not ...". */
 export const BACKEND_DOWN =
-  "Could not get data from the backend. The panel is fine: retry, or check the backend."
+  "The backend is down or failing. Retry, or check the backend."
 
 /**
  * One line an operator can act on, for anything a request or a render threw:
