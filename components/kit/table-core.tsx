@@ -471,7 +471,7 @@ function PhoneRow<R>({
         c.content !== ""
     )
     .sort((a, b) => (a.column.priority ?? 1) - (b.column.priority ?? 1))
-  const facts = rest.flatMap((c) => {
+  const facts = rest.flatMap((c): React.ReactNode[] => {
     const meters = phoneMeterSummary(c.read)
     if (meters) return Children.toArray(meters)
     const head =
