@@ -105,7 +105,7 @@ function LiveFigure({
   return (
     <div className="flex min-w-0 items-end justify-between gap-4 px-(--strip-px) py-(--strip-py)">
       <div className="flex shrink-0 flex-col gap-2">
-        <div className="text-xs text-muted-foreground">{label}</div>
+        <div className="kicker">{label}</div>
         <div className="flex items-baseline gap-1.5">
           <TickerNumber value={value} className={cn(FIGURE, "leading-none")} />
           <span className="text-sm leading-none text-muted-foreground tabular-nums">
