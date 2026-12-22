@@ -31,6 +31,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Toggles with an icon and a word (`components/ui/{toggle,toggle-group}.tsx`)**: They have the side padding of a button of the same size, so the word no longer touches the border.
 - **Buttons with an icon and a word (`components/ui/button.tsx`, `components/kit/link-button.tsx`, `lib/label-content.tsx`)**: The side next to the icon is the same on every button of one size, so "New item" and "Select" are 2px narrower.
 - **Quiet hairlines in lists**: Rows of `CappedList`, `RankedList` and `TreeList`, the line inside a `LinkCard` and loading rows use the same `--divider` as table rows.
+- **`SeriesChart` with bars**: Pointing at a bar lights a band behind it, instead of a thin line drawn through it.
 - **Form controls in cards (`app/kit.css`)**: Fields, number fields, date buttons and the code editor keep their full outline inside a card, and focus and error borders show their colour again. The quiet hairline is for passive frames only.
 
 ## [3.2.0] - 2026-12-21

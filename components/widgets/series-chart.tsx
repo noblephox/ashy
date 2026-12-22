@@ -7,8 +7,10 @@ import {
   CartesianGrid,
   ComposedChart,
   Line,
+  Rectangle,
   XAxis,
   YAxis,
+  ZIndexLayer,
 } from "recharts"
 
 import {
@@ -37,8 +39,44 @@ export type SeriesShape = "line" | "dashed" | "area" | "bar"
 
 const BAR_RADIUS: [number, number, number, number] = [4, 4, 0, 0]
 const CHART_MARGIN = { top: 8, right: 4, bottom: 0, left: 0 }
-const BAR_CURSOR = { fill: "var(--state-hover)" }
 const LINE_CURSOR = { stroke: "var(--chart-cursor)", strokeWidth: 1 }
+/** Over the grid and areas, under the bars: Recharts' own layer for a band. */
+const BAND_LAYER = 200
+
+/**
+ * The hover band behind a bar. Recharts draws one only in a `BarChart`; a
+ * `ComposedChart` gets a line. Recharts passes the props but `rows`, and
+ * `ChartContainer` colours it.
+ */
+function BarCursor({
+  rows,
+  points,
+  top,
+  width = 0,
+  height,
+  className,
+}: {
+  rows: number
+  points?: readonly { x: number }[]
+  top?: number
+  width?: number
+  height?: number
+  className?: string
+}) {
+  if (!points?.length) return null
+  const band = width / rows
+  return (
+    <ZIndexLayer zIndex={BAND_LAYER}>
+      <Rectangle
+        className={className}
+        x={points[0].x - band / 2}
+        y={top}
+        width={band}
+        height={height}
+      />
+    </ZIndexLayer>
+  )
+}
 
 /**
  * Figures over categories or time: any mix of lines, dashed lines, areas and
@@ -191,7 +229,7 @@ export function SeriesChart({
             tickFormatter={(value: number) => print(value)}
           />
           <ChartTooltip
-            cursor={hasBars ? BAR_CURSOR : LINE_CURSOR}
+            cursor={hasBars ? <BarCursor rows={data.length} /> : LINE_CURSOR}
             content={
               <ChartTooltipContent
                 indicator="dot"
