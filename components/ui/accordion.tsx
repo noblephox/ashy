@@ -78,7 +78,7 @@ function AccordionContent({
       <div
         className={cn(
           // Local edit: space between paragraphs only, so a `gap` on the content is not doubled.
-          "pt-1 pb-3.5 in-data-[slot=card-content]:px-(--card-spacing) in-data-[slot=card-content]:pb-4.5 in-data-[slot=card-content]:group-last/accordion-item:pb-5 [&_p+p]:mt-4",
+          "pt-1 pb-3.5 in-data-[slot=card-content]:px-(--card-spacing) in-data-[slot=card-content]:pb-4.5 in-data-[slot=card-content]:group-last/accordion-item:pb-[calc(var(--card-spacing)+0.25rem)] [&_p+p]:mt-4",
           className
         )}
       >

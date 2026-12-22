@@ -2009,6 +2009,13 @@ body[data-has-form-bar]
   text-overflow: "...";
   white-space: nowrap;
   -webkit-line-clamp: unset;
+}
+/* Only a trimmed line needs room for its descenders; a clamp-2 line keeps its
+   full height (above), so the same padding would grow its box. */
+[data-select-mode="true"]
+  [data-cell-wrap="wrap"][data-select-clamp="1"]
+  .cell-line
+  > :not([data-slot="badge"], [data-slot="tag"], [data-slot="row-menu"], svg) {
   padding-block: 0.25rem;
   margin-block: -0.25rem;
 }

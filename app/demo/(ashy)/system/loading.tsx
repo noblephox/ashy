@@ -48,7 +48,7 @@ export default async function DemoSystemLoading() {
         <Skeleton className="h-8 w-64 rounded-lg pointer-coarse:h-10" />
         <SkeletonTable
           rows={rows}
-          rowHeight="h-9.5 @min-[68rem]/page:h-8"
+          rowHeight="h-10 @min-[68rem]/page:h-8"
           phoneList={{ lines: 3 }}
         />
       </div>
