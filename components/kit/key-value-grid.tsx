@@ -272,7 +272,7 @@ export function KeyValueGrid({
               <dd
                 className={cn(
                   "flex min-h-5 min-w-0 items-start text-sm leading-5",
-                  isChanged && "-mx-1 rounded-sm bg-info-bg px-1",
+                  isChanged && "-mx-1 rounded-sm bg-subtle px-1 font-medium",
                   twoColumns &&
                     index % 2 === 0 &&
                     (isChanged ? "@[38rem]/kv:mr-3" : "@[38rem]/kv:mr-4")

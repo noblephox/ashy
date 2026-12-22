@@ -55,7 +55,7 @@
     "components/kit/form-state.ts": "54f6d92f59c1bc6198735c1e2bba712ee738e4e0316f4a466419ed7caaeae8cd",
     "components/kit/freshness.tsx": "8f87df708d6063e1d37d96be33401306a3f7c5c1fcf3e7ba30b4565f59857244",
     "components/kit/gate-shell.tsx": "92b32d50bda8f004a23a19d1af8819966af6329e54a6a2afcd40fd4d030b7c72",
-    "components/kit/key-value-grid.tsx": "d1d69c86219b55988bebbee4e83146fb9fa56843048d228df938bc15ff1f9938",
+    "components/kit/key-value-grid.tsx": "6cc7d131c42c48fcaabff75ed29217188705bb0b11a081bafd353d7a7a205dbe",
     "components/kit/layout.tsx": "101416855f38e5aa1cf64b1ac759a7bde2228a9fdc0d0317afa21e9c4418ca7a",
     "components/kit/leave-guard.tsx": "1f8fcebfda6b24aaf2eb214893d7e4864cba6402d63b255bf7e3bf20b0e50605",
     "components/kit/link-button.tsx": "b1d68890fe724f80e3aabdfc9fddbd8b2d0895caa7259488964973f1d93dafb5",
