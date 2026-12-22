@@ -315,10 +315,7 @@ export function ExecutionDetailScreen({
 
       <Facts
         items={[
-          {
-            label: "Region",
-            value: <span translate="no">{execution.region}</span>,
-          },
+          { label: "Region", value: execution.region, mono: true },
           { label: "Kind", value: execution.kind },
           { label: "Tier", value: execution.tier },
           { label: "Source", value: execution.source },

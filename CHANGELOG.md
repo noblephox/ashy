@@ -32,6 +32,8 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Pausing an item that fails (`app/demo/(ashy)/_components/item-detail-screen.tsx`)**: The message says what failed ("Could not pause invoice-dispatcher"), not "Action failed".
 - **Alert group report (`app/demo/(ashy)/_components/report-group-screen.tsx`)**: Its streams are "Matched streams", as on the group's own page.
 - **Demo sign-in (`app/demo/login/demo-login-screen.tsx`)**: The empty user name field no longer shows a made-up name.
+- **Region on an execution's page (`app/demo/(ashy)/_components/execution-detail-screen.tsx`)**: The code is in mono, as on every other screen.
+- **`Facts` with `mono` (`components/kit/stat.tsx`)**: A code is 13px, as other mono text in a fact, and sits on the same baseline as the facts beside it. It was smaller and 5px too high.
 - **KPI strip and card examples (`components/examples/kpi-strip.tsx`, `app/(docs)/patterns/detail-page/page.tsx`)**: Numbers under a million are written in full (213,100, not 213.1k).
 - **Drops in the widget examples (`components/examples/{kpi-cards,kpi-strip,list-widgets}.tsx`)**: They are written with a real minus (−20%), as the kit's own number formatting does.
 - **Facts in phone rows (`components/kit/table-core.tsx`)**: A fact that does not fit on the muted line is left out whole, instead of ending the line in "Mat...".

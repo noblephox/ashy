@@ -116,12 +116,12 @@ export function FigureLine({
           className={cn(
             DEFINITION_VALUE,
             "min-h-6 leading-6 font-medium",
-            mono && "font-mono text-xs",
             (mono || isNumericValue(value)) && "tabular-nums",
             FIGURE_TONE[tone]
           )}
         >
-          {value}
+          {/* Inside the 14px line, so its baseline is the siblings'. */}
+          {mono ? <span className="font-mono text-xs">{value}</span> : value}
         </CutText>
       ) : (
         <span
