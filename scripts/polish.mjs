@@ -401,7 +401,11 @@ const COMMANDS = {
       if (busy && busy.id !== id) refuse(`${busy.id} is being fixed. One at a time.`)
       if (!["confirmed", "fixing"].includes(f.status)) refuse(`${id} is ${f.status}, not confirmed.`)
       if (!busy) needCleanTree()
-      if (ledger.base?.head !== head()) refuse("The pictures are of another commit. Run: polish base")
+      // The loop's own files draw nothing.
+      const drawn = ledger.base
+        ? git("diff", "--name-only", ledger.base.head, "HEAD", "--", ".", ":(exclude)scripts/polish*", ":(exclude).agents", ":(exclude)*.md")
+        : "none"
+      if (drawn) refuse("The pictures are of another commit. Run: polish base")
       const list = (reach ?? "").split(",").map((r) => r.trim()).filter(Boolean)
       if (!list.length) refuse('Name the pages it may change: --reach (npm run kit:map -- <owner> lists them), or "*"')
       if (list.includes("*") && !WIDE_OWNERS.some((re) => re.test(f.owner))) refuse(`"*" is only for tokens and the shell; ${f.owner} reaches fewer pages (npm run kit:map -- ${f.owner})`)
