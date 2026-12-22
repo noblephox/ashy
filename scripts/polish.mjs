@@ -379,7 +379,7 @@ const COMMANDS = {
 
   base: {
     help: "Pictures of every page as committed, to compare fixes with. Taken twice, to learn what moves by itself.",
-    async run(ledger) {
+    async run() {
       needCleanTree()
       const at = head()
       const routes = await allRoutes()
