@@ -26,6 +26,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Primary button (`components/ui/button.tsx`, `app/kit.css`)**: The fill reaches the button's edge, inside cards too, so it is as tall as the buttons beside it.
 - **Sign in on a phone (`components/kit/login-screen.tsx`)**: The button is 40px high, like the fields above it.
 - **Names in phone rows (`components/kit/table-core.tsx`)**: Beside a status badge, a narrow row leaves out the name's descriptive tag, so the name has room. "Paused" and other dashed tags stay.
+- **Facts in phone rows (`components/kit/table-core.tsx`)**: A fact that does not fit on the muted line is left out whole, instead of ending the line in "Mat...".
 - **Muted rules (`app/demo/_lib/filters.ts`)**: "Muted" is a neutral status with a crossed-out bell, like "Paused". Amber is for things that went wrong.
 - **Expired alert groups (`app/demo/_lib/fleet-entities.ts`)**: "Expired" is a neutral status with a crossed-out calendar: the group is over and there is nothing to do. "Expiring" stays amber.
 - **Toggles with an icon and a word (`components/ui/{toggle,toggle-group}.tsx`)**: They have the side padding of a button of the same size, so the word no longer touches the border.

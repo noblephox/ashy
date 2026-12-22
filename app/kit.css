@@ -1587,6 +1587,26 @@ ul[data-table-home]
   line-height: 1.5rem;
 }
 
+/* One line of facts, each shown whole or not at all (a phone row's muted line).
+   Facts wrap as boxes and only the first line shows, as tall as what is in it.
+   Font size 0: the clamp's own "..." takes no room; each fact sets its size.
+   The 8px above and below, taken back by the margins, keep a chip's 40px
+   touch area. */
+@utility whole-facts {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: clip;
+  margin-block: -0.5rem;
+  padding-top: 0.5rem;
+  font-size: 0;
+  & > * {
+    display: inline-block;
+    max-width: 100%;
+    margin-bottom: 0.5rem;
+  }
+}
+
 /* The page area: the window under the top bar, less a form's footer band.
    A sticky side column is capped to it (components/kit/layout.tsx).
    --card-gap: spacing between neighbouring cards inside one block

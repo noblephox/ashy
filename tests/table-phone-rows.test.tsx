@@ -241,11 +241,11 @@ describe("phone rows (no mobileRow)", () => {
       />
     )
     const meta = container.querySelector(
-      '[data-slot="phone-row"] .text-muted-foreground.whitespace-nowrap'
+      '[data-slot="phone-row"] [data-slot="phone-fact"]'
     )
     expect(meta).not.toBeNull()
     expect(meta).toHaveClass("[&>div]:inline-flex")
-    expect(meta).toHaveTextContent("eu-west-node-02 · Records 8299")
+    expect(meta?.parentElement).toHaveTextContent("eu-west-node-02 · Records 8299")
   })
 
   it("truncates .cell-line text children in PhoneRow so tags are never overlapped", () => {

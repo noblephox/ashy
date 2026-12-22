@@ -274,6 +274,7 @@ const isTimeCell = (node: React.ReactNode): boolean => {
 /**
  * Compact inline summary for `<Meter>` / `<MeterStack>` inside `PhoneRow`'s
  * single-line metadata strip so stacked visual bars never inflate phone rows.
+ * A stack gives a list: each of its meters is a fact of its own.
  */
 function phoneMeterSummary(node: React.ReactNode): React.ReactNode | null {
   if (!isValidElement(node)) return null
@@ -317,12 +318,7 @@ function phoneMeterSummary(node: React.ReactNode): React.ReactNode | null {
       .map((child) => phoneMeterSummary(child))
       .filter((part): part is React.ReactNode => part !== null)
     if (!parts.length) return null
-    return parts.map((part, i) => (
-      <Fragment key={i}>
-        {i > 0 ? " · " : null}
-        {part}
-      </Fragment>
-    ))
+    return parts
   }
   return null
 }
@@ -438,8 +434,9 @@ export function rowName<R>(columns: CoreColumn<R>[], row: R, index: number) {
  * The phone row a table without `mobileRow` gets, from its columns: the
  * name, its StatusBadge at the right; under them, one muted line of the
  * other columns that show from a narrow table (priority 1-2, the most
- * needed first; a figure carries its head: "Health 99.2%"); the row menu
- * at the end. Columns hidden by the reader or by width stay out. Beside a
+ * needed first; a figure carries its head: "Health 99.2%"). A fact that
+ * does not fit on that line is left out whole; only the first is ever cut.
+ * The row menu is at the end. Columns hidden by the reader or by width stay out. Beside a
  * status, a narrow row (28rem, as in EntityRow) drops the name's descriptive
  * tag; a dashed one ("Paused") says something the status doesn't and stays.
  */
@@ -473,6 +470,29 @@ function PhoneRow<R>({
         c.content !== ""
     )
     .sort((a, b) => (a.column.priority ?? 1) - (b.column.priority ?? 1))
+  const facts = rest.flatMap((c) => {
+    const meters = phoneMeterSummary(c.read)
+    if (meters)
+      return Children.toArray(meters).map((meter, at) => ({
+        key: `${c.column.id}-${at}`,
+        fact: meter,
+      }))
+    const head =
+      c.column.align === "end" && typeof c.column.header === "string"
+        ? c.column.header
+        : ""
+    return [
+      {
+        key: c.column.id,
+        fact: (
+          <>
+            {head ? <span>{head} </span> : null}
+            {c.content}
+          </>
+        ),
+      },
+    ]
+  })
   const nameText = name ? nodeText(name.read) || undefined : undefined
   return (
     <div data-slot="phone-row" className="flex min-w-0 items-center gap-2">
@@ -503,27 +523,18 @@ function PhoneRow<R>({
           </div>
           {status ? <div className="shrink-0">{status.content}</div> : null}
         </div>
-        {rest.length ? (
-          // Cut sideways only: a chip's 40px touch area reaches over and under.
-          <div className="min-w-0 overflow-x-clip text-xs text-ellipsis whitespace-nowrap text-muted-foreground tabular-nums [&>div]:inline-flex [&>div]:min-h-0 [&>div]:items-center [&>div]:align-baseline [&>div]:leading-[inherit]">
-            {rest.map((c, at) => {
-              const meterSummary = phoneMeterSummary(c.read)
-              return (
-                <Fragment key={c.column.id}>
-                  {at > 0 ? " · " : null}
-                  {meterSummary ?? (
-                    <>
-                      {c.column.align === "end" &&
-                      typeof c.column.header === "string" &&
-                      c.column.header ? (
-                        <span>{c.column.header} </span>
-                      ) : null}
-                      {c.content}
-                    </>
-                  )}
-                </Fragment>
-              )
-            })}
+        {facts.length ? (
+          <div className="whole-facts min-w-0 text-muted-foreground tabular-nums">
+            {facts.map(({ key, fact }, at) => (
+              <div
+                key={key}
+                data-slot="phone-fact"
+                className="overflow-x-clip text-xs text-ellipsis whitespace-nowrap [&>div]:inline-flex [&>div]:min-h-0 [&>div]:items-center [&>div]:align-baseline [&>div]:leading-[inherit]"
+              >
+                {at > 0 ? <span className="whitespace-pre"> · </span> : null}
+                {fact}
+              </div>
+            ))}
           </div>
         ) : null}
       </div>
