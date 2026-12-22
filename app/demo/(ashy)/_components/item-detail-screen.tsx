@@ -447,7 +447,7 @@ export function ItemDetailScreen({
         title={`Delete ${item.name}?`}
         description={
           relatedRules.length > 0
-            ? `This removes the item from active workspace views and affects ${plural(relatedRules.length, "attached routing rule")} (${relatedRules.map((r) => r.name).join(", ")}).`
+            ? `This removes the item from active workspace views and affects ${plural(relatedRules.length, "attached rule")} (${relatedRules.map((r) => r.name).join(", ")}).`
             : "This removes the item from active workspace views."
         }
         typeToConfirm={relatedRules.length > 0 ? item.name : undefined}

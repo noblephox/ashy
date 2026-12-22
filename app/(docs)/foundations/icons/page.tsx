@@ -149,7 +149,7 @@ export default function IconsPage() {
         title="Sizing and accessibility"
         description={
           <>
-            Stick to three optical sizes. Always pass <code>aria-hidden</code>{" "}
+            Stick to the optical sizes below. Always pass <code>aria-hidden</code>{" "}
             on decorative icons next to visible text, and put an{" "}
             <code>aria-label</code> on icon-only buttons instead of the SVG.
           </>

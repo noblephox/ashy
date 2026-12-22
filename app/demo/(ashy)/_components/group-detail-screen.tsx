@@ -111,7 +111,7 @@ export function GroupDetailScreen({
       })
     } catch (err) {
       toast.add({
-        title: `Could not ${target === "active" ? resumeVerb.toLowerCase() : "pause"} the group`,
+        title: `Could not ${target === "active" ? resumeVerb.toLowerCase() : "pause"} ${group.name}`,
         description: describeError(err),
         type: "error",
       })

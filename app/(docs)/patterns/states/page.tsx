@@ -75,7 +75,7 @@ export default function StatesPage() {
               what: (
                 <>
                   <code>NoMatches</code> in the table’s empty row (centred, the
-                  header hidden); the filter bar’s Clear is the way out.
+                  header hidden); the filter bar’s Reset is the way out.
                 </>
               ),
             },

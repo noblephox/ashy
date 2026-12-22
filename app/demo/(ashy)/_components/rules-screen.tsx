@@ -705,7 +705,7 @@ export function RulesScreen({
             <EmptyState
               icon={ShieldAlertIcon}
               title="No rules yet"
-              description="Create a routing rule to forward threshold or anomaly alerts to a channel."
+              description="Create a rule to forward threshold or anomaly alerts to a channel."
               action={
                 <Button type="button" variant="default" onClick={openCreate}>
                   <PlusIcon aria-hidden />

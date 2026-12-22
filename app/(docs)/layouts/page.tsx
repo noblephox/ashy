@@ -180,7 +180,7 @@ const SCREENS = [
     href: "/demo/rules",
     title: "Rules",
     pattern: "/patterns/list-page",
-    body: "Client-paged routing rules DataTable with filter facets, bulk mute/enable/delete, and a modal Dialog editor showing read-only definitions above the form.",
+    body: "Client-paged rules DataTable with filter facets, bulk mute/enable/delete, and a modal Dialog editor showing read-only definitions above the form.",
     sketch: [
       "Rules                      [+ New rule]",
       "[Search...] [Status ▾] [Trigger ▾]",
