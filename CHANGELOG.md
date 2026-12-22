@@ -36,7 +36,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **`Facts` with `mono` (`components/kit/stat.tsx`)**: A code is 13px, as other mono text in a fact, and sits on the same baseline as the facts beside it. It was smaller and 5px too high.
 - **KPI strip and card examples (`components/examples/kpi-strip.tsx`, `app/(docs)/patterns/detail-page/page.tsx`)**: Numbers under a million are written in full (213,100, not 213.1k).
 - **Drops in the widget examples (`components/examples/{kpi-cards,kpi-strip,list-widgets}.tsx`)**: They are written with a real minus (−20%), as the kit's own number formatting does.
-- **Facts in phone rows (`components/kit/table-core.tsx`)**: A fact that does not fit on the muted line is left out whole, instead of ending the line in "Mat...".
+- **Facts in phone rows (`components/kit/table-core.tsx`, `app/demo/(ashy)/_components/system-screen.tsx`)**: A fact that does not fit on the muted line is left out whole, instead of ending the line in "Mat...".
 - **Muted rules (`app/demo/_lib/filters.ts`)**: "Muted" is a neutral status with a crossed-out bell, like "Paused". Amber is for things that went wrong.
 - **Expired alert groups (`app/demo/_lib/fleet-entities.ts`)**: "Expired" is a neutral status with a crossed-out calendar: the group is over and there is nothing to do. "Expiring" stays amber.
 - **Toggles with an icon and a word (`components/ui/{toggle,toggle-group}.tsx`)**: They have the side padding of a button of the same size, so the word no longer touches the border.

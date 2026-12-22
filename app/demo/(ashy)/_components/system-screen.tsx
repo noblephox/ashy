@@ -156,6 +156,24 @@ const RESOURCE_OPTIONS = AUDIT_RESOURCE_TYPES.map((resource) => ({
 const eventRowId = (row: EngineEventRow) => row.id
 const auditRowId = (row: AuditLogRow) => row.id
 
+/** A phone row's muted facts, as the kit's own phone rows show them: a fact
+ *  that does not fit is left out whole. */
+function RowFacts({ facts }: { facts: React.ReactNode[] }) {
+  return (
+    <div className="whole-facts min-w-0 tabular-nums">
+      {facts.map((fact, at) => (
+        <div
+          key={at}
+          className="overflow-x-clip text-xs text-ellipsis whitespace-nowrap"
+        >
+          {at > 0 ? <span className="whitespace-pre"> · </span> : null}
+          {fact}
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export function SystemScreen({
   initialEvents,
   initialAudit,
@@ -775,16 +793,16 @@ export function SystemScreen({
                       <StatusBadge look={statusOf(LEVELS, row.severity)} />
                     </div>
                     <div className="flex min-w-0 items-center justify-between gap-2 text-xs text-muted-foreground">
-                      <span className="truncate">
-                        {row.target} ·{" "}
-                        <span translate="no" className="font-mono">
-                          {row.region}
-                        </span>{" "}
-                        · {EVENT_KIND_LABELS[row.kind] ?? row.kind} ·{" "}
-                        <span className="tabular-nums">
-                          {withUnit(row.durationMs, "ms")}
-                        </span>
-                      </span>
+                      <RowFacts
+                        facts={[
+                          row.target,
+                          <span key="region" translate="no" className="font-mono">
+                            {row.region}
+                          </span>,
+                          EVENT_KIND_LABELS[row.kind] ?? row.kind,
+                          withUnit(row.durationMs, "ms"),
+                        ]}
+                      />
                       <Time iso={row.at} className="shrink-0" />
                     </div>
                   </>
@@ -884,15 +902,16 @@ export function SystemScreen({
                       <Tag>{AUDIT_ACTION_LABELS[row.action] ?? row.action}</Tag>
                     </div>
                     <div className="flex min-w-0 items-center justify-between gap-2 text-xs text-muted-foreground">
-                      <span className="truncate">
-                        {row.actor} ·{" "}
-                        {row.resourceType[0].toUpperCase() +
-                          row.resourceType.slice(1)}{" "}
-                        ·{" "}
-                        <span translate="no" className="font-mono">
-                          {row.resourceId}
-                        </span>
-                      </span>
+                      <RowFacts
+                        facts={[
+                          row.actor,
+                          row.resourceType[0].toUpperCase() +
+                            row.resourceType.slice(1),
+                          <span key="id" translate="no" className="font-mono">
+                            {row.resourceId}
+                          </span>,
+                        ]}
+                      />
                       <Time iso={row.at} className="shrink-0" />
                     </div>
                   </>
