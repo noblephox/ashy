@@ -27,6 +27,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Sign in on a phone (`components/kit/login-screen.tsx`)**: The button is 40px high, like the fields above it.
 - **Names in phone rows (`components/kit/table-core.tsx`)**: Beside a status badge, a narrow row leaves out the name's descriptive tag, so the name has room. "Paused" and other dashed tags stay.
 - **Muted rules (`app/demo/_lib/filters.ts`)**: "Muted" is a neutral status with a crossed-out bell, like "Paused". Amber is for things that went wrong.
+- **Toggles with an icon and a word (`components/ui/{toggle,toggle-group}.tsx`)**: They have the side padding of a button of the same size, so the word no longer touches the border.
 
 ## [3.2.0] - 2026-12-21
 

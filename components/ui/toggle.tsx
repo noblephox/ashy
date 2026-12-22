@@ -1,5 +1,6 @@
 "use client"
 
+import * as React from "react"
 import { Toggle as TogglePrimitive } from "@base-ui/react/toggle"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
@@ -19,7 +20,7 @@ const toggleVariants = cva(
         default:
           "h-8 min-w-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 has-[>svg:first-child:not(:last-child)]:pl-2 has-[>svg:last-child:not(:first-child)]:pr-2 has-[>svg:only-child]:px-0",
         sm: "h-7 min-w-7 gap-1 rounded-[min(var(--radius-md),10px)] px-2.5 text-sm has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 has-[>svg:first-child:not(:last-child)]:pl-1.5 has-[>svg:last-child:not(:first-child)]:pr-1.5 has-[>svg:only-child]:px-0 [&_svg:not([class*='size-'])]:size-3.5",
-        lg: "h-9 min-w-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 has-[>svg:first-child:not(:last-child)]:pl-2 has-[>svg:last-child:not(:first-child)]:pr-2 has-[>svg:only-child]:px-0",
+        lg: "h-9 min-w-9 gap-1.5 px-3 has-data-[icon=inline-end]:pr-2.5 has-data-[icon=inline-start]:pl-2.5 has-[>svg:first-child:not(:last-child)]:pl-2.5 has-[>svg:last-child:not(:first-child)]:pr-2.5 has-[>svg:only-child]:px-0",
       },
     },
     defaultVariants: {
@@ -29,8 +30,37 @@ const toggleVariants = cva(
   }
 )
 
+/**
+ * Gives bare text beside an icon its own element. CSS counts elements, not
+ * text, so an icon and a bare word would otherwise get an icon-only toggle's
+ * sides (none).
+ */
+function toggleContent(children: React.ReactNode) {
+  const isText = (part: React.ReactNode) =>
+    typeof part === "string" || typeof part === "number"
+  const parts = React.Children.toArray(children)
+  if (parts.every(isText)) return children
+  const content: React.ReactNode[] = []
+  let text = ""
+  const flush = () => {
+    if (text.trim()) content.push(<span key={content.length}>{text}</span>)
+    text = ""
+  }
+  for (const part of parts) {
+    if (isText(part)) {
+      text += part
+    } else {
+      flush()
+      content.push(part)
+    }
+  }
+  flush()
+  return content
+}
+
 function Toggle({
   className,
+  children,
   variant = "default",
   size = "default",
   ...props
@@ -40,8 +70,10 @@ function Toggle({
       data-slot="toggle"
       className={cn(toggleVariants({ variant, size, className }))}
       {...props}
-    />
+    >
+      {toggleContent(children)}
+    </TogglePrimitive>
   )
 }
 
-export { Toggle, toggleVariants }
+export { Toggle, toggleContent, toggleVariants }
