@@ -32,6 +32,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Buttons with an icon and a word (`components/ui/button.tsx`, `components/kit/link-button.tsx`, `lib/label-content.tsx`)**: The side next to the icon is the same on every button of one size, so "New item" and "Select" are 2px narrower.
 - **Quiet hairlines in lists**: Rows of `CappedList`, `RankedList` and `TreeList`, the line inside a `LinkCard` and loading rows use the same `--divider` as table rows.
 - **`SeriesChart` with bars**: Pointing at a bar lights a band behind it, instead of a thin line drawn through it.
+- **Clicking a chart (`components/ui/chart.tsx`)**: A click or tap no longer leaves the browser's dark focus outline around the plot.
 - **`TimeSeries` lines**: The second grey line is dashed and the third dotted, so greys are not told apart by shade alone. A line in a status colour stays solid.
 - **`CodeEditor` line numbers**: The same quiet grey as in `CodeBlock`, so they no longer compete with the code.
 - **`KeyValueGrid` with `compare`**: A changed value is marked with a quiet grey and medium weight, not the blue of an info status.

@@ -115,7 +115,7 @@
     "components/ui/button.tsx": "477dca3d53cc4b3f971e2fe9a08f6940b12d2a00c629a1405e92739d0cd6f83f",
     "components/ui/calendar.tsx": "db9024f209a90bbf3c4b40489fa3fb62440bae737b7e648fbf8edddbaaa9637a",
     "components/ui/card.tsx": "e260d8d10b83b501f2e2ad08056c8d013b2cdaeed35713ecfb6883f2a2791af1",
-    "components/ui/chart.tsx": "761ebd308a055d2401a910f5fca3bafa562d6ae9818965c5c7130c081a357596",
+    "components/ui/chart.tsx": "1c0deb5675e069e3542079019965fb70ea687085b36d713bde591f88041da291",
     "components/ui/checkbox.tsx": "13bf171e4a97e83ecd1899befcf53d2e852ada67cb6ab8492dbc46c52c2a14d7",
     "components/ui/code-block.tsx": "18903023d7573e39cf2ea4a38d0f13860e8bc3159be84aae78afa30072c31d83",
     "components/ui/collapsible.tsx": "eb5d5ff271c165d2f7e9d502fa5b3a2a2c0e31592f903878a97b0af2b6151280",
