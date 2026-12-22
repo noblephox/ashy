@@ -56,7 +56,7 @@ export function KpiStripItem({
   /** Semantic color tone so colored strings keep primitive CutText + tabular-nums. */
   tone?: FigureTone
   delta?: KpiDelta
-  /** The previous figure: "from 207.3k". */
+  /** The previous figure: "from 207,300". */
   from?: React.ReactNode
   /** A second fact: what the change is against, "2 muted". */
   period?: React.ReactNode

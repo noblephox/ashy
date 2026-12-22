@@ -162,7 +162,7 @@
     "components/widgets/gauge-chart.tsx": "2ea8133dd99cfc87cce53f76e77c9c0a447f9ca29bb3e2bdcd53bf5112df4393",
     "components/widgets/item-list.tsx": "7517db08d98387212c588e3a2eb081111be165dfa7af98e470cbf6d98c0140d5",
     "components/widgets/kpi-card.tsx": "a1cdf9f1bfc203bfa58b36d12faee52bc665a8fdd99f47b16930dbbe90b2303b",
-    "components/widgets/kpi-strip.tsx": "19f100fa643d44c43293ba5aaa966a76d49a93764c387ade93889e7a41aad9f7",
+    "components/widgets/kpi-strip.tsx": "9af37a4cee6bdb0212157eada6bdc6b2599e14cc98db203f60be617cbbc93939",
     "components/widgets/live.tsx": "80f9746163ab00486ae6d285871d9111549da78f4baf581001ff91678f6d19b9",
     "components/widgets/NOTICE.md": "bee46e8c3a5d5a96d643cbc0f8cc6bd7c6f89951f39e6ba650d7830cf0d9357b",
     "components/widgets/quote-carousel.tsx": "bf57bcf5f64d836e637c6267a2317dc2592e26535735f17300cb6a3a4c04e1b0",

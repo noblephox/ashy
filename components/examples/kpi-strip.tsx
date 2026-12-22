@@ -6,23 +6,23 @@ export function KpiStripExample() {
       <KpiStrip>
         <KpiStripItem
           label="Unique visitors"
-          value="213.1k"
+          value={213100}
           delta={{ value: 2.8, text: "+2.8%" }}
-          from="207.3k"
+          from="207,300"
           period="last 4 weeks"
         />
         <KpiStripItem
           label="Sessions"
-          value="248.6k"
+          value={248600}
           delta={{ value: 2.1, text: "+2.1%" }}
-          from="243.5k"
+          from="243,500"
           period="last 4 weeks"
         />
         <KpiStripItem
           label="Pageviews"
-          value="547.9k"
+          value={547900}
           delta={{ value: -3.3, text: "−3.3%" }}
-          from="566.8k"
+          from="566,800"
           period="last 4 weeks"
         />
         <KpiStripItem

@@ -211,7 +211,7 @@ export default function DetailPagePattern() {
             <MainAsideExample />
             <CardGrid min="19rem" cols={3}>
               {[
-                ["Throughput", "14.2k / min"],
+                ["Throughput", "14,200/min"],
                 ["Error budget", "99.94%"],
                 ["Queue depth", "42 pending"],
               ].map(([title, value]) => (
