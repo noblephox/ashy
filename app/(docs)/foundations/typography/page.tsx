@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 
 import { DOC_ROW, DocPage, DocSection, Rules } from "@/components/docs/doc"
+import { CardTitle } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 
 export const metadata: Metadata = { title: "Typography" }
@@ -26,10 +27,15 @@ const SCALE = [
     sample: "Activity",
   },
   {
-    role: "Card / overlay title",
+    role: "Overlay title",
     className: "font-heading text-base leading-6 font-medium",
-    spec: 'font-heading · text-base / leading-6 · 500 (Card size="sm": text-sm / leading-5)',
-    sample: "Concurrency",
+    spec: "font-heading · text-base / leading-6 · 500 (DialogTitle)",
+    sample: "Delete item",
+  },
+  {
+    role: "Card title",
+    spec: 'CardTitle · 15px / 22px · 600 · -0.01em (Card size="sm": text-sm / leading-5)',
+    node: <CardTitle as="div">Concurrency</CardTitle>,
   },
   {
     role: "Ring total",
@@ -38,9 +44,16 @@ const SCALE = [
     sample: "1,420",
   },
   {
+    role: "KPI figure",
+    className:
+      "text-(length:--kpi-figure) leading-none font-semibold tracking-(--kpi-figure-ls) tabular-nums",
+    spec: "--kpi-figure · 28px · 600 · -0.03em · tabular-nums (KpiCard)",
+    sample: "1,831",
+  },
+  {
     role: "Stat value",
     className: "text-2xl font-medium tracking-tight tabular-nums",
-    spec: "text-2xl · 500 · tight · tabular-nums (FIGURE)",
+    spec: "text-2xl · 500 · tight · tabular-nums (FIGURE: live counters, Countdown)",
     sample: "1,284,903",
   },
   {
@@ -62,9 +75,15 @@ const SCALE = [
     sample: "Last run",
   },
   {
+    role: "Kicker",
+    className: "kicker",
+    spec: "kicker · 11px / 16px · 500 · capitals · muted (over a figure or value)",
+    sample: "Success rate",
+  },
+  {
     role: "Meta / label",
     className: "text-xs leading-4 text-muted-foreground",
-    spec: "text-xs · 400 · muted (strict 12px floor)",
+    spec: "text-xs · 400 · muted (12px floor, kickers aside)",
     sample: "updated 12s ago",
   },
   {
@@ -84,8 +103,8 @@ const SCALE = [
 
 const DARK_WEIGHTS = [
   { token: "--font-weight-normal", light: "400", dark: "450", role: "Body copy, descriptions, table cells" },
-  { token: "--font-weight-medium", light: "500", dark: "540", role: "Card/overlay titles, buttons, labels, stat values" },
-  { token: "--font-weight-semibold", light: "600", dark: "630", role: "Page titles, Section headings, ring totals" },
+  { token: "--font-weight-medium", light: "500", dark: "540", role: "Overlay titles, buttons, labels, stat values" },
+  { token: "--font-weight-semibold", light: "600", dark: "630", role: "Page and card titles, Section headings, KPI figures, ring totals" },
   { token: "--font-weight-bold", light: "700", dark: "720", role: "Reserved heavy emphasis token" },
 ]
 
@@ -126,7 +145,7 @@ export default function TypographyPage() {
         description={
           <>
             Every text surface maps onto this canonical scale with a strict{" "}
-            <code>12px</code> (<code>text-xs</code>) floor.{" "}
+            <code>12px</code> (<code>text-xs</code>) floor, kickers aside.{" "}
             <code>tracking-tight</code> applies only to headings and figures{" "}
             <code>&gt;= 16px</code>, structural headings share{" "}
             <code>font-heading</code>, and JetBrains Mono steps down one visual
@@ -147,12 +166,14 @@ export default function TypographyPage() {
                   {item.spec}
                 </code>
               </div>
-              <span
-                translate={item.mono ? "no" : undefined}
-                className={`${item.className} min-w-0 break-words`}
-              >
-                {item.sample}
-              </span>
+              {item.node ?? (
+                <span
+                  translate={item.mono ? "no" : undefined}
+                  className={`${item.className} min-w-0 break-words`}
+                >
+                  {item.sample}
+                </span>
+              )}
             </li>
           ))}
         </ul>
@@ -243,7 +264,7 @@ export default function TypographyPage() {
           items={[
             {
               rule: "Sentence case everywhere.",
-              why: "Buttons, titles, menu items, and table headers. No ALL-CAPS labels and no Title Case.",
+              why: "Buttons, titles, menu items, and table headers. No Title Case, and capitals only in a kicker, which the kit sets.",
             },
             {
               rule: "Mono only for strings someone might copy or grep.",

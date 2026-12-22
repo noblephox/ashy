@@ -74,7 +74,7 @@ const PADDING_TIERS = [
     tier: "Divided strips & footers",
     token: "--strip-px / --strip-py",
     desktop: "16x12px",
-    phone: "12x10px",
+    phone: "12x12px",
     use: "Facts (7-8 items desktop interior 12x10px with 16px outer edges), StatGrid, KpiStrip, LinkCard, Alert, Toast, and overlay footers (overlay headers: 16x14px).",
   },
   {
@@ -317,7 +317,7 @@ export default function LayoutPage() {
             },
             {
               rule: "Compact mobile step-down for 2-column KPIs and divided strips.",
-              why: "Below 40rem, KpiCard (p-3) and divided strips (Facts, StatGrid, KpiStrip at 12x10px) recover 8px per cell inside 2-column phone grids while preserving 16px desktop alignment.",
+              why: "Below 40rem, KpiCard (p-3) and divided strips (Facts, StatGrid, KpiStrip at 12x12px) recover 8px per cell inside 2-column phone grids while preserving 16px desktop alignment.",
             },
             {
               rule: "Framed Section headers align plain text to the interior text axis on both edges.",

@@ -52,6 +52,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **`KeyValueGrid` with `compare`**: A changed value is marked with a quiet grey and medium weight, not the blue of an info status.
 - **Maintenance on `/demo`**: A neutral status with a wrench, not the blue of something running.
 - **Form controls in cards (`app/kit.css`)**: Fields, number fields, date buttons and the code editor keep their full outline inside a card, and focus and error borders show their colour again. The quiet hairline is for passive frames only.
+- **Type scale docs (`docs/DESIGN_GUIDELINES.md`, `app/(docs)/foundations/{typography,layout}/page.tsx`)**: Card titles, KPI figures, kickers and phone strips are given at the sizes the kit uses since the restyle.
 
 ## [3.2.0] - 2026-12-21
 

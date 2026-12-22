@@ -31,7 +31,7 @@ function Card({
   )
 }
 
-// Local edit: every title is one 24px line (`leading-6`), and a CardAction overhangs
+// Local edit: a title line is 22px (`--card-title-lh`), and a CardAction overhangs
 // it instead of making the header taller, so titles of neighbouring cards line up.
 function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
