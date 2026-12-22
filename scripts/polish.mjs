@@ -350,7 +350,9 @@ const COMMANDS = {
     help: '<id> --pick <option|leave> --vision "<line of VISION.md>" --why <text> --by <agent>  Or: --ask --why <text>, to leave it to the user.',
     run(ledger, [id], { pick, vision, why, by, ask }) {
       const f = find(ledger, id)
-      if (f.status !== "yours") refuse(`${id} is ${f.status}, not an open question.`)
+      // A decided option that was tried and undone may be decided again.
+      const undone = f.type === "taste" && f.status === "confirmed" && f.tries?.length
+      if (f.status !== "yours" && !undone) refuse(`${id} is ${f.status}, not an open question.`)
       if (!text(why, 15)) refuse("Give the reason: --why")
       if (ask) f.forUser = why
       else {
@@ -361,7 +363,7 @@ const COMMANDS = {
           refuse("--vision is not in VISION.md word for word. If it is silent on this, use --ask.")
         const decided = { by, pick, vision, why }
         if (pick === "leave") Object.assign(f, { status: "rejected", why: `Left as it is: ${why}`, decided })
-        else Object.assign(f, { status: "confirmed", picks: [pick], comment: why, tries: [], decided })
+        else Object.assign(f, { status: "confirmed", picks: [pick], comment: why, decided })
       }
       save(ledger)
       say(line(f))
