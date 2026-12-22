@@ -170,7 +170,7 @@ Files: `components/kit/states.tsx`, `components/kit/undo-toast.ts`, `components/
 | Toasts anchor at the top below the shell bar and safe-area inset on phones (`< sm`) and bottom-right on desktop (`sm+`), where bottom-bar clearances lift them | `tests/s3-studio-picks.test.tsx` |
 
 ### Shell and navigation
-Files: `components/kit/app-shell.tsx`, `components/kit/shell-nav.tsx`, `components/kit/nav-trail.tsx`, `components/kit/crumbs.tsx`, `components/kit/page-frame.tsx`, `components/kit/page-header.tsx`, `components/kit/layout.tsx`, `components/kit/sidebar-auto-collapse.tsx`, `components/kit/command-palette.tsx`, `components/kit/command-palette-body.tsx`, `components/kit/notifications-bell.tsx`, `components/kit/operator.tsx`, `components/kit/login-screen.tsx`, `components/kit/ashy-context.tsx`, `components/kit/theme-switcher.tsx`, `components/kit/theme-toggle.tsx`
+Files: `components/kit/app-shell.tsx`, `components/kit/shell-nav.tsx`, `components/kit/nav-trail.tsx`, `components/kit/crumbs.tsx`, `components/kit/page-frame.tsx`, `components/kit/page-header.tsx`, `components/kit/layout.tsx`, `components/kit/sidebar-auto-collapse.tsx`, `components/kit/command-palette.tsx`, `components/kit/command-palette-body.tsx`, `components/kit/notifications-bell.tsx`, `components/kit/operator.tsx`, `components/kit/login-screen.tsx`, `components/kit/gate-shell.tsx`, `components/kit/ashy-context.tsx`, `components/kit/theme-switcher.tsx`, `components/kit/theme-toggle.tsx`
 
 Related: `components/ui/sidebar.tsx`, `components/theme-provider.tsx`, `lib/themes.ts`, `lib/auth.ts`, `lib/operator.ts`, `lib/proxy-trust.ts`.
 
@@ -229,7 +229,9 @@ Cross-cutting typography primitives, utilities, and CSS rules (`docs/DESIGN_GUID
 `/studio` (`app/studio/`, helpers in `components/studio/`) is where a look is
 judged in the real app while a change is being decided. It is not part of any
 family and holds nothing between changes: `npm run studio:check` fails when
-`app/studio` is anything but the empty page.
+`app/studio` is anything but the empty page. The polish loop
+(`npm run polish`, `.agents/skills/ashy-iterate/SKILL.md`) puts its open
+questions there with `components/studio/decisions.tsx`.
 
 ## Checks that cover every route
 

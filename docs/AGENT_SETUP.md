@@ -76,7 +76,7 @@ cp -R .agents/skills/ashy-color .claude/skills/ashy-color
     │   └── SKILL.md
     ├── ashy-fix/           # Committed: maintainer procedure for fixing the kit itself
     │   └── SKILL.md
-    ├── ashy-iterate/       # Committed: maintainer 9-step QA/polish iteration workflow
+    ├── ashy-iterate/       # Committed: maintainer autonomous polish loop
     │   └── SKILL.md
     ├── shadcn/             # Local (gitignored): restored from skills-lock.json
     ├── getting-started/    # Local (gitignored): synced from @tanstack/react-table

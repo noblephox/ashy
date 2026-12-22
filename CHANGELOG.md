@@ -5,6 +5,23 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ## [Unreleased]
 
+The restyle built in two production panels, merged back into the kit: calmer cards and tables, one surface inset, and colours that come from the palette generator instead of overrides.
+
+### Changed
+- **Calmer Dark (`scripts/palette/{spec,engine,build}.mjs`, `app/themes.css`, `docs/COLOR.md`)**: The page sits further below the cards, muted text and resting sidebar items are quieter, and full-width tables get their own surface (`--table`, a little below the card). Light's page is slightly deeper. New tokens `--table`, `--divider`.
+- **Quiet hairlines (`app/kit.css`)**: Lines inside cards and between table rows use `--divider` (66% of a separator); a table head keeps the full `--border`.
+- **One surface inset (`app/kit.css`)**: Cards, strips, overlays and table edges share `--surface-pad` (16px, 12px on phones). Overlay headers are `py-3`. Every card grid uses the same gap, so `CardGrid density="entries"` no longer tightens it.
+- **Card type and kickers (`components/ui/card.tsx`, `components/widgets/kpi-card.tsx`, `components/kit/{definition,stat,facts}.tsx`)**: Card titles are 15px, descriptions 13px, and labels over figures are 11px capitals through the `kicker` utility.
+- **KPI cards (`components/widgets/kpi-card.tsx`)**: A card without a trend puts its figure beside the label, stacks when the card is narrow so labels are not cut, and centres next to taller cards.
+- **R20 checks the sidebar text that is actually shown (`scripts/palette/rules.mjs`)**: The lit item is checked at 7:1 with its own text colour, and at 4.5:1 with the resting colour.
+
+### Added
+- **`VISION.md`**: Where the project is going, read back from its history, and how to decide what the rulebooks leave open.
+- **Polish loop (`scripts/polish.mjs`, `scripts/polish/`, `components/studio/decisions.tsx`, `.agents/skills/ashy-iterate/SKILL.md`)**: `ashy-iterate` now runs by itself. A referee script accepts a bug only with a quoted rule and a failing probe, needs a second agent to confirm it, undoes fixes that change pages they did not name, and has open questions settled by quoting `VISION.md`.
+- **`GateShell` (`components/kit/gate-shell.tsx`)**: The centred frame for sign-in and other gate pages, used by `LoginScreen`.
+- **Kit options**: `CopyButton` `onCopy`, controlled `Disclosure`, `mono` on facts and stats, `clearTrail()` and `clearScrollMemory()`, `safeExternalUrl()`, and `retryAfterSeconds` / `skipUnauthorizedRedirect` in `lib/api.ts`.
+- **Lint rules (`eslint.config.mjs`)**: Twelve more screen rules from the panels.
+
 ## [3.2.0] - 2026-12-21
 
 ### Changed

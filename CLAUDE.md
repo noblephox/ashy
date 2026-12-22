@@ -8,6 +8,7 @@ when editing one, copy the exact change to the other two in the same commit.
 
 ## Read First
 
+- **[VISION.md](./VISION.md)** — Where the project is going and how to decide what the rulebooks leave open.
 - **[docs/DESIGN_GUIDELINES.md](./docs/DESIGN_GUIDELINES.md)** — Typography, fonts, sizes,
   buttons, labels, badges, tables, forms, states, motion, and accessibility rules.
 - **[docs/COLOR.md](./docs/COLOR.md)** & **[.agents/skills/ashy-color/SKILL.md](./.agents/skills/ashy-color/SKILL.md)** —
@@ -28,7 +29,7 @@ when editing one, copy the exact change to the other two in the same commit.
   Layers, component families, their invariants and guards; and the procedure for fixing the kit itself
   (reproduce, place, scope with `npm run kit:map -- <name>`, guard, fix at the owner, record in `CHANGELOG.md`).
 - **[.agents/skills/ashy-iterate/SKILL.md](./.agents/skills/ashy-iterate/SKILL.md)** —
-  9-step multi-agent QA/polish iteration workflow (scoped read-only researchers -> fixer convergence -> interactive `/studio` workbench with checkboxes, options, comments & JSON export -> targeted implementation).
+  The autonomous polish loop (`npm run polish`): researchers -> skeptic -> one fix at a time with before/after pictures -> open questions settled from `VISION.md`, scope by scope from colour to motion.
 - **`/studio`** (`components/studio/studio.tsx`, `app/studio/`) — the scratch page for judging a look in the
   real app: build Specimens and tweaks there while deciding, never in a chat mock. It is **empty in every
   commit**: `npm run studio:reset` before committing; `npm run studio:check` (and CI) fails otherwise.
