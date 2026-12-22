@@ -19,7 +19,7 @@ export default function DemoReportGroupLoading() {
         <Facts
           items={[
             {
-              label: "Member streams",
+              label: "Matched streams",
               value: <LoadingText>3</LoadingText>,
               hint: blank("None normal"),
             },
@@ -42,7 +42,7 @@ export default function DemoReportGroupLoading() {
         />
         <SkeletonCard className="h-70.5 max-sm:h-80.5 @min-[36rem]/page:h-51.5 @min-[54rem]/page:h-42 @min-[70rem]/page:h-32.5" />
       </CardStack>
-      <Section title="Member streams" note={BLANK_LINE}>
+      <Section title="Matched streams" note={BLANK_LINE}>
         <SkeletonTable
           filters={false}
           rows={3}

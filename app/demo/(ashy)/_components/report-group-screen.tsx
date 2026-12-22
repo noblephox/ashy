@@ -406,7 +406,7 @@ export function ReportGroupScreen({ report }: { report: GroupReportPayload }) {
         <Facts
           items={[
             {
-              label: "Member streams",
+              label: "Matched streams",
               value: streams.length,
               hint: okCount ? `${formatNumber(okCount)} normal` : "None normal",
             },
@@ -436,10 +436,10 @@ export function ReportGroupScreen({ report }: { report: GroupReportPayload }) {
         </ChartCard>
       </CardStack>
 
-      <Section title="Member streams" note={plural(streams.length, "stream")}>
+      <Section title="Matched streams" note={plural(streams.length, "stream")}>
         <DataTable<ReportStream>
           id="fleet-group-streams-table"
-          label={`${group.name} member streams`}
+          label={`${group.name} matched streams`}
           columns={STREAM_COLUMNS}
           data={streams}
           getRowId={streamRowId}
@@ -461,7 +461,7 @@ export function ReportGroupScreen({ report }: { report: GroupReportPayload }) {
               Reset baseline
             </BulkButton>
           )}
-          empty="No member streams matched this group."
+          empty="No streams matched this group."
         />
       </Section>
 
