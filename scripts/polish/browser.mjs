@@ -61,6 +61,11 @@ export async function open(browser, base, route, viewId, { motion = false } = {}
       .map(([name, value]) => ({ name, value, url: base }))
   )
   const page = await context.newPage()
+  // The same "random" figures every time.
+  await page.addInitScript(() => {
+    let seed = 7
+    Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  })
   const response = await page.goto(new URL(route, base).href, { waitUntil: "load", timeout: 90_000 })
   if (!response || response.status() >= 500)
     throw new Error(`${route} answered ${response?.status() ?? "nothing"}`)

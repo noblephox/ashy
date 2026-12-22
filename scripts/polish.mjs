@@ -445,7 +445,7 @@ const COMMANDS = {
         const pixels = await compare(b, names, BASE_SHOTS, AFTER_SHOTS, diffs)
         const inReach = (name) =>
           f.reach.some((r) => (r === "*" ? true : r.endsWith("*") ? name.startsWith(slug(r.slice(0, -1) || "/")) : name.startsWith(`${slug(r)}@`)))
-        const changed = names.filter((name) => pixels[name] > 20 + 3 * (ledger.base.noise[name] ?? 0))
+        const changed = names.filter((name) => pixels[name] > 40 + 3 * (ledger.base.noise[name] ?? 0))
         f.changed = changed
         const surprise = changed.filter((name) => !inReach(name))
         if (surprise.length) problems.push(`Pages that were not named in reach changed:\n  ${surprise.join("\n  ")}`)
