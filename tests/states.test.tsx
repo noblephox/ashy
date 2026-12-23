@@ -16,7 +16,8 @@ describe("ErrorState", () => {
     render(<ErrorState what="items" message="502" onRetry={() => {}} />)
     const alert = screen.getByRole("alert")
     expect(alert).toHaveAttribute("data-slot", "error-state")
-    expect(alert).toHaveTextContent("Could not load items")
+    // The reason has its own line: no colon.
+    expect(screen.getByText("Could not load items")).toBeVisible()
     expect(screen.getByRole("button", { name: "Retry" })).toBeVisible()
   })
 
@@ -27,7 +28,7 @@ describe("ErrorState", () => {
     // One line, 48px: the reason sits beside the title, not under it.
     expect(alert.className).toContain("min-h-12")
     expect(alert.querySelectorAll("p")).toHaveLength(1)
-    expect(alert).toHaveTextContent("Could not refresh items 502")
+    expect(alert).toHaveTextContent("Could not refresh items: 502")
     expect(screen.getByRole("button", { name: "Retry" })).toBeVisible()
   })
 

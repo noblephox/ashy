@@ -87,8 +87,8 @@ export function EmptyState({
  * Two looks, one owner:
  *   - nothing could load: the full box (title, the reason under it, Retry);
  *   - `stale` (a refresh failed and the last data is still on screen): a
- *     one-line 48px strip, "Could not refresh <what>", the reason beside it
- *     and Retry, so the data it sits over moves as little as possible.
+ *     one-line 48px strip, "Could not refresh <what>: <the reason>" and
+ *     Retry, so the data it sits over moves as little as possible.
  * `what` writes the title ("Could not load items" / "Could not refresh
  * items"); `title` replaces it.
  *
@@ -160,7 +160,7 @@ export function ErrorState({
           aria-hidden
         />
         <p className="min-w-0 flex-1 text-sm leading-5 text-pretty break-words">
-          <span className="font-medium text-danger-fg">{heading}</span>{" "}
+          <span className="font-medium text-danger-fg">{heading}:</span>{" "}
           <span className="text-foreground">{text}</span>
           {reference ? (
             <span
