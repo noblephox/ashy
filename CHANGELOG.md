@@ -23,6 +23,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Lint rules (`eslint.config.mjs`)**: Twelve more screen rules from the panels.
 
 ### Fixed
+- **Date-and-time field (`components/kit/date-field.tsx`)**: Its icon and date start where those of the plain date field beside it do. They sat 2px and 4px further left.
 - **Loading forms (`app/demo/(ashy)/{items,groups}/**/loading.tsx`, `settings/loading.tsx`)**: Their cards are as tall as the real ones, so a phone no longer shifts by up to 56px when the form arrives.
 - **Refused fields in the demo forms (`app/demo/(ashy)/_components/{item-form,settings}-screen.tsx`)**: A date, a tag list or a switch the backend refuses is marked itself, not only its label.
 - **Searchable select (`components/kit/search-select.tsx`)**: Enter on the closed field opens its list, as in every other picker. It sent the form.

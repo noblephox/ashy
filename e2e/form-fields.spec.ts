@@ -337,4 +337,20 @@ test("edit item at 1280px: hinted 2-line autoRetry Switch has 0px toggle jump an
   })
   expect(truncation.text.length).toBeGreaterThan(0)
   expect(truncation.overflow).toBeLessThanOrEqual(1)
+
+  // Its icon and date start where the plain date field's beside it do.
+  const starts = await page
+    .locator("#item-maintenance, #item-next-run")
+    .evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const left = button.getBoundingClientRect().left
+        return ["svg", "span.truncate"].map((part) =>
+          Math.round(
+            button.querySelector(part)!.getBoundingClientRect().left - left
+          )
+        )
+      })
+    )
+  expect(starts).toHaveLength(2)
+  expect(starts[1]).toEqual(starts[0])
 })

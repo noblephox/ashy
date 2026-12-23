@@ -457,11 +457,11 @@ export function DateField({
             "has-[>svg:first-child:not(:last-child)]:pl-2.5 has-[>svg:last-child:not(:first-child)]:pr-2",
             showTriggerClear
               ? cn(
-                  "pr-8 in-data-[slot=date-time-field]:pointer-fine:pr-7",
+                  "pr-8 in-data-[slot=date-time-field]:sm:pointer-fine:pr-6.5",
                   size === "default" && TOUCH_CLEAR_PADDING
                 )
               : !field && "pr-2",
-            "justify-start gap-1.5 border-input text-sm font-normal tabular-nums disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) in-data-[slot=date-time-field]:gap-1 in-data-[slot=date-time-field]:pl-2 in-data-[slot=date-time-field]:has-[>svg:first-child:not(:last-child)]:pl-2",
+            "justify-start gap-1.5 border-input text-sm font-normal tabular-nums disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity)",
             !field && "text-foreground",
             !field && size === "default" && TOUCH_FIELD,
             !effectiveClearable && !field && DATE_FIELD_CAP,
