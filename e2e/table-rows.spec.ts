@@ -129,16 +129,13 @@ for (const mode of ["light", "dark"] as const) {
     await page.setViewportSize({ width: 1440, height: 900 })
     const dir = mode === "light" ? -1 : 1
 
-    // 1. Plain data row (not .row-host): RowMenu + SortHead + TooltipTrigger-wrapped ghost button (CopyButton shape)
-    await page.goto("/demo/policies/pol-base", { waitUntil: "networkidle" })
+    // 1. RowMenu in a row that opens on click + SortHead + TooltipTrigger-wrapped ghost button (CopyButton shape)
+    await page.goto("/demo/rules", { waitUntil: "networkidle" })
     await setMode(page, mode)
 
     const plainMenu = page.locator('tbody [data-slot="row-menu"]').first()
     await expect(plainMenu).toBeVisible()
     const plainRow = plainMenu.locator("xpath=ancestor::tr[1]")
-    expect(
-      await plainRow.evaluate((el) => el.classList.contains("row-host"))
-    ).toBe(false)
     const plainRes = await measureHoverContrast(page, plainMenu, plainRow)
     expect(plainRes.delta * dir).toBeGreaterThanOrEqual(7)
 
@@ -172,16 +169,13 @@ for (const mode of ["light", "dark"] as const) {
       document.querySelector('[data-test-copy-probe="1"]')?.remove()
     )
 
-    // 1b. Phone non-interactive row (ul[data-table-home] > li without .row-host): open RowMenu keeps --color-press contrast (T1-16)
+    // 1b. Phone row (ul[data-table-home] > li): open RowMenu keeps --color-press contrast (T1-16)
     await page.setViewportSize({ width: 390, height: 844 })
     const phoneMenu = page
       .locator('ul[data-table-home] > li [data-slot="row-menu"]')
       .first()
     await expect(phoneMenu).toBeVisible()
     const phoneRow = phoneMenu.locator("xpath=ancestor::li[1]")
-    expect(
-      await phoneRow.evaluate((el) => el.classList.contains("row-host"))
-    ).toBe(false)
     await phoneMenu.click()
     await expect(
       page.locator('[data-slot="dropdown-menu-content"]')

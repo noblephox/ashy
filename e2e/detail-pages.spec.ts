@@ -371,20 +371,21 @@ test("a code value is as tall as a plain one, so rows and cards stay in step", a
   }
 })
 
-test("a name beside an avatar is level with the other values in its row", async ({
+test("an owner is a plain name, level with the other values in its row", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 820, height: 1000 })
   await page.goto("/demo/items/item-001", { waitUntil: "networkidle" })
-  const metadata = page.locator('[data-slot="definition-list"]').filter({
-    has: page.locator('dd [data-slot="avatar"]'),
-  })
+  const metadata = page
+    .locator('[data-slot="definition-list"]')
+    .filter({ hasText: "Owner" })
+    .last()
   await expect(metadata).toBeVisible()
+  await expect(metadata.locator('[data-slot="avatar"]')).toHaveCount(0)
   const [id, owner] = await metadata.locator("dd").evaluateAll((values) =>
     values.slice(0, 2).map((value) => {
-      const name = value.querySelector(":scope > span > span:last-child")
       const range = document.createRange()
-      range.selectNodeContents(name ?? value)
+      range.selectNodeContents(value)
       const text = range.getBoundingClientRect()
       return {
         middle: text.top + text.height / 2,

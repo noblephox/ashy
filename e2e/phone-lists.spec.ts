@@ -189,16 +189,24 @@ test("/demo/rules: mobile Sort selector sorts rules and updates URL", async ({
   await expect(page).toHaveURL(/[?&]sort=-name/)
 })
 
-test("/demo/activity: mobile rows include a link chip to each event target", async ({
+test("/demo/activity: a row opens its details, which link to the event's target", async ({
   page,
 }) => {
   await page.goto("/demo/activity", { waitUntil: "networkidle" })
-  const firstChip = page.locator('[data-slot="entity-chip"]').first()
-  await expect(firstChip).toBeVisible()
-  const href = await firstChip.getAttribute("href")
-  expect(href).toMatch(/^\/demo\/(items\/|rules\?inspect=|settings)/)
-  await firstChip.click()
-  await expect(page).toHaveURL(new RegExp(href!.replace(/[?]/g, "\\?")))
+  await page
+    .locator("main li")
+    .filter({ hasText: "item.config_updated" })
+    .first()
+    .click()
+  const chip = page
+    .getByRole("dialog")
+    .locator('[data-slot="entity-chip"]')
+    .first()
+  await expect(chip).toBeVisible()
+  const href = await chip.getAttribute("href")
+  expect(href).toMatch(/^\/demo\/items\//)
+  await chip.click()
+  await expect(page).toHaveURL(new RegExp(`${href}$`))
 })
 
 test("/demo/reports/groups/grp-canary-shadow: Level sort puts Critical above Normal", async ({

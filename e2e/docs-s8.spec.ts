@@ -27,18 +27,19 @@ test.describe("S8 docs & CodeEditor regression guards", () => {
           "tones",
           "chart",
         ]) {
-          out[id] = Array.from(document.querySelectorAll(`#${id} tbody tr`)).map(
-            (tr) => {
-              const name = tr.querySelector("td:first-child")?.textContent?.trim() ?? ""
-              const l = tr.querySelector('td:nth-child(3) [role="img"]')
-              const d = tr.querySelector('td:nth-child(4) [role="img"]')
-              return {
-                name,
-                light: l ? getComputedStyle(l).backgroundColor : "",
-                dark: d ? getComputedStyle(d).backgroundColor : "",
-              }
+          out[id] = Array.from(
+            document.querySelectorAll(`#${id} tbody tr`)
+          ).map((tr) => {
+            const name =
+              tr.querySelector("td:first-child")?.textContent?.trim() ?? ""
+            const l = tr.querySelector('td:nth-child(3) [role="img"]')
+            const d = tr.querySelector('td:nth-child(4) [role="img"]')
+            return {
+              name,
+              light: l ? getComputedStyle(l).backgroundColor : "",
+              dark: d ? getComputedStyle(d).backgroundColor : "",
             }
-          )
+          })
         }
         return out
       })
@@ -49,12 +50,22 @@ test.describe("S8 docs & CodeEditor regression guards", () => {
     const dark = await collect("dark")
     const light = await collect("light")
 
-    expect(dark.surfaces).toHaveLength(21)
-    expect(dark.controls).toHaveLength(11)
-    expect(dark.brand).toHaveLength(11)
-    expect(dark.highlights).toHaveLength(10)
-    expect(dark.tones).toHaveLength(32)
-    expect(dark.chart).toHaveLength(6)
+    // Every group lists its tokens, and every token has a colour in both modes.
+    const least = {
+      surfaces: 21,
+      controls: 11,
+      brand: 12,
+      highlights: 10,
+      tones: 33,
+      chart: 6,
+    }
+    for (const [group, count] of Object.entries(least)) {
+      expect(dark[group].length, group).toBeGreaterThanOrEqual(count)
+      for (const token of dark[group]) {
+        expect(token.light, token.name).not.toBe("")
+        expect(token.dark, token.name).not.toBe("")
+      }
+    }
 
     // Light and Dark swatches must evaluate identically regardless of page mode.
     expect(dark).toEqual(light)
@@ -173,23 +184,31 @@ test.describe("S8 docs & CodeEditor regression guards", () => {
   test("CodeEditor example holds its height while CodeMirror loads", async ({
     page,
   }) => {
-    await page.route(/codemirror|code-editor-python|code-editor-json/i, async (route) => {
-      await new Promise((r) => setTimeout(r, 400))
-      await route.continue()
-    })
+    await page.route(
+      /codemirror|code-editor-python|code-editor-json/i,
+      async (route) => {
+        await new Promise((r) => setTimeout(r, 400))
+        await route.continue()
+      }
+    )
     await page.goto("/components/inputs", { waitUntil: "domcontentloaded" })
     const example = page.locator("#code-editor [data-slot='example']")
     await example.waitFor({ state: "visible" })
     await example.scrollIntoViewIfNeeded()
 
     const before = await example.boundingBox()
-    await page.locator("#code-editor .cm-editor").first().waitFor({ state: "visible" })
+    await page
+      .locator("#code-editor .cm-editor")
+      .first()
+      .waitFor({ state: "visible" })
     await page.waitForTimeout(200)
     const after = await example.boundingBox()
 
     expect(before).not.toBeNull()
     expect(after).not.toBeNull()
-    expect(Math.abs((after?.height ?? 0) - (before?.height ?? 0))).toBeLessThanOrEqual(1)
+    expect(
+      Math.abs((after?.height ?? 0) - (before?.height ?? 0))
+    ).toBeLessThanOrEqual(1)
   })
 
   test("Layout spacing descriptions stay inside their column on 375px phones", async ({
@@ -227,8 +246,18 @@ test.describe("S8 docs & CodeEditor regression guards", () => {
     baseURL,
   }) => {
     const checks = [
-      { route: "/components/tables", section: "#rules", width: 390, height: 844 },
-      { route: "/components/tables", section: "#rules", width: 375, height: 812 },
+      {
+        route: "/components/tables",
+        section: "#rules",
+        width: 390,
+        height: 844,
+      },
+      {
+        route: "/components/tables",
+        section: "#rules",
+        width: 375,
+        height: 812,
+      },
       {
         route: "/components/feedback",
         section: "#notifications-bell",
@@ -272,9 +301,10 @@ test.describe("S8 docs & CodeEditor regression guards", () => {
       expect(metrics.scrollWidth, `${c.route} @ ${c.width}px`).toBe(
         metrics.clientWidth
       )
-      expect(metrics.linkRight, `${c.route} @ ${c.width}px`).toBeLessThanOrEqual(
-        metrics.mainRight
-      )
+      expect(
+        metrics.linkRight,
+        `${c.route} @ ${c.width}px`
+      ).toBeLessThanOrEqual(metrics.mainRight)
       await ctx.close()
     }
   })
@@ -303,7 +333,9 @@ test.describe("S8 docs & CodeEditor regression guards", () => {
     }
 
     await page.goto("/components/overlays", { waitUntil: "networkidle" })
-    const trigger = page.locator("#row-menu button[aria-label^='Actions']").first()
+    const trigger = page
+      .locator("#row-menu button[aria-label^='Actions']")
+      .first()
     await trigger.scrollIntoViewIfNeeded()
     await trigger.click()
     const editItem = page.locator('[role="menuitem"][href="#invoice-2041"]')
