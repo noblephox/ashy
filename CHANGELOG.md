@@ -23,6 +23,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Lint rules (`eslint.config.mjs`)**: Twelve more screen rules from the panels.
 
 ### Fixed
+- **Card inset in the lint rule, the `ashy` skill and the docs samples (`eslint.config.mjs`)**: They teach `surface p-(--surface-pad)`, which is 16px and 12px on a phone, as in every card. They taught `surface p-4`, and the right form was refused.
 - **Recent activity on an item (`app/demo/(ashy)/_components/item-detail-screen.tsx`)**: Each event shows its level as an icon tile, with the icon and word it has on other pages. It was a coloured dot that covered part of the initials and that a screen reader skipped.
 - **A person in a detail card (`components/kit/definition.tsx`)**: A name beside an avatar is level with the other values in its row. It sat 2px lower and made its row 4px taller.
 - **Code values in cards (`app/kit.css`)**: They are as tall as plain values (20px). They were 2px taller, so rows of neighbouring cards fell out of step.

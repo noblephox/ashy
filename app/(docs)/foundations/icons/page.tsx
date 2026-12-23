@@ -170,7 +170,7 @@ export default function IconsPage() {
             </div>
           ))}
         </dl>
-        <div className="flex flex-wrap items-center gap-3 surface p-4 text-sm text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-3 surface p-(--surface-pad) text-sm text-muted-foreground">
           <TerminalIcon className="size-4 text-foreground" aria-hidden />
           <span>
             Inside <code>Button</code>, add{" "}

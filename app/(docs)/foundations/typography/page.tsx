@@ -232,7 +232,7 @@ export default function TypographyPage() {
           </>
         }
       >
-        <div className="grid gap-4 surface p-4 sm:grid-cols-2">
+        <div className="grid gap-4 surface p-(--surface-pad) sm:grid-cols-2">
           <div className="grid gap-1">
             <span className="text-xs text-muted-foreground">Proportional</span>
             <span className="text-lg">1,111 items</span>
@@ -251,7 +251,7 @@ export default function TypographyPage() {
         title="Cyrillic"
         description="Both Inter and JetBrains Mono ship with Cyrillic subsets, so multilingual record names, notes, and logs render without fallback-font jumps."
       >
-        <p className="surface p-4 text-sm">
+        <p className="surface p-(--surface-pad) text-sm">
           Каталог товаров · Раздел «Электроника» · 4 310 записей ·{" "}
           <span className="font-mono text-xs" translate="no">
             catalog-sync_ru

@@ -383,41 +383,41 @@ export default function LayoutPage() {
         <div className="rounded-xl border border-dashed bg-background p-4">
           <CardStack>
             <CardGrid cols={2} min="16rem">
-              <div className="grid gap-1 surface p-4">
+              <div className="grid gap-1 surface p-(--surface-pad)">
                 <code className="font-mono text-xs">surface</code>
                 <span className="text-sm text-muted-foreground">
                   Cards, table frames, panels
                 </span>
               </div>
               <div className="surface-divided grid-cols-2">
-                <div className="grid gap-1 p-4">
+                <div className="grid gap-1 p-(--surface-pad)">
                   <code className="font-mono text-xs">surface-divided</code>
                   <span className="text-sm text-muted-foreground">
                     Stat strips (gap-px)
                   </span>
                 </div>
-                <div className="grid gap-1 p-4">
+                <div className="grid gap-1 p-(--surface-pad)">
                   <span className="text-xs text-muted-foreground">cell</span>
                   <span className="text-sm">hairline gaps</span>
                 </div>
               </div>
             </CardGrid>
             <div className="overflow-clip surface">
-              <div className="border-b bg-table-head px-4 py-2 text-xs text-muted-foreground">
+              <div className="border-b bg-table-head px-(--surface-pad) py-2 text-xs text-muted-foreground">
                 header row · bg-table-head (flush on card)
               </div>
-              <div className="px-4 py-2 text-sm">
+              <div className="px-(--surface-pad) py-2 text-sm">
                 row on the card background
               </div>
-              <div className="border-t border-(--divider) bg-table-hover px-4 py-2 text-sm">
+              <div className="border-t border-(--divider) bg-table-hover px-(--surface-pad) py-2 text-sm">
                 hovered row · bg-table-hover
               </div>
-              <div className="border-t border-(--divider) bg-subtle px-4 py-2 text-xs text-muted-foreground">
+              <div className="border-t border-(--divider) bg-subtle px-(--surface-pad) py-2 text-xs text-muted-foreground">
                 footer band · bg-subtle
               </div>
             </div>
             <CardGrid cols={2} min="16rem">
-              <div className="grid content-start gap-2 surface p-4">
+              <div className="grid content-start gap-2 surface p-(--surface-pad)">
                 <code className="font-mono text-xs">Sub-surface fills</code>
                 <div className="grid gap-1.5 text-xs">
                   <div className="rounded-md bg-muted px-2.5 py-1.5 text-foreground">
@@ -428,7 +428,7 @@ export default function LayoutPage() {
                   </div>
                 </div>
               </div>
-              <div className="grid content-start gap-2 rounded-xl border border-popup-line bg-popover bg-clip-border p-4 text-popover-foreground shadow-popup">
+              <div className="grid content-start gap-2 rounded-xl border border-popup-line bg-popover bg-clip-border p-(--overlay-px) text-popover-foreground shadow-popup">
                 <code className="font-mono text-xs">
                   bg-popover · shadow-popup · border-popup-line
                 </code>

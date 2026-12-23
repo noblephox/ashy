@@ -174,7 +174,7 @@ export default function WidgetsPage() {
         description="The two small parts on their own. A Delta is green when the change is good and red when it is bad; set goodWhen to down for latency, errors or cost. A Sparkline is the shape of a figure over time, grey unless the direction itself is the news."
       >
         <Example>
-          <div className="surface grid gap-6 p-4">
+          <div className="surface grid gap-6 p-(--surface-pad)">
             <div className="flex flex-wrap items-center gap-3">
               <Delta value={12.5} text="+12.5%" />
               <Delta value={-20} text="−20%" />

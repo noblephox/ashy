@@ -319,9 +319,9 @@ const SCREEN_RULES = [
       "No padding override utilities (p-*, px-*, py-*, pt-*, pb-*, pl-*, pr-*, ps-*, pe-*) on kit/UI primitives in screens: use built-in variants/props (Item variant=\"row\", Section inset, Card size) or fix the primitive (docs/DESIGN_GUIDELINES.md §2).",
   },
   {
-    selector: `JSXOpeningElement[name.name='DefinitionList'] > JSXAttribute[name.name='className'] :matches(Literal[value=${PADDING_OVERRIDE_RE}]:not([value=/^surface p-4$|^p-4 surface$/]), TemplateElement[value.raw=${PADDING_OVERRIDE_RE}])`,
+    selector: `JSXOpeningElement[name.name='DefinitionList'] > JSXAttribute[name.name='className'] :matches(Literal[value=${PADDING_OVERRIDE_RE}]:not([value=/^(surface p-\\(--surface-pad\\)|p-\\(--surface-pad\\) surface)$/]), TemplateElement[value.raw=${PADDING_OVERRIDE_RE}])`,
     message:
-      "No padding override utilities on DefinitionList in screens: wrap it in Card/CardContent or use standalone \"surface p-4\" (docs/DESIGN_GUIDELINES.md §2).",
+      "No padding override utilities on DefinitionList in screens: wrap it in Card/CardContent or use standalone \"surface p-(--surface-pad)\" (docs/DESIGN_GUIDELINES.md §2).",
   },
   {
     selector:

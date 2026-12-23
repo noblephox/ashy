@@ -147,7 +147,7 @@ const ThemeCard = memo(function ThemeCard({
   return (
     <div
       className={cn(
-        "surface flex flex-col gap-3 p-4 transition-colors [content-visibility:auto] [contain-intrinsic-size:auto_260px]",
+        "surface flex flex-col gap-3 p-(--surface-pad) transition-colors [content-visibility:auto] [contain-intrinsic-size:auto_260px]",
         active && "outline-2 outline-offset-2 outline-foreground"
       )}
     >

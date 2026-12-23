@@ -180,4 +180,21 @@ describe("ESLint screen guardrails", () => {
     ])
       expect((await screen(good)).some(isForm), good).toBe(false)
   })
+
+  it("a standalone DefinitionList takes the card inset, not a fixed p-4", async () => {
+    const lintList = async (className: string) =>
+      (
+        await lint(
+          `export function Screen() {\n  return <DefinitionList className="${className}" />\n}\n`
+        )
+      ).filter((m) => m.ruleId === "no-restricted-syntax")
+
+    expect(await lintList("surface p-(--surface-pad)")).toEqual([])
+    expect(await lintList("p-(--surface-pad) surface")).toEqual([])
+    for (const className of ["surface p-4", "p-4 surface", "p-(--page-px)"]) {
+      const bad = await lintList(className)
+      expect(bad, className).toHaveLength(1)
+      expect(bad[0]?.message).toContain('"surface p-(--surface-pad)"')
+    }
+  })
 })

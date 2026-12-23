@@ -54,7 +54,7 @@ export function useTweaks<const T extends Record<string, Tweak>>(schema: T) {
   const panel = (
     <aside
       data-slot="studio-tweaks"
-      className="grid gap-4 surface p-4"
+      className="grid gap-4 surface p-(--surface-pad)"
       aria-label="Tweaks"
     >
       <div className="grid gap-3">
