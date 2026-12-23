@@ -2368,9 +2368,11 @@ html[data-sidebar-auto-fold="1"]
   --table-head: var(--table-hover);
 }
 
-/* Full-width tables sit a little below cards in Dark (--table, app/themes.css). */
+/* Full-width tables, loading ones too, sit a little below cards in Dark
+   (--table, app/themes.css). */
 .dark .surface:has([data-slot="table-container"], [data-table-home]):not([class*="bg-transparent"]),
-.dark [data-slot="table-container"]:not([data-slot="card"] *) {
+.dark [data-slot="table-container"]:not([data-slot="card"] *),
+.dark [data-slot="skeleton-table"] {
   background-color: var(--table);
 }
 

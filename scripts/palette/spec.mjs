@@ -232,6 +232,7 @@ export const SURFACES = {
   "--table": [
     '.dark .surface:has([data-slot="table-container"], [data-table-home])',
     '.dark [data-slot="table-container"]:not([data-slot="card"] *)',
+    '.dark [data-slot="skeleton-table"]',
   ],
   "--popover": [".bg-popover", ".bg-floating-bar", ".cm-tooltip"],
   "--sidebar": [".bg-sidebar"],

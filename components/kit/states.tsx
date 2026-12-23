@@ -459,7 +459,10 @@ export function SkeletonTable({
           ) : null}
         </div>
       ) : null}
-      <div className={cn("overflow-clip surface", compact && "table-dense")}>
+      <div
+        data-slot="skeleton-table"
+        className={cn("overflow-clip surface", compact && "table-dense")}
+      >
         <div
           className={cn(
             "border-b max-sm:hidden pointer-coarse:h-10",

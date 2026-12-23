@@ -77,6 +77,29 @@ for (const [mode, level] of LOOKS)
     expect(await standsOff(save), "a disabled button has no fill").toBeLessThan(1.001)
   })
 
+test("a loading table stands on the same fill as a loaded one", async ({ page }) => {
+  await wear(page, "dark", "balanced")
+  await page.goto("/patterns/states", { waitUntil: "networkidle" })
+  const painted = await page.evaluate(() => {
+    const probe = document.createElement("i")
+    document.body.append(probe)
+    probe.style.backgroundColor = "var(--table)"
+    const table = getComputedStyle(probe).backgroundColor
+    const loading = [...document.querySelectorAll(".surface")].filter((el) =>
+      el.querySelector(':scope > [data-slot="skeleton-phone-row"]')
+    )
+    const out = loading.map((el) => {
+      el.append(probe)
+      probe.style.backgroundColor = "var(--surface)"
+      return [getComputedStyle(el).backgroundColor, getComputedStyle(probe).backgroundColor]
+    })
+    probe.remove()
+    return { table, out }
+  })
+  expect(painted.out.length).toBeGreaterThan(0)
+  for (const fills of painted.out) expect(fills).toEqual([painted.table, painted.table])
+})
+
 test("focusing an invalid field changes how it looks", async ({ page }) => {
   await page.goto("/components/inputs", { waitUntil: "networkidle" })
   const field = page.locator('#main [data-slot="input"]').first()

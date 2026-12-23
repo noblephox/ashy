@@ -24,6 +24,15 @@ The restyle built in two production panels, merged back into the kit: calmer car
 
 ### Fixed
 - **Scope & routing on an alert group (`app/demo/(ashy)/_components/group-detail-screen.tsx`)**: The policy takes two of the four columns, so its name shows in full on a laptop and a tablet. It was cut while the row under it had room.
+- **Loading tables in Dark (`components/kit/states.tsx`, `app/kit.css`, `scripts/palette/spec.mjs`)**: They have the colour of the table that replaces them. They were lighter, so a table darkened when its rows arrived.
+- **Sort on a phone (`components/kit/table-core.tsx`)**: The box is wide enough for its longest label. "Throughput (high)" lost its end, the part that says which way it sorts.
+- **Deleting several items (`app/demo/(ashy)/_components/items-screen.tsx`)**: The question names the items on other pages. It listed ids the table never shows.
+- **Targets on Rules and System (`app/demo/(ashy)/_components/{rules,system}-screen.tsx`)**: On a narrow window the less important columns go before the target's name is cut. At 1024 every target on Rules was cut.
+- **A row's menu on right-click (`components/kit/row-menu.tsx`, `hooks/use-menu-point.ts`)**: It opens at the pointer, like the columns menu of the same table. It opened under the ... button at the far end of the row; that button and Shift+F10 still open it there.
+- **Selection bar on tablets and phones (`components/kit/bulk-bar.tsx`, `app/kit.css`)**: It stays one row on a tablet, and the count is never cut on a phone: the note "40 on other pages" goes when it has no room. Where two rows are needed, Done stays beside the count and the bar no longer grows over the pager. Done stood alone on a second row.
+- **Text typed into a search while the page still loads (`components/kit/search-input.tsx`, `lib/early-text.ts`)**: It searches. The field showed it, but every row stayed in the list.
+- **Numbers and dates in table rows (`app/kit.css`)**: They stand level with the text beside them. Some columns were painted a pixel higher or lower than their neighbours.
+- **Names in Firefox (`components/kit/name-line.tsx`)**: A name with an id beside it sits in the middle of its table row. It hung 6px low, and the tails of its letters were cut off.
 - **Recent activity of an item on a phone (`app/demo/(ashy)/_components/item-detail-screen.tsx`)**: An event takes up to two lines, as on Activity and System. It was cut before it said why something failed.
 - **Loading the Policies page (`app/demo/(ashy)/policies/(list)/loading.tsx`, `components/widgets/tree-indent.ts`)**: Its rows stand as deep and as tall as the real ones. They all started at one edge, and on a phone the list grew by 63px. `TREE_ROW_INDENT` is now in `tree-indent.ts`: a server file cannot take a constant from a `"use client"` file.
 - **Opening a page that loads slowly (`app/kit.css`)**: Everything under the title stays where it is until the page arrives. It dropped by 8px, 4px on a phone, and jumped back.
