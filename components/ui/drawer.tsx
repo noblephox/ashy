@@ -5,6 +5,8 @@ import { ViewTransition } from "react"
 import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer"
 import { cn } from "cn"
 
+import { isSecondClickOutside } from "@/components/ui/dialog"
+
 type DrawerContextProps = {
   hasSnapPoints: boolean
   modal: DrawerPrimitive.Root.Props["modal"]
@@ -55,6 +57,10 @@ function Drawer({
       // closing the parent Drawer.
       eventDetails.cancel()
       eventDetails.allowPropagation()
+      return
+    }
+    if (!nextOpen && isSecondClickOutside(eventDetails)) {
+      eventDetails.cancel()
       return
     }
     onOpenChange?.(nextOpen, eventDetails)

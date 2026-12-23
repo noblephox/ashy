@@ -8,6 +8,20 @@ import { cn } from "cn"
 import { Button } from "@/components/ui/button"
 import { XIcon } from "lucide-react"
 
+/**
+ * The second half of a double click, landing on the backdrop: the first half
+ * opened the popup, so it is not a click outside. For Dialog, Sheet, Drawer.
+ */
+function isSecondClickOutside({
+  reason,
+  event,
+}: {
+  reason: string
+  event: Event
+}): boolean {
+  return reason === "outside-press" && (event as UIEvent).detail > 1
+}
+
 function Dialog({ onOpenChange, ...props }: DialogPrimitive.Root.Props) {
   const handleOpenChange: DialogPrimitive.Root.Props["onOpenChange"] = (
     nextOpen,
@@ -25,6 +39,10 @@ function Dialog({ onOpenChange, ...props }: DialogPrimitive.Root.Props) {
       // closing the parent Dialog.
       eventDetails.cancel()
       eventDetails.allowPropagation()
+      return
+    }
+    if (!nextOpen && isSecondClickOutside(eventDetails)) {
+      eventDetails.cancel()
       return
     }
     onOpenChange?.(nextOpen, eventDetails)
@@ -346,5 +364,6 @@ export {
   DialogPortal,
   DialogTitle,
   DialogTrigger,
+  isSecondClickOutside,
   openHeightRef,
 }

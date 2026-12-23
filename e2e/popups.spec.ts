@@ -238,3 +238,22 @@ test("a click outside an open menu or select only closes it", async ({
   await expect(toggle).toHaveAttribute("aria-checked", before!)
   await expect(dialog).toBeVisible()
 })
+
+test("a double click on its button leaves a dialog open", async ({ page }) => {
+  await page.goto("/demo/rules", { waitUntil: "networkidle" })
+  const opener = page.getByRole("button", { name: "New rule" }).first()
+  const box = (await opener.boundingBox())!
+  const dialog = page.getByRole("dialog")
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.up()
+  // The second click lands on the backdrop, not on the button again.
+  await expect(dialog).toBeVisible()
+  await page.mouse.down({ clickCount: 2 })
+  await page.mouse.up({ clickCount: 2 })
+  await page.waitForTimeout(400)
+  await expect(dialog).toBeVisible()
+  // A single click there still closes it.
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await expect(dialog).toHaveCount(0)
+})
