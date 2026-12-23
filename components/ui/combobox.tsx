@@ -163,7 +163,9 @@ function ComboboxInput({
             // chevron is a pointer affordance with a name for screen readers.
             aria-label="Show options"
             tabIndex={-1}
-            className="on-control touch-hit relative inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-colors duration-150 outline-none hover:bg-hover hover:text-foreground aria-expanded:bg-hover aria-expanded:text-foreground data-popup-open:bg-hover data-popup-open:text-foreground disabled:pointer-events-none disabled:opacity-(--disabled-opacity) aria-disabled:pointer-events-none aria-disabled:opacity-(--disabled-opacity) group-has-data-[slot=combobox-clear]/input-group:hidden in-data-[slot=field]:max-sm:size-7 in-data-[slot=field]:pointer-coarse:size-7"
+            // The margin: on touch the wider button would push its chevron
+            // 3px in from those of the selects above and below.
+            className="on-control touch-hit relative inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-colors duration-150 outline-none hover:bg-hover hover:text-foreground aria-expanded:bg-hover aria-expanded:text-foreground data-popup-open:bg-hover data-popup-open:text-foreground disabled:pointer-events-none disabled:opacity-(--disabled-opacity) aria-disabled:pointer-events-none aria-disabled:opacity-(--disabled-opacity) group-has-data-[slot=combobox-clear]/input-group:hidden in-data-[slot=field]:max-sm:-mr-[3px] in-data-[slot=field]:max-sm:size-7 in-data-[slot=field]:pointer-coarse:-mr-[3px] in-data-[slot=field]:pointer-coarse:size-7"
             disabled={disabled}
           />
         )}

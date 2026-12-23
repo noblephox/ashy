@@ -387,3 +387,37 @@ test("edit item on a tablet held sideways: the longest date and the time are who
   }
   await context.close()
 })
+
+test("new item on touch: every picker's arrow is as far from its field's edge", async ({
+  browser,
+  isMobile,
+}) => {
+  test.skip(isMobile, "sets its own touch screen")
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  })
+  const page = await context.newPage()
+  await page.goto("/demo/items/new", { waitUntil: "networkidle" })
+  for (const width of [390, 1080]) {
+    await page.setViewportSize({ width, height: 844 })
+    const ends = await page
+      .locator(
+        "form :is([data-slot=combobox-trigger], [data-slot=select-trigger], [data-slot=date-field]) > svg:last-child"
+      )
+      .evaluateAll((arrows) =>
+        arrows.map((arrow) => {
+          const field =
+            arrow.closest("[data-slot=input-group]") ?? arrow.parentElement!
+          return Math.round(
+            field.getBoundingClientRect().right -
+              arrow.getBoundingClientRect().right
+          )
+        })
+      )
+    expect(ends.length).toBeGreaterThan(2)
+    expect(new Set(ends).size, `${width}px: ${ends}`).toBe(1)
+  }
+  await context.close()
+})
