@@ -240,7 +240,7 @@ describe("S5-1-6: DateTimeField invalid time message when no date is set", () =>
     fireEvent.change(input, { target: { value: "99:99" } })
     fireEvent.blur(input)
     expect(onTimeError).toHaveBeenLastCalledWith(
-      "Enter a time from 00:00 to 23:59."
+      "Enter a time from 00:00 to 23:59"
     )
 
     rerender(
@@ -256,7 +256,7 @@ describe("S5-1-6: DateTimeField invalid time message when no date is set", () =>
     fireEvent.change(input, { target: { value: "99:99" } })
     fireEvent.blur(input)
     expect(onTimeError).toHaveBeenLastCalledWith(
-      "A time from 00:00 to 23:59; 23:59 is still set."
+      "A time from 00:00 to 23:59; 23:59 is still set"
     )
   })
 })
@@ -383,7 +383,7 @@ describe("S5-2-3: Clearing invalid DateTimeField time clears error and allows En
     fireEvent.change(input, { target: { value: "99:99" } })
     fireEvent.blur(input)
     expect(onTimeError).toHaveBeenLastCalledWith(
-      "Enter a time from 00:00 to 23:59."
+      "Enter a time from 00:00 to 23:59"
     )
     expect(input).toHaveAttribute("aria-invalid", "true")
 
@@ -409,12 +409,12 @@ describe("S5-2-3: Clearing invalid DateTimeField time clears error and allows En
     fireEvent.change(timeInput, { target: { value: "99:99" } })
     fireEvent.blur(timeInput)
     expect(
-      screen.getByText("Enter a time from 00:00 to 23:59.")
+      screen.getByText("Enter a time from 00:00 to 23:59")
     ).toBeInTheDocument()
 
     fireEvent.change(timeInput, { target: { value: "" } })
     expect(
-      screen.queryByText("Enter a time from 00:00 to 23:59.")
+      screen.queryByText("Enter a time from 00:00 to 23:59")
     ).not.toBeInTheDocument()
 
     fireEvent.submit(timeInput.closest("form")!)

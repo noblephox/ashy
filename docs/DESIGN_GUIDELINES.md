@@ -410,4 +410,4 @@ Admin panels are built for **repeat operators**, not first-time onboarding tours
 - **Keyboard and readers**: a field's hint, change and error describe it; every chart says its figures in words; a grid of many cells is one Tab stop with arrows inside; page-wide shortcuts never take keys another widget uses; `⌘K` and the other global shortcuts (`⌘B`, `⌘S`, `/`, `d`) do nothing while a modal dialog, alert dialog, sheet, or modal drawer is open (`lib/shortcuts.ts`).
 - **Loading routes**: a section's list skeleton lives in a `(list)` route group with its page, so a record page shows only its own skeleton.
 - **Three dots, never the ellipsis character**: write `...` ("Loading...", "Search..."); `tests/no-ellipsis-char.test.ts` fails on U+2026 in source. Cut-off text ends in three dots too (`app/kit.css`).
-- **No duplicate error + hint**: when a field is invalid, render `<FieldError>` in place of `<FieldDescription>`.
+- **No duplicate error + hint**: when a field is invalid, render `<FieldError>` in place of `<FieldDescription>`. An error under a field ends without a full stop, the backend's too.

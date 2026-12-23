@@ -361,7 +361,7 @@ describe("DateField & DateTimeField", () => {
     fireEvent.change(timeInput, { target: { value: "99:99" } })
     fireEvent.blur(timeInput)
     expect(onTimeErrorChange).toHaveBeenLastCalledWith(
-      "Enter a time from 00:00 to 23:59."
+      "Enter a time from 00:00 to 23:59"
     )
   })
 
@@ -502,7 +502,7 @@ describe("DateField & DateTimeField", () => {
     fireEvent.blur(timeInput)
     expect(timeInput).toHaveAttribute("aria-invalid", "true")
     expect(onTimeError).toHaveBeenLastCalledWith(
-      "A time from 00:00 to 23:59; 02:00 is still set."
+      "A time from 00:00 to 23:59; 02:00 is still set"
     )
 
     fireEvent.click(

@@ -652,8 +652,8 @@ function readTime(text: string): string | null {
 
 function invalidTimeMessage(committedTime: string): string {
   return committedTime
-    ? `A time from 00:00 to 23:59; ${committedTime} is still set.`
-    : "Enter a time from 00:00 to 23:59."
+    ? `A time from 00:00 to 23:59; ${committedTime} is still set`
+    : "Enter a time from 00:00 to 23:59"
 }
 
 /**

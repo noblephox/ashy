@@ -1276,7 +1276,7 @@ function validateItemInput(
   ) {
     issues.push({
       field: "name",
-      message: `An item named "${name}" already exists.`,
+      message: `An item named "${name}" already exists`,
     })
   }
 
@@ -1284,10 +1284,10 @@ function validateItemInput(
     !input.category ||
     !ITEM_CATEGORIES.includes(input.category as ItemCategory)
   ) {
-    issues.push({ field: "category", message: "Select a valid category." })
+    issues.push({ field: "category", message: "Select a valid category" })
   }
   if (!input.owner?.trim()) {
-    issues.push({ field: "owner", message: "Owner is required." })
+    issues.push({ field: "owner", message: "Owner is required" })
   }
   const rest = {
     concurrency:
@@ -1544,17 +1544,12 @@ export function createRule(
   const store = getStore()
   const issues: ValidationIssue[] = []
   const name = input.name?.trim() ?? ""
-  if (!name) issues.push({ field: "name", message: "Rule name is required." })
-  else if (!/^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$/.test(name)) {
-    issues.push({
-      field: "name",
-      message: "Use 3–50 lowercase letters, digits, or hyphens.",
-    })
-  }
+  const nameIssue = itemNameIssue(name)
+  if (nameIssue) issues.push({ field: "name", message: nameIssue })
   const target =
     store.items.find((i) => i.id === input.targetItemId) ?? store.items[0]
   if (!target) {
-    issues.push({ field: "targetItemId", message: "Select a target item." })
+    issues.push({ field: "targetItemId", message: "Select a target item" })
   }
   if (
     input.thresholdMs !== undefined &&
@@ -1564,7 +1559,7 @@ export function createRule(
   ) {
     issues.push({
       field: "thresholdMs",
-      message: "Threshold must be between 50 and 30,000 ms.",
+      message: "Threshold must be between 50 and 30,000 ms",
     })
   }
   if (issues.length) return { ok: false, issues }

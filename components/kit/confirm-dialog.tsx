@@ -268,7 +268,7 @@ export function ConfirmDialog({
                 {/* Polite: updates while typing; omitted at rest to avoid blank void above footer. */}
                 {mismatch ? (
                   <FieldError id={`${inputId}-why`} role="status">
-                    Doesn&apos;t match yet (case and outer spaces ignored).
+                    Doesn&apos;t match yet (case and outer spaces ignored)
                   </FieldError>
                 ) : null}
               </Field>

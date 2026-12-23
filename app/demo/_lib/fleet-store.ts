@@ -1455,7 +1455,7 @@ export function createGroup(
 ): { ok: true; group: AlertGroup } | { ok: false; detail: string } {
   const name = typeof body.name === "string" ? body.name.trim() : ""
   if (name.length < 2) {
-    return { ok: false, detail: "Group name must be at least 2 characters." }
+    return { ok: false, detail: "Group name must be at least 2 characters" }
   }
   const store = getStore()
   const policyId =
@@ -1542,7 +1542,7 @@ export function updateGroup(
       return {
         ok: false,
         status: 422,
-        detail: "Group name must be at least 2 characters.",
+        detail: "Group name must be at least 2 characters",
       }
     }
     group.name = trimmed

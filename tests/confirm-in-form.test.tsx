@@ -73,5 +73,10 @@ describe("ConfirmDialog inside a form", () => {
       await screen.findByRole("button", { name: /copy the text to type/i })
     ).toBeTruthy()
     expect(screen.getByText("paimon-sync").className).toContain("text-sm")
+    // An error under a field ends without a full stop.
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: "paimon-sink" },
+    })
+    expect(screen.getByRole("status")).toHaveTextContent(/ignored\)$/)
   })
 })

@@ -336,7 +336,7 @@ describe("useFormState", () => {
     fireEvent.change(timeInput, { target: { value: "99:99" } })
     fireEvent.blur(timeInput)
     expect(
-      screen.getByText("A time from 00:00 to 23:59; 02:00 is still set.")
+      screen.getByText("A time from 00:00 to 23:59; 02:00 is still set")
     ).toBeInTheDocument()
 
     type("f-name", "Other Change")
@@ -490,7 +490,7 @@ describe("useFormState", () => {
     expect(onSave).not.toHaveBeenCalled()
     expect(bar()).toBe("1 field to fix: Freeze (UTC)")
     expect(
-      screen.getByText("A time from 00:00 to 23:59; 02:00 is still set.")
+      screen.getByText("A time from 00:00 to 23:59; 02:00 is still set")
     ).toBeInTheDocument()
     expect(document.querySelector("[data-name='freezeAt']")).toHaveAttribute(
       "data-invalid",
@@ -632,7 +632,7 @@ describe("useFormState", () => {
     expect(timeInput).toHaveAttribute("aria-invalid", "true")
     expect(timeInput).toHaveAttribute("aria-describedby", "p1-freeze-note")
     expect(timeInput).toHaveAccessibleDescription(
-      "A time from 00:00 to 23:59; 02:00 is still set."
+      "A time from 00:00 to 23:59; 02:00 is still set"
     )
 
     // Save refusal focuses the HH:MM input, not the valid DateField button.

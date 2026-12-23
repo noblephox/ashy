@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest"
 
-import { listExecutions, bulkMarkExecutions } from "@/app/demo/_lib/fleet-store"
+import {
+  bulkMarkExecutions,
+  createGroup,
+  listExecutions,
+  listGroups,
+  updateGroup,
+} from "@/app/demo/_lib/fleet-store"
 
 import {
   bulkActionItems,
@@ -245,6 +251,34 @@ describe("generic workspace demo store", () => {
 
     const afterRead = markNotificationsRead()
     expect(afterRead.every((n) => n.read)).toBe(true)
+  })
+
+  it("errors under a field end without a full stop", () => {
+    const wrong = { concurrency: 0, timeoutMs: 0, policyJson: "{" }
+    const results = [
+      createItem({ ...wrong, name: "" }),
+      createItem({ ...wrong, name: "No Slug" }),
+      createItem({ name: listItems({}).items[0].name }),
+      createRule({ thresholdMs: 1 }),
+      createRule({ name: "No Slug" }),
+      updateSettings({
+        workspaceName: "",
+        refreshIntervalSec: 0,
+        retentionDays: 0,
+        exportBatchLimit: 0,
+        alertWebhook: "x",
+      }),
+      createGroup({}, "Elena Vance"),
+      updateGroup(listGroups({})[0].id, { name: "" }, "Elena Vance"),
+    ]
+    const said = results.flatMap((result) => {
+      if (result.ok) throw new Error("accepted")
+      return "issues" in result
+        ? result.issues.map((issue) => issue.message)
+        : [result.detail]
+    })
+    expect(new Set(said).size).toBeGreaterThan(10)
+    expect(said.filter((text) => text.endsWith("."))).toEqual([])
   })
 
   it("a filter's count is what picking it gives", () => {
