@@ -144,8 +144,9 @@ test("a card's control is level with its title, and moves no title out of its ro
         const title = card.querySelector("[data-slot=card-title]")!
         const line = document.createRange()
         line.selectNodeContents(title)
-        const control = card.querySelector("[data-slot=card-action]")!
-          .firstElementChild!
+        const control = card.querySelector(
+          "[data-slot=card-action]"
+        )!.firstElementChild!
         return {
           offLine:
             middle(control.getBoundingClientRect()) -
@@ -166,7 +167,7 @@ test("a card's control is level with its title, and moves no title out of its ro
   }
 })
 
-test("a row of KPI cards has its labels and figures level, and cuts none", async ({
+test("a row of KPI cards has its figures level and its content centred, and cuts none", async ({
   page,
   isMobile,
 }) => {
@@ -178,7 +179,11 @@ test("a row of KPI cards has its labels and figures level, and cuts none", async
     for (const width of [375, 390, 430, 820, 1000, 1280, 1440]) {
       await page.setViewportSize({ width, height: 900 })
       const bad = await cards.evaluateAll((els) => {
-        const rows = new Map<number, { label: number; figure: number }[]>()
+        const rows = new Map<
+          number,
+          { label: number; figure: number; lines: number }[]
+        >()
+        const high: string[] = []
         const cut: string[] = []
         for (const card of els) {
           const label = card.querySelector(".kicker")!
@@ -189,24 +194,77 @@ test("a row of KPI cards has its labels and figures level, and cuts none", async
             if (el.scrollWidth > el.clientWidth) cut.push(el.textContent ?? "")
           const top = Math.round(card.getBoundingClientRect().top)
           const box = figure.getBoundingClientRect()
+          const outer = card.getBoundingClientRect()
+          const text = label.getBoundingClientRect()
+          const note = card.querySelector("[data-slot=kpi-note]")
+          const end = (note ?? label).getBoundingClientRect().bottom
+          // Beside its label: as much room above as below, the rule as tall.
+          if (box.right < text.left) {
+            const rule = figure
+              .closest("[class*='border-r']")!
+              .getBoundingClientRect()
+            if (
+              Math.abs(text.top - outer.top - (outer.bottom - end)) > 1.5 ||
+              rule.top - text.top > 0.5 ||
+              end - rule.bottom > 0.5
+            )
+              high.push(label.textContent ?? "")
+          }
           rows.set(top, [
             ...(rows.get(top) ?? []),
             {
               label: label.getBoundingClientRect().top,
               figure: box.top + box.height / 2,
+              lines: Math.round(
+                (note?.getBoundingClientRect().height ?? 0) / 9
+              ),
             },
           ])
         }
         const spread = (all: number[]) => Math.max(...all) - Math.min(...all)
         const uneven = [...rows.values()].filter(
           (row) =>
-            spread(row.map((card) => card.label)) > 1 ||
-            spread(row.map((card) => card.figure)) > 1
+            spread(row.map((card) => card.figure)) > 1 ||
+            (row.every((card) => card.lines === row[0].lines) &&
+              spread(row.map((card) => card.label)) > 1)
         )
-        return { cut, uneven }
+        return { cut, uneven, high }
       })
-      expect(bad, `${route} at ${width}px`).toEqual({ cut: [], uneven: [] })
+      expect(bad, `${route} at ${width}px`).toEqual({
+        cut: [],
+        uneven: [],
+        high: [],
+      })
     }
+  }
+})
+
+test("a chart or a ranked list fills a card stretched to its neighbour, and lets go again", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "cards stand alone on a phone")
+  for (const [route, title, part] of [
+    ["/demo", "Request throughput", "[data-slot=chart]"],
+    ["/demo/reports", "Top firing checks", "[data-slot=ranked-list]"],
+  ]) {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto(route, { waitUntil: "networkidle" })
+    const card = page.locator("[data-widget=chart-card]", { hasText: title })
+    const under = () =>
+      card.evaluate(
+        (el, part) =>
+          el.getBoundingClientRect().bottom -
+          el.querySelector(part)!.getBoundingClientRect().bottom,
+        part
+      )
+    await expect.poll(under, route).toBeLessThanOrEqual(17)
+    // Alone on its row it is as tall as it asks to be.
+    const tall = (await card.boundingBox())!.height
+    await page.setViewportSize({ width: 900, height: 900 })
+    await expect
+      .poll(async () => (await card.boundingBox())!.height, route)
+      .toBeLessThan(tall)
   }
 })
 

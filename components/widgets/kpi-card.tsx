@@ -26,7 +26,8 @@ export type KpiDelta = {
  * One headline figure as a quiet, read-only card: the label, the figure with
  * its trend as a grey line beside it, and one 12px line with the change and a
  * second fact. Without a trend, a card wide enough has the figure beside its
- * label. Content starts at the top, so the labels and figures of a row are level.
+ * label, in the middle of the card, so the figures of a row are level however
+ * long a note is. Under one another they start at the top, for the same reason.
  * Use two to four in a `KpiCardGrid` at the top of a dashboard.
  */
 export function KpiCard({
@@ -98,7 +99,7 @@ export function KpiCard({
         className={cn(
           "grid min-w-0 grid-cols-1 gap-2 @max-[11rem]/kpi:[--kpi-figure:1.5rem]",
           !hasTrend &&
-            "@[15rem]/kpi:grid-cols-[auto_minmax(0,1fr)] @[15rem]/kpi:gap-x-3.5 @[15rem]/kpi:gap-y-0.75"
+            "@[15rem]/kpi:my-auto @[15rem]/kpi:grid-cols-[auto_minmax(0,1fr)] @[15rem]/kpi:gap-x-3.5 @[15rem]/kpi:gap-y-0.75"
         )}
       >
         <CutText
@@ -106,11 +107,7 @@ export function KpiCard({
           text={label}
           className={cn(
             "min-w-0 kicker",
-            !hasTrend && "@[15rem]/kpi:col-start-2",
-            // Beside its figure, level with the labels of cards that have a note.
-            !hasTrend &&
-              !hasSub &&
-              "self-center group-has-[[data-slot=kpi-note]]/kpis:self-start"
+            !hasTrend && "@[15rem]/kpi:col-start-2 @[15rem]/kpi:self-center"
           )}
         >
           {label}
@@ -126,10 +123,10 @@ export function KpiCard({
             />
           </div>
         ) : (
-          // Beside the label: centred on the label and the note's first line.
+          // Beside the label: centred on the text, and its rule is as tall.
           <div
             className={cn(
-              "grid min-h-7 min-w-0 content-center items-center border-(--divider) @[15rem]/kpi:col-start-1 @[15rem]/kpi:row-start-1 @[15rem]/kpi:auto-rows-[minmax(calc(1.1875rem+var(--card-note-lh)),auto)] @[15rem]/kpi:content-start @[15rem]/kpi:border-r @[15rem]/kpi:pr-3.5",
+              "grid min-h-7 min-w-0 content-center items-center border-(--divider) @[15rem]/kpi:col-start-1 @[15rem]/kpi:row-start-1 @[15rem]/kpi:border-r @[15rem]/kpi:pr-3.5",
               hasSub && "@[15rem]/kpi:row-span-2"
             )}
           >

@@ -57,7 +57,7 @@ export function RankedList({
   return (
     <div
       className={cn(
-        "@container/ranked in-data-[slot=card-content]:first:-mt-2",
+        "@container/ranked flex flex-auto flex-col in-data-[slot=card-content]:first:-mt-2",
         CARD_BLEED,
         className
       )}
@@ -66,8 +66,12 @@ export function RankedList({
         role="table"
         aria-label={label}
         data-slot="ranked-list"
-        className="grid"
-        style={{ gridTemplateColumns }}
+        // In a card stretched to its neighbour the rows share the height, up to 64px.
+        className="grid grow grid-rows-[max-content]"
+        style={{
+          gridTemplateColumns,
+          maxHeight: `${2.25 + visibleRows.length * 4}rem`,
+        }}
       >
         <div
           role="row"
@@ -98,7 +102,7 @@ export function RankedList({
             key={row.key}
             role="row"
             className={cn(
-              "col-span-full grid min-h-11 grid-cols-subgrid items-center gap-x-4 border-b border-(--divider) py-2 text-sm transition-colors duration-100 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-table-hover last:border-b-0",
+              "col-span-full grid min-h-11 grid-cols-subgrid items-center gap-x-4 border-b border-(--divider) py-2 text-sm transition-colors duration-100 ease-[cubic-bezier(0.22,1,0.36,1)] last:border-b-0 hover:bg-table-hover",
               CARD_INSET
             )}
           >
