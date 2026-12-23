@@ -183,6 +183,9 @@ export function useTickBudget(
  * Colour rule: the series that matters is `var(--chart-value)`; context series are
  * greys from the chart scale. The first grey line is solid, the second dashed,
  * the third dotted; a status line is solid. More than three series is a table.
+ *
+ * `height` is the least it takes: in a card stretched to its neighbour's height
+ * it grows, so its legend stands at the card's foot.
  */
 export function TimeSeries<T extends { at: string }>({
   data,
@@ -276,12 +279,12 @@ export function TimeSeries<T extends { at: string }>({
 
   if (!axis) {
     return (
-      <figure ref={box} className="@container/chart min-w-0">
+      <figure ref={box} className="@container/chart flex min-w-0 grow flex-col">
         <figcaption className="sr-only">{caption}</figcaption>
         <div
           aria-hidden
           style={heightStyle}
-          className="flex h-(--chart-h-sm) w-full items-center justify-center rounded-lg border border-dashed text-xs text-muted-foreground @[28rem]/chart:h-(--chart-h)"
+          className="flex h-(--chart-h-sm) w-full grow items-center justify-center rounded-lg border border-dashed text-xs text-muted-foreground @[28rem]/chart:h-(--chart-h)"
         >
           No data
         </div>
@@ -290,12 +293,15 @@ export function TimeSeries<T extends { at: string }>({
   }
 
   return (
-    <figure ref={box} className="@container/chart min-w-0 overflow-visible">
+    <figure
+      ref={box}
+      className="@container/chart flex min-w-0 grow flex-col overflow-visible"
+    >
       <figcaption className="sr-only">{caption}</figcaption>
       <ChartContainer
         aria-hidden
         config={config}
-        className="aspect-auto h-(--chart-h-sm) w-full @[28rem]/chart:h-(--chart-h)"
+        className="aspect-auto h-(--chart-h-sm) w-full grow @[28rem]/chart:h-(--chart-h)"
         style={heightStyle}
         // Its real height before it is measured, so the legend starts in place.
         initialDimension={initialDimension}

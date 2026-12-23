@@ -207,6 +207,7 @@ Related: `components/widgets/NOTICE.md`, `components/ui/chart.tsx`.
 |---|---|
 | Widgets use theme tokens only, never include tables/filters/shell, and expose accessible summaries for every chart | `tests/widgets.test.tsx`, `e2e/a11y.spec.ts` |
 | Charts (`SeriesChart`, `DonutChart`, `GaugeChart`, `Sparkline`) share `CHART_ANIMATION_EASING` and `useChartAnimateOnce`; `ChartCard` defaults to `titleAs="h2"` | `tests/widgets.test.tsx`, `e2e/dashboard-widgets.spec.ts` |
+| `TimeSeries` and `SeriesChart` fill a card stretched to its neighbour's height; `height` is their least | `e2e/dashboard-widgets.spec.ts` |
 | Live telemetry (`LiveDot`, `TickerNumber`, `PulseBars`, `Waveform`, `Countdown`) respects reduced motion and visibility | `tests/live-widgets.test.tsx`, `e2e/dashboard-widgets.spec.ts` |
 | `ShareBar`, `DonutChart`, and `GaugeChart` hide zero shares and fold past 5 active parts into `"Other (n)"` (`FadeScroll`-bounded `FoldedBreakdown`, `share()` `<1%`/`>99%`, `ShareBar` `overflow-hidden`); value bars unify on 300ms budget transitions | `tests/share-bar.test.tsx`, `tests/data-1.test.tsx`, `e2e/dashboard-widgets.spec.ts` |
 | `RankedList` uses a plain transparent header (`border-b` only, no fill) matching other tables; `CARD_BLEED` / `CARD_INSET` live in `components/ui/card.tsx` (re-exported for compatibility) | `tests/widgets.test.tsx`, `tests/s3-studio-picks.test.tsx`, `tests/layouts-4.test.tsx` |

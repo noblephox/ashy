@@ -83,6 +83,7 @@ function BarCursor({
  * bars on one axis (a `ComposedChart`). `data` is one row per x position;
  * each series reads its `key` from the row and `xKey` names the label.
  * Bars stack when `stacked`. It draws in on load (not under reduced motion).
+ * `height` is the least it takes: it grows with a card stretched to its neighbour.
  *
  * A screen reader hears `summary` (what the chart is) and then the figures,
  * from the data: the range, and each series' latest, high and low.
@@ -177,13 +178,16 @@ export function SeriesChart({
     return (
       <figure
         data-slot="series-chart"
-        className={cn("@container/chart min-w-0 overflow-visible", className)}
+        className={cn(
+          "@container/chart flex min-w-0 grow flex-col overflow-visible",
+          className
+        )}
       >
         <figcaption className="sr-only">{caption}</figcaption>
         <div
           aria-hidden
           style={heightStyle}
-          className="flex h-(--chart-h-sm) w-full items-center justify-center rounded-lg border border-dashed text-xs text-muted-foreground @[28rem]/chart:h-(--chart-h)"
+          className="flex h-(--chart-h-sm) w-full grow items-center justify-center rounded-lg border border-dashed text-xs text-muted-foreground @[28rem]/chart:h-(--chart-h)"
         >
           No data
         </div>
@@ -193,13 +197,16 @@ export function SeriesChart({
   return (
     <figure
       data-slot="series-chart"
-      className={cn("@container/chart min-w-0 overflow-visible", className)}
+      className={cn(
+        "@container/chart flex min-w-0 grow flex-col overflow-visible",
+        className
+      )}
     >
       <figcaption className="sr-only">{caption}</figcaption>
       <ChartContainer
         aria-hidden
         config={config}
-        className="aspect-auto h-(--chart-h-sm) w-full @[28rem]/chart:h-(--chart-h)"
+        className="aspect-auto h-(--chart-h-sm) w-full grow @[28rem]/chart:h-(--chart-h)"
         style={heightStyle}
         // Its real height before it is measured, so the legend starts in place.
         initialDimension={initialDimension}

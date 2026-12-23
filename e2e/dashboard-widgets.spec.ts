@@ -25,6 +25,57 @@ test("a donut in a wide card has its list beside the ring", async ({
   expect(list.x).toBeGreaterThanOrEqual(ring.right)
 })
 
+test("a chart fills its card beside a taller one, and gives the height back", async ({
+  page,
+}) => {
+  test.skip(test.info().project.name !== "desktop", "sets its own width")
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/demo")
+  const card = page
+    .locator('[data-widget="chart-card"]')
+    .filter({ hasText: "Request throughput" })
+    .filter({ visible: true })
+  await expect(card.locator(".recharts-legend-wrapper")).toBeVisible()
+  const read = () =>
+    card.evaluate((el) => {
+      const box = el.getBoundingClientRect()
+      const legend = el
+        .querySelector(".recharts-legend-wrapper")!
+        .getBoundingClientRect()
+      const chart = el
+        .querySelector("[data-slot=chart]")!
+        .getBoundingClientRect()
+      const next = el.nextElementSibling!.getBoundingClientRect()
+      return {
+        foot: Math.round(
+          box.bottom -
+            legend.bottom -
+            parseFloat(getComputedStyle(el).paddingBottom)
+        ),
+        chart: Math.round(chart.height),
+        level: next.top !== box.top || Math.abs(next.bottom - box.bottom) < 1,
+      }
+    })
+  // Beside the donut, one above the other, and back: it must not keep growing.
+  for (const [width, least, most] of [
+    [1440, 300, 400],
+    [820, 280, 280],
+    [1024, 300, 400],
+    [1920, 280, 280],
+    [1440, 300, 400],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect
+      .poll(async () => {
+        const { foot, chart, level } = await read()
+        return Math.abs(foot) <= 1 && level && chart >= least && chart <= most
+          ? "fills"
+          : `${width}px: ${foot}px free, chart ${chart}px`
+      })
+      .toBe("fills")
+  }
+})
+
 test("a chart's axis labels are the muted text colour", async ({ page }) => {
   await page.goto("/demo")
   const label = page.locator("[data-slot=chart] svg text", {
