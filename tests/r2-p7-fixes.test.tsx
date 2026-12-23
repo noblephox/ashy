@@ -121,9 +121,10 @@ describe("r2 P7 fixes (charts and widgets)", () => {
       join(ROOT, "app/demo/(ashy)/_components/item-detail-screen.tsx"),
       "utf8"
     )
+    // An event's level is read from the shared table, never from a map of the screen's own.
     expect(itemDetailSrc).toContain("LEVELS[level]")
-    expect(itemDetailSrc).toContain("TONE_ICON[tone]")
-    expect(itemDetailSrc).not.toContain("EVENT_DOT")
+    expect(itemDetailSrc).not.toMatch(/const LEVELS\b/)
+    expect(itemDetailSrc).not.toMatch(/bg-(ok|warn|danger|info)\b|EVENT_DOT/)
   })
 
   it("P7-3: LiveWidgetsExample shows Paused LiveDot when prefers-reduced-motion halts updates", () => {

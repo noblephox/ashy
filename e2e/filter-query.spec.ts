@@ -33,6 +33,7 @@ test.describe("desktop", () => {
     await page.keyboard.press("Enter")
     await expect(page).toHaveURL(/filter=records%3Agt%3A20000/)
     await expect.poll(() => total(page)).toBeLessThan(all)
+    const byRecords = await total(page)
 
     // Even a field with a defaultOperator opens the operator picker first,
     // then opens values with the backend's counts; several picks are OR.
@@ -47,8 +48,8 @@ test.describe("desktop", () => {
     await expect(page).toHaveURL(/level%3Aany_of%3Acritical/)
     await page.keyboard.press("Escape")
     await expect(chips(page)).toHaveCount(2)
-    await expect.poll(() => total(page)).toBeLessThan(all)
-    await page.waitForTimeout(400)
+    // The second rule's own answer, not the first one's still on screen.
+    await expect.poll(() => total(page)).toBeLessThan(byRecords)
     const narrowed = await total(page)
 
     await page.reload({ waitUntil: "networkidle" })
