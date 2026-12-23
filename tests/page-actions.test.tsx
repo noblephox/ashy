@@ -3,6 +3,8 @@ import { fireEvent, render, screen, within } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 
 import { PageActions, type PageAction } from "@/components/kit/page-actions"
+import { PageHeader } from "@/components/kit/page-header"
+import { StatusBadge } from "@/components/kit/status-badge"
 
 const pause: PageAction = { label: "Pause", icon: PauseIcon, onSelect: () => {} }
 const check: PageAction = {
@@ -81,5 +83,25 @@ describe("PageHeader actions on a phone", () => {
       screen.getByRole("button", { name, hidden: true })
     expect(button("More actions")).toHaveAttribute("aria-busy", "true")
     expect(button("Pause")).toHaveAttribute("aria-disabled", "true")
+  })
+})
+
+describe("PageHeader copy button", () => {
+  it("follows the title it copies, before the badges, and leaves the heading its name", () => {
+    render(
+      <PageHeader
+        title="alert-router"
+        mono
+        copy="name"
+        meta={<StatusBadge look={{ label: "Active", tone: "ok" }} />}
+      />
+    )
+    const heading = screen.getByRole("heading", { name: "alert-router" })
+    const button = screen.getByRole("button", { name: "Copy name" })
+    expect(heading.nextElementSibling).toContainElement(button)
+    expect(
+      button.compareDocumentPosition(screen.getByText("Active")) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
   })
 })

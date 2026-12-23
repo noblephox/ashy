@@ -162,12 +162,12 @@ export function ItemDetailScreen({
       <PageHeader
         title={item.name}
         mono
+        copy="name"
         back={{ href: "/demo/items", label: "Items" }}
         meta={
           <>
             <StatusBadge look={statusOf(ITEM_STATUS, item.status)} />
             <Tag>{item.category}</Tag>
-            <CopyButton value={item.name} label="name" size="icon-xs" />
           </>
         }
         actions={[

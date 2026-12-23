@@ -2,6 +2,7 @@ import { Fragment, isValidElement, Suspense } from "react"
 import Link from "next/link"
 import { ChevronLeftIcon } from "lucide-react"
 
+import { CopyButton } from "@/components/kit/copy-button"
 import { BackButton } from "@/components/kit/nav-trail"
 import { PageActions, type PageAction } from "@/components/kit/page-actions"
 import { cn } from "@/lib/utils"
@@ -31,6 +32,7 @@ export function PageHeader({
   status,
   freshness,
   meta,
+  copy,
   mono = false,
   className,
 }: {
@@ -47,7 +49,12 @@ export function PageHeader({
   status?: React.ReactNode
   /** A live Freshness line, under the title. */
   freshness?: React.ReactNode
-  /** Badges next to the title: status, category, copy button. */
+  /** What the title is ("name"), when it is worth copying: a copy button right after it. */
+  copy?: string
+  /**
+   * Badges next to the title: status, category. A key among them has its own
+   * copy button right behind it, in one span.
+   */
   meta?: React.ReactNode
   mono?: boolean
   className?: string
@@ -62,6 +69,27 @@ export function PageHeader({
   )
   const hasActions = Boolean(actionButtons)
   const hasMeta = Boolean(meta)
+  // tabIndex -1 is rendered, not set later: route changes and the
+  // skip link focus the h1, and an attribute added by script
+  // before hydration is a mismatch.
+  const heading = (
+    <h1
+      tabIndex={-1}
+      // A mono title is an identifier (a slug, a key): never translated.
+      translate={mono ? "no" : undefined}
+      className={cn(
+        // Every title line is a 32px line box, the actions' height, so a
+        // wrapped (mono) title's first line shares the actions' centre.
+        // `leading-8` follows the size, which sets its own line height.
+        "max-w-full min-w-0 font-semibold text-balance [overflow-wrap:anywhere] outline-none",
+        mono
+          ? "font-mono text-xl leading-8 tracking-normal"
+          : "font-heading text-2xl leading-8 tracking-tight"
+      )}
+    >
+      {typeof title === "string" ? withBreaks(title) : title}
+    </h1>
+  )
   return (
     // Off-row badges (status, region, tags by the title) take the regular
     // size (docs/DESIGN_GUIDELINES.md §4 Badges). The back link (its only
@@ -100,25 +128,17 @@ export function PageHeader({
         )}
       >
         <div className="col-start-1 row-start-1 flex min-h-8 min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1 has-[[data-slot=page-meta]_[data-slot=badge],[data-slot=page-meta]_[data-slot=status-badge],[data-slot=page-meta]_[data-slot=tag],[data-slot=page-meta]_[data-slot=button],[data-slot=page-meta]_[data-slot=entity-chip]]:items-start">
-          {/* tabIndex -1 is rendered, not set later: route changes and the
-              skip link focus the h1, and an attribute added by script
-              before hydration is a mismatch. */}
-          <h1
-            tabIndex={-1}
-            // A mono title is an identifier (a slug, a key): never translated.
-            translate={mono ? "no" : undefined}
-            className={cn(
-              // Every title line is a 32px line box, the actions' height, so a
-              // wrapped (mono) title's first line shares the actions' centre.
-              // `leading-8` follows the size, which sets its own line height.
-              "max-w-full min-w-0 font-semibold text-balance [overflow-wrap:anywhere] outline-none",
-              mono
-                ? "font-mono text-xl leading-8 tracking-normal"
-                : "font-heading text-2xl leading-8 tracking-tight"
-            )}
-          >
-            {typeof title === "string" ? withBreaks(title) : title}
-          </h1>
+          {copy !== undefined && typeof title === "string" ? (
+            // The button stands at the end of the title's first line, never on a line of its own.
+            <div className="flex max-w-full min-w-0 items-start gap-1">
+              {heading}
+              <span className="flex h-8 shrink-0 items-center">
+                <CopyButton value={title} label={copy} />
+              </span>
+            </div>
+          ) : (
+            heading
+          )}
           {meta ? (
             <div
               data-slot="page-meta"

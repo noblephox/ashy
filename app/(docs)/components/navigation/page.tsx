@@ -98,7 +98,8 @@ export default function NavigationPage() {
           <>
             Every page starts with a PageHeader: <code>back</code> retraces the
             tab’s journey (with its filters) and falls back to the link given;{" "}
-            <code>mono</code> for identifier titles; <code>meta</code> for
+            <code>mono</code> for identifier titles, <code>copy</code> for a
+            copy button right after them; <code>meta</code> for
             badges beside the title; <code>actions</code> as a list on the title
             line, folded behind dots on a phone;{" "}
             <code>freshness</code> for a live line such as Freshness, under the

@@ -13,7 +13,6 @@ import { healthTone } from "@/app/demo/_lib/levels"
 import { DEMO_NOW } from "@/app/demo/_lib/store"
 import { BarList } from "@/components/kit/bar-list"
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
-import { CopyButton } from "@/components/kit/copy-button"
 import { SetCrumb } from "@/components/kit/crumbs"
 import { Definition, DefinitionList } from "@/components/kit/definition"
 import { Facts } from "@/components/kit/facts"
@@ -126,16 +125,12 @@ export function ReportStreamScreen({ initial }: { initial: ReportStream }) {
       <PageHeader
         title={stream.name}
         mono
+        copy="stream name"
         back={{ href: groupReport, label: stream.groupName }}
         meta={
           <>
             <StatusBadge look={statusOf(FLEET_LEVEL_STATUSES, stream.level)} />
             <Tag>{stream.kind}</Tag>
-            <CopyButton
-              value={stream.name}
-              label="stream name"
-              size="icon-xs"
-            />
           </>
         }
         actions={
