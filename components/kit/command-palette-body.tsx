@@ -84,8 +84,11 @@ const matchesSetting = (
   keywords: readonly string[] = [],
   whole = false
 ) => {
-  const own = keywords.join(" ").toLowerCase().split(/\s+/)
-  const typed = search.toLowerCase().split(/\s+/).filter(Boolean)
+  // "Mode: Dark" is the words "mode" and "dark".
+  const words = (value: string) =>
+    value.toLowerCase().replace(/\b:/g, "").split(/\s+/).filter(Boolean)
+  const own = words(keywords.join(" "))
+  const typed = words(search)
   return typed.every((word) =>
     own.some((w) => (whole ? w === word : w.startsWith(word)))
   )
@@ -200,7 +203,7 @@ export default function CommandPaletteBody({
   const [query, setQuery] = useState("")
   // The highlighted row (cmdk's value): the first one, see below.
   const [selected, setSelected] = useState("")
-  // The text Enter was pressed for while its results were still loading.
+  // The text Enter was pressed for while a record could still come first.
   const [enterFor, setEnterFor] = useState("")
   // Defer clearing search text until the dialog close animation finishes
   // (`resetKey` increments on `onOpenChangeComplete(false)`), or immediately
@@ -256,10 +259,17 @@ export default function CommandPaletteBody({
   const searching = sources.filter(
     (source) => text.length >= (source.minLength ?? 2)
   )
-  const busy = searching.some((source) => {
+  const unanswered = (source: PaletteSearch) => {
     const res = results[source.id]
     return !res || res.query !== text || res.status === "loading"
-  })
+  }
+  const busy = searching.some(unanswered)
+  // Records are listed in the order of their sources: another one can still
+  // come first only while a source before the first records has not answered.
+  const leading = searching.find(
+    (source) => unanswered(source) || results[source.id].items.length
+  )
+  const undecided = leading !== undefined && unanswered(leading)
 
   const inputRef = useRef<HTMLInputElement>(null)
   // The first row is lit, and stays the first row as results arrive, until
@@ -294,13 +304,13 @@ export default function CommandPaletteBody({
       if (items[0] !== current)
         setSelected(items[0]?.getAttribute("data-value") ?? "")
       list.scrollTop = 0
-      if (!busy && text && enterFor === text) {
+      if (!undecided && text && enterFor === text) {
         setEnterFor("")
         items[0]?.click()
       }
     })
     return () => window.cancelAnimationFrame(frame)
-  }, [text, busy, results, ownPicks, enterFor])
+  }, [text, undecided, results, ownPicks, enterFor])
   useEffect(() => {
     if (!open || !enterFor) return
     const timer = window.setTimeout(() => {
@@ -461,6 +471,244 @@ export default function CommandPaletteBody({
     ),
   ])
 
+  const blocks = [
+    ...searching.map((source) => {
+      const raw = results[source.id]
+      const result = raw && raw.query === text ? raw : undefined
+      const status: SearchResult["status"] = result?.status ?? "idle"
+      const items = result?.items ?? []
+      return block(
+        items.length ? RESULT_SCORE : LIST_ROW_SCORE,
+        <CommandGroup key={source.id} heading={source.name}>
+          {items.map((item) => (
+            <CommandItem
+              key={item.id}
+              value={`${SEARCH_PREFIX}${source.id}:${item.id}`}
+              keywords={[
+                item.label,
+                ...(item.secondary ? [item.secondary] : []),
+                ...(item.keywords ?? []),
+              ]}
+              onSelect={() => go(item.href)}
+            >
+              {source.icon ?? <CornerDownRightIcon aria-hidden />}
+              {/* NameLine's rule at the row's own height: an id that does
+                        not fit drops to a second line, which is clipped away. */}
+              <span className="flex h-5 min-w-[40%] flex-1 flex-wrap content-start items-baseline gap-x-1.5 gap-y-5 overflow-hidden">
+                <span className="max-w-full min-w-0 truncate">
+                  {item.label}
+                </span>
+                {item.secondary ? (
+                  <span
+                    translate="no"
+                    className="font-mono text-xs whitespace-nowrap text-muted-foreground group-data-selected/command-item:text-foreground"
+                  >
+                    {item.secondary}
+                  </span>
+                ) : null}
+              </span>
+              {/* On a phone a row with an id has no room for the hint too. */}
+              {item.detail ? (
+                <span
+                  data-slot="command-shortcut"
+                  className={cn(
+                    "ml-auto max-w-[50%] min-w-0 shrink truncate text-right text-xs text-muted-foreground group-data-selected/command-item:text-foreground",
+                    item.secondary && "max-sm:hidden"
+                  )}
+                >
+                  {item.detail}
+                </span>
+              ) : null}
+            </CommandItem>
+          ))}
+          {source.listHref ? (
+            <CommandItem
+              value={`${SEARCH_PREFIX}${source.id}:*`}
+              keywords={[`Search ${source.name}`]}
+              onSelect={() => go(source.listHref?.(text) ?? "")}
+            >
+              <SearchIcon aria-hidden />
+              <span className="min-w-0 truncate">
+                Search {source.name.toLowerCase()} for “{text}”
+              </span>
+              <SearchState status={status} empty={!items.length} />
+            </CommandItem>
+          ) : (
+            <SearchState status={status} empty={!items.length} row />
+          )}
+        </CommandGroup>
+      )
+    }),
+    ...[...groups].map(([heading, items]) =>
+      block(
+        rankOf(items.map((c) => [c.label, ...(c.keywords ?? [])])),
+        <CommandGroup key={`cmd:${heading}`} heading={heading}>
+          {items.map((command) => (
+            <CommandItem
+              key={command.id}
+              value={`cmd:${command.id}`}
+              keywords={[command.label, ...(command.keywords ?? [])]}
+              onSelect={() => runCommand(command)}
+            >
+              {command.icon ?? <CornerDownRightIcon aria-hidden />}
+              <span className="min-w-0 truncate">{command.label}</span>
+              {command.shortcut ? (
+                <CommandShortcut>{command.shortcut}</CommandShortcut>
+              ) : null}
+            </CommandItem>
+          ))}
+        </CommandGroup>
+      )
+    ),
+    ...(recent.length
+      ? [
+          block(
+            rankOf(recent.map((entry) => [entry.label, entry.path])),
+            <CommandGroup key="recent" heading="Recent">
+              {recent.map((entry) => (
+                <CommandItem
+                  key={entry.path}
+                  value={`recent:${entry.url}`}
+                  keywords={[entry.label, entry.path]}
+                  onSelect={() => go(entry.url)}
+                >
+                  <HistoryIcon aria-hidden />
+                  <span className="min-w-0 truncate">{entry.label}</span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          ),
+        ]
+      : []),
+    ...navGroups.map(({ group, items }, index) =>
+      block(
+        rankOf(items.map((item) => item.keywords)),
+        <CommandGroup
+          key={`nav:${group.label ?? index}`}
+          heading={group.label ?? "Pages"}
+        >
+          {items.map((item) => (
+            <CommandItem
+              key={item.href}
+              value={`nav:${item.href}`}
+              keywords={item.keywords}
+              data-checked={item.href === pathname || undefined}
+              onSelect={() => go(item.href)}
+            >
+              {item.icon ?? <CornerDownRightIcon aria-hidden />}
+              <span className="min-w-0 truncate">{item.label}</span>
+            </CommandItem>
+          ))}
+        </CommandGroup>
+      )
+    ),
+    // The index is long: listed once the reader types.
+    ...(text ? [...indexGroups] : []).map(([heading, entries]) =>
+      block(
+        rankOf(
+          entries.map((entry) => [
+            entry.label,
+            heading,
+            ...(entry.keywords ?? []),
+          ])
+        ),
+        <CommandGroup key={`index:${heading}`} heading={heading}>
+          {entries.map((entry) => (
+            <CommandItem
+              key={entry.href}
+              value={`index:${entry.href}`}
+              keywords={[entry.label, heading, ...(entry.keywords ?? [])]}
+              onSelect={() => go(entry.href)}
+            >
+              <FileTextIcon aria-hidden />
+              <span className="min-w-0 truncate">{entry.label}</span>
+            </CommandItem>
+          ))}
+        </CommandGroup>
+      )
+    ),
+    block(
+      rankOf([...settings.values()], (kw) => settingScore(text, kw)),
+      <CommandGroup key="appearance" heading="Appearance">
+        {MODE_ROWS.map((mode) => {
+          const { value, label, icon: Icon } = mode
+          return (
+            <CommandItem
+              key={value}
+              value={`mode:${value}`}
+              keywords={modeKeywords(mode)}
+              data-checked={activeMode === value || undefined}
+              onSelect={() => choose(() => setMode(value))}
+            >
+              <Icon aria-hidden />
+              <span className="min-w-0 truncate">{label}</span>
+              {/* D goes to Dark (and back, ThemeProvider): shown on the row it goes to. */}
+              {value === "dark" && scheme !== "dark" ? (
+                <CommandShortcut aria-hidden>D</CommandShortcut>
+              ) : null}
+            </CommandItem>
+          )
+        })}
+        {contrasts.map((level) => (
+          <CommandItem
+            key={level.id}
+            value={`contrast:${level.id}`}
+            keywords={contrastKeywords(level)}
+            data-checked={colorContrast === level.id || undefined}
+            onSelect={() => choose(() => setColorContrast(level.id))}
+          >
+            <ContrastIcon aria-hidden />
+            <span className="min-w-0 truncate">Contrast: {level.label}</span>
+          </CommandItem>
+        ))}
+        {grays.map((gray) => (
+          <CommandItem
+            key={gray.id}
+            value={`gray:${gray.id}`}
+            keywords={grayKeywords(gray)}
+            data-checked={colorGray === gray.id || undefined}
+            onSelect={() => choose(() => setColorGray(gray.id))}
+          >
+            <span
+              aria-hidden="true"
+              className="inline-flex size-4 shrink-0 items-center justify-center"
+            >
+              <span
+                className="size-2.5 rounded-full ring-1 ring-swatch-line"
+                style={{
+                  backgroundColor: gray.swatches[scheme][colorContrast].fill,
+                }}
+              />
+            </span>
+            <span className="min-w-0 truncate">Base: {gray.label}</span>
+          </CommandItem>
+        ))}
+        {colorThemes.map((preset) => (
+          <CommandItem
+            key={preset.id}
+            value={`color-theme:${preset.id}`}
+            keywords={accentKeywords(preset)}
+            data-checked={colorTheme === preset.id || undefined}
+            onSelect={() => choose(() => setColorTheme(preset.id))}
+          >
+            <span
+              aria-hidden="true"
+              className="inline-flex size-4 shrink-0 items-center justify-center"
+            >
+              <span
+                className="size-2.5 rounded-full ring-1 ring-swatch-line"
+                style={{
+                  backgroundColor: preset.swatches[scheme][colorContrast].fill,
+                }}
+              />
+            </span>
+            <span className="min-w-0 truncate">Accent: {preset.label}</span>
+          </CommandItem>
+        ))}
+      </CommandGroup>
+    ),
+  ].toSorted((a, b) => b.rank - a.rank)
+
   // vimBindings off: Ctrl+K is the palette's own toggle.
   return (
     <Command
@@ -477,18 +725,26 @@ export default function CommandPaletteBody({
         if (/^(Arrow(Up|Down)|Home|End)$/.test(event.key)) {
           moved.current = true
           setEnterFor("")
-        } else if (
-          event.key === "Enter" &&
-          busy &&
-          !moved.current &&
-          isSetting(selected) &&
-          !matchesSetting(text, settings.get(selected), true)
-        ) {
-          // Part of a word may still mean a record: a quick Enter waits for
-          // the results, then takes the first row (the lit one when they
-          // take too long). Whole words ("dark") mean the setting.
+        } else if (event.key === "Enter" && text && !moved.current) {
+          // The highlight follows new records a frame late: ask the list
+          // which row is first.
           event.preventDefault()
-          setEnterFor(text)
+          const first = event.currentTarget.querySelector<HTMLElement>(
+            "[cmdk-item]:not([aria-disabled=true])"
+          )
+          const words = settings.get(first?.dataset.value ?? "")?.slice(0, 1)
+          // While a record can still take the first place, a quick Enter
+          // waits for it, then runs the first row (the lit one when the
+          // records take too long). A page or an action found by its label
+          // stays first, and a setting whose label is typed in whole words
+          // ("dark mode") is meant: those run at once.
+          if (
+            undecided &&
+            blocks[0].rank < RESULT_SCORE &&
+            !matchesSetting(text, words, true)
+          )
+            setEnterFor(text)
+          else first?.click()
         }
       }}
       onPointerMoveCapture={(event) => {
@@ -526,251 +782,7 @@ export default function CommandPaletteBody({
       </p>
       <CommandList className="h-[min(var(--cmdk-list-height),24rem,60dvh)] max-h-[min(24rem,60dvh)]">
         <CommandEmpty>Nothing matches.</CommandEmpty>
-        {[
-          ...searching.map((source) => {
-            const raw = results[source.id]
-            const result = raw && raw.query === text ? raw : undefined
-            const status: SearchResult["status"] = result?.status ?? "idle"
-            const items = result?.items ?? []
-            return block(
-              items.length ? RESULT_SCORE : LIST_ROW_SCORE,
-              <CommandGroup key={source.id} heading={source.name}>
-                {items.map((item) => (
-                  <CommandItem
-                    key={item.id}
-                    value={`${SEARCH_PREFIX}${source.id}:${item.id}`}
-                    keywords={[
-                      item.label,
-                      ...(item.secondary ? [item.secondary] : []),
-                      ...(item.keywords ?? []),
-                    ]}
-                    onSelect={() => go(item.href)}
-                  >
-                    {source.icon ?? <CornerDownRightIcon aria-hidden />}
-                    {/* NameLine's rule at the row's own height: an id that does
-                        not fit drops to a second line, which is clipped away. */}
-                    <span className="flex h-5 min-w-[40%] flex-1 flex-wrap content-start items-baseline gap-x-1.5 gap-y-5 overflow-hidden">
-                      <span className="max-w-full min-w-0 truncate">
-                        {item.label}
-                      </span>
-                      {item.secondary ? (
-                        <span
-                          translate="no"
-                          className="font-mono text-xs whitespace-nowrap text-muted-foreground group-data-selected/command-item:text-foreground"
-                        >
-                          {item.secondary}
-                        </span>
-                      ) : null}
-                    </span>
-                    {/* On a phone a row with an id has no room for the hint too. */}
-                    {item.detail ? (
-                      <span
-                        data-slot="command-shortcut"
-                        className={cn(
-                          "ml-auto max-w-[50%] min-w-0 shrink truncate text-right text-xs text-muted-foreground group-data-selected/command-item:text-foreground",
-                          item.secondary && "max-sm:hidden"
-                        )}
-                      >
-                        {item.detail}
-                      </span>
-                    ) : null}
-                  </CommandItem>
-                ))}
-                {source.listHref ? (
-                  <CommandItem
-                    value={`${SEARCH_PREFIX}${source.id}:*`}
-                    keywords={[`Search ${source.name}`]}
-                    onSelect={() => go(source.listHref?.(text) ?? "")}
-                  >
-                    <SearchIcon aria-hidden />
-                    <span className="min-w-0 truncate">
-                      Search {source.name.toLowerCase()} for “{text}”
-                    </span>
-                    <SearchState status={status} empty={!items.length} />
-                  </CommandItem>
-                ) : (
-                  <SearchState status={status} empty={!items.length} row />
-                )}
-              </CommandGroup>
-            )
-          }),
-          ...[...groups].map(([heading, items]) =>
-            block(
-              rankOf(items.map((c) => [c.label, ...(c.keywords ?? [])])),
-              <CommandGroup key={`cmd:${heading}`} heading={heading}>
-                {items.map((command) => (
-                  <CommandItem
-                    key={command.id}
-                    value={`cmd:${command.id}`}
-                    keywords={[command.label, ...(command.keywords ?? [])]}
-                    onSelect={() => runCommand(command)}
-                  >
-                    {command.icon ?? <CornerDownRightIcon aria-hidden />}
-                    <span className="min-w-0 truncate">{command.label}</span>
-                    {command.shortcut ? (
-                      <CommandShortcut>{command.shortcut}</CommandShortcut>
-                    ) : null}
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            )
-          ),
-          ...(recent.length
-            ? [
-                block(
-                  rankOf(recent.map((entry) => [entry.label, entry.path])),
-                  <CommandGroup key="recent" heading="Recent">
-                    {recent.map((entry) => (
-                      <CommandItem
-                        key={entry.path}
-                        value={`recent:${entry.url}`}
-                        keywords={[entry.label, entry.path]}
-                        onSelect={() => go(entry.url)}
-                      >
-                        <HistoryIcon aria-hidden />
-                        <span className="min-w-0 truncate">{entry.label}</span>
-                      </CommandItem>
-                    ))}
-                  </CommandGroup>
-                ),
-              ]
-            : []),
-          ...navGroups.map(({ group, items }, index) =>
-            block(
-              rankOf(items.map((item) => item.keywords)),
-              <CommandGroup
-                key={`nav:${group.label ?? index}`}
-                heading={group.label ?? "Pages"}
-              >
-                {items.map((item) => (
-                  <CommandItem
-                    key={item.href}
-                    value={`nav:${item.href}`}
-                    keywords={item.keywords}
-                    data-checked={item.href === pathname || undefined}
-                    onSelect={() => go(item.href)}
-                  >
-                    {item.icon ?? <CornerDownRightIcon aria-hidden />}
-                    <span className="min-w-0 truncate">{item.label}</span>
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            )
-          ),
-          // The index is long: listed once the reader types.
-          ...(text ? [...indexGroups] : []).map(([heading, entries]) =>
-            block(
-              rankOf(
-                entries.map((entry) => [
-                  entry.label,
-                  heading,
-                  ...(entry.keywords ?? []),
-                ])
-              ),
-              <CommandGroup key={`index:${heading}`} heading={heading}>
-                {entries.map((entry) => (
-                  <CommandItem
-                    key={entry.href}
-                    value={`index:${entry.href}`}
-                    keywords={[entry.label, heading, ...(entry.keywords ?? [])]}
-                    onSelect={() => go(entry.href)}
-                  >
-                    <FileTextIcon aria-hidden />
-                    <span className="min-w-0 truncate">{entry.label}</span>
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            )
-          ),
-          block(
-            rankOf([...settings.values()], (kw) => settingScore(text, kw)),
-            <CommandGroup key="appearance" heading="Appearance">
-              {MODE_ROWS.map((mode) => {
-                const { value, label, icon: Icon } = mode
-                return (
-                  <CommandItem
-                    key={value}
-                    value={`mode:${value}`}
-                    keywords={modeKeywords(mode)}
-                    data-checked={activeMode === value || undefined}
-                    onSelect={() => choose(() => setMode(value))}
-                  >
-                    <Icon aria-hidden />
-                    <span className="min-w-0 truncate">{label}</span>
-                    {/* D goes to Dark (and back, ThemeProvider): shown on the row it goes to. */}
-                    {value === "dark" && scheme !== "dark" ? (
-                      <CommandShortcut aria-hidden>D</CommandShortcut>
-                    ) : null}
-                  </CommandItem>
-                )
-              })}
-              {contrasts.map((level) => (
-                <CommandItem
-                  key={level.id}
-                  value={`contrast:${level.id}`}
-                  keywords={contrastKeywords(level)}
-                  data-checked={colorContrast === level.id || undefined}
-                  onSelect={() => choose(() => setColorContrast(level.id))}
-                >
-                  <ContrastIcon aria-hidden />
-                  <span className="min-w-0 truncate">
-                    Contrast: {level.label}
-                  </span>
-                </CommandItem>
-              ))}
-              {grays.map((gray) => (
-                <CommandItem
-                  key={gray.id}
-                  value={`gray:${gray.id}`}
-                  keywords={grayKeywords(gray)}
-                  data-checked={colorGray === gray.id || undefined}
-                  onSelect={() => choose(() => setColorGray(gray.id))}
-                >
-                  <span
-                    aria-hidden="true"
-                    className="inline-flex size-4 shrink-0 items-center justify-center"
-                  >
-                    <span
-                      className="size-2.5 rounded-full ring-1 ring-swatch-line"
-                      style={{
-                        backgroundColor:
-                          gray.swatches[scheme][colorContrast].fill,
-                      }}
-                    />
-                  </span>
-                  <span className="min-w-0 truncate">Base: {gray.label}</span>
-                </CommandItem>
-              ))}
-              {colorThemes.map((preset) => (
-                <CommandItem
-                  key={preset.id}
-                  value={`color-theme:${preset.id}`}
-                  keywords={accentKeywords(preset)}
-                  data-checked={colorTheme === preset.id || undefined}
-                  onSelect={() => choose(() => setColorTheme(preset.id))}
-                >
-                  <span
-                    aria-hidden="true"
-                    className="inline-flex size-4 shrink-0 items-center justify-center"
-                  >
-                    <span
-                      className="size-2.5 rounded-full ring-1 ring-swatch-line"
-                      style={{
-                        backgroundColor:
-                          preset.swatches[scheme][colorContrast].fill,
-                      }}
-                    />
-                  </span>
-                  <span className="min-w-0 truncate">
-                    Accent: {preset.label}
-                  </span>
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          ),
-        ]
-          .toSorted((a, b) => b.rank - a.rank)
-          .map((entry) => entry.node)}
+        {blocks.map((entry) => entry.node)}
       </CommandList>
     </Command>
   )

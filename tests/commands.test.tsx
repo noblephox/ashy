@@ -5,7 +5,15 @@ import {
   renderHook,
   screen,
 } from "@testing-library/react"
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest"
 
 const push = vi.fn()
 vi.mock("next/navigation", () => ({
@@ -381,8 +389,8 @@ describe("CommandPalette entity search", () => {
 
   it("clears stale entity results immediately when the query changes and never opens the old item on Enter", async () => {
     let resolveSecond:
-      | ((items: { id: string; label: string; href: string }[]) => void)
-      | null = null
+      ((items: { id: string; label: string; href: string }[]) => void) | null =
+      null
     const off = registerPaletteSearch({
       id: "items",
       name: "Items",
@@ -433,14 +441,17 @@ describe("CommandPalette entity search", () => {
     ).toBeNull()
     expect(selected()).toBe(listRow)
 
-    // Pressing Enter mid-fetch runs the new query's list row, never /items/item-001.
+    // Enter mid-fetch waits for the new query's record, never /items/item-001.
     fireEvent.keyDown(input, { key: "Enter" })
-    await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/items?q=item-002"))
+    await act(() => new Promise((resolve) => setTimeout(resolve, 60)))
+    expect(push).not.toHaveBeenCalled()
+    await act(async () =>
+      resolveSecond!([
+        { id: "item-002", label: "tax-reconciler", href: "/items/item-002" },
+      ])
+    )
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/items/item-002"))
     expect(push).not.toHaveBeenCalledWith("/items/item-001")
-
-    resolveSecond!([
-      { id: "item-002", label: "tax-reconciler", href: "/items/item-002" },
-    ])
     off()
   })
 
@@ -504,9 +515,17 @@ describe("CommandPalette entity search", () => {
       await act(() => new Promise((resolve) => setTimeout(resolve, 60)))
       expect(dialog()).not.toBeNull()
       await act(async () => answer([RECORD]))
-      await vi.waitFor(() =>
-        expect(push).toHaveBeenCalledWith("/items/item-1")
-      )
+      await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/items/item-1"))
+      expect(document.documentElement.dataset.contrast).toBe(contrast)
+    })
+
+    it("Enter in the frame the record arrives in opens the record", async () => {
+      const { input, contrast } = await loading()
+      await act(async () => answer([RECORD]))
+      // The highlight has not moved yet.
+      expect(selected()).toHaveAccessibleName("Contrast: Soft")
+      fireEvent.keyDown(input, { key: "Enter" })
+      await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/items/item-1"))
       expect(document.documentElement.dataset.contrast).toBe(contrast)
     })
 
@@ -522,6 +541,21 @@ describe("CommandPalette entity search", () => {
         expect(document.documentElement.dataset.contrast).toBe("soft")
       )
       expect(push).not.toHaveBeenCalled()
+    })
+
+    it("a quick Enter after a hidden word of a setting waits for the record", async () => {
+      const { input } = await loading()
+      const mode = document.documentElement.dataset.mode
+      const before = answer
+      fireEvent.change(input, { target: { value: "night" } })
+      await vi.waitFor(() =>
+        expect(selected()).toHaveAccessibleName("Mode: Light")
+      )
+      await vi.waitFor(() => expect(answer).not.toBe(before))
+      fireEvent.keyDown(input, { key: "Enter" })
+      await act(async () => answer([RECORD]))
+      await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/items/item-1"))
+      expect(document.documentElement.dataset.mode).toBe(mode)
     })
 
     it("a quick Enter after part of a word runs the setting when the search never answers", async () => {
