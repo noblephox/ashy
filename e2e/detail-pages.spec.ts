@@ -390,3 +390,26 @@ test("an item's newest event is never cut on a phone: it takes a second line", a
   )
   expect(cut).toEqual([])
 })
+
+test("an alert group's policy link shows its whole name", async ({ page }) => {
+  test.skip(test.info().project.name !== "desktop", "sets its own widths")
+  // The longest names a single one of the four columns cut.
+  for (const id of ["grp-us-ingest", "grp-outbound-webhooks"]) {
+    await page.goto(`/demo/groups/${id}`, { waitUntil: "networkidle" })
+    const policy = page
+      .locator('[data-slot="definition"]', { hasText: "Policy" })
+      .getByRole("link")
+    for (const width of [820, 1366, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      await expect(policy).toBeVisible()
+      const cut = await policy.evaluate((link) =>
+        [link, ...link.querySelectorAll("*")].some(
+          (part) =>
+            getComputedStyle(part).textOverflow === "ellipsis" &&
+            part.scrollWidth > part.clientWidth
+        )
+      )
+      expect(cut, `${id} at ${width}px`).toBe(false)
+    }
+  }
+})

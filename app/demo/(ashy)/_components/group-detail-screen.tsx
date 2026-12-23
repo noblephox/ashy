@@ -318,7 +318,8 @@ export function GroupDetailScreen({
                     {group.region === "ALL" ? "All regions" : group.region}
                   </Tag>
                 </Definition>
-                <Definition label="Policy">
+                {/* The one long name: two of the four columns, so it is not cut. */}
+                <Definition label="Policy" className="@[42rem]:col-span-2">
                   <fleetEntities.Chip
                     to={{ kind: "policy", id: group.policyId }}
                   >
