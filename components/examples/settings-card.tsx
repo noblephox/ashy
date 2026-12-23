@@ -67,6 +67,8 @@ export function SettingsCardExample() {
   return (
     <form
       ref={formRef}
+      // "dialog" sends nothing: before hydration, Enter would reload the page and lose the text.
+      method="dialog"
       onSubmit={save}
       noValidate
       className="mx-auto w-full max-w-2xl"

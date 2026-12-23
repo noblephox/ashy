@@ -58,6 +58,8 @@ export function FormGridExample() {
   return (
     <form
       ref={formRef}
+      // "dialog" sends nothing: before hydration, Enter would reload the page and lose the text.
+      method="dialog"
       noValidate
       onSubmit={(event) => {
         event.preventDefault()

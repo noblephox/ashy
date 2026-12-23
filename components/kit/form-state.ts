@@ -214,7 +214,7 @@ function handOver({
  *     name: { label: "Name", check: nameIssue },
  *     timeoutMs: { label: "Timeout", show: (v) => `${num(v)} ms` },
  *   })
- *   <form ref={formRef} noValidate onSubmit={(e) => {
+ *   <form ref={formRef} method="dialog" noValidate onSubmit={(e) => {
  *     e.preventDefault()
  *     if (!form.check()) return       // marks EVERY wrong field, in one go
  *     try { await save(form.draft) } catch (error) { form.fail(error) }

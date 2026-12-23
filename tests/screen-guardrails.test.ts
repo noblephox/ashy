@@ -158,4 +158,24 @@ describe("ESLint screen guardrails", () => {
     )
     expect(inline.some(isSibling)).toBe(false)
   })
+
+  it("asks for method='dialog' on a page's form, not on one in an overlay", async () => {
+    const isForm = (m: { ruleId: string | null; message: string }) =>
+      m.ruleId === "no-restricted-syntax" && m.message.includes("method=")
+    const screen = (jsx: string) =>
+      lint(`export function Screen() {\n  return ${jsx}\n}\n`)
+
+    expect(
+      (await screen(`<form ref={formRef} noValidate onSubmit={save} />`)).some(
+        isForm
+      )
+    ).toBe(true)
+    for (const good of [
+      `<form method="dialog" onSubmit={save} />`,
+      `<form action={save} />`,
+      `<DialogContent><form onSubmit={save} /></DialogContent>`,
+      `<PopoverContent><div><form onSubmit={save} /></div></PopoverContent>`,
+    ])
+      expect((await screen(good)).some(isForm), good).toBe(false)
+  })
 })

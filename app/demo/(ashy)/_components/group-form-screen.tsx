@@ -259,7 +259,13 @@ export function GroupFormScreen({
         }
       />
 
-      <form ref={formRef} onSubmit={onSubmit} noValidate>
+      <form
+        ref={formRef}
+        // "dialog" sends nothing: before hydration, Enter would reload the page and lose the text.
+        method="dialog"
+        onSubmit={onSubmit}
+        noValidate
+      >
         <FormGrid
           left={
             <FormCard title="General">

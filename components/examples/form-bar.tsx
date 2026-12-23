@@ -26,6 +26,8 @@ export function FormBarExample() {
   return (
     <form
       ref={formRef}
+      // "dialog" sends nothing: before hydration, Enter would reload the page and lose the text.
+      method="dialog"
       noValidate
       className="grid gap-4"
       onSubmit={(event) => {

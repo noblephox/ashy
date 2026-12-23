@@ -266,6 +266,13 @@ const LEGACY_TABLE_CELL_HIDE_RE =
 
 const SCREEN_RULES = [
   {
+    // Forms in an overlay are out: they open once the page is live. So is a form action, which React handles.
+    selector:
+      "JSXOpeningElement[name.name='form']:not(:has(> JSXAttribute[name.name=/^(method|action)$/])):not(JSXElement[openingElement.name.name=/^(Dialog|AlertDialog|Sheet|Drawer|Popover)Content$/] JSXOpeningElement)",
+    message:
+      'Give a page\'s <form> method="dialog": before the page is live, Enter would send it as a plain GET, which reloads the page, loses the text and puts it in the address (docs/DESIGN_GUIDELINES.md §5).',
+  },
+  {
     // Any string literal/template (matching NEUTRAL_FILL_RE) so module-level constants cannot bypass lint.
     selector: `:matches(Literal[value=${ARBITRARY_PX_RE}], TemplateElement[value.raw=${ARBITRARY_PX_RE}])`,
     message:
