@@ -8,6 +8,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 The restyle built in two production panels, merged back into the kit: calmer cards and tables, one surface inset, and colours that come from the palette generator instead of overrides.
 
 ### Changed
+- **Filled buttons (`components/ui/button.tsx`)**: The main button has the outline of the buttons beside it, so it no longer looks taller and thicker than an outlined one of the same height.
 - **Calmer Dark (`scripts/palette/{spec,engine,build}.mjs`, `app/themes.css`, `docs/COLOR.md`)**: The page sits further below the cards, muted text and resting sidebar items are quieter, and full-width tables get their own surface (`--table`, a little below the card). Light's page is slightly deeper. New tokens `--table`, `--divider`.
 - **Quiet hairlines (`app/kit.css`)**: Lines inside cards and between table rows use `--divider` (66% of a separator); a table head keeps the full `--border`.
 - **One surface inset (`app/kit.css`)**: Cards, strips, overlays and table edges share `--surface-pad` (16px, 12px on phones). Overlay headers are `py-3`. Every card grid uses the same gap, so `CardGrid density="entries"` no longer tightens it.

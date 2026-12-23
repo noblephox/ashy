@@ -312,10 +312,10 @@ From the degree, every accent gets the same treatment:
   default.
 - **Tuning the whole set** is one knob, `ACCENT_STEP`: lower is lighter and softer, higher is
   deeper. Tuning one accent means moving its degree, never its lightness or chroma.
-- **Filled controls have no outline of their own**: buttons, badges, checked checkboxes and
-  radios, the switch track, calendar days, dots. Their border is transparent so the fill runs under
-  it; a border or ring in the fill colour drifts from the fill on hover and leaves a seam on rounded
-  edges (lint bans `border-primary`, `ring-primary`, `inset-ring-primary`). `--primary-edge` is
+- **A filled button wears the outline of the other buttons** (`border-input`, the fill inside it): a fill bright up
+  to its last pixel looks taller than an outlined button of the same height. Other filled marks (badges, ticked
+  boxes and radios, the switch track, calendar days, dots) have a transparent border and the fill runs under it. Never a line in the full fill colour (lint bans `border-primary`, `ring-primary`,
+  `inset-ring-primary`). `--primary-edge` is
   for any line that carries the accent on its own (the slider thumb rim, the active-row bar, a checked choice card's
   border; `UnifiedDateCalendar` active preset ticks use `text-foreground`).
 - One solid accent area per screen: the primary action. Everything else accent-coloured is a small
