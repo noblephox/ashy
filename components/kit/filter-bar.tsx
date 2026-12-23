@@ -383,6 +383,9 @@ export function FilterBar({
       {search ? (
         <div
           data-slot="filter-search"
+          // The first-paint script sets the order of the search, the pills and
+          // Reset's slot before React is here (lib/filter-order.ts).
+          suppressHydrationWarning
           className="w-[312px] max-w-full min-w-0 max-sm:w-auto max-sm:flex-1 [&_[data-slot=search-input]]:w-full [@media(max-height:500px)_and_(pointer:coarse)]:w-auto [@media(max-height:500px)_and_(pointer:coarse)]:flex-1"
         >
           <FilterResetContext value={resetSeq}>{search}</FilterResetContext>
@@ -438,6 +441,7 @@ export function FilterBar({
         <div
           ref={resetSlotRef}
           data-slot="filter-reset-slot"
+          suppressHydrationWarning
           className="ml-auto flex h-8 min-w-20 shrink-0 items-center justify-end max-sm:hidden pointer-coarse:h-10 [@media(max-height:500px)_and_(pointer:coarse)]:hidden"
         >
           {resetRendered ? (
@@ -650,6 +654,8 @@ export function FilterField({
     <div
       ref={fieldRef}
       data-slot="filter-field"
+      // Its order: see FilterBar's search.
+      suppressHydrationWarning
       data-active={active ? "true" : undefined}
       className={cn(
         PILL,
@@ -727,6 +733,8 @@ export function FilterToggle({
     <label
       id={labelId}
       data-slot="filter-toggle"
+      // Its order: see FilterBar's search.
+      suppressHydrationWarning
       data-active={checked ? "true" : undefined}
       className={cn(
         PILL,

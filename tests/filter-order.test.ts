@@ -1,5 +1,15 @@
-import { afterEach, describe, expect, it } from "vitest"
+import { createElement as h } from "react"
+import { act } from "@testing-library/react"
+import { hydrateRoot } from "react-dom/client"
+import { renderToString } from "react-dom/server"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
+import {
+  FilterBar,
+  FilterField,
+  FilterToggle,
+} from "@/components/kit/filter-bar"
+import { QueryFilters } from "@/components/kit/query-filters"
 import {
   filterOrderBeforePaintScript,
   orderFilterBar,
@@ -124,4 +134,62 @@ describe("filterOrderBeforePaintScript", () => {
     expect(slot.style.order).toBe("1")
     expect(orders()).toEqual(["0", "0", "0", "0", "2", "2"])
   })
+})
+
+describe("hydration after the first-paint script", () => {
+  const noop = () => {}
+  const pills = h(
+    FilterBar,
+    { active: 0, onClear: noop, search: h("input"), children: null },
+    h(FilterField, {
+      id: "status",
+      label: "Status",
+      active: false,
+      onClear: noop,
+      children: h("button", { id: "status" }),
+    }),
+    h(FilterToggle, {
+      checked: false,
+      onCheckedChange: noop,
+      children: "Attention",
+    })
+  )
+  const rules = h(QueryFilters, {
+    fields: [
+      {
+        id: "level",
+        label: "Level",
+        kind: "select",
+        options: [{ value: "ok", label: "Ok" }],
+      },
+    ],
+    rules: [{ id: "r1", field: "level", operator: "is", values: ["ok"] }],
+    onChange: noop,
+  })
+
+  it.each([
+    ["FilterBar", pills, 4],
+    ["QueryFilters", rules, 3],
+  ])(
+    "%s: the order it sets is no hydration mismatch",
+    async (_, element, count) => {
+      const box = document.createElement("div")
+      box.innerHTML = renderToString(element)
+      document.body.appendChild(box)
+      const bar = box.querySelector('[data-slot="filter-bar"]')!
+      const ordered = Array.from(
+        bar.querySelectorAll<HTMLElement>(
+          ':scope > [data-slot="filter-search"], :scope > [data-slot="filter-pills"] > *, :scope > [data-slot="filter-reset-slot"]'
+        )
+      )
+      expect(ordered).toHaveLength(count)
+      for (const el of ordered) el.style.order = "2"
+      const errors = vi.spyOn(console, "error").mockImplementation(noop)
+      const root = await act(async () => hydrateRoot(box, element))
+      const said = errors.mock.calls.map((call) => String(call[0]))
+      errors.mockRestore()
+      await act(async () => root.unmount())
+      expect(said.filter((text) => /hydrat/i.test(text))).toEqual([])
+    }
+  )
 })

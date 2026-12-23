@@ -1067,6 +1067,9 @@ function FilterChip<Row>({
       aria-label={`${field.label} filter`}
       aria-keyshortcuts="Delete Backspace"
       data-slot="filter-chip"
+      // The first-paint script sets its order before React is here
+      // (lib/filter-order.ts), as a FilterField's.
+      suppressHydrationWarning
       data-rule-id={rule.id}
       data-index={index}
       data-active={set ? "true" : undefined}
@@ -1172,6 +1175,8 @@ function AddFilter<Row>({
             ref={resolvedTriggerRef}
             type="button"
             data-slot="filters-add"
+            // Its order: see FilterChip.
+            suppressHydrationWarning
             aria-haspopup="listbox"
             className={cn(
               SEGMENT,

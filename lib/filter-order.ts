@@ -85,8 +85,8 @@ export function orderFilterBar(bar: HTMLElement, active: boolean): void {
 /**
  * Runs in the page before React: orders every server-rendered `FilterBar` in
  * the frame it is first painted. It sets only the `order` styles the
- * component sets once it has measured, so hydration finds the markup it
- * expects and then takes over.
+ * component sets once it has measured; the elements it orders carry
+ * `suppressHydrationWarning`, and the component takes over after hydration.
  */
 function orderFilterBarsBeforePaint(order: typeof orderFilterBar) {
   // Each bar once: measuring forces a layout, and this runs while React is
