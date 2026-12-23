@@ -175,7 +175,7 @@ function findingProblems(ledger, scope, f) {
   if (f.type === "bug") {
     bad.push(...probeProblems(f.probe))
     if (!text(f.rule?.quote, 15) || !text(f.rule?.file)) bad.push("needs rule.file and rule.quote")
-    else if (!/^(docs|\.agents\/skills)\//.test(f.rule.file) || !existsSync(join(ROOT, f.rule.file))) bad.push("rule.file is not a rulebook")
+    else if (!/^(VISION\.md$|(docs|\.agents\/skills)\/)/.test(f.rule.file) || !existsSync(join(ROOT, f.rule.file))) bad.push("rule.file is not a rulebook")
     else if (!flat(readFileSync(join(ROOT, f.rule.file), "utf8")).includes(flat(f.rule.quote)))
       bad.push(`rule.quote is not in ${f.rule.file} word for word; with no written rule it is taste`)
   }
