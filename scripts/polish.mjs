@@ -161,6 +161,30 @@ async function runProbe(browser, probe) {
   return { value: values[0], ok: holds(probe, values[0]) }
 }
 
+/**
+ * Measures the kept fixes side by side. Under load a page may be read too early,
+ * so what fails there is measured again alone, twice: only what never holds is lost.
+ */
+async function lostFixes(browser, kept) {
+  const doubtful = []
+  const queue = [...kept]
+  await Promise.all(
+    Array.from({ length: WORKERS }, async () => {
+      for (let x = queue.shift(); x; x = queue.shift()) {
+        const out = await runProbe(browser, x.probe)
+        if (out.broken || !out.ok) doubtful.push(x)
+      }
+    })
+  )
+  const lost = []
+  for (const x of doubtful) {
+    let out = await runProbe(browser, x.probe)
+    if (out.broken || !out.ok) out = await runProbe(browser, x.probe)
+    if (out.broken || !out.ok) lost.push([x, out.broken ?? `measures ${JSON.stringify(out.value).slice(0, 400)}, wants ${x.probe.want.op} ${JSON.stringify(x.probe.want.value)}`])
+  }
+  return lost
+}
+
 /* ── Findings ──────────────────────────────────────────────────────────── */
 
 const flat = (value) => value.replace(/\s+/g, " ").trim().toLowerCase()
@@ -471,6 +495,15 @@ const COMMANDS = {
     },
   },
 
+  recheck: {
+    help: "Measures every kept fix again, after a merge for example. Changes nothing.",
+    async run(ledger) {
+      const kept = ledger.findings.filter((x) => x.probe && x.status === "fixed")
+      const lost = (await withBrowser((b) => lostFixes(b, kept))).map(([x, how]) => `${x.id} ${x.title}\n    ${how}`)
+      say(lost.length ? `${lost.length} of ${kept.length} no longer hold at ${BASE_URL()}:\n${lost.sort().join("\n")}` : `All ${kept.length} kept fixes with a probe still hold at ${BASE_URL()}.`)
+    },
+  },
+
   overrule: {
     help: "<id> <file.json> --by <agent> --vision <words> --why <text>  A later decision in VISION.md changed what a kept fix is measured by: replace its probe with one that holds now.",
     async run(ledger, [id, file], { by, vision, why }) {
@@ -511,18 +544,12 @@ const COMMANDS = {
       if (files.some((file) => /palette|themes\.css/.test(file))) runTool("palette", "node", ["scripts/palette.mjs", "check"])
 
       await withBrowser(async (b) => {
-        const kept = ledger.findings.filter((x) => x.probe && (x === f || x.status === "fixed"))
-        await Promise.all(
-          Array.from({ length: WORKERS }, async () => {
-            for (let x = kept.shift(); x; x = kept.shift()) {
-              // Under load a page may be read too early: only what fails twice has failed.
-              let out = await runProbe(b, x.probe)
-              if (x !== f && (out.broken || !out.ok)) out = await runProbe(b, x.probe)
-              if (out.broken || !out.ok) problems.push(`${x === f ? "Not fixed" : `Broke ${x.id} (${x.title})`}: ${out.broken ?? `measures ${JSON.stringify(out.value)}, wants ${x.probe.want.op} ${JSON.stringify(x.probe.want.value)}`}`)
-              else if (x === f) f.after = out.value
-            }
-          })
-        )
+        if (f.probe) {
+          const out = await runProbe(b, f.probe)
+          if (out.broken || !out.ok) problems.push(`Not fixed: ${out.broken ?? `measures ${JSON.stringify(out.value)}, wants ${f.probe.want.op} ${JSON.stringify(f.probe.want.value)}`}`)
+          else f.after = out.value
+        }
+        for (const [x, how] of await lostFixes(b, ledger.findings.filter((y) => y.probe && y !== f && y.status === "fixed"))) problems.push(`Broke ${x.id} (${x.title}): ${how}`)
         if (problems.length) return
         const diffs = join(DIR, "diff")
         for (const dir of [AFTER_SHOTS, diffs]) rmSync(dir, { recursive: true, force: true })

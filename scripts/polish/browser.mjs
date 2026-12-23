@@ -3,7 +3,7 @@
  * pictures, runs probes, and compares two sets of pictures. Uses the repo's
  * Playwright; needs a running app (POLISH_URL).
  */
-import { availableParallelism } from "node:os"
+import { availableParallelism, loadavg } from "node:os"
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 
@@ -25,7 +25,8 @@ export const VIEWS = {
 }
 
 /** Pages open at once. */
-export const WORKERS = Math.min(8, Math.max(4, Math.floor(availableParallelism() / 2)))
+// Several lanes may share the machine: take what is free, up to half of it.
+export const WORKERS = Math.min(Math.floor(availableParallelism() / 2), Math.max(3, Math.floor(availableParallelism() - loadavg()[0])))
 
 export const slug = (route) =>
   route === "/" ? "home" : route.slice(1).replace(/[^\w.-]+/g, "__")
