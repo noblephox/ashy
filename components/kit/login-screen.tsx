@@ -37,6 +37,8 @@ export type LoginCredentials = {
   password: string
 }
 
+const FIELDS = ["username", "password"] as const
+
 /**
  * Centered brand-above-card login screen for upstream `proxy` and scoped SSO
  * (`*.domain.com`) deployments. Ashy owns only the presentation and form submit;
@@ -98,6 +100,16 @@ export function LoginScreen({
     description?: string
     variant: "destructive" | "warn"
   } | null>(null)
+  const [wrong, setWrong] = React.useState<readonly (keyof LoginCredentials)[]>(
+    []
+  )
+
+  // Sending disables the fields, which drops the focus: give it back once the
+  // refusal is shown and they are enabled again.
+  const returnFocus = React.useRef<HTMLElement | null>(null)
+  React.useEffect(() => {
+    if (error) returnFocus.current?.focus()
+  }, [error])
 
   const pathname = usePathname()
   const currentPathname =
@@ -135,12 +147,22 @@ export function LoginScreen({
     event.preventDefault()
     if (busy) return
     // Read from the fields, not from state: they may be filled before hydration.
-    const data = new FormData(event.currentTarget)
+    const form = event.currentTarget
+    const data = new FormData(form)
     const credentials = {
       username: String(data.get("username") ?? "").trim(),
       password: String(data.get("password") ?? ""),
     }
-    if (!onSubmit && (!credentials.username || !credentials.password)) {
+    // Safari does not focus a clicked button, so fall back to the submitter.
+    returnFocus.current = form.contains(document.activeElement)
+      ? (document.activeElement as HTMLElement)
+      : (event.nativeEvent as SubmitEvent).submitter
+    const field = (name: string) =>
+      form.querySelector<HTMLElement>(`[name=${name}]`)
+    const empty = FIELDS.filter((name) => !credentials[name])
+    if (!onSubmit && empty.length) {
+      returnFocus.current = field(empty[0])
+      setWrong(empty)
       setError({
         title: "Enter your credentials",
         description: "Both username and password are required.",
@@ -149,6 +171,7 @@ export function LoginScreen({
       return
     }
     setError(null)
+    setWrong([])
     setShowPassword(false)
     setBusy(true)
     try {
@@ -167,6 +190,10 @@ export function LoginScreen({
             variant: "warn",
           })
         } else {
+          if (caught.status === 401) {
+            returnFocus.current = field("password")
+            setWrong(FIELDS)
+          }
           setError({
             title:
               caught.status === 401 ? "Invalid credentials" : "Could not sign in",
@@ -195,6 +222,7 @@ export function LoginScreen({
           <form
             method="dialog"
             onSubmit={handleSubmit}
+            onChange={() => setWrong([])}
             className="grid gap-4"
           >
             {error ? (
@@ -223,7 +251,7 @@ export function LoginScreen({
                 type="text"
                 defaultValue={defaultUsername}
                 disabled={busy}
-                aria-invalid={error?.variant === "destructive" || undefined}
+                aria-invalid={wrong.includes("username") || undefined}
                 autoComplete="username"
                 autoFocus
                 placeholder={usernamePlaceholder}
@@ -238,7 +266,7 @@ export function LoginScreen({
                   name="password"
                   type={showPassword ? "text" : "password"}
                   disabled={busy}
-                  aria-invalid={error?.variant === "destructive" || undefined}
+                  aria-invalid={wrong.includes("password") || undefined}
                   autoComplete="current-password"
                   placeholder={passwordPlaceholder}
                 />

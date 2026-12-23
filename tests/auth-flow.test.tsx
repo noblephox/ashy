@@ -505,6 +505,58 @@ describe("auth flow contract & UI", () => {
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 
+  it("LoginScreen gives the focus back after a refusal and marks only what is wrong, until it is edited", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch")
+    render(
+      <ThemeProvider initialMode="dark" initialTheme="ash">
+        <TooltipProvider>
+          <LoginScreen product="Ashy" endpoint="/_auth/login" />
+        </TooltipProvider>
+      </ThemeProvider>
+    )
+    const user = screen.getByLabelText<HTMLInputElement>("Username")
+    const pass = screen.getByLabelText<HTMLInputElement>("Password")
+    const button = screen.getByRole("button", { name: "Sign in" })
+    const marked = () =>
+      [user, pass].map((el) => el.getAttribute("aria-invalid") === "true")
+
+    fireEvent.change(user, { target: { value: "operator" } })
+    button.focus()
+    fireEvent.click(button)
+    expect(marked()).toEqual([false, true])
+    expect(pass).toHaveFocus()
+
+    fireEvent.change(pass, { target: { value: "made up" } })
+    expect(marked()).toEqual([false, false])
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter your credentials")
+
+    const refusals: [Response | Error, string, HTMLElement, boolean][] = [
+      [new Response(null, { status: 401 }), "Invalid credentials", pass, true],
+      [new Response(null, { status: 429 }), "Too many attempts", user, false],
+      [new Response(null, { status: 503 }), "Could not sign in", user, false],
+      [new Response(null, { status: 302 }), "Could not sign in", button, false],
+      [new DOMException("", "TimeoutError"), "Could not sign in", user, false],
+    ]
+    for (const [answer, title, focused, red] of refusals) {
+      if (answer instanceof Response) fetchSpy.mockResolvedValueOnce(answer)
+      else fetchSpy.mockRejectedValueOnce(answer)
+      const from = focused === button ? button : user
+      from.focus()
+      fireEvent.click(button)
+      expect(user).toBeDisabled()
+      from.blur() // jsdom keeps the focus on a disabled field
+      await waitFor(() => expect(user).toBeEnabled())
+      expect(screen.getByRole("alert")).toHaveTextContent(title)
+      expect(marked()).toEqual([red, red])
+      expect(focused).toHaveFocus()
+      expect(pass.value).toBe("made up")
+
+      fireEvent.change(user, { target: { value: `${user.value}x` } })
+      expect(marked()).toEqual([false, false])
+      expect(screen.getByRole("alert")).toHaveTextContent(title)
+    }
+  })
+
   it("LoginScreen never submits natively and signs in with what was typed before hydration", async () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined)
     const consoleError = vi.spyOn(console, "error")
