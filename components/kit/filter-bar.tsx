@@ -176,7 +176,7 @@ function clearFieldChild(child: React.ReactNode): boolean {
  * - Each child is a `FilterField` (a pill that shows its label while unset,
  * and its value with its own × once set) or a `FilterToggle` (a checkbox
  * pill). There are no labels above and no summary row below: the pill is
- * the applied-filter chip. Pills are content-sized (`min-w-[104px]`) and
+ * the applied-filter chip. Pills are as wide as their word or value and
  * grow to fit their selected value.
  * - Below `sm` (a phone) the bar is the search and a "Filters" button, which
  * counts the set filters and opens them all in a bottom sheet.
@@ -602,7 +602,7 @@ export function Filtered({
  * and shows `label` while unset, so there is no label above and no
  * placeholder to write.
  *
- * - The pill is content-sized (`min-w-[104px]` on desktop, `w-full` in the
+ * - The pill is as wide as its word or value (on desktop, `w-full` in the
  * mobile filter sheet) and grows to fit its label or active value.
  * (`className` can cap it, e.g. `max-w-48`: a longer value then ends in
  * an ellipsis.)
@@ -663,7 +663,6 @@ export function FilterField({
         active ? PILL_ON : PILL_OFF,
         PILL_DISABLED,
         PILL_FOCUS,
-        !inSheet && "min-w-[104px]",
         className,
         inSheet && "h-10 w-full max-w-none"
       )}

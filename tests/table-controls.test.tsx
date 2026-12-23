@@ -771,14 +771,14 @@ describe("FilterBar pills", () => {
     expect(container.querySelector('[data-slot="filter-reset"]')).toBeNull()
   })
 
-  it("shows the value in the same pill when set, grows freely from a 104px min-floor, and keeps dropdowns free of Clear / Select all footers", () => {
+  it("shows the value in the same pill when set, has no width of its own, and keeps dropdowns free of Clear / Select all footers", () => {
     const onClearStates = vi.fn()
     const { container } = render(
       <Bar states={["failed", "done"]} onClearStates={onClearStates} />
     )
     const pill = pillOf("state")
     expect(pill).toHaveAttribute("data-active", "true")
-    expect(pill).toHaveClass("min-w-[104px]")
+    expect(pill.className).not.toMatch(/\bmin-w-\[/)
     expect(pill).not.toHaveClass("max-w-52")
     expect(pill).toHaveTextContent("Failed")
     expect(pill).toHaveTextContent("+1")

@@ -40,7 +40,7 @@ export const FILTER_BARE =
 
 /**
  * The trigger's classes inside a FilterField, or "" outside one: bare,
- * content-sized within the pill (`min-w-[104px]`, growing to fit its value),
+ * content-sized within the pill (as wide as its word or its value),
  * and without its chevron once the field's × takes that place (the × is as
  * wide as the chevron it replaces).
  */

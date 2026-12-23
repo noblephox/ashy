@@ -1083,7 +1083,7 @@ test("Table chrome: a filter set shows on its pill, with Reset beside the filter
 }) => {
   await openTableChrome(page)
 
-  // 5. Filter pills use min-104px + auto sizing, dropdown menus that fit their options with
+  // 5. Filter pills are as wide as their word, dropdown menus that fit their options with
   //    left checks, auto-search (>6 options), and equal × insets.
   await page.evaluate(() =>
     document.getElementById("main")?.scrollTo({ top: 0 })
