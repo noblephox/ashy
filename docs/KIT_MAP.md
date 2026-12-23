@@ -38,7 +38,7 @@ Each family lists its files, what must always hold, and what proves it.
 "Unguarded" is a known gap, not a licence.
 
 ### Tables
-Files: `components/kit/table-core.tsx`, `components/kit/data-table.tsx`, `components/kit/list-table.tsx`, `components/kit/card-list.tsx`, `components/kit/table-columns.ts`, `components/kit/cell-width.ts`, `components/kit/table-prefs-provider.tsx`, `components/kit/columns-menu.tsx`, `components/kit/sort-head.tsx`, `components/kit/pager.tsx`, `components/kit/row-link.tsx`, `components/kit/row-select.tsx`, `components/kit/row-menu.tsx`, `components/kit/bulk-bar.tsx`, `hooks/use-server-table.ts`, `hooks/use-server-table-state.ts`
+Files: `components/kit/table-core.tsx`, `components/kit/data-table.tsx`, `components/kit/list-table.tsx`, `components/kit/card-list.tsx`, `components/kit/phone-row.tsx`, `components/kit/table-columns.ts`, `components/kit/cell-width.ts`, `components/kit/table-prefs-provider.tsx`, `components/kit/columns-menu.tsx`, `components/kit/sort-head.tsx`, `components/kit/pager.tsx`, `components/kit/row-link.tsx`, `components/kit/row-select.tsx`, `components/kit/row-menu.tsx`, `components/kit/bulk-bar.tsx`, `hooks/use-server-table.ts`, `hooks/use-server-table-state.ts`
 
 Related: `components/ui/table.tsx`, `hooks/use-table-column-budget.ts`, `hooks/use-column-visibility.ts`, `hooks/use-menu-point.ts`, `hooks/use-page-size-pref.ts`, `hooks/use-row-selection.ts`, `lib/page-size-prefs.ts`, the table block of `app/kit.css`.
 
@@ -51,7 +51,7 @@ Related: `components/ui/table.tsx`, `hooks/use-table-column-budget.ts`, `hooks/u
 | Select Mode hides no column and moves none further than its checkbox (40px) | `e2e/table-fit.spec.ts`, `e2e/tables-matrix.spec.ts` |
 | Inside a cell every token of a kind is one size (badge and tag 21px / 12px; chip and fold button 24px; row menu 28px) | `e2e/cell-geometry.spec.ts` (`auditCellTokens`, every route) |
 | Entering Select Mode does not move a name inside its row | `e2e/shell-bars.spec.ts` |
-| The bulk bar floats centred on the page area, 48px, its groups evenly spaced; when that is too wide the note about other pages goes whole, then the actions take a second row; it never covers the pager; the head has no select-all box | `e2e/bulk-bar.spec.ts` |
+| The bulk bar floats centred on the page area, 50px (8px on all four sides), its groups evenly spaced; when that is too wide the note about other pages goes whole, then the actions take a second row; it never covers the pager; the head has no select-all box | `e2e/bulk-bar.spec.ts` |
 | A table with a row menu is selectable, with bulk actions, and opens the menu on right-click | `tests/row-actions-rule.test.ts` (every screen and example) |
 | That menu opens at the pointer on a right-click and under its button from the keyboard; scrolling or resizing closes one at the pointer | `e2e/row-actions.spec.ts` |
 | The kit adds "Select" to that menu; the menu fades, and Escape returns focus to its button | `tests/row-menu-in-table.test.tsx`, `e2e/popups.spec.ts` |
@@ -175,7 +175,7 @@ Files: `components/kit/states.tsx`, `components/kit/undo-toast.ts`, `components/
 | Toasts anchor at the top below the shell bar and safe-area inset on phones (`< sm`) and bottom-right on desktop (`sm+`), where bottom-bar clearances lift them | `tests/s3-studio-picks.test.tsx` |
 
 ### Shell and navigation
-Files: `components/kit/app-shell.tsx`, `components/kit/shell-nav.tsx`, `components/kit/nav-trail.tsx`, `components/kit/crumbs.tsx`, `components/kit/page-frame.tsx`, `components/kit/page-header.tsx`, `components/kit/layout.tsx`, `components/kit/sidebar-auto-collapse.tsx`, `components/kit/command-palette.tsx`, `components/kit/command-palette-body.tsx`, `components/kit/notifications-bell.tsx`, `components/kit/operator.tsx`, `components/kit/login-screen.tsx`, `components/kit/gate-shell.tsx`, `components/kit/ashy-context.tsx`, `components/kit/theme-switcher.tsx`, `components/kit/theme-toggle.tsx`
+Files: `components/kit/app-shell.tsx`, `components/kit/shell-nav.tsx`, `components/kit/nav-trail.tsx`, `components/kit/crumbs.tsx`, `components/kit/page-frame.tsx`, `components/kit/page-header.tsx`, `components/kit/page-actions.tsx`, `components/kit/layout.tsx`, `components/kit/sidebar-auto-collapse.tsx`, `components/kit/command-palette.tsx`, `components/kit/command-palette-body.tsx`, `components/kit/notifications-bell.tsx`, `components/kit/operator.tsx`, `components/kit/login-screen.tsx`, `components/kit/gate-shell.tsx`, `components/kit/ashy-context.tsx`, `components/kit/theme-switcher.tsx`, `components/kit/theme-toggle.tsx`
 
 Related: `components/ui/sidebar.tsx`, `components/theme-provider.tsx`, `lib/themes.ts`, `lib/auth.ts`, `lib/operator.ts`, `lib/proxy-trust.ts`, `lib/nav-in-view.ts`.
 
