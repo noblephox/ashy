@@ -2,8 +2,9 @@ import { expect, test, type Page } from "@playwright/test"
 
 async function boxes(page: Page, selector: string) {
   await expect(page.locator(selector).first()).toBeVisible()
+  // Only what is drawn: a page still streaming in holds a hidden copy for a moment.
   return page.locator(selector).evaluateAll((els) =>
-    els.map((el) => {
+    els.filter((el) => el.checkVisibility() && el.clientHeight > 0).map((el) => {
       const { x, y, width, height } = el.getBoundingClientRect()
       return { x, y, right: x + width, width, height }
     })
