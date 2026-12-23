@@ -578,9 +578,9 @@ export function BulkBar({
                 ? "animate-in fade-in-0 slide-in-from-bottom-3 zoom-in-[0.98]"
                 : "pointer-events-none animate-out fade-out-0 fill-mode-forwards slide-out-to-bottom-3 zoom-out-[0.98]"
             ),
-        // Touch: match FormBar's 40px buttons & links (the chip and Done carry
-        // their own data-slot, so match both native buttons and [data-slot=button]).
-        "pointer-coarse:[&_:is(button,[data-slot=button])]:h-10 pointer-coarse:[&_:is(button,[data-slot=button]):not([data-size^=icon]):not([class~=size-6]):not([class~=size-7]):not([class~=size-8]):not([class~=size-9])]:px-4",
+        // Touch: FormBar's wider buttons & links (the chip and Done carry their
+        // own data-slot, so match both native buttons and [data-slot=button]).
+        "pointer-coarse:[&_:is(button,[data-slot=button]):not([data-size^=icon]):not([class~=size-6]):not([class~=size-7]):not([class~=size-8]):not([class~=size-9])]:px-4",
         className
       )}
     >

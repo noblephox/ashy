@@ -549,7 +549,7 @@ export default function LayoutPage() {
         </div>
         <p className="text-sm text-muted-foreground">
           On coarse pointers (touch screens), standard controls step up to 40px
-          automatically (<code>pointer-coarse:h-10</code>), and compact icon
+          automatically, buttons with a word wherever they stand, and bare icon
           buttons expand their tap target via the{" "}
           <code className="font-mono text-xs">touch-hit</code> utility while
           keeping 8px between neighbours.

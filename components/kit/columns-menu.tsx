@@ -497,7 +497,6 @@ export function TableFooter({
               }
               title="Reset columns to default"
               className={cn(
-                "pointer-coarse:h-10",
                 showResetPill
                   ? animateResetIn &&
                       "animate-in duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 zoom-in-95"

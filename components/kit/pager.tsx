@@ -588,7 +588,7 @@ export function Pager({
             onPrev()
           }
         }}
-        className="border-input text-muted-foreground pointer-coarse:size-10"
+        className="border-input text-muted-foreground"
       >
         <ChevronLeftIcon className="size-4" aria-hidden />
       </Button>
@@ -661,7 +661,7 @@ export function Pager({
                 <Button
                   type="submit"
                   variant="default"
-                  className="h-8 shrink-0 px-3 text-sm font-medium max-sm:h-10 pointer-coarse:h-10"
+                  className="shrink-0 px-3 max-sm:h-10"
                   disabled={!draftPage.trim()}
                 >
                   Go
@@ -691,7 +691,7 @@ export function Pager({
             onNext()
           }
         }}
-        className="border-input text-muted-foreground pointer-coarse:size-10"
+        className="border-input text-muted-foreground"
       >
         <ChevronRightIcon className="size-4" aria-hidden />
       </Button>

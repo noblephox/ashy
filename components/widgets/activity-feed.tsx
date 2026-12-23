@@ -113,7 +113,7 @@ export function ActivityFeed({
         <LinkButton
           href={safeMore}
           variant="outline"
-          className="w-fit pointer-coarse:h-10"
+          className="w-fit"
         >
           {moreLabel ?? `View all ${num(items.length)}`}
         </LinkButton>

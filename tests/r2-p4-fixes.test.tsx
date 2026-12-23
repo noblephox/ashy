@@ -644,7 +644,7 @@ describe("r2 P4 fixes (buttons and clickable chips)", () => {
     expect(onChange).toHaveBeenLastCalledWith(2)
   })
 
-  it("P4-16: DrawerFooter, DialogFooter, AlertDialogFooter, and SheetFooter size Close/Cancel/Action wrappers to h-10 px-4 on coarse pointers", () => {
+  it("P4-16: DrawerFooter, DialogFooter, AlertDialogFooter, and SheetFooter widen Close/Cancel/Action to px-4 on coarse pointers; Button itself is 40px high there", () => {
     render(
       <>
         <Drawer open onOpenChange={() => {}}>
@@ -699,12 +699,14 @@ describe("r2 P4 fixes (buttons and clickable chips)", () => {
     const iconGuard =
       ":not([data-size^=icon]):not([class~=size-6]):not([class~=size-7]):not([class~=size-8]):not([class~=size-9])"
 
+    for (const button of document.querySelectorAll(
+      "[data-variant][data-size=default]"
+    ))
+      expect(button).toHaveClass("pointer-coarse:min-h-10")
+
     const drawerFooter = document.querySelector<HTMLElement>(
       '[data-slot="drawer-footer"]'
     )!
-    expect(drawerFooter.className).toContain(
-      "pointer-coarse:[&_[data-slot=drawer-close]]:h-10"
-    )
     expect(drawerFooter.className).toContain(
       `pointer-coarse:[&_[data-slot=drawer-close]${iconGuard}]:px-4`
     )
@@ -713,9 +715,6 @@ describe("r2 P4 fixes (buttons and clickable chips)", () => {
       '[data-slot="dialog-footer"]'
     )!
     expect(dialogFooter.className).toContain(
-      "pointer-coarse:[&_[data-slot=dialog-close]]:h-10"
-    )
-    expect(dialogFooter.className).toContain(
       `pointer-coarse:[&_[data-slot=dialog-close]${iconGuard}]:px-4`
     )
 
@@ -723,13 +722,7 @@ describe("r2 P4 fixes (buttons and clickable chips)", () => {
       '[data-slot="alert-dialog-footer"]'
     )!
     expect(alertFooter.className).toContain(
-      "pointer-coarse:[&_[data-slot=alert-dialog-cancel]]:h-10"
-    )
-    expect(alertFooter.className).toContain(
       `pointer-coarse:[&_[data-slot=alert-dialog-cancel]${iconGuard}]:px-4`
-    )
-    expect(alertFooter.className).toContain(
-      "pointer-coarse:[&_[data-slot=alert-dialog-action]]:h-10"
     )
     expect(alertFooter.className).toContain(
       `pointer-coarse:[&_[data-slot=alert-dialog-action]${iconGuard}]:px-4`
@@ -738,9 +731,6 @@ describe("r2 P4 fixes (buttons and clickable chips)", () => {
     const sheetFooter = document.querySelector<HTMLElement>(
       '[data-slot="sheet-footer"]'
     )!
-    expect(sheetFooter.className).toContain(
-      "pointer-coarse:[&_[data-slot=sheet-close]]:h-10"
-    )
     expect(sheetFooter.className).toContain(
       `pointer-coarse:[&_[data-slot=sheet-close]${iconGuard}]:px-4`
     )

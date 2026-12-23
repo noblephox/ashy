@@ -72,7 +72,7 @@ export function ShowAllButton({
       aria-expanded={capped.expanded}
       aria-controls={controls}
       onClick={capped.toggle}
-      className={cn("w-fit pointer-coarse:h-10", className)}
+      className={cn("w-fit", className)}
     >
       <ChevronDownIcon
         data-icon="inline-start"
@@ -228,7 +228,7 @@ export function CappedList<T>({
         <LinkButton
           href={safeMore}
           variant="outline"
-          className="w-fit pointer-coarse:h-10"
+          className="w-fit"
         >
           {moreLabel ?? `View all ${num(resolvedTotal)} ${noun}`}
         </LinkButton>

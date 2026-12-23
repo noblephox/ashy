@@ -745,7 +745,7 @@ export function FormBar({
             {extra}
             <div
               data-slot="form-bar-actions"
-              className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 pointer-coarse:[&_:is(button,[data-slot=button])]:h-10 pointer-coarse:[&_:is(button,[data-slot=button]):not([data-size^=icon]):not([class~=size-6]):not([class~=size-7]):not([class~=size-8]):not([class~=size-9])]:px-4"
+              className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 pointer-coarse:[&_:is(button,[data-slot=button]):not([data-size^=icon]):not([class~=size-6]):not([class~=size-7]):not([class~=size-8]):not([class~=size-9])]:px-4"
             >
               {children}
             </div>

@@ -116,7 +116,7 @@ export function SecretField({
       <Button
         type="button"
         variant="outline"
-        className="min-w-24 self-start max-sm:h-10 sm:self-auto pointer-coarse:h-10"
+        className="min-w-24 self-start max-sm:h-10 sm:self-auto"
         onClick={rotated ? onUndo : onRotate}
       >
         <Icon data-icon="inline-start" aria-hidden />

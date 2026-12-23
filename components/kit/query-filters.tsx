@@ -399,14 +399,12 @@ function InputEditor<Row>({
         <Button
           type="button"
           variant="ghost"
-          className="h-8 pointer-coarse:h-10"
           onClick={onClose}
         >
           Cancel
         </Button>
         <Button
           type="submit"
-          className="h-8 pointer-coarse:h-10"
           disabled={!ready}
         >
           Apply

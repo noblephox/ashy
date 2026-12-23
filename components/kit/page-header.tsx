@@ -146,10 +146,12 @@ export function PageHeader({
             data-slot="page-actions"
             className={cn(
               "col-start-2 row-start-1 flex min-h-8 max-w-full flex-wrap items-center justify-end gap-2 self-start",
-              "@max-[56rem]/page:has-[>*:nth-child(2)]:col-span-full @max-[56rem]/page:has-[>*:nth-child(2)]:col-start-1 @max-[56rem]/page:has-[>*:nth-child(2)]:row-start-auto @max-[56rem]/page:has-[>*:nth-child(2)]:mt-2 @max-[56rem]/page:has-[>*:nth-child(2)]:justify-start",
-              "@max-[56rem]/page:has-[>:only-child:not(button,a,[role=button])>*:nth-child(2)]:col-span-full @max-[56rem]/page:has-[>:only-child:not(button,a,[role=button])>*:nth-child(2)]:col-start-1 @max-[56rem]/page:has-[>:only-child:not(button,a,[role=button])>*:nth-child(2)]:row-start-auto @max-[56rem]/page:has-[>:only-child:not(button,a,[role=button])>*:nth-child(2)]:mt-2 @max-[56rem]/page:has-[>:only-child:not(button,a,[role=button])>*:nth-child(2)]:justify-start",
+              // Beside the title a 40px touch button keeps the 32px line and its centre.
+              "[--beside:0px] mt-(--beside) mb-(--beside) pointer-coarse:[--beside:-0.25rem]",
+              "@max-[56rem]/page:has-[>*:nth-child(2)]:col-span-full @max-[56rem]/page:has-[>*:nth-child(2)]:col-start-1 @max-[56rem]/page:has-[>*:nth-child(2)]:row-start-auto @max-[56rem]/page:has-[>*:nth-child(2)]:mt-2 @max-[56rem]/page:has-[>*:nth-child(2)]:mb-0 @max-[56rem]/page:has-[>*:nth-child(2)]:justify-start",
+              "@max-[56rem]/page:has-[>:only-child:not(button,a,[role=button])>*:nth-child(2)]:col-span-full @max-[56rem]/page:has-[>:only-child:not(button,a,[role=button])>*:nth-child(2)]:col-start-1 @max-[56rem]/page:has-[>:only-child:not(button,a,[role=button])>*:nth-child(2)]:row-start-auto @max-[56rem]/page:has-[>:only-child:not(button,a,[role=button])>*:nth-child(2)]:mt-2 @max-[56rem]/page:has-[>:only-child:not(button,a,[role=button])>*:nth-child(2)]:mb-0 @max-[56rem]/page:has-[>:only-child:not(button,a,[role=button])>*:nth-child(2)]:justify-start",
               hasMeta &&
-                "@max-[28rem]/page:col-span-full @max-[28rem]/page:col-start-1 @max-[28rem]/page:row-start-auto @max-[28rem]/page:mt-2 @max-[28rem]/page:justify-start"
+                "@max-[28rem]/page:col-span-full @max-[28rem]/page:col-start-1 @max-[28rem]/page:row-start-auto @max-[28rem]/page:mt-2 @max-[28rem]/page:mb-0 @max-[28rem]/page:justify-start"
             )}
           >
             {actionButtons}

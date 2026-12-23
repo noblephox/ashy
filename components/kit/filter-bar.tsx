@@ -413,7 +413,7 @@ export function FilterBar({
             setOpen(true)
           }}
           className={cn(
-            "relative shrink-0 pointer-coarse:h-10 sm:[@media_not_all_and_(max-height:500px)_and_(pointer:coarse)]:hidden",
+            "relative shrink-0 sm:[@media_not_all_and_(max-height:500px)_and_(pointer:coarse)]:hidden",
 
           )}
         >
@@ -530,7 +530,7 @@ export function FilterBar({
             <DrawerBody className="grid content-start gap-3">
               <FilterSheetContext value={true}>{children}</FilterSheetContext>
             </DrawerBody>
-            <DrawerFooter className="flex-row [&_[data-slot=button]]:h-10">
+            <DrawerFooter className="flex-row">
               {(fieldsActive > 0 || drawerResettable) &&
               (onClearFields || onClear) ? (
                 <Button

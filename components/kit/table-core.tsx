@@ -1375,7 +1375,7 @@ export function TableCore<T, R>({
             aria-label={inSelectMode ? "Exit select mode" : undefined}
             onClick={toggleSelect}
             // Under 352px its icon alone, so the longest Sort label stays whole.
-            className="ml-auto min-w-[5.25rem] max-[22rem]:min-w-8 pointer-coarse:h-10 pointer-coarse:max-[22rem]:min-w-10"
+            className="ml-auto min-w-[5.25rem] max-[22rem]:min-w-8 pointer-coarse:max-[22rem]:min-w-10"
           >
             <ListChecksIcon className="text-muted-foreground" aria-hidden />
             <span className="max-[22rem]:sr-only">

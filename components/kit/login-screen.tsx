@@ -303,7 +303,7 @@ export function LoginScreen({
             <Button
               type="submit"
               disabled={busy}
-              className="w-full max-sm:h-10 pointer-coarse:h-10"
+              className="w-full max-sm:h-10"
             >
               {busy ? <Spinner aria-hidden /> : null}
               {submitLabel}

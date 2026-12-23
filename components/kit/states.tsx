@@ -637,13 +637,14 @@ export function PageSkeleton({
                 data-slot="skeleton-header-actions"
                 className={cn(
                   "flex min-h-8 max-w-full flex-wrap items-center justify-end gap-2 self-start",
+                  "[--beside:0px] mt-(--beside) mb-(--beside) pointer-coarse:[--beside:-0.25rem]",
                   actionCount >= 2 &&
-                    "@max-[56rem]/page:order-last @max-[56rem]/page:mt-2 @max-[56rem]/page:justify-start",
+                    "@max-[56rem]/page:order-last @max-[56rem]/page:mt-2 @max-[56rem]/page:mb-0 @max-[56rem]/page:justify-start",
                   meta &&
-                    "@max-[28rem]/page:order-last @max-[28rem]/page:mt-2 @max-[28rem]/page:justify-start"
+                    "@max-[28rem]/page:order-last @max-[28rem]/page:mt-2 @max-[28rem]/page:mb-0 @max-[28rem]/page:justify-start"
                 )}
               >
-                <Skeleton className="h-8 w-28 shrink-0 rounded-lg" />
+                <Skeleton className="h-8 w-28 shrink-0 rounded-lg pointer-coarse:h-10" />
               </div>
             ) : null}
             {freshness ? (
