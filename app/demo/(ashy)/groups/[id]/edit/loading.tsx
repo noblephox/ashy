@@ -6,9 +6,9 @@ export default function DemoEditGroupLoading() {
     <PageSkeleton variant="form" back meta>
       <FormSkeleton
         left={[
-          "h-118.25 @min-[30rem]/page:h-100 @min-[55rem]/page:h-118.25 @min-[58rem]/page:h-100 max-sm:h-126.25",
+          "h-99 @min-[55rem]/page:h-117.5 @min-[58rem]/page:h-99 max-sm:h-125.5 max-sm:@min-[28.5rem]/page:h-105",
         ]}
-        right={["h-67.75 max-sm:h-73.75", "h-57.75 max-sm:h-61.75"]}
+        right={["h-69 max-sm:h-72", "h-57"]}
       />
     </PageSkeleton>
   )

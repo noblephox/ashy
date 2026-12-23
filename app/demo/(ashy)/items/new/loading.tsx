@@ -6,12 +6,12 @@ export default function DemoItemNewLoading() {
     <PageSkeleton variant="form" back>
       <FormSkeleton
         left={[
-          "h-122 @min-[30rem]/page:h-103.75 @min-[55rem]/page:h-122 @min-[58rem]/page:h-103.75 max-sm:h-135",
-          "h-22 max-sm:h-23",
+          "h-105 @min-[55rem]/page:h-123.5 @min-[58rem]/page:h-105 max-sm:h-131.5 max-sm:@min-[28.5rem]/page:h-111",
+          "h-22.5 max-sm:h-19.5",
         ]}
         right={[
-          "h-119 @min-[30rem]/page:h-100.75 @min-[35rem]/page:h-82.75 @min-[55rem]/page:h-119 @min-[58rem]/page:h-100.75 @min-[63rem]/page:h-82.75 max-sm:h-135",
-          "h-57.5 max-sm:h-58.5",
+          "h-83 @min-[55rem]/page:h-120 @min-[58rem]/page:h-101.5 @min-[63rem]/page:h-83 max-sm:h-131.5 max-sm:@min-[25rem]/page:h-127 max-sm:@min-[28.5rem]/page:h-86",
+          "h-58 max-sm:h-55",
         ]}
       />
     </PageSkeleton>
