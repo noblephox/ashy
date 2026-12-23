@@ -59,7 +59,7 @@ function CommandDialog({
     <Dialog {...props}>
       <DialogContent
         className={cn(
-          "top-[min(18dvh,8rem)] flex max-h-[min(32rem,calc(100dvh-2rem-min(18dvh,8rem)))] origin-top translate-y-0 flex-col gap-0 overflow-clip rounded-xl p-0 [&>[data-slot=dialog-close]]:top-2 [&>[data-slot=dialog-close]]:right-2",
+          "top-[min(18dvh,8rem)] flex max-h-[min(32rem,calc(100dvh-2rem-min(18dvh,8rem)))] origin-top translate-y-0 flex-col gap-0 overflow-clip rounded-xl p-0 [&>[data-slot=dialog-close]]:top-1.5 [&>[data-slot=dialog-close]]:right-1.5",
           className
         )}
         showCloseButton={showCloseButton}

@@ -96,7 +96,9 @@ export default function OverlaysPage() {
             cues; pass <code>scrollable={"{false}"}</code> when a child surface
             like <code>CodeBlockContent</code> owns scrolling instead of
             overriding with <code>overflow-hidden</code>), and pinned{" "}
-            <code>DialogFooter</code>. Wrap dialog forms in{" "}
+            <code>DialogFooter</code> with Cancel and the action. The footer
+            takes the place of the cross; a dialog that only shows something has
+            the cross and no footer. Wrap dialog forms in{" "}
             <code>&lt;form className=&quot;contents&quot;&gt;</code> around all
             three zones (or attach footer buttons via{" "}
             <code>form=&quot;...&quot;</code>) without padding hacks on{" "}

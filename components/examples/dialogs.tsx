@@ -105,7 +105,6 @@ export function DialogsExample() {
               overlap window.
             </p>
           </DialogBody>
-          <DialogFooter showCloseButton />
         </DialogContent>
       </Dialog>
 
@@ -136,7 +135,6 @@ export function DialogsExample() {
               <Definition label="Owner">billing</Definition>
             </DefinitionList>
           </DialogBody>
-          <DialogFooter showCloseButton />
         </DialogContent>
       </Dialog>
     </div>

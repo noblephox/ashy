@@ -411,7 +411,7 @@ describe("layouts-4 padding architecture and invariants", () => {
     }
   })
 
-  it("FIX-05 & FIX-19: DialogHeader and SheetHeader gate pr-12 on direct close button and all 4 overlay headers unify on py-3", () => {
+  it("FIX-05 & FIX-19: DialogHeader and SheetHeader keep room only for a cross that shows and all 4 overlay headers unify on py-3", () => {
     render(
       <>
         <Dialog open>
@@ -462,7 +462,7 @@ describe("layouts-4 padding architecture and invariants", () => {
       "group-data-[layout=3-zone]/dialog-content:py-3"
     )
     expect(dialogHeader.className).toContain(
-      "group-has-[>[data-slot=dialog-close]]/dialog-content:pr-12"
+      "group-data-[layout=3-zone]/dialog-content:pr-(--close-room)"
     )
     expect(dialogHeader.className).not.toMatch(/(?:^|\s)pr-12(?:\s|$)/)
 
@@ -477,7 +477,7 @@ describe("layouts-4 padding architecture and invariants", () => {
     )!
     expect(sheetHeader.className).toContain("py-3")
     expect(sheetHeader.className).toContain(
-      "group-has-[>[data-slot=sheet-close]]/sheet-content:pr-12"
+      "pr-(--close-room)"
     )
     expect(sheetHeader.className).not.toMatch(/(?:^|\s)pr-12(?:\s|$)/)
 

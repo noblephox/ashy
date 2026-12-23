@@ -438,7 +438,7 @@ describe("layouts-2 deep-layout invariants", () => {
             <DialogBody>
               <div>Scrollable body</div>
             </DialogBody>
-            <DialogFooter showCloseButton />
+            <DialogFooter />
           </DialogContent>
         </Dialog>
 
@@ -448,7 +448,7 @@ describe("layouts-2 deep-layout invariants", () => {
               <DialogTitle>Legacy dialog</DialogTitle>
             </DialogHeader>
             <div>Body content</div>
-            <DialogFooter showCloseButton />
+            <DialogFooter />
           </DialogContent>
         </Dialog>
 

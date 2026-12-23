@@ -519,7 +519,7 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
         />
       </Section>
 
-      {/* Effective JSON: 3-zone dialog; header and footer stay pinned while CodeBlockContent scrolls. */}
+      {/* Effective JSON: the header stays pinned while CodeBlockContent scrolls. */}
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
         <DialogContent size="lg" initialFocus={jsonCodeRef}>
           <DialogHeader>
@@ -549,7 +549,6 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
               </CodeBlockContent>
             </CodeBlock>
           </DialogBody>
-          <DialogFooter showCloseButton />
         </DialogContent>
       </Dialog>
 

@@ -95,6 +95,10 @@ function SheetContent({
           // Local edit: plain widths, so a caller's own (`sm:max-w-lg`) wins;
           // behind a data-[side] prefix they outranked it.
           (side === "left" || side === "right") && "w-3/4 sm:max-w-sm",
+          // Local edit: a SheetFooter takes the cross's place, as in Dialog.
+          "[--close-room:var(--overlay-px)]",
+          showCloseButton &&
+            "not-has-[[data-slot=sheet-footer]]:[--close-room:--spacing(12)]",
           // Local edit: a dialog asking over this one (leave-guard.tsx) has no
           // backdrop of its own, so this one steps back by itself.
           "data-nested-dialog-open:brightness-(--nested-modal-brightness)",
@@ -109,9 +113,9 @@ function SheetContent({
             render={
               <Button
                 variant="ghost"
-                // Local edit: top-2.5 centres the 28px cross on the title's first 24px line (py-3 header).
-                className="absolute top-2.5 right-3 z-10 text-muted-foreground hover:text-foreground"
-                size="icon-sm"
+                // Local edit: placed as Dialog's cross.
+                className="absolute top-2 right-2 z-10 text-muted-foreground group-has-[[data-slot=sheet-footer]]/sheet-content:hidden hover:text-foreground"
+                size="icon"
               />
             }
           >
@@ -129,10 +133,10 @@ function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="sheet-header"
-      // Local edit: pr-12 applies only when a top-right close button is rendered directly inside SheetContent.
+      // Local edit: `--close-room` keeps the title off the cross where there is one.
       className={cn(
         !srOnly &&
-          "flex shrink-0 flex-col gap-1 border-b border-border px-(--overlay-px) py-3 group-has-[>[data-slot=sheet-close]]/sheet-content:pr-12",
+          "flex shrink-0 flex-col gap-1 border-b border-border px-(--overlay-px) py-3 pr-(--close-room)",
         className
       )}
       {...props}

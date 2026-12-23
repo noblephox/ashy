@@ -355,6 +355,12 @@ const SCREEN_RULES = [
       "Use overflow-clip instead of overflow-hidden on Card so rings clip without creating an accidental scroll container (docs/DESIGN_GUIDELINES.md §2).",
   },
   {
+    selector:
+      "JSXElement[openingElement.name.name=/^(DialogFooter|SheetFooter)$/] JSXText[value=/^\\s*Close\\s*$/]",
+    message:
+      "One way out: a dialog without an action has the cross and no footer; a footer holds Cancel and the action (docs/DESIGN_GUIDELINES.md §2).",
+  },
+  {
     selector: `${STYLE_HOST} :matches(Literal[value=/(^|\\s)surface(\\s|$).*overflow-hidden|overflow-hidden.*(^|\\s)surface(\\s|$)/], TemplateElement[value.raw=/(^|\\s)surface(\\s|$).*overflow-hidden|overflow-hidden.*(^|\\s)surface(\\s|$)/])`,
     message:
       "Use overflow-clip instead of overflow-hidden on .surface panels (docs/DESIGN_GUIDELINES.md §2).",

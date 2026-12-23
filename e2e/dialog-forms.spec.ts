@@ -38,7 +38,6 @@ test("a half-filled dialog asks before it closes, whichever way it is closed", a
   for (const close of [
     () => page.keyboard.press("Escape"),
     () => page.mouse.click(8, 450),
-    () => dialog.getByRole("button", { name: "Close" }).click(),
     () => dialog.getByRole("button", { name: "Cancel" }).click(),
   ]) {
     await close()
@@ -440,13 +439,10 @@ test("activity inspect modal: syncs ?inspect= URL, shows timestamp/ID, tight fit
   expect(minGap).toBeGreaterThanOrEqual(12)
   expect(minGap).toBeLessThanOrEqual(24)
 
-  // Compact JSON CodeBlock and footer Close button are rendered.
+  // Compact JSON CodeBlock, the cross and no footer: it only shows something.
   await expect(dialog.locator("[data-slot=code-block]")).toBeVisible()
-  const footerClose = dialog
-    .locator("[data-slot=dialog-footer]")
-    .getByRole("button", { name: "Close" })
-  await expect(footerClose).toBeVisible()
-  await footerClose.click()
+  await expect(dialog.locator("[data-slot=dialog-footer]")).toHaveCount(0)
+  await dialog.getByRole("button", { name: "Close" }).click()
   await expect(dialog).toHaveCount(0)
   await expect(page).not.toHaveURL(/[?&]inspect=/)
 })
@@ -550,4 +546,24 @@ test("a form dialog starts in its first field, on touch on the dialog itself", a
   const text = await name.inputValue()
   await page.keyboard.type("x")
   await expect(name).toHaveValue(`${text}x`)
+})
+
+test("a dialog has one way out: the cross, or a footer with Cancel", async ({
+  page,
+}) => {
+  const dialog = page.locator("[data-slot=dialog-content]")
+  // With an action: Cancel, no cross.
+  await openCheck(page)
+  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeVisible()
+  await expect(dialog.getByRole("button", { name: "Close" })).toHaveCount(0)
+  await page.keyboard.press("Escape")
+  await expect(dialog).toHaveCount(0)
+
+  // Read-only: the cross, no footer, and the focus back where it was.
+  const opener = page.getByRole("button", { name: "Preview effective JSON" })
+  await opener.click()
+  await expect(dialog.locator("[data-slot=dialog-footer]")).toHaveCount(0)
+  await dialog.getByRole("button", { name: "Close" }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(opener).toBeFocused()
 })

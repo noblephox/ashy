@@ -336,8 +336,8 @@ export function CommandPalette({
             render={
               <Button
                 variant="ghost"
-                size="icon-sm"
-                className="absolute top-2 right-2 z-20 hidden text-muted-foreground hover:text-foreground max-sm:inline-flex pointer-coarse:inline-flex"
+                size="icon"
+                className="absolute top-1.5 right-1.5 z-20 hidden text-muted-foreground hover:text-foreground max-sm:inline-flex pointer-coarse:inline-flex"
               />
             }
           >

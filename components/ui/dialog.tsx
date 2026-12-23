@@ -189,6 +189,12 @@ function containsDialogBody(children: React.ReactNode): boolean {
   return found
 }
 
+/**
+ * One way out, and the parts decide which: a dialog that only shows something
+ * has a cross; one with a DialogFooter (Cancel and the action) has none.
+ * Escape and a click outside close both. `showCloseButton={false}` is for a
+ * dialog that draws its own (the command palette).
+ */
 function DialogContent({
   className,
   children,
@@ -243,6 +249,9 @@ function DialogContent({
             ? "grid gap-4 overflow-y-auto overscroll-contain p-(--overlay-px)"
             : "flex flex-col gap-0 overflow-clip p-0",
           DIALOG_SIZE[size],
+          "[--close-room:var(--overlay-px)]",
+          showCloseButton &&
+            "not-has-[[data-slot=dialog-footer]]:[--close-room:--spacing(12)]",
           // Local edit: a dialog asking over this one (leave-guard.tsx) has no
           // backdrop of its own, so this one steps back by itself.
           "data-nested-dialog-open:scale-[0.98] data-nested-dialog-open:brightness-(--nested-modal-brightness)",
@@ -267,13 +276,13 @@ function DialogContent({
             render={
               <Button
                 variant="ghost"
-                // Local edit: top-2.5 centres the 28px cross on the title's
-                // first 24px line (py-3 header); top-3.5 in a padded custom popup.
+                // Local edit: top-2 centres the cross on the title's first
+                // 24px line (py-3 header), top-3 in a padded custom popup.
                 className={cn(
-                  "absolute top-2.5 right-3 z-20 text-muted-foreground hover:text-foreground",
-                  hasCustomLayout && !isZeroPadCustom && "top-3.5"
+                  "absolute top-2 right-2 z-20 text-muted-foreground group-has-[[data-slot=dialog-footer]]/dialog-content:hidden hover:text-foreground",
+                  hasCustomLayout && !isZeroPadCustom && "top-3"
                 )}
-                size="icon-sm"
+                size="icon"
               />
             }
           >
@@ -291,12 +300,11 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-header"
-      // Local edit: symmetric py-3 header matching Sheet/Drawer; pr-12 (or
-      // pr-8 inside a padded custom popup) applies only when a top-right close
-      // button is rendered directly inside DialogContent.
+      // Local edit: symmetric py-3 header matching Sheet/Drawer; `--close-room`
+      // (DialogContent) keeps the title off the cross where there is one.
       className={cn(
         !srOnly &&
-          "flex min-w-0 flex-col gap-1 bg-popover group-data-[layout=3-zone]/dialog-content:shrink-0 group-data-[layout=3-zone]/dialog-content:border-b group-data-[layout=3-zone]/dialog-content:border-border group-data-[layout=3-zone]/dialog-content:px-(--overlay-px) group-data-[layout=3-zone]/dialog-content:py-3 group-data-[layout=3-zone]/dialog-content:group-has-[>[data-slot=dialog-close]]/dialog-content:pr-12 group-data-[layout=custom]/dialog-content:pt-0 group-data-[layout=custom]/dialog-content:group-has-[>[data-slot=dialog-close]]/dialog-content:pr-8 group-data-[layout=scroll]/dialog-content:sticky group-data-[layout=scroll]/dialog-content:top-0 group-data-[layout=scroll]/dialog-content:z-10 group-data-[layout=scroll]/dialog-content:-mx-(--overlay-px) group-data-[layout=scroll]/dialog-content:border-b group-data-[layout=scroll]/dialog-content:border-border group-data-[layout=scroll]/dialog-content:px-(--overlay-px) group-data-[layout=scroll]/dialog-content:py-3 group-data-[layout=scroll]/dialog-content:group-has-[>[data-slot=dialog-close]]/dialog-content:pr-12 group-data-[layout=custom]/dialog-content:group-[.p-0]/dialog-content:border-b group-data-[layout=custom]/dialog-content:group-[.p-0]/dialog-content:border-border group-data-[layout=custom]/dialog-content:group-[.p-0]/dialog-content:px-(--overlay-px) group-data-[layout=custom]/dialog-content:group-[.p-0]/dialog-content:py-3 group-data-[layout=custom]/dialog-content:group-[.p-0]/dialog-content:group-has-[>[data-slot=dialog-close]]/dialog-content:pr-12",
+          "flex min-w-0 flex-col gap-1 bg-popover group-data-[layout=3-zone]/dialog-content:shrink-0 group-data-[layout=3-zone]/dialog-content:border-b group-data-[layout=3-zone]/dialog-content:border-border group-data-[layout=3-zone]/dialog-content:px-(--overlay-px) group-data-[layout=3-zone]/dialog-content:py-3 group-data-[layout=3-zone]/dialog-content:pr-(--close-room) group-data-[layout=custom]/dialog-content:pt-0 group-data-[layout=custom]/dialog-content:pr-[calc(var(--close-room)-var(--overlay-px))] group-data-[layout=scroll]/dialog-content:sticky group-data-[layout=scroll]/dialog-content:top-0 group-data-[layout=scroll]/dialog-content:z-10 group-data-[layout=scroll]/dialog-content:-mx-(--overlay-px) group-data-[layout=scroll]/dialog-content:border-b group-data-[layout=scroll]/dialog-content:border-border group-data-[layout=scroll]/dialog-content:px-(--overlay-px) group-data-[layout=scroll]/dialog-content:py-3 group-data-[layout=scroll]/dialog-content:pr-(--close-room) group-data-[layout=custom]/dialog-content:group-[.p-0]/dialog-content:border-b group-data-[layout=custom]/dialog-content:group-[.p-0]/dialog-content:border-border group-data-[layout=custom]/dialog-content:group-[.p-0]/dialog-content:px-(--overlay-px) group-data-[layout=custom]/dialog-content:group-[.p-0]/dialog-content:py-3 group-data-[layout=custom]/dialog-content:group-[.p-0]/dialog-content:pr-(--close-room)",
         className
       )}
       {...props}
@@ -328,14 +336,8 @@ function DialogBody({
   )
 }
 
-function DialogFooter({
-  className,
-  showCloseButton = false,
-  children,
-  ...props
-}: React.ComponentProps<"div"> & {
-  showCloseButton?: boolean
-}) {
+/** For a dialog with an action: Cancel, then the action. It takes the cross's place. */
+function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-footer"
@@ -346,14 +348,7 @@ function DialogFooter({
         className
       )}
       {...props}
-    >
-      {children}
-      {showCloseButton && (
-        <DialogPrimitive.Close render={<Button variant="outline" />}>
-          Close
-        </DialogPrimitive.Close>
-      )}
-    </div>
+    />
   )
 }
 

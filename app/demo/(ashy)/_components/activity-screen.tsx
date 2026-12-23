@@ -56,7 +56,6 @@ import {
   DialogBody,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
@@ -590,7 +589,7 @@ export function ActivityScreen({
         </>
       )}
 
-      {/* 3-zone payload inspector Dialog: pinned header, scrollable body, pinned footer */}
+      {/* 3-zone payload inspector Dialog: pinned header, scrollable body */}
       <Dialog open={dialogOpen} onOpenChange={handleDialogOpenChange}>
         <DialogContent size="default" initialFocus={inspectBodyRef}>
           <DialogHeader>
@@ -653,7 +652,6 @@ export function ActivityScreen({
               </>
             ) : null}
           </DialogBody>
-          <DialogFooter showCloseButton />
         </DialogContent>
       </Dialog>
     </>

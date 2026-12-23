@@ -180,7 +180,7 @@ describe("layouts-3 layout, modal, and form invariants", () => {
             <DialogBody>
               <div>Body</div>
             </DialogBody>
-            <DialogFooter showCloseButton />
+            <DialogFooter />
           </DialogContent>
         </Dialog>
 
@@ -192,7 +192,7 @@ describe("layouts-3 layout, modal, and form invariants", () => {
             <DialogBody scrollable={false}>
               <div>Inner code scroller</div>
             </DialogBody>
-            <DialogFooter showCloseButton />
+            <DialogFooter />
           </DialogContent>
         </Dialog>
 
