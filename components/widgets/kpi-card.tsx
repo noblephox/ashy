@@ -25,9 +25,8 @@ export type KpiDelta = {
 /**
  * One headline figure as a quiet, read-only card: the label, the figure with
  * its trend as a grey line beside it, and one 12px line with the change and a
- * second fact. Without a trend, a card wide enough has the figure beside its
- * label, in the middle of the card, so the figures of a row are level however
- * long a note is. Under one another they start at the top, for the same reason.
+ * second fact. One layout on every page and at every width, so the labels and
+ * figures of a row are level. A set of figures that should be low is a `KpiStrip`.
  * Use two to four in a `KpiCardGrid` at the top of a dashboard.
  */
 export function KpiCard({
@@ -95,21 +94,8 @@ export function KpiCard({
       data-widget="kpi-card"
       className={cn("@container/kpi min-w-0", className)}
     >
-      <CardContent
-        className={cn(
-          "grid min-w-0 grid-cols-1 gap-2 @max-[11rem]/kpi:[--kpi-figure:1.5rem]",
-          !hasTrend &&
-            "@[15rem]/kpi:my-auto @[15rem]/kpi:grid-cols-[auto_minmax(0,1fr)] @[15rem]/kpi:gap-x-3.5 @[15rem]/kpi:gap-y-0.75"
-        )}
-      >
-        <CutText
-          as="div"
-          text={label}
-          className={cn(
-            "min-w-0 kicker",
-            !hasTrend && "@[15rem]/kpi:col-start-2 @[15rem]/kpi:self-center"
-          )}
-        >
+      <CardContent className="grid min-w-0 grid-cols-1 gap-2 @max-[11rem]/kpi:[--kpi-figure:1.5rem]">
+        <CutText as="div" text={label} className="min-w-0 kicker">
           {label}
         </CutText>
         {hasTrend ? (
@@ -123,23 +109,12 @@ export function KpiCard({
             />
           </div>
         ) : (
-          // Beside the label: centred on the text, and its rule is as tall.
-          <div
-            className={cn(
-              "grid min-h-7 min-w-0 content-center items-center border-(--divider) @[15rem]/kpi:col-start-1 @[15rem]/kpi:row-start-1 @[15rem]/kpi:border-r @[15rem]/kpi:pr-3.5",
-              hasSub && "@[15rem]/kpi:row-span-2"
-            )}
-          >
-            {figureNode}
-          </div>
+          <div className="grid min-h-7 min-w-0 items-center">{figureNode}</div>
         )}
         {hasSub ? (
           <p
             data-slot="kpi-note"
-            className={cn(
-              "min-w-0 text-xs leading-(--card-note-lh) text-pretty text-muted-foreground tabular-nums",
-              !hasTrend && "@[15rem]/kpi:col-start-2"
-            )}
+            className="min-w-0 text-xs leading-(--card-note-lh) text-pretty text-muted-foreground tabular-nums"
           >
             {delta ? <Delta {...delta} look="text" /> : null}
             {delta && caption ? " " : null}
@@ -166,16 +141,10 @@ export function KpiCardGrid({
   const count = countDividedCells(children)
   if (count === 0) return empty ?? null
   return (
-    <div
-      data-slot="kpi-card-grid"
-      className={cn("group/kpis @container/kpis", className)}
-    >
+    <div data-slot="kpi-card-grid" className={cn("@container/kpis", className)}>
       <div
         className={cn(
           "grid gap-(--card-gap)",
-          // One row, a card with a trend in it: without their container name the
-          // others keep the figure under the label too.
-          "@min-[56rem]/kpis:has-[[data-slot=sparkline]]:*:[container-name:none]",
           count === 1
             ? "grid-cols-1"
             : count === 2

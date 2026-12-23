@@ -20,7 +20,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Quiet hairlines (`app/kit.css`)**: Lines inside cards and between table rows use `--divider` (66% of a separator); a table head keeps the full `--border`.
 - **One surface inset (`app/kit.css`)**: Cards, strips, overlays and table edges share `--surface-pad` (16px, 12px on phones). Overlay headers are `py-3`. Every card grid uses the same gap, so `CardGrid density="entries"` no longer tightens it.
 - **Card type and kickers (`components/ui/card.tsx`, `components/widgets/kpi-card.tsx`, `components/kit/{definition,stat,facts}.tsx`)**: Card titles are 15px, descriptions 13px, and labels over figures are 11px capitals through the `kicker` utility.
-- **KPI cards (`components/widgets/kpi-card.tsx`)**: A card without a trend puts its figure beside the label, and under it when the card is narrow or shares a row with a trend. Beside the label, the content stands in the middle of the card and the rule is as tall as the text.
+- **KPI cards (`components/widgets/kpi-card.tsx`)**: Label, figure and note stand under one another on every page, with or without a trend.
 - **R20 checks the sidebar text that is actually shown (`scripts/palette/rules.mjs`)**: The lit item is checked at 7:1 with its own text colour, and at 4.5:1 with the resting colour.
 
 ### Added

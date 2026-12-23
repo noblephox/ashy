@@ -167,7 +167,7 @@ test("a card's control is level with its title, and moves no title out of its ro
   }
 })
 
-test("a row of KPI cards has its figures level and its content centred, and cuts none", async ({
+test("a row of KPI cards has its labels and figures level, and cuts none", async ({
   page,
   isMobile,
 }) => {
@@ -179,11 +179,7 @@ test("a row of KPI cards has its figures level and its content centred, and cuts
     for (const width of [375, 390, 430, 820, 1000, 1280, 1440]) {
       await page.setViewportSize({ width, height: 900 })
       const bad = await cards.evaluateAll((els) => {
-        const rows = new Map<
-          number,
-          { label: number; figure: number; lines: number }[]
-        >()
-        const high: string[] = []
+        const rows = new Map<number, { label: number; figure: number }[]>()
         const cut: string[] = []
         for (const card of els) {
           const label = card.querySelector(".kicker")!
@@ -194,47 +190,23 @@ test("a row of KPI cards has its figures level and its content centred, and cuts
             if (el.scrollWidth > el.clientWidth) cut.push(el.textContent ?? "")
           const top = Math.round(card.getBoundingClientRect().top)
           const box = figure.getBoundingClientRect()
-          const outer = card.getBoundingClientRect()
-          const text = label.getBoundingClientRect()
-          const note = card.querySelector("[data-slot=kpi-note]")
-          const end = (note ?? label).getBoundingClientRect().bottom
-          // Beside its label: as much room above as below, the rule as tall.
-          if (box.right < text.left) {
-            const rule = figure
-              .closest("[class*='border-r']")!
-              .getBoundingClientRect()
-            if (
-              Math.abs(text.top - outer.top - (outer.bottom - end)) > 1.5 ||
-              rule.top - text.top > 0.5 ||
-              end - rule.bottom > 0.5
-            )
-              high.push(label.textContent ?? "")
-          }
           rows.set(top, [
             ...(rows.get(top) ?? []),
             {
               label: label.getBoundingClientRect().top,
               figure: box.top + box.height / 2,
-              lines: Math.round(
-                (note?.getBoundingClientRect().height ?? 0) / 9
-              ),
             },
           ])
         }
         const spread = (all: number[]) => Math.max(...all) - Math.min(...all)
         const uneven = [...rows.values()].filter(
           (row) =>
-            spread(row.map((card) => card.figure)) > 1 ||
-            (row.every((card) => card.lines === row[0].lines) &&
-              spread(row.map((card) => card.label)) > 1)
+            spread(row.map((card) => card.label)) > 1 ||
+            spread(row.map((card) => card.figure)) > 1
         )
-        return { cut, uneven, high }
+        return { cut, uneven }
       })
-      expect(bad, `${route} at ${width}px`).toEqual({
-        cut: [],
-        uneven: [],
-        high: [],
-      })
+      expect(bad, `${route} at ${width}px`).toEqual({ cut: [], uneven: [] })
     }
   }
 })
