@@ -11,6 +11,7 @@ import { dirname, join } from "node:path"
 export const VIEWS = {
   "1440-light": { width: 1440, height: 900, mode: "light" },
   "1440-dark": { width: 1440, height: 900, mode: "dark" },
+  "1024-light": { width: 1024, height: 768, mode: "light" },
   "820-dark": { width: 820, height: 1180, mode: "dark" },
   "1080-touch": { width: 1080, height: 810, mode: "light", touch: true },
   "390-light": { width: 390, height: 844, mode: "light", touch: true },
