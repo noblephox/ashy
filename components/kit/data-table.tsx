@@ -592,6 +592,7 @@ function DataTableView<TData extends RowData>({
       rows={rows}
       measureRows={measureRows}
       total={total}
+      searched={globalFilter !== ""}
       rowKey={rowId}
       original={rowOriginal}
       visibility={visibility}

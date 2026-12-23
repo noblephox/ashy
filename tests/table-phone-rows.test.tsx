@@ -9,6 +9,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }))
 
+import { FilterBar } from "@/components/kit/filter-bar"
 import { BulkButton } from "@/components/kit/bulk-bar"
 import { DataTable, type Columns } from "@/components/kit/data-table"
 import { ListTable, type ListColumn } from "@/components/kit/list-table"
@@ -704,6 +705,32 @@ describe("default phone Sort options", () => {
     expect(strip()).not.toBeNull()
     rerender(table(ROWS))
     expect(strip()).not.toBeNull()
+  })
+
+  it("keeps Sort while a filter or a search is set, whatever they leave", () => {
+    asPhone()
+    const table = (active: number, rows: Row[], search = "") => (
+      <DataTable
+        label="Services"
+        columns={dataColumns}
+        data={rows}
+        getRowId={(r) => r.id}
+        globalFilter={search}
+        filters={<FilterBar active={active} onClear={() => {}} />}
+        empty="none"
+      />
+    )
+    const { container, rerender } = render(table(1, ROWS.slice(0, 1)))
+    const strip = () =>
+      container.querySelector('[data-slot="table-mobile-controls"]')
+    expect(strip()).not.toBeNull()
+    rerender(table(1, []))
+    expect(strip()).not.toBeNull()
+    rerender(table(0, ROWS, "nothing like it"))
+    expect(strip()).not.toBeNull()
+    // The list itself has one row.
+    rerender(table(0, ROWS.slice(0, 1)))
+    expect(strip()).toBeNull()
   })
 
   it("renders no mobile Sort controls on desktop", () => {

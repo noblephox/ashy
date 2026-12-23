@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from "react"
 
 import {
   SortSelect,
+  hasOrder,
   TableFooter,
   TableStrip,
 } from "@/components/kit/columns-menu"
@@ -219,7 +220,7 @@ function CardListView<T>({
       <TableStrip
         filters={filters}
         view={
-          sortOptions.length && (loading || total > 1) ? (
+          sortOptions.length && hasOrder({ total, loading, filters }) ? (
             <SortSelect
               options={sortOptions}
               value={sort}

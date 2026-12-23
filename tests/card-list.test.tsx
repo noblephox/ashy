@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
 import { CardList, type CardListProps } from "@/components/kit/card-list"
+import { FilterBar } from "@/components/kit/filter-bar"
 import { LinkCard } from "@/components/kit/link-card"
 
 afterEach(cleanup)
@@ -49,6 +50,20 @@ describe("CardList", () => {
     expect(container.querySelector("[data-pager]")).toBeNull()
     rerender(list({ rows: ROWS.slice(0, 2), filters: <i /> }))
     expect(container.querySelector("[data-pager]")).not.toBeNull()
+  })
+
+  it("keeps Sort while the filters are set, and has none for a single entry", () => {
+    const sorts = [{ id: "id", label: "Name", value: (row: Row) => row.id }]
+    const { container, rerender } = render(
+      list({ sorts, rows: ROWS.slice(0, 1), filters: <FilterBar active={1} /> })
+    )
+    const sort = () =>
+      container.querySelector('[data-slot="table-mobile-controls"]')
+    expect(sort()).not.toBeNull()
+    rerender(
+      list({ sorts, rows: ROWS.slice(0, 1), filters: <FilterBar active={0} /> })
+    )
+    expect(sort()).toBeNull()
   })
 
   it("shows what is empty, and skeletons only for a first load", () => {

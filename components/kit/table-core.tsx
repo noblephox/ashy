@@ -20,6 +20,7 @@ import { useAshy } from "@/components/kit/ashy-context"
 import { contentWidth, measuringAt } from "@/components/kit/cell-width"
 import {
   SortSelect,
+  hasOrder,
   ColumnsContextMenu,
   TableFooter,
   TableStrip,
@@ -550,6 +551,7 @@ export function TableCore<T, R>({
   rows,
   measureRows = rows,
   total = rows.length,
+  searched,
   rowKey,
   original,
   visibility,
@@ -598,6 +600,8 @@ export function TableCore<T, R>({
   measureRows?: R[]
   /** Rows on every page (default: this page's). */
   total?: number
+  /** The wrapper's own search text is set (`DataTable` `globalFilter`). */
+  searched?: boolean
   rowKey: (row: R) => string
   original: (row: R) => T
   visibility: ColumnVisibility
@@ -1349,9 +1353,10 @@ export function TableCore<T, R>({
     }
     return [DEFAULT_SORT, ...base]
   }, [sortOptions, fallbackSortOptions])
-  // One row or none has no order (the first load may bring more).
   const hasMobileSort = Boolean(
-    resolvedSortOptions.length > 0 && onSortChange && (loading || total > 1)
+    resolvedSortOptions.length > 0 &&
+    onSortChange &&
+    hasOrder({ total, loading, filters, steady, searched })
   )
   const mobileView =
     showMobileList && (hasMobileSort || canToggleNow) ? (

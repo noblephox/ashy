@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useId, useRef, useState } from "react"
+import { isValidElement, useEffect, useId, useRef, useState } from "react"
 import {
   ArrowUpDownIcon,
   Columns3Icon,
@@ -265,6 +265,32 @@ export function TableStrip({
       ) : null}
     </div>
   )
+}
+
+/**
+ * Whether a list gets a `SortSelect`: not where the list itself has one row or
+ * none. While a filter or a search is set it stays, whatever they leave, so
+ * the rows under it never jump; so it does where the filters stand outside the
+ * list (`steady`) or do not say how many are set (`active`).
+ */
+export function hasOrder({
+  total,
+  loading,
+  filters,
+  steady = false,
+  searched = false,
+}: {
+  total: number
+  loading: boolean
+  filters?: React.ReactNode
+  steady?: boolean
+  /** The list's own search text is set (`globalFilter`). */
+  searched?: boolean
+}) {
+  if (loading || total > 1 || searched) return true
+  return isValidElement<{ active?: number }>(filters)
+    ? filters.props.active !== 0
+    : steady
 }
 
 /**
