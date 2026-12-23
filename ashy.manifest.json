@@ -144,7 +144,7 @@
     "components/ui/sidebar-surface.tsx": "d5d591632e499ab1d3f68ea811610d17d623e5553670185a7bb6fd3ee4f80395",
     "components/ui/sidebar.tsx": "d67324941e0b15b02ab2774ca2438946bcbf594e7dfb18cb2bf7b25f9a9c860e",
     "components/ui/skeleton.tsx": "43c8997708cbf22d9b5373748d421d4409268b0f84943c03b4b65dea2eefa4c9",
-    "components/ui/slider.tsx": "d85b85a50f0d54de142dbf72939412cb67f741ce6eaf30c3d77d8a6ed94f4be2",
+    "components/ui/slider.tsx": "0b3c93a2d3035638c0a7c6f6cad2a82e8d5a8645b9ee943e2fa49c88145165da",
     "components/ui/spinner.tsx": "a9155314dfaaa5ec19f353c0851c84ba13fc6c88af717728d2dadce4cd9246b6",
     "components/ui/switch.tsx": "017e39dcb2ce849be57564f53ce706bb51ae8a9dab531b721e27e2af6a0cbd6d",
     "components/ui/table.tsx": "cdedd9eda0634c892c4197501751ca51f09e9e6bb01108c4e5cd2aed610095d6",

@@ -7,7 +7,7 @@ import { expect, test, type Page } from "@playwright/test"
  * invisible 40px `touch-hit` area (app/kit.css): Button, sidebar items, sort
  * heads, the back link, the row menu, copy, tabs and segments, entity
  * chips, disclosure rows, breadcrumb links, a field's clear and "Show
- * options", a switch (its own wider ::after). Buttons side by side in a
+ * options", a switch and a slider thumb (own ::after). Buttons side by side in a
  * field's addon (SecretField's show and copy) stand 16px apart on touch, so
  * their areas meet without overlapping. Rows stacked in a list (options,
  * menu items) grow to 40px instead. A control drawn over another (a field's
@@ -41,6 +41,7 @@ const CONTROLS = [
   "[data-slot=example] summary",
   "[data-slot=number-field-decrement]",
   "[data-slot=number-field-increment]",
+  "[data-slot=slider-thumb]",
 ].join(",")
 
 type Hit = { name: string; small: string | null; overlaps: string[] }
