@@ -43,6 +43,38 @@ test("a chart's axis labels are the muted text colour", async ({ page }) => {
     .toBe(true)
 })
 
+test("a chart has the same axis labels in the same places with reduced motion", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "sets its own width")
+  await page.setViewportSize({ width: 390, height: 900 })
+  const labels = () =>
+    page.locator("[data-slot=chart]").evaluateAll((charts) =>
+      charts.map((chart) => {
+        const box = chart.getBoundingClientRect()
+        return [
+          ...chart.querySelectorAll(".recharts-cartesian-axis-tick-value"),
+        ].map((label) => {
+          const { x, y } = label.getBoundingClientRect()
+          return `${label.textContent} ${Math.round(x - box.x)},${Math.round(y - box.y)}`
+        })
+      })
+    )
+  const settled = async (reducedMotion: "reduce" | "no-preference") => {
+    await page.emulateMedia({ reducedMotion })
+    await page.goto("/widgets", { waitUntil: "networkidle" })
+    await expect(
+      page.locator(".recharts-cartesian-axis-tick-value").first()
+    ).toBeVisible()
+    await page.waitForTimeout(1000)
+    return labels()
+  }
+  const moving = await settled("no-preference")
+  expect(moving.flat().length).toBeGreaterThan(0)
+  expect(await settled("reduce")).toEqual(moving)
+})
+
 test("a chart tooltip keeps the name apart from its value", async ({
   page,
 }) => {

@@ -695,6 +695,10 @@ textarea:-webkit-autofill:focus {
     transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }
+  /* Recharts sizes axis labels in this span the moment it sets the font size. */
+  #recharts_measurement_span {
+    transition: none !important;
+  }
   [data-slot="progress-indicator"][data-indeterminate] {
     width: 40%;
     margin-inline: auto;
