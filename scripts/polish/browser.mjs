@@ -45,6 +45,20 @@ async function settle(page) {
 }
 
 /** A page of the app in one view, in its own context. */
+/** Until nothing has changed for a while: late chunks, charts, first data. Live pages never rest, so not for long. */
+async function quiet(page) {
+  await page.evaluate(
+    () =>
+      new Promise((done) => {
+        let timer = setTimeout(done, 600)
+        new MutationObserver(() => {
+          clearTimeout(timer)
+          timer = setTimeout(done, 600)
+        }).observe(document, { subtree: true, childList: true, attributes: true, characterData: true })
+        setTimeout(done, 5000)
+      })
+  )
+}
 export async function open(browser, base, route, viewId, { motion = false } = {}) {
   const view = VIEWS[viewId]
   if (!view) throw new Error(`Unknown view "${viewId}". One of: ${Object.keys(VIEWS).join(", ")}`)
@@ -73,6 +87,7 @@ export async function open(browser, base, route, viewId, { motion = false } = {}
   await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {})
   // The dev server's own badge is not the app.
   await page.addStyleTag({ content: "nextjs-portal{display:none!important}" })
+  await quiet(page)
   await settle(page)
   return { page, close: () => context.close() }
 }
@@ -124,6 +139,7 @@ export async function snap(browser, base, { route, view, steps, file, full = tru
       })
       const { width, height } = VIEWS[view]
       if (hidden > 0) await page.setViewportSize({ width, height: Math.min(height + hidden, 8000) })
+      await quiet(page)
       await settle(page)
     }
     // Code editors load late, and line their numbers up once on screen.
