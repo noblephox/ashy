@@ -51,8 +51,8 @@ test.describe("S8 docs & CodeEditor regression guards", () => {
 
     expect(dark.surfaces).toHaveLength(21)
     expect(dark.controls).toHaveLength(11)
-    expect(dark.brand).toHaveLength(10)
-    expect(dark.highlights).toHaveLength(9)
+    expect(dark.brand).toHaveLength(11)
+    expect(dark.highlights).toHaveLength(10)
     expect(dark.tones).toHaveLength(32)
     expect(dark.chart).toHaveLength(6)
 

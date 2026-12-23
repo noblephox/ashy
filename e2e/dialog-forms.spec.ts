@@ -73,7 +73,10 @@ test("a dialog opened from a row menu keeps the focus once the menu is gone", as
     await expect(dialog).toBeVisible()
     // The menu hands its focus on when it has faded out, about 100ms later.
     await page.waitForTimeout(400)
-    await expect(dialog.locator(":focus")).toHaveCount(1)
+    // In it, or on it: by touch a dialog starts on itself.
+    await expect
+      .poll(() => dialog.evaluate((el) => el.contains(document.activeElement)))
+      .toBe(true)
     await page.keyboard.press("Escape")
     await expect(dialog).toHaveCount(0)
   }

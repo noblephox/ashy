@@ -146,6 +146,8 @@ confirmed finding, **one agent at a time**, never in parallel:
   prefer the page as it was? If yes, or if you cannot tell, drop it.
 - `polish keep --by <you> --looked "..."` commits. `polish drop --why "..."`
   undoes it. After two drops it is an open question again.
+- An older probe fails only because VISION.md changed since? `polish overrule <id> <file.json> --by --vision "..." --why "..."`
+  gives that fix a probe for the newer rule. Never to get a regression past `check`.
 - Put user-visible changes in `CHANGELOG.md` under `[Unreleased]` in the same fix.
 
 ### 5. Ask: Studio

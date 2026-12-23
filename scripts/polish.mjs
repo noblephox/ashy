@@ -471,6 +471,24 @@ const COMMANDS = {
     },
   },
 
+  overrule: {
+    help: "<id> <file.json> --by <agent> --vision <words> --why <text>  A later decision in VISION.md changed what a kept fix is measured by: replace its probe with one that holds now.",
+    async run(ledger, [id, file], { by, vision, why }) {
+      const f = find(ledger, id)
+      if (f.status !== "fixed" || !f.probe) refuse(`${id} is not a kept fix with a probe.`)
+      const probe = readJson(file)
+      const bad = probeProblems(probe)
+      if (bad.length) refuse(bad.join("\n"))
+      if (!by || !text(why, 15)) refuse("Say who and why: --by, --why")
+      const flat = (words) => words.replace(/\s+/g, " ")
+      if (!text(vision, 15) || !flat(readFileSync(join(ROOT, "VISION.md"), "utf8")).includes(flat(vision))) refuse("--vision is not in VISION.md word for word.")
+      const out = await withBrowser((b) => runProbe(b, probe))
+      if (out.broken || !out.ok) refuse(`The new probe does not hold: ${out.broken ?? JSON.stringify(out.value)}`)
+      update((now) => Object.assign(find(now, id), { probe, overruled: [...(f.overruled ?? []), { by, vision, why, was: f.probe }] }))
+      say(`${id} is now measured by the newer rule.`)
+    },
+  },
+
   check: {
     help: "Does the fix hold, did an older one break, and which pages changed?",
     async run(ledger) {
