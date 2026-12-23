@@ -360,7 +360,8 @@ export function SystemScreen({
         sort: "target",
         priority: 2,
         width: "fit",
-        minWidth: 120,
+        // Duration, then Region, go before the names are cut.
+        minWidth: 180,
         wrap: "truncate",
         cell: (row) => (
           <span className="text-muted-foreground">{row.target}</span>

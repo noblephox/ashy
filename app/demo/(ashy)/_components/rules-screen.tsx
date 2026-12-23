@@ -440,7 +440,8 @@ export function RulesScreen({
       {
         accessorKey: "targetItemName",
         header: "Target item",
-        meta: { priority: 2, width: "fit", wrap: "truncate" },
+        // Channel, then Matches, go before the names are cut.
+        meta: { priority: 2, width: "fit", minWidth: 160, wrap: "truncate" },
         cell: ({ row }) => (
           <demoEntities.Chip
             to={{ kind: "item", id: row.original.targetItemId }}
