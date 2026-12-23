@@ -21,6 +21,7 @@ import {
 } from "lucide-react"
 
 import { demoApi } from "@/app/demo/_lib/api"
+import { bulkResult } from "@/app/demo/_lib/bulk-result"
 import { ITEM_FILTER_DEFAULTS, ITEM_STATUS } from "@/app/demo/_lib/filters"
 import {
   DEMO_NOW,
@@ -254,14 +255,13 @@ export function ItemsScreen({
         async () => {
           const res = await demoApi.bulkItems([...ids], action)
           // The selection outlives an action; drop rows deleted or filtered out by it.
-          if (action === "delete") {
-            selection.clear()
-          } else if (res.succeeded.length > 0) {
+          if (res.succeeded.length > 0) {
             const nextStatus = action === "pause" ? "paused" : "active"
             const activeStatuses = picksOf(params.status)
             const today = DEMO_NOW.slice(0, 10)
             const [fromDay, toDay] = normalizeDayBounds(params.from, params.to)
             const filteredOut =
+              action === "delete" ||
               params.attention === "1" ||
               (activeStatuses.length > 0 &&
                 !activeStatuses.includes(nextStatus)) ||
@@ -276,19 +276,13 @@ export function ItemsScreen({
           }
           router.refresh()
           await loadList()
-          if (res.failed.length > 0) {
-            toast.add({
-              title: `${formatNumber(res.succeeded.length)} updated, ${formatNumber(res.failed.length)} skipped`,
-              description:
-                res.failed[0]?.reason ?? "Some items could not be updated.",
-              type: "warning",
+          toast.add(
+            bulkResult(action, "item", {
+              done: res.succeeded.length,
+              total: ids.length,
+              reason: res.failed[0]?.reason,
             })
-          } else {
-            toast.add({
-              title: `${action === "delete" ? "Deleted" : action === "pause" ? "Paused" : "Resumed"} ${plural(res.succeeded.length, "item")}`,
-              type: "success",
-            })
-          }
+          )
         },
         { failed }
       )

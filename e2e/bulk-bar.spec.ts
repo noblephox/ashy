@@ -268,3 +268,56 @@ test("/demo/items: Escape dismisses an open Tooltip without exiting Select Mode"
   await page.keyboard.press("Escape")
   await expect(bar(page)).toHaveCount(0)
 })
+
+test("a bulk action that did only some says how many, and the refused stay selected", async ({
+  page,
+}) => {
+  const checked = page.locator('tbody [role="checkbox"][aria-checked="true"]')
+  const boxes = page.locator('tbody [role="checkbox"]')
+  // Every write is answered here: two go through, the third is refused.
+  await page.route("**/api/**/items/bulk", async (route) => {
+    const { ids } = route.request().postDataJSON() as { ids: string[] }
+    await route.fulfill({
+      json: {
+        succeeded: ids.slice(0, 2),
+        failed: [{ id: ids[2], reason: "Locked by a sync." }],
+      },
+    })
+  })
+  await enterSelectMode(page, "/demo/items")
+  await boxes.nth(1).click()
+  await boxes.nth(2).click()
+  await expect(checked).toHaveCount(3)
+  await bar(page).getByRole("button", { name: "Delete" }).click()
+  await page.getByRole("button", { name: "Delete selected" }).click()
+  await expect(page.locator('[data-slot="toast-title"]')).toHaveText(
+    "Deleted 2 of 3 items"
+  )
+  await expect(page.getByText("Locked by a sync.").first()).toBeVisible()
+  await expect(chip(page)).toContainText("1 ")
+
+  // Rules go one by one: the first is already gone, the second is refused.
+  const answers = [404, 409, 200, 200]
+  await page.route("**/api/**/rules/*", (route) => {
+    const status = answers.shift() ?? 500
+    return route.fulfill({
+      status,
+      json: status === 409 ? { error: "Rule is locked." } : {},
+    })
+  })
+  await page.goto("/demo/rules", { waitUntil: "networkidle" })
+  await page.locator("tbody tr").first().click({ button: "right" })
+  await page.getByRole("menuitem", { name: "Select" }).click()
+  for (const at of [1, 2, 3]) await boxes.nth(at).click()
+  await expect(checked).toHaveCount(4)
+  await bar(page).getByRole("button", { name: "Delete" }).click()
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: /^Delete/ })
+    .click()
+  await expect(page.locator('[data-slot="toast-title"]')).toHaveText(
+    "Deleted 3 of 4 rules"
+  )
+  await expect(page.getByRole("alertdialog")).toHaveCount(0)
+  await expect(checked).toHaveCount(1)
+})

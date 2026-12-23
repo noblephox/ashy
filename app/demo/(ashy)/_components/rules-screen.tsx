@@ -13,6 +13,7 @@ import {
 } from "lucide-react"
 
 import { demoApi } from "@/app/demo/_lib/api"
+import { bulkResult } from "@/app/demo/_lib/bulk-result"
 import { demoEntities } from "@/app/demo/_lib/entities"
 import { RULE_STATUS } from "@/app/demo/_lib/filters"
 import {
@@ -81,7 +82,7 @@ import { toast } from "@/components/ui/toast"
 import { useActionBusy } from "@/hooks/use-pending-phase"
 import { useSearchState } from "@/hooks/use-search-state"
 import { useRowSelection } from "@/hooks/use-row-selection"
-import { describeError } from "@/lib/api"
+import { ApiError, describeError } from "@/lib/api"
 import { facet, picksOf } from "@/lib/facets"
 import { formatNumber, plural, withUnit } from "@/lib/format"
 import { BigNumber } from "@/components/kit/stat"
@@ -347,37 +348,47 @@ export function RulesScreen({
       await bulk.run(
         action,
         async () => {
-          if (action === "delete") {
-            const deletedIds = new Set<string>()
+          // One by one, past a refused one; null is a deleted rule.
+          const done = new Map<string, RoutingRule | null>()
+          let refused: unknown
+          for (const id of ids) {
             try {
-              for (const id of ids) {
+              if (action === "delete") {
                 await demoApi.deleteRule(id)
-                deletedIds.add(id)
+                done.set(id, null)
+              } else {
+                const status = action === "enable" ? "enabled" : "muted"
+                done.set(id, await demoApi.updateRule(id, { status }))
               }
-            } finally {
-              if (deletedIds.size > 0) {
-                setRules((prev) => prev.filter((r) => !deletedIds.has(r.id)))
+            } catch (err) {
+              const api = err instanceof ApiError ? err : null
+              if (action === "delete" && api?.status === 404) {
+                // Already gone, which is what was asked for.
+                done.set(id, null)
+                continue
               }
-            }
-          } else {
-            const nextStatus: RuleStatus =
-              action === "enable" ? "enabled" : "muted"
-            const updatedMap = new Map<string, RoutingRule>()
-            try {
-              for (const id of ids) {
-                const u = await demoApi.updateRule(id, { status: nextStatus })
-                updatedMap.set(u.id, u)
-              }
-            } finally {
-              if (updatedMap.size > 0) {
-                setRules((prev) => prev.map((r) => updatedMap.get(r.id) ?? r))
+              refused ??= err
+              // No answer at all: the next one would wait as long.
+              if (api?.outcomeUnknown) {
+                refused = err
+                break
               }
             }
           }
-          toast.add({
-            title: `${action === "delete" ? "Deleted" : action === "enable" ? "Enabled" : "Muted"} ${plural(ids.length, "rule")}`,
-            type: "success",
-          })
+          if (done.size === 0) throw refused
+          setRules((prev) =>
+            prev.flatMap((r) => {
+              const now = done.get(r.id)
+              return now === null ? [] : [now ?? r]
+            })
+          )
+          toast.add(
+            bulkResult(action, "rule", {
+              done: done.size,
+              total: ids.length,
+              reason: refused ? describeError(refused) : undefined,
+            })
+          )
         },
         { failed }
       )

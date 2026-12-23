@@ -1517,7 +1517,9 @@ export function bulkActionItems(
   for (const id of ids) {
     const existing = getItem(id)
     if (!existing) {
-      failed.push({ id, reason: "Item no longer exists." })
+      // Already gone is what a delete asked for.
+      if (action === "delete") succeeded.push(id)
+      else failed.push({ id, reason: "Item no longer exists." })
       continue
     }
     if (action === "pause" && existing.status === "paused") {
