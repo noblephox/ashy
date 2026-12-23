@@ -105,8 +105,9 @@ export default function OverlaysPage() {
             <code>role=&quot;alert&quot;</code> box with{" "}
             <code>data-slot=&quot;dialog-error&quot;</code>), and set safe{" "}
             <code>initialFocus</code> (never an icon-only{" "}
-            <code>CopyButton</code> with a tooltip). Nested popups (
-            <code>SelectField</code>, <code>SearchSelect</code>,{" "}
+            <code>CopyButton</code> with a tooltip). A dialog with a form needs
+            none: it starts in its first field, on touch on the dialog itself.
+            Nested popups (<code>SelectField</code>, <code>SearchSelect</code>,{" "}
             <code>DateField</code>) automatically bind to{" "}
             <code>DialogBody</code> and ignore background{" "}
             <code>#shell-foot</code> bars.

@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useMemo, useRef, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 import {
   BellOffIcon,
   BellRingIcon,
@@ -211,8 +211,6 @@ export function RulesScreen({
     initialRule ? draftOf(initialRule) : newRule(targetItems)
   )
   const [draft, setDraft] = useState<RuleDraft>(saved)
-  // Focus lands on the form, past the read-only facts and their copy button.
-  const nameRef = useRef<HTMLInputElement>(null)
   // The rule as it is now (Mute/Enable from the dialog updates the list).
   const editingRule = editingId
     ? (rules.find((r) => r.id === editingId) ?? null)
@@ -720,10 +718,7 @@ export function RulesScreen({
 
       {/* The one rule Dialog: a row opens it for that rule, "New rule" empty */}
       <Dialog open={dialogOpen} onOpenChange={closeGuard.onOpenChange}>
-        <DialogContent
-          size="default"
-          initialFocus={editingRule ? undefined : nameRef}
-        >
+        <DialogContent size="default">
           <form
             ref={formRef}
             onSubmit={saveRule}
@@ -785,7 +780,6 @@ export function RulesScreen({
                 <Field data-invalid={Boolean(errors.name) || undefined}>
                   <FieldLabel htmlFor="rule-name">Rule name</FieldLabel>
                   <Input
-                    ref={nameRef}
                     id="rule-name"
                     value={draft.name}
                     onChange={(e) => set("name", e.target.value)}

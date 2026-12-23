@@ -38,6 +38,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Your name at the foot of the sidebar (`components/kit/operator.tsx`)**: The tails of g, j, p and y are whole in Firefox and Safari. They were cut off flat.
 - **Names in Firefox (`components/kit/name-line.tsx`)**: A name with an id beside it sits in the middle of its table row. It hung 6px low, and the tails of its letters were cut off.
 - **Recent activity of an item on a phone (`app/demo/(ashy)/_components/item-detail-screen.tsx`)**: An event takes up to two lines, as on Activity and System. It was cut before it said why something failed.
+- **Opening a dialog with a form (`components/ui/dialog.tsx`)**: It starts in its first field. Edit rule and Override threshold started on the whole form, with a frame around it. On touch it starts on the dialog, so the keyboard does not cover it. Screens need no `initialFocus` for this.
 - **Line between groups in a menu (`components/ui/dropdown-menu.tsx`)**: It has the same room above and below as in right-click menus and selects: 6px, not 4px.
 - **Double click on a button that opens a dialog (`components/ui/{dialog,sheet,drawer}.tsx`)**: The dialog stays open, and so do sheets and drawers. The second click landed on the backdrop and closed it at once.
 - **Enter in a filter's search box (`components/kit/{option-list,query-filters}.tsx`)**: The lit row is the one it picks, from the first letter on. No row was lit, or the one the mouse had last been over, while Enter ticked the first: a wrong filter.

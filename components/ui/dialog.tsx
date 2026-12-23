@@ -119,6 +119,33 @@ function openHeightRef(
   }
 }
 
+/**
+ * Where a dialog starts when its caller names no `initialFocus`: a form in its
+ * first field, on touch on the dialog itself. Any other as Base UI does it:
+ * on the first thing in it, opened by touch on the dialog itself.
+ */
+function startIn(
+  popup: HTMLElement | null,
+  openedBy: string
+): HTMLElement | true {
+  if (
+    popup &&
+    (openedBy === "touch" ||
+      // Opened from state, `openedBy` is empty: ask the device.
+      (popup.querySelector("form") &&
+        window.matchMedia?.("(pointer: coarse)")?.matches))
+  ) {
+    return popup
+  }
+  return (
+    Array.from(
+      popup?.querySelectorAll<HTMLElement>(
+        "form [data-slot=field] :is(input, textarea, button)"
+      ) ?? []
+    ).find((el) => el.tabIndex >= 0 && !el.matches(":disabled")) ?? true
+  )
+}
+
 const DIALOG_SIZE = {
   sm: "sm:max-w-[min(24rem,calc(100%-2rem))]",
   default: "sm:max-w-[min(32rem,calc(100%-2rem))]",
@@ -167,6 +194,7 @@ function DialogContent({
   children,
   showCloseButton = true,
   size = "default",
+  initialFocus,
   ref,
   ...props
 }: DialogPrimitive.Popup.Props & {
@@ -192,12 +220,19 @@ function DialogContent({
     typeof className === "string" &&
     /(?:^|\s)p-0(?=$|\s|!)/.test(className)
   const layout = hasBody ? "3-zone" : hasCustomLayout ? "custom" : "scroll"
+  const popup = React.useRef<HTMLDivElement>(null)
 
   return (
     <DialogPortal>
       <DialogOverlay />
       <DialogPrimitive.Popup
-        ref={openHeightRef(ref)}
+        ref={(node) => {
+          popup.current = node
+          return openHeightRef(ref)(node)
+        }}
+        initialFocus={
+          initialFocus ?? ((openedBy) => startIn(popup.current, openedBy))
+        }
         data-slot="dialog-content"
         data-size={size}
         data-layout={layout}

@@ -531,3 +531,23 @@ test("a confirm that fails in a low window shows the reason and goes to it", asy
   await page.keyboard.press("Tab")
   await expect(question.getByRole("button", { name: "Cancel" })).toBeFocused()
 })
+
+test("a form dialog starts in its first field, on touch on the dialog itself", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("/demo/rules", { waitUntil: "networkidle" })
+  const dialog = page.getByRole("dialog")
+  const name = page.locator("#rule-name")
+  await page.locator("[data-slot=row-menu]:visible").first().click()
+  await page.getByRole("menuitem", { name: "Edit rule" }).click()
+  await expect(dialog).toBeVisible()
+  // Past the menu's own closing, which must not take the focus back.
+  await page.waitForTimeout(400)
+  await expect(isMobile ? dialog : name).toBeFocused()
+  if (isMobile) return
+  // Behind the text, none of it selected.
+  const text = await name.inputValue()
+  await page.keyboard.type("x")
+  await expect(name).toHaveValue(`${text}x`)
+})
