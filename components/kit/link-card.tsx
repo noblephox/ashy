@@ -22,7 +22,7 @@ const FACT_TONE: Record<FigureTone, string> = {
 }
 
 export type LinkCardFact = {
-  /** One or two words: "Health", "Open incidents". */
+  /** One or two words: "Health", "Incidents". */
   label: string
   value: React.ReactNode
   /** Semantic color tone so colored strings keep primitive CutText + tabular-nums. */
@@ -106,15 +106,15 @@ export function LinkCard({
         <div className="mt-auto grid grid-cols-[minmax(0,1fr)] gap-3 border-t border-(--divider) px-(--strip-px) py-(--strip-py)">
           {facts.length ? (
             // 2-col wrap only on very narrow cards (<18rem); 3-4 facts sit on one
-            // content-sized row (`justify-between`) so longer labels like "Open
-            // incidents" never truncate inside a 3-col CardGrid; 5+ facts wrap cleanly.
+            // content-sized row (`justify-between`), and one that does not fit goes
+            // to a second line instead of cutting them all; 5+ facts wrap cleanly.
             <dl
               className={cn(
                 "grid grid-cols-2 gap-x-3 gap-y-2",
                 facts.length >= 5
                   ? "@[24rem]/card:grid-cols-3"
                   : facts.length >= 3
-                    ? "@[18rem]/card:flex @[18rem]/card:items-start @[18rem]/card:justify-between"
+                    ? "@[18rem]/card:flex @[18rem]/card:flex-wrap @[18rem]/card:items-start @[18rem]/card:justify-between"
                     : "@[18rem]/card:auto-cols-fr @[18rem]/card:grid-flow-col @[18rem]/card:grid-cols-none"
               )}
             >

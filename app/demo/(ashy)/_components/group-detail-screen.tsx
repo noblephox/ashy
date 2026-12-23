@@ -288,7 +288,7 @@ export function GroupDetailScreen({
               value: group.matchedStreams,
             },
             {
-              label: "Open incidents",
+              label: "Incidents",
               value: group.openIncidents,
               tone: group.openIncidents > 0 ? "danger" : "muted",
             },

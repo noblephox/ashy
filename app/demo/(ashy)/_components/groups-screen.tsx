@@ -179,7 +179,7 @@ export function GroupsScreen({ initial: groups }: { initial: AlertGroup[] }) {
                     tone: healthTone(group.healthPct),
                   },
                   {
-                    label: "Open incidents",
+                    label: "Incidents",
                     value: formatNumber(group.openIncidents),
                     tone: group.openIncidents > 0 ? "danger" : "muted",
                   },

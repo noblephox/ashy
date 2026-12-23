@@ -222,6 +222,37 @@ test("entry cards side by side (/demo/groups LinkCard grid) are one card gap (12
   expect(gaps).toEqual([12, 12])
 })
 
+test("a LinkCard shows its facts whole at every width, and a longer label wraps the row", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "sets its own widths")
+  await page.goto("/demo/groups", { waitUntil: "networkidle" })
+  const cards = page.locator("[data-slot=link-card]")
+  await expect(cards.first()).toBeVisible()
+  const cut = () =>
+    cards.evaluateAll((els) =>
+      els
+        .flatMap((card) => [...card.querySelectorAll("dt, dd")])
+        .filter((el) => el.scrollWidth > el.clientWidth)
+        .map((el) => el.textContent)
+    )
+  const widths = [375, 700, 820, 1040, 1080, 1100, 1280, 1300, 1440]
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 900 })
+    expect(await cut(), `${width}px`).toEqual([])
+  }
+  // The kit's promise for any label, not only the short ones of this page.
+  await cards.evaluateAll((els) => {
+    for (const card of els)
+      card.querySelectorAll("dt")[1].textContent = "Unresolved incidents"
+  })
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 900 })
+    expect(await cut(), `longer label at ${width}px`).toEqual([])
+  }
+})
+
 for (const route of ["/demo/groups", "/demo/policies"]) {
   test(`${route}: the filter row keeps 8px above what it filters, match or none`, async ({
     page,

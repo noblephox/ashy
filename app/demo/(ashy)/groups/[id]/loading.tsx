@@ -18,7 +18,7 @@ export default function DemoGroupDetailLoading() {
               label: "Matched streams",
               value: <LoadingText>24</LoadingText>,
             },
-            { label: "Open incidents", value: <LoadingText>2</LoadingText> },
+            { label: "Incidents", value: <LoadingText>2</LoadingText> },
             { label: "Updated", value: <LoadingText>18m ago</LoadingText> },
           ]}
         />
