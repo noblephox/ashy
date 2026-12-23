@@ -1,8 +1,9 @@
-import { Fragment, Suspense } from "react"
+import { Fragment, isValidElement, Suspense } from "react"
 import Link from "next/link"
 import { ChevronLeftIcon } from "lucide-react"
 
 import { BackButton } from "@/components/kit/nav-trail"
+import { PageActions, type PageAction } from "@/components/kit/page-actions"
 import { cn } from "@/lib/utils"
 
 /**
@@ -36,7 +37,12 @@ export function PageHeader({
   title: React.ReactNode
   description?: React.ReactNode
   back?: { href: string; label: string }
-  actions?: React.ReactNode
+  /**
+   * What the page can do, as a list: the header draws the buttons, holds the
+   * others back while one runs, and on a phone folds what does not fit behind
+   * the dots (`PageActions`). A single control of another kind is passed as is.
+   */
+  actions?: React.ReactNode | readonly PageAction[]
   /** Alias of `freshness`. */
   status?: React.ReactNode
   /** A live Freshness line, under the title. */
@@ -47,7 +53,14 @@ export function PageHeader({
   className?: string
 }) {
   const liveLine = freshness ?? status
-  const hasActions = Boolean(actions)
+  const actionButtons = isActionList(actions) ? (
+    actions.length > 0 ? (
+      <PageActions actions={actions} />
+    ) : null
+  ) : (
+    actions
+  )
+  const hasActions = Boolean(actionButtons)
   const hasMeta = Boolean(meta)
   return (
     // Off-row badges (status, region, tags by the title) take the regular
@@ -128,7 +141,7 @@ export function PageHeader({
             {description}
           </p>
         ) : null}
-        {actions ? (
+        {actionButtons ? (
           <div
             data-slot="page-actions"
             className={cn(
@@ -139,11 +152,26 @@ export function PageHeader({
                 "@max-[28rem]/page:col-span-full @max-[28rem]/page:col-start-1 @max-[28rem]/page:row-start-auto @max-[28rem]/page:mt-2 @max-[28rem]/page:justify-start"
             )}
           >
-            {actions}
+            {actionButtons}
           </div>
         ) : null}
       </div>
     </header>
+  )
+}
+
+function isActionList(
+  actions: React.ReactNode | readonly PageAction[]
+): actions is readonly PageAction[] {
+  return (
+    Array.isArray(actions) &&
+    actions.every(
+      (action) =>
+        typeof action === "object" &&
+        action !== null &&
+        "label" in action &&
+        !isValidElement(action)
+    )
   )
 }
 

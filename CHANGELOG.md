@@ -8,6 +8,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 The restyle built in two production panels, merged back into the kit: calmer cards and tables, one surface inset, and colours that come from the palette generator instead of overrides.
 
 ### Changed
+- **Page actions fold by themselves (`components/kit/{page-header,page-actions,row-menu}.tsx`)**: `PageHeader` `actions` takes a list (`label`, `icon`, `onSelect` or `href`, `busy`, `main`, `destructive`). On a phone the main action and one more stay in the open and the rest go behind the dots at the end, on every page. Before, each screen wrote its buttons and its menu.
 - **Phone rows (`components/kit/{phone-row,fact-line,table-core}.tsx`)**: `PhoneRow` is public, so a `mobileRow` has the shape of the rows the table builds itself. A region is plain text in the second line on every page (it was a pill on two), and Live stream's rows lead with the event, as Activity's and System's do.
 - **Filled buttons (`components/ui/button.tsx`)**: The main button has an edge as light as the outline of the buttons beside it, in its own hue (`--primary-line`), so it no longer looks taller and thicker than an outlined one of the same height.
 - **Tabs and segmented switches (`components/ui/tabs.tsx`, `components/kit/{segmented,theme-switcher}.tsx`, `scripts/palette/`)**: They look like the buttons and filter pills beside them: the same edge, fill, height and roundness, with the chosen part pressed. They stood on a grey track with no edge.

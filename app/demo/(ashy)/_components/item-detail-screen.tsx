@@ -19,7 +19,6 @@ import type {
   RoutingRule,
   WorkspaceItem,
 } from "@/app/demo/_lib/store"
-import { ActionButton } from "@/components/kit/action-button"
 import { CappedList } from "@/components/kit/capped-list"
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
 import { CopyButton } from "@/components/kit/copy-button"
@@ -28,7 +27,6 @@ import { CutText } from "@/components/kit/cut-text"
 import { Definition, DefinitionList } from "@/components/kit/definition"
 import { Facts } from "@/components/kit/facts"
 import { CardStack, MainAside } from "@/components/kit/layout"
-import { LinkButton } from "@/components/kit/link-button"
 import { Meter, MeterStack } from "@/components/kit/meter"
 import { OverflowList } from "@/components/kit/overflow-list"
 import { PageHeader, Section } from "@/components/kit/page-header"
@@ -180,34 +178,27 @@ export function ItemDetailScreen({
             <CopyButton value={item.name} label="name" size="icon-xs" />
           </>
         }
-        actions={
-          <>
-            <ActionButton
-              type="button"
-              variant="outline"
-              icon={item.status === "paused" ? <PlayIcon /> : <PauseIcon />}
-              busy={action.busy === "pause"}
-              disabled={action.busy !== null && action.busy !== "pause"}
-              onClick={() => void togglePause()}
-            >
-              {item.status === "paused" ? "Resume" : "Pause"}
-            </ActionButton>
-            <ActionButton
-              type="button"
-              variant="destructive"
-              icon={<Trash2Icon />}
-              busy={action.busy === "delete"}
-              disabled={action.busy !== null && action.busy !== "delete"}
-              onClick={() => setConfirmDelete(true)}
-            >
-              Delete
-            </ActionButton>
-            <LinkButton href={`/demo/items/${item.id}/edit`} variant="default">
-              <PencilIcon data-icon="inline-start" aria-hidden />
-              Edit
-            </LinkButton>
-          </>
-        }
+        actions={[
+          {
+            label: item.status === "paused" ? "Resume" : "Pause",
+            icon: item.status === "paused" ? PlayIcon : PauseIcon,
+            busy: action.busy === "pause",
+            onSelect: () => void togglePause(),
+          },
+          {
+            label: "Delete",
+            icon: Trash2Icon,
+            destructive: true,
+            busy: action.busy === "delete",
+            onSelect: () => setConfirmDelete(true),
+          },
+          {
+            label: "Edit",
+            icon: PencilIcon,
+            href: `/demo/items/${item.id}/edit`,
+            main: true,
+          },
+        ]}
       />
 
       <CardStack>

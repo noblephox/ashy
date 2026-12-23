@@ -25,8 +25,10 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { MoreIcon } from "@/components/ui/more-icon"
+import { Spinner } from "@/components/ui/spinner"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { useMenuPoint, type MenuPoint } from "@/hooks/use-menu-point"
+import { useMinimumBusy } from "@/hooks/use-pending-phase"
 import { cn } from "@/lib/utils"
 import { safeHref } from "@/lib/safe-href"
 
@@ -136,6 +138,7 @@ export function RowMenu({
   align = "end",
   size = "icon-sm",
   variant = "ghost",
+  busy = false,
   className,
 }: {
   /** Accessible name of the trigger: "Actions for invoice 2041". */
@@ -152,9 +155,12 @@ export function RowMenu({
    */
   size?: "icon-xs" | "icon-sm" | "icon"
   variant?: "ghost" | "outline"
+  /** An action from this menu is running: a spinner in place of the dots. */
+  busy?: boolean
   className?: string
 }) {
   const selectRow = useContext(RowSelectContext)
+  const running = useMinimumBusy(busy)
   const trigger = useRef<HTMLButtonElement>(null)
   const popup = useRef<HTMLDivElement>(null)
   // The row's checkbox takes the focus after "Select": this button is inert then.
@@ -317,6 +323,7 @@ export function RowMenu({
             variant={variant}
             size={size}
             aria-label={label}
+            aria-busy={running || undefined}
             data-slot="row-menu"
             // Touch: Button's 40px hit area, so a near miss opens the
             // menu, not the row link under it.
@@ -328,7 +335,11 @@ export function RowMenu({
           />
         }
       >
-        <MoreIcon />
+        {running ? (
+          <Spinner aria-hidden="true" role={undefined} aria-label={undefined} />
+        ) : (
+          <MoreIcon />
+        )}
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align={point ? "start" : align}

@@ -15,7 +15,6 @@ import type {
   FleetExecution,
 } from "@/app/demo/_lib/fleet-types"
 import { levelRank } from "@/app/demo/_lib/levels"
-import { ActionButton } from "@/components/kit/action-button"
 import { CopyButton } from "@/components/kit/copy-button"
 import { SetCrumb } from "@/components/kit/crumbs"
 import { DataTable, type Columns } from "@/components/kit/data-table"
@@ -334,33 +333,22 @@ export function ExecutionDetailScreen({
             </span>
           </>
         }
-        actions={
-          <>
-            <ActionButton
-              type="button"
-              variant="outline"
-              icon={<RotateCcwIcon />}
-              busy={action.busy === "replay"}
-              disabled={action.busy !== null && action.busy !== "replay"}
-              onClick={() => void act("replay")}
-            >
-              Queue replay
-            </ActionButton>
-            <ActionButton
-              type="button"
-              variant="default"
-              icon={<CheckIcon />}
-              busy={action.busy === "ack"}
-              disabled={
-                !execution.unjudged ||
-                (action.busy !== null && action.busy !== "ack")
-              }
-              onClick={() => void act("ack")}
-            >
-              {execution.unjudged ? "Acknowledge" : "Acknowledged"}
-            </ActionButton>
-          </>
-        }
+        actions={[
+          {
+            label: "Queue replay",
+            icon: RotateCcwIcon,
+            busy: action.busy === "replay",
+            onSelect: () => void act("replay"),
+          },
+          {
+            label: execution.unjudged ? "Acknowledge" : "Acknowledged",
+            icon: CheckIcon,
+            busy: action.busy === "ack",
+            disabled: !execution.unjudged,
+            onSelect: () => void act("ack"),
+            main: true,
+          },
+        ]}
       />
 
       {quiet ? (
