@@ -8,6 +8,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 The restyle built in two production panels, merged back into the kit: calmer cards and tables, one surface inset, and colours that come from the palette generator instead of overrides.
 
 ### Changed
+- **System**: The log stands right under the figures. The card with its newest five events and the ring of levels, which said the same rows again, are gone; the Level filter counts each level.
+- **`ActivityFeed` (`components/widgets/activity-feed.tsx`)**: An entry takes `level`, its state in a word for screen readers. An item's Recent activity is this timeline now, not one built by hand.
 - **Overview**: What needs attention stands right under the figures, on the first screen, and the charts follow. Queue is the sixth figure of the strip; the Fleet capacity card, which said CPU and memory a second time, is gone. The dashboard guide states the order.
 - **What is well is quiet, on badges too (`TONE_CLASS` in `components/kit/status-badge.tsx`, `components/widgets/{activity-feed,delta}.tsx`, `components/kit/notifications-bell.tsx`)**: Active, Normal, Enabled and every other `ok` state is a neutral pill with a green icon, so the warning or the failure in a list is what the eye meets first. Success alerts and toasts stay green.
 - **Copying a title (`components/kit/page-header.tsx`)**: `copy="name"` puts the copy button right after the title. It stood behind the status and the category, as if it copied those.

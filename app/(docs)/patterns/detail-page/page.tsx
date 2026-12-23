@@ -82,10 +82,10 @@ export default function DetailPagePattern() {
             main cards, responsive <code>columns={"{2}"}</code> in asides,{" "}
             <code>span</code> for prose or 5+ tags, and{" "}
             <code>{"<Meter variant=\"inline\" hideLabel />"}</code> inside a{" "}
-            <code>Definition</code>). Cap event history with{" "}
-            <code>CappedList</code> in a full-width <code>Section</code> below{" "}
+            <code>Definition</code>). Show event history as an{" "}
+            <code>ActivityFeed</code> in a full-width <code>Section</code> below{" "}
             <code>MainAside</code>. A <code>Section</code> heading and its{" "}
-            <code>note</code> share the edges of that list and stand 8px above
+            <code>note</code> share the edges of that card and stand 8px above
             it.
           </>
         }

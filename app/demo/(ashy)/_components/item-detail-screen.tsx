@@ -15,11 +15,10 @@ import { demoEntities } from "@/app/demo/_lib/entities"
 import { ITEM_STATUS } from "@/app/demo/_lib/filters"
 import { LEVELS, LOAD_WARN } from "@/app/demo/_lib/levels"
 import type {
-  ItemEvent,
   RoutingRule,
   WorkspaceItem,
 } from "@/app/demo/_lib/store"
-import { CappedList } from "@/components/kit/capped-list"
+import { ShowAllButton, useCapped } from "@/components/kit/capped-list"
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
 import { CopyButton } from "@/components/kit/copy-button"
 import { SetCrumb } from "@/components/kit/crumbs"
@@ -36,7 +35,6 @@ import { EmptyState } from "@/components/kit/states"
 import {
   StatusBadge,
   statusOf,
-  TONE_CLASS,
   TONE_ICON,
 } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
@@ -50,37 +48,12 @@ import {
   CodeBlockHeader,
   CodeBlockTitle,
 } from "@/components/ui/code-block"
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemMedia,
-  ItemTitle,
-} from "@/components/ui/item"
 import { Separator } from "@/components/ui/separator"
 import { toast } from "@/components/ui/toast"
+import { ActivityFeed } from "@/components/widgets/activity-feed"
 import { useActionBusy } from "@/hooks/use-pending-phase"
 import { describeError } from "@/lib/api"
 import { DASH, decimal, plural, withUnit } from "@/lib/format"
-import { cn } from "@/lib/utils"
-
-/** An event's level as an icon tile: the icon and word of its badge elsewhere. */
-function EventLevel({ level }: { level: ItemEvent["kind"] }) {
-  const { tone, label } = LEVELS[level]
-  const Icon = TONE_ICON[tone]
-  return (
-    <span
-      className={cn(
-        "relative grid size-6 place-items-center rounded-full border",
-        TONE_CLASS[tone]
-      )}
-    >
-      <Icon aria-hidden className="size-3.5" />
-      <span className="sr-only">{label}</span>
-    </span>
-  )
-}
 
 /**
  * Strictly read-only View screen (`/demo/items/[id]`):
@@ -154,6 +127,7 @@ export function ItemDetailScreen({
   }
 
   const eventCount = item.events.length
+  const events = useCapped(item.events, 5)
   const checksum = `sha256:9d4f2c8b7a1e305f6a82d1c4e9b703a5f2d8e1c6b4a907d3${item.id.slice(-3)}`
 
   return (
@@ -404,40 +378,35 @@ export function ItemDetailScreen({
       </CardStack>
 
       <Section title="Recent activity" note={plural(eventCount, "event")}>
-        <CappedList<ItemEvent>
-          items={item.events}
-          cap={5}
-          noun="events"
-          getKey={(ev) => ev.id}
-          aria-label="Recent events"
-          empty={
-            <EmptyState
-              icon={ActivityIcon}
-              title="No recent events"
-              description="Status changes and operator actions for this item will appear here."
-            />
-          }
-          renderItem={(ev) => (
-            <Item variant="row" size="sm">
-              <ItemMedia>
-                <EventLevel level={ev.kind} />
-              </ItemMedia>
-              <ItemContent className="min-w-0">
-                <ItemTitle>
-                  <span className="line-clamp-2 min-w-0">{ev.summary}</span>
-                </ItemTitle>
-                <ItemDescription>by {ev.actor}</ItemDescription>
-              </ItemContent>
-              <ItemActions>
-                <Time
-                  iso={ev.at}
-                  mode="ago"
-                  className="shrink-0 text-xs text-muted-foreground"
-                />
-              </ItemActions>
-            </Item>
-          )}
-        />
+        <Card>
+          <CardContent>
+            <div className="grid gap-4">
+              <ActivityFeed
+                label="Recent events"
+                empty={
+                  <EmptyState
+                    icon={ActivityIcon}
+                    title="No recent events"
+                    description="Status changes and operator actions for this item will appear here."
+                  />
+                }
+                items={events.shown.map((event) => {
+                  const { tone, label } = LEVELS[event.kind]
+                  return {
+                    key: event.id,
+                    icon: TONE_ICON[tone],
+                    tone,
+                    level: label,
+                    title: event.summary,
+                    detail: `by ${event.actor}`,
+                    when: <Time iso={event.at} mode="ago" />,
+                  }
+                })}
+              />
+              <ShowAllButton capped={events} noun="events" />
+            </div>
+          </CardContent>
+        </Card>
       </Section>
 
       <ConfirmDialog

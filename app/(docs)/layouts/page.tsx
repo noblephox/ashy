@@ -111,11 +111,10 @@ const SCREENS = [
     href: "/demo/system",
     title: "System",
     pattern: "/patterns/list-page",
-    body: "Engine health KpiStrip, event feed + level donut CardGrid, and tabbed server-paged ListTables (engine events and audit log) using prefixed URL state (ev_* and aud_*).",
+    body: "Engine health KpiStrip, then tabbed server-paged ListTables (engine events and audit log) using prefixed URL state (ev_* and aud_*).",
     sketch: [
       "System",
       "│ Degraded │ 36 str │ 9 pol │ 60 aud │",
-      "┌ Latest events ──┐┌ By level ──────┐",
       "(Engine events)(Operator audit log)",
       "[ev_q...]                 ‹ 1–10 / 60 ›",
     ],

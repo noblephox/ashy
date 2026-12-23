@@ -430,13 +430,14 @@ test("each event in an item's Recent activity shows its level as an icon and nam
   page,
 }) => {
   await page.goto("/demo/items/item-006", { waitUntil: "networkidle" })
-  const marks = page
-    .getByRole("list", { name: "Recent events" })
-    .locator('[data-slot="item-media"]')
+  const feed = page.getByRole("list", { name: "Recent events" })
+  const marks = feed.locator('[data-slot="activity-badge"]')
   await expect(marks.first()).toBeVisible()
-  expect(await marks.allTextContents()).toEqual(["Warning", "Info", "Normal"])
   for (const mark of await marks.all())
     await expect(mark.locator("svg")).toBeVisible()
+  expect(
+    await feed.locator('[data-slot="activity-title"] .sr-only').allTextContents()
+  ).toEqual(["Warning: ", "Info: ", "Normal: "])
 })
 
 test("an item's newest event is never cut on a phone: it takes a second line", async ({
@@ -447,7 +448,7 @@ test("an item's newest event is never cut on a phone: it takes a second line", a
   await page.goto("/demo/items/item-006", { waitUntil: "networkidle" })
   const events = page
     .getByRole("list", { name: "Recent events" })
-    .locator('[data-slot="item-title"] > span')
+    .locator('[data-slot="activity-title"]')
   await expect(events.first()).toBeVisible()
   const cut = await events.evaluateAll((lines) =>
     lines

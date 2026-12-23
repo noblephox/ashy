@@ -498,11 +498,8 @@ describe("r2 C2 pass-2 regression guards", () => {
       <SystemScreen
         initialEvents={evRes}
         initialAudit={audRes}
-        board={{
-          latest: evRes.items.slice(0, 5),
-          levels: { ok: 1, info: 1, warn: 1, danger: 1 },
-        }}
         summary={{
+          criticalEvents: 1,
           evaluatedStreams: 10,
           activePolicies: 5,
           totalAuditEntries: audRes.total,
@@ -518,11 +515,8 @@ describe("r2 C2 pass-2 regression guards", () => {
       <SystemScreen
         initialEvents={evRes}
         initialAudit={audRes}
-        board={{
-          latest: evRes.items.slice(0, 5),
-          levels: { ok: 1, info: 1, warn: 1, danger: 1 },
-        }}
         summary={{
+          criticalEvents: 1,
           evaluatedStreams: 10,
           activePolicies: 5,
           totalAuditEntries: audRes.total,
@@ -672,11 +666,8 @@ describe("r2 C2 pass-3 regression guards", () => {
               initialAudit={audRes}
               initialEventsQueryKey={`sync|||-at|1|${evRes.pageSize}`}
               eventsUrlPageSize={10}
-              board={{
-                latest: evRes.items.slice(0, 5),
-                levels: { ok: 1, info: 1, warn: 1, danger: 1 },
-              }}
               summary={{
+                criticalEvents: 1,
                 evaluatedStreams: 10,
                 activePolicies: 5,
                 totalAuditEntries: audRes.total,
@@ -835,11 +826,8 @@ describe("r2 C2 pass-3 regression guards", () => {
       <SystemScreen
         initialEvents={evRes}
         initialAudit={audRes}
-        board={{
-          latest: evRes.items.slice(0, 5),
-          levels: { ok: 1, info: 1, warn: 1, danger: 1 },
-        }}
         summary={{
+          criticalEvents: 1,
           evaluatedStreams: 10,
           activePolicies: 5,
           totalAuditEntries: audRes.total,

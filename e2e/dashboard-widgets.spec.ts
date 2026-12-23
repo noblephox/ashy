@@ -412,7 +412,7 @@ test("a strip's note stands on its figure's line, and never leaves its cell", as
 test("the figures of a chart's key end on one edge, whatever their share", async ({
   page,
 }) => {
-  await page.goto("/demo/system", { waitUntil: "networkidle" })
+  await page.goto("/demo/reports", { waitUntil: "networkidle" })
   const figures = await boxes(page, "[data-slot=chart-key] dt + dd")
   expect(figures.length).toBeGreaterThanOrEqual(3)
   for (const box of figures) expect(box.right).toBeCloseTo(figures[0].right, 0)

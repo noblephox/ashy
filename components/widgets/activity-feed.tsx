@@ -32,6 +32,8 @@ export function ActivityFeed({
     /** Already formatted (a `<Time>` or "2h ago"). */
     when?: React.ReactNode
     tone?: Tone
+    /** The state in a word ("Warning"), read aloud where the icon is seen. */
+    level?: string
   }[]
   /** Maximum entries rendered before slicing. */
   cap?: number
@@ -79,7 +81,13 @@ export function ActivityFeed({
           </span>
           <div className="grid min-w-0 flex-1 gap-0.5 pt-0.5">
             <div className="flex items-baseline justify-between gap-3">
-              <div className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]">
+              <div
+                data-slot="activity-title"
+                className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]"
+              >
+                {item.level ? (
+                  <span className="sr-only">{item.level}: </span>
+                ) : null}
                 {item.title}
               </div>
               {item.when ? (

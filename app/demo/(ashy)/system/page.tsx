@@ -77,7 +77,7 @@ export default async function DemoSystemPage({
   const [
     initialEvents,
     initialAudit,
-    newestEvents,
+    allEvents,
     reportsHub,
     policies,
     totalAuditRes,
@@ -97,20 +97,14 @@ export default async function DemoSystemPage({
       page: audPage,
       pageSize: audUrlPageSize ?? audCookieSize,
     }),
-    // For the cards above the logs: never searched, filtered or paged.
-    serverFleetApi.systemEvents({ page: 1, pageSize: 100 }),
+    // For the engine status above the logs: never searched or filtered.
+    serverFleetApi.systemEvents({ page: 1, pageSize: MIN_PAGE_SIZE }),
     serverFleetApi.reportsHub(),
     serverFleetApi.policies(),
     auditFiltered
       ? serverFleetApi.systemAudit({ page: 1, pageSize: MIN_PAGE_SIZE })
       : Promise.resolve(null),
   ])
-
-  const levels = { ok: 0, info: 0, warn: 0, danger: 0 }
-  for (const event of newestEvents.items) levels[event.severity] += 1
-  const latest = [...newestEvents.items]
-    .sort((a, b) => b.at.localeCompare(a.at))
-    .slice(0, 5)
 
   const initialEventsQueryKey = `${evQ}|${evRegion}|${evSeverity}|${evSort}|${evPage}|${initialEvents.pageSize}`
   const initialAuditQueryKey = `${audQ}|${audResourceType}|${audSort}|${audPage}|${initialAudit.pageSize}`
@@ -124,8 +118,8 @@ export default async function DemoSystemPage({
         initialAuditQueryKey={initialAuditQueryKey}
         eventsUrlPageSize={evUrlPageSize}
         auditUrlPageSize={audUrlPageSize}
-        board={{ latest, levels }}
         summary={{
+          criticalEvents: allEvents.facets.severity.danger ?? 0,
           evaluatedStreams: reportsHub.totals.streams,
           activePolicies: policies.length,
           totalAuditEntries: totalAuditRes?.total ?? initialAudit.total,

@@ -1,21 +1,15 @@
 "use client"
 
-import { CardGrid, CardStack } from "@/components/kit/layout"
 import {
   useCallback,
   useMemo,
 } from "react"
 import {
   ActivityIcon,
-  BellRingIcon,
-  CheckCircle2Icon,
   GlobeIcon,
   HistoryIcon,
-  RefreshCwIcon,
-  RotateCcwIcon,
   ShapesIcon,
   SignalIcon,
-  type LucideIcon,
 } from "lucide-react"
 
 import { fleetApi } from "@/app/demo/_lib/fleet-api"
@@ -29,14 +23,11 @@ import {
   SYSTEM_EVENTS_SORT_FIELDS,
   type AuditLogRow,
   type EngineEventRow,
-  type StreamSeverity,
 } from "@/app/demo/_lib/fleet-types"
 import {
-  EVENT_LEVELS,
   EVENT_LEVELS_WORST_FIRST,
   LEVELS,
   RUNTIME_STATUS_MAP,
-  levelColor,
   levelOptions,
 } from "@/app/demo/_lib/levels"
 import { FilterBar, FilterField } from "@/components/kit/filter-bar"
@@ -58,12 +49,9 @@ import { Time } from "@/components/kit/time"
 import { useSearchState } from "@/hooks/use-search-state"
 import { useServerTable } from "@/hooks/use-server-table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { ActivityFeed } from "@/components/widgets/activity-feed"
-import { ChartCard } from "@/components/widgets/chart-card"
-import { DonutChart } from "@/components/widgets/donut-chart"
 import { KpiStrip, KpiStripItem } from "@/components/widgets/kpi-strip"
 import { picksOf } from "@/lib/facets"
-import { plural, withUnit } from "@/lib/format"
+import { withUnit } from "@/lib/format"
 import { DEFAULT_SORT, sortOption } from "@/lib/sort-options"
 
 type EventsPageData = {
@@ -82,15 +70,9 @@ type AuditPageData = {
   facets: Record<"resourceType", Record<string, number>>
 }
 
-/** The two cards above the logs. They have data of their own: the tables'
- *  search, filters and pages never change them. */
-type EventsBoard = {
-  latest: EngineEventRow[]
-  /** How many of the newest events are at each level. */
-  levels: Record<StreamSeverity, number>
-}
-
 type SystemSummary = {
+  /** Critical events in the log, whatever its filters show. */
+  criticalEvents: number
   evaluatedStreams: number
   activePolicies: number
   totalAuditEntries: number
@@ -117,14 +99,6 @@ const EVENT_KIND_LABELS: Record<EngineEventRow["kind"], string> = {
   baseline_reset: "Baseline reset",
   job_finish: "Job finish",
   alert_sent: "Alert sent",
-}
-
-const EVENT_ICON: Record<EngineEventRow["kind"], LucideIcon> = {
-  evaluation: ActivityIcon,
-  policy_sync: RefreshCwIcon,
-  baseline_reset: RotateCcwIcon,
-  job_finish: CheckCircle2Icon,
-  alert_sent: BellRingIcon,
 }
 
 const AUDIT_ACTION_LABELS: Record<AuditLogRow["action"], string> = {
@@ -159,7 +133,6 @@ export function SystemScreen({
   initialAuditQueryKey,
   eventsUrlPageSize,
   auditUrlPageSize,
-  board,
   summary,
 }: {
   initialEvents: EventsPageData
@@ -168,7 +141,6 @@ export function SystemScreen({
   initialAuditQueryKey?: string
   eventsUrlPageSize?: number
   auditUrlPageSize?: number
-  board: EventsBoard
   summary: SystemSummary
 }) {
   // ── Table 1: Engine events (`ev_*` prefixed URL state) ──────────────────
@@ -494,84 +466,44 @@ export function SystemScreen({
     </FilterBar>
   )
 
-  const levelParts = EVENT_LEVELS.map((level) => ({
-    key: level,
-    label: LEVELS[level].label,
-    value: board.levels[level],
-    color: levelColor(level),
-  }))
-  const levelTotal = levelParts.reduce((sum, part) => sum + part.value, 0)
-
   // One log at a time, and which one is in the URL.
   const [logParams, setLogParams] = useSearchState({ log: "events" })
   const log = logParams.log === "audit" ? "audit" : "events"
 
   return (
     <>
-      <PageHeader
-        title="System"
-      />
+      <PageHeader title="System" />
 
-      <CardStack>
-        <KpiStrip>
-          <KpiStripItem
-            label="Engine status"
-            value={
-              <StatusText
-                look={
-                  board.levels.danger > 0
-                    ? RUNTIME_STATUS_MAP.degraded
-                    : RUNTIME_STATUS_MAP.healthy
-                }
-              />
-            }
-            period="All regions"
-          />
-          <KpiStripItem
-            label="Evaluated streams"
-            value={summary.evaluatedStreams}
-            period="This cycle"
-          />
-          <KpiStripItem
-            label="Active policies"
-            value={summary.activePolicies}
-            period="In force"
-          />
-          <KpiStripItem
-            label="Audit entries"
-            value={summary.totalAuditEntries}
-            period="All time"
-          />
-        </KpiStrip>
-
-        <CardGrid cols={2}>
-          <ChartCard title="Latest engine events">
-            <ActivityFeed
-              label="Latest engine events"
-              cap={5}
-              items={board.latest.map((event) => ({
-                key: event.id,
-                icon: EVENT_ICON[event.kind],
-                title: `${EVENT_KIND_LABELS[event.kind]} · ${event.target}`,
-                detail: event.detail,
-                when: <Time iso={event.at} mode="ago" />,
-                tone: event.severity,
-              }))}
+      <KpiStrip>
+        <KpiStripItem
+          label="Engine status"
+          value={
+            <StatusText
+              look={
+                summary.criticalEvents > 0
+                  ? RUNTIME_STATUS_MAP.degraded
+                  : RUNTIME_STATUS_MAP.healthy
+              }
             />
-          </ChartCard>
-
-          <ChartCard
-            title="Events by level"
-            description={`The newest ${plural(levelTotal, "event")}`}
-          >
-            <DonutChart
-              totalLabel="Events"
-              summary="The newest engine events by level."
-              parts={levelParts}
-            />
-          </ChartCard>
-        </CardGrid>
-      </CardStack>
+          }
+          period="All regions"
+        />
+        <KpiStripItem
+          label="Evaluated streams"
+          value={summary.evaluatedStreams}
+          period="This cycle"
+        />
+        <KpiStripItem
+          label="Active policies"
+          value={summary.activePolicies}
+          period="In force"
+        />
+        <KpiStripItem
+          label="Audit entries"
+          value={summary.totalAuditEntries}
+          period="All time"
+        />
+      </KpiStrip>
 
       <Tabs
         value={log}

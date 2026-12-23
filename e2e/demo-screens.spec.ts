@@ -32,25 +32,32 @@ test.describe("demo screens fit a phone", () => {
   }
 })
 
-test("searching the System log leaves the cards above it alone", async ({
+test("System: the log stands under the figures, and its Level filter says how many of each", async ({
   page,
 }) => {
   await page.goto("/demo/system", { waitUntil: "networkidle" })
-  const card = page
-    .locator('[data-widget="chart-card"]')
-    .filter({ hasText: "Events by level" })
-  const feed = page.getByRole("list", { name: "Latest engine events" })
-  const levels = await card.locator('[data-slot="chart-key"]').innerText()
-  await expect(feed.getByRole("listitem")).toHaveCount(5)
+  // Nothing between them repeats the log's own rows or levels.
+  await expect(page.locator('[data-slot="activity-feed"]')).toHaveCount(0)
+  await expect(page.locator('[data-widget="chart-card"]')).toHaveCount(0)
+  const strip = page.locator('[data-slot="kpi-strip"]')
+  const status = await strip.innerText()
 
-  await page
-    .getByRole("searchbox", { name: "Search engine events" })
-    .or(page.getByRole("textbox", { name: "Search engine events" }))
-    .fill("no such event")
+  await page.getByRole("tab", { name: "Engine events" }).waitFor()
+  const filters = page.getByRole("button", { name: "Filters" })
+  if (await filters.isVisible()) await filters.click()
+  await page.locator("#demo-system-events-severity").click()
+  const options = page.getByRole("option")
+  await expect(options).toHaveCount(4)
+  for (const [i, level] of ["Critical", "Warning", "Info", "Normal"].entries())
+    await expect(options.nth(i)).toHaveText(new RegExp(`^${level}\\s*\\d+$`))
+  await page.keyboard.press("Escape")
+  if (await page.getByRole("dialog").isVisible())
+    await page.keyboard.press("Escape")
+
+  // The figures are the engine's, not the search's.
+  await page.locator("#demo-system-events-search").fill("no such event")
   await expect(page.getByText("No engine events match").first()).toBeVisible()
-
-  await expect(feed.getByRole("listitem")).toHaveCount(5)
-  expect(await card.locator('[data-slot="chart-key"]').innerText()).toBe(levels)
+  expect(await strip.innerText()).toBe(status)
 })
 
 test("schedules Export CSV leaves next_run_at empty for paused rows", async ({
