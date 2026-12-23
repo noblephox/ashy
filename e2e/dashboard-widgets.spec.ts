@@ -13,16 +13,22 @@ async function boxes(page: Page, selector: string) {
   )
 }
 
-test("a donut in a wide card has its list beside the ring", async ({
+test("a donut in a wide card has its list beside the ring, up to the card's text edge", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto("/demo/reports")
   const donut = "[data-slot=donut-chart]"
-  await expect(page.locator(`${donut} svg text`).first()).toBeVisible()
-  const [ring] = await boxes(page, `${donut} [data-slot=chart]`)
-  const [list] = await boxes(page, `${donut} [data-slot=chart-key]`)
-  expect(list.x).toBeGreaterThanOrEqual(ring.right)
+  for (const width of [1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto("/demo/reports")
+    await expect(page.locator(`${donut} svg text`).first()).toBeVisible()
+    const [card] = await boxes(page, donut)
+    const [ring] = await boxes(page, `${donut} [data-slot=chart]`)
+    const [list] = await boxes(page, `${donut} [data-slot=chart-key]`)
+    expect(list.x).toBeGreaterThanOrEqual(ring.right)
+    expect(Math.abs(card.right - list.right)).toBeLessThanOrEqual(0.5)
+    // No wider than this: the eye goes from a name to its figure.
+    expect(list.width).toBeLessThanOrEqual(288)
+  }
 })
 
 test("a chart fills its card beside a taller one, and gives the height back", async ({

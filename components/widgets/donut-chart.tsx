@@ -307,12 +307,14 @@ export function DonutChart({
       <figcaption className="sr-only">
         {summary} {partsCaption(rows, exact, share, totalLabel)}
       </figcaption>
-      {/* Inside the container: an element cannot size itself by its own query. */}
+      {/* Inside the container: an element cannot size itself by its own query.
+          In a wide card the key keeps its size and ends at the card's text
+          edge; the ring stands in the middle of the rest. */}
       <div
         className={cn(
           "grid items-center gap-4",
           rows.length > 0 &&
-            "@[26rem]/donut:mx-auto @[26rem]/donut:w-full @[26rem]/donut:max-w-[32rem] @[26rem]/donut:grid-cols-[12.5rem_minmax(0,18rem)] @[26rem]/donut:justify-center @[26rem]/donut:gap-6"
+            "@[26rem]/donut:grid-cols-[minmax(12.5rem,1fr)_minmax(0,18rem)] @[26rem]/donut:gap-6"
         )}
       >
         <ChartContainer
@@ -402,7 +404,6 @@ export function DonutChart({
         </ChartContainer>
         {rows.length > 0 ? (
           <ChartKey
-            className="@[26rem]/donut:max-w-72"
             items={rows.map((row) => ({
               key: row.key,
               label: row.foldedParts?.length ? (
