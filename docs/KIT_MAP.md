@@ -140,6 +140,7 @@ Related: `components/ui/badge.tsx`, the `--pill-*` and `--tag-*` tokens in `app/
 | A fold control looks like what it folds: a clean rounded bordered pill (`border-border bg-pill bg-clip-border text-label-fg`) over labels with no stacked-card strips (opens on hover), an outlined button over links | `e2e/cell-geometry.spec.ts` (`auditFoldControls`, every route), `e2e/fleet-demo.spec.ts` (hover), `tests/kit-components.test.tsx` |
 | A folded list is folded in its first paint: it never shows the full list and then collapses when the scripts arrive | `e2e/fold-first-paint.spec.ts` (scripts held back 600ms) |
 | No ellipsis character in source; cut-off text ends in three dots | `tests/no-ellipsis-char.test.ts` |
+| No server module takes a constant from a `"use client"` file: it would get a function | `tests/server-imports.test.ts` |
 | A badge or tag never wraps | `e2e/layout.spec.ts` |
 | Size & horizontal pill/tag padding (`--pill-px`) come from where the chip sits (table: compact; 14 regular containers: regular), not from a prop | Guarded: `e2e/cell-geometry.spec.ts` (`auditCellTokens`), `tests/layouts-4.test.tsx` |
 | `CappedList` obeys the `cap + 1` no-fold rule, caps inline expansion at `maxExpand = 30`, switches to a single `"View all N <noun>"` link via `moreHref` + `total`, accepts `empty`, and wires a fallback `useId()` `aria-controls` on `ShowAllButton`; `OverflowList` caps initial SSR render to `PROBE_PER_LINE * lines` and caps popover rendering at `100` items with deferred search & text extraction | `tests/data-1.test.tsx` |
@@ -196,7 +197,7 @@ Related: `components/ui/sidebar.tsx`, `components/theme-provider.tsx`, `lib/them
 | A nested `data-theme` element draws its own accent, not the page's | Unguarded (seen in `/foundations/themes`) |
 
 ### Widgets
-Files: `components/widgets/activity-feed.tsx`, `components/widgets/chart-card.tsx`, `components/widgets/countdown.tsx`, `components/widgets/delta.tsx`, `components/widgets/donut-chart.tsx`, `components/widgets/entity-row.tsx`, `components/widgets/gauge-chart.tsx`, `components/widgets/item-list.tsx`, `components/widgets/kpi-card.tsx`, `components/widgets/kpi-strip.tsx`, `components/widgets/live.tsx`, `components/widgets/quote-carousel.tsx`, `components/widgets/ranked-list.tsx`, `components/widgets/series-chart.tsx`, `components/widgets/share-bar.tsx`, `components/widgets/sparkline.tsx`, `components/widgets/tree-list.tsx`
+Files: `components/widgets/activity-feed.tsx`, `components/widgets/chart-card.tsx`, `components/widgets/countdown.tsx`, `components/widgets/delta.tsx`, `components/widgets/donut-chart.tsx`, `components/widgets/entity-row.tsx`, `components/widgets/gauge-chart.tsx`, `components/widgets/item-list.tsx`, `components/widgets/kpi-card.tsx`, `components/widgets/kpi-strip.tsx`, `components/widgets/live.tsx`, `components/widgets/quote-carousel.tsx`, `components/widgets/ranked-list.tsx`, `components/widgets/series-chart.tsx`, `components/widgets/share-bar.tsx`, `components/widgets/sparkline.tsx`, `components/widgets/tree-indent.ts`, `components/widgets/tree-list.tsx`
 
 Related: `components/widgets/NOTICE.md`, `components/ui/chart.tsx`.
 

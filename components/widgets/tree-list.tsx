@@ -6,6 +6,7 @@ import { ChevronRightIcon } from "lucide-react"
 import { CutText, cutTextTitles } from "@/components/kit/cut-text"
 import { RowLink } from "@/components/kit/row-link"
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible"
+import { TREE_ROW_INDENT } from "@/components/widgets/tree-indent"
 import { safeHref } from "@/lib/safe-href"
 import { cn } from "@/lib/utils"
 
@@ -27,10 +28,6 @@ export type TreeNode = {
 
 const titleMatches = (node: TreeNode, query: string) =>
   node.title.toLowerCase().includes(query.trim().toLowerCase())
-
-/** Depth-driven left inset shared by `TreeList` rows and tree route skeletons. */
-export const TREE_ROW_INDENT =
-  "pl-[calc(0.75rem+min(var(--depth),6)*1rem)] @lg/tree:pl-[calc(0.75rem+min(var(--depth),6)*1.5rem)]"
 
 /** Whether the search finds anything, for a screen that frames the tree. */
 export const treeHasMatch = (nodes: readonly TreeNode[], query: string) =>
