@@ -12,7 +12,7 @@ export default function DemoSettingsLoading() {
         right={[
           "h-87.25 @min-[30rem]/page:h-69 @min-[35rem]/page:h-50.5 @min-[55rem]/page:h-87.25 @min-[58rem]/page:h-69 @min-[63rem]/page:h-50.5 max-sm:h-92.5",
           "h-41.5 max-sm:h-38.5",
-          "h-33 @min-[55rem]/page:h-48 @min-[83.5rem]/page:h-33 max-sm:h-46",
+          "h-30.5 @min-[55rem]/page:h-45.5 @min-[83.5rem]/page:h-30.5 max-sm:h-46",
         ]}
       />
     </PageSkeleton>

@@ -31,14 +31,17 @@ function Card({
   )
 }
 
-// Local edit: a title line is 22px (`--card-title-lh`), and a CardAction overhangs
-// it instead of making the header taller, so titles of neighbouring cards line up.
+// Local edit: a CardAction is centred on the title's first line. It is taller than
+// that line (22px, `--card-title-lh`) and overhangs it by `--card-action-shift` at
+// both ends, so the header grows no taller and titles of neighbouring cards line
+// up. On a phone cards stand alone: there the title moves down by the shift
+// instead, which keeps the control clear of the card's edge.
 function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card-header"
       className={cn(
-        "group/card-header @container/card-header grid auto-rows-min items-start gap-x-3 gap-y-0.5 rounded-t-xl px-(--card-spacing) has-data-[slot=card-action]:grid-cols-[minmax(0,1fr)_auto] has-[>[data-slot=card-description]]:grid-rows-[auto_auto] [.border-b]:pb-(--card-spacing)",
+        "group/card-header @container/card-header [--card-action-h:2rem] [--card-action-shift:calc((var(--card-action-h)-var(--card-title-lh))/2)] group-data-[size=sm]/card:[--card-title-lh:1.25rem] pointer-coarse:[--card-action-h:2.5rem] grid auto-rows-min items-start gap-x-3 gap-y-0.5 rounded-t-xl px-(--card-spacing) has-data-[slot=card-action]:grid-cols-[minmax(0,1fr)_auto] has-[>[data-slot=card-description]]:grid-rows-[auto_auto] [.border-b]:pb-(--card-spacing)",
         className
       )}
       {...props}
@@ -59,7 +62,7 @@ function CardTitle({
     <Tag
       data-slot="card-title"
       className={cn(
-        "font-heading text-(length:--card-title) leading-(--card-title-lh) font-semibold tracking-(--card-title-ls) text-balance [overflow-wrap:anywhere] group-data-[size=sm]/card:text-sm group-data-[size=sm]/card:leading-5 group-data-[size=sm]/card:tracking-normal",
+        "font-heading text-(length:--card-title) leading-(--card-title-lh) font-semibold tracking-(--card-title-ls) text-balance [overflow-wrap:anywhere] group-data-[size=sm]/card:text-sm group-data-[size=sm]/card:leading-5 group-data-[size=sm]/card:tracking-normal max-sm:group-has-data-[slot=card-action]/card-header:mt-(--card-action-shift)",
         className
       )}
       {...props}
@@ -85,7 +88,7 @@ function CardAction({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card-action"
       className={cn(
-        "col-start-2 row-span-2 row-start-1 flex min-h-8 items-center self-start justify-self-end group-not-has-[>[data-slot=card-description]]/card-header:row-span-1 pointer-coarse:min-h-10",
+        "col-start-2 row-span-2 row-start-1 sm:-my-(--card-action-shift) flex min-h-(--card-action-h) items-center self-start justify-self-end group-not-has-[>[data-slot=card-description]]/card-header:row-span-1",
         className
       )}
       {...props}

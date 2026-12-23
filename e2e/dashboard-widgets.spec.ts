@@ -75,6 +75,43 @@ test("a chart has the same axis labels in the same places with reduced motion", 
   expect(await settled("reduce")).toEqual(moving)
 })
 
+test("a card's control is level with its title, and moves no title out of its row", async ({
+  page,
+}) => {
+  for (const route of ["/demo", "/demo/settings"]) {
+    await page.goto(route, { waitUntil: "networkidle" })
+    const cards = page.locator("[data-slot=page-body] [data-slot=card]", {
+      has: page.locator("[data-slot=card-action]"),
+    })
+    await expect(cards.first()).toBeVisible()
+    const gaps = await cards.evaluateAll((els) =>
+      els.map((card) => {
+        const middle = (box: DOMRect) => box.top + box.height / 2
+        const title = card.querySelector("[data-slot=card-title]")!
+        const line = document.createRange()
+        line.selectNodeContents(title)
+        const control = card.querySelector("[data-slot=card-action]")!
+          .firstElementChild!
+        return {
+          offLine:
+            middle(control.getBoundingClientRect()) -
+            middle(line.getClientRects()[0]!),
+          titleTop:
+            title.getBoundingClientRect().top -
+            card.getBoundingClientRect().top -
+            parseFloat(getComputedStyle(card).paddingTop),
+        }
+      })
+    )
+    for (const { offLine, titleTop } of gaps) {
+      expect(Math.abs(offLine), route).toBeLessThanOrEqual(1.5)
+      // On a phone cards stand alone, and the title moves to the control.
+      if (page.viewportSize()!.width >= 640)
+        expect(Math.abs(titleTop), route).toBeLessThanOrEqual(0.5)
+    }
+  }
+})
+
 test("a chart tooltip keeps the name apart from its value", async ({
   page,
 }) => {

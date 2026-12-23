@@ -23,6 +23,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Lint rules (`eslint.config.mjs`)**: Twelve more screen rules from the panels.
 
 ### Fixed
+- **Controls in a card header (`components/ui/card.tsx`)**: They are level with the title. They sat 5px lower, 9px on touch, and made the header taller than it had to be.
 - **Charts with reduced motion (`app/kit.css`)**: They show the same axis labels in the same places as with motion. Some labels were missing on narrow charts, and the top number sat too low.
 - **Searchable select on touch (`components/ui/combobox.tsx`)**: Its arrow lines up with those of the other selects and the date fields. It sat 3px further left.
 - **Lists opened from the keyboard (`components/kit/{option-list,query-filters}.tsx`)**: Only the row that Enter picks is lit. The one under a resting mouse was lit too, until the mouse or an arrow key moved.

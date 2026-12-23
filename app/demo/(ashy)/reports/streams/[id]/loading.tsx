@@ -27,7 +27,7 @@ export default function DemoReportStreamLoading() {
             </>
           }
         >
-          <SkeletonCard className="h-74 @min-[31.5rem]/page:h-81 @min-[40rem]/page:h-84" />
+          <SkeletonCard className="h-74 @min-[31.5rem]/page:h-81 @min-[40rem]/page:h-81.5" />
           <SkeletonCard className="h-83 @min-[37.5rem]/page:h-54 @min-[40rem]/page:h-51 @min-[56rem]/page:h-70 @min-[60rem]/page:h-51 @min-[84rem]/page:h-41.5" />
         </MainAside>
       </CardStack>
