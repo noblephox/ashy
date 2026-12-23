@@ -308,3 +308,23 @@ test("detail rails stay non-sticky and keep owner names & job IDs on 1 line", as
   const jobIdBox = (await jobId.boundingBox())!
   expect(jobIdBox.height).toBeLessThanOrEqual(28)
 })
+
+test("a code value is as tall as a plain one, so rows and cards stay in step", async ({
+  page,
+}) => {
+  for (const route of [
+    "/demo/groups/grp-eu-payments",
+    "/demo/items/item-001",
+    "/demo/settings",
+  ]) {
+    await page.goto(route, { waitUntil: "networkidle" })
+    const lines = page.locator(
+      '[data-slot="definition"] > dd.font-mono, [data-slot="card-content"] dl > * .font-mono:not([data-slot="tag"])'
+    )
+    await expect(lines.first(), route).toBeVisible()
+    const heights = await lines.evaluateAll((els) => [
+      ...new Set(els.map((el) => getComputedStyle(el).lineHeight)),
+    ])
+    expect(heights, route).toEqual(["20px"])
+  }
+})

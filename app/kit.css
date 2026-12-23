@@ -2600,7 +2600,7 @@ html[data-sidebar-auto-fold="1"]
 [data-slot="definition-list"] .font-mono:not(input, textarea),
 [data-slot="card-content"] .font-mono:not(input, textarea):not(pre):not(pre *):not([data-slot="tag"]) {
   font-size: 0.8125rem;
-  line-height: 1.375rem;
+  line-height: 1.25rem;
   letter-spacing: -0.01em;
   font-feature-settings: "zero" 1;
 }
