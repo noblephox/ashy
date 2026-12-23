@@ -13,6 +13,7 @@ import {
 import { demoApi } from "@/app/demo/_lib/api"
 import { demoEntities } from "@/app/demo/_lib/entities"
 import { ITEM_STATUS } from "@/app/demo/_lib/filters"
+import { LEVELS } from "@/app/demo/_lib/levels"
 import type {
   ItemEvent,
   RoutingRule,
@@ -34,11 +35,16 @@ import { PageHeader, Section } from "@/components/kit/page-header"
 import { SecretField } from "@/components/kit/secret-field"
 import { BigNumber } from "@/components/kit/stat"
 import { EmptyState } from "@/components/kit/states"
-import { StatusBadge, statusOf, TONE_DOT } from "@/components/kit/status-badge"
+import {
+  StatusBadge,
+  statusOf,
+  TONE_CLASS,
+  TONE_ICON,
+} from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
 import { toastUndo } from "@/components/kit/undo-toast"
-import { Avatar, AvatarBadge, AvatarFallback } from "@/components/ui/avatar"
+import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   CodeBlock,
@@ -60,12 +66,30 @@ import { toast } from "@/components/ui/toast"
 import { useActionBusy } from "@/hooks/use-pending-phase"
 import { describeError } from "@/lib/api"
 import { DASH, decimal, plural, withUnit } from "@/lib/format"
+import { cn } from "@/lib/utils"
 
 function initials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean)
   if (parts.length === 0) return "?"
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+}
+
+/** An event's level as an icon tile: the icon and word of its badge elsewhere. */
+function EventLevel({ level }: { level: ItemEvent["kind"] }) {
+  const { tone, label } = LEVELS[level]
+  const Icon = TONE_ICON[tone]
+  return (
+    <span
+      className={cn(
+        "relative grid size-6 place-items-center rounded-full border",
+        TONE_CLASS[tone]
+      )}
+    >
+      <Icon aria-hidden className="size-3.5" />
+      <span className="sr-only">{label}</span>
+    </span>
+  )
 }
 
 /**
@@ -420,10 +444,7 @@ export function ItemDetailScreen({
           renderItem={(ev) => (
             <Item variant="row" size="sm">
               <ItemMedia>
-                <Avatar size="sm">
-                  <AvatarFallback>{initials(ev.actor)}</AvatarFallback>
-                  <AvatarBadge aria-hidden className={TONE_DOT[ev.kind]} />
-                </Avatar>
+                <EventLevel level={ev.kind} />
               </ItemMedia>
               <ItemContent className="min-w-0">
                 <ItemTitle>{ev.summary}</ItemTitle>

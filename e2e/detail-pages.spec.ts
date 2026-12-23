@@ -353,3 +353,16 @@ test("a name beside an avatar is level with the other values in its row", async 
   expect(Math.abs(owner.middle - id.middle)).toBeLessThanOrEqual(0.5)
   expect(owner.height).toBe(id.height)
 })
+
+test("each event in an item's Recent activity shows its level as an icon and names it once", async ({
+  page,
+}) => {
+  await page.goto("/demo/items/item-006", { waitUntil: "networkidle" })
+  const marks = page
+    .getByRole("list", { name: "Recent events" })
+    .locator('[data-slot="item-media"]')
+  await expect(marks.first()).toBeVisible()
+  expect(await marks.allTextContents()).toEqual(["Warning", "Info", "Normal"])
+  for (const mark of await marks.all())
+    await expect(mark.locator("svg")).toBeVisible()
+})

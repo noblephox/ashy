@@ -43,7 +43,7 @@ export const TONE_DOT: Record<Tone, string> = {
   neutral: "bg-muted-foreground",
 }
 
-const TONE_ICON: Record<Tone, LucideIcon> = {
+export const TONE_ICON: Record<Tone, LucideIcon> = {
   ok: CircleCheckIcon,
   warn: TriangleAlertIcon,
   danger: OctagonXIcon,
