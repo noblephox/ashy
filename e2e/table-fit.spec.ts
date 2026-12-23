@@ -207,6 +207,46 @@ test("/demo/rules?sort=name at 1024px: Select Mode keeps wrapped row heights and
   }
 })
 
+test("/demo/items at 768px: in Select Mode a tag goes before the name beside it is cut", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 768, height: 1000 })
+  await page.goto("/demo/items", { waitUntil: "networkidle" })
+  await page.evaluate(() => document.fonts.ready)
+  const names = () =>
+    page.locator('tbody [data-slot="name-line"]').evaluateAll((lines) =>
+      lines.map((line) => {
+        const name = line.firstElementChild!
+        const tag = line.querySelector('[data-slot="tag"]')
+        const row = line.closest("tr")!.getBoundingClientRect()
+        const text = document.createRange()
+        text.selectNodeContents(name)
+        return {
+          cut: name.scrollWidth > name.clientWidth + 1,
+          tag: Boolean(
+            tag &&
+            tag.getBoundingClientRect().top < line.getBoundingClientRect().bottom
+          ),
+          top: Math.round(row.top),
+          nameTop: Math.round(text.getBoundingClientRect().top - row.top),
+        }
+      })
+    )
+  const before = await names()
+  await page.locator("tbody tr").nth(1).click({ button: "right" })
+  await page.waitForTimeout(400)
+  const during = await names()
+  expect(during.filter((n) => n.cut)).toEqual([])
+  const tags = (all: typeof before) => all.filter((n) => n.tag).length
+  expect(tags(during)).toBeLessThan(tags(before))
+  expect(during.map((n) => [n.top, n.nameTop])).toEqual(
+    before.map((n) => [n.top, n.nameTop])
+  )
+  await page.getByRole("button", { name: "Done", exact: true }).click()
+  await page.waitForTimeout(400)
+  expect(await names()).toEqual(before)
+})
+
 test("server-paged ListTable sorting does not shift column headers horizontally", async ({
   page,
 }) => {

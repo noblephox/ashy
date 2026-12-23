@@ -2048,6 +2048,23 @@ body[data-has-form-bar]
   padding-block: 0.25rem;
   margin-block: -0.25rem;
 }
+/* Where the checkbox takes the room, a tag beside the name goes, whole, before
+   the name is cut: it wraps to a second line, past the clip edge. */
+[data-select-mode="true"]
+  [data-cell-wrap="clamp-2"][data-select-clamp="1"]
+  > [data-slot="name-line"]:has(> .font-medium:first-child) {
+  flex-wrap: wrap;
+  row-gap: 1.5rem;
+  height: 1.5rem;
+  overflow: clip;
+}
+/* A line that can wrap is as tall as its content, so the name keeps its height. */
+[data-select-mode="true"]
+  [data-cell-wrap="clamp-2"][data-select-clamp="1"]
+  > [data-slot="name-line"]
+  > .font-medium:first-child {
+  margin-block: 0;
+}
 [data-select-mode="true"]
   [data-cell-wrap="wrap"][data-select-clamp="n"]:not(:has(> .cell-line)) {
   display: -webkit-box;
