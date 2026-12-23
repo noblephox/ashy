@@ -146,8 +146,9 @@ export function FormCard({
 }
 
 /**
- * Short fields side by side, while the card has room for both. `wide` for a
- * pair that needs more of it (a date with a time).
+ * Short fields side by side, while the card has room for both. Each fills its
+ * column (`--field-w`), a number or a date too, so the card has one right edge.
+ * `wide` for a pair that needs more room (a date with a time).
  */
 export function FieldRow({
   wide = false,
@@ -162,7 +163,7 @@ export function FieldRow({
     <div
       data-slot="field-row"
       className={cn(
-        "grid items-start gap-4 [--number-field-row-cap:15rem]",
+        "grid items-start gap-4 *:[--field-w:100%]",
         wide
           ? "grid-cols-[repeat(auto-fit,minmax(min(100%,13.25rem),1fr))]"
           : "grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))]",

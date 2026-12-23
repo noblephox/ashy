@@ -43,8 +43,8 @@ export interface NumberFieldProps {
  * controls, keyboard arrow stepping (Shift = largeStep, Alt = smallStep), and
  * min/max clamping — replacing raw `<input type="number">` OS steppers.
  * As wide as its longest accepted number needs (`min` / `max` + `unit`, 160px
- * at least), in a form column too; a phone gives it the full width. A caller
- * widens it, for a reason, with `max-w-none`.
+ * at least). A form (`FieldRow`, `FieldGroup`) sets its width (`--field-w`), so
+ * it ends where its neighbours do; a phone gives it the full width.
  */
 export function NumberField({
   id,
@@ -168,14 +168,14 @@ export function NumberField({
       style={
         {
           minWidth: autoMinWidth ? `min(100%, ${autoMinWidth})` : undefined,
-          "--number-field-w": `max(var(--number-field-row-cap, 10rem), ${autoMinWidth ?? "0px"})`,
+          "--number-field-w": `var(--field-w, calc(max(10rem, ${autoMinWidth ?? "0px"}) + var(--number-field-coarse)))`,
         } as React.CSSProperties
       }
       className={cn(
         "[--number-field-coarse:0px] sm:pointer-coarse:[--number-field-coarse:1.5rem] min-w-0",
         fullWidth
           ? "w-full max-w-none"
-          : "w-40 max-w-[min(100%,calc(var(--number-field-w)+var(--number-field-coarse)))] max-sm:w-full max-sm:max-w-full sm:pointer-coarse:w-[min(100%,calc(var(--number-field-w)+var(--number-field-coarse)))]",
+          : "w-40 max-w-[min(100%,var(--number-field-w))] max-sm:w-full max-sm:max-w-full sm:pointer-coarse:w-[min(100%,var(--number-field-w))]",
         className
       )}
     >

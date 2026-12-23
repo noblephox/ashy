@@ -401,11 +401,11 @@ describe("layouts-2 deep-layout invariants", () => {
     expect(switchField.className).toContain("items-start")
     expect(switchField.className).toContain("[&>[role=switch]]:mt-0")
 
-    // FieldRow wide uses 13.25rem floor and --number-field-row-cap: 15rem
+    // FieldRow wide uses 13.25rem floor and its fields fill their columns
     const row = container.querySelector<HTMLElement>('[data-slot="field-row"]')!
     expect(row.className).toContain("gap-4")
     expect(row.className).toContain("13.25rem")
-    expect(row.className).toContain("[--number-field-row-cap:15rem]")
+    expect(row.className).toContain("*:[--field-w:100%]")
 
     // Field responsive uses gap-1.5
     const responsiveField = row.querySelector<HTMLElement>(

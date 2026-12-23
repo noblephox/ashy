@@ -46,6 +46,9 @@ function FieldGroup({ className, ...props }: React.ComponentProps<"div">) {
       data-slot="field-group"
       className={cn(
         "group/field-group @container/field-group flex w-full flex-col gap-4 data-[slot=checkbox-group]:gap-3 *:data-[slot=field-group]:gap-4",
+        // A number or date alone on its row is as wide as one of a pair
+        // (FieldRow); a card too narrow for a pair gives it the whole row.
+        "*:[--field-w:100%] @min-[27.5rem]/field-group:*:[--field-w:calc(50%-0.5rem)]",
         className
       )}
       {...props}

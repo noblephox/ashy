@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 
-test("number and date fields are as wide as their values, not their form column", async ({
+test("number and date fields end where their form column ends", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -15,10 +15,29 @@ test("number and date fields are as wide as their values, not their form column"
       page.locator("#item-maintenance span"),
     ].map(async (l) => (await l.first().boundingBox())!)
   )
-  expect(number.width).toBeLessThan(260)
-  expect(day.width).toBeLessThan(260)
-  // Pairs share a row.
+  // Pairs share a row, and the right one ends where the card's fields end.
   expect(pair.y).toBe(number.y)
+  expect(pair.width).toBe(number.width)
+  expect(day.width).toBe(number.width)
+  const card = (await page
+    .locator("[data-slot=field-row]")
+    .filter({ has: page.locator("[data-slot=number-field]") })
+    .first()
+    .boundingBox())!
+  expect(Math.abs(pair.x + pair.width - (card.x + card.width))).toBeLessThan(1)
+  // Alone on its row it is as wide as one of a pair.
+  await page.goto("/demo/groups/grp-eu-payments/edit")
+  await page.waitForLoadState("networkidle")
+  const alone = (await page
+    .locator("[data-slot=date-time-field]")
+    .boundingBox())!
+  const half = (await page
+    .locator("[data-slot=field-row] > [data-slot=field]")
+    .first()
+    .boundingBox())!
+  expect(Math.abs(alone.width - half.width)).toBeLessThan(1)
+  await page.goto("/demo/items/item-001/edit")
+  await page.waitForLoadState("networkidle")
   // The date is next to its icon.
   expect(text.x - (icon.x + icon.width)).toBeLessThan(16)
 

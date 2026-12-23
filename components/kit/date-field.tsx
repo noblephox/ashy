@@ -169,12 +169,12 @@ export function longestDayLength() {
 }
 
 /**
- * How wide a date field grows in a form column: its longest text, the icon
- * and the ×, never the column's 700px (docs/DESIGN_GUIDELINES.md §5). A phone
- * gives it the full width; a caller widens it with `max-w-none`.
+ * How wide a date field grows: its longest text, the icon and the ×. A form
+ * (`FieldRow`, `FieldGroup`) sets its width instead (`--field-w`), so it ends
+ * where its neighbours do; a phone gives it the full width.
  */
 export const DATE_FIELD_CAP =
-  "max-w-[min(100%,var(--date-field-w))] max-sm:max-w-full"
+  "max-w-[min(100%,var(--field-w,var(--date-field-w)))] max-sm:max-w-full"
 export function dateFieldCap(chars: number) {
   return {
     "--date-field-w": `calc(${chars}ch + 4.5rem)`,
@@ -838,6 +838,8 @@ export function DateTimeField({
         title={title}
         className={cn(
           "flex min-w-0 items-center gap-1",
+          // In a form the pair takes the width, and the date what the time leaves.
+          "sm:max-w-(--field-w) in-data-[slot=field-row]:*:[--field-w:100%] in-data-[slot=field-group]:*:[--field-w:100%]",
           // A container has no width of its own: the second class gives it one
           // where the field is as wide as its content.
           "in-data-[slot=field]:sm:pointer-coarse:@container/date-time in-data-[slot=field]:sm:pointer-coarse:[contain-intrinsic-inline-size:14.5rem]"
