@@ -59,6 +59,8 @@ const MODE_ROWS = MODES.map((mode) => ({
 
 const RECENT_LIMIT = 5
 const SEARCH_DEBOUNCE_MS = 200
+/** The longest Enter waits for a search that is slow or never answers. */
+const ENTER_WAIT_MS = 5000
 
 /**
  * Entity results are the source's own matches: never filtered again. They
@@ -77,13 +79,19 @@ const RESULT_SCORE = 0.85
 const SETTING_SCORE = 0.84
 const isSetting = (value: string) =>
   /^(mode|contrast|gray|color-theme):/.test(value)
-const settingScore = (search: string, keywords: readonly string[] = []) => {
+const matchesSetting = (
+  search: string,
+  keywords: readonly string[] = [],
+  whole = false
+) => {
   const own = keywords.join(" ").toLowerCase().split(/\s+/)
   const typed = search.toLowerCase().split(/\s+/).filter(Boolean)
-  return typed.every((word) => own.some((w) => w.startsWith(word)))
-    ? SETTING_SCORE
-    : 0
+  return typed.every((word) =>
+    own.some((w) => (whole ? w === word : w.startsWith(word)))
+  )
 }
+const settingScore = (search: string, keywords?: readonly string[]) =>
+  matchesSetting(search, keywords) ? SETTING_SCORE : 0
 const isListRow = (value: string) =>
   value.startsWith(SEARCH_PREFIX) && value.endsWith(":*")
 export const paletteScore = (
@@ -192,6 +200,8 @@ export default function CommandPaletteBody({
   const [query, setQuery] = useState("")
   // The highlighted row (cmdk's value): the first one, see below.
   const [selected, setSelected] = useState("")
+  // The text Enter was pressed for while its results were still loading.
+  const [enterFor, setEnterFor] = useState("")
   // Defer clearing search text until the dialog close animation finishes
   // (`resetKey` increments on `onOpenChangeComplete(false)`), or immediately
   // if reopened before the exit finished.
@@ -203,6 +213,7 @@ export default function CommandPaletteBody({
     if (open) {
       setQuery("")
       setSelected("")
+      setEnterFor("")
       setReopenCount((n) => n + 1)
     }
   }
@@ -254,8 +265,6 @@ export default function CommandPaletteBody({
   // The first row is lit, and stays the first row as results arrive, until
   // the reader moves the highlight; a new letter starts over.
   const moved = useRef(false)
-  // The text Enter was pressed for while its results were still loading.
-  const enterFor = useRef("")
   const pointerAt = useRef<{ x: number; y: number } | null>(null)
   // cmdk lights a row by itself too, before the groups are ranked: look again.
   const [ownPicks, setOwnPicks] = useState(0)
@@ -285,13 +294,25 @@ export default function CommandPaletteBody({
       if (items[0] !== current)
         setSelected(items[0]?.getAttribute("data-value") ?? "")
       list.scrollTop = 0
-      if (!busy && text && enterFor.current === text) {
-        enterFor.current = ""
+      if (!busy && text && enterFor === text) {
+        setEnterFor("")
         items[0]?.click()
       }
     })
     return () => window.cancelAnimationFrame(frame)
-  }, [text, busy, results, ownPicks])
+  }, [text, busy, results, ownPicks, enterFor])
+  useEffect(() => {
+    if (!open || !enterFor) return
+    const timer = window.setTimeout(() => {
+      setEnterFor("")
+      const listId = inputRef.current?.getAttribute("aria-controls")
+      const list = listId ? document.getElementById(listId) : null
+      list
+        ?.querySelector<HTMLElement>("[cmdk-item][data-selected=true]")
+        ?.click()
+    }, ENTER_WAIT_MS)
+    return () => window.clearTimeout(timer)
+  }, [open, enterFor])
   // Opened before this code arrived, the dialog's initial focus found no
   // input: take it here. Normally the dialog has already given it.
   useEffect(() => {
@@ -430,6 +451,16 @@ export default function CommandPaletteBody({
     "appearance",
   ]
 
+  // Every setting's words by its row's value.
+  const settings = new Map<string, string[]>([
+    ...MODE_ROWS.map((m) => [`mode:${m.value}`, modeKeywords(m)] as const),
+    ...contrasts.map((c) => [`contrast:${c.id}`, contrastKeywords(c)] as const),
+    ...grays.map((g) => [`gray:${g.id}`, grayKeywords(g)] as const),
+    ...colorThemes.map(
+      (t) => [`color-theme:${t.id}`, accentKeywords(t)] as const
+    ),
+  ])
+
   // vimBindings off: Ctrl+K is the palette's own toggle.
   return (
     <Command
@@ -445,17 +476,19 @@ export default function CommandPaletteBody({
         if (event.nativeEvent.isComposing) return
         if (/^(Arrow(Up|Down)|Home|End)$/.test(event.key)) {
           moved.current = true
-          enterFor.current = ""
+          setEnterFor("")
         } else if (
           event.key === "Enter" &&
           busy &&
           !moved.current &&
-          isSetting(selected)
+          isSetting(selected) &&
+          !matchesSetting(text, settings.get(selected), true)
         ) {
-          // A quick Enter never changes a setting while a better match may
-          // still come: it waits for the results, then takes the first row.
+          // Part of a word may still mean a record: a quick Enter waits for
+          // the results, then takes the first row (the lit one when they
+          // take too long). Whole words ("dark") mean the setting.
           event.preventDefault()
-          enterFor.current = text
+          setEnterFor(text)
         }
       }}
       onPointerMoveCapture={(event) => {
@@ -467,7 +500,7 @@ export default function CommandPaletteBody({
         if (!last || (last.x === x && last.y === y)) event.stopPropagation()
         else if ((event.target as Element).closest("[cmdk-item]")) {
           moved.current = true
-          enterFor.current = ""
+          setEnterFor("")
         }
       }}
       loop
@@ -479,19 +512,11 @@ export default function CommandPaletteBody({
       <CommandInput
         ref={inputRef}
         className="max-sm:pr-9 pointer-coarse:pr-9"
-        placeholder={
-          sources.length
-            ? // The first two searches: the line stays whole on a phone too.
-              `Search pages, actions, ${sources
-                .slice(0, 2)
-                .map((s) => s.name.toLowerCase())
-                .join(", ")}...`
-            : "Search pages and actions..."
-        }
+        placeholder="Search pages and actions..."
         value={query}
         onValueChange={(value) => {
           moved.current = false
-          enterFor.current = ""
+          setEnterFor("")
           setQuery(value)
         }}
       />
@@ -522,13 +547,16 @@ export default function CommandPaletteBody({
                     onSelect={() => go(item.href)}
                   >
                     {source.icon ?? <CornerDownRightIcon aria-hidden />}
-                    {/* NameLine's rule: the id stays whole, the name truncates. */}
-                    <span className="flex min-w-[40%] flex-1 items-baseline gap-1.5">
-                      <span className="min-w-0 truncate">{item.label}</span>
+                    {/* NameLine's rule at the row's own height: an id that does
+                        not fit drops to a second line, which is clipped away. */}
+                    <span className="flex h-5 min-w-[40%] flex-1 flex-wrap content-start items-baseline gap-x-1.5 gap-y-5 overflow-hidden">
+                      <span className="max-w-full min-w-0 truncate">
+                        {item.label}
+                      </span>
                       {item.secondary ? (
                         <span
                           translate="no"
-                          className="max-w-44 min-w-0 truncate font-mono text-xs text-muted-foreground group-data-selected/command-item:text-foreground"
+                          className="font-mono text-xs whitespace-nowrap text-muted-foreground group-data-selected/command-item:text-foreground"
                         >
                           {item.secondary}
                         </span>
@@ -655,15 +683,7 @@ export default function CommandPaletteBody({
             )
           ),
           block(
-            rankOf(
-              [
-                ...MODE_ROWS.map(modeKeywords),
-                ...contrasts.map(contrastKeywords),
-                ...grays.map(grayKeywords),
-                ...colorThemes.map(accentKeywords),
-              ],
-              (kw) => settingScore(text, kw)
-            ),
+            rankOf([...settings.values()], (kw) => settingScore(text, kw)),
             <CommandGroup key="appearance" heading="Appearance">
               {MODE_ROWS.map((mode) => {
                 const { value, label, icon: Icon } = mode

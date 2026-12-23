@@ -462,7 +462,7 @@ describe("CommandPalette entity search", () => {
     async function loading() {
       const contrast = document.documentElement.dataset.contrast
       render(<Searching />)
-      const input = await typeInPalette("soft")
+      const input = await typeInPalette("sof")
       await vi.waitFor(() =>
         expect(selected()).toHaveAccessibleName("Contrast: Soft")
       )
@@ -508,6 +508,35 @@ describe("CommandPalette entity search", () => {
         expect(push).toHaveBeenCalledWith("/items/item-1")
       )
       expect(document.documentElement.dataset.contrast).toBe(contrast)
+    })
+
+    it("a quick Enter after the whole word runs the setting at once", async () => {
+      const { input } = await loading()
+      fireEvent.change(input, { target: { value: "contrast soft" } })
+      await vi.waitFor(() =>
+        expect(selected()).toHaveAccessibleName("Contrast: Soft")
+      )
+      expect(document.documentElement.dataset.contrast).not.toBe("soft")
+      fireEvent.keyDown(input, { key: "Enter" })
+      await vi.waitFor(() =>
+        expect(document.documentElement.dataset.contrast).toBe("soft")
+      )
+      expect(push).not.toHaveBeenCalled()
+    })
+
+    it("a quick Enter after part of a word runs the setting when the search never answers", async () => {
+      const { input } = await loading()
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+      try {
+        fireEvent.keyDown(input, { key: "Enter" })
+        await act(async () => vi.advanceTimersByTime(4900))
+        expect(document.documentElement.dataset.contrast).not.toBe("soft")
+        await act(async () => vi.advanceTimersByTime(200))
+        await act(async () => vi.advanceTimersByTime(10))
+        expect(document.documentElement.dataset.contrast).toBe("soft")
+      } finally {
+        vi.useRealTimers()
+      }
     })
 
     it("a quick Enter still picks the setting when no record matches", async () => {
