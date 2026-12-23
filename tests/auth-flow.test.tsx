@@ -6,6 +6,7 @@ import {
   waitFor,
 } from "@testing-library/react"
 import { NextRequest } from "next/server"
+import { renderToString } from "react-dom/server"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 let mockPathname: string | null = null
@@ -502,6 +503,42 @@ describe("auth flow contract & UI", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }))
     expect(await screen.findByText("Enter your credentials")).toBeInTheDocument()
     expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  it("LoginScreen never submits natively and signs in with what was typed before hydration", async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined)
+    const consoleError = vi.spyOn(console, "error")
+    const ui = (
+      <ThemeProvider initialMode="dark" initialTheme="ash">
+        <TooltipProvider>
+          <LoginScreen product="Ashy" onSubmit={onSubmit} />
+        </TooltipProvider>
+      </ThemeProvider>
+    )
+    const container = document.createElement("div")
+    document.body.append(container)
+    container.innerHTML = renderToString(ui)
+    expect(container.querySelector("form")!.method).toBe("dialog")
+
+    const userInput = screen.getByLabelText<HTMLInputElement>("Username")
+    const passInput = screen.getByLabelText<HTMLInputElement>("Password")
+    userInput.value = "early.operator"
+    passInput.value = "typed early"
+    render(ui, { container, hydrate: true })
+    fireEvent.click(screen.getByRole("button", { name: "Show password" }))
+    expect(passInput.value).toBe("typed early")
+
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }))
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith(
+        { username: "early.operator", password: "typed early" },
+        "/"
+      )
+    )
+    expect(userInput.value).toBe("early.operator")
+    expect(passInput.value).toBe("typed early")
+    expect(consoleError).not.toHaveBeenCalled()
+    container.remove()
   })
 
   it("LoginScreen and DemoLoginScreen fall back when next points back to the current login pathname", async () => {

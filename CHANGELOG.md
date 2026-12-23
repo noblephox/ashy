@@ -23,6 +23,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Lint rules (`eslint.config.mjs`)**: Twelve more screen rules from the panels.
 
 ### Fixed
+- **Security: password in the address (`components/kit/login-screen.tsx`)**: Pressing Enter on the sign-in page before its scripts had loaded sent the form as a plain GET, so the username and password ended up in the address, the browser history and the server logs. The form now sends nothing until the scripts run, and what was typed by then is kept and used. Every project with `LoginScreen` needs this; a copied sign-in form needs `method="dialog"` too.
 - **Code editor at rest (`components/kit/code-editor-impl.tsx`)**: Its line number and matching brackets are marked only while the cursor is in it, like the current line. The brackets are the kit's grey, not teal.
 - **Slider on a phone (`components/ui/slider.tsx`)**: Its handle takes a finger over 40px, like every other control. It was 36px.
 - **Date-and-time field (`components/kit/date-field.tsx`)**: Its icon and date start where those of the plain date field beside it do. They sat 2px and 4px further left.
