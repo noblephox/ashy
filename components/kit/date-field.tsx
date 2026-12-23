@@ -458,7 +458,9 @@ export function DateField({
             showTriggerClear
               ? cn(
                   "pr-8 in-data-[slot=date-time-field]:sm:pointer-fine:pr-6.5",
-                  size === "default" && TOUCH_CLEAR_PADDING
+                  size === "default" && TOUCH_CLEAR_PADDING,
+                  // Beside a time the date ends where the × begins.
+                  "in-data-[slot=date-time-field]:sm:pointer-coarse:pr-8"
                 )
               : !field && "pr-2",
             "justify-start gap-1.5 border-input text-sm font-normal tabular-nums disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity)",
@@ -476,6 +478,8 @@ export function DateField({
         <CalendarIcon
           className={cn(
             "size-3.5 shrink-0 transition-colors duration-150",
+            // On touch, a date and time too narrow for both keep the date whole.
+            "sm:pointer-coarse:@max-[231px]/date-time:hidden",
             field
               ? "text-current"
               : cn(
@@ -794,7 +798,12 @@ export function DateTimeField({
         role="group"
         aria-label={label}
         title={title}
-        className="flex min-w-0 items-center gap-1"
+        className={cn(
+          "flex min-w-0 items-center gap-1",
+          // A container has no width of its own: the second class gives it one
+          // where the field is as wide as its content.
+          "in-data-[slot=field]:sm:pointer-coarse:@container/date-time in-data-[slot=field]:sm:pointer-coarse:[contain-intrinsic-inline-size:14.5rem]"
+        )}
       >
         <DateField
           id={id}
@@ -875,8 +884,8 @@ export function DateTimeField({
             }
           }}
           className={cn(
-            // Side padding small enough for all of "HH:MM".
-            "w-15 shrink-0 px-0.5 text-center tabular-nums max-sm:w-20 max-sm:px-1.5 pointer-coarse:w-20 pointer-coarse:px-1.5",
+            // No side padding: all of "HH:MM" fits, at 16px too.
+            "w-15 shrink-0 px-0 text-center tabular-nums max-sm:w-20",
             size === "sm"
               ? "h-7 text-sm max-sm:text-sm pointer-coarse:text-sm in-data-[slot=field]:max-sm:h-7 in-data-[slot=field]:max-sm:text-sm in-data-[slot=field]:pointer-coarse:h-7 in-data-[slot=field]:pointer-coarse:text-sm"
               : "h-8"

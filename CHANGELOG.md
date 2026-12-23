@@ -29,6 +29,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Code editor at rest (`components/kit/code-editor-impl.tsx`)**: Its line number and matching brackets are marked only while the cursor is in it, like the current line. The brackets are the kit's grey, not teal.
 - **Slider on a phone (`components/ui/slider.tsx`)**: Its handle takes a finger over 40px, like every other control. It was 36px.
 - **Date-and-time field (`components/kit/date-field.tsx`)**: Its icon and date start where those of the plain date field beside it do. They sat 2px and 4px further left.
+- **Date-and-time field on a tablet (`components/kit/date-field.tsx`)**: The whole date shows on an iPad held sideways; the year was cut off. The time box is narrower there, and the calendar icon goes when the field is too narrow for both.
 - **Loading forms (`app/demo/(ashy)/{items,groups}/**/loading.tsx`, `settings/loading.tsx`)**: Their cards are as tall as the real ones, so a phone no longer shifts by up to 56px when the form arrives.
 - **Refused fields in the demo forms (`app/demo/(ashy)/_components/{item-form,settings}-screen.tsx`)**: A date, a tag list or a switch the backend refuses is marked itself, not only its label.
 - **Searchable select (`components/kit/search-select.tsx`)**: Enter on the closed field opens its list, as in every other picker. It sent the form.

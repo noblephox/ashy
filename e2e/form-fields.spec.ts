@@ -354,3 +354,36 @@ test("edit item at 1280px: hinted 2-line autoRetry Switch has 0px toggle jump an
   expect(starts).toHaveLength(2)
   expect(starts[1]).toEqual(starts[0])
 })
+
+test("edit item on a tablet held sideways: the longest date and the time are whole", async ({
+  browser,
+  isMobile,
+}) => {
+  test.skip(isMobile, "sets its own touch screen")
+  const context = await browser.newContext({
+    viewport: { width: 1080, height: 810 },
+    hasTouch: true,
+    isMobile: true,
+  })
+  const page = await context.newPage()
+  await page.goto("/demo/items/item-018/edit", { waitUntil: "networkidle" })
+  for (const width of [1080, 1133]) {
+    await page.setViewportSize({ width, height: 810 })
+    const cut = await page
+      .locator("[data-slot=date-time-field]")
+      .first()
+      .evaluate((field) => {
+        const date = field.querySelector("span.truncate")!
+        const time = field.querySelector("input")!
+        date.textContent = "28 May 2026"
+        time.value = ""
+        return {
+          touch: matchMedia("(pointer: coarse)").matches,
+          date: date.scrollWidth - date.clientWidth,
+          time: time.scrollWidth - time.clientWidth,
+        }
+      })
+    expect(cut).toEqual({ touch: true, date: 0, time: 0 })
+  }
+  await context.close()
+})
