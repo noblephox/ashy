@@ -69,6 +69,21 @@ const SEARCH_DEBOUNCE_MS = 200
 const SEARCH_PREFIX = "search:"
 const LIST_ROW_SCORE = 0.1
 const RESULT_SCORE = 0.85
+/**
+ * The Appearance rows change the panel, so they are found less easily than
+ * what the reader came to open: every word typed must start one of the row's
+ * own words ("pay" is not "Papaya"), and they rank just under the results.
+ */
+const SETTING_SCORE = 0.84
+const isSetting = (value: string) =>
+  /^(mode|contrast|gray|color-theme):/.test(value)
+const settingScore = (search: string, keywords: readonly string[] = []) => {
+  const own = keywords.join(" ").toLowerCase().split(/\s+/)
+  const typed = search.toLowerCase().split(/\s+/).filter(Boolean)
+  return typed.every((word) => own.some((w) => w.startsWith(word)))
+    ? SETTING_SCORE
+    : 0
+}
 const isListRow = (value: string) =>
   value.startsWith(SEARCH_PREFIX) && value.endsWith(":*")
 export const paletteScore = (
@@ -80,7 +95,9 @@ export const paletteScore = (
     ? isListRow(value)
       ? LIST_ROW_SCORE
       : RESULT_SCORE
-    : paletteFilter(value, search, keywords)
+    : isSetting(value)
+      ? settingScore(search, keywords)
+      : paletteFilter(value, search, keywords)
 
 type SearchResult = {
   query: string
@@ -173,8 +190,7 @@ export default function CommandPaletteBody({
   onClose,
 }: PaletteBodyProps) {
   const [query, setQuery] = useState("")
-  // The highlighted row (cmdk's value), so a search's first result can
-  // take over from its "Search ... for" row: Enter opens that item directly.
+  // The highlighted row (cmdk's value): the first one, see below.
   const [selected, setSelected] = useState("")
   // Defer clearing search text until the dialog close animation finishes
   // (`resetKey` increments on `onOpenChangeComplete(false)`), or immediately
@@ -225,11 +241,24 @@ export default function CommandPaletteBody({
   const results = useEntitySearch(sources, query, open, effectiveReset)
   const trail = useTrailEntries()
 
+  const text = query.trim()
+  const searching = sources.filter(
+    (source) => text.length >= (source.minLength ?? 2)
+  )
+  const busy = searching.some((source) => {
+    const res = results[source.id]
+    return !res || res.query !== text || res.status === "loading"
+  })
+
   const inputRef = useRef<HTMLInputElement>(null)
-  // A "Search ... for" row never keeps the highlight from a better row: once
-  // the rows for this text (and each search's results) are in and ranked,
-  // it moves to the first row, a matching page or the first result. Arrowing
-  // onto it afterwards is left alone.
+  // The first row is lit, and stays the first row as results arrive, until
+  // the reader moves the highlight; a new letter starts over.
+  const moved = useRef(false)
+  // The text Enter was pressed for while its results were still loading.
+  const enterFor = useRef("")
+  const pointerAt = useRef<{ x: number; y: number } | null>(null)
+  // cmdk lights a row by itself too, before the groups are ranked: look again.
+  const [ownPicks, setOwnPicks] = useState(0)
   const selectedRef = useRef(selected)
   useEffect(() => {
     selectedRef.current = selected
@@ -239,28 +268,30 @@ export default function CommandPaletteBody({
       const listId = inputRef.current?.getAttribute("aria-controls")
       const list = listId ? document.getElementById(listId) : null
       if (!list) return
-      const items = list.querySelectorAll<HTMLElement>(
-        "[cmdk-item]:not([aria-disabled=true])"
+      const items = Array.from(
+        list.querySelectorAll<HTMLElement>(
+          "[cmdk-item]:not([aria-disabled=true])"
+        )
       )
-      const first = items[0]?.getAttribute("data-value") ?? ""
-      const current = selectedRef.current
-      const currentEl = current
-        ? Array.from(items).find(
-            (el) => el.getAttribute("data-value") === current
-          )
-        : undefined
-      const value =
-        !currentEl || (first && !isListRow(first) && isListRow(current))
-          ? first
-          : current
-      if (value !== current) setSelected(value)
-      // The groups just moved: bring the highlighted row back in view, and
-      // the top of the list (its heading) when it is the first row.
-      if (value === first) list.scrollTop = 0
-      else currentEl?.scrollIntoView({ block: "nearest" })
+      const current = items.find(
+        (el) => el.getAttribute("data-value") === selectedRef.current
+      )
+      // The groups may just have moved: keep the reader's row in view, or
+      // the top of the list (its heading).
+      if (moved.current && current) {
+        current.scrollIntoView({ block: "nearest" })
+        return
+      }
+      if (items[0] !== current)
+        setSelected(items[0]?.getAttribute("data-value") ?? "")
+      list.scrollTop = 0
+      if (!busy && text && enterFor.current === text) {
+        enterFor.current = ""
+        items[0]?.click()
+      }
     })
     return () => window.cancelAnimationFrame(frame)
-  }, [query, results])
+  }, [text, busy, results, ownPicks])
   // Opened before this code arrived, the dialog's initial focus found no
   // input: take it here. Normally the dialog has already given it.
   useEffect(() => {
@@ -297,18 +328,10 @@ export default function CommandPaletteBody({
       ...(indexGroups.get(entry.group) ?? []),
       entry,
     ])
-  const text = query.trim()
-  const searching = sources.filter(
-    (source) => text.length >= (source.minLength ?? 2)
-  )
   const found = searching.reduce((n, source) => {
     const res = results[source.id]
     return n + (res && res.query === text ? res.items.length : 0)
   }, 0)
-  const busy = searching.some((source) => {
-    const res = results[source.id]
-    return !res || res.query !== text || res.status === "loading"
-  })
 
   // Flatten collapsible NavItem.children so nested NavSubItem routes are
   // indexed and deduplicated in `navHrefs`, rather than listing the non-link
@@ -364,10 +387,10 @@ export default function CommandPaletteBody({
   // Groups are listed best match first: cmdk ranks the rows inside a group
   // but not the groups (its group sort never finds them), so the first row,
   // the one Enter opens, is the best match of all.
-  const rankOf = (rows: readonly (readonly string[])[]) =>
-    text
-      ? Math.max(0, ...rows.map((kw) => paletteFilter("", text, [...kw])))
-      : 1
+  const rankOf = (
+    rows: readonly (readonly string[])[],
+    score = (kw: readonly string[]) => paletteFilter("", text, [...kw])
+  ) => (text ? Math.max(0, ...rows.map(score)) : 1)
   const block = (rank: number, node: React.ReactElement) => ({ rank, node })
   const modeKeywords = (mode: (typeof MODE_ROWS)[number]) => [
     mode.label,
@@ -414,7 +437,39 @@ export default function CommandPaletteBody({
       label="Search pages and actions"
       filter={paletteScore}
       value={selected}
-      onValueChange={setSelected}
+      onValueChange={(value) => {
+        setSelected(value)
+        if (!moved.current) setOwnPicks((n) => n + 1)
+      }}
+      onKeyDown={(event) => {
+        if (event.nativeEvent.isComposing) return
+        if (/^(Arrow(Up|Down)|Home|End)$/.test(event.key)) {
+          moved.current = true
+          enterFor.current = ""
+        } else if (
+          event.key === "Enter" &&
+          busy &&
+          !moved.current &&
+          isSetting(selected)
+        ) {
+          // A quick Enter never changes a setting while a better match may
+          // still come: it waits for the results, then takes the first row.
+          event.preventDefault()
+          enterFor.current = text
+        }
+      }}
+      onPointerMoveCapture={(event) => {
+        // Rows that move under a resting mouse are no choice (WebKit reports
+        // them as a move): only a new position lights a row.
+        const last = pointerAt.current
+        const { clientX: x, clientY: y } = event
+        pointerAt.current = { x, y }
+        if (!last || (last.x === x && last.y === y)) event.stopPropagation()
+        else if ((event.target as Element).closest("[cmdk-item]")) {
+          moved.current = true
+          enterFor.current = ""
+        }
+      }}
       loop
       vimBindings={false}
       // min-w-0: a grid item, so a long row truncates instead of widening
@@ -434,7 +489,11 @@ export default function CommandPaletteBody({
             : "Search pages and actions..."
         }
         value={query}
-        onValueChange={setQuery}
+        onValueChange={(value) => {
+          moved.current = false
+          enterFor.current = ""
+          setQuery(value)
+        }}
       />
       {/* What the entity searches found, for screen readers. */}
       <p role="status" className="sr-only">
@@ -596,12 +655,15 @@ export default function CommandPaletteBody({
             )
           ),
           block(
-            rankOf([
-              ...MODE_ROWS.map(modeKeywords),
-              ...contrasts.map(contrastKeywords),
-              ...grays.map(grayKeywords),
-              ...colorThemes.map(accentKeywords),
-            ]),
+            rankOf(
+              [
+                ...MODE_ROWS.map(modeKeywords),
+                ...contrasts.map(contrastKeywords),
+                ...grays.map(grayKeywords),
+                ...colorThemes.map(accentKeywords),
+              ],
+              (kw) => settingScore(text, kw)
+            ),
             <CommandGroup key="appearance" heading="Appearance">
               {MODE_ROWS.map((mode) => {
                 const { value, label, icon: Icon } = mode
