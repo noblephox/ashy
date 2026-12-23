@@ -958,7 +958,6 @@ export function TablesMatrixScreen() {
       <Section
         id="matrix-main-aside"
         title="MainAside + Nested Tabs"
-        inset={false}
         actions={
           <Segmented
             label="Aside width"

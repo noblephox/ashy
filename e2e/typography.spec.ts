@@ -137,37 +137,30 @@ for (const mode of MODES) {
             checkTabular(kpi, "kpi-caption")
           }
 
-          // Framed Section optical symmetry:
-          // - note-only (no actions): paddingInlineEnd === paddingInlineStart
-          // - with bordered actions: paddingInlineEnd === 0
+          // A section's heading, note and actions share the block's edges.
           const sectionViolations: string[] = []
           for (const section of Array.from(
             main.querySelectorAll<HTMLElement>('[data-slot="section"]')
           )) {
-            if (!section.checkVisibility()) continue
             const header = section.querySelector<HTMLElement>(
               ':scope > [data-slot="section-header"]'
             )
-            if (!header || !header.checkVisibility()) continue
-            const hs = getComputedStyle(header)
-            const ps = Number.parseFloat(hs.paddingInlineStart) || 0
-            const pe = Number.parseFloat(hs.paddingInlineEnd) || 0
-            const hasNote = header.hasAttribute("data-has-note")
-            const hasActions = header.hasAttribute("data-has-actions")
-            if (ps >= 11.5 && hasNote && !hasActions) {
-              if (Math.abs(pe - ps) > 0.5) {
-                sectionViolations.push(
-                  `framed note-only Section "${header.textContent?.trim().slice(0, 32)}": ps=${ps}px pe=${pe}px`
-                )
-              }
-            }
-            if (ps >= 11.5 && hasActions) {
-              if (pe > 0.5) {
-                sectionViolations.push(
-                  `framed actions Section "${header.textContent?.trim().slice(0, 32)}": expected flush pe=0px, got ${pe}px`
-                )
-              }
-            }
+            const title = header?.querySelector("h2")
+            if (!header?.checkVisibility() || !title) continue
+            const box = section.getBoundingClientRect()
+            const start = title.getBoundingClientRect().left - box.left
+            const end = header.children[1]
+              ? box.right - header.children[1].getBoundingClientRect().right
+              : 0
+            // A note that wrapped under the title starts at the left edge.
+            const wrapped =
+              header.children[1] &&
+              header.children[1].getBoundingClientRect().top >=
+                title.getBoundingClientRect().bottom
+            if (Math.abs(start) > 0.5 || (!wrapped && Math.abs(end) > 0.5))
+              sectionViolations.push(
+                `Section "${title.textContent?.trim().slice(0, 32)}": ${start}px in at the start, ${end}px at the end`
+              )
           }
 
           // Descender clearance in single-line truncated / clamped table cells.

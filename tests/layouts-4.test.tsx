@@ -602,53 +602,17 @@ describe("layouts-4 padding architecture and invariants", () => {
     expect(lists[1].querySelector("li")!.className).toContain("py-2.5")
   })
 
-  it("FIX-03: Section applies framed-aware optical symmetry (data-has-note/data-has-actions) and supports explicit inset={true|false}", () => {
+  it("Section: the heading is flush with what it stands over, 8px above it", () => {
     const { container } = render(
-      <>
-        <Section title="Auto framed" note="4 items">
-          <Card>
-            <CardContent>Framed</CardContent>
-          </Card>
-        </Section>
-        <Section title="Explicit inset" inset={true}>
-          <p>Inset prose</p>
-        </Section>
-        <Section title="Explicit inset with note" note="2 notes" inset={true}>
-          <p>Inset prose with note</p>
-        </Section>
-        <Section title="Explicit flush" inset={false}>
-          <Card>
-            <CardContent>Flush header</CardContent>
-          </Card>
-        </Section>
-      </>
+      <Section title="Framed" note="4 items">
+        <Card>
+          <CardContent>Framed</CardContent>
+        </Card>
+      </Section>
     )
-
-    const sections = Array.from(
-      container.querySelectorAll<HTMLElement>('[data-slot="section"]')
-    )
-    const headers = Array.from(
-      container.querySelectorAll<HTMLElement>('[data-slot="section-header"]')
-    )
-    expect(sections[0]).toHaveAttribute("data-inset", "auto")
-    expect(headers[0]).toHaveAttribute("data-has-note", "")
-    expect(headers[0]).not.toHaveAttribute("data-has-actions")
-    expect(headers[0].className).toContain("pl-0")
-    const kitCss = readFileSync(join(ROOT, "app/kit.css"), "utf8")
-    expect(kitCss).toContain('[data-slot="section"][data-inset="auto"]:has(')
-    expect(kitCss).toContain(
-      '> [data-slot="section-header"][data-has-note]:not([data-has-actions])'
-    )
-
-    expect(sections[1]).toHaveAttribute("data-inset", "true")
-    expect(headers[1]).not.toHaveAttribute("data-has-note")
-    expect(headers[1].className.split(/\s+/)).toContain("pl-4")
-
-    expect(sections[2]).toHaveAttribute("data-inset", "true")
-    expect(headers[2]).toHaveAttribute("data-has-note", "")
-    expect(headers[2].className.split(/\s+/)).toContain("px-4")
-
-    expect(sections[3]).toHaveAttribute("data-inset", "false")
-    expect(headers[3].className.split(/\s+/)).toContain("pl-0")
+    const section = container.querySelector('[data-slot="section"]')!
+    const header = container.querySelector('[data-slot="section-header"]')!
+    expect(section.className.split(/\s+/)).toContain("gap-2")
+    expect(header.className).not.toMatch(/\bp[lrx]-/)
   })
 })

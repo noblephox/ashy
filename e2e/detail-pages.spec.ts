@@ -173,7 +173,7 @@ test("execution detail: 8-cell Facts renders 1x8 on desktop, folds to 2x4 at 900
     page.getByRole("button", { name: /Raw execution metrics/ })
   ).toHaveCount(0)
 
-  // Framed Section aligns its heading to x = 16px (pl-4) while keeping right actions flush (pr-0).
+  // Framed Section heading and actions share the edges of the block under them.
   const copyJsonBtn = rawSection.getByRole("button", { name: "Copy JSON" })
   const [rawH2Box, rawFactsBox, copyJsonBox] = await Promise.all([
     rawHeading.boundingBox(),
@@ -183,7 +183,7 @@ test("execution detail: 8-cell Facts renders 1x8 on desktop, folds to 2x4 at 900
   expect(rawH2Box).not.toBeNull()
   expect(rawFactsBox).not.toBeNull()
   expect(copyJsonBox).not.toBeNull()
-  expect(Math.abs(rawH2Box!.x - (rawFactsBox!.x + 16))).toBeLessThanOrEqual(2)
+  expect(Math.abs(rawH2Box!.x - rawFactsBox!.x)).toBeLessThanOrEqual(2)
   expect(
     Math.abs(
       copyJsonBox!.x +
@@ -192,10 +192,7 @@ test("execution detail: 8-cell Facts renders 1x8 on desktop, folds to 2x4 at 900
     )
   ).toBeLessThanOrEqual(2)
 
-  // Section headings align optically at x = 16px with table first column / framed card content.
-  const shardHeading = page.getByRole("heading", {
-    name: "Partition breakdown",
-  })
+  const shardHeading = page.getByRole("heading", { name: "Partition breakdown" })
   const firstTableHead = page
     .getByRole("table", { name: "Execution partitions" })
     .locator("thead th")
@@ -206,8 +203,7 @@ test("execution detail: 8-cell Facts renders 1x8 on desktop, folds to 2x4 at 900
   ])
   expect(shardH2Box).not.toBeNull()
   expect(firstThBox).not.toBeNull()
-  // th has pl-4 (16px); Section h2 sits at container.left + 16px.
-  expect(Math.abs(shardH2Box!.x - (firstThBox!.x + 16))).toBeLessThanOrEqual(2)
+  expect(Math.abs(shardH2Box!.x - firstThBox!.x)).toBeLessThanOrEqual(2)
 
   const rowCounts = async () =>
     page
@@ -267,16 +263,17 @@ test("item detail: Sample rate inline meter keeps >= 60px bar width and Recent a
   expect(layout.sectionTop).toBeGreaterThanOrEqual(layout.mainAsideBottom - 1)
   expect(layout.sectionWidth).toBeGreaterThan(layout.mainColWidth + 100)
 
-  // Section heading ("Recent activity") aligns optically with CardTitle ("General") at x = 16px.
-  const [recentH2Box, cardTitleBox] = await Promise.all([
+  // The heading shares the edge of the cards above and below it.
+  const [recentH2Box, cardBox] = await Promise.all([
     page.getByRole("heading", { name: "Recent activity" }).boundingBox(),
     page
-      .locator('[data-slot="card-title"]', { hasText: "General" })
+      .locator('[data-slot="card"]', { hasText: "General" })
+      .first()
       .boundingBox(),
   ])
   expect(recentH2Box).not.toBeNull()
-  expect(cardTitleBox).not.toBeNull()
-  expect(Math.abs(recentH2Box!.x - cardTitleBox!.x)).toBeLessThanOrEqual(2)
+  expect(cardBox).not.toBeNull()
+  expect(Math.abs(recentH2Box!.x - cardBox!.x)).toBeLessThanOrEqual(2)
 })
 
 test("detail rails stay non-sticky and keep owner names & job IDs on 1 line", async ({

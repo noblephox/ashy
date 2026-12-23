@@ -215,8 +215,8 @@ if (typeof window !== "undefined" && typeof window.matchMedia !== "function") {
 
 afterEach(cleanup)
 
-describe("typo-1 FIX-01: Section optical edge symmetry, baseline note & responsive inset", () => {
-  it("stamps data-has-note / data-has-actions, baseline-aligns note, and line-1 aligns actions with description", () => {
+describe("typo-1 FIX-01: Section heading edges and baseline note", () => {
+  it("baseline-aligns note and line-1 aligns actions with description", () => {
     const { container } = render(
       <>
         <Section title="Needs attention" note="11 degraded items">
@@ -248,32 +248,18 @@ describe("typo-1 FIX-01: Section optical edge symmetry, baseline note & responsi
     const headers = Array.from(
       container.querySelectorAll<HTMLElement>('[data-slot="section-header"]')
     )
-    expect(headers[0]).toHaveAttribute("data-has-note", "")
-    expect(headers[0]).not.toHaveAttribute("data-has-actions")
     expect(headers[0].className).toContain("items-baseline")
 
-    expect(headers[1]).not.toHaveAttribute("data-has-note")
-    expect(headers[1]).toHaveAttribute("data-has-actions", "")
     expect(headers[1].className).toContain("items-start")
     const actionWrap = headers[1].querySelector("button")!.parentElement!
     expect(actionWrap.className).toContain("-my-1")
 
-    expect(headers[2]).toHaveAttribute("data-has-note", "")
-    expect(headers[2]).toHaveAttribute("data-has-actions", "")
     expect(headers[2].className).toContain("items-center")
   })
 
-  it("enforces optical symmetry rules, Card sm 0.75rem, shared --surface-pad, EmptyState framing, and zero dead form-card or nested :has() in app/kit.css", () => {
-    expect(KIT_CSS).toContain(
-      '> [data-slot="section-header"][data-has-note]:not([data-has-actions]) {\n  padding-inline-end: var(--surface-pad);'
-    )
-    expect(KIT_CSS).toContain('> [data-slot="card"][data-size="sm"]')
-    expect(KIT_CSS).toContain("padding-inline-start: 0.75rem;")
-    expect(KIT_CSS).toContain("padding-inline-end: 0.75rem;")
-    // Phones step --surface-pad itself, so no section rule needs its own query.
-    expect(KIT_CSS).toContain("padding-inline-start: var(--surface-pad);")
+  it("never moves a section heading in, and keeps shared --surface-pad and zero dead form-card or nested :has() in app/kit.css", () => {
+    expect(KIT_CSS).not.toMatch(/section-header"\][^{]*\{\s*padding-inline/)
     expect(KIT_CSS).toContain("--strip-px: var(--surface-pad);")
-    expect(KIT_CSS).toContain('> [data-slot="empty"]')
     expect(KIT_CSS).not.toContain('data-slot="form-card"')
     expect(KIT_CSS).not.toMatch(/:has\([^)]*:has\(/)
   })

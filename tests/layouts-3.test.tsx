@@ -117,7 +117,7 @@ describe("layouts-3 layout, modal, and form invariants", () => {
     expect(autoTwo.className).not.toContain("minmax(7rem")
   })
 
-  it("FIX-05A & FIX-16: Section header row uses framed-aware optical symmetry (data-has-note/data-has-actions), Facts 8-item preserves first:pl-4 last:pr-4, and AccordionTrigger uses border-0", () => {
+  it("FIX-05A & FIX-16: Section note is on the title's baseline, Facts 8-item preserves first:pl-4 last:pr-4, and AccordionTrigger uses border-0", () => {
     const { container } = render(
       <>
         <Section title="Shard breakdown" note="4 partitions">
@@ -144,15 +144,9 @@ describe("layouts-3 layout, modal, and form invariants", () => {
       </>
     )
 
-    const section = container.querySelector<HTMLElement>(
-      '[data-slot="section"]'
-    )!
     const sectionHeader = container.querySelector<HTMLElement>(
       '[data-slot="section-header"]'
     )!
-    expect(section).toHaveAttribute("data-inset", "auto")
-    expect(sectionHeader).toHaveAttribute("data-has-note", "")
-    expect(sectionHeader).not.toHaveAttribute("data-has-actions")
     expect(sectionHeader.className).toContain("items-baseline")
 
     const factsList = container.querySelector<HTMLElement>(

@@ -191,14 +191,17 @@ function withBreaks(text: string): React.ReactNode {
   ))
 }
 
-/** A titled block inside a page, for content that doesn't need a Card. */
+/**
+ * A titled block inside a page, for content that doesn't need a Card. The
+ * heading, its note and its actions share the edges of what they stand over,
+ * 8px above it: the gap between filters and their table.
+ */
 export function Section({
   id,
   title,
   description,
   note,
   actions,
-  inset,
   children,
   className,
 }: {
@@ -209,11 +212,7 @@ export function Section({
   /** Quiet metadata on the title row (count, cadence, range). */
   note?: React.ReactNode
   actions?: React.ReactNode
-  /**
-   * Align the section title to the `x = 16px` framed surface axis (`pl-4`).
-   * Omit to auto-detect framed surface children (`Card`, tables, `Facts`,
-   * `.surface`, etc.) while keeping unframed `<p>` / `<Tabs>` flush (`pl-0`).
-   */
+  /** @deprecated Has no effect: a heading is never moved in. */
   inset?: boolean
   children: React.ReactNode
   className?: string
@@ -223,29 +222,21 @@ export function Section({
     <section
       id={id}
       data-slot="section"
-      data-inset={inset === undefined ? "auto" : String(inset)}
       aria-labelledby={titleId}
       className={cn(
-        "group/section grid grid-cols-[minmax(0,1fr)] content-start gap-3",
+        "group/section grid grid-cols-[minmax(0,1fr)] content-start gap-2",
         className
       )}
     >
       {/* Title left, actions right. With a description the title claims only
           12rem, so the text never pushes actions down; without one it takes
           its own width, so a short note stays beside it. Wide actions drop
-          onto their own line instead of overflowing the page. Left inset
-          aligns Section headings onto the framed content text axis when
-          framing a surface (or inset={true}) and stays flush over unframed
-          prose/tabs; plain-text note aligns on the interior right axis while
-          bordered actions stay flush (pr-0). */}
+          onto their own line instead of overflowing the page. */}
       <div
         data-slot="section-header"
         data-badge-size="regular"
-        data-has-note={note ? "" : undefined}
-        data-has-actions={actions ? "" : undefined}
         className={cn(
           "flex flex-wrap justify-between gap-x-4 gap-y-2",
-          inset === true ? (note && !actions ? "px-4" : "pl-4") : "pl-0",
           actions
             ? description
               ? "items-start"

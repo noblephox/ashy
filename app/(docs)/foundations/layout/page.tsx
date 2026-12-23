@@ -346,8 +346,8 @@ export default function LayoutPage() {
               why: "Below 40rem, cards and divided strips (Facts, StatGrid, KpiStrip at 12x12px) recover 8px per cell inside 2-column phone grids while preserving 16px desktop alignment.",
             },
             {
-              rule: "Framed Section headers align plain text to the interior text axis on both edges.",
-              why: "When Section wraps a framed surface (Card, Table, Facts, EmptyState, framed CappedList), plain text indents to the interior text axis on both sides (pl-4 left, and pr-4 right when a plain note has no bordered actions; 12px on phones and over Card size=\"sm\"), while bordered actions stay flush at pr-0 to align with the outer frame border.",
+              rule: "A Section heading shares the edges of what it stands over.",
+              why: "The heading, its note and its actions are flush with the card, table or list under them, as the page title is, and 8px above it. The page keeps 24px (16px on phones) over the heading, so it clearly belongs to the block below.",
             },
           ]}
         />
