@@ -339,6 +339,11 @@ function decode(part: string) {
 const ID_SEGMENT =
   /^(\d+|[0-9a-f]{8,}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[a-z][a-z0-9]{0,7}[-_][a-z0-9_-]*\d[a-z0-9_-]*|(?:grp|pol|str|run|item|job|rule|svc|usr|org|env|node|evt|req)-[a-z0-9-]+)$/i
 
+/** What a not-found page calls itself in the trail (NotFoundCrumb). */
+export const NOT_FOUND_CRUMB = "Not found"
+/** How long the crumbs after a waiting name stay hidden with it. */
+const NAME_WAIT_MS = 3000
+
 /** Default names for path segments under a section. Anything else is shown decoded, as is. */
 const SEGMENT_LABELS: Record<string, string> = { new: "New", edit: "Edit" }
 
@@ -352,7 +357,8 @@ const SEGMENT_LABELS: Record<string, string> = { new: "New", edit: "Edit" }
  *   own, e.g. `squads` in /reports/squads/6).
  * - An id segment (digits, a hex serial or hash of 8+ characters, a UUID)
  *   waits for the page to name it (SetCrumb) instead of flashing the raw id
- *   first: it holds its place, invisible, until named.
+ *   first: it holds its place, invisible, until named, and what follows it
+ *   waits too, so "Edit" is never pushed aside by the name.
  * - Phones show the last crumb only; below lg the middle crumbs drop out.
  *   Each crumb carries its full text in `title` when it truncates.
  */
@@ -466,6 +472,22 @@ export function BreadcrumbTrail({
   crumbs: Crumb[]
 }) {
   const last = crumbs.length - 1
+  // What follows a waiting name is hidden with it (lg: the middle crumbs are
+  // shown there), but not for good: the page may be a 404, or have failed.
+  const waitingAt = crumbs.findIndex((crumb) => crumb.pending)
+  const waitingFor = crumbs[waitingAt]?.href
+  const [overdue, setOverdue] = useState<string>()
+  useEffect(() => {
+    if (!waitingFor) return
+    const timer = window.setTimeout(() => setOverdue(waitingFor), NAME_WAIT_MS)
+    return () => window.clearTimeout(timer)
+  }, [waitingFor])
+  const waits = (index: number) =>
+    waitingFor !== undefined &&
+    waitingFor !== overdue &&
+    crumbs[last].label !== NOT_FOUND_CRUMB &&
+    index >= waitingAt &&
+    "lg:invisible"
   return (
     <Breadcrumb className="min-w-0">
       <BreadcrumbList className="flex-nowrap text-sm">
@@ -487,7 +509,7 @@ export function BreadcrumbTrail({
                 : "hidden lg:inline-flex"
           return (
             <Fragment key={crumb.href}>
-              <BreadcrumbItem className={cn("min-w-0", shown)}>
+              <BreadcrumbItem className={cn("min-w-0", shown, waits(index))}>
                 {crumb.pending ? (
                   <span
                     className="invisible block min-w-0 truncate"
@@ -523,7 +545,8 @@ export function BreadcrumbTrail({
                     shown,
                     index + 1 === last &&
                       crumbs[index + 1]?.pending &&
-                      "invisible"
+                      "invisible",
+                    waits(index + 1)
                   )}
                 />
               ) : null}
