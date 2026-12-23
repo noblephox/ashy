@@ -130,6 +130,81 @@ function say(value: unknown): string {
   return text.trim() || "empty"
 }
 
+const TYPED_IN = [
+  "textarea",
+  ...["text", "search", "email", "url", "tel", "password", "number"].map(
+    (type) => `input[type=${type}]`
+  ),
+  "input:not([type])",
+]
+  // Not typed into, or (a combobox) text that is no value until it is picked.
+  .map((field) => `${field}:not([readonly], [aria-hidden=true], [role=combobox])`)
+  .join()
+
+type EarlyText = WeakMap<
+  HTMLTextAreaElement,
+  { text: string; start: number; end: number }
+>
+
+/** Kept outside the form: React may start hydrating it more than once. */
+const earlyText: EarlyText = new WeakMap()
+
+/**
+ * Hydration puts a textarea back to its served text, so what was typed before
+ * is read in the first render. On a client-side navigation these are the old
+ * page's fields: none of them is in the new form.
+ */
+function readEarlyText() {
+  if (typeof document !== "undefined")
+    for (const field of document.querySelectorAll("textarea"))
+      if (field.value !== field.defaultValue)
+        earlyText.set(field, {
+          text: field.value,
+          start: field.selectionStart,
+          end: field.selectionEnd,
+        })
+  return earlyText
+}
+
+/** The fields holding text React does not know: typed, or restored by the browser, before hydration. */
+function typedFields(form: HTMLFormElement, early: EarlyText) {
+  return [
+    ...form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(TYPED_IN),
+  ].flatMap((field) => {
+    const lost = field instanceof HTMLTextAreaElement && early.get(field)
+    if (field.value !== field.defaultValue)
+      return {
+        field,
+        text: field.value,
+        start: field.selectionStart,
+        end: field.selectionEnd,
+      }
+    return lost ? { field, ...lost } : []
+  })
+}
+
+/**
+ * Hands such a text to the field's `onChange`. React has recorded it as the
+ * value already and would ignore a bare `input` event, so the field goes back
+ * to its served text first.
+ */
+function handOver({
+  field,
+  text,
+  start,
+  end,
+}: ReturnType<typeof typedFields>[number]) {
+  field.value = field.defaultValue
+  // The prototype's setter: React does not see this one.
+  Object.getOwnPropertyDescriptor(
+    Object.getPrototypeOf(field),
+    "value"
+  )?.set?.call(field, text)
+  if (start !== null && field === document.activeElement)
+    field.setSelectionRange(start, end)
+  field.dispatchEvent(new Event("input", { bubbles: true }))
+}
+
 /**
  * A form's draft (docs: Create and edit). It knows what is saved, what is
  * typed, what differs and what is wrong, so each `FormField` can say so next
@@ -213,6 +288,22 @@ export function useFormState<T extends object>(
   }, [])
   const { formRef, errors, otherErrors, refuse, fail, clear, reset } =
     useFormErrors(names)
+
+  const [early] = useState(readEarlyText)
+  useEffect(() => {
+    if (!formRef.current) return
+    // All read now: the next render puts them back to their served text.
+    const typed = typedFields(formRef.current, early)
+    // Handed over after the effect: inside it React cannot render at once, and
+    // would write the old text back first, which moves the caret to the end.
+    queueMicrotask(() => {
+      for (const entry of typed) {
+        if (entry.field instanceof HTMLTextAreaElement)
+          early.delete(entry.field)
+        handOver(entry)
+      }
+    })
+  }, [formRef, early])
 
   // Discard disables its own trigger: hand focus to the save bar's status line
   // after the reset commits instead of letting focus drop to <body>.

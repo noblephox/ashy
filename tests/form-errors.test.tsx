@@ -1,5 +1,12 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react"
 import { StrictMode, useState } from "react"
+import { renderToString } from "react-dom/server"
 import { beforeAll, describe, expect, it, vi } from "vitest"
 
 import { DateField, DateTimeField } from "@/components/kit/date-field"
@@ -998,5 +1005,105 @@ describe("FormField marks its control", () => {
     ])
     rerender(<Slider value={[1]} aria-invalid={false} />)
     expect(document.querySelector("[aria-invalid]")).toBeNull()
+  })
+})
+
+describe("text typed before hydration", () => {
+  const saved = {
+    name: "alpha",
+    due: "2026-12-06T06:00",
+    note: "First line",
+    token: "tok_1",
+  }
+  function EarlyForm() {
+    const { form, formRef } = useFormState(saved, {
+      name: { label: "Name" },
+      due: { label: "Due" },
+      note: { label: "Note" },
+      token: { label: "Token" },
+    })
+    return (
+      <form ref={formRef} aria-label="Early">
+        <input
+          type="text"
+          aria-label="Name"
+          value={form.draft.name}
+          onChange={(event) => form.set("name", event.target.value)}
+        />
+        <DateTimeField
+          id="due"
+          label="Due"
+          value={form.draft.due}
+          onChange={(value) => form.set("due", value)}
+        />
+        <textarea
+          aria-label="Note"
+          value={form.draft.note}
+          onChange={(event) => form.set("note", event.target.value)}
+        />
+        <SecretField id="token" label="token" value={form.draft.token} />
+        <output>{JSON.stringify(form.changes)}</output>
+        <button type="button" onClick={form.discard}>
+          Discard
+        </button>
+      </form>
+    )
+  }
+  const ui = (
+    <StrictMode>
+      <EarlyForm />
+    </StrictMode>
+  )
+  const changes = () => JSON.parse(screen.getByRole("status").textContent!)
+
+  it("counts as an edit, in a filled textarea too, and can be discarded", async () => {
+    const consoleError = vi.spyOn(console, "error")
+    const container = document.createElement("div")
+    document.body.append(container)
+    container.innerHTML = renderToString(ui)
+    const name = screen.getByLabelText<HTMLInputElement>("Name")
+    const note = screen.getByLabelText<HTMLTextAreaElement>("Note")
+    // A password manager's fill of the read-only secret is no edit.
+    container.querySelector<HTMLInputElement>("#token")!.value = "filled"
+    name.value = "alpha-two"
+    screen.getByLabelText<HTMLInputElement>("Due time, HH:MM").value = "09:30"
+    note.value = "First line, more"
+    note.focus()
+    note.setSelectionRange(3, 3)
+    render(ui, { container, hydrate: true })
+
+    await waitFor(() => expect(changes()).toHaveLength(3))
+    expect(changes()).toEqual([
+      { name: "name", label: "Name", from: "alpha", to: "alpha-two" },
+      {
+        name: "due",
+        label: "Due",
+        from: "2026-12-06T06:00",
+        to: "2026-12-06T09:30",
+      },
+      {
+        name: "note",
+        label: "Note",
+        from: "First line",
+        to: "First line, more",
+      },
+    ])
+    expect(name.value).toBe("alpha-two")
+    expect(note.value).toBe("First line, more")
+    expect(note.selectionStart).toBe(3)
+
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }))
+    expect(changes()).toEqual([])
+    expect(name.value).toBe("alpha")
+    expect(note.value).toBe("First line")
+    expect(consoleError).not.toHaveBeenCalled()
+    consoleError.mockRestore()
+    container.remove()
+  })
+
+  it("changes nothing in a form nobody typed into", async () => {
+    render(ui)
+    await act(async () => {})
+    expect(changes()).toEqual([])
   })
 })
