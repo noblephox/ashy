@@ -75,8 +75,8 @@ const SCOPE_OPTIONS: { value: "errors" | "changes"; label: string }[] = [
 
 const ACTIVITY_SORT_OPTIONS = [
   DEFAULT_SORT,
-  sortOption("-at", "When", "time"),
-  sortOption("at", "When", "time"),
+  sortOption("-at", "Time", "time"),
+  sortOption("at", "Time", "time"),
   sortOption("actor", "Actor"),
   sortOption("-actor", "Actor"),
   sortOption("target", "Target"),
@@ -338,15 +338,13 @@ export function ActivityScreen({
       },
       {
         id: "at",
-        header: "When",
+        header: "Time",
         align: "end",
         sort: "at",
         sortFirst: "desc",
         priority: 2,
         width: "fit",
-        cell: (row) => (
-          <Time iso={row.at} mode="ago" className="text-muted-foreground" />
-        ),
+        cell: (row) => <Time iso={row.at} className="text-muted-foreground" />,
       },
     ],
     []
@@ -528,7 +526,7 @@ export function ActivityScreen({
                     {row.action}
                   </span>,
                 ]}
-                end={<Time iso={row.at} mode="ago" />}
+                end={<Time iso={row.at} />}
               />
             )}
             loading={loading}

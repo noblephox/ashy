@@ -8,6 +8,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 The restyle built in two production panels, merged back into the kit: calmer cards and tables, one surface inset, and colours that come from the palette generator instead of overrides.
 
 ### Changed
+- **Activity**: The time of an event stands under "Time", as a date and hour, as on System and Live stream. It was "When" and "58m ago".
 - **Owners**: An item's owner is a plain name, as in every table, form and dialog. The initials in a circle stand only for the signed-in person.
 - **Effective checks of a policy**: A click on a row opens its override, as on Rules. The menu with that one entry is gone.
 - **One button height on touch (`components/ui/button.tsx`, `components/kit/page-header.tsx`)**: A `Button` with a word, or with an outline around its icon, is 40px high on a touch screen wherever it stands. Page headers, cards and empty pages had 32px ones beside 40px filters and footers. The kit parts that added the height by hand no longer do.

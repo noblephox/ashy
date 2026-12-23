@@ -787,7 +787,7 @@ describe("r2 C2 pass-3 regression guards", () => {
     setTestUrl("/demo/activity?sort=bogus")
     wrap(<ActivityScreen initial={listActivity({ sort: "bogus" })} />)
     expect(
-      screen.getByRole("button", { name: "When" }).closest("th")
+      screen.getByRole("button", { name: "Time" }).closest("th")
     ).toHaveAttribute("aria-sort", "descending")
     await waitFor(() => expect(currentSearch).toBe(""))
     cleanup()
@@ -796,7 +796,7 @@ describe("r2 C2 pass-3 regression guards", () => {
     setTestUrl("/demo/activity?sort=bogus")
     wrap(<ActivityScreen initial={listActivity({ sort: "bogus" })} />)
     expect(screen.getByRole("button", { name: /^Sort/ }).textContent).toContain(
-      "When (newest)"
+      "Time (newest)"
     )
     cleanup()
 
@@ -857,7 +857,7 @@ describe("r2 C2 pass-3 regression guards", () => {
     setTestUrl("/demo/activity?sort=none")
     wrap(<ActivityScreen initial={listActivity({ sort: "none" })} />)
     expect(
-      screen.getByRole("button", { name: "When" }).closest("th")
+      screen.getByRole("button", { name: "Time" }).closest("th")
     ).not.toHaveAttribute("aria-sort")
     expect(currentSearch).toBe("sort=none")
     cleanup()
