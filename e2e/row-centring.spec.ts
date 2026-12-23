@@ -82,3 +82,29 @@ test("a name beside an id is cut with overflow clip, which Firefox can trim", as
   ])
   expect(overflow).toEqual(["clip"])
 })
+
+test("a number or date in its own element is level with plain text in its row", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "the desktop table")
+  await page.goto("/demo/executions")
+  const rows = page.locator("tbody tr")
+  await expect(rows.first().locator('td[data-col-id="firedAt"]')).toBeVisible()
+  // A tenth of a pixel apart is enough to be painted a whole pixel apart.
+  const apart = await rows.evaluateAll((all) =>
+    all.map((row) => {
+      const tops = ["records", "durationSec", "firedAt"].map((id) => {
+        const cell = row.querySelector(`td[data-col-id="${id}"]`)!
+        const range = document.createRange()
+        range.selectNodeContents(
+          document.createTreeWalker(cell, NodeFilter.SHOW_TEXT).nextNode()!
+        )
+        return range.getBoundingClientRect().top
+      })
+      return Math.max(...tops) - Math.min(...tops)
+    })
+  )
+  expect(apart.length).toBeGreaterThan(5)
+  expect(Math.max(...apart)).toBeLessThan(0.05)
+})
