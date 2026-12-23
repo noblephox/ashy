@@ -135,14 +135,19 @@ export async function snap(browser, base, { route, view, steps, file, full = tru
   const { page, close } = await open(browser, base, route, view)
   try {
     if (full) {
-      const hidden = await page.evaluate(() => {
-        const main = document.querySelector("#main")
-        return main ? main.scrollHeight - main.clientHeight : 0
-      })
+      // Again until it fits: a page may still grow once more of it is on screen.
       const { width, height } = VIEWS[view]
-      if (hidden > 0) await page.setViewportSize({ width, height: Math.min(height + hidden, 8000) })
-      await quiet(page)
-      await settle(page)
+      for (let now = height, round = 0; round < 4; round++) {
+        const hidden = await page.evaluate(() => {
+          const main = document.querySelector("#main")
+          return main ? main.scrollHeight - main.clientHeight : 0
+        })
+        if (hidden <= 0 || now >= 8000) break
+        now = Math.min(now + hidden, 8000)
+        await page.setViewportSize({ width, height: now })
+        await quiet(page)
+        await settle(page)
+      }
     }
     // Code editors load late, and line their numbers up once on screen.
     if (full)
