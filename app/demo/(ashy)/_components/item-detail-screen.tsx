@@ -13,7 +13,7 @@ import {
 import { demoApi } from "@/app/demo/_lib/api"
 import { demoEntities } from "@/app/demo/_lib/entities"
 import { ITEM_STATUS } from "@/app/demo/_lib/filters"
-import { LEVELS } from "@/app/demo/_lib/levels"
+import { LEVELS, LOAD_WARN } from "@/app/demo/_lib/levels"
 import type {
   ItemEvent,
   RoutingRule,
@@ -246,14 +246,14 @@ export function ItemDetailScreen({
                       label="CPU"
                       value={item.cpuPct}
                       max={100}
-                      warnAt={0.75}
+                      warnAt={LOAD_WARN.cpu / 100}
                     />
                     <Meter
                       variant="inline"
                       label="Memory"
                       value={item.memPct}
                       max={100}
-                      warnAt={0.8}
+                      warnAt={LOAD_WARN.memory / 100}
                     />
                   </MeterStack>
 

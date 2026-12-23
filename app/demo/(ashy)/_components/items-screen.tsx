@@ -23,6 +23,7 @@ import {
 import { demoApi } from "@/app/demo/_lib/api"
 import { bulkResult } from "@/app/demo/_lib/bulk-result"
 import { ITEM_FILTER_DEFAULTS, ITEM_STATUS } from "@/app/demo/_lib/filters"
+import { LOAD_WARN } from "@/app/demo/_lib/levels"
 import {
   DEMO_NOW,
   ITEM_CATEGORIES,
@@ -291,7 +292,7 @@ export function ItemsScreen({
             hideLabel
             value={row.cpuPct}
             max={100}
-            warnAt={0.75}
+            warnAt={LOAD_WARN.cpu / 100}
           />
         ),
       },

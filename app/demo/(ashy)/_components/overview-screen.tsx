@@ -14,7 +14,12 @@ import { CheckCircle2Icon, PlusIcon } from "lucide-react"
 import { DEMO_NOTIFICATIONS_EVENT } from "@/app/demo/(ashy)/_components/demo-bell"
 import { demoApi } from "@/app/demo/_lib/api"
 import { ITEM_STATUS } from "@/app/demo/_lib/filters"
-import { RUNTIME_STATUS_MAP, runtimeState } from "@/app/demo/_lib/levels"
+import {
+  LOAD_WARN,
+  loadTone,
+  RUNTIME_STATUS_MAP,
+  runtimeState,
+} from "@/app/demo/_lib/levels"
 import {
   DEMO_NOW,
   OVERVIEW_ATTENTION_CAP,
@@ -157,17 +162,8 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
     return { value: pct, text: `${pct > 0 ? "+" : ""}${decimal(pct, 1)}%` }
   }
 
-  const state = runtimeState(data.runtime)
-  const runtime = {
-    look: RUNTIME_STATUS_MAP[state],
-    why: data.runtime.maintenanceMode
-      ? "Runs are paused"
-      : data.totals.failed
-        ? `${plural(data.totals.failed, "item")} failed`
-        : data.totals.degraded
-          ? `${plural(data.totals.degraded, "item")} degraded`
-          : "No failed items",
-  }
+  // No note: the card above counts what failed.
+  const runtime = RUNTIME_STATUS_MAP[runtimeState(data.runtime)]
 
   return (
     <>
@@ -253,7 +249,7 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
           <KpiStripItem
             label="Active rules"
             value={`${compact(data.totals.rulesEnabled)} / ${compact(data.totals.rulesTotal)}`}
-            period={`${formatNumber(data.totals.rulesMuted)} muted · ${formatNumber(data.totals.rulesDraft)} draft`}
+            period={`${formatNumber(data.totals.rulesMuted)} muted`}
           />
           <KpiStripItem
             label="Unread alerts"
@@ -268,92 +264,31 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
           />
           <KpiStripItem
             label="Runtime"
-            value={<StatusText look={runtime.look} />}
-            period={runtime.why}
+            value={<StatusText look={runtime} />}
           />
           <KpiStripItem
             label="Avg CPU"
             value={`${formatNumber(data.capacity.cpuPct)}%`}
+            tone={loadTone(data.capacity.cpuPct, LOAD_WARN.cpu)}
             period={`Highest ${formatNumber(data.capacity.cpuMaxPct)}%`}
           />
           <KpiStripItem
             label="Avg memory"
             value={`${formatNumber(data.capacity.memPct)}%`}
+            tone={loadTone(data.capacity.memPct, LOAD_WARN.memory)}
             period={`Highest ${formatNumber(data.capacity.memMaxPct)}%`}
           />
-        </KpiStrip>
-
-        <SplitRow ratio="2:1">
-          <ChartCard
-            title={`Request throughput${hasCustomRange ? "" : " (24h)"}`}
-            action={
-              <FilterField
-                id="overview-range"
-                label="Date"
-                active={hasCustomRange}
-                onClear={() => setCustomRange({ from: "", to: "" })}
-              >
-                <DateRangeField
-                  id="overview-range"
-                  labelledBy="overview-range-label"
-                  align="end"
-                  direction="past"
-                  today={todayDay}
-                  value={customRange}
-                  onChange={setCustomRange}
-                />
-              </FilterField>
+          <KpiStripItem
+            label="Queue"
+            value={`${formatNumber(data.capacity.queuePct)}%`}
+            tone={loadTone(data.capacity.queuePct, LOAD_WARN.queue)}
+            period={
+              data.capacity.queuePct >= 90
+                ? "Nearly full"
+                : `${formatNumber(100 - data.capacity.queuePct)}% free`
             }
-          >
-            <TimeSeries
-              height={280}
-              mobileHeight={220}
-              data={seriesData}
-              series={TELEMETRY_SERIES}
-              summary={`Workspace request and error volume over ${
-                hasCustomRange ? "the picked dates" : "the last 24 hours"
-              }.`}
-            />
-          </ChartCard>
-
-          <ChartCard title="Items by category">
-            <DonutChart
-              totalLabel="Items"
-              // The figures follow in the chart's own caption.
-              summary="Items by category."
-              parts={data.byCategory.map((entry) => ({
-                key: entry.category,
-                label: entry.label,
-                value: entry.count,
-              }))}
-            />
-          </ChartCard>
-        </SplitRow>
-
-        <ChartCard title="Fleet capacity">
-          <div className="@container">
-            <div className="grid gap-4 @[32rem]:grid-cols-3">
-              <Meter
-                label="CPU"
-                value={data.capacity.cpuPct}
-                max={100}
-                warnAt={0.75}
-              />
-              <Meter
-                label="Memory"
-                value={data.capacity.memPct}
-                max={100}
-                warnAt={0.8}
-              />
-              <Meter
-                label="Queue"
-                value={data.capacity.queuePct}
-                max={100}
-                warnAt={0.75}
-              />
-            </div>
-          </div>
-        </ChartCard>
+          />
+        </KpiStrip>
       </CardStack>
 
       <Section
@@ -402,14 +337,14 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
                   label="CPU"
                   value={item.cpuPct}
                   max={100}
-                  warnAt={0.75}
+                  warnAt={LOAD_WARN.cpu / 100}
                 />
                 <Meter
                   variant="inline"
                   label="Memory"
                   value={item.memPct}
                   max={100}
-                  warnAt={0.8}
+                  warnAt={LOAD_WARN.memory / 100}
                 />
               </MeterStack>
               <Time
@@ -421,6 +356,53 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
           )}
         />
       </Section>
+
+      <SplitRow ratio="2:1">
+        <ChartCard
+          title={`Request throughput${hasCustomRange ? "" : " (24h)"}`}
+          action={
+            <FilterField
+              id="overview-range"
+              label="Date"
+              active={hasCustomRange}
+              onClear={() => setCustomRange({ from: "", to: "" })}
+            >
+              <DateRangeField
+                id="overview-range"
+                labelledBy="overview-range-label"
+                align="end"
+                direction="past"
+                today={todayDay}
+                value={customRange}
+                onChange={setCustomRange}
+              />
+            </FilterField>
+          }
+        >
+          <TimeSeries
+            height={280}
+            mobileHeight={220}
+            data={seriesData}
+            series={TELEMETRY_SERIES}
+            summary={`Workspace request and error volume over ${
+              hasCustomRange ? "the picked dates" : "the last 24 hours"
+            }.`}
+          />
+        </ChartCard>
+
+        <ChartCard title="Items by category">
+          <DonutChart
+            totalLabel="Items"
+            // The figures follow in the chart's own caption.
+            summary="Items by category."
+            parts={data.byCategory.map((entry) => ({
+              key: entry.category,
+              label: entry.label,
+              value: entry.count,
+            }))}
+          />
+        </ChartCard>
+      </SplitRow>
     </>
   )
 }

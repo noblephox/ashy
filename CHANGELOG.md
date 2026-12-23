@@ -8,6 +8,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 The restyle built in two production panels, merged back into the kit: calmer cards and tables, one surface inset, and colours that come from the palette generator instead of overrides.
 
 ### Changed
+- **Overview**: What needs attention stands right under the figures, on the first screen, and the charts follow. Queue is the sixth figure of the strip; the Fleet capacity card, which said CPU and memory a second time, is gone. The dashboard guide states the order.
 - **What is well is quiet, on badges too (`TONE_CLASS` in `components/kit/status-badge.tsx`, `components/widgets/{activity-feed,delta}.tsx`, `components/kit/notifications-bell.tsx`)**: Active, Normal, Enabled and every other `ok` state is a neutral pill with a green icon, so the warning or the failure in a list is what the eye meets first. Success alerts and toasts stay green.
 - **Copying a title (`components/kit/page-header.tsx`)**: `copy="name"` puts the copy button right after the title. It stood behind the status and the category, as if it copied those.
 - **Page header (`components/kit/{page-header,page-actions,states}.tsx`)**: The actions stand beside the title while they fit and go under it only when they do not. On a tablet two or more always went under it, however short the title was. They keep their place when a button changes its word (Pause, Resume), and the loading header follows the same rule.

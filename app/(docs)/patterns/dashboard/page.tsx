@@ -22,7 +22,7 @@ export default function DashboardPattern() {
   return (
     <DocPage
       title="Dashboard"
-      lead="An overview answers two questions at a glance: is the system healthy, and where to act next. Pair read-only headline figures with supporting trend and breakdown charts and a bounded preview of items needing attention."
+      lead="An overview answers two questions at a glance: is the system healthy, and where to act next. It reads from the top in that order: read-only figures, then a bounded list of what needs attention, then charts of how it develops."
     >
       <DocSection
         id="screen"
@@ -31,8 +31,8 @@ export default function DashboardPattern() {
           <>
             Open the Workspace demo&apos;s overview (<code>/demo</code>),
             rendered from one <code>/overview</code> payload. KPI cards and stat
-            strips stay read-only telemetry; supporting charts and a bounded
-            attention preview sit directly beneath them.
+            strips stay read-only telemetry; the attention list stands right
+            under them, on the first screen, and the charts follow.
           </>
         }
       >
@@ -88,8 +88,8 @@ export default function DashboardPattern() {
         <Rules
           items={[
             {
-              rule: "Lead with scannable status, keep action lists bounded.",
-              why: "Place read-only KPI figures and supporting charts for orientation, and surface actionable exceptions in a bounded preview (CappedList + EntityRow) linking out to the full filtered list.",
+              rule: "Figures, then what needs attention, then how it develops.",
+              why: "Who opens the page at night sees what is broken without scrolling. The list is a bounded preview (CappedList + EntityRow) linking out to the full filtered list, and a figure said in the strip is not drawn again below.",
             },
             {
               rule: "One 'all' affordance per preview section.",

@@ -61,6 +61,28 @@ describe("F3 demo fixes", () => {
     setMockSearch("")
   })
 
+  it("Overview: the figures, then what needs attention, then the charts", () => {
+    render(
+      <AshyProvider now={DEMO_NOW}>
+        <OverviewScreen initial={getOverview()} />
+      </AshyProvider>
+    )
+    const strip = document.querySelector('[data-slot="kpi-strip"]')!
+    const list = screen.getByRole("list", { name: "Items needing attention" })
+    const charts = document.querySelectorAll('[data-widget="chart-card"]')
+    const before = (a: Element, b: Element) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(before(strip, list)).toBe(true)
+    expect(charts.length).toBeGreaterThan(0)
+    for (const chart of charts) expect(before(list, chart)).toBe(true)
+
+    // Capacity is said once: in the strip, amber where a meter would be.
+    const queue = screen.getByText("Queue").closest('[data-slot="kpi-strip-item"]')!
+    expect(queue.textContent).toContain("96%")
+    expect(queue.textContent).toContain("Nearly full")
+    expect(queue.querySelector(".text-warn-label")).not.toBeNull()
+  })
+
   it("F3-1: Overview Unread alerts updates immediately when bell notifications change", async () => {
     const initial = getOverview()
     render(
