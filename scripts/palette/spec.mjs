@@ -182,6 +182,8 @@ export const ON_SURFACE = {
   "--control-on": ["--press-ink", "--control-selected-a", null],
   "--accent": ["--wash", "--hover-a", "--surface"],
   "--table-hover": ["--wash", "--row-a", "--surface"],
+  // The row whose details are open: the same step once more.
+  "--table-open": ["--wash", "--row-a", "--table-hover"],
   "--pill-bg": ["--wash", "--pill-bg-a", "--status-ground"],
   "--press": ["--wash", "--press-a", "--table-hover"],
   "--muted": ["--wash", "--quiet-a", "--surface"],

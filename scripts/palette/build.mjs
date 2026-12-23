@@ -320,7 +320,7 @@ export const allGrounds = (mode) =>
 
 /**
  * Every surface an accent control (button, checkbox, radio, slider range,
- * the active-row bar, a checked choice card border) can sit on, across bases.
+ * a checked choice card border) can sit on, across bases.
  */
 export const edgeSurfaces = (mode, levelId) =>
   surfacesUnder(mode, levelId, ["page", "card", "popover", "quiet", "hover", "selected", "empty"])

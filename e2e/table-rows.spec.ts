@@ -48,11 +48,7 @@ async function setMode(page: Page, mode: "light" | "dark") {
   await page.waitForTimeout(100)
 }
 
-async function measureHoverContrast(
-  page: Page,
-  target: Locator,
-  row: Locator
-) {
+async function measureHoverContrast(page: Page, target: Locator, row: Locator) {
   await page.mouse.move(0, 0)
   await page.waitForTimeout(150)
   const cardRaw = await page.evaluate(() =>
@@ -94,6 +90,37 @@ test("an open row menu lights its row", async ({ page }) => {
   await page.waitForTimeout(250)
   expect(await rowBackground(row)).not.toBe(resting)
 })
+
+for (const width of [1440, 390])
+  test(`the open row is told by its fill alone, apart from a hovered one (${width}px)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto("/demo/stream", { waitUntil: "networkidle" })
+    const open = page.locator(
+      ':is(tbody tr, ul[data-table-home] > li)[data-active="true"]'
+    )
+    const other = page
+      .locator(":is(tbody tr, ul[data-table-home] > li):not([data-active])")
+      .first()
+    await expect(open).toHaveCount(1)
+    await expect(open.locator('[aria-current="true"]')).toHaveCount(1)
+    await page.mouse.move(0, 0)
+    const resting = await rowBackground(other)
+    const fill = await rowBackground(open)
+    expect(fill).not.toBe(resting)
+    const bars = await open.evaluate((row) =>
+      [row, ...row.children].map((el) => getComputedStyle(el).boxShadow)
+    )
+    expect(new Set(bars)).toEqual(new Set(["none"]))
+    await other.hover()
+    await page.waitForTimeout(250)
+    expect([resting, fill]).not.toContain(await rowBackground(other))
+    // Pointing at the open row does not change it.
+    await open.hover()
+    await page.waitForTimeout(250)
+    expect(await rowBackground(open)).toBe(fill)
+  })
 
 for (const mode of ["light", "dark"] as const) {
   test(`table row controls keep a visible hover box above the hovered row (${mode})`, async ({
@@ -161,7 +188,9 @@ for (const mode of ["light", "dark"] as const) {
     ).toBeVisible()
     await page.waitForTimeout(200)
     const cardRaw = await page.evaluate(() =>
-      getComputedStyle(document.documentElement).getPropertyValue("--card").trim()
+      getComputedStyle(document.documentElement)
+        .getPropertyValue("--card")
+        .trim()
     )
     const card = await resolveCssColor(page, cardRaw)
     const phoneRowEff = composite(

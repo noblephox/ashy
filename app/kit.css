@@ -85,6 +85,7 @@
   /* Opaque row hover: prevents GPU compositing seam
      artifacts on translucent rows with positioned children (buttons, sr-only links). */
   --color-table-hover: var(--table-hover);
+  --color-table-open: var(--table-open);
   /* Neutral pill fill (docs/DESIGN_GUIDELINES.md §6, "What Sits in a Cell"):
      --card (white) in Light (including status boxes & hovered rows); in Dark &
      Night rests steadily on --table-hover (no hover-row color shift), uses
@@ -1413,31 +1414,19 @@ ul.surface > :is(.row-host:first-child, li:first-child > .row-host) [data-row-li
   background-color: var(--press);
 }
 
-/* Active row (detail open): no fill, 2px var(--primary-edge) bar on the leading edge
-   (TableRow / table-core), and the row's name (the cell holding [data-row-link]
-   or the first line of a phone list item) in font-medium. */
-[data-slot="table-row"][data-active="true"]
-  > :is([data-slot="table-cell"], td):has([data-row-link]),
-ul[data-table-home]
-  > li[data-active="true"]
-  > div
-  > :not([data-slot="phone-row"]):not(:has(> .text-muted-foreground)):first-child,
-ul[data-table-home]
-  > li[data-active="true"]
-  > div
-  > :first-child:has(> .text-muted-foreground)
-  > :first-child {
-  font-weight: var(--font-weight-medium);
-}
-
 /* Every data row lights up under the pointer, so a long row is easy to follow
    across (a message row, an empty "no matches" row or a skeleton has one
    cell and stays still). The cursor says whether pressing does something: the
    hand over a row that opens (row-host) and over buttons and linked chips;
    the arrow over passive tags/badges (whose clicks still forward to RowLink),
    overflow labels, and plain non-opening rows. */
-[data-slot="table"] tbody tr:has(> td:nth-child(2)):hover {
+[data-slot="table"] tbody tr:not([data-active="true"]):has(> td:nth-child(2)):hover {
   background-color: var(--table-hover);
+}
+/* The row whose details are open: one step past hover, and nothing else. */
+[data-slot="table"] tbody tr[data-active="true"],
+ul[data-table-home] > li[data-active="true"] {
+  background-color: var(--table-open);
 }
 [data-slot="table"] tbody tr,
 [data-slot="table"] tbody tr :is([data-row-link], [data-overflow-more="label"]) {

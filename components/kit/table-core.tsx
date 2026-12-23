@@ -97,7 +97,7 @@ export type TableProps<T> = {
   rowHref?: (row: T) => string
   /** Drawer/dialog row opener (accessible stretched `<button>` sibling to `rowHref`). */
   onRowOpen?: (row: T) => void
-  /** Highlight the currently inspected row (matching the row id). */
+  /** Fills the row whose details are open (matching the row id), a step past hover. */
   activeRowId?: string | null
   /** The row link/button's accessible name ("Open invoice 2041"); default "Open row". */
   rowLabel?: (row: T) => string
@@ -281,14 +281,8 @@ const isTimeCell = (node: React.ReactNode): boolean => {
 function phoneMeterSummary(node: React.ReactNode): React.ReactNode | null {
   if (!isValidElement(node)) return null
   if (node.type === Meter) {
-    const {
-      label,
-      value,
-      max,
-      format,
-      warnAt,
-      dangerAt,
-    } = node.props as React.ComponentProps<typeof Meter>
+    const { label, value, max, format, warnAt, dangerAt } =
+      node.props as React.ComponentProps<typeof Meter>
     const inlineValue = format
       ? format(value)
       : max === 100
@@ -1207,7 +1201,6 @@ export function TableCore<T, R>({
     )
   )
   // Only a table that marks a current row animates it in and out.
-  const marksActive = activeRowId !== undefined
   const canToggleSelect = Boolean(selection && selectionMode === "toggle")
 
   const openColumnsAtElement = useCallback(
@@ -1590,8 +1583,6 @@ export function TableCore<T, R>({
                             data-multiline={multiline || alignTop || undefined}
                             className={cn(
                               interactive && "row-host",
-                              marksActive &&
-                                "transition-[background-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] [&>td:first-child]:transition-[box-shadow] [&>td:first-child]:duration-150 [&>td:first-child]:ease-[cubic-bezier(0.22,1,0.36,1)] data-[active=true]:[&>td:first-child]:shadow-[inset_2px_0_0_var(--primary-edge)]",
                               (multiline || alignTop) && "[&>td]:leading-6",
                               alignTop && "[&>td]:align-top"
                             )}
@@ -1698,7 +1689,10 @@ export function TableCore<T, R>({
           {showMobileList ? (
             <div className="min-w-0 sm:hidden">
               {showSkeleton ? (
-                <div className="animate-skeleton-in divide-y divide-(--divider)" aria-busy="true">
+                <div
+                  className="animate-skeleton-in divide-y divide-(--divider)"
+                  aria-busy="true"
+                >
                   {Array.from({ length: skeletonRows }, (_, i) => (
                     <div
                       key={i}
@@ -1772,9 +1766,7 @@ export function TableCore<T, R>({
                             density === "compact" ? "py-2" : "py-2.5",
                             showSelectColumn &&
                               "grid-cols-[auto_minmax(0,1fr)] gap-x-3",
-                            interactive && "row-host",
-                            marksActive &&
-                              "transition-[background-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] data-[active=true]:shadow-[inset_2px_0_0_var(--primary-edge)]"
+                            interactive && "row-host"
                           )}
                         >
                           {showSelectColumn && selection ? (

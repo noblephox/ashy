@@ -93,11 +93,12 @@ const GROUPS: {
     id: "highlights",
     title: "Highlights and sidebar",
     description:
-      "One hover fill for menus and controls, a calmer unified row and clickable-card hover (--table-hover, rung 1.2), a stacked step (--press) for buttons inside lit rows, and one latched selection fill — always in the base's tint, never the accent. Selected rows and choice cards wear no background fill. The sidebar comes with the mode: the base's dark night color in Light, and rung -0.83 off the card in Dark, framed by --sidebar-float-edge when floating or in a mobile sheet.",
+      "One hover fill for menus and controls, a calmer unified row and clickable-card hover (--table-hover, rung 1.2), a stacked step (--press) for buttons inside lit rows, and one latched selection fill — always in the base's tint, never the accent. The row whose details are open is one step past hover (--table-open); ticked rows and choice cards wear no background fill. The sidebar comes with the mode: the base's dark night color in Light, and rung -0.83 off the card in Dark, framed by --sidebar-float-edge when floating or in a mobile sheet.",
     names: [
       "state-hover",
       "state-selected",
       "table-hover",
+      "table-open",
       "press",
       "sidebar",
       "sidebar-accent",

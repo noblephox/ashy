@@ -286,7 +286,7 @@ describe("phone rows (no mobileRow)", () => {
     )
   })
 
-  it("marks activeRowId on mobile list items with data-active, primary bar, and no resting fill", () => {
+  it("marks activeRowId on mobile list items with data-active and no bar", () => {
     asPhone()
     const { container } = render(
       <DataTable
@@ -304,16 +304,14 @@ describe("phone rows (no mobileRow)", () => {
     expect(items[0]).not.toHaveAttribute("data-active")
     expect(items[1]).toHaveAttribute("data-active", "true")
     expect(items[1].className).not.toContain("bg-primary-tint")
-    expect(items[1].className).toContain(
-      "data-[active=true]:shadow-[inset_2px_0_0_var(--primary-edge)]"
-    )
+    expect(items[1].className).not.toContain("primary-edge")
     expect(items[1].className).toContain(
       "has-[[aria-expanded=true]]:bg-table-hover"
     )
     expect(items[1].className).not.toContain("bg-table-selected")
   })
 
-  it("applies option B active row and option 3 row hover across desktop rows and kit.css", () => {
+  it("fills the open row a step past hover, on desktop and phones, with no bar", () => {
     const { container } = render(
       <ListTable
         label="Services"
@@ -330,9 +328,7 @@ describe("phone rows (no mobileRow)", () => {
     expect(rows[0]).not.toHaveAttribute("data-active")
     expect(rows[1]).toHaveAttribute("data-active", "true")
     expect(rows[1].className).not.toContain("bg-primary-tint")
-    expect(rows[1].className).toContain(
-      "data-[active=true]:[&>td:first-child]:shadow-[inset_2px_0_0_var(--primary-edge)]"
-    )
+    expect(rows[1].className).not.toContain("primary-edge")
     expect(rows[1].className).toContain(
       "has-[[aria-expanded=true]]:bg-table-hover"
     )
@@ -345,7 +341,7 @@ describe("phone rows (no mobileRow)", () => {
     expect(css).toContain("--color-table-hover: var(--table-hover);")
     expect(css).toContain("--color-press: var(--press);")
     expect(css).toContain(
-      '[data-slot="table-row"][data-active="true"]\n  > :is([data-slot="table-cell"], td):has([data-row-link])'
+      'ul[data-table-home] > li[data-active="true"] {\n  background-color: var(--table-open);'
     )
     expect(css).not.toMatch(/\[data-active="true"\],\s*\[data-unread="true"\]/)
     // Unread rows are not tinted, so their buttons take the normal press step.

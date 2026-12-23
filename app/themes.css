@@ -7038,6 +7038,7 @@
   --control-on: color-mix(in srgb, var(--press-ink) var(--control-selected-a), transparent);
   --accent: color-mix(in srgb, var(--wash) var(--hover-a), var(--surface));
   --table-hover: color-mix(in srgb, var(--wash) var(--row-a), var(--surface));
+  --table-open: color-mix(in srgb, var(--wash) var(--row-a), var(--table-hover));
   --pill-bg: color-mix(in srgb, var(--wash) var(--pill-bg-a), var(--status-ground));
   --press: color-mix(in srgb, var(--wash) var(--press-a), var(--table-hover));
   --muted: color-mix(in srgb, var(--wash) var(--quiet-a), var(--surface));

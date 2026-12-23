@@ -69,6 +69,8 @@ const ADDS = [
   ["--label-hover", "--label", 1.1],
   ["--secondary-hover", "--secondary", 1.12],
   ["--press", "--table-hover", 1.12],
+  ["--table-open", "--table-hover", 1.05],
+  ["--press", "--table-open", 1.06],
   ["--segment-pill", "--segment-track", 1.1],
   ["--danger-bg-hover", "--danger-bg", 1.14],
 ]
@@ -318,7 +320,7 @@ export function audit() {
               fail("R3", where, `Dark status-box nested outline border in ${n} on ${spot} ${ratio(contrast(t.boxInput, box))}`)
           }
           if (contrast(standsAs("--label", cls, set, lit), lit) < 1.12) fail("R21", where, `a label in a lit control on the ${spot}`)
-          for (const token of ["--state-hover", "--state-selected", "--label", "--muted", "--control-readonly", "--overlay-band", "--table-hover", "--label-hover", "--control-hover", "--control-on", "--secondary-hover", "--press", "--segment-track", "--segment-pill"]) {
+          for (const token of ["--state-hover", "--state-selected", "--label", "--muted", "--control-readonly", "--overlay-band", "--table-hover", "--table-open", "--label-hover", "--control-hover", "--control-on", "--secondary-hover", "--press", "--segment-track", "--segment-pill"]) {
             // Active tab pills (--segment-pill) and hovered label buttons (--label-hover)
             // render primary --foreground text, never --muted-foreground.
             const primaryOnly = token === "--segment-pill" || token === "--label-hover"
