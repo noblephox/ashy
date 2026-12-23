@@ -4,10 +4,12 @@ async function boxes(page: Page, selector: string) {
   await expect(page.locator(selector).first()).toBeVisible()
   // Only what is drawn: a page still streaming in holds a hidden copy for a moment.
   return page.locator(selector).evaluateAll((els) =>
-    els.filter((el) => el.checkVisibility() && el.clientHeight > 0).map((el) => {
-      const { x, y, width, height } = el.getBoundingClientRect()
-      return { x, y, right: x + width, width, height }
-    })
+    els
+      .filter((el) => el.checkVisibility() && el.clientHeight > 0)
+      .map((el) => {
+        const { x, y, width, height } = el.getBoundingClientRect()
+        return { x, y, right: x + width, width, height }
+      })
   )
 }
 
@@ -185,7 +187,7 @@ test("KPI cards are one height with or without a trend, two per row on a phone",
   const rows = (all: Awaited<ReturnType<typeof boxes>>) =>
     new Set(all.map((box) => Math.round(box.y))).size
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto("/demo")
+  await page.goto("/demo", { waitUntil: "networkidle" })
   const wide = await boxes(page, "[data-widget=kpi-card]")
   expect(wide).toHaveLength(4)
   expect(rows(wide)).toBe(1)
@@ -193,7 +195,7 @@ test("KPI cards are one height with or without a trend, two per row on a phone",
   for (const card of wide) expect(card.height).toBeCloseTo(wide[0].height, 0)
 
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto("/demo")
+  await page.goto("/demo", { waitUntil: "networkidle" })
   expect(rows(await boxes(page, "[data-widget=kpi-card]"))).toBe(2)
   expect(rows(await boxes(page, "[data-slot=kpi-strip-item]"))).toBe(3)
 })
