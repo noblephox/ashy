@@ -124,7 +124,7 @@ export function Meter({
   }
 
   return (
-    <div data-slot="meter" className={cn("grid gap-1.5", className)}>
+    <div data-slot="meter" className={cn("grid content-start gap-1.5", className)}>
       <div className="flex items-center justify-between gap-2 text-sm">
         <CutText id={id} className="font-medium">
           {label}
