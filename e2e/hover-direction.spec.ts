@@ -223,6 +223,12 @@ async function sweep(
   for (const [mode, level] of LOOKS) {
     const look = `${mode}/${level}`
     await page.mouse.move(-10, -10)
+    // A list keeps the last row lit when the pointer leaves (Enter picks it):
+    // that is not how the row rests.
+    await page.evaluate(() => {
+      for (const row of document.querySelectorAll("[data-lit]"))
+        row.removeAttribute("data-lit")
+    })
     const rest = await readLook(page, ids, mode, level)
     for (const probe of probes) {
       const a = rest[probe.id]
