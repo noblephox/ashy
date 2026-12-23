@@ -180,6 +180,28 @@ test("on a phone the chips open in the filter sheet", async ({
   await expect(sheet.getByRole("button", { name: "Add filter" })).toBeVisible()
 })
 
+test("on a phone the value list opens inside the screen", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "phone layout")
+  await page.goto("/demo/executions", { waitUntil: "networkidle" })
+  const screen = page.viewportSize()!.width
+  await page.locator('[data-slot="filter-sheet-trigger"]').click()
+  const sheet = page.locator('[data-slot="drawer-popup"]')
+  await sheet.getByRole("button", { name: "Add filter" }).click()
+  await page.getByRole("option", { name: "Level" }).click()
+  await page.getByRole("option", { name: "is any of" }).click()
+  await expect(page.getByRole("option", { name: /^Critical/ })).toBeVisible()
+  // A popup past the edge widens a phone's page, and the sheet slides away.
+  await page.waitForTimeout(400)
+  expect(await page.evaluate(() => window.innerWidth)).toBe(screen)
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth)
+  ).toBe(screen)
+  await expect(sheet.getByRole("button", { name: "Done" })).toBeInViewport()
+})
+
 test("a phone held sideways (844x390) gets the phone strip too", async ({
   page,
   isMobile,

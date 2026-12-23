@@ -776,7 +776,9 @@ function FilterChip<Row>({
   )
 
   const operatorSegment = (
-    <Popover open={opOpen} onOpenChange={openOperator}>
+    // Keyed: in the sheet both popovers are a second child, and React would
+    // open the value list as the operator's popup, still in its old place.
+    <Popover key="operator" open={opOpen} onOpenChange={openOperator}>
       <PopoverTrigger
         onKeyDown={(event) => {
           if (event.key === "ArrowDown" && !opOpen) {
@@ -889,6 +891,7 @@ function FilterChip<Row>({
       </div>
     ) : hasValue && op ? (
       <Popover
+        key="value"
         open={valOpen}
         onOpenChange={openValue}
         onOpenChangeComplete={(next) => {
