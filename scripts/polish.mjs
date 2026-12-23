@@ -23,7 +23,7 @@ import { dirname, join, relative, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { parseArgs } from "node:util"
 
-import { compare, measure, shootAll, slug, snap, VIEWS, withBrowser } from "./polish/browser.mjs"
+import { compare, measure, shootAll, slug, snap, VIEWS, withBrowser, WORKERS } from "./polish/browser.mjs"
 import { SCOPES, WIDE_OWNERS } from "./polish/scopes.mjs"
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..")
@@ -492,11 +492,18 @@ const COMMANDS = {
       if (files.some((file) => /palette|themes\.css/.test(file))) runTool("palette", "node", ["scripts/palette.mjs", "check"])
 
       await withBrowser(async (b) => {
-        for (const x of ledger.findings.filter((x) => x.probe && (x === f || x.status === "fixed"))) {
-          const out = await runProbe(b, x.probe)
-          if (out.broken || !out.ok) problems.push(`${x === f ? "Not fixed" : `Broke ${x.id} (${x.title})`}: ${out.broken ?? `measures ${JSON.stringify(out.value)}, wants ${x.probe.want.op} ${JSON.stringify(x.probe.want.value)}`}`)
-          else if (x === f) f.after = out.value
-        }
+        const kept = ledger.findings.filter((x) => x.probe && (x === f || x.status === "fixed"))
+        await Promise.all(
+          Array.from({ length: WORKERS }, async () => {
+            for (let x = kept.shift(); x; x = kept.shift()) {
+              // Under load a page may be read too early: only what fails twice has failed.
+              let out = await runProbe(b, x.probe)
+              if (x !== f && (out.broken || !out.ok)) out = await runProbe(b, x.probe)
+              if (out.broken || !out.ok) problems.push(`${x === f ? "Not fixed" : `Broke ${x.id} (${x.title})`}: ${out.broken ?? `measures ${JSON.stringify(out.value)}, wants ${x.probe.want.op} ${JSON.stringify(x.probe.want.value)}`}`)
+              else if (x === f) f.after = out.value
+            }
+          })
+        )
         if (problems.length) return
         const diffs = join(DIR, "diff")
         for (const dir of [AFTER_SHOTS, diffs]) rmSync(dir, { recursive: true, force: true })

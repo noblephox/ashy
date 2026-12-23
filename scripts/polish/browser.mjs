@@ -3,6 +3,7 @@
  * pictures, runs probes, and compares two sets of pictures. Uses the repo's
  * Playwright; needs a running app (POLISH_URL).
  */
+import { availableParallelism } from "node:os"
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 
@@ -22,7 +23,8 @@ export const VIEWS = {
   "1440-dark-tinted": { width: 1440, height: 900, mode: "dark", gray: "dusk", theme: "periwinkle" },
 }
 
-const WORKERS = 5
+/** Pages open at once. */
+export const WORKERS = Math.min(8, Math.max(4, Math.floor(availableParallelism() / 2)))
 
 export const slug = (route) =>
   route === "/" ? "home" : route.slice(1).replace(/[^\w.-]+/g, "__")
