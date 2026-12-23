@@ -23,6 +23,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Lint rules (`eslint.config.mjs`)**: Twelve more screen rules from the panels.
 
 ### Fixed
+- **Refused fields in the demo forms (`app/demo/(ashy)/_components/{item-form,settings}-screen.tsx`)**: A date, a tag list or a switch the backend refuses is marked itself, not only its label.
 - **Searchable select (`components/kit/search-select.tsx`)**: Enter on the closed field opens its list, as in every other picker. It sent the form.
 - **Query filters on a phone (`components/kit/query-filters.tsx`)**: Picking a condition opens the value list inside the screen. The page grew wider and the Filters sheet, with Reset and Done, slid out of view.
 - **Close button of a dialog (`components/ui/{dialog,sheet}.tsx`)**: It is level with the title. It sat 2px too low.

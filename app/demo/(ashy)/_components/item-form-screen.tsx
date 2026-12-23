@@ -287,7 +287,7 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
                 </FieldRow>
 
                 <FormField form={form} name="tags" id="item-tags" optional>
-                  {({ id, labelId, value, onChange }) => (
+                  {({ id, labelId, value, onChange, invalid }) => (
                     <MultiSelect
                       multiple
                       id={id}
@@ -295,6 +295,7 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
                       value={value}
                       onChange={onChange}
                       placeholder="Select tags"
+                      invalid={invalid}
                       options={TAG_OPTIONS}
                     />
                   )}
@@ -418,11 +419,12 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
                   layout="switch"
                   hint="Runs a failed batch again, as the routing policy says"
                 >
-                  {({ id, value, onChange }) => (
+                  {({ id, value, onChange, invalid }) => (
                     <Switch
                       id={id}
                       checked={value}
                       onCheckedChange={onChange}
+                      aria-invalid={invalid}
                     />
                   )}
                 </FormField>
@@ -434,7 +436,7 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
                     id="item-maintenance"
                     optional
                   >
-                    {({ id, labelId, value, onChange }) => (
+                    {({ id, labelId, value, onChange, invalid }) => (
                       <DateField
                         id={id}
                         labelledBy={labelId}
@@ -444,6 +446,7 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
                         clearable
                         value={value}
                         onChange={onChange}
+                        invalid={invalid}
                       />
                     )}
                   </FormField>

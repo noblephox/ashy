@@ -280,11 +280,12 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
                   layout="switch"
                   hint="Pause background dispatchers while you change the setup"
                 >
-                  {({ id, value, onChange }) => (
+                  {({ id, value, onChange, invalid }) => (
                     <Switch
                       id={id}
                       checked={value}
                       onCheckedChange={onChange}
+                      aria-invalid={invalid}
                     />
                   )}
                 </FormField>
@@ -347,7 +348,7 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
                     id="settings-maint-date"
                     optional
                   >
-                    {({ id, labelId, value, onChange }) => (
+                    {({ id, labelId, value, onChange, invalid }) => (
                       <DateField
                         id={id}
                         labelledBy={labelId}
@@ -357,6 +358,7 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
                         clearable
                         value={value}
                         onChange={onChange}
+                        invalid={invalid}
                       />
                     )}
                   </FormField>
@@ -392,11 +394,12 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
                   layout="switch"
                   hint="Send one daily rollup of degraded or failed items"
                 >
-                  {({ id, value, onChange }) => (
+                  {({ id, value, onChange, invalid }) => (
                     <Switch
                       id={id}
                       checked={value}
                       onCheckedChange={onChange}
+                      aria-invalid={invalid}
                     />
                   )}
                 </FormField>
@@ -407,11 +410,12 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
                   layout="switch"
                   hint="Reject names that are not a plain slug"
                 >
-                  {({ id, value, onChange }) => (
+                  {({ id, value, onChange, invalid }) => (
                     <Switch
                       id={id}
                       checked={value}
                       onCheckedChange={onChange}
+                      aria-invalid={invalid}
                     />
                   )}
                 </FormField>

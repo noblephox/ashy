@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 let mockSearch = ""
@@ -28,6 +28,7 @@ import { ActivityScreen } from "@/app/demo/(ashy)/_components/activity-screen"
 import { DEMO_NOTIFICATIONS_EVENT } from "@/app/demo/(ashy)/_components/demo-bell"
 import { ExecutionDetailScreen } from "@/app/demo/(ashy)/_components/execution-detail-screen"
 import { GroupsScreen } from "@/app/demo/(ashy)/_components/groups-screen"
+import { ItemFormScreen } from "@/app/demo/(ashy)/_components/item-form-screen"
 import { OverviewScreen } from "@/app/demo/(ashy)/_components/overview-screen"
 import { ReportStreamScreen } from "@/app/demo/(ashy)/_components/report-stream-screen"
 import { RulesScreen } from "@/app/demo/(ashy)/_components/rules-screen"
@@ -236,5 +237,64 @@ describe("F3 demo fixes", () => {
     )?.textContent
     expect(caption).toContain("1,234,567")
     expect(caption).not.toContain("1.2M")
+  })
+
+  it.each([
+    {
+      screen: "New item",
+      node: <ItemFormScreen />,
+      name: "Name",
+      fields: ["maintenanceDate", "tags", "autoRetry"],
+    },
+    {
+      screen: "Settings",
+      node: <SettingsScreen initial={getSettings()} />,
+      name: "Workspace name",
+      fields: [
+        "maintenanceDate",
+        "maintenanceMode",
+        "digestEnabled",
+        "strictValidation",
+      ],
+    },
+  ])("$screen marks the control of every field the backend refuses", async ({ node, name, fields }) => {
+    Element.prototype.scrollIntoView = vi.fn()
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json(
+          { detail: fields.map((f) => ({ loc: ["body", f], msg: "No" })) },
+          { status: 422 }
+        )
+      )
+    )
+    try {
+      const { container } = render(
+        <AshyProvider now={DEMO_NOW}>{node}</AshyProvider>
+      )
+      fireEvent.change(screen.getByLabelText(name), {
+        target: { value: "probe-one" },
+      })
+      fireEvent.submit(container.querySelector("form")!)
+      const dialog = screen.queryByRole("alertdialog")
+      if (dialog) {
+        fireEvent.click(
+          within(dialog).getByRole("button", { name: "Save settings" })
+        )
+      }
+      await waitFor(() =>
+        expect(
+          container.querySelectorAll('[data-slot="field"][data-invalid="true"]')
+        ).toHaveLength(fields.length)
+      )
+      for (const field of fields) {
+        expect(
+          container.querySelector(`[data-name="${field}"] [aria-invalid="true"]`),
+          field
+        ).not.toBeNull()
+      }
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })
