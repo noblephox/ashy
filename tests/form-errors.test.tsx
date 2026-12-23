@@ -14,6 +14,7 @@ import { FormBar } from "@/components/kit/form-bar"
 import { useFormErrors } from "@/components/kit/form-errors"
 import { FormField } from "@/components/kit/form-layout"
 import { useFormState } from "@/components/kit/form-state"
+import { SearchInput } from "@/components/kit/search-input"
 import { MultiSelect } from "@/components/kit/multi-select"
 import { SecretField } from "@/components/kit/secret-field"
 import { Field, FieldError } from "@/components/ui/field"
@@ -1098,6 +1099,48 @@ describe("text typed before hydration", () => {
     expect(note.value).toBe("First line")
     expect(consoleError).not.toHaveBeenCalled()
     consoleError.mockRestore()
+    container.remove()
+  })
+
+  it("counts a search box inside a form once, though both hand it over", async () => {
+    const heard = vi.fn()
+    function SearchForm() {
+      const { form, formRef } = useFormState(
+        { query: "" },
+        { query: { label: "Query" } }
+      )
+      return (
+        <form ref={formRef}>
+          <SearchInput
+            aria-label="Find"
+            value={form.draft.query}
+            onChange={(value) => {
+              heard(value)
+              form.set("query", value)
+            }}
+          />
+          <output>{JSON.stringify(form.changes)}</output>
+        </form>
+      )
+    }
+    const search = (
+      <StrictMode>
+        <SearchForm />
+      </StrictMode>
+    )
+    const container = document.createElement("div")
+    document.body.append(container)
+    container.innerHTML = renderToString(search)
+    const field = screen.getByLabelText<HTMLInputElement>("Find")
+    field.value = "audit"
+    field.focus()
+    field.setSelectionRange(2, 2)
+    render(search, { container, hydrate: true })
+
+    await waitFor(() => expect(changes()).toHaveLength(1))
+    expect(heard.mock.calls).toEqual([["audit"]])
+    expect(field.value).toBe("audit")
+    expect(field.selectionStart).toBe(2)
     container.remove()
   })
 

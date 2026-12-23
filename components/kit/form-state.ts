@@ -16,6 +16,7 @@ import type { Change } from "@/components/kit/change-list"
 import { focusFormBarStatus } from "@/components/kit/form-bar"
 import { useFormErrors } from "@/components/kit/form-errors"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
+import { handOver, readEarlyText, type EarlyText } from "@/lib/early-text"
 import { num } from "@/lib/format"
 
 type ControlCheck = () => string | null | undefined
@@ -141,68 +142,35 @@ const TYPED_IN = [
   .map((field) => `${field}:not([readonly], [aria-hidden=true], [role=combobox])`)
   .join()
 
-type EarlyText = WeakMap<
-  HTMLTextAreaElement,
-  { text: string; start: number; end: number }
->
+type EarlyAreas = WeakMap<HTMLTextAreaElement, EarlyText>
 
 /** Kept outside the form: React may start hydrating it more than once. */
-const earlyText: EarlyText = new WeakMap()
+const earlyAreas: EarlyAreas = new WeakMap()
 
 /**
  * Hydration puts a textarea back to its served text, so what was typed before
  * is read in the first render. On a client-side navigation these are the old
  * page's fields: none of them is in the new form.
  */
-function readEarlyText() {
+function readEarlyAreas() {
   if (typeof document !== "undefined")
-    for (const field of document.querySelectorAll("textarea"))
-      if (field.value !== field.defaultValue)
-        earlyText.set(field, {
-          text: field.value,
-          start: field.selectionStart,
-          end: field.selectionEnd,
-        })
-  return earlyText
+    for (const field of document.querySelectorAll("textarea")) {
+      const typed = readEarlyText(field)
+      if (typed) earlyAreas.set(field, typed)
+    }
+  return earlyAreas
 }
 
-/** The fields holding text React does not know: typed, or restored by the browser, before hydration. */
-function typedFields(form: HTMLFormElement, early: EarlyText) {
+/** The form's fields holding text typed before hydration. */
+function typedFields(form: HTMLFormElement, early: EarlyAreas) {
   return [
-    ...form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(TYPED_IN),
-  ].flatMap((field) => {
-    const lost = field instanceof HTMLTextAreaElement && early.get(field)
-    if (field.value !== field.defaultValue)
-      return {
-        field,
-        text: field.value,
-        start: field.selectionStart,
-        end: field.selectionEnd,
-      }
-    return lost ? { field, ...lost } : []
-  })
-}
-
-/**
- * Hands such a text to the field's `onChange`. React has recorded it as the
- * value already and would ignore a bare `input` event, so the field goes back
- * to its served text first.
- */
-function handOver({
-  field,
-  text,
-  start,
-  end,
-}: ReturnType<typeof typedFields>[number]) {
-  field.value = field.defaultValue
-  // The prototype's setter: React does not see this one.
-  Object.getOwnPropertyDescriptor(
-    Object.getPrototypeOf(field),
-    "value"
-  )?.set?.call(field, text)
-  if (start !== null && field === document.activeElement)
-    field.setSelectionRange(start, end)
-  field.dispatchEvent(new Event("input", { bubbles: true }))
+    ...form.querySelectorAll<EarlyText["field"]>(TYPED_IN),
+  ].flatMap(
+    (field) =>
+      readEarlyText(field) ??
+      (field instanceof HTMLTextAreaElement ? early.get(field) : null) ??
+      []
+  )
 }
 
 /**
@@ -289,20 +257,14 @@ export function useFormState<T extends object>(
   const { formRef, errors, otherErrors, refuse, fail, clear, reset } =
     useFormErrors(names)
 
-  const [early] = useState(readEarlyText)
+  const [early] = useState(readEarlyAreas)
   useEffect(() => {
     if (!formRef.current) return
-    // All read now: the next render puts them back to their served text.
     const typed = typedFields(formRef.current, early)
-    // Handed over after the effect: inside it React cannot render at once, and
-    // would write the old text back first, which moves the caret to the end.
-    queueMicrotask(() => {
-      for (const entry of typed) {
-        if (entry.field instanceof HTMLTextAreaElement)
-          early.delete(entry.field)
-        handOver(entry)
-      }
-    })
+    // Once each: a later run of this effect must not bring the text back.
+    for (const { field } of typed)
+      if (field instanceof HTMLTextAreaElement) early.delete(field)
+    handOver(typed)
   }, [formRef, early])
 
   // Discard disables its own trigger: hand focus to the save bar's status line

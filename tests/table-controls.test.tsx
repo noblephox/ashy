@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { renderToString } from "react-dom/server"
 import { describe, expect, it, vi } from "vitest"
 
 vi.mock("next/navigation", () => ({
@@ -882,5 +883,31 @@ describe("PageHeader", () => {
     expect(
       container.querySelector('[data-slot="page-actions"]')
     ).not.toContainElement(status)
+  })
+})
+
+describe("text typed into a search before hydration", () => {
+  async function hydrate(value: string, typed?: string) {
+    const heard = vi.fn()
+    const ui = <SearchInput aria-label="Find" value={value} onChange={heard} />
+    const container = document.createElement("div")
+    document.body.append(container)
+    container.innerHTML = renderToString(ui)
+    const field = screen.getByLabelText<HTMLInputElement>("Find")
+    if (typed !== undefined) field.value = typed
+    render(ui, { container, hydrate: true })
+    await new Promise((done) => setTimeout(done, 400))
+    container.remove()
+    return heard.mock.calls
+  }
+
+  it("searches", async () => {
+    expect(await hydrate("", "audit")).toEqual([["audit"]])
+    expect(await hydrate("audit", "audit-2")).toEqual([["audit-2"]])
+  })
+
+  it("leaves a search nobody typed into alone", async () => {
+    expect(await hydrate("audit")).toEqual([])
+    expect(await hydrate("")).toEqual([])
   })
 })

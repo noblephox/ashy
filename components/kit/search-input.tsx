@@ -6,6 +6,7 @@ import { SearchIcon, XIcon } from "lucide-react"
 import { FilterResetContext } from "@/components/kit/filter-context"
 import { Input } from "@/components/ui/input"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
+import { handOver, readEarlyText } from "@/lib/early-text"
 import { isTypingTarget } from "@/lib/shortcuts"
 import { TOUCH_CLEAR, TOUCH_CLEAR_PADDING } from "@/lib/touch-field"
 import { cn } from "@/lib/utils"
@@ -85,6 +86,12 @@ export function SearchInput({
   useEffect(() => {
     latest.current = onChange
   })
+
+  // Text typed before the page had loaded searches too.
+  useEffect(() => {
+    const typed = ref.current && readEarlyText(ref.current)
+    if (typed) handOver([typed])
+  }, [])
 
   // The URL changed under us (Clear filters, Back) or FilterBar Reset fired: take its value.
   if (seenReset !== resetSeq) {
