@@ -24,9 +24,10 @@ export const DEFINITION_LABEL = "kicker"
 export const DEFINITION_VALUE =
   "min-h-5 min-w-0 text-sm leading-5 break-words [&>[data-slot]]:align-top [&>[data-slot=meter][data-variant=inline]]:min-h-6 [&>[data-slot=meter][data-variant=inline]]:items-center"
 // 24px parts reach 2px over the 20px line on both sides, so they share the
-// middle of the text beside them.
+// middle of the text beside them. Layout containment keeps that reach out of
+// the scroll height of the card around it; nothing is clipped.
 const CENTRED_PARTS =
-  "[&>:is([data-slot=meter][data-variant=inline],[data-slot=tag],[data-slot=badge],[data-slot=entity-chip],[data-slot=overflow-wrap])]:-my-0.5"
+  "has-[>:is([data-slot=meter][data-variant=inline],[data-slot=tag],[data-slot=badge],[data-slot=entity-chip],[data-slot=overflow-wrap])]:contain-layout [&>:is([data-slot=meter][data-variant=inline],[data-slot=tag],[data-slot=badge],[data-slot=entity-chip],[data-slot=overflow-wrap])]:-my-0.5"
 
 /**
  * A `<dl>` grid of Definitions: equal columns, `gap-x-6 gap-y-4`.

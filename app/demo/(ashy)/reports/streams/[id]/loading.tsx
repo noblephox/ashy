@@ -22,13 +22,13 @@ export default function DemoReportStreamLoading() {
           width="md"
           aside={
             <>
-              <SkeletonCard className="h-56.25" />
-              <SkeletonCard className="h-48.5" />
+              <SkeletonCard className="h-53.25 @min-[25.5rem]/page:h-39 @min-[40rem]/page:h-42 @min-[56rem]/page:h-56.25 @min-[79rem]/page:h-42" />
+              <SkeletonCard className="h-45 @min-[31.5rem]/page:h-35.5 @min-[40rem]/page:h-38.5 @min-[56rem]/page:h-48" />
             </>
           }
         >
-          <SkeletonCard className="h-73 @min-[32rem]/page:h-82" />
-          <SkeletonCard className="h-70.5 max-sm:h-80.5 @min-[36rem]/page:h-51.5 @min-[78rem]/page:h-42" />
+          <SkeletonCard className="h-74 @min-[31.5rem]/page:h-81 @min-[40rem]/page:h-84" />
+          <SkeletonCard className="h-83 @min-[37.5rem]/page:h-54 @min-[40rem]/page:h-51 @min-[56rem]/page:h-70 @min-[60rem]/page:h-51 @min-[84rem]/page:h-41.5" />
         </MainAside>
       </CardStack>
     </PageSkeleton>

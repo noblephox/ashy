@@ -26,14 +26,14 @@ export default function DemoItemDetailLoading() {
           width="md"
           aside={
             <>
-              <SkeletonCard className="h-75.5" />
-              <SkeletonCard className="h-64" />
+              <SkeletonCard className="h-72 @min-[25.5rem]/page:h-57.25 @min-[40rem]/page:h-60.25 @min-[56rem]/page:h-75 @min-[79rem]/page:h-60.25" />
+              <SkeletonCard className="h-64 sm:h-65" />
             </>
           }
         >
-          <SkeletonCard className="h-47" />
-          <SkeletonCard className="h-59 @min-[58rem]/page:h-42" />
-          <SkeletonCard className="h-57" />
+          <SkeletonCard className="h-49 @min-[28.5rem]/page:h-44 @min-[40rem]/page:h-47" />
+          <SkeletonCard className="h-96 @min-[25.5rem]/page:h-53.25 @min-[31.5rem]/page:h-39 @min-[40rem]/page:h-42" />
+          <SkeletonCard className="h-60.5 sm:h-61.25" />
         </MainAside>
       </CardStack>
       <Section title="Recent activity" note={BLANK_LINE}>

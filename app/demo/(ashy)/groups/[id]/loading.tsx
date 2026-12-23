@@ -22,8 +22,13 @@ export default function DemoGroupDetailLoading() {
             { label: "Updated", value: <LoadingText>18m ago</LoadingText> },
           ]}
         />
-        <MainAside width="md" aside={<SkeletonCard className="h-57" />}>
-          <SkeletonCard className="h-129.5 @min-[36rem]/page:h-77.5 @min-[70rem]/page:h-63.25" />
+        <MainAside
+          width="md"
+          aside={
+            <SkeletonCard className="h-53.75 @min-[25.5rem]/page:h-39.5 @min-[40rem]/page:h-42.5 @min-[56rem]/page:h-56.75 @min-[79rem]/page:h-42.5" />
+          }
+        >
+          <SkeletonCard className="h-129.5 @min-[25.5rem]/page:h-93.75 @min-[26.75rem]/page:h-88.75 @min-[31.5rem]/page:h-74.5 @min-[40rem]/page:h-77.5 @min-[47rem]/page:h-63.25 @min-[56rem]/page:h-77.5 @min-[69rem]/page:h-63.25" />
         </MainAside>
       </CardStack>
       <Section title="Matched streams" note={BLANK_LINE}>
