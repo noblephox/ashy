@@ -1975,7 +1975,7 @@ function MobileSort({
       >
         <SelectTrigger
           aria-labelledby={labelId}
-          className="h-8 w-40 max-w-full pointer-coarse:h-10!"
+          className="h-8 w-44 max-w-full pointer-coarse:h-10!"
         >
           <SelectValue>
             <span className="truncate">{current?.label ?? "Custom"}</span>
@@ -1983,7 +1983,7 @@ function MobileSort({
         </SelectTrigger>
         <SelectContent
           align="start"
-          className="w-max max-w-[calc(100vw-2rem)] min-w-40"
+          className="w-max max-w-[calc(100vw-2rem)] min-w-44"
         >
           {options.map((option) => (
             <SelectItem

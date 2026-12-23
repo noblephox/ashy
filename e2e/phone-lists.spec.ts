@@ -50,6 +50,29 @@ for (const route of [
   })
 }
 
+test("/demo/items: the Sort box shows its longest label whole and keeps its width", async ({
+  page,
+}) => {
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto("/demo/items", { waitUntil: "networkidle" })
+    const sort = page
+      .locator('[data-slot="table-mobile-controls"]')
+      .getByRole("combobox")
+    const before = (await sort.boundingBox())!.width
+    await sort.click()
+    await page.getByRole("option", { name: "Throughput (high)" }).click()
+    await expect(sort).toContainText("Throughput (high)")
+    const cut = await sort
+      .locator(".truncate")
+      .evaluate((el) => el.scrollWidth - el.clientWidth)
+    expect(cut, `cut at ${width}`).toBe(0)
+    // At 320 it is exactly as wide as this label: 1px for the test's fonts.
+    const after = (await sort.boundingBox())!.width
+    expect(Math.abs(after - before)).toBeLessThanOrEqual(1)
+  }
+})
+
 test("/demo/items: Select is at the end of the Sort row, not the footer", async ({
   page,
 }) => {
