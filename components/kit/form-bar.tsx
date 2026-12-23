@@ -377,7 +377,7 @@ export function focusField(field: HTMLElement | null | undefined) {
 }
 
 /** ⌘S / Ctrl+S, no other modifier. */
-function isSaveChord(event: KeyboardEvent) {
+export function isSaveChord(event: KeyboardEvent) {
   return (
     (event.metaKey || event.ctrlKey) &&
     !event.altKey &&

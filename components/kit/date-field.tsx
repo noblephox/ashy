@@ -28,7 +28,7 @@ import {
   filterTriggerClass,
   useFilterField,
 } from "@/components/kit/filter-context"
-import { useFormPopoverLayout } from "@/components/kit/form-bar"
+import { isSaveChord, useFormPopoverLayout } from "@/components/kit/form-bar"
 import {
   useFormFieldCheck,
   useFormFieldDirty,
@@ -640,6 +640,16 @@ export function DateField({
 /** 24-hour "HH:MM". */
 const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/
 
+/**
+ * "0930", "930", "9:30" and "09.30" as "09:30", or nothing: a phone's number
+ * keypad has no colon.
+ */
+function readTime(text: string): string | null {
+  const [, hours, minutes] = /^(\d{1,2})[:.]?(\d{2})$/.exec(text) ?? []
+  const time = `${hours?.padStart(2, "0")}:${minutes}`
+  return TIME.test(time) ? time : null
+}
+
 function invalidTimeMessage(committedTime: string): string {
   return committedTime
     ? `A time from 00:00 to 23:59; ${committedTime} is still set.`
@@ -648,7 +658,8 @@ function invalidTimeMessage(committedTime: string): string {
 
 /**
  * A UTC day + time: `DateField` and a 5-character `HH:MM` text input, one
- * row, both the same height. Value `"YYYY-MM-DDTHH:MM"`, `""` = none.
+ * row, both the same height. Value `"YYYY-MM-DDTHH:MM"`, `""` = none. Digits
+ * alone are enough: "930" becomes "09:30" on leaving the box, Enter or ⌘S.
  */
 export function DateTimeField({
   id,
@@ -757,7 +768,7 @@ export function DateTimeField({
     []
   )
 
-  useFormFieldDirty(draft !== null && draft !== "" && draft !== time)
+  useFormFieldDirty(Boolean(draft) && (readTime(draft!) ?? draft) !== time)
 
   useFormFieldReset(() => {
     draftRef.current = null
@@ -785,6 +796,33 @@ export function DateTimeField({
     }
     return null
   })
+
+  const commitTime = (next: string) => {
+    const targetDay = day || clampedTodayIso
+    // Without a day to put it on, the time waits in the box.
+    draftRef.current = targetDay ? null : next
+    setDraft(draftRef.current)
+    setTimeError(false)
+    reportTimeError(null)
+    if (targetDay) onChange(`${targetDay}T${next}`)
+  }
+
+  /** Typing is done: read the box, or say what is wrong with it. */
+  const finishTime = () => {
+    const text = draftRef.current
+    const read = text && readTime(text)
+    if (read) {
+      commitTime(read)
+    } else if (text) {
+      setTimeError(true)
+      reportTimeError(invalidTimeMessage(timeRef.current))
+    } else {
+      draftRef.current = null
+      setDraft(null)
+      setTimeError(false)
+      reportTimeError(null)
+    }
+  }
 
   const errorId = useId()
   const timeDescribedBy =
@@ -832,7 +870,7 @@ export function DateTimeField({
               return
             }
             const pickedTime =
-              draft !== null && TIME.test(draft) ? draft : time || defaultTime
+              (draft && readTime(draft)) || time || defaultTime
             draftRef.current = null
             setDraft(null)
             setTimeError(false)
@@ -856,33 +894,25 @@ export function DateTimeField({
             const text = event.target.value
             draftRef.current = text
             setDraft(text)
-            const targetDay = day || clampedTodayIso
-            if (TIME.test(text) && targetDay) {
-              draftRef.current = null
-              setDraft(null)
-              setTimeError(false)
-              reportTimeError(null)
-              onChange(`${targetDay}T${text}`)
-            } else if (timeError && (text === "" || TIME.test(text))) {
+            const read = readTime(text)
+            // Rewritten only once whole or out of focus (typed before the
+            // page had loaded): "123" may become "1230".
+            if (
+              read &&
+              (read === text || event.target !== document.activeElement)
+            ) {
+              commitTime(read)
+            } else if (timeError && (text === "" || read)) {
               setTimeError(false)
               reportTimeError(null)
             }
           }}
-          onBlur={() => {
-            const currentDraft = draftRef.current
-            if (currentDraft === null || currentDraft === "") {
-              draftRef.current = null
-              setDraft(null)
-              setTimeError(false)
-              reportTimeError(null)
-            } else if (!TIME.test(currentDraft)) {
-              setTimeError(true)
-              reportTimeError(invalidTimeMessage(timeRef.current))
-            } else if (day) {
-              draftRef.current = null
-              setDraft(null)
-            }
+          onKeyDown={(event) => {
+            // Before the form is sent: it sends what is committed.
+            if (event.key === "Enter" || isSaveChord(event.nativeEvent))
+              finishTime()
           }}
+          onBlur={finishTime}
           className={cn(
             // No side padding: all of "HH:MM" fits, at 16px too.
             "w-15 shrink-0 px-0 text-center tabular-nums max-sm:w-20",

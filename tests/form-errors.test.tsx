@@ -1066,7 +1066,7 @@ describe("text typed before hydration", () => {
     // A password manager's fill of the read-only secret is no edit.
     container.querySelector<HTMLInputElement>("#token")!.value = "filled"
     name.value = "alpha-two"
-    screen.getByLabelText<HTMLInputElement>("Due time, HH:MM").value = "09:30"
+    screen.getByLabelText<HTMLInputElement>("Due time, HH:MM").value = "0930"
     note.value = "First line, more"
     note.focus()
     note.setSelectionRange(3, 3)

@@ -23,6 +23,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Lint rules (`eslint.config.mjs`)**: Twelve more screen rules from the panels.
 
 ### Fixed
+- **Typing a time (`components/kit/date-field.tsx`)**: Digits are enough: "0930", "930", "9:30" and "09.30" become "09:30" on leaving the box, Enter or ⌘S. They were refused, and an iPhone's number keypad has no colon.
 - **Enter while a form still loads (`app/demo/(ashy)/_components/{item-form,group-form,settings}-screen.tsx`, `components/examples/{form-bar,form-grid,settings-card}.tsx`, `eslint.config.mjs`)**: Nothing is sent and the text stays. The page reloaded without it, and it ended up in the address. A copied page form needs `method="dialog"` too; a new lint rule asks for it.
 - **Text typed while a form still loads (`components/kit/form-state.ts`)**: It counts as a change and is saved. The field showed it, but the bar said "No changes yet", and saving sent the old text.
 - **Dialogs opened from a row's menu (`components/kit/row-menu.tsx`)**: The keyboard goes to the dialog and stays there. It jumped back to the row's menu button behind it, so Enter opened the menu again and Tab walked the list.

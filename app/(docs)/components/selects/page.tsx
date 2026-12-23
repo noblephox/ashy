@@ -119,7 +119,8 @@ export default function SelectsPage() {
             standalone triggers include an accessible inline clear button by
             default (pass <code>clearable={"{false}"}</code> for required
             fields), and pass <code>today</code> from the server’s clock, not
-            the browser’s. All three share a single-month calendar popover with
+            the browser’s. A time needs only its digits: “930” becomes “09:30”
+            on leaving the box. All three share a single-month calendar popover with
             a left preset rail that stacks underneath on mobile.
           </>
         }

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs"
 import path from "node:path"
+import { useState } from "react"
 import {
   act,
   cleanup,
@@ -241,6 +242,73 @@ describe("DateField & DateTimeField", () => {
     })
     fireEvent.change(timeInput, { target: { value: "09:30" } })
     expect(onChange).toHaveBeenCalledWith("2026-11-18T09:30")
+  })
+
+  describe("reads a time typed without its colon or zero", () => {
+    function setup() {
+      const onChange = vi.fn()
+      const onSubmit = vi.fn()
+      function Due() {
+        const [value, setValue] = useState("2026-11-18T06:00")
+        return (
+          <form onSubmit={onSubmit}>
+            <DateTimeField
+              id="due"
+              label="Due"
+              value={value}
+              today="2026-11-18"
+              onChange={(next) => {
+                onChange(next)
+                setValue(next)
+              }}
+            />
+          </form>
+        )
+      }
+      render(<Due />)
+      const time = screen.getByRole<HTMLInputElement>("textbox", {
+        name: "Due time, HH:MM",
+      })
+      time.focus()
+      const type = (text: string) =>
+        fireEvent.change(time, { target: { value: text } })
+      return { time, type, onChange }
+    }
+
+    it.each(["0930", "930", "9:30", "9.30", "09.30"])(
+      "%s on leaving, on Enter and on Cmd+S, not while typing",
+      (text) => {
+        const { time, type, onChange } = setup()
+        for (const commit of [
+          () => fireEvent.blur(time),
+          () => fireEvent.keyDown(time, { key: "Enter" }),
+          () => fireEvent.keyDown(time, { key: "s", metaKey: true }),
+          () => fireEvent.keyDown(time, { key: "s", ctrlKey: true }),
+        ]) {
+          type(text)
+          expect(time).toHaveValue(text)
+          expect(onChange).not.toHaveBeenCalled()
+          commit()
+          expect(time).toHaveValue("09:30")
+          expect(time).not.toHaveAttribute("aria-invalid")
+          expect(onChange.mock.calls).toEqual([["2026-11-18T09:30"]])
+          type("06:00")
+          onChange.mockClear()
+        }
+      }
+    )
+
+    it.each(["9", "09", "12:5", "2400", "2599", "0960", "9-30"])(
+      "%s stays wrong",
+      (text) => {
+        const { time, type, onChange } = setup()
+        type(text)
+        fireEvent.blur(time)
+        expect(time).toHaveValue(text)
+        expect(time).toHaveAttribute("aria-invalid", "true")
+        expect(onChange).not.toHaveBeenCalled()
+      }
+    )
   })
 
   it("GEN-96: DateTimeField is clearable by default and honors clearable={false}", () => {

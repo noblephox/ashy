@@ -232,7 +232,7 @@ Never use raw Tailwind palette classes (`bg-emerald-500/10`, `text-red-600`). Ma
   - `SelectField` — single select over small lists.
   - `SearchSelect` — searchable single select (Base UI `Combobox`).
   - `MultiSelect` — searchable multi-select with token chips and keyboard arrow navigation.
-  - `DateField` / `DateRangeField` / `DateTimeField` — day-first triggers formatted via `lib/format.ts` (`05 Dec 2026`, `10–18 Nov 2026`), 1-click quick presets on `DateField`, and native `clearable` across all three (`DateTimeField` also supports `placeholder` and `onTimeErrorChange`).
+  - `DateField` / `DateRangeField` / `DateTimeField` — day-first triggers formatted via `lib/format.ts` (`05 Dec 2026`, `10–18 Nov 2026`), 1-click quick presets on `DateField`, and native `clearable` across all three (`DateTimeField` also supports `placeholder` and `onTimeErrorChange`). A time needs only its digits: "0930", "930" and "9:30" become "09:30" on leaving the box, Enter or ⌘S.
   - `NumberField` (`components/kit/number-field.tsx`) — numeric stepper over Base UI `NumberField` (replaces raw `<input type="number">` OS steppers).
   - `RadioGroup` (`components/ui/radio-group.tsx`) — 2–5 mutually exclusive options that should stay visible.
   - `Slider` (`components/ui/slider.tsx`) — continuous or stepped range selection. On a phone it fills the row, its value at the right edge (`max-sm:w-12` holds "100%" at 16px); cap it only from `sm` up (`sm:max-w-52`).
