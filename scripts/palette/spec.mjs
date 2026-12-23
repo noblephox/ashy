@@ -89,7 +89,6 @@ export const LADDER = {
      hover     anything small you point at (menu item, button)
      label     tags, neutral badges: clear even on hovered table rows
      selected  latched toggles, calendar ranges, and sidebar active/hover fills (`--sidebar-accent`)
-     track     tab/segmented tracks
      empty     unfilled part of meters, progress bars, sliders
    Highlights always take the base, never the accent, in every mode. */
 export const FILLS = {
@@ -100,7 +99,6 @@ export const FILLS = {
     hover: [3, 1.7],
     label: [3.5, 0.85],
     selected: 4,
-    track: 4.5,
     empty: 5,
   },
   dark: {
@@ -112,7 +110,6 @@ export const FILLS = {
     popover: [1, 1.2],
     hover: [2.5, 1.5],
     selected: 3.45,
-    track: 3.2,
     empty: 3,
     tooltip: [2.5, 1.2],
     label: [4.1, 1.6],
@@ -192,8 +189,9 @@ export const ON_SURFACE = {
   "--secondary-hover": ["--wash", "--again-a", "--secondary"],
   "--control-readonly": ["--wash", "--readonly-a", "--surface"],
   "--overlay-band": ["--overlay-band-ink", "--overlay-band-a", "--surface"],
-  "--segment-track": ["--wash", "--still-a", "--surface"],
-  "--segment-pill": ["--pill-ink", "--pill-a", "--segment-track"],
+  // Tabs and Segmented: a control whose chosen part is pressed. Solid: what stands in one is laid on it.
+  "--segment-track": ["--wash", "--control-a", "--status-ground"],
+  "--segment-pill": ["--press-ink", "--control-selected-a", "--segment-track"],
   "--label": ["--label-ink", "--label-a", "--surface"],
   "--label-hover": ["--wash", "--again-a", "--label"],
   // The empty part of a meter, a slider, a progress bar.
@@ -242,9 +240,8 @@ export const CONTROLS = [
   ':is(.bg-control, .bg-control-set, .bg-chip):not([data-slot="code-editor"], [data-slot="item"]) > *',
   ".on-control",
 ]
-/** In Light, what only sits on the page (labels, tab tracks)
- *  takes this much of its share there: the full one looks dirty beside the
- *  status badges. */
+/** In Light, a label on the page takes this much of its share there: the full
+ *  one looks dirty beside the status badges. */
 export const STILL_ON_PAGE = 0.65
 export const FILL_SURFACES = {
   "--muted": [".bg-muted", ".bg-subtle", ".cm-panels"],

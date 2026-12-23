@@ -55,7 +55,6 @@ export const STANDS = {
   "--state-selected": 1.19,
   "--control-on": 1.19,
   "--label": 1.1,
-  "--segment-track": 1.1,
   "--track": 1.1,
   "--skeleton": 1.06,
   "--table-hover": 1.055,
@@ -80,7 +79,7 @@ export const APART = 1.035
 /** Hues nobody picked: the engine must hold for them as for the bases (R12). */
 export const TRIAL_HUES = Array.from({ length: 24 }, (_, i) => i * 15 + 7)
 
-const FILLS_WITH_TEXT = ["card", "page", "popover", "row", "hover", "selected", "quiet", "track"]
+const FILLS_WITH_TEXT = ["card", "page", "popover", "row", "hover", "selected", "quiet"]
 
 export function audit() {
   const errors = []
@@ -178,7 +177,6 @@ export function audit() {
           "hover",
           "selected",
           "quiet",
-          "track",
           "label",
           "border",
           "control",
@@ -340,7 +338,7 @@ export function audit() {
         }
 
         // R18 a highlight wears the base's hue, in every mode.
-        for (const name of ["row", "hover", "selected", "quiet", "track", "label", "empty"])
+        for (const name of ["row", "hover", "selected", "quiet", "label", "empty"])
           if (b === null ? s[name][1] > 0.001 : hueGap(s[name][2], b) > 3)
             fail("R18", where, `${name} is not in the base's hue`)
         // R19 monotonic surface/fill ordering on LADDER in both modes.

@@ -42,6 +42,7 @@ import { EmptyState, PageSkeleton } from "@/components/kit/states"
 import { StatusChip } from "@/components/kit/status-chip"
 import { TAG_CLASS, Tag } from "@/components/kit/tag"
 import { ThemeSwitcher } from "@/components/kit/theme-switcher"
+import { SEGMENTED_ITEM } from "@/components/ui/tabs"
 import UnifiedDateCalendar from "@/components/kit/unified-date-calendar"
 import { ThemeProvider } from "@/components/theme-provider"
 import {
@@ -972,7 +973,8 @@ describe("typo-1 FIX-09: Hints, descriptions, popup empties & error feedback", (
       join(ROOT, "components/kit/theme-switcher.tsx"),
       "utf8"
     )
-    expect(themeSwitcherSrc).toContain("text-sm")
+    expect(themeSwitcherSrc).toContain("SEGMENTED_ITEM")
+    expect(SEGMENTED_ITEM).toContain("text-sm")
   })
 })
 

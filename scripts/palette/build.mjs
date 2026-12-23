@@ -534,7 +534,7 @@ function iconInks(mode, name, h, solid) {
 
 /* The inks and shares a fill is laid from differ by what it stands on: one
    set for cards and everything on them, one for the page (ON names below). */
-export const ON = ["wash", "label-ink", "press-ink", "row-a", "pill-bg-a", "quiet-a", "still-a", "label-a", "hover-a", "again-a", "press-a", "track-a", "selected-a", "control-hover-a", "quiet-control-hover-a", "control-selected-a", "readonly-a", "overlay-band-a"]
+export const ON = ["wash", "label-ink", "press-ink", "row-a", "pill-bg-a", "quiet-a", "label-a", "hover-a", "again-a", "press-a", "track-a", "selected-a", "control-hover-a", "quiet-control-hover-a", "control-selected-a", "readonly-a", "overlay-band-a"]
 
 const washed = new WeakMap()
 /** The inks and shares of a set of neutrals (spec ON_SURFACE). */
@@ -554,7 +554,6 @@ function solveWash(cls, s) {
     "row-a": w.row,
     "pill-bg-a": dark ? w.row : 0,
     "quiet-a": w.quiet,
-    "still-a": w.track,
     "label-a": w.label,
     "hover-a": w.hover,
     "again-a": w.hover,
@@ -576,7 +575,6 @@ function solveWash(cls, s) {
     ? card
     : {
         ...card,
-        "still-a": w.track * STILL_ON_PAGE,
         "label-a": w.label * STILL_ON_PAGE,
         "press-a": w.hover,
         "control-hover-a": w.pageLit,
@@ -596,8 +594,6 @@ function solveWash(cls, s) {
       "--line-a": w.border,
       "--divider-a": w.border * DIVIDER,
       "--control-a": rest,
-      // The lit tab: pure card white in Light, a clear bright lift off its track in Dark.
-      "--pill-a": dark ? stack(w.selected, w.hover * 0.06) : 1,
       "--clean-a": dark ? 0 : 1,
     },
   }
@@ -611,7 +607,6 @@ function paints(cls, s) {
   const same = {
     ...w.shared,
     "--line-ink": w.line,
-    "--pill-ink": cls === "dark" ? w.card.wash : s.card,
     "--overlay-band-ink": cls === "dark" ? s.page : w.card.wash,
     "--card": s.card,
   }

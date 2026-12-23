@@ -55,7 +55,7 @@ const GROUPS: {
     id: "controls",
     title: "Controls, chips, labels and tracks",
     description:
-      "Surface-reactive control fills (resting, hovered, latched), interactive outlined chips, neutral pill fills (--pill-bg), passive pill ink and stepped label fills (--label, --label-fg), borderless tab tracks and active pills, and meter tracks.",
+      "Surface-reactive control fills (resting, hovered, latched), interactive outlined chips, neutral pill fills (--pill-bg), passive pill ink and stepped label fills (--label, --label-fg), tab tracks with their chosen part, and meter tracks.",
     names: [
       "control",
       "control-hover",

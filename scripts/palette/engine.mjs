@@ -151,7 +151,6 @@ function neutrals(cls, i, base, card, t, look = FILLS[cls], maxC = Infinity) {
     selected: rung(own.selected),
     /** For what is not a highlight. */
     quiet: rung(own.quiet),
-    track: rung(own.track),
     label: rung(own.label),
     border,
     control: line(k.control[i]),
@@ -256,7 +255,6 @@ export function washOf(mode, s) {
     line,
     row: share("row"),
     quiet: share("quiet"),
-    track: share("track"),
     label: shareFor(labelInk, s.card, contrast(s.label, s.card)),
     empty: share("empty"),
     hover: share("hover"),

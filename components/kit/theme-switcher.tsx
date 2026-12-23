@@ -14,8 +14,10 @@ import {
 } from "@/components/ui/popover"
 import {
   SEGMENTED_IDLE,
+  SEGMENTED_ITEM,
   SEGMENTED_PILL,
   SEGMENTED_SELECTED,
+  SEGMENTED_TRACK,
 } from "@/components/ui/tabs"
 import {
   Tooltip,
@@ -33,8 +35,6 @@ export const MODE_ICON = {
   dark: MoonIcon,
 } as const
 
-const FOCUS =
-  "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
 // Outside the swatch ring without colliding into neighboring swatches.
 const SWATCH_FOCUS =
   "outline-none focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
@@ -192,7 +192,8 @@ function PillRadios<T extends string>({
       aria-label={label}
       onKeyDown={roving.onKeyDown}
       className={cn(
-        "relative isolate grid h-8 w-full items-center gap-0.5 rounded-lg bg-segment-track p-0.5 text-muted-foreground pointer-coarse:h-10",
+        SEGMENTED_TRACK,
+        "relative grid w-full",
         options.length === 2 ? "grid-cols-2" : "grid-cols-3"
       )}
     >
@@ -227,8 +228,8 @@ function PillRadios<T extends string>({
             tabIndex={index === roving.tabStop ? 0 : -1}
             onClick={() => onChange(id)}
             className={cn(
-              "touch-hit relative z-10 inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2 text-sm font-medium whitespace-nowrap transition-colors duration-100 select-none disabled:cursor-not-allowed aria-disabled:cursor-not-allowed pointer-coarse:h-9",
-              FOCUS,
+              SEGMENTED_ITEM,
+              "z-10 px-2",
               selected
                 ? pill
                   ? "text-foreground"

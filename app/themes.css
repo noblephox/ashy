@@ -51,7 +51,6 @@
   --on-card-row-a: 6.55%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.15%;
-  --on-card-still-a: 23.65%;
   --on-card-label-a: 16.00%;
   --on-card-hover-a: 16.00%;
   --on-card-again-a: 16.00%;
@@ -69,7 +68,6 @@
   --on-page-row-a: 6.55%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.15%;
-  --on-page-still-a: 15.37%;
   --on-page-label-a: 10.40%;
   --on-page-hover-a: 16.00%;
   --on-page-again-a: 16.00%;
@@ -86,9 +84,7 @@
   --line-a: 16.00%;
   --divider-a: 10.56%;
   --control-a: 0.00%;
-  --pill-a: 100.00%;
   --clean-a: 100.00%;
-  --pill-ink: var(--card);
   --overlay-band-ink: var(--on-card-wash);
   --control-ground: var(--card);
   --sidebar: oklch(0.235 0 0); /* #1e1e1e */
@@ -138,7 +134,6 @@
   --night-on-card-row-a: 8.20%;
   --night-on-card-pill-bg-a: 8.20%;
   --night-on-card-quiet-a: 10.05%;
-  --night-on-card-still-a: 20.00%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
   --night-on-card-again-a: 16.05%;
@@ -155,7 +150,6 @@
   --night-line-a: 16.05%;
   --night-divider-a: 10.59%;
   --night-control-a: 9.50%;
-  --night-pill-a: 22.16%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
 }
@@ -193,7 +187,6 @@
   --on-card-row-a: 6.60%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.20%;
-  --on-card-still-a: 23.55%;
   --on-card-label-a: 16.00%;
   --on-card-hover-a: 16.00%;
   --on-card-again-a: 16.00%;
@@ -211,7 +204,6 @@
   --on-page-row-a: 6.60%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.20%;
-  --on-page-still-a: 15.31%;
   --on-page-label-a: 10.40%;
   --on-page-hover-a: 16.00%;
   --on-page-again-a: 16.00%;
@@ -228,9 +220,7 @@
   --line-a: 20.35%;
   --divider-a: 13.43%;
   --control-a: 0.00%;
-  --pill-a: 100.00%;
   --clean-a: 100.00%;
-  --pill-ink: var(--card);
   --overlay-band-ink: var(--on-card-wash);
   --control-ground: var(--card);
   --sidebar: oklch(0.215 0 0); /* #191919 */
@@ -280,7 +270,6 @@
   --night-on-card-row-a: 8.35%;
   --night-on-card-pill-bg-a: 8.35%;
   --night-on-card-quiet-a: 10.20%;
-  --night-on-card-still-a: 19.85%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
   --night-on-card-again-a: 16.05%;
@@ -297,7 +286,6 @@
   --night-line-a: 16.05%;
   --night-divider-a: 10.59%;
   --night-control-a: 9.50%;
-  --night-pill-a: 21.96%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
 }
@@ -335,7 +323,6 @@
   --on-card-row-a: 6.55%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.20%;
-  --on-card-still-a: 23.60%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
   --on-card-again-a: 16.05%;
@@ -353,7 +340,6 @@
   --on-page-row-a: 6.55%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.20%;
-  --on-page-still-a: 15.34%;
   --on-page-label-a: 10.43%;
   --on-page-hover-a: 16.05%;
   --on-page-again-a: 16.05%;
@@ -370,9 +356,7 @@
   --line-a: 21.55%;
   --divider-a: 14.22%;
   --control-a: 0.00%;
-  --pill-a: 100.00%;
   --clean-a: 100.00%;
-  --pill-ink: var(--card);
   --overlay-band-ink: var(--on-card-wash);
   --control-ground: var(--card);
   --sidebar: oklch(0.215 0.0045 56); /* #1b1917 */
@@ -422,7 +406,6 @@
   --night-on-card-row-a: 8.35%;
   --night-on-card-pill-bg-a: 8.35%;
   --night-on-card-quiet-a: 10.20%;
-  --night-on-card-still-a: 19.85%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
   --night-on-card-again-a: 16.05%;
@@ -439,7 +422,6 @@
   --night-line-a: 16.45%;
   --night-divider-a: 10.86%;
   --night-control-a: 9.50%;
-  --night-pill-a: 21.96%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
 }
@@ -477,7 +459,6 @@
   --on-card-row-a: 6.55%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.20%;
-  --on-card-still-a: 23.60%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
   --on-card-again-a: 16.05%;
@@ -495,7 +476,6 @@
   --on-page-row-a: 6.55%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.20%;
-  --on-page-still-a: 15.34%;
   --on-page-label-a: 10.43%;
   --on-page-hover-a: 16.05%;
   --on-page-again-a: 16.05%;
@@ -512,9 +492,7 @@
   --line-a: 21.95%;
   --divider-a: 14.49%;
   --control-a: 0.00%;
-  --pill-a: 100.00%;
   --clean-a: 100.00%;
-  --pill-ink: var(--card);
   --overlay-band-ink: var(--on-card-wash);
   --control-ground: var(--card);
   --sidebar: oklch(0.215 0.0045 82); /* #1a1917 */
@@ -564,7 +542,6 @@
   --night-on-card-row-a: 8.35%;
   --night-on-card-pill-bg-a: 8.35%;
   --night-on-card-quiet-a: 10.20%;
-  --night-on-card-still-a: 19.85%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
   --night-on-card-again-a: 16.05%;
@@ -581,7 +558,6 @@
   --night-line-a: 16.15%;
   --night-divider-a: 10.66%;
   --night-control-a: 9.50%;
-  --night-pill-a: 21.96%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
 }
@@ -619,7 +595,6 @@
   --on-card-row-a: 6.55%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.20%;
-  --on-card-still-a: 23.60%;
   --on-card-label-a: 16.00%;
   --on-card-hover-a: 16.00%;
   --on-card-again-a: 16.00%;
@@ -637,7 +612,6 @@
   --on-page-row-a: 6.55%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.20%;
-  --on-page-still-a: 15.34%;
   --on-page-label-a: 10.40%;
   --on-page-hover-a: 16.00%;
   --on-page-again-a: 16.00%;
@@ -654,9 +628,7 @@
   --line-a: 21.45%;
   --divider-a: 14.16%;
   --control-a: 0.00%;
-  --pill-a: 100.00%;
   --clean-a: 100.00%;
-  --pill-ink: var(--card);
   --overlay-band-ink: var(--on-card-wash);
   --control-ground: var(--card);
   --sidebar: oklch(0.215 0.0045 139); /* #181a18 */
@@ -706,7 +678,6 @@
   --night-on-card-row-a: 8.35%;
   --night-on-card-pill-bg-a: 8.35%;
   --night-on-card-quiet-a: 10.20%;
-  --night-on-card-still-a: 19.85%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
   --night-on-card-again-a: 16.05%;
@@ -723,7 +694,6 @@
   --night-line-a: 16.05%;
   --night-divider-a: 10.59%;
   --night-control-a: 9.50%;
-  --night-pill-a: 21.96%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
 }
@@ -761,7 +731,6 @@
   --on-card-row-a: 6.55%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.20%;
-  --on-card-still-a: 23.60%;
   --on-card-label-a: 16.00%;
   --on-card-hover-a: 16.00%;
   --on-card-again-a: 16.00%;
@@ -779,7 +748,6 @@
   --on-page-row-a: 6.55%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.20%;
-  --on-page-still-a: 15.34%;
   --on-page-label-a: 10.40%;
   --on-page-hover-a: 16.00%;
   --on-page-again-a: 16.00%;
@@ -796,9 +764,7 @@
   --line-a: 21.95%;
   --divider-a: 14.49%;
   --control-a: 0.00%;
-  --pill-a: 100.00%;
   --clean-a: 100.00%;
-  --pill-ink: var(--card);
   --overlay-band-ink: var(--on-card-wash);
   --control-ground: var(--card);
   --sidebar: oklch(0.215 0.0045 185); /* #171a1a */
@@ -848,7 +814,6 @@
   --night-on-card-row-a: 8.35%;
   --night-on-card-pill-bg-a: 8.35%;
   --night-on-card-quiet-a: 10.20%;
-  --night-on-card-still-a: 19.85%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
   --night-on-card-again-a: 16.05%;
@@ -865,7 +830,6 @@
   --night-line-a: 16.05%;
   --night-divider-a: 10.59%;
   --night-control-a: 9.50%;
-  --night-pill-a: 21.96%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
 }
@@ -903,7 +867,6 @@
   --on-card-row-a: 6.55%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.20%;
-  --on-card-still-a: 23.60%;
   --on-card-label-a: 16.00%;
   --on-card-hover-a: 16.00%;
   --on-card-again-a: 16.00%;
@@ -921,7 +884,6 @@
   --on-page-row-a: 6.55%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.20%;
-  --on-page-still-a: 15.34%;
   --on-page-label-a: 10.40%;
   --on-page-hover-a: 16.00%;
   --on-page-again-a: 16.00%;
@@ -938,9 +900,7 @@
   --line-a: 21.75%;
   --divider-a: 14.36%;
   --control-a: 0.00%;
-  --pill-a: 100.00%;
   --clean-a: 100.00%;
-  --pill-ink: var(--card);
   --overlay-band-ink: var(--on-card-wash);
   --control-ground: var(--card);
   --sidebar: oklch(0.215 0.0045 228); /* #171a1b */
@@ -990,7 +950,6 @@
   --night-on-card-row-a: 8.35%;
   --night-on-card-pill-bg-a: 8.35%;
   --night-on-card-quiet-a: 10.20%;
-  --night-on-card-still-a: 19.85%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
   --night-on-card-again-a: 16.05%;
@@ -1007,7 +966,6 @@
   --night-line-a: 16.35%;
   --night-divider-a: 10.79%;
   --night-control-a: 9.50%;
-  --night-pill-a: 21.96%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
 }
@@ -1045,7 +1003,6 @@
   --on-card-row-a: 6.55%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.20%;
-  --on-card-still-a: 23.55%;
   --on-card-label-a: 16.00%;
   --on-card-hover-a: 16.00%;
   --on-card-again-a: 16.00%;
@@ -1063,7 +1020,6 @@
   --on-page-row-a: 6.55%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.20%;
-  --on-page-still-a: 15.31%;
   --on-page-label-a: 10.40%;
   --on-page-hover-a: 16.00%;
   --on-page-again-a: 16.00%;
@@ -1080,9 +1036,7 @@
   --line-a: 20.65%;
   --divider-a: 13.63%;
   --control-a: 0.00%;
-  --pill-a: 100.00%;
   --clean-a: 100.00%;
-  --pill-ink: var(--card);
   --overlay-band-ink: var(--on-card-wash);
   --control-ground: var(--card);
   --sidebar: oklch(0.215 0.0045 277); /* #19191c */
@@ -1132,7 +1086,6 @@
   --night-on-card-row-a: 8.35%;
   --night-on-card-pill-bg-a: 8.35%;
   --night-on-card-quiet-a: 10.20%;
-  --night-on-card-still-a: 19.85%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
   --night-on-card-again-a: 16.05%;
@@ -1149,7 +1102,6 @@
   --night-line-a: 16.60%;
   --night-divider-a: 10.96%;
   --night-control-a: 9.50%;
-  --night-pill-a: 21.96%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
 }
@@ -1187,7 +1139,6 @@
   --on-card-row-a: 6.55%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.20%;
-  --on-card-still-a: 23.60%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
   --on-card-again-a: 16.05%;
@@ -1205,7 +1156,6 @@
   --on-page-row-a: 6.55%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.20%;
-  --on-page-still-a: 15.34%;
   --on-page-label-a: 10.43%;
   --on-page-hover-a: 16.05%;
   --on-page-again-a: 16.05%;
@@ -1222,9 +1172,7 @@
   --line-a: 20.75%;
   --divider-a: 13.70%;
   --control-a: 0.00%;
-  --pill-a: 100.00%;
   --clean-a: 100.00%;
-  --pill-ink: var(--card);
   --overlay-band-ink: var(--on-card-wash);
   --control-ground: var(--card);
   --sidebar: oklch(0.215 0.0045 326); /* #1b191b */
@@ -1274,7 +1222,6 @@
   --night-on-card-row-a: 8.35%;
   --night-on-card-pill-bg-a: 8.35%;
   --night-on-card-quiet-a: 10.20%;
-  --night-on-card-still-a: 19.85%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
   --night-on-card-again-a: 16.05%;
@@ -1291,7 +1238,6 @@
   --night-line-a: 16.25%;
   --night-divider-a: 10.73%;
   --night-control-a: 9.50%;
-  --night-pill-a: 21.96%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
 }
@@ -1329,7 +1275,6 @@
   --on-card-row-a: 6.55%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.15%;
-  --on-card-still-a: 23.65%;
   --on-card-label-a: 16.00%;
   --on-card-hover-a: 16.00%;
   --on-card-again-a: 16.00%;
@@ -1347,7 +1292,6 @@
   --on-page-row-a: 6.55%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.15%;
-  --on-page-still-a: 15.37%;
   --on-page-label-a: 10.40%;
   --on-page-hover-a: 16.00%;
   --on-page-again-a: 16.00%;
@@ -1364,9 +1308,7 @@
   --line-a: 16.00%;
   --divider-a: 10.56%;
   --control-a: 0.00%;
-  --pill-a: 100.00%;
   --clean-a: 100.00%;
-  --pill-ink: var(--card);
   --overlay-band-ink: var(--on-card-wash);
   --control-ground: var(--card);
   --sidebar: oklch(0.235 0 0); /* #1e1e1e */
@@ -1416,7 +1358,6 @@
   --night-on-card-row-a: 8.20%;
   --night-on-card-pill-bg-a: 8.20%;
   --night-on-card-quiet-a: 10.05%;
-  --night-on-card-still-a: 20.00%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
   --night-on-card-again-a: 16.05%;
@@ -1433,7 +1374,6 @@
   --night-line-a: 16.05%;
   --night-divider-a: 10.59%;
   --night-control-a: 9.50%;
-  --night-pill-a: 22.16%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
 }
@@ -1471,7 +1411,6 @@
   --on-card-row-a: 6.55%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.15%;
-  --on-card-still-a: 23.70%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
   --on-card-again-a: 16.05%;
@@ -1489,7 +1428,6 @@
   --on-page-row-a: 6.55%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.15%;
-  --on-page-still-a: 15.41%;
   --on-page-label-a: 10.43%;
   --on-page-hover-a: 16.05%;
   --on-page-again-a: 16.05%;
@@ -1506,9 +1444,7 @@
   --line-a: 18.45%;
   --divider-a: 12.18%;
   --control-a: 0.00%;
-  --pill-a: 100.00%;
   --clean-a: 100.00%;
-  --pill-ink: var(--card);
   --overlay-band-ink: var(--on-card-wash);
   --control-ground: var(--card);
   --sidebar: oklch(0.235 0.0129 56); /* #231d18 */
@@ -1558,7 +1494,6 @@
   --night-on-card-row-a: 8.20%;
   --night-on-card-pill-bg-a: 8.20%;
   --night-on-card-quiet-a: 10.05%;
-  --night-on-card-still-a: 20.00%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.00%;
   --night-on-card-again-a: 16.00%;
@@ -1575,7 +1510,6 @@
   --night-line-a: 16.00%;
   --night-divider-a: 10.56%;
   --night-control-a: 9.50%;
-  --night-pill-a: 22.15%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
 }
@@ -1613,7 +1547,6 @@
   --on-card-row-a: 6.55%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.15%;
-  --on-card-still-a: 23.65%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
   --on-card-again-a: 16.05%;
@@ -1631,7 +1564,6 @@
   --on-page-row-a: 6.55%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.15%;
-  --on-page-still-a: 15.37%;
   --on-page-label-a: 10.43%;
   --on-page-hover-a: 16.05%;
   --on-page-again-a: 16.05%;
@@ -1648,9 +1580,7 @@
   --line-a: 19.55%;
   --divider-a: 12.90%;
   --control-a: 0.00%;
-  --pill-a: 100.00%;
   --clean-a: 100.00%;
-  --pill-ink: var(--card);
   --overlay-band-ink: var(--on-card-wash);
   --control-ground: var(--card);
   --sidebar: oklch(0.235 0.0129 82); /* #211e17 */
@@ -1700,7 +1630,6 @@
   --night-on-card-row-a: 8.20%;
   --night-on-card-pill-bg-a: 8.20%;
   --night-on-card-quiet-a: 10.05%;
-  --night-on-card-still-a: 20.00%;
   --night-on-card-label-a: 16.00%;
   --night-on-card-hover-a: 16.00%;
   --night-on-card-again-a: 16.00%;
@@ -1717,7 +1646,6 @@
   --night-line-a: 16.00%;
   --night-divider-a: 10.56%;
   --night-control-a: 9.50%;
-  --night-pill-a: 22.15%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
 }
@@ -1755,7 +1683,6 @@
   --on-card-row-a: 6.55%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.15%;
-  --on-card-still-a: 23.65%;
   --on-card-label-a: 16.00%;
   --on-card-hover-a: 16.00%;
   --on-card-again-a: 16.00%;
@@ -1773,7 +1700,6 @@
   --on-page-row-a: 6.55%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.15%;
-  --on-page-still-a: 15.37%;
   --on-page-label-a: 10.40%;
   --on-page-hover-a: 16.00%;
   --on-page-again-a: 16.00%;
@@ -1790,9 +1716,7 @@
   --line-a: 18.15%;
   --divider-a: 11.98%;
   --control-a: 0.00%;
-  --pill-a: 100.00%;
   --clean-a: 100.00%;
-  --pill-ink: var(--card);
   --overlay-band-ink: var(--on-card-wash);
   --control-ground: var(--card);
   --sidebar: oklch(0.235 0.0129 139); /* #1b201a */
@@ -1842,7 +1766,6 @@
   --night-on-card-row-a: 8.15%;
   --night-on-card-pill-bg-a: 8.15%;
   --night-on-card-quiet-a: 10.05%;
-  --night-on-card-still-a: 20.00%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
   --night-on-card-again-a: 16.05%;
@@ -1859,7 +1782,6 @@
   --night-line-a: 16.05%;
   --night-divider-a: 10.59%;
   --night-control-a: 9.50%;
-  --night-pill-a: 22.16%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
 }
@@ -1897,7 +1819,6 @@
   --on-card-row-a: 6.55%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.15%;
-  --on-card-still-a: 23.70%;
   --on-card-label-a: 16.00%;
   --on-card-hover-a: 16.00%;
   --on-card-again-a: 16.00%;
@@ -1915,7 +1836,6 @@
   --on-page-row-a: 6.55%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.15%;
-  --on-page-still-a: 15.41%;
   --on-page-label-a: 10.40%;
   --on-page-hover-a: 16.00%;
   --on-page-again-a: 16.00%;
@@ -1932,9 +1852,7 @@
   --line-a: 19.60%;
   --divider-a: 12.94%;
   --control-a: 0.00%;
-  --pill-a: 100.00%;
   --clean-a: 100.00%;
-  --pill-ink: var(--card);
   --overlay-band-ink: var(--on-card-wash);
   --control-ground: var(--card);
   --sidebar: oklch(0.235 0.0129 185); /* #17201f */
@@ -1984,7 +1902,6 @@
   --night-on-card-row-a: 8.15%;
   --night-on-card-pill-bg-a: 8.15%;
   --night-on-card-quiet-a: 10.05%;
-  --night-on-card-still-a: 20.00%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
   --night-on-card-again-a: 16.05%;
@@ -2001,7 +1918,6 @@
   --night-line-a: 16.05%;
   --night-divider-a: 10.59%;
   --night-control-a: 9.50%;
-  --night-pill-a: 22.16%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
 }
@@ -2039,7 +1955,6 @@
   --on-card-row-a: 6.55%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.15%;
-  --on-card-still-a: 23.70%;
   --on-card-label-a: 16.00%;
   --on-card-hover-a: 16.00%;
   --on-card-again-a: 16.00%;
@@ -2057,7 +1972,6 @@
   --on-page-row-a: 6.55%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.15%;
-  --on-page-still-a: 15.41%;
   --on-page-label-a: 10.40%;
   --on-page-hover-a: 16.00%;
   --on-page-again-a: 16.00%;
@@ -2074,9 +1988,7 @@
   --line-a: 19.00%;
   --divider-a: 12.54%;
   --control-a: 0.00%;
-  --pill-a: 100.00%;
   --clean-a: 100.00%;
-  --pill-ink: var(--card);
   --overlay-band-ink: var(--on-card-wash);
   --control-ground: var(--card);
   --sidebar: oklch(0.235 0.0129 228); /* #181f23 */
@@ -2126,7 +2038,6 @@
   --night-on-card-row-a: 8.15%;
   --night-on-card-pill-bg-a: 8.15%;
   --night-on-card-quiet-a: 10.05%;
-  --night-on-card-still-a: 20.00%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
   --night-on-card-again-a: 16.05%;
@@ -2143,7 +2054,6 @@
   --night-line-a: 16.05%;
   --night-divider-a: 10.59%;
   --night-control-a: 9.50%;
-  --night-pill-a: 22.16%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
 }
@@ -2181,7 +2091,6 @@
   --on-card-row-a: 6.55%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.15%;
-  --on-card-still-a: 23.65%;
   --on-card-label-a: 16.00%;
   --on-card-hover-a: 16.00%;
   --on-card-again-a: 16.00%;
@@ -2199,7 +2108,6 @@
   --on-page-row-a: 6.55%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.15%;
-  --on-page-still-a: 15.37%;
   --on-page-label-a: 10.40%;
   --on-page-hover-a: 16.00%;
   --on-page-again-a: 16.00%;
@@ -2216,9 +2124,7 @@
   --line-a: 16.00%;
   --divider-a: 10.56%;
   --control-a: 0.00%;
-  --pill-a: 100.00%;
   --clean-a: 100.00%;
-  --pill-ink: var(--card);
   --overlay-band-ink: var(--on-card-wash);
   --control-ground: var(--card);
   --sidebar: oklch(0.235 0.0129 277); /* #1c1e24 */
@@ -2268,7 +2174,6 @@
   --night-on-card-row-a: 8.20%;
   --night-on-card-pill-bg-a: 8.20%;
   --night-on-card-quiet-a: 10.05%;
-  --night-on-card-still-a: 20.00%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
   --night-on-card-again-a: 16.05%;
@@ -2285,7 +2190,6 @@
   --night-line-a: 16.05%;
   --night-divider-a: 10.59%;
   --night-control-a: 9.50%;
-  --night-pill-a: 22.16%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
 }
@@ -2323,7 +2227,6 @@
   --on-card-row-a: 6.55%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.15%;
-  --on-card-still-a: 23.65%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
   --on-card-again-a: 16.05%;
@@ -2341,7 +2244,6 @@
   --on-page-row-a: 6.55%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.15%;
-  --on-page-still-a: 15.37%;
   --on-page-label-a: 10.43%;
   --on-page-hover-a: 16.05%;
   --on-page-again-a: 16.05%;
@@ -2358,9 +2260,7 @@
   --line-a: 16.20%;
   --divider-a: 10.69%;
   --control-a: 0.00%;
-  --pill-a: 100.00%;
   --clean-a: 100.00%;
-  --pill-ink: var(--card);
   --overlay-band-ink: var(--on-card-wash);
   --control-ground: var(--card);
   --sidebar: oklch(0.235 0.0129 326); /* #211c21 */
@@ -2410,7 +2310,6 @@
   --night-on-card-row-a: 8.20%;
   --night-on-card-pill-bg-a: 8.20%;
   --night-on-card-quiet-a: 10.05%;
-  --night-on-card-still-a: 20.00%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
   --night-on-card-again-a: 16.05%;
@@ -2427,7 +2326,6 @@
   --night-line-a: 16.05%;
   --night-divider-a: 10.59%;
   --night-control-a: 9.50%;
-  --night-pill-a: 22.16%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
 }
@@ -2465,7 +2363,6 @@
   --on-card-row-a: 6.55%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.15%;
-  --on-card-still-a: 23.70%;
   --on-card-label-a: 16.00%;
   --on-card-hover-a: 16.00%;
   --on-card-again-a: 16.00%;
@@ -2483,7 +2380,6 @@
   --on-page-row-a: 6.55%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.15%;
-  --on-page-still-a: 15.41%;
   --on-page-label-a: 10.40%;
   --on-page-hover-a: 16.00%;
   --on-page-again-a: 16.00%;
@@ -2500,9 +2396,7 @@
   --line-a: 16.00%;
   --divider-a: 10.56%;
   --control-a: 0.00%;
-  --pill-a: 100.00%;
   --clean-a: 100.00%;
-  --pill-ink: var(--card);
   --overlay-band-ink: var(--on-card-wash);
   --control-ground: var(--card);
   --sidebar: oklch(0.265 0 0); /* #252525 */
@@ -2552,7 +2446,6 @@
   --night-on-card-row-a: 8.00%;
   --night-on-card-pill-bg-a: 8.00%;
   --night-on-card-quiet-a: 9.90%;
-  --night-on-card-still-a: 20.20%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
   --night-on-card-again-a: 16.05%;
@@ -2569,7 +2462,6 @@
   --night-line-a: 16.05%;
   --night-divider-a: 10.59%;
   --night-control-a: 9.50%;
-  --night-pill-a: 22.40%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
 }
@@ -2607,7 +2499,6 @@
   --on-card-row-a: 6.50%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.10%;
-  --on-card-still-a: 23.80%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
   --on-card-again-a: 16.05%;
@@ -2625,7 +2516,6 @@
   --on-page-row-a: 6.50%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.10%;
-  --on-page-still-a: 15.47%;
   --on-page-label-a: 10.43%;
   --on-page-hover-a: 16.05%;
   --on-page-again-a: 16.05%;
@@ -2642,9 +2532,7 @@
   --line-a: 16.35%;
   --divider-a: 10.79%;
   --control-a: 0.00%;
-  --pill-a: 100.00%;
   --clean-a: 100.00%;
-  --pill-ink: var(--card);
   --overlay-band-ink: var(--on-card-wash);
   --control-ground: var(--card);
   --sidebar: oklch(0.265 0.0165 56); /* #2c231e */
@@ -2694,7 +2582,6 @@
   --night-on-card-row-a: 8.00%;
   --night-on-card-pill-bg-a: 8.00%;
   --night-on-card-quiet-a: 9.90%;
-  --night-on-card-still-a: 20.15%;
   --night-on-card-label-a: 16.00%;
   --night-on-card-hover-a: 16.00%;
   --night-on-card-again-a: 16.00%;
@@ -2711,7 +2598,6 @@
   --night-line-a: 16.00%;
   --night-divider-a: 10.56%;
   --night-control-a: 9.50%;
-  --night-pill-a: 22.40%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
 }
@@ -2749,7 +2635,6 @@
   --on-card-row-a: 6.50%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.10%;
-  --on-card-still-a: 23.75%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
   --on-card-again-a: 16.05%;
@@ -2767,7 +2652,6 @@
   --on-page-row-a: 6.50%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.10%;
-  --on-page-still-a: 15.44%;
   --on-page-label-a: 10.43%;
   --on-page-hover-a: 16.05%;
   --on-page-again-a: 16.05%;
@@ -2784,9 +2668,7 @@
   --line-a: 18.20%;
   --divider-a: 12.01%;
   --control-a: 0.00%;
-  --pill-a: 100.00%;
   --clean-a: 100.00%;
-  --pill-ink: var(--card);
   --overlay-band-ink: var(--on-card-wash);
   --control-ground: var(--card);
   --sidebar: oklch(0.265 0.0165 82); /* #29251c */
@@ -2836,7 +2718,6 @@
   --night-on-card-row-a: 8.00%;
   --night-on-card-pill-bg-a: 8.00%;
   --night-on-card-quiet-a: 9.90%;
-  --night-on-card-still-a: 20.20%;
   --night-on-card-label-a: 16.00%;
   --night-on-card-hover-a: 16.00%;
   --night-on-card-again-a: 16.00%;
@@ -2853,7 +2734,6 @@
   --night-line-a: 16.00%;
   --night-divider-a: 10.56%;
   --night-control-a: 9.50%;
-  --night-pill-a: 22.40%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
 }
@@ -2891,7 +2771,6 @@
   --on-card-row-a: 6.50%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.10%;
-  --on-card-still-a: 23.75%;
   --on-card-label-a: 16.00%;
   --on-card-hover-a: 16.00%;
   --on-card-again-a: 16.00%;
@@ -2909,7 +2788,6 @@
   --on-page-row-a: 6.50%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.10%;
-  --on-page-still-a: 15.44%;
   --on-page-label-a: 10.40%;
   --on-page-hover-a: 16.00%;
   --on-page-again-a: 16.00%;
@@ -2926,9 +2804,7 @@
   --line-a: 16.00%;
   --divider-a: 10.56%;
   --control-a: 0.00%;
-  --pill-a: 100.00%;
   --clean-a: 100.00%;
-  --pill-ink: var(--card);
   --overlay-band-ink: var(--on-card-wash);
   --control-ground: var(--card);
   --sidebar: oklch(0.265 0.0165 139); /* #212720 */
@@ -2978,7 +2854,6 @@
   --night-on-card-row-a: 8.00%;
   --night-on-card-pill-bg-a: 8.00%;
   --night-on-card-quiet-a: 9.90%;
-  --night-on-card-still-a: 20.20%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
   --night-on-card-again-a: 16.05%;
@@ -2995,7 +2870,6 @@
   --night-line-a: 16.05%;
   --night-divider-a: 10.59%;
   --night-control-a: 9.50%;
-  --night-pill-a: 22.40%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
 }
@@ -3033,7 +2907,6 @@
   --on-card-row-a: 6.45%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.05%;
-  --on-card-still-a: 23.90%;
   --on-card-label-a: 16.00%;
   --on-card-hover-a: 16.00%;
   --on-card-again-a: 16.00%;
@@ -3051,7 +2924,6 @@
   --on-page-row-a: 6.45%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.05%;
-  --on-page-still-a: 15.54%;
   --on-page-label-a: 10.40%;
   --on-page-hover-a: 16.00%;
   --on-page-again-a: 16.00%;
@@ -3068,9 +2940,7 @@
   --line-a: 18.30%;
   --divider-a: 12.08%;
   --control-a: 0.00%;
-  --pill-a: 100.00%;
   --clean-a: 100.00%;
-  --pill-ink: var(--card);
   --overlay-band-ink: var(--on-card-wash);
   --control-ground: var(--card);
   --sidebar: oklch(0.265 0.0165 185); /* #1c2826 */
@@ -3120,7 +2990,6 @@
   --night-on-card-row-a: 8.00%;
   --night-on-card-pill-bg-a: 8.00%;
   --night-on-card-quiet-a: 9.90%;
-  --night-on-card-still-a: 20.20%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
   --night-on-card-again-a: 16.05%;
@@ -3137,7 +3006,6 @@
   --night-line-a: 16.05%;
   --night-divider-a: 10.59%;
   --night-control-a: 9.50%;
-  --night-pill-a: 22.40%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
 }
@@ -3175,7 +3043,6 @@
   --on-card-row-a: 6.50%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.10%;
-  --on-card-still-a: 23.85%;
   --on-card-label-a: 16.00%;
   --on-card-hover-a: 16.00%;
   --on-card-again-a: 16.00%;
@@ -3193,7 +3060,6 @@
   --on-page-row-a: 6.50%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.10%;
-  --on-page-still-a: 15.50%;
   --on-page-label-a: 10.40%;
   --on-page-hover-a: 16.00%;
   --on-page-again-a: 16.00%;
@@ -3210,9 +3076,7 @@
   --line-a: 17.25%;
   --divider-a: 11.39%;
   --control-a: 0.00%;
-  --pill-a: 100.00%;
   --clean-a: 100.00%;
-  --pill-ink: var(--card);
   --overlay-band-ink: var(--on-card-wash);
   --control-ground: var(--card);
   --sidebar: oklch(0.265 0.0165 228); /* #1d272c */
@@ -3262,7 +3126,6 @@
   --night-on-card-row-a: 8.00%;
   --night-on-card-pill-bg-a: 8.00%;
   --night-on-card-quiet-a: 9.90%;
-  --night-on-card-still-a: 20.20%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
   --night-on-card-again-a: 16.05%;
@@ -3279,7 +3142,6 @@
   --night-line-a: 16.05%;
   --night-divider-a: 10.59%;
   --night-control-a: 9.50%;
-  --night-pill-a: 22.40%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
 }
@@ -3317,7 +3179,6 @@
   --on-card-row-a: 6.55%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.15%;
-  --on-card-still-a: 23.70%;
   --on-card-label-a: 16.00%;
   --on-card-hover-a: 16.00%;
   --on-card-again-a: 16.00%;
@@ -3335,7 +3196,6 @@
   --on-page-row-a: 6.55%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.15%;
-  --on-page-still-a: 15.41%;
   --on-page-label-a: 10.40%;
   --on-page-hover-a: 16.00%;
   --on-page-again-a: 16.00%;
@@ -3352,9 +3212,7 @@
   --line-a: 16.00%;
   --divider-a: 10.56%;
   --control-a: 0.00%;
-  --pill-a: 100.00%;
   --clean-a: 100.00%;
-  --pill-ink: var(--card);
   --overlay-band-ink: var(--on-card-wash);
   --control-ground: var(--card);
   --sidebar: oklch(0.265 0.0165 277); /* #23252d */
@@ -3404,7 +3262,6 @@
   --night-on-card-row-a: 8.00%;
   --night-on-card-pill-bg-a: 8.00%;
   --night-on-card-quiet-a: 9.90%;
-  --night-on-card-still-a: 20.20%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
   --night-on-card-again-a: 16.05%;
@@ -3421,7 +3278,6 @@
   --night-line-a: 16.05%;
   --night-divider-a: 10.59%;
   --night-control-a: 9.50%;
-  --night-pill-a: 22.40%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
 }
@@ -3459,7 +3315,6 @@
   --on-card-row-a: 6.50%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.10%;
-  --on-card-still-a: 23.80%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
   --on-card-again-a: 16.05%;
@@ -3477,7 +3332,6 @@
   --on-page-row-a: 6.50%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.10%;
-  --on-page-still-a: 15.47%;
   --on-page-label-a: 10.43%;
   --on-page-hover-a: 16.05%;
   --on-page-again-a: 16.05%;
@@ -3494,9 +3348,7 @@
   --line-a: 16.05%;
   --divider-a: 10.59%;
   --control-a: 0.00%;
-  --pill-a: 100.00%;
   --clean-a: 100.00%;
-  --pill-ink: var(--card);
   --overlay-band-ink: var(--on-card-wash);
   --control-ground: var(--card);
   --sidebar: oklch(0.265 0.0165 326); /* #2a232a */
@@ -3546,7 +3398,6 @@
   --night-on-card-row-a: 8.00%;
   --night-on-card-pill-bg-a: 8.00%;
   --night-on-card-quiet-a: 9.90%;
-  --night-on-card-still-a: 20.15%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.00%;
   --night-on-card-again-a: 16.00%;
@@ -3563,7 +3414,6 @@
   --night-line-a: 16.00%;
   --night-divider-a: 10.56%;
   --night-control-a: 9.50%;
-  --night-pill-a: 22.40%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
 }
@@ -3603,7 +3453,6 @@
   --on-card-row-a: 8.20%;
   --on-card-pill-bg-a: 8.20%;
   --on-card-quiet-a: 10.05%;
-  --on-card-still-a: 20.00%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
   --on-card-again-a: 16.05%;
@@ -3621,7 +3470,6 @@
   --on-page-row-a: var(--on-card-row-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
-  --on-page-still-a: var(--on-card-still-a);
   --on-page-label-a: var(--on-card-label-a);
   --on-page-hover-a: var(--on-card-hover-a);
   --on-page-again-a: var(--on-card-again-a);
@@ -3638,9 +3486,7 @@
   --line-a: 16.05%;
   --divider-a: 10.59%;
   --control-a: 9.50%;
-  --pill-a: 22.16%;
   --clean-a: 0.00%;
-  --pill-ink: var(--on-card-wash);
   --overlay-band-ink: var(--background);
   --control-ground: transparent;
   --sidebar: oklch(0.204 0 0); /* #171717 */
@@ -3688,7 +3534,6 @@
   --on-card-row-a: 8.35%;
   --on-card-pill-bg-a: 8.35%;
   --on-card-quiet-a: 10.20%;
-  --on-card-still-a: 19.85%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
   --on-card-again-a: 16.05%;
@@ -3706,7 +3551,6 @@
   --on-page-row-a: var(--on-card-row-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
-  --on-page-still-a: var(--on-card-still-a);
   --on-page-label-a: var(--on-card-label-a);
   --on-page-hover-a: var(--on-card-hover-a);
   --on-page-again-a: var(--on-card-again-a);
@@ -3723,9 +3567,7 @@
   --line-a: 16.05%;
   --divider-a: 10.59%;
   --control-a: 9.50%;
-  --pill-a: 21.96%;
   --clean-a: 0.00%;
-  --pill-ink: var(--on-card-wash);
   --overlay-band-ink: var(--background);
   --control-ground: transparent;
   --sidebar: oklch(0.173 0 0); /* #101010 */
@@ -3773,7 +3615,6 @@
   --on-card-row-a: 8.35%;
   --on-card-pill-bg-a: 8.35%;
   --on-card-quiet-a: 10.20%;
-  --on-card-still-a: 19.85%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
   --on-card-again-a: 16.05%;
@@ -3791,7 +3632,6 @@
   --on-page-row-a: var(--on-card-row-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
-  --on-page-still-a: var(--on-card-still-a);
   --on-page-label-a: var(--on-card-label-a);
   --on-page-hover-a: var(--on-card-hover-a);
   --on-page-again-a: var(--on-card-again-a);
@@ -3808,9 +3648,7 @@
   --line-a: 16.25%;
   --divider-a: 10.73%;
   --control-a: 9.50%;
-  --pill-a: 21.96%;
   --clean-a: 0.00%;
-  --pill-ink: var(--on-card-wash);
   --overlay-band-ink: var(--background);
   --control-ground: transparent;
   --sidebar: oklch(0.173 0.0041 56); /* #11100e */
@@ -3858,7 +3696,6 @@
   --on-card-row-a: 8.35%;
   --on-card-pill-bg-a: 8.35%;
   --on-card-quiet-a: 10.20%;
-  --on-card-still-a: 19.85%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
   --on-card-again-a: 16.05%;
@@ -3876,7 +3713,6 @@
   --on-page-row-a: var(--on-card-row-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
-  --on-page-still-a: var(--on-card-still-a);
   --on-page-label-a: var(--on-card-label-a);
   --on-page-hover-a: var(--on-card-hover-a);
   --on-page-again-a: var(--on-card-again-a);
@@ -3893,9 +3729,7 @@
   --line-a: 16.05%;
   --divider-a: 10.59%;
   --control-a: 9.50%;
-  --pill-a: 21.96%;
   --clean-a: 0.00%;
-  --pill-ink: var(--on-card-wash);
   --overlay-band-ink: var(--background);
   --control-ground: transparent;
   --sidebar: oklch(0.173 0.0041 82); /* #11100e */
@@ -3943,7 +3777,6 @@
   --on-card-row-a: 8.35%;
   --on-card-pill-bg-a: 8.35%;
   --on-card-quiet-a: 10.20%;
-  --on-card-still-a: 19.85%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
   --on-card-again-a: 16.05%;
@@ -3961,7 +3794,6 @@
   --on-page-row-a: var(--on-card-row-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
-  --on-page-still-a: var(--on-card-still-a);
   --on-page-label-a: var(--on-card-label-a);
   --on-page-hover-a: var(--on-card-hover-a);
   --on-page-again-a: var(--on-card-again-a);
@@ -3978,9 +3810,7 @@
   --line-a: 16.05%;
   --divider-a: 10.59%;
   --control-a: 9.50%;
-  --pill-a: 21.96%;
   --clean-a: 0.00%;
-  --pill-ink: var(--on-card-wash);
   --overlay-band-ink: var(--background);
   --control-ground: transparent;
   --sidebar: oklch(0.173 0.0041 139); /* #0f110f */
@@ -4028,7 +3858,6 @@
   --on-card-row-a: 8.35%;
   --on-card-pill-bg-a: 8.35%;
   --on-card-quiet-a: 10.20%;
-  --on-card-still-a: 19.85%;
   --on-card-label-a: 16.00%;
   --on-card-hover-a: 16.05%;
   --on-card-again-a: 16.05%;
@@ -4046,7 +3875,6 @@
   --on-page-row-a: var(--on-card-row-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
-  --on-page-still-a: var(--on-card-still-a);
   --on-page-label-a: var(--on-card-label-a);
   --on-page-hover-a: var(--on-card-hover-a);
   --on-page-again-a: var(--on-card-again-a);
@@ -4063,9 +3891,7 @@
   --line-a: 16.00%;
   --divider-a: 10.56%;
   --control-a: 9.50%;
-  --pill-a: 21.96%;
   --clean-a: 0.00%;
-  --pill-ink: var(--on-card-wash);
   --overlay-band-ink: var(--background);
   --control-ground: transparent;
   --sidebar: oklch(0.173 0.0041 185); /* #0e1110 */
@@ -4113,7 +3939,6 @@
   --on-card-row-a: 8.35%;
   --on-card-pill-bg-a: 8.35%;
   --on-card-quiet-a: 10.20%;
-  --on-card-still-a: 19.85%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
   --on-card-again-a: 16.05%;
@@ -4131,7 +3956,6 @@
   --on-page-row-a: var(--on-card-row-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
-  --on-page-still-a: var(--on-card-still-a);
   --on-page-label-a: var(--on-card-label-a);
   --on-page-hover-a: var(--on-card-hover-a);
   --on-page-again-a: var(--on-card-again-a);
@@ -4148,9 +3972,7 @@
   --line-a: 16.15%;
   --divider-a: 10.66%;
   --control-a: 9.50%;
-  --pill-a: 21.96%;
   --clean-a: 0.00%;
-  --pill-ink: var(--on-card-wash);
   --overlay-band-ink: var(--background);
   --control-ground: transparent;
   --sidebar: oklch(0.173 0.0041 228); /* #0e1011 */
@@ -4198,7 +4020,6 @@
   --on-card-row-a: 8.35%;
   --on-card-pill-bg-a: 8.35%;
   --on-card-quiet-a: 10.20%;
-  --on-card-still-a: 19.85%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
   --on-card-again-a: 16.05%;
@@ -4216,7 +4037,6 @@
   --on-page-row-a: var(--on-card-row-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
-  --on-page-still-a: var(--on-card-still-a);
   --on-page-label-a: var(--on-card-label-a);
   --on-page-hover-a: var(--on-card-hover-a);
   --on-page-again-a: var(--on-card-again-a);
@@ -4233,9 +4053,7 @@
   --line-a: 16.35%;
   --divider-a: 10.79%;
   --control-a: 9.50%;
-  --pill-a: 21.96%;
   --clean-a: 0.00%;
-  --pill-ink: var(--on-card-wash);
   --overlay-band-ink: var(--background);
   --control-ground: transparent;
   --sidebar: oklch(0.173 0.0041 277); /* #0f1012 */
@@ -4283,7 +4101,6 @@
   --on-card-row-a: 8.35%;
   --on-card-pill-bg-a: 8.35%;
   --on-card-quiet-a: 10.20%;
-  --on-card-still-a: 19.85%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
   --on-card-again-a: 16.05%;
@@ -4301,7 +4118,6 @@
   --on-page-row-a: var(--on-card-row-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
-  --on-page-still-a: var(--on-card-still-a);
   --on-page-label-a: var(--on-card-label-a);
   --on-page-hover-a: var(--on-card-hover-a);
   --on-page-again-a: var(--on-card-again-a);
@@ -4318,9 +4134,7 @@
   --line-a: 16.10%;
   --divider-a: 10.63%;
   --control-a: 9.50%;
-  --pill-a: 21.96%;
   --clean-a: 0.00%;
-  --pill-ink: var(--on-card-wash);
   --overlay-band-ink: var(--background);
   --control-ground: transparent;
   --sidebar: oklch(0.173 0.0041 326); /* #110f11 */
@@ -4368,7 +4182,6 @@
   --on-card-row-a: 8.20%;
   --on-card-pill-bg-a: 8.20%;
   --on-card-quiet-a: 10.05%;
-  --on-card-still-a: 20.00%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
   --on-card-again-a: 16.05%;
@@ -4386,7 +4199,6 @@
   --on-page-row-a: var(--on-card-row-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
-  --on-page-still-a: var(--on-card-still-a);
   --on-page-label-a: var(--on-card-label-a);
   --on-page-hover-a: var(--on-card-hover-a);
   --on-page-again-a: var(--on-card-again-a);
@@ -4403,9 +4215,7 @@
   --line-a: 16.05%;
   --divider-a: 10.59%;
   --control-a: 9.50%;
-  --pill-a: 22.16%;
   --clean-a: 0.00%;
-  --pill-ink: var(--on-card-wash);
   --overlay-band-ink: var(--background);
   --control-ground: transparent;
   --sidebar: oklch(0.204 0 0); /* #171717 */
@@ -4453,7 +4263,6 @@
   --on-card-row-a: 8.20%;
   --on-card-pill-bg-a: 8.20%;
   --on-card-quiet-a: 10.05%;
-  --on-card-still-a: 20.00%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
   --on-card-again-a: 16.05%;
@@ -4471,7 +4280,6 @@
   --on-page-row-a: var(--on-card-row-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
-  --on-page-still-a: var(--on-card-still-a);
   --on-page-label-a: var(--on-card-label-a);
   --on-page-hover-a: var(--on-card-hover-a);
   --on-page-again-a: var(--on-card-again-a);
@@ -4488,9 +4296,7 @@
   --line-a: 16.05%;
   --divider-a: 10.59%;
   --control-a: 9.50%;
-  --pill-a: 22.16%;
   --clean-a: 0.00%;
-  --pill-ink: var(--on-card-wash);
   --overlay-band-ink: var(--background);
   --control-ground: transparent;
   --sidebar: oklch(0.204 0.0113 56); /* #1b1612 */
@@ -4538,7 +4344,6 @@
   --on-card-row-a: 8.20%;
   --on-card-pill-bg-a: 8.20%;
   --on-card-quiet-a: 10.05%;
-  --on-card-still-a: 20.00%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
   --on-card-again-a: 16.05%;
@@ -4556,7 +4361,6 @@
   --on-page-row-a: var(--on-card-row-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
-  --on-page-still-a: var(--on-card-still-a);
   --on-page-label-a: var(--on-card-label-a);
   --on-page-hover-a: var(--on-card-hover-a);
   --on-page-again-a: var(--on-card-again-a);
@@ -4573,9 +4377,7 @@
   --line-a: 16.05%;
   --divider-a: 10.59%;
   --control-a: 9.50%;
-  --pill-a: 22.16%;
   --clean-a: 0.00%;
-  --pill-ink: var(--on-card-wash);
   --overlay-band-ink: var(--background);
   --control-ground: transparent;
   --sidebar: oklch(0.204 0.0113 82); /* #191611 */
@@ -4623,7 +4425,6 @@
   --on-card-row-a: 8.15%;
   --on-card-pill-bg-a: 8.15%;
   --on-card-quiet-a: 10.05%;
-  --on-card-still-a: 20.00%;
   --on-card-label-a: 16.00%;
   --on-card-hover-a: 16.00%;
   --on-card-again-a: 16.00%;
@@ -4641,7 +4442,6 @@
   --on-page-row-a: var(--on-card-row-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
-  --on-page-still-a: var(--on-card-still-a);
   --on-page-label-a: var(--on-card-label-a);
   --on-page-hover-a: var(--on-card-hover-a);
   --on-page-again-a: var(--on-card-again-a);
@@ -4658,9 +4458,7 @@
   --line-a: 16.00%;
   --divider-a: 10.56%;
   --control-a: 9.50%;
-  --pill-a: 22.15%;
   --clean-a: 0.00%;
-  --pill-ink: var(--on-card-wash);
   --overlay-band-ink: var(--background);
   --control-ground: transparent;
   --sidebar: oklch(0.204 0.0113 139); /* #141813 */
@@ -4708,7 +4506,6 @@
   --on-card-row-a: 8.15%;
   --on-card-pill-bg-a: 8.15%;
   --on-card-quiet-a: 10.05%;
-  --on-card-still-a: 20.00%;
   --on-card-label-a: 16.00%;
   --on-card-hover-a: 16.05%;
   --on-card-again-a: 16.05%;
@@ -4726,7 +4523,6 @@
   --on-page-row-a: var(--on-card-row-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
-  --on-page-still-a: var(--on-card-still-a);
   --on-page-label-a: var(--on-card-label-a);
   --on-page-hover-a: var(--on-card-hover-a);
   --on-page-again-a: var(--on-card-again-a);
@@ -4743,9 +4539,7 @@
   --line-a: 16.00%;
   --divider-a: 10.56%;
   --control-a: 9.50%;
-  --pill-a: 22.16%;
   --clean-a: 0.00%;
-  --pill-ink: var(--on-card-wash);
   --overlay-band-ink: var(--background);
   --control-ground: transparent;
   --sidebar: oklch(0.204 0.0113 185); /* #111918 */
@@ -4793,7 +4587,6 @@
   --on-card-row-a: 8.15%;
   --on-card-pill-bg-a: 8.15%;
   --on-card-quiet-a: 10.05%;
-  --on-card-still-a: 20.00%;
   --on-card-label-a: 16.00%;
   --on-card-hover-a: 16.05%;
   --on-card-again-a: 16.05%;
@@ -4811,7 +4604,6 @@
   --on-page-row-a: var(--on-card-row-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
-  --on-page-still-a: var(--on-card-still-a);
   --on-page-label-a: var(--on-card-label-a);
   --on-page-hover-a: var(--on-card-hover-a);
   --on-page-again-a: var(--on-card-again-a);
@@ -4828,9 +4620,7 @@
   --line-a: 16.05%;
   --divider-a: 10.59%;
   --control-a: 9.50%;
-  --pill-a: 22.16%;
   --clean-a: 0.00%;
-  --pill-ink: var(--on-card-wash);
   --overlay-band-ink: var(--background);
   --control-ground: transparent;
   --sidebar: oklch(0.204 0.0113 228); /* #12181b */
@@ -4878,7 +4668,6 @@
   --on-card-row-a: 8.20%;
   --on-card-pill-bg-a: 8.20%;
   --on-card-quiet-a: 10.05%;
-  --on-card-still-a: 20.00%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
   --on-card-again-a: 16.05%;
@@ -4896,7 +4685,6 @@
   --on-page-row-a: var(--on-card-row-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
-  --on-page-still-a: var(--on-card-still-a);
   --on-page-label-a: var(--on-card-label-a);
   --on-page-hover-a: var(--on-card-hover-a);
   --on-page-again-a: var(--on-card-again-a);
@@ -4913,9 +4701,7 @@
   --line-a: 16.05%;
   --divider-a: 10.59%;
   --control-a: 9.50%;
-  --pill-a: 22.16%;
   --clean-a: 0.00%;
-  --pill-ink: var(--on-card-wash);
   --overlay-band-ink: var(--background);
   --control-ground: transparent;
   --sidebar: oklch(0.204 0.0113 277); /* #15161c */
@@ -4963,7 +4749,6 @@
   --on-card-row-a: 8.20%;
   --on-card-pill-bg-a: 8.20%;
   --on-card-quiet-a: 10.05%;
-  --on-card-still-a: 20.00%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
   --on-card-again-a: 16.05%;
@@ -4981,7 +4766,6 @@
   --on-page-row-a: var(--on-card-row-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
-  --on-page-still-a: var(--on-card-still-a);
   --on-page-label-a: var(--on-card-label-a);
   --on-page-hover-a: var(--on-card-hover-a);
   --on-page-again-a: var(--on-card-again-a);
@@ -4998,9 +4782,7 @@
   --line-a: 16.05%;
   --divider-a: 10.59%;
   --control-a: 9.50%;
-  --pill-a: 22.16%;
   --clean-a: 0.00%;
-  --pill-ink: var(--on-card-wash);
   --overlay-band-ink: var(--background);
   --control-ground: transparent;
   --sidebar: oklch(0.203 0.0113 326); /* #1a151a */
@@ -5048,7 +4830,6 @@
   --on-card-row-a: 8.05%;
   --on-card-pill-bg-a: 8.05%;
   --on-card-quiet-a: 9.90%;
-  --on-card-still-a: 20.15%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
   --on-card-again-a: 16.05%;
@@ -5066,7 +4847,6 @@
   --on-page-row-a: var(--on-card-row-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
-  --on-page-still-a: var(--on-card-still-a);
   --on-page-label-a: var(--on-card-label-a);
   --on-page-hover-a: var(--on-card-hover-a);
   --on-page-again-a: var(--on-card-again-a);
@@ -5083,9 +4863,7 @@
   --line-a: 16.05%;
   --divider-a: 10.59%;
   --control-a: 9.50%;
-  --pill-a: 22.35%;
   --clean-a: 0.00%;
-  --pill-ink: var(--on-card-wash);
   --overlay-band-ink: var(--background);
   --control-ground: transparent;
   --sidebar: oklch(0.234 0 0); /* #1e1e1e */
@@ -5133,7 +4911,6 @@
   --on-card-row-a: 8.05%;
   --on-card-pill-bg-a: 8.05%;
   --on-card-quiet-a: 9.95%;
-  --on-card-still-a: 20.15%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
   --on-card-again-a: 16.05%;
@@ -5151,7 +4928,6 @@
   --on-page-row-a: var(--on-card-row-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
-  --on-page-still-a: var(--on-card-still-a);
   --on-page-label-a: var(--on-card-label-a);
   --on-page-hover-a: var(--on-card-hover-a);
   --on-page-again-a: var(--on-card-again-a);
@@ -5168,9 +4944,7 @@
   --line-a: 16.00%;
   --divider-a: 10.56%;
   --control-a: 9.50%;
-  --pill-a: 22.35%;
   --clean-a: 0.00%;
-  --pill-ink: var(--on-card-wash);
   --overlay-band-ink: var(--background);
   --control-ground: transparent;
   --sidebar: oklch(0.234 0.0186 56); /* #251c15 */
@@ -5218,7 +4992,6 @@
   --on-card-row-a: 8.05%;
   --on-card-pill-bg-a: 8.05%;
   --on-card-quiet-a: 9.95%;
-  --on-card-still-a: 20.15%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.00%;
   --on-card-again-a: 16.00%;
@@ -5236,7 +5009,6 @@
   --on-page-row-a: var(--on-card-row-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
-  --on-page-still-a: var(--on-card-still-a);
   --on-page-label-a: var(--on-card-label-a);
   --on-page-hover-a: var(--on-card-hover-a);
   --on-page-again-a: var(--on-card-again-a);
@@ -5253,9 +5025,7 @@
   --line-a: 16.00%;
   --divider-a: 10.56%;
   --control-a: 9.50%;
-  --pill-a: 22.35%;
   --clean-a: 0.00%;
-  --pill-ink: var(--on-card-wash);
   --overlay-band-ink: var(--background);
   --control-ground: transparent;
   --sidebar: oklch(0.234 0.0186 82); /* #221d14 */
@@ -5303,7 +5073,6 @@
   --on-card-row-a: 8.00%;
   --on-card-pill-bg-a: 8.00%;
   --on-card-quiet-a: 9.90%;
-  --on-card-still-a: 20.15%;
   --on-card-label-a: 16.00%;
   --on-card-hover-a: 16.05%;
   --on-card-again-a: 16.05%;
@@ -5321,7 +5090,6 @@
   --on-page-row-a: var(--on-card-row-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
-  --on-page-still-a: var(--on-card-still-a);
   --on-page-label-a: var(--on-card-label-a);
   --on-page-hover-a: var(--on-card-hover-a);
   --on-page-again-a: var(--on-card-again-a);
@@ -5338,9 +5106,7 @@
   --line-a: 16.05%;
   --divider-a: 10.59%;
   --control-a: 9.50%;
-  --pill-a: 22.35%;
   --clean-a: 0.00%;
-  --pill-ink: var(--on-card-wash);
   --overlay-band-ink: var(--background);
   --control-ground: transparent;
   --sidebar: oklch(0.234 0.0186 139); /* #192018 */
@@ -5388,7 +5154,6 @@
   --on-card-row-a: 8.00%;
   --on-card-pill-bg-a: 8.00%;
   --on-card-quiet-a: 9.90%;
-  --on-card-still-a: 20.15%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
   --on-card-again-a: 16.05%;
@@ -5406,7 +5171,6 @@
   --on-page-row-a: var(--on-card-row-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
-  --on-page-still-a: var(--on-card-still-a);
   --on-page-label-a: var(--on-card-label-a);
   --on-page-hover-a: var(--on-card-hover-a);
   --on-page-again-a: var(--on-card-again-a);
@@ -5423,9 +5187,7 @@
   --line-a: 16.05%;
   --divider-a: 10.59%;
   --control-a: 9.50%;
-  --pill-a: 22.35%;
   --clean-a: 0.00%;
-  --pill-ink: var(--on-card-wash);
   --overlay-band-ink: var(--background);
   --control-ground: transparent;
   --sidebar: oklch(0.234 0.0186 185); /* #14211f */
@@ -5473,7 +5235,6 @@
   --on-card-row-a: 8.00%;
   --on-card-pill-bg-a: 8.00%;
   --on-card-quiet-a: 9.90%;
-  --on-card-still-a: 20.15%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
   --on-card-again-a: 16.05%;
@@ -5491,7 +5252,6 @@
   --on-page-row-a: var(--on-card-row-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
-  --on-page-still-a: var(--on-card-still-a);
   --on-page-label-a: var(--on-card-label-a);
   --on-page-hover-a: var(--on-card-hover-a);
   --on-page-again-a: var(--on-card-again-a);
@@ -5508,9 +5268,7 @@
   --line-a: 16.05%;
   --divider-a: 10.59%;
   --control-a: 9.50%;
-  --pill-a: 22.35%;
   --clean-a: 0.00%;
-  --pill-ink: var(--on-card-wash);
   --overlay-band-ink: var(--background);
   --control-ground: transparent;
   --sidebar: oklch(0.234 0.0186 228); /* #152025 */
@@ -5558,7 +5316,6 @@
   --on-card-row-a: 8.05%;
   --on-card-pill-bg-a: 8.05%;
   --on-card-quiet-a: 9.95%;
-  --on-card-still-a: 20.15%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
   --on-card-again-a: 16.05%;
@@ -5576,7 +5333,6 @@
   --on-page-row-a: var(--on-card-row-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
-  --on-page-still-a: var(--on-card-still-a);
   --on-page-label-a: var(--on-card-label-a);
   --on-page-hover-a: var(--on-card-hover-a);
   --on-page-again-a: var(--on-card-again-a);
@@ -5593,9 +5349,7 @@
   --line-a: 16.05%;
   --divider-a: 10.59%;
   --control-a: 9.50%;
-  --pill-a: 22.35%;
   --clean-a: 0.00%;
-  --pill-ink: var(--on-card-wash);
   --overlay-band-ink: var(--background);
   --control-ground: transparent;
   --sidebar: oklch(0.234 0.0186 277); /* #1b1d27 */
@@ -5643,7 +5397,6 @@
   --on-card-row-a: 8.05%;
   --on-card-pill-bg-a: 8.05%;
   --on-card-quiet-a: 9.95%;
-  --on-card-still-a: 20.15%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
   --on-card-again-a: 16.05%;
@@ -5661,7 +5414,6 @@
   --on-page-row-a: var(--on-card-row-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
-  --on-page-still-a: var(--on-card-still-a);
   --on-page-label-a: var(--on-card-label-a);
   --on-page-hover-a: var(--on-card-hover-a);
   --on-page-again-a: var(--on-card-again-a);
@@ -5678,9 +5430,7 @@
   --line-a: 16.05%;
   --divider-a: 10.59%;
   --control-a: 9.50%;
-  --pill-a: 22.35%;
   --clean-a: 0.00%;
-  --pill-ink: var(--on-card-wash);
   --overlay-band-ink: var(--background);
   --control-ground: transparent;
   --sidebar: oklch(0.234 0.0186 326); /* #231b23 */
@@ -5729,7 +5479,6 @@
   --on-card-row-a: var(--night-on-card-row-a);
   --on-card-pill-bg-a: var(--night-on-card-pill-bg-a);
   --on-card-quiet-a: var(--night-on-card-quiet-a);
-  --on-card-still-a: var(--night-on-card-still-a);
   --on-card-label-a: var(--night-on-card-label-a);
   --on-card-hover-a: var(--night-on-card-hover-a);
   --on-card-again-a: var(--night-on-card-again-a);
@@ -5746,7 +5495,6 @@
   --line-a: var(--night-line-a);
   --divider-a: var(--night-divider-a);
   --control-a: var(--night-control-a);
-  --pill-a: var(--night-pill-a);
   --clean-a: var(--night-clean-a);
   --control-ground: var(--night-control-ground);
   --on-page-wash: var(--on-card-wash);
@@ -5755,7 +5503,6 @@
   --on-page-row-a: var(--on-card-row-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
-  --on-page-still-a: var(--on-card-still-a);
   --on-page-label-a: var(--on-card-label-a);
   --on-page-hover-a: var(--on-card-hover-a);
   --on-page-again-a: var(--on-card-again-a);
@@ -5767,7 +5514,6 @@
   --on-page-control-selected-a: var(--on-card-control-selected-a);
   --on-page-readonly-a: var(--on-card-readonly-a);
   --on-page-overlay-band-a: var(--on-card-overlay-band-a);
-  --pill-ink: var(--on-card-wash);
   --overlay-band-ink: var(--background);
 }
 
@@ -6375,7 +6121,6 @@
   --row-a: var(--on-page-row-a);
   --pill-bg-a: var(--on-page-pill-bg-a);
   --quiet-a: var(--on-page-quiet-a);
-  --still-a: var(--on-page-still-a);
   --label-a: var(--on-page-label-a);
   --hover-a: var(--on-page-hover-a);
   --again-a: var(--on-page-again-a);
@@ -6406,7 +6151,6 @@
   --row-a: var(--on-card-row-a);
   --pill-bg-a: var(--on-card-pill-bg-a);
   --quiet-a: var(--on-card-quiet-a);
-  --still-a: var(--on-card-still-a);
   --label-a: var(--on-card-label-a);
   --hover-a: var(--on-card-hover-a);
   --again-a: var(--on-card-again-a);
@@ -6437,7 +6181,6 @@
   --row-a: var(--on-card-row-a);
   --pill-bg-a: var(--on-card-pill-bg-a);
   --quiet-a: var(--on-card-quiet-a);
-  --still-a: var(--on-card-still-a);
   --label-a: var(--on-card-label-a);
   --hover-a: var(--on-card-hover-a);
   --again-a: var(--on-card-again-a);
@@ -6468,7 +6211,6 @@
   --row-a: var(--on-card-row-a);
   --pill-bg-a: var(--on-card-pill-bg-a);
   --quiet-a: var(--on-card-quiet-a);
-  --still-a: var(--on-card-still-a);
   --label-a: var(--on-card-label-a);
   --hover-a: var(--on-card-hover-a);
   --again-a: var(--on-card-again-a);
@@ -6499,7 +6241,6 @@
   --row-a: var(--on-card-row-a);
   --pill-bg-a: var(--on-card-pill-bg-a);
   --quiet-a: var(--on-card-quiet-a);
-  --still-a: var(--on-card-still-a);
   --label-a: var(--on-card-label-a);
   --hover-a: var(--on-card-hover-a);
   --again-a: var(--on-card-again-a);
@@ -6530,7 +6271,6 @@
   --row-a: var(--on-card-row-a);
   --pill-bg-a: var(--on-card-pill-bg-a);
   --quiet-a: var(--on-card-quiet-a);
-  --still-a: var(--on-card-still-a);
   --label-a: var(--on-card-label-a);
   --hover-a: var(--on-card-hover-a);
   --again-a: var(--on-card-again-a);
@@ -6561,7 +6301,6 @@
   --row-a: var(--on-card-row-a);
   --pill-bg-a: var(--on-card-pill-bg-a);
   --quiet-a: var(--on-card-quiet-a);
-  --still-a: var(--on-card-still-a);
   --label-a: var(--on-card-label-a);
   --hover-a: var(--on-card-hover-a);
   --again-a: var(--on-card-again-a);
@@ -6682,7 +6421,6 @@
   --row-a: var(--on-card-row-a);
   --pill-bg-a: var(--on-card-pill-bg-a);
   --quiet-a: var(--on-card-quiet-a);
-  --still-a: var(--on-card-still-a);
   --label-a: var(--on-card-label-a);
   --hover-a: var(--on-card-hover-a);
   --again-a: var(--on-card-again-a);
@@ -6713,7 +6451,6 @@
   --row-a: var(--on-card-row-a);
   --pill-bg-a: var(--on-card-pill-bg-a);
   --quiet-a: var(--on-card-quiet-a);
-  --still-a: var(--on-card-still-a);
   --label-a: var(--on-card-label-a);
   --hover-a: var(--on-card-hover-a);
   --again-a: var(--on-card-again-a);
@@ -6766,7 +6503,6 @@
   --row-a: var(--on-card-row-a);
   --pill-bg-a: var(--on-card-pill-bg-a);
   --quiet-a: var(--on-card-quiet-a);
-  --still-a: var(--on-card-still-a);
   --label-a: var(--on-card-label-a);
   --hover-a: var(--on-card-hover-a);
   --again-a: var(--on-card-again-a);
@@ -6796,7 +6532,6 @@
   --row-a: var(--on-card-row-a);
   --pill-bg-a: var(--on-card-pill-bg-a);
   --quiet-a: var(--on-card-quiet-a);
-  --still-a: var(--on-card-still-a);
   --label-a: var(--on-card-label-a);
   --hover-a: var(--on-card-hover-a);
   --again-a: var(--on-card-again-a);
@@ -6826,7 +6561,6 @@
   --row-a: var(--on-card-row-a);
   --pill-bg-a: var(--on-card-pill-bg-a);
   --quiet-a: var(--on-card-quiet-a);
-  --still-a: var(--on-card-still-a);
   --label-a: var(--on-card-label-a);
   --hover-a: var(--on-card-hover-a);
   --again-a: var(--on-card-again-a);
@@ -6865,7 +6599,6 @@
   --row-a: var(--on-card-row-a);
   --pill-bg-a: var(--on-card-pill-bg-a);
   --quiet-a: var(--on-card-quiet-a);
-  --still-a: var(--on-card-still-a);
   --label-a: var(--on-card-label-a);
   --hover-a: var(--on-card-hover-a);
   --again-a: var(--on-card-again-a);
@@ -6896,7 +6629,6 @@
   --row-a: var(--on-card-row-a);
   --pill-bg-a: var(--on-card-pill-bg-a);
   --quiet-a: var(--on-card-quiet-a);
-  --still-a: var(--on-card-still-a);
   --label-a: var(--on-card-label-a);
   --hover-a: var(--on-card-hover-a);
   --again-a: var(--on-card-again-a);
@@ -6926,7 +6658,6 @@
   --row-a: var(--danger-a);
   --pill-bg-a: var(--danger-box-pill-a);
   --quiet-a: var(--danger-a);
-  --still-a: var(--danger-a);
   --label-a: var(--danger-a);
   --hover-a: var(--danger-box-hover-a);
   --again-a: var(--danger-box-hover-a);
@@ -6947,7 +6678,6 @@
   --row-a: var(--danger-a);
   --pill-bg-a: var(--danger-box-pill-a);
   --quiet-a: var(--danger-a);
-  --still-a: var(--danger-a);
   --label-a: var(--danger-a);
   --hover-a: var(--danger-box-hover-a);
   --again-a: var(--danger-box-hover-a);
@@ -6968,7 +6698,6 @@
   --row-a: var(--danger-a);
   --pill-bg-a: var(--danger-box-pill-a);
   --quiet-a: var(--danger-a);
-  --still-a: var(--danger-a);
   --label-a: var(--danger-a);
   --hover-a: var(--danger-box-hover-a);
   --again-a: var(--danger-box-hover-a);
@@ -6989,7 +6718,6 @@
   --row-a: var(--warn-a);
   --pill-bg-a: var(--warn-box-pill-a);
   --quiet-a: var(--warn-a);
-  --still-a: var(--warn-a);
   --label-a: var(--warn-a);
   --hover-a: var(--warn-box-hover-a);
   --again-a: var(--warn-box-hover-a);
@@ -7010,7 +6738,6 @@
   --row-a: var(--warn-a);
   --pill-bg-a: var(--warn-box-pill-a);
   --quiet-a: var(--warn-a);
-  --still-a: var(--warn-a);
   --label-a: var(--warn-a);
   --hover-a: var(--warn-box-hover-a);
   --again-a: var(--warn-box-hover-a);
@@ -7031,7 +6758,6 @@
   --row-a: var(--warn-a);
   --pill-bg-a: var(--warn-box-pill-a);
   --quiet-a: var(--warn-a);
-  --still-a: var(--warn-a);
   --label-a: var(--warn-a);
   --hover-a: var(--warn-box-hover-a);
   --again-a: var(--warn-box-hover-a);
@@ -7052,7 +6778,6 @@
   --row-a: var(--ok-a);
   --pill-bg-a: var(--ok-box-pill-a);
   --quiet-a: var(--ok-a);
-  --still-a: var(--ok-a);
   --label-a: var(--ok-a);
   --hover-a: var(--ok-box-hover-a);
   --again-a: var(--ok-box-hover-a);
@@ -7073,7 +6798,6 @@
   --row-a: var(--ok-a);
   --pill-bg-a: var(--ok-box-pill-a);
   --quiet-a: var(--ok-a);
-  --still-a: var(--ok-a);
   --label-a: var(--ok-a);
   --hover-a: var(--ok-box-hover-a);
   --again-a: var(--ok-box-hover-a);
@@ -7094,7 +6818,6 @@
   --row-a: var(--ok-a);
   --pill-bg-a: var(--ok-box-pill-a);
   --quiet-a: var(--ok-a);
-  --still-a: var(--ok-a);
   --label-a: var(--ok-a);
   --hover-a: var(--ok-box-hover-a);
   --again-a: var(--ok-box-hover-a);
@@ -7115,7 +6838,6 @@
   --row-a: var(--info-a);
   --pill-bg-a: var(--info-box-pill-a);
   --quiet-a: var(--info-a);
-  --still-a: var(--info-a);
   --label-a: var(--info-a);
   --hover-a: var(--info-box-hover-a);
   --again-a: var(--info-box-hover-a);
@@ -7136,7 +6858,6 @@
   --row-a: var(--info-a);
   --pill-bg-a: var(--info-box-pill-a);
   --quiet-a: var(--info-a);
-  --still-a: var(--info-a);
   --label-a: var(--info-a);
   --hover-a: var(--info-box-hover-a);
   --again-a: var(--info-box-hover-a);
@@ -7157,7 +6878,6 @@
   --row-a: var(--info-a);
   --pill-bg-a: var(--info-box-pill-a);
   --quiet-a: var(--info-a);
-  --still-a: var(--info-a);
   --label-a: var(--info-a);
   --hover-a: var(--info-box-hover-a);
   --again-a: var(--info-box-hover-a);
@@ -7178,7 +6898,6 @@
   --row-a: var(--on-card-row-a);
   --pill-bg-a: var(--on-card-pill-bg-a);
   --quiet-a: var(--on-card-quiet-a);
-  --still-a: var(--on-card-still-a);
   --label-a: var(--on-card-label-a);
   --hover-a: var(--on-card-hover-a);
   --again-a: var(--on-card-again-a);
@@ -7210,7 +6929,6 @@
   --row-a: var(--on-page-row-a);
   --pill-bg-a: var(--on-page-pill-bg-a);
   --quiet-a: var(--on-page-quiet-a);
-  --still-a: var(--on-page-still-a);
   --label-a: var(--on-page-label-a);
   --hover-a: var(--on-page-hover-a);
   --again-a: var(--on-page-again-a);
@@ -7281,8 +6999,8 @@
   --secondary-hover: color-mix(in srgb, var(--wash) var(--again-a), var(--secondary));
   --control-readonly: color-mix(in srgb, var(--wash) var(--readonly-a), var(--surface));
   --overlay-band: color-mix(in srgb, var(--overlay-band-ink) var(--overlay-band-a), var(--surface));
-  --segment-track: color-mix(in srgb, var(--wash) var(--still-a), var(--surface));
-  --segment-pill: color-mix(in srgb, var(--pill-ink) var(--pill-a), var(--segment-track));
+  --segment-track: color-mix(in srgb, var(--wash) var(--control-a), var(--status-ground));
+  --segment-pill: color-mix(in srgb, var(--press-ink) var(--control-selected-a), var(--segment-track));
   --label: color-mix(in srgb, var(--label-ink) var(--label-a), var(--surface));
   --label-hover: color-mix(in srgb, var(--wash) var(--again-a), var(--label));
   --track: color-mix(in srgb, var(--wash) var(--track-a), var(--surface));

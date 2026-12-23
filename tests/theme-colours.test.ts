@@ -391,7 +391,6 @@ describe("theme colours", () => {
       for (const [name, least] of [
         ["--accent", 1.14],
         ["--label", 1.09],
-        ["--segment-track", 1.09],
         ["--track", 1.09],
         ["--muted", 1.06],
         ["--table-hover", 1.045],

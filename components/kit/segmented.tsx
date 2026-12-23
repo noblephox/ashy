@@ -15,9 +15,8 @@ const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect
 
 /**
- * The segmented track: a muted rail with the selected item filled (flat).
- * The track is `h-8` (the height of an input or select next to it), items
- * `h-7`. It is as wide as its choices, in a form field too, and scrolls
+ * The segmented track: an outlined button (`h-8`) whose chosen part is
+ * pressed. It is as wide as its choices, in a form field too, and scrolls
  * sideways on its own when they can't fit (no scrollbar drawn, the edge with
  * more behind it fades); focus rings are inset so the scroller never clips them.
  * Shared by Tabs-like view switches (time range, mode), so a panel never

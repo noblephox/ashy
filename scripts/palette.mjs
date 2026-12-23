@@ -90,8 +90,6 @@ function inkLines(cls, s) {
     `--on-label-control-hover-a: ${(labelHover * 100).toFixed(2)}%;`,
     `--line-ink: ${val(line)}`,
     ...alphaLines(shared),
-    // Light's fields and lit tab are the card; Dark's are laid from the ink.
-    `--pill-ink: var(${cls === "dark" ? "--on-card-wash" : "--card"});`,
     // Light's overlay footer washes toward --on-card-wash; Dark's recesses toward --background.
     `--overlay-band-ink: var(${cls === "dark" ? "--background" : "--on-card-wash"});`,
     // What a lit control is laid on: its own white. Dark's is see-through.
@@ -159,7 +157,7 @@ function literalNightInkLines(night) {
 const asNightVars = (lines) => lines.map((line) => line.replace(/^--/, "--night-"))
 
 /** All night-sidebar token names bound inside Light's night sidebar.
- *  `var()`-bearing tokens (--on-page-*, --pill-ink, --control) are declared
+ *  `var()`-bearing tokens (--on-page-*, --control) are declared
  *  directly here so they evaluate against night's own --wash and --control-a. */
 function nightSidebarBindings(levelId, baseId) {
   const { night } = schemeOf("light", levelId, baseId)
@@ -173,7 +171,6 @@ function nightSidebarBindings(levelId, baseId) {
       return `${name}: var(--night-${name.slice(2)});`
     }),
     ...ON.map((name) => `--on-page-${name}: var(--on-card-${name});`),
-    "--pill-ink: var(--on-card-wash);",
     "--overlay-band-ink: var(--background);",
   ]
 }
@@ -428,9 +425,7 @@ export function kitErrors(css = readFileSync(join(ROOT, "app", "kit.css"), "utf8
     "--within-quiet-hover",
     "--seg-within",
     "--seg-track-bg",
-    "--pill-ink",
     "--overlay-band-ink",
-    "--pill-a",
     "--line-ink",
     "--line-a",
     "--clean-a",

@@ -108,7 +108,6 @@ a single contrast step $r$ per mode × contrast level (`Light: 1.07 / 1.06 / 1.0
 | hover | a menu item, button or sidebar item you point at | rung `3` × 1.7 | rung `2.5` × 1.5 |
 | label | tags, neutral badges (`--label-ink`, `--label-a`) | rung `3.5` × 0.85 | rung `4.1` × 1.6 |
 | selected | latched toggles (`aria-pressed`), calendar ranges | rung `4` | rung `3.45` |
-| track | tab/segmented tracks | rung `4.5` | rung `3.2` |
 | tooltip | floating tooltip bubbles | `--foreground` | rung `2.5` × 1.2 (above popovers) |
 | empty | unfilled meters, bars, sliders | rung `5` | rung `3` |
 
@@ -216,9 +215,8 @@ neutral state fills in the kit:
 | Mark inside a control | nothing | `bg-hover` on resting inputs and fields; `bg-press` over lit pills (`ClearButton`) | | clear (×) buttons (`SearchInput`, `FilterField`, `DateField`, `DateRangeField`, `ComboboxInput`, `ComboboxChip`) |
 | Disabled / read-only | `bg-control-disabled`, `bg-control-readonly` | | | disabled, filled buttons included: no fill, the control's line and the text at `--disabled-opacity` (`0.60` Light / `0.45` Dark & Night). Read-only: the full quiet fill (`w.quiet`, ≥ 1.06:1 on every surface) with the separator's line, for fields, code and text to copy alike |
 
-Surfaces worth knowing: the selected tab / segmented pill is borderless — the card fill on its track in Light
-and a lighter elevated pill (`--pill-a`) in Dark: a place you are,
-not a thing you picked, so it has no accent and no border; a popup's head is the popup's own colour with a
+Surfaces worth knowing: tabs and segmented switches are an outlined control whose chosen part is
+pressed (`bg-segment-track`, `bg-segment-pill`): a place you are, not a thing you picked, so it has no accent; a popup's head is the popup's own colour with a
 line under it, its foot and side rail are `bg-overlay-band` (quiet fill in Light; a subtle `34%` recessed wash toward `--background` (`--overlay-band-ink`) over `--surface` in Dark, ~1.06–1.08:1 off `--popover`, so modal/drawer footers and calendar rails frame cleanly while preserving button/text contrast); an
 editable code editor is a control (`bg-control`), never the muted fill, which reads as disabled.
 Neutral mixes are done in sRGB (highlights, as the browser composites them) or OKLab, never in
@@ -438,7 +436,7 @@ given ratio, darker in Light, lighter in Dark.
 **3. The card** is white in Light, `DARK_CARD` in Dark at 1.15 × the level's tint.
 
 **4. Fills** start as rungs on `LADDER` off the card (`r ** rung`, amount = `TINT` × weight). The ink `--wash` is the way from the card to the hover step, carried on as far as
-sRGB goes; each role's share of it (`--row-a`, `--quiet-a`, `--still-a`, `--hover-a`, `--selected-a`) is what lands on its
+sRGB goes; each role's share of it (`--row-a`, `--quiet-a`, `--hover-a`, `--selected-a`) is what lands on its
 step on the card (`--on-card-*`); on Light's page static labels and tab tracks take 65% (`STILL_ON_PAGE`) and lit white controls go one hover step past the page (`--on-page-*`). Then every fill is laid on `--surface` (`ON_SURFACE`):
 
 | Token | What |
@@ -452,8 +450,8 @@ step on the card (`--on-card-*`); on Light's page static labels and tab tracks t
 | `--pill-bg`, `--pill-bg-a` (`bg-pill`) | `--wash` at `--pill-bg-a` over `--status-ground`: Light `0%` (pure `#ffffff` card everywhere including hovered rows & status boxes); Dark & Night steady `w.row` (`--table-hover`, no hover-row shift), recessed to `--seg-track-bg` in Dark/Night active tabs, and using `--{status}-box-pill-a` (`boxHoverAlpha`) in Dark status boxes |
 | `--muted` (also `bg-subtle`), `--secondary`; `--secondary-hover` | the surface with `--quiet-a`; and `--again-a` more |
 | `--skeleton`, `--code-highlight`; `--heat-empty` | `--quiet-a`, see-through; `--heat-empty` anchors `--quiet-a` over `--card` so empty heat cells stay calibrated to the card |
-| `--segment-track`; `--label`, `--label-ink`, `--label-a`; `--label-hover` | the surface with `--still-a`; `--label-ink` at `--label-a` (calm neutral tint in Light, crisp lift in Dark; active Dark/Night tab triggers recess `--label`, `--table-hover`, and `--pill-bg` to `--seg-track-bg` so pills/count tags clear R1); and `--again-a` more |
-| `--segment-pill`, `--pill-ink`, `--pill-a` (the lit tab) | Light: the card. Dark: the track with an elevated step (`stack(w.selected, w.hover * 0.06)`) |
+| `--segment-track`; `--label`, `--label-ink`, `--label-a`; `--label-hover` | what `--control` paints, but solid; `--label-ink` at `--label-a` (calm neutral tint in Light, crisp lift in Dark; active Dark/Night tab triggers recess `--label`, `--table-hover`, and `--pill-bg` to `--seg-track-bg` so pills/count tags clear R1); and `--again-a` more |
+| `--segment-pill` (the chosen tab) | the track pressed: `--press-ink` at `--control-selected-a`, as `--control-on` |
 | `--control-readonly`, `--readonly-a` | the surface with the full quiet share (`w.quiet`) in every mode |
 | `--overlay-band`, `--overlay-band-ink`, `--overlay-band-a` | Light: `--on-card-wash` at the quiet share (`w.quiet`); Dark: `--background` at `34%` over `--surface` (recessed band ~1.06–1.08:1 off `--popover`) |
 | `--chip` | Laid in `ON_SURFACE` alongside `--control`: `--card` in Light; surface-relative `--wash` at `--control-a` in Dark & Night (status-aware inside status boxes) |
@@ -584,7 +582,7 @@ for 24 trial hues no base or accent uses, and by `tests/theme-colours.test.ts`. 
 | **R18** | Every highlight wears the base's hue, in every mode; without a base hue it is plain grey. | Another hue reads as another palette. Accent highlights fought most bases. |
 | **R19** | Monotonic ladder ordering from the card. **Light** (down): `row` off card (≥ 1.06), `quiet` off `row` (≥ 1.015), `page` off `row` (≥ 1.03), `hover` off `page` (≥ 1.035), `selected` off `hover` (≥ 1.05). **Dark** (up): `card` off `page` (≥ 1.10), `popover` off `card` (≥ 1.055), `row` off `card` (≥ 1.09), `quiet` off `row` (≥ 1.02), `hover` off `quiet` (≥ 1.05), `selected` off `hover` (≥ 1.07), `label` off `selected` (≥ 1.03). | A highlight never blends into the page or swaps order with a neighbouring elevation. |
 | **R20** | A sidebar's own text ≥ 7:1 on it, the active item's text ≥ 7:1 on the lit item and the action hover (resting text ≥ 4.5:1 there, it only crosses them while colours change), muted text ≥ 4.5:1 on both, all in the base's hue; the item ≥ 1.12 off the sidebar; its focus ring ≥ 3:1; every actual Night CSS `color-mix` fill stays ≤ 0.045 chroma. | The night sidebar cannot use the page's text colours or oversaturate on big surfaces. |
-| **R21** | **Every fill stands off everything it can sit on**: page, card, popover, quiet block (both card-laid and page-laid), Dark sidebar, and Light's night sidebar (including night popover & quiet). Hover ≥ 1.14, selected / `--control-on` ≥ 1.19, `--segment-pill` ≥ 1.10 off `--segment-track`, `--label-hover` ≥ 1.10 off `--label`, `--secondary-hover` ≥ 1.12 off `--secondary`, `--press` ≥ 1.12 off `--table-hover` (and ≥ 1.15 off `--accent` in popover rows), `--danger-bg-hover` ≥ 1.14 off `--danger-bg`, labels/tab tracks/meters' empty parts ≥ 1.10, a lit row (`--table-hover`) ≥ 1.055, Dark `--pill-bg` ≥ 1.055 off every surface (and status-box `--pill-bg` ≥ 1.14 Light / 1.10 Dark off its wash), quiet blocks / `--control-readonly` / skeleton / heat-empty ≥ 1.06, `--overlay-band` ≥ 1.055 (Light everywhere, Dark/Night on popover); card-laid `--label` ≥ 1.11, `--border` ≥ 1.20, and status washes OKLab ≥ 0.025 Light / 0.036 Dark off `--table-hover`; a status wash parts by colour (OKLab ≥ 0.016 Light / 0.022 Dark); a label shows in a lit control (≥ 1.12). | A fill measured only on the card vanishes elsewhere. |
+| **R21** | **Every fill stands off everything it can sit on**: page, card, popover, quiet block (both card-laid and page-laid), Dark sidebar, and Light's night sidebar (including night popover & quiet). Hover ≥ 1.14, selected / `--control-on` ≥ 1.19, `--segment-pill` ≥ 1.10 off `--segment-track`, `--label-hover` ≥ 1.10 off `--label`, `--secondary-hover` ≥ 1.12 off `--secondary`, `--press` ≥ 1.12 off `--table-hover` (and ≥ 1.15 off `--accent` in popover rows), `--danger-bg-hover` ≥ 1.14 off `--danger-bg`, labels/meters' empty parts ≥ 1.10, a lit row (`--table-hover`) ≥ 1.055, Dark `--pill-bg` ≥ 1.055 off every surface (and status-box `--pill-bg` ≥ 1.14 Light / 1.10 Dark off its wash), quiet blocks / `--control-readonly` / skeleton / heat-empty ≥ 1.06, `--overlay-band` ≥ 1.055 (Light everywhere, Dark/Night on popover); card-laid `--label` ≥ 1.11, `--border` ≥ 1.20, and status washes OKLab ≥ 0.025 Light / 0.036 Dark off `--table-hover`; a status wash parts by colour (OKLab ≥ 0.016 Light / 0.022 Dark); a label shows in a lit control (≥ 1.12). | A fill measured only on the card vanishes elsewhere. |
 | **R22** | `app/kit.css` sets no fill, surface or ink that the generator lays (`ON_SURFACE`), reads none at a theme root (including attribute-qualified roots), never combines `[data-sidebar-surface]` with `.light`/`.dark` on the same element, and neither CSS nor components/libs/hooks reference `:root`-resolved `var(--color-*)` tokens. | A hand-mixed copy, or one finished at the root, is laid for the page and worn everywhere. |
 | **R23** | A control at rest, lit, pressed and disabled are ≥ 1.035 apart on every surface (including inside status boxes; white and no fill on a white card excepted: `--disabled-opacity` tells them), and a lit control in a status box ≥ 1.1 off the box. | Disabled controls never read as lit or resting. |
 

@@ -77,14 +77,14 @@ export default function NavigationPage() {
             The sidebar (product icon and name on one line, grouped nav, an
             optional footer such as <code>OperatorBadge</code>) and a sticky
             50px top bar (<code>h-(--shell-bar-h)</code>) with the toggle, the
-            breadcrumb, page actions, and{" "}
-            <code>ThemeSwitcher</code>. It folds to an icon rail on desktop (⌘B)
-            and on tablets, and becomes a sheet below md. Props worth knowing:{" "}
-            <code>crumbs</code> renames path segments, <code>breadcrumb</code>{" "}
-            replaces the breadcrumb (with <code>AshyBreadcrumb</code> so pages
-            can name ids through <code>SetCrumb</code>),{" "}
-            <code>autoCollapse</code> folds to the rail between md and xl (on by
-            default with the icon rail), <code>commandPalette</code> adds ⌘K.
+            breadcrumb, page actions, and <code>ThemeSwitcher</code>. It folds
+            to an icon rail on desktop (⌘B) and on tablets, and becomes a sheet
+            below md. Props worth knowing: <code>crumbs</code> renames path
+            segments, <code>breadcrumb</code> replaces the breadcrumb (with{" "}
+            <code>AshyBreadcrumb</code> so pages can name ids through{" "}
+            <code>SetCrumb</code>), <code>autoCollapse</code> folds to the rail
+            between md and xl (on by default with the icon rail),{" "}
+            <code>commandPalette</code> adds ⌘K.
           </>
         }
       >
@@ -165,7 +165,7 @@ export default function NavigationPage() {
             <code>Tabs</code> split one record into views; they never move
             between records. <code>Segmented</code> switches a parameter such as
             the time range: a radiogroup with a roving tab stop. Both share one
-            look: a muted track, the selected item filled, hover only
+            look: an outlined button with the chosen part pressed, hover only
             brightening the text.
           </>
         }
@@ -183,9 +183,8 @@ export default function NavigationPage() {
             <code>AppShell</code> mounts <code>ThemeSwitcher</code> in the top
             bar so operators can switch color mode (Light / Dark), neutral base,
             contrast level (Crisp / Balanced / Soft), and accent independently.
-            Use{" "}
-            <code>ThemeToggle</code> where you only need a compact mode button
-            that toggles Light and Dark.
+            Use <code>ThemeToggle</code> where you only need a compact mode
+            button that toggles Light and Dark.
           </>
         }
       >
