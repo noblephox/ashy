@@ -25,6 +25,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 ### Fixed
 - **Close button of a dialog (`components/ui/{dialog,sheet}.tsx`)**: It is level with the title. It sat 2px too low.
 - **Page titles that are identifiers (`components/kit/page-header.tsx`)**: They sit on one middle line with the badges and buttons beside them. They were 2px too high.
+- **Internal padding table (`app/(docs)/foundations/layout/page.tsx`)**: It fits its frame on a desktop. The last column was cut off on the right.
 - **Section headings on a phone (`components/kit/page-header.tsx`)**: A count that fits beside its heading stays there ("Needs attention" on Overview), instead of dropping to a line of its own.
 - **Page titles on a phone (`components/kit/page-header.tsx`)**: A name wraps between its words, not after a hyphen inside one ("EU Tier-" / "1 Payments"). Identifiers wrap as before.
 - **Values in a detail card (`components/kit/definition.tsx`)**: Plain text, meters, tags and chips in one row share one middle line. Text sat 2px higher.

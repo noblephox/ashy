@@ -1,3 +1,4 @@
+import { Fragment } from "react"
 import type { Metadata } from "next"
 
 import { DocPage, DocSection, Rules } from "@/components/docs/doc"
@@ -99,6 +100,29 @@ const PADDING_TIERS = [
     use: "Badge, StatusBadge, Delta, and Tag share --pill-px (dashed Tag uses 0px); step up to regular (10px) inside the 14 regular header, meta, and bar containers.",
   },
 ]
+
+/** Breaks only after a " / ", never inside a token. */
+function TokenParts({ text }: { text: string }) {
+  const parts = text.split(" / ")
+  return parts.map((part, i) => (
+    <Fragment key={part}>
+      <span className="whitespace-nowrap">
+        {i < parts.length - 1 ? `${part} /` : part}
+      </span>{" "}
+    </Fragment>
+  ))
+}
+
+/** A size, with its bracketed variant on a line of its own. */
+function Size({ text }: { text: string }) {
+  const [size, variant] = text.split(/ (?=\()/)
+  return (
+    <>
+      {size}
+      {variant ? <span className="block">{variant}</span> : null}
+    </>
+  )
+}
 
 export default function LayoutPage() {
   return (
@@ -287,14 +311,16 @@ export default function LayoutPage() {
                   <TableCell className="font-medium whitespace-nowrap">
                     {item.tier}
                   </TableCell>
-                  <TableCell className="whitespace-nowrap">
-                    <code className="font-mono text-xs">{item.token}</code>
+                  <TableCell className="whitespace-normal">
+                    <code className="font-mono text-xs">
+                      <TokenParts text={item.token} />
+                    </code>
                   </TableCell>
                   <TableCell className="text-right text-muted-foreground">
-                    {item.desktop}
+                    <Size text={item.desktop} />
                   </TableCell>
                   <TableCell className="text-right text-muted-foreground">
-                    {item.phone}
+                    <Size text={item.phone} />
                   </TableCell>
                   <TableCell className="min-w-56 whitespace-normal text-muted-foreground">
                     {item.use}
