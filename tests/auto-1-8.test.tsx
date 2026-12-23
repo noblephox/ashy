@@ -130,7 +130,7 @@ describe("auto-1-8 deferred decisions & live QA invariants", () => {
     expect(chips[1]).not.toHaveAttribute("data-stacked")
   })
 
-  it("ADEF-04A & ADEF-11A: OptionRow uses concentric rounded-sm and 0ms instant highlight without transition classes", () => {
+  it("ADEF-04A & ADEF-11A: OptionRow is as round as a button, with a 0ms instant highlight without transition classes", () => {
     render(
       <ul role="listbox">
         <OptionRow
@@ -144,7 +144,7 @@ describe("auto-1-8 deferred decisions & live QA invariants", () => {
       </ul>
     )
     const opt = screen.getByRole("option")
-    expect(opt.className).toContain("rounded-sm")
+    expect(opt.className).toContain("rounded-lg")
     expect(opt.className).not.toContain("duration-150")
   })
 

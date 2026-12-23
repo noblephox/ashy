@@ -76,10 +76,10 @@ function InputGroupAddon({
 const inputGroupButtonVariants = cva("flex items-center shadow-none", {
   variants: {
     size: {
-      xs: "h-6 gap-1 rounded-sm px-1.5 text-xs has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 has-[>svg:first-child:not(:last-child)]:pl-1.5 has-[>svg:last-child:not(:first-child)]:pr-1.5 [&>svg:not([class*='size-'])]:size-3",
+      xs: "h-6 gap-1 rounded-md px-1.5 text-xs has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 has-[>svg:first-child:not(:last-child)]:pl-1.5 has-[>svg:last-child:not(:first-child)]:pr-1.5 [&>svg:not([class*='size-'])]:size-3",
       sm: "h-7 gap-1 px-2.5 text-sm",
       "icon-xs":
-        "size-6 rounded-sm p-0 has-[>svg]:p-0",
+        "size-6 rounded-md p-0 has-[>svg]:p-0",
       "icon-sm": "size-7 p-0 has-[>svg]:p-0",
     },
   },

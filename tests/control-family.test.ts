@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs"
+
 import { describe, expect, it } from "vitest"
 
 import { buttonVariants } from "@/components/ui/button"
@@ -27,5 +29,42 @@ describe("control family", () => {
     // The same line; an inner ring, since a border would cut the 40px touch area.
     expect(outlined).toContain("border-input")
     expect(track).toContain("inset-ring-input")
+  })
+
+  it("small controls are as round as big ones (review 1)", () => {
+    const radius = (cls: string) =>
+      tokens(cls)
+        .filter((c) => /^rounded-/.test(c))
+        .at(-1)
+    for (const size of [
+      "default",
+      "sm",
+      "lg",
+      "icon",
+      "icon-sm",
+      "icon-lg",
+    ] as const)
+      expect(radius(buttonVariants({ size })), size).toBe("rounded-lg")
+    for (const size of ["xs", "icon-xs"] as const)
+      expect(radius(buttonVariants({ size })), size).toBe("rounded-md")
+    // Every row of a popup, and the popup round them.
+    for (const file of [
+      "ui/select",
+      "ui/combobox",
+      "ui/command",
+      "ui/dropdown-menu",
+      "ui/context-menu",
+      "ui/popover",
+      "kit/option-list",
+    ]) {
+      const strings =
+        readFileSync(`components/${file}.tsx`, "utf8").match(/"[^"\n]*"/g) ?? []
+      for (const row of strings.filter((c) => /min-h-8 .*rounded-/.test(c)))
+        expect(row, file).toContain("rounded-lg")
+      for (const popup of strings.filter((c) =>
+        c.includes("border-popup-line")
+      ))
+        expect(popup, file).toContain("rounded-xl")
+    }
   })
 })

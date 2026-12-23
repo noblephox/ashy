@@ -275,7 +275,7 @@ export function TreeList({
                     }}
                     // Above the row's link, so it folds instead of opening.
                     className={cn(
-                      "touch-hit relative z-[1] grid size-6 place-items-center rounded-sm text-muted-foreground transition-[color,background-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      "touch-hit relative z-[1] grid size-6 place-items-center rounded-md text-muted-foreground transition-[color,background-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       Boolean(node.meta) && "row-span-2 @lg/tree:row-span-1",
                       searching
                         ? "cursor-not-allowed opacity-(--disabled-opacity)"

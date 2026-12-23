@@ -416,7 +416,7 @@ describe("r2/P6 regression guards", () => {
     expect(footer.parentElement).toBe(content)
   })
 
-  it("P6-10: PopoverContent instances share rounded-lg and scale transition across ThemeSwitcher, NotificationsBell, DateField, and DateRangeField", () => {
+  it("P6-10: PopoverContent instances share rounded-xl and scale transition across ThemeSwitcher, NotificationsBell, DateField, and DateRangeField", () => {
     render(
       <ThemeProvider>
         <TooltipProvider>
@@ -432,23 +432,23 @@ describe("r2/P6 regression guards", () => {
     const themePop = document.querySelector<HTMLElement>(
       '[data-slot="popover-content"][aria-label="Appearance"]'
     )!
-    expect(themePop.className).toContain("rounded-lg")
-    expect(themePop.className).not.toContain("rounded-xl")
+    expect(themePop.className).toContain("rounded-xl")
+    expect(themePop.className).not.toContain("rounded-lg")
     expect(themePop.className).toContain("transition-[opacity,translate,scale]")
 
     fireEvent.click(screen.getByRole("button", { name: /^Notifications/ }))
     const bellPop = document.querySelector<HTMLElement>(
       '[data-slot="popover-content"][aria-label="Notifications"]'
     )!
-    expect(bellPop.className).toContain("rounded-lg")
-    expect(bellPop.className).not.toContain("rounded-xl")
+    expect(bellPop.className).toContain("rounded-xl")
+    expect(bellPop.className).not.toContain("rounded-lg")
 
     fireEvent.click(screen.getByRole("button", { name: /^Single date/ }))
     const datePops = Array.from(
       document.querySelectorAll<HTMLElement>('[data-slot="popover-content"]')
     )
     const datePop = datePops.at(-1)!
-    expect(datePop.className).toContain("rounded-lg")
+    expect(datePop.className).toContain("rounded-xl")
     expect(datePop.className).toContain("transition-[opacity,translate,scale]")
     expect(datePop.className).not.toContain("scale-100")
 
@@ -456,7 +456,7 @@ describe("r2/P6 regression guards", () => {
     const rangePop = Array.from(
       document.querySelectorAll<HTMLElement>('[data-slot="popover-content"]')
     ).at(-1)!
-    expect(rangePop.className).toContain("rounded-lg")
+    expect(rangePop.className).toContain("rounded-xl")
     expect(rangePop.className).toContain("transition-[opacity,translate,scale]")
     expect(rangePop.className).not.toContain("scale-100")
   })

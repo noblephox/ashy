@@ -106,7 +106,8 @@ Every widget follows one consistent outline hierarchy:
 
 ### Radii
 Derived dynamically from `--radius` (`0.625rem` default) and clamped with `max(0px, ...)` so sharp (`0rem`) themes never produce negative radii:
-- `rounded-xs` (`0.2×`), `--radius-checkbox` (`0.4×`), `rounded-sm` (`0.6×`), `rounded-md` (`0.8×`), `rounded-lg` (`1.0×`, controls & inputs), `rounded-xl` (`1.4×`, cards & surfaces).
+- `rounded-xs` (`0.2×`), `--radius-checkbox` (`0.4×`), `rounded-sm` (`0.6×`), `rounded-md` (`0.8×`), `rounded-lg` (`1.0×`), `rounded-xl` (`1.4×`).
+- **Small controls look as round as big ones**: everything pressable from `28px` up is `rounded-lg` (buttons of every size, inputs, filter pills, calendar days and presets, rows in menus, selects, filter popups and the command palette); a `24px` control inside a field or a table is `rounded-md`. What holds them follows from them: a popup is `rounded-xl` (`10px` row + `4px` padding), as cards are; a tab inside its track is `3px` less than the track.
 
 ### 4-Tier Spacing Scale
 Every vertical and horizontal gap belongs to one of four tiers, maintaining a `2:1` ratio between page blocks and card blocks on both desktop (`24px:12px`) and phone (`16px:8px`):

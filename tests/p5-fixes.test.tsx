@@ -699,7 +699,7 @@ describe("r2/P5 regression guards", () => {
 
     const list = document.querySelector<HTMLElement>('[data-slot="tabs-list"]')!
     expect(list.className.split(/\s+/)).toEqual(
-      expect.arrayContaining(["p-0.5", "scroll-px-0.5"])
+      expect.arrayContaining(["p-[3px]", "scroll-px-[3px]"])
     )
 
     const t1 = screen.getByRole("tab", { name: "Tab 1" })

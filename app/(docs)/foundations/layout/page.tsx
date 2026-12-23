@@ -19,8 +19,8 @@ import { KpiCard, KpiCardGrid } from "@/components/widgets/kpi-card"
 export const metadata: Metadata = { title: "Layout and shape" }
 
 const RADII = [
-  { name: "rounded-md", use: "chips inside controls, swatches" },
-  { name: "rounded-lg", use: "buttons, inputs, filter pills, menus (--radius)" },
+  { name: "rounded-md", use: "24px controls inside fields and tables, chips" },
+  { name: "rounded-lg", use: "every control from 28px up, days and menu rows (--radius)" },
   { name: "rounded-xl", use: "cards, tables, panels" },
   { name: "rounded-full", use: "badges, tags, status pills" },
 ]
