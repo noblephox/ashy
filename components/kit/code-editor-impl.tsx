@@ -64,7 +64,11 @@ const theme = EditorView.theme({
     caretColor: "var(--foreground)",
     padding: "8px 0",
   },
+  // The line beside the numbers runs to the frame, below a short text too.
+  ".cm-scroller": { flexGrow: "1" },
   ".cm-gutters": {
+    alignSelf: "stretch",
+    height: "auto",
     backgroundColor: "transparent",
     color: "var(--placeholder)",
     border: "none",
@@ -760,6 +764,8 @@ export default function CodeEditorImpl({
   }, [editorView, extensions, readOnly, minHeight, tooltipCompartment])
   return (
     <CodeMirror
+      // As tall as the frame, also where a taller neighbour stretches it.
+      className="grid h-full grid-cols-[minmax(0,1fr)]"
       value={value}
       editable={!readOnly}
       readOnly={readOnly}
