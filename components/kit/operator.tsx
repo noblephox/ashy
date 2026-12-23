@@ -120,7 +120,8 @@ export function OperatorBadge({
       data-slot="operator-label"
       className="grid min-w-0 flex-1 transition-opacity delay-75 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:w-0 group-data-[collapsible=icon]:flex-none group-data-[collapsible=icon]:overflow-clip group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:delay-0 group-data-[collapsible=icon]:duration-75"
     >
-      <CutText className="text-sm leading-4 font-medium group-data-[collapsible=icon]:text-clip!">
+      {/* pb-0.5 -mb-0.5: room for the tail of a g, which leading-4 cuts off. */}
+      <CutText className="-mb-0.5 pb-0.5 text-sm leading-4 font-medium group-data-[collapsible=icon]:text-clip!">
         {displayName}
       </CutText>
       {detail ? (
