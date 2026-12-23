@@ -12,7 +12,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Quiet hairlines (`app/kit.css`)**: Lines inside cards and between table rows use `--divider` (66% of a separator); a table head keeps the full `--border`.
 - **One surface inset (`app/kit.css`)**: Cards, strips, overlays and table edges share `--surface-pad` (16px, 12px on phones). Overlay headers are `py-3`. Every card grid uses the same gap, so `CardGrid density="entries"` no longer tightens it.
 - **Card type and kickers (`components/ui/card.tsx`, `components/widgets/kpi-card.tsx`, `components/kit/{definition,stat,facts}.tsx`)**: Card titles are 15px, descriptions 13px, and labels over figures are 11px capitals through the `kicker` utility.
-- **KPI cards (`components/widgets/kpi-card.tsx`)**: A card without a trend puts its figure beside the label, stacks when the card is narrow so labels are not cut, and centres next to taller cards.
+- **KPI cards (`components/widgets/kpi-card.tsx`)**: A card without a trend puts its figure beside the label, and under it when the card is narrow or shares a row with a trend. Content starts at the top.
 - **R20 checks the sidebar text that is actually shown (`scripts/palette/rules.mjs`)**: The lit item is checked at 7:1 with its own text colour, and at 4.5:1 with the resting colour.
 
 ### Added
@@ -23,6 +23,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Lint rules (`eslint.config.mjs`)**: Twelve more screen rules from the panels.
 
 ### Fixed
+- **KPI cards in a row (`components/widgets/kpi-card.tsx`)**: Their labels and figures are level however long a note is, and a narrow card no longer cuts its label ("AVG HE..."). On a phone "$1,250.00" shows in full: figures are 24px there, and a trend line without room goes.
 - **Loading the Overview (`app/demo/(ashy)/(overview)/loading.tsx`)**: Its two chart cards keep the size of the real ones at every width. On a tablet they were taller, and the page jumped up by 172px when the data came.
 - **Controls in a card header (`components/ui/card.tsx`)**: They are level with the title. They sat 5px lower, 9px on touch, and made the header taller than it had to be.
 - **Charts with reduced motion (`app/kit.css`)**: They show the same axis labels in the same places as with motion. Some labels were missing on narrow charts, and the top number sat too low.

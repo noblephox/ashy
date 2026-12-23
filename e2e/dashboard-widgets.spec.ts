@@ -112,6 +112,50 @@ test("a card's control is level with its title, and moves no title out of its ro
   }
 })
 
+test("a row of KPI cards has its labels and figures level, and cuts none", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "sets its own widths")
+  for (const route of ["/demo", "/demo/reports", "/widgets"]) {
+    await page.goto(route, { waitUntil: "networkidle" })
+    const cards = page.locator("[data-widget=kpi-card]")
+    await expect(cards.first()).toBeVisible()
+    for (const width of [375, 390, 430, 820, 1000, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      const bad = await cards.evaluateAll((els) => {
+        const rows = new Map<number, { label: number; figure: number }[]>()
+        const cut: string[] = []
+        for (const card of els) {
+          const label = card.querySelector(".kicker")!
+          const figure = [...card.querySelectorAll("*")].find(
+            (el) => parseFloat(getComputedStyle(el).fontSize) >= 20
+          )!
+          for (const el of [label, figure])
+            if (el.scrollWidth > el.clientWidth) cut.push(el.textContent ?? "")
+          const top = Math.round(card.getBoundingClientRect().top)
+          const box = figure.getBoundingClientRect()
+          rows.set(top, [
+            ...(rows.get(top) ?? []),
+            {
+              label: label.getBoundingClientRect().top,
+              figure: box.top + box.height / 2,
+            },
+          ])
+        }
+        const spread = (all: number[]) => Math.max(...all) - Math.min(...all)
+        const uneven = [...rows.values()].filter(
+          (row) =>
+            spread(row.map((card) => card.label)) > 1 ||
+            spread(row.map((card) => card.figure)) > 1
+        )
+        return { cut, uneven }
+      })
+      expect(bad, `${route} at ${width}px`).toEqual({ cut: [], uneven: [] })
+    }
+  }
+})
+
 test("a chart tooltip keeps the name apart from its value", async ({
   page,
 }) => {

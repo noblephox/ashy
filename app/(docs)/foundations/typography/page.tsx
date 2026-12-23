@@ -46,7 +46,7 @@ const SCALE = [
   {
     role: "KPI figure",
     className:
-      "text-(length:--kpi-figure) leading-none font-semibold tracking-(--kpi-figure-ls) tabular-nums",
+      "text-(length:--kpi-figure) leading-7 font-semibold tracking-(--kpi-figure-ls) tabular-nums",
     spec: "--kpi-figure · 28px · 600 · -0.03em · tabular-nums (KpiCard)",
     sample: "1,831",
   },
