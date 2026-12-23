@@ -101,7 +101,7 @@ export function statusOf<K extends string>(
 export type BadgeSize = "compact" | "regular"
 
 /** The state's icon on its own, in its colour: what the badge shows, without the pill. */
-const TONE_INK: Record<Tone, string> = {
+export const TONE_INK: Record<Tone, string> = {
   ok: "text-ok-icon",
   warn: "text-warn-icon",
   danger: "text-danger-icon",

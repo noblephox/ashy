@@ -22,7 +22,7 @@ vi.mock("@/components/kit/code-editor", () => ({
 
 import { ItemDetailScreen } from "@/app/demo/(ashy)/_components/item-detail-screen"
 import { demoApi } from "@/app/demo/_lib/api"
-import { getItem, resetDemoStore } from "@/app/demo/_lib/store"
+import { getItem, listItems, resetDemoStore } from "@/app/demo/_lib/store"
 import { AshyProvider } from "@/components/kit/ashy-context"
 
 describe("ItemDetailScreen", () => {
@@ -56,6 +56,31 @@ describe("ItemDetailScreen", () => {
     )
 
     expect(screen.getByText(updated.description)).toBeInTheDocument()
+  })
+
+  it("says why it is failed or degraded in one line under its figures, and nothing when it is well", () => {
+    for (const [status, kind] of [
+      ["failed", "danger"],
+      ["degraded", "warn"],
+      ["active", null],
+      ["paused", null],
+    ] as const) {
+      const id = listItems({ status }).items[0].id
+      const item = getItem(id)!
+      const { unmount } = render(
+        <AshyProvider now={item.updatedAt}>
+          <ItemDetailScreen initial={item} />
+        </AshyProvider>
+      )
+      const note = screen.queryByRole("note")
+      if (kind) {
+        const newest = item.events.find((event) => event.kind === kind)!
+        expect(note).toHaveTextContent(newest.summary)
+        expect(note!.querySelector("time")).not.toBeNull()
+        expect(note!.querySelector("svg")).toHaveClass(`text-${kind}-icon`)
+      } else expect(note).toBeNull()
+      unmount()
+    }
   })
 
   it("refreshes the router cache when pausing an item so Back to the list is fresh", async () => {

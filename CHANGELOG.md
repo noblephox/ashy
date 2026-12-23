@@ -8,6 +8,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 The restyle built in two production panels, merged back into the kit: calmer cards and tables, one surface inset, and colours that come from the palette generator instead of overrides.
 
 ### Changed
+- **Items**: An item that is failed or degraded says why in one line under its figures. The reason was the first line of the last section.
+- **`Alert` (`components/ui/alert.tsx`), `TONE_INK` (`components/kit/status-badge.tsx`)**: The icon of a plain `Alert` can have a state's colour of its own.
 - **System**: The log stands right under the figures. The card with its newest five events and the ring of levels, which said the same rows again, are gone; the Level filter counts each level.
 - **`ActivityFeed` (`components/widgets/activity-feed.tsx`)**: An entry takes `level`, its state in a word for screen readers. An item's Recent activity is this timeline now, not one built by hand.
 - **Overview**: What needs attention stands right under the figures, on the first screen, and the charts follow. Queue is the sixth figure of the strip; the Fleet capacity card, which said CPU and memory a second time, is gone. The dashboard guide states the order.

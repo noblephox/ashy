@@ -36,10 +36,12 @@ import {
   StatusBadge,
   statusOf,
   TONE_ICON,
+  TONE_INK,
 } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
 import { toastUndo } from "@/components/kit/undo-toast"
+import { Alert, AlertAction, AlertTitle } from "@/components/ui/alert"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   CodeBlock,
@@ -128,6 +130,13 @@ export function ItemDetailScreen({
 
   const eventCount = item.events.length
   const events = useCapped(item.events, 5)
+  // Why it is failed or degraded: its newest event of that level.
+  const { tone: trouble } = ITEM_STATUS[item.status]
+  const reason =
+    trouble === "danger" || trouble === "warn"
+      ? item.events.find((event) => LEVELS[event.kind].tone === trouble)
+      : undefined
+  const ReasonIcon = TONE_ICON[trouble]
   const checksum = `sha256:9d4f2c8b7a1e305f6a82d1c4e9b703a5f2d8e1c6b4a907d3${item.id.slice(-3)}`
 
   return (
@@ -185,6 +194,16 @@ export function ItemDetailScreen({
             },
           ]}
         />
+
+        {reason ? (
+          <Alert role="note">
+            <ReasonIcon aria-hidden className={TONE_INK[trouble]} />
+            <AlertTitle>{reason.summary}</AlertTitle>
+            <AlertAction className="text-xs text-muted-foreground">
+              <Time iso={reason.at} mode="ago" />
+            </AlertAction>
+          </Alert>
+        ) : null}
 
         <MainAside
           width="md"
