@@ -38,9 +38,9 @@ import { visibleText } from "@/lib/visible-text"
  *   the operator can retry or cancel. Toast the success in `onConfirm`. A
  *   write that got no answer (ApiError.outcomeUnknown) can't be retried from
  *   the same dialog: it may have been done, so the operator closes and looks.
- * - On close focus returns to the element that opened it; when that is gone
- *   (a BulkBar that unmounted on success), to `returnFocus()` (the table:
- *   `tableHome`), never to <body>.
+ * - On close focus returns to the element that opened it (for a menu's item,
+ *   the menu's button); when that is gone (a BulkBar that unmounted on
+ *   success), to `returnFocus()` (the table: `tableHome`), never to <body>.
  */
 export function ConfirmDialog({
   open,
@@ -122,13 +122,18 @@ export function ConfirmDialog({
     blocked && (refused || typed.trim().length >= phrase.trim().length)
 
   // The opener, read before the dialog takes focus (its focus move waits
-  // a frame): Base UI returns focus there, unless it is gone.
+  // a frame): Base UI returns focus there, unless it is gone. A menu's item is
+  // gone by then: its menu's button stands for it.
   const opener = useRef<HTMLElement | null>(null)
   const openerHome = useRef<HTMLElement | null>(null)
   useIsomorphicLayoutEffect(() => {
     if (!open) return
     const active = document.activeElement
-    opener.current = active instanceof HTMLElement ? active : null
+    const menuButton = active
+      ?.closest("[role=menu]")
+      ?.getAttribute("aria-labelledby")
+    const from = menuButton ? document.getElementById(menuButton) : active
+    opener.current = from instanceof HTMLElement ? from : null
     openerHome.current = opener.current ? tableHome(opener.current) : null
   }, [open])
   const finalFocus = () => {
@@ -155,8 +160,13 @@ export function ConfirmDialog({
     const fallback = returnFocus?.() ?? home ?? barSelect
     if (!fallback) return true
     // Focused here, not returned: Base UI would move to its first tabbable
-    // child (a header checkbox) instead of the element itself.
-    setTimeout(() => fallback.focus({ preventScroll: true }), 0)
+    // child (a header checkbox) instead of the element itself. Only if nothing
+    // has it by then: a dialog closing under this one hands it to its opener.
+    setTimeout(() => {
+      const active = document.activeElement
+      if (active && active !== document.body) return
+      fallback.focus({ preventScroll: true })
+    }, 0)
     return false
   }
 

@@ -79,4 +79,33 @@ describe("ConfirmDialog inside a form", () => {
     })
     expect(screen.getByRole("status")).toHaveTextContent(/ignored\)$/)
   })
+
+  it("the place to fall back to does not take focus from who has it", async () => {
+    const dialog = (open: boolean) => (
+      <>
+        <button>Opener of the dialog under it</button>
+        <h1 tabIndex={-1}>Page</h1>
+        <ConfirmDialog
+          open={open}
+          onOpenChange={() => {}}
+          title="Discard changes?"
+          description="1 change is lost: Name."
+          action="Discard changes"
+          onConfirm={() => {}}
+          returnFocus={() => {
+            // The dialog under this one closes in the same moment.
+            screen.getByText("Opener of the dialog under it").focus()
+            return screen.getByText("Page")
+          }}
+        />
+      </>
+    )
+    const { rerender } = render(dialog(true))
+    await screen.findByRole("button", { name: "Discard changes" })
+    rerender(dialog(false))
+    const opener = screen.getByText("Opener of the dialog under it")
+    await vi.waitFor(() => expect(opener).toHaveFocus())
+    await new Promise((done) => setTimeout(done, 50))
+    expect(opener).toHaveFocus()
+  })
 })

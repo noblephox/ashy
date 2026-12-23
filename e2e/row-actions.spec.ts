@@ -195,3 +195,28 @@ test("a live stream row has nothing but its opener: no menu on right-click", asy
     page.getByRole("menuitem", { name: /Copy trace|Inspect payload/ })
   ).toHaveCount(0)
 })
+
+test("a confirm opened from a row's menu hands the keyboard back to the row", async ({
+  page,
+}) => {
+  await page.goto("/demo/rules", { waitUntil: "networkidle" })
+  const button = page.locator("tbody tr").nth(2).locator("[data-slot=row-menu]")
+  const question = page.getByRole("alertdialog")
+
+  await button.click()
+  await page.getByRole("menuitem", { name: "Delete" }).click()
+  await expect(question).toBeVisible()
+  await question.getByRole("button", { name: "Cancel" }).click()
+  await expect(question).toHaveCount(0)
+  await expect(button).toBeFocused()
+
+  // Two dialogs close at once: the one underneath hands it back.
+  await button.click()
+  await page.getByRole("menuitem", { name: "Edit rule" }).click()
+  await page.locator("#rule-name").fill("changed-name")
+  await page.keyboard.press("Escape")
+  await question.getByRole("button", { name: "Discard changes" }).click()
+  await expect(page.getByRole("dialog")).toHaveCount(0)
+  await page.waitForTimeout(100)
+  await expect(button).toBeFocused()
+})
