@@ -8,8 +8,10 @@ import {
   TableStrip,
 } from "@/components/kit/columns-menu"
 import { CardGrid } from "@/components/kit/layout"
+import { factWidths } from "@/components/kit/link-card"
 import { PageSizeSelect, Pager } from "@/components/kit/pager"
 import { SkeletonCard } from "@/components/kit/states"
+import { useAshy } from "@/components/kit/ashy-context"
 import { defaultSortOptions } from "@/components/kit/table-core"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { useRowsPerPage } from "@/hooks/use-page-size-pref"
@@ -165,6 +167,15 @@ function CardListView<T>({
     if (stale) set({ page })
   }, [restarted, resetKey, stale, page, set])
 
+  // From every row, not this page's: paging moves no fact.
+  const { now } = useAshy()
+  const facts = useMemo(
+    () => factWidths(rows.slice(0, 200).map(renderCard), now),
+    // A new `renderCard` every render draws the same facts from the same rows.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [rows, now]
+  )
+
   const shown = sorted.slice((page - 1) * size, page * size)
   const skeleton = usePendingPhase(loading && total === 0, {
     delayMs: 150,
@@ -231,6 +242,7 @@ function CardListView<T>({
           role="list"
           aria-label={label}
           aria-busy={loading || undefined}
+          style={facts}
           className={cn(
             "min-w-0 transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
             dim && "opacity-60 dark:opacity-50"

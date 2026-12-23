@@ -166,7 +166,7 @@ describe("S5-1-3: OverflowList fills FigureLine/Facts cell width without shrink-
 })
 
 describe("S5-1-4: PolicyDetailScreen exposes mobile Sort selector below 640px", () => {
-  it("renders the Sort combobox beside Select on phone viewports", () => {
+  it("renders the Sort pill beside Select on phone viewports", () => {
     vi.stubGlobal("matchMedia", (query: string) => ({
       matches: !query.includes("min-width"),
       media: query,
@@ -179,7 +179,7 @@ describe("S5-1-4: PolicyDetailScreen exposes mobile Sort selector below 640px", 
       '[data-slot="table-mobile-controls"]'
     ) as HTMLElement
     expect(strip).not.toBeNull()
-    expect(within(strip).getByRole("combobox")).toBeInTheDocument()
+    expect(within(strip).getByRole("button", { name: /^Sort/ })).toBeInTheDocument()
     expect(
       within(strip).getByRole("button", { name: "Select" })
     ).toBeInTheDocument()

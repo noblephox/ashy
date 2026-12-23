@@ -1,11 +1,18 @@
 "use client"
 
 import { useEffect, useId, useRef, useState } from "react"
-import { Columns3Icon, ListChecksIcon, RotateCcwIcon } from "lucide-react"
+import {
+  ArrowUpDownIcon,
+  Columns3Icon,
+  ListChecksIcon,
+  RotateCcwIcon,
+} from "lucide-react"
 
 import { tableHome } from "@/components/kit/bulk-bar"
 import { CutText } from "@/components/kit/cut-text"
+import { FilterField } from "@/components/kit/filter-bar"
 import { formBarPadding } from "@/components/kit/form-bar"
+import { SelectField } from "@/components/kit/select-field"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -17,13 +24,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import type { ColumnVisibility } from "@/hooks/use-column-visibility"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { useMenuPoint, type MenuPoint } from "@/hooks/use-menu-point"
@@ -53,9 +53,7 @@ export function ColumnsMenu({
       onOpenChange={(next) => {
         if (!next) return
         const pad = formBarPadding()
-        setCollisionPadding((prev) =>
-          prev.bottom === pad.bottom ? prev : pad
-        )
+        setCollisionPadding((prev) => (prev.bottom === pad.bottom ? prev : pad))
       }}
     >
       <DropdownMenuTrigger
@@ -83,7 +81,7 @@ export function ColumnsMenu({
       <DropdownMenuContent
         align="end"
         collisionPadding={collisionPadding}
-        className="w-max min-w-52 max-w-[min(22rem,calc(100vw-2rem))]"
+        className="w-max max-w-[min(22rem,calc(100vw-2rem))] min-w-52"
       >
         <DropdownMenuGroup>
           <DropdownMenuLabel>Show columns</DropdownMenuLabel>
@@ -168,7 +166,7 @@ export function ColumnsContextMenu({
         anchor={anchor}
         sideOffset={0}
         collisionPadding={collisionPadding}
-        className="w-max min-w-52 max-w-[min(22rem,calc(100vw-2rem))]"
+        className="w-max max-w-[min(22rem,calc(100vw-2rem))] min-w-52"
         // Opened from the keyboard, start on the first box, not the frame.
         onFocus={(event) => {
           if (event.target !== event.currentTarget) return
@@ -269,7 +267,11 @@ export function TableStrip({
   )
 }
 
-/** The Sort select, where there are no column headers to click: phone rows, entry cards. */
+/**
+ * The sort where there are no column heads to click (phone rows, entry
+ * cards): a pill of the filters' family. It shows the order while one is set,
+ * and its × goes back to the default.
+ */
 export function SortSelect({
   options,
   fallbackOptions,
@@ -281,47 +283,42 @@ export function SortSelect({
   value: string | undefined
   onChange: (value: string) => void
 }) {
-  const labelId = useId()
-  const hasNone = options.some((o) => o.value === "none")
-  const normalizedValue = !value && hasNone ? "none" : (value ?? "")
-  const current =
-    options.find((o) => o.value === normalizedValue) ??
-    fallbackOptions?.find((o) => o.value === normalizedValue)
+  const id = useId()
+  const current = value || "none"
+  const known = options.some((option) => option.value === current)
+  const shown = known
+    ? options
+    : [
+        ...options,
+        {
+          value: current,
+          label:
+            fallbackOptions?.find((option) => option.value === current)
+              ?.label ?? "Custom",
+        },
+      ]
+  const sorted = current !== "none"
   return (
-    <div className="flex min-w-0 items-center gap-2">
-      <span id={labelId} className="text-xs text-muted-foreground">
-        Sort
-      </span>
-      <Select
-        value={normalizedValue}
-        onValueChange={(next) => {
-          if (next) onChange(String(next))
-        }}
-      >
-        <SelectTrigger
-          aria-labelledby={labelId}
-          className="h-8 w-44 max-w-full pointer-coarse:h-10!"
-        >
-          <SelectValue>
-            <span className="truncate">{current?.label ?? "Custom"}</span>
-          </SelectValue>
-        </SelectTrigger>
-        <SelectContent
-          align="start"
-          className="w-max max-w-[calc(100vw-2rem)] min-w-44"
-        >
-          {options.map((option) => (
-            <SelectItem
-              key={option.value}
-              value={option.value}
-              label={option.label}
-            >
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
+    <FilterField
+      id={id}
+      label="Sort"
+      active={sorted}
+      onClear={
+        options.some((option) => option.value === "none")
+          ? () => onChange("none")
+          : undefined
+      }
+    >
+      <SelectField
+        id={id}
+        labelledBy={`${id}-label`}
+        icon={<ArrowUpDownIcon aria-hidden />}
+        value={current}
+        onValueChange={onChange}
+        options={shown}
+        searchAt={Infinity}
+      />
+    </FilterField>
   )
 }
 
@@ -411,7 +408,7 @@ export function TableFooter({
   return (
     <div
       className={cn(
-        "min-w-0 @container/foot",
+        "@container/foot min-w-0",
         // With nothing to press (one page, no hidden columns) a lone count
         // would float between two sections: with a mouse on desktop — and on
         // phones where column/select controls live out of the footer — the row
@@ -477,8 +474,8 @@ export function TableFooter({
                 "pointer-coarse:h-10",
                 showResetPill
                   ? animateResetIn &&
-                      "animate-in fade-in-0 zoom-in-95 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
-                  : "pointer-events-none animate-out fade-out-0 zoom-out-95 fill-mode-forwards duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                      "animate-in duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 zoom-in-95"
+                  : "pointer-events-none animate-out duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-out-0 fill-mode-forwards zoom-out-95",
                 hideColumnsOnMobile && "max-sm:hidden"
               )}
             >

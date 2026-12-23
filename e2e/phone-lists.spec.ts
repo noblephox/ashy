@@ -152,7 +152,7 @@ test("/demo/reports/groups/grp-eu-core: member streams can be sorted and keep Er
     waitUntil: "networkidle",
   })
   const strip = page.locator('[data-slot="table-mobile-controls"]')
-  const sort = strip.getByRole("combobox")
+  const sort = strip.getByRole("button", { name: /^Sort/ })
   await expect(sort).toBeVisible()
 
   const clippedCount = () =>
@@ -179,7 +179,7 @@ test("/demo/rules: mobile Sort selector sorts rules and updates URL", async ({
 }) => {
   await page.goto("/demo/rules", { waitUntil: "networkidle" })
   const strip = page.locator('[data-slot="table-mobile-controls"]')
-  const sort = strip.getByRole("combobox")
+  const sort = strip.getByRole("button", { name: /^Sort/ })
   await expect(sort).toBeVisible()
   await sort.click()
   await page.getByRole("option", { name: "Rule (Z–A)" }).click()
@@ -205,7 +205,7 @@ test("/demo/reports/groups/grp-canary-shadow: Level sort puts Critical above Nor
     waitUntil: "networkidle",
   })
   const strip = page.locator('[data-slot="table-mobile-controls"]')
-  const sort = strip.getByRole("combobox")
+  const sort = strip.getByRole("button", { name: /^Sort/ })
   // Reorder alphabetically first so a Normal stream starts at the top.
   await sort.click()
   await page.getByRole("option", { name: "Stream (A–Z)" }).click()

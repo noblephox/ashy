@@ -283,6 +283,40 @@ for (const mode of ["dark", "light"] as const) {
   })
 }
 
+test("the same fact starts at the same place in every entry card", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "sets its own widths")
+  for (const width of [390, 820, 1040, 1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto("/demo/groups", { waitUntil: "networkidle" })
+    const starts = await page
+      .locator("[data-slot=link-card]")
+      .evaluateAll((cards) => {
+        const at: Record<string, number[]> = {}
+        for (const card of cards)
+          for (const fact of card.querySelectorAll("dl > div"))
+            (at[fact.querySelector("dt")!.textContent!] ??= []).push(
+              fact.getBoundingClientRect().left -
+                card.getBoundingClientRect().left
+            )
+        return Object.fromEntries(
+          Object.entries(at).map(([name, all]) => [
+            name,
+            Math.max(...all) - Math.min(...all) < 0.6,
+          ])
+        )
+      })
+    expect(starts, `${width}px`).toEqual({
+      Health: true,
+      Incidents: true,
+      Streams: true,
+      Updated: true,
+    })
+  }
+})
+
 test("entry cards sort and page like a table, and keep it in the URL", async ({
   page,
 }) => {
@@ -295,7 +329,7 @@ test("entry cards sort and page like a table, and keep it in the URL", async ({
         links.map((link) => link.getAttribute("aria-label"))
       )
   const before = await names()
-  await page.getByRole("combobox", { name: "Sort" }).click()
+  await page.getByRole("button", { name: /^Sort/ }).click()
   await page.getByRole("option", { name: "Health (low)" }).click()
   await expect(page).toHaveURL(/sort=health/)
   await expect.poll(names).not.toEqual(before)

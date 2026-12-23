@@ -329,7 +329,7 @@ describe("T1 table consistency guards", () => {
       />
     )
     const derivedCombo = derived.container.querySelector<HTMLElement>(
-      '[data-slot="table-mobile-controls"] [role="combobox"]'
+      '[data-slot="table-mobile-controls"] [data-slot="filter-field"] button'
     )!
     fireEvent.click(derivedCombo)
     const defaultOpt1 = screen.getByRole("option", { name: "Default" })
@@ -357,9 +357,9 @@ describe("T1 table consistency guards", () => {
       />
     )
     const customCombo = custom.container.querySelector<HTMLElement>(
-      '[data-slot="table-mobile-controls"] [role="combobox"]'
+      '[data-slot="table-mobile-controls"] [data-slot="filter-field"] button'
     )!
-    expect(customCombo).toHaveTextContent("Default")
+    expect(customCombo).toHaveTextContent("Sort")
     fireEvent.click(customCombo)
     const defaultOpt2 = screen.getByRole("option", { name: "Default" })
     expect(defaultOpt2).toHaveAttribute("aria-selected", "true")

@@ -795,7 +795,7 @@ describe("r2 C2 pass-3 regression guards", () => {
     mockViewport(false)
     setTestUrl("/demo/activity?sort=bogus")
     wrap(<ActivityScreen initial={listActivity({ sort: "bogus" })} />)
-    expect(screen.getByRole("combobox", { name: "Sort" }).textContent).toContain(
+    expect(screen.getByRole("button", { name: /^Sort/ }).textContent).toContain(
       "Newest first"
     )
     cleanup()

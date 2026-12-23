@@ -330,7 +330,7 @@ describe("r2 M1 & P6-4 table mode-switch guards", () => {
     const strip = container.querySelector(
       '[data-slot="table-mobile-controls"]'
     ) as HTMLElement
-    fireEvent.click(within(strip).getByRole("combobox"))
+    fireEvent.click(within(strip).getByRole("button", { name: /^Sort/ }))
 
     expect(
       screen.getByRole("option", { name: "Latency (high)" })

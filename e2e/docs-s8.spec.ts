@@ -116,7 +116,7 @@ test.describe("S8 docs & CodeEditor regression guards", () => {
 
       const sort = section
         .locator('[data-slot="table-mobile-controls"]')
-        .getByRole("combobox")
+        .getByRole("button", { name: /^Sort/ })
       await expect(sort).toContainText("Started (desc)")
       expect(await getStartedTimes()).toEqual(expectedDesc)
 

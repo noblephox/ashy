@@ -376,7 +376,7 @@ describe("r2 F1 fixes", () => {
     )
     const combo = within(
       container.querySelector('[data-slot="table-mobile-controls"]') as HTMLElement
-    ).getByRole("combobox")
+    ).getByRole("button", { name: /^Sort/ })
     expect(combo).toHaveTextContent("Status (A–Z)")
     expect(combo).not.toHaveTextContent("Custom")
   })

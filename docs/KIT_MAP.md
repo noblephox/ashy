@@ -59,7 +59,7 @@ Related: `components/ui/table.tsx`, `hooks/use-table-column-budget.ts`, `hooks/u
 | No screen builds its own right-click menu in a cell | `tests/row-actions-rule.test.ts` |
 | "Select this page" adds the page, or narrows to it when it is all in; "Select all N" only where every row id is known, and while they load the chip spins and the actions wait | `tests/selection.test.tsx` |
 | A row lights up while its menu is open | `e2e/table-rows.spec.ts` |
-| `CardList` is a table drawn as cards: 8px gaps, `TableStrip`, `TableFooter`, `Pager` and page sizes (`useRowsPerPage`) are the tables' own, sort and page live in the URL, and left/right move between cards without turning the page | `tests/card-list.test.tsx`, `e2e/filter-popups.spec.ts` |
+| `CardList` is a table drawn as cards: 8px gaps, `TableStrip`, `TableFooter`, `Pager` and page sizes (`useRowsPerPage`) are the tables' own, sort and page live in the URL, a fact starts at the same place in every card (`factWidths`, measured like a column), and left/right move between cards without turning the page | `tests/card-list.test.tsx`, `e2e/filter-popups.spec.ts` |
 | Every data row and clickable card (`LinkCard`) lights up to unified `bg-table-hover` on hover; the hand shows over rows that open and over buttons/chips, while passive tags/badges keep the arrow cursor and click through to the host `RowLink` | `e2e/cell-geometry.spec.ts` (`auditRowCursors`, every route) |
 | No row changes height in any frame while the sidebar opens or closes | `e2e/table-resize.spec.ts` |
 | No horizontal scroll on desktop; headers never collide; columns keep their floor | `e2e/tables-matrix.spec.ts` |

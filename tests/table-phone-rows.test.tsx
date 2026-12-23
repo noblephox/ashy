@@ -469,8 +469,8 @@ describe("default phone Sort options", () => {
       '[data-slot="table-mobile-controls"]'
     ) as HTMLElement
     expect(strip).not.toBeNull()
-    const combo = within(strip).getByRole("combobox")
-    expect(combo).toHaveTextContent("Default")
+    const combo = within(strip).getByRole("button", { name: /^Sort/ })
+    expect(combo).toHaveTextContent("Sort")
     fireEvent.click(combo)
     expect(screen.getByRole("option", { name: "Default" })).toBeInTheDocument()
     expect(
@@ -527,7 +527,7 @@ describe("default phone Sort options", () => {
     const strip = container.querySelector(
       '[data-slot="table-mobile-controls"]'
     ) as HTMLElement
-    fireEvent.click(within(strip).getByRole("combobox"))
+    fireEvent.click(within(strip).getByRole("button", { name: /^Sort/ }))
     expect(
       screen.getByRole("option", { name: "Part (high)" })
     ).toBeInTheDocument()
@@ -635,7 +635,7 @@ describe("default phone Sort options", () => {
     const strip = container.querySelector(
       '[data-slot="table-mobile-controls"]'
     ) as HTMLElement
-    const combo = within(strip).getByRole("combobox")
+    const combo = within(strip).getByRole("button", { name: /^Sort/ })
     expect(combo).toHaveTextContent("Health (high)")
     fireEvent.click(combo)
     expect(screen.getByRole("option", { name: "Default" })).toBeInTheDocument()
@@ -662,7 +662,7 @@ describe("default phone Sort options", () => {
     )
     const combo = within(
       container.querySelector('[data-slot="table-mobile-controls"]') as HTMLElement
-    ).getByRole("combobox")
+    ).getByRole("button", { name: /^Sort/ })
     fireEvent.click(combo)
     expect(
       screen.getByRole("option", { name: "Custom Z to A" })
