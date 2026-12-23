@@ -62,9 +62,10 @@ export default function BadgesPage() {
         title="StatusBadge"
         description={
           <>
-            A tinted fill with a matching status border (
-            <code>border-{"{status}"}-edge</code>), an icon and the backend’s
-            own word. In-progress states (<code>busy</code>) spin. A badge with
+            An icon and the backend’s own word. A state that asks for a look
+            has a tinted fill with a matching border (
+            <code>border-{"{status}"}-edge</code>); one that is well is a
+            neutral pill with a green icon. In-progress states (<code>busy</code>) spin. A badge with
             children shows a count and takes a <code>title</code> naming it.
           </>
         }

@@ -286,6 +286,10 @@ export function audit() {
                 fail("R23", where, `a control ${a} and ${b} on the ${spot} only ${contrast(x, y).toFixed(3)} apart`)
           // R1 pill ink exception (--label-fg: 76% Light / 90% Dark & Night).
           const labelFg = mixOklab(set.text, set.muted, cls === "dark" ? 0.1 : 0.24)
+          // What is well wears the neutral pill: its green icon has to show there.
+          const okIcons = [statusTokens(cls).ok].flatMap((x) => [x.icon, x.pageIcon, x.quietIcon])
+          const okOn = (pill) => Math.min(...okIcons.map((c) => contrast(c, pill)))
+          if (okOn(as("--pill-bg")) < 3) fail("R17", where, `--ok-icon on --pill-bg on the ${spot} ${ratio(okOn(as("--pill-bg")))} < 3`)
           // And in a status box: rest, hover, latched, and neutral --pill-bg part cleanly (R23)
           // while clearing WCAG AA >= 4.5:1 text/icons and moving strictly in mode direction (R1/R21).
           if (BASES.some((x) => x.id === name)) for (const n of ["ok", "warn", "info", "danger"]) {
@@ -298,6 +302,7 @@ export function audit() {
               : overlay(set.card, t.pigment, t.boxCtrlHoverAlpha)
             const ctrlOnInBox = overlay(box, t.pigment, t.boxOnAlpha)
             const pillInBox = cls === "dark" ? overlay(box, t.pigment, t.boxHoverAlpha) : set.card
+            if (okOn(pillInBox) < 3) fail("R17", where, `--ok-icon on --pill-bg in a ${n} box on the ${spot} ${ratio(okOn(pillInBox))} < 3`)
             if (contrast(pillInBox, box) < (cls === "dark" ? 1.1 : 1.14))
               fail("R21", where, `--pill-bg in a ${n} box on the ${spot} ${contrast(pillInBox, box).toFixed(3)} < ${cls === "dark" ? 1.1 : 1.14}`)
             if (contrast(labelFg, pillInBox) < (cls === "dark" ? 6.5 : 7))

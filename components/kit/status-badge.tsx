@@ -20,15 +20,14 @@ import { cn } from "@/lib/utils"
 export type Tone = "ok" | "warn" | "danger" | "info" | "neutral"
 
 /**
- * Each tone is its generated status colour (docs/COLOR.md "Statuses"): status
- * tones wear a soft wash with a matching hairline edge
- * (`border-{status}-edge bg-clip-border`) and readable text, the same in every
- * theme (`ok` is green: Normal, Active, Enabled, Healthy); `neutral` wears the
- * bordered neutral pill (`border-border bg-pill`, resting white in Light and
- * surface-relative in Dark). Charts agree: `CHART_TONE.ok` is the ok line.
+ * The look of a tone on a pill or a round icon tile, for every part that has
+ * one (docs/COLOR.md "What is well is quiet"). What asks for a look (`warn`,
+ * `danger`, `info`) wears its soft wash with a matching hairline edge. What is
+ * well (`ok`: Normal, Active, Enabled) wears the neutral pill, and only its
+ * icon is green.
  */
 export const TONE_CLASS: Record<Tone, string> = {
-  ok: "border-ok-edge bg-ok-bg bg-clip-border text-ok-fg",
+  ok: "border-border bg-pill bg-clip-border text-label-fg [&>svg]:text-ok-icon",
   warn: "border-warn-edge bg-warn-bg bg-clip-border text-warn-fg",
   danger: "border-danger-edge bg-danger-bg bg-clip-border text-danger-fg",
   info: "border-info-edge bg-info-bg bg-clip-border text-info-fg",

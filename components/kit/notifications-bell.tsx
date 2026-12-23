@@ -23,7 +23,7 @@ import { cutTextTitles, titleWhenCut } from "@/components/kit/cut-text"
 import { LinkButton } from "@/components/kit/link-button"
 import { LoadingGate } from "@/components/kit/loading-gate"
 import { RowLink } from "@/components/kit/row-link"
-import type { Tone } from "@/components/kit/status-badge"
+import { TONE_CLASS, type Tone } from "@/components/kit/status-badge"
 import { Button } from "@/components/ui/button"
 import {
   Popover,
@@ -60,13 +60,6 @@ export type Notification = {
   href?: string
   /** The verb in the link's name, "Open item: <title>"; default "Open". */
   hrefLabel?: string
-}
-
-const TONE_CHIP: Record<Exclude<Tone, "neutral">, string> = {
-  danger: "border-danger-edge bg-danger-bg bg-clip-border text-danger-fg",
-  warn: "border-warn-edge bg-warn-bg bg-clip-border text-warn-fg",
-  ok: "border-ok-edge bg-ok-bg bg-clip-border text-ok-fg",
-  info: "border-info-edge bg-info-bg bg-clip-border text-info-fg",
 }
 
 const TONE_ICON: Record<Exclude<Tone, "neutral">, LucideIcon> = {
@@ -441,9 +434,7 @@ export function NotificationsBell({
                         data-slot="notification-icon"
                         className={cn(
                           "flex size-6 shrink-0 items-center justify-center rounded-full border transition-colors duration-150",
-                          isUnread && tone
-                            ? TONE_CHIP[tone]
-                            : "border-border bg-pill bg-clip-border text-label-fg"
+                          TONE_CLASS[isUnread && tone ? tone : "neutral"]
                         )}
                       >
                         <Icon className="size-3.5" />

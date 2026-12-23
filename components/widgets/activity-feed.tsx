@@ -1,17 +1,10 @@
 import type { LucideIcon } from "lucide-react"
 
 import { LinkButton } from "@/components/kit/link-button"
+import { TONE_CLASS, type Tone } from "@/components/kit/status-badge"
 import { num } from "@/lib/format"
 import { safeHref } from "@/lib/safe-href"
 import { cn } from "@/lib/utils"
-
-const TONE = {
-  neutral: "border-border bg-pill bg-clip-border text-label-fg",
-  ok: "border-ok-edge bg-ok-bg bg-clip-border text-ok-fg",
-  warn: "border-warn-edge bg-warn-bg bg-clip-border text-warn-fg",
-  danger: "border-danger-edge bg-danger-bg bg-clip-border text-danger-fg",
-  info: "border-info-edge bg-info-bg bg-clip-border text-info-fg",
-} as const
 
 /**
  * What happened, newest first: an icon on a line, the event, a 12px line of
@@ -38,7 +31,7 @@ export function ActivityFeed({
     detail?: React.ReactNode
     /** Already formatted (a `<Time>` or "2h ago"). */
     when?: React.ReactNode
-    tone?: keyof typeof TONE
+    tone?: Tone
   }[]
   /** Maximum entries rendered before slicing. */
   cap?: number
@@ -79,7 +72,7 @@ export function ActivityFeed({
             aria-hidden
             className={cn(
               "relative grid size-7 shrink-0 place-items-center rounded-full border",
-              TONE[item.tone ?? "neutral"]
+              TONE_CLASS[item.tone ?? "neutral"]
             )}
           >
             <item.icon className="size-3.5" />
