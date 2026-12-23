@@ -202,6 +202,7 @@ A labelled `Button` has a tighter side next to its icon (`8px` at `default`, `6p
 ### Icon Sizing & Copy Buttons
 - Standard controls & buttons: `size-4` (`16px`), always `aria-hidden` when paired with visible text.
 - Compact badges, tags & inline chips: `size-3`–`size-3.5` (`12px`–`14px`).
+- A menu's three dots are `MoreIcon` (`components/ui/more-icon.tsx`, `3px` dots), never the icon set's: those get lost beside `14px` text.
 - Standalone icon-only buttons **must** have an accessible `aria-label` (or `<span className="sr-only">`).
 - `CopyButton` automatically wraps icon-only buttons in a `<Tooltip>`, locks its label width via `inline-grid` (zero horizontal shift on copy), and cross-scales a checkmark (green `text-ok-icon` ONLY on neutral buttons over neutral surfaces; `text-current` matching button ink on colored/status buttons and inside status frames so green never clashes on colored backgrounds).
 

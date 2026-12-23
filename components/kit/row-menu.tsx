@@ -2,7 +2,7 @@
 
 import { Fragment, useContext, useRef, useState } from "react"
 import Link from "next/link"
-import { ListChecksIcon, MoreHorizontalIcon, type LucideIcon } from "lucide-react"
+import { ListChecksIcon, type LucideIcon } from "lucide-react"
 
 import { formBarPadding } from "@/components/kit/form-bar"
 import { Button } from "@/components/ui/button"
@@ -24,6 +24,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { MoreIcon } from "@/components/ui/more-icon"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { useMenuPoint, type MenuPoint } from "@/hooks/use-menu-point"
 import { cn } from "@/lib/utils"
@@ -327,7 +328,7 @@ export function RowMenu({
           />
         }
       >
-        <MoreHorizontalIcon aria-hidden />
+        <MoreIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align={point ? "start" : align}

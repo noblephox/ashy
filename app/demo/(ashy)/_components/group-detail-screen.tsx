@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation"
 import {
   ActivityIcon,
   BarChart3Icon,
-  EllipsisIcon,
   PauseIcon,
   PencilIcon,
   PlayIcon,
@@ -52,6 +51,7 @@ import {
   ProgressValue,
 } from "@/components/ui/progress"
 import { toast } from "@/components/ui/toast"
+import { MoreIcon } from "@/components/ui/more-icon"
 import { EntityRow } from "@/components/widgets/entity-row"
 import { useActionBusy } from "@/hooks/use-pending-phase"
 import { describeError } from "@/lib/api"
@@ -227,7 +227,7 @@ export function GroupDetailScreen({
                   />
                 }
               >
-                <EllipsisIcon aria-hidden />
+                <MoreIcon />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem

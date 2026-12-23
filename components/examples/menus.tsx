@@ -1,7 +1,6 @@
 "use client"
 
 import {
-  MoreHorizontalIcon,
   PauseIcon,
   PencilIcon,
   PlayIcon,
@@ -24,6 +23,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { MoreIcon } from "@/components/ui/more-icon"
 
 /** The row-actions menu every list table ends with. */
 export function MenusExample() {
@@ -39,7 +39,7 @@ export function MenusExample() {
             />
           }
         >
-          <MoreHorizontalIcon aria-hidden />
+          <MoreIcon />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-44">
           <DropdownMenuItem

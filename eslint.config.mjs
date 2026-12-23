@@ -149,6 +149,12 @@ const SHARED_STYLE_AND_CONTROL_RULES = [
       "Invalid fields wear border-danger-line at rest; apply ring-danger-ring only on focus (focus-visible: or focus-within:) (docs/COLOR.md).",
   },
   {
+    selector:
+      "ImportSpecifier[imported.name=/^(MoreHorizontal|MoreVertical|Ellipsis|EllipsisVertical)(Icon)?$/]",
+    message:
+      "A menu's three dots are MoreIcon (components/ui/more-icon.tsx): the icon set's get lost beside 14px text.",
+  },
+  {
     selector: `:matches(Literal[value=${HOVER_MOTION_RE}], TemplateElement[value.raw=${HOVER_MOTION_RE}])`,
     message:
       "Nothing turns, grows or slides because the pointer is on it: hover changes colour only (docs/DESIGN_GUIDELINES.md, Motion Budget).",

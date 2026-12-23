@@ -4,7 +4,6 @@ import * as React from "react"
 import {
   ArrowLeftRightIcon,
   CopyIcon,
-  EllipsisVerticalIcon,
   ListFilterIcon,
   SearchIcon,
   Trash2Icon,
@@ -46,6 +45,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { WidgetScroll } from "@/components/ui/scroll-area"
+import { MoreIcon } from "@/components/ui/more-icon"
 import {
   coerceValues,
   filterRows,
@@ -970,7 +970,7 @@ function FilterChip<Row>({
           />
         }
       >
-        <EllipsisVerticalIcon aria-hidden />
+        <MoreIcon vertical />
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
