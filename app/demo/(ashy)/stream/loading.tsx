@@ -16,12 +16,18 @@ export default async function DemoLiveStreamLoading() {
     <PageSkeleton actions>
       {/* The strip of live figures: one row, two rows, or stacked. */}
       <div className="@container/live min-w-0">
-        <Skeleton className="h-72 rounded-xl @2xl/live:h-48 @4xl/live:h-24" />
+        <Skeleton className="h-72.5 rounded-xl @2xl/live:h-48.25 @4xl/live:h-24" />
       </div>
       <div className="grid gap-2 *:min-w-0">
         <SkeletonFilters />
-        <MainAside width="md" sticky aside={<SkeletonCard className="h-161.5" />}>
-          <SkeletonTable filters={false} rows={rows} phoneList={{ lines: 3 }} />
+        <MainAside
+          width="md"
+          sticky
+          aside={
+            <SkeletonCard className="h-130.25 sm:h-133.25 @min-[56rem]/page:h-166.75 @min-[70rem]/page:h-161.75" />
+          }
+        >
+          <SkeletonTable filters={false} rows={rows} phoneList={{}} />
         </MainAside>
       </div>
     </PageSkeleton>

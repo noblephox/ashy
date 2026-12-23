@@ -457,7 +457,7 @@ export function ActivityScreen({
               />
             )}
             loading={loading}
-            mobileSkeletonLines={4}
+            mobileSkeletonLines={3}
             columnsKey="demo-activity"
             empty={
               activeFilters > 0 ? (

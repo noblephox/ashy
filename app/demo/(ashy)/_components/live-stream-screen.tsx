@@ -654,7 +654,6 @@ export function LiveStreamScreen({
               />
             )}
             pageSize={DEFAULT_PAGE_SIZE}
-            mobileSkeletonLines={3}
             columnsKey={STREAM_TABLE_KEY}
             steady
             empty={

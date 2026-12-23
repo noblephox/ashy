@@ -2,6 +2,8 @@
 
 import { FactLine } from "@/components/kit/fact-line"
 import { titleWhenCut } from "@/components/kit/cut-text"
+import { Badge } from "@/components/ui/badge"
+import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 
 /**
@@ -83,6 +85,39 @@ export function PhoneRow({
       {menu ? (
         // The menu keeps the row at its height (one line: 44px) and sits 8px from the card edge, so its 40px touch area is not clipped.
         <div className="-my-1.5 -mr-1 shrink-0">{menu}</div>
+      ) : null}
+    </div>
+  )
+}
+
+const BLANK = "\u00a0"
+/** About as long as an event's sentence: one line or two, as the row's width lets it. */
+const SENTENCE = "An event told in one sentence of some fifty letters"
+
+/**
+ * A `PhoneRow` still loading: the real row with unseen text, so it is as high
+ * as the row that replaces it, under two quiet bars. `lines`: 2, or 3 when the
+ * name is a sentence that may take two of them (`wrap`).
+ */
+export function PhoneRowSkeleton({ lines = 2 }: { lines?: number }) {
+  const sentence = lines > 2
+  return (
+    <div aria-hidden="true" data-badge-size="compact" className="relative text-sm leading-5">
+      <div className="invisible">
+        <PhoneRow
+          wrap={sentence}
+          name={
+            <span className="line-clamp-2 min-w-0 font-medium">
+              {sentence ? SENTENCE : BLANK}
+            </span>
+          }
+          badge={<Badge>{sentence ? "Warning" : BLANK}</Badge>}
+          facts={lines > 1 ? [BLANK] : undefined}
+        />
+      </div>
+      <Skeleton className="absolute top-0.75 left-0 h-3.5 w-1/2" />
+      {lines > 1 ? (
+        <Skeleton className="absolute bottom-0.5 left-0 h-3 w-4/5" />
       ) : null}
     </div>
   )

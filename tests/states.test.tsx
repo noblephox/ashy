@@ -86,10 +86,13 @@ describe("route skeletons", () => {
       '[data-slot="skeleton-phone-row"]'
     )
     expect(phoneRows).toHaveLength(3)
-    // Capped at 2 calm lines (20px title + 16px subtitle) so phone skeletons stay low-noise.
-    expect(phoneRows[0]!.children).toHaveLength(2)
-    expect(phoneRows[0]!.children[0]).toHaveClass("h-5")
-    expect(phoneRows[0]!.children[1]).toHaveClass("h-4")
+    // The real row, unseen, gives the height; two calm bars stand over it.
+    const real = phoneRows[0]!.querySelector('[data-slot="phone-row"]')!
+    expect(real).not.toBeNull()
+    expect(real.closest(".invisible")).not.toBeNull()
+    expect(
+      phoneRows[0]!.querySelectorAll('[data-slot="skeleton"]')
+    ).toHaveLength(2)
     // The table head and 44px rows are desktop-only.
     const surface = container.querySelector(".surface")!
     expect(surface.firstElementChild).toHaveClass("max-sm:hidden")
@@ -107,7 +110,7 @@ describe("route skeletons", () => {
     ).toBeNull()
     const rows = container.querySelectorAll('[data-slot="skeleton-phone-row"]')
     expect(rows).toHaveLength(2)
-    expect(rows[0].children).toHaveLength(2)
+    expect(rows[0].querySelectorAll('[data-slot="skeleton"]')).toHaveLength(2)
   })
 
   it("SkeletonFilters draws a single calm filter placeholder regardless of pill count (no fake per-pill/Columns noise)", () => {

@@ -61,6 +61,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Lint rules (`eslint.config.mjs`)**: Twelve more screen rules from the panels.
 
 ### Fixed
+- **Loading pages (`components/kit/{states,phone-row,table-core}.tsx`, every `loading.tsx` of the demo)**: They stand where the page stands, at every width. The filter row wraps where the real one does, phone rows are as high as the real ones (they are the real `PhoneRow`, unseen), a title with several badges keeps their line, and an execution loads in the shape most of them have. `PageSkeleton meta` takes the number of badges.
 - **Donut in a wide card (`components/widgets/donut-chart.tsx`)**: Its figures end at the card's text edge, under the card's note. They stopped 9px short at 1440px and 97px short at 1920px.
 - **Card titles on a phone (`components/ui/card.tsx`)**: A title beside a tag, a legend or a small copy button starts as high as every other card title. It sat 9px lower, as if a full-size button stood there.
 - **Lists that load from the server (`hooks/use-server-table.ts`)**: Clearing a search before its answer came left the table dimmed, and a failed one left its red strip over rows that were right. A Retry that came late showed filtered rows under an empty search.

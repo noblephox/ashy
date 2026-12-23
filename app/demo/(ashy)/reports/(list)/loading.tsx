@@ -46,14 +46,14 @@ export default function DemoReportsLoading() {
             </div>
           </ChartCard>
           <ChartCard title="Top firing checks" description="Last 30 days">
-            <Skeleton className="h-36" />
+            <Skeleton className="h-37 sm:h-36" />
           </ChartCard>
         </CardGrid>
       </CardStack>
 
       <Section title="Group health" note={BLANK_LINE}>
         <div className="grid gap-2">
-          <SkeletonCard className="h-134.5" />
+          <SkeletonCard className="h-133.75" />
           <div
             aria-hidden="true"
             className="min-h-8 pointer-coarse:min-h-10"

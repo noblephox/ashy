@@ -8,7 +8,7 @@ import { PageSkeleton, SkeletonTable } from "@/components/kit/states"
 
 export default function DemoPolicyDetailLoading() {
   return (
-    <PageSkeleton back meta actions>
+    <PageSkeleton back actions>
       <Facts
         items={[
           {

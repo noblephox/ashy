@@ -14,7 +14,7 @@ import {
 
 export default function DemoReportGroupLoading() {
   return (
-    <PageSkeleton back meta>
+    <PageSkeleton back meta={3}>
       <CardStack>
         <Facts
           items={[
@@ -40,7 +40,7 @@ export default function DemoReportGroupLoading() {
             },
           ]}
         />
-        <SkeletonCard className="h-70.5 max-sm:h-80.5 @min-[36rem]/page:h-51.5 @min-[54rem]/page:h-42 @min-[70rem]/page:h-32.5" />
+        <SkeletonCard className="h-70 max-sm:h-73 @min-[36rem]/page:h-51 @min-[54rem]/page:h-41.5 @min-[70rem]/page:h-32" />
       </CardStack>
       <Section title="Matched streams" note={BLANK_LINE}>
         <SkeletonTable

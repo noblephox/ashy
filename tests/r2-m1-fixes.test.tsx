@@ -148,9 +148,14 @@ describe("r2 M1 & P6-4 table mode-switch guards", () => {
       '[data-slot="skeleton-phone-row"]'
     )
     expect(threeLineRows).toHaveLength(6)
+    // Still two quiet bars; the row itself is the real one, with a longer name.
     expect(
       threeLineRows[0].querySelectorAll('[data-slot="skeleton"]')
-    ).toHaveLength(3)
+    ).toHaveLength(2)
+    expect(
+      threeLineRows[0].querySelector('[data-slot="phone-row"]')!.textContent!
+        .length
+    ).toBeGreaterThan(40)
   })
 
   it("M1-4: useColumnWidthsSeen locks wrappable/flexible columns after first measurement while allowing uncuttable columns to grow", () => {
@@ -375,7 +380,8 @@ describe("r2 M1 & P6-4 table mode-switch guards", () => {
       ),
       "utf8"
     )
-    expect(streamScreenSrc).toContain("mobileSkeletonLines={3}")
+    // A service with its message: two lines, the default.
+    expect(streamScreenSrc).not.toContain("mobileSkeletonLines")
   })
 
   it("M1-10: Select Mode clamp minHeight re-measures on container resize and sidebar settle without column-visibility changes", () => {

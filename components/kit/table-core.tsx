@@ -29,7 +29,7 @@ import {
 import { cutTextTitles, titleWhenCut } from "@/components/kit/cut-text"
 import { Meter, MeterStack } from "@/components/kit/meter"
 import { NameLine } from "@/components/kit/name-line"
-import { PhoneRow } from "@/components/kit/phone-row"
+import { PhoneRow, PhoneRowSkeleton } from "@/components/kit/phone-row"
 import { RowAction, RowLink } from "@/components/kit/row-link"
 import {
   RowSelectContext,
@@ -1697,24 +1697,7 @@ export function TableCore<T, R>({
                         density === "compact" ? "py-2" : "py-2.5"
                       )}
                     >
-                      {Array.from(
-                        { length: Math.max(1, mobileSkeletonLines) },
-                        (_, line) => (
-                          <div
-                            key={line}
-                            className={cn(
-                              "flex items-center",
-                              line === 0 ? "h-5" : "h-4"
-                            )}
-                          >
-                            <Skeleton
-                              className={cn(
-                                line === 0 ? "h-3.5 w-1/2" : "h-3 w-4/5"
-                              )}
-                            />
-                          </div>
-                        )
-                      )}
+                      <PhoneRowSkeleton lines={mobileSkeletonLines} />
                     </div>
                   ))}
                 </div>

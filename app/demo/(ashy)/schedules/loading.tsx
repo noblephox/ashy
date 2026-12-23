@@ -13,9 +13,9 @@ export default function DemoSchedulesLoading() {
     <PageSkeleton actions>
       <div className="grid gap-2 *:min-w-0">
         <Skeleton className="h-8 w-36 rounded-lg pointer-coarse:h-10" />
-        <SkeletonFilters />
+        <SkeletonFilters pills={3} />
         <CardStack>
-          <SkeletonCard className="h-67.5 @min-[47rem]/page:h-77.5" />
+          <SkeletonCard className="h-64 sm:h-67 @min-[47rem]/page:h-77.5" />
           <LoadingFigures
             figures={[
               { label: "Active schedules", value: "65", note: "7 paused" },

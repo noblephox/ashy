@@ -5,6 +5,7 @@ import { CopyButton } from "@/components/kit/copy-button"
 import { FormGrid } from "@/components/kit/form-layout"
 import { CardStack } from "@/components/kit/layout"
 import { PageSkeletonFrame } from "@/components/kit/page-frame"
+import { PhoneRowSkeleton } from "@/components/kit/phone-row"
 import {
   TITLE_ACTIONS,
   TITLE_CELL,
@@ -352,9 +353,13 @@ export function SkeletonCard({
   )
 }
 
+/** How wide that many filter pills are, by the words filters have. */
+const PILLS_W = ["", "w-24", "w-54.5", "w-80", "w-110", "w-138", "w-173"] as const
+
 /**
- * The filter row above a list: calm search bar plus, when filters exist, one
- * quiet filter-group placeholder instead of per-pill / Columns button noise.
+ * The filter row above a list: a calm search bar plus, when filters exist, one
+ * quiet bar as wide as the pills, instead of a bar for each. It wraps where the
+ * real row does: `FilterBar`'s search width, and room for its Reset.
  */
 export function SkeletonFilters({
   pills = 2,
@@ -364,29 +369,24 @@ export function SkeletonFilters({
   /** @deprecated Reset now flows via CSS `order` in `FilterBar`; kept for compatibility. */
   reset?: boolean
 } = {}) {
-  const count = Math.max(0, Math.floor(pills))
-  const barWidth =
-    count >= 5
-      ? "w-[42rem]"
-      : count === 4
-        ? "w-104"
-        : count === 3
-          ? "w-72"
-          : "w-44"
+  const count = Math.min(PILLS_W.length - 1, Math.max(0, Math.floor(pills)))
   return (
     <div
       data-slot="skeleton-filters"
       className="flex flex-wrap items-center gap-2"
     >
-      <Skeleton className="h-8 w-[312px] max-w-full min-w-0 rounded-lg max-sm:w-auto max-sm:flex-1 pointer-coarse:h-10 [@media(max-height:500px)_and_(pointer:coarse)]:w-auto [@media(max-height:500px)_and_(pointer:coarse)]:flex-1" />
+      <Skeleton className="h-8 w-60 max-w-full min-w-0 rounded-lg max-sm:w-auto max-sm:flex-1 lg:w-[312px] pointer-coarse:h-10 [@media(max-height:500px)_and_(pointer:coarse)]:w-auto [@media(max-height:500px)_and_(pointer:coarse)]:flex-1" />
       {count > 0 ? (
-        <Skeleton
-          data-slot="skeleton-filter-pill"
-          className={cn(
-            "h-8 max-w-full rounded-lg max-sm:w-20 pointer-coarse:h-10 [@media(max-height:500px)_and_(pointer:coarse)]:w-20",
-            barWidth
-          )}
-        />
+        // Reset's 80px and its gap: the pills never reach under it.
+        <div className="max-w-full min-w-0 sm:pr-22 [@media(max-height:500px)_and_(pointer:coarse)]:pr-0">
+          <Skeleton
+            data-slot="skeleton-filter-pill"
+            className={cn(
+              "h-8 max-w-full rounded-lg max-sm:w-22 pointer-coarse:h-10 [@media(max-height:500px)_and_(pointer:coarse)]:w-22",
+              PILLS_W[count]
+            )}
+          />
+        </div>
       ) : null}
     </div>
   )
@@ -394,17 +394,16 @@ export function SkeletonFilters({
 
 /**
  * How a table draws below `sm` (every table is a phone list there): no
- * header, a "Sort" row under the filters when it has `sortOptions`, and rows
- * of `lines` text lines (a 20px title, then 16px lines, 4px apart, 10px
- * above and below). Without it, the list a table builds from its columns:
- * two lines, no Sort row.
+ * header, a "Sort" row under the filters when it has `sortOptions`, and
+ * `PhoneRow`s with blank values. Without it, the list a table builds from its
+ * columns: two lines, no Sort row.
  */
 export type SkeletonPhoneList = {
-  /** Text lines in each phone row (default 2). */
+  /** Text lines in each phone row (default 2; 3 when the name is a sentence that may take two). */
   lines?: number
   /** The table has a phone Sort select (`sortOptions`; default true). */
   sort?: boolean
-  /** Optional mobile row height utility when a 2-line skeleton stands in for taller multi-line phone rows. */
+  /** A height utility for rows that hold more than text (a chip among the facts). */
   rowHeight?: string
 }
 
@@ -436,12 +435,8 @@ export function SkeletonTable({
   phoneSort?: boolean
 }) {
   const filterPills = typeof filters === "number" ? filters : filters ? 2 : null
-  const requestedPhoneLines = Math.max(1, phoneList?.lines ?? 2)
-  const phoneLines = Math.min(2, requestedPhoneLines)
   const phoneSort =
     phoneSortProp ?? (phoneList ? (phoneList.sort ?? true) : false)
-  const phoneRowHeight =
-    phoneList?.rowHeight ?? (requestedPhoneLines >= 3 ? "min-h-19" : undefined)
   const compact = density === "compact"
   void showPageSize
   return (
@@ -489,23 +484,14 @@ export function SkeletonTable({
           <div
             key={`phone-${index}`}
             data-slot="skeleton-phone-row"
-            // As the phone list's row: py-2.5 (py-2 compact), lines 4px apart, a hairline.
+            // As the phone list's row: py-2.5 (py-2 compact) and a hairline.
             className={cn(
-              "grid content-start gap-1 border-b border-(--divider) px-(--surface-pad) last:border-b-0 sm:hidden",
+              "border-b border-(--divider) px-(--surface-pad) last:border-b-0 sm:hidden",
               compact ? "py-2" : "py-2.5",
-              phoneRowHeight
+              phoneList?.rowHeight
             )}
           >
-            {Array.from({ length: phoneLines }, (_, line) => (
-              <div
-                key={line}
-                className={cn("flex items-center", line === 0 ? "h-5" : "h-4")}
-              >
-                <Skeleton
-                  className={cn(line === 0 ? "h-3.5 w-1/2" : "h-3 w-4/5")}
-                />
-              </div>
-            ))}
+            <PhoneRowSkeleton lines={phoneList?.lines} />
           </div>
         ))}
       </div>
@@ -519,6 +505,9 @@ export function SkeletonTable({
     </div>
   )
 }
+
+/** How wide one, two and three badges are. */
+const META_W = ["", "w-19", "w-40", "w-80"] as const
 
 /** A strip of four figures: one row, two by two on a phone. */
 const STRIP = "h-34.75 rounded-xl @[51rem]/page:h-17.25"
@@ -554,8 +543,8 @@ export function PageSkeleton({
   header?: boolean
   /** The "← Back to ..." link above the title (default: on for `detail`). */
   back?: boolean
-  /** Status / tag meta badges beside the title (`PageHeader meta`). */
-  meta?: boolean
+  /** How many badges stand beside the title (`PageHeader meta`; `true` is one). With more they drop under it on a phone. */
+  meta?: boolean | number
   /** Action button(s) at the title row's right; 2+ wrap below the title on narrow pages like `PageHeader`. */
   actions?: boolean | number
   /** The live "updated ..." line under the title (`PageHeader freshness`). */
@@ -609,18 +598,21 @@ export function PageSkeleton({
               under it by the same rule. */}
           <div className={cn(TITLE_ROW, meta && "gap-x-6")}>
             <div className={cn(TITLE_CELL, !meta && "[--title-basis:7rem]")}>
-              <div className="flex min-h-8 min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+              <div className="flex min-h-8 min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                 <Skeleton
-                  className={cn(
-                    "h-8 max-w-full min-w-0",
-                    meta ? "w-44 sm:w-56" : "w-full max-w-56"
-                  )}
+                  className={cn("h-8 max-w-full min-w-0 w-56", !meta && "w-full max-w-56")}
                 />
                 {meta ? (
-                  <Skeleton
-                    data-slot="skeleton-header-meta"
-                    className="h-6 w-32 rounded-full"
-                  />
+                  // One calm bar on the badges' 32px line, as wide as that many.
+                  <div className="flex h-8 max-w-full items-center">
+                    <Skeleton
+                      data-slot="skeleton-header-meta"
+                      className={cn(
+                        "h-6 max-w-full rounded-full",
+                        META_W[Math.min(3, Math.max(1, Number(meta)))]
+                      )}
+                    />
+                  </div>
                 ) : null}
               </div>
               {freshness ? (
@@ -647,7 +639,7 @@ export function PageSkeleton({
                         ? "w-42"
                         : actionCount === 3
                           ? "w-64"
-                          : "w-64 sm:w-86"
+                          : "w-64 sm:w-109"
                   )}
                 />
               </div>
