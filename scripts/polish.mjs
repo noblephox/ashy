@@ -351,8 +351,9 @@ const COMMANDS = {
     help: "<id> confirm|reject --by <agent> --why <text>  The skeptic's answer. Confirming a bug runs its probe.",
     async run(ledger, [id, verdict], { by, why }) {
       const f = find(ledger, id)
-      if (f.status !== "new") refuse(`${id} is already ${f.status}.`)
       if (!["confirm", "reject"].includes(verdict)) refuse("Say confirm or reject.")
+      // Better evidence may come late: what is not fixed yet can still be taken back.
+      if (f.status !== "new" && !(f.status === "confirmed" && verdict === "reject")) refuse(`${id} is already ${f.status}.`)
       if (!by || by === f.by) refuse("Someone other than the finder judges: --by <agent>")
       if (!text(why, 15)) refuse("Give the reason: --why")
       if (verdict === "confirm" && f.type === "bug") {
