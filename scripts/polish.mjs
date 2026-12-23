@@ -519,6 +519,9 @@ const COMMANDS = {
         }
         const changed = names.filter(isChanged)
         f.changed = changed
+        // Too little to count, but a thin line is real: say it.
+        const slight = names.filter((name) => !isChanged(name) && pixels[name] > (ledger.base.noise[name] ?? 0))
+        if (slight.length) say(`Slightly: ${slight.map((name) => `${name} (${pixels[name]} px)`).join(", ")}`)
         const surprise = changed.filter((name) => !inReach(name))
         if (surprise.length) problems.push(`Pages that were not named in reach changed:\n  ${surprise.join("\n  ")}`)
         say(`Changed: ${changed.length} of ${names.length} pictures${changed.length ? ` (.polish/base, .polish/after, .polish/diff)\n  ${changed.join("\n  ")}` : ""}`)
