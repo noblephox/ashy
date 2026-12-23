@@ -29,10 +29,15 @@ export const WORKERS = Math.min(8, Math.max(4, Math.floor(availableParallelism()
 export const slug = (route) =>
   route === "/" ? "home" : route.slice(1).replace(/[^\w.-]+/g, "__")
 
+/**
+ * Grey text edges only: Chromium picks coloured ones by layer, which differs from run to run.
+ * No hinting: on Linux it rounds every letter to whole pixels, so text is cut that nobody else sees cut.
+ */
+const CHROMIUM = ["--disable-lcd-text", "--font-render-hinting=none"]
+
 export async function withBrowser(work) {
   const { chromium } = await import("@playwright/test")
-  // Grey text edges only: Chromium picks coloured ones by layer, which differs from run to run.
-  const browser = await chromium.launch({ args: ["--disable-lcd-text"] })
+  const browser = await chromium.launch({ args: CHROMIUM })
   try {
     return await work(browser)
   } finally {
@@ -120,7 +125,9 @@ export async function runSteps(page, steps = []) {
 /** Runs a probe and returns the measured value. */
 export async function measure(browser, base, probe) {
   // Some faults show in one engine only: "engine": "firefox" or "webkit".
-  const own = probe.engine && (await (await import("@playwright/test"))[probe.engine].launch())
+  const own =
+    probe.engine &&
+    (await (await import("@playwright/test"))[probe.engine].launch(probe.engine === "chromium" ? { args: CHROMIUM } : {}))
   const { page, close } = await open(own || browser, base, probe.route, probe.view, { motion: probe.motion })
   try {
     await runSteps(page, probe.steps)
