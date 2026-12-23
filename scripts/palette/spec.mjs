@@ -203,7 +203,8 @@ export const ON_SURFACE = {
   "--code-highlight": ["--wash", "--quiet-a", null],
   "--border": ["--line-ink", "--line-a", null],
   "--surface-line": ["--line-ink", "--line-a", "--card"],
-  "--divider": ["--line-ink", "--divider-a", "--card"],
+  // See-through, so it is as clear on a lit card or row as on one at rest.
+  "--divider": ["--line-ink", "--divider-a", null],
   // A status in Light is laid on white wherever it stands: over a tinted page
   // red turns brown. Its own colour sets it off there. Dark's is laid in place.
   "--status-ground": ["--card", "--clean-a", "--surface"],

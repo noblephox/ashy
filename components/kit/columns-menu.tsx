@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 import { Columns3Icon, ListChecksIcon, RotateCcwIcon } from "lucide-react"
 
 import { tableHome } from "@/components/kit/bulk-bar"
@@ -17,6 +17,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import type { ColumnVisibility } from "@/hooks/use-column-visibility"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { useMenuPoint, type MenuPoint } from "@/hooks/use-menu-point"
@@ -220,18 +227,27 @@ function ColumnItems({
 export function TableStrip({
   filters,
   view,
+  viewAlways = false,
   className,
 }: {
   filters?: React.ReactNode
   /** Optional mobile-only control (e.g. phone Sort select). */
   view?: React.ReactNode
+  /** Entry cards have no column heads: from `sm` the control stands at the filters' right. */
+  viewAlways?: boolean
   className?: string
 }) {
   if (!filters && !view) return null
   return (
     <div
       data-slot="table-strip"
-      className={cn("grid min-w-0 gap-2", !filters && "sm:hidden", className)}
+      className={cn(
+        "grid min-w-0 gap-2",
+        viewAlways
+          ? "sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start"
+          : !filters && "sm:hidden",
+        className
+      )}
     >
       {filters ? (
         <div data-slot="table-filters" className="min-w-0">
@@ -241,11 +257,70 @@ export function TableStrip({
       {view ? (
         <div
           data-slot="table-mobile-controls"
-          className="flex min-w-0 items-center gap-2 empty:hidden sm:hidden"
+          className={cn(
+            "flex min-w-0 items-center gap-2 empty:hidden",
+            viewAlways ? "sm:col-start-2" : "sm:hidden"
+          )}
         >
           {view}
         </div>
       ) : null}
+    </div>
+  )
+}
+
+/** The Sort select, where there are no column headers to click: phone rows, entry cards. */
+export function SortSelect({
+  options,
+  fallbackOptions,
+  value,
+  onChange,
+}: {
+  options: { value: string; label: string }[]
+  fallbackOptions?: { value: string; label: string }[]
+  value: string | undefined
+  onChange: (value: string) => void
+}) {
+  const labelId = useId()
+  const hasNone = options.some((o) => o.value === "none")
+  const normalizedValue = !value && hasNone ? "none" : (value ?? "")
+  const current =
+    options.find((o) => o.value === normalizedValue) ??
+    fallbackOptions?.find((o) => o.value === normalizedValue)
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      <span id={labelId} className="text-xs text-muted-foreground">
+        Sort
+      </span>
+      <Select
+        value={normalizedValue}
+        onValueChange={(next) => {
+          if (next) onChange(String(next))
+        }}
+      >
+        <SelectTrigger
+          aria-labelledby={labelId}
+          className="h-8 w-44 max-w-full pointer-coarse:h-10!"
+        >
+          <SelectValue>
+            <span className="truncate">{current?.label ?? "Custom"}</span>
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent
+          align="start"
+          className="w-max max-w-[calc(100vw-2rem)] min-w-44"
+        >
+          {options.map((option) => (
+            <SelectItem
+              key={option.value}
+              value={option.value}
+              label={option.label}
+            >
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </div>
   )
 }

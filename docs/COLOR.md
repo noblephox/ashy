@@ -465,7 +465,7 @@ step on the card (`--on-card-*`); on Light's page static labels and tab tracks t
 |---|---|
 | `--foreground`, `--muted-foreground`, `--placeholder` | text, muted, placeholder; `--*-foreground` repeat the text |
 | `--border` (also `border-shell-line`, `border-kbd-line`), `--surface-line` | the line ink (`--line-ink`) at `--line-a`, see-through; laid on the card |
-| `--divider` | the quiet hairline inside a card and between the rows of a table or list, loading rows too: `--line-ink` at `--divider-a` (`DIVIDER`, 66% of `--line-a`), laid on the card. A table head keeps the full `--border` under it |
+| `--divider` | the quiet hairline inside a card and between the rows of a table or list, loading rows too: `--line-ink` at `--divider-a` (`DIVIDER`, 66% of `--line-a`), see-through, so it is as clear on a lit card or row as at rest. A table head keeps the full `--border` under it |
 | `--input`, `--surface-input` | control (`--surface-input` stores the neutral control outline so neutral containers inside status boxes reset `--input` cleanly) |
 | `--control-set-line`, `--box-line`, `--box-line-hover` | see "Outlines" |
 | `--track` (empty part of meters, bars, sliders, rings) | the surface with `--track-a`: rung `5` in Light / rung `3` in Dark (`FILLS.*.empty`) |

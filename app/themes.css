@@ -7056,7 +7056,7 @@
   --code-highlight: color-mix(in srgb, var(--wash) var(--quiet-a), transparent);
   --border: color-mix(in srgb, var(--line-ink) var(--line-a), transparent);
   --surface-line: color-mix(in srgb, var(--line-ink) var(--line-a), var(--card));
-  --divider: color-mix(in srgb, var(--line-ink) var(--divider-a), var(--card));
+  --divider: color-mix(in srgb, var(--line-ink) var(--divider-a), transparent);
   --status-ground: color-mix(in srgb, var(--card) var(--clean-a), var(--surface));
   --ok-bg: color-mix(in srgb, var(--ok-ink) var(--ok-a), var(--status-ground));
   --warn-bg: color-mix(in srgb, var(--warn-ink) var(--warn-a), var(--status-ground));

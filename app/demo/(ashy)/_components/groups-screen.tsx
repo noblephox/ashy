@@ -3,15 +3,18 @@
 import { useMemo } from "react"
 import { CircleDotIcon, GlobeIcon, LayersIcon, PlusIcon } from "lucide-react"
 
-import { GROUP_STATUS_MAP } from "@/app/demo/_lib/fleet-entities"
+import {
+  GROUPS_TABLE_KEY,
+  GROUP_STATUS_MAP,
+} from "@/app/demo/_lib/fleet-entities"
 import { healthTone } from "@/app/demo/_lib/levels"
 import {
   FLEET_REGIONS,
   GROUP_STATUSES,
   type AlertGroup,
 } from "@/app/demo/_lib/fleet-types"
-import { FilterBar, FilterField, Filtered } from "@/components/kit/filter-bar"
-import { CardGrid } from "@/components/kit/layout"
+import { CardList, type CardSort } from "@/components/kit/card-list"
+import { FilterBar, FilterField } from "@/components/kit/filter-bar"
 import { LinkButton } from "@/components/kit/link-button"
 import { LinkCard } from "@/components/kit/link-card"
 import { MultiSelect } from "@/components/kit/multi-select"
@@ -30,6 +33,28 @@ import { facet, picksOf } from "@/lib/facets"
 import { decimal, formatNumber } from "@/lib/format"
 
 const REGION_VALUES = ["ALL", ...FLEET_REGIONS] as const
+
+const SORTS: readonly CardSort<AlertGroup>[] = [
+  { id: "name", label: "Name", value: (group) => group.name },
+  // The worst first.
+  {
+    id: "health",
+    label: "Health",
+    value: (group) => group.healthPct,
+    first: "asc",
+  },
+  {
+    id: "incidents",
+    label: "Incidents",
+    value: (group) => group.openIncidents,
+  },
+  {
+    id: "updated",
+    label: "Updated",
+    value: (group) => group.updatedAt,
+    first: "desc",
+  },
+]
 
 /**
  * Alert groups as cards, not a table: a dozen things with a health figure
@@ -81,8 +106,15 @@ export function GroupsScreen({ initial: groups }: { initial: AlertGroup[] }) {
         }
       />
 
-      <Filtered
-        by={
+      <CardList
+        label="Alert groups"
+        rows={filtered}
+        getRowId={(group) => group.id}
+        filterKey={`${q}|${params.status}|${params.region}`}
+        sorts={SORTS}
+        pageSizeKey={GROUPS_TABLE_KEY}
+        urlState
+        filters={
           <FilterBar
             active={activeFilters}
             onClear={resetFilters}
@@ -137,8 +169,7 @@ export function GroupsScreen({ initial: groups }: { initial: AlertGroup[] }) {
             </FilterField>
           </FilterBar>
         }
-      >
-        {filtered.length === 0 ? (
+        empty={
           activeFilters > 0 ? (
             <NoMatches what="alert groups" />
           ) : (
@@ -154,49 +185,43 @@ export function GroupsScreen({ initial: groups }: { initial: AlertGroup[] }) {
               }
             />
           )
-        ) : (
-          <CardGrid cols={3} density="entries">
-            {filtered.map((group) => (
-              <LinkCard
-                key={group.id}
-                href={`/demo/groups/${group.id}`}
-                title={group.name}
-                badge={
-                  <StatusBadge
-                    look={statusOf(GROUP_STATUS_MAP, group.status)}
-                  />
-                }
-                tags={
-                  <Tag mono={group.region !== "ALL"}>
-                    {group.region === "ALL" ? "All regions" : group.region}
-                  </Tag>
-                }
-                note={`Policy: ${group.policyName}`}
-                facts={[
-                  {
-                    label: "Health",
-                    value: `${decimal(group.healthPct, 1)}%`,
-                    tone: healthTone(group.healthPct),
-                  },
-                  {
-                    label: "Incidents",
-                    value: formatNumber(group.openIncidents),
-                    tone: group.openIncidents > 0 ? "danger" : "muted",
-                  },
-                  {
-                    label: "Streams",
-                    value: formatNumber(group.matchedStreams),
-                  },
-                  {
-                    label: "Updated",
-                    value: <Time iso={group.updatedAt} mode="ago" />,
-                  },
-                ]}
-              />
-            ))}
-          </CardGrid>
+        }
+        renderCard={(group) => (
+          <LinkCard
+            href={`/demo/groups/${group.id}`}
+            title={group.name}
+            badge={
+              <StatusBadge look={statusOf(GROUP_STATUS_MAP, group.status)} />
+            }
+            tags={
+              <Tag mono={group.region !== "ALL"}>
+                {group.region === "ALL" ? "All regions" : group.region}
+              </Tag>
+            }
+            note={`Policy: ${group.policyName}`}
+            facts={[
+              {
+                label: "Health",
+                value: `${decimal(group.healthPct, 1)}%`,
+                tone: healthTone(group.healthPct),
+              },
+              {
+                label: "Incidents",
+                value: formatNumber(group.openIncidents),
+                tone: group.openIncidents > 0 ? "danger" : "muted",
+              },
+              {
+                label: "Streams",
+                value: formatNumber(group.matchedStreams),
+              },
+              {
+                label: "Updated",
+                value: <Time iso={group.updatedAt} mode="ago" />,
+              },
+            ]}
+          />
         )}
-      </Filtered>
+      />
     </>
   )
 }

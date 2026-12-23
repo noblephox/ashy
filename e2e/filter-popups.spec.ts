@@ -210,7 +210,7 @@ test("in the dark a popup wears a control-grade --popup-line border and quiet sh
   expect(look.shadow).not.toBe("none")
 })
 
-test("entry cards side by side (/demo/groups LinkCard grid) are one card gap (12px) apart", async ({
+test("entry cards side by side (/demo/groups LinkCard grid) stand as far apart as under their filters (8px)", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -219,7 +219,51 @@ test("entry cards side by side (/demo/groups LinkCard grid) are one card gap (12
     const [a, b, , d] = [...el.children].map((c) => c.getBoundingClientRect())
     return [b.left - a.right, d.top - a.bottom].map(Math.round)
   })
-  expect(gaps).toEqual([12, 12])
+  expect(gaps).toEqual([8, 8])
+})
+
+for (const mode of ["dark", "light"] as const) {
+  test(`a lit entry card keeps its inner line as clear as at rest (${mode})`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "hover")
+    await page.emulateMedia({ colorScheme: mode })
+    await page.goto("/demo/groups", { waitUntil: "networkidle" })
+    const card = page.locator("[data-slot=link-card] .row-host").first()
+    // A see-through line over the fill adds the same ink to whatever is there.
+    const line = () =>
+      card.evaluate(
+        (el) => getComputedStyle(el.querySelector(".border-t")!).borderTopColor
+      )
+    const rest = await line()
+    await card.hover()
+    await page.waitForTimeout(250)
+    expect(await line()).toBe(rest)
+    expect(rest).toMatch(/\/ 0\.\d+\)|, 0\.\d+\)/)
+  })
+}
+
+test("entry cards sort and page like a table, and keep it in the URL", async ({
+  page,
+}) => {
+  await page.goto("/demo/groups", { waitUntil: "networkidle" })
+  const names = () =>
+    page
+      .getByRole("listitem")
+      .locator("a")
+      .evaluateAll((links) =>
+        links.map((link) => link.getAttribute("aria-label"))
+      )
+  const before = await names()
+  await page.getByRole("combobox", { name: "Sort" }).click()
+  await page.getByRole("option", { name: "Health (low)" }).click()
+  await expect(page).toHaveURL(/sort=health/)
+  await expect.poll(names).not.toEqual(before)
+  const sorted = await names()
+  await page.reload({ waitUntil: "networkidle" })
+  expect(await names()).toEqual(sorted)
+  await expect(page.locator("[data-pager]")).toContainText("1–12 of 12")
 })
 
 test("a LinkCard shows its facts whole at every width, and a longer label wraps the row", async ({
@@ -260,7 +304,7 @@ for (const route of ["/demo/groups", "/demo/policies"]) {
     for (const query of ["", "?q=zzzz"]) {
       await page.goto(route + query, { waitUntil: "networkidle" })
       const gap = await page
-        .locator('[data-slot="filtered"]')
+        .locator('[data-slot="filtered"], [data-slot="card-list"]')
         .evaluate(
           (el) =>
             el.children[1].getBoundingClientRect().top -
@@ -320,7 +364,9 @@ for (const [route, opener, letter] of [
     const lit = () =>
       options.evaluateAll((rows) =>
         rows.flatMap((row, i) =>
-          getComputedStyle(row).backgroundColor === "rgba(0, 0, 0, 0)" ? [] : [i]
+          getComputedStyle(row).backgroundColor === "rgba(0, 0, 0, 0)"
+            ? []
+            : [i]
         )
       )
     await page.locator(opener).first().click()

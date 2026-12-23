@@ -441,9 +441,9 @@ const SCREEN_RULES = [
     // sitting in the table's strip, and loses the phone filter drawer and the
     // NoMatches reset.
     selector:
-      ":matches(JSXElement, JSXFragment):has(> JSXElement[openingElement.name.name=/^(DataTable|ListTable|Filtered)$/]) > JSXElement:not([openingElement.name.name=/^(DataTable|ListTable|Filtered)$/]) JSXOpeningElement[name.name=/^(SearchInput|FilterBar|QueryFilters)$/]",
+      ":matches(JSXElement, JSXFragment):has(> JSXElement[openingElement.name.name=/^(DataTable|ListTable|CardList|Filtered)$/]) > JSXElement:not([openingElement.name.name=/^(DataTable|ListTable|CardList|Filtered)$/]) JSXOpeningElement[name.name=/^(SearchInput|FilterBar|QueryFilters)$/]",
     message:
-      "Pass search and filters to the table, not as a block beside it: <DataTable filters={filterBar}>, <ListTable filters={filterBar}> or <Filtered by={filterBar}>. As a sibling it gets a page-section gap instead of the table strip's (docs/BUILDING_WITH_ASHY.md).",
+      "Pass search and filters to the table, not as a block beside it: <DataTable filters={filterBar}>, <ListTable filters={filterBar}>, <CardList filters={filterBar}> or <Filtered by={filterBar}>. As a sibling it gets a page-section gap instead of the table strip's (docs/BUILDING_WITH_ASHY.md).",
   },
   {
     selector:

@@ -32,8 +32,6 @@ import { contentWidth } from "@/components/kit/cell-width"
 import {
   DEFAULT_PAGE_SIZE,
   DEFAULT_PAGE_SIZE_OPTIONS,
-  MAX_PAGE_SIZE,
-  MIN_PAGE_SIZE,
   PageSizeSelect,
   Pager,
 } from "@/components/kit/pager"
@@ -49,7 +47,7 @@ import {
   type ColumnOption,
 } from "@/hooks/use-column-visibility"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
-import { usePageSizePref } from "@/hooks/use-page-size-pref"
+import { useRowsPerPage } from "@/hooks/use-page-size-pref"
 import { useSearchState } from "@/hooks/use-search-state"
 import { num } from "@/lib/format"
 
@@ -212,9 +210,7 @@ function isPlainFunction(value: unknown) {
  *   on screens for accessible naming and stable row identity.
  * - Column groups get a head row of their own.
  */
-export function DataTable<TData extends RowData>(
-  props: DataTableProps<TData>
-) {
+export function DataTable<TData extends RowData>(props: DataTableProps<TData>) {
   return props.urlState ? (
     <DataTableInUrl {...props} />
   ) : (
@@ -351,38 +347,15 @@ function DataTableView<TData extends RowData>({
   /** Sort and page kept outside the table (the URL) in place of its own. */
   view?: TableView
 }) {
-  const optionUpper = pageSizeOptions.reduce(
-    (acc, n) => (Number.isFinite(n) ? Math.max(acc, Math.trunc(n)) : acc),
-    MAX_PAGE_SIZE
-  )
-  const optionLower = pageSizeOptions.reduce(
-    (acc, n) =>
-      Number.isFinite(n) && n > 0 ? Math.min(acc, Math.trunc(n)) : acc,
-    MIN_PAGE_SIZE
-  )
-  const safePropPageSize =
-    Number.isFinite(pageSize) && pageSize >= 1
-      ? Math.min(optionUpper, Math.max(1, Math.trunc(pageSize)))
-      : DEFAULT_PAGE_SIZE
-  const prefMin = Math.min(optionLower, safePropPageSize)
-  const prefMax = Math.max(optionUpper, safePropPageSize)
-  const allowedPageSizes = useMemo(() => {
-    if (pageSizeOptions.length === 0) return undefined
-    return pageSizeOptions.includes(safePropPageSize)
-      ? pageSizeOptions
-      : [...pageSizeOptions, safePropPageSize]
-  }, [pageSizeOptions, safePropPageSize])
-  const isPageSizeControlled = Boolean(onPageSizeChange)
-  const resolvedPageSizeKey =
-    isPageSizeControlled || showPageSize === false || pageSizeKey === false
-      ? null
-      : (pageSizeKey ?? columnsKey ?? null)
-  const [prefPageSize, setPrefPageSize] = usePageSizePref(
-    resolvedPageSizeKey,
-    safePropPageSize,
-    { min: prefMin, max: prefMax, allowed: allowedPageSizes }
-  )
-  const safePageSize = isPageSizeControlled ? safePropPageSize : prefPageSize
+  const [safePageSize, handlePageSizeChange] = useRowsPerPage({
+    pageSize,
+    options: pageSizeOptions,
+    prefKey:
+      showPageSize === false || pageSizeKey === false
+        ? null
+        : (pageSizeKey ?? columnsKey ?? null),
+    onChange: onPageSizeChange,
+  })
   const columnOptions = useMemo(() => columnOptionsOf(columns), [columns])
   const visibility = useColumnVisibility(
     columnsKey ?? null,
@@ -409,19 +382,6 @@ function DataTableView<TData extends RowData>({
       if (next.pageIndex !== undefined) setOwnPageIndex(next.pageIndex)
     },
     [viewSet]
-  )
-  const handlePageSizeChange = useCallback(
-    (next: number) => {
-      const clamped = Number.isFinite(next)
-        ? Math.min(prefMax, Math.max(prefMin, Math.trunc(next)))
-        : safePropPageSize
-      if (onPageSizeChange) {
-        onPageSizeChange(clamped)
-      } else {
-        setPrefPageSize(clamped)
-      }
-    },
-    [onPageSizeChange, prefMax, prefMin, safePropPageSize, setPrefPageSize]
   )
   // A new filter or page size starts from page 1. This render already shows
   // page 1; the stored page follows before paint.
@@ -610,16 +570,14 @@ function DataTableView<TData extends RowData>({
   const totalOne = props.selectionNoun?.one ?? "item"
   const totalOther = props.selectionNoun?.other ?? "items"
   const resolvedSummary =
-    summary !== undefined
-      ? summary
-      : showTotal && total > 0
-        ? (
-            <>
-              <span className="font-medium text-foreground">{num(total)}</span>{" "}
-              {total === 1 ? totalOne : totalOther}
-            </>
-          )
-        : null
+    summary !== undefined ? (
+      summary
+    ) : showTotal && total > 0 ? (
+      <>
+        <span className="font-medium text-foreground">{num(total)}</span>{" "}
+        {total === 1 ? totalOne : totalOther}
+      </>
+    ) : null
 
   const hasPrevPage = table.getCanPreviousPage()
   const hasNextPage = table.getCanNextPage()
@@ -673,11 +631,11 @@ function DataTableView<TData extends RowData>({
         (showPageSize ??
         Boolean(
           steady ||
-            total >
-              Math.min(
-                safePageSize,
-                ...(pageSizeOptions.length ? pageSizeOptions : [safePageSize])
-              )
+          total >
+            Math.min(
+              safePageSize,
+              ...(pageSizeOptions.length ? pageSizeOptions : [safePageSize])
+            )
         )) ? (
           <PageSizeSelect
             value={safePageSize}

@@ -256,6 +256,12 @@ export function audit() {
             const borderOnRow = contrast(overlay(rowBg, washTokens(cls, set).line, washTokens(cls, set).shared["--line-a"]), rowBg)
             if (borderOnRow < 1.2)
               fail("R21", where, `--border on --table-hover only ${borderOnRow.toFixed(3)} < 1.2`)
+            for (const fill of ["--card", "--table-hover"]) {
+              const under = fill === "--card" ? set.card : as(fill)
+              const line = standsAs("--divider", cls, set, under)
+              if (contrast(line, under) < 1.13)
+                fail("R21", where, `--divider on ${fill} only ${contrast(line, under).toFixed(3)} < 1.13`)
+            }
             const minRowDist = cls === "dark" ? 0.036 : 0.025
             for (const n of ["ok", "warn", "info", "danger"])
               if (distance(as(`--${n}-bg`), rowBg) < minRowDist)

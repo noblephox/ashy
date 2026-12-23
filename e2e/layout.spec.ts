@@ -1333,7 +1333,7 @@ test("CardStack and KpiCardGrid keep 12px desktop and 8px phone card-block gaps 
   }
 })
 
-test("entry-card CardGrid on /demo/groups keeps the 12px card gap and preserves auto-fill proportions when filtered", async ({
+test("entry-card CardGrid on /demo/groups keeps the filters' 8px gap and preserves auto-fill proportions when filtered", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -1353,8 +1353,8 @@ test("entry-card CardGrid on /demo/groups keeps the 12px card gap and preserves 
         gridWidth: Math.round(gridBox.width),
       }
     })
-  expect(unfiltered.colGap).toBe(12)
-  if (unfiltered.rowGap !== null) expect(unfiltered.rowGap).toBe(12)
+  expect(unfiltered.colGap).toBe(8)
+  if (unfiltered.rowGap !== null) expect(unfiltered.rowGap).toBe(8)
 
   await page.goto("/demo/groups?q=EU%20Tier-1%20Payments", {
     waitUntil: "networkidle",

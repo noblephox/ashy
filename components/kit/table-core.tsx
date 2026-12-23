@@ -19,6 +19,7 @@ import { BulkBar, tableHome } from "@/components/kit/bulk-bar"
 import { useAshy } from "@/components/kit/ashy-context"
 import { contentWidth, measuringAt } from "@/components/kit/cell-width"
 import {
+  SortSelect,
   ColumnsContextMenu,
   TableFooter,
   TableStrip,
@@ -56,13 +57,6 @@ import {
   type ListColumn,
 } from "@/components/kit/table-columns"
 import { Button } from "@/components/ui/button"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
@@ -1367,7 +1361,7 @@ export function TableCore<T, R>({
     showMobileList && (hasMobileSort || canToggleNow) ? (
       <>
         {hasMobileSort && onSortChange ? (
-          <MobileSort
+          <SortSelect
             options={resolvedSortOptions}
             fallbackOptions={fallbackSortOptions}
             value={sort}
@@ -1936,62 +1930,6 @@ export function TableCore<T, R>({
           visibility={visibility}
         />
       ) : null}
-    </div>
-  )
-}
-
-/** The phone Sort select (no column headers to click below `sm`). */
-function MobileSort({
-  options,
-  fallbackOptions,
-  value,
-  onChange,
-}: {
-  options: { value: string; label: string }[]
-  fallbackOptions?: { value: string; label: string }[]
-  value: string | undefined
-  onChange: (value: string) => void
-}) {
-  const labelId = useId()
-  const hasNone = options.some((o) => o.value === "none")
-  const normalizedValue = !value && hasNone ? "none" : (value ?? "")
-  const current =
-    options.find((o) => o.value === normalizedValue) ??
-    fallbackOptions?.find((o) => o.value === normalizedValue)
-  return (
-    <div className="flex min-w-0 items-center gap-2">
-      <span id={labelId} className="text-xs text-muted-foreground">
-        Sort
-      </span>
-      <Select
-        value={normalizedValue}
-        onValueChange={(next) => {
-          if (next) onChange(String(next))
-        }}
-      >
-        <SelectTrigger
-          aria-labelledby={labelId}
-          className="h-8 w-44 max-w-full pointer-coarse:h-10!"
-        >
-          <SelectValue>
-            <span className="truncate">{current?.label ?? "Custom"}</span>
-          </SelectValue>
-        </SelectTrigger>
-        <SelectContent
-          align="start"
-          className="w-max max-w-[calc(100vw-2rem)] min-w-44"
-        >
-          {options.map((option) => (
-            <SelectItem
-              key={option.value}
-              value={option.value}
-              label={option.label}
-            >
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
     </div>
   )
 }

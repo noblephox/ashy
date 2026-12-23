@@ -289,7 +289,7 @@ export function Pager({
       ).filter(isVisible)
       if (visiblePagers.length > 1) {
         const tableRoot = nav.closest(
-          "[data-slot='list-table'], [data-slot='data-table']"
+          "[data-slot='list-table'], [data-slot='data-table'], [data-slot='card-list']"
         )
         const active = document.activeElement
         if (
@@ -337,7 +337,7 @@ export function Pager({
     }
 
     const tableRoot = host.closest<HTMLElement>(
-      '[data-slot="list-table"], [data-slot="data-table"]'
+      '[data-slot="list-table"], [data-slot="data-table"], [data-slot="card-list"]'
     )
 
     let cleanupSettle: (() => void) | undefined

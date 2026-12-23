@@ -2311,8 +2311,9 @@ html[data-sidebar-auto-fold="1"]
 /* One quiet hairline inside cards, Facts, nested boxes and tables. A nested box
    is a passive frame: a div with `border-border` (a code block, a record) or a
    dashed one. Controls keep their own outline, focus and error colours. */
+/* The divider is see-through; the gaps of a strip are the strip's own, not the page. */
 .surface-divided {
-  background-color: var(--divider);
+  background: linear-gradient(var(--divider) 0 0) var(--card);
 }
 [data-slot="card"] [data-slot="separator"] {
   background-color: var(--divider);

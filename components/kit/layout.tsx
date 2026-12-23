@@ -184,9 +184,9 @@ const MIN_WIDTH = {
  * 1280px); `cols` caps the columns. The cards' own content decides the height;
  * put the longer, list-like card LAST so a reflow puts it at the bottom.
  *
- * Every card, entry cards included, sits `--card-gap` apart (12px desktop, 8px
- * phone). `density="entries"` marks a grid of collection entries; it no longer
- * changes the gap.
+ * Two kinds of cards: a fixed set of panels stands `--card-gap` apart (12px
+ * desktop, 8px phone); entry cards (`density="entries"`) are a table drawn as
+ * cards and stand 8px apart, as under their filters: use `CardList`.
  *
  *   <CardGrid min="19rem" cols={3}>
  *     <Card>...</Card><Card>...</Card><Card>...</Card>
@@ -202,7 +202,7 @@ export function CardGrid({
   children: React.ReactNode
   min?: keyof typeof MIN_WIDTH
   cols?: 2 | 3 | 4
-  /** `"entries"` marks a grid of collection entries (`data-density`); the gap is the same. */
+  /** `"entries"` is for entry cards, 8px apart; a `CardList` sets it. */
   density?: "default" | "entries"
   className?: string
 }) {
@@ -211,16 +211,19 @@ export function CardGrid({
       data-slot="card-grid"
       data-density={density}
       className={cn(
-        "grid min-w-0 items-stretch gap-(--card-gap) *:min-w-0",
+        "grid min-w-0 items-stretch gap-(--grid-gap) *:min-w-0",
+        density === "entries"
+          ? "[--grid-gap:0.5rem]"
+          : "[--grid-gap:var(--card-gap)]",
         MIN_WIDTH[min],
         // auto-fill with a cap: max(min, (100% - gaps) / cols) per column so
         // 1–2 filtered cards keep card proportions instead of stretching 100%.
         cols === 2 &&
-          "grid-cols-[repeat(auto-fill,minmax(min(100%,max(var(--card-min),calc((100%-var(--card-gap))/2))),1fr))]",
+          "grid-cols-[repeat(auto-fill,minmax(min(100%,max(var(--card-min),calc((100%-var(--grid-gap))/2))),1fr))]",
         cols === 3 &&
-          "grid-cols-[repeat(auto-fill,minmax(min(100%,max(var(--card-min),calc((100%-var(--card-gap)*2)/3))),1fr))]",
+          "grid-cols-[repeat(auto-fill,minmax(min(100%,max(var(--card-min),calc((100%-var(--grid-gap)*2)/3))),1fr))]",
         cols === 4 &&
-          "grid-cols-[repeat(auto-fill,minmax(min(100%,max(var(--card-min),calc((100%-var(--card-gap)*3)/4))),1fr))]",
+          "grid-cols-[repeat(auto-fill,minmax(min(100%,max(var(--card-min),calc((100%-var(--grid-gap)*3)/4))),1fr))]",
         className
       )}
     >

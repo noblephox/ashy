@@ -457,7 +457,7 @@ describe("REVIEW.md Pass #10 structural fixes", () => {
     const section = container.querySelector("section")
     expect(section).toHaveClass("grid-cols-[minmax(0,1fr)]")
     expect(section).toHaveClass("content-start")
-    expect(section).toHaveClass("gap-3")
+    expect(section).toHaveClass("gap-2")
     expect(section).not.toHaveClass("grid-rows-[auto_minmax(0,1fr)]")
   })
 

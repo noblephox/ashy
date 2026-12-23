@@ -42,8 +42,8 @@ export default function ListsPage() {
               A short preview or detail list (&lt;= 30 rows):{" "}
               <code>CappedList</code> — inline expand up to{" "}
               <code>maxExpand</code> (30) when no full list route exists, or{" "}
-              <code>moreHref</code> + <code>total</code> for a single
-              &quot;View all N&quot; link out.
+              <code>moreHref</code> + <code>total</code> for a single &quot;View
+              all N&quot; link out.
             </>,
             <>
               Clickable two-line entity rows (name, badges, dot-joined facts,
@@ -101,7 +101,10 @@ export default function ListsPage() {
             },
           ]}
         />
-        <NextLink href="/patterns/scale#matrix" label="Open the 9-surface scale matrix" />
+        <NextLink
+          href="/patterns/scale#matrix"
+          label="Open the 9-surface scale matrix"
+        />
       </DocSection>
 
       <DocSection
@@ -129,11 +132,12 @@ export default function ListsPage() {
           <>
             <code>CappedList</code> renders the first <code>cap</code> rows
             (default 10; never folding a single hidden row). Without{" "}
-            <code>moreHref</code>, an outline &quot;Show all N &lt;noun&gt;&quot;
-            button expands inline up to <code>maxExpand</code> (default 30) and
-            toggles to &quot;Show fewer&quot;. With <code>moreHref</code> (and
-            optional <code>total</code> for pre-sliced payloads), it replaces
-            inline expansion with a single &quot;View all N &lt;noun&gt;&quot;{" "}
+            <code>moreHref</code>, an outline &quot;Show all N
+            &lt;noun&gt;&quot; button expands inline up to{" "}
+            <code>maxExpand</code> (default 30) and toggles to &quot;Show
+            fewer&quot;. With <code>moreHref</code> (and optional{" "}
+            <code>total</code> for pre-sliced payloads), it replaces inline
+            expansion with a single &quot;View all N &lt;noun&gt;&quot;{" "}
             <code>LinkButton</code>. Pass <code>empty</code> for a zero-item
             fallback; an automatic <code>useId()</code> wires{" "}
             <code>aria-controls</code> when <code>id</code> is omitted.{" "}
@@ -157,15 +161,15 @@ export default function ListsPage() {
             Two-line entity row for <code>CappedList</code> previews: primary{" "}
             <code>name</code> (set <code>mono</code> for identifiers) with{" "}
             <code>badges</code>, a 12px dot-joined <code>facts</code> line (2-3
-            concise facts, numeric tokens in <code>tabular-nums</code>,{" "}
-            one that does not fit is left out whole and the tooltip has them
-            all), and optional trailing content. Passing a same-origin{" "}
-            <code>href</code> makes the entire row a keyboard-navigable{" "}
-            <code>RowLink</code>; omit <code>href</code> for read-only rows. Use <code>EntityRow</code> for structured
-            clickable entities, <code>Item</code>/<code>ItemGroup</code> for
-            custom framed rows (avatars, mixed actions), and widget{" "}
-            <code>ItemList</code> only for 3-6 compact icon-and-value rows
-            inside a <code>Card</code>.
+            concise facts, numeric tokens in <code>tabular-nums</code>, one that
+            does not fit is left out whole and the tooltip has them all), and
+            optional trailing content. Passing a same-origin <code>href</code>{" "}
+            makes the entire row a keyboard-navigable <code>RowLink</code>; omit{" "}
+            <code>href</code> for read-only rows. Use <code>EntityRow</code> for
+            structured clickable entities, <code>Item</code>/
+            <code>ItemGroup</code> for custom framed rows (avatars, mixed
+            actions), and widget <code>ItemList</code> only for 3-6 compact
+            icon-and-value rows inside a <code>Card</code>.
           </>
         }
       >
@@ -182,11 +186,12 @@ export default function ListsPage() {
             Composable row primitive (<code>components/ui/item.tsx</code>:
             media, content, title, description, trailing actions) for custom
             framed feeds and non-table lists. Inside <code>ItemGroup</code>,{" "}
-            <code>Item</code> automatically receives <code>role=&quot;listitem&quot;</code>{" "}
-            and respects distinct <code>variant=&quot;row&quot;</code>{" "}
-            <code>size</code> densities (<code>default</code>, <code>sm</code>,{" "}
-            <code>xs</code>). Distinct from the compact card widget{" "}
-            <code>ItemList</code> (<code>components/widgets/item-list.tsx</code>
+            <code>Item</code> automatically receives{" "}
+            <code>role=&quot;listitem&quot;</code> and respects distinct{" "}
+            <code>variant=&quot;row&quot;</code> <code>size</code> densities (
+            <code>default</code>, <code>sm</code>, <code>xs</code>). Distinct
+            from the compact card widget <code>ItemList</code> (
+            <code>components/widgets/item-list.tsx</code>
             ).
           </>
         }
@@ -198,16 +203,17 @@ export default function ListsPage() {
 
       <DocSection
         id="link-card"
-        title="LinkCard and CardGrid"
+        title="LinkCard and CardList"
         description={
           <>
-            Entry cards for ~6-24 browseable entities that read better side by
-            side than in a table. Place <code>LinkCard</code> inside{" "}
-            <code>CardGrid density=&quot;entries&quot;</code>: each card carries
-            a whole-card <code>RowLink</code> (arrow keys move between cards),
-            status badge, tags, muted note, and up to four labelled facts (5+
-            facts wrap cleanly into a multi-row grid). Promote to a table past
-            ~24 items or whenever column sorting is needed.
+            Entry cards: a table drawn as cards, for things that read better
+            side by side. <code>CardList</code> gives them what a table has (
+            <code>filters</code>, the count, <code>sorts</code>, a pager, cards
+            per page, <code>urlState</code>) and stands them 8px apart, as under
+            the filters. Each <code>LinkCard</code> opens as a whole and carries
+            a status badge, tags, a muted note, and up to four labelled facts;
+            arrow keys move between cards. Cards that are a fixed set of panels
+            are a <code>CardGrid</code>, 12px apart.
           </>
         }
       >
@@ -305,7 +311,10 @@ export default function ListsPage() {
               "↑ / ↓ / ← / →",
               "Moves between EntityRows, LinkCards in a CardGrid, and TreeList rows.",
             ],
-            ["Tab", "Reaches a FadeScroll when overflowing; ↑ and ↓ then scroll it."],
+            [
+              "Tab",
+              "Reaches a FadeScroll when overflowing; ↑ and ↓ then scroll it.",
+            ],
             ["Esc", "Closes the '+N more' popover."],
           ]}
         />

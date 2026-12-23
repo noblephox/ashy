@@ -161,7 +161,7 @@ describe("layouts-1 structural fixes", () => {
     expect(emptyList.firstChild).toBeNull()
   })
 
-  it("FIX-13A & FIX-15A: CardGrid defaults to 19rem auto-fill with --card-gap and keeps one gap for density='entries'", () => {
+  it("FIX-13A & FIX-15A: CardGrid defaults to 19rem auto-fill with --card-gap; density='entries' stands 8px apart", () => {
     const { container } = render(
       <>
         <CardGrid>
@@ -181,12 +181,10 @@ describe("layouts-1 structural fixes", () => {
     expect(defaultGrid.className).toContain("[--card-min:19rem]")
     expect(defaultGrid.className).toContain("auto-fill")
     expect(defaultGrid.className).not.toContain("auto-fit")
-    expect(defaultGrid.className).toContain("gap-(--card-gap)")
+    expect(defaultGrid.className).toContain("[--grid-gap:var(--card-gap)]")
 
     expect(entriesGrid.getAttribute("data-density")).toBe("entries")
-    // One gap for every card grid (app/kit.css --card-gap).
-    expect(entriesGrid.className).toContain("gap-(--card-gap)")
-    expect(entriesGrid.className).not.toContain("[--card-gap:")
+    expect(entriesGrid.className).toContain("[--grid-gap:0.5rem]")
   })
 
   it("FIX-20: SplitRow stretches asymmetric columns with --card-gap, CardStack balances nested section margins, and DefinitionList applies className to its outer wrapper", () => {
