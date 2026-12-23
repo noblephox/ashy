@@ -23,6 +23,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Lint rules (`eslint.config.mjs`)**: Twelve more screen rules from the panels.
 
 ### Fixed
+- **A person in a detail card (`components/kit/definition.tsx`)**: A name beside an avatar is level with the other values in its row. It sat 2px lower and made its row 4px taller.
 - **Code values in cards (`app/kit.css`)**: They are as tall as plain values (20px). They were 2px taller, so rows of neighbouring cards fell out of step.
 - **Facts on a `LinkCard` (`components/kit/link-card.tsx`)**: They are never cut. On the Alert groups cards all four labels lost their last letters on a tablet and at 1280 ("HEAL..."); a fact without room now goes to a second line, and "Open incidents" is "Incidents" there.
 - **KPI cards in a row (`components/widgets/kpi-card.tsx`)**: Their labels and figures are level however long a note is, and a narrow card no longer cuts its label ("AVG HE..."). On a phone "$1,250.00" shows in full: figures are 24px there, and a trend line without room goes.

@@ -26,7 +26,7 @@ export default function DemoItemDetailLoading() {
           width="md"
           aside={
             <>
-              <SkeletonCard className="h-71.5 @min-[25.5rem]/page:h-57.25 @min-[40rem]/page:h-60.25 @min-[56rem]/page:h-74.5 @min-[79rem]/page:h-60.25" />
+              <SkeletonCard className="h-70.5 @min-[25.5rem]/page:h-56.25 @min-[40rem]/page:h-59.25 @min-[56rem]/page:h-73.5 @min-[79rem]/page:h-59.25" />
               <SkeletonCard className="h-63.5 sm:h-64.5" />
             </>
           }

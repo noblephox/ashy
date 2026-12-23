@@ -328,3 +328,28 @@ test("a code value is as tall as a plain one, so rows and cards stay in step", a
     expect(heights, route).toEqual(["20px"])
   }
 })
+
+test("a name beside an avatar is level with the other values in its row", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 820, height: 1000 })
+  await page.goto("/demo/items/item-001", { waitUntil: "networkidle" })
+  const metadata = page.locator('[data-slot="definition-list"]').filter({
+    has: page.locator('dd [data-slot="avatar"]'),
+  })
+  await expect(metadata).toBeVisible()
+  const [id, owner] = await metadata.locator("dd").evaluateAll((values) =>
+    values.slice(0, 2).map((value) => {
+      const name = value.querySelector(":scope > span > span:last-child")
+      const range = document.createRange()
+      range.selectNodeContents(name ?? value)
+      const text = range.getBoundingClientRect()
+      return {
+        middle: text.top + text.height / 2,
+        height: value.getBoundingClientRect().height,
+      }
+    })
+  )
+  expect(Math.abs(owner.middle - id.middle)).toBeLessThanOrEqual(0.5)
+  expect(owner.height).toBe(id.height)
+})
