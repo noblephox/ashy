@@ -25,6 +25,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 ### Fixed
 - **Close button of a dialog (`components/ui/{dialog,sheet}.tsx`)**: It is level with the title. It sat 2px too low.
 - **Page titles that are identifiers (`components/kit/page-header.tsx`)**: They sit on one middle line with the badges and buttons beside them. They were 2px too high.
+- **Page titles on a phone (`components/kit/page-header.tsx`)**: A name wraps between its words, not after a hyphen inside one ("EU Tier-" / "1 Payments"). Identifiers wrap as before.
 - **Values in a detail card (`components/kit/definition.tsx`)**: Plain text, meters, tags and chips in one row share one middle line. Text sat 2px higher.
 - **Reports on a tablet (`app/demo/(ashy)/_components/reports-hub-screen.tsx`)**: "Streams by level" and "Top firing checks" each get their own row, so no card is half empty and the checks keep their bars.
 - **Rows on a phone (`components/kit/{table-core,states,capped-list}.tsx`, `components/ui/item.tsx`)**: Table and list rows, and their skeletons, start 12px in, in line with the headings and cards around them.

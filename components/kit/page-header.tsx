@@ -164,8 +164,24 @@ function StaticBack({ back }: { back: { href: string; label: string } }) {
   )
 }
 
-/** Identifiers have no spaces: let them wrap after `_ . - &` first (never inside a "14:00"). */
-function withBreaks(text: string) {
+/**
+ * A name wraps between its words: one like "Tier-1" stays whole (it breaks
+ * inside only when wider than the line). An identifier has no spaces, so it
+ * wraps after `_ . - &` first (never inside a "14:00").
+ */
+function withBreaks(text: string): React.ReactNode {
+  if (text.includes(" ")) {
+    // Every second part is a word with more than letters and digits in it.
+    return text.split(/([^ ]*[^\p{L}\p{N} ][^ ]*)/u).map((part, i) =>
+      i % 2 ? (
+        <span key={i} className="inline-block max-w-full">
+          {withBreaks(part)}
+        </span>
+      ) : (
+        part
+      )
+    )
+  }
   const parts = text.split(/(?<=[_.\-&])/)
   return parts.map((part, i) => (
     <Fragment key={i}>
