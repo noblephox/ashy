@@ -122,6 +122,11 @@ export async function snap(browser, base, { route, view, steps, file, full = tru
       if (hidden > 0) await page.setViewportSize({ width, height: Math.min(height + hidden, 8000) })
       await settle(page)
     }
+    // A code editor lines its numbers up once it has been on screen.
+    if (full)
+      await page
+        .waitForFunction(() => !document.querySelector("[data-cm-unmeasured]"), null, { timeout: 3000 })
+        .catch(() => {})
     await runSteps(page, steps)
     // "2m ago" becomes "11m ago" between two runs and moves what is beside it.
     // The page's own timers stop first, or a tick would undo it.
