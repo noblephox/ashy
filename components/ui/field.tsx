@@ -62,7 +62,8 @@ const fieldVariants = cva(
     variants: {
       orientation: {
         vertical:
-          "flex-col gap-1.5 *:w-full [&>.sr-only]:w-auto [&>[data-slot=field-label]:not(:has(>[data-slot=field]))]:w-fit",
+          // A slider and its value take the width a form gives a number or a date.
+          "flex-col gap-1.5 *:w-full [&>.sr-only]:w-auto [&>[data-slot=field-label]:not(:has(>[data-slot=field]))]:w-fit sm:[&>:has(>[data-slot=slider])]:max-w-(--field-w)",
         horizontal:
           "flex-row items-center has-[>[data-slot=field-content]]:items-start has-[>[role=switch]]:items-start has-[>[role=checkbox]]:items-start has-[>[role=radio]]:items-start *:data-[slot=field-label]:flex-auto [&>[role=checkbox]]:mt-0.5 [&>[role=radio]]:mt-0.5 [&>[role=switch]]:mt-0",
         responsive:

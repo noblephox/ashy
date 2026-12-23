@@ -329,7 +329,6 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
                       <div className="flex min-h-8 items-center gap-3 in-data-[slot=field]:max-sm:min-h-10 in-data-[slot=field]:pointer-coarse:min-h-10">
                         <Slider
                           id={id}
-                          className="sm:max-w-52"
                           aria-labelledby={labelId}
                           min={10}
                           max={100}

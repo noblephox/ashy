@@ -25,7 +25,25 @@ test("number and date fields end where their form column ends", async ({
     .first()
     .boundingBox())!
   expect(Math.abs(pair.x + pair.width - (card.x + card.width))).toBeLessThan(1)
-  // Alone on its row it is as wide as one of a pair.
+  // A slider's value ends there too; alone it ends with the left one of a pair.
+  const right = (l: { x: number; width: number }) => l.x + l.width
+  const rate = (await page
+    .locator("[data-slot=slider-value]")
+    .first()
+    .boundingBox())!
+  expect(Math.abs(right(rate) - right(number))).toBeLessThan(1)
+  await page.goto("/demo/settings")
+  await page.waitForLoadState("networkidle")
+  const threshold = (await page
+    .locator("[data-slot=slider-value]")
+    .first()
+    .boundingBox())!
+  const column = (await page
+    .locator("[data-slot=field]:has([data-slot=slider])")
+    .last()
+    .boundingBox())!
+  expect(Math.abs(right(threshold) - right(column))).toBeLessThan(1)
+  // Alone on its row a date is as wide as one of a pair.
   await page.goto("/demo/groups/grp-eu-payments/edit")
   await page.waitForLoadState("networkidle")
   const alone = (await page
