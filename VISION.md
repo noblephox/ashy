@@ -60,12 +60,43 @@ Each of these moved the same way several times. The arrow is the direction; keep
 - **Neutral by default.** Graphite and Ash. A theme is a tint over the same design, and every rule holds for
   every hue.
 
+## The owner's review of 2026-12-23
+
+Fifteen looks the owner marked in the running demo *(picked)*. **It wins over any older line here or in the
+rulebooks.** What is wrong is theirs; how it is cured was left to us, so a cure may be tuned, the complaint not.
+
+1. **One roundness.** A small control looks as round as a big one: a day in the calendar, a row in a popup and
+   the button under them are as round as the pill that opened them.
+2. **Nothing is shifted sideways without a reason anyone sees.** Headings, notes and cards share their edges.
+   The space over a table belongs to its heading and is no larger than it needs to be.
+3. **Content sits in the middle of its card**, not at the top with a hole under it.
+4. **A selected or open row is marked quietly**, by a neutral fill. No coloured bar.
+5. **Same height, same weight.** A filled button does not look taller or thicker than an outlined one beside it.
+6. **Even padding.** What sits in a bar or a box has the same space above, below and at its sides.
+7. **Two kinds of cards.** *Fixed cards* are a set number of panels on a page and stand a card gap apart. *Entry
+   cards* are a table drawn as cards: the gap between them is the gap under the filters, and they have what a
+   table has, a pager included. A lit card keeps its inner lines visible.
+8. **Pages are fuller.** Wide cards that hold one value or one chip are a waste of the screen. Try the denser
+   layout, look at it, and take it back when it is not better.
+9. **Tabs and segmented switches belong to the buttons**: same height, roundness, edge and type.
+10. **The three dots of a row are as strong as the row's text.**
+11. **Filters stand directly over what they filter.** Figures do not come between them and the data.
+12. **A panel opened inside a card does not repeat the card's own lines.** One separator does one job.
+13. **One button size outside tables, and one way to close.** Never a cross at the top and a Close at the bottom.
+14. **An icon does not move because the pointer is on it.** Only a state turns or spins.
+
+And how to work: colours may be tuned where the whole gets better, inside the colour rulebook or by changing it;
+every distance has a reason; labels, badges and buttons in one row agree to the pixel; the whole page is judged,
+not only its parts; one set of rules on every page. **The kit is improved and the demo gets better by it, never
+the demo alone.**
+
 ## Settled: do not reopen
 
 Undoing one of these needs the owner, not an argument.
 
 - Two modes; Light keeps its dark sidebar. Three contrast levels, `balanced` first.
-- Hovering a row lights it. A selected row has no fill: the checkbox says it.
+- Hovering a row lights it. A row ticked in Select Mode has no fill: the checkbox says it. The row whose details
+  are open beside the table has a quiet fill and nothing else *(picked)*.
 - Tables are paged, never scrolled inside or virtualized, and fit 1440px without sideways scroll.
 - Filters are pills above their table. No tabs, toggles or segmented switches among them. Reset sits at the
   end of the first row, as an icon with a word *(picked)*, and keeps the sort *(picked)*.
@@ -115,7 +146,8 @@ Real pulls in the history, with the current lean:
   the limit; stay above them, and never dim the thing the user came to read.
 - **Restyle against older rules.** The restyle (12px card gaps, 11px kickers, 15px card titles, 21px pills)
   is newer and wins where an older sentence disagrees. Correct the sentence.
-- **Dense against roomy.** Neighbouring cards went from 24 to 8 to 12px. 12 is the answer; do not tune it again.
+- **Dense against roomy.** Neighbouring cards went from 24 to 8 to 12px. 12 is the answer for fixed cards; entry
+  cards stand 8px apart, as under their filters *(picked)*.
 - **Rules against exceptions.** The guides are long because every bug left a sentence. Prefer a check or a
   token over a new sentence, and delete the sentence a fix makes unnecessary.
 
