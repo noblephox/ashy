@@ -508,3 +508,33 @@ test("a divided strip never shows an empty cell, at any width", async ({
       expect(share, `${width}px: uncovered share`).toBeLessThan(0.03)
   }
 })
+
+test("a review has the carousel's full width, is never cut, and nothing moves between reviews", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto("/widgets", { waitUntil: "networkidle" })
+  const carousel = page.locator('[data-slot="quote-carousel"]')
+  const shape = () =>
+    carousel.evaluate((root) => {
+      const box = root.getBoundingClientRect()
+      const texts = [
+        ...root.querySelectorAll<HTMLElement>("p:not([aria-live])"),
+      ].filter((p) => !p.closest("[aria-hidden]"))
+      const text = texts[0]!.getBoundingClientRect()
+      return {
+        shown: texts.length,
+        fullWidth: Math.abs(text.width - box.width) < 1,
+        cut: texts[0]!.scrollHeight > texts[0]!.clientHeight + 1,
+        height: box.height,
+        textTop: text.top - box.top,
+      }
+    })
+  const first = await shape()
+  expect(first).toMatchObject({ shown: 1, fullWidth: true, cut: false })
+  for (const count of ["2 of 3", "3 of 3"]) {
+    await carousel.getByRole("button", { name: "Next" }).click()
+    await expect(carousel.getByText(count)).toBeAttached()
+    expect(await shape()).toEqual(first)
+  }
+})
