@@ -98,7 +98,7 @@ Related: `components/ui/select.tsx`, `components/ui/combobox.tsx`, `components/u
 | A trigger in a row is the row's control height (32px) | `e2e/layout.spec.ts` |
 | A table's filters are a `FilterBar` and nothing else: search and pills, no tabs, toggle groups or segmented switches | `e2e/table-rules.spec.ts` (every route) |
 | What a card shows (a chart's window, its metric) is picked with pills in its header, never a switcher | `e2e/table-rules.spec.ts` (every route but the tables matrix fixture) |
-| An open list lights one row at most: the focused one, or the one under the mouse once it has moved (`data-ptr`, `option-list.tsx`) | `e2e/filter-popups.spec.ts` |
+| An open list lights one row at most, the one Enter picks: the focused one, the one under the mouse once it has moved, or under a search box the first match (`data-lit`, `option-list.tsx`) | `e2e/filter-popups.spec.ts` |
 | A filter's option list fits its longest option: no dead space, nothing cut off, never narrower than its pill, 208px at least with a search box, 352px at most | `e2e/filter-popups.spec.ts` |
 
 ### Dates

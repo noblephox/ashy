@@ -306,3 +306,42 @@ test("a list opened from the keyboard under a resting mouse lights one row", asy
   await page.keyboard.press("ArrowUp")
   await expect.poll(lit).toEqual([1])
 })
+
+for (const [route, opener, letter] of [
+  ["/demo/items", '[data-slot="select-trigger"]:has-text("Owner")', "a"],
+  ["/demo/executions", '[data-slot="filters-add"]', "r"],
+])
+  test(`${route}: under a search box the lit row is the one Enter picks`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto(route, { waitUntil: "networkidle" })
+    const options = page.getByRole("listbox").getByRole("option")
+    const lit = () =>
+      options.evaluateAll((rows) =>
+        rows.flatMap((row, i) =>
+          getComputedStyle(row).backgroundColor === "rgba(0, 0, 0, 0)" ? [] : [i]
+        )
+      )
+    await page.locator(opener).first().click()
+    await expect(page.getByRole("searchbox").last()).toBeFocused()
+    await expect.poll(lit).toEqual([0])
+    // The mouse takes it, and a letter brings it back to the first match.
+    await page.waitForTimeout(220)
+    const row = (await options.nth(2).boundingBox())!
+    await page.mouse.move(row.x + 30, row.y + 10)
+    await page.mouse.move(row.x + 34, row.y + 12)
+    await expect.poll(lit).toEqual([2])
+    await page.keyboard.type(letter)
+    await expect.poll(lit).toEqual([0])
+    // The mouse again: Enter goes where the light is.
+    await page.mouse.move(row.x + 40, row.y + 12)
+    await expect.poll(lit).toEqual([2])
+    await options.evaluateAll((rows) =>
+      rows.forEach((el, i) =>
+        el.addEventListener("click", () => (document.title = `picked ${i}`))
+      )
+    )
+    await page.keyboard.press("Enter")
+    await expect(page).toHaveTitle("picked 2")
+  })

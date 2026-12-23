@@ -26,6 +26,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { WidgetScroll } from "@/components/ui/scroll-area"
+import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { num } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
@@ -36,7 +37,7 @@ import { cn } from "@/lib/utils"
  *
  * - Keyboard: ArrowDown on the trigger opens; in the list ArrowUp/ArrowDown
  * move, Home/End jump, ArrowUp past the first row goes back to the search
- * box; Enter/Space pick; Escape and Tab close and focus returns to the
+ * box; Enter/Space pick (Enter in the search box: the lit row); Escape and Tab close and focus returns to the
  * trigger (Base UI Popover).
  * - Width: in a `FilterField` the list fits its longest option, never
  * narrower than its pill, 208px at least with a search box, 352px at most.
@@ -215,47 +216,6 @@ export function OptionList({
   const explicitNoun = noun && noun !== "options" ? noun : undefined
   const named = Boolean(field?.active && summary)
 
-  const onKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
-    const ul = document.getElementById(listId)
-    if (!ul) return
-    if (search && event.target === searchRef.current && event.key === "Enter") {
-      const first = ul.querySelector<HTMLButtonElement>("button:not([disabled])")
-      event.preventDefault()
-      first?.click()
-      return
-    }
-    if (
-      event.key !== "ArrowDown" &&
-      event.key !== "ArrowUp" &&
-      event.key !== "Home" &&
-      event.key !== "End"
-    )
-      return
-    const all = Array.from(
-      ul.querySelectorAll<HTMLButtonElement>("button:not([disabled])")
-    )
-    if (!all.length) return
-    const at = document.activeElement as HTMLElement | null
-    const inList = at instanceof HTMLButtonElement && ul.contains(at)
-    if (!inList && (event.key === "Home" || event.key === "End")) return
-    event.preventDefault()
-    delete ul.dataset.ptr
-    const index = inList ? all.indexOf(at) : -1
-    const next =
-      event.key === "Home"
-        ? all[0]
-        : event.key === "End"
-          ? all[all.length - 1]
-          : event.key === "ArrowDown"
-            ? all[Math.min(all.length - 1, index + 1)]
-            : index > 0
-              ? all[index - 1]
-              : search
-                ? searchRef.current
-                : all[0]
-    next?.focus()
-  }
-
   return (
     <Popover
       open={open}
@@ -372,7 +332,7 @@ export function OptionList({
             : formWidth,
           popupClassName
         )}
-        onKeyDown={onKeyDown}
+        onKeyDown={optionListKeys}
       >
         {search ? (
           <div
@@ -432,18 +392,17 @@ export function OptionList({
           </div>
         ) : null}
         <WidgetScroll scrollable={count > 8}>
-          <ul
+          <OptionListbox
             id={listId}
-            role="listbox"
+            query={search ? query : undefined}
             aria-multiselectable={multiselectable || undefined}
             aria-labelledby={labelledBy}
             aria-label={
               labelledBy ? undefined : (ariaLabel ?? field?.label ?? listLabel)
             }
-            className="grid gap-0.5"
           >
             <ReserveTickContext value={reserveTick}>{rows}</ReserveTickContext>
-          </ul>
+          </OptionListbox>
           {empty ? (
             <p className="px-3 py-5 text-center text-sm leading-5 text-muted-foreground">
               No matches
@@ -453,6 +412,84 @@ export function OptionList({
       </PopoverContent>
     </Popover>
   )
+}
+
+const OPTION = 'button[role="option"]:not([disabled])'
+
+/** Lights this row of the list and no other (`data-lit`). */
+function light(list: Element | null, row: Element | null) {
+  for (const old of list?.querySelectorAll("[data-lit]") ?? [])
+    if (old !== row) old.removeAttribute("data-lit")
+  row?.setAttribute("data-lit", "")
+}
+
+/**
+ * The `<ul>` of `OptionRow`s. With a search box above it (`query`), a row is
+ * lit from the start: the first, and the first match at every letter.
+ */
+export function OptionListbox({
+  query,
+  ...props
+}: Omit<React.ComponentProps<"ul">, "role" | "className"> & {
+  /** What the search box holds; none without a search box. */
+  query?: string
+}) {
+  const ref = useRef<HTMLUListElement>(null)
+  useIsomorphicLayoutEffect(() => {
+    if (query === undefined) return
+    light(ref.current, ref.current?.querySelector(OPTION) ?? null)
+  }, [query])
+  // The lit row can go or be disabled under the cursor (new counts).
+  useIsomorphicLayoutEffect(() => {
+    const list = ref.current
+    if (!list || document.activeElement?.getAttribute("aria-controls") !== list.id)
+      return
+    if (!list.querySelector(`${OPTION}[data-lit]`))
+      light(list, list.querySelector(OPTION))
+  })
+  return <ul ref={ref} role="listbox" className="grid gap-0.5" {...props} />
+}
+
+/**
+ * The keys of a popup list (search + options), on the popup's root:
+ * ArrowUp / ArrowDown / Home / End move over the enabled options (ArrowDown
+ * from the search enters the list, ArrowUp from the first option returns to
+ * it); Enter in the search picks the lit row; Escape and Tab close and let
+ * focus move on (Base UI Popover). Enter / Space on an option are the
+ * button's own.
+ */
+export function optionListKeys(event: React.KeyboardEvent<HTMLElement>) {
+  const popup = event.currentTarget
+  const list = popup.querySelector('[role="listbox"]')
+  if (!list) return
+  const all = Array.from(list.querySelectorAll<HTMLElement>(OPTION))
+  const search = popup.querySelector<HTMLInputElement>('input[type="search"]')
+  if (search && event.target === search && event.key === "Enter") {
+    event.preventDefault()
+    const lit = all.find((row) => row.hasAttribute("data-lit")) ?? all[0]
+    lit?.click()
+    return
+  }
+  const at = all.indexOf(document.activeElement as HTMLElement)
+  // Home / End outside the option list (e.g. in the search input) stay native.
+  if (at === -1 && (event.key === "Home" || event.key === "End")) return
+  if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return
+  if (!all.length) return
+  event.preventDefault()
+  if (event.key === "ArrowUp" && at <= 0 && search) {
+    search.focus()
+    return
+  }
+  const next =
+    event.key === "Home"
+      ? 0
+      : event.key === "End"
+        ? all.length - 1
+        : event.key === "ArrowDown"
+          ? Math.min(all.length - 1, at + 1)
+          : Math.max(0, at - 1)
+  light(list, all[next])
+  all[next].focus()
 }
 
 /** Rows with a rule wherever the group changes. */
@@ -485,8 +522,8 @@ let lastOptionPointer = { x: -1, y: -1 }
  * every hint ends in one column; when nothing is selected and `reserveTick`
  * is `false`, counts sit flush-right with no empty gutter.
  *
- * One row is lit: the focused one, or, once the mouse has moved over the list
- * (`data-ptr` on it, until the next arrow key), the one under the mouse.
+ * One row is lit (`data-lit`), the one Enter picks: the last that the keyboard
+ * or a moving mouse went to, or with a search box the first match.
  */
 export function OptionRow({
   selected,
@@ -533,43 +570,34 @@ export function OptionRow({
         disabled={disabled}
         onClick={onSelect}
         onPointerMove={(event) => {
-          if (disabled) return
+          if (disabled || event.pointerType === "touch") return
+          // A resting mouse: the list moved under it.
           if (
             event.clientX === lastOptionPointer.x &&
             event.clientY === lastOptionPointer.y
           )
             return
           lastOptionPointer = { x: event.clientX, y: event.clientY }
-          const list = event.currentTarget.closest<HTMLElement>(
-            '[role="listbox"]'
-          )
-          if (!list) return
-          list.dataset.ptr = "true"
+          const row = event.currentTarget
+          const list = row.closest('[role="listbox"]')
+          light(list, row)
           const active = document.activeElement
           if (
-            active instanceof HTMLElement &&
-            active !== event.currentTarget &&
-            active.getAttribute("role") === "option" &&
-            list.contains(active)
-          ) {
-            event.currentTarget.focus({ preventScroll: true })
-          }
+            active !== row &&
+            active?.getAttribute("role") === "option" &&
+            list?.contains(active)
+          )
+            row.focus({ preventScroll: true })
         }}
-        onKeyDown={(event) => {
-          if (
-            event.key === "ArrowDown" ||
-            event.key === "ArrowUp" ||
-            event.key === "Home" ||
-            event.key === "End"
-          ) {
-            const list = event.currentTarget.closest<HTMLElement>(
-              '[role="listbox"]'
-            )
-            if (list) delete list.dataset.ptr
-          }
+        onFocus={(event) => {
+          // A short list opened by a click has the focus and no light.
+          const row = event.currentTarget
+          const list = row.closest('[role="listbox"]')
+          if (row.matches(":focus-visible") || list?.querySelector("[data-lit]"))
+            light(list, row)
         }}
         className={cn(
-          "group/option flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm leading-5 outline-hidden select-none [[role=listbox][data-ptr]_&]:not-disabled:hover:bg-accent [[role=listbox][data-ptr]_&]:not-disabled:hover:text-accent-foreground [[role=listbox]:not([data-ptr])_&]:focus-visible:bg-accent [[role=listbox]:not([data-ptr])_&]:focus-visible:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity)",
+          "group/option flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm leading-5 outline-hidden select-none not-disabled:data-lit:bg-accent not-disabled:data-lit:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity)",
           quiet && "text-muted-foreground",
           mono && "font-mono text-xs leading-5",
           selected && "text-accent-foreground"
@@ -607,7 +635,7 @@ export function OptionRow({
           // stands clear of the label.
           <span className="ml-auto flex shrink-0 items-center gap-1.5 pl-3">
             {hint !== undefined ? (
-              <span className="font-sans text-xs leading-4 text-muted-foreground tabular-nums [[role=listbox][data-ptr]_&]:group-not-disabled/option:group-hover/option:text-accent-foreground [[role=listbox]:not([data-ptr])_&]:group-focus-visible/option:text-accent-foreground">
+              <span className="font-sans text-xs leading-4 text-muted-foreground tabular-nums group-not-disabled/option:group-data-lit/option:text-accent-foreground">
                 {typeof hint === "number" ? num(hint) : hint}
               </span>
             ) : null}

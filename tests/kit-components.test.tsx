@@ -753,16 +753,18 @@ describe("Pass #15 filter and select kit fixes", () => {
     fireEvent.keyDown(search, { key: "Enter" })
     expect(onMultiChange).toHaveBeenCalledWith(["o-1", "o-2"])
 
-    // P2-10: OptionRow sets data-ptr on pointer move and drops it on keyboard nav.
+    // P2-10: one row is lit: the one a moving mouse is on, then the one the keys go to.
     fireEvent.change(search, { target: { value: "" } })
     const listbox = screen.getByRole("listbox")
     const opts = screen.getAllByRole("option")
     opts[0].focus()
     fireEvent.pointerMove(opts[1], { clientX: 42, clientY: 84 })
-    expect(listbox).toHaveAttribute("data-ptr", "true")
+    expect(listbox.querySelectorAll("[data-lit]")).toHaveLength(1)
+    expect(opts[1]).toHaveAttribute("data-lit")
     expect(document.activeElement).toBe(opts[1])
     fireEvent.keyDown(opts[1], { key: "ArrowDown" })
-    expect(listbox).not.toHaveAttribute("data-ptr")
+    expect(listbox.querySelectorAll("[data-lit]")).toHaveLength(1)
+    expect(opts[2]).toHaveAttribute("data-lit")
     unmount()
 
     // P2-11 & P2-12: Focusing a populated SearchSelect selects its text so typing

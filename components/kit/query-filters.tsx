@@ -23,6 +23,8 @@ import {
 import { useFormPopoverLayout } from "@/components/kit/form-bar"
 import { NumberField } from "@/components/kit/number-field"
 import {
+  optionListKeys,
+  OptionListbox,
   OptionRow,
   OptionRows,
   useOptionItems,
@@ -109,51 +111,6 @@ function optionsOf<Row>(
   return field.kind === "boolean"
     ? (field.options ?? BOOLEAN_OPTIONS)
     : (field.options ?? [])
-}
-
-/**
- * The keys of a popup list (search + options), on the popup's root:
- * ArrowUp / ArrowDown / Home / End move over the enabled options (ArrowDown
- * from the search enters the list, ArrowUp from the first option returns to
- * it); Enter in the search picks the first match; Escape and Tab close and
- * let focus move on (matching OptionList / Base UI Popover). Enter / Space
- * on an option are the button's own.
- */
-function moveInList(event: React.KeyboardEvent<HTMLElement>) {
-  const popup = event.currentTarget
-  const all = Array.from(
-    popup.querySelectorAll<HTMLElement>('button[role="option"]:not([disabled])')
-  )
-  const search = popup.querySelector<HTMLInputElement>('input[type="search"]')
-  const list = popup.querySelector<HTMLElement>('[role="listbox"]')
-  const inSearch = search !== null && event.target === search
-  if (inSearch && event.key === "Enter") {
-    event.preventDefault()
-    all[0]?.click()
-    return
-  }
-  const at = all.indexOf(document.activeElement as HTMLElement)
-  const inList = at !== -1
-  // Home / End outside the option list (e.g. in the search input) stay native.
-  if (!inList && (event.key === "Home" || event.key === "End")) return
-  const keys = ["ArrowDown", "ArrowUp", "Home", "End"]
-  if (!keys.includes(event.key)) return
-  if (!all.length) return
-  event.preventDefault()
-  if (list) delete list.dataset.ptr
-  if (event.key === "ArrowUp" && at <= 0 && search) {
-    search.focus()
-    return
-  }
-  const next =
-    event.key === "Home"
-      ? 0
-      : event.key === "End"
-        ? all.length - 1
-        : event.key === "ArrowDown"
-          ? Math.min(all.length - 1, at + 1)
-          : Math.max(0, at - 1)
-  all[next]?.focus()
 }
 
 const firstOption = (popup: HTMLElement | null) =>
@@ -262,12 +219,11 @@ function OptionsEditor<Row>({
         </div>
       ) : null}
       <WidgetScroll scrollable={shown.length > 8}>
-        <ul
+        <OptionListbox
           id={listId}
-          role="listbox"
+          query={options.length > 6 ? query : undefined}
           aria-label={field.label}
           aria-multiselectable={multi || undefined}
-          className="grid gap-0.5"
         >
           <OptionRows
             items={shown}
@@ -322,7 +278,7 @@ function OptionsEditor<Row>({
               )
             }}
           />
-        </ul>
+        </OptionListbox>
         {shown.length === 0 ? (
           <p className="px-3 py-5 text-center text-sm leading-5 text-muted-foreground">
             No matches
@@ -812,13 +768,9 @@ function FilterChip<Row>({
         data-slot="select-content"
         initialFocus={() => firstOption(opPopup.current)}
         className={LIST_POPUP}
-        onKeyDown={moveInList}
+        onKeyDown={optionListKeys}
       >
-        <ul
-          role="listbox"
-          aria-label={`${field.label} conditions`}
-          className="grid gap-0.5"
-        >
+        <OptionListbox aria-label={`${field.label} conditions`}>
           {operatorsForField(field).map((next) => (
             <OptionRow
               key={next.id}
@@ -841,7 +793,7 @@ function FilterChip<Row>({
               }}
             />
           ))}
-        </ul>
+        </OptionListbox>
       </PopoverContent>
     </Popover>
   )
@@ -966,7 +918,7 @@ function FilterChip<Row>({
                 )
               : "w-max max-w-[calc(100vw-2rem)] p-(--popover-pad)"
           }
-          onKeyDown={optionValue ? moveInList : undefined}
+          onKeyDown={optionValue ? optionListKeys : undefined}
         >
           {optionValue ? (
             <OptionsEditor
@@ -1218,7 +1170,7 @@ function AddFilter<Row>({
           LIST_POPUP,
           search && "min-w-[max(var(--anchor-width),13rem)]"
         )}
-        onKeyDown={moveInList}
+        onKeyDown={optionListKeys}
       >
         {search ? (
           <div
@@ -1271,11 +1223,10 @@ function AddFilter<Row>({
           </div>
         ) : null}
         <WidgetScroll scrollable={shown.length > 8}>
-          <ul
+          <OptionListbox
             id={listId}
-            role="listbox"
+            query={search ? query : undefined}
             aria-label="Filter attributes"
-            className="grid gap-0.5"
           >
             {shown.map((field) => (
               <OptionRow
@@ -1300,7 +1251,7 @@ function AddFilter<Row>({
                 }}
               />
             ))}
-          </ul>
+          </OptionListbox>
           {shown.length === 0 ? (
             <p className="px-3 py-5 text-center text-sm leading-5 text-muted-foreground">
               No matches
