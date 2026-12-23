@@ -302,6 +302,36 @@ describe("auth flow contract & UI", () => {
     expect(cspRes.headers.get("cache-control")).toBe("private, no-store")
   })
 
+  it("a refused sign-in shows the service's own text, else a plain sentence, never the status line", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch")
+    const html = "<h1>Bad Gateway</h1>"
+    const date = "Wed, 23 Dec 2026 12:00:00 GMT"
+    const cases: [number, string | null, string, string?, string?][] = [
+      [401, null, "", "Unauthorized"],
+      [401, null, ""], // HTTP/2 has no status text
+      [401, "{}", "", "Unauthorized"],
+      [401, '{"detail":"Account locked."}', "Account locked.", "Unauthorized"],
+      [429, null, "", "Too Many Requests"],
+      [429, null, "Wait 60 seconds and try again.", "Too Many Requests", "60"],
+      [429, '{"code":7}', "Wait 1 second and try again.", "", "1"],
+      [429, null, "", "Too Many Requests", date],
+      [429, '{"message":"Try later."}', "Try later.", "", "60"],
+      [502, html, "The authentication service answered 502.", "Bad Gateway"],
+      [503, null, "The authentication service answered 503."],
+      [503, '{"detail":""}', "The authentication service answered 503."],
+      [503, '{"error":"Directory is offline."}', "Directory is offline."],
+    ]
+    for (const [status, body, message, statusText, retry] of cases) {
+      const headers = retry ? { "retry-after": retry } : undefined
+      fetchSpy.mockResolvedValueOnce(
+        new Response(body, { status, statusText, headers })
+      )
+      await expect(
+        submitLogin({ username: "alice", password: "pw" })
+      ).rejects.toMatchObject({ status, message })
+    }
+  })
+
   it("enforces strictly ashyMeta.operatorHeader with zero wildcard matching", async () => {
     expect(isIdentityHeader("X-Forwarded-User")).toBe(true)
     expect(isIdentityHeader("X-Auth-Username")).toBe(false)
