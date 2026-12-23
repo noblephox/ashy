@@ -253,7 +253,7 @@ test("/demo: Needs attention EntityRow hides secondary tags so names stay readab
   expect(stats.every((s) => !s.truncated)).toBe(true)
 })
 
-test("/demo/stream: phone rows show message, trace ID, and latency without clipping", async ({
+test("/demo/stream: phone rows show service, message, and latency without clipping", async ({
   page,
 }) => {
   await page.goto("/demo/stream", { waitUntil: "networkidle" })
@@ -263,15 +263,13 @@ test("/demo/stream: phone rows show message, trace ID, and latency without clipp
     const card = el.getBoundingClientRect()
     const row = el.querySelector("li")
     if (!row) return false
-    const msg = row.querySelector(".line-clamp-2")
-    const trace = Array.from(row.querySelectorAll("span")).find((s) =>
-      /^tr_/.test(s.textContent?.trim() ?? "")
-    )
+    const service = row.querySelector(".font-mono")
+    const msg = row.querySelector("[data-slot=phone-fact]")
     const latency = Array.from(row.querySelectorAll("span, div")).find((s) =>
       /^\d[\d,]*\s*ms$/.test(s.textContent?.trim() ?? "")
     )
-    if (!msg || !trace || !latency) return false
-    return [msg, trace, latency].every((node) => {
+    if (!service || !msg || !latency) return false
+    return [service, msg, latency].every((node) => {
       const r = node.getBoundingClientRect()
       return (
         r.width > 0 && r.left >= card.left - 0.5 && r.right <= card.right + 0.5

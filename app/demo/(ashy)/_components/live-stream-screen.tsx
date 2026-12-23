@@ -646,17 +646,10 @@ export function LiveStreamScreen({
             rowLabel={telemetryRowLabel}
             mobileRow={(row) => (
               <PhoneRow
-                wrap
-                name={row.message}
+                mono
+                name={row.service}
                 badge={<StatusBadge look={statusOf(LEVELS, row.severity)} />}
-                facts={[
-                  <span key="service" translate="no" className="font-mono">
-                    {row.service}
-                  </span>,
-                  <span key="trace" translate="no" className="font-mono">
-                    {row.traceId}
-                  </span>,
-                ]}
+                facts={[row.message]}
                 end={withUnit(row.latencyMs, "ms")}
               />
             )}
