@@ -428,7 +428,8 @@ export const STATUS_BOX_STEPS = {
               and info are the largest parts of a chart on a good day and ask
               for nothing: they take STATUS_CHART, [curve step, share of its
               chroma]. Dark's green is no deeper, or a red-blind reader could
-              not part Critical from it (R17).
+              not part Critical from it (R17). In Dark a warning gives up some of its
+              glow and Critical is the fullest colour, as in Light.
    Charts always pair a series with a legend, label or value, so a shade is
    never the only carrier. */
 export const CHART_INK = {
@@ -438,7 +439,7 @@ export const CHART_INK = {
 export const STATUS_LINE_STEP = { light: 480, dark: 400 }
 export const STATUS_CHART = {
   light: { ok: [400, 0.6], info: [330, 0.8] },
-  dark: { ok: [550, 0.55], info: [500, 0.55] },
+  dark: { ok: [550, 0.55], info: [500, 0.55], warn: [450, 0.8], danger: [450, 1] },
 }
 /* A heat ramp (calendars, density grids): four more greys of the base,
    quietest first, with the page's text on top (4.5:1, R10). */

@@ -5614,7 +5614,7 @@
   --danger-lit-a: 12.7%;
   --danger-on-a: 20.3%;
   --danger-box-input: oklch(0.54 0.0615 25); /* #8f615d */
-  --chart-danger: oklch(0.708 0.1841 25); /* #ff6964 */
+  --chart-danger: oklch(0.673 0.2132 25); /* #fe4e4e */
   --danger-edge: oklch(from oklch(0.694 0.1959 25) l c h / 35%);
   --danger: oklch(0.694 0.1959 25); /* #ff5f5b */
   --danger-line: oklch(from oklch(0.694 0.1959 25) l c h / 100%);
@@ -5637,7 +5637,7 @@
   --warn-lit-a: 9.1%;
   --warn-on-a: 17.3%;
   --warn-box-input: oklch(0.54 0.0685 62); /* #8c6644 */
-  --chart-warn: oklch(0.767 0.1723 62); /* #ff9613 */
+  --chart-warn: oklch(0.756 0.1553 62); /* #f49633 */
   --warn-edge: oklch(from oklch(0.795 0.1477 62) l c h / 35%);
   --ok: oklch(0.829 0.1778 154); /* #50e890 */
   --ok-fg: oklch(0.83 0.1188 154); /* #86dea4 */

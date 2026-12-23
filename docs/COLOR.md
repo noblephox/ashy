@@ -380,7 +380,7 @@ neutral or show a status (see Charts).
 | `--*-label` (bare KPI/delta/meter/phone-row values without a pill; `--on-card-*-label`, `--on-page-*-label`, `--on-quiet-*-label`) | `STATUS_LABEL` — Light: **4.5:1** AA at `0.24` chroma with shifted clean hues (`danger 22°`, `warn 48°`, `ok 152°`, `info 256°`), solved separately for card/row, page, and quiet blocks (`--on-quiet-*-label`); Dark: **8.2:1** at `1.3×` the text-step chroma | **4.5:1** | **8.2:1** |
 | `--*-icon` (a status icon beside a plain word: `StatusText`, filter options, a copy's tick; `--on-card-*-icon`, `--on-page-*-icon`, `--on-quiet-*-icon`) | Light: `STATUS_LABEL.light`'s clean hues & `0.24` chroma at the solid's lightness, deeper where 3:1 asks (solved per card/row, page, and quiet grounds `--on-quiet-*-icon`). Dark: the label. **Copy ticks (`CopyButton` / `CodeBlockCopyButton`) use green `text-ok-icon` ONLY on neutral buttons over neutral surfaces; on colored/status buttons (`default`, `destructive`, `outline-danger`, `ghost-danger`) and inside status frames (`bg-*-bg`) the tick inherits `text-current` (matching button ink — near-black/white on primary, `--danger-fg` on danger buttons and frames) so green never clashes on colored backgrounds.** | **3:1** | the label |
 | `--*-bg` (wash) | Light: the curve at `STATUS_LINE_STEP`, Dark: the solid (`STATUS_STEP`), laid over `--status-ground` until it stands `STATUS_WASH` off the card. Light's is mixed over white card (`--clean-a: 100%`) so a lit row or tinted page cannot dirty a badge; Dark's wash is laid in place | 1.18 | 1.26 |
-| `--chart-*` (large filled status graphics: donuts, bars, meters, day strips, sparklines) | curve at `STATUS_LINE_STEP`; healthy and info stepped back (`STATUS_CHART`: a curve step and a share of its chroma). Always paired with legends/labels/values | `480` (`STATUS_LINE_STEP.light`) | `400` (`STATUS_LINE_STEP.dark`) |
+| `--chart-*` (large filled status graphics: donuts, bars, meters, day strips, sparklines) | curve at `STATUS_LINE_STEP`; `STATUS_CHART` (a curve step and a share of its chroma) steps healthy and info back in both modes, and in Dark takes some glow from Warning and makes Critical the fullest. Always paired with legends/labels/values | `480` (`STATUS_LINE_STEP.light`) | `400` (`STATUS_LINE_STEP.dark`) |
 
 - **Curve-derived per mode**: Light and Dark share the same four degrees (`STATUS_HUES`) on the Tailwind curve; Dark sits brighter (`STATUS_TEXT` 9:1, `STATUS_STEP` 350, `STATUS_WASH` 1.26) because coloured text and fills read dimmer on dark at the same ratio.
 - **Critical is always darker than Warning**: Critical sits ≥ 0.08 lightness below Warning and > 0.15 apart in OKLab in both modes, so the two part for colour-blind readers too.
@@ -400,8 +400,8 @@ neutral or show a status (see Charts).
   `--syntax-string`, `--syntax-number`, `--syntax-fn`, search `--search-match*`, in `app/kit.css`), so a keyword
   never reads as info or a number as a warning.
 - Today: Light danger `#ed0027` (text `#b9001c`, label `#e20033`, chart `#fc3b41`, button edge `#ff7c74`), warn `#da7e00` (text `#884c00`, label `#ba5200`, chart `#f99000`), ok `#00a95d`
-  (text `#006938`, label `#008241`, chart `#76d096`), info `#0076fc` (text `#0056bd`, label `#006edd`, chart `#8db7f5`). Dark danger `#ff5f5b` (text `#fcb6b0`, label `#ffb3ac`, chart `#ff6964`, button edge `#c24240`), warn
-  `#ffa54c` (text `#f5bc8b`, label `#ffb777`, chart `#ff9613`), ok `#50e890` (text `#86dea4`, label `#62dd91`, chart `#5ca776`), info `#7ab0ff` (text `#a8c9fb`, label `#a3c8ff`, chart `#5b89ce`).
+  (text `#006938`, label `#008241`, chart `#76d096`), info `#0076fc` (text `#0056bd`, label `#006edd`, chart `#8db7f5`). Dark danger `#ff5f5b` (text `#fcb6b0`, label `#ffb3ac`, chart `#fe4e4e`, button edge `#c24240`), warn
+  `#ffa54c` (text `#f5bc8b`, label `#ffb777`, chart `#f49633`), ok `#50e890` (text `#86dea4`, label `#62dd91`, chart `#5ca776`), info `#7ab0ff` (text `#a8c9fb`, label `#a3c8ff`, chart `#5b89ce`).
 
 ### Charts: neutral, or a status
 
@@ -414,7 +414,7 @@ Cartesian gridlines use surface-aware `--border`.
 |---|---|---|
 | **Neutral** (anything without a status: donuts, bars, lines) | `--chart-1..6` | greys of the base, as contrast off the card (`CHART_INK`: 7.5 / 4.5 / 3 / 2.2 / 1.75 / 1.45 in Light, 9.5 / 5.6 / 3.6 / 2.5 / 1.9 / 1.55 in Dark), strongest first |
 | **One measure** | `--chart-value` | `--chart-1` |
-| **Status** (a series or part that *is* a state) | `--chart-ok/warn/info/danger` | curve at `STATUS_LINE_STEP` (`480` Light / `400` Dark); healthy and info at `STATUS_CHART` |
+| **Status** (a series or part that *is* a state) | `--chart-ok/warn/info/danger` | curve at `STATUS_LINE_STEP` (`480` Light / `400` Dark), or what `STATUS_CHART` says |
 | **Heat** (calendars, density grids) | `--heat-1..4` | four greys of the base (`HEAT_INK`), tinted more, with the page's text on top at 4.5:1 or more |
 | **Context** | `--chart-cursor`, `--chart-area` | neutral, in `app/kit.css` |
 
