@@ -24,6 +24,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 
 ### Fixed
 - **Security: password in the address (`components/kit/login-screen.tsx`)**: Pressing Enter on the sign-in page before its scripts had loaded sent the form as a plain GET, so the username and password ended up in the address, the browser history and the server logs. The form now sends nothing until the scripts run, and what was typed by then is kept and used. Every project with `LoginScreen` needs this; a copied sign-in form needs `method="dialog"` too.
+- **Refused sliders and secrets (`components/kit/form-layout.tsx`, `components/ui/slider.tsx`)**: `FormField` marks its control as wrong itself, so a slider, a secret or any control not given `invalid` turns red like the others. `Slider` puts `aria-invalid` on its range input, not on its group.
 - **Refused sign-in (`components/kit/login-screen.tsx`)**: The cursor comes back: to the password after wrong credentials, to the first empty field, otherwise to where it was. Only fields that can be wrong turn red, and typing clears that. The cursor was lost, and both fields stayed red until the next try, even when the server was at fault.
 - **Code editor at rest (`components/kit/code-editor-impl.tsx`)**: Its line number and matching brackets are marked only while the cursor is in it, like the current line. The brackets are the kit's grey, not teal.
 - **Slider on a phone (`components/ui/slider.tsx`)**: Its handle takes a finger over 40px, like every other control. It was 36px.

@@ -8,7 +8,10 @@ import { useFormErrors } from "@/components/kit/form-errors"
 import { FormField } from "@/components/kit/form-layout"
 import { useFormState } from "@/components/kit/form-state"
 import { MultiSelect } from "@/components/kit/multi-select"
+import { SecretField } from "@/components/kit/secret-field"
 import { Field, FieldError } from "@/components/ui/field"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Slider } from "@/components/ui/slider"
 import { ApiError, describeError } from "@/lib/api"
 
 const scrolled = vi.fn()
@@ -828,5 +831,132 @@ describe("useFormState", () => {
       expect.stringContaining("00:00 to 23:59")
     )
     await waitFor(() => expect(bar()).toBe("No changes yet"))
+  })
+})
+
+describe("FormField marks its control", () => {
+  const refused = (ok: boolean) => (ok ? null : "Refused")
+  const marks = (name: string) =>
+    Array.from(
+      document.querySelectorAll<HTMLElement>(
+        `[data-name=${name}] [aria-invalid]`
+      )
+    )
+
+  function Marks() {
+    const [timeError, setTimeError] = useState<string | null>(null)
+    const { form, formRef } = useFormState(
+      { rate: 10, secret: "a", mode: "b", at: "2026-12-19T02:00", name: "" },
+      {
+        rate: { label: "Rate", check: (v) => refused(v > 50) },
+        secret: { label: "Secret", check: (v) => refused(v !== "a") },
+        mode: { label: "Mode", check: (v) => refused(v !== "b") },
+        at: { label: "At", check: (v) => refused(v > "2027") },
+        name: { label: "Name", check: (v) => refused(Boolean(v)) },
+      }
+    )
+    return (
+      <form
+        ref={formRef}
+        onSubmit={(event) => {
+          event.preventDefault()
+          form.check()
+        }}
+      >
+        <FormField form={form} name="rate" id="m-rate">
+          {({ id, value }) => <Slider id={id} value={[value]} />}
+        </FormField>
+        <FormField form={form} name="secret" id="m-secret">
+          {({ id, value }) => (
+            <SecretField id={id} label="Secret" value={value} />
+          )}
+        </FormField>
+        <FormField form={form} name="mode" id="m-mode">
+          {({ id, value }) => (
+            <RadioGroup id={id} value={value}>
+              <RadioGroupItem value="a" aria-label="A" />
+              <RadioGroupItem value="b" aria-label="B" />
+            </RadioGroup>
+          )}
+        </FormField>
+        <FormField form={form} name="at" id="m-at" error={timeError}>
+          {({ id, value, onChange }) => (
+            <DateTimeField
+              id={id}
+              label="At"
+              value={value}
+              onChange={onChange}
+              onTimeErrorChange={setTimeError}
+            />
+          )}
+        </FormField>
+        <FormField form={form} name="name" id="m-name">
+          {({ id, value, onChange, invalid }) => (
+            <input
+              id={id}
+              value={value}
+              aria-invalid={invalid}
+              onChange={(event) => onChange(event.target.value)}
+            />
+          )}
+        </FormField>
+        <button
+          type="button"
+          onClick={() => {
+            form.set("rate", 60)
+            form.set("secret", "b")
+            form.set("mode", "a")
+            form.set("at", "2028-01-01T02:00")
+            form.set("name", "x")
+          }}
+        >
+          Mend
+        </button>
+        <FormBar form={form}>
+          <button type="submit">Save</button>
+        </FormBar>
+      </form>
+    )
+  }
+
+  it("on the part that takes focus, passed `invalid` or not, until the error goes", () => {
+    render(<Marks />)
+    expect(document.querySelector("[aria-invalid]")).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+
+    expect(marks("rate")).toEqual([document.querySelector("input[type=range]")])
+    expect(marks("secret")).toEqual([document.getElementById("m-secret")])
+    expect(marks("mode")).toEqual(screen.getAllByRole("radio"))
+    expect(marks("at")).toHaveLength(2)
+    expect(marks("name")).toEqual([document.getElementById("m-name")])
+    for (const el of document.querySelectorAll("[aria-invalid]"))
+      expect(el).toHaveAttribute("aria-invalid", "true")
+
+    // The bar leads to each: the group to its chosen option.
+    fireEvent.click(screen.getByRole("button", { name: "Rate" }))
+    expect(document.querySelector("input[type=range]")).toHaveFocus()
+    fireEvent.click(screen.getByRole("button", { name: "Mode" }))
+    expect(screen.getByRole("radio", { name: "B" })).toHaveFocus()
+
+    fireEvent.click(screen.getByRole("button", { name: "Mend" }))
+    expect(document.querySelector("[aria-invalid]")).toBeNull()
+  })
+
+  it("not where the control marks its own wrong half", () => {
+    render(<Marks />)
+    const time = screen.getByRole("textbox", { name: "At time, HH:MM" })
+    fireEvent.change(time, { target: { value: "25:99" } })
+    fireEvent.blur(time)
+    expect(marks("at")).toEqual([time])
+  })
+
+  it("Slider puts its own aria-invalid on the range input", () => {
+    const { rerender } = render(<Slider value={[1]} aria-invalid />)
+    const input = document.querySelector("input[type=range]")
+    expect(Array.from(document.querySelectorAll("[aria-invalid]"))).toEqual([
+      input,
+    ])
+    rerender(<Slider value={[1]} aria-invalid={false} />)
+    expect(document.querySelector("[aria-invalid]")).toBeNull()
   })
 })

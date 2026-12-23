@@ -271,12 +271,22 @@ export function FieldNote({
 const CONTROL =
   "input:not([type=hidden]):not([aria-hidden=true]),textarea,select,[contenteditable=true],[role=switch],[role=checkbox],[role=radio],[role=combobox],button:not([data-slot=field-undo],[data-slot=number-field-decrement],[data-slot=number-field-increment])"
 
+/** What `describeControl` marked itself; a control's own mark is not its to remove. */
+const marked = new WeakSet<Element>()
+
 /**
  * Points the field's control at its note line (`aria-describedby`), so a
- * screen reader reads the error, the old value or the hint with the field.
+ * screen reader reads the error, the old value or the hint with the field, and
+ * marks it while the field is wrong (`aria-invalid`), unless something in the
+ * field is marked already (a date-and-time field marks only its wrong half).
  * A ref, not an effect: it runs after every render, whatever the control.
  */
-function describeControl(field: HTMLElement | null, id: string, noteId: string | null) {
+function describeControl(
+  field: HTMLElement | null,
+  id: string,
+  noteId: string | null,
+  invalid: boolean
+) {
   if (!field) return
   const ownField = (el: Element) => el.closest("[data-slot=field]") === field
   const named = field.querySelector<HTMLElement>(`[id="${id.replace(/["\\]/g, "\\$&")}"]`)
@@ -300,6 +310,21 @@ function describeControl(field: HTMLElement | null, id: string, noteId: string |
     if (noteId) tokens.push(noteId)
     if (tokens.length) target.setAttribute("aria-describedby", tokens.join(" "))
     else target.removeAttribute("aria-describedby")
+  }
+
+  const wrong = "[aria-invalid=true]"
+  for (const el of field.querySelectorAll(wrong))
+    if (marked.delete(el)) el.removeAttribute("aria-invalid")
+  if (!invalid || field.querySelector(wrong)) return
+  for (const target of targets) {
+    // A radio group is wrong as a whole, not in its first option.
+    const radios = target.matches("[role=radio]")
+      ? target.closest("[role=radiogroup]")?.querySelectorAll("[role=radio]")
+      : null
+    for (const el of radios ?? [target]) {
+      el.setAttribute("aria-invalid", "true")
+      marked.add(el)
+    }
   }
 }
 
@@ -373,7 +398,7 @@ export function FormField<T extends object, K extends keyof T & string>({
   const hasNote = Boolean(error || wasLine || hint)
   const showNote = hasNote || reserveNote
   const describe = (field: HTMLDivElement | null) =>
-    describeControl(field, id, hasNote ? noteId : null)
+    describeControl(field, id, hasNote ? noteId : null, Boolean(error))
   const note = showNote ? (
     <FieldNote
       id={noteId}

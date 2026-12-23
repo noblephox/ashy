@@ -2,12 +2,19 @@ import type * as React from "react"
 import { Slider as SliderPrimitive } from "@base-ui/react/slider"
 import { cn } from "cn"
 
+/** Base UI passes no aria-invalid to the range input, the part that takes focus. */
+function markInvalid(input: HTMLInputElement | null) {
+  input?.setAttribute("aria-invalid", "true")
+  return () => input?.removeAttribute("aria-invalid")
+}
+
 function Slider({
   className,
   defaultValue,
   value,
   min = 0,
   max = 100,
+  "aria-invalid": ariaInvalid,
   ...props
 }: SliderPrimitive.Root.Props) {
   // One thumb per value. A scalar value is one thumb; only a slider with no
@@ -30,14 +37,14 @@ function Slider({
       thumbAlignment="edge"
       {...props}
     >
-      <SliderPrimitive.Control className="relative flex w-full touch-none items-center select-none data-disabled:cursor-not-allowed data-disabled:opacity-(--disabled-opacity) data-vertical:h-full data-vertical:min-h-40 data-vertical:w-auto data-vertical:flex-col">
+      <SliderPrimitive.Control className="group/slider relative flex w-full touch-none items-center select-none data-disabled:cursor-not-allowed data-disabled:opacity-(--disabled-opacity) data-vertical:h-full data-vertical:min-h-40 data-vertical:w-auto data-vertical:flex-col">
         <SliderPrimitive.Track
           data-slot="slider-track"
           className="relative grow overflow-hidden rounded-full bg-track select-none data-horizontal:h-1.5 data-horizontal:w-full data-vertical:h-full data-vertical:w-1.5"
         >
           <SliderPrimitive.Indicator
             data-slot="slider-range"
-            className="bg-primary select-none not-data-dragging:transition-[inset-inline-start,bottom,width,height] not-data-dragging:duration-150 not-data-dragging:ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none data-horizontal:h-full data-vertical:w-full in-aria-invalid:bg-danger data-invalid:bg-danger"
+            className="bg-primary select-none not-data-dragging:transition-[inset-inline-start,bottom,width,height] not-data-dragging:duration-150 not-data-dragging:ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none data-horizontal:h-full data-vertical:w-full group-has-aria-invalid/slider:bg-danger data-invalid:bg-danger"
           />
         </SliderPrimitive.Track>
         {/* Local edit: focus lands on the thumb's hidden <input>, so the ring
@@ -46,9 +53,12 @@ function Slider({
           <SliderPrimitive.Thumb
             data-slot="slider-thumb"
             key={index}
+            inputRef={
+              ariaInvalid && ariaInvalid !== "false" ? markInvalid : undefined
+            }
             // A white disc whose accent rim matches the filled range, plus documented drag-handle :active exception (docs/COLOR.md).
             // Insets count from inside the 2px border: 12 + 2 * 14 = a 40px touch area.
-            className="relative block size-4 shrink-0 not-data-disabled:not-data-readonly:cursor-grab rounded-full border-2 border-primary-edge bg-card shadow-control outline-hidden transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] select-none not-data-dragging:transition-[inset-inline-start,bottom,box-shadow,border-color] motion-reduce:transition-none after:absolute after:-inset-2 pointer-coarse:after:-inset-3.5 not-data-disabled:not-data-readonly:hover:ring-4 not-data-disabled:not-data-readonly:hover:ring-halo focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring not-data-disabled:not-data-readonly:active:cursor-grabbing not-data-disabled:not-data-readonly:active:ring-4 not-data-disabled:not-data-readonly:active:ring-halo data-readonly:cursor-default data-disabled:pointer-events-none in-aria-invalid:border-danger-line data-invalid:border-danger-line in-aria-invalid:not-data-disabled:not-data-readonly:hover:ring-danger-ring data-invalid:not-data-disabled:not-data-readonly:hover:ring-danger-ring in-aria-invalid:not-data-disabled:not-data-readonly:active:ring-danger-ring data-invalid:not-data-disabled:not-data-readonly:active:ring-danger-ring in-aria-invalid:focus-visible:ring-danger data-invalid:focus-visible:ring-danger in-aria-invalid:has-[:focus-visible]:ring-danger data-invalid:has-[:focus-visible]:ring-danger"
+            className="relative block size-4 shrink-0 not-data-disabled:not-data-readonly:cursor-grab rounded-full border-2 border-primary-edge bg-card shadow-control outline-hidden transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] select-none not-data-dragging:transition-[inset-inline-start,bottom,box-shadow,border-color] motion-reduce:transition-none after:absolute after:-inset-2 pointer-coarse:after:-inset-3.5 not-data-disabled:not-data-readonly:hover:ring-4 not-data-disabled:not-data-readonly:hover:ring-halo focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring not-data-disabled:not-data-readonly:active:cursor-grabbing not-data-disabled:not-data-readonly:active:ring-4 not-data-disabled:not-data-readonly:active:ring-halo data-readonly:cursor-default data-disabled:pointer-events-none has-aria-invalid:border-danger-line data-invalid:border-danger-line has-aria-invalid:not-data-disabled:not-data-readonly:hover:ring-danger-ring data-invalid:not-data-disabled:not-data-readonly:hover:ring-danger-ring has-aria-invalid:not-data-disabled:not-data-readonly:active:ring-danger-ring data-invalid:not-data-disabled:not-data-readonly:active:ring-danger-ring has-aria-invalid:focus-visible:ring-danger data-invalid:focus-visible:ring-danger has-aria-invalid:has-[:focus-visible]:ring-danger data-invalid:has-[:focus-visible]:ring-danger"
           />
         ))}
       </SliderPrimitive.Control>
