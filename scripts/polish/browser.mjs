@@ -135,7 +135,7 @@ export async function snap(browser, base, { route, view, steps, file, full = tru
     await runSteps(page, steps)
     // "2m ago" becomes "11m ago" between two runs and moves what is beside it.
     // The page's own timers stop first, or a tick would undo it.
-    await page.evaluate(() => {
+    const still = () => {
       const last = Number(setTimeout(() => {}, 0))
       for (let id = 1; id <= last; id++) clearTimeout(id)
       for (const time of document.querySelectorAll("time")) time.textContent = "12:00"
@@ -143,7 +143,11 @@ export async function snap(browser, base, { route, view, steps, file, full = tru
       for (let node = walker.nextNode(); node; node = walker.nextNode())
         if (/\d+\s?\w+ ago|just now/.test(node.data))
           node.data = node.data.replace(/\d+\s?\w+ ago|just now/g, "1m ago")
-    })
+    }
+    // Twice: a page that hydrates late writes its own words back once.
+    await page.evaluate(still)
+    await page.waitForTimeout(150)
+    await page.evaluate(still)
     mkdirSync(dirname(file), { recursive: true })
     await page.screenshot({
       path: file,
