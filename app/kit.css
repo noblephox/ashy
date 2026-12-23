@@ -1832,6 +1832,14 @@ body[data-has-form-bar]
   > [data-slot="bulk-bar"] {
   bottom: calc(var(--form-bar-h, var(--shell-foot-h)) + 0.75rem);
 }
+/* The first click outside a menu or a select only closes it. Base UI lays an
+   invisible sheet over the page for that, without a layer of its own: a row's
+   buttons, the sidebar and the bulk bar lay above it and acted. It goes just
+   under its popup; a dialog's sheet has no such popup next to it and stays. */
+[role="presentation"][data-base-ui-inert]:has(+ .z-60) {
+  z-index: 60;
+}
+
 [data-slot="toast-viewport"] {
   transition: translate 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }

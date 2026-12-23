@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, test, type Locator } from "@playwright/test"
 
 /** Menus, dialogs and the palette: size and focus, measured in the demo. */
 test.skip(({ isMobile }) => isMobile, "desktop layout")
@@ -186,4 +186,55 @@ test("the columns menu opens on its first box and is walked by keyboard", async 
   await page.keyboard.press("Escape")
   await expect(menu).toHaveCount(0)
   await expect(opener).toBeFocused()
+})
+
+test("a click outside an open menu or select only closes it", async ({
+  page,
+}) => {
+  const writes: string[] = []
+  await page.route("**/api/**", (route) => {
+    if (route.request().method() === "GET") return route.continue()
+    writes.push(route.request().url())
+    return route.fulfill({ status: 503, body: "" })
+  })
+  /** A real click where the element is, whatever lies on top of it there. */
+  const clickAt = async (target: Locator) => {
+    const box = (await target.boundingBox())!
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  }
+  await page.goto("/demo/items", { waitUntil: "networkidle" })
+  await page.locator("tbody tr").first().click({ button: "right" })
+  const bar = page.locator('#shell-foot [data-slot="bulk-bar"]')
+  const pause = bar.getByRole("button", { name: "Pause" })
+  const menu = page.getByRole("menu")
+  await bar.locator('[data-slot="bulk-select"]').click()
+  await expect(menu).toBeVisible()
+  await page.waitForTimeout(250)
+  await clickAt(pause)
+  await expect(menu).toHaveCount(0)
+  await page.waitForTimeout(300)
+  expect(writes).toEqual([])
+  // With nothing open the same click acts.
+  await clickAt(pause)
+  await expect.poll(() => writes.length).toBe(1)
+
+  // A select inside a dialog: its options take the click, what is beside it not.
+  await page.goto("/demo/rules", { waitUntil: "networkidle" })
+  await page.getByRole("button", { name: "New rule" }).first().click()
+  const dialog = page.getByRole("dialog")
+  const trigger = dialog.locator("#rule-trigger")
+  const option = page.getByRole("option", { name: "Schedule" })
+  await trigger.click()
+  await option.click({ timeout: 5000 })
+  await expect(trigger).toContainText("Schedule")
+  await expect(option).toHaveCount(0)
+  await trigger.click()
+  await expect(option).toBeVisible()
+  await page.waitForTimeout(250)
+  const toggle = dialog.getByRole("switch")
+  const before = await toggle.getAttribute("aria-checked")
+  await clickAt(toggle)
+  await expect(option).toHaveCount(0)
+  await expect(toggle).toHaveAttribute("aria-checked", before!)
+  await expect(dialog).toBeVisible()
 })
