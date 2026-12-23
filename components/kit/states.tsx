@@ -541,7 +541,9 @@ export function PageSkeleton({
   density = "default",
   phoneList,
   variant = "list",
-  delay = 150,
+  // Opening an address directly streams the page in behind the title, and React
+  // holds it back for up to 300ms: a title shown sooner would flash and be cut.
+  delay = variant === "title" ? 400 : 150,
   children,
 }: {
   /** A title block. Off when the page already rendered its PageHeader. */
@@ -574,8 +576,8 @@ export function PageSkeleton({
   variant?: "list" | "detail" | "form" | "title"
   /**
    * CSS reveal delay in ms before fading in (default 150ms so warm/fast
-   * navigations under 150ms never flash a skeleton frame). Pass `0` for
-   * static showcase demos.
+   * navigations under 150ms never flash a skeleton frame; 400ms for
+   * `title`). Pass `0` for static showcase demos.
    */
   delay?: number
   /** The page's own blocks, instead of the variant's. */

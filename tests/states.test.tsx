@@ -45,6 +45,18 @@ describe("route skeletons", () => {
     expect(root.querySelector(".surface")).toBeNull()
   })
 
+  it("the title variant waits longer than React holds a streamed page back", () => {
+    const delayOf = (ui: React.ReactElement) => {
+      const { container } = render(ui)
+      return container
+        .querySelector<HTMLElement>('[data-slot="page-skeleton"]')!
+        .style.getPropertyValue("--skeleton-delay")
+    }
+    expect(delayOf(<PageSkeleton variant="title" />)).toBe("400ms")
+    // The stylesheet's 150ms.
+    expect(delayOf(<PageSkeleton />)).toBe("")
+  })
+
   it("phoneList: below sm, calm two-line rows without a fake Sort row or noisy pager boxes", () => {
     const { container } = render(
       <SkeletonTable rows={3} phoneList={{ lines: 3 }} />

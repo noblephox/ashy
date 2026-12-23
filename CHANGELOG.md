@@ -35,6 +35,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Lint rules (`eslint.config.mjs`)**: Twelve more screen rules from the panels.
 
 ### Fixed
+- **Opening or reloading a page (`components/kit/states.tsx`)**: No lone grey title bar flashes before it. A group's neutral `PageSkeleton variant="title"` waits 400ms.
 - **Failures without a reason (`lib/api.ts`, `components/kit/confirm-dialog.tsx`, `hooks/use-poll.ts`)**: A confirm says what an outage means and what to do, as every other place does. It said "503 Service Unavailable". A refusal and a rate limit without a text have a sentence too, not "403 Forbidden".
 - **Charts fill their card (`components/kit/time-series.tsx`, `components/widgets/series-chart.tsx`)**: Beside a taller card a chart takes the height the row has. On the Overview the throughput chart left a gap under its legend.
 - **Names in Select Mode (`app/kit.css`)**: A name is no longer cut when the checkboxes take their room: the tag beside it goes first and comes back after Done. At 768px most item names were cut just when they decide what is deleted.

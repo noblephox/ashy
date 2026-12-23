@@ -118,8 +118,10 @@ export default function StatesPage() {
             A skeleton earns its place only if the page lands where its bars
             were. <code>PageSkeleton</code> defaults to a 150ms CSS reveal delay
             (<code>animate-skeleton-in</code>) so warm navigations under 150ms
-            never strobe a skeleton frame (pass <code>delay={"{0}"}</code> only
-            in static previews). Rows match real 44px heights;{" "}
+            never strobe a skeleton frame; the neutral{" "}
+            <code>title</code> variant waits 400ms, so opening an address
+            directly shows no lone bar (pass <code>delay={"{0}"}</code> only in
+            static previews). Rows match real 44px heights;{" "}
             <code>rowHeight</code> is the content inside one (<code>h-6</code>{" "}
             one line, <code>h-9</code> two). Pick the variant and the parts the
             page really has: <code>actions</code>, <code>filters</code>,{" "}
