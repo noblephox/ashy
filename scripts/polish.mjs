@@ -429,7 +429,7 @@ const COMMANDS = {
       if (!busy) needCleanTree()
       // The loop's own files draw nothing.
       const drawn = ledger.base
-        ? git("diff", "--name-only", ledger.base.head, "HEAD", "--", ".", ":(exclude)scripts/polish*", ":(exclude).agents", ":(exclude)*.md")
+        ? git("diff", "--name-only", ledger.base.head, "HEAD", "--", ".", ":(exclude)scripts/polish*", ":(exclude).agents", ":(exclude)*.md", ":(exclude)e2e", ":(exclude)tests")
         : "none"
       if (drawn) refuse("The pictures are of another commit. Run: polish base")
       const list = (reach ?? "").split(",").map((r) => r.trim()).filter(Boolean)
