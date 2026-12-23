@@ -39,6 +39,12 @@ export type LoginCredentials = {
 
 const FIELDS = ["username", "password"] as const
 
+type Refusal = {
+  title: string
+  description?: string
+  variant: "destructive" | "warn"
+}
+
 /**
  * Centered brand-above-card login screen for upstream `proxy` and scoped SSO
  * (`*.domain.com`) deployments. Ashy owns only the presentation and form submit;
@@ -95,11 +101,12 @@ export function LoginScreen({
   const id = React.useId()
   const [showPassword, setShowPassword] = React.useState(false)
   const [busy, setBusy] = React.useState(false)
-  const [error, setError] = React.useState<{
-    title: string
-    description?: string
-    variant: "destructive" | "warn"
-  } | null>(null)
+  const [error, setError] = React.useState<(Refusal & { key: number }) | null>(
+    null
+  )
+  // A new key each time: the same refusal twice is announced twice.
+  const refuse = (refusal: Refusal) =>
+    setError((last) => ({ ...refusal, key: (last?.key ?? 0) + 1 }))
   const [wrong, setWrong] = React.useState<readonly (keyof LoginCredentials)[]>(
     []
   )
@@ -163,14 +170,14 @@ export function LoginScreen({
     if (!onSubmit && empty.length) {
       returnFocus.current = field(empty[0])
       setWrong(empty)
-      setError({
+      refuse({
         title: "Enter your credentials",
         description: "Both username and password are required.",
         variant: "destructive",
       })
       return
     }
-    setError(null)
+    // The last refusal stays until the answer is in, so the form does not jump.
     setWrong([])
     setShowPassword(false)
     setBusy(true)
@@ -184,7 +191,7 @@ export function LoginScreen({
     } catch (caught) {
       if (caught instanceof ApiError) {
         if (caught.status === 429) {
-          setError({
+          refuse({
             title: "Too many attempts",
             description: caught.message,
             variant: "warn",
@@ -194,15 +201,17 @@ export function LoginScreen({
             returnFocus.current = field("password")
             setWrong(FIELDS)
           }
-          setError({
+          refuse({
             title:
-              caught.status === 401 ? "Invalid credentials" : "Could not sign in",
+              caught.status === 401
+                ? "Invalid credentials"
+                : "Could not sign in",
             description: caught.message,
             variant: "destructive",
           })
         }
       } else {
-        setError({
+        refuse({
           title: "Could not sign in",
           description: "Something went wrong. Try again.",
           variant: "destructive",
@@ -226,7 +235,7 @@ export function LoginScreen({
             className="grid gap-4"
           >
             {error ? (
-              <Alert variant={error.variant}>
+              <Alert key={error.key} variant={error.variant}>
                 <AlertCircleIcon aria-hidden />
                 <AlertTitle>{error.title}</AlertTitle>
                 {error.description ? (

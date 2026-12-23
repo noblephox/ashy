@@ -59,11 +59,7 @@ import {
 } from "@/lib/auth"
 import { contentSecurityPolicy, withCsp } from "@/lib/csp"
 import { getOperator } from "@/lib/operator"
-import {
-  fromProxy,
-  isIdentityHeader,
-  operatorFrom,
-} from "@/lib/proxy-trust"
+import { fromProxy, isIdentityHeader, operatorFrom } from "@/lib/proxy-trust"
 
 const originalOperatorHeader = ashyMeta.operatorHeader
 
@@ -408,7 +404,9 @@ describe("auth flow contract & UI", () => {
     })
 
     await expect(
-      LoginPage({ searchParams: Promise.resolve({ next: "/items/1?tab=logs" }) })
+      LoginPage({
+        searchParams: Promise.resolve({ next: "/items/1?tab=logs" }),
+      })
     ).rejects.toThrow(
       "NEXT_REDIRECT:https://auth.domain.com/login?next=https%3A%2F%2Fpanel.domain.com%2Fitems%2F1%3Ftab%3Dlogs"
     )
@@ -501,7 +499,9 @@ describe("auth flow contract & UI", () => {
     )
 
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }))
-    expect(await screen.findByText("Enter your credentials")).toBeInTheDocument()
+    expect(
+      await screen.findByText("Enter your credentials")
+    ).toBeInTheDocument()
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 
@@ -528,7 +528,9 @@ describe("auth flow contract & UI", () => {
 
     fireEvent.change(pass, { target: { value: "made up" } })
     expect(marked()).toEqual([false, false])
-    expect(screen.getByRole("alert")).toHaveTextContent("Enter your credentials")
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Enter your credentials"
+    )
 
     const refusals: [Response | Error, string, HTMLElement, boolean][] = [
       [new Response(null, { status: 401 }), "Invalid credentials", pass, true],
@@ -537,16 +539,21 @@ describe("auth flow contract & UI", () => {
       [new Response(null, { status: 302 }), "Could not sign in", button, false],
       [new DOMException("", "TimeoutError"), "Could not sign in", user, false],
     ]
+    refusals.push(refusals[4]) // the same refusal twice
     for (const [answer, title, focused, red] of refusals) {
+      const last = screen.getByRole("alert")
       if (answer instanceof Response) fetchSpy.mockResolvedValueOnce(answer)
       else fetchSpy.mockRejectedValueOnce(answer)
       const from = focused === button ? button : user
       from.focus()
       fireEvent.click(button)
       expect(user).toBeDisabled()
+      // The last refusal stays while this try is sent; the next is a new box.
+      expect(screen.getByRole("alert")).toBe(last)
       from.blur() // jsdom keeps the focus on a disabled field
       await waitFor(() => expect(user).toBeEnabled())
       expect(screen.getByRole("alert")).toHaveTextContent(title)
+      expect(screen.getByRole("alert")).not.toBe(last)
       expect(marked()).toEqual([red, red])
       expect(focused).toHaveFocus()
       expect(pass.value).toBe("made up")
@@ -611,10 +618,7 @@ describe("auth flow contract & UI", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }))
     await waitFor(() =>
-      expect(onSubmit).toHaveBeenCalledWith(
-        { username: "", password: "" },
-        "/"
-      )
+      expect(onSubmit).toHaveBeenCalledWith({ username: "", password: "" }, "/")
     )
 
     cleanup()
