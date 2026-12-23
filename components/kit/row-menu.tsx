@@ -150,6 +150,7 @@ export function RowMenu({
 }) {
   const selectRow = useContext(RowSelectContext)
   const trigger = useRef<HTMLButtonElement>(null)
+  const popup = useRef<HTMLDivElement>(null)
   // The row's checkbox takes the focus after "Select": this button is inert then.
   const selecting = useRef(false)
   const [collisionPadding, setCollisionPadding] = useState({
@@ -312,8 +313,19 @@ export function RowMenu({
         align={align}
         collisionPadding={collisionPadding}
         className="min-w-44 max-w-60"
+        ref={popup}
         finalFocus={() => {
-          if (!selecting.current) return true
+          if (!selecting.current) {
+            // Asked once the menu has faded out: a dialog the item opened has
+            // the focus by then, and keeps it.
+            const active = document.activeElement
+            return (
+              !active ||
+              active === document.body ||
+              active === trigger.current ||
+              !!popup.current?.contains(active)
+            )
+          }
           selecting.current = false
           return (
             trigger.current

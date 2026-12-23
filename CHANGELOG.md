@@ -23,6 +23,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Lint rules (`eslint.config.mjs`)**: Twelve more screen rules from the panels.
 
 ### Fixed
+- **Dialogs opened from a row's menu (`components/kit/row-menu.tsx`)**: The keyboard goes to the dialog and stays there. It jumped back to the row's menu button behind it, so Enter opened the menu again and Tab walked the list.
 - **Dialogs stay put (`components/ui/{dialog,alert-dialog}.tsx`)**: A dialog opens centred and then keeps its top edge: an error that appears or goes moves only the bottom. The whole dialog jumped by up to 37px, also under the first letter typed.
 - **Failed save (`components/kit/{form-bar,form-errors}.tsx`)**: Focus goes to the red reason, as in a dialog. It went to the small line under it ("Not created yet") and drew a frame as wide as the page around it; any frame there now fits its words.
 - **Security: password in the address (`components/kit/login-screen.tsx`)**: Pressing Enter on the sign-in page before its scripts had loaded sent the form as a plain GET, so the username and password ended up in the address, the browser history and the server logs. The form now sends nothing until the scripts run, and what was typed by then is kept and used. Every project with `LoginScreen` needs this; a copied sign-in form needs `method="dialog"` too.

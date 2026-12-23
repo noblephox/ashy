@@ -78,7 +78,7 @@
     "components/kit/pager.tsx": "73f337a3cf3e88e3ff28cb0bf783f01596622f1b7490fd077bb43e8b910714c1",
     "components/kit/query-filters.tsx": "db1e1e2578d2dadd062b817b295a92363c3d53dd4cf46870bdb9e3b2c232e65d",
     "components/kit/row-link.tsx": "6dd6fc058ab35118976e0ed4129987bd51d9e4872c3f2365f44ad8a2e8855197",
-    "components/kit/row-menu.tsx": "0244b2084b47412b50f875a10e986772415ec374be60cd90a97c0efb507942fa",
+    "components/kit/row-menu.tsx": "609c4c07d12e06e2eef085a0818b8b9ae4f44ffe1c8128271e8ae2bba4fc6776",
     "components/kit/row-select.tsx": "804d7382c0913ae677331b5a4b1d679072e1b321d4c377b30765be823e6abcec",
     "components/kit/search-input.tsx": "2136840625e19e6598ee861efaa998adddc4fb4f3e0e3290459bdc8020159fba",
     "components/kit/search-select.tsx": "01465688b34b65fc9142ed304388180da781c8f2a760224296a417d5c193d0f7",

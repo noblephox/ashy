@@ -58,6 +58,33 @@ test("a half-filled dialog asks before it closes, whichever way it is closed", a
   await expect(ask).toHaveCount(0)
 })
 
+test("a dialog opened from a row menu keeps the focus once the menu is gone", async ({
+  page,
+}) => {
+  await page.goto("/demo/rules")
+  await page.waitForLoadState("networkidle")
+  const trigger = page.getByRole("button", { name: /^Actions for/ }).first()
+  const dialog = page.locator("[role=dialog], [role=alertdialog]")
+  for (const item of ["Edit rule", "Delete"]) {
+    await trigger.click()
+    // Pick once the menu is fully open: a faster click hides the fault.
+    await expect(page.getByRole("menu")).toBeVisible()
+    await page.waitForTimeout(300)
+    await page.getByRole("menuitem", { name: item }).click()
+    await expect(dialog).toBeVisible()
+    // The menu hands its focus on when it has faded out, about 100ms later.
+    await page.waitForTimeout(400)
+    await expect(dialog.locator(":focus")).toHaveCount(1)
+    await page.keyboard.press("Escape")
+    await expect(dialog).toHaveCount(0)
+  }
+  // Without a dialog the focus still goes back to the button.
+  await trigger.click()
+  await expect(page.getByRole("menu")).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(trigger).toBeFocused()
+})
+
 test("an error grows the dialog downward: its top edge stays while it is open", async ({
   page,
 }) => {
