@@ -84,13 +84,13 @@ export default function OverlaysPage() {
             <code>destructive={"{false}"}</code> for a review-and-save.{" "}
             <code>ConfirmDialog</code> uses <code>AlertDialogBody</code> (
             <code>py-4</code>, left-aligned <code>AlertDialogHeader</code> with{" "}
-            <code>border-b py-3.5</code>) so long change lists scroll cleanly in
+            <code>border-b py-3</code>) so long change lists scroll cleanly in
             a single region while title and buttons stay pinned. Centred{" "}
             <code>Dialog</code>s support{" "}
             <code>size=&quot;sm&quot; | &quot;default&quot; | &quot;lg&quot; | &quot;xl&quot;</code>{" "}
             (clamped with <code>min(..., calc(100%-2rem))</code>) and compose
             into 3 zones: pinned <code>DialogHeader</code> (
-            <code>border-b border-border py-3.5</code>), dedicated scrollable{" "}
+            <code>border-b border-border py-3</code>), dedicated scrollable{" "}
             <code>DialogBody</code> (keyboard-focusable via{" "}
             <code>tabIndex={"{0}"}</code> with <code>scroll-fade-y</code> edge
             cues; pass <code>scrollable={"{false}"}</code> when a child surface

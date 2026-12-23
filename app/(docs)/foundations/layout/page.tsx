@@ -67,7 +67,7 @@ const PADDING_TIERS = [
     tier: "Card & overlay body",
     token: "--card-spacing / --overlay-px",
     desktop: "16px (sm: 12px)",
-    phone: "16px (KpiCard: 12px)",
+    phone: "12px",
     use: "Card, ChartCard, FormCard, DialogBody, SheetBody, DrawerBody, and full ErrorState.",
   },
   {
@@ -75,7 +75,7 @@ const PADDING_TIERS = [
     token: "--strip-px / --strip-py",
     desktop: "16x12px",
     phone: "12x12px",
-    use: "Facts (7-8 items desktop interior 12x10px with 16px outer edges), StatGrid, KpiStrip, LinkCard, Alert, Toast, and overlay footers (overlay headers: 16x14px).",
+    use: "Facts (7-8 in one row: 12px sides, 16px at the two ends), StatGrid, KpiStrip, LinkCard, Alert, Toast (16x12px on phones too), and overlay headers and footers.",
   },
   {
     tier: "Popover & code",
@@ -146,12 +146,12 @@ export default function LayoutPage() {
                   <KpiCard label="Attention" value="5" caption="2 failed" />
                 </KpiCardGrid>
                 <MainAside
-                  width="md"
+                  width="half"
                   label="Layout preview aside"
                   aside={
                     <Card>
                       <CardContent className="text-xs text-muted-foreground">
-                        MainAside · width=&quot;md&quot; from 56rem (opt-in sticky)
+                        MainAside · width=&quot;half&quot; from 56rem
                       </CardContent>
                     </Card>
                   }
@@ -313,15 +313,15 @@ export default function LayoutPage() {
             },
             {
               rule: "Children inside CardContent negotiate padding in the primitive.",
-              why: "EmptyState, NoMatches, LoadingState, and Accordion adjust automatically inside [data-slot=card-content] so stock Card + CardContent keeps an exact 16px perimeter with zero screen overrides; full-bleed card lists use CARD_BLEED and CARD_INSET from components/ui/card.",
+              why: "EmptyState, NoMatches, LoadingState, and Accordion adjust automatically inside [data-slot=card-content] so stock Card + CardContent keeps an exact --card-spacing perimeter with zero screen overrides; full-bleed card lists use CARD_BLEED and CARD_INSET from components/ui/card.",
             },
             {
               rule: "Compact mobile step-down for 2-column KPIs and divided strips.",
-              why: "Below 40rem, KpiCard (p-3) and divided strips (Facts, StatGrid, KpiStrip at 12x12px) recover 8px per cell inside 2-column phone grids while preserving 16px desktop alignment.",
+              why: "Below 40rem, cards and divided strips (Facts, StatGrid, KpiStrip at 12x12px) recover 8px per cell inside 2-column phone grids while preserving 16px desktop alignment.",
             },
             {
               rule: "Framed Section headers align plain text to the interior text axis on both edges.",
-              why: "When Section wraps a framed surface (Card, Table, Facts, EmptyState, framed CappedList), plain text indents to the interior text axis on both sides (pl-4 left, and pr-4 right when a plain note has no bordered actions; stepping to 12px on phones over strips and over Card size=\"sm\"), while bordered actions stay flush at pr-0 to align with the outer frame border.",
+              why: "When Section wraps a framed surface (Card, Table, Facts, EmptyState, framed CappedList), plain text indents to the interior text axis on both sides (pl-4 left, and pr-4 right when a plain note has no bordered actions; 12px on phones and over Card size=\"sm\"), while bordered actions stay flush at pr-0 to align with the outer frame border.",
             },
           ]}
         />
