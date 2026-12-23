@@ -30,6 +30,41 @@ async function shapeOf(page: Page, selector: string): Promise<Shape | null> {
   }, selector)
 }
 
+/** The page's data waits, once its skeleton shows, until `__release()`. */
+async function holdData(page: Page, path: string, own: string) {
+  await page.evaluate(
+    ({ path, own }) => {
+      const w = window as unknown as { __release?: () => void }
+      const released = new Promise<void>((resolve) => (w.__release = resolve))
+      const real = window.fetch
+      window.fetch = async (...args) => {
+        const res = await real(...args)
+        if (new URL(res.url, location.href).pathname !== path || !res.body)
+          return res
+        const lines = (await res.text()).split(/(?<=\n)/)
+        const encoder = new TextEncoder()
+        const body = new ReadableStream({
+          async start(stream) {
+            for (const line of lines) {
+              stream.enqueue(encoder.encode(line))
+              if (document.querySelector(own)) await released
+              else await new Promise((resolve) => setTimeout(resolve, 25))
+            }
+            stream.close()
+          },
+        })
+        const out = new Response(body, {
+          status: res.status,
+          headers: res.headers,
+        })
+        Object.defineProperty(out, "url", { value: res.url })
+        return out
+      }
+    },
+    { path, own }
+  )
+}
+
 for (const route of DEMO_ROUTES) {
   test(`${route}: the skeleton has the page's shape`, async ({
     page,
@@ -147,35 +182,7 @@ test("/demo on a tablet: each loading chart card is as tall as the real one", as
   await page.setViewportSize({ width: 820, height: 1000 })
   await page.goto("/demo/settings", { waitUntil: "networkidle" })
   const own = '[data-slot="page-skeleton"]:not([data-variant="title"])'
-  // The page's data waits until its skeleton was measured.
-  await page.evaluate((own) => {
-    const w = window as unknown as { __release?: () => void }
-    const released = new Promise<void>((resolve) => (w.__release = resolve))
-    const real = window.fetch
-    window.fetch = async (...args) => {
-      const res = await real(...args)
-      if (new URL(res.url, location.href).pathname !== "/demo" || !res.body)
-        return res
-      const lines = (await res.text()).split(/(?<=\n)/)
-      const encoder = new TextEncoder()
-      const body = new ReadableStream({
-        async start(stream) {
-          for (const line of lines) {
-            stream.enqueue(encoder.encode(line))
-            if (document.querySelector(own)) await released
-            else await new Promise((resolve) => setTimeout(resolve, 25))
-          }
-          stream.close()
-        },
-      })
-      const out = new Response(body, {
-        status: res.status,
-        headers: res.headers,
-      })
-      Object.defineProperty(out, "url", { value: res.url })
-      return out
-    }
-  }, own)
+  await holdData(page, "/demo", own)
   const heights = (root: string) =>
     page
       .locator(`${root} [data-widget="chart-card"]`)
@@ -207,6 +214,43 @@ test("/demo on a tablet: each loading chart card is as tall as the real one", as
     ).toBeLessThanOrEqual(TOLERANCE)
   )
 })
+
+for (const width of [1440, 390]) {
+  test(`the held copy of a loading page stands where the loading page stood (${width}px)`, async ({
+    page,
+  }) => {
+    test.skip(test.info().project.name !== "desktop", "sets its own width")
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto("/demo/settings", { waitUntil: "networkidle" })
+    const own = '[data-slot="page-skeleton"]:not([data-variant="title"])'
+    await holdData(page, "/demo/policies", own)
+    await page.evaluate(() =>
+      (
+        window as unknown as {
+          next: { router: { push: (u: string) => void } }
+        }
+      ).next.router.push("/demo/policies")
+    )
+    await page.locator(own).waitFor({ state: "attached" })
+    // Shown for a moment, or PageFrame holds no copy.
+    await page.waitForTimeout(300)
+    const { live, copy } = await page.evaluate(async (own) => {
+      const tops = (root: Element) =>
+        [...root.children].map((child) => child.getBoundingClientRect().top)
+      const live = tops(document.querySelector(own)!)
+      ;(window as unknown as { __release: () => void }).__release()
+      const until = performance.now() + 10_000
+      while (performance.now() < until) {
+        await new Promise(requestAnimationFrame)
+        const held = document.querySelector('[data-slot="page-ghost"] > *')
+        if (held) return { live, copy: tops(held) }
+      }
+      return { live, copy: null }
+    }, own)
+    expect(live.length).toBeGreaterThan(1)
+    expect(copy).toEqual(live)
+  })
+}
 
 test("form skeleton ghost hides inline form-bar-skeleton and syncs #shell-foot FormBar", async ({
   page,

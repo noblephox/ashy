@@ -23,6 +23,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Lint rules (`eslint.config.mjs`)**: Twelve more screen rules from the panels.
 
 ### Fixed
+- **Opening a page that loads slowly (`app/kit.css`)**: Everything under the title stays where it is until the page arrives. It dropped by 8px, 4px on a phone, and jumped back.
 - **Reviews (`components/widgets/quote-carousel.tsx`)**: A review shows in full. The arrows share the first line and the text has the whole width under them; the widget is as tall as its longest review. On a phone the text stood in half the card and was cut after three lines.
 - **Card inset in the lint rule, the `ashy` skill and the docs samples (`eslint.config.mjs`)**: They teach `surface p-(--surface-pad)`, which is 16px and 12px on a phone, as in every card. They taught `surface p-4`, and the right form was refused.
 - **Recent activity on an item (`app/demo/(ashy)/_components/item-detail-screen.tsx`)**: Each event shows its level as an icon tile, with the icon and word it has on other pages. It was a coloured dot that covered part of the initials and that a screen reader skipped.

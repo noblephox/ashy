@@ -1655,10 +1655,11 @@ ul[data-table-home]
     --card-spacing: 0.75rem;
   }
 }
-/* PageHeader -> first content block uses --surface-pad (16px desktop / 12px phone). */
+/* PageHeader -> first content block uses --surface-pad (16px desktop / 12px phone),
+   in the page, its skeleton and the copy PageFrame holds. */
 [data-slot="page-body"] > header:first-child,
-[data-slot="page-ghost"] > header:first-child,
-[data-slot="page-skeleton"] > [data-slot="skeleton-header"]:first-child {
+[data-slot="page-skeleton"] > [data-slot="skeleton-header"]:first-child,
+[data-slot="page-skeleton-ghost"] > [data-slot="skeleton-header"]:first-child {
   margin-bottom: calc(var(--surface-pad) - var(--page-px));
 }
 body[data-has-form-bar] {
