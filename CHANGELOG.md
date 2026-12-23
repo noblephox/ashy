@@ -29,6 +29,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Code editor at rest (`components/kit/code-editor-impl.tsx`)**: Its line number and matching brackets are marked only while the cursor is in it, like the current line. The brackets are the kit's grey, not teal.
 - **Short code editor (`components/kit/code-editor-impl.tsx`)**: The line beside the line numbers runs to the bottom of the frame. It stopped where the text ended.
 - **Slider on a phone (`components/ui/slider.tsx`)**: Its handle takes a finger over 40px, like every other control. It was 36px.
+- **Slider in the demo forms (`app/demo/(ashy)/_components/{item-form,settings}-screen.tsx`)**: On a phone it fills the card like the other fields, its value on their right edge. It stopped at two thirds.
 - **Date-and-time field (`components/kit/date-field.tsx`)**: Its icon and date start where those of the plain date field beside it do. They sat 2px and 4px further left.
 - **Date-and-time field on a tablet (`components/kit/date-field.tsx`)**: The whole date shows on an iPad held sideways; the year was cut off. The time box is narrower there, and the calendar icon goes when the field is too narrow for both.
 - **Loading forms (`app/demo/(ashy)/{items,groups}/**/loading.tsx`, `settings/loading.tsx`)**: Their cards are as tall as the real ones, so a phone no longer shifts by up to 56px when the form arrives.
