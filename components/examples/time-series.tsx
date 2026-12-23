@@ -19,7 +19,7 @@ const SERIES = [
 
 export function TimeSeriesExample() {
   return (
-    <div className="surface p-4">
+    <div className="surface p-(--surface-pad)">
       <TimeSeries
         data={SERIES}
         summary="Hourly workspace throughput over 12 hours."

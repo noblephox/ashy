@@ -185,7 +185,7 @@ export function ErrorState({
       role="alert"
       data-slot="error-state"
       className={cn(
-        "grid gap-2 rounded-xl border border-danger-edge bg-danger-bg p-4",
+        "grid gap-2 rounded-xl border border-danger-edge bg-danger-bg p-(--surface-pad)",
         className
       )}
     >
@@ -337,7 +337,7 @@ export function SkeletonCard({
   className?: string
 }) {
   return (
-    <div className={cn("flex min-w-0 flex-col gap-4 surface p-4", className)}>
+    <div className={cn("flex min-w-0 flex-col gap-4 surface p-(--surface-pad)", className)}>
       {children ?? (
         <>
           <Skeleton className="h-6 w-2/5 shrink-0" />

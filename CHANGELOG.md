@@ -68,6 +68,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Names on two lines in a table (`app/kit.css`)**: They sit in the middle of the row, level with the badges and times beside them, instead of 4px too high.
 - **Empty time field (`components/kit/date-field.tsx`)**: On desktop it shows all of "HH:MM", not "HH:...".
 - **An execution's partitions (`app/demo/(ashy)/_components/execution-detail-screen.tsx`)**: They are called partitions everywhere on the page, not also shards and parts.
+- **Loading cards on a phone (`components/kit/{states,form-layout}.tsx`)**: `SkeletonCard`, `FormSkeleton` and the full `ErrorState` hold their content 12px in, like the cards they stand in for, so nothing moves 4px when the page arrives.
 
 ## [3.2.0] - 2026-12-21
 

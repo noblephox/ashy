@@ -1,6 +1,6 @@
 import { CardGrid, CardStack, MainAside } from "@/components/kit/layout"
 
-const box = "surface p-4 text-sm text-muted-foreground"
+const box = "surface p-(--surface-pad) text-sm text-muted-foreground"
 
 export function MainAsideExample() {
   return (

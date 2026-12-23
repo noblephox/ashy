@@ -101,7 +101,7 @@ export function FormSkeleton({
           key={index}
           data-slot="form-skeleton-card"
           className={cn(
-            "surface flex flex-col gap-4 overflow-clip p-4",
+            "surface flex flex-col gap-4 overflow-clip p-(--surface-pad)",
             height
           )}
         >
