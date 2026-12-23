@@ -70,6 +70,8 @@
   --color-placeholder: var(--placeholder);
   --color-primary-hover: var(--primary-hover);
   --color-primary-edge: var(--primary-edge);
+  /* The edge of a filled button: the outline beside it, in the accent's hue. */
+  --color-primary-line: var(--primary-line);
   /* What sits on an accent fill as a mark (switch thumb, radio dot): matches
      --primary-foreground (>= 4.5:1 on both fill and hover; --card in Ash). */
   --color-primary-knob: var(--primary-knob);

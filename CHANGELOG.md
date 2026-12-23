@@ -8,7 +8,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 The restyle built in two production panels, merged back into the kit: calmer cards and tables, one surface inset, and colours that come from the palette generator instead of overrides.
 
 ### Changed
-- **Filled buttons (`components/ui/button.tsx`)**: The main button has the outline of the buttons beside it, so it no longer looks taller and thicker than an outlined one of the same height.
+- **Filled buttons (`components/ui/button.tsx`)**: The main button has an edge as light as the outline of the buttons beside it, in its own hue (`--primary-line`), so it no longer looks taller and thicker than an outlined one of the same height.
 - **Tabs and segmented switches (`components/ui/tabs.tsx`, `components/kit/{segmented,theme-switcher}.tsx`, `scripts/palette/`)**: They look like the buttons and filter pills beside them: the same edge, fill, height and roundness, with the chosen part pressed. They stood on a grey track with no edge.
 - **One roundness (`components/ui/{button,toggle,select,combobox,dropdown-menu,context-menu,popover,calendar}.tsx`, `components/kit/{option-list,unified-date-calendar}.tsx`)**: Small buttons, calendar days and presets, Apply, and the rows of menus, selects and filter popups are as round as the pill that opens them: 10px, not 6 or 8. Popups are 14px round, so their corner runs along the row in it.
 - **Calmer Dark (`scripts/palette/{spec,engine,build}.mjs`, `app/themes.css`, `docs/COLOR.md`)**: The page sits further below the cards, muted text and resting sidebar items are quieter, and full-width tables get their own surface (`--table`, a little below the card). Light's page is slightly deeper. New tokens `--table`, `--divider`.

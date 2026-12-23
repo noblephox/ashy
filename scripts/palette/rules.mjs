@@ -22,6 +22,7 @@ import {
   allStatusGrounds,
   classOf,
   edgeSurfaces,
+  lineOn,
   onCurve,
   pairing,
   schemeOf,
@@ -653,6 +654,19 @@ export function audit() {
           if (worst < 3) fail("R15", `${mode}/${a.id}/${lv.id}`, `accent edge on a surface it sits on ${worst.toFixed(2)} < 3`)
         }
       }
+      // A filled button weighs as much as the outlined one beside it.
+      for (const lv of LEVELS)
+        for (const b of BASES) {
+          const s = schemeOf(mode, lv.id, b.id)
+          const looks = mode === "dark" ? [s] : [s, s.night]
+          for (const [i, look] of looks.entries()) {
+            const line = lineOn(look.control, (i ? accentTokens("dark", lv.id, a.id) : t).line)
+            if (!inGamut(line)) fail("R15", `${mode}/${a.id}/${lv.id}/${b.id}`, "button edge is outside sRGB")
+            const off = contrast(line, look.page) / contrast(look.control, look.page)
+            if (Math.abs(off - 1) > 0.03)
+              fail("R15", `${mode}/${a.id}/${lv.id}/${b.id}`, `button edge ${ratio(off)} of the outline's contrast`)
+          }
+        }
       const knobWorst = Math.min(contrast(t.knob, t.primary), contrast(t.knob, t.hover))
       if (knobWorst < 4.5) fail("R15", `${mode}/${a.id}`, `knob on the fill ${knobWorst.toFixed(2)} < 4.5`)
       if (c < ACCENT_MIN_CHROMA)

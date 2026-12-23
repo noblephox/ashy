@@ -8,8 +8,10 @@ import {
   distance,
   hueGap,
   fit,
+  luminance,
   maxChroma,
   overlay,
+  solveLightness,
 } from "./color.mjs"
 import {
   ACCENTS,
@@ -209,6 +211,23 @@ export function accentFill(mode, accentId) {
 
 const accentCache = new Map()
 
+/**
+ * The edge of a filled button: as light as the outline of the buttons beside it
+ * (so it weighs the same), in the accent's own hue. One lift and one chroma per
+ * accent and mode, laid from that outline (`lineOn`), so it follows every base
+ * and level; the chroma is what the lightest and darkest of them still hold.
+ */
+function accentLine(mode, a, primary) {
+  const outlines = LEVELS.map((lv) => schemeOf(mode, lv.id, "graphite").control)
+  const c = Math.min(primary[1], ...outlines.flatMap(([l]) => [l - 0.02, l + 0.025].map((x) => maxChroma(x, a.hue) * 0.97)))
+  const lifts = outlines.map(
+    (o) => solveLightness(0, 1, c, a.hue, (x) => luminance(x) >= luminance(o))[0] - o[0]
+  )
+  return { lift: lifts.reduce((sum, x) => sum + x, 0) / lifts.length, c, h: a.hue }
+}
+/** That edge beside a given outline. */
+export const lineOn = (outline, { lift, c, h }) => [outline[0] + lift, c, h]
+
 /** `fill` ({primary, ink, hover?}) replaces the scale's fill: studio trials. */
 export function accentTokens(mode, levelId, accentId, fill) {
   const key = !fill && typeof accentId === "string" ? `${mode}/${levelId}/${accentId}` : null
@@ -242,7 +261,9 @@ export function accentTokens(mode, levelId, accentId, fill) {
   // on both fill and hover.
   const knob = ink
 
-  const res = { primary, ink, hover, ring, edge, knob }
+  const line = accentLine(mode, a, primary)
+
+  const res = { primary, ink, hover, ring, edge, knob, line }
   if (key) accentCache.set(key, res)
   return res
 }

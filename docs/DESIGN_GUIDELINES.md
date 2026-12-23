@@ -176,7 +176,7 @@ Enforced by `eslint.config.mjs` (`no-restricted-syntax`) and `app/kit.css` (`a {
 ### Button Variants & Sizes (`components/ui/button.tsx`)
 | Variant | Usage |
 |---|---|
-| `default` | Single primary action per view or dialog (`bg-primary text-primary-foreground border-input`: the outline of the other buttons, so it looks no taller) |
+| `default` | Single primary action per view or dialog (`bg-primary text-primary-foreground border-primary-line`: an edge as light as the other buttons' outline, so it looks no taller) |
 | `outline` | Secondary actions, Cancel/Discard, table toolbars, icon-button row triggers |
 | `set` | Active/latched outlined control pill (`border-control-set-line bg-control-set`, e.g. active filter pills) |
 | `secondary` | Lower-emphasis positive actions (a selected toggle is a `Toggle`, not a secondary button) |

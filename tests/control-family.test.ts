@@ -11,8 +11,8 @@ const tokens = (cls: string) => cls.split(/\s+/)
 describe("control family", () => {
   it("a filled button wears the outline of an outlined one (review 5)", () => {
     const filled = tokens(buttonVariants({ variant: "default" }))
-    expect(filled).toContain("border-input")
-    expect(filled).toContain("focus-visible:border-input")
+    expect(filled).toContain("border-primary-line")
+    expect(filled).toContain("focus-visible:border-primary-line")
     expect(filled).not.toContain("bg-clip-border")
     expect(tokens(buttonVariants({ variant: "outline" }))).toContain(
       "border-input"

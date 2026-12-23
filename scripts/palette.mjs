@@ -366,9 +366,14 @@ const ashLines = (mode) => [
         "--primary-foreground: var(--card);",
         "--primary-edge: var(--foreground);",
         "--primary-knob: var(--card);",
+        "--primary-line: var(--surface-input);",
         `--primary-hover: color-mix(in oklab, var(--foreground) ${mode === "light" ? 86 : 88}%, var(--card));`,
         "--ring: var(--muted-foreground);",
       ]
+
+/** An accent's button edge, laid from the outline it stands beside. */
+const lineFrom = (outline, { lift, c, h }) =>
+  `oklch(from var(${outline}) calc(l + ${lift.toFixed(3)}) ${c.toFixed(3)} ${h});`
 
 function accentBlock(mode, levelId, accentId, selectors) {
   const t = accentTokens(mode, levelId, accentId)
@@ -381,6 +386,7 @@ function accentBlock(mode, levelId, accentId, selectors) {
         "--ring: var(--muted-foreground);",
         `--primary-edge: ${val(t.edge)}`,
         `--primary-knob: ${val(t.knob)}`,
+        `--primary-line: ${lineFrom("--surface-input", t.line)}`,
       ]
   lines.push(t.neutral ? "--accent-mark: var(--foreground);" : `--accent-mark: ${val(accentMark(accentId))}`)
   if (mode === "light") {
@@ -392,6 +398,7 @@ function accentBlock(mode, levelId, accentId, selectors) {
         "--primary-hover-night: initial;",
         "--primary-edge-night: initial;",
         "--primary-knob-night: initial;",
+        "--primary-line-night: initial;",
         "--accent-mark-night: initial;"
       )
     } else {
@@ -403,6 +410,7 @@ function accentBlock(mode, levelId, accentId, selectors) {
         `--primary-hover-night: ${val(darkT.hover)}`,
         `--primary-edge-night: ${val(darkT.edge)}`,
         `--primary-knob-night: ${val(darkT.knob)}`,
+        `--primary-line-night: ${lineFrom("--night-surface-input", darkT.line)}`,
         `--accent-mark-night: ${val(accentMark(accentId))}`
       )
     }
@@ -635,6 +643,7 @@ export function renderCss() {
         "--primary-hover: var(--primary-hover-night, color-mix(in oklab, var(--foreground) 88%, var(--card)));",
         "--primary-edge: var(--primary-edge-night, var(--foreground));",
         "--primary-knob: var(--primary-knob-night, var(--card));",
+        "--primary-line: var(--primary-line-night, var(--surface-input));",
         "--accent-mark: var(--accent-mark-night, var(--foreground));",
         "--ring: var(--ring-night);",
         "--sidebar-primary: var(--primary);",

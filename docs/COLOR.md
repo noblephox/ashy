@@ -285,6 +285,7 @@ From the degree, every accent gets the same treatment:
 | `--primary-foreground` | — | Near-white where it clears 4.5:1, else near-black (L 0.15). At step 370 every accent takes black. |
 | `--primary-knob` (switch thumb, radio dot) | `--primary-foreground` | Matches the accent's button ink (`≥ 4.5:1` on both fill and hover, consistent with Checkbox's checkmark). Ash: `--card`. |
 | `--primary-edge` (line-only accent marker) | `--primary` | Matches the accent's vivid fill directly in both modes (never darkened into muddy brown/olive on bright hues; 3:1 checked against every Dark surface in R15). Ash: `--foreground`. |
+| `--primary-line` (a filled button's edge) | `--surface-input` | The outline's lightness in the accent's hue, with the chroma every level holds there, so it follows base and level (R15: its contrast is the outline's, ±3%). |
 | `--ring` (keyboard focus) | `var(--muted-foreground)` | Neutral across every accent (depends on Mode, Level, and Base, never Accent), clearing 3:1 on every surface and highlight (R7). |
 
 | Accent | ° | Fill | Hover Light | Hover Dark | Text |
@@ -310,8 +311,9 @@ From the degree, every accent gets the same treatment:
   default.
 - **Tuning the whole set** is one knob, `ACCENT_STEP`: lower is lighter and softer, higher is
   deeper. Tuning one accent means moving its degree, never its lightness or chroma.
-- **A filled button wears the outline of the other buttons** (`border-input`, the fill inside it): a fill bright up
-  to its last pixel looks taller than an outlined button of the same height. Other filled marks (badges, ticked
+- **A filled button has an edge as light as the outline beside it, in the accent's own hue** (`border-primary-line`,
+  the fill inside it; Ash: the outline itself): a fill bright up to its last pixel looks taller than an outlined
+  button of the same height, and a grey line round a colour looks like dirt. Other filled marks (badges, ticked
   boxes and radios, the switch track, calendar days, dots) have a transparent border and the fill runs under it. Never a line in the full fill colour (lint bans `border-primary`, `ring-primary`,
   `inset-ring-primary`). `--primary-edge` is
   for any line that carries the accent on its own (the slider thumb rim, the active-row bar, a checked choice card's
@@ -513,6 +515,7 @@ is the surface. Inside a status box, interactive highlights and neutral pills us
 | `--primary-foreground` | L 0.99 where it clears 4.5:1 on the fill, else L 0.15 |
 | `--ring` | neutral `var(--muted-foreground)` across every accent (`--ring-night`: `var(--sidebar-muted)` in Light's night sidebar); clears 3:1 on every surface and highlight |
 | `--primary-edge` | `--primary` directly in both modes (vivid; 3:1 checked against every Dark surface in R15) |
+| `--primary-line` | the outline (`--surface-input`) lifted to its own luminance at the accent's hue and chroma (`accentLine`; `--primary-line-night` in the sidebar) |
 | `--primary-knob` | `--primary-foreground` (matches the accent's button ink, ≥ 4.5:1 on the fill and its hover) |
 | `--sidebar-primary`, `--sidebar-ring` | `--primary`, `--ring` |
 
@@ -576,7 +579,7 @@ for 24 trial hues no base or accent uses, and by `tests/theme-colours.test.ts`. 
 | **R12** | **Colour agnostic**: every role (including `popover`, `popupLine`, and Dark `tooltip`, `tooltipEdge`) stands as far off the card for any hue as with none, within 2%. | The offsets are the design. A hue that needs its own number means an offset is wrong. |
 | **R13** | Selected ≥ 1.05 stronger than hover; a see-through highlight on the card lands on its opaque step (within 0.02). | A ghost button and a menu item under the pointer must match. |
 | **R14** | Every base × accent pair has a rating (recommended / ok / avoid); Graphite and Ash pair with everything; every base has ≥ 2 recommended accents besides Ash; every accent is recommended on ≥ 1 tinted base. | A tint and an accent can fight. The table says which pairs to steer away from instead of pretending all 112 (8 × 14) are rated. |
-| **R15** | Every accent button fill is ≥ 0.085 chroma, `--primary-edge` matches `--primary` directly (and stands ≥ 3:1 off every Dark surface it sits on), and `--primary-knob` matches `--primary-foreground` (≥ 4.5:1 off the fill and its hover). | An accent is the brand colour: never greyish, vivid on lines, and high-contrast on thumbs/dots. |
+| **R15** | Every accent button fill is ≥ 0.085 chroma, `--primary-line` has the outline's contrast to the page (±3%) on every base and level, `--primary-edge` matches `--primary` directly (and stands ≥ 3:1 off every Dark surface it sits on), and `--primary-knob` matches `--primary-foreground` (≥ 4.5:1 off the fill and its hover). | An accent is the brand colour: never greyish, vivid on lines, and high-contrast on thumbs/dots. |
 | **R16** | An accent is its degree on the accent curve: the fill is the curve at `ACCENT_STEP` for that degree; the text is near-white exactly where white clears 4.5:1; the hover is the curve's next step wherever the text still clears 4.5:1 on it; no two accents are under 12° apart. | One curve keeps every accent in one family; the degree is the only thing an accent chooses. |
 | **R17** | Statuses are generated per mode: text ≥ `STATUS_TEXT` (5.6 Light / 9 Dark) on every card and ≥ 4.5:1 on its own wash (and on `--danger-bg-hover`); `--*-label` clears `STATUS_LABEL` (4.5 Light / 8.2 Dark) across card/row, page, and quiet grounds and `--*-icon` clears ≥ 3:1 across card/row, page, and quiet grounds; the wash stands `STATUS_WASH` (1.18 Light / 1.26 Dark) off the card and `--*-edge` uses relative `oklch(from pigment l c h / 25%|35%)`; `--danger-button-edge` clears `DANGER_BUTTON_EDGE` (2.5 Light / 2.65 Dark) off grounds; Dark solids and Light `--danger` solid ≥ 3:1 on every card and page (other Light dots ≥ 2:1); Dark `--chart-*` ≥ 3:1 and Light `--chart-*` ≥ 1.65:1 + OKLab ≥ 0.14 off cards and hovered rows; Critical ≥ 0.08 darker than Warning and > 0.15 apart; the four status lines distinct. | A status must read clearly, look consistent across Light and Dark, and never be mistaken for another. |
 | **R18** | Every highlight wears the base's hue, in every mode; without a base hue it is plain grey. | Another hue reads as another palette. Accent highlights fought most bases. |
