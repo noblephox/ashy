@@ -67,8 +67,11 @@ export default function DemoLoading() {
           ]}
         />
         <SplitRow ratio="2:1">
-          {/* The empty action keeps the room of the date pill on a phone. */}
-          <ChartCard title="Request throughput (24h)" action={<span />}>
+          {/* The unseen action keeps the room of the date pill on a phone. */}
+          <ChartCard
+            title="Request throughput (24h)"
+            action={<Skeleton className="invisible" />}
+          >
             <div className="@container flex flex-1">
               <Skeleton className="min-h-55 flex-1 @[28rem]:min-h-70" />
             </div>

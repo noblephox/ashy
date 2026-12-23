@@ -132,7 +132,12 @@ test("a chart has the same axis labels in the same places with reduced motion", 
 test("a card's control is level with its title, and moves no title out of its row", async ({
   page,
 }) => {
-  for (const route of ["/demo", "/demo/settings"]) {
+  for (const route of [
+    "/demo",
+    "/demo/settings",
+    "/demo/schedules",
+    "/demo/executions/EU-WEST/run-0239",
+  ]) {
     await page.goto(route, { waitUntil: "networkidle" })
     const cards = page.locator("[data-slot=page-body] [data-slot=card]", {
       has: page.locator("[data-slot=card-action]"),
@@ -155,13 +160,14 @@ test("a card's control is level with its title, and moves no title out of its ro
             title.getBoundingClientRect().top -
             card.getBoundingClientRect().top -
             parseFloat(getComputedStyle(card).paddingTop),
+          small: control.getBoundingClientRect().height <= 24,
         }
       })
     )
-    for (const { offLine, titleTop } of gaps) {
+    for (const { offLine, titleTop, small } of gaps) {
       expect(Math.abs(offLine), route).toBeLessThanOrEqual(1.5)
-      // On a phone cards stand alone, and the title moves to the control.
-      if (page.viewportSize()!.width >= 640)
+      // On a phone cards stand alone, and the title moves to a full-size control.
+      if (small || page.viewportSize()!.width >= 640)
         expect(Math.abs(titleTop), route).toBeLessThanOrEqual(0.5)
     }
   }
