@@ -101,12 +101,15 @@ export async function runSteps(page, steps = []) {
 
 /** Runs a probe and returns the measured value. */
 export async function measure(browser, base, probe) {
-  const { page, close } = await open(browser, base, probe.route, probe.view, { motion: probe.motion })
+  // Some faults show in one engine only: "engine": "firefox" or "webkit".
+  const own = probe.engine && (await (await import("@playwright/test"))[probe.engine].launch())
+  const { page, close } = await open(own || browser, base, probe.route, probe.view, { motion: probe.motion })
   try {
     await runSteps(page, probe.steps)
     return await page.evaluate(probe.measure)
   } finally {
     await close()
+    if (own) await own.close()
   }
 }
 

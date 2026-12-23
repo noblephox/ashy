@@ -145,6 +145,7 @@ function probeProblems(probe) {
   if (!probe) return ["has no probe"]
   const bad = []
   if (!text(probe.route) || !probe.route.startsWith("/")) bad.push("probe.route is not a path")
+  if (probe.engine && !["chromium", "firefox", "webkit"].includes(probe.engine)) bad.push("probe.engine is not chromium, firefox or webkit")
   if (!VIEWS[probe.view]) bad.push(`probe.view is not one of ${Object.keys(VIEWS).join(", ")}`)
   if (!text(probe.measure)) bad.push("probe.measure is not an expression")
   if (!COMPARE[probe.want?.op] || probe.want.value === undefined) bad.push(`probe.want needs op (${Object.keys(COMPARE).join(" ")}) and value`)
