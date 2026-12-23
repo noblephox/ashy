@@ -635,9 +635,11 @@ describe("data-1: ESLint collection, scale, and table guardrails", () => {
   const SCREEN_PATH = "app/demo/(ashy)/_components/data-1-guardrail-fixture.tsx"
   let eslint: ESLint
 
-  beforeAll(() => {
+  beforeAll(async () => {
     eslint = new ESLint({ cwd: process.cwd() })
-  })
+    // The first run loads the config and every plugin; no test should pay for it.
+    await eslint.lintText("", { filePath: "app/warm-up.tsx" })
+  }, 60_000)
 
   async function lint(code: string) {
     const [result] = await eslint.lintText(code, { filePath: SCREEN_PATH })

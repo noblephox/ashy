@@ -6,9 +6,11 @@ const SCREEN_PATH = "app/demo/(ashy)/_components/guardrail-fixture.tsx"
 describe("ESLint screen guardrails", () => {
   let eslint: ESLint
 
-  beforeAll(() => {
+  beforeAll(async () => {
     eslint = new ESLint({ cwd: process.cwd() })
-  })
+    // The first run loads the config and every plugin; no test should pay for it.
+    await eslint.lintText("", { filePath: "app/warm-up.tsx" })
+  }, 60_000)
 
   async function lint(code: string, filePath = SCREEN_PATH) {
     const [result] = await eslint.lintText(code, { filePath })
