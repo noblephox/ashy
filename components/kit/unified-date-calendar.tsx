@@ -171,7 +171,7 @@ export default function UnifiedDateCalendar(props: UnifiedDateCalendarProps) {
       >
         <div
           data-slot="calendar-presets"
-          className="flex flex-row flex-wrap gap-1 pointer-coarse:gap-1 sm:flex-col sm:flex-nowrap sm:gap-0.5 sm:pointer-coarse:gap-1"
+          className="grid grid-cols-3 gap-1 sm:grid-cols-1 sm:gap-0.5 sm:pointer-coarse:gap-1"
         >
           {presets.map((preset) => (
             <Button
@@ -193,7 +193,7 @@ export default function UnifiedDateCalendar(props: UnifiedDateCalendarProps) {
                 }
               }}
               className={cn(
-                "h-8 w-auto justify-center px-2 text-sm font-normal text-muted-foreground not-disabled:not-aria-disabled:hover:text-foreground pointer-coarse:h-10 pointer-coarse:min-w-10 sm:w-full sm:justify-between",
+                "h-8 w-full justify-center px-2 text-sm font-normal text-muted-foreground not-disabled:not-aria-disabled:hover:text-foreground pointer-coarse:h-10 sm:justify-between",
                 preset.active && "font-medium text-foreground"
               )}
             >

@@ -304,7 +304,7 @@ describe("DateField clearable & DateRangeField", () => {
 
     // GEN-98: Mobile preset rail uses a compact horizontal wrapping strip.
     const presetsStrip = document.querySelector('[data-slot="calendar-presets"]')
-    expect(presetsStrip).toHaveClass("flex-row", "flex-wrap")
+    expect(presetsStrip).toHaveClass("grid", "grid-cols-3")
 
     const day20 = document.querySelector<HTMLButtonElement>(
       'button[data-day="2026-11-20"]'

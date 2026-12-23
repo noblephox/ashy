@@ -181,7 +181,7 @@ function ToastContent({ className, ...props }: ToastPrimitive.Content.Props) {
     <ToastPrimitive.Content
       data-slot="toast-content"
       className={cn(
-        "flex h-full items-start gap-3 overflow-clip px-4 py-3 transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] data-behind:opacity-0 data-expanded:opacity-100",
+        "flex h-full items-start gap-3 overflow-clip p-3 transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] data-behind:opacity-0 data-expanded:opacity-100",
         className
       )}
       {...props}
@@ -246,7 +246,7 @@ function ToastClose({
       render={render}
       className={cn(
         // Centred on the title's line, its strokes on the toast's own inset.
-        "relative -my-0.5 -mr-2 shrink-0 text-muted-foreground hover:text-foreground",
+        "relative -my-0.5 -mr-1 shrink-0 text-muted-foreground hover:text-foreground",
         className
       )}
       {...props}

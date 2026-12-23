@@ -298,7 +298,7 @@ export function NotificationsBell({
         }}
         className="w-[min(24rem,calc(100vw-2rem))] gap-0 overflow-clip p-0"
       >
-        <div className="flex items-center justify-between gap-2 border-b px-3 py-2.5">
+        <div className="flex items-center justify-between gap-2 border-b p-3">
           <div className="flex min-w-0 items-center gap-2">
             <p className="text-sm font-medium">{label}</p>
             {unread > 0 ? (
@@ -559,7 +559,7 @@ export function NotificationsBell({
           </LoadingGate>
         </FadeScroll>
         {safeAllHref ? (
-          <div className="border-t bg-overlay-band px-3 py-2.5">
+          <div className="border-t bg-overlay-band p-3">
             <LinkButton
               href={safeAllHref}
               variant="outline"

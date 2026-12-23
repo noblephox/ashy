@@ -67,4 +67,21 @@ describe("control family", () => {
         expect(popup, file).toContain("rounded-xl")
     }
   })
+
+  it("bars and footers have one padding on all sides (review 6)", () => {
+    const source = (file: string) =>
+      readFileSync(`components/${file}.tsx`, "utf8")
+    expect(source("kit/bulk-bar")).toMatch(
+      /bg-floating-bar bg-clip-border p-2 /
+    )
+    for (const file of [
+      "ui/dialog",
+      "ui/alert-dialog",
+      "ui/sheet",
+      "ui/drawer",
+    ]) {
+      const footer = source(file).split(/data-slot="[a-z-]+-footer"/)[1]
+      expect(footer, file).toMatch(/bg-overlay-band p-\(--overlay-px\) /)
+    }
+  })
 })

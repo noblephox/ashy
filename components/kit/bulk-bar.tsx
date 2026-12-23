@@ -128,7 +128,7 @@ const BulkBarWaiting = createContext(false)
  *   is `sticky`.
  * - `variant="sticky"` (default for standalone usage outside a table): sticks
  *   to the bottom of its scroller.
- * - `variant="inline"`: a tinted 32px row in the page flow ("N selected",
+ * - `variant="inline"`: a tinted row in the page flow ("N selected",
  *   the actions, Clear).
  * - Both floating bars lift toasts via `body[data-has-bulk-bar]`, keep an
  *   always-mounted live region (`role="status"`) so selections and resets
@@ -220,15 +220,9 @@ export function BulkBar({
   const hasTrailing = Boolean(trailing)
   const [rendered, setRendered] = useState(open)
   const [wasOpen, setWasOpen] = useState(open)
-  const [dotAnimated, setDotAnimated] = useState(false)
-  const [prevCount, setPrevCount] = useState(count)
   // Two rows (always on a phone), and whether the off-page note has room.
   const [stacked, setStacked] = useState(false)
   const [noteFits, setNoteFits] = useState(true)
-  if (count !== prevCount) {
-    setPrevCount(count)
-    setDotAnimated(prevCount === 0 && count > 0)
-  }
   const [snapshot, setSnapshot] = useState({
     selected,
     off,
@@ -359,8 +353,8 @@ export function BulkBar({
         ) +
         Math.max(0, actionChildren.length - 1) * 8
       const trailingW = trailingEl?.offsetWidth ?? 0
-      // Borders and padding (26px), and 2px for widths rounded down.
-      const room = avail - 28
+      // Borders and padding (18px), and 2px for widths rounded down.
+      const room = avail - 20
       const chip = chipWidths(chipEl)
       const others = actionsW + trailingW
       const gaps = trailingEl ? 2 : 1
@@ -475,7 +469,6 @@ export function BulkBar({
     <Button
       type="button"
       variant="ghost"
-      size="sm"
       aria-label="Clear selection"
       onClick={onClear}
       className="px-2 font-normal text-muted-foreground has-data-[icon=inline-start]:pl-2 has-[>svg:first-child:not(:last-child)]:pl-2"
@@ -499,16 +492,6 @@ export function BulkBar({
         }
       >
         <span className="flex min-w-0 items-center gap-1.5 truncate">
-          {!shownIdle ? (
-            <span
-              aria-hidden
-              className={cn(
-                "size-1.5 shrink-0 rounded-full bg-foreground",
-                dotAnimated &&
-                  "animate-in duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 zoom-in-50"
-              )}
-            />
-          ) : null}
           <span
             onPointerEnter={titleWhenCut(shownTitle)}
             className="min-w-0 truncate"
@@ -583,9 +566,9 @@ export function BulkBar({
       }}
       className={cn(
         isInline
-          ? "flex min-h-8 animate-in flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-muted py-0.5 pr-1 pl-3 text-sm text-foreground duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 motion-reduce:animate-none"
+          ? "flex animate-in flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-muted p-1 pl-3 text-sm text-foreground duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 motion-reduce:animate-none"
           : cn(
-              "mx-auto flex min-h-12 w-max items-center gap-y-2 rounded-xl border border-popup-line bg-floating-bar bg-clip-border px-3 py-1.5 text-sm text-popover-foreground shadow-popup outline-hidden backdrop-blur-md duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none motion-reduce:transition-none max-md:gap-x-3 max-sm:grid",
+              "mx-auto flex w-max items-center gap-y-2 rounded-xl border border-popup-line bg-floating-bar bg-clip-border p-2 text-sm text-popover-foreground shadow-popup outline-hidden backdrop-blur-md duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none motion-reduce:transition-none max-md:gap-x-3 max-sm:grid",
               shownTrailing ? "grid-cols-[minmax(0,1fr)_auto]" : "grid-cols-1",
               stacked && "grid gap-x-3",
               inBand
@@ -741,7 +724,6 @@ export function BulkButton({
             ? "ghost"
             : "outline"
       }
-      size={inline ? "sm" : "default"}
       disabled={idle || undefined}
       aria-disabled={inert || undefined}
       aria-busy={shownBusy || undefined}

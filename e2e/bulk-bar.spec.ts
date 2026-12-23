@@ -45,7 +45,19 @@ for (const route of ["/demo/executions", "/demo/items"]) {
       }
     })
     expect(Math.abs(geometry.centre - geometry.footCentre)).toBeLessThanOrEqual(1)
-    expect(geometry.height).toBe(48)
+    expect(geometry.height).toBe(50)
+    // The same space round the buttons on all four sides.
+    const sides = await bar(page).evaluate((el) => {
+      const box = el.getBoundingClientRect()
+      const buttons = [...el.querySelectorAll("button")].map((x) => x.getBoundingClientRect())
+      return [
+        Math.min(...buttons.map((b) => b.left)) - box.left,
+        Math.min(...buttons.map((b) => b.top)) - box.top,
+        box.right - Math.max(...buttons.map((b) => b.right)),
+        box.bottom - Math.max(...buttons.map((b) => b.bottom)),
+      ].map(Math.round)
+    })
+    expect(sides).toEqual([9, 9, 9, 9])
     expect(geometry.aboveFoot).toBeGreaterThan(0)
     expect(geometry.gaps.length).toBe(2)
     for (const [before, after] of geometry.gaps) {
@@ -101,7 +113,7 @@ for (const route of ["/demo/executions", "/demo/items"]) {
 }
 
 /** Everything selected, the page scrolled to its end before the bar grows. */
-async function selectAllAtTheEnd(page: Page, width: number) {
+async function selectAllAtTheEnd(page: Page, width: number, then = width) {
   await page.setViewportSize({ width, height: 900 })
   await page.goto("/demo/items", { waitUntil: "networkidle" })
   await page.locator("tbody tr").first().click({ button: "right" })
@@ -112,6 +124,15 @@ async function selectAllAtTheEnd(page: Page, width: number) {
   await page.getByRole("menuitem", { name: /^Select all/ }).click()
   await expect(chip(page)).toContainText("All ")
   await page.waitForTimeout(250)
+  if (then !== width) {
+    // A narrower window lays the list out again: back to its end.
+    await page.setViewportSize({ width: then, height: 900 })
+    await page.waitForTimeout(400)
+    await page
+      .locator("#main")
+      .evaluate((el) => el.scrollTo(0, el.scrollHeight))
+    await page.waitForTimeout(100)
+  }
   return bar(page).evaluate((el) => {
     const middle = (slot: string) => {
       const box = el
@@ -144,12 +165,12 @@ test("the note about other pages gives way before the bar takes two rows", async
   const whole = { cut: false, doneBesideChip: true, overPager: false }
   expect(await selectAllAtTheEnd(page, 1024)).toEqual({
     ...whole,
-    height: 48,
+    height: 50,
     note: true,
   })
   expect(await selectAllAtTheEnd(page, 820)).toEqual({
     ...whole,
-    height: 48,
+    height: 50,
     note: false,
   })
   // Nothing is lost for a screen reader.
@@ -159,9 +180,9 @@ test("the note about other pages gives way before the bar takes two rows", async
       .filter({ hasText: /^All \d+ items selected · \d+ on other pages$/ })
   ).toHaveCount(1)
   // Too narrow for one row: Done stays beside the chip, the actions go under.
-  expect(await selectAllAtTheEnd(page, 640)).toEqual({
+  expect(await selectAllAtTheEnd(page, 640, 560)).toEqual({
     ...whole,
-    height: 86,
+    height: 90,
     note: true,
   })
 })
