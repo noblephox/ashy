@@ -36,6 +36,7 @@ import {
 } from "@/components/ui/sidebar"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { num } from "@/lib/format"
+import { showCurrentNavItem } from "@/lib/nav-in-view"
 import { dismissShellOverlays } from "@/lib/shortcuts"
 import { cn, normalizePath } from "@/lib/utils"
 
@@ -134,6 +135,21 @@ export function ShellNav({
     }
   }, [])
 
+  // Another section, or the phone's sheet opening: its item comes into view.
+  // A list already scrolled when this mounts was placed by the first-paint
+  // script or moved by the reader: left alone.
+  const navRef = useRef<HTMLElement>(null)
+  const shownHref = useRef<string | undefined>(undefined)
+  useIsomorphicLayoutEffect(() => {
+    const list = navRef.current?.closest<HTMLElement>(
+      '[data-slot="sidebar-content"]'
+    )
+    const first = shownHref.current === undefined
+    if (!list || !activeHref || shownHref.current === activeHref) return
+    shownHref.current = activeHref
+    if (!first || !list.scrollTop) showCurrentNavItem(list)
+  }, [activeHref])
+
   const visualActiveHref =
     pendingNav && pendingNav.fromPathname === pathname
       ? pendingNav.href
@@ -169,7 +185,11 @@ export function ShellNav({
   }
 
   return (
-    <nav aria-label="Main navigation" className="flex min-w-0 flex-col">
+    <nav
+      ref={navRef}
+      aria-label="Main navigation"
+      className="flex min-w-0 flex-col"
+    >
       {groups.map((group, index) => (
         <SidebarGroup key={group.label ?? index}>
           {group.label ? (

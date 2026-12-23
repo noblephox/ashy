@@ -12,6 +12,7 @@ import { COLUMN_PREFS_COOKIE, parseColumnPrefsCookie } from "@/lib/column-prefs"
 import { NONCE_HEADER } from "@/lib/csp"
 import { filterOrderBeforePaintScript } from "@/lib/filter-order"
 import { foldBeforePaintScript } from "@/lib/fold"
+import { navInViewBeforePaintScript } from "@/lib/nav-in-view"
 import {
   PAGE_SIZE_COOKIE_SANITY_BOUNDS,
   PAGE_SIZE_PREFS_COOKIE,
@@ -168,6 +169,12 @@ export default async function RootLayout({
         <script
           nonce={nonce}
           dangerouslySetInnerHTML={{ __html: filterOrderBeforePaintScript() }}
+        />
+        {/* A long sidebar is first painted with the current item in view
+            (components/kit/shell-nav.tsx). */}
+        <script
+          nonce={nonce}
+          dangerouslySetInnerHTML={{ __html: navInViewBeforePaintScript() }}
         />
         <CSPProvider nonce={nonce}>
           <ThemeProvider

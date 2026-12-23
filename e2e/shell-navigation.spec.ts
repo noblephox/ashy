@@ -25,7 +25,8 @@ async function waitForHydration(page: Page) {
         .locator("#main")
         .evaluate((el) =>
           Object.keys(el).some(
-            (k) => k.startsWith("__reactProps$") || k.startsWith("__reactFiber$")
+            (k) =>
+              k.startsWith("__reactProps$") || k.startsWith("__reactFiber$")
           )
         )
     )
@@ -177,4 +178,71 @@ test("the policy tree fits a 360px phone", async ({ page }) => {
     .locator('[data-slot="main-scroll"]')
     .evaluate((main) => main.scrollWidth - main.clientWidth)
   expect(over).toBe(0)
+})
+
+test("a long sidebar shows the current item, and moves only when it is outside", async ({
+  page,
+  isMobile,
+}) => {
+  test.slow()
+  const place = () =>
+    page.locator('[data-slot="sidebar-content"]:visible').evaluate((list) => {
+      const box = list.getBoundingClientRect()
+      const at = list
+        .querySelector('[aria-current="page"]')!
+        .getBoundingClientRect()
+      return {
+        top: list.scrollTop,
+        inView: at.top >= box.top && at.bottom <= box.bottom,
+      }
+    })
+  if (!isMobile) await page.setViewportSize({ width: 1440, height: 900 })
+  // Without the app's scripts: the server's HTML as first painted.
+  const scripts = /\/_next\/static\/.*\.js(\?.*)?$/
+  if (!isMobile) {
+    await page.route(scripts, (route) => route.abort())
+    await page.goto("/patterns/access")
+    expect((await place()).inView).toBe(true)
+    await page.unroute(scripts)
+  }
+  await page.goto("/patterns/access")
+  await waitForHydration(page)
+  if (isMobile)
+    await page.getByRole("button", { name: "Toggle sidebar" }).click()
+  const start = await place()
+  expect(start.inView).toBe(true)
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  expect(await scrollTop(page)).toBe(0)
+  if (isMobile) return
+
+  // A reader who scrolls before the scripts are in is not thrown back.
+  await page.route(scripts, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+    await route.continue()
+  })
+  await page.goto("/patterns/access", { waitUntil: "commit" })
+  const list = page.locator('[data-slot="sidebar-content"]')
+  await list.waitFor()
+  await expect.poll(async () => (await place()).top).toBe(start.top)
+  await list.evaluate((el) => (el.scrollTop = 100))
+  await waitForHydration(page)
+  await page.waitForLoadState("load")
+  expect((await place()).top).toBe(100)
+  await page.unrouteAll({ behavior: "wait" })
+  await list.evaluate((el, top) => (el.scrollTop = top), start.top)
+
+  // The item above is in view too: a click on it moves nothing.
+  const links = page.getByRole("navigation", { name: "Main navigation" })
+  const above = links.getByRole("link")
+  const index = await above.evaluateAll((all) =>
+    all.findIndex((a) => a.getAttribute("aria-current") === "page")
+  )
+  const href = await above.nth(index - 1).getAttribute("href")
+  await above.nth(index - 1).click()
+  await page.waitForURL(`**${href}`)
+  await expect(links.locator('[aria-current="page"]')).toHaveAttribute(
+    "href",
+    href!
+  )
+  expect((await place()).top).toBe(start.top)
 })

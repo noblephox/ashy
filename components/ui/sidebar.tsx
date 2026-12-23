@@ -289,6 +289,7 @@ function Sidebar({
     suppressMobileFinalFocusRef,
     mobileReturnFocusRef,
   } = useSidebar()
+  const mobileInnerRef = React.useRef<HTMLDivElement>(null)
 
   if (collapsible === "none") {
     return (
@@ -320,6 +321,13 @@ function Sidebar({
             data-sidebar-surface=""
             data-mobile="true"
             showCloseButton={false}
+            // The current item, not the first: focus would scroll a long list
+            // back to its top.
+            initialFocus={() =>
+              mobileInnerRef.current?.querySelector<HTMLElement>(
+                '[aria-current="page"]'
+              ) ?? true
+            }
             finalFocus={() => {
               if (suppressMobileFinalFocusRef.current) {
                 suppressMobileFinalFocusRef.current = false
@@ -344,6 +352,7 @@ function Sidebar({
               <SheetDescription>Displays the mobile sidebar.</SheetDescription>
             </SheetHeader>
             <div
+              ref={mobileInnerRef}
               data-slot="sidebar-inner"
               className="flex h-full w-full flex-col"
             >
