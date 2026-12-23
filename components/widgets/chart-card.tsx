@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { CutText } from "@/components/kit/cut-text"
+import { TONE_ICON } from "@/components/kit/status-badge"
 import { cn } from "@/lib/utils"
 
 /** A value in a chart: its key in the data, its name, and its colour. */
@@ -61,6 +62,18 @@ export const CHART_TONE_BG = {
   danger: "bg-chart-danger",
   info: "bg-chart-info",
 } as const
+
+/**
+ * The sign on a chart mark whose colour is a state and that has no word or
+ * figure beside it (a day cell): the badge's own icon, so the state is never
+ * told by colour alone. What is well has none. Its key shows the same sign
+ * (`KEY_MARK_SIGNED`).
+ */
+export function ChartMarkIcon({ tone }: { tone: keyof typeof CHART_TONE }) {
+  if (tone === "ok") return null
+  const Icon = TONE_ICON[tone]
+  return <Icon aria-hidden className="size-3 text-chart-mark" />
+}
 
 /** "$1.2K": the figure in compact form with its unit around it. */
 export type ValueUnit = { prefix?: string; suffix?: string }
@@ -200,6 +213,9 @@ export function ChartDetail({
 
 /** The colour mark in every chart key and legend. */
 export const KEY_MARK = "size-2 shrink-0 rounded-xs"
+/** The same with room for a `ChartMarkIcon`. */
+export const KEY_MARK_SIGNED =
+  "grid size-4 shrink-0 place-items-center rounded-xs"
 
 /** A chart's key as a list: a colour mark, the name, the figure, and a share.
  *  The columns are shared, so the figures end on one edge whatever the share. */

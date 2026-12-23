@@ -416,6 +416,7 @@ Cartesian gridlines use surface-aware `--border`.
 | **One measure** | `--chart-value` | `--chart-1` |
 | **Status** (a series or part that *is* a state) | `--chart-ok/warn/info/danger` | curve at `STATUS_LINE_STEP` (`480` Light / `400` Dark), or what `STATUS_CHART` says |
 | **Heat** (calendars, density grids) | `--heat-1..4` | four greys of the base (`HEAT_INK`: 1.34 / 1.65 / 2.02 / 2.45 in Light, 1.43 / 1.77 / 2.18 / 2.68 in Dark), even steps from the empty cell up, tinted more, with the page's text on top at 4.5:1 or more |
+| **Sign** | `--chart-mark` | the icon on a day cell: one near-black (`CHART_MARK`), 4.5:1 or more on every status in both modes (R17) |
 | **Context** | `--chart-cursor`, `--chart-area` | neutral, in `app/kit.css` |
 
 - **One main ink.** Progress bars, bar lists, ranked lists, meters and sparklines draw in `--chart-value`. A hot
@@ -425,7 +426,9 @@ Cartesian gridlines use surface-aware `--border`.
   card than a warning or an error (R17). A page with one failed day shows that day first.
 - **Shades part by strength**: up to five active parts stay unfolded, and past five they fold into the top four plus "Other (n)". Two lines on one chart
   also differ in kind (solid and dashed, line and bars).
-- **Always with a legend, label or value**, so a shade is never the only carrier.
+- **Always with a legend, label or value**, so a shade is never the only carrier. A mark that is a state and has neither
+  word nor figure beside it (a day cell) wears the badge's icon (`ChartMarkIcon`) in `--chart-mark`, and so does its
+  key; what is well has none.
 
 ### How every colour is made
 

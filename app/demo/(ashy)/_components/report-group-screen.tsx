@@ -44,7 +44,8 @@ import {
   CHART_TONE_BG,
   ChartCard,
   ChartDetail,
-  KEY_MARK,
+  ChartMarkIcon,
+  KEY_MARK_SIGNED,
   PICKED_MARK,
 } from "@/components/widgets/chart-card"
 import { useRowSelection } from "@/hooks/use-row-selection"
@@ -157,13 +158,17 @@ export function DayStrip({
                         }
                       }}
                       className={cn(
-                        "block h-8 w-full cursor-pointer rounded-sm transition-[opacity,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-foreground pointer-coarse:h-10",
+                        "grid h-8 w-full cursor-pointer place-items-center rounded-sm transition-[opacity,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-foreground pointer-coarse:h-10",
                         DAY_TONE[cell.status],
                         !isPicked && "hover:ring-1 hover:ring-box-line-hover",
                         isPicked && PICKED_MARK,
                         picked !== null && !isPicked && "opacity-40"
                       )}
-                    />
+                    >
+                      {cell.status === "none" ? null : (
+                        <ChartMarkIcon tone={cell.status} />
+                      )}
+                    </button>
                   }
                 />
                 <TooltipContent side="top">
@@ -185,7 +190,12 @@ export function DayStrip({
         <div className="order-last flex w-full flex-wrap items-center justify-center gap-x-4 gap-y-1 sm:order-none sm:w-auto">
           {legendStatuses.map((status) => (
             <span key={status} className="inline-flex items-center gap-1.5">
-              <span className={cn(KEY_MARK, DAY_TONE[status])} aria-hidden />
+              <span
+                className={cn(KEY_MARK_SIGNED, DAY_TONE[status])}
+                aria-hidden
+              >
+                {status === "none" ? null : <ChartMarkIcon tone={status} />}
+              </span>
               {DAY_LABEL[status]}
             </span>
           ))}

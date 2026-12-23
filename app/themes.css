@@ -5521,6 +5521,7 @@
    accent (spec "Statuses"). --destructive is the danger solid. */
 :root,
 .light {
+  --chart-mark: oklch(0.2 0 0); /* #161616 */
   --destructive: oklch(0.597 0.2419 25); /* #ed0027 */
   --danger-fg: oklch(0.494 0.2004 25); /* #b9001c */
   --on-card-danger-label: oklch(0.576 0.2321 22); /* #e20033 */
@@ -5598,6 +5599,7 @@
 
 .dark,
 :is(:root:not(.dark), .light) :is([data-slot="sidebar-inner"], [data-sidebar-surface]):not(.dark :is([data-slot="sidebar-inner"], [data-sidebar-surface])), .dark .light :is([data-slot="sidebar-inner"], [data-sidebar-surface]):not(.dark .light .dark :is([data-slot="sidebar-inner"], [data-sidebar-surface])) {
+  --chart-mark: oklch(0.2 0 0); /* #161616 */
   --destructive: oklch(0.694 0.1959 25); /* #ff5f5b */
   --danger-fg: oklch(0.84 0.082 25); /* #fcb6b0 */
   --on-card-danger-label: oklch(0.836 0.0904 25); /* #ffb3ac */

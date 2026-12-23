@@ -441,6 +441,9 @@ export const STATUS_CHART = {
   light: { ok: [400, 0.6], info: [330, 0.8] },
   dark: { ok: [550, 0.55], info: [500, 0.55], warn: [450, 0.8], danger: [450, 1] },
 }
+/** The sign on a chart mark that has no word beside it (a day cell): one dark
+ *  ink on every status, in both modes. */
+export const CHART_MARK = [0.2, 0, 0]
 /* A heat ramp (calendars, density grids): four more greys of the base,
    quietest first, with the page's text on top (4.5:1, R10). Even steps of about
    1.23 from the empty cell up: "one" is as far from "none" as "two" from "one". */

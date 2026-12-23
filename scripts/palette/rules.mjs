@@ -38,6 +38,7 @@ import { scheme, washOf } from "./engine.mjs"
 import {
   ACCENT_MIN_CHROMA,
   ACCENTS,
+  CHART_MARK,
   BASES,
   CONTROL_REST,
   DANGER_BUTTON_EDGE,
@@ -646,6 +647,8 @@ export function audit() {
     for (let i = 0; i < ls.length; i++)
       for (let j = i + 1; j < ls.length; j++)
         if (distance(ls[i], ls[j]) < 0.08) fail("R17", mode, "two status lines too alike")
+    for (const [name, x] of Object.entries(t))
+      if (contrast(CHART_MARK, x.line) < 4.5) fail("R17", `${mode}/${name}`, `the sign on a chart mark ${ratio(contrast(CHART_MARK, x.line))} < 4.5`)
     // In a chart, what is well is quieter than what is wrong, and red-blind and
     // green-blind readers still part the two.
     for (const calm of ["ok", "info"])

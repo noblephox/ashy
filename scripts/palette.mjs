@@ -37,6 +37,7 @@ import {
   DEFAULT_BASE,
   DEFAULT_LEVEL,
   LEVELS,
+  CHART_MARK,
   DANGER_HOVER,
   ON_SURFACE,
   FILL_SURFACES,
@@ -570,7 +571,7 @@ export function renderCss() {
    accent (spec "Statuses"). --destructive is the danger solid. */`)
   for (const mode of MODES) {
     const t = statusTokens(mode)
-    const lines = []
+    const lines = [`--chart-mark: ${val(CHART_MARK)}`]
     for (const [name, x] of Object.entries(t)) {
       const solid = val(x.solid).replace(/;.*$/, "")
       const pigment = val(x.pigment).replace(/;.*$/, "")

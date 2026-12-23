@@ -142,6 +142,7 @@ const GROUPS: {
       "danger-button-edge",
       "danger-line",
       "danger-ring",
+      "chart-mark",
       "chart-ok",
       "chart-warn",
       "chart-info",

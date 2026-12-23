@@ -108,6 +108,12 @@ describe("r2 P7 fixes (charts and widgets)", () => {
     expect(warnBtn.className).toContain(CHART_TONE_BG.warn)
     expect(dangerBtn.className).toContain(CHART_TONE_BG.danger)
     expect(okBtn.className).not.toContain(TONE_DOT.ok)
+    // Not by colour alone: the badge's icon in the cell and in the key; none when all is well.
+    expect(okBtn.querySelector("svg")).toBeNull()
+    expect(warnBtn.querySelector("svg.lucide-triangle-alert")).not.toBeNull()
+    expect(dangerBtn.querySelector("svg.lucide-octagon-x")).not.toBeNull()
+    expect(container.querySelectorAll("svg.lucide-octagon-x")).toHaveLength(2)
+    expect(dangerBtn).toHaveAccessibleName(/Critical, 10 executions, 1 critical/)
 
     // Guard single source of truth across demo screens and LiveDot.
     const reportGroupSrc = readFileSync(

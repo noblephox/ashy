@@ -62,6 +62,7 @@
   --color-chart-danger: var(--chart-danger);
   --color-chart-info: var(--chart-info);
   --color-chart-cursor: var(--chart-cursor);
+  --color-chart-mark: var(--chart-mark);
   --color-surface-line: var(--surface-line);
   /* The ring around cards and framed surfaces: a hairline in Light, none in
      Dark (cards stand out by fill, one scale step above the canvas). */
