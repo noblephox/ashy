@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
 import { usePendingPhase } from "@/hooks/use-pending-phase"
-import { visibleText } from "@/lib/visible-text"
+import { errorReason } from "@/lib/api"
 
 export type PollState<T> = {
   data: T | undefined
@@ -152,10 +152,7 @@ export function usePoll<T>(
       if (mine !== generation.current || abort.signal.aborted) return
       misses.current++
       skip.current = Math.min(2 ** (misses.current - 1), 8) - 1
-      const message =
-        caught instanceof Error && caught.message
-          ? visibleText(caught.message)
-          : "The request failed."
+      const message = errorReason(caught, "The request failed.")
       setSnapshot((previous) => ({
         ...previous,
         key,

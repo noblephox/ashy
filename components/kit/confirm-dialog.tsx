@@ -21,10 +21,9 @@ import { Spinner } from "@/components/ui/spinner"
 import { tableHome } from "@/components/kit/bulk-bar"
 import { CopyButton } from "@/components/kit/copy-button"
 import { DialogError, focusFirstError } from "@/components/kit/form-errors"
-import { ApiError } from "@/lib/api"
+import { ApiError, errorReason } from "@/lib/api"
 import { MIN_ACTION_MS, withMinDuration } from "@/lib/min-duration"
 import { cn } from "@/lib/utils"
-import { visibleText } from "@/lib/visible-text"
 
 /**
  * Confirmation for destructive or hard-to-undo actions.
@@ -197,11 +196,7 @@ export function ConfirmDialog({
     } catch (caught) {
       // A write that got no answer may have been done: no blind retry from here
       if (caught instanceof ApiError && caught.outcomeUnknown) setStuck(true)
-      setError(
-        caught instanceof Error && caught.message
-          ? visibleText(caught.message)
-          : "Could not do that. Try again."
-      )
+      setError(errorReason(caught, "Could not do that. Try again."))
       setBusy(false)
     }
   }

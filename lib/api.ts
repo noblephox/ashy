@@ -21,6 +21,9 @@
  *   export const serverApi = createApi(backend)     // lib/server-api.ts
  */
 
+import { plural } from "@/lib/format"
+import { visibleText } from "@/lib/visible-text"
+
 export const API_PREFIX = "/api"
 
 // In `headers` / `public` modes a 401 is a plain ApiError. In `proxy` / SSO
@@ -429,6 +432,7 @@ export const BACKEND_DOWN =
  *
  * - a write that got no answer (ApiError.outcomeUnknown): OUTCOME_UNKNOWN;
  * - an ApiError the backend answered (a 404, a 409, a 422): its own words;
+ *   a 403 or 429 without any: what it means, never "403 Forbidden";
  * - the backend unreachable, timing out or answering 5xx: BACKEND_DOWN;
  * - a Server Component's error (it carries a `digest`; in production its
  *   message is a generic one): BACKEND_DOWN, since a server render in a
@@ -444,8 +448,37 @@ export function describeError(error: unknown): string {
     if (error.status === 408)
       return "The backend took too long to answer. Retry, or check the backend."
     if (error.status === 0 || error.status >= 500) return BACKEND_DOWN
+    if (error.status === 403 && !hasOwnWords(error))
+      return "You do not have permission for this. Ask an admin for access."
+    if (error.status === 429 && !hasOwnWords(error))
+      return `Too many requests. Wait ${
+        error.retryAfterSeconds
+          ? plural(error.retryAfterSeconds, "second")
+          : "a moment"
+      } and try again.`
     return error.message.trim() || BACKEND_DOWN
   }
   if (error instanceof Error && "digest" in error) return BACKEND_DOWN
   return "Something on this page failed. Retry, or reload the page."
+}
+
+/** False when the message is only the status line parseErrorResponse falls
+ *  back to: "503 Service Unavailable", or "503" over HTTP/2. */
+function hasOwnWords({ status, message }: ApiError): boolean {
+  const text = message.trim()
+  return text !== "" && text.split(" ")[0] !== String(status)
+}
+
+/**
+ * The reason to show where the backend's own words count (ConfirmDialog,
+ * usePoll): the error's message, made safe to read. An ApiError that came
+ * without words gets describeError's sentence, so one outage reads the same
+ * everywhere; a plain Error keeps its message, or `fallback` when it has none.
+ */
+export function errorReason(error: unknown, fallback: string): string {
+  if (error instanceof ApiError && !hasOwnWords(error))
+    return describeError(error)
+  return error instanceof Error && error.message
+    ? visibleText(error.message)
+    : fallback
 }

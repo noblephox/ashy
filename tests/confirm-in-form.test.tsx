@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
+import { ApiError, BACKEND_DOWN, OUTCOME_UNKNOWN } from "@/lib/api"
 
 /**
  * A ConfirmDialog (and LeaveGuardDialog, built on it) is portaled out of the
@@ -107,5 +108,31 @@ describe("ConfirmDialog inside a form", () => {
     await vi.waitFor(() => expect(opener).toHaveFocus())
     await new Promise((done) => setTimeout(done, 50))
     expect(opener).toHaveFocus()
+  })
+})
+
+describe("ConfirmDialog whose action fails", () => {
+  it.each([
+    [new ApiError(503, "503 Service Unavailable"), BACKEND_DOWN],
+    [new ApiError(503, "503"), BACKEND_DOWN],
+    [new ApiError(403, "You may not delete items."), "You may not delete items."],
+    [new ApiError(504, OUTCOME_UNKNOWN, undefined, true), OUTCOME_UNKNOWN],
+    [new Error("Saved elsewhere."), "Saved elsewhere."],
+  ])("shows %s as a sentence", async (error, text) => {
+    render(
+      <ConfirmDialog
+        open
+        onOpenChange={() => {}}
+        title="Delete item?"
+        description="Gone."
+        action="Delete item"
+        onConfirm={() => Promise.reject(error)}
+      />
+    )
+    const button = await screen.findByRole("button", { name: "Delete item" })
+    fireEvent.click(button)
+    expect((await screen.findByRole("alert")).textContent).toBe(text)
+    const locked = error instanceof ApiError && error.outcomeUnknown
+    expect(button.getAttribute("aria-disabled")).toBe(locked ? "true" : null)
   })
 })

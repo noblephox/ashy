@@ -7,6 +7,9 @@ vi.mock("next/headers", () => ({
 
 import {
   ApiError,
+  BACKEND_DOWN,
+  describeError,
+  errorReason,
   fieldErrors,
   formatDetail,
   request,
@@ -245,5 +248,41 @@ describe("backend (lib/server-api)", () => {
       status: 502,
       message: "Unexpected non-JSON response from backend.",
     })
+  })
+})
+
+describe("an answer without words", () => {
+  const caught = async (status: number, statusText: string, init = {}) => {
+    respond(null, { status, statusText, ...init })
+    return request("/items").catch((error) => error)
+  }
+
+  it("a 403 or 429 says what it means, with and without a status text", async () => {
+    for (const statusText of ["Forbidden", ""])
+      expect(describeError(await caught(403, statusText))).toBe(
+        "You do not have permission for this. Ask an admin for access."
+      )
+    expect(describeError(await caught(429, ""))).toBe(
+      "Too many requests. Wait a moment and try again."
+    )
+    expect(
+      describeError(await caught(429, "", { headers: { "retry-after": "30" } }))
+    ).toBe("Too many requests. Wait 30 seconds and try again.")
+    expect(describeError(new ApiError(403, "Admins only."))).toBe(
+      "Admins only."
+    )
+  })
+
+  it("errorReason keeps real words and never shows a bare status", async () => {
+    for (const statusText of ["Service Unavailable", ""])
+      expect(errorReason(await caught(503, statusText), "x")).toBe(BACKEND_DOWN)
+    expect(errorReason(new ApiError(503, "Restarting."), "x")).toBe(
+      "Restarting."
+    )
+    expect(errorReason(new Error("Saved elsewhere."), "x")).toBe(
+      "Saved elsewhere."
+    )
+    expect(errorReason(new Error("a\u202eb"), "x")).toBe("a\\u202eb")
+    expect(errorReason("nope", "x")).toBe("x")
   })
 })
