@@ -1282,8 +1282,8 @@ test("Above-table controls hold together on every desktop width, set or unset", 
       expect(row.strays, where).toBe(0)
       expect(row.overlaps, where).toBe(0)
       expect(row.footHeight, where).toBeLessThanOrEqual(34)
-      // The search holds one width (312px = 1.5× original 208px): it never grows or shrinks with the row.
-      expect(row.searchWidth, where).toBe(312)
+      // The search holds one width per screen size: it never grows or shrinks with the row.
+      expect(row.searchWidth, where).toBe(width < 1024 ? 240 : 312)
       expect(row.pageOverflow, where).toBeLessThanOrEqual(0)
     }
   }

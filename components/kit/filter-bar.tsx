@@ -386,7 +386,8 @@ export function FilterBar({
           // The first-paint script sets the order of the search, the pills and
           // Reset's slot before React is here (lib/filter-order.ts).
           suppressHydrationWarning
-          className="w-[312px] max-w-full min-w-0 max-sm:w-auto max-sm:flex-1 [&_[data-slot=search-input]]:w-full [@media(max-height:500px)_and_(pointer:coarse)]:w-auto [@media(max-height:500px)_and_(pointer:coarse)]:flex-1"
+          // One width per screen size, so the pills never move it.
+          className="w-60 max-w-full min-w-0 max-sm:w-auto max-sm:flex-1 lg:w-[312px] [&_[data-slot=search-input]]:w-full [@media(max-height:500px)_and_(pointer:coarse)]:w-auto [@media(max-height:500px)_and_(pointer:coarse)]:flex-1"
         >
           <FilterResetContext value={resetSeq}>{search}</FilterResetContext>
         </div>

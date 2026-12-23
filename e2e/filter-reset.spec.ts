@@ -212,3 +212,26 @@ test("Reset keeps ?sort= while clearing search, filters and page across list scr
   await expect(page).not.toHaveURL(/q=/)
   await expect(page).not.toHaveURL(/page=/)
 })
+
+test("on a tablet the filters of Schedules and Alert groups share the search's row", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 820, height: 1100 })
+  for (const route of ["/demo/schedules", "/demo/groups"]) {
+    await page.goto(route, { waitUntil: "networkidle" })
+    const tops = () =>
+      page
+        .locator(
+          '[data-slot="filter-bar"] :is([data-slot="filter-search"], [data-slot="filter-field"])'
+        )
+        .evaluateAll((els) =>
+          els.map((el) => Math.round(el.getBoundingClientRect().top))
+        )
+    const before = await tops()
+    expect(new Set(before).size, route).toBe(1)
+    // Typing brings Reset, into its kept place.
+    await page.locator('[data-slot="filter-search"] input').fill("e")
+    await expect(reset(page)).toBeVisible()
+    expect(await tops(), route).toEqual(before)
+  }
+})
