@@ -557,6 +557,21 @@ const COMMANDS = {
     },
   },
 
+  same: {
+    help: "<fixed id> --by <agent>  The bug being fixed is gone since another fix: its own probe has to say so.",
+    async run(ledger, [id], { by }) {
+      const f = ledger.findings.find((x) => x.status === "fixing" && x.probe) ?? refuse("No bug is being fixed.")
+      const other = find(ledger, id)
+      if (other.status !== "fixed") refuse(`${id} is ${other.status}, not fixed.`)
+      if (!by) refuse("Say who: --by <agent>")
+      needCleanTree()
+      const out = await withBrowser((b) => runProbe(b, f.probe))
+      if (out.broken || !out.ok) refuse(`Not gone: ${out.broken ?? `measures ${JSON.stringify(out.value)}`}`)
+      const done = { status: "fixed", commit: other.commit, keptBy: by, looked: `Fixed with ${id}`, after: out.value }
+      update((now) => Object.assign(find(now, f.id), done))
+      say(line({ ...f, ...done }))
+    },
+  },
   drop: {
     help: "--why <text>  Undo the fix being made (a patch is kept in .polish/dropped/).",
     run(ledger, _, { why }) {
