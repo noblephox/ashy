@@ -121,7 +121,8 @@ describe("r2 P7 fixes (charts and widgets)", () => {
       join(ROOT, "app/demo/(ashy)/_components/item-detail-screen.tsx"),
       "utf8"
     )
-    expect(itemDetailSrc).toContain("TONE_DOT[ev.kind]")
+    expect(itemDetailSrc).toContain("LEVELS[level]")
+    expect(itemDetailSrc).toContain("TONE_ICON[tone]")
     expect(itemDetailSrc).not.toContain("EVENT_DOT")
   })
 
