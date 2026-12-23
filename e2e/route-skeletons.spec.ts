@@ -140,6 +140,74 @@ for (const route of DEMO_ROUTES) {
   })
 }
 
+test("/demo on a tablet: each loading chart card is as tall as the real one", async ({
+  page,
+}) => {
+  test.skip(test.info().project.name !== "desktop", "sets its own width")
+  await page.setViewportSize({ width: 820, height: 1000 })
+  await page.goto("/demo/settings", { waitUntil: "networkidle" })
+  const own = '[data-slot="page-skeleton"]:not([data-variant="title"])'
+  // The page's data waits until its skeleton was measured.
+  await page.evaluate((own) => {
+    const w = window as unknown as { __release?: () => void }
+    const released = new Promise<void>((resolve) => (w.__release = resolve))
+    const real = window.fetch
+    window.fetch = async (...args) => {
+      const res = await real(...args)
+      if (new URL(res.url, location.href).pathname !== "/demo" || !res.body)
+        return res
+      const lines = (await res.text()).split(/(?<=\n)/)
+      const encoder = new TextEncoder()
+      const body = new ReadableStream({
+        async start(stream) {
+          for (const line of lines) {
+            stream.enqueue(encoder.encode(line))
+            if (document.querySelector(own)) await released
+            else await new Promise((resolve) => setTimeout(resolve, 25))
+          }
+          stream.close()
+        },
+      })
+      const out = new Response(body, {
+        status: res.status,
+        headers: res.headers,
+      })
+      Object.defineProperty(out, "url", { value: res.url })
+      return out
+    }
+  }, own)
+  const heights = (root: string) =>
+    page
+      .locator(`${root} [data-widget="chart-card"]`)
+      .evaluateAll((cards) =>
+        cards.map((card) => Math.round(card.getBoundingClientRect().height))
+      )
+  await page.evaluate(() =>
+    (
+      window as unknown as { next: { router: { push: (u: string) => void } } }
+    ).next.router.push("/demo")
+  )
+  await page.locator(own).waitFor({ state: "attached" })
+  const loading = await heights(own)
+  await page.evaluate(() =>
+    (window as unknown as { __release: () => void }).__release()
+  )
+  await expect(page.locator('[data-slot="page-skeleton"]')).toHaveCount(0)
+  await expect(
+    page
+      .locator('[data-slot="page-body"] .recharts-cartesian-axis-tick-value')
+      .first()
+  ).toBeVisible()
+  const real = await heights('[data-slot="page-body"]')
+  expect(loading.length).toBe(3)
+  loading.forEach((height, index) =>
+    expect(
+      Math.abs(height - real[index]!),
+      `card ${index}: ${height} loading, ${real[index]} real`
+    ).toBeLessThanOrEqual(TOLERANCE)
+  )
+})
+
 test("form skeleton ghost hides inline form-bar-skeleton and syncs #shell-foot FormBar", async ({
   page,
 }) => {

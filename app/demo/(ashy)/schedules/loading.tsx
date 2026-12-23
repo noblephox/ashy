@@ -27,7 +27,7 @@ export default function DemoSchedulesLoading() {
               { label: "Most at once", value: "3", note: "Sun 01:00 UTC" },
             ]}
           />
-          <SkeletonCard className="h-67.5 @min-[50rem]/page:h-77.5" />
+          <SkeletonCard className="h-67.5 @min-[47rem]/page:h-77.5" />
         </CardStack>
       </div>
     </PageSkeleton>

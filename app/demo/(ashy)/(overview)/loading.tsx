@@ -67,11 +67,16 @@ export default function DemoLoading() {
           ]}
         />
         <SplitRow ratio="2:1">
-          <ChartCard title="Request throughput (24h)">
-            <Skeleton className="h-55 @min-[30rem]/page:h-81.5" />
+          {/* The empty action keeps the room of the date pill on a phone. */}
+          <ChartCard title="Request throughput (24h)" action={<span />}>
+            <div className="@container flex flex-1">
+              <Skeleton className="min-h-55 flex-1 @[28rem]:min-h-70" />
+            </div>
           </ChartCard>
           <ChartCard title="Items by category">
-            <Skeleton className="h-81.5" />
+            <div className="@container">
+              <Skeleton className="h-81.5 @[26rem]:h-50" />
+            </div>
           </ChartCard>
         </SplitRow>
         <ChartCard title="Fleet capacity">
