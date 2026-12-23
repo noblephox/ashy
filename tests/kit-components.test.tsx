@@ -809,6 +809,32 @@ describe("Pass #15 filter and select kit fixes", () => {
     expect(onFormSubmit).not.toHaveBeenCalled()
   })
 
+  it("SearchSelect: Enter on the closed field opens the list and does not submit", () => {
+    const onChange = vi.fn()
+    render(
+      <SearchSelect
+        aria-label="Owner"
+        options={[
+          { value: "t1", label: "Team 1" },
+          { value: "t2", label: "Team 2" },
+        ]}
+        value="t1"
+        onChange={onChange}
+        placeholder="Pick owner"
+      />
+    )
+    const input = screen.getByRole("combobox", { name: "Owner" })
+    input.focus()
+    // Ctrl/Cmd+Enter is left alone. `false` = default prevented: no submit.
+    expect(fireEvent.keyDown(input, { key: "Enter", ctrlKey: true })).toBe(true)
+    expect(input).toHaveAttribute("aria-expanded", "false")
+    expect(fireEvent.keyDown(input, { key: "Enter" })).toBe(false)
+    expect(input).toHaveAttribute("aria-expanded", "true")
+    // Every option, not only the picked one.
+    expect(screen.getAllByRole("option")).toHaveLength(2)
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
   it("emits SSR aria-labelledby on Base UI toggle controls before client hydration", () => {
     const toggleHtml = renderToStaticMarkup(
       <FilterToggle id="attention" checked={false} onCheckedChange={() => {}}>

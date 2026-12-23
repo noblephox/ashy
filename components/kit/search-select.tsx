@@ -159,8 +159,16 @@ export function SearchSelect({
         aria-describedby={describedBy}
         aria-invalid={invalid || undefined}
         onKeyDown={(e) => {
-          if (e.key === "Enter" && open && !e.nativeEvent.isComposing) {
+          if (e.key !== "Enter" || e.nativeEvent.isComposing) return
+          if (open) {
             e.preventDefault()
+          } else if (!e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) {
+            // Closed, it is a picker: Enter opens it, never sends the form.
+            e.preventDefault()
+            syncOnOpen()
+            setQuery(null)
+            if (selected) selectOnOpenRef.current = true
+            setOpen(true)
           }
         }}
         onFocus={(e) => {

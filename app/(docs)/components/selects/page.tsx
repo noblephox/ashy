@@ -178,7 +178,10 @@ export default function SelectsPage() {
       <DocSection id="keyboard" title="Keyboard">
         <Keys
           items={[
-            ["Enter / Space / ↓", "Opens the popup from the focused trigger."],
+            [
+              "Enter / Space / ↓",
+              "Opens the popup. In a SearchSelect, Space types.",
+            ],
             ["↑ / ↓", "Moves between options; type a letter to jump."],
             [
               "Enter",
