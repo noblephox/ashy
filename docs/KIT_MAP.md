@@ -190,6 +190,7 @@ Related: `components/ui/sidebar.tsx`, `components/theme-provider.tsx`, `lib/them
 | `prefers-reduced-motion: reduce` collapses transitions and sets `transition-delay: 0s`, excluding `[data-slot="spinner"]` and autofill while preserving `animate-skeleton-in`'s 150ms delay | `tests/kit-components.test.tsx` |
 | No serious accessibility violation on any route | `e2e/a11y.spec.ts` (every route) |
 | The theme is right on first paint; `ThemeSwitcher` uses a `w-76` (`pointer-coarse:w-80`) popover with an aligned neutral \| 7-col swatch grid | `e2e/themes.spec.ts` |
+| The fills are laid in one rule of the built CSS, and few rules are tried on every element | `tests/surface-cost.test.ts` |
 | Every accent clears button ink 4.5:1, ring 3:1, and the first two chart greys 3:1 on every base in every mode | `tests/theme-colours.test.ts` |
 | Surfaces, outlines and highlights follow the engine's offsets for any hue (R1–R23, including R22 `kitErrors`), docs recipes stay synced with generated CSS, highlights always take the base, never the accent, and `light` + `balanced` + `graphite` + `ash` is the default | `tests/theme-colours.test.ts`, `tests/color-docs.test.ts`, `tests/themes.test.tsx`, `e2e/fills-on-surfaces.spec.ts`, `e2e/hover-direction.spec.ts` |
 | A nested `data-theme` element draws its own accent, not the page's | Unguarded (seen in `/foundations/themes`) |

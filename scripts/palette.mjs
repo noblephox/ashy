@@ -320,6 +320,10 @@ function surfaceBlocks() {
   }
   place(IN_SIDEBAR, ["--surface: var(--sidebar);", ...inks("card"), ...labels("card")])
   place(ROOTS, ["--surface: var(--background);", ...inks("page"), ...labels("page")])
+  // In one rule, under its own @supports: Tailwind writes a fallback for every
+  // color-mix() outside one, as a rule of its own. That made 64 copies of this
+  // list, each tried on every element of a page at every restyle, and a click
+  // on a table froze it for most of a second (tests/surface-cost.test.ts).
   rule(
     placed,
     Object.entries(ON_SURFACE).map(
@@ -327,6 +331,7 @@ function surfaceBlocks() {
         `${name}: color-mix(in srgb, var(${ink}) var(${share}), ${over ? `var(${over})` : "transparent"});`
     )
   )
+  out.push(`@supports (color: color-mix(in srgb, red, red)) {\n${out.pop()}}\n`)
   // Inside Dark & Night active tab triggers, recess count tags (--label, --table-hover, --pill-bg)
   // onto the captured parent track fill (--seg-track-bg) instead of stacking another white wash
   // onto --segment-pill (R1). Excludes .dark .light nested Light previews.

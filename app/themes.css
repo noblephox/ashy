@@ -7232,6 +7232,7 @@
   --info-icon: var(--on-page-info-icon);
 }
 
+@supports (color: color-mix(in srgb, red, red)) {
 :where(:is(.bg-background, .bg-shell-bar) > *),
 :where(:is(.bg-card, .surface, .surface-divided > *) > *),
 :where(:is(.dark .surface:has([data-slot="table-container"], [data-table-home]), .dark [data-slot="table-container"]:not([data-slot="card"] *)) > *),
@@ -7297,6 +7298,7 @@
   --info-bg: color-mix(in srgb, var(--info-ink) var(--info-a), var(--status-ground));
   --danger-bg: color-mix(in srgb, var(--danger-ink) var(--danger-a), var(--status-ground));
   --danger-bg-hover: color-mix(in srgb, var(--danger-ink) var(--danger-hover-a), var(--status-ground));
+}
 }
 
 :where(.dark :is(.bg-segment-pill, .bg-segment-track > :is([data-slot="tabs-trigger"][data-active], [data-slot="segmented-item"][aria-checked="true"], [role="radio"][aria-checked="true"])):not(.dark .light *) > *),

@@ -133,6 +133,9 @@ nothing in Dark.
   in screens (or nest grounded panels inside cards/popovers without intent).
 - **Whatever hands down a surface or an ink lays every fill again, in the same step** (`place` in `palette.mjs`). A fill
   finished for the page and inherited by something on a white control was the second half of those bugs.
+  All the fills are laid in **one rule**, inside its own `@supports (color: color-mix(...))`. Without that Tailwind splits
+  it into a fallback and a copy per fill (64 rules), and a browser tries each of them on every element at every restyle.
+  `tests/surface-cost.test.ts` counts the rules in the built CSS.
 - **In a control the surface is see-through**: the control changes colour under its parts. A part laid over a field as its
   sibling (a clear button) says so itself with `on-control`; CSS cannot see it.
 - **One table says which role a token takes**: `ON_SURFACE` in `spec.mjs`. The CSS and the rules both read it.
