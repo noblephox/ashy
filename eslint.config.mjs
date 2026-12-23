@@ -48,6 +48,8 @@ const IMPORTANT_TYPO_RE =
 const TEXT_DESTRUCTIVE_RE = "/(^|\\s|\\S:)text-destructive(\\/|\\s|$)/"
 const SOLID_STATUS_TEXT_RE = "/(^|\\s|\\S:)text-(ok|warn|info|danger)(\\s|$)/"
 const RESTING_DANGER_RING_RE = "/(^|\\s)ring-danger-ring(\\s|$)/"
+const HOVER_MOTION_RE =
+  "/(^|\\s|:)(group-|peer-)?hover(\\/[a-z]+)?:-?(rotate|scale|translate|animate)-/"
 const ACTIVE_PRESSED_RE = "/(^|\\s|\\S:)active:\\S/"
 const DRAG_HANDLE_ACTIVE_RE =
   "/(^|\\s|\\S:)active:(?!\\s|$|(?:cursor-grabbing|ring-4|ring-halo|ring-danger-ring|after:bg-handle-active)(\\s|$))/"
@@ -145,6 +147,11 @@ const SHARED_STYLE_AND_CONTROL_RULES = [
     selector: `:matches(Literal[value=${RESTING_DANGER_RING_RE}], TemplateElement[value.raw=${RESTING_DANGER_RING_RE}])`,
     message:
       "Invalid fields wear border-danger-line at rest; apply ring-danger-ring only on focus (focus-visible: or focus-within:) (docs/COLOR.md).",
+  },
+  {
+    selector: `:matches(Literal[value=${HOVER_MOTION_RE}], TemplateElement[value.raw=${HOVER_MOTION_RE}])`,
+    message:
+      "Nothing turns, grows or slides because the pointer is on it: hover changes colour only (docs/DESIGN_GUIDELINES.md, Motion Budget).",
   },
   {
     selector: `:matches(Literal[value=${ACTIVE_PRESSED_RE}], TemplateElement[value.raw=${ACTIVE_PRESSED_RE}])`,

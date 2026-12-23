@@ -419,7 +419,7 @@ export function TableFooter({
               </span>
               <RotateCcwIcon
                 data-icon="inline-end"
-                className="size-4 text-muted-foreground transition-[color,rotate] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-not-disabled/button:group-not-aria-disabled/button:group-hover/button:-rotate-45 group-not-disabled/button:group-not-aria-disabled/button:group-hover/button:text-foreground"
+                className="size-4 text-muted-foreground transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-not-disabled/button:group-not-aria-disabled/button:group-hover/button:text-foreground"
                 aria-hidden
               />
             </Button>

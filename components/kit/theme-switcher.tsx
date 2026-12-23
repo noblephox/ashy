@@ -419,7 +419,7 @@ export function ThemeSwitcher({ className }: { className?: string }) {
                         color: gray.swatches[swatchMode][colorContrast].ink,
                       }}
                       className={cn(
-                        "touch-hit relative inline-flex size-6 cursor-pointer items-center justify-center rounded-full ring-1 ring-swatch-line transition-transform duration-100 hover:scale-105",
+                        "touch-hit relative inline-flex size-6 cursor-pointer items-center justify-center rounded-full ring-1 ring-swatch-line not-aria-checked:hover:ring-ring",
                         SWATCH_FOCUS,
                         selected &&
                           "ring-2 ring-foreground ring-offset-2 ring-offset-popover focus-visible:outline-offset-4"
@@ -463,7 +463,7 @@ export function ThemeSwitcher({ className }: { className?: string }) {
                           color: gray.swatches[swatchMode][colorContrast].ink,
                         }}
                         className={cn(
-                          "touch-hit relative inline-flex size-6 cursor-pointer items-center justify-center rounded-full ring-1 ring-swatch-line transition-transform duration-100 hover:scale-105",
+                          "touch-hit relative inline-flex size-6 cursor-pointer items-center justify-center rounded-full ring-1 ring-swatch-line not-aria-checked:hover:ring-ring",
                           SWATCH_FOCUS,
                           selected &&
                             "ring-2 ring-foreground ring-offset-2 ring-offset-popover focus-visible:outline-offset-4"
@@ -522,7 +522,7 @@ export function ThemeSwitcher({ className }: { className?: string }) {
                         color: isAsh ? "var(--card)" : ink,
                       }}
                       className={cn(
-                        "touch-hit relative inline-flex size-6 cursor-pointer items-center justify-center rounded-full ring-1 ring-swatch-line transition-transform duration-100 hover:scale-105",
+                        "touch-hit relative inline-flex size-6 cursor-pointer items-center justify-center rounded-full ring-1 ring-swatch-line not-aria-checked:hover:ring-ring",
                         SWATCH_FOCUS,
                         selected &&
                           "ring-2 ring-foreground ring-offset-2 ring-offset-popover focus-visible:outline-offset-4"
@@ -568,7 +568,7 @@ export function ThemeSwitcher({ className }: { className?: string }) {
                           color: isAsh ? "var(--card)" : ink,
                         }}
                         className={cn(
-                          "touch-hit relative inline-flex size-6 cursor-pointer items-center justify-center rounded-full ring-1 ring-swatch-line transition-transform duration-100 hover:scale-105",
+                          "touch-hit relative inline-flex size-6 cursor-pointer items-center justify-center rounded-full ring-1 ring-swatch-line not-aria-checked:hover:ring-ring",
                           SWATCH_FOCUS,
                           selected &&
                             "ring-2 ring-foreground ring-offset-2 ring-offset-popover focus-visible:outline-offset-4"

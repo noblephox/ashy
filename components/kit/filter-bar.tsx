@@ -471,7 +471,7 @@ export function FilterBar({
               )}
             >
               <RotateCcwIcon
-                className="size-3.5 shrink-0 text-muted-foreground transition-[color,rotate] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-rotate-45 group-hover:text-foreground"
+                className="size-3.5 shrink-0 text-muted-foreground transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:text-foreground"
                 aria-hidden
               />
               Reset
