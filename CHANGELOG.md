@@ -69,6 +69,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Empty time field (`components/kit/date-field.tsx`)**: On desktop it shows all of "HH:MM", not "HH:...".
 - **An execution's partitions (`app/demo/(ashy)/_components/execution-detail-screen.tsx`)**: They are called partitions everywhere on the page, not also shards and parts.
 - **Loading cards on a phone (`components/kit/{states,form-layout}.tsx`)**: `SkeletonCard`, `FormSkeleton` and the full `ErrorState` hold their content 12px in, like the cards they stand in for, so nothing moves 4px when the page arrives.
+- **`ItemGroup` (`components/ui/item.tsx`)**: A `gap-*` on the group is no longer overruled by its small rows, so in a divided list (`gap-0`) every row has the same space above and below its text. `ItemSeparator` is as quiet as the lines in other lists.
 
 ## [3.2.0] - 2026-12-21
 

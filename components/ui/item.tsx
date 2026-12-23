@@ -18,8 +18,9 @@ function ItemGroup({
       <div
         role="list"
         data-slot="item-group"
+        // Row sizes set the default gap through a variable, so a caller's gap-* always wins.
         className={cn(
-          "group/item-group flex w-full flex-col gap-4 has-data-[size=sm]:gap-2.5 has-data-[size=xs]:gap-2",
+          "group/item-group flex w-full flex-col gap-(--item-gap) [--item-gap:1rem] has-data-[size=sm]:[--item-gap:0.625rem] has-data-[size=xs]:[--item-gap:0.5rem]",
           className
         )}
         {...props}
@@ -39,7 +40,7 @@ function ItemSeparator({
       data-slot="item-separator"
       // Local edit: plain decorative divider (no aria-orientation) so ItemGroup role="list" stays ARIA-valid.
       role="none"
-      className={cn("my-2 h-px w-full shrink-0 bg-border", className)}
+      className={cn("my-2 h-px w-full shrink-0 bg-(--divider)", className)}
       {...props}
     />
   )
