@@ -195,6 +195,35 @@ test("no detail page has a hole beside its rail, or a card for one row of chips"
   }
 })
 
+test("a value with a copy button stands level with the value beside it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 820, height: 1180 })
+  await page.goto("/demo/items/item-001", { waitUntil: "networkidle" })
+  // How far each value's text stands under its label, whatever is beside it.
+  const drops = await page.evaluate(() =>
+    Array.from(
+      document.querySelectorAll('#main [data-slot="definition"] > dd.font-mono'),
+      (dd) => {
+        const walk = document.createTreeWalker(dd, NodeFilter.SHOW_TEXT)
+        const range = document.createRange()
+        range.selectNodeContents(walk.nextNode()!)
+        const text = range.getClientRects()[0]
+        const label = dd.previousElementSibling!.getBoundingClientRect()
+        return {
+          copy: Boolean(dd.querySelector('[aria-label^="Copy"]')),
+          drop: (text.top + text.bottom) / 2 - label.bottom,
+          height: dd.getBoundingClientRect().height,
+        }
+      }
+    )
+  )
+  const copy = drops.find((value) => value.copy)!
+  const plain = drops.find((value) => !value.copy)!
+  expect(Math.abs(copy.drop - plain.drop)).toBeLessThan(0.6)
+  expect(copy.height).toBe(plain.height)
+})
+
 test("execution detail: 8-cell Facts renders 1x8 on desktop, folds to 2x4 at 900px, and metrics are a strip where no check fired", async ({
   page,
   isMobile,

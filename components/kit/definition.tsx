@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils"
  *   label: `kicker` (11px capitals), one 16px line
  *   gap:   5px (`gap-1.25`)
  *   value: `text-sm`, a 20px line (`min-h-5 leading-5`). A 24px part (tag,
- *          chip, badge, inline meter, avatar) is centred on it
+ *          chip, badge, inline meter, avatar, copy button) is centred on it
  *          (`CENTRED_PARTS`), so the values of a row line up whatever they
  *          hold.
  * Badges inside a value take the regular size (`data-badge-size`).
@@ -29,8 +29,8 @@ export const DEFINITION_VALUE =
 // the scroll height of the card around it; nothing is clipped.
 const CENTRED_PARTS = cn(
   "has-[>:is([data-slot=meter][data-variant=inline],[data-slot=tag],[data-slot=badge],[data-slot=entity-chip],[data-slot=overflow-wrap])]:contain-layout [&>:is([data-slot=meter][data-variant=inline],[data-slot=tag],[data-slot=badge],[data-slot=entity-chip],[data-slot=overflow-wrap])]:-my-0.5",
-  // An avatar shares a wrapper with its name; the wrapper is the 24px part.
-  "has-[>*>[data-slot=avatar]]:contain-layout [&>:has(>[data-slot=avatar])]:-my-0.5 [&>:has(>[data-slot=avatar])]:align-top"
+  // An avatar or a copy button shares a wrapper with its text; the wrapper is the 24px part.
+  "has-[>*>:is([data-slot=avatar],[data-size=icon-xs])]:contain-layout [&>:has(>:is([data-slot=avatar],[data-size=icon-xs]))]:-my-0.5 [&>:has(>:is([data-slot=avatar],[data-size=icon-xs]))]:align-top"
 )
 
 /**

@@ -61,6 +61,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Donut in a wide card (`components/widgets/donut-chart.tsx`)**: Its figures end at the card's text edge, under the card's note. They stopped 9px short at 1440px and 97px short at 1920px.
 - **Card titles on a phone (`components/ui/card.tsx`)**: A title beside a tag, a legend or a small copy button starts as high as every other card title. It sat 9px lower, as if a full-size button stood there.
 - **Lists that load from the server (`hooks/use-server-table.ts`)**: Clearing a search before its answer came left the table dimmed, and a failed one left its red strip over rows that were right. A Retry that came late showed filtered rows under an empty search.
+- **A value with a copy button (`components/kit/definition.tsx`)**: It stands on the same line as the value beside it and its row is no taller. It stood 2px lower.
 - **A refresh that fails over older data (`components/kit/states.tsx`)**: A colon parts what failed from why: "Could not refresh items: The backend is down...". The two ran together as one sentence, for a screen reader too.
 - **Error examples in the docs (`components/examples/states.tsx`)**: Two, as the panels use them: the full box when nothing loaded, and the one-line strip over older data. The one example showed the box over a table.
 - **Opening or reloading a page (`components/kit/states.tsx`)**: No lone grey title bar flashes before it. A group's neutral `PageSkeleton variant="title"` waits 400ms.
