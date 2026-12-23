@@ -18,11 +18,7 @@ describe("layouts-1 structural fixes", () => {
     const { container: noActions } = render(
       <PageHeader title="Overview" description="Live fleet health" />
     )
-    const innerNoActions = noActions.querySelector("header > div")!
-    expect(innerNoActions.className).toContain("grid-cols-[minmax(0,1fr)]")
-    expect(innerNoActions.className).not.toContain(
-      "grid-cols-[minmax(0,1fr)_auto]"
-    )
+    expect(noActions.querySelector('[data-slot="title-row"]')).toBeNull()
     expect(noActions.innerHTML).not.toContain("row-start-3")
     expect(noActions.innerHTML).not.toContain("row-start-4")
 
@@ -41,10 +37,9 @@ describe("layouts-1 structural fixes", () => {
     const actionsSlot = multiActions.querySelector<HTMLElement>(
       '[data-slot="page-actions"]'
     )!
-    expect(actionsSlot.className).toContain(
-      "@max-[56rem]/page:has-[>*:nth-child(2)]:row-start-auto"
-    )
-    expect(actionsSlot.className).not.toContain("row-start-4")
+    // Beside the title while the line fits: wrapping decides, not the page's width.
+    expect(actionsSlot.parentElement).toHaveClass("flex-wrap")
+    expect(actionsSlot.className).not.toContain("/page:")
 
     const { container: sec } = render(
       <Section title="Signals">

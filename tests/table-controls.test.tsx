@@ -879,7 +879,8 @@ describe("PageHeader", () => {
     )!
     const heading = screen.getByRole("heading", { name: "Activity" })
     expect(status.parentElement).not.toBe(heading.parentElement)
-    expect(status.className).toContain("row-start-2")
+    // Its own line in the title's cell; its length never moves the actions.
+    expect(status).toHaveClass("contain-inline-size")
     expect(
       container.querySelector('[data-slot="page-actions"]')
     ).not.toContainElement(status)

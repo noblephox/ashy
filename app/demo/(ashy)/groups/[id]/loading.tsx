@@ -9,7 +9,7 @@ import { PageSkeleton, SkeletonCard } from "@/components/kit/states"
 
 export default function DemoGroupDetailLoading() {
   return (
-    <PageSkeleton back meta actions={2}>
+    <PageSkeleton back meta actions={4}>
       <CardStack>
         <Facts
           items={[

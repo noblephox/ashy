@@ -29,6 +29,7 @@ import {
 import { LinkButton } from "@/components/kit/link-button"
 import { MultiSelect } from "@/components/kit/multi-select"
 import { NotificationsBell } from "@/components/kit/notifications-bell"
+import { PageHeader } from "@/components/kit/page-header"
 import { SearchSelect } from "@/components/kit/search-select"
 import { SelectField } from "@/components/kit/select-field"
 import { PageSkeleton, SkeletonTable } from "@/components/kit/states"
@@ -288,10 +289,14 @@ describe("r2/M2 regression guards", () => {
     )
     expect(actions).not.toBeNull()
     expect(actions!.children).toHaveLength(1)
-    expect(actions!.className).toContain("@max-[56rem]/page:order-last")
-    expect(actions!.parentElement!.className).toContain(
-      "@max-[56rem]/page:grid-cols-[minmax(0,1fr)]"
+    // The real header's row and slot, so both put the actions in one place.
+    const { container: real } = render(
+      <PageHeader title="Item" meta="Active" actions={<button>Edit</button>} />
     )
+    const slot = real.querySelector<HTMLElement>('[data-slot="page-actions"]')!
+    expect(actions!.className).toBe(slot.className)
+    expect(actions!.parentElement!).toHaveClass("flex", "flex-wrap", "gap-x-6")
+    expect(slot.parentElement!).toHaveClass("flex", "flex-wrap", "gap-x-6")
 
     const { container: tableContainer } = render(
       <SkeletonTable

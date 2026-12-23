@@ -6,6 +6,11 @@ import { FormGrid } from "@/components/kit/form-layout"
 import { CardStack } from "@/components/kit/layout"
 import { PageSkeletonFrame } from "@/components/kit/page-frame"
 import {
+  TITLE_ACTIONS,
+  TITLE_CELL,
+  TITLE_ROW,
+} from "@/components/kit/page-header"
+import {
   Empty,
   EmptyContent,
   EmptyDescription,
@@ -600,59 +605,51 @@ export function PageSkeleton({
           className="grid grid-cols-[minmax(0,1fr)] gap-2 pointer-coarse:gap-3"
         >
           {showBack ? <Skeleton className="h-5 w-24" /> : null}
-          {/* Mirrors PageHeader's conditional flow rows: one action stays on
-              the title line, while 2+ actions drop to the bottom row below
-              56rem (@container/page), or a single action beside meta below
-              28rem, without leaving phantom row gutters or an empty col-2
-              track. */}
-          <div
-            className={cn(
-              "grid gap-x-3 gap-y-1 sm:gap-x-6",
-              actionCount > 0
-                ? cn(
-                    "grid-cols-[minmax(0,1fr)_auto]",
-                    actionCount >= 2 &&
-                      "@max-[56rem]/page:grid-cols-[minmax(0,1fr)]",
-                    meta && "@max-[28rem]/page:grid-cols-[minmax(0,1fr)]"
-                  )
-                : "grid-cols-[minmax(0,1fr)]"
-            )}
-          >
-            <div className="flex min-h-8 min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-              <Skeleton
-                className={cn(
-                  "h-8 max-w-full min-w-0",
-                  meta ? "w-44 sm:w-56" : "w-full max-w-56"
-                )}
-              />
-              {meta ? (
+          {/* PageHeader's own row: the actions stand beside the title or
+              under it by the same rule. */}
+          <div className={cn(TITLE_ROW, meta && "gap-x-6")}>
+            <div className={cn(TITLE_CELL, !meta && "[--title-basis:7rem]")}>
+              <div className="flex min-h-8 min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
                 <Skeleton
-                  data-slot="skeleton-header-meta"
-                  className="h-6 w-32 rounded-full"
+                  className={cn(
+                    "h-8 max-w-full min-w-0",
+                    meta ? "w-44 sm:w-56" : "w-full max-w-56"
+                  )}
                 />
+                {meta ? (
+                  <Skeleton
+                    data-slot="skeleton-header-meta"
+                    className="h-6 w-32 rounded-full"
+                  />
+                ) : null}
+              </div>
+              {freshness ? (
+                <div
+                  data-slot="skeleton-header-freshness"
+                  className="flex min-h-7 items-center contain-inline-size"
+                >
+                  <Skeleton className="h-4 w-36" />
+                </div>
               ) : null}
             </div>
             {actionCount > 0 ? (
               <div
                 data-slot="skeleton-header-actions"
-                className={cn(
-                  "flex min-h-8 max-w-full flex-wrap items-center justify-end gap-2 self-start",
-                  "[--beside:0px] mt-(--beside) mb-(--beside) pointer-coarse:[--beside:-0.25rem]",
-                  actionCount >= 2 &&
-                    "@max-[56rem]/page:order-last @max-[56rem]/page:mt-2 @max-[56rem]/page:mb-0 @max-[56rem]/page:justify-start",
-                  meta &&
-                    "@max-[28rem]/page:order-last @max-[28rem]/page:mt-2 @max-[28rem]/page:mb-0 @max-[28rem]/page:justify-start"
-                )}
+                className={TITLE_ACTIONS}
               >
-                <Skeleton className="h-8 w-28 shrink-0 rounded-lg pointer-coarse:h-10" />
-              </div>
-            ) : null}
-            {freshness ? (
-              <div
-                data-slot="skeleton-header-freshness"
-                className="col-span-full flex min-h-7 items-center"
-              >
-                <Skeleton className="h-4 w-36" />
+                {/* One calm bar, as wide as that many buttons. */}
+                <Skeleton
+                  className={cn(
+                    "h-8 shrink-0 rounded-lg pointer-coarse:h-10",
+                    actionCount === 1
+                      ? "w-28"
+                      : actionCount === 2
+                        ? "w-42"
+                        : actionCount === 3
+                          ? "w-64"
+                          : "w-64 sm:w-86"
+                  )}
+                />
               </div>
             ) : null}
           </div>

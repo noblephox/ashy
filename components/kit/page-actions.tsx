@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect, useRef } from "react"
 import type { LucideIcon } from "lucide-react"
 
 import { ActionButton } from "@/components/kit/action-button"
@@ -111,5 +112,45 @@ export function PageActions({ actions }: { actions: readonly PageAction[] }) {
         />
       ) : null}
     </>
+  )
+}
+
+/**
+ * Keeps where the actions stood at first, until the row's width or the title
+ * (`name`) changes: a button whose word changes (Pause, Resume) or a badge
+ * beside the title never sends them to another line.
+ */
+export function TitleRow({
+  name,
+  className,
+  children,
+}: {
+  name?: string
+  className?: string
+  children: React.ReactNode
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const row = ref.current
+    if (!row || typeof ResizeObserver === "undefined") return
+    let width = -1
+    const keep = () => {
+      const [title, actions] = Array.from(row.children) as HTMLElement[]
+      delete row.dataset.actions
+      row.dataset.actions =
+        actions.offsetTop > title.offsetTop + 8 ? "below" : "beside"
+    }
+    const watch = new ResizeObserver(() => {
+      if (row.clientWidth === width) return
+      width = row.clientWidth
+      keep()
+    })
+    watch.observe(row)
+    return () => watch.disconnect()
+  }, [name])
+  return (
+    <div ref={ref} data-slot="title-row" className={className}>
+      {children}
+    </div>
   )
 }

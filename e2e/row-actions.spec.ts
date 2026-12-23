@@ -220,3 +220,38 @@ test("a confirm opened from a row's menu hands the keyboard back to the row", as
   await page.waitForTimeout(100)
   await expect(button).toBeFocused()
 })
+
+test("page actions stand beside the title while they fit, and a longer word leaves them there", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "the widths are set here")
+  const row = page.locator('[data-slot="title-row"]:visible')
+  await page.setViewportSize({ width: 820, height: 1000 })
+  await page.goto("/demo/groups/grp-eu-payments", { waitUntil: "networkidle" })
+  await expect(row).toHaveAttribute("data-actions", "below")
+
+  await page.goto("/demo/items/item-001", { waitUntil: "networkidle" })
+  await expect(row).toHaveAttribute("data-actions", "beside")
+  expect((await row.boundingBox())!.height).toBe(32)
+
+  // The narrowest window where Pause still fits: Resume would not.
+  let width = 820
+  while ((await row.getAttribute("data-actions")) === "beside") {
+    width -= 4
+    await page.setViewportSize({ width, height: 1000 })
+    await page.waitForTimeout(120)
+  }
+  await page.setViewportSize({ width: width + 4, height: 1000 })
+  await expect(row).toHaveAttribute("data-actions", "beside")
+  await page.route("**/items/item-001/pause", async (route) => {
+    const item = await route.fetch({
+      url: route.request().url().replace(/\/pause$/, ""),
+      method: "GET",
+    })
+    await route.fulfill({ json: { ...(await item.json()), status: "paused" } })
+  })
+  await page.getByRole("button", { name: "Pause" }).click()
+  await expect(page.getByRole("button", { name: "Resume" })).toBeVisible()
+  expect((await row.boundingBox())!.height).toBe(32)
+})
