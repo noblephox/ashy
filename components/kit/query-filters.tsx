@@ -140,10 +140,7 @@ function moveInList(event: React.KeyboardEvent<HTMLElement>) {
   if (!keys.includes(event.key)) return
   if (!all.length) return
   event.preventDefault()
-  if (list) {
-    delete list.dataset.ptr
-    list.dataset.kbd = "true"
-  }
+  if (list) delete list.dataset.ptr
   if (event.key === "ArrowUp" && at <= 0 && search) {
     search.focus()
     return

@@ -240,7 +240,6 @@ export function OptionList({
     if (!inList && (event.key === "Home" || event.key === "End")) return
     event.preventDefault()
     delete ul.dataset.ptr
-    ul.dataset.kbd = "true"
     const index = inList ? all.indexOf(at) : -1
     const next =
       event.key === "Home"
@@ -485,6 +484,9 @@ let lastOptionPointer = { x: -1, y: -1 }
  * The tick keeps its place while a selection is active (`reserveTick`), so
  * every hint ends in one column; when nothing is selected and `reserveTick`
  * is `false`, counts sit flush-right with no empty gutter.
+ *
+ * One row is lit: the focused one, or, once the mouse has moved over the list
+ * (`data-ptr` on it, until the next arrow key), the one under the mouse.
  */
 export function OptionRow({
   selected,
@@ -542,7 +544,6 @@ export function OptionRow({
             '[role="listbox"]'
           )
           if (!list) return
-          delete list.dataset.kbd
           list.dataset.ptr = "true"
           const active = document.activeElement
           if (
@@ -564,14 +565,11 @@ export function OptionRow({
             const list = event.currentTarget.closest<HTMLElement>(
               '[role="listbox"]'
             )
-            if (list) {
-              delete list.dataset.ptr
-              list.dataset.kbd = "true"
-            }
+            if (list) delete list.dataset.ptr
           }
         }}
         className={cn(
-          "group/option flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm leading-5 outline-hidden select-none [[role=listbox]:not([data-kbd])_&]:not-disabled:hover:bg-accent [[role=listbox]:not([data-kbd])_&]:not-disabled:hover:text-accent-foreground [[role=listbox]:not([data-ptr])_&]:focus-visible:bg-accent [[role=listbox]:not([data-ptr])_&]:focus-visible:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity)",
+          "group/option flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm leading-5 outline-hidden select-none [[role=listbox][data-ptr]_&]:not-disabled:hover:bg-accent [[role=listbox][data-ptr]_&]:not-disabled:hover:text-accent-foreground [[role=listbox]:not([data-ptr])_&]:focus-visible:bg-accent [[role=listbox]:not([data-ptr])_&]:focus-visible:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity)",
           quiet && "text-muted-foreground",
           mono && "font-mono text-xs leading-5",
           selected && "text-accent-foreground"
@@ -609,7 +607,7 @@ export function OptionRow({
           // stands clear of the label.
           <span className="ml-auto flex shrink-0 items-center gap-1.5 pl-3">
             {hint !== undefined ? (
-              <span className="font-sans text-xs leading-4 text-muted-foreground tabular-nums [[role=listbox]:not([data-kbd])_&]:group-not-disabled/option:group-hover/option:text-accent-foreground [[role=listbox]:not([data-ptr])_&]:group-focus-visible/option:text-accent-foreground">
+              <span className="font-sans text-xs leading-4 text-muted-foreground tabular-nums [[role=listbox][data-ptr]_&]:group-not-disabled/option:group-hover/option:text-accent-foreground [[role=listbox]:not([data-ptr])_&]:group-focus-visible/option:text-accent-foreground">
                 {typeof hint === "number" ? num(hint) : hint}
               </span>
             ) : null}

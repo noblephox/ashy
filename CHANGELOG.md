@@ -23,6 +23,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Lint rules (`eslint.config.mjs`)**: Twelve more screen rules from the panels.
 
 ### Fixed
+- **Lists opened from the keyboard (`components/kit/{option-list,query-filters}.tsx`)**: Only the row that Enter picks is lit. The one under a resting mouse was lit too, until the mouse or an arrow key moved.
 - **Errors under a field (`components/kit/{date-field,confirm-dialog}.tsx`, demo backend)**: None ends in a full stop. Some did, next to others without one.
 - **Typing a time (`components/kit/date-field.tsx`)**: Digits are enough: "0930", "930", "9:30" and "09.30" become "09:30" on leaving the box, Enter or ⌘S. They were refused, and an iPhone's number keypad has no colon.
 - **Enter while a form still loads (`app/demo/(ashy)/_components/{item-form,group-form,settings}-screen.tsx`, `components/examples/{form-bar,form-grid,settings-card}.tsx`, `eslint.config.mjs`)**: Nothing is sent and the text stays. The page reloaded without it, and it ended up in the address. A copied page form needs `method="dialog"` too; a new lint rule asks for it.

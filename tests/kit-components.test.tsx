@@ -753,17 +753,15 @@ describe("Pass #15 filter and select kit fixes", () => {
     fireEvent.keyDown(search, { key: "Enter" })
     expect(onMultiChange).toHaveBeenCalledWith(["o-1", "o-2"])
 
-    // P2-10: OptionRow toggles data-ptr on pointer move and data-kbd on keyboard nav.
+    // P2-10: OptionRow sets data-ptr on pointer move and drops it on keyboard nav.
     fireEvent.change(search, { target: { value: "" } })
     const listbox = screen.getByRole("listbox")
     const opts = screen.getAllByRole("option")
     opts[0].focus()
     fireEvent.pointerMove(opts[1], { clientX: 42, clientY: 84 })
     expect(listbox).toHaveAttribute("data-ptr", "true")
-    expect(listbox).not.toHaveAttribute("data-kbd")
     expect(document.activeElement).toBe(opts[1])
     fireEvent.keyDown(opts[1], { key: "ArrowDown" })
-    expect(listbox).toHaveAttribute("data-kbd", "true")
     expect(listbox).not.toHaveAttribute("data-ptr")
     unmount()
 

@@ -239,3 +239,39 @@ for (const route of ["/demo/groups", "/demo/policies"]) {
     }
   })
 }
+
+test("a list opened from the keyboard under a resting mouse lights one row", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/demo/items", { waitUntil: "networkidle" })
+  const pill = page.getByRole("button", { name: "Status" }).first()
+  const options = page.getByRole("listbox").getByRole("option")
+  const lit = () =>
+    options.evaluateAll((rows) =>
+      rows.flatMap((row, i) =>
+        row.matches(":hover, :focus") &&
+        getComputedStyle(row).backgroundColor !== "rgba(0, 0, 0, 0)"
+          ? [i]
+          : []
+      )
+    )
+  await pill.press("ArrowDown")
+  await expect(options.first()).toBeFocused()
+  await page.waitForTimeout(220)
+  const row = (await options.nth(2).boundingBox())!
+  await page.keyboard.press("Escape")
+  await expect(options).toHaveCount(0)
+
+  await page.mouse.move(row.x + 30, row.y + 12)
+  await pill.press("ArrowDown")
+  await expect(options.first()).toBeFocused()
+  await page.waitForTimeout(220)
+  expect(await options.nth(2).evaluate((el) => el.matches(":hover"))).toBe(true)
+  expect(await lit()).toEqual([0])
+  // The mouse takes over once it moves, the keyboard with the next arrow.
+  await page.mouse.move(row.x + 34, row.y + 12)
+  await expect.poll(lit).toEqual([2])
+  await page.keyboard.press("ArrowUp")
+  await expect.poll(lit).toEqual([1])
+})
