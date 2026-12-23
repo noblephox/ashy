@@ -75,6 +75,7 @@ import { num } from "@/lib/format"
 import { withMinDuration } from "@/lib/min-duration"
 import { safeHref } from "@/lib/safe-href"
 import { offPage, type BulkContext } from "@/lib/selection"
+import { DEFAULT_SORT, sortOption, type SortOption } from "@/lib/sort-options"
 import { cn } from "@/lib/utils"
 
 /**
@@ -346,14 +347,14 @@ function nameCell<R>(cells: CellOf<R>[]) {
   return named.find((c) => c.column.hideable === false) ?? named[0]
 }
 
-export type SortOption = { value: string; label: string }
+export type { SortOption }
 
 /**
  * Default phone Sort choices built from a table's sortable columns when a
  * screen passes no `sortOptions`: each column contributes both directions
- * from its header text (`(high)` / `(low)` for numeric or right-aligned
- * figures, `(A–Z)` / `(Z–A)` for text, `(desc)` / `(asc)` when
- * `sortFirst: "desc"` is set on a non-numeric column such as a timestamp).
+ * from its header text, named by what comes first (`sortOption`: a figure's
+ * "(highest)", a time's "(newest)" also when `sortFirst: "desc"` is set on a
+ * column that is not a number).
  */
 export function defaultSortOptions<R>(
   columns: readonly CoreColumn<R>[],
@@ -389,29 +390,18 @@ export function defaultSortOptions<R>(
     const numeric = column.numeric ?? (column.align === "end" && !isTimeColumn)
     const descFirst =
       column.sortFirst === "desc" || (numeric && column.sortFirst !== "asc")
-    const asc: SortOption = {
-      value: field,
-      label: numeric
-        ? `${label} (low)`
-        : column.sortFirst === "desc" || isTimeColumn
-          ? `${label} (asc)`
-          : `${label} (A–Z)`,
-    }
-    const desc: SortOption = {
-      value: `-${field}`,
-      label: numeric
-        ? `${label} (high)`
-        : column.sortFirst === "desc" || isTimeColumn
-          ? `${label} (desc)`
-          : `${label} (Z–A)`,
-    }
+    const kind = numeric
+      ? "number"
+      : column.sortFirst === "desc" || isTimeColumn
+        ? "time"
+        : "text"
+    const asc = sortOption(field, label, kind)
+    const desc = sortOption(`-${field}`, label, kind)
     if (descFirst) built.push(desc, asc)
     else built.push(asc, desc)
   }
   if (built.length === 0) return []
-  return options.includeDefault
-    ? [{ value: "none", label: "Default" }, ...built]
-    : built
+  return options.includeDefault ? [DEFAULT_SORT, ...built] : built
 }
 
 /** "Select alert-router": the checkbox named after the row's name column. */
@@ -559,6 +549,7 @@ export function TableCore<T, R>({
   heads,
   rows,
   measureRows = rows,
+  total = rows.length,
   rowKey,
   original,
   visibility,
@@ -605,6 +596,8 @@ export function TableCore<T, R>({
   rows: R[]
   /** The rows the column widths are worked out from (default: `rows`). */
   measureRows?: R[]
+  /** Rows on every page (default: this page's). */
+  total?: number
   rowKey: (row: R) => string
   original: (row: R) => T
   visibility: ColumnVisibility
@@ -1354,9 +1347,12 @@ export function TableCore<T, R>({
     if (base.length === 0 || base.some((option) => option.value === "none")) {
       return base
     }
-    return [{ value: "none", label: "Default" }, ...base]
+    return [DEFAULT_SORT, ...base]
   }, [sortOptions, fallbackSortOptions])
-  const hasMobileSort = Boolean(resolvedSortOptions.length > 0 && onSortChange)
+  // One row or none has no order (the first load may bring more).
+  const hasMobileSort = Boolean(
+    resolvedSortOptions.length > 0 && onSortChange && (loading || total > 1)
+  )
   const mobileView =
     showMobileList && (hasMobileSort || canToggleNow) ? (
       <>

@@ -70,6 +70,7 @@ import { formatNumber, plural } from "@/lib/format"
 import { BigNumber } from "@/components/kit/stat"
 import { offPageNote } from "@/lib/selection"
 import { parsePageParam } from "@/lib/sort-url"
+import { DEFAULT_SORT, sortOption } from "@/lib/sort-options"
 
 const itemRowId = (row: WorkspaceItem) => row.id
 const itemRowHref = (row: WorkspaceItem) => `/demo/items/${row.id}`
@@ -641,15 +642,15 @@ export function ItemsScreen({
           )}
           sort={sortToken}
           sortOptions={[
-            { value: "none", label: "Default" },
-            { value: "name", label: "Name (A–Z)" },
-            { value: "-name", label: "Name (Z–A)" },
-            { value: "status", label: "Status (A–Z)" },
-            { value: "-status", label: "Status (Z–A)" },
-            { value: "-throughput", label: "Throughput (high)" },
-            { value: "throughput", label: "Throughput (low)" },
-            { value: "-updatedAt", label: "Recently updated" },
-            { value: "updatedAt", label: "Oldest updated" },
+            DEFAULT_SORT,
+            sortOption("name", "Name"),
+            sortOption("-name", "Name"),
+            sortOption("status", "Status"),
+            sortOption("-status", "Status"),
+            sortOption("-throughput", "Throughput", "number"),
+            sortOption("throughput", "Throughput", "number"),
+            sortOption("-updatedAt", "Updated", "time"),
+            sortOption("updatedAt", "Updated", "time"),
           ]}
           onSortChange={(next) => {
             setParams({

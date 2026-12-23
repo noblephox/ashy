@@ -107,6 +107,21 @@ const ASIDE_CAP = [
   "@min-[56rem]/page:has-[>:nth-child(2),>[data-slot=card-stack]>:nth-child(2),>*>[data-slot=card]~[data-slot=card]]:[&_[data-slot=card]]:shrink-0",
 ].join(" ")
 
+/** Cards under one another; the last takes what is left of the height. */
+const COLUMN =
+  "flex min-w-0 flex-col gap-(--card-gap) *:min-w-0 [&>:last-child]:grow"
+
+/**
+ * Two neighbours of nearly the same height end level. The main column always
+ * reaches down to the rail. The rail reaches down to the main column when it
+ * is short of it by less than 32px; a rail that is really shorter stays as
+ * tall as its content. That is what the wrap decides: `::after` is 32px high,
+ * and where it fits under the cards it takes the rest itself; where it does
+ * not, it wraps out of the way and the cards grow.
+ */
+const LEVEL =
+  "flex min-w-0 flex-col flex-wrap content-start [&>div]:w-full [&>div]:shrink-0 [&>div]:grow after:h-[min(2rem,100%)] after:w-0 after:grow-[9999] after:content-['']"
+
 export function MainAside({
   children,
   aside,
@@ -132,7 +147,8 @@ export function MainAside({
     <div
       data-slot="main-aside"
       className={cn(
-        "grid min-w-0 items-start gap-(--card-gap)",
+        "grid min-w-0 gap-(--card-gap)",
+        sticky && "items-start",
         // Dropped under a table or a titled section it starts a new block:
         // the page's gap (16px on a phone), not the card gap. Under cards
         // (or when `asideFirst` places a card aside above a leading main card)
@@ -144,25 +160,24 @@ export function MainAside({
         className
       )}
     >
-      <div
-        className={cn(
-          "grid min-w-0 gap-(--card-gap)",
-          asideFirst && "@max-[56rem]/page:order-2"
-        )}
-      >
+      <div className={cn(COLUMN, asideFirst && "@max-[56rem]/page:order-2")}>
         {children}
       </div>
       <aside
         aria-label={label}
         className={cn(
-          // Grid matching main's column so stacked aside cards share --card-gap
-          // and top-align cleanly with main under the parent's items-start.
-          "grid min-w-0 gap-(--card-gap)",
-          sticky && cn("@min-[56rem]/page:sticky", STICKY_TOP, ASIDE_CAP),
+          sticky
+            ? [
+                "grid min-w-0 gap-(--card-gap)",
+                "@min-[56rem]/page:sticky",
+                STICKY_TOP,
+                ASIDE_CAP,
+              ]
+            : LEVEL,
           asideFirst && "@max-[56rem]/page:order-1"
         )}
       >
-        {aside}
+        {sticky ? aside : <div className={COLUMN}>{aside}</div>}
       </aside>
     </div>
   )

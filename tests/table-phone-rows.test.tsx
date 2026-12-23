@@ -427,10 +427,10 @@ describe("default phone Sort options", () => {
       { value: "none", label: "Default" },
       { value: "name", label: "Name (A–Z)" },
       { value: "-name", label: "Name (Z–A)" },
-      { value: "-health_pct", label: "Health (high)" },
-      { value: "health_pct", label: "Health (low)" },
-      { value: "-started", label: "Started (desc)" },
-      { value: "started", label: "Started (asc)" },
+      { value: "-health_pct", label: "Health (highest)" },
+      { value: "health_pct", label: "Health (lowest)" },
+      { value: "-started", label: "Started (newest)" },
+      { value: "started", label: "Started (oldest)" },
     ])
   })
 
@@ -480,10 +480,10 @@ describe("default phone Sort options", () => {
       screen.getByRole("option", { name: "Name (Z–A)" })
     ).toBeInTheDocument()
     expect(
-      screen.getByRole("option", { name: "Health (high)" })
+      screen.getByRole("option", { name: "Health (highest)" })
     ).toBeInTheDocument()
     expect(
-      screen.getByRole("option", { name: "Health (low)" })
+      screen.getByRole("option", { name: "Health (lowest)" })
     ).toBeInTheDocument()
 
     const nameDesc = screen.getByRole("option", { name: "Name (Z–A)" })
@@ -529,10 +529,10 @@ describe("default phone Sort options", () => {
     ) as HTMLElement
     fireEvent.click(within(strip).getByRole("button", { name: /^Sort/ }))
     expect(
-      screen.getByRole("option", { name: "Part (high)" })
+      screen.getByRole("option", { name: "Part (highest)" })
     ).toBeInTheDocument()
     expect(
-      screen.getByRole("option", { name: "Part (low)" })
+      screen.getByRole("option", { name: "Part (lowest)" })
     ).toBeInTheDocument()
     expect(screen.queryByRole("option", { name: "Part (A–Z)" })).toBeNull()
   })
@@ -636,7 +636,7 @@ describe("default phone Sort options", () => {
       '[data-slot="table-mobile-controls"]'
     ) as HTMLElement
     const combo = within(strip).getByRole("button", { name: /^Sort/ })
-    expect(combo).toHaveTextContent("Health (high)")
+    expect(combo).toHaveTextContent("Health (highest)")
     fireEvent.click(combo)
     expect(screen.getByRole("option", { name: "Default" })).toBeInTheDocument()
     expect(screen.queryByRole("option", { name: /Status/ })).toBeNull()
@@ -682,6 +682,28 @@ describe("default phone Sort options", () => {
     expect(
       container.querySelector('[data-slot="table-mobile-controls"]')
     ).toBeNull()
+  })
+
+  it("offers no Sort where one row or none is there to sort", () => {
+    asPhone()
+    const table = (rows: Row[], loading = false) => (
+      <DataTable
+        label="Services"
+        columns={dataColumns}
+        data={rows}
+        getRowId={(r) => r.id}
+        loading={loading}
+        empty="none"
+      />
+    )
+    const { container, rerender } = render(table(ROWS.slice(0, 1)))
+    const strip = () =>
+      container.querySelector('[data-slot="table-mobile-controls"]')
+    expect(strip()).toBeNull()
+    rerender(table([], true))
+    expect(strip()).not.toBeNull()
+    rerender(table(ROWS))
+    expect(strip()).not.toBeNull()
   })
 
   it("renders no mobile Sort controls on desktop", () => {

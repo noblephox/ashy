@@ -526,7 +526,7 @@ describe("layouts-2 deep-layout invariants", () => {
     )!
     expect(pre.className).toContain("scroll-fade-xy")
 
-    // MainAside defaults sticky={false}, uses grid on <aside>, and scopes asideFirst gap to leading section/table
+    // MainAside defaults sticky={false}, ends level with a neighbour of nearly its height, and scopes asideFirst gap to leading section/table
     const mainAside = container.querySelector<HTMLElement>(
       '[data-slot="main-aside"]'
     )!
@@ -534,8 +534,7 @@ describe("layouts-2 deep-layout invariants", () => {
       "has-[>div>:first-child:is(section,[data-slot=data-table],[data-slot=list-table])]:gap-6"
     )
     const aside = mainAside.querySelector("aside")!
-    expect(aside.className).toContain("grid")
-    expect(aside.className).not.toContain("flex-col")
+    expect(aside.className).toContain("after:h-[min(2rem,100%)]")
     expect(aside.className).not.toContain("sticky")
   })
 

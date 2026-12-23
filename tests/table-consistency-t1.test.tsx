@@ -321,7 +321,10 @@ describe("T1 table consistency guards", () => {
       <ListTable
         label="Activity"
         columns={cols}
-        rows={[{ id: "1", target: "api", at: "now" }]}
+        rows={[
+          { id: "1", target: "api", at: "now" },
+          { id: "2", target: "web", at: "now" },
+        ]}
         getRowId={(r) => r.id}
         sort="-at"
         onSortChange={onSortChange}
@@ -345,7 +348,10 @@ describe("T1 table consistency guards", () => {
       <ListTable
         label="Events"
         columns={cols}
-        rows={[{ id: "1", target: "api", at: "now" }]}
+        rows={[
+          { id: "1", target: "api", at: "now" },
+          { id: "2", target: "web", at: "now" },
+        ]}
         getRowId={(r) => r.id}
         sort="none"
         sortOptions={[

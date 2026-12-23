@@ -57,6 +57,7 @@ import { describeError } from "@/lib/api"
 import { facet, picksOf } from "@/lib/facets"
 import { formatNumber, plural, withUnit } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { DEFAULT_SORT, sortOption } from "@/lib/sort-options"
 
 const MAX_CLIENT_ROWS = 200
 
@@ -65,15 +66,15 @@ const telemetryRowLabel = (row: LiveTelemetryRow) =>
   `Inspect ${row.service} ${row.traceId}`
 
 const TELEMETRY_SORT_OPTIONS = [
-  { value: "none", label: "Default" },
-  { value: "-at", label: "Newest first" },
-  { value: "at", label: "Oldest first" },
-  { value: "-latencyMs", label: "Latency (high)" },
-  { value: "latencyMs", label: "Latency (low)" },
-  { value: "service", label: "Service (A–Z)" },
-  { value: "-service", label: "Service (Z–A)" },
-  { value: "severity", label: "Level" },
-  { value: "-code", label: "Code (high)" },
+  DEFAULT_SORT,
+  sortOption("-at", "Time", "time"),
+  sortOption("at", "Time", "time"),
+  sortOption("-latencyMs", "Latency", "number"),
+  sortOption("latencyMs", "Latency", "number"),
+  sortOption("service", "Service"),
+  sortOption("-service", "Service"),
+  sortOption("severity", "Level", "level"),
+  sortOption("-code", "Code", "number"),
 ]
 
 /** The live figures in one low strip with hairlines between, so the table

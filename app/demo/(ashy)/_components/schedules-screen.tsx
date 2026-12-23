@@ -57,6 +57,7 @@ import {
 } from "@/components/widgets/chart-card"
 import { KpiStrip, KpiStripItem } from "@/components/widgets/kpi-strip"
 import { cn } from "@/lib/utils"
+import { DEFAULT_SORT, sortOption } from "@/lib/sort-options"
 
 const SCHEDULE_FILTER_DEFAULTS = {
   tab: "heatmap",
@@ -94,16 +95,16 @@ const KIND_OPTIONS = SERVICE_KINDS.map((kind) => ({
 const scheduleRowId = (row: FleetSchedule) => row.id
 
 const SCHEDULE_SORT_OPTIONS = [
-  { value: "none", label: "Default" },
-  { value: "nextRunAt", label: "Soonest run" },
-  { value: "-nextRunAt", label: "Latest run" },
-  { value: "name", label: "Schedule (A–Z)" },
-  { value: "-name", label: "Schedule (Z–A)" },
-  { value: "region", label: "Region (A–Z)" },
-  { value: "kind", label: "Kind (A–Z)" },
-  { value: "lastStatus", label: "Last level" },
-  { value: "-avgDurationSec", label: "Duration (long)" },
-  { value: "avgDurationSec", label: "Duration (short)" },
+  DEFAULT_SORT,
+  sortOption("nextRunAt", "Next run", "upcoming"),
+  sortOption("-nextRunAt", "Next run", "upcoming"),
+  sortOption("name", "Schedule"),
+  sortOption("-name", "Schedule"),
+  sortOption("region", "Region"),
+  sortOption("kind", "Kind"),
+  sortOption("lastStatus", "Last level", "level"),
+  sortOption("-avgDurationSec", "Duration", "duration"),
+  sortOption("avgDurationSec", "Duration", "duration"),
 ]
 
 function csvCell(value: string | number | boolean): string {

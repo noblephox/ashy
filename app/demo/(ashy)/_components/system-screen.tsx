@@ -70,6 +70,7 @@ import { describeError } from "@/lib/api"
 import { picksOf } from "@/lib/facets"
 import { plural, withUnit } from "@/lib/format"
 import { parsePageParam } from "@/lib/sort-url"
+import { DEFAULT_SORT, sortOption } from "@/lib/sort-options"
 
 type EventsPageData = {
   items: EngineEventRow[]
@@ -756,13 +757,13 @@ export function SystemScreen({
                 getRowId={eventRowId}
                 sort={evSort}
                 sortOptions={[
-                  { value: "none", label: "Default" },
-                  { value: "-at", label: "Newest first" },
-                  { value: "at", label: "Oldest first" },
-                  { value: "-durationMs", label: "Slowest first" },
-                  { value: "durationMs", label: "Fastest first" },
-                  { value: "target", label: "Target (A–Z)" },
-                  { value: "-target", label: "Target (Z–A)" },
+                  DEFAULT_SORT,
+                  sortOption("-at", "Time", "time"),
+                  sortOption("at", "Time", "time"),
+                  sortOption("-durationMs", "Duration", "duration"),
+                  sortOption("durationMs", "Duration", "duration"),
+                  sortOption("target", "Target"),
+                  sortOption("-target", "Target"),
                 ]}
                 onSortChange={(next) => setEvParams({ sort: next, page: "1" })}
                 loading={eventsLoading}
@@ -866,13 +867,13 @@ export function SystemScreen({
                 getRowId={auditRowId}
                 sort={audSort}
                 sortOptions={[
-                  { value: "none", label: "Default" },
-                  { value: "-at", label: "Newest first" },
-                  { value: "at", label: "Oldest first" },
-                  { value: "actor", label: "Actor (A–Z)" },
-                  { value: "-actor", label: "Actor (Z–A)" },
-                  { value: "action", label: "Action (A–Z)" },
-                  { value: "-action", label: "Action (Z–A)" },
+                  DEFAULT_SORT,
+                  sortOption("-at", "Time", "time"),
+                  sortOption("at", "Time", "time"),
+                  sortOption("actor", "Actor"),
+                  sortOption("-actor", "Actor"),
+                  sortOption("action", "Action"),
+                  sortOption("-action", "Action"),
                 ]}
                 onSortChange={(next) => setAudParams({ sort: next, page: "1" })}
                 loading={auditLoading}

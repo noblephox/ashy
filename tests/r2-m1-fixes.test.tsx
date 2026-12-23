@@ -333,25 +333,25 @@ describe("r2 M1 & P6-4 table mode-switch guards", () => {
     fireEvent.click(within(strip).getByRole("button", { name: /^Sort/ }))
 
     expect(
-      screen.getByRole("option", { name: "Latency (high)" })
+      screen.getByRole("option", { name: "Latency (highest)" })
     ).toBeInTheDocument()
     expect(
-      screen.getByRole("option", { name: "Latency (low)" })
+      screen.getByRole("option", { name: "Latency (lowest)" })
     ).toBeInTheDocument()
     expect(
-      screen.getByRole("option", { name: "Time (desc)" })
+      screen.getByRole("option", { name: "Time (newest)" })
     ).toBeInTheDocument()
     expect(
-      screen.getByRole("option", { name: "Time (asc)" })
+      screen.getByRole("option", { name: "Time (oldest)" })
     ).toBeInTheDocument()
     expect(
-      screen.getByRole("option", { name: "Updated (desc)" })
+      screen.getByRole("option", { name: "Updated (newest)" })
     ).toBeInTheDocument()
     expect(
-      screen.getByRole("option", { name: "Updated (asc)" })
+      screen.getByRole("option", { name: "Updated (oldest)" })
     ).toBeInTheDocument()
-    expect(screen.queryByRole("option", { name: "Time (high)" })).toBeNull()
-    expect(screen.queryByRole("option", { name: "Updated (high)" })).toBeNull()
+    expect(screen.queryByRole("option", { name: "Time (highest)" })).toBeNull()
+    expect(screen.queryByRole("option", { name: "Updated (highest)" })).toBeNull()
   })
 
   it("M1-9: /demo/stream route skeleton renders calm 2-line phone rows without fake Sort dropdown", async () => {

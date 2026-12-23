@@ -219,7 +219,7 @@ function CardListView<T>({
       <TableStrip
         filters={filters}
         view={
-          sortOptions.length ? (
+          sortOptions.length && (loading || total > 1) ? (
             <SortSelect
               options={sortOptions}
               value={sort}

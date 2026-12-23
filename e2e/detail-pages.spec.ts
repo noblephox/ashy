@@ -173,7 +173,7 @@ test("no detail page has a hole beside its rail, or a card for one row of chips"
         )
       return {
         apart: aside
-          ? Math.abs(bottom(aside.children[0]) - bottom(aside.children[1]))
+          ? bottom(aside.children[0]) - bottom(aside.children[1])
           : 0,
         chipsOnly: [
           ...document.querySelectorAll('main [data-slot="card-content"]'),
@@ -189,6 +189,9 @@ test("no detail page has a hole beside its rail, or a card for one row of chips"
       }
     })
     expect(found.apart, route).toBeLessThanOrEqual(120)
+    // Nearly as tall: level. Really shorter: the rail is as tall as its content.
+    if (found.apart < 32)
+      expect(Math.abs(found.apart), route).toBeLessThanOrEqual(0.5)
     expect(found.chipsOnly, route).toBe(0)
   }
 })

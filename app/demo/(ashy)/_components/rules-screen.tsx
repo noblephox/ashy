@@ -87,6 +87,7 @@ import { facet, picksOf } from "@/lib/facets"
 import { formatNumber, plural, withUnit } from "@/lib/format"
 import { BigNumber } from "@/components/kit/stat"
 import { offPageNote } from "@/lib/selection"
+import { DEFAULT_SORT, sortOption } from "@/lib/sort-options"
 
 const TRIGGER_OPTIONS = RULE_TRIGGERS.map((t) => ({
   value: t,
@@ -94,21 +95,21 @@ const TRIGGER_OPTIONS = RULE_TRIGGERS.map((t) => ({
 }))
 
 const RULE_SORT_OPTIONS = [
-  { value: "none", label: "Default" },
-  { value: "name", label: "Rule (A–Z)" },
-  { value: "-name", label: "Rule (Z–A)" },
-  { value: "status", label: "Status (A–Z)" },
-  { value: "-status", label: "Status (Z–A)" },
-  { value: "targetItemName", label: "Target item (A–Z)" },
-  { value: "-targetItemName", label: "Target item (Z–A)" },
-  { value: "channel", label: "Channel (A–Z)" },
-  { value: "-channel", label: "Channel (Z–A)" },
-  { value: "-thresholdMs", label: "Threshold (high)" },
-  { value: "thresholdMs", label: "Threshold (low)" },
-  { value: "-matches24h", label: "Matches (high)" },
-  { value: "matches24h", label: "Matches (low)" },
-  { value: "-updatedAt", label: "Recently updated" },
-  { value: "updatedAt", label: "Oldest updated" },
+  DEFAULT_SORT,
+  sortOption("name", "Rule"),
+  sortOption("-name", "Rule"),
+  sortOption("status", "Status"),
+  sortOption("-status", "Status"),
+  sortOption("targetItemName", "Target item"),
+  sortOption("-targetItemName", "Target item"),
+  sortOption("channel", "Channel"),
+  sortOption("-channel", "Channel"),
+  sortOption("-thresholdMs", "Threshold", "number"),
+  sortOption("thresholdMs", "Threshold", "number"),
+  sortOption("-matches24h", "Matches", "number"),
+  sortOption("matches24h", "Matches", "number"),
+  sortOption("-updatedAt", "Updated", "time"),
+  sortOption("updatedAt", "Updated", "time"),
 ]
 
 /** The rule form: what it edits (an emptied threshold is `null`). */

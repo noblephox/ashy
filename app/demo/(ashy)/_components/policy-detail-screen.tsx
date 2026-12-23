@@ -60,6 +60,7 @@ import { useActionBusy } from "@/hooks/use-pending-phase"
 import { useRowSelection } from "@/hooks/use-row-selection"
 import { describeError } from "@/lib/api"
 import { DASH, formatNumber, num, plural, ratio, withUnit } from "@/lib/format"
+import { DEFAULT_SORT, sortOption } from "@/lib/sort-options"
 
 type ThresholdSpec = {
   unit: string
@@ -128,15 +129,15 @@ const MODE_ICON: Record<CheckMode, React.ReactNode> = {
 }
 
 const CHECK_SORT_OPTIONS = [
-  { value: "none", label: "Default" },
-  { value: "checkLabel", label: "Check (A–Z)" },
-  { value: "-checkLabel", label: "Check (Z–A)" },
-  { value: "source", label: "Source" },
-  { value: "mode", label: "Mode" },
-  { value: "-warnThreshold", label: "Warning (high)" },
-  { value: "warnThreshold", label: "Warning (low)" },
-  { value: "-criticalThreshold", label: "Critical (high)" },
-  { value: "criticalThreshold", label: "Critical (low)" },
+  DEFAULT_SORT,
+  sortOption("checkLabel", "Check"),
+  sortOption("-checkLabel", "Check"),
+  sortOption("source", "Source"),
+  sortOption("mode", "Mode"),
+  sortOption("-warnThreshold", "Warning", "number"),
+  sortOption("warnThreshold", "Warning", "number"),
+  sortOption("-criticalThreshold", "Critical", "number"),
+  sortOption("criticalThreshold", "Critical", "number"),
 ]
 
 export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {

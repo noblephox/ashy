@@ -180,7 +180,7 @@ describe("r2 F2 fixes", () => {
       "utf8"
     )
     expect(screenSrc).toContain('sort: "-firedAt"')
-    expect(screenSrc).toContain('{ value: "none", label: "Default" }')
+    expect(screenSrc).toContain("DEFAULT_SORT")
     expect(screenSrc).not.toContain('dir: "desc"')
 
     const routeSrc = readFileSync(
@@ -220,10 +220,10 @@ describe("r2 F2 fixes", () => {
       { rows }
     )
     expect(detected).toEqual([
-      { value: "-count", label: "Count (high)" },
-      { value: "count", label: "Count (low)" },
-      { value: "-at", label: "When (desc)" },
-      { value: "at", label: "When (asc)" },
+      { value: "-count", label: "Count (highest)" },
+      { value: "count", label: "Count (lowest)" },
+      { value: "-at", label: "When (newest)" },
+      { value: "at", label: "When (oldest)" },
     ])
 
     // Explicit numeric: false holds even when rows is empty
@@ -243,8 +243,8 @@ describe("r2 F2 fixes", () => {
       { rows: [] }
     )
     expect(emptyRows).toEqual([
-      { value: "-at", label: "When (desc)" },
-      { value: "at", label: "When (asc)" },
+      { value: "-at", label: "When (newest)" },
+      { value: "at", label: "When (oldest)" },
     ])
   })
 })

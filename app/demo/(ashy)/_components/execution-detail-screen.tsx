@@ -54,19 +54,20 @@ import { toast } from "@/components/ui/toast"
 import { useActionBusy } from "@/hooks/use-pending-phase"
 import { describeError } from "@/lib/api"
 import { DASH, decimal, dur, num, plural, withUnit } from "@/lib/format"
+import { DEFAULT_SORT, sortOption } from "@/lib/sort-options"
 
 const shardRowId = (row: ExecutionShard) => row.id
 
 const SHARD_SORT_OPTIONS = [
-  { value: "none", label: "Default" },
-  { value: "partition", label: "Partition (low)" },
-  { value: "-partition", label: "Partition (high)" },
-  { value: "host", label: "Host (A–Z)" },
-  { value: "status", label: "Level" },
-  { value: "-records", label: "Records (high)" },
-  { value: "-errorRate", label: "Errors (high)" },
-  { value: "-p95Ms", label: "p95 (high)" },
-  { value: "-durationSec", label: "Duration (long)" },
+  DEFAULT_SORT,
+  sortOption("partition", "Partition", "number"),
+  sortOption("-partition", "Partition", "number"),
+  sortOption("host", "Host"),
+  sortOption("status", "Level", "level"),
+  sortOption("-records", "Records", "number"),
+  sortOption("-errorRate", "Errors", "number"),
+  sortOption("-p95Ms", "p95", "number"),
+  sortOption("-durationSec", "Duration", "duration"),
 ]
 
 /** Keys already rendered in PageHeader or Facts, omitted from Raw execution metrics. */

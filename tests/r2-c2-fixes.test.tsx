@@ -796,7 +796,7 @@ describe("r2 C2 pass-3 regression guards", () => {
     setTestUrl("/demo/activity?sort=bogus")
     wrap(<ActivityScreen initial={listActivity({ sort: "bogus" })} />)
     expect(screen.getByRole("button", { name: /^Sort/ }).textContent).toContain(
-      "Newest first"
+      "When (newest)"
     )
     cleanup()
 

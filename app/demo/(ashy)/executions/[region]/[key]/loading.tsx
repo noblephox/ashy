@@ -43,7 +43,7 @@ export default function DemoExecutionDetailLoading() {
           density="compact"
           rows={1}
           pager={false}
-          phoneList={{ lines: 2, sort: true }}
+          phoneList={{ lines: 2 }}
         />
       </Section>
     </PageSkeleton>

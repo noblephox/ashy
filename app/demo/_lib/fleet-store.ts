@@ -634,6 +634,9 @@ function withCheckUnit(slug: string, value: number): string {
   return `${num(value)}%`
 }
 
+/** Sorted by level, the worst comes first (levels.tsx `levelRank`). */
+const WORST_FIRST: readonly FleetLevel[] = ["critical", "warn", "ok", "pending"]
+
 /** A reading past a check's limit at that level: `at` 0 is just over it. */
 function readingOver(
   slug: string,
@@ -1355,7 +1358,8 @@ export function listExecutions(params: {
   )
   const filtered = [...rows].sort((a, b) => {
     if (sort === "service") return a.service.localeCompare(b.service) * dir
-    if (sort === "level") return a.level.localeCompare(b.level) * dir
+    if (sort === "level")
+      return (WORST_FIRST.indexOf(a.level) - WORST_FIRST.indexOf(b.level)) * dir
     if (sort === "records") return (a.records - b.records) * dir
     if (sort === "durationSec") return (a.durationSec - b.durationSec) * dir
     return a.firedAt.localeCompare(b.firedAt) * dir

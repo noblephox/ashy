@@ -165,7 +165,7 @@ test("/demo/reports/groups/grp-eu-core: member streams can be sorted and keep Er
   expect(await clippedCount()).toBe(0)
 
   await sort.click()
-  await page.getByRole("option", { name: "Errors (high)" }).click()
+  await page.getByRole("option", { name: "Errors (highest)" }).click()
   await expect(
     page.locator('[data-slot="phone-row"] [data-slot="name-line"]').first()
   ).toHaveText("dispatch_edge")
@@ -217,7 +217,7 @@ test("/demo/reports/groups/grp-canary-shadow: Level sort puts Critical above Nor
   ).toHaveText("Normal")
 
   await sort.click()
-  await page.getByRole("option", { name: "Level" }).click()
+  await page.getByRole("option", { name: "Level (worst)" }).click()
   await expect(page).toHaveURL(/[?&]sort=level/)
   await expect(
     page.locator('[data-slot="phone-row"] [data-slot="name-line"]').first()

@@ -125,6 +125,21 @@ const RULE = <li role="separator" className="-mx-1 my-1 h-px bg-border" />
 
 const ReserveTickContext = createContext<boolean>(true)
 
+/**
+ * A pill at the right end of its card or page: its list lines up with the
+ * pill's right edge, or it would reach past the page's.
+ */
+function endsItsRow(pill: HTMLElement | null | undefined) {
+  const home = pill?.closest(
+    '[data-slot="card"], [data-slot="card-list"], [data-slot="page"]'
+  )
+  if (!pill || !home) return false
+  const box = pill.getBoundingClientRect()
+  const edge = home.getBoundingClientRect()
+  // 24px: the page's own margin, the widest there is.
+  return edge.right - box.right <= 24 && box.left - edge.left > 24
+}
+
 export function OptionList({
   list,
   field,
@@ -212,6 +227,11 @@ export function OptionList({
     triggerRef,
     anchorRef: field?.anchorRef,
   })
+  const [align, setAlign] = useState<"start" | "end">("start")
+  const place = () => {
+    syncOnOpen()
+    setAlign(endsItsRow(field?.anchorRef?.current) ? "end" : "start")
+  }
   const fieldLabel = field?.label?.toLowerCase()
   const explicitNoun = noun && noun !== "options" ? noun : undefined
   const named = Boolean(field?.active && summary)
@@ -221,7 +241,7 @@ export function OptionList({
       open={open}
       onOpenChange={(next) => {
         if (disabled) return
-        if (next) syncOnOpen()
+        if (next) place()
         setOpen(next)
       }}
       onOpenChangeComplete={(next) => {
@@ -247,7 +267,7 @@ export function OptionList({
         onKeyDown={(event) => {
           if (event.key === "ArrowDown" && !open && !disabled) {
             event.preventDefault()
-            syncOnOpen()
+            place()
             setOpen(true)
           }
         }}
@@ -297,7 +317,7 @@ export function OptionList({
       <PopoverContent
         ref={popupRef}
         anchor={field?.anchorRef}
-        align="start"
+        align={align}
         sideOffset={6}
         collisionPadding={collisionPadding}
         finalFocus={finalFocus}
@@ -442,7 +462,10 @@ export function OptionListbox({
   // The lit row can go or be disabled under the cursor (new counts).
   useIsomorphicLayoutEffect(() => {
     const list = ref.current
-    if (!list || document.activeElement?.getAttribute("aria-controls") !== list.id)
+    if (
+      !list ||
+      document.activeElement?.getAttribute("aria-controls") !== list.id
+    )
       return
     if (!list.querySelector(`${OPTION}[data-lit]`))
       light(list, list.querySelector(OPTION))
@@ -593,11 +616,14 @@ export function OptionRow({
           // A short list opened by a click has the focus and no light.
           const row = event.currentTarget
           const list = row.closest('[role="listbox"]')
-          if (row.matches(":focus-visible") || list?.querySelector("[data-lit]"))
+          if (
+            row.matches(":focus-visible") ||
+            list?.querySelector("[data-lit]")
+          )
             light(list, row)
         }}
         className={cn(
-          "group/option flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm leading-5 outline-hidden select-none not-disabled:data-lit:bg-accent not-disabled:data-lit:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity)",
+          "group/option flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm leading-5 outline-hidden select-none disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) not-disabled:data-lit:bg-accent not-disabled:data-lit:text-accent-foreground",
           quiet && "text-muted-foreground",
           mono && "font-mono text-xs leading-5",
           selected && "text-accent-foreground"
@@ -609,7 +635,7 @@ export function OptionRow({
             data-checked={selected ? "true" : undefined}
             aria-hidden
             className={cn(
-              "bg-control flex size-4 shrink-0 items-center justify-center rounded-(--radius-checkbox) border border-box-line transition-[color,background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+              "flex size-4 shrink-0 items-center justify-center rounded-(--radius-checkbox) border border-box-line bg-control transition-[color,background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
               selected
                 ? "border-transparent bg-primary text-primary-foreground"
                 : "group-disabled/option:bg-transparent"

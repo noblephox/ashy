@@ -173,6 +173,11 @@ export function ListTable<T>({
       columns={sized}
       heads={heads}
       rows={rows}
+      total={
+        isValidElement<{ total?: number }>(pager) && pager.type === Pager
+          ? pager.props.total
+          : undefined
+      }
       rowKey={getRowId}
       original={same}
       visibility={visibility}

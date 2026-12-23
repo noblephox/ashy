@@ -2308,6 +2308,16 @@ html[data-sidebar-auto-fold="1"]
   background-color: var(--table);
 }
 
+/* In a card grown level with its neighbour (MainAside), a code block at its end takes the height. */
+[data-slot="main-aside"] [data-slot="card"]:last-child > [data-slot="card-content"]:last-child:has(> [data-slot="code-block"]:last-child) {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  > [data-slot="code-block"] {
+    flex-grow: 1;
+  }
+}
+
 /* One quiet hairline inside cards, Facts, nested boxes and tables. A nested box
    is a passive frame: a div with `border-border` (a code block, a record) or a
    dashed one. Controls keep their own outline, focus and error colours. */

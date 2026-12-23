@@ -51,6 +51,7 @@ import { useRowSelection } from "@/hooks/use-row-selection"
 import { day, decimal, formatNumber, plural, withUnit } from "@/lib/format"
 import { offPageNote } from "@/lib/selection"
 import { cn } from "@/lib/utils"
+import { DEFAULT_SORT, sortOption } from "@/lib/sort-options"
 
 // A day cell is a chart mark: the chart tones, not the status dots'.
 const DAY_TONE: Record<DayHealthCell["status"], string> = {
@@ -325,14 +326,14 @@ const STREAM_COLUMNS: Columns<ReportStream> = [
 ]
 
 const STREAM_SORT_OPTIONS = [
-  { value: "none", label: "Default" },
-  { value: "healthPct", label: "Health (low)" },
-  { value: "-healthPct", label: "Health (high)" },
-  { value: "-errorRate24h", label: "Errors (high)" },
-  { value: "-records24h", label: "Records (high)" },
-  { value: "-p95Ms", label: "p95 (high)" },
-  { value: "level", label: "Level" },
-  { value: "service", label: "Stream (A–Z)" },
+  DEFAULT_SORT,
+  sortOption("healthPct", "Health", "number"),
+  sortOption("-healthPct", "Health", "number"),
+  sortOption("-errorRate24h", "Errors", "number"),
+  sortOption("-records24h", "Records", "number"),
+  sortOption("-p95Ms", "p95", "number"),
+  sortOption("level", "Level", "level"),
+  sortOption("service", "Stream"),
 ]
 
 export function ReportGroupScreen({ report }: { report: GroupReportPayload }) {

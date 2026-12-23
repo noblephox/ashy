@@ -591,6 +591,7 @@ function DataTableView<TData extends RowData>({
       heads={heads}
       rows={rows}
       measureRows={measureRows}
+      total={total}
       rowKey={rowId}
       original={rowOriginal}
       visibility={visibility}

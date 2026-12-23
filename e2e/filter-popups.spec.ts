@@ -283,6 +283,30 @@ for (const mode of ["dark", "light"] as const) {
   })
 }
 
+test("a list opened from a pill at the right end lines up with the pill's right edge", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "sets its own widths")
+  for (const width of [820, 1440, 1920])
+    for (const query of ["", "?sort=health"]) {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto(`/demo/groups${query}`, { waitUntil: "networkidle" })
+      const pill = page.locator(
+        "[data-slot=table-mobile-controls] [data-slot=filter-field]"
+      )
+      await pill.getByRole("button").first().click()
+      const list = page.locator("[data-slot=select-content]")
+      await expect(list).toBeVisible()
+      await page.waitForTimeout(250)
+      const [a, b] = [(await pill.boundingBox())!, (await list.boundingBox())!]
+      expect(
+        Math.abs(a.x + a.width - (b.x + b.width)),
+        `${width}px ${query}`
+      ).toBeLessThanOrEqual(1)
+    }
+})
+
 test("the same fact starts at the same place in every entry card", async ({
   page,
   isMobile,
@@ -330,7 +354,7 @@ test("entry cards sort and page like a table, and keep it in the URL", async ({
       )
   const before = await names()
   await page.getByRole("button", { name: /^Sort/ }).click()
-  await page.getByRole("option", { name: "Health (low)" }).click()
+  await page.getByRole("option", { name: "Health (lowest)" }).click()
   await expect(page).toHaveURL(/sort=health/)
   await expect.poll(names).not.toEqual(before)
   const sorted = await names()

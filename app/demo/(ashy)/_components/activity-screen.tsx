@@ -1,12 +1,6 @@
 "use client"
 
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { ActivityIcon, BoxesIcon, SignalIcon, UserIcon } from "lucide-react"
 
 import { demoApi } from "@/app/demo/_lib/api"
@@ -66,6 +60,7 @@ import { useServerTableState } from "@/hooks/use-server-table-state"
 import { describeError } from "@/lib/api"
 import { picksOf } from "@/lib/facets"
 import { parsePageParam } from "@/lib/sort-url"
+import { DEFAULT_SORT, sortOption } from "@/lib/sort-options"
 
 const ACTIVITY_URL_DEFAULTS = {
   ...ACTIVITY_FILTER_DEFAULTS,
@@ -78,13 +73,13 @@ const SCOPE_OPTIONS: { value: "errors" | "changes"; label: string }[] = [
 ]
 
 const ACTIVITY_SORT_OPTIONS = [
-  { value: "none", label: "Default" },
-  { value: "-at", label: "Newest first" },
-  { value: "at", label: "Oldest first" },
-  { value: "actor", label: "Actor (A–Z)" },
-  { value: "-actor", label: "Actor (Z–A)" },
-  { value: "target", label: "Target (A–Z)" },
-  { value: "-target", label: "Target (Z–A)" },
+  DEFAULT_SORT,
+  sortOption("-at", "When", "time"),
+  sortOption("at", "When", "time"),
+  sortOption("actor", "Actor"),
+  sortOption("-actor", "Actor"),
+  sortOption("target", "Target"),
+  sortOption("-target", "Target"),
 ]
 
 const METADATA_ORDER = [
@@ -481,9 +476,7 @@ export function ActivityScreen({
 
   return (
     <>
-      <PageHeader
-        title="Activity"
-      />
+      <PageHeader title="Activity" />
 
       {error && data.entries.length === 0 ? (
         /* No rows to show under an error: the filters still stand. */
@@ -508,77 +501,81 @@ export function ActivityScreen({
           ) : null}
 
           <ListTable<AuditEntry>
-          id="workspace-activity-table"
-          label="Workspace activity"
-          columns={columns}
-          rows={data.entries}
-          getRowId={(r) => r.id}
-          onRowOpen={(row) => {
-            setInspected(row)
-            setDialogOpen(true)
-            setParams({ inspect: row.id })
-          }}
-          activeRowId={dialogOpen ? (inspected?.id ?? null) : null}
-          rowLabel={(r) => `Inspect ${r.action}`}
-          sort={sort}
-          sortOptions={ACTIVITY_SORT_OPTIONS}
-          onSortChange={(next) => setParams({ sort: next, page: "1" })}
-          mobileRow={(row) => (
-            <>
-              <div className="flex min-w-0 items-start justify-between gap-2">
-                <span className="line-clamp-2 min-w-0 font-medium">
-                  {row.summary}
-                </span>
-                <StatusBadge look={statusOf(LEVELS, row.severity)} />
-              </div>
-              <div className="flex min-w-0 items-center justify-between gap-2 text-xs text-muted-foreground">
-                <span translate="no" className="truncate font-mono">
-                  {row.action}
-                </span>
-                <Time iso={row.at} mode="ago" className="shrink-0" />
-              </div>
-              <div className="flex min-w-0 items-center justify-between gap-2 text-xs text-muted-foreground">
-                <span className="min-w-0 truncate">{row.actor}</span>
-                {renderTargetChip(row)}
-              </div>
-            </>
-          )}
-          loading={loading}
-          mobileSkeletonLines={4}
-          columnsKey="demo-activity"
-          empty={
-            activeFilters > 0 ? (
-              <NoMatches what="events" />
-            ) : (
-              <EmptyState
-                icon={ActivityIcon}
-                title="No activity yet"
-                description="Workspace changes, rule updates, and audit events will appear here."
+            id="workspace-activity-table"
+            label="Workspace activity"
+            columns={columns}
+            rows={data.entries}
+            getRowId={(r) => r.id}
+            onRowOpen={(row) => {
+              setInspected(row)
+              setDialogOpen(true)
+              setParams({ inspect: row.id })
+            }}
+            activeRowId={dialogOpen ? (inspected?.id ?? null) : null}
+            rowLabel={(r) => `Inspect ${r.action}`}
+            sort={sort}
+            sortOptions={ACTIVITY_SORT_OPTIONS}
+            onSortChange={(next) => setParams({ sort: next, page: "1" })}
+            mobileRow={(row) => (
+              <>
+                <div className="flex min-w-0 items-start justify-between gap-2">
+                  <span className="line-clamp-2 min-w-0 font-medium">
+                    {row.summary}
+                  </span>
+                  <StatusBadge look={statusOf(LEVELS, row.severity)} />
+                </div>
+                <div className="flex min-w-0 items-center justify-between gap-2 text-xs text-muted-foreground">
+                  <span translate="no" className="truncate font-mono">
+                    {row.action}
+                  </span>
+                  <Time iso={row.at} mode="ago" className="shrink-0" />
+                </div>
+                <div className="flex min-w-0 items-center justify-between gap-2 text-xs text-muted-foreground">
+                  <span className="min-w-0 truncate">{row.actor}</span>
+                  {renderTargetChip(row)}
+                </div>
+              </>
+            )}
+            loading={loading}
+            mobileSkeletonLines={4}
+            columnsKey="demo-activity"
+            empty={
+              activeFilters > 0 ? (
+                <NoMatches what="events" />
+              ) : (
+                <EmptyState
+                  icon={ActivityIcon}
+                  title="No activity yet"
+                  description="Workspace changes, rule updates, and audit events will appear here."
+                />
+              )
+            }
+            filters={filterBar}
+            pager={
+              <Pager
+                total={data.total}
+                offset={offset}
+                count={data.entries.length}
+                page={shownPage}
+                pageSize={data.pageSize}
+                totalPages={totalPages}
+                hasPrev={hasPrev}
+                hasNext={hasNext}
+                steady
+                loading={loading}
+                onPrev={() =>
+                  setParams({ page: String(Math.max(1, shownPage - 1)) })
+                }
+                onNext={() =>
+                  setParams({
+                    page: String(Math.min(totalPages, shownPage + 1)),
+                  })
+                }
+                onPageChange={(nextPage) =>
+                  setParams({ page: String(nextPage) })
+                }
               />
-            )
-          }
-          filters={filterBar}
-          pager={
-            <Pager
-              total={data.total}
-              offset={offset}
-              count={data.entries.length}
-              page={shownPage}
-              pageSize={data.pageSize}
-              totalPages={totalPages}
-              hasPrev={hasPrev}
-              hasNext={hasNext}
-              steady
-              loading={loading}
-              onPrev={() =>
-                setParams({ page: String(Math.max(1, shownPage - 1)) })
-              }
-              onNext={() =>
-                setParams({ page: String(Math.min(totalPages, shownPage + 1)) })
-              }
-              onPageChange={(nextPage) => setParams({ page: String(nextPage) })}
-            />
-          }
+            }
             rowsPerPage={
               <PageSizeSelect
                 value={pageSize}

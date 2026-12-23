@@ -366,7 +366,10 @@ describe("r2 F1 fixes", () => {
       <ListTable
         label="Items"
         columns={columns}
-        rows={[{ id: "1", name: "alpha", status: "active" }]}
+        rows={[
+          { id: "1", name: "alpha", status: "active" },
+          { id: "2", name: "beta", status: "active" },
+        ]}
         getRowId={(r) => r.id}
         sort="status"
         sortOptions={[{ value: "name", label: "Name (A–Z)" }]}

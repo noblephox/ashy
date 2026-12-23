@@ -75,6 +75,7 @@ import {
 import { DASH, dur, plural } from "@/lib/format"
 import { BigNumber } from "@/components/kit/stat"
 import { parsePageParam } from "@/lib/sort-url"
+import { DEFAULT_SORT, sortOption } from "@/lib/sort-options"
 
 // The list's query is one URL param, `filter` (serializeFilterRules); links
 // with the old per-filter params still open (they are ignored).
@@ -629,17 +630,17 @@ export function ExecutionsScreen({
           )}
           sort={sortToken}
           sortOptions={[
-            { value: "none", label: "Default" },
-            { value: "-firedAt", label: "Newest first" },
-            { value: "firedAt", label: "Oldest first" },
-            { value: "service", label: "Service (A–Z)" },
-            { value: "-service", label: "Service (Z–A)" },
-            { value: "level", label: "Level (A–Z)" },
-            { value: "-level", label: "Level (Z–A)" },
-            { value: "-records", label: "Records (high)" },
-            { value: "records", label: "Records (low)" },
-            { value: "-durationSec", label: "Duration (long)" },
-            { value: "durationSec", label: "Duration (short)" },
+            DEFAULT_SORT,
+            sortOption("-firedAt", "Fired", "time"),
+            sortOption("firedAt", "Fired", "time"),
+            sortOption("service", "Service"),
+            sortOption("-service", "Service"),
+            sortOption("level", "Level", "level"),
+            sortOption("-level", "Level", "level"),
+            sortOption("-records", "Records", "number"),
+            sortOption("records", "Records", "number"),
+            sortOption("-durationSec", "Duration", "duration"),
+            sortOption("durationSec", "Duration", "duration"),
           ]}
           onSortChange={(next) => {
             setParams({
