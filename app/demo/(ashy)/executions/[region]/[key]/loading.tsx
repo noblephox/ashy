@@ -3,33 +3,40 @@ import {
   LoadingText,
 } from "@/app/demo/(ashy)/_components/loading-figures"
 import { Facts } from "@/components/kit/facts"
+import { CardStack, MainAside } from "@/components/kit/layout"
 import { Section } from "@/components/kit/page-header"
 import {
   PageSkeleton,
   SkeletonCard,
   SkeletonTable,
 } from "@/components/kit/states"
-import { Skeleton } from "@/components/ui/skeleton"
 
-/** As the execution's page: facts, evidence, partitions, groups, raw metrics. */
+/** As the execution's page: facts, evidence beside its metrics, partitions. */
 export default function DemoExecutionDetailLoading() {
   return (
     <PageSkeleton back meta actions={2}>
-      <Facts
-        items={[
-          { label: "Region", value: <LoadingText>EU-WEST</LoadingText> },
-          { label: "Kind", value: <LoadingText>worker</LoadingText> },
-          { label: "Tier", value: <LoadingText>tier-1</LoadingText> },
-          { label: "Source", value: <LoadingText>scheduled</LoadingText> },
-          { label: "Records", value: <LoadingText>48,210</LoadingText> },
-          { label: "Error rate", value: <LoadingText>0.42%</LoadingText> },
-          { label: "Duration", value: <LoadingText>4m 12s</LoadingText> },
-          { label: "Fired", value: <LoadingText>18 Nov 09:05</LoadingText> },
-        ]}
-      />
-      <Section title="Fired check evidence" note={BLANK_LINE}>
-        <SkeletonCard className="h-92.5 sm:h-85" />
-      </Section>
+      <CardStack>
+        <Facts
+          items={[
+            { label: "Region", value: <LoadingText>EU-WEST</LoadingText> },
+            { label: "Kind", value: <LoadingText>worker</LoadingText> },
+            { label: "Tier", value: <LoadingText>tier-1</LoadingText> },
+            { label: "Source", value: <LoadingText>scheduled</LoadingText> },
+            { label: "Records", value: <LoadingText>48,210</LoadingText> },
+            { label: "Error rate", value: <LoadingText>0.42%</LoadingText> },
+            { label: "Duration", value: <LoadingText>4m 12s</LoadingText> },
+            { label: "Fired", value: <LoadingText>18 Nov 09:05</LoadingText> },
+          ]}
+        />
+        <MainAside
+          label="Execution metrics"
+          aside={
+            <SkeletonCard className="h-62 sm:h-60.5 @min-[56rem]/page:h-89 @min-[75rem]/page:h-60.5" />
+          }
+        >
+          <SkeletonCard className="h-89 sm:h-85" />
+        </MainAside>
+      </CardStack>
       <Section title="Partition breakdown" note={BLANK_LINE}>
         <SkeletonTable
           filters={false}
@@ -37,21 +44,6 @@ export default function DemoExecutionDetailLoading() {
           rows={1}
           pager={false}
           phoneList={{ lines: 2, sort: true }}
-        />
-      </Section>
-      <Section title="Alert groups" note={BLANK_LINE}>
-        <SkeletonCard className="h-14">
-          <Skeleton className="h-6 w-36" />
-        </SkeletonCard>
-      </Section>
-      <Section title="Raw execution metrics" note={BLANK_LINE}>
-        <Facts
-          items={[
-            { label: "Partitions", value: <LoadingText>4</LoadingText> },
-            { label: "Avg CPU", value: <LoadingText>42%</LoadingText> },
-            { label: "Peak memory", value: <LoadingText>512 MB</LoadingText> },
-            { label: "Policy eval", value: <LoadingText>18 ms</LoadingText> },
-          ]}
         />
       </Section>
     </PageSkeleton>

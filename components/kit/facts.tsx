@@ -12,6 +12,9 @@ export type Fact = {
   tone?: FigureTone
   /** A few muted words beside the value (under it where there is no room). */
   hint?: React.ReactNode
+  /** The last of up to six facts: chips (what it belongs to). It takes two shares of the
+   *  one-row strip, and a line of its own where the strip folds. */
+  wide?: boolean
 }
 
 /**
@@ -38,19 +41,22 @@ export function Facts({
   className?: string
 }) {
   const n = items.length
+  const wide = n <= 6 && Boolean(items[n - 1]?.wide)
   if (n === 0) return empty ?? null
   const singleRow = n <= 6
   const denseSingleRow = n === 7 || n === 8
+  // A wide fact has its own line where the strip folds: the others fill theirs.
+  const cells = wide ? n - 1 : n
   // Never an empty slot (it would show the hairline colour as a slab): two and
   // four facts stay 2-up at medium container widths, and the last cell spans
   // whatever its row has left, resetting cleanly at wide container widths.
-  const midCols = n === 2 || n === 4 ? 2 : 3
+  const midCols = cells === 2 || cells === 4 ? 2 : 3
   const lastSpan = singleRow
     ? cn(
-        n % 2 === 1 && "col-span-2",
-        midCols === 3 && n % 3 === 0 && "@[480px]/facts:col-span-1",
-        midCols === 3 && n % 3 === 1 && "@[480px]/facts:col-span-3",
-        midCols === 3 && n % 3 === 2 && "@[480px]/facts:col-span-2",
+        cells % 2 === 1 && "col-span-2",
+        midCols === 3 && cells % 3 === 0 && "@[480px]/facts:col-span-1",
+        midCols === 3 && cells % 3 === 1 && "@[480px]/facts:col-span-3",
+        midCols === 3 && cells % 3 === 2 && "@[480px]/facts:col-span-2",
         "@[48rem]/facts:col-span-1"
       )
     : cn(
@@ -69,6 +75,7 @@ export function Facts({
       <dl
         data-slot="facts-list"
         data-badge-size="regular"
+        data-wide={wide || undefined}
         className={cn(
           "surface-divided grid-cols-2 *:px-(--strip-px) *:py-(--strip-py)",
           singleRow
@@ -93,7 +100,10 @@ export function Facts({
             className={cn(
               DEFINITION,
               "self-stretch",
-              index === n - 1 && lastSpan
+              index === cells - 1 && lastSpan,
+              wide &&
+                index === n - 1 &&
+                "col-span-full @[48rem]/facts:col-span-2"
             )}
           >
             {/* One line, matching Stat, so sibling values always align on the same y. */}

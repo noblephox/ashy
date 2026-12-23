@@ -81,7 +81,7 @@ test("a run's shard table has the page's width", async ({ page, isMobile }) => {
   }
 })
 
-test("a fired check has the same space on every side (16px, 12px on a phone), both collapsed and expanded", async ({
+test("fired checks have the same space at the sides and below (16px, 12px on a phone), both collapsed and expanded", async ({
   page,
   isMobile,
 }) => {
@@ -100,12 +100,10 @@ test("a fired check has the same space on every side (16px, 12px on a phone), bo
     const last = rows[rows.length - 1].getBoundingClientRect()
     return {
       left: first.left - card.left,
-      top: first.top - card.top,
       bottom: card.bottom - last.bottom,
     }
   })
   expect(Math.abs(collapsed.left - inset)).toBeLessThanOrEqual(1)
-  expect(Math.abs(collapsed.top - inset)).toBeLessThanOrEqual(1)
   expect(Math.abs(collapsed.bottom - inset)).toBeLessThanOrEqual(1)
 
   // Expanding the last accordion item must keep the same 16px bottom inset inside CardContent.
@@ -148,30 +146,71 @@ test("a fired check has the same space on every side (16px, 12px on a phone), bo
     .toBeLessThanOrEqual(1.5)
 })
 
-test("execution detail: 8-cell Facts renders 1x8 on desktop, folds to 2x4 at 900px, and Raw execution metrics is visible without a disclosure", async ({
+test("no detail page has a hole beside its rail, or a card for one row of chips", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "rails stand beside the main column on desktop")
+  await page.setViewportSize({ width: 1440, height: 900 })
+  for (const route of [
+    "/demo/executions/US-EAST/run-0240",
+    "/demo/executions/EU-WEST/run-0239",
+    "/demo/executions/AP-SOUTH/run-0232",
+    "/demo/policies/pol-eu-payments",
+    "/demo/policies/pol-base",
+    "/demo/items/item-001",
+    "/demo/groups/grp-eu-payments",
+    "/demo/reports/streams/str-001",
+  ]) {
+    await page.goto(route, { waitUntil: "networkidle" })
+    const found = await page.evaluate(() => {
+      const aside = document.querySelector('[data-slot="main-aside"]')
+      const bottom = (el: Element) =>
+        Math.max(
+          ...[...el.querySelectorAll('[data-slot="card"]')].map(
+            (card) => card.getBoundingClientRect().bottom
+          )
+        )
+      return {
+        apart: aside
+          ? Math.abs(bottom(aside.children[0]) - bottom(aside.children[1]))
+          : 0,
+        chipsOnly: [
+          ...document.querySelectorAll('main [data-slot="card-content"]'),
+        ].filter((content) => {
+          const clone = content.cloneNode(true) as Element
+          clone
+            .querySelectorAll(
+              '[data-slot="entity-chip"], [data-slot="tag"], dt, [aria-hidden="true"]'
+            )
+            .forEach((el) => el.remove())
+          return !clone.textContent?.trim()
+        }).length,
+      }
+    })
+    expect(found.apart, route).toBeLessThanOrEqual(120)
+    expect(found.chipsOnly, route).toBe(0)
+  }
+})
+
+test("execution detail: 8-cell Facts renders 1x8 on desktop, folds to 2x4 at 900px, and metrics are a strip where no check fired", async ({
   page,
   isMobile,
 }) => {
   test.skip(isMobile, "desktop container breakpoint transitions")
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto("/demo/executions/EU-WEST/run-0239", {
+  await page.goto("/demo/executions/AP-SOUTH/run-0232", {
     waitUntil: "networkidle",
   })
 
-  // Raw execution metrics renders as a 4-cell Facts strip (no collapsed Disclosure trigger).
-  const rawHeading = page.getByRole("heading", {
-    name: "Raw execution metrics",
-  })
+  const rawHeading = page.getByRole("heading", { name: "Metrics" })
   await expect(rawHeading).toBeVisible()
   const rawSection = rawHeading.locator("xpath=ancestor::section[1]")
   const rawFacts = rawSection.locator('[data-slot="facts"]')
   await expect(rawFacts).toBeVisible()
   await expect(
     rawSection.locator('[data-slot="facts-list"] > div')
-  ).toHaveCount(4)
-  await expect(
-    page.getByRole("button", { name: /Raw execution metrics/ })
-  ).toHaveCount(0)
+  ).toHaveCount(6)
 
   // Framed Section heading and actions share the edges of the block under them.
   const copyJsonBtn = rawSection.getByRole("button", { name: "Copy JSON" })
@@ -192,7 +231,9 @@ test("execution detail: 8-cell Facts renders 1x8 on desktop, folds to 2x4 at 900
     )
   ).toBeLessThanOrEqual(2)
 
-  const shardHeading = page.getByRole("heading", { name: "Partition breakdown" })
+  const shardHeading = page.getByRole("heading", {
+    name: "Partition breakdown",
+  })
   const firstTableHead = page
     .getByRole("table", { name: "Execution partitions" })
     .locator("thead th")

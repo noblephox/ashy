@@ -58,7 +58,11 @@ export function DefinitionList({
         data-badge-size="regular"
         className={cn(
           "grid grid-cols-1 gap-x-6 gap-y-4",
-          columns >= 2 && "@[22rem]:grid-cols-2",
+          // A rail beside the main column stays one column down to 22rem, as tall
+          // as what it stands beside; stacked under it, short values pair up
+          // (a linked chip needs the line for its name).
+          columns >= 2 &&
+            "@max-[56rem]/page:@[18rem]:not-has-data-[slot=entity-chip]:grid-cols-2 @[22rem]:grid-cols-2",
           columns >= 3 && "@[28rem]:grid-cols-3",
           columns >= 4 && "@[42rem]:grid-cols-4"
         )}

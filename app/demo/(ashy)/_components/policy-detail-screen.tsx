@@ -2,10 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
-import {
-  BracesIcon,
-  SlidersHorizontalIcon,
-} from "lucide-react"
+import { BracesIcon, SlidersHorizontalIcon } from "lucide-react"
 
 import { fleetApi } from "@/app/demo/_lib/fleet-api"
 import {
@@ -23,11 +20,9 @@ import { BulkButton, useBulkRunner } from "@/components/kit/bulk-bar"
 import { CopyButton } from "@/components/kit/copy-button"
 import { SetCrumb } from "@/components/kit/crumbs"
 import { DataTable, type Columns } from "@/components/kit/data-table"
-import { Definition, DefinitionList } from "@/components/kit/definition"
 import { Facts } from "@/components/kit/facts"
 import { DialogError, useFormErrors } from "@/components/kit/form-errors"
 import { FieldRow } from "@/components/kit/form-layout"
-import { CardStack } from "@/components/kit/layout"
 import { LeaveGuardDialog, useCloseGuard } from "@/components/kit/leave-guard"
 import { NameLine } from "@/components/kit/name-line"
 import { NumberField } from "@/components/kit/number-field"
@@ -38,7 +33,6 @@ import { Segmented } from "@/components/kit/segmented"
 import { StatusBadge, statusOf } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   CodeBlock,
   CodeBlockActions,
@@ -412,68 +406,54 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
         }
       />
 
-      <CardStack>
-        <Facts
-          items={[
-            {
-              label: "Inheritance depth",
-              value: policy.depth,
-            },
-            {
-              label: "Own overrides",
-              value: `${formatNumber(policy.ownOverrides)} of ${formatNumber(policy.entries.length)}`,
-            },
-            {
-              label: "Enabled checks",
-              value: `${formatNumber(policy.enabledCount)} of ${formatNumber(policy.entries.length)}`,
-            },
-            {
-              label: "Attached groups",
-              tone: policy.groupIds.length === 0 ? "muted" : undefined,
-              value: policy.groupIds.length,
-            },
-          ]}
-        />
-
-        <Card>
-          <CardHeader>
-            <CardTitle as="h2">Inheritance &amp; scope</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <DefinitionList columns={2}>
-              <Definition label="Parent policy">
-                {policy.parentId && policy.parentName ? (
-                  <fleetEntities.Chip
-                    to={{ kind: "policy", id: policy.parentId }}
-                  >
-                    {policy.parentName}
-                  </fleetEntities.Chip>
-                ) : (
-                  "Root policy"
-                )}
-              </Definition>
-              <Definition label="Attached groups">
-                <OverflowList
-                  noun="alert groups"
-                  texts={policy.groupIds.map(
-                    (gid, idx) => policy.groupNames[idx] ?? gid
-                  )}
-                  empty={DASH}
+      {/* What it extends and who uses it stand in the strip: two chips do not
+          fill a card. */}
+      <Facts
+        items={[
+          {
+            label: "Parent policy",
+            value:
+              policy.parentId && policy.parentName ? (
+                <fleetEntities.Chip
+                  to={{ kind: "policy", id: policy.parentId }}
                 >
-                  {policy.groupIds.map((gid, idx) => (
-                    <fleetEntities.Chip
-                      key={gid}
-                      to={{ kind: "group", id: gid }}
-                    >
-                      {policy.groupNames[idx] ?? gid}
-                    </fleetEntities.Chip>
-                  ))}
-                </OverflowList>
-              </Definition>
-            </DefinitionList>
-          </CardContent>
-        </Card>
-      </CardStack>
+                  {policy.parentName}
+                </fleetEntities.Chip>
+              ) : (
+                "Root policy"
+              ),
+          },
+          { label: "Inheritance depth", value: policy.depth },
+          {
+            label: "Own overrides",
+            value: `${formatNumber(policy.ownOverrides)} of ${formatNumber(policy.entries.length)}`,
+          },
+          {
+            label: "Enabled checks",
+            value: `${formatNumber(policy.enabledCount)} of ${formatNumber(policy.entries.length)}`,
+          },
+          {
+            label: "Attached groups",
+            wide: true,
+            value: (
+              <OverflowList
+                lines={1}
+                noun="alert groups"
+                texts={policy.groupIds.map(
+                  (gid, idx) => policy.groupNames[idx] ?? gid
+                )}
+                empty={DASH}
+              >
+                {policy.groupIds.map((gid, idx) => (
+                  <fleetEntities.Chip key={gid} to={{ kind: "group", id: gid }}>
+                    {policy.groupNames[idx] ?? gid}
+                  </fleetEntities.Chip>
+                ))}
+              </OverflowList>
+            ),
+          },
+        ]}
+      />
 
       <Section
         id="policy-checks"

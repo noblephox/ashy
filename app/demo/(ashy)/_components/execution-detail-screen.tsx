@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { CheckCircle2Icon, CheckIcon, RotateCcwIcon } from "lucide-react"
+import { CheckIcon, RotateCcwIcon } from "lucide-react"
 
 import { fleetApi } from "@/app/demo/_lib/fleet-api"
 
@@ -24,9 +24,11 @@ import { NameLine } from "@/components/kit/name-line"
 import { OverflowList } from "@/components/kit/overflow-list"
 import { PageHeader, Section } from "@/components/kit/page-header"
 import { BigNumber } from "@/components/kit/stat"
-import { EmptyState } from "@/components/kit/states"
 import { StatusBadge, statusOf } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
+import { Definition, DefinitionList } from "@/components/kit/definition"
+import { CardStack, MainAside } from "@/components/kit/layout"
+import { Separator } from "@/components/ui/separator"
 import { Time } from "@/components/kit/time"
 import {
   Accordion,
@@ -34,7 +36,13 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
 import {
   CodeBlock,
   CodeBlockActions,
@@ -165,7 +173,6 @@ export function ExecutionDetailScreen({
       }
     })
   }, [rawMetrics])
-  const metricCount = metricFacts.length
   const shardColumns = useMemo<Columns<ExecutionShard>>(
     () => [
       {
@@ -260,6 +267,46 @@ export function ExecutionDetailScreen({
     []
   )
 
+  const figures = (
+    <Facts
+      items={[
+        { label: "Region", value: execution.region, mono: true },
+        { label: "Kind", value: execution.kind },
+        { label: "Tier", value: execution.tier },
+        { label: "Source", value: execution.source },
+        { label: "Records", value: execution.records },
+        {
+          label: "Error rate",
+          value: `${decimal(execution.errorRate, 2)}%`,
+        },
+        { label: "Duration", value: dur(execution.durationSec) },
+        {
+          label: "Fired",
+          value: <Time iso={execution.firedAt} mode="slot" />,
+        },
+      ]}
+    />
+  )
+  const alertGroups = (lines: number) => (
+    <OverflowList
+      lines={lines}
+      noun="alert groups"
+      texts={execution.groupIds.map(
+        (gid, idx) => execution.groupNames[idx] ?? gid
+      )}
+      empty="Not matched by any alert group"
+    >
+      {execution.groupIds.map((gid, idx) => (
+        <fleetEntities.Chip key={gid} to={{ kind: "group", id: gid }}>
+          {execution.groupNames[idx] ?? gid}
+        </fleetEntities.Chip>
+      ))}
+    </OverflowList>
+  )
+  // Without a fired check there is no evidence to stand beside the metrics:
+  // they are a strip, not a rail next to a hole.
+  const quiet = execution.firedChecks.length === 0
+
   return (
     <>
       <SetCrumb
@@ -315,112 +362,95 @@ export function ExecutionDetailScreen({
         }
       />
 
-      <Facts
-        items={[
-          { label: "Region", value: execution.region, mono: true },
-          { label: "Kind", value: execution.kind },
-          { label: "Tier", value: execution.tier },
-          { label: "Source", value: execution.source },
-          { label: "Records", value: execution.records },
-          {
-            label: "Error rate",
-            value: `${decimal(execution.errorRate, 2)}%`,
-          },
-          { label: "Duration", value: dur(execution.durationSec) },
-          {
-            label: "Fired",
-            value: <Time iso={execution.firedAt} mode="slot" />,
-          },
-        ]}
-      />
-
-      <Section
-        title="Fired check evidence"
-        note={
-          execution.firedChecks.length > 0
-            ? plural(execution.firedChecks.length, "fired check")
-            : undefined
-        }
-      >
-        {execution.firedChecks.length === 0 ? (
-          <EmptyState
-            icon={CheckCircle2Icon}
-            title="All checks passed"
-            description="No policy thresholds were breached during this execution."
-          />
-        ) : execution.firedChecks.length === 1 ? (
-          (() => {
-            const chk = execution.firedChecks[0]
-            return (
+      {quiet ? (
+        <>
+          {figures}
+          <Section
+            title="Metrics"
+            actions={
+              <CopyButton
+                value={execution.metricsJson}
+                label="raw execution metrics"
+                text="Copy JSON"
+                variant="outline"
+              />
+            }
+          >
+            <Facts
+              items={[
+                { label: "Fired checks", value: "None" },
+                ...metricFacts,
+                { label: "Alert groups", wide: true, value: alertGroups(1) },
+              ]}
+            />
+          </Section>
+        </>
+      ) : (
+        <CardStack>
+          {figures}
+          <MainAside
+            label="Execution metrics"
+            aside={
               <Card>
                 <CardHeader>
-                  <CardTitle as="h3">
-                    <span
-                      data-badge-size="regular"
-                      className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1"
-                    >
-                      <StatusBadge
-                        look={statusOf(FLEET_LEVEL_STATUSES, chk.level)}
-                      />
-                      <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                        <span>{chk.label}</span>
-                        <span className="text-xs font-normal text-muted-foreground tabular-nums">
-                          {chk.reading} ({chk.threshold})
-                        </span>
-                      </span>
-                    </span>
-                  </CardTitle>
+                  <CardTitle as="h2">Metrics</CardTitle>
+                  <CardAction>
+                    <CopyButton
+                      value={execution.metricsJson}
+                      label="raw execution metrics"
+                    />
+                  </CardAction>
                 </CardHeader>
-                <CardContent className="grid gap-3">
-                  <p className="text-sm text-muted-foreground">{chk.summary}</p>
-                  <CodeBlock size="sm">
-                    <CodeBlockHeader>
-                      <CodeBlockTitle translate="no">{chk.slug}.json</CodeBlockTitle>
-                      <CodeBlockActions>
-                        <CopyButton
-                          value={chk.payloadJson}
-                          label={`${chk.label} payload`}
-                          size="icon-xs"
-                        />
-                      </CodeBlockActions>
-                    </CodeBlockHeader>
-                    <CodeBlockContent lineNumbers className="max-h-72">
-                      {chk.payloadJson}
-                    </CodeBlockContent>
-                  </CodeBlock>
+                <CardContent className="grid gap-4">
+                  <DefinitionList columns={2}>
+                    {metricFacts.map((metric) => (
+                      <Definition key={metric.label} label={metric.label}>
+                        {metric.value}
+                      </Definition>
+                    ))}
+                  </DefinitionList>
+                  <Separator />
+                  <DefinitionList columns={1}>
+                    <Definition label="Alert groups">
+                      {alertGroups(2)}
+                    </Definition>
+                  </DefinitionList>
                 </CardContent>
               </Card>
-            )
-          })()
-        ) : (
-          <Card>
-            <CardContent>
-              <Accordion defaultValue={[execution.firedChecks[0].slug]}>
-                {execution.firedChecks.map((chk) => (
-                  <AccordionItem key={chk.slug} value={chk.slug}>
-                    <AccordionTrigger>
-                      <span
-                        data-badge-size="regular"
-                        className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1"
-                      >
-                        <StatusBadge
-                          look={statusOf(FLEET_LEVEL_STATUSES, chk.level)}
-                        />
-                        <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                          <span className="font-medium">{chk.label}</span>
-                          <span className="text-xs font-normal text-muted-foreground tabular-nums">
-                            {chk.reading} ({chk.threshold})
+            }
+          >
+            {execution.firedChecks.length === 1 ? (
+              (() => {
+                const chk = execution.firedChecks[0]
+                return (
+                  <Card>
+                    <CardHeader>
+                      <CardTitle as="h2">
+                        <span
+                          data-badge-size="regular"
+                          className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1"
+                        >
+                          <StatusBadge
+                            look={statusOf(FLEET_LEVEL_STATUSES, chk.level)}
+                          />
+                          <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                            <span>{chk.label}</span>
+                            <span className="text-xs font-normal text-muted-foreground tabular-nums">
+                              {chk.reading} ({chk.threshold})
+                            </span>
                           </span>
                         </span>
-                      </span>
-                    </AccordionTrigger>
-                    <AccordionContent className="grid gap-3">
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="grid gap-3">
                       <p className="text-sm text-muted-foreground">
                         {chk.summary}
                       </p>
                       <CodeBlock size="sm">
                         <CodeBlockHeader>
-                          <CodeBlockTitle translate="no">{chk.slug}.json</CodeBlockTitle>
+                          <CodeBlockTitle translate="no">
+                            {chk.slug}.json
+                          </CodeBlockTitle>
                           <CodeBlockActions>
                             <CopyButton
                               value={chk.payloadJson}
@@ -433,14 +463,68 @@ export function ExecutionDetailScreen({
                           {chk.payloadJson}
                         </CodeBlockContent>
                       </CodeBlock>
-                    </AccordionContent>
-                  </AccordionItem>
-                ))}
-              </Accordion>
-            </CardContent>
-          </Card>
-        )}
-      </Section>
+                    </CardContent>
+                  </Card>
+                )
+              })()
+            ) : (
+              <Card>
+                <CardHeader>
+                  <CardTitle as="h2">
+                    {plural(execution.firedChecks.length, "fired check")}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <Accordion defaultValue={[execution.firedChecks[0].slug]}>
+                    {execution.firedChecks.map((chk) => (
+                      <AccordionItem key={chk.slug} value={chk.slug}>
+                        <AccordionTrigger>
+                          <span
+                            data-badge-size="regular"
+                            className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1"
+                          >
+                            <StatusBadge
+                              look={statusOf(FLEET_LEVEL_STATUSES, chk.level)}
+                            />
+                            <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                              <span className="font-medium">{chk.label}</span>
+                              <span className="text-xs font-normal text-muted-foreground tabular-nums">
+                                {chk.reading} ({chk.threshold})
+                              </span>
+                            </span>
+                          </span>
+                        </AccordionTrigger>
+                        <AccordionContent className="grid gap-3">
+                          <p className="text-sm text-muted-foreground">
+                            {chk.summary}
+                          </p>
+                          <CodeBlock size="sm">
+                            <CodeBlockHeader>
+                              <CodeBlockTitle translate="no">
+                                {chk.slug}.json
+                              </CodeBlockTitle>
+                              <CodeBlockActions>
+                                <CopyButton
+                                  value={chk.payloadJson}
+                                  label={`${chk.label} payload`}
+                                  size="icon-xs"
+                                />
+                              </CodeBlockActions>
+                            </CodeBlockHeader>
+                            <CodeBlockContent lineNumbers className="max-h-72">
+                              {chk.payloadJson}
+                            </CodeBlockContent>
+                          </CodeBlock>
+                        </AccordionContent>
+                      </AccordionItem>
+                    ))}
+                  </Accordion>
+                </CardContent>
+              </Card>
+            )}
+          </MainAside>
+        </CardStack>
+      )}
 
       <Section
         title="Partition breakdown"
@@ -459,48 +543,6 @@ export function ExecutionDetailScreen({
           showPageSize={false}
           empty="No partition metrics recorded."
         />
-      </Section>
-
-      <Section
-        title="Alert groups"
-        note={plural(execution.groupIds.length, "alert group")}
-      >
-        <Card>
-          <CardContent>
-            <OverflowList
-              noun="alert groups"
-              texts={execution.groupIds.map(
-                (gid, idx) => execution.groupNames[idx] ?? gid
-              )}
-              empty={
-                <p className="text-sm text-muted-foreground">
-                  Not matched by any alert group.
-                </p>
-              }
-            >
-              {execution.groupIds.map((gid, idx) => (
-                <fleetEntities.Chip key={gid} to={{ kind: "group", id: gid }}>
-                  {execution.groupNames[idx] ?? gid}
-                </fleetEntities.Chip>
-              ))}
-            </OverflowList>
-          </CardContent>
-        </Card>
-      </Section>
-
-      <Section
-        title="Raw execution metrics"
-        note={plural(metricCount, "metric")}
-        actions={
-          <CopyButton
-            value={execution.metricsJson}
-            label="raw execution metrics"
-            text="Copy JSON"
-            variant="outline"
-          />
-        }
-      >
-        <Facts items={metricFacts} />
       </Section>
     </>
   )
