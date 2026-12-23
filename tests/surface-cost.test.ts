@@ -37,4 +37,17 @@ describe("the surface rules stay cheap", () => {
     expect(tried.length).toBeGreaterThan(0)
     expect(tried.length).toBeLessThanOrEqual(24)
   })
+
+  it("reduced motion starts no transitions at all", () => {
+    // A duration without a property means "all": every element would start some.
+    const everywhere: Rule[] = []
+    postcss.parse(readFileSync(join(process.cwd(), "app", "kit.css"), "utf8")).walkAtRules("media", (media) => {
+      if (!media.params.includes("prefers-reduced-motion: reduce")) return
+      media.walkRules((rule) => void (rule.selectors.includes("::before") && everywhere.push(rule)))
+    })
+    const transitions = everywhere.flatMap((rule) =>
+      rule.nodes.flatMap((node) => (node.type === "decl" && node.prop.startsWith("transition") ? [node.toString()] : []))
+    )
+    expect(transitions).toEqual(["transition: none !important"])
+  })
 })

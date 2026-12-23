@@ -691,13 +691,11 @@ textarea:-webkit-autofill:focus {
   *:not(:-webkit-autofill),
   ::before,
   ::after {
-    transition-duration: 0.01ms !important;
-    transition-delay: 0s !important;
-    scroll-behavior: auto !important;
-  }
-  /* Recharts sizes axis labels in this span the moment it sets the font size. */
-  #recharts_measurement_span {
+    /* None, not a very short one: a duration without a property means "all", so
+       every element started transitions at every restyle (tests/surface-cost.test.ts).
+       Recharts also measures text the moment it sets the font size. */
     transition: none !important;
+    scroll-behavior: auto !important;
   }
   [data-slot="progress-indicator"][data-indeterminate] {
     width: 40%;

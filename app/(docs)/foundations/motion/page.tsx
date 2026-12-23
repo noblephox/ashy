@@ -141,8 +141,9 @@ export default function MotionPage() {
         description={
           <>
             Under <code>prefers-reduced-motion: reduce</code>,{" "}
-            <code>app/kit.css</code> cuts decorative animations and transitions
-            to 0.01ms and disables smooth scrolling globally while preserving{" "}
+            <code>app/kit.css</code> cuts decorative animations to 0.01ms, turns
+            transitions off (no <code>transitionend</code> fires) and disables
+            smooth scrolling globally while preserving{" "}
             <code>[data-slot=&quot;spinner&quot;]</code> and the 150ms{" "}
             <code>animation-delay</code> on <code>.animate-skeleton-in</code> so
             active loading indicators remain legible and fast navigations never
@@ -163,8 +164,7 @@ export default function MotionPage() {
   *:not(:-webkit-autofill),
   ::before,
   ::after {
-    transition-duration: 0.01ms !important;
-    transition-delay: 0s !important;
+    transition: none !important;
     scroll-behavior: auto !important;
   }
   [data-slot="progress-indicator"][data-indeterminate] {
