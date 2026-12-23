@@ -193,7 +193,9 @@ test("execution detail: 8-cell Facts renders 1x8 on desktop, folds to 2x4 at 900
   ).toBeLessThanOrEqual(2)
 
   // Section headings align optically at x = 16px with table first column / framed card content.
-  const shardHeading = page.getByRole("heading", { name: "Partition breakdown" })
+  const shardHeading = page.getByRole("heading", {
+    name: "Partition breakdown",
+  })
   const firstTableHead = page
     .getByRole("table", { name: "Execution partitions" })
     .locator("thead th")
@@ -365,4 +367,26 @@ test("each event in an item's Recent activity shows its level as an icon and nam
   expect(await marks.allTextContents()).toEqual(["Warning", "Info", "Normal"])
   for (const mark of await marks.all())
     await expect(mark.locator("svg")).toBeVisible()
+})
+
+test("an item's newest event is never cut on a phone: it takes a second line", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  // A degraded one: the threshold and the time stand at the end of the line.
+  await page.goto("/demo/items/item-006", { waitUntil: "networkidle" })
+  const events = page
+    .getByRole("list", { name: "Recent events" })
+    .locator('[data-slot="item-title"] > span')
+  await expect(events.first()).toBeVisible()
+  const cut = await events.evaluateAll((lines) =>
+    lines
+      .filter(
+        (line) =>
+          line.scrollWidth > line.clientWidth ||
+          line.scrollHeight > line.clientHeight + 1
+      )
+      .map((line) => line.textContent)
+  )
+  expect(cut).toEqual([])
 })

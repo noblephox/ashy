@@ -447,7 +447,9 @@ export function ItemDetailScreen({
                 <EventLevel level={ev.kind} />
               </ItemMedia>
               <ItemContent className="min-w-0">
-                <ItemTitle>{ev.summary}</ItemTitle>
+                <ItemTitle>
+                  <span className="line-clamp-2 min-w-0">{ev.summary}</span>
+                </ItemTitle>
                 <ItemDescription>by {ev.actor}</ItemDescription>
               </ItemContent>
               <ItemActions>

@@ -23,6 +23,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Lint rules (`eslint.config.mjs`)**: Twelve more screen rules from the panels.
 
 ### Fixed
+- **Recent activity of an item on a phone (`app/demo/(ashy)/_components/item-detail-screen.tsx`)**: An event takes up to two lines, as on Activity and System. It was cut before it said why something failed.
 - **Loading the Policies page (`app/demo/(ashy)/policies/(list)/loading.tsx`, `components/widgets/tree-indent.ts`)**: Its rows stand as deep and as tall as the real ones. They all started at one edge, and on a phone the list grew by 63px. `TREE_ROW_INDENT` is now in `tree-indent.ts`: a server file cannot take a constant from a `"use client"` file.
 - **Opening a page that loads slowly (`app/kit.css`)**: Everything under the title stays where it is until the page arrives. It dropped by 8px, 4px on a phone, and jumped back.
 - **Reviews (`components/widgets/quote-carousel.tsx`)**: A review shows in full. The arrows share the first line and the text has the whole width under them; the widget is as tall as its longest review. On a phone the text stood in half the card and was cut after three lines.
