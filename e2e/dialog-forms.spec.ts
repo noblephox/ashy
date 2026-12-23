@@ -502,3 +502,32 @@ test.describe("touch", () => {
       }
     })
 })
+
+test("a confirm that fails in a low window shows the reason and goes to it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 720, height: 450 })
+  await page.route("**/api/**", (route) =>
+    route.request().method() === "GET"
+      ? route.continue()
+      : route.fulfill({ status: 500, body: "{}" })
+  )
+  await page.goto("/demo/settings", { waitUntil: "networkidle" })
+  const changes = page
+    .locator("#main")
+    .locator("[role=switch]:visible, button[aria-label^=Increase]:visible")
+  for (const control of await changes.all()) await control.click()
+  await page.getByRole("button", { name: /^Save/ }).last().click()
+  const question = page.getByRole("alertdialog")
+  const save = question.getByRole("button", { name: /^Save/ })
+  const reason = question.locator("[data-slot=dialog-error]")
+  // The second time the words are the same.
+  for (const press of ["first", "again"]) {
+    await save.click()
+    if (press === "again") await expect(reason).toHaveCount(0)
+    await expect(reason).toBeFocused()
+    await expect(reason).toBeInViewport({ ratio: 0.99 })
+  }
+  await page.keyboard.press("Tab")
+  await expect(question.getByRole("button", { name: "Cancel" })).toBeFocused()
+})

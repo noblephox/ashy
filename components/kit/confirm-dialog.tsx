@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, useRef, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 
@@ -20,7 +20,7 @@ import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { tableHome } from "@/components/kit/bulk-bar"
 import { CopyButton } from "@/components/kit/copy-button"
-import { DialogError } from "@/components/kit/form-errors"
+import { DialogError, focusFirstError } from "@/components/kit/form-errors"
 import { ApiError } from "@/lib/api"
 import { MIN_ACTION_MS, withMinDuration } from "@/lib/min-duration"
 import { cn } from "@/lib/utils"
@@ -170,6 +170,12 @@ export function ConfirmDialog({
     return false
   }
 
+  // After the render that shows the reason: in a low window it is below the fold.
+  const formRef = useRef<HTMLFormElement>(null)
+  useEffect(() => {
+    if (error) focusFirstError(formRef.current)
+  }, [error])
+
   async function confirm(event?: React.FormEvent) {
     event?.preventDefault()
     // The dialog is portaled out of the DOM, but React passes events up the
@@ -223,7 +229,7 @@ export function ConfirmDialog({
         className={className}
       >
         {/* A form, so Enter in the type-to-confirm box confirms. */}
-        <form onSubmit={confirm} className="contents">
+        <form ref={formRef} onSubmit={confirm} className="contents">
           {/* Left-aligned at every width (the list under it is). Title stays
               pinned while AlertDialogBody owns the single scroll region, so a
               long list of changes never pushes Cancel / the action off screen. */}
