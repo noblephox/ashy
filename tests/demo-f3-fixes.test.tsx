@@ -184,14 +184,14 @@ describe("F3 demo fixes", () => {
     const cell = container.querySelector("button[data-heat]")!
     fireEvent.click(cell)
     expect(
-      container.querySelector('[data-slot="heatmap-slot-detail"]')
+      container.querySelector('[data-slot="chart-detail"]')
     ).not.toBeNull()
 
     const search = screen.getByLabelText("Search schedules")
     fireEvent.change(search, { target: { value: "zzzz-no-match" } })
     await waitFor(() => {
       expect(
-        container.querySelector('[data-slot="heatmap-slot-detail"]')
+        container.querySelector('[data-slot="chart-detail"]')
       ).toBeNull()
     })
 
@@ -200,7 +200,7 @@ describe("F3 demo fixes", () => {
       expect(container.querySelector("button[data-heat]")).not.toBeNull()
     })
     expect(
-      container.querySelector('[data-slot="heatmap-slot-detail"]')
+      container.querySelector('[data-slot="chart-detail"]')
     ).toBeNull()
   })
 

@@ -246,12 +246,12 @@ describe("C3 fixes", () => {
     const cell = container.querySelector<HTMLButtonElement>("button[data-heat]")!
     fireEvent.click(cell)
     expect(
-      container.querySelector('[data-slot="heatmap-slot-detail"]')
+      container.querySelector('[data-slot="chart-detail"]')
     ).not.toBeNull()
 
     fireEvent.keyDown(cell, { key: "Escape" })
     expect(
-      container.querySelector('[data-slot="heatmap-slot-detail"]')
+      container.querySelector('[data-slot="chart-detail"]')
     ).toBeNull()
   })
 
@@ -425,14 +425,14 @@ describe("C3 fixes", () => {
     cell.focus()
     fireEvent.click(cell)
     expect(
-      container.querySelector('[data-slot="heatmap-slot-detail"]')
+      container.querySelector('[data-slot="chart-detail"]')
     ).not.toBeNull()
 
     const clearBtn = screen.getByRole("button", { name: "Clear selected slot" })
     clearBtn.focus()
     fireEvent.click(clearBtn)
     expect(
-      container.querySelector('[data-slot="heatmap-slot-detail"]')
+      container.querySelector('[data-slot="chart-detail"]')
     ).toBeNull()
     expect(document.activeElement).toBe(cell)
     expect(document.activeElement?.getAttribute("data-heat")).toBe(heatKey)
@@ -445,7 +445,7 @@ describe("C3 fixes", () => {
     clearBtnAgain.focus()
     fireEvent.keyDown(clearBtnAgain, { key: "Escape" })
     expect(
-      container.querySelector('[data-slot="heatmap-slot-detail"]')
+      container.querySelector('[data-slot="chart-detail"]')
     ).toBeNull()
     expect(document.activeElement).toBe(cell)
     unmount()
@@ -467,7 +467,7 @@ describe("C3 fixes", () => {
     clearDayBtn.focus()
     fireEvent.keyDown(clearDayBtn, { key: "Escape" })
     expect(
-      dayView.container.querySelector('[data-slot="day-strip-detail"]')
+      dayView.container.querySelector('[data-slot="chart-detail"]')
     ).toBeNull()
     expect(document.activeElement).toBe(dayCell)
   })

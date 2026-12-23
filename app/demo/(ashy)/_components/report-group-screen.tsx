@@ -3,7 +3,7 @@
 import { CardStack } from "@/components/kit/layout"
 import { useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
-import { RotateCcwIcon, XIcon } from "lucide-react"
+import { RotateCcwIcon } from "lucide-react"
 
 import { fleetApi } from "@/app/demo/_lib/fleet-api"
 import {
@@ -34,7 +34,6 @@ import { PageHeader, Section } from "@/components/kit/page-header"
 import { BigNumber } from "@/components/kit/stat"
 import { StatusBadge, statusOf } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
-import { Button } from "@/components/ui/button"
 import {
   Tooltip,
   TooltipContent,
@@ -44,7 +43,9 @@ import { toast } from "@/components/ui/toast"
 import {
   CHART_TONE_BG,
   ChartCard,
+  ChartDetail,
   KEY_MARK,
+  PICKED_MARK,
 } from "@/components/widgets/chart-card"
 import { useRowSelection } from "@/hooks/use-row-selection"
 import { day, decimal, formatNumber, plural, withUnit } from "@/lib/format"
@@ -158,8 +159,7 @@ export function DayStrip({
                         "block h-8 w-full cursor-pointer rounded-sm transition-[opacity,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-foreground pointer-coarse:h-10",
                         DAY_TONE[cell.status],
                         !isPicked && "hover:ring-1 hover:ring-box-line-hover",
-                        isPicked &&
-                          "ring-2 ring-primary-edge ring-offset-1 ring-offset-(--surface)",
+                        isPicked && PICKED_MARK,
                         picked !== null && !isPicked && "opacity-40"
                       )}
                     />
@@ -193,37 +193,16 @@ export function DayStrip({
       </div>
       <div aria-live="polite" className="empty:hidden">
         {pickedCell ? (
-          <div
+          <ChartDetail
             key={pickedCell.date}
-            data-slot="day-strip-detail"
-            onKeyDown={(event) => {
-              if (event.key === "Escape") {
-                event.preventDefault()
-                setPicked(null)
-                cellRefs.current[safeActive]?.focus()
-              }
+            title={`${dayFacts(pickedCell).date} · ${DAY_LABEL[pickedCell.status]}`}
+            note={dayFacts(pickedCell).counts.join(" · ")}
+            closeLabel="Clear selected day"
+            onClose={() => {
+              setPicked(null)
+              cellRefs.current[safeActive]?.focus()
             }}
-            className="flex animate-in items-center justify-between gap-2 border-t border-(--divider) pt-3 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"
-          >
-            <p className="min-w-0 text-xs text-muted-foreground tabular-nums">
-              <span className="font-medium text-foreground">
-                {dayFacts(pickedCell).date} · {DAY_LABEL[pickedCell.status]}
-              </span>{" "}
-              · {dayFacts(pickedCell).counts.join(" · ")}
-            </p>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              aria-label="Clear selected day"
-              onClick={() => {
-                setPicked(null)
-                cellRefs.current[safeActive]?.focus()
-              }}
-            >
-              <XIcon aria-hidden />
-            </Button>
-          </div>
+          />
         ) : null}
       </div>
     </div>

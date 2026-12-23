@@ -1,3 +1,5 @@
+import { XIcon } from "lucide-react"
+
 import {
   Card,
   CardAction,
@@ -6,6 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
 import { CutText } from "@/components/kit/cut-text"
 import { cn } from "@/lib/utils"
 
@@ -126,6 +129,72 @@ export function ChartCard({
         </CardFooter>
       ) : null}
     </Card>
+  )
+}
+
+/** The one picked mark of a chart (an hour, a day): a neutral ring on its own colour. */
+export const PICKED_MARK =
+  "z-10 ring-2 ring-foreground ring-offset-1 ring-offset-(--surface)"
+
+/**
+ * What the picked mark of a chart holds, opened under the chart in its card:
+ * a quiet box of its own, so it needs no lines, not over it and not between
+ * its few rows. Its cross and Escape close it; `onClose` puts the focus back
+ * on the mark. Give it a `key` per mark.
+ *
+ *   {picked ? (
+ *     <ChartDetail key={picked.id} title="Tuesday 03:00 UTC" note="3 runs"
+ *       closeLabel="Clear selected hour" onClose={clear}>...</ChartDetail>
+ *   ) : null}
+ */
+export function ChartDetail({
+  title,
+  note,
+  closeLabel,
+  onClose,
+  children,
+}: {
+  title: string
+  /** After the title, muted: a count, the day's figures. */
+  note?: React.ReactNode
+  /** The cross's name: "Clear selected hour". */
+  closeLabel: string
+  onClose: () => void
+  children?: React.ReactNode
+}) {
+  return (
+    <div
+      data-slot="chart-detail"
+      onKeyDown={(event) => {
+        if (event.key !== "Escape") return
+        event.preventDefault()
+        onClose()
+      }}
+      className="grid min-w-0 animate-in grid-cols-[minmax(0,1fr)] gap-2 rounded-lg bg-muted p-3 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 motion-reduce:animate-none"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <p className="min-w-0 text-sm font-medium tabular-nums">
+          {title}{" "}
+          {note ? (
+            <span className="ml-1 text-xs font-normal text-muted-foreground">
+              {note}
+            </span>
+          ) : null}
+        </p>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-xs"
+          aria-label={closeLabel}
+          onClick={onClose}
+          // Its cross, not its box, ends where the rows end.
+          className="-mr-1.5"
+        >
+          <XIcon aria-hidden />
+        </Button>
+      </div>
+      {children}
+    </div>
   )
 }
 

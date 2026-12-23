@@ -128,8 +128,8 @@ test("the 30-day strip: a tap picks a day and says what happened", async ({
   const day = page.locator("[data-day]").nth(10)
   await day.tap()
   await expect(day).toHaveAttribute("aria-pressed", "true")
-  const detail = page.locator('[data-slot="day-strip-detail"]')
-  await expect(detail).toContainText(/\d{2} \w{3} · \w+ · \d+ executions?/)
+  const detail = page.locator('[data-slot="chart-detail"]')
+  await expect(detail).toContainText(/\d{2} \w{3} · \w+ \d+ executions?/)
   // Keyboard: the arrows carry the pick; Escape puts it down.
   await day.focus()
   await page.keyboard.press("ArrowRight")

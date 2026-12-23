@@ -13,7 +13,6 @@ import {
   DownloadIcon,
   GlobeIcon,
   ShapesIcon,
-  XIcon,
 } from "lucide-react"
 
 import {
@@ -28,7 +27,6 @@ import {
 } from "@/app/demo/_lib/fleet-types"
 import { levelRank } from "@/app/demo/_lib/levels"
 import { CappedList } from "@/components/kit/capped-list"
-import { CutText } from "@/components/kit/cut-text"
 import { DataTable, type Columns } from "@/components/kit/data-table"
 import { FilterBar, FilterField, Filtered } from "@/components/kit/filter-bar"
 import { CardStack } from "@/components/kit/layout"
@@ -47,13 +45,16 @@ import {
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
 import { Button } from "@/components/ui/button"
-import { CARD_BLEED, CARD_INSET } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { toast } from "@/components/ui/toast"
 import { clearSearchParam, useSearchState } from "@/hooks/use-search-state"
 import { facet, picksOf } from "@/lib/facets"
 import { DASH, dur, num, plural } from "@/lib/format"
-import { ChartCard } from "@/components/widgets/chart-card"
+import {
+  ChartCard,
+  ChartDetail,
+  PICKED_MARK,
+} from "@/components/widgets/chart-card"
 import { KpiStrip, KpiStripItem } from "@/components/widgets/kpi-strip"
 import { cn } from "@/lib/utils"
 
@@ -772,8 +773,7 @@ export function SchedulesScreen({
                                       heatmapTone(count, heatmapData.maxCount),
                                       !isSelected &&
                                         "hover:ring-1 hover:ring-box-line-hover",
-                                      isSelected &&
-                                        "z-10 ring-2 ring-primary-edge"
+                                      isSelected && PICKED_MARK
                                     )}
                                   >
                                     <span className="hidden @2xl:inline">
@@ -798,89 +798,51 @@ export function SchedulesScreen({
                   </div>
 
                   {activeSlot ? (
-                    <div
-                      key={`${activeSlot.day}:${activeSlot.hour}`}
-                      data-slot="heatmap-slot-detail"
-                      onKeyDown={(event) => {
-                        if (event.key === "Escape") {
-                          event.preventDefault()
-                          clearSelectedSlot()
-                        }
-                      }}
-                      className={cn(
-                        "mt-3 grid animate-in gap-2 border-t border-(--divider) pt-3 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 slide-in-from-top-1 motion-reduce:animate-none [&_[data-slot=capped-list]>div]:px-[var(--card-spacing,0px)] [&_[data-slot=capped-list]>div]:pb-[var(--card-spacing,0px)]",
-                        CARD_BLEED
-                      )}
-                    >
-                      <div
-                        className={cn(
-                          "flex items-center justify-between gap-2",
-                          CARD_INSET
+                    <div className="mt-3">
+                      <ChartDetail
+                        key={`${activeSlot.day}:${activeSlot.hour}`}
+                        title={`${DAY_LONG[activeSlot.day]} ${String(activeSlot.hour).padStart(2, "0")}:00 UTC`}
+                        note={plural(
+                          activeSlotSchedules.length,
+                          "scheduled run"
                         )}
+                        closeLabel="Clear selected slot"
+                        onClose={clearSelectedSlot}
                       >
-                        <p className="text-xs font-medium text-foreground tabular-nums">
-                          {DAY_LONG[activeSlot.day]}{" "}
-                          {String(activeSlot.hour).padStart(2, "0")}:00 UTC{" "}
-                          <span className="font-normal text-muted-foreground">
-                            (
-                            {plural(
-                              activeSlotSchedules.length,
-                              "scheduled run"
-                            )}
-                            )
-                          </span>
-                        </p>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-xs"
-                          aria-label="Clear selected slot"
-                          onClick={clearSelectedSlot}
-                        >
-                          <XIcon aria-hidden />
-                        </Button>
-                      </div>
-                      <CappedList<FleetSchedule>
-                        id="schedules-slot-list"
-                        aria-label="Scheduled runs in selected hour"
-                        items={activeSlotSchedules}
-                        cap={8}
-                        noun="schedules"
-                        variant="plain"
-                        density="compact"
-                        className="divide-y border-t border-(--divider)"
-                        itemClassName={cn("py-2.5", CARD_INSET)}
-                        getKey={(item) => item.id}
-                        renderItem={(item) => (
-                          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
-                            <div className="flex min-w-0 items-center gap-2">
-                              <CutText
-                                as="span"
-                                translate="no"
-                                className="font-mono font-medium"
+                        <CappedList<FleetSchedule>
+                          id="schedules-slot-list"
+                          aria-label="Scheduled runs in selected hour"
+                          items={activeSlotSchedules}
+                          cap={8}
+                          noun="schedules"
+                          variant="plain"
+                          className="grid gap-2"
+                          getKey={(item) => item.id}
+                          renderItem={(item) => (
+                            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-0.5 text-sm">
+                              <NameLine
+                                mono
+                                trailing={
+                                  <StatusBadge
+                                    look={statusOf(
+                                      FLEET_LEVEL_STATUSES,
+                                      item.lastStatus
+                                    )}
+                                  />
+                                }
                               >
                                 {item.service}
-                              </CutText>
-                              <Tag mono>{item.region}</Tag>
-                              <Tag>{item.kind}</Tag>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <span
-                                translate="no"
-                                className="font-mono text-xs leading-5 text-muted-foreground"
-                              >
-                                {item.cron}
+                              </NameLine>
+                              <span className="text-xs text-muted-foreground">
+                                {item.region} · {item.kind} ·{" "}
+                                <span translate="no" className="font-mono">
+                                  {item.cron}
+                                </span>
                               </span>
-                              <StatusBadge
-                                look={statusOf(
-                                  FLEET_LEVEL_STATUSES,
-                                  item.lastStatus
-                                )}
-                              />
                             </div>
-                          </div>
-                        )}
-                      />
+                          )}
+                        />
+                      </ChartDetail>
                     </div>
                   ) : null}
                 </ChartCard>
