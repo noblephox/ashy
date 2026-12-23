@@ -141,7 +141,8 @@ export default function OverlaysPage() {
             icon, a shortcut, an <code>href</code>; <code>destructive</code>{" "}
             items move after a separator, turn red and are followed by an Undo
             toast that restores exactly that record. <code>rowMenuOpeners</code>{" "}
-            lets the row open it from right-click and Shift+F10.
+            lets the row open it too: a right-click at the pointer, Shift+F10
+            under the button.
           </>
         }
       >

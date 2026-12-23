@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Columns3Icon, ListChecksIcon, RotateCcwIcon } from "lucide-react"
 
 import { tableHome } from "@/components/kit/bulk-bar"
@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import type { ColumnVisibility } from "@/hooks/use-column-visibility"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
+import { useMenuPoint, type MenuPoint } from "@/hooks/use-menu-point"
 import { num, plural } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
@@ -96,9 +97,7 @@ export function ColumnsMenu({
   )
 }
 
-/** Where to open, in viewport px: the pointer, or the left edge of what
- * opened it (with its `height`). */
-export type ColumnsMenuPoint = { x: number; y: number; height?: number }
+export type ColumnsMenuPoint = MenuPoint
 
 const enabledBoxes = (menu: HTMLElement) =>
   Array.from(
@@ -131,14 +130,8 @@ export function ColumnsContextMenu({
   // Where it was opened, kept while it animates closed.
   const [point, setPoint] = useState(open)
   if (open && open !== point) setPoint(open)
-  const anchor = useMemo(
-    () => ({
-      getBoundingClientRect: () =>
-        new DOMRect(point?.x ?? 0, point?.y ?? 0, 0, point?.height ?? 0),
-    }),
-    [point]
-  )
   const isOpen = Boolean(open && visibility.columns.length > 0)
+  const anchor = useMenuPoint({ point, open: isOpen, popup, onClose })
   const [collisionPadding, setCollisionPadding] = useState({
     top: 8,
     right: 8,
@@ -150,51 +143,6 @@ export function ColumnsContextMenu({
     const pad = formBarPadding()
     setCollisionPadding((prev) => (prev.bottom === pad.bottom ? prev : pad))
   }, [isOpen, point])
-
-  const latestOnClose = useRef(onClose)
-  useEffect(() => {
-    latestOnClose.current = onClose
-  })
-  // It is pinned to a point of the screen, not to the table: scrolling the
-  // page away from under it or resizing the viewport/main column closes it.
-  useEffect(() => {
-    if (!isOpen) return
-    const onScroll = (event: Event) => {
-      if (popup.current?.contains(event.target as Node)) return
-      latestOnClose.current()
-    }
-    const onResize = () => {
-      latestOnClose.current()
-    }
-    window.addEventListener("scroll", onScroll, {
-      capture: true,
-      passive: true,
-    })
-    window.addEventListener("resize", onResize, { passive: true })
-    let observer: ResizeObserver | null = null
-    const main = document.getElementById("main")
-    if (main && typeof ResizeObserver !== "undefined") {
-      let lastWidth: number | null = null
-      observer = new ResizeObserver((entries) => {
-        const nextWidth = entries[0]?.contentRect.width
-        if (nextWidth === undefined) return
-        if (lastWidth === null) {
-          lastWidth = nextWidth
-          return
-        }
-        if (Math.abs(nextWidth - lastWidth) > 0.5) {
-          lastWidth = nextWidth
-          latestOnClose.current()
-        }
-      })
-      observer.observe(main)
-    }
-    return () => {
-      window.removeEventListener("scroll", onScroll, true)
-      window.removeEventListener("resize", onResize)
-      observer?.disconnect()
-    }
-  }, [isOpen])
 
   return (
     <DropdownMenu

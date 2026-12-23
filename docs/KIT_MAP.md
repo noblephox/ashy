@@ -40,7 +40,7 @@ Each family lists its files, what must always hold, and what proves it.
 ### Tables
 Files: `components/kit/table-core.tsx`, `components/kit/data-table.tsx`, `components/kit/list-table.tsx`, `components/kit/table-columns.ts`, `components/kit/cell-width.ts`, `components/kit/table-prefs-provider.tsx`, `components/kit/columns-menu.tsx`, `components/kit/sort-head.tsx`, `components/kit/pager.tsx`, `components/kit/row-link.tsx`, `components/kit/row-select.tsx`, `components/kit/row-menu.tsx`, `components/kit/bulk-bar.tsx`, `hooks/use-server-table-state.ts`
 
-Related: `components/ui/table.tsx`, `hooks/use-table-column-budget.ts`, `hooks/use-column-visibility.ts`, `hooks/use-page-size-pref.ts`, `hooks/use-row-selection.ts`, `lib/page-size-prefs.ts`, the table block of `app/kit.css`.
+Related: `components/ui/table.tsx`, `hooks/use-table-column-budget.ts`, `hooks/use-column-visibility.ts`, `hooks/use-menu-point.ts`, `hooks/use-page-size-pref.ts`, `hooks/use-row-selection.ts`, `lib/page-size-prefs.ts`, the table block of `app/kit.css`.
 
 | Invariant | Guard |
 |---|---|
@@ -53,6 +53,7 @@ Related: `components/ui/table.tsx`, `hooks/use-table-column-budget.ts`, `hooks/u
 | Entering Select Mode does not move a name inside its row | `e2e/shell-bars.spec.ts` |
 | The bulk bar floats centred on the page area, 48px, its groups evenly spaced; when that is too wide the note about other pages goes whole, then the actions take a second row; it never covers the pager; the head has no select-all box | `e2e/bulk-bar.spec.ts` |
 | A table with a row menu is selectable, with bulk actions, and opens the menu on right-click | `tests/row-actions-rule.test.ts` (every screen and example) |
+| That menu opens at the pointer on a right-click and under its button from the keyboard; scrolling or resizing closes one at the pointer | `e2e/row-actions.spec.ts` |
 | The kit adds "Select" to that menu; the menu fades, and Escape returns focus to its button | `tests/row-menu-in-table.test.tsx`, `e2e/popups.spec.ts` |
 | A list that opens a detail page has no row menu; it is selectable exactly when the detail page has action buttons, and its bulk actions are those same actions | `tests/row-actions-rule.test.ts` (each list is named with its detail screen), `e2e/row-actions.spec.ts` |
 | No screen builds its own right-click menu in a cell | `tests/row-actions-rule.test.ts` |

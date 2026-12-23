@@ -73,11 +73,59 @@ test("member streams are selectable and reset their baselines in bulk", async ({
   await expect(dialog).toHaveCount(0)
 })
 
-test("right-clicking a rule opens its row menu", async ({ page }) => {
+test("right-clicking a rule opens its menu at the pointer, the keyboard under its button", async ({
+  page,
+}) => {
   await page.goto("/demo/rules", { waitUntil: "networkidle" })
-  await page.locator("tbody tr").nth(1).click({ button: "right" })
-  await expect(page.getByRole("menu")).toBeVisible()
+  const row = page.locator("tbody tr").nth(1)
+  const button = row.locator("[data-slot=row-menu]")
+  const menu = page.getByRole("menu")
+  const place = async () => {
+    await expect(menu).toBeVisible()
+    await menu.evaluate((el) =>
+      Promise.all(el.getAnimations().map((a) => a.finished.catch(() => {})))
+    )
+    return (await menu.boundingBox())!
+  }
+  const box = (await row.boundingBox())!
+  const pointer = { x: box.x + 90, y: box.y + 20 }
+  const rightClick = () =>
+    page.mouse.click(pointer.x, pointer.y, { button: "right" })
+
+  await rightClick()
   await expect(page.getByRole("menuitem").first()).toBeVisible()
+  const at = await place()
+  expect(Math.abs(at.x - pointer.x)).toBeLessThanOrEqual(1)
+  expect(Math.abs(at.y - pointer.y)).toBeLessThanOrEqual(1)
+  await expect(button).toHaveAttribute("aria-expanded", "true")
+  await page.keyboard.press("Escape")
+  await expect(menu).toHaveCount(0)
+  await expect(button).toBeFocused()
+
+  // Under the button, also when the Menu key sends its contextmenu event after.
+  const under = (await button.boundingBox())!
+  for (const key of ["Shift+F10", "ContextMenu"]) {
+    await page.keyboard.press(key)
+    await expect(menu).toBeVisible()
+    await button.dispatchEvent("contextmenu", {
+      clientX: pointer.x,
+      clientY: pointer.y,
+    })
+    const below = await place()
+    expect(below.y).toBeGreaterThanOrEqual(under.y + under.height)
+    expect(
+      Math.abs(below.x + below.width - under.x - under.width)
+    ).toBeLessThanOrEqual(1)
+    await page.keyboard.press("Escape")
+    await expect(menu).toHaveCount(0)
+  }
+
+  // It is pinned to the screen: the page moving under it closes it.
+  await rightClick()
+  await expect(menu).toBeVisible()
+  const { width, height } = page.viewportSize()!
+  await page.setViewportSize({ width: width - 60, height })
+  await expect(menu).toHaveCount(0)
 })
 
 test("clicking a rule opens its dialog, kept in the URL across a reload", async ({

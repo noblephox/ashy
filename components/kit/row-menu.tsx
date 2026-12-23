@@ -25,6 +25,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
+import { useMenuPoint, type MenuPoint } from "@/hooks/use-menu-point"
 import { cn } from "@/lib/utils"
 import { safeHref } from "@/lib/safe-href"
 
@@ -62,6 +63,10 @@ export type RowMenuItem = {
   /** Start a new group above this item. */
   separatorBefore?: boolean
 }
+
+/** Where a right-click asked for a row's menu, by the menu's button: from
+ *  `rowMenuOpeners` on the row to the `RowMenu` in it. */
+const pointers = new WeakMap<Element, MenuPoint>()
 
 const isThenable = (value: unknown): value is PromiseLike<unknown> =>
   !!value &&
@@ -103,8 +108,8 @@ function runItem(item: RowMenuItem) {
 /**
  * The "⋯" row menu (docs/DESIGN_GUIDELINES.md §6: not ☰, which means navigation). Items in the
  * order given, destructive ones last after a separator, each destructive
- * item followed by an Undo toast. Controlled `open` lets a row open it
- * from right-click or Shift+F10.
+ * item followed by an Undo toast. Controlled `open` lets a row open it: at the
+ * pointer on a right-click, under the button on Shift+F10 (`rowMenuOpeners`).
  *
  * A menu of one is not a menu: with a single item (no heading, not opened from
  * the row) RowMenu renders that action as a button instead. In a page header
@@ -163,9 +168,24 @@ export function RowMenu({
     const pad = formBarPadding()
     setCollisionPadding((prev) => (prev.bottom === pad.bottom ? prev : pad))
   }
+  // Null: under its button. Kept while the menu animates closed.
+  const [point, setPoint] = useState<MenuPoint | null>(null)
   useIsomorphicLayoutEffect(() => {
-    if (open) syncPadding()
+    if (!open) return
+    syncPadding()
+    setPoint((trigger.current && pointers.get(trigger.current)) ?? null)
   }, [open])
+  const changeOpen = (next: boolean) => {
+    // Its own button, or closing: the next opening is under the button again.
+    if (trigger.current) pointers.delete(trigger.current)
+    onOpenChange?.(next)
+  }
+  const anchor = useMenuPoint({
+    point,
+    open: Boolean(open && point),
+    popup,
+    onClose: () => changeOpen(false),
+  })
   if (items.length === 0) return null
   const safe = items.filter((item) => !item.destructive)
   const destructive = items.filter((item) => item.destructive)
@@ -286,7 +306,7 @@ export function RowMenu({
       open={open}
       onOpenChange={(next) => {
         if (next) syncPadding()
-        onOpenChange?.(next)
+        changeOpen(next)
       }}
     >
       <DropdownMenuTrigger
@@ -310,7 +330,9 @@ export function RowMenu({
         <MoreHorizontalIcon aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent
-        align={align}
+        align={point ? "start" : align}
+        anchor={point ? anchor : undefined}
+        sideOffset={point ? 0 : undefined}
         collisionPadding={collisionPadding}
         className="min-w-44 max-w-60"
         ref={popup}
@@ -363,9 +385,13 @@ export function RowMenu({
   )
 }
 
+const rowMenuButton = (row: Element) =>
+  row.querySelector<HTMLElement>('[data-slot="row-menu"]')
+
 /**
- * Keyboard and pointer openers for a row's menu: right-click and Shift+F10
- * (or the ContextMenu key). Spread on the row; pass `open`/`setOpen` to RowMenu.
+ * Keyboard and pointer openers for a row's menu: right-click opens it at the
+ * pointer, Shift+F10 (or the ContextMenu key) under its button. Spread on the
+ * row; pass `open`/`setOpen` to RowMenu.
  *
  *   const [menuOpen, setMenuOpen] = useState(false)
  *   <tr {...rowMenuOpeners(setMenuOpen)}> ... <RowMenu open={menuOpen} onOpenChange={setMenuOpen} ... />
@@ -375,11 +401,14 @@ export function rowMenuOpeners(setOpen: (open: boolean) => void) {
     onContextMenu: (event: React.MouseEvent) => {
       if ((event.target as HTMLElement).closest("input,textarea")) return
       event.preventDefault()
+      const button = rowMenuButton(event.currentTarget)
+      // Already open: the event the Menu key sends after its keydown, or a
+      // right-click in the menu itself, which React passes on to the row.
+      if (button?.getAttribute("aria-expanded") === "true") return
+      if (button) pointers.set(button, { x: event.clientX, y: event.clientY })
       // A right-click focuses nothing useful; the menu hands focus back to
       // whatever had it, so let that be its own button.
-      event.currentTarget
-        .querySelector<HTMLElement>('[data-slot="row-menu"]')
-        ?.focus({ preventScroll: true })
+      button?.focus({ preventScroll: true })
       setOpen(true)
     },
     onKeyDown: (event: React.KeyboardEvent) => {
@@ -388,6 +417,8 @@ export function rowMenuOpeners(setOpen: (open: boolean) => void) {
         event.key === "ContextMenu"
       ) {
         event.preventDefault()
+        const button = rowMenuButton(event.currentTarget)
+        if (button) pointers.delete(button)
         setOpen(true)
       }
     },
