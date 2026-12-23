@@ -47,8 +47,11 @@ async function holdData(page: Page, path: string, own: string) {
           async start(stream) {
             for (const line of lines) {
               stream.enqueue(encoder.encode(line))
+              // Time to draw what came: on a busy machine a fixed pause lets
+              // the whole page through before its loading page is there.
+              for (let i = 0; i < 20 && !document.querySelector(own); i++)
+                await new Promise((resolve) => setTimeout(resolve, 25))
               if (document.querySelector(own)) await released
-              else await new Promise((resolve) => setTimeout(resolve, 25))
             }
             stream.close()
           },
