@@ -244,6 +244,7 @@ Never use raw Tailwind palette classes (`bg-emerald-500/10`, `text-red-600`). Ma
   - **Skeleton height coupling:** `FormSkeleton` renders calm card frames with a title bar and a single structural body block (preserving card heights without fake per-field label/input chrome); keep `FormSkeleton`'s `left`/`right` card height classes in `loading.tsx` synced to `FormCard`'s `gap-4` rhythm whenever fields are added or removed.
 - **Form submission & dirty state**:
   - Enter on a closed picker opens it; only text fields send the form.
+  - A field shows cursor marks only while it has focus: in `CodeEditor` the current line, its number and the matching brackets are unmarked at rest.
   - End every create/edit/settings form with `<FormBar>` (portals into `#shell-foot`, binds `⌘S`, shows dirty status and form-level errors).
   - Guard unsaved edits with `const guard = useLeaveGuard(dirty)` **and** render `<LeaveGuardDialog guard={guard} />` so in-app navigation shows the confirmation dialog instead of silently trapping the user; keep `useLeaveGuard(dirty)` armed during save and finish with `guard.done("/target")` on success.
   - Map server `422` responses with `fieldErrors(err, FIELD_LIST)` from `lib/api.ts`.

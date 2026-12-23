@@ -88,12 +88,15 @@ const theme = EditorView.theme({
   ".cm-activeLine": {
     backgroundColor: "transparent",
   },
-  // The current line shows only while the editor has focus.
+  // The current line, its number and the matching brackets show only while
+  // the editor has focus: at rest there is no cursor to point at.
   "&.cm-focused .cm-activeLine": {
     backgroundColor: "var(--state-hover)",
   },
   ".cm-activeLineGutter": {
     backgroundColor: "transparent",
+  },
+  "&.cm-focused .cm-activeLineGutter": {
     color: "var(--foreground)",
   },
   "&.cm-focused": { outline: "none" },
@@ -102,7 +105,7 @@ const theme = EditorView.theme({
     {
       backgroundColor: "var(--code-selection) !important",
     },
-  ".cm-matchingBracket": {
+  "&.cm-focused .cm-matchingBracket": {
     backgroundColor: "var(--code-selection)",
     outline: "1px solid var(--box-line)",
   },

@@ -23,6 +23,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Lint rules (`eslint.config.mjs`)**: Twelve more screen rules from the panels.
 
 ### Fixed
+- **Code editor at rest (`components/kit/code-editor-impl.tsx`)**: Its line number and matching brackets are marked only while the cursor is in it, like the current line. The brackets are the kit's grey, not teal.
 - **Slider on a phone (`components/ui/slider.tsx`)**: Its handle takes a finger over 40px, like every other control. It was 36px.
 - **Date-and-time field (`components/kit/date-field.tsx`)**: Its icon and date start where those of the plain date field beside it do. They sat 2px and 4px further left.
 - **Loading forms (`app/demo/(ashy)/{items,groups}/**/loading.tsx`, `settings/loading.tsx`)**: Their cards are as tall as the real ones, so a phone no longer shifts by up to 56px when the form arrives.
