@@ -72,6 +72,35 @@ function DialogOverlay({
   )
 }
 
+/**
+ * Centred when it opens, then the top edge stays: what appears or goes inside
+ * (an error, a hint) moves only the bottom edge, never the field being typed
+ * in. Worked out from the height at opening (`openHeightRef`), so a resized
+ * window centres it again.
+ */
+const DIALOG_TOP =
+  "[--dialog-top:max(1rem,50dvh_-_var(--open-h,100dvh)_/_2)] top-(--dialog-top) max-h-[calc(100dvh-1rem-var(--dialog-top))]"
+
+/**
+ * A popup's ref that also puts its height at opening in `--open-h`, before it
+ * is painted; `ref` is the caller's own.
+ */
+function openHeightRef(
+  ref: React.Ref<HTMLDivElement> | undefined
+): React.RefCallback<HTMLDivElement> {
+  return (popup) => {
+    // Once: a later render hands the same popup in again.
+    if (popup && !popup.style.getPropertyValue("--open-h")) {
+      // Its full height, not cut to a low window: that window may grow.
+      popup.style.setProperty("--dialog-top", "-9999px")
+      popup.style.setProperty("--open-h", `${popup.offsetHeight}px`)
+      popup.style.removeProperty("--dialog-top")
+    }
+    if (typeof ref === "function") return ref(popup)
+    if (ref) ref.current = popup
+  }
+}
+
 const DIALOG_SIZE = {
   sm: "sm:max-w-[min(24rem,calc(100%-2rem))]",
   default: "sm:max-w-[min(32rem,calc(100%-2rem))]",
@@ -120,6 +149,7 @@ function DialogContent({
   children,
   showCloseButton = true,
   size = "default",
+  ref,
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean
@@ -149,11 +179,13 @@ function DialogContent({
     <DialogPortal>
       <DialogOverlay />
       <DialogPrimitive.Popup
+        ref={openHeightRef(ref)}
         data-slot="dialog-content"
         data-size={size}
         data-layout={layout}
         className={cn(
-          "group/dialog-content fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-popup-line bg-popover bg-clip-border text-sm text-popover-foreground shadow-popup outline-hidden transition-[opacity,scale,filter] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] data-ending-style:pointer-events-none data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-ending-style:duration-120 data-starting-style:scale-[0.97] data-starting-style:opacity-0",
+          "group/dialog-content fixed left-1/2 z-50 w-full max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-xl border border-popup-line bg-popover bg-clip-border text-sm text-popover-foreground shadow-popup outline-hidden transition-[opacity,scale,filter] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] data-ending-style:pointer-events-none data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-ending-style:duration-120 data-starting-style:scale-[0.97] data-starting-style:opacity-0",
+          DIALOG_TOP,
           hasCustomLayout
             ? "grid gap-4 overflow-y-auto overscroll-contain p-(--overlay-px)"
             : "flex flex-col gap-0 overflow-clip p-0",
@@ -302,6 +334,7 @@ function DialogDescription({
 }
 
 export {
+  DIALOG_TOP,
   Dialog,
   DialogBody,
   DialogClose,
@@ -313,4 +346,5 @@ export {
   DialogPortal,
   DialogTitle,
   DialogTrigger,
+  openHeightRef,
 }

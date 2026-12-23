@@ -6,6 +6,7 @@ import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog
 import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
+import { DIALOG_TOP, openHeightRef } from "@/components/ui/dialog"
 
 function AlertDialog({
   onOpenChange,
@@ -115,6 +116,7 @@ function AlertDialogContent({
   className,
   children,
   size = "default",
+  ref,
   ...props
 }: AlertDialogPrimitive.Popup.Props & {
   size?: keyof typeof ALERT_DIALOG_SIZE
@@ -126,11 +128,13 @@ function AlertDialogContent({
     <AlertDialogPortal>
       <AlertDialogOverlay />
       <AlertDialogPrimitive.Popup
+        ref={openHeightRef(ref)}
         data-slot="alert-dialog-content"
         data-size={size}
         data-layout={layout}
         className={cn(
-          "group/alert-dialog-content fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-0 overflow-clip rounded-xl border border-popup-line bg-popover bg-clip-border p-0 text-sm text-popover-foreground shadow-popup outline-hidden transition-[opacity,scale,filter] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] data-ending-style:pointer-events-none data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-ending-style:duration-120 data-starting-style:scale-[0.97] data-starting-style:opacity-0",
+          "group/alert-dialog-content fixed left-1/2 z-50 flex w-full max-w-[calc(100%-2rem)] -translate-x-1/2 flex-col gap-0 overflow-clip rounded-xl border border-popup-line bg-popover bg-clip-border p-0 text-sm text-popover-foreground shadow-popup outline-hidden transition-[opacity,scale,filter] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] data-ending-style:pointer-events-none data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-ending-style:duration-120 data-starting-style:scale-[0.97] data-starting-style:opacity-0",
+          DIALOG_TOP,
           // Plain width utilities (matching DialogContent) so a caller's `sm:max-w-*` wins cleanly.
           ALERT_DIALOG_SIZE[size],
           // Local edit: match DialogContent nested backdrop step-back.

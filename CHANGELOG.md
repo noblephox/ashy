@@ -23,6 +23,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Lint rules (`eslint.config.mjs`)**: Twelve more screen rules from the panels.
 
 ### Fixed
+- **Dialogs stay put (`components/ui/{dialog,alert-dialog}.tsx`)**: A dialog opens centred and then keeps its top edge: an error that appears or goes moves only the bottom. The whole dialog jumped by up to 37px, also under the first letter typed.
 - **Failed save (`components/kit/{form-bar,form-errors}.tsx`)**: Focus goes to the red reason, as in a dialog. It went to the small line under it ("Not created yet") and drew a frame as wide as the page around it; any frame there now fits its words.
 - **Security: password in the address (`components/kit/login-screen.tsx`)**: Pressing Enter on the sign-in page before its scripts had loaded sent the form as a plain GET, so the username and password ended up in the address, the browser history and the server logs. The form now sends nothing until the scripts run, and what was typed by then is kept and used. Every project with `LoginScreen` needs this; a copied sign-in form needs `method="dialog"` too.
 - **Refused sliders and secrets (`components/kit/form-layout.tsx`, `components/ui/slider.tsx`)**: `FormField` marks its control as wrong itself, so a slider, a secret or any control not given `invalid` turns red like the others. `Slider` puts `aria-invalid` on its range input, not on its group.

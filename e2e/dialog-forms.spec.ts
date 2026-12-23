@@ -58,6 +58,39 @@ test("a half-filled dialog asks before it closes, whichever way it is closed", a
   await expect(ask).toHaveCount(0)
 })
 
+test("an error grows the dialog downward: its top edge stays while it is open", async ({
+  page,
+}) => {
+  await page.route("**/*", (route) =>
+    route.request().method() === "GET"
+      ? route.continue()
+      : route.fulfill({ status: 500, json: {} })
+  )
+  await page.goto("/demo/rules")
+  await page.waitForLoadState("networkidle")
+  await page.getByRole("button", { name: "New rule" }).click()
+  const dialog = page.locator("[data-slot=dialog-content]")
+  await expect(dialog).toBeVisible()
+  await dialog.evaluate((el) =>
+    Promise.all(el.getAnimations().map((a) => a.finished.catch(() => {})))
+  )
+  const rest = (await dialog.boundingBox())!
+  // Opens centred.
+  const gap = page.viewportSize()!.height - rest.y - rest.height
+  expect(Math.abs(gap - rest.y)).toBeLessThanOrEqual(1)
+
+  await dialog.locator("button[type=submit]").click()
+  await expect(dialog.locator("[data-slot=field-error]")).toBeVisible()
+  expect((await dialog.boundingBox())!.y).toBeCloseTo(rest.y, 0)
+
+  await page.locator("#rule-name").fill("not-saved")
+  await page.locator("#rule-name").press("Enter")
+  await expect(dialog.locator("[data-slot=dialog-error]")).toBeVisible()
+  const failed = (await dialog.boundingBox())!
+  expect(failed.y).toBeCloseTo(rest.y, 0)
+  expect(failed.height).toBeGreaterThan(rest.height)
+})
+
 test("⌘K does not stack a second modal over an open dirty dialog", async ({
   page,
 }) => {
