@@ -57,7 +57,7 @@ Related: `components/ui/table.tsx`, `hooks/use-table-column-budget.ts`, `hooks/u
 | The kit adds "Select" to that menu; the menu fades, and Escape returns focus to its button | `tests/row-menu-in-table.test.tsx`, `e2e/popups.spec.ts` |
 | A list that opens a detail page has no row menu; it is selectable exactly when the detail page has action buttons, and its bulk actions are those same actions | `tests/row-actions-rule.test.ts` (each list is named with its detail screen), `e2e/row-actions.spec.ts` |
 | No screen builds its own right-click menu in a cell | `tests/row-actions-rule.test.ts` |
-| "Select this page" adds the page, or narrows to it when it is all in; "Select all N" only where every row id is known | `tests/selection.test.tsx` |
+| "Select this page" adds the page, or narrows to it when it is all in; "Select all N" only where every row id is known, and while they load the chip spins and the actions wait | `tests/selection.test.tsx` |
 | A row lights up while its menu is open | `e2e/table-rows.spec.ts` |
 | Every data row and clickable card (`LinkCard`) lights up to unified `bg-table-hover` on hover; the hand shows over rows that open and over buttons/chips, while passive tags/badges keep the arrow cursor and click through to the host `RowLink` | `e2e/cell-geometry.spec.ts` (`auditRowCursors`, every route) |
 | No row changes height in any frame while the sidebar opens or closes | `e2e/table-resize.spec.ts` |

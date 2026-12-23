@@ -24,6 +24,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 
 ### Fixed
 - **Charts fill their card (`components/kit/time-series.tsx`, `components/widgets/series-chart.tsx`)**: Beside a taller card a chart takes the height the row has. On the Overview the throughput chart left a gap under its legend.
+- **Select all on a list that fetches its rows (`components/kit/{table-core,bulk-bar}.tsx`)**: The bar shows at once that the rows are being selected, and its actions wait for them. An action pressed meanwhile reached only the rows selected before.
 - **Scope & routing on an alert group (`app/demo/(ashy)/_components/group-detail-screen.tsx`)**: The policy takes two of the four columns, so its name shows in full on a laptop and a tablet. It was cut while the row under it had room.
 - **Loading tables in Dark (`components/kit/states.tsx`, `app/kit.css`, `scripts/palette/spec.mjs`)**: They have the colour of the table that replaces them. They were lighter, so a table darkened when its rows arrived.
 - **Sort on a phone (`components/kit/table-core.tsx`)**: The box is wide enough for its longest label. "Throughput (high)" lost its end, the part that says which way it sorts.

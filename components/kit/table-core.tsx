@@ -78,6 +78,7 @@ import { usePendingPhase } from "@/hooks/use-pending-phase"
 import { useTableColumnBudget } from "@/hooks/use-table-column-budget"
 import type { RowSelection } from "@/hooks/use-row-selection"
 import { num } from "@/lib/format"
+import { withMinDuration } from "@/lib/min-duration"
 import { safeHref } from "@/lib/safe-href"
 import { offPage, type BulkContext } from "@/lib/selection"
 import { cn } from "@/lib/utils"
@@ -679,11 +680,15 @@ export function TableCore<T, R>({
     seq: number
     controller: AbortController | null
   }>({ seq: 0, controller: null })
+  // The ids of "Select all N" are on their way: the bar shows it, and its
+  // actions wait, so none runs on the selection from before.
+  const [selectingAll, setSelectingAll] = useState(false)
 
   const cancelSelectAll = useCallback(() => {
     selectAllReqRef.current.seq += 1
     selectAllReqRef.current.controller?.abort()
     selectAllReqRef.current.controller = null
+    setSelectingAll(false)
   }, [])
 
   const selectionVersion = selection?.version
@@ -1873,6 +1878,7 @@ export function TableCore<T, R>({
             selectAll
               ? {
                   count: selectAll.count,
+                  busy: selectingAll,
                   onSelect: () => {
                     cancelSelectAll()
                     const seq = selectAllReqRef.current.seq
@@ -1883,22 +1889,20 @@ export function TableCore<T, R>({
                     try {
                       const ids = selectAll.ids(controller.signal)
                       if ("then" in ids) {
-                        void ids.then(
+                        setSelectingAll(true)
+                        const settled = () => {
+                          if (selectAllReqRef.current.seq !== seq) return false
+                          selectAllReqRef.current.controller = null
+                          setSelectingAll(false)
+                          return true
+                        }
+                        // A failure ends the wait at once, with its toast.
+                        void ids.then(undefined, settled)
+                        void withMinDuration(() => ids).then(
                           (resolved) => {
-                            if (
-                              selectAllReqRef.current.seq !== seq ||
-                              controller.signal.aborted
-                            ) {
-                              return
-                            }
-                            selectAllReqRef.current.controller = null
-                            selection.set(resolved)
+                            if (settled()) selection.set(resolved)
                           },
-                          () => {
-                            if (selectAllReqRef.current.seq === seq) {
-                              selectAllReqRef.current.controller = null
-                            }
-                          }
+                          () => {}
                         )
                       } else {
                         selectAllReqRef.current.controller = null

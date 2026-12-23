@@ -106,6 +106,8 @@ function syncBulkBarClearance() {
 const BulkBarVariant = createContext<"sticky" | "inline" | "footer">("sticky")
 /** True while Select Mode is open with zero rows selected yet. */
 const BulkBarIdle = createContext(false)
+/** True while "Select all N" fetches its ids: an action would miss them. */
+const BulkBarWaiting = createContext(false)
 
 /**
  * The bulk-action bar (docs/DESIGN_GUIDELINES.md §7 Tables).
@@ -165,8 +167,11 @@ export function BulkBar({
    * exactly this page already, so there is nothing left for it to do.
    */
   page?: { count: number; only: boolean; onSelect: () => void }
-  /** "Select all N" in the chip's menu: every row the filter matches. */
-  all?: { count: number; onSelect: () => void }
+  /**
+   * "Select all N" in the chip's menu: every row the filter matches. `busy`:
+   * their ids are on their way, so the chip spins and the actions wait.
+   */
+  all?: { count: number; busy?: boolean; onSelect: () => void }
   /** Optional trailing control (e.g. Select Mode `Done` button). */
   trailing?: React.ReactNode
   /** The actions: `BulkButton`s, destructive last. */
@@ -192,6 +197,7 @@ export function BulkBar({
       ? `${everything ? "All " : ""}${num(count)} ${count === 1 ? noun.one : noun.other} selected`
       : `Select ${noun.other}`
   const what = off ? `${selected} · ${off}` : selected
+  const waiting = open && Boolean(all?.busy)
 
   const isInline = variant === "inline"
   const isFooter = variant === "footer"
@@ -455,12 +461,14 @@ export function BulkBar({
   // the uniform disabled look without compounding opacities.
   const actions = (
     <BulkBarIdle.Provider value={shownIdle}>
-      <fieldset
-        disabled={shownIdle || undefined}
-        className="m-0 flex min-w-0 flex-wrap items-center gap-2 border-0 p-0"
-      >
-        {shownChildren}
-      </fieldset>
+      <BulkBarWaiting.Provider value={waiting}>
+        <fieldset
+          disabled={shownIdle || undefined}
+          className="m-0 flex min-w-0 flex-wrap items-center gap-2 border-0 p-0"
+        >
+          {shownChildren}
+        </fieldset>
+      </BulkBarWaiting.Provider>
     </BulkBarIdle.Provider>
   )
   const clear = !shownIdle ? (
@@ -517,10 +525,14 @@ export function BulkBar({
             ) : null}
           </span>
         </span>
-        <ChevronDownIcon
-          aria-hidden
-          className="text-muted-foreground transition-[color,rotate] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-not-disabled/button:group-not-aria-disabled/button:group-hover/button:text-foreground group-aria-expanded/button:rotate-180 group-not-disabled/button:group-not-aria-disabled/button:group-aria-expanded/button:text-foreground"
-        />
+        {waiting ? (
+          <Spinner aria-hidden className="text-muted-foreground" />
+        ) : (
+          <ChevronDownIcon
+            aria-hidden
+            className="text-muted-foreground transition-[color,rotate] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-not-disabled/button:group-not-aria-disabled/button:group-hover/button:text-foreground group-aria-expanded/button:rotate-180 group-not-disabled/button:group-not-aria-disabled/button:group-aria-expanded/button:text-foreground"
+          />
+        )}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" side="top" sideOffset={10}>
         {page ? (
@@ -556,7 +568,7 @@ export function BulkBar({
       data-badge-size="regular"
       role={open ? "region" : undefined}
       aria-label={open ? "Bulk actions" : undefined}
-      aria-busy={open && busy ? true : undefined}
+      aria-busy={(open && busy) || waiting || undefined}
       aria-hidden={!open || undefined}
       inert={!open || undefined}
       onFocus={() => {
@@ -639,7 +651,11 @@ export function BulkBar({
     <>
       <span ref={anchor} hidden />
       <span ref={status} className="sr-only" role="status">
-        {count ? what : notice}
+        {waiting && all
+          ? `Selecting all ${num(all.count)} ${all.count === 1 ? noun.one : noun.other}`
+          : count
+            ? what
+            : notice}
       </span>
       {inBand && band && bar ? createPortal(bar, band) : bar}
     </>
@@ -710,7 +726,8 @@ export function BulkButton({
 }) {
   const shownBusy = useMinimumBusy(Boolean(busy), MIN_ACTION_MS)
   const idle = useContext(BulkBarIdle)
-  const inert = shownBusy || blocked || idle
+  const waiting = useContext(BulkBarWaiting)
+  const inert = shownBusy || blocked || idle || waiting
   const inline = useContext(BulkBarVariant) === "inline"
   return (
     <Button
