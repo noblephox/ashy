@@ -471,8 +471,8 @@ export default function LayoutPage() {
         title="Controls and rows"
         description={
           <>
-            Controls are <code>h-8</code> (32px) by default and <code>h-7</code>{" "}
-            when small; one row of a filter bar or toolbar uses one height.
+            Controls are <code>h-8</code> (32px). Only rows (28px) and what sits
+            inside a field, a code block or a line of text (24px) are smaller.
             Table rows are 44px (<code>--row-h</code>: one 24px line centred),
             and 36px under <code>table-dense</code> for tables inside cards,
             popovers and dialogs. Icons are <code>size-4</code> in controls and
@@ -483,10 +483,9 @@ export default function LayoutPage() {
         }
       >
         <div className="flex flex-wrap items-center gap-2">
-          <PreviewButton size="xs">xs · h-6</PreviewButton>
-          <PreviewButton size="sm">sm · h-7</PreviewButton>
           <PreviewButton>default · h-8</PreviewButton>
-          <PreviewButton size="lg">lg · h-9</PreviewButton>
+          <PreviewButton size="sm">sm · h-7</PreviewButton>
+          <PreviewButton size="xs">xs · h-6</PreviewButton>
         </div>
         {/* The real Table, so the geometry is the kit's: 44px regular rows
             under an h-9 head, 36px dense rows under an h-8 head, each row's

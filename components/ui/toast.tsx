@@ -220,7 +220,7 @@ function ToastDescription({
 
 function ToastAction({
   className,
-  render = <Button variant="outline" size="sm" />,
+  render = <Button variant="outline" />,
   ...props
 }: ToastPrimitive.Action.Props) {
   return (
@@ -236,7 +236,7 @@ function ToastAction({
 function ToastClose({
   className,
   children,
-  render = <Button variant="ghost" size="icon-sm" />,
+  render = <Button variant="ghost" size="icon" />,
   ...props
 }: ToastPrimitive.Close.Props) {
   return (
@@ -245,7 +245,8 @@ function ToastClose({
       aria-label="Close toast"
       render={render}
       className={cn(
-        "relative shrink-0 text-muted-foreground hover:text-foreground",
+        // Centred on the title's line, its strokes on the toast's own inset.
+        "relative -my-0.5 -mr-2 shrink-0 text-muted-foreground hover:text-foreground",
         className
       )}
       {...props}

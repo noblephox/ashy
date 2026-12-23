@@ -186,7 +186,7 @@ export function Freshness({
       </span>
       <Button
         variant="ghost"
-        size="icon-sm"
+        size="icon"
         onClick={handleRefresh}
         disabled={spinning || Boolean(loading)}
         aria-busy={spinning || loading || undefined}

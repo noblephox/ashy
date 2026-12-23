@@ -14,7 +14,6 @@ export function ToggleGroupExample() {
     <div className="flex flex-wrap items-center gap-3">
       <ToggleGroup
         variant="outline"
-        size="sm"
         value={view}
         onValueChange={(next) => {
           if (next.length > 0) setView(next)
@@ -37,7 +36,6 @@ export function ToggleGroupExample() {
 
       <Toggle
         variant="outline"
-        size="sm"
         pressed={pinned}
         onPressedChange={setPinned}
         aria-label="Pin toolbar"

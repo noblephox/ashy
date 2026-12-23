@@ -316,7 +316,6 @@ export function NotificationsBell({
             <Button
               ref={markAllRef}
               variant="outline"
-              size="sm"
               onClick={() => void handleMarkAllRead()}
               onFocus={() => {
                 markAllHadFocusRef.current = true
@@ -376,7 +375,6 @@ export function NotificationsBell({
                 {onRetry ? (
                   <ActionButton
                     variant="outline"
-                    size="sm"
                     icon={<RefreshCwIcon />}
                     onAction={onRetry}
                   >
@@ -565,7 +563,6 @@ export function NotificationsBell({
             <LinkButton
               href={safeAllHref}
               variant="outline"
-              size="sm"
               data-bell-all=""
               className="w-full justify-center"
             >

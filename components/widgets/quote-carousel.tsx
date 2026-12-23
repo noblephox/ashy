@@ -217,7 +217,7 @@ export function QuoteCarousel({
           <Button
             type="button"
             aria-label="Previous"
-            size="icon-xs"
+            size="icon"
             variant="outline"
             disabled={quotes.length <= 1}
             onClick={() => step(-1)}
@@ -227,7 +227,7 @@ export function QuoteCarousel({
           <Button
             type="button"
             aria-label="Next"
-            size="icon-xs"
+            size="icon"
             variant="outline"
             disabled={quotes.length <= 1}
             onClick={() => step(1)}

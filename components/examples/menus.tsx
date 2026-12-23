@@ -34,7 +34,7 @@ export function MenusExample() {
           render={
             <Button
               variant="ghost"
-              size="icon-sm"
+              size="icon"
               aria-label="Actions for invoice-dispatcher"
             />
           }
@@ -67,7 +67,7 @@ export function MenusExample() {
         </DropdownMenuContent>
       </DropdownMenu>
       <Tooltip>
-        <TooltipTrigger render={<Button variant="outline" size="sm" />}>
+        <TooltipTrigger render={<Button variant="outline" />}>
           Hover me
         </TooltipTrigger>
         <TooltipContent>

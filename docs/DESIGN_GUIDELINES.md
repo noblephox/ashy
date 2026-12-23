@@ -190,10 +190,12 @@ Enforced by `eslint.config.mjs` (`no-restricted-syntax`) and `app/kit.css` (`a {
 
 | Size | Height | Typical Use |
 |---|---|---|
-| `xs` / `icon-xs` | `24px` (`h-6`) | Compact inline controls, code block copy button, table cell actions |
-| `sm` / `icon-sm` | `28px` (`h-7`) | Compact toolbar/card actions, `RowMenu` trigger, `CopyButton` |
-| `default` / `icon` | `32px` (`h-8`) | `PageHeader` actions, top-bar controls, primary form actions, `FormBar`, dialog footers |
-| `lg` / `icon-lg` | `36px` (`h-9`) | Hero or prominent call-to-action buttons |
+| `default` / `icon` | `32px` (`h-8`) | **Everywhere outside tables, fields and code blocks**: page, section and card headers, dialogs and their cross, popups, toasts, empty and error states |
+| `sm` / `icon-sm` | `28px` (`h-7`) | Rows only: `RowMenu`, the actions of a list row |
+| `xs` / `icon-xs` | `24px` (`h-6`) | Inside a field or a code block, or beside a value in its own line (`CopyButton`, undo) |
+| `lg` / `icon-lg` | `36px` (`h-9`) | Not used by the kit |
+
+Screens leave `size` out, or say `icon` (lint).
 
 A labelled `Button` has a tighter side next to its icon (`8px` at `default`, `6px` at `sm`), also when the label is bare text, and a `Toggle` has the height and sides of the `Button` of its size (joined ones, `spacing={0}`, are tighter); with only an icon either is square.
 

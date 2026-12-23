@@ -982,7 +982,6 @@ export function TablesMatrixScreen() {
               <CardContent className="grid gap-2 text-sm text-muted-foreground">
                 <p>Sticky aside ({asideWidth}) constraining the main column.</p>
                 <Button
-                  size="sm"
                   variant="outline"
                   onClick={() => recordOpen("aside-action")}
                 >

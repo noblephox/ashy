@@ -30,7 +30,6 @@ export default function DemoError({
         <>
           <ActionButton
             variant="outline"
-            size="sm"
             icon={<RefreshCwIcon />}
             busy={showRetrying}
             minBusyMs={MIN_ACTION_MS}
@@ -43,7 +42,7 @@ export default function DemoError({
           >
             Retry
           </ActionButton>
-          <LinkButton href="/demo" variant="outline" size="sm">
+          <LinkButton href="/demo" variant="outline">
             Back to overview
           </LinkButton>
         </>

@@ -43,9 +43,10 @@ export default function ButtonsPage() {
             </>,
             <>
               Destructive actions: <code>destructive</code> for confirmation
-              dialogs and detail-header delete triggers, <code>outline-danger</code>{" "}
-              for secondary destructive actions beside neutral buttons, and{" "}
-              <code>ghost-danger</code> inside dense toolbars and bulk bars.
+              dialogs and detail-header delete triggers,{" "}
+              <code>outline-danger</code> for secondary destructive actions
+              beside neutral buttons, and <code>ghost-danger</code> inside dense
+              toolbars and bulk bars.
             </>,
             <>
               Going to another page from a header or a card:{" "}
@@ -83,12 +84,12 @@ export default function ButtonsPage() {
           <>
             Icons go before the label with{" "}
             <code>data-icon=&quot;inline-start&quot;</code> (after it with{" "}
-            <code>inline-end</code>). Sizes: <code>default</code> h-8 in forms
-            and headers, <code>sm</code> h-7 in toolbars and bulk bars,{" "}
-            <code>xs</code> h-6 in dense spots; <code>icon</code>,{" "}
-            <code>icon-sm</code>, <code>icon-xs</code> for icon-only buttons,
-            which always carry an <code>aria-label</code>. There is no{" "}
-            <code>link</code> variant.
+            <code>inline-end</code>). One size everywhere, 32px: leave{" "}
+            <code>size</code> out, or say <code>icon</code> for an icon-only
+            button, which always carries an <code>aria-label</code>. The kit
+            draws smaller ones inside tables, fields and code blocks;{" "}
+            <code>icon-xs</code> is for an icon beside a value in its line.
+            There is no <code>link</code> variant.
           </>
         }
       >

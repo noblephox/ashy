@@ -39,7 +39,7 @@ export function CommandPaletteExample() {
 
   return (
     <div className="flex flex-wrap items-center gap-3 text-sm">
-      <Button variant="outline" size="sm" onClick={openCommandPalette}>
+      <Button variant="outline" onClick={openCommandPalette}>
         <SearchIcon data-icon="inline-start" aria-hidden />
         Open the palette
       </Button>

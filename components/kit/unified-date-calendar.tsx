@@ -193,7 +193,7 @@ export default function UnifiedDateCalendar(props: UnifiedDateCalendarProps) {
                 }
               }}
               className={cn(
-                "h-7 w-auto justify-center px-2 text-sm font-normal text-muted-foreground not-disabled:not-aria-disabled:hover:text-foreground pointer-coarse:h-10 pointer-coarse:min-w-10 sm:h-8 sm:w-full sm:justify-between sm:pointer-coarse:h-10",
+                "h-8 w-auto justify-center px-2 text-sm font-normal text-muted-foreground not-disabled:not-aria-disabled:hover:text-foreground pointer-coarse:h-10 pointer-coarse:min-w-10 sm:w-full sm:justify-between",
                 preset.active && "font-medium text-foreground"
               )}
             >
@@ -223,7 +223,7 @@ export default function UnifiedDateCalendar(props: UnifiedDateCalendarProps) {
               variant="default"
               disabled={!canApply}
               onClick={onApply}
-              className="h-7 w-full text-sm pointer-coarse:h-10 sm:h-8 sm:pointer-coarse:h-10"
+              className="w-full pointer-coarse:h-10"
             >
               Apply
             </Button>

@@ -273,6 +273,12 @@ const LEGACY_TABLE_CELL_HIDE_RE =
 
 const SCREEN_RULES = [
   {
+    selector:
+      "JSXOpeningElement[name.name=/^(Button|ActionButton|LinkButton)$/] > JSXAttribute[name.name='size'] Literal[value=/^(xs|sm|lg|icon-sm|icon-lg)$/], JSXOpeningElement[name.name='CopyButton']:has(> JSXAttribute[name.name='text']) > JSXAttribute[name.name='size']",
+    message:
+      "One button size: leave `size` out (32px), or size=\"icon\". Smaller ones belong to tables, fields and code blocks, and the kit draws those; size=\"icon-xs\" is for an icon beside a value in its line (docs/DESIGN_GUIDELINES.md §4).",
+  },
+  {
     // Forms in an overlay are out: they open once the page is live. So is a form action, which React handles.
     selector:
       "JSXOpeningElement[name.name='form']:not(:has(> JSXAttribute[name.name=/^(method|action)$/])):not(JSXElement[openingElement.name.name=/^(Dialog|AlertDialog|Sheet|Drawer|Popover)Content$/] JSXOpeningElement)",

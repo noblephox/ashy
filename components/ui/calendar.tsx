@@ -220,35 +220,33 @@ function CalendarDoubleCaption({
           <Button
             type="button"
             variant="ghost"
-            size="icon-sm"
-            className="rdp-button_previous size-7 text-muted-foreground not-disabled:not-aria-disabled:hover:text-foreground pointer-coarse:size-10"
+            size="icon"
+            className="rdp-button_previous text-muted-foreground not-disabled:not-aria-disabled:hover:text-foreground pointer-coarse:size-10"
             aria-label="Previous year"
             disabled={!canPrevYear}
             onClick={() => goToMonth(prevYearTarget)}
           >
             <ChevronsLeftIcon
-              className="size-3.5 pointer-coarse:size-4"
               aria-hidden
             />
           </Button>
           <Button
             type="button"
             variant="ghost"
-            size="icon-sm"
-            className="rdp-button_previous size-7 text-muted-foreground not-disabled:not-aria-disabled:hover:text-foreground pointer-coarse:size-10"
+            size="icon"
+            className="rdp-button_previous text-muted-foreground not-disabled:not-aria-disabled:hover:text-foreground pointer-coarse:size-10"
             aria-label="Previous month"
             disabled={navDisabled || !previousMonth}
             onClick={() => previousMonth && goToMonth(previousMonth)}
           >
             <ChevronLeftIcon
-              className="size-3.5 pointer-coarse:size-4"
               aria-hidden
             />
           </Button>
         </div>
       ) : (
         <span
-          className="inline-flex w-[58px] shrink-0 pointer-coarse:w-[84px]"
+          className="inline-flex w-[66px] shrink-0 pointer-coarse:w-[84px]"
           aria-hidden="true"
         />
       )}
@@ -262,35 +260,33 @@ function CalendarDoubleCaption({
           <Button
             type="button"
             variant="ghost"
-            size="icon-sm"
-            className="rdp-button_next size-7 text-muted-foreground not-disabled:not-aria-disabled:hover:text-foreground pointer-coarse:size-10"
+            size="icon"
+            className="rdp-button_next text-muted-foreground not-disabled:not-aria-disabled:hover:text-foreground pointer-coarse:size-10"
             aria-label="Next month"
             disabled={navDisabled || !nextMonth}
             onClick={() => nextMonth && goToMonth(nextMonth)}
           >
             <ChevronRightIcon
-              className="size-3.5 pointer-coarse:size-4"
               aria-hidden
             />
           </Button>
           <Button
             type="button"
             variant="ghost"
-            size="icon-sm"
-            className="rdp-button_next size-7 text-muted-foreground not-disabled:not-aria-disabled:hover:text-foreground pointer-coarse:size-10"
+            size="icon"
+            className="rdp-button_next text-muted-foreground not-disabled:not-aria-disabled:hover:text-foreground pointer-coarse:size-10"
             aria-label="Next year"
             disabled={!canNextYear}
             onClick={() => goToMonth(nextYearTarget)}
           >
             <ChevronsRightIcon
-              className="size-3.5 pointer-coarse:size-4"
               aria-hidden
             />
           </Button>
         </div>
       ) : (
         <span
-          className="inline-flex w-[58px] shrink-0 pointer-coarse:w-[84px]"
+          className="inline-flex w-[66px] shrink-0 pointer-coarse:w-[84px]"
           aria-hidden="true"
         />
       )}
@@ -330,9 +326,8 @@ function CalendarDropdown({
       }}
     >
       <SelectTrigger
-        size="sm"
         aria-label={ariaLabel}
-        className="h-7 gap-1 px-2 text-xs font-medium tabular-nums pointer-coarse:h-10"
+        className="gap-1 px-2 text-xs font-medium tabular-nums pointer-coarse:h-10"
       >
         <SelectValue />
       </SelectTrigger>

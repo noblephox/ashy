@@ -291,8 +291,7 @@ export default function LayoutsPage() {
                 <LinkButton
                   href={screen.pattern}
                   variant="ghost"
-                  size="xs"
-                  className="-ml-2 w-fit"
+                  className="-ml-2.5 w-fit"
                 >
                   How it’s built
                 </LinkButton>

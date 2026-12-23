@@ -72,7 +72,7 @@ export function CopyButton({
   const button = (
     <Button
       variant={variant}
-      size={size ?? (text ? "sm" : "icon-sm")}
+      size={size ?? (text ? "default" : "icon-xs")}
       className={className}
       onClick={copy}
       aria-label={ariaLabel ?? (text ? undefined : `Copy ${label}`)}

@@ -211,8 +211,7 @@ export function UseWhen({
               <LinkButton
                 href={item.href}
                 variant="ghost"
-                size="xs"
-                className="-ml-2 h-auto min-h-6 max-w-[calc(100%+0.5rem)] justify-start py-0.5 text-left whitespace-normal"
+                className="-ml-2.5 h-auto min-h-8 max-w-[calc(100%+0.625rem)] justify-start py-1 text-left whitespace-normal"
               >
                 Use {item.instead}
                 <ChevronRightIcon data-icon="inline-end" aria-hidden />

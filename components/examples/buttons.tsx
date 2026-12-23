@@ -49,16 +49,10 @@ export function ButtonsExample() {
           Remove
         </Button>
       </div>
-      {/* Sizes: h-8 default, h-7 sm in rows and toolbars, h-6 xs in dense spots. */}
+      {/* One size, 32px, with a word or an icon alone. */}
       <div className="flex flex-wrap items-center gap-2 pointer-coarse:gap-3">
         <Button variant="outline" onClick={previewOnly}>
-          Default
-        </Button>
-        <Button variant="outline" size="sm" onClick={previewOnly}>
-          Small
-        </Button>
-        <Button variant="outline" size="xs" onClick={previewOnly}>
-          Extra small
+          Run now
         </Button>
         <Button
           variant="outline"
@@ -70,7 +64,7 @@ export function ButtonsExample() {
         </Button>
         <Button
           variant="ghost"
-          size="icon-sm"
+          size="icon"
           aria-label="Refresh"
           onClick={previewOnly}
         >

@@ -44,7 +44,6 @@ export function AccessTokenExample() {
         <CardAction>
           <Button
             variant="outline"
-            size="sm"
             onClick={() => setConfirming(true)}
           >
             <RotateCwIcon data-icon="inline-start" aria-hidden />

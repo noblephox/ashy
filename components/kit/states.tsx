@@ -137,7 +137,6 @@ export function ErrorState({
     (onRetry ? (
       <ActionButton
         variant="outline"
-        size="sm"
         icon={<RefreshCwIcon />}
         busy={retrying}
         minBusyMs={MIN_ACTION_MS}

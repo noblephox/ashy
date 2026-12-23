@@ -497,7 +497,6 @@ export function ExecutionDetailScreen({
             label="raw execution metrics"
             text="Copy JSON"
             variant="outline"
-            size="sm"
           />
         }
       >

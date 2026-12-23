@@ -26,7 +26,6 @@ export function StatusChipExample() {
       actions={
         <ActionButton
           variant="outline"
-          size="sm"
           icon={<RefreshCwIcon />}
           busy={syncing}
           onClick={() => {

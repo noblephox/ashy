@@ -168,7 +168,6 @@ const ThemeCard = memo(function ThemeCard({
         </div>
         <Button
           type="button"
-          size="xs"
           variant={active ? "secondary" : "outline"}
           onClick={() => onApply(theme.id)}
         >
