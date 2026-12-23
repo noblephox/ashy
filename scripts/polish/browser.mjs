@@ -31,7 +31,8 @@ export const slug = (route) =>
 
 export async function withBrowser(work) {
   const { chromium } = await import("@playwright/test")
-  const browser = await chromium.launch()
+  // Grey text edges only: Chromium picks coloured ones by layer, which differs from run to run.
+  const browser = await chromium.launch({ args: ["--disable-lcd-text"] })
   try {
     return await work(browser)
   } finally {
