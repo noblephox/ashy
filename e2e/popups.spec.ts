@@ -257,3 +257,34 @@ test("a double click on its button leaves a dialog open", async ({ page }) => {
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
   await expect(dialog).toHaveCount(0)
 })
+
+test("the line between groups is as far from its rows in every menu", async ({
+  page,
+}) => {
+  await page.goto("/components/overlays", { waitUntil: "networkidle" })
+  /** Room above and below the first line of the open menu. */
+  const room = async (menu: string) => {
+    const line = page.locator(
+      `[data-slot="${menu}-content"] [data-slot="${menu}-separator"]`
+    )
+    await line.first().waitFor()
+    await page.waitForTimeout(250)
+    return line.first().evaluate((el) => {
+      const box = el.getBoundingClientRect()
+      const above = el.previousElementSibling!.getBoundingClientRect()
+      const below = el.nextElementSibling!.getBoundingClientRect()
+      return [box.top - above.bottom, below.top - box.bottom].map(Math.round)
+    })
+  }
+  await page.locator('[data-slot="context-menu-trigger"]').first().click({
+    button: "right",
+  })
+  const rightClick = await room("context-menu")
+  await page.keyboard.press("Escape")
+  await expect(page.getByRole("menu")).toHaveCount(0)
+  await page
+    .getByRole("button", { name: "Actions for invoice-dispatcher" })
+    .first()
+    .click()
+  expect(await room("dropdown-menu")).toEqual(rightClick)
+})
