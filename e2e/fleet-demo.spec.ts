@@ -110,11 +110,11 @@ test.describe("Operations Fleet multi-layer showcase", () => {
     test.setTimeout(60_000)
     await page.setViewportSize({ width: 1440, height: 900 })
 
-    // 1. Policy detail: open Preview effective JSON dialog & close cleanly
+    // 1. Policy detail: open Preview JSON dialog & close cleanly
     await page.goto("/demo/policies/pol-eu-payments", {
       waitUntil: "networkidle",
     })
-    await page.getByRole("button", { name: /Preview effective JSON/i }).click()
+    await page.getByRole("button", { name: /Preview JSON/i }).click()
     await expect(page.getByRole("dialog")).toBeVisible()
     await page.keyboard.press("Escape")
     await expect(page.getByRole("dialog")).toBeHidden()

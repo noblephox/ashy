@@ -563,7 +563,7 @@ test("a dialog has one way out: the cross, or a footer with Cancel", async ({
   await expect(dialog).toHaveCount(0)
 
   // Read-only: the cross, no footer, and the focus back where it was.
-  const opener = page.getByRole("button", { name: "Preview effective JSON" })
+  const opener = page.getByRole("button", { name: "Preview JSON" })
   await opener.click()
   await expect(dialog.locator("[data-slot=dialog-footer]")).toHaveCount(0)
   await dialog.getByRole("button", { name: "Close" }).click()

@@ -402,7 +402,7 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
             onClick={() => setPreviewOpen(true)}
           >
             <BracesIcon aria-hidden />
-            Preview effective JSON
+            Preview JSON
           </Button>
         }
       />
