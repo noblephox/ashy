@@ -2,27 +2,52 @@ import { expect, test } from "@playwright/test"
 
 /** The detail pages: card titles, the run page's shards, the job's bar. */
 
-test("a card title sits at one height, with or without a control beside it", async ({
+test("card titles sit at one height; on a phone one beside a control moves down to the control's middle", async ({
   page,
 }) => {
+  // Below 40rem cards stand alone, so a title there lines up with its control
+  // instead of with the neighbouring card's title (components/ui/card.tsx).
+  const alone = page.viewportSize()!.width < 640
   for (const route of [
     "/demo/reports/streams/str-001",
     "/demo/items/item-001",
   ]) {
     await page.goto(route, { waitUntil: "networkidle" })
-    const tops = await page
+    const titles = await page
       // Cards and chart cards (ChartCard preserves data-slot="card" with data-widget="chart-card").
       .locator('[data-slot="card"]:has([data-slot="card-title"])')
       .evaluateAll((cards) =>
         cards.map((card) => {
           const title = card.querySelector('[data-slot="card-title"]')!
-          return Math.round(
-            title.getBoundingClientRect().top - card.getBoundingClientRect().top
-          )
+          const control = title
+            .closest('[data-slot="card-header"]')
+            ?.querySelector('[data-slot="card-action"]')
+          const line = document.createRange()
+          line.selectNodeContents(title)
+          const middle = (box: DOMRect) => box.top + box.height / 2
+          return {
+            top: Math.round(
+              title.getBoundingClientRect().top -
+                card.getBoundingClientRect().top
+            ),
+            offControl: control
+              ? Math.abs(
+                  middle(control.getBoundingClientRect()) -
+                    middle(line.getClientRects()[0]!)
+                )
+              : null,
+          }
         })
       )
-    expect(tops.length, route).toBeGreaterThan(2)
-    expect([...new Set(tops)], route).toHaveLength(1)
+    expect(titles.length, route).toBeGreaterThan(2)
+    const inLine = titles.filter((t) => !alone || t.offControl === null)
+    expect(inLine.length, route).toBeGreaterThan(0)
+    expect([...new Set(inLine.map((t) => t.top))], route).toHaveLength(1)
+    for (const { top, offControl } of titles) {
+      if (offControl === null) continue
+      expect(offControl, route).toBeLessThanOrEqual(1.5)
+      if (alone) expect(top, route).toBeGreaterThan(inLine[0]!.top)
+    }
   }
 })
 

@@ -139,20 +139,22 @@ test("/demo/items at 768x768: keyboard footer Select scrolls clear of the floati
   await trigger.focus()
   await page.keyboard.press("Enter")
   await expect(bar(page)).toBeVisible()
-  await page.waitForTimeout(350)
-  const clearance = await page.evaluate(() => {
-    const active = document.activeElement?.getBoundingClientRect()
-    const floating = document
-      .querySelector('[data-slot="bulk-bar"]')
-      ?.getBoundingClientRect()
-    if (!active || !floating) return null
-    return {
-      slot: document.activeElement?.getAttribute("data-slot"),
-      gap: floating.top - active.bottom,
-    }
-  })
-  expect(clearance?.slot).toBe("table-foot-select")
-  expect(clearance!.gap).toBeGreaterThanOrEqual(0)
+  // The page scrolls once the room under it has opened: wait for the bar to
+  // come to rest and the scroll to follow, not for a number of milliseconds.
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const floating = document.querySelector('[data-slot="bulk-bar"]')!
+        if (floating.getAnimations().some((a) => a.playState !== "finished"))
+          return "the bar is moving"
+        const gap =
+          floating.getBoundingClientRect().top -
+          document.activeElement!.getBoundingClientRect().bottom
+        return gap >= 0 ? "clear" : `${-gap}px under the bar`
+      })
+    )
+    .toBe("clear")
+  await expect(trigger).toBeFocused()
 })
 
 test("/demo/items: Escape dismisses an open Tooltip without exiting Select Mode", async ({

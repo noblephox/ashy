@@ -844,13 +844,17 @@ test("DateRangeField renders unified single-month calendar with left-rail preset
   await expect(trigger).toContainText("12–18 Nov 2026")
 })
 
-test("Table chrome: filters-only top strip, tight bottom pager, header right-click Columns, row right-click Select footer", async ({
-  page,
-}) => {
+async function openTableChrome(page: Page, query = "") {
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.setViewportSize({ width: 1920, height: 800 })
-  await page.goto("/demo/items")
+  await page.goto(`/demo/items${query}`)
   await page.waitForLoadState("networkidle")
+}
+
+test("Table chrome: filters-only top strip, tight bottom pager, paging keeps the scroll position", async ({
+  page,
+}) => {
+  await openTableChrome(page)
 
   // 1. Clean top surface (filters only), tight bottom pager under the table card.
   await expect(page.locator("[data-pager]")).toHaveCount(1)
@@ -986,6 +990,13 @@ test("Table chrome: filters-only top strip, tight bottom pager, header right-cli
   await expect(page).toHaveURL(/page=3/)
   await page.waitForLoadState("networkidle")
   await expect(page.locator("[data-pager-jump]")).toContainText("41–48 of 48")
+})
+
+test("Table chrome: rows per page persists without the URL and returns to page 1", async ({
+  page,
+}) => {
+  await openTableChrome(page, "?page=3")
+  await expect(page.locator("[data-pager-jump]")).toContainText("41–48 of 48")
 
   // 2b. Rows-per-page selector persists via SSR cookie (keeps URL clean) & resets to page 1.
   const pageSizeTrigger = page.locator('[data-slot="page-size-select"]')
@@ -1000,8 +1011,12 @@ test("Table chrome: filters-only top strip, tight bottom pager, header right-cli
   await page.getByRole("option", { name: "20 / page" }).click()
   await page.waitForLoadState("networkidle")
   await expect(page.locator("[data-pager-jump]")).toContainText("1–20 of 48")
-  // Let Pager's 250ms scroll-anchor window finish before resetting scroll to top.
-  await page.waitForTimeout(300)
+})
+
+test("Table chrome: header right-click Columns, row right-click Select footer", async ({
+  page,
+}) => {
+  await openTableChrome(page)
 
   // 3. Right-click table header -> Columns-only context menu matching filter font size.
   await page.evaluate(
@@ -1061,6 +1076,12 @@ test("Table chrome: filters-only top strip, tight bottom pager, header right-cli
   expect(footerZones.pauseLeft).toBeLessThan(footerZones.doneLeft)
   await bulkBar.getByRole("button", { name: "Done", exact: true }).click()
   await expect(bulkBar).toHaveCount(0)
+})
+
+test("Table chrome: a filter set shows on its pill, with Reset beside the filters", async ({
+  page,
+}) => {
+  await openTableChrome(page)
 
   // 5. Filter pills use min-104px + auto sizing, dropdown menus that fit their options with
   //    left checks, auto-search (>6 options), and equal × insets.
@@ -1130,7 +1151,16 @@ test("Table chrome: filters-only top strip, tight bottom pager, header right-cli
   )
   // Filters set: Reset shows, pinned to the strip's right end (e2e/filter-reset.spec.ts).
   await expect(page.locator('[data-slot="filter-reset"]')).toBeVisible()
-  await page.waitForLoadState("networkidle")
+})
+
+test("Table chrome: filter lists fit their options, and a pill's own × clears only that filter", async ({
+  page,
+}) => {
+  await openTableChrome(page, "?attention=1&category=billing")
+  const categoryPill = page.locator(
+    '[data-slot="filter-field"]:has(#demo-items-category)'
+  )
+  await expect(categoryPill).toHaveAttribute("data-active", "true")
 
   // Status dropdown (multi-select -> fitted menu with left checkboxes, no Select all / Clear footer).
   await page.locator("#demo-items-status").click()

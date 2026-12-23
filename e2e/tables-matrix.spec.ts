@@ -352,9 +352,10 @@ function expectCleanAudits(
   }
 }
 
-/** Longer than the checkbox column's 150ms slide, in or out. */
-const SLIDE = 300
-
+/**
+ * The checkbox column has arrived (or is gone) and its slide is over. On a
+ * slow machine that takes longer than the slide's 150ms: wait for the state.
+ */
 async function waitForSelectCol(
   page: Page,
   tableSelector: string,
@@ -371,6 +372,9 @@ async function waitForSelectCol(
   } else {
     await expect(sel).toHaveCount(0)
   }
+  await expect(
+    page.locator(`${tableSelector}[data-select-slide]`)
+  ).toHaveCount(0)
 }
 
 async function selectLabMode(page: Page, name: string) {
@@ -500,19 +504,20 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
     await page.setViewportSize({ width: 1346, height: 900 })
     await page.waitForTimeout(120)
     const fullTable = page.locator("#matrix-full-list-table")
+    const fullSel = '#matrix-full-list-table table[data-slot="table"]'
     expectCleanAudits(
       await auditTables(page, '#matrix-full-list-table table[data-slot="table"]'),
       "1346x900 Normal"
     )
     await fullTable.locator("tbody tr").first().click({ button: "right" })
     await page.getByRole("menuitem", { name: "Select" }).click()
-    await page.waitForTimeout(SLIDE)
+    await waitForSelectCol(page, fullSel, true)
     expectCleanAudits(
       await auditTables(page, '#matrix-full-list-table table[data-slot="table"]'),
       "1346x900 Select Mode"
     )
     await page.getByRole("button", { name: "Done", exact: true }).click()
-    await page.waitForTimeout(SLIDE)
+    await waitForSelectCol(page, fullSel, false)
     expectCleanAudits(
       await auditTables(page, '#matrix-full-list-table table[data-slot="table"]'),
       "1346x900 Restored"
@@ -1203,7 +1208,7 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
         .locator("#lab-width-scale-table tbody tr")
         .first()
         .click({ button: "right" })
-      await page.waitForTimeout(SLIDE)
+      await waitForSelectCol(page, scaleSel, true)
       const [at20Select] = await auditTables(page, scaleSel)
       expect(at20Select.overflowFallback).toBe(true)
       expectCleanAudits([at20Select], "Width & Rem 310px @ 20px Select Mode", {
