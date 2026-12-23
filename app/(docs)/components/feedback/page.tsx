@@ -21,6 +21,7 @@ import {
   ErrorExample,
   LoadingExample,
   NoMatchesExample,
+  StaleErrorExample,
 } from "@/components/examples/states"
 import { StatusChipExample } from "@/components/examples/status-chip"
 import { ToastsExample } from "@/components/examples/toasts"
@@ -175,6 +176,7 @@ export default function FeedbackPage() {
             <EmptyExample />
             <NoMatchesExample />
             <ErrorExample />
+            <StaleErrorExample />
             <LoadingExample />
           </div>
         </Example>

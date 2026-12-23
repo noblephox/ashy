@@ -16,6 +16,7 @@ import {
   LoadingExample,
   NoMatchesExample,
   SkeletonExample,
+  StaleErrorExample,
 } from "@/components/examples/states"
 import { PageSkeleton } from "@/components/kit/states"
 
@@ -211,10 +212,13 @@ export default function StatesPage() {
       <DocSection
         id="failed"
         title="Failed, and loading later"
-        description="Say what failed, in the server’s words, and offer Retry. If older data exists, keep it below the error and say how old it is. A pane that loads after the page uses LoadingState inside the pane, never a page skeleton."
+        description="Say what failed, in the server’s words, and offer Retry. The full box is for when nothing loaded. When a refresh fails, the older data stays under a one-line strip (stale). A pane that loads after the page uses LoadingState inside the pane, never a page skeleton."
       >
         <Example>
-          <ErrorExample />
+          <div className="grid gap-6">
+            <ErrorExample />
+            <StaleErrorExample />
+          </div>
         </Example>
         <Example>
           <LoadingExample />

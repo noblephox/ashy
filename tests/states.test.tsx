@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
+import { ErrorExample, StaleErrorExample } from "@/components/examples/states"
 import {
   ErrorState,
   PageSkeleton,
@@ -33,6 +34,22 @@ describe("ErrorState", () => {
   it("a title wins over what", () => {
     render(<ErrorState title="Lost the stream" what="items" stale />)
     expect(screen.getByRole("alert")).toHaveTextContent("Lost the stream")
+  })
+})
+
+describe("the docs' error examples", () => {
+  it("the box when nothing loaded, the strip over data still on screen", () => {
+    render(<ErrorExample />)
+    expect(screen.getByRole("alert")).toHaveAttribute(
+      "data-slot",
+      "error-state"
+    )
+    cleanup()
+    render(<StaleErrorExample />)
+    expect(screen.getByRole("alert")).toHaveAttribute(
+      "data-slot",
+      "error-strip"
+    )
   })
 })
 

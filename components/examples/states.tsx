@@ -29,11 +29,24 @@ export function EmptyExample() {
   )
 }
 
+/** Nothing could load: the full box. */
 export function ErrorExample() {
   return (
     <ErrorState
-      title="Could not load records"
-      message="502 from the workspace API: upstream timed out. The table below is from 4 minutes ago."
+      what="records"
+      message="502 from the workspace API: upstream timed out."
+      onRetry={previewOnly}
+    />
+  )
+}
+
+/** A refresh failed and the last data is still on screen: a one-line strip over it. */
+export function StaleErrorExample() {
+  return (
+    <ErrorState
+      stale
+      what="records"
+      message="502 from the workspace API: upstream timed out."
       onRetry={previewOnly}
     />
   )
