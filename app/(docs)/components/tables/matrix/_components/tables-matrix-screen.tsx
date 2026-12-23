@@ -21,6 +21,7 @@ import { Meter, MeterStack } from "@/components/kit/meter"
 import { NumberField } from "@/components/kit/number-field"
 import { OverflowList } from "@/components/kit/overflow-list"
 import { PageHeader, Section } from "@/components/kit/page-header"
+import { PhoneRow } from "@/components/kit/phone-row"
 import { RowMenu, rowMenuOpeners } from "@/components/kit/row-menu"
 import { Segmented } from "@/components/kit/segmented"
 import { NoMatches } from "@/components/kit/states"
@@ -934,22 +935,16 @@ export function TablesMatrixScreen() {
           )}
           empty={<NoMatches what="services" />}
           mobileRow={(row) => (
-            <div className="flex min-w-0 items-center gap-2">
-              <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-1">
-                <div className="flex min-w-0 items-center justify-between gap-2">
-                  <span className="min-w-0 truncate font-medium">
-                    {row.name}
-                  </span>
-                  <StatusBadge look={statusOf(MATRIX_STATUS, row.status)} />
-                </div>
-                <span className="truncate font-mono text-xs text-muted-foreground">
+            <PhoneRow
+              name={row.name}
+              badge={<StatusBadge look={statusOf(MATRIX_STATUS, row.status)} />}
+              facts={[
+                <span key="endpoint" translate="no" className="font-mono">
                   {row.endpoint}
-                </span>
-              </div>
-              <div className="-my-1.5 -mr-1 shrink-0">
-                {renderStressRowMenu(row, fullContextRowId, setFullContextRowId)}
-              </div>
-            </div>
+                </span>,
+              ]}
+              menu={renderStressRowMenu(row, fullContextRowId, setFullContextRowId)}
+            />
           )}
         />
       </Section>

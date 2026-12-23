@@ -15,7 +15,9 @@ import { DataTable, type Columns } from "@/components/kit/data-table"
 import { ListTable, type ListColumn } from "@/components/kit/list-table"
 import { NameLine } from "@/components/kit/name-line"
 import { RowMenu } from "@/components/kit/row-menu"
+import { PhoneRow } from "@/components/kit/phone-row"
 import { StatusBadge } from "@/components/kit/status-badge"
+import { Tag } from "@/components/kit/tag"
 import { defaultSortOptions, nodeText } from "@/components/kit/table-core"
 import { useRowSelection } from "@/hooks/use-row-selection"
 
@@ -247,6 +249,48 @@ describe("phone rows (no mobileRow)", () => {
     expect(meta).not.toBeNull()
     expect(meta).toHaveClass("[&>div]:inline-flex")
     expect(meta?.parentElement).toHaveTextContent("eu-west-node-02 · Records 8299")
+  })
+
+  it("shows a region as plain text among the facts, in a built row and a written one", () => {
+    asPhone()
+    const columns: ListColumn<Row>[] = [
+      {
+        id: "name",
+        header: "Name",
+        hideable: false,
+        cell: (row) => <NameLine mono>{row.name}</NameLine>,
+      },
+      { id: "region", header: "Region", cell: () => <Tag mono>EU-WEST</Tag> },
+      { id: "kind", header: "Kind", cell: () => "daily" },
+    ]
+    const table = (mobileRow?: (row: Row) => React.ReactNode) => (
+      <ListTable
+        label="Services"
+        columns={columns}
+        rows={ROWS}
+        getRowId={(row) => row.id}
+        mobileRow={mobileRow}
+        empty="none"
+      />
+    )
+    const written = (row: Row) => (
+      <PhoneRow
+        mono
+        name={row.name}
+        badge={<Tag>Edited</Tag>}
+        facts={[<Tag key="region" mono>{"EU-WEST"}</Tag>, "daily"]}
+      />
+    )
+    for (const mobileRow of [undefined, written]) {
+      const { container, unmount } = render(table(mobileRow))
+      const line = container.querySelector(
+        '[data-slot="phone-row"] [data-slot="fact-line"]'
+      )!
+      expect(line).toHaveTextContent("EU-WEST · daily")
+      expect(line.querySelector('[data-slot="tag"]')).toBeNull()
+      expect(line.querySelector('[translate="no"]')).toHaveTextContent("EU-WEST")
+      unmount()
+    }
   })
 
   it("truncates .cell-line text children in PhoneRow so tags are never overlapped", () => {

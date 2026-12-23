@@ -42,13 +42,13 @@ import {
   levelColor,
   levelOptions,
 } from "@/app/demo/_lib/levels"
-import { FactLine } from "@/components/kit/fact-line"
 import { FilterBar, FilterField } from "@/components/kit/filter-bar"
 import { ListTable, type ListColumn } from "@/components/kit/list-table"
 import { MultiSelect } from "@/components/kit/multi-select"
 import { NameLine } from "@/components/kit/name-line"
 import { PageHeader } from "@/components/kit/page-header"
 import { PageSizeSelect, Pager } from "@/components/kit/pager"
+import { PhoneRow } from "@/components/kit/phone-row"
 import { SearchInput } from "@/components/kit/search-input"
 import { EmptyState, ErrorState, NoMatches } from "@/components/kit/states"
 import {
@@ -770,28 +770,20 @@ export function SystemScreen({
                 mobileSkeletonLines={3}
                 columnsKey={SYSTEM_EVENTS_TABLE_KEY}
                 mobileRow={(row) => (
-                  <>
-                    <div className="flex min-w-0 items-start justify-between gap-2">
-                      <span className="line-clamp-2 min-w-0 font-medium">
-                        {row.detail}
-                      </span>
-                      <StatusBadge look={statusOf(LEVELS, row.severity)} />
-                    </div>
-                    <div className="flex min-w-0 items-center justify-between gap-2 text-xs text-muted-foreground">
-                      <FactLine
-                        className="tabular-nums"
-                        facts={[
-                          row.target,
-                          <span key="region" translate="no" className="font-mono">
-                            {row.region}
-                          </span>,
-                          EVENT_KIND_LABELS[row.kind] ?? row.kind,
-                          withUnit(row.durationMs, "ms"),
-                        ]}
-                      />
-                      <Time iso={row.at} className="shrink-0" />
-                    </div>
-                  </>
+                  <PhoneRow
+                    wrap
+                    name={row.detail}
+                    badge={<StatusBadge look={statusOf(LEVELS, row.severity)} />}
+                    facts={[
+                      row.target,
+                      <Tag key="region" mono>
+                        {row.region}
+                      </Tag>,
+                      EVENT_KIND_LABELS[row.kind] ?? row.kind,
+                      withUnit(row.durationMs, "ms"),
+                    ]}
+                    end={<Time iso={row.at} />}
+                  />
                 )}
                 empty={
                   evActiveFilters > 0 ? (
@@ -880,28 +872,19 @@ export function SystemScreen({
                 mobileSkeletonLines={3}
                 columnsKey={SYSTEM_AUDIT_TABLE_KEY}
                 mobileRow={(row) => (
-                  <>
-                    <div className="flex min-w-0 items-start justify-between gap-2">
-                      <span className="line-clamp-2 min-w-0 font-medium">
-                        {row.summary}
-                      </span>
-                      <Tag>{AUDIT_ACTION_LABELS[row.action] ?? row.action}</Tag>
-                    </div>
-                    <div className="flex min-w-0 items-center justify-between gap-2 text-xs text-muted-foreground">
-                      <FactLine
-                        className="tabular-nums"
-                        facts={[
-                          row.actor,
-                          row.resourceType[0].toUpperCase() +
-                            row.resourceType.slice(1),
-                          <span key="id" translate="no" className="font-mono">
-                            {row.resourceId}
-                          </span>,
-                        ]}
-                      />
-                      <Time iso={row.at} className="shrink-0" />
-                    </div>
-                  </>
+                  <PhoneRow
+                    wrap
+                    name={row.summary}
+                    badge={<Tag>{AUDIT_ACTION_LABELS[row.action] ?? row.action}</Tag>}
+                    facts={[
+                      row.actor,
+                      row.resourceType[0].toUpperCase() + row.resourceType.slice(1),
+                      <span key="id" translate="no" className="font-mono">
+                        {row.resourceId}
+                      </span>,
+                    ]}
+                    end={<Time iso={row.at} />}
+                  />
                 )}
                 empty={
                   audActiveFilters > 0 ? (

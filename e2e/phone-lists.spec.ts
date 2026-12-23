@@ -263,11 +263,11 @@ test("/demo/stream: phone rows show message, trace ID, and latency without clipp
     const card = el.getBoundingClientRect()
     const row = el.querySelector("li")
     if (!row) return false
-    const msg = row.querySelector("p")
+    const msg = row.querySelector(".line-clamp-2")
     const trace = Array.from(row.querySelectorAll("span")).find((s) =>
       /^tr_/.test(s.textContent?.trim() ?? "")
     )
-    const latency = Array.from(row.querySelectorAll("span")).find((s) =>
+    const latency = Array.from(row.querySelectorAll("span, div")).find((s) =>
       /^\d[\d,]*\s*ms$/.test(s.textContent?.trim() ?? "")
     )
     if (!msg || !trace || !latency) return false

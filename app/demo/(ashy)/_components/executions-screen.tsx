@@ -47,6 +47,7 @@ import { NameLine } from "@/components/kit/name-line"
 import { OverflowList } from "@/components/kit/overflow-list"
 import { PageHeader } from "@/components/kit/page-header"
 import { MAX_PAGE_SIZE, PageSizeSelect, Pager } from "@/components/kit/pager"
+import { PhoneRow } from "@/components/kit/phone-row"
 import {
   QueryFilters,
   type QueryFilterField,
@@ -606,27 +607,21 @@ export function ExecutionsScreen({
           rowHref={executionRowHref}
           rowLabel={executionRowLabel}
           mobileRow={(row) => (
-            <>
-              <div className="flex min-w-0 items-center justify-between gap-2">
-                <span translate="no" className="truncate font-mono font-medium">
-                  {row.service}
-                </span>
-                <StatusBadge look={statusOf(FLEET_LEVEL_STATUSES, row.level)} />
-              </div>
-              <div className="flex min-w-0 items-center justify-between gap-2 text-xs text-muted-foreground">
-                <span className="truncate">
-                  <span translate="no" className="font-mono">
-                    {row.key}
-                  </span>{" "}
-                  ·{" "}
-                  <span translate="no" className="font-mono">
-                    {row.region}
-                  </span>{" "}
-                  · <span className="tabular-nums">{dur(row.durationSec)}</span>
-                </span>
-                <Time iso={row.firedAt} mode="slot" className="shrink-0" />
-              </div>
-            </>
+            <PhoneRow
+              mono
+              name={row.service}
+              badge={<StatusBadge look={statusOf(FLEET_LEVEL_STATUSES, row.level)} />}
+              facts={[
+                <span key="key" translate="no" className="font-mono">
+                  {row.key}
+                </span>,
+                <Tag key="region" mono>
+                  {row.region}
+                </Tag>,
+                dur(row.durationSec),
+              ]}
+              end={<Time iso={row.firedAt} mode="slot" />}
+            />
           )}
           sort={sortToken}
           sortOptions={[

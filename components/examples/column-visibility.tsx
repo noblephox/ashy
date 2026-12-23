@@ -2,6 +2,7 @@
 
 import { ListTable, type ListColumn } from "@/components/kit/list-table"
 import { NameLine } from "@/components/kit/name-line"
+import { PhoneRow } from "@/components/kit/phone-row"
 import { NoMatches } from "@/components/kit/states"
 import { Time } from "@/components/kit/time"
 import { dur, money, num } from "@/lib/format"
@@ -110,18 +111,13 @@ export function ColumnVisibilityExample() {
       empty={<NoMatches what="invoices" />}
       // Phones get two-line rows; the Columns menu hides there.
       mobileRow={(invoice) => (
-        <>
-          <span className="flex min-w-0 items-center justify-between gap-2">
-            <span translate="no" className="truncate font-mono font-medium">
-              {invoice.id}
-            </span>
-            <span className="tabular-nums">{money(invoice.amount)}</span>
-          </span>
-          <span className="flex justify-between gap-2 text-xs text-muted-foreground">
-            <span className="truncate">{invoice.customer}</span>
-            <Time iso={invoice.issued} />
-          </span>
-        </>
+        <PhoneRow
+          mono
+          name={invoice.id}
+          badge={money(invoice.amount)}
+          facts={[invoice.customer]}
+          end={<Time iso={invoice.issued} />}
+        />
       )}
     />
   )

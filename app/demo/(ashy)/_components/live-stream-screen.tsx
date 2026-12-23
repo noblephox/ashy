@@ -28,6 +28,7 @@ import { MultiSelect } from "@/components/kit/multi-select"
 import { NameLine } from "@/components/kit/name-line"
 import { PageHeader } from "@/components/kit/page-header"
 import { DEFAULT_PAGE_SIZE } from "@/components/kit/pager"
+import { PhoneRow } from "@/components/kit/phone-row"
 import { SearchInput } from "@/components/kit/search-input"
 import { EmptyState, ErrorState, NoMatches } from "@/components/kit/states"
 import { FIGURE } from "@/components/kit/stat"
@@ -644,25 +645,20 @@ export function LiveStreamScreen({
             activeRowId={selected?.id ?? null}
             rowLabel={telemetryRowLabel}
             mobileRow={(row) => (
-              <>
-                <div className="flex min-w-0 items-center justify-between gap-2">
-                  <span translate="no" className="truncate font-mono font-medium">
+              <PhoneRow
+                wrap
+                name={row.message}
+                badge={<StatusBadge look={statusOf(LEVELS, row.severity)} />}
+                facts={[
+                  <span key="service" translate="no" className="font-mono">
                     {row.service}
-                  </span>
-                  <StatusBadge look={statusOf(LEVELS, row.severity)} />
-                </div>
-                <p className="line-clamp-2 text-xs text-muted-foreground">
-                  {row.message}
-                </p>
-                <div className="flex min-w-0 items-center justify-between gap-2 text-xs text-muted-foreground">
-                  <span translate="no" className="truncate font-mono">
+                  </span>,
+                  <span key="trace" translate="no" className="font-mono">
                     {row.traceId}
-                  </span>
-                  <span className="shrink-0 tabular-nums">
-                    {withUnit(row.latencyMs, "ms")}
-                  </span>
-                </div>
-              </>
+                  </span>,
+                ]}
+                end={withUnit(row.latencyMs, "ms")}
+              />
             )}
             pageSize={DEFAULT_PAGE_SIZE}
             mobileSkeletonLines={3}

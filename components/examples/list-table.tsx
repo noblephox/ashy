@@ -9,6 +9,7 @@ import {
   PageSizeSelect,
   Pager,
 } from "@/components/kit/pager"
+import { PhoneRow } from "@/components/kit/phone-row"
 import { NoMatches } from "@/components/kit/states"
 import { StatusBadge, defineStatuses } from "@/components/kit/status-badge"
 import { Time } from "@/components/kit/time"
@@ -122,18 +123,13 @@ export function ListTableExample() {
       }}
       empty={<NoMatches what="jobs" />}
       mobileRow={(job) => (
-        <>
-          <span className="flex min-w-0 items-center justify-between gap-2">
-            <span translate="no" className="truncate font-mono font-medium">
-              {job.name}
-            </span>
-            <StatusBadge look={JOB_STATES[job.state]} />
-          </span>
-          <span className="flex justify-between gap-2 text-xs text-muted-foreground">
-            <Time iso={job.started} />
-            <span className="tabular-nums">{dur(job.seconds)}</span>
-          </span>
-        </>
+        <PhoneRow
+          mono
+          name={job.name}
+          badge={<StatusBadge look={JOB_STATES[job.state]} />}
+          facts={[dur(job.seconds)]}
+          end={<Time iso={job.started} />}
+        />
       )}
       pager={
         <Pager

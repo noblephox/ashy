@@ -8,6 +8,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 The restyle built in two production panels, merged back into the kit: calmer cards and tables, one surface inset, and colours that come from the palette generator instead of overrides.
 
 ### Changed
+- **Phone rows (`components/kit/{phone-row,fact-line,table-core}.tsx`)**: `PhoneRow` is public, so a `mobileRow` has the shape of the rows the table builds itself. A region is plain text in the second line on every page (it was a pill on two), and Live stream's rows lead with the event, as Activity's and System's do.
 - **Filled buttons (`components/ui/button.tsx`)**: The main button has an edge as light as the outline of the buttons beside it, in its own hue (`--primary-line`), so it no longer looks taller and thicker than an outlined one of the same height.
 - **Tabs and segmented switches (`components/ui/tabs.tsx`, `components/kit/{segmented,theme-switcher}.tsx`, `scripts/palette/`)**: They look like the buttons and filter pills beside them: the same edge, fill, height and roundness, with the chosen part pressed. They stood on a grey track with no edge.
 - **Even padding (`components/kit/{bulk-bar,notifications-bell,unified-date-calendar}.tsx`, `components/ui/{dialog,alert-dialog,sheet,drawer,toast}.tsx`)**: The bulk bar has 8px on all four sides (it had 12 at the sides and 7 above and below) and no dot before "2 items selected". Dialog footers, the bell and toasts are even too, and on a phone the calendar's presets stand in three columns over Apply.

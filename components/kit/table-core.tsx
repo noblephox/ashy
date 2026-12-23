@@ -27,9 +27,9 @@ import {
   type ColumnsMenuPoint,
 } from "@/components/kit/columns-menu"
 import { cutTextTitles, titleWhenCut } from "@/components/kit/cut-text"
-import { FactLine } from "@/components/kit/fact-line"
 import { Meter, MeterStack } from "@/components/kit/meter"
 import { NameLine } from "@/components/kit/name-line"
+import { PhoneRow } from "@/components/kit/phone-row"
 import { RowAction, RowLink } from "@/components/kit/row-link"
 import {
   RowSelectContext,
@@ -57,6 +57,7 @@ import {
   type ColumnLayout,
   type ListColumn,
 } from "@/components/kit/table-columns"
+import { Tag } from "@/components/kit/tag"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -106,9 +107,10 @@ export type TableProps<T> = {
   empty: React.ReactNode
   /**
    * Below `sm`, a list of two-line rows in place of the table. Without it
-   * the kit builds each row from the columns (`PhoneRow`): the name column,
+   * the kit builds each row (a `PhoneRow`) from the columns: the name column,
    * its StatusBadge at the right, the other priority 1-2 columns as one
-   * muted line, the row menu at the end. A table never scrolls sideways.
+   * muted line, the row menu at the end. When the columns do not say it
+   * well, return a `PhoneRow` of your own. A table never scrolls sideways.
    */
   mobileRow?: (row: T) => React.ReactNode
   /**
@@ -258,6 +260,9 @@ type NameLineElement = React.ReactElement<React.ComponentProps<typeof NameLine>>
 
 const isStatusCell = (node: React.ReactNode) =>
   isValidElement(node) && node.type === StatusBadge
+
+const isTagCell = (node: React.ReactNode) =>
+  isValidElement(node) && node.type === Tag
 
 const isTimeCell = (node: React.ReactNode): boolean => {
   if (!isValidElement(node)) return false
@@ -421,7 +426,7 @@ export function rowName<R>(columns: CoreColumn<R>[], row: R, index: number) {
  * status, a narrow row (28rem, as in EntityRow) drops the name's descriptive
  * tag; a dashed one ("Paused") says something the status doesn't and stays.
  */
-function PhoneRow<R>({
+function ColumnsPhoneRow<R>({
   columns,
   row,
   index,
@@ -458,56 +463,48 @@ function PhoneRow<R>({
       c.column.align === "end" && typeof c.column.header === "string"
         ? c.column.header
         : ""
+    if (!head) return [isTagCell(c.read) ? c.read : c.content]
     return [
       <Fragment key={c.column.id}>
-        {head ? <span>{head} </span> : null}
+        <span>{head} </span>
         {c.content}
       </Fragment>,
     ]
   })
   const nameText = name ? nodeText(name.read) || undefined : undefined
   return (
-    <div data-slot="phone-row" className="flex min-w-0 items-center gap-2">
-      <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-1">
-        <div className="flex min-w-0 items-center justify-between gap-2">
-          <div
-            className={cn(
-              "flex min-w-0 [&>*]:min-w-0",
-              status &&
-                "@max-[28rem]/row:[&_[data-slot=name-line]>[data-slot=tag]:not(.border-transparent)]:hidden"
-            )}
-          >
-            {name ? (
-              isValidElement(name.read) && name.read.type === NameLine ? (
-                // One line on a phone: a name that wraps in a wide table
-                // truncates here (the row's height stays the list's).
-                cloneElement(name.read as NameLineElement, { wrap: false })
-              ) : (
-                <div
-                  data-cut-text={nameText}
-                  onPointerEnter={titleWhenCut(nameText)}
-                  className="min-w-0 truncate [&_.cell-line>*:not([data-slot=badge]):not([data-slot=tag]):not([data-slot=row-menu])]:min-w-0 [&_.cell-line>*:not([data-slot=badge]):not([data-slot=tag]):not([data-slot=row-menu])]:truncate"
-                >
-                  {name.content}
-                </div>
-              )
-            ) : null}
-          </div>
-          {status ? <div className="shrink-0">{status.content}</div> : null}
+    <PhoneRow
+      name={
+        <div
+          className={cn(
+            "flex min-w-0 [&>*]:min-w-0",
+            // As high as its text, like the name a `mobileRow` gives.
+            "[&_.cell-line]:min-h-5 [&_.cell-line]:leading-5 [&_.cell-line>span>.h-6]:h-5",
+            status &&
+              "@max-[28rem]/row:[&_[data-slot=name-line]>[data-slot=tag]:not(.border-transparent)]:hidden"
+          )}
+        >
+          {name ? (
+            isValidElement(name.read) && name.read.type === NameLine ? (
+              // One line on a phone: a name that wraps in a wide table
+              // truncates here (the row's height stays the list's).
+              cloneElement(name.read as NameLineElement, { wrap: false })
+            ) : (
+              <div
+                data-cut-text={nameText}
+                onPointerEnter={titleWhenCut(nameText)}
+                className="min-w-0 truncate [&_.cell-line>*:not([data-slot=badge]):not([data-slot=tag]):not([data-slot=row-menu])]:min-w-0 [&_.cell-line>*:not([data-slot=badge]):not([data-slot=tag]):not([data-slot=row-menu])]:truncate"
+              >
+                {name.content}
+              </div>
+            )
+          ) : null}
         </div>
-        {facts.length ? (
-          <FactLine
-            facts={facts}
-            factSlot="phone-fact"
-            className="text-muted-foreground tabular-nums"
-          />
-        ) : null}
-      </div>
-      {menu ? (
-        // The menu keeps the row at its height (one line: 44px) and sits 8px from the card edge, so its 40px touch area is not clipped.
-        <div className="-my-1.5 -mr-1 shrink-0">{menu.content}</div>
-      ) : null}
-    </div>
+      }
+      badge={status?.content}
+      facts={facts}
+      menu={menu?.content}
+    />
   )
 }
 
@@ -1797,7 +1794,7 @@ export function TableCore<T, R>({
                             {mobileRow ? (
                               mobileRow(original(row))
                             ) : (
-                              <PhoneRow
+                              <ColumnsPhoneRow
                                 columns={shown}
                                 row={row}
                                 index={index}

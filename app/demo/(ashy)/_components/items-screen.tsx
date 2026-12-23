@@ -50,6 +50,7 @@ import { MultiSelect } from "@/components/kit/multi-select"
 import { NameLine } from "@/components/kit/name-line"
 import { PageHeader } from "@/components/kit/page-header"
 import { MAX_PAGE_SIZE, PageSizeSelect, Pager } from "@/components/kit/pager"
+import { PhoneRow } from "@/components/kit/phone-row"
 import { SearchInput } from "@/components/kit/search-input"
 import { EmptyState, ErrorState, NoMatches } from "@/components/kit/states"
 import {
@@ -622,23 +623,18 @@ export function ItemsScreen({
           rowHref={itemRowHref}
           rowLabel={itemRowLabel}
           mobileRow={(row) => (
-            <>
-              <div className="flex min-w-0 items-center justify-between gap-2">
-                <span translate="no" className="truncate font-mono font-medium">
-                  {row.name}
-                </span>
-                <StatusBadge look={statusOf(ITEM_STATUS, row.status)} />
-              </div>
-              <div className="flex min-w-0 items-center justify-between gap-2 text-xs text-muted-foreground">
-                <span className="truncate">
-                  {[row.category, row.owner].filter(Boolean).join(" · ")}
-                </span>
-                <span className="shrink-0 tabular-nums">
+            <PhoneRow
+              mono
+              name={row.name}
+              badge={<StatusBadge look={statusOf(ITEM_STATUS, row.status)} />}
+              facts={[row.category, row.owner].filter(Boolean)}
+              end={
+                <>
                   <BigNumber value={row.throughput} suffix="/min" /> · CPU{" "}
                   {formatNumber(row.cpuPct)}%
-                </span>
-              </div>
-            </>
+                </>
+              }
+            />
           )}
           sort={sortToken}
           sortOptions={[

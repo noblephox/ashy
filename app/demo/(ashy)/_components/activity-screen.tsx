@@ -33,6 +33,7 @@ import { MultiSelect } from "@/components/kit/multi-select"
 import { NameLine } from "@/components/kit/name-line"
 import { PageHeader } from "@/components/kit/page-header"
 import { PageSizeSelect, Pager } from "@/components/kit/pager"
+import { PhoneRow } from "@/components/kit/phone-row"
 import { SearchInput } from "@/components/kit/search-input"
 import { SelectField } from "@/components/kit/select-field"
 import { EmptyState, ErrorState, NoMatches } from "@/components/kit/states"
@@ -517,24 +518,18 @@ export function ActivityScreen({
             sortOptions={ACTIVITY_SORT_OPTIONS}
             onSortChange={(next) => setParams({ sort: next, page: "1" })}
             mobileRow={(row) => (
-              <>
-                <div className="flex min-w-0 items-start justify-between gap-2">
-                  <span className="line-clamp-2 min-w-0 font-medium">
-                    {row.summary}
-                  </span>
-                  <StatusBadge look={statusOf(LEVELS, row.severity)} />
-                </div>
-                <div className="flex min-w-0 items-center justify-between gap-2 text-xs text-muted-foreground">
-                  <span translate="no" className="truncate font-mono">
+              <PhoneRow
+                wrap
+                name={row.summary}
+                badge={<StatusBadge look={statusOf(LEVELS, row.severity)} />}
+                facts={[
+                  row.actor,
+                  <span key="action" translate="no" className="font-mono">
                     {row.action}
-                  </span>
-                  <Time iso={row.at} mode="ago" className="shrink-0" />
-                </div>
-                <div className="flex min-w-0 items-center justify-between gap-2 text-xs text-muted-foreground">
-                  <span className="min-w-0 truncate">{row.actor}</span>
-                  {renderTargetChip(row)}
-                </div>
-              </>
+                  </span>,
+                ]}
+                end={<Time iso={row.at} mode="ago" />}
+              />
             )}
             loading={loading}
             mobileSkeletonLines={4}

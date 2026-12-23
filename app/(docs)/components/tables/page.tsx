@@ -117,7 +117,9 @@ export default function TablesPage() {
             <code>clamp-2</code> / <code>truncate</code>), and{" "}
             <code>width</code> helpers for non-scrollable desktop budgets. Pass{" "}
             <code>rowHref</code> for links or <code>onRowOpen</code> for
-            drawer/dialog rows, and <code>mobileRow</code> for phones.
+            drawer/dialog rows. On a phone every row is a{" "}
+            <code>PhoneRow</code>, built from the columns or returned from{" "}
+            <code>mobileRow</code>.
           </>
         }
       >
