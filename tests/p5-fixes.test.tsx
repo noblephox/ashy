@@ -315,6 +315,33 @@ describe("r2/P5 regression guards", () => {
     expect(screen.getByTestId("sidebar-open")).toHaveTextContent("true")
   })
 
+  it("SidebarAutoCollapse keeps the pre-paint fold mark until its frame, also when StrictMode runs the effect twice", () => {
+    installViewportMock(1024)
+    const root = document.documentElement
+    const frames: FrameRequestCallback[] = []
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) =>
+      frames.push(cb)
+    )
+    root.dataset.sidebarAutoFold = "1"
+    try {
+      render(
+        <React.StrictMode>
+          <SidebarProvider defaultOpen>
+            <SidebarAutoCollapse />
+          </SidebarProvider>
+        </React.StrictMode>
+      )
+      expect(root.dataset.sidebarAutoFold).toBe("1")
+      act(() => {
+        while (frames.length) frames.shift()!(0)
+      })
+      expect(root.dataset.sidebarAutoFold).toBeUndefined()
+    } finally {
+      delete root.dataset.sidebarAutoFold
+      delete root.dataset.sidebarInstant
+    }
+  })
+
   it("P5-4: Segmented scrolls keyboard-selected options into view on overflowing tracks", () => {
     const scrollSpy = vi.fn()
     Element.prototype.scrollIntoView = scrollSpy
