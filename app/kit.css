@@ -2616,7 +2616,7 @@ html[data-sidebar-auto-fold="1"]
   [data-slot="facts"] > .surface-divided[data-wide] {
     gap: 0;
     & > :not(:first-child) {
-      box-shadow: -1px 0 var(--color-surface-line);
+      box-shadow: -1px 0 var(--surface-line);
     }
   }
 }
