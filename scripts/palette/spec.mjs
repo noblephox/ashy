@@ -386,7 +386,8 @@ export const STATUS_HUES = { danger: 25, warn: 62, ok: 154, info: 258 }
      wash   Light: the line colour, Dark: the solid, laid over the card until
             it stands STATUS_WASH off it. Light's solid is too deep for a
             fill: it made the washes dull
-     line   the curve at STATUS_LINE_STEP (a chart series that is a state)
+     line   a chart series that is a state: the curve at STATUS_LINE_STEP, with
+            healthy and info stepped back (STATUS_CHART)
    Dark sits a little brighter (text 9:1, the solid a step lighter, the wash
    stronger): coloured text and fills read dimmer on dark at the same
    ratio. The one place the modes are deliberately not mirrored. */
@@ -423,7 +424,11 @@ export const STATUS_BOX_STEPS = {
               strongest first. --chart-value, one measure alone, is the first.
               The first four part clearly; past six, fold into "Other".
      status   --chart-ok/warn/info/danger: the status hues at
-              STATUS_LINE_STEP, for a series or a part that is a state.
+              STATUS_LINE_STEP, for a series or a part that is a state. Healthy
+              and info are the largest parts of a chart on a good day and ask
+              for nothing: they take STATUS_CHART, [curve step, share of its
+              chroma]. Dark's green is no deeper, or a red-blind reader could
+              not part Critical from it (R17).
    Charts always pair a series with a legend, label or value, so a shade is
    never the only carrier. */
 export const CHART_INK = {
@@ -431,6 +436,10 @@ export const CHART_INK = {
   dark: [9.5, 5.6, 3.6, 2.5, 1.9, 1.55],
 }
 export const STATUS_LINE_STEP = { light: 480, dark: 400 }
+export const STATUS_CHART = {
+  light: { ok: [400, 0.6], info: [330, 0.8] },
+  dark: { ok: [550, 0.55], info: [500, 0.55] },
+}
 /* A heat ramp (calendars, density grids): four more greys of the base,
    quietest first, with the page's text on top (4.5:1, R10). */
 export const HEAT_INK = { light: [1.22, 1.52, 1.92, 2.45], dark: [1.34, 1.72, 2.18, 2.68] }

@@ -5,6 +5,7 @@
  * guide, the skill and a failure message all point at the same thing.
  */
 import {
+  blindDistance,
   contrast,
   distance,
   hueGap,
@@ -645,6 +646,15 @@ export function audit() {
     for (let i = 0; i < ls.length; i++)
       for (let j = i + 1; j < ls.length; j++)
         if (distance(ls[i], ls[j]) < 0.08) fail("R17", mode, "two status lines too alike")
+    // In a chart, what is well is quieter than what is wrong, and red-blind and
+    // green-blind readers still part the two.
+    for (const calm of ["ok", "info"])
+      for (const wrong of ["warn", "danger"]) {
+        if (distance(t[calm].line, balancedCard) > distance(t[wrong].line, balancedCard) - 0.03)
+          fail("R17", mode, `chart-${calm} is as loud as chart-${wrong}`)
+        const apart = blindDistance(t[calm].line, t[wrong].line)
+        if (apart < 0.065) fail("R17", mode, `chart-${calm} and chart-${wrong} ${apart.toFixed(3)} apart to a colour-blind reader`)
+      }
   }
 
   // R15 accents are never greyish; edge matches primary directly (clearing 3:1

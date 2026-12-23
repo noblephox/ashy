@@ -20,6 +20,7 @@ import {
   STATUS_HUES,
   STATUS_STEP,
   STATUS_LINE_STEP,
+  STATUS_CHART,
   STATUS_TEXT,
   STATUS_TEXT_STEP,
   STATUS_WASH,
@@ -343,9 +344,9 @@ export const pairing = () =>
   )
 
 /** A point of the accent curve at a degree and step, fitted to sRGB. */
-const curveAt = (hue, step) => {
+const curveAt = (hue, step, share = 1) => {
   const k = onCurve(hue, step)
-  return fit([k.l, k.c, hue])
+  return fit([k.l, k.c * share, hue])
 }
 
 /**
@@ -387,8 +388,10 @@ function solveStatuses(mode) {
   return Object.fromEntries(
     Object.entries(STATUS_HUES).map(([name, h]) => {
       const solid = curveAt(h, stepMap[name])
-      const line = curveAt(h, STATUS_LINE_STEP[mode])
-      const pigment = mode === "light" ? line : solid
+      const full = curveAt(h, STATUS_LINE_STEP[mode])
+      const calm = STATUS_CHART[mode][name]
+      const line = calm ? curveAt(h, ...calm) : full
+      const pigment = mode === "light" ? full : solid
       let alpha = 0
       while (alpha < 0.5 && contrast(overlay(graphite, pigment, alpha), graphite) < STATUS_WASH[mode])
         alpha += 0.0025
