@@ -245,7 +245,7 @@ Never use raw Tailwind palette classes (`bg-emerald-500/10`, `text-red-600`). Ma
 - **Form submission & dirty state**:
   - Enter on a closed picker opens it; only text fields send the form.
   - A field shows cursor marks only while it has focus: in `CodeEditor` the current line, its number and the matching brackets are unmarked at rest. The line beside its numbers always runs to the bottom of the frame.
-  - End every create/edit/settings form with `<FormBar>` (portals into `#shell-foot`, binds `⌘S`, shows dirty status and form-level errors).
+  - End every create/edit/settings form with `<FormBar>` (portals into `#shell-foot`, binds `⌘S`, shows dirty status and form-level errors). A refused save focuses the first wrong field, else the red reason (in the bar as in a dialog), never the status line beside it; a focus ring there hugs the words.
   - Guard unsaved edits with `const guard = useLeaveGuard(dirty)` **and** render `<LeaveGuardDialog guard={guard} />` so in-app navigation shows the confirmation dialog instead of silently trapping the user; keep `useLeaveGuard(dirty)` armed during save and finish with `guard.done("/target")` on success.
   - Map server `422` responses with `fieldErrors(err, FIELD_LIST)` from `lib/api.ts`.
 

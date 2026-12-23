@@ -4,7 +4,11 @@ import * as React from "react"
 import { useEffect, useRef, useState } from "react"
 import { CircleAlertIcon } from "lucide-react"
 
-import { focusField, focusFormBarStatus } from "@/components/kit/form-bar"
+import {
+  focusField,
+  focusFormBarErrors,
+  focusFormBarStatus,
+} from "@/components/kit/form-bar"
 import { describeError, fieldErrors } from "@/lib/api"
 import { cn } from "@/lib/utils"
 
@@ -62,7 +66,7 @@ export function DialogError({
 /**
  * Goes to the form's first invalid field (`<Field data-invalid>`). With none,
  * focuses a dialog-level error banner (`[data-slot="dialog-error"]`) when
- * present, otherwise the save bar's status line.
+ * present, then the save bar's own red reason, otherwise its status line.
  */
 export function focusFirstError(form: HTMLElement | null) {
   const field = form?.querySelector<HTMLElement>(
@@ -80,7 +84,7 @@ export function focusFirstError(form: HTMLElement | null) {
     dialogError.focus({ preventScroll: true })
     return
   }
-  focusFormBarStatus(form)
+  if (!focusFormBarErrors(form)) focusFormBarStatus(form)
 }
 
 /**

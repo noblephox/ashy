@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { useState } from "react"
+import { StrictMode, useState } from "react"
 import { beforeAll, describe, expect, it, vi } from "vitest"
 
 import { DateField, DateTimeField } from "@/components/kit/date-field"
@@ -79,6 +79,46 @@ describe("useFormErrors", () => {
     render(<Editor error={error} />)
     fireEvent.click(screen.getByRole("button", { name: "Save" }))
     expect(screen.getByRole("alert")).toHaveTextContent(describeError(error))
+  })
+
+  it("a refused save with no wrong field focuses the reason, and the next try never drops focus", async () => {
+    function Retry() {
+      const { formRef, otherErrors, fail, reset } = useFormErrors([])
+      return (
+        <form
+          ref={formRef}
+          onSubmit={(event) => {
+            event.preventDefault()
+            fail(new ApiError(500, "The database is down."))
+          }}
+        >
+          <button type="button" onClick={reset}>
+            Try again
+          </button>
+          <FormBar status="Not created yet" errors={otherErrors}>
+            <button type="submit">Save</button>
+          </FormBar>
+        </form>
+      )
+    }
+    render(
+      <StrictMode>
+        <Retry />
+      </StrictMode>
+    )
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+    const reason = document.querySelector("[data-slot=form-bar-errors]")
+    expect(reason).toHaveFocus()
+    // Focus on the alert itself would have it read twice.
+    expect(reason).toContainElement(screen.getByRole("alert"))
+    expect(reason).not.toHaveAttribute("role")
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }))
+    await waitFor(() =>
+      expect(
+        document.querySelector("[data-slot=form-bar-status]")
+      ).toHaveFocus()
+    )
   })
 })
 
