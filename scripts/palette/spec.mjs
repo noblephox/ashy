@@ -442,5 +442,6 @@ export const STATUS_CHART = {
   dark: { ok: [550, 0.55], info: [500, 0.55], warn: [450, 0.8], danger: [450, 1] },
 }
 /* A heat ramp (calendars, density grids): four more greys of the base,
-   quietest first, with the page's text on top (4.5:1, R10). */
-export const HEAT_INK = { light: [1.22, 1.52, 1.92, 2.45], dark: [1.34, 1.72, 2.18, 2.68] }
+   quietest first, with the page's text on top (4.5:1, R10). Even steps of about
+   1.23 from the empty cell up: "one" is as far from "none" as "two" from "one". */
+export const HEAT_INK = { light: [1.34, 1.65, 2.02, 2.45], dark: [1.43, 1.77, 2.18, 2.68] }

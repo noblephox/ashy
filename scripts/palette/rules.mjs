@@ -552,7 +552,7 @@ export function audit() {
             fail("R10", where, `heat-empty on card ${contrast(heatEmpty, s.card).toFixed(3)} < 1.06`)
           if (mode === "light" ? heatEmpty[0] <= s.heat[0][0] : heatEmpty[0] >= s.heat[0][0])
             fail("R10", where, `heat-empty on ${surfName} inverts past heat-1 (${heatEmpty[0].toFixed(3)} vs ${s.heat[0][0].toFixed(3)})`)
-          if (contrast(s.heat[0], heatEmpty) < 1.09)
+          if (contrast(s.heat[0], heatEmpty) < 1.18)
             fail("R10", where, `heat-1 too close to heat-empty on ${surfName} (${contrast(s.heat[0], heatEmpty).toFixed(3)})`)
         }
       }

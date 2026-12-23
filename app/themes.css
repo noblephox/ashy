@@ -41,9 +41,9 @@
   --chart-4: oklch(0.753 0 0); /* #afafaf */
   --chart-5: oklch(0.819 0 0); /* #c4c4c4 */
   --chart-6: oklch(0.877 0 0); /* #d6d6d6 */
-  --heat-1: oklch(0.932 0 0); /* #e8e8e8 */
-  --heat-2: oklch(0.862 0 0); /* #d1d1d1 */
-  --heat-3: oklch(0.792 0 0); /* #bbbbbb */
+  --heat-1: oklch(0.902 0 0); /* #dedede */
+  --heat-2: oklch(0.837 0 0); /* #c9c9c9 */
+  --heat-3: oklch(0.777 0 0); /* #b6b6b6 */
   --heat-4: oklch(0.723 0 0); /* #a5a5a5 */
   --on-card-wash: oklch(0.609 0 0); /* #838383 */
   --on-card-label-ink: oklch(0.541 0 0); /* #6f6f6f */
@@ -124,8 +124,8 @@
   --night-chart-4: oklch(0.475 0 0); /* #5c5c5c */
   --night-chart-5: oklch(0.411 0 0); /* #4b4b4b */
   --night-chart-6: oklch(0.362 0 0); /* #3e3e3e */
-  --night-heat-1: oklch(0.325 0 0); /* #343434 */
-  --night-heat-2: oklch(0.388 0 0); /* #444444 */
+  --night-heat-1: oklch(0.342 0 0); /* #383838 */
+  --night-heat-2: oklch(0.395 0 0); /* #464646 */
   --night-heat-3: oklch(0.444 0 0); /* #535353 */
   --night-heat-4: oklch(0.492 0 0); /* #616161 */
   --night-on-card-wash: oklch(0.635 0 0); /* #8b8b8b */
@@ -177,9 +177,9 @@
   --chart-4: oklch(0.753 0 0); /* #afafaf */
   --chart-5: oklch(0.819 0 0); /* #c4c4c4 */
   --chart-6: oklch(0.877 0 0); /* #d6d6d6 */
-  --heat-1: oklch(0.932 0 0); /* #e8e8e8 */
-  --heat-2: oklch(0.862 0 0); /* #d1d1d1 */
-  --heat-3: oklch(0.792 0 0); /* #bbbbbb */
+  --heat-1: oklch(0.902 0 0); /* #dedede */
+  --heat-2: oklch(0.837 0 0); /* #c9c9c9 */
+  --heat-3: oklch(0.777 0 0); /* #b6b6b6 */
   --heat-4: oklch(0.723 0 0); /* #a5a5a5 */
   --on-card-wash: oklch(0.543 0 0); /* #6f6f6f */
   --on-card-label-ink: oklch(0.462 0 0); /* #595959 */
@@ -260,8 +260,8 @@
   --night-chart-4: oklch(0.464 0 0); /* #595959 */
   --night-chart-5: oklch(0.4 0 0); /* #474747 */
   --night-chart-6: oklch(0.35 0 0); /* #3a3a3a */
-  --night-heat-1: oklch(0.312 0 0); /* #313131 */
-  --night-heat-2: oklch(0.376 0 0); /* #414141 */
+  --night-heat-1: oklch(0.329 0 0); /* #353535 */
+  --night-heat-2: oklch(0.383 0 0); /* #434343 */
   --night-heat-3: oklch(0.432 0 0); /* #505050 */
   --night-heat-4: oklch(0.48 0 0); /* #5d5d5d */
   --night-on-card-wash: oklch(0.67 0 0); /* #959595 */
@@ -313,9 +313,9 @@
   --chart-4: oklch(0.753 0.0041 56); /* #b1aeac */
   --chart-5: oklch(0.82 0.004 56); /* #c6c3c1 */
   --chart-6: oklch(0.877 0.0039 56); /* #d9d6d4 */
-  --heat-1: oklch(0.933 0.0078 56); /* #ede8e4 */
-  --heat-2: oklch(0.863 0.0079 56); /* #d6d1cd */
-  --heat-3: oklch(0.793 0.0082 56); /* #c0bab6 */
+  --heat-1: oklch(0.902 0.0078 56); /* #e3ddda */
+  --heat-2: oklch(0.837 0.008 56); /* #cec8c5 */
+  --heat-3: oklch(0.778 0.0082 56); /* #bbb5b2 */
   --heat-4: oklch(0.724 0.0084 56); /* #aaa4a1 */
   --on-card-wash: oklch(0.548 0.0399 55.1); /* #846b5b */
   --on-card-label-ink: oklch(0.464 0.0207 55.4); /* #63564e */
@@ -396,8 +396,8 @@
   --night-chart-4: oklch(0.464 0.0054 56); /* #5c5856 */
   --night-chart-5: oklch(0.4 0.0054 56); /* #4a4745 */
   --night-chart-6: oklch(0.35 0.0054 56); /* #3d3a38 */
-  --night-heat-1: oklch(0.312 0.0108 56); /* #35302c */
-  --night-heat-2: oklch(0.376 0.0108 56); /* #46403c */
+  --night-heat-1: oklch(0.33 0.0108 56); /* #3a3430 */
+  --night-heat-2: oklch(0.383 0.0108 56); /* #48423e */
   --night-heat-3: oklch(0.433 0.0108 56); /* #554f4b */
   --night-heat-4: oklch(0.481 0.0108 56); /* #635c58 */
   --night-on-card-wash: oklch(0.671 0.0166 56); /* #9e938c */
@@ -449,9 +449,9 @@
   --chart-4: oklch(0.753 0.0043 82); /* #b0afac */
   --chart-5: oklch(0.819 0.0043 82); /* #c5c4c1 */
   --chart-6: oklch(0.877 0.0043 82); /* #d8d6d3 */
-  --heat-1: oklch(0.932 0.0086 82); /* #ebe8e2 */
-  --heat-2: oklch(0.862 0.0086 82); /* #d4d1cb */
-  --heat-3: oklch(0.792 0.0086 82); /* #bebbb5 */
+  --heat-1: oklch(0.902 0.0086 82); /* #e1ded8 */
+  --heat-2: oklch(0.837 0.0086 82); /* #ccc9c3 */
+  --heat-3: oklch(0.777 0.0086 82); /* #b9b6b0 */
   --heat-4: oklch(0.723 0.0086 82); /* #a8a5a0 */
   --on-card-wash: oklch(0.545 0.0423 81.7); /* #7d6e54 */
   --on-card-label-ink: oklch(0.463 0.0223 81.9); /* #5f584b */
@@ -532,8 +532,8 @@
   --night-chart-4: oklch(0.464 0.0054 82); /* #5b5956 */
   --night-chart-5: oklch(0.4 0.0054 82); /* #494744 */
   --night-chart-6: oklch(0.35 0.0054 82); /* #3c3a37 */
-  --night-heat-1: oklch(0.312 0.0108 82); /* #34302b */
-  --night-heat-2: oklch(0.376 0.0108 82); /* #44413b */
+  --night-heat-1: oklch(0.329 0.0108 82); /* #38352f */
+  --night-heat-2: oklch(0.383 0.0108 82); /* #46433d */
   --night-heat-3: oklch(0.432 0.0108 82); /* #53504a */
   --night-heat-4: oklch(0.48 0.0108 82); /* #615d57 */
   --night-on-card-wash: oklch(0.67 0.0166 82); /* #9a958a */
@@ -585,9 +585,9 @@
   --chart-4: oklch(0.753 0.0043 139); /* #adafad */
   --chart-5: oklch(0.819 0.0043 139); /* #c2c4c2 */
   --chart-6: oklch(0.876 0.0043 139); /* #d5d7d4 */
-  --heat-1: oklch(0.932 0.0086 139); /* #e5eae4 */
-  --heat-2: oklch(0.861 0.0086 139); /* #cfd3cd */
-  --heat-3: oklch(0.791 0.0086 139); /* #b8bcb7 */
+  --heat-1: oklch(0.901 0.0086 139); /* #dbe0da */
+  --heat-2: oklch(0.836 0.0086 139); /* #c6cbc5 */
+  --heat-3: oklch(0.776 0.0086 139); /* #b3b8b2 */
   --heat-4: oklch(0.723 0.0086 139); /* #a3a7a2 */
   --on-card-wash: oklch(0.54 0.0434 139); /* #62755d */
   --on-card-label-ink: oklch(0.46 0.0226 139); /* #525b4f */
@@ -668,8 +668,8 @@
   --night-chart-4: oklch(0.464 0.0054 139); /* #575a57 */
   --night-chart-5: oklch(0.399 0.0054 139); /* #464845 */
   --night-chart-6: oklch(0.35 0.0054 139); /* #393b38 */
-  --night-heat-1: oklch(0.311 0.0108 139); /* #2e322d */
-  --night-heat-2: oklch(0.375 0.0108 139); /* #3e423d */
+  --night-heat-1: oklch(0.328 0.0108 139); /* #323631 */
+  --night-heat-2: oklch(0.382 0.0108 139); /* #40443f */
   --night-heat-3: oklch(0.431 0.0108 139); /* #4d524c */
   --night-heat-4: oklch(0.479 0.0108 139); /* #5a5f59 */
   --night-on-card-wash: oklch(0.668 0.0166 139); /* #90978e */
@@ -721,9 +721,9 @@
   --chart-4: oklch(0.753 0.0043 185); /* #acb0af */
   --chart-5: oklch(0.819 0.0043 185); /* #c1c5c4 */
   --chart-6: oklch(0.876 0.0043 185); /* #d3d7d6 */
-  --heat-1: oklch(0.931 0.0086 185); /* #e2eae9 */
-  --heat-2: oklch(0.861 0.0086 185); /* #cbd3d2 */
-  --heat-3: oklch(0.791 0.0086 185); /* #b5bdbb */
+  --heat-1: oklch(0.901 0.0086 185); /* #d8e0df */
+  --heat-2: oklch(0.836 0.0086 185); /* #c3cbca */
+  --heat-3: oklch(0.776 0.0086 185); /* #b0b8b7 */
   --heat-4: oklch(0.722 0.0086 185); /* #a0a7a6 */
   --on-card-wash: oklch(0.541 0.0408 183); /* #547771 */
   --on-card-label-ink: oklch(0.461 0.0218 183.8); /* #4b5c59 */
@@ -804,8 +804,8 @@
   --night-chart-4: oklch(0.464 0.0054 185); /* #565a59 */
   --night-chart-5: oklch(0.399 0.0054 185); /* #444848 */
   --night-chart-6: oklch(0.35 0.0054 185); /* #373b3b */
-  --night-heat-1: oklch(0.311 0.0108 185); /* #2b3231 */
-  --night-heat-2: oklch(0.375 0.0108 185); /* #3b4342 */
+  --night-heat-1: oklch(0.328 0.0108 185); /* #2f3736 */
+  --night-heat-2: oklch(0.382 0.0108 185); /* #3d4543 */
   --night-heat-3: oklch(0.431 0.0108 185); /* #4a5251 */
   --night-heat-4: oklch(0.479 0.0108 185); /* #575f5e */
   --night-on-card-wash: oklch(0.668 0.0166 185); /* #8a9896 */
@@ -857,9 +857,9 @@
   --chart-4: oklch(0.753 0.0042 228); /* #acafb1 */
   --chart-5: oklch(0.819 0.0041 228); /* #c1c4c6 */
   --chart-6: oklch(0.877 0.004 228); /* #d4d7d8 */
-  --heat-1: oklch(0.932 0.008 228); /* #e3eaed */
-  --heat-2: oklch(0.862 0.0081 228); /* #ccd3d6 */
-  --heat-3: oklch(0.791 0.0083 228); /* #b6bcbf */
+  --heat-1: oklch(0.901 0.008 228); /* #d9e0e3 */
+  --heat-2: oklch(0.836 0.0082 228); /* #c4cace */
+  --heat-3: oklch(0.777 0.0083 228); /* #b1b7bb */
   --heat-4: oklch(0.723 0.0085 228); /* #a0a7aa */
   --on-card-wash: oklch(0.543 0.0392 229.1); /* #587482 */
   --on-card-label-ink: oklch(0.462 0.0207 228.6); /* #4d5b62 */
@@ -940,8 +940,8 @@
   --night-chart-4: oklch(0.464 0.0054 228); /* #565a5b */
   --night-chart-5: oklch(0.4 0.0054 228); /* #45484a */
   --night-chart-6: oklch(0.35 0.0054 228); /* #383b3d */
-  --night-heat-1: oklch(0.311 0.0108 228); /* #2b3235 */
-  --night-heat-2: oklch(0.375 0.0108 228); /* #3b4246 */
+  --night-heat-1: oklch(0.329 0.0108 228); /* #303639 */
+  --night-heat-2: oklch(0.382 0.0108 228); /* #3d4448 */
   --night-heat-3: oklch(0.431 0.0108 228); /* #4a5155 */
   --night-heat-4: oklch(0.479 0.0108 228); /* #575f62 */
   --night-on-card-wash: oklch(0.669 0.0166 228); /* #8b979d */
@@ -993,9 +993,9 @@
   --chart-4: oklch(0.753 0.0039 277); /* #aeafb1 */
   --chart-5: oklch(0.819 0.0035 277); /* #c3c4c6 */
   --chart-6: oklch(0.877 0.0032 277); /* #d6d6d9 */
-  --heat-1: oklch(0.933 0.0062 277); /* #e7e8ed */
-  --heat-2: oklch(0.862 0.0065 277); /* #d0d1d6 */
-  --heat-3: oklch(0.792 0.0073 277); /* #babbc0 */
+  --heat-1: oklch(0.902 0.0063 277); /* #dddee3 */
+  --heat-2: oklch(0.837 0.0068 277); /* #c8c9ce */
+  --heat-3: oklch(0.778 0.0075 277); /* #b5b6bb */
   --heat-4: oklch(0.724 0.0082 277); /* #a4a5ab */
   --on-card-wash: oklch(0.545 0.0322 276.2); /* #6b6f83 */
   --on-card-label-ink: oklch(0.463 0.0166 276.5); /* #565862 */
@@ -1076,8 +1076,8 @@
   --night-chart-4: oklch(0.464 0.0054 277); /* #58595c */
   --night-chart-5: oklch(0.4 0.0054 277); /* #47474b */
   --night-chart-6: oklch(0.35 0.0054 277); /* #3a3a3d */
-  --night-heat-1: oklch(0.312 0.0108 277); /* #2f3036 */
-  --night-heat-2: oklch(0.376 0.0108 277); /* #404147 */
+  --night-heat-1: oklch(0.33 0.0108 277); /* #34353b */
+  --night-heat-2: oklch(0.383 0.0108 277); /* #414349 */
   --night-heat-3: oklch(0.432 0.0108 277); /* #4f5056 */
   --night-heat-4: oklch(0.48 0.0108 277); /* #5c5d64 */
   --night-on-card-wash: oklch(0.671 0.0166 277); /* #9395a0 */
@@ -1129,9 +1129,9 @@
   --chart-4: oklch(0.754 0.0043 326); /* #b0aeb0 */
   --chart-5: oklch(0.82 0.0043 326); /* #c5c3c5 */
   --chart-6: oklch(0.877 0.0043 326); /* #d8d6d8 */
-  --heat-1: oklch(0.933 0.0086 326); /* #ece7ec */
-  --heat-2: oklch(0.863 0.0086 326); /* #d5d0d5 */
-  --heat-3: oklch(0.793 0.0086 326); /* #bebabe */
+  --heat-1: oklch(0.903 0.0086 326); /* #e2dde2 */
+  --heat-2: oklch(0.838 0.0086 326); /* #cdc8cd */
+  --heat-3: oklch(0.778 0.0086 326); /* #bab5ba */
   --heat-4: oklch(0.724 0.0086 326); /* #a9a4a9 */
   --on-card-wash: oklch(0.55 0.0435 326.6); /* #7f697f */
   --on-card-label-ink: oklch(0.465 0.0226 326.4); /* #615560 */
@@ -1212,8 +1212,8 @@
   --night-chart-4: oklch(0.464 0.0054 326); /* #5b585b */
   --night-chart-5: oklch(0.4 0.0054 326); /* #494749 */
   --night-chart-6: oklch(0.35 0.0054 326); /* #3c3a3c */
-  --night-heat-1: oklch(0.313 0.0108 326); /* #342f34 */
-  --night-heat-2: oklch(0.377 0.0108 326); /* #454045 */
+  --night-heat-1: oklch(0.33 0.0108 326); /* #383438 */
+  --night-heat-2: oklch(0.384 0.0108 326); /* #464146 */
   --night-heat-3: oklch(0.433 0.0108 326); /* #544f54 */
   --night-heat-4: oklch(0.481 0.0108 326); /* #615c61 */
   --night-on-card-wash: oklch(0.672 0.0166 326); /* #9c939c */
@@ -1265,9 +1265,9 @@
   --chart-4: oklch(0.753 0 0); /* #afafaf */
   --chart-5: oklch(0.819 0 0); /* #c4c4c4 */
   --chart-6: oklch(0.877 0 0); /* #d6d6d6 */
-  --heat-1: oklch(0.932 0 0); /* #e8e8e8 */
-  --heat-2: oklch(0.862 0 0); /* #d1d1d1 */
-  --heat-3: oklch(0.792 0 0); /* #bbbbbb */
+  --heat-1: oklch(0.902 0 0); /* #dedede */
+  --heat-2: oklch(0.837 0 0); /* #c9c9c9 */
+  --heat-3: oklch(0.777 0 0); /* #b6b6b6 */
   --heat-4: oklch(0.723 0 0); /* #a5a5a5 */
   --on-card-wash: oklch(0.609 0 0); /* #838383 */
   --on-card-label-ink: oklch(0.541 0 0); /* #6f6f6f */
@@ -1348,8 +1348,8 @@
   --night-chart-4: oklch(0.475 0 0); /* #5c5c5c */
   --night-chart-5: oklch(0.411 0 0); /* #4b4b4b */
   --night-chart-6: oklch(0.362 0 0); /* #3e3e3e */
-  --night-heat-1: oklch(0.325 0 0); /* #343434 */
-  --night-heat-2: oklch(0.388 0 0); /* #444444 */
+  --night-heat-1: oklch(0.342 0 0); /* #383838 */
+  --night-heat-2: oklch(0.395 0 0); /* #464646 */
   --night-heat-3: oklch(0.444 0 0); /* #535353 */
   --night-heat-4: oklch(0.492 0 0); /* #616161 */
   --night-on-card-wash: oklch(0.635 0 0); /* #8b8b8b */
@@ -1401,9 +1401,9 @@
   --chart-4: oklch(0.754 0.0115 56); /* #b5ada8 */
   --chart-5: oklch(0.82 0.0111 56); /* #cac2bd */
   --chart-6: oklch(0.877 0.0108 56); /* #ddd5d0 */
-  --heat-1: oklch(0.934 0.0215 56); /* #f5e6dc */
-  --heat-2: oklch(0.863 0.0217 56); /* #decfc5 */
-  --heat-3: oklch(0.793 0.0225 56); /* #c8b8ae */
+  --heat-1: oklch(0.903 0.0215 56); /* #ebdcd2 */
+  --heat-2: oklch(0.838 0.022 56); /* #d6c7bd */
+  --heat-3: oklch(0.779 0.0227 56); /* #c3b4a9 */
   --heat-4: oklch(0.725 0.0233 56); /* #b2a398 */
   --on-card-wash: oklch(0.632 0.1044 53.2); /* #bb774a */
   --on-card-label-ink: oklch(0.549 0.0548 54.7); /* #8b6953 */
@@ -1484,8 +1484,8 @@
   --night-chart-4: oklch(0.476 0.0155 56); /* #645a54 */
   --night-chart-5: oklch(0.412 0.0155 56); /* #524943 */
   --night-chart-6: oklch(0.363 0.0155 56); /* #453c36 */
-  --night-heat-1: oklch(0.327 0.0311 56); /* #413125 */
-  --night-heat-2: oklch(0.389 0.0311 56); /* #524135 */
+  --night-heat-1: oklch(0.344 0.0311 56); /* #463529 */
+  --night-heat-2: oklch(0.396 0.0311 56); /* #544337 */
   --night-heat-3: oklch(0.445 0.0311 56); /* #625043 */
   --night-heat-4: oklch(0.493 0.0311 56); /* #705d50 */
   --night-on-card-wash: oklch(0.639 0.0481 55.9); /* #a38570 */
@@ -1537,9 +1537,9 @@
   --chart-4: oklch(0.753 0.0118 82); /* #b3aea7 */
   --chart-5: oklch(0.819 0.0118 82); /* #c8c3bb */
   --chart-6: oklch(0.877 0.0118 82); /* #dad6ce */
-  --heat-1: oklch(0.933 0.0237 82); /* #f1e8d7 */
-  --heat-2: oklch(0.862 0.0237 82); /* #dad1c1 */
-  --heat-3: oklch(0.792 0.0237 82); /* #c3baab */
+  --heat-1: oklch(0.902 0.0237 82); /* #e7decd */
+  --heat-2: oklch(0.837 0.0237 82); /* #d1c8b9 */
+  --heat-3: oklch(0.778 0.0237 82); /* #beb5a6 */
   --heat-4: oklch(0.724 0.0237 82); /* #ada595 */
   --on-card-wash: oklch(0.622 0.1019 79.1); /* #a77f37 */
   --on-card-label-ink: oklch(0.545 0.0569 81.3); /* #816d49 */
@@ -1620,8 +1620,8 @@
   --night-chart-4: oklch(0.475 0.0155 82); /* #615c53 */
   --night-chart-5: oklch(0.412 0.0155 82); /* #4f4a41 */
   --night-chart-6: oklch(0.363 0.0155 82); /* #423d35 */
-  --night-heat-1: oklch(0.326 0.0311 82); /* #3c3322 */
-  --night-heat-2: oklch(0.388 0.0311 82); /* #4d4332 */
+  --night-heat-1: oklch(0.343 0.0311 82); /* #413726 */
+  --night-heat-2: oklch(0.395 0.0311 82); /* #4f4533 */
   --night-heat-3: oklch(0.444 0.0311 82); /* #5c5240 */
   --night-heat-4: oklch(0.492 0.0311 82); /* #6a604d */
   --night-on-card-wash: oklch(0.636 0.048 82); /* #9a896a */
@@ -1673,9 +1673,9 @@
   --chart-4: oklch(0.752 0.0118 139); /* #abb0a9 */
   --chart-5: oklch(0.818 0.0118 139); /* #c0c5be */
   --chart-6: oklch(0.876 0.0118 139); /* #d2d8d1 */
-  --heat-1: oklch(0.93 0.0237 139); /* #e0ecdd */
-  --heat-2: oklch(0.86 0.0237 139); /* #c9d5c6 */
-  --heat-3: oklch(0.79 0.0237 139); /* #b3beb0 */
+  --heat-1: oklch(0.899 0.0237 139); /* #d6e2d3 */
+  --heat-2: oklch(0.835 0.0237 139); /* #c1cdbe */
+  --heat-3: oklch(0.775 0.0237 139); /* #aebaab */
   --heat-4: oklch(0.721 0.0237 139); /* #9ea99b */
   --on-card-wash: oklch(0.607 0.1118 139.2); /* #5e924f */
   --on-card-label-ink: oklch(0.538 0.0593 139.1); /* #5c7755 */
@@ -1756,8 +1756,8 @@
   --night-chart-4: oklch(0.475 0.0155 139); /* #585e56 */
   --night-chart-5: oklch(0.411 0.0155 139); /* #464d45 */
   --night-chart-6: oklch(0.362 0.0155 139); /* #394038 */
-  --night-heat-1: oklch(0.323 0.0311 139); /* #2c3828 */
-  --night-heat-2: oklch(0.386 0.0311 139); /* #3b4838 */
+  --night-heat-1: oklch(0.34 0.0311 139); /* #303c2c */
+  --night-heat-2: oklch(0.392 0.0311 139); /* #3d4a3a */
   --night-heat-3: oklch(0.441 0.0311 139); /* #4a5747 */
   --night-heat-4: oklch(0.489 0.0311 139); /* #576554 */
   --night-on-card-wash: oklch(0.63 0.0481 139); /* #7b9175 */
@@ -1809,9 +1809,9 @@
   --chart-4: oklch(0.752 0.0118 185); /* #a7b1af */
   --chart-5: oklch(0.818 0.0118 185); /* #bbc6c4 */
   --chart-6: oklch(0.875 0.0118 185); /* #ced9d7 */
-  --heat-1: oklch(0.929 0.0237 185); /* #d7edea */
-  --heat-2: oklch(0.859 0.0237 185); /* #c0d6d3 */
-  --heat-3: oklch(0.789 0.0237 185); /* #aac0bc */
+  --heat-1: oklch(0.899 0.0237 185); /* #cde3e0 */
+  --heat-2: oklch(0.834 0.0237 185); /* #b8ceca */
+  --heat-3: oklch(0.774 0.0237 185); /* #a6bbb7 */
   --heat-4: oklch(0.72 0.0237 185); /* #95aaa7 */
   --on-card-wash: oklch(0.618 0.0933 180); /* #379888 */
   --on-card-label-ink: oklch(0.54 0.0542 182.2); /* #497971 */
@@ -1892,8 +1892,8 @@
   --night-chart-4: oklch(0.474 0.0155 185); /* #535f5d */
   --night-chart-5: oklch(0.411 0.0155 185); /* #414d4b */
   --night-chart-6: oklch(0.362 0.0155 185); /* #35403e */
-  --night-heat-1: oklch(0.322 0.0311 185); /* #203935 */
-  --night-heat-2: oklch(0.385 0.0311 185); /* #304946 */
+  --night-heat-1: oklch(0.339 0.0311 185); /* #253d3a */
+  --night-heat-2: oklch(0.392 0.0311 185); /* #324b48 */
   --night-heat-3: oklch(0.441 0.0311 185); /* #3f5955 */
   --night-heat-4: oklch(0.489 0.0311 185); /* #4c6662 */
   --night-on-card-wash: oklch(0.629 0.0479 184.9); /* #68938d */
@@ -1945,9 +1945,9 @@
   --chart-4: oklch(0.752 0.0116 228); /* #a7b0b4 */
   --chart-5: oklch(0.818 0.0113 228); /* #bcc5c9 */
   --chart-6: oklch(0.876 0.0111 228); /* #cfd8dc */
-  --heat-1: oklch(0.931 0.0222 228); /* #daebf4 */
-  --heat-2: oklch(0.86 0.0224 228); /* #c3d4dd */
-  --heat-3: oklch(0.79 0.0229 228); /* #acbec6 */
+  --heat-1: oklch(0.9 0.0222 228); /* #d0e1ea */
+  --heat-2: oklch(0.835 0.0225 228); /* #bbccd5 */
+  --heat-3: oklch(0.776 0.023 228); /* #a8b9c2 */
   --heat-4: oklch(0.722 0.0234 228); /* #97a8b1 */
   --on-card-wash: oklch(0.62 0.0956 232.1); /* #4190b6 */
   --on-card-label-ink: oklch(0.543 0.0528 229.8); /* #4e7688 */
@@ -2028,8 +2028,8 @@
   --night-chart-4: oklch(0.475 0.0155 228); /* #535e63 */
   --night-chart-5: oklch(0.411 0.0155 228); /* #424c51 */
   --night-chart-6: oklch(0.362 0.0155 228); /* #353f44 */
-  --night-heat-1: oklch(0.324 0.0311 228); /* #223740 */
-  --night-heat-2: oklch(0.386 0.0311 228); /* #324851 */
+  --night-heat-1: oklch(0.341 0.0311 228); /* #273b45 */
+  --night-heat-2: oklch(0.393 0.0311 228); /* #344953 */
   --night-heat-3: oklch(0.442 0.0311 228); /* #415761 */
   --night-heat-4: oklch(0.49 0.0311 228); /* #4e646e */
   --night-on-card-wash: oklch(0.632 0.048 228.1); /* #6b90a1 */
@@ -2081,9 +2081,9 @@
   --chart-4: oklch(0.754 0.0108 277); /* #adafb6 */
   --chart-5: oklch(0.82 0.0096 277); /* #c2c3ca */
   --chart-6: oklch(0.877 0.0088 277); /* #d5d6dc */
-  --heat-1: oklch(0.933 0.0173 277); /* #e6e8f5 */
-  --heat-2: oklch(0.863 0.018 277); /* #ced1de */
-  --heat-3: oklch(0.793 0.0202 277); /* #b8bbc9 */
+  --heat-1: oklch(0.902 0.0173 277); /* #dbdeeb */
+  --heat-2: oklch(0.838 0.0187 277); /* #c6c9d6 */
+  --heat-3: oklch(0.778 0.0207 277); /* #b3b6c4 */
   --heat-4: oklch(0.724 0.0225 277); /* #a2a5b4 */
   --on-card-wash: oklch(0.616 0.0864 274.8); /* #7681b9 */
   --on-card-label-ink: oklch(0.543 0.0444 275.8); /* #686e8a */
@@ -2164,8 +2164,8 @@
   --night-chart-4: oklch(0.476 0.0155 277); /* #5a5c65 */
   --night-chart-5: oklch(0.412 0.0155 277); /* #484a53 */
   --night-chart-6: oklch(0.363 0.0155 277); /* #3b3d46 */
-  --night-heat-1: oklch(0.326 0.0311 277); /* #303344 */
-  --night-heat-2: oklch(0.389 0.0311 277); /* #404356 */
+  --night-heat-1: oklch(0.343 0.0311 277); /* #343749 */
+  --night-heat-2: oklch(0.396 0.0311 277); /* #424557 */
   --night-heat-3: oklch(0.444 0.0311 277); /* #4f5265 */
   --night-heat-4: oklch(0.492 0.0311 277); /* #5c6073 */
   --night-on-card-wash: oklch(0.637 0.0482 276.9); /* #8389a9 */
@@ -2217,9 +2217,9 @@
   --chart-4: oklch(0.755 0.0118 326); /* #b3adb3 */
   --chart-5: oklch(0.821 0.0118 326); /* #c9c2c8 */
   --chart-6: oklch(0.878 0.0118 326); /* #dbd4db */
-  --heat-1: oklch(0.935 0.0237 326); /* #f2e4f2 */
-  --heat-2: oklch(0.865 0.0237 326); /* #dbcddb */
-  --heat-3: oklch(0.795 0.0237 326); /* #c4b7c4 */
+  --heat-1: oklch(0.905 0.0237 326); /* #e8dae8 */
+  --heat-2: oklch(0.84 0.0237 326); /* #d3c5d3 */
+  --heat-3: oklch(0.78 0.0237 326); /* #c0b2c0 */
   --heat-4: oklch(0.726 0.0237 326); /* #afa2af */
   --on-card-wash: oklch(0.634 0.1139 327.2); /* #af71ae */
   --on-card-label-ink: oklch(0.551 0.0596 326.7); /* #856684 */
@@ -2300,8 +2300,8 @@
   --night-chart-4: oklch(0.476 0.0155 326); /* #615a61 */
   --night-chart-5: oklch(0.412 0.0155 326); /* #504850 */
   --night-chart-6: oklch(0.363 0.0155 326); /* #423b42 */
-  --night-heat-1: oklch(0.328 0.0311 326); /* #3d2f3d */
-  --night-heat-2: oklch(0.39 0.0311 326); /* #4e404e */
+  --night-heat-1: oklch(0.345 0.0311 326); /* #423442 */
+  --night-heat-2: oklch(0.397 0.0311 326); /* #504150 */
   --night-heat-3: oklch(0.446 0.0311 326); /* #5e4e5e */
   --night-heat-4: oklch(0.494 0.0311 326); /* #6b5c6b */
   --night-on-card-wash: oklch(0.641 0.0481 326); /* #9c839d */
@@ -2353,9 +2353,9 @@
   --chart-4: oklch(0.753 0 0); /* #afafaf */
   --chart-5: oklch(0.819 0 0); /* #c4c4c4 */
   --chart-6: oklch(0.877 0 0); /* #d6d6d6 */
-  --heat-1: oklch(0.932 0 0); /* #e8e8e8 */
-  --heat-2: oklch(0.862 0 0); /* #d1d1d1 */
-  --heat-3: oklch(0.792 0 0); /* #bbbbbb */
+  --heat-1: oklch(0.902 0 0); /* #dedede */
+  --heat-2: oklch(0.837 0 0); /* #c9c9c9 */
+  --heat-3: oklch(0.777 0 0); /* #b6b6b6 */
   --heat-4: oklch(0.723 0 0); /* #a5a5a5 */
   --on-card-wash: oklch(0.655 0 0); /* #909090 */
   --on-card-label-ink: oklch(0.595 0 0); /* #7f7f7f */
@@ -2436,8 +2436,8 @@
   --night-chart-4: oklch(0.495 0 0); /* #626262 */
   --night-chart-5: oklch(0.432 0 0); /* #505050 */
   --night-chart-6: oklch(0.383 0 0); /* #434343 */
-  --night-heat-1: oklch(0.347 0 0); /* #3a3a3a */
-  --night-heat-2: oklch(0.408 0 0); /* #4a4a4a */
+  --night-heat-1: oklch(0.364 0 0); /* #3e3e3e */
+  --night-heat-2: oklch(0.415 0 0); /* #4c4c4c */
   --night-heat-3: oklch(0.463 0 0); /* #595959 */
   --night-heat-4: oklch(0.512 0 0); /* #666666 */
   --night-on-card-wash: oklch(0.6 0 0); /* #808080 */
@@ -2489,9 +2489,9 @@
   --chart-4: oklch(0.754 0.0188 56); /* #b9ada4 */
   --chart-5: oklch(0.82 0.0181 56); /* #cec2b9 */
   --chart-6: oklch(0.878 0.0177 56); /* #e0d4cc */
-  --heat-1: oklch(0.935 0.0352 56); /* #fde4d3 */
-  --heat-2: oklch(0.864 0.0356 56); /* #e6cdbd */
-  --heat-3: oklch(0.794 0.0368 56); /* #cfb6a6 */
+  --heat-1: oklch(0.904 0.0352 56); /* #f3dac9 */
+  --heat-2: oklch(0.839 0.036 56); /* #dec5b4 */
+  --heat-3: oklch(0.78 0.0371 56); /* #cbb2a1 */
   --heat-4: oklch(0.726 0.0381 56); /* #baa190 */
   --on-card-wash: oklch(0.703 0.1601 50.4); /* #ec7d33 */
   --on-card-label-ink: oklch(0.612 0.0867 53.8); /* #ad7550 */
@@ -2572,8 +2572,8 @@
   --night-chart-4: oklch(0.496 0.0198 56); /* #6b5f57 */
   --night-chart-5: oklch(0.432 0.0198 56); /* #594e46 */
   --night-chart-6: oklch(0.384 0.0198 56); /* #4c4139 */
-  --night-heat-1: oklch(0.349 0.032 56); /* #47362a */
-  --night-heat-2: oklch(0.41 0.032 56); /* #58463a */
+  --night-heat-1: oklch(0.365 0.032 56); /* #4c3a2e */
+  --night-heat-2: oklch(0.416 0.032 56); /* #5a483b */
   --night-heat-3: oklch(0.465 0.032 56); /* #685548 */
   --night-heat-4: oklch(0.513 0.032 56); /* #766255 */
   --night-on-card-wash: oklch(0.605 0.062 55.8); /* #9f785e */
@@ -2625,9 +2625,9 @@
   --chart-4: oklch(0.753 0.0194 82); /* #b5aea1 */
   --chart-5: oklch(0.819 0.0194 82); /* #cac3b6 */
   --chart-6: oklch(0.877 0.0194 82); /* #ddd6c8 */
-  --heat-1: oklch(0.933 0.0388 82); /* #f6e7cc */
-  --heat-2: oklch(0.863 0.0388 82); /* #dfd0b6 */
-  --heat-3: oklch(0.792 0.0388 82); /* #c8b9a0 */
+  --heat-1: oklch(0.902 0.0388 82); /* #ecddc2 */
+  --heat-2: oklch(0.837 0.0388 82); /* #d7c8ae */
+  --heat-3: oklch(0.778 0.0388 82); /* #c3b59b */
   --heat-4: oklch(0.724 0.0388 82); /* #b2a48b */
   --on-card-wash: oklch(0.684 0.1407 73.6); /* #cd8a14 */
   --on-card-label-ink: oklch(0.604 0.0869 80.1); /* #9d7c41 */
@@ -2708,8 +2708,8 @@
   --night-chart-4: oklch(0.495 0.0198 82); /* #686155 */
   --night-chart-5: oklch(0.432 0.0198 82); /* #564f44 */
   --night-chart-6: oklch(0.383 0.0198 82); /* #494237 */
-  --night-heat-1: oklch(0.348 0.032 82); /* #423827 */
-  --night-heat-2: oklch(0.408 0.032 82); /* #534936 */
+  --night-heat-1: oklch(0.364 0.032 82); /* #473d2b */
+  --night-heat-2: oklch(0.415 0.032 82); /* #554a38 */
   --night-heat-3: oklch(0.464 0.032 82); /* #625845 */
   --night-heat-4: oklch(0.512 0.032 82); /* #706552 */
   --night-on-card-wash: oklch(0.601 0.0615 81.8); /* #937d56 */
@@ -2761,9 +2761,9 @@
   --chart-4: oklch(0.751 0.0194 139); /* #a8b1a6 */
   --chart-5: oklch(0.817 0.0194 139); /* #bdc6bb */
   --chart-6: oklch(0.875 0.0194 139); /* #d0d9cd */
-  --heat-1: oklch(0.928 0.0388 139); /* #dbeed5 */
-  --heat-2: oklch(0.858 0.0388 139); /* #c4d7bf */
-  --heat-3: oklch(0.788 0.0388 139); /* #aec0a9 */
+  --heat-1: oklch(0.898 0.0388 139); /* #d1e4cb */
+  --heat-2: oklch(0.833 0.0388 139); /* #bccfb7 */
+  --heat-3: oklch(0.773 0.0388 139); /* #a9bca4 */
   --heat-4: oklch(0.719 0.0388 139); /* #98ab93 */
   --on-card-wash: oklch(0.66 0.1687 139.6); /* #53aa3c */
   --on-card-label-ink: oklch(0.592 0.0933 139.1); /* #608b55 */
@@ -2844,8 +2844,8 @@
   --night-chart-4: oklch(0.494 0.0198 139); /* #5c655a */
   --night-chart-5: oklch(0.431 0.0198 139); /* #4b5348 */
   --night-chart-6: oklch(0.383 0.0198 139); /* #3e463c */
-  --night-heat-1: oklch(0.346 0.032 139); /* #313e2d */
-  --night-heat-2: oklch(0.406 0.032 139); /* #414e3d */
+  --night-heat-1: oklch(0.362 0.032 139); /* #354232 */
+  --night-heat-2: oklch(0.413 0.032 139); /* #42503f */
   --night-heat-3: oklch(0.461 0.032 139); /* #505d4c */
   --night-heat-4: oklch(0.51 0.032 139); /* #5d6b59 */
   --night-on-card-wash: oklch(0.594 0.062 139); /* #6c8864 */
@@ -2897,9 +2897,9 @@
   --chart-4: oklch(0.751 0.0194 185); /* #a1b2b0 */
   --chart-5: oklch(0.817 0.0194 185); /* #b6c7c5 */
   --chart-6: oklch(0.874 0.0194 185); /* #c8dad7 */
-  --heat-1: oklch(0.928 0.0388 185); /* #cbf0ea */
-  --heat-2: oklch(0.857 0.0388 185); /* #b5d9d3 */
-  --heat-3: oklch(0.787 0.0388 185); /* #9fc2bd */
+  --heat-1: oklch(0.897 0.0388 185); /* #c1e6e0 */
+  --heat-2: oklch(0.832 0.0388 185); /* #add1cb */
+  --heat-3: oklch(0.773 0.0388 185); /* #9abeb8 */
   --heat-4: oklch(0.719 0.0388 185); /* #8aaca7 */
   --on-card-wash: oklch(0.686 0.1246 177); /* #12b399 */
   --on-card-label-ink: oklch(0.6 0.0807 180.9); /* #419083 */
@@ -2980,8 +2980,8 @@
   --night-chart-4: oklch(0.494 0.0198 185); /* #566663 */
   --night-chart-5: oklch(0.431 0.0198 185); /* #445451 */
   --night-chart-6: oklch(0.382 0.0198 185); /* #374744 */
-  --night-heat-1: oklch(0.345 0.032 185); /* #253f3b */
-  --night-heat-2: oklch(0.406 0.032 185); /* #354f4b */
+  --night-heat-1: oklch(0.361 0.032 185); /* #2a4340 */
+  --night-heat-2: oklch(0.412 0.032 185); /* #37514d */
   --night-heat-3: oklch(0.461 0.032 185); /* #445e5b */
   --night-heat-4: oklch(0.509 0.032 185); /* #516c68 */
   --night-on-card-wash: oklch(0.594 0.0609 184.7); /* #528a83 */
@@ -3033,9 +3033,9 @@
   --chart-4: oklch(0.752 0.019 228); /* #a3b1b8 */
   --chart-5: oklch(0.818 0.0185 228); /* #b8c6cd */
   --chart-6: oklch(0.875 0.0182 228); /* #cad9e0 */
-  --heat-1: oklch(0.93 0.0363 228); /* #d0edfb */
-  --heat-2: oklch(0.859 0.0367 228); /* #b9d6e4 */
-  --heat-3: oklch(0.789 0.0375 228); /* #a2c0ce */
+  --heat-1: oklch(0.899 0.0364 228); /* #c6e3f1 */
+  --heat-2: oklch(0.834 0.0369 228); /* #b1cedc */
+  --heat-3: oklch(0.775 0.0377 228); /* #9dbbc9 */
   --heat-4: oklch(0.721 0.0384 228); /* #8caab8 */
   --on-card-wash: oklch(0.687 0.1388 236.1); /* #24a6e4 */
   --on-card-label-ink: oklch(0.602 0.0809 231.1); /* #498aa9 */
@@ -3116,8 +3116,8 @@
   --night-chart-4: oklch(0.495 0.0198 228); /* #56646b */
   --night-chart-5: oklch(0.431 0.0198 228); /* #455259 */
   --night-chart-6: oklch(0.383 0.0198 228); /* #38454c */
-  --night-heat-1: oklch(0.346 0.032 228); /* #273d47 */
-  --night-heat-2: oklch(0.407 0.032 228); /* #374d57 */
+  --night-heat-1: oklch(0.362 0.032 228); /* #2c414b */
+  --night-heat-2: oklch(0.414 0.032 228); /* #394f59 */
   --night-heat-3: oklch(0.462 0.032 228); /* #465c67 */
   --night-heat-4: oklch(0.51 0.032 228); /* #536a75 */
   --night-on-card-wash: oklch(0.597 0.0614 228.4); /* #57879c */
@@ -3169,9 +3169,9 @@
   --chart-4: oklch(0.754 0.0177 277); /* #acaebb */
   --chart-5: oklch(0.82 0.0158 277); /* #c1c3cf */
   --chart-6: oklch(0.877 0.0145 277); /* #d4d6e0 */
-  --heat-1: oklch(0.933 0.0283 277); /* #e4e8fc */
-  --heat-2: oklch(0.863 0.0295 277); /* #cdd1e6 */
-  --heat-3: oklch(0.793 0.0331 277); /* #b6bad1 */
+  --heat-1: oklch(0.903 0.0284 277); /* #dadef2 */
+  --heat-2: oklch(0.838 0.0306 277); /* #c4c9de */
+  --heat-3: oklch(0.779 0.0339 277); /* #b1b5cd */
   --heat-4: oklch(0.725 0.0369 277); /* #a0a4be */
   --on-card-wash: oklch(0.67 0.1379 273.6); /* #7b8dea */
   --on-card-label-ink: oklch(0.6 0.0712 275.2); /* #747dab */
@@ -3252,8 +3252,8 @@
   --night-chart-4: oklch(0.496 0.0198 277); /* #5f616e */
   --night-chart-5: oklch(0.432 0.0198 277); /* #4d4f5b */
   --night-chart-6: oklch(0.384 0.0198 277); /* #40434e */
-  --night-heat-1: oklch(0.348 0.032 277); /* #36394b */
-  --night-heat-2: oklch(0.409 0.032 277); /* #45495c */
+  --night-heat-1: oklch(0.364 0.032 277); /* #3a3d4f */
+  --night-heat-2: oklch(0.416 0.032 277); /* #474b5e */
   --night-heat-3: oklch(0.464 0.032 277); /* #54586b */
   --night-heat-4: oklch(0.512 0.032 277); /* #626579 */
   --night-on-card-wash: oklch(0.603 0.0621 276.8); /* #777ea7 */
@@ -3305,9 +3305,9 @@
   --chart-4: oklch(0.755 0.0194 326); /* #b6acb6 */
   --chart-5: oklch(0.822 0.0194 326); /* #ccc0cb */
   --chart-6: oklch(0.879 0.0194 326); /* #ded3de */
-  --heat-1: oklch(0.937 0.0388 326); /* #f9e2f8 */
-  --heat-2: oklch(0.867 0.0388 326); /* #e1cbe1 */
-  --heat-3: oklch(0.797 0.0388 326); /* #cab4ca */
+  --heat-1: oklch(0.906 0.0388 326); /* #eed8ee */
+  --heat-2: oklch(0.841 0.0388 326); /* #d9c3d9 */
+  --heat-3: oklch(0.782 0.0388 326); /* #c6b0c6 */
   --heat-4: oklch(0.728 0.0388 326); /* #b49fb4 */
   --on-card-wash: oklch(0.704 0.1773 327.5); /* #d873d7 */
   --on-card-label-ink: oklch(0.614 0.0944 327); /* #a370a2 */
@@ -3388,8 +3388,8 @@
   --night-chart-4: oklch(0.496 0.0198 326); /* #685e68 */
   --night-chart-5: oklch(0.432 0.0198 326); /* #564d56 */
   --night-chart-6: oklch(0.384 0.0198 326); /* #494049 */
-  --night-heat-1: oklch(0.35 0.032 326); /* #433543 */
-  --night-heat-2: oklch(0.411 0.032 326); /* #544554 */
+  --night-heat-1: oklch(0.366 0.032 326); /* #483948 */
+  --night-heat-2: oklch(0.417 0.032 326); /* #564656 */
   --night-heat-3: oklch(0.466 0.032 326); /* #635463 */
   --night-heat-4: oklch(0.514 0.032 326); /* #716171 */
   --night-on-card-wash: oklch(0.608 0.062 326.1); /* #967697 */
@@ -3443,8 +3443,8 @@
   --chart-4: oklch(0.475 0 0); /* #5c5c5c */
   --chart-5: oklch(0.411 0 0); /* #4b4b4b */
   --chart-6: oklch(0.362 0 0); /* #3e3e3e */
-  --heat-1: oklch(0.325 0 0); /* #343434 */
-  --heat-2: oklch(0.388 0 0); /* #444444 */
+  --heat-1: oklch(0.342 0 0); /* #383838 */
+  --heat-2: oklch(0.395 0 0); /* #464646 */
   --heat-3: oklch(0.444 0 0); /* #535353 */
   --heat-4: oklch(0.492 0 0); /* #616161 */
   --on-card-wash: oklch(0.635 0 0); /* #8b8b8b */
@@ -3524,8 +3524,8 @@
   --chart-4: oklch(0.463 0 0); /* #595959 */
   --chart-5: oklch(0.399 0 0); /* #474747 */
   --chart-6: oklch(0.349 0 0); /* #3a3a3a */
-  --heat-1: oklch(0.311 0 0); /* #313131 */
-  --heat-2: oklch(0.375 0 0); /* #414141 */
+  --heat-1: oklch(0.329 0 0); /* #353535 */
+  --heat-2: oklch(0.382 0 0); /* #434343 */
   --heat-3: oklch(0.432 0 0); /* #505050 */
   --heat-4: oklch(0.48 0 0); /* #5d5d5d */
   --on-card-wash: oklch(0.671 0 0); /* #959595 */
@@ -3605,8 +3605,8 @@
   --chart-4: oklch(0.464 0.0043 56); /* #5b5857 */
   --chart-5: oklch(0.399 0.0043 56); /* #494745 */
   --chart-6: oklch(0.35 0.0043 56); /* #3c3a38 */
-  --heat-1: oklch(0.312 0.0086 56); /* #34302d */
-  --heat-2: oklch(0.376 0.0086 56); /* #45403d */
+  --heat-1: oklch(0.329 0.0086 56); /* #393431 */
+  --heat-2: oklch(0.383 0.0086 56); /* #47423f */
   --heat-3: oklch(0.432 0.0086 56); /* #544f4c */
   --heat-4: oklch(0.48 0.0086 56); /* #625c59 */
   --on-card-wash: oklch(0.672 0.0111 56); /* #9b948f */
@@ -3686,8 +3686,8 @@
   --chart-4: oklch(0.463 0.0043 82); /* #5a5956 */
   --chart-5: oklch(0.399 0.0043 82); /* #494745 */
   --chart-6: oklch(0.35 0.0043 82); /* #3b3a38 */
-  --heat-1: oklch(0.311 0.0086 82); /* #33302c */
-  --heat-2: oklch(0.375 0.0086 82); /* #43413c */
+  --heat-1: oklch(0.329 0.0086 82); /* #373530 */
+  --heat-2: oklch(0.382 0.0086 82); /* #45433e */
   --heat-3: oklch(0.432 0.0086 82); /* #53504b */
   --heat-4: oklch(0.48 0.0086 82); /* #605d58 */
   --on-card-wash: oklch(0.671 0.0111 82); /* #99958e */
@@ -3767,8 +3767,8 @@
   --chart-4: oklch(0.463 0.0043 139); /* #585957 */
   --chart-5: oklch(0.399 0.0043 139); /* #464846 */
   --chart-6: oklch(0.349 0.0043 139); /* #393b39 */
-  --heat-1: oklch(0.311 0.0086 139); /* #2e322d */
-  --heat-2: oklch(0.375 0.0086 139); /* #3f423e */
+  --heat-1: oklch(0.328 0.0086 139); /* #333632 */
+  --heat-2: oklch(0.382 0.0086 139); /* #404440 */
   --heat-3: oklch(0.431 0.0086 139); /* #4e514d */
   --heat-4: oklch(0.479 0.0086 139); /* #5b5e5a */
   --on-card-wash: oklch(0.669 0.0111 139); /* #929790 */
@@ -3848,8 +3848,8 @@
   --chart-4: oklch(0.463 0.0043 185); /* #565a59 */
   --chart-5: oklch(0.399 0.0043 185); /* #454848 */
   --chart-6: oklch(0.349 0.0043 185); /* #383b3b */
-  --heat-1: oklch(0.31 0.0086 185); /* #2c3231 */
-  --heat-2: oklch(0.374 0.0086 185); /* #3c4241 */
+  --heat-1: oklch(0.328 0.0086 185); /* #303635 */
+  --heat-2: oklch(0.381 0.0086 185); /* #3e4443 */
   --heat-3: oklch(0.431 0.0086 185); /* #4b5250 */
   --heat-4: oklch(0.479 0.0086 185); /* #585f5e */
   --on-card-wash: oklch(0.669 0.0111 185); /* #8e9796 */
@@ -3929,8 +3929,8 @@
   --chart-4: oklch(0.463 0.0043 228); /* #56595b */
   --chart-5: oklch(0.399 0.0043 228); /* #454849 */
   --chart-6: oklch(0.349 0.0043 228); /* #383b3c */
-  --heat-1: oklch(0.311 0.0086 228); /* #2c3134 */
-  --heat-2: oklch(0.375 0.0086 228); /* #3c4245 */
+  --heat-1: oklch(0.328 0.0086 228); /* #313638 */
+  --heat-2: oklch(0.382 0.0086 228); /* #3e4446 */
   --heat-3: oklch(0.431 0.0086 228); /* #4b5154 */
   --heat-4: oklch(0.479 0.0086 228); /* #595e61 */
   --on-card-wash: oklch(0.67 0.0111 228); /* #8e979b */
@@ -4010,8 +4010,8 @@
   --chart-4: oklch(0.463 0.0043 277); /* #58595b */
   --chart-5: oklch(0.399 0.0043 277); /* #47474a */
   --chart-6: oklch(0.35 0.0043 277); /* #3a3a3d */
-  --heat-1: oklch(0.311 0.0086 277); /* #2f3035 */
-  --heat-2: oklch(0.375 0.0086 277); /* #404146 */
+  --heat-1: oklch(0.329 0.0086 277); /* #34353a */
+  --heat-2: oklch(0.382 0.0086 277); /* #424348 */
   --heat-3: oklch(0.432 0.0086 277); /* #4f5055 */
   --heat-4: oklch(0.48 0.0086 277); /* #5c5d62 */
   --on-card-wash: oklch(0.671 0.0111 277); /* #94959d */
@@ -4091,8 +4091,8 @@
   --chart-4: oklch(0.464 0.0043 326); /* #5a585a */
   --chart-5: oklch(0.399 0.0043 326); /* #494749 */
   --chart-6: oklch(0.35 0.0043 326); /* #3c3a3c */
-  --heat-1: oklch(0.312 0.0086 326); /* #332f33 */
-  --heat-2: oklch(0.376 0.0086 326); /* #444044 */
+  --heat-1: oklch(0.329 0.0086 326); /* #383438 */
+  --heat-2: oklch(0.383 0.0086 326); /* #464246 */
   --heat-3: oklch(0.432 0.0086 326); /* #534f53 */
   --heat-4: oklch(0.48 0.0086 326); /* #605c60 */
   --on-card-wash: oklch(0.672 0.0111 326); /* #9a949a */
@@ -4172,8 +4172,8 @@
   --chart-4: oklch(0.475 0 0); /* #5c5c5c */
   --chart-5: oklch(0.411 0 0); /* #4b4b4b */
   --chart-6: oklch(0.362 0 0); /* #3e3e3e */
-  --heat-1: oklch(0.325 0 0); /* #343434 */
-  --heat-2: oklch(0.388 0 0); /* #444444 */
+  --heat-1: oklch(0.342 0 0); /* #383838 */
+  --heat-2: oklch(0.395 0 0); /* #464646 */
   --heat-3: oklch(0.444 0 0); /* #535353 */
   --heat-4: oklch(0.492 0 0); /* #616161 */
   --on-card-wash: oklch(0.635 0 0); /* #8b8b8b */
@@ -4253,8 +4253,8 @@
   --chart-4: oklch(0.476 0.0118 56); /* #625b56 */
   --chart-5: oklch(0.412 0.0118 56); /* #504945 */
   --chart-6: oklch(0.363 0.0118 56); /* #433c38 */
-  --heat-1: oklch(0.326 0.0237 56); /* #3e3129 */
-  --heat-2: oklch(0.389 0.0237 56); /* #4f4239 */
+  --heat-1: oklch(0.343 0.0237 56); /* #43362d */
+  --heat-2: oklch(0.396 0.0237 56); /* #51433a */
   --heat-3: oklch(0.445 0.0237 56); /* #5f5147 */
   --heat-4: oklch(0.493 0.0237 56); /* #6c5e54 */
   --on-card-wash: oklch(0.638 0.0307 56); /* #9b877a */
@@ -4334,8 +4334,8 @@
   --chart-4: oklch(0.475 0.0118 82); /* #605c55 */
   --chart-5: oklch(0.411 0.0118 82); /* #4e4a44 */
   --chart-6: oklch(0.362 0.0118 82); /* #413d37 */
-  --heat-1: oklch(0.325 0.0237 82); /* #3a3326 */
-  --heat-2: oklch(0.388 0.0237 82); /* #4b4336 */
+  --heat-1: oklch(0.342 0.0237 82); /* #3f382b */
+  --heat-2: oklch(0.395 0.0237 82); /* #4d4538 */
   --heat-3: oklch(0.444 0.0237 82); /* #5a5345 */
   --heat-4: oklch(0.492 0.0237 82); /* #686052 */
   --on-card-wash: oklch(0.636 0.0307 82); /* #948976 */
@@ -4415,8 +4415,8 @@
   --chart-4: oklch(0.475 0.0118 139); /* #595e57 */
   --chart-5: oklch(0.411 0.0118 139); /* #474c46 */
   --chart-6: oklch(0.362 0.0118 139); /* #3b3f39 */
-  --heat-1: oklch(0.324 0.0237 139); /* #2e372b */
-  --heat-2: oklch(0.386 0.0237 139); /* #3e473b */
+  --heat-1: oklch(0.341 0.0237 139); /* #323b2f */
+  --heat-2: oklch(0.393 0.0237 139); /* #3f493d */
   --heat-3: oklch(0.442 0.0237 139); /* #4d564a */
   --heat-4: oklch(0.49 0.0237 139); /* #5a6457 */
   --on-card-wash: oklch(0.632 0.0307 139); /* #818f7d */
@@ -4496,8 +4496,8 @@
   --chart-4: oklch(0.475 0.0118 185); /* #555e5d */
   --chart-5: oklch(0.411 0.0118 185); /* #444d4b */
   --chart-6: oklch(0.362 0.0118 185); /* #37403e */
-  --heat-1: oklch(0.323 0.0237 185); /* #263835 */
-  --heat-2: oklch(0.386 0.0237 185); /* #364845 */
+  --heat-1: oklch(0.34 0.0237 185); /* #2a3c39 */
+  --heat-2: oklch(0.393 0.0237 185); /* #384a47 */
   --heat-3: oklch(0.442 0.0237 185); /* #455755 */
   --heat-4: oklch(0.489 0.0237 185); /* #526562 */
   --on-card-wash: oklch(0.631 0.0307 185); /* #75908c */
@@ -4577,8 +4577,8 @@
   --chart-4: oklch(0.475 0.0118 228); /* #565e62 */
   --chart-5: oklch(0.411 0.0118 228); /* #444c50 */
   --chart-6: oklch(0.362 0.0118 228); /* #373f43 */
-  --heat-1: oklch(0.324 0.0237 228); /* #27363e */
-  --heat-2: oklch(0.387 0.0237 228); /* #37474e */
+  --heat-1: oklch(0.341 0.0237 228); /* #2b3b42 */
+  --heat-2: oklch(0.393 0.0237 228); /* #394950 */
   --heat-3: oklch(0.442 0.0237 228); /* #46565e */
   --heat-4: oklch(0.49 0.0237 228); /* #53636b */
   --on-card-wash: oklch(0.633 0.0307 228); /* #778e99 */
@@ -4658,8 +4658,8 @@
   --chart-4: oklch(0.476 0.0118 277); /* #5a5c63 */
   --chart-5: oklch(0.412 0.0118 277); /* #494a51 */
   --chart-6: oklch(0.363 0.0118 277); /* #3c3d44 */
-  --heat-1: oklch(0.326 0.0237 277); /* #313341 */
-  --heat-2: oklch(0.388 0.0237 277); /* #414452 */
+  --heat-1: oklch(0.343 0.0237 277); /* #353845 */
+  --heat-2: oklch(0.395 0.0237 277); /* #434553 */
   --heat-3: oklch(0.444 0.0237 277); /* #505361 */
   --heat-4: oklch(0.492 0.0237 277); /* #5d606f */
   --on-card-wash: oklch(0.636 0.0307 277); /* #868a9e */
@@ -4739,8 +4739,8 @@
   --chart-4: oklch(0.476 0.0118 326); /* #605a60 */
   --chart-5: oklch(0.412 0.0118 326); /* #4e494e */
   --chart-6: oklch(0.363 0.0118 326); /* #413c41 */
-  --heat-1: oklch(0.327 0.0237 326); /* #3b313b */
-  --heat-2: oklch(0.39 0.0237 326); /* #4c414c */
+  --heat-1: oklch(0.344 0.0237 326); /* #403540 */
+  --heat-2: oklch(0.397 0.0237 326); /* #4e424e */
   --heat-3: oklch(0.446 0.0237 326); /* #5b505b */
   --heat-4: oklch(0.493 0.0237 326); /* #695d69 */
   --on-card-wash: oklch(0.639 0.0307 326); /* #968696 */
@@ -4820,8 +4820,8 @@
   --chart-4: oklch(0.49 0 0); /* #606060 */
   --chart-5: oklch(0.427 0 0); /* #4f4f4f */
   --chart-6: oklch(0.378 0 0); /* #424242 */
-  --heat-1: oklch(0.342 0 0); /* #383838 */
-  --heat-2: oklch(0.403 0 0); /* #484848 */
+  --heat-1: oklch(0.358 0 0); /* #3d3d3d */
+  --heat-2: oklch(0.41 0 0); /* #4a4a4a */
   --heat-3: oklch(0.459 0 0); /* #575757 */
   --heat-4: oklch(0.507 0 0); /* #656565 */
   --on-card-wash: oklch(0.6 0 0); /* #808080 */
@@ -4901,8 +4901,8 @@
   --chart-4: oklch(0.491 0.0194 56); /* #6a5e56 */
   --chart-5: oklch(0.427 0.0194 56); /* #584c45 */
   --chart-6: oklch(0.379 0.0194 56); /* #4a4038 */
-  --heat-1: oklch(0.344 0.0388 56); /* #493425 */
-  --heat-2: oklch(0.405 0.0388 56); /* #5a4435 */
+  --heat-1: oklch(0.36 0.0388 56); /* #4d3829 */
+  --heat-2: oklch(0.412 0.0388 56); /* #5c4636 */
   --heat-3: oklch(0.46 0.0388 56); /* #695343 */
   --heat-4: oklch(0.508 0.0388 56); /* #776050 */
   --on-card-wash: oklch(0.603 0.0503 56); /* #997a64 */
@@ -4982,8 +4982,8 @@
   --chart-4: oklch(0.49 0.0194 82); /* #666054 */
   --chart-5: oklch(0.427 0.0194 82); /* #544e43 */
   --chart-6: oklch(0.378 0.0194 82); /* #474136 */
-  --heat-1: oklch(0.343 0.0388 82); /* #433721 */
-  --heat-2: oklch(0.404 0.0388 82); /* #534730 */
+  --heat-1: oklch(0.359 0.0388 82); /* #473b25 */
+  --heat-2: oklch(0.41 0.0388 82); /* #554932 */
   --heat-3: oklch(0.459 0.0388 82); /* #63563f */
   --heat-4: oklch(0.507 0.0388 82); /* #70634c */
   --on-card-wash: oklch(0.6 0.0503 82); /* #907e5e */
@@ -5063,8 +5063,8 @@
   --chart-4: oklch(0.49 0.0194 139); /* #5b6359 */
   --chart-5: oklch(0.426 0.0194 139); /* #495147 */
   --chart-6: oklch(0.378 0.0194 139); /* #3d443a */
-  --heat-1: oklch(0.34 0.0388 139); /* #2e3d29 */
-  --heat-2: oklch(0.401 0.0388 139); /* #3d4d39 */
+  --heat-1: oklch(0.356 0.0388 139); /* #32412d */
+  --heat-2: oklch(0.407 0.0388 139); /* #3f4f3b */
   --heat-3: oklch(0.456 0.0388 139); /* #4c5c48 */
   --heat-4: oklch(0.504 0.0388 139); /* #596a55 */
   --on-card-wash: oklch(0.595 0.0503 139); /* #708669 */
@@ -5144,8 +5144,8 @@
   --chart-4: oklch(0.49 0.0194 185); /* #546462 */
   --chart-5: oklch(0.426 0.0194 185); /* #435250 */
   --chart-6: oklch(0.378 0.0194 185); /* #364543 */
-  --heat-1: oklch(0.339 0.0388 185); /* #1e3e3a */
-  --heat-2: oklch(0.4 0.0388 185); /* #2e4f4a */
+  --heat-1: oklch(0.355 0.0388 185); /* #22433e */
+  --heat-2: oklch(0.407 0.0388 185); /* #30514c */
   --heat-3: oklch(0.455 0.0388 185); /* #3d5e59 */
   --heat-4: oklch(0.503 0.0388 185); /* #4b6c67 */
   --on-card-wash: oklch(0.594 0.0502 185); /* #5b8882 */
@@ -5225,8 +5225,8 @@
   --chart-4: oklch(0.49 0.0194 228); /* #556369 */
   --chart-5: oklch(0.426 0.0194 228); /* #445157 */
   --chart-6: oklch(0.378 0.0194 228); /* #37444a */
-  --heat-1: oklch(0.34 0.0388 228); /* #213c48 */
-  --heat-2: oklch(0.401 0.0388 228); /* #314c59 */
+  --heat-1: oklch(0.357 0.0388 228); /* #25404c */
+  --heat-2: oklch(0.408 0.0388 228); /* #334e5b */
   --heat-3: oklch(0.457 0.0388 228); /* #405c68 */
   --heat-4: oklch(0.505 0.0388 228); /* #4d6976 */
   --on-card-wash: oklch(0.596 0.0503 228); /* #5f8597 */
@@ -5306,8 +5306,8 @@
   --chart-4: oklch(0.491 0.0194 277); /* #5d606c */
   --chart-5: oklch(0.427 0.0194 277); /* #4c4e5a */
   --chart-6: oklch(0.378 0.0194 277); /* #3f414c */
-  --heat-1: oklch(0.343 0.0388 277); /* #33374d */
-  --heat-2: oklch(0.404 0.0388 277); /* #43475e */
+  --heat-1: oklch(0.36 0.0388 277); /* #383b52 */
+  --heat-2: oklch(0.411 0.0388 277); /* #454960 */
   --heat-3: oklch(0.46 0.0388 277); /* #52566e */
   --heat-4: oklch(0.508 0.0388 277); /* #5f647c */
   --on-card-wash: oklch(0.601 0.0503 277); /* #797e9f */
@@ -5387,8 +5387,8 @@
   --chart-4: oklch(0.491 0.0194 326); /* #675d67 */
   --chart-5: oklch(0.427 0.0194 326); /* #554c55 */
   --chart-6: oklch(0.379 0.0194 326); /* #483f48 */
-  --heat-1: oklch(0.345 0.0388 326); /* #443244 */
-  --heat-2: oklch(0.406 0.0388 326); /* #554255 */
+  --heat-1: oklch(0.361 0.0388 326); /* #483649 */
+  --heat-2: oklch(0.413 0.0388 326); /* #574457 */
   --heat-3: oklch(0.462 0.0388 326); /* #645164 */
   --heat-4: oklch(0.51 0.0388 326); /* #725e72 */
   --on-card-wash: oklch(0.605 0.0503 326); /* #927892 */
