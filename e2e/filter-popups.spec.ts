@@ -210,6 +210,45 @@ test("in the dark a popup wears a control-grade --popup-line border and quiet sh
   expect(look.shadow).not.toBe("none")
 })
 
+test("nothing stands between filters and what they filter", async ({
+  page,
+}) => {
+  test.setTimeout(120_000)
+  for (const route of [
+    "/demo/schedules",
+    "/demo/schedules?tab=list",
+    "/demo/stream",
+    "/demo/system",
+    "/demo/items",
+    "/demo/executions",
+    "/demo/activity",
+    "/demo/rules",
+    "/demo/groups",
+    "/demo/policies",
+  ]) {
+    await page.goto(route, { waitUntil: "networkidle" })
+    const under = await page
+      .locator('[data-slot="filter-bar"]')
+      .evaluateAll((bars) =>
+        bars
+          .filter((bar) => bar.checkVisibility())
+          .map((bar) => {
+            const box = bar.getBoundingClientRect()
+            const at = document
+              .elementsFromPoint(box.left + 40, box.bottom + 16)
+              .map((el) =>
+                el.closest(
+                  '[data-slot="kpi-strip"], [data-slot="facts"], [data-slot="stat-grid"], [data-slot="kpi-card-grid"]'
+                )
+              )
+            return at.some(Boolean)
+          })
+      )
+    expect(under.length, route).toBeGreaterThan(0)
+    expect(under, route).not.toContain(true)
+  }
+})
+
 test("entry cards side by side (/demo/groups LinkCard grid) stand as far apart as under their filters (8px)", async ({
   page,
 }) => {

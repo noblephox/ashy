@@ -154,12 +154,7 @@ const HEAT_EMPTY = "bg-heat-empty text-muted-foreground"
 
 /** The cells' tones, quietest first: the base's neutral heat ramp (generated
  *  from scripts/palette/spec.mjs HEAT_INK), with normal text on top. */
-const HEAT = [
-  "bg-heat-1",
-  "bg-heat-2",
-  "bg-heat-3",
-  "bg-heat-4",
-] as const
+const HEAT = ["bg-heat-1", "bg-heat-2", "bg-heat-3", "bg-heat-4"] as const
 
 function heatmapTone(count: number, maxCount: number): string {
   if (count <= 0 || maxCount <= 0) {
@@ -655,46 +650,6 @@ export function SchedulesScreen({
               )
             ) : (
               <CardStack>
-                <KpiStrip>
-                  <KpiStripItem
-                    label="Active schedules"
-                    value={activeCount}
-                    period={
-                      pausedCount > 0
-                        ? `${num(pausedCount)} paused`
-                        : "All enabled"
-                    }
-                  />
-                  <KpiStripItem
-                    label="Runs per week"
-                    value={heatmapData.totalWeeklyRuns}
-                    period={`About ${num(Math.round(heatmapData.totalWeeklyRuns / 7))} a day`}
-                  />
-                  <KpiStripItem
-                    label="Busiest hour (UTC)"
-                    tone={heatmapData.peakHourRuns > 0 ? undefined : "muted"}
-                    value={
-                      heatmapData.peakHourRuns > 0
-                        ? `${String(heatmapData.busiestHour).padStart(2, "0")}:00`
-                        : DASH
-                    }
-                    period={
-                      heatmapData.peakHourRuns > 0
-                        ? `${plural(heatmapData.peakHourRuns, "run")} a week`
-                        : "No runs"
-                    }
-                  />
-                  <KpiStripItem
-                    label="Most at once"
-                    value={heatmapData.maxCount}
-                    period={
-                      heatmapData.maxCount > 0
-                        ? `${DAY_SHORT[heatmapData.peakDay]} ${String(heatmapData.peakHour).padStart(2, "0")}:00 UTC`
-                        : "No runs"
-                    }
-                  />
-                </KpiStrip>
-
                 <ChartCard
                   title="Runs by hour (UTC)"
                   action={
@@ -813,7 +768,7 @@ export function SchedulesScreen({
                                       )
                                     }
                                     className={cn(
-                                      "relative flex h-6 w-full cursor-pointer items-center justify-center rounded-xs text-xs font-medium tabular-nums transition-[background-color,color,box-shadow] duration-150 outline-hidden hover:z-10 focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-foreground focus-visible:outline-solid @2xl:h-7 @2xl:rounded-sm",
+                                      "relative flex h-6 w-full cursor-pointer items-center justify-center rounded-xs text-xs font-medium tabular-nums outline-hidden transition-[background-color,color,box-shadow] duration-150 hover:z-10 focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-foreground focus-visible:outline-solid @2xl:h-7 @2xl:rounded-sm",
                                       heatmapTone(count, heatmapData.maxCount),
                                       !isSelected &&
                                         "hover:ring-1 hover:ring-box-line-hover",
@@ -929,6 +884,47 @@ export function SchedulesScreen({
                     </div>
                   ) : null}
                 </ChartCard>
+
+                {/* They follow the filters, as the chart does: under it. */}
+                <KpiStrip>
+                  <KpiStripItem
+                    label="Active schedules"
+                    value={activeCount}
+                    period={
+                      pausedCount > 0
+                        ? `${num(pausedCount)} paused`
+                        : "All enabled"
+                    }
+                  />
+                  <KpiStripItem
+                    label="Runs per week"
+                    value={heatmapData.totalWeeklyRuns}
+                    period={`About ${num(Math.round(heatmapData.totalWeeklyRuns / 7))} a day`}
+                  />
+                  <KpiStripItem
+                    label="Busiest hour (UTC)"
+                    tone={heatmapData.peakHourRuns > 0 ? undefined : "muted"}
+                    value={
+                      heatmapData.peakHourRuns > 0
+                        ? `${String(heatmapData.busiestHour).padStart(2, "0")}:00`
+                        : DASH
+                    }
+                    period={
+                      heatmapData.peakHourRuns > 0
+                        ? `${plural(heatmapData.peakHourRuns, "run")} a week`
+                        : "No runs"
+                    }
+                  />
+                  <KpiStripItem
+                    label="Most at once"
+                    value={heatmapData.maxCount}
+                    period={
+                      heatmapData.maxCount > 0
+                        ? `${DAY_SHORT[heatmapData.peakDay]} ${String(heatmapData.peakHour).padStart(2, "0")}:00 UTC`
+                        : "No runs"
+                    }
+                  />
+                </KpiStrip>
               </CardStack>
             )}
           </TabsContent>
