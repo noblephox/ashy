@@ -167,7 +167,7 @@ export default function DataPage() {
             <code>useSearchParams</code> catches up. Server pages parse the same
             parameters (<code>app/demo/_lib/filters.ts</code>) so server and client
             ask the same question. Pair <code>useSearchState</code> with{" "}
-            <code>useServerTableState</code> for numbered pagination, persisted
+            <code>useServerTable</code> for loading, numbered pagination, persisted
             rows-per-page (<code>[10, 200]</code>), and{" "}
             <code>?pageSize=</code> URL overrides; reserve{" "}
             <code>useCursorPager(filtersKey)</code> for cursor-only backends

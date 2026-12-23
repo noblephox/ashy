@@ -3,10 +3,7 @@
 import { CardGrid, CardStack } from "@/components/kit/layout"
 import {
   useCallback,
-  useEffect,
   useMemo,
-  useRef,
-  useState,
 } from "react"
 import {
   ActivityIcon,
@@ -58,18 +55,15 @@ import {
 } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
-import { usePendingPhase } from "@/hooks/use-pending-phase"
 import { useSearchState } from "@/hooks/use-search-state"
-import { useServerTableState } from "@/hooks/use-server-table-state"
+import { useServerTable } from "@/hooks/use-server-table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ActivityFeed } from "@/components/widgets/activity-feed"
 import { ChartCard } from "@/components/widgets/chart-card"
 import { DonutChart } from "@/components/widgets/donut-chart"
 import { KpiStrip, KpiStripItem } from "@/components/widgets/kpi-strip"
-import { describeError } from "@/lib/api"
 import { picksOf } from "@/lib/facets"
 import { plural, withUnit } from "@/lib/format"
-import { parsePageParam } from "@/lib/sort-url"
 import { DEFAULT_SORT, sortOption } from "@/lib/sort-options"
 
 type EventsPageData = {
@@ -189,73 +183,29 @@ export function SystemScreen({
     (nextPage: number) => setEvParams({ page: String(nextPage) }),
     [setEvParams]
   )
-  const {
-    pageSize: evPageSize,
-    handlePageSizeChange: handleEvPageSizeChange,
-    clampedPage: clampEvPage,
-  } = useServerTableState({
-    tableKey: SYSTEM_EVENTS_TABLE_KEY,
-    initialPageSize: initialEvents.pageSize,
-    urlPageSize: eventsUrlPageSize,
-    prefix: "ev_",
-    onPageChange: onEvPageChange,
-  })
-  const [eventsData, setEventsData] = useState<EventsPageData>(initialEvents)
-  const [eventsInFlight, setEventsInFlight] = useState(false)
-  const { show: eventsLoading } = usePendingPhase(eventsInFlight, {
-    delayMs: 150,
-    minVisibleMs: 300,
-  })
-  const [eventsError, setEventsError] = useState<string | null>(null)
-
-  const evPage = parsePageParam(evParams.page)
   const evSort = evParams.sort || "-at"
-  const eventsQueryKey = `${evParams.q}|${evParams.region}|${evParams.severity}|${evSort}|${evPage}|${evPageSize}`
-  const eventsLoadedKey = useRef(initialEventsQueryKey ?? eventsQueryKey)
-  const eventsReqId = useRef(0)
-
-  const loadEvents = useCallback(async () => {
-    const reqId = ++eventsReqId.current
-    setEventsInFlight(true)
-    try {
-      const res = await fleetApi.systemEvents({
-        q: evParams.q || undefined,
-        region: evParams.region || undefined,
-        severity: evParams.severity || undefined,
-        sort: evSort,
-        page: evPage,
-        pageSize: evPageSize,
-      })
-      if (eventsReqId.current === reqId) {
-        eventsLoadedKey.current = eventsQueryKey
-        setEventsData(res)
-        setEventsError(null)
-      }
-    } catch (err) {
-      if (eventsReqId.current === reqId) {
-        setEventsError(describeError(err))
-      }
-    } finally {
-      if (eventsReqId.current === reqId) setEventsInFlight(false)
-    }
-  }, [
-      evParams.q,
-      evParams.region,
-      evParams.severity,
-      evSort,
-      evPage,
-      evPageSize,
-      eventsQueryKey,
-    ]
-  )
-
-  useEffect(() => {
-    if (eventsQueryKey === eventsLoadedKey.current) return
-    void loadEvents()
-    return () => {
-      eventsReqId.current += 1
-    }
-  }, [eventsQueryKey, loadEvents])
+  const events = useServerTable({
+    tableKey: SYSTEM_EVENTS_TABLE_KEY,
+    prefix: "ev_",
+    key: `${evParams.q}|${evParams.region}|${evParams.severity}|${evSort}`,
+    page: evParams.page,
+    onPageChange: onEvPageChange,
+    initial: initialEvents,
+    initialKey: initialEventsQueryKey,
+    urlPageSize: eventsUrlPageSize,
+    load: (paging, signal) =>
+      fleetApi.systemEvents(
+        {
+          q: evParams.q || undefined,
+          region: evParams.region || undefined,
+          severity: evParams.severity || undefined,
+          sort: evSort,
+          ...paging,
+        },
+        signal
+      ),
+  })
+  const { data: eventsData, error: eventsError, loading: eventsLoading } = events
 
   // ── Table 2: Operator audit log (`aud_*` prefixed URL state) ────────────
   const [audParams, setAudParams, resetAudParams] = useSearchState(
@@ -269,71 +219,28 @@ export function SystemScreen({
     (nextPage: number) => setAudParams({ page: String(nextPage) }),
     [setAudParams]
   )
-  const {
-    pageSize: audPageSize,
-    handlePageSizeChange: handleAudPageSizeChange,
-    clampedPage: clampAudPage,
-  } = useServerTableState({
-    tableKey: SYSTEM_AUDIT_TABLE_KEY,
-    initialPageSize: initialAudit.pageSize,
-    urlPageSize: auditUrlPageSize,
-    prefix: "aud_",
-    onPageChange: onAudPageChange,
-  })
-  const [auditData, setAuditData] = useState<AuditPageData>(initialAudit)
-  const [auditInFlight, setAuditInFlight] = useState(false)
-  const { show: auditLoading } = usePendingPhase(auditInFlight, {
-    delayMs: 150,
-    minVisibleMs: 300,
-  })
-  const [auditError, setAuditError] = useState<string | null>(null)
-
-  const audPage = parsePageParam(audParams.page)
   const audSort = audParams.sort || "-at"
-  const auditQueryKey = `${audParams.q}|${audParams.resourceType}|${audSort}|${audPage}|${audPageSize}`
-  const auditLoadedKey = useRef(initialAuditQueryKey ?? auditQueryKey)
-  const auditReqId = useRef(0)
-
-  const loadAudit = useCallback(async () => {
-    const reqId = ++auditReqId.current
-    setAuditInFlight(true)
-    try {
-      const res = await fleetApi.systemAudit({
-        q: audParams.q || undefined,
-        resourceType: audParams.resourceType || undefined,
-        sort: audSort,
-        page: audPage,
-        pageSize: audPageSize,
-      })
-      if (auditReqId.current === reqId) {
-        auditLoadedKey.current = auditQueryKey
-        setAuditData(res)
-        setAuditError(null)
-      }
-    } catch (err) {
-      if (auditReqId.current === reqId) {
-        setAuditError(describeError(err))
-      }
-    } finally {
-      if (auditReqId.current === reqId) setAuditInFlight(false)
-    }
-  }, [
-      audParams.q,
-      audParams.resourceType,
-      audSort,
-      audPage,
-      audPageSize,
-      auditQueryKey,
-    ]
-  )
-
-  useEffect(() => {
-    if (auditQueryKey === auditLoadedKey.current) return
-    void loadAudit()
-    return () => {
-      auditReqId.current += 1
-    }
-  }, [auditQueryKey, loadAudit])
+  const audit = useServerTable({
+    tableKey: SYSTEM_AUDIT_TABLE_KEY,
+    prefix: "aud_",
+    key: `${audParams.q}|${audParams.resourceType}|${audSort}`,
+    page: audParams.page,
+    onPageChange: onAudPageChange,
+    initial: initialAudit,
+    initialKey: initialAuditQueryKey,
+    urlPageSize: auditUrlPageSize,
+    load: (paging, signal) =>
+      fleetApi.systemAudit(
+        {
+          q: audParams.q || undefined,
+          resourceType: audParams.resourceType || undefined,
+          sort: audSort,
+          ...paging,
+        },
+        signal
+      ),
+  })
+  const { data: auditData, error: auditError, loading: auditLoading } = audit
 
   // ── Columns ─────────────────────────────────────────────────────────────
 
@@ -479,61 +386,6 @@ export function SystemScreen({
     ],
     []
   )
-
-  // ── Stationary Pagers derived strictly from loaded responses ────────────
-  const {
-    totalPages: evTotalPages,
-    page: evShownPage,
-    offset: evOffset,
-    hasPrev: evHasPrev,
-    hasNext: evHasNext,
-  } = clampEvPage(eventsData.total, eventsData.page, eventsData.pageSize)
-  const evClampedQueryKey = `${evParams.q}|${evParams.region}|${evParams.severity}|${evSort}|${evShownPage}|${evPageSize}`
-
-  useEffect(() => {
-    if (eventsInFlight || eventsError || eventsQueryKey !== eventsLoadedKey.current)
-      return
-    const targetPage = String(evShownPage)
-    if (evParams.page !== targetPage) {
-      eventsLoadedKey.current = evClampedQueryKey
-      setEvParams({ page: targetPage })
-    }
-  }, [
-    eventsInFlight,
-    eventsError,
-    eventsQueryKey,
-    evClampedQueryKey,
-    evParams.page,
-    evShownPage,
-    setEvParams,
-  ])
-
-  const {
-    totalPages: audTotalPages,
-    page: audShownPage,
-    offset: audOffset,
-    hasPrev: audHasPrev,
-    hasNext: audHasNext,
-  } = clampAudPage(auditData.total, auditData.page, auditData.pageSize)
-  const audClampedQueryKey = `${audParams.q}|${audParams.resourceType}|${audSort}|${audShownPage}|${audPageSize}`
-
-  useEffect(() => {
-    if (auditInFlight || auditError || auditQueryKey !== auditLoadedKey.current)
-      return
-    const targetPage = String(audShownPage)
-    if (audParams.page !== targetPage) {
-      auditLoadedKey.current = audClampedQueryKey
-      setAudParams({ page: targetPage })
-    }
-  }, [
-    auditInFlight,
-    auditError,
-    auditQueryKey,
-    audClampedQueryKey,
-    audParams.page,
-    audShownPage,
-    setAudParams,
-  ])
 
   const selectedEvSeverities = picksOf(evParams.severity)
   const selectedEvRegions = picksOf(evParams.region)
@@ -744,7 +596,7 @@ export function SystemScreen({
                 stale={eventsData.items.length > 0}
                 message={eventsError}
                 retrying={eventsLoading}
-                onRetry={() => loadEvents()}
+                onRetry={events.reload}
               />
             ) : null}
 
@@ -799,39 +651,11 @@ export function SystemScreen({
                 filters={eventsFilterBar}
                 pager={
                   <Pager
-                    total={eventsData.total}
-                    offset={evOffset}
+                    {...events.pager}
                     count={eventsData.items.length}
-                    page={evShownPage}
-                    pageSize={eventsData.pageSize}
-                    totalPages={evTotalPages}
-                    hasPrev={evHasPrev}
-                    hasNext={evHasNext}
-                    prevLabel="Previous"
-                    nextLabel="Next"
-                    steady
-                    loading={eventsLoading}
-                    onPrev={() =>
-                      setEvParams({
-                        page: String(Math.max(1, evShownPage - 1)),
-                      })
-                    }
-                    onNext={() =>
-                      setEvParams({
-                        page: String(Math.min(evTotalPages, evShownPage + 1)),
-                      })
-                    }
-                    onPageChange={(nextPage) =>
-                      setEvParams({ page: String(nextPage) })
-                    }
                   />
                 }
-                rowsPerPage={
-                  <PageSizeSelect
-                    value={evPageSize}
-                    onChange={handleEvPageSizeChange}
-                  />
-                }
+                rowsPerPage={<PageSizeSelect {...events.rowsPerPage} />}
               />
             ) : null}
           </div>
@@ -846,7 +670,7 @@ export function SystemScreen({
                 stale={auditData.items.length > 0}
                 message={auditError}
                 retrying={auditLoading}
-                onRetry={() => loadAudit()}
+                onRetry={audit.reload}
               />
             ) : null}
 
@@ -900,39 +724,11 @@ export function SystemScreen({
                 filters={auditFilterBar}
                 pager={
                   <Pager
-                    total={auditData.total}
-                    offset={audOffset}
+                    {...audit.pager}
                     count={auditData.items.length}
-                    page={audShownPage}
-                    pageSize={auditData.pageSize}
-                    totalPages={audTotalPages}
-                    hasPrev={audHasPrev}
-                    hasNext={audHasNext}
-                    prevLabel="Previous"
-                    nextLabel="Next"
-                    steady
-                    loading={auditLoading}
-                    onPrev={() =>
-                      setAudParams({
-                        page: String(Math.max(1, audShownPage - 1)),
-                      })
-                    }
-                    onNext={() =>
-                      setAudParams({
-                        page: String(Math.min(audTotalPages, audShownPage + 1)),
-                      })
-                    }
-                    onPageChange={(nextPage) =>
-                      setAudParams({ page: String(nextPage) })
-                    }
                   />
                 }
-                rowsPerPage={
-                  <PageSizeSelect
-                    value={audPageSize}
-                    onChange={handleAudPageSizeChange}
-                  />
-                }
+                rowsPerPage={<PageSizeSelect {...audit.rowsPerPage} />}
               />
             ) : null}
           </div>

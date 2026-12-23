@@ -149,12 +149,13 @@ export default function ListPagePattern() {
           <>
             <code>useSearchState</code> writes with <code>replaceState</code>:
             no history entry per keystroke, no scroll jump, and defaults left
-            out of the URL. Pair it with <code>useServerTableState</code> to
-            manage persisted rows-per-page (cookie + localStorage), one-shot{" "}
-            <code>?pageSize=</code> URL overrides, and clamped page math for{" "}
-            <code>Pager</code>. Reset pagination to page 1 when filters, sort,
-            or page size change, and reset row selection when filters change so
-            a bulk action never reaches hidden rows. Reserve{" "}
+            out of the URL. <code>useServerTable</code> does the loading: one
+            request per change, the newest wins, a filter taken back ends its
+            request and its error, the last good rows stay. It also keeps rows
+            per page (cookie, localStorage, <code>?pageSize=</code>) and does the
+            page math for <code>Pager</code>. Reset pagination to page 1 when
+            filters or sort change, and reset row selection when filters change
+            so a bulk action never reaches hidden rows. Reserve{" "}
             <code>useCursorPager</code> for unbounded cursor-only backends that
             do not support numbered page offsets.
           </>
@@ -162,19 +163,28 @@ export default function ListPagePattern() {
       >
         <Code
           code={`const [params, setParams] = useSearchState({ ...ITEM_FILTER_DEFAULTS })
-const table = useServerTableState({
+const table = useServerTable({
   tableKey: "demo-items",
-  initialPageSize: initial.pageSize,
-  urlPageSize,
+  key: \`\${params.q}|\${params.status}|\${params.sort}\`,
+  page: params.page,
   onPageChange: (page) => setParams({ page: String(page) }),
+  initial,
+  initialKey: initialQueryKey,
+  urlPageSize,
+  load: (paging, signal) =>
+    demoApi.items({ q: params.q, status: params.status, sort: params.sort, ...paging }, signal),
 })
-const live = useLive(
-  (signal) =>
-    demoApi.items({ ...params, pageSize: table.pageSize }, signal),
-  { every: 30_000, key: \`\${queryKey}|\${table.pageSize}\`, initial, initialKey, keepPreviousData: true }
-)
-const metrics = table.clampedPage(live.data.total, params.page, live.data.pageSize)
-const selection = useRowSelection({ resetKey: \`\${params.q}|\${params.status}\` })`}
+const selection = useRowSelection({ resetKey: \`\${params.q}|\${params.status}\` })
+
+{table.error ? (
+  <ErrorState what="items" stale message={table.error} retrying={table.loading} onRetry={table.reload} />
+) : null}
+<ListTable
+  rows={table.data.items}
+  loading={table.loading}
+  pager={<Pager {...table.pager} count={table.data.items.length} />}
+  rowsPerPage={<PageSizeSelect {...table.rowsPerPage} />}
+/>`}
         />
       </DocSection>
 
@@ -211,7 +221,7 @@ const selection = useRowSelection({ resetKey: \`\${params.q}|\${params.status}\`
             },
             {
               rule: "Never blank the table on refresh.",
-              why: "useLive with keepPreviousData keeps the rows and marks the table busy while Freshness spins. A skeleton is for the first load only.",
+              why: "useServerTable (or useLive with keepPreviousData, for a list that polls) keeps the rows and marks the table busy. A skeleton is for the first load only.",
             },
             {
               rule: "An error sits above the last good data.",

@@ -92,8 +92,8 @@ const columns: ListColumn<Job>[] = [
 /**
  * Primary server-paged table pattern: numbered `Pager` (jumpable, keyboard
  * arrows, scroll-anchored) paired with `PageSizeSelect` (`DEFAULT_PAGE_SIZE_OPTIONS`).
- * Production screens wire `useServerTableState` + `useSearchState` so URL and
- * cookie preferences stay in sync; use `useCursorPager` only for unbounded
+ * Production screens wire `useServerTable` + `useSearchState` (loading, URL and
+ * cookie preferences); use `useCursorPager` only for unbounded
  * cursor-only APIs without total page counts.
  */
 export function ListTableExample() {

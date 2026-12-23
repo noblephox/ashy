@@ -1,0 +1,207 @@
+import { StrictMode } from "react"
+import { act, renderHook } from "@testing-library/react"
+import { describe, expect, it, vi } from "vitest"
+
+import { useServerTable } from "@/hooks/use-server-table"
+import { ApiError, BACKEND_DOWN } from "@/lib/api"
+
+type Answer = {
+  total: number
+  page: number
+  pageSize: number
+  items: string[]
+}
+type Call = {
+  page: number
+  key: string
+  signal: AbortSignal
+  answer: (items: string[], over?: Partial<Answer>) => Promise<void>
+  fail: () => Promise<void>
+}
+
+const page = (items: string[], over: Partial<Answer> = {}): Answer => ({
+  total: 60,
+  page: 1,
+  pageSize: 20,
+  items,
+  ...over,
+})
+
+/** The hook with a backend that answers when the test says so, abort or not. */
+function setup(start: { q?: string; page?: string } = {}, initialKey?: string) {
+  const calls: Call[] = []
+  const errors: (string | null)[] = []
+  const onPageChange = vi.fn()
+  const { result, rerender, unmount } = renderHook(
+    (props: { q: string; page: string }) => {
+      const table = useServerTable({
+        tableKey: null,
+        key: props.q,
+        page: props.page,
+        onPageChange,
+        initial: page(["first"]),
+        initialKey,
+        load: (paging, signal) =>
+          new Promise<Answer>((resolve, reject) => {
+            calls.push({
+              page: paging.page,
+              key: props.q,
+              signal,
+              answer: (items, over) =>
+                act(async () => resolve(page(items, over))),
+              fail: () =>
+                act(async () => reject(new ApiError(503, "503"))),
+            })
+          }),
+      })
+      errors.push(table.error)
+      return table
+    },
+    {
+      initialProps: { q: "", page: "1", ...start },
+      wrapper: StrictMode,
+    }
+  )
+  const go = (q: string, to = "1") => rerender({ q, page: to })
+  const rows = () => result.current.data.items
+  return { calls, errors, onPageChange, result, go, rows, unmount }
+}
+
+/** Longer than the 150ms before and the 300ms after the table is dimmed. */
+const settle = () =>
+  act(async () => {
+    await new Promise((done) => setTimeout(done, 500))
+  })
+
+describe("useServerTable", () => {
+  it("asks nothing for the page the server sent", () => {
+    const { calls, rows, result } = setup()
+    expect(calls).toHaveLength(0)
+    expect(rows()).toEqual(["first"])
+    expect(result.current.loading).toBe(false)
+  })
+
+  it("asks at once when the server's page is for something else", async () => {
+    const { calls, rows } = setup({}, "other|1|20")
+    await calls.at(-1)!.answer(["right"])
+    expect(rows()).toEqual(["right"])
+  })
+
+  it("a filter taken back before its answer ends the request and the dimming", async () => {
+    const { calls, result, go, rows } = setup()
+    go("a")
+    await settle()
+    expect(result.current.loading).toBe(true)
+    go("")
+    expect(calls[0].signal.aborted).toBe(true)
+    await settle()
+    expect(result.current.loading).toBe(false)
+    await calls[0].answer(["late"])
+    expect(rows()).toEqual(["first"])
+    expect(calls).toHaveLength(1)
+  })
+
+  it("a filter that failed and is taken back leaves no error", async () => {
+    const { calls, result, go, rows } = setup()
+    go("a")
+    await calls[0].fail()
+    expect(result.current.error).toBe(BACKEND_DOWN)
+    expect(rows()).toEqual(["first"])
+    go("")
+    expect(result.current.error).toBeNull()
+    expect(calls).toHaveLength(1)
+  })
+
+  it("a retry that lands after the filter was cleared is dropped", async () => {
+    const { calls, result, go, rows } = setup()
+    go("a")
+    await calls[0].fail()
+    act(() => void result.current.reload())
+    expect(calls).toHaveLength(2)
+    go("")
+    await calls[1].answer(["filtered"])
+    expect(rows()).toEqual(["first"])
+    expect(result.current.error).toBeNull()
+    expect(calls).toHaveLength(2)
+  })
+
+  it("the error does not blink between two filters that both fail", async () => {
+    const { calls, errors, go, result } = setup()
+    go("a")
+    await calls[0].fail()
+    errors.length = 0
+    go("ab")
+    await settle()
+    expect(result.current.loading).toBe(true)
+    await calls[1].fail()
+    expect(new Set(errors)).toEqual(new Set([BACKEND_DOWN]))
+    go("abc")
+    await calls[2].answer(["good"])
+    expect(result.current.error).toBeNull()
+  })
+
+  it("answers out of order: the newest request wins", async () => {
+    const { calls, go, rows } = setup()
+    go("a")
+    go("ab")
+    await calls[1].answer(["ab"])
+    await calls[0].answer(["a"])
+    expect(rows()).toEqual(["ab"])
+  })
+
+  it("a page past the end turns to the last one without asking again", async () => {
+    const { calls, go, onPageChange, result, rows } = setup()
+    go("", "9")
+    await calls[0].answer(["last"], { page: 3 })
+    expect(onPageChange).toHaveBeenLastCalledWith(3)
+    go("", "3")
+    expect(calls).toHaveLength(1)
+    expect(rows()).toEqual(["last"])
+    expect(result.current.pager).toMatchObject({
+      page: 3,
+      totalPages: 3,
+      offset: 40,
+      hasNext: false,
+    })
+  })
+
+  it("a backend that does not clamp is asked for the last page", async () => {
+    const { calls, go, onPageChange } = setup()
+    go("", "9")
+    await calls[0].answer([], { page: 9 })
+    expect(onPageChange).toHaveBeenLastCalledWith(3)
+    go("", "3")
+    expect(calls[1].page).toBe(3)
+  })
+
+  it("rows from before a write are never taken for current", async () => {
+    const { calls, go, rows, result } = setup()
+    act(() => void result.current.reload())
+    go("a")
+    go("")
+    expect(calls.map((call) => call.key)).toEqual(["", "a", ""])
+    await calls[0].answer(["old"])
+    expect(rows()).toEqual(["first"])
+    await calls[2].answer(["new"])
+    expect(rows()).toEqual(["new"])
+  })
+
+  it("reload hands back its answer, or null when it failed", async () => {
+    const { calls, result } = setup()
+    let given: Promise<Answer | null>
+    act(() => void (given = result.current.reload()))
+    await calls[0].answer(["again"])
+    expect((await given!)?.items).toEqual(["again"])
+    act(() => void (given = result.current.reload()))
+    await calls[1].fail()
+    expect(await given!).toBeNull()
+    expect(result.current.error).toBe(BACKEND_DOWN)
+  })
+
+  it("leaving the page aborts the request", () => {
+    const { calls, go, unmount } = setup()
+    go("a")
+    unmount()
+    expect(calls[0].signal.aborted).toBe(true)
+  })
+})

@@ -43,6 +43,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **R20 checks the sidebar text that is actually shown (`scripts/palette/rules.mjs`)**: The lit item is checked at 7:1 with its own text colour, and at 4.5:1 with the resting colour.
 
 ### Added
+- **`useServerTable` (`hooks/use-server-table.ts`)**: All the loading of a server-paged table in one hook: requests, errors, retry, rows per page, and the props of `Pager` and `PageSizeSelect`. Items, Activity, Executions and System use it in place of about 100 lines each.
 - **`VISION.md`**: Where the project is going, read back from its history, and how to decide what the rulebooks leave open.
 - **Polish loop (`scripts/polish.mjs`, `scripts/polish/`, `components/studio/decisions.tsx`, `.agents/skills/ashy-iterate/SKILL.md`)**: `ashy-iterate` now runs by itself. A referee script accepts a bug only with a quoted rule and a failing probe, needs a second agent to confirm it, undoes fixes that change pages they did not name, and has open questions settled by quoting `VISION.md`.
 - **`GateShell` (`components/kit/gate-shell.tsx`)**: The centred frame for sign-in and other gate pages, used by `LoginScreen`.
@@ -52,6 +53,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 ### Fixed
 - **Donut in a wide card (`components/widgets/donut-chart.tsx`)**: Its figures end at the card's text edge, under the card's note. They stopped 9px short at 1440px and 97px short at 1920px.
 - **Card titles on a phone (`components/ui/card.tsx`)**: A title beside a tag, a legend or a small copy button starts as high as every other card title. It sat 9px lower, as if a full-size button stood there.
+- **Lists that load from the server (`hooks/use-server-table.ts`)**: Clearing a search before its answer came left the table dimmed, and a failed one left its red strip over rows that were right. A Retry that came late showed filtered rows under an empty search.
 - **A refresh that fails over older data (`components/kit/states.tsx`)**: A colon parts what failed from why: "Could not refresh items: The backend is down...". The two ran together as one sentence, for a screen reader too.
 - **Error examples in the docs (`components/examples/states.tsx`)**: Two, as the panels use them: the full box when nothing loaded, and the one-line strip over older data. The one example showed the box over a table.
 - **Opening or reloading a page (`components/kit/states.tsx`)**: No lone grey title bar flashes before it. A group's neutral `PageSkeleton variant="title"` waits 400ms.

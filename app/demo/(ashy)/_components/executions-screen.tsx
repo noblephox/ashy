@@ -2,9 +2,7 @@
 
 import {
   useCallback,
-  useEffect,
   useMemo,
-  useRef,
   useState,
 } from "react"
 import {
@@ -62,10 +60,9 @@ import {
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
 import { toast } from "@/components/ui/toast"
-import { usePendingPhase } from "@/hooks/use-pending-phase"
 import { useRowSelection } from "@/hooks/use-row-selection"
 import { useSearchState } from "@/hooks/use-search-state"
-import { useServerTableState } from "@/hooks/use-server-table-state"
+import { useServerTable } from "@/hooks/use-server-table"
 import { describeError } from "@/lib/api"
 import {
   isRuleActive,
@@ -75,7 +72,6 @@ import {
 } from "@/lib/filter-engine"
 import { DASH, dur, plural } from "@/lib/format"
 import { BigNumber } from "@/components/kit/stat"
-import { parsePageParam } from "@/lib/sort-url"
 import { DEFAULT_SORT, sortOption } from "@/lib/sort-options"
 
 // The list's query is one URL param, `filter` (serializeFilterRules); links
@@ -134,25 +130,31 @@ export function ExecutionsScreen({
     (nextPage: number) => setParams({ page: String(nextPage) }),
     [setParams]
   )
-  const { pageSize, handlePageSizeChange, clampedPage } = useServerTableState({
-    tableKey: EXECUTIONS_TABLE_KEY,
-    initialPageSize: initial.pageSize,
-    urlPageSize,
-    onPageChange,
-  })
 
-  const [data, setData] = useState<ExecutionListResponse>(initial)
-  const [loadedFilter, setLoadedFilter] = useState(params.filter)
-  const [inFlight, setInFlight] = useState(false)
-  const { show: loading } = usePendingPhase(inFlight, {
-    delayMs: 150,
-    minVisibleMs: 300,
-  })
-  const [error, setError] = useState<string | null>(null)
-
-  const page = parsePageParam(params.page)
   const sortToken = params.sort || "-firedAt"
-  const queryKey = `${params.q}|${params.filter}|${sortToken}|${page}|${pageSize}`
+  const table = useServerTable({
+    tableKey: EXECUTIONS_TABLE_KEY,
+    key: `${params.q}|${params.filter}|${sortToken}`,
+    page: params.page,
+    onPageChange,
+    // The rows with the filter they are for: the rules' counts need it.
+    initial: { ...initial, filter: params.filter },
+    initialKey: initialQueryKey,
+    urlPageSize,
+    load: async (paging, signal) => ({
+      ...(await fleetApi.executions(
+        {
+          q: params.q || undefined,
+          filter: params.filter || undefined,
+          sort: sortToken,
+          ...paging,
+        },
+        signal
+      )),
+      filter: params.filter,
+    }),
+  })
+  const { data, error, loading, reload } = table
 
   // The chips, incomplete ones included; the URL keeps the complete rules.
   // Back, reload or a shared link bring the URL's rules back.
@@ -171,56 +173,10 @@ export function ExecutionsScreen({
     if (filter !== params.filter) setParams({ filter, page: "1" })
   }
 
-  const loadedKey = useRef(initialQueryKey ?? queryKey)
-  const requestSeq = useRef(0)
-
   const resetParams = useCallback(() => {
     setRules([])
     resetSearch()
   }, [resetSearch])
-
-  const loadList = useCallback(async (): Promise<ExecutionListResponse | null> => {
-    const seq = ++requestSeq.current
-    setInFlight(true)
-    try {
-      const res = await fleetApi.executions({
-        q: params.q || undefined,
-        filter: params.filter || undefined,
-        sort: sortToken,
-        page,
-        pageSize,
-      })
-      if (seq === requestSeq.current) {
-        loadedKey.current = queryKey
-        setData(res)
-        setLoadedFilter(params.filter)
-        setError(null)
-        return res
-      }
-      return null
-    } catch (err) {
-      if (seq === requestSeq.current) setError(describeError(err))
-      return null
-    } finally {
-      if (seq === requestSeq.current) setInFlight(false)
-    }
-  }, [
-      params.q,
-      params.filter,
-      sortToken,
-      page,
-      pageSize,
-      queryKey,
-    ]
-  )
-
-  useEffect(() => {
-    if (queryKey === loadedKey.current) return
-    void loadList()
-    return () => {
-      requestSeq.current += 1
-    }
-  }, [loadList, queryKey])
 
   const filterKey = `${params.q.trim()}|${params.filter}`
   const selection = useRowSelection({ resetKey: filterKey })
@@ -269,7 +225,7 @@ export function ExecutionsScreen({
         action,
         async () => {
           const res = await fleetApi.bulkExecutions([...keys], action)
-          const nextData = await loadList()
+          const nextData = await reload()
           // The selection outlives an action; drop rows filtered out by it.
           if (res.updated > 0) {
             const affected =
@@ -308,7 +264,7 @@ export function ExecutionsScreen({
         }
       )
     },
-    [bulk, loadAllKeys, loadList, rules, selection]
+    [bulk, loadAllKeys, reload, rules, selection]
   )
 
   const columns = useMemo<ListColumn<FleetExecution>[]>(
@@ -475,7 +431,7 @@ export function ExecutionsScreen({
 
   const ruleCounts = useMemo(() => {
     if (!data.ruleFacets && !data.matchedFacets) return undefined
-    const aligned = loadedFilter === params.filter
+    const aligned = data.filter === params.filter
     const map: Record<string, Record<string, number>> = {}
     let activeIdx = 0
     for (const rule of rules) {
@@ -495,60 +451,12 @@ export function ExecutionsScreen({
     return map
   }, [
     rules,
-    loadedFilter,
     params.filter,
+    data.filter,
     data.ruleFacets,
     data.matchedFacets,
     data.facets,
   ])
-
-  const {
-    totalPages,
-    page: shownPage,
-    offset,
-    hasPrev,
-    hasNext,
-  } = clampedPage(data.total, data.page, data.pageSize)
-  const clampedQueryKey = `${params.q}|${params.filter}|${sortToken}|${shownPage}|${pageSize}`
-
-  useEffect(() => {
-    if (inFlight || error || queryKey !== loadedKey.current) return
-    const targetPage = String(shownPage)
-    if (params.page !== targetPage) {
-      loadedKey.current = clampedQueryKey
-      setParams({ page: targetPage })
-    }
-  }, [
-    inFlight,
-    error,
-    queryKey,
-    clampedQueryKey,
-    params.page,
-    shownPage,
-    setParams,
-  ])
-
-  const bottomPager = (
-    <Pager
-      total={data.total}
-      offset={offset}
-      count={data.items.length}
-      page={shownPage}
-      pageSize={data.pageSize}
-      totalPages={totalPages}
-      hasPrev={hasPrev}
-      hasNext={hasNext}
-      prevLabel="Previous"
-      nextLabel="Next"
-      steady
-      loading={loading}
-      onPrev={() => setParams({ page: String(Math.max(1, shownPage - 1)) })}
-      onNext={() =>
-        setParams({ page: String(Math.min(totalPages, shownPage + 1)) })
-      }
-      onPageChange={(nextPage) => setParams({ page: String(nextPage) })}
-    />
-  )
 
   const filterBar = (
     <QueryFilters
@@ -582,7 +490,7 @@ export function ExecutionsScreen({
             what="executions"
             message={error}
             retrying={loading}
-            onRetry={() => loadList()}
+            onRetry={reload}
           />
         </Filtered>
       ) : (
@@ -593,7 +501,7 @@ export function ExecutionsScreen({
               stale
               message={error}
               retrying={loading}
-              onRetry={() => loadList()}
+              onRetry={reload}
             />
           ) : null}
 
@@ -681,13 +589,8 @@ export function ExecutionsScreen({
             )
           }
           filters={filterBar}
-          pager={bottomPager}
-            rowsPerPage={
-              <PageSizeSelect
-                value={pageSize}
-                onChange={handlePageSizeChange}
-              />
-            }
+          pager={<Pager {...table.pager} count={data.items.length} />}
+            rowsPerPage={<PageSizeSelect {...table.rowsPerPage} />}
           />
         </>
       )}

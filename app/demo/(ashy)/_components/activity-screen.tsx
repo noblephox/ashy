@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useMemo, useRef, useState } from "react"
 import { ActivityIcon, BoxesIcon, SignalIcon, UserIcon } from "lucide-react"
 
 import { demoApi } from "@/app/demo/_lib/api"
@@ -55,12 +55,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Separator } from "@/components/ui/separator"
-import { usePendingPhase } from "@/hooks/use-pending-phase"
 import { useSearchState } from "@/hooks/use-search-state"
-import { useServerTableState } from "@/hooks/use-server-table-state"
-import { describeError } from "@/lib/api"
+import { useServerTable } from "@/hooks/use-server-table"
 import { picksOf } from "@/lib/facets"
-import { parsePageParam } from "@/lib/sort-url"
 import { DEFAULT_SORT, sortOption } from "@/lib/sort-options"
 
 const ACTIVITY_URL_DEFAULTS = {
@@ -176,19 +173,36 @@ export function ActivityScreen({
     (nextPage: number) => setParams({ page: String(nextPage) }),
     [setParams]
   )
-  const { pageSize, handlePageSizeChange, clampedPage } = useServerTableState({
+  const sort = params.sort || "-at"
+  const scope: "all" | "errors" | "changes" =
+    params.scope === "errors" || params.scope === "changes"
+      ? params.scope
+      : "all"
+  const table = useServerTable({
     tableKey: "demo-activity",
-    initialPageSize: initial.pageSize,
-    urlPageSize,
+    key: `${params.q}|${params.severity}|${params.actor}|${scope}|${params.from}|${params.to}|${params.highImpact}|${sort}`,
+    page: params.page,
     onPageChange,
+    initial,
+    initialKey: initialQueryKey,
+    urlPageSize,
+    load: (paging, signal) =>
+      demoApi.activity(
+        {
+          q: params.q || undefined,
+          severity: params.severity || undefined,
+          actor: params.actor || undefined,
+          scope,
+          from: params.from || undefined,
+          to: params.to || undefined,
+          highImpact: params.highImpact === "1",
+          sort,
+          ...paging,
+        },
+        signal
+      ),
   })
-  const [data, setData] = useState(initial)
-  const [inFlight, setInFlight] = useState(false)
-  const { show: loading } = usePendingPhase(inFlight, {
-    delayMs: 150,
-    minVisibleMs: 300,
-  })
-  const [error, setError] = useState<string | null>(null)
+  const { data, error, loading, reload } = table
   const initialInspected = params.inspect
     ? (initial.entries.find((e) => e.id === params.inspect) ?? null)
     : null
@@ -221,67 +235,6 @@ export function ActivityScreen({
     },
     [setParams]
   )
-
-  const page = parsePageParam(params.page)
-  const sort = params.sort || "-at"
-  const scope: "all" | "errors" | "changes" =
-    params.scope === "errors" || params.scope === "changes"
-      ? params.scope
-      : "all"
-  const queryKey = `${params.q}|${params.severity}|${params.actor}|${scope}|${params.from}|${params.to}|${params.highImpact}|${sort}|${page}|${pageSize}`
-  const loadedKey = useRef(initialQueryKey ?? queryKey)
-
-  const load = useCallback(
-    async (signal?: AbortSignal) => {
-      setInFlight(true)
-      try {
-        const res = await demoApi.activity(
-          {
-            q: params.q || undefined,
-            severity: params.severity || undefined,
-            actor: params.actor || undefined,
-            scope,
-            from: params.from || undefined,
-            to: params.to || undefined,
-            highImpact: params.highImpact === "1",
-            sort,
-            page,
-            pageSize,
-          },
-          signal
-        )
-        if (!signal?.aborted) {
-          loadedKey.current = queryKey
-          setData(res)
-          setError(null)
-        }
-      } catch (err) {
-        if (!signal?.aborted) setError(describeError(err))
-      } finally {
-        if (!signal?.aborted) setInFlight(false)
-      }
-    },
-    [
-      params.q,
-      params.severity,
-      params.actor,
-      scope,
-      params.from,
-      params.to,
-      params.highImpact,
-      sort,
-      page,
-      pageSize,
-      queryKey,
-    ]
-  )
-
-  useEffect(() => {
-    if (queryKey === loadedKey.current) return
-    const controller = new AbortController()
-    void load(controller.signal)
-    return () => controller.abort()
-  }, [load, queryKey])
 
   const selectedSeverities = picksOf(params.severity)
   const selectedActors = picksOf(params.actor)
@@ -349,32 +302,6 @@ export function ActivityScreen({
     ],
     []
   )
-
-  const {
-    totalPages,
-    page: shownPage,
-    offset,
-    hasPrev,
-    hasNext,
-  } = clampedPage(data.total, data.page, data.pageSize)
-  const clampedQueryKey = `${params.q}|${params.severity}|${params.actor}|${scope}|${params.from}|${params.to}|${params.highImpact}|${sort}|${shownPage}|${pageSize}`
-
-  useEffect(() => {
-    if (inFlight || error || queryKey !== loadedKey.current) return
-    const targetPage = String(shownPage)
-    if (params.page !== targetPage) {
-      loadedKey.current = clampedQueryKey
-      setParams({ page: targetPage })
-    }
-  }, [
-    inFlight,
-    error,
-    queryKey,
-    clampedQueryKey,
-    params.page,
-    shownPage,
-    setParams,
-  ])
 
   const filterBar = (
     <FilterBar
@@ -484,7 +411,7 @@ export function ActivityScreen({
             what="activity"
             message={error}
             retrying={loading}
-            onRetry={() => load()}
+            onRetry={reload}
           />
         </Filtered>
       ) : (
@@ -495,7 +422,7 @@ export function ActivityScreen({
               stale
               message={error}
               retrying={loading}
-              onRetry={() => load()}
+              onRetry={reload}
             />
           ) : null}
 
@@ -544,37 +471,8 @@ export function ActivityScreen({
               )
             }
             filters={filterBar}
-            pager={
-              <Pager
-                total={data.total}
-                offset={offset}
-                count={data.entries.length}
-                page={shownPage}
-                pageSize={data.pageSize}
-                totalPages={totalPages}
-                hasPrev={hasPrev}
-                hasNext={hasNext}
-                steady
-                loading={loading}
-                onPrev={() =>
-                  setParams({ page: String(Math.max(1, shownPage - 1)) })
-                }
-                onNext={() =>
-                  setParams({
-                    page: String(Math.min(totalPages, shownPage + 1)),
-                  })
-                }
-                onPageChange={(nextPage) =>
-                  setParams({ page: String(nextPage) })
-                }
-              />
-            }
-            rowsPerPage={
-              <PageSizeSelect
-                value={pageSize}
-                onChange={handlePageSizeChange}
-              />
-            }
+            pager={<Pager {...table.pager} count={data.entries.length} />}
+            rowsPerPage={<PageSizeSelect {...table.rowsPerPage} />}
           />
         </>
       )}

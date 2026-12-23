@@ -141,36 +141,42 @@ export function createFleetApi(fetcher: Fetcher) {
         `/fleet/telemetry${qs(params ?? {})}`
       ),
 
-    systemEvents: (params: {
-      q?: string
-      region?: string
-      severity?: string
-      sort?: string
-      page?: number
-      pageSize?: number
-    }) =>
+    systemEvents: (
+      params: {
+        q?: string
+        region?: string
+        severity?: string
+        sort?: string
+        page?: number
+        pageSize?: number
+      },
+      signal?: AbortSignal
+    ) =>
       fetcher<{
         items: EngineEventRow[]
         total: number
         page: number
         pageSize: number
         facets: Record<"region" | "severity", Record<string, number>>
-      }>(`/fleet/system/events${qs(params)}`),
+      }>(`/fleet/system/events${qs(params)}`, { signal }),
 
-    systemAudit: (params: {
-      q?: string
-      resourceType?: string
-      sort?: string
-      page?: number
-      pageSize?: number
-    }) =>
+    systemAudit: (
+      params: {
+        q?: string
+        resourceType?: string
+        sort?: string
+        page?: number
+        pageSize?: number
+      },
+      signal?: AbortSignal
+    ) =>
       fetcher<{
         items: AuditLogRow[]
         total: number
         page: number
         pageSize: number
         facets: Record<"resourceType", Record<string, number>>
-      }>(`/fleet/system/audit${qs(params)}`),
+      }>(`/fleet/system/audit${qs(params)}`, { signal }),
   }
 }
 

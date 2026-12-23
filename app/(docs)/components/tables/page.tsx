@@ -43,7 +43,7 @@ export default function TablesPage() {
               <code>ListTable</code>: datasets past <strong>200 rows</strong> or
               any growing catalog, log, or audit stream where the server filters,
               sorts, and pages (numbered <code>Pager</code> +{" "}
-              <code>PageSizeSelect</code> + <code>useServerTableState</code> by
+              <code>PageSizeSelect</code> + <code>useServerTable</code> by
               default, or <code>useCursorPager</code> for cursor-only APIs).
             </>,
           ]}
@@ -110,7 +110,7 @@ export default function TablesPage() {
             it through <code>onSortChange</code> with <code>sortFirst</code>{" "}
             picking the initial direction. Pair numbered <code>Pager</code>{" "}
             (jumpable, keyboard arrows, scroll-anchored) with{" "}
-            <code>PageSizeSelect</code> and <code>useServerTableState</code>{" "}
+            <code>PageSizeSelect</code> and <code>useServerTable</code>{" "}
             for URL + cookie pagination; reserve <code>useCursorPager</code> for
             unbounded cursor-only backends that cannot report page totals.
             Columns support <code>priority</code> (1-4), <code>wrap</code> (
@@ -179,7 +179,7 @@ export default function TablesPage() {
                   <code>showPageSize={"{false}"}</code> or{" "}
                   <code>pageSizeKey={"{false}"}</code>).{" "}
                   <code>ListTable</code> screens use{" "}
-                  <code>useServerTableState</code> to share the same cookie,
+                  <code>useServerTable</code> to share the same cookie,
                   localStorage, URL override, and <code>clampServerPage</code>{" "}
                   math without hand-wired boilerplate.
                 </>

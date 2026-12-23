@@ -38,7 +38,7 @@ Each family lists its files, what must always hold, and what proves it.
 "Unguarded" is a known gap, not a licence.
 
 ### Tables
-Files: `components/kit/table-core.tsx`, `components/kit/data-table.tsx`, `components/kit/list-table.tsx`, `components/kit/card-list.tsx`, `components/kit/table-columns.ts`, `components/kit/cell-width.ts`, `components/kit/table-prefs-provider.tsx`, `components/kit/columns-menu.tsx`, `components/kit/sort-head.tsx`, `components/kit/pager.tsx`, `components/kit/row-link.tsx`, `components/kit/row-select.tsx`, `components/kit/row-menu.tsx`, `components/kit/bulk-bar.tsx`, `hooks/use-server-table-state.ts`
+Files: `components/kit/table-core.tsx`, `components/kit/data-table.tsx`, `components/kit/list-table.tsx`, `components/kit/card-list.tsx`, `components/kit/table-columns.ts`, `components/kit/cell-width.ts`, `components/kit/table-prefs-provider.tsx`, `components/kit/columns-menu.tsx`, `components/kit/sort-head.tsx`, `components/kit/pager.tsx`, `components/kit/row-link.tsx`, `components/kit/row-select.tsx`, `components/kit/row-menu.tsx`, `components/kit/bulk-bar.tsx`, `hooks/use-server-table.ts`, `hooks/use-server-table-state.ts`
 
 Related: `components/ui/table.tsx`, `hooks/use-table-column-budget.ts`, `hooks/use-column-visibility.ts`, `hooks/use-menu-point.ts`, `hooks/use-page-size-pref.ts`, `hooks/use-row-selection.ts`, `lib/page-size-prefs.ts`, the table block of `app/kit.css`.
 
@@ -69,6 +69,7 @@ Related: `components/ui/table.tsx`, `hooks/use-table-column-budget.ts`, `hooks/u
 | The pager's scroll keeping gives way to any other scroll: it never pulls the page back | `e2e/pager-anchor.spec.ts` |
 | A table never scrolls on its own: long data is paged, the page is its only vertical scroller | `e2e/table-rules.spec.ts` (every route) |
 | `DataTable` hides `<thead>` when empty and transitions `activeRowId` cleanly; `TableCore` delays refresh dimming (`opacity-60 dark:opacity-50`) by `150ms` with a `300ms` minimum hold and gates initial skeletons at `150ms`/`400ms` with a quiet height-reserved footer; Select Mode sets `inert` on `<TableCell>` without remounting cell subtrees | `tests/kit-components.test.tsx`, `e2e/table-rules.spec.ts` |
+| A server-paged table loads through `useServerTable`: the newest request wins, a filter taken back ends the request and its error, the error stays between two that fail, and a page past the end turns to the last | `tests/server-table.test.tsx` |
 | `ListTable` and `DataTable` behave the same for the same column: both are thin wrappers over `TableCore` | `tests/table-parity.test.tsx` |
 | Canonical page-size defaults (`DEFAULT_PAGE_SIZE = 20`, `DEFAULT_PAGE_SIZE_OPTIONS = [10, 20, 50, 100, 200]`, single clamp `[10, 200]`), strict integer persistence with SSR cookie fallback on corrupted `localStorage`, decoupled `pageSizeKey` (off when `showPageSize={false}`), `NaN` guard, `density="compact"` (`table-dense` on tables & `SkeletonTable`), `useServerTableState`, and short-final-page `Pager` math | `tests/data-1.test.tsx`, `tests/screen-rules.test.ts` |
 

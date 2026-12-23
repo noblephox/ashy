@@ -61,16 +61,14 @@ import {
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
 import { toast } from "@/components/ui/toast"
-import { usePendingPhase } from "@/hooks/use-pending-phase"
 import { useRowSelection } from "@/hooks/use-row-selection"
 import { useSearchState } from "@/hooks/use-search-state"
-import { useServerTableState } from "@/hooks/use-server-table-state"
+import { useServerTable } from "@/hooks/use-server-table"
 import { describeError } from "@/lib/api"
 import { picksOf } from "@/lib/facets"
 import { formatNumber, plural } from "@/lib/format"
 import { BigNumber } from "@/components/kit/stat"
 import { offPageNote } from "@/lib/selection"
-import { parsePageParam } from "@/lib/sort-url"
 import { DEFAULT_SORT, sortOption } from "@/lib/sort-options"
 
 const itemRowId = (row: WorkspaceItem) => row.id
@@ -110,86 +108,39 @@ export function ItemsScreen({
     (nextPage: number) => setParams({ page: String(nextPage) }),
     [setParams]
   )
-  const { pageSize, handlePageSizeChange, clampedPage } = useServerTableState({
-    tableKey: "demo-items",
-    initialPageSize: initial.pageSize,
-    urlPageSize,
-    onPageChange,
-  })
-  const [data, setData] = useState<ListItemsResponse>(initial)
-  const [inFlight, setInFlight] = useState(false)
-  const { show: loading } = usePendingPhase(inFlight, {
-    delayMs: 150,
-    minVisibleMs: 300,
-  })
-  const [error, setError] = useState<string | null>(null)
   const [confirmBulk, setConfirmBulk] = useState<{
     ids: readonly string[]
     /** The names of those on other pages. */
     offPage: readonly string[]
   } | null>(null)
 
-  const page = parsePageParam(params.page)
   const sortToken = params.sort || "name"
-  const queryKey = `${params.q}|${params.status}|${params.category}|${params.owner}|${params.tags}|${params.from}|${params.to}|${params.attention}|${sortToken}|${page}|${pageSize}`
-
-  const loadedKey = useRef(initialQueryKey ?? queryKey)
-
-  const loadList = useCallback(
-    async ({ signal }: { signal?: AbortSignal } = {}) => {
-      setInFlight(true)
-      try {
-        const res = await demoApi.items(
-          {
-            q: params.q || undefined,
-            status: params.status || undefined,
-            category: params.category || undefined,
-            owner: params.owner || undefined,
-            tags: params.tags || undefined,
-            from: params.from || undefined,
-            to: params.to || undefined,
-            attention: params.attention === "1",
-            sort: sortToken,
-            page,
-            pageSize,
-          },
-          signal
-        )
-        if (!signal?.aborted) {
-          loadedKey.current = queryKey
-          setData(res)
-          setError(null)
-        }
-      } catch (err) {
-        if (!signal?.aborted) setError(describeError(err))
-      } finally {
-        if (!signal?.aborted) setInFlight(false)
-      }
-    },
-    [
-      params.q,
-      params.status,
-      params.category,
-      params.owner,
-      params.tags,
-      params.from,
-      params.to,
-      params.attention,
-      sortToken,
-      page,
-      pageSize,
-      queryKey,
-    ]
-  )
-
-  useEffect(() => {
-    if (queryKey === loadedKey.current) return
-    const controller = new AbortController()
-    void loadList({ signal: controller.signal })
-    return () => {
-      controller.abort()
-    }
-  }, [loadList, queryKey])
+  const table = useServerTable({
+    tableKey: "demo-items",
+    key: `${params.q}|${params.status}|${params.category}|${params.owner}|${params.tags}|${params.from}|${params.to}|${params.attention}|${sortToken}`,
+    page: params.page,
+    onPageChange,
+    initial,
+    initialKey: initialQueryKey,
+    urlPageSize,
+    load: (paging, signal) =>
+      demoApi.items(
+        {
+          q: params.q || undefined,
+          status: params.status || undefined,
+          category: params.category || undefined,
+          owner: params.owner || undefined,
+          tags: params.tags || undefined,
+          from: params.from || undefined,
+          to: params.to || undefined,
+          attention: params.attention === "1",
+          sort: sortToken,
+          ...paging,
+        },
+        signal
+      ),
+  })
+  const { data, error, loading, reload } = table
 
   const filterKey = `${params.q.trim()}|${params.status}|${params.category}|${params.owner}|${params.tags}|${params.from}|${params.to}|${params.attention}`
   const selection = useRowSelection({ resetKey: filterKey })
@@ -277,7 +228,7 @@ export function ItemsScreen({
             }
           }
           router.refresh()
-          await loadList()
+          await reload()
           toast.add(
             bulkResult(action, "item", {
               done: res.succeeded.length,
@@ -291,11 +242,11 @@ export function ItemsScreen({
     },
     [
       bulk,
-      loadList,
       params.attention,
       params.from,
       params.status,
       params.to,
+      reload,
       router,
       selection,
     ]
@@ -406,54 +357,6 @@ export function ItemsScreen({
     (selectedTags.length > 0 ? 1 : 0) +
     (hasDateRange ? 1 : 0) +
     (params.attention === "1" ? 1 : 0)
-  const {
-    totalPages,
-    page: shownPage,
-    offset,
-    hasPrev,
-    hasNext,
-  } = clampedPage(data.total, data.page, data.pageSize)
-  const clampedQueryKey = `${params.q}|${params.status}|${params.category}|${params.owner}|${params.tags}|${params.from}|${params.to}|${params.attention}|${sortToken}|${shownPage}|${pageSize}`
-
-  useEffect(() => {
-    if (inFlight || error || queryKey !== loadedKey.current) return
-    const targetPage = String(shownPage)
-    if (params.page !== targetPage) {
-      loadedKey.current = clampedQueryKey
-      setParams({ page: targetPage })
-    }
-  }, [
-    inFlight,
-    error,
-    queryKey,
-    clampedQueryKey,
-    params.page,
-    shownPage,
-    setParams,
-  ])
-
-  const bottomPager = (
-    <Pager
-      total={data.total}
-      offset={offset}
-      count={data.items.length}
-      page={shownPage}
-      pageSize={data.pageSize}
-      totalPages={totalPages}
-      hasPrev={hasPrev}
-      hasNext={hasNext}
-      prevLabel="Previous"
-      nextLabel="Next"
-      steady
-      loading={loading}
-      onPrev={() => setParams({ page: String(Math.max(1, shownPage - 1)) })}
-      onNext={() =>
-        setParams({ page: String(Math.min(totalPages, shownPage + 1)) })
-      }
-      onPageChange={(nextPage) => setParams({ page: String(nextPage) })}
-    />
-  )
-
   const filterBar = (
     <FilterBar
       active={activeFilters}
@@ -598,7 +501,7 @@ export function ItemsScreen({
             what="items"
             message={error}
             retrying={loading}
-            onRetry={() => loadList()}
+            onRetry={reload}
           />
         </Filtered>
       ) : (
@@ -609,7 +512,7 @@ export function ItemsScreen({
               stale
               message={error}
               retrying={loading}
-              onRetry={() => loadList()}
+              onRetry={reload}
             />
           ) : null}
 
@@ -712,13 +615,8 @@ export function ItemsScreen({
             )
           }
           filters={filterBar}
-          pager={bottomPager}
-            rowsPerPage={
-              <PageSizeSelect
-                value={pageSize}
-                onChange={handlePageSizeChange}
-              />
-            }
+          pager={<Pager {...table.pager} count={data.items.length} />}
+            rowsPerPage={<PageSizeSelect {...table.rowsPerPage} />}
           />
         </>
       )}
