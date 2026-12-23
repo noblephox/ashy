@@ -62,3 +62,23 @@ test("row text and boxes sit on the row's centre", async ({
   for (const off of offsets.boxes)
     expect(Math.abs(off)).toBeLessThanOrEqual(0.5)
 })
+
+/**
+ * Firefox does not trim (`text-box`) a box with `overflow: hidden`, so there a
+ * name beside an id hung 6px low and lost its descenders. CI has no Firefox
+ * and one rule is not worth a whole browser: this checks the cause, which every
+ * engine reports.
+ */
+test("a name beside an id is cut with overflow clip, which Firefox can trim", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "the desktop table")
+  await page.goto("/demo/executions")
+  const names = page.locator('td [data-slot="name-line"] .truncate')
+  await expect(names.first()).toBeVisible()
+  const overflow = await names.evaluateAll((all) => [
+    ...new Set(all.map((el) => getComputedStyle(el).overflow)),
+  ])
+  expect(overflow).toEqual(["clip"])
+})

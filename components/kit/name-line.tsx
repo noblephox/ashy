@@ -42,7 +42,9 @@ export function NameLine({
       className={cn(
         "max-w-full min-w-0 font-medium",
         mono && "font-mono",
-        !wrap && "truncate"
+        // Clip, not hidden: Firefox does not apply `text-box` to a box with
+        // `overflow: hidden`, and the name would hang low in its row.
+        !wrap && "truncate overflow-clip"
       )}
     >
       {children}

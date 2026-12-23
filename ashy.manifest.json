@@ -66,7 +66,7 @@
     "components/kit/login-screen.tsx": "29dce6c84ece716e3097f05ba0b2a32fa9e75fe4cd48cfbb9de9f2be504cc2bd",
     "components/kit/meter.tsx": "96c63835cb71de649499cf4144bada38118cce88a6b6d9fd8e9bf2d96ce5c033",
     "components/kit/multi-select.tsx": "eb143dc27514c4a71f8209381bb583c4d4c59f08e86618ae0a3325dce5bbe8db",
-    "components/kit/name-line.tsx": "03127a9c76b3fff57f02e75cd16fc27ef52ee2e962aef020f3ec6e157eb71a5a",
+    "components/kit/name-line.tsx": "5984027afe7f5808078a1b4a6c6915096776acd3161f66f85fe5467b9a856ef0",
     "components/kit/nav-trail.tsx": "3c8058aa09198a28e60fba1249ad892b08d4a7ab0f2a7337619d6910a59becbc",
     "components/kit/notifications-bell.tsx": "ccbc0c07f66c57f72e3b6b9f7883dfa724c8cf1b1300067471f4c3f20ac84020",
     "components/kit/number-field.tsx": "41385a48de984a495a2961fca4c5c0143e47201b51e202a6e2649f794869e30e",
