@@ -50,26 +50,29 @@ for (const route of [
   })
 }
 
-test("/demo/items: the Sort box shows its longest label whole and keeps its width", async ({
+test("/demo/items: the Sort pill grows to its longest label, shown whole beside Select", async ({
   page,
 }) => {
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 844 })
     await page.goto("/demo/items", { waitUntil: "networkidle" })
-    const sort = page
-      .locator('[data-slot="table-mobile-controls"]')
-      .getByRole("combobox")
-    const before = (await sort.boundingBox())!.width
+    const strip = page.locator('[data-slot="table-mobile-controls"]')
+    const sort = strip.getByRole("button", { name: /^Sort/ })
     await sort.click()
-    await page.getByRole("option", { name: "Throughput (high)" }).click()
-    await expect(sort).toContainText("Throughput (high)")
+    await page.getByRole("option", { name: "Throughput (highest)" }).click()
+    await expect(sort).toContainText("Throughput (highest)")
     const cut = await sort
       .locator(".truncate")
       .evaluate((el) => el.scrollWidth - el.clientWidth)
     expect(cut, `cut at ${width}`).toBe(0)
-    // At 320 it is exactly as wide as this label: 1px for the test's fonts.
-    const after = (await sort.boundingBox())!.width
-    expect(Math.abs(after - before)).toBeLessThanOrEqual(1)
+    // A set pill is as wide as its value, like every filter; the row stays one line.
+    const select = strip.getByRole("button", { name: "Select", exact: true })
+    const [pill, button] = [
+      (await strip.locator("[data-slot=filter-field]").boundingBox())!,
+      (await select.boundingBox())!,
+    ]
+    expect(Math.abs(pill.y - button.y)).toBeLessThanOrEqual(1)
+    expect(pill.x + pill.width).toBeLessThanOrEqual(button.x)
   }
 })
 

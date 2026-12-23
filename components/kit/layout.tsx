@@ -107,20 +107,14 @@ const ASIDE_CAP = [
   "@min-[56rem]/page:has-[>:nth-child(2),>[data-slot=card-stack]>:nth-child(2),>*>[data-slot=card]~[data-slot=card]]:[&_[data-slot=card]]:shrink-0",
 ].join(" ")
 
-/** Cards under one another; the last takes what is left of the height. */
+/**
+ * Cards under one another; the last takes what is left of the height, so the
+ * main column always reaches down to its rail. A rail that is shorter stays as
+ * tall as its content. (Never `flex-wrap` in a stretched column to do more:
+ * Chromium lays such a column out again for every grid around it, and hangs.)
+ */
 const COLUMN =
   "flex min-w-0 flex-col gap-(--card-gap) *:min-w-0 [&>:last-child]:grow"
-
-/**
- * Two neighbours of nearly the same height end level. The main column always
- * reaches down to the rail. The rail reaches down to the main column when it
- * is short of it by less than 32px; a rail that is really shorter stays as
- * tall as its content. That is what the wrap decides: `::after` is 32px high,
- * and where it fits under the cards it takes the rest itself; where it does
- * not, it wraps out of the way and the cards grow.
- */
-const LEVEL =
-  "flex min-w-0 flex-col flex-wrap content-start [&>div]:w-full [&>div]:shrink-0 [&>div]:grow after:h-[min(2rem,100%)] after:w-0 after:grow-[9999] after:content-['']"
 
 export function MainAside({
   children,
@@ -173,7 +167,7 @@ export function MainAside({
                 STICKY_TOP,
                 ASIDE_CAP,
               ]
-            : LEVEL,
+            : "min-w-0",
           asideFirst && "@max-[56rem]/page:order-1"
         )}
       >
