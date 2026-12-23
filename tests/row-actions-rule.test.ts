@@ -103,6 +103,17 @@ describe("row menu and selection", () => {
     expect(own).toEqual([])
   })
 
+  it("no screen has a menu of one entry: a click on the row does that one thing", () => {
+    const single = files(SCREENS).filter((path) =>
+      Array.from(
+        readFileSync(path, "utf8").matchAll(
+          /<RowMenu\b[\s\S]*?\bitems=\{\[([\s\S]*?)\n\s*\]\}/g
+        )
+      ).some(([, items]) => (items.match(/\blabel:/g) ?? []).length === 1)
+    )
+    expect(single).toEqual([])
+  })
+
   it("a table with a RowMenu opens it on right-click", () => {
     const menus = files(SCREENS).filter((path) =>
       /<RowMenu\b/.test(readFileSync(path, "utf8"))

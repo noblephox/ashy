@@ -10,7 +10,7 @@
   ],
   "files": {
     ".agents/skills/ashy-color/SKILL.md": "cac0d7716485d2cd075ccc4796102e36ee06651f4acbeb9fa11c809341a778b6",
-    ".agents/skills/ashy/SKILL.md": "b258b934ed64f49d1e4726f3619e3e57b6aa890cdc43da2af27d8c2724817f5a",
+    ".agents/skills/ashy/SKILL.md": "00b950e6c66ddd5bb8d1a078df48a58a98a7623dfdd048da75dc04f89a9aae98",
     "app/api/[...path]/route.ts": "0d8f7940357d8154aebfe0816bf07bbb3eff5bab30c6e50961bec9f741e9529b",
     "app/globals.css": "9d2f511b4e71994eaec62f6cc6cd3b00530165526cfe6a40baea53f893c4ce72",
     "app/healthz/route.ts": "2a29ce02853ed6395dcfd9e9ec5b323a0bbfe19436a20a23d28eee11250d0d5d",
@@ -181,7 +181,7 @@
     "docs/AUTH.md": "aa7cc5415e5531244d461854c02f2fbb54084ed5550e3fa45584a36defb524b6",
     "docs/BUILDING_WITH_ASHY.md": "1414f82f39f295a6bbca436aef246b8517f20fdcbfbc7947435664cd7b9bd6a8",
     "docs/COLOR.md": "5f33808f69713fe48a0279a1c2f84e5c84abe9461faf95d914330553de452146",
-    "docs/DESIGN_GUIDELINES.md": "929e487dfaa273fb555ff8dca85f3f77eef4084d7fa6d100c22ccdf0ebd3e030",
+    "docs/DESIGN_GUIDELINES.md": "6b933f26a1989a2fc2c72d43853b1620bd221c2dfad39430c8d2d949b6b764de",
     "docs/KIT_MAP.md": "5af3ec8ba5bab6c88ea1332c4eff83a8d181697dd073f5e99f355bb202126da8",
     "docs/THEMES.md": "9613a1f826c8af7f800519c0adee838f651e63402bbdb561da6cebcd892a8861",
     "eslint.config.mjs": "c1a23c8d0d6a5ffae94390cf178a5e2f9fab8d14a4c0b9d31287ae6bad7c605b",

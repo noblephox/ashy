@@ -104,7 +104,7 @@ Cell geometry & cursor rules: `docs/DESIGN_GUIDELINES.md` §6.
 - **Stationary `Pager`:** Never call `afterPageChange`. Pass loaded `data.page`/`data.page_size` (not optimistic URL state) to `ListTable` `pager`.
 - **One row-action pattern (`tests/screen-rules.test.ts` kept in every downstream app; `tests/row-actions-rule.test.ts` for demo detail parity):**
   - **Detail-page entities:** `rowHref` (no `RowMenu`); add `selection` + `bulkActions` iff the detail page has action buttons.
-  - **Small rows with actions:** `RowMenu` (put it in a column with `meta: { cellKind: "menu", priority: 1, hideable: false }`) + `rowEvents={rowMenuOpeners(...)}` + `selection` + `bulkActions`.
+  - **Small rows with actions:** `onRowOpen` opens the row's editor; with more to do than that, also a `RowMenu` (never of one entry; put it in a column with `meta: { cellKind: "menu", priority: 1, hideable: false }`) + `rowEvents={rowMenuOpeners(...)}` + `selection` + `bulkActions`.
   - **Passive rows:** Neither `RowMenu` nor selection.
   - Never pair `<Button>` + `RowMenu` on one row, add an Inspect/Open button column, or put inline `<Switch>` toggles in rows.
 - **Select Mode & cells:** Keep default `selectionMode="toggle"` (row right-click opens Select Mode + `BulkBar`; header right-click opens `ColumnsContextMenu`). Pass `selectAll={{ count, ids }}` to `ListTable`. Preserve selection after bulk success (only delete drops removed IDs). Keep cells `align-middle`, mirror disabled states in `RowMenu`, and omit duplicate Clear buttons beside `<NoMatches />`.

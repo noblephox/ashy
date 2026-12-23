@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
-import { BracesIcon, SlidersHorizontalIcon } from "lucide-react"
+import { BracesIcon } from "lucide-react"
 
 import { fleetApi } from "@/app/demo/_lib/fleet-api"
 import {
@@ -28,7 +28,6 @@ import { NameLine } from "@/components/kit/name-line"
 import { NumberField } from "@/components/kit/number-field"
 import { OverflowList } from "@/components/kit/overflow-list"
 import { PageHeader, Section } from "@/components/kit/page-header"
-import { RowMenu, rowMenuOpeners } from "@/components/kit/row-menu"
 import { Segmented } from "@/components/kit/segmented"
 import { StatusBadge, statusOf } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
@@ -151,7 +150,6 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
 
   const [previewOpen, setPreviewOpen] = useState(false)
   const jsonCodeRef = useRef<HTMLPreElement>(null)
-  const [menuOpenSlug, setMenuOpenSlug] = useState<string | null>(null)
 
   // Keep last selected entry mounted while the dialog is closed so the exit
   // transition finishes cleanly (SKILL.md §5 #6).
@@ -176,8 +174,8 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
     dirty: entryChanges.length > 0,
   })
 
-  // A row has a menu, so rows are selectable too (SKILL.md §4): the mode is
-  // the part of an override that makes sense for many checks at once.
+  // A click on a row overrides one check. The mode is the part of an override
+  // that makes sense for many at once.
   const rowIds = useMemo(
     () => policy.entries.map((entry) => entry.checkSlug),
     [policy.entries]
@@ -314,37 +312,8 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
         cell: ({ row }) =>
           formatThreshold(row.original.criticalThreshold, row.original.unit),
       },
-      {
-        id: "actions",
-        header: "",
-        enableSorting: false,
-        enableGlobalFilter: false,
-        meta: {
-          align: "end",
-          hideable: false,
-          priority: 1,
-          width: "w-11",
-          cellKind: "menu",
-        },
-        cell: ({ row }) => (
-          <RowMenu
-            label={`Actions for ${row.original.checkLabel}`}
-            open={menuOpenSlug === row.original.checkSlug}
-            onOpenChange={(open) =>
-              setMenuOpenSlug(open ? row.original.checkSlug : null)
-            }
-            items={[
-              {
-                label: "Override threshold",
-                icon: SlidersHorizontalIcon,
-                onSelect: () => openOverride(row.original),
-              },
-            ]}
-          />
-        ),
-      },
     ],
-    [menuOpenSlug, openOverride]
+    []
   )
 
   async function saveEntry(event: React.FormEvent<HTMLFormElement>) {
@@ -467,6 +436,9 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
           columns={columns}
           data={policy.entries}
           getRowId={(e) => e.checkSlug}
+          onRowOpen={openOverride}
+          rowLabel={(entry) => `Override ${entry.checkLabel}`}
+          activeRowId={entryOpen ? (lastEntry?.checkSlug ?? null) : null}
           urlState
           columnsKey={POLICY_CHECKS_TABLE_KEY}
           sortOptions={CHECK_SORT_OPTIONS}
@@ -491,11 +463,6 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
               ))}
             </>
           )}
-          rowEvents={(entry) =>
-            rowMenuOpeners((open) =>
-              setMenuOpenSlug(open ? entry.checkSlug : null)
-            )
-          }
           empty="No checks configured."
         />
       </Section>

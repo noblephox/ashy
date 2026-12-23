@@ -8,6 +8,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 The restyle built in two production panels, merged back into the kit: calmer cards and tables, one surface inset, and colours that come from the palette generator instead of overrides.
 
 ### Changed
+- **Effective checks of a policy**: A click on a row opens its override, as on Rules. The menu with that one entry is gone.
 - **One button height on touch (`components/ui/button.tsx`, `components/kit/page-header.tsx`)**: A `Button` with a word, or with an outline around its icon, is 40px high on a touch screen wherever it stands. Page headers, cards and empty pages had 32px ones beside 40px filters and footers. The kit parts that added the height by hand no longer do.
 - **Page actions fold by themselves (`components/kit/{page-header,page-actions,row-menu}.tsx`)**: `PageHeader` `actions` takes a list (`label`, `icon`, `onSelect` or `href`, `busy`, `main`, `destructive`). On a phone the main action and one more stay in the open and the rest go behind the dots at the end, on every page. Before, each screen wrote its buttons and its menu.
 - **Phone rows (`components/kit/{phone-row,fact-line,table-core}.tsx`)**: `PhoneRow` is public, so a `mobileRow` has the shape of the rows the table builds itself. A region is plain text in the second line on every page (it was a pill on two), and Live stream's rows have two lines, not three.

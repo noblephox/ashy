@@ -5,10 +5,9 @@ async function openCheck(page: Page) {
   await page.goto("/demo/policies/pol-base")
   await page.waitForLoadState("networkidle")
   await page
-    .getByRole("button", { name: /^Actions for/ })
+    .getByRole("button", { name: /^Override / })
     .first()
     .click()
-  await page.getByRole("menuitem", { name: "Override threshold" }).click()
   const dialog = page.locator("[data-slot=dialog-content]")
   await expect(dialog).toBeVisible()
   await dialog.evaluate((el) =>

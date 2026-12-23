@@ -353,7 +353,7 @@ Four kinds of thing, each one size inside a table (checked on every route by `e2
 - Mix badges/mono text inside cells using `<div className="cell-line">` (24px centered flex line).
 - Interactive rows use `rowHref` + `rowLabel` (`row-host` + `RowLink`). Controls inside the row (`Checkbox`, `EntityChip`, `RowMenu`) automatically lift above `RowLink` (`z-index: 1`).
 - Destructive row deletes use `ConfirmDialog` (when high risk) or immediate delete + `toastUndo()` (with `F6` keyboard jump to Undo).
-- **Row actions and selection**: a small row with something to do gets a `RowMenu` and is selectable, with bulk actions for what makes sense on many rows; the two come together. A large entity gets a detail page instead of a menu, and its list is selectable when that page has action buttons (Pause, Delete). Rows with nothing to do get neither.
+- **Row actions and selection**: a small row with something to do opens its editor on a click (`onRowOpen`) and is selectable, with bulk actions for what makes sense on many rows. It gets a `RowMenu` when there is more to do than that one thing: never a menu of one entry. A large entity gets a detail page instead of a menu, and its list is selectable when that page has action buttons (Pause, Delete). Rows with nothing to do get neither.
 - Bulk actions use `useRowSelection` + `useBulkRunner` + `BulkBar` (rendered automatically by `ListTable`/`DataTable`, floating over the page foot). Don't call `selection.clear()` when an action succeeds.
 
 ### Standalone Lists & Activity Feeds (`CappedList`, `Item`)

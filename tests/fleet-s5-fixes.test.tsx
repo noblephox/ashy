@@ -301,11 +301,8 @@ describe("S5-2-1 & S5-2-2: Router Cache refresh on detail mutations and kit-leve
 
     const { container } = render(<PolicyDetailScreen initial={policy} />)
 
-    fireEvent.click(screen.getByRole("button", { name: "Actions for Error rate" }))
-    fireEvent.click(
-      await screen.findByRole("menuitem", { name: "Override threshold" })
-    )
-    fireEvent.click(screen.getByRole("radio", { name: "Disabled" }))
+    fireEvent.click(screen.getByRole("button", { name: "Override Error rate" }))
+    fireEvent.click(await screen.findByRole("radio", { name: "Disabled" }))
     const saveBtn = screen.getByRole("button", { name: "Save override" })
     expect(saveBtn).not.toHaveAttribute("aria-disabled", "true")
     fireEvent.submit(saveBtn.closest("form")!)

@@ -82,8 +82,7 @@ test("a switch in a form is as wide as its choices", async ({ page }) => {
   await page.goto("/demo/policies/pol-eu-payments", {
     waitUntil: "networkidle",
   })
-  await page.getByRole("button", { name: "Actions for Error rate" }).click()
-  await page.getByRole("menuitem").first().click()
+  await page.getByRole("button", { name: "Override Error rate" }).click()
   const track = page.locator("[data-slot=field] [data-slot=segmented]")
   await expect(track).toBeVisible()
   const end = await track.evaluate(
