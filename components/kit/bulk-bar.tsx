@@ -40,7 +40,25 @@ const EXIT_MS = 150
  * chip went darker on hover three times that way; e2e/hover-direction).
  */
 const CHIP =
-  "max-w-full min-w-0 shrink gap-1 pr-2 pl-2.5 font-medium tabular-nums max-sm:col-start-1 max-sm:row-start-1 max-sm:justify-self-start sm:min-w-[9.5rem] sm:justify-between"
+  "max-w-full min-w-0 shrink gap-1 pr-2 pl-2.5 font-medium tabular-nums col-start-1 row-start-1 justify-self-start sm:min-w-[9.5rem] sm:justify-between"
+
+/** The chip's own width with the note about other pages, and without it, however it is cut or hidden now. */
+function chipWidths(chip: HTMLElement | null) {
+  if (!chip) return { full: 0, bare: 0 }
+  const note = chip.querySelector<HTMLElement>('[data-slot="bulk-note"]')
+  const widthWith = (display: string) => {
+    if (note) note.style.display = display
+    return chip.offsetWidth
+  }
+  chip.style.width = "max-content"
+  chip.style.maxWidth = "none"
+  chip.style.flexShrink = "0"
+  const widths = { full: widthWith("inline"), bare: widthWith("none") }
+  for (const name of ["width", "max-width", "flex-shrink"])
+    chip.style.removeProperty(name)
+  note?.style.removeProperty("display")
+  return widths
+}
 
 /** Between the bar's groups: the same space on both sides. */
 function Line({ hidden }: { hidden?: boolean }) {
@@ -198,7 +216,9 @@ export function BulkBar({
   const [wasOpen, setWasOpen] = useState(open)
   const [dotAnimated, setDotAnimated] = useState(false)
   const [prevCount, setPrevCount] = useState(count)
-  const [wrapped, setWrapped] = useState(false)
+  // Two rows (always on a phone), and whether the off-page note has room.
+  const [stacked, setStacked] = useState(false)
+  const [noteFits, setNoteFits] = useState(true)
   if (count !== prevCount) {
     setPrevCount(count)
     setDotAnimated(prevCount === 0 && count > 0)
@@ -298,18 +318,23 @@ export function BulkBar({
     syncBulkBarClearance()
   }, [open, isInline, inBand, selected, off, hasTrailing])
 
-  // Hide vertical dividers whenever the floating bar cannot fit on one row so
-  // a `|` never hangs orphaned at narrow/mid widths (e.g. 640-850px). Measure
-  // each group's intrinsic width independently of `<Line />` to avoid any
-  // toggle oscillation.
+  // What gives way when the floating bar is too wide: first the note about
+  // other pages, whole; only then does it take two rows, the chip and Done
+  // above the actions. Measured from each group's own width, never from how
+  // it is laid out now, so the bar cannot flip back and forth.
   useIsomorphicLayoutEffect(() => {
     if (isInline || !rendered) return
     const bar = barRef.current
     const parent = bar?.parentElement
     if (!bar || !parent) return
     const check = () => {
-      const parentW = parent.clientWidth
-      const sideMargin = window.innerWidth >= 640 ? 48 : 32
+      const { paddingLeft, paddingRight } = getComputedStyle(parent)
+      const parentW =
+        parent.clientWidth -
+        (parseFloat(paddingLeft) || 0) -
+        (parseFloat(paddingRight) || 0)
+      const phone = window.innerWidth < 640
+      const sideMargin = phone ? 32 : 48
       const avail = inBand ? parentW - sideMargin : parentW
       if (avail <= 0) return
       const chipEl = bar.querySelector<HTMLElement>('[data-slot="bulk-select"]')
@@ -319,7 +344,6 @@ export function BulkBar({
       const trailingEl = bar.querySelector<HTMLElement>(
         '[data-slot="bulk-trailing"]'
       )
-      const chipW = chipEl?.offsetWidth ?? 0
       const actionChildren = actionsRow ? Array.from(actionsRow.children) : []
       const actionsW =
         actionChildren.reduce(
@@ -329,9 +353,22 @@ export function BulkBar({
         ) +
         Math.max(0, actionChildren.length - 1) * 8
       const trailingW = trailingEl?.offsetWidth ?? 0
-      const dividers = (trailingEl ? 2 : 1) * 25
-      const needed = chipW + actionsW + trailingW + dividers + 26
-      setWrapped(needed > avail + 1)
+      // Borders and padding (26px), and 2px for widths rounded down.
+      const room = avail - 28
+      const chip = chipWidths(chipEl)
+      const others = actionsW + trailingW
+      const gaps = trailingEl ? 2 : 1
+      // Below 768px the lines go and 12px gaps are left. The note does not
+      // come back into that room: narrower never shows more.
+      const gap = window.innerWidth >= 768 ? 25 : 12
+      const oneRow = !phone && chip.bare + others + gaps * gap <= room
+      const besideNote = oneRow
+        ? others + gaps * 25
+        : trailingEl
+          ? trailingW + 12
+          : 0
+      setStacked(!oneRow)
+      setNoteFits(chip.full + besideNote <= room)
     }
     check()
     if (typeof ResizeObserver === "undefined") return
@@ -384,8 +421,7 @@ export function BulkBar({
       active === document.body ||
       !active.isConnected ||
       Boolean(barRef.current?.contains(active))
-    if (insideOrLost)
-      tableHome(status.current)?.focus({ preventScroll: true })
+    if (insideOrLost) tableHome(status.current)?.focus({ preventScroll: true })
   }, [open, count])
 
   const shownSelected = open ? selected : snapshot.selected
@@ -461,7 +497,7 @@ export function BulkBar({
               className={cn(
                 "size-1.5 shrink-0 rounded-full bg-foreground",
                 dotAnimated &&
-                  "animate-in fade-in-0 zoom-in-50 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                  "animate-in duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 zoom-in-50"
               )}
             />
           ) : null}
@@ -471,13 +507,19 @@ export function BulkBar({
           >
             {shownSelected}
             {shownOff ? (
-              <span className="font-normal text-muted-foreground group-hover/button:text-foreground group-aria-expanded/button:text-foreground">{` · ${shownOff}`}</span>
+              <span
+                data-slot="bulk-note"
+                className={cn(
+                  "font-normal text-muted-foreground group-hover/button:text-foreground group-aria-expanded/button:text-foreground",
+                  !noteFits && "hidden"
+                )}
+              >{` · ${shownOff}`}</span>
             ) : null}
           </span>
         </span>
         <ChevronDownIcon
           aria-hidden
-          className="text-muted-foreground transition-[color,rotate] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-not-disabled/button:group-not-aria-disabled/button:group-hover/button:text-foreground group-not-disabled/button:group-not-aria-disabled/button:group-aria-expanded/button:text-foreground group-aria-expanded/button:rotate-180"
+          className="text-muted-foreground transition-[color,rotate] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-not-disabled/button:group-not-aria-disabled/button:group-hover/button:text-foreground group-aria-expanded/button:rotate-180 group-not-disabled/button:group-not-aria-disabled/button:group-aria-expanded/button:text-foreground"
         />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" side="top" sideOffset={10}>
@@ -529,19 +571,17 @@ export function BulkBar({
       }}
       className={cn(
         isInline
-          ? "flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-muted py-0.5 pr-1 pl-3 text-sm text-foreground animate-in fade-in-0 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none"
+          ? "flex min-h-8 animate-in flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-muted py-0.5 pr-1 pl-3 text-sm text-foreground duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 motion-reduce:animate-none"
           : cn(
-              "mx-auto flex min-h-12 w-max flex-wrap items-center gap-y-2 rounded-xl border border-popup-line bg-floating-bar bg-clip-border px-3 py-1.5 text-sm text-popover-foreground shadow-popup outline-hidden backdrop-blur-md duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none motion-reduce:transition-none max-md:gap-x-3 max-sm:grid",
-              shownTrailing
-                ? "max-sm:grid-cols-[minmax(0,1fr)_auto]"
-                : "max-sm:grid-cols-1",
-              wrapped && "gap-x-3",
+              "mx-auto flex min-h-12 w-max items-center gap-y-2 rounded-xl border border-popup-line bg-floating-bar bg-clip-border px-3 py-1.5 text-sm text-popover-foreground shadow-popup outline-hidden backdrop-blur-md duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none motion-reduce:transition-none max-md:gap-x-3 max-sm:grid",
+              shownTrailing ? "grid-cols-[minmax(0,1fr)_auto]" : "grid-cols-1",
+              stacked && "grid gap-x-3",
               inBand
                 ? "absolute inset-x-0 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 max-w-[calc(100%-2*var(--page-px))] max-sm:w-[calc(100%-2*var(--page-px))]"
                 : "sticky bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 max-w-full max-sm:w-full",
               open
-                ? "animate-in fade-in-0 zoom-in-[0.98] slide-in-from-bottom-3"
-                : "pointer-events-none animate-out fade-out-0 zoom-out-[0.98] fill-mode-forwards slide-out-to-bottom-3"
+                ? "animate-in fade-in-0 slide-in-from-bottom-3 zoom-in-[0.98]"
+                : "pointer-events-none animate-out fade-out-0 fill-mode-forwards slide-out-to-bottom-3 zoom-out-[0.98]"
             ),
         // Touch: match FormBar's 40px buttons & links (the chip and Done carry
         // their own data-slot, so match both native buttons and [data-slot=button]).
@@ -564,22 +604,26 @@ export function BulkBar({
             </div>
           </>
         ) : (
-          // Phone: the chip and Done share the first line, the actions wrap under.
+          // On a phone, and when one row is too narrow (a grid): the chip and
+          // Done share the first line, the actions wrap under.
           <>
             {chip}
-            <Line hidden={wrapped} />
+            <Line hidden={stacked} />
             <div
               data-slot="bulk-actions"
-              className="flex min-w-0 max-sm:col-span-full max-sm:row-start-2"
+              className={cn(
+                "col-span-full row-start-2 flex min-w-0",
+                !stacked && "sm:shrink-0"
+              )}
             >
               {actions}
             </div>
             {shownTrailing ? (
               <>
-                <Line hidden={wrapped} />
+                <Line hidden={stacked} />
                 <div
                   data-slot="bulk-trailing"
-                  className="flex items-center gap-2 sm:ml-auto max-sm:col-start-2 max-sm:row-start-1 max-sm:justify-self-end"
+                  className="col-start-2 row-start-1 ml-auto flex shrink-0 items-center gap-2"
                 >
                   {shownTrailing}
                 </div>

@@ -1818,6 +1818,15 @@ body[data-has-bulk-bar] {
 body[data-bulk-bar-in-band] [data-slot="main-scroll"] {
   padding-bottom: calc(var(--bulk-bar-clearance) + env(safe-area-inset-bottom));
 }
+/* Where the bar can grow to two rows while it is open, room for both from the
+   start: it never grows over the pager. */
+@media (width < 64rem) {
+  body[data-bulk-bar-in-band] [data-slot="main-scroll"] {
+    padding-bottom: calc(
+      max(8.5rem, var(--bulk-bar-clearance)) + env(safe-area-inset-bottom)
+    );
+  }
+}
 body[data-has-form-bar]
   [data-slot="shell-foot"]
   > [data-slot="bulk-bar"] {

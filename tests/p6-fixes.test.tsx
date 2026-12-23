@@ -132,7 +132,7 @@ afterEach(() => {
 })
 
 describe("r2/P6 regression guards", () => {
-  it("P6-1: BulkBar locks chip and Done onto row 1 on phone via CSS grid so long off-page labels truncate instead of wrapping Done", () => {
+  it("P6-1: BulkBar locks chip and Done onto row 1 on phone via CSS grid so a long off-page note never wraps Done", () => {
     render(
       <BulkBar
         variant="sticky"
@@ -163,13 +163,13 @@ describe("r2/P6 regression guards", () => {
     )!
 
     expect(bar.className).toContain("max-sm:grid")
-    expect(bar.className).toContain("max-sm:grid-cols-[minmax(0,1fr)_auto]")
-    expect(chip.className).toContain("max-sm:col-start-1")
-    expect(chip.className).toContain("max-sm:row-start-1")
-    expect(trailing.className).toContain("max-sm:col-start-2")
-    expect(trailing.className).toContain("max-sm:row-start-1")
-    expect(actions.className).toContain("max-sm:col-span-full")
-    expect(actions.className).toContain("max-sm:row-start-2")
+    expect(bar.className).toContain("grid-cols-[minmax(0,1fr)_auto]")
+    expect(chip.className).toContain("col-start-1")
+    expect(chip.className).toContain("row-start-1")
+    expect(trailing.className).toContain("col-start-2")
+    expect(trailing.className).toContain("row-start-1")
+    expect(actions.className).toContain("col-span-full")
+    expect(actions.className).toContain("row-start-2")
   })
 
   it("P6-2 / M2-6: CommandPalette suppresses Cmd/Ctrl+K while any modal (ConfirmDialog/AlertDialog, modal Drawer, or Dialog) is open", () => {

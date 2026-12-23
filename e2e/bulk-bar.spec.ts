@@ -100,6 +100,72 @@ for (const route of ["/demo/executions", "/demo/items"]) {
   })
 }
 
+/** Everything selected, the page scrolled to its end before the bar grows. */
+async function selectAllAtTheEnd(page: Page, width: number) {
+  await page.setViewportSize({ width, height: 900 })
+  await page.goto("/demo/items", { waitUntil: "networkidle" })
+  await page.locator("tbody tr").first().click({ button: "right" })
+  await expect(bar(page)).toBeVisible()
+  await page.waitForTimeout(250)
+  await page.locator("#main").evaluate((el) => el.scrollTo(0, el.scrollHeight))
+  await chip(page).click()
+  await page.getByRole("menuitem", { name: /^Select all/ }).click()
+  await expect(chip(page)).toContainText("All ")
+  await page.waitForTimeout(250)
+  return bar(page).evaluate((el) => {
+    const middle = (slot: string) => {
+      const box = el
+        .querySelector(`[data-slot="${slot}"]`)!
+        .getBoundingClientRect()
+      return Math.round(box.top + box.height / 2)
+    }
+    const label = el.querySelector(
+      '[data-slot="bulk-select"] .truncate .truncate'
+    )!
+    const foot = [...document.querySelectorAll('[data-slot="table-foot"]')].at(
+      -1
+    )!
+    return {
+      height: el.getBoundingClientRect().height,
+      note: Boolean(
+        el.querySelector('[data-slot="bulk-note"]')?.getClientRects().length
+      ),
+      cut: label.scrollWidth > label.clientWidth,
+      doneBesideChip: middle("bulk-select") === middle("bulk-trailing"),
+      overPager:
+        foot.getBoundingClientRect().bottom > el.getBoundingClientRect().top,
+    }
+  })
+}
+
+test("the note about other pages gives way before the bar takes two rows", async ({
+  page,
+}) => {
+  const whole = { cut: false, doneBesideChip: true, overPager: false }
+  expect(await selectAllAtTheEnd(page, 1024)).toEqual({
+    ...whole,
+    height: 48,
+    note: true,
+  })
+  expect(await selectAllAtTheEnd(page, 820)).toEqual({
+    ...whole,
+    height: 48,
+    note: false,
+  })
+  // Nothing is lost for a screen reader.
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: /^All \d+ items selected · \d+ on other pages$/ })
+  ).toHaveCount(1)
+  // Too narrow for one row: Done stays beside the chip, the actions go under.
+  expect(await selectAllAtTheEnd(page, 640)).toEqual({
+    ...whole,
+    height: 86,
+    note: true,
+  })
+})
+
 test("/demo/items: in Select Mode no Tab stop hides under the bar", async ({
   page,
 }) => {

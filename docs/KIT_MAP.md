@@ -51,7 +51,7 @@ Related: `components/ui/table.tsx`, `hooks/use-table-column-budget.ts`, `hooks/u
 | Select Mode hides no column and moves none further than its checkbox (40px) | `e2e/table-fit.spec.ts`, `e2e/tables-matrix.spec.ts` |
 | Inside a cell every token of a kind is one size (badge and tag 21px / 12px; chip and fold button 24px; row menu 28px) | `e2e/cell-geometry.spec.ts` (`auditCellTokens`, every route) |
 | Entering Select Mode does not move a name inside its row | `e2e/shell-bars.spec.ts` |
-| The bulk bar floats centred on the page area, 48px, its groups evenly spaced; it never covers the pager; the head has no select-all box | `e2e/bulk-bar.spec.ts` |
+| The bulk bar floats centred on the page area, 48px, its groups evenly spaced; when that is too wide the note about other pages goes whole, then the actions take a second row; it never covers the pager; the head has no select-all box | `e2e/bulk-bar.spec.ts` |
 | A table with a row menu is selectable, with bulk actions, and opens the menu on right-click | `tests/row-actions-rule.test.ts` (every screen and example) |
 | The kit adds "Select" to that menu; the menu fades, and Escape returns focus to its button | `tests/row-menu-in-table.test.tsx`, `e2e/popups.spec.ts` |
 | A list that opens a detail page has no row menu; it is selectable exactly when the detail page has action buttons, and its bulk actions are those same actions | `tests/row-actions-rule.test.ts` (each list is named with its detail screen), `e2e/row-actions.spec.ts` |
