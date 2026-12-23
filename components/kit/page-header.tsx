@@ -230,12 +230,14 @@ export function Section({
         className
       )}
     >
-      {/* Title left, actions right; the title claims 12rem so descriptions
-          never push actions down, while wide actions drop onto their own line
-          instead of overflowing the page. Left inset aligns Section headings
-          onto the framed content text axis when framing a surface (or inset={true})
-          and stays flush over unframed prose/tabs; plain-text note aligns on
-          the interior right axis while bordered actions stay flush (pr-0). */}
+      {/* Title left, actions right. With a description the title claims only
+          12rem, so the text never pushes actions down; without one it takes
+          its own width, so a short note stays beside it. Wide actions drop
+          onto their own line instead of overflowing the page. Left inset
+          aligns Section headings onto the framed content text axis when
+          framing a surface (or inset={true}) and stays flush over unframed
+          prose/tabs; plain-text note aligns on the interior right axis while
+          bordered actions stay flush (pr-0). */}
       <div
         data-slot="section-header"
         data-badge-size="regular"
@@ -251,7 +253,12 @@ export function Section({
             : "items-baseline"
         )}
       >
-        <div className="grid min-w-0 flex-[1_1_12rem] gap-0.5">
+        <div
+          className={cn(
+            "grid min-w-0 gap-0.5",
+            description ? "flex-[1_1_12rem]" : "flex-auto"
+          )}
+        >
           <h2
             id={titleId}
             className="font-heading text-base leading-6 font-semibold tracking-tight text-balance [overflow-wrap:anywhere]"
