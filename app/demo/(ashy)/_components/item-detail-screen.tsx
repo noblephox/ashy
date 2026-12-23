@@ -42,7 +42,6 @@ import {
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
 import { toastUndo } from "@/components/kit/undo-toast"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   CodeBlock,
@@ -65,13 +64,6 @@ import { useActionBusy } from "@/hooks/use-pending-phase"
 import { describeError } from "@/lib/api"
 import { DASH, decimal, plural, withUnit } from "@/lib/format"
 import { cn } from "@/lib/utils"
-
-function initials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean)
-  if (parts.length === 0) return "?"
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
-}
 
 /** An event's level as an icon tile: the icon and word of its badge elsewhere. */
 function EventLevel({ level }: { level: ItemEvent["kind"] }) {
@@ -239,14 +231,7 @@ export function ItemDetailScreen({
                       {item.id}
                     </Definition>
                     <Definition label="Owner">
-                      <span className="inline-flex items-center gap-2">
-                        <Avatar size="sm">
-                          <AvatarFallback>
-                            {initials(item.owner)}
-                          </AvatarFallback>
-                        </Avatar>
-                        <span>{item.owner}</span>
-                      </span>
+                      <span>{item.owner}</span>
                     </Definition>
                     <Definition label="Created" span>
                       <Time iso={item.createdAt} />

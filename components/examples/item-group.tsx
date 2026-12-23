@@ -1,7 +1,7 @@
 import { Fragment } from "react"
+import { PauseIcon, RocketIcon, RotateCwIcon } from "lucide-react"
 
 import { StatusBadge } from "@/components/kit/status-badge"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import {
   Item,
   ItemActions,
@@ -16,21 +16,21 @@ import {
 const EVENTS = [
   {
     id: "1",
-    initials: "AO",
+    icon: RocketIcon,
     actor: "Amina Okafor",
     summary: "Promoted batch runner to v2.14",
     status: { label: "Ok", tone: "ok" as const },
   },
   {
     id: "2",
-    initials: "EV",
+    icon: RotateCwIcon,
     actor: "Elena Vance",
     summary: "Retried 4 stalled webhook deliveries",
     status: { label: "Warn", tone: "warn" as const },
   },
   {
     id: "3",
-    initials: "MK",
+    icon: PauseIcon,
     actor: "Marcus Kim",
     summary: "Paused nightly backfill window",
     status: { label: "Paused", tone: "neutral" as const },
@@ -45,10 +45,8 @@ export function ItemGroupExample() {
           <Fragment key={ev.id}>
             {index > 0 ? <ItemSeparator className="my-0" /> : null}
             <Item variant="row" size="sm">
-              <ItemMedia>
-                <Avatar size="sm">
-                  <AvatarFallback>{ev.initials}</AvatarFallback>
-                </Avatar>
+              <ItemMedia variant="icon">
+                <ev.icon aria-hidden />
               </ItemMedia>
               <ItemContent>
                 <ItemTitle>{ev.summary}</ItemTitle>
