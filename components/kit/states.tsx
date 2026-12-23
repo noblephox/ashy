@@ -516,13 +516,13 @@ export function SkeletonTable({
 }
 
 /** A strip of four figures: one row, two by two on a phone. */
-const STRIP = "h-32.25 rounded-xl sm:h-34.25 @[51rem]/page:h-17"
+const STRIP = "h-34.75 rounded-xl @[51rem]/page:h-17.25"
 
 /**
  * First-load skeletons, shaped like the screen they stand in for. Pass the
  * parts the screen really has, so nothing jumps when the data arrives:
  * every block has the final element's height (title 32px, controls 32px,
- * table header 36px, rows 44px, a facts strip 68px) and blocks are 24px
+ * table header 36px, rows 44px, a facts strip 69px) and blocks are 24px
  * apart (16px on phones), as on a page. A dashboard passes its own blocks as `children`, in the
  * page's own grids and widgets (a KpiCard with a SkeletonFigure, a ChartCard
  * with a Skeleton), or as a SkeletonCard or SkeletonTable.

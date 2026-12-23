@@ -248,7 +248,8 @@ const DIVIDED_STRIP_CLASSES = {
 
 /**
  * Shared `.surface-divided` grid breakpoint & last-cell span classes used by
- * `StatGrid` and `KpiStrip`: two columns below 480px, two (for 2 or 4 items)
+ * `StatGrid` and `KpiStrip` (app/kit.css sets the cells' height and insets,
+ * the same as in `Facts`): two columns below 480px, two (for 2 or 4 items)
  * or three from 480px, and one horizontal row for up to 6 items or a 4-column
  * grid for 7+ from 768px up.
  */
@@ -260,7 +261,7 @@ export function dividedStripGridClasses(
   const singleRow = n <= 6
   const midCols = n === 2 || n === 4 ? 2 : 3
   return cn(
-    "surface-divided grid-cols-2 *:px-(--strip-px) *:py-(--strip-py)",
+    "surface-divided grid-cols-2 *:px-(--strip-px)",
     n % 2 === 1 && "[&>*:last-child]:col-span-2",
     midCols === 2
       ? c.mid2

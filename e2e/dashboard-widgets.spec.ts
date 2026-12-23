@@ -293,6 +293,39 @@ test("KPI cards are one height with or without a trend, two per row on a phone",
   expect(rows(await boxes(page, "[data-slot=kpi-strip-item]"))).toBe(3)
 })
 
+test("the strip of figures is the same on a list page and on a detail page", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const strip = async (route: string, slot: string) => {
+    await page.goto(route, { waitUntil: "networkidle" })
+    return page
+      .locator(`[data-slot=${slot}] > .surface-divided:visible`)
+      .first()
+      .evaluate((list) => {
+        const top = list.getBoundingClientRect().top
+        return Array.from(list.children, (cell) => {
+          const [label, figure] = Array.from(cell.children, (part) =>
+            part.getBoundingClientRect()
+          )
+          const box = cell.getBoundingClientRect()
+          return {
+            height: Math.round(box.height),
+            left: Math.round(box.left),
+            label: Math.round(label.top - top),
+            figure: Math.round(figure.top - label.bottom),
+            shortLine: getComputedStyle(cell, "::before").content !== "none",
+          }
+        })
+      })
+  }
+  const list = await strip("/demo/system", "kpi-strip")
+  expect(list).toHaveLength(4)
+  expect(list[0].height).toBe(69)
+  expect(list[1].shortLine).toBe(false)
+  expect(await strip("/demo/items/item-001", "facts")).toEqual(list)
+})
+
 test("a chart card's head is one line, and its note gives way to the title", async ({
   page,
 }) => {

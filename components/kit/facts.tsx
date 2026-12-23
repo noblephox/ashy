@@ -77,7 +77,7 @@ export function Facts({
         data-badge-size="regular"
         data-wide={wide || undefined}
         className={cn(
-          "surface-divided grid-cols-2 *:px-(--strip-px) *:py-(--strip-py)",
+          "surface-divided grid-cols-2 *:px-(--strip-px)",
           singleRow
             ? cn(
                 midCols === 2
@@ -88,9 +88,9 @@ export function Facts({
             : cn(
                 "@[36rem]/facts:grid-cols-4",
                 n === 7 &&
-                  "@[60rem]/facts:grid-cols-7 @[60rem]/facts:*:px-3 @[60rem]/facts:*:py-2.5 @[60rem]/facts:*:first:pl-4 @[60rem]/facts:*:last:pr-4",
+                  "@[60rem]/facts:grid-cols-7 @[60rem]/facts:*:px-3 @[60rem]/facts:*:first:pl-4 @[60rem]/facts:*:last:pr-4",
                 n === 8 &&
-                  "@[60rem]/facts:grid-cols-8 @[60rem]/facts:*:px-3 @[60rem]/facts:*:py-2.5 @[60rem]/facts:*:first:pl-4 @[60rem]/facts:*:last:pr-4"
+                  "@[60rem]/facts:grid-cols-8 @[60rem]/facts:*:px-3 @[60rem]/facts:*:first:pl-4 @[60rem]/facts:*:last:pr-4"
               )
         )}
       >
