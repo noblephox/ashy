@@ -145,7 +145,8 @@ export function offPageCount(count: number): string {
 
 /**
  * The bulk confirm's line about rows not on screen: "2 of them are on other
- * pages: item-07, item-31." Names up to `max`, then "and N more". "" when none.
+ * pages: cache-warmer, tag-classifier." Takes their names as the list shows
+ * them, not ids. Up to `max`, then "and N more". "" when none.
  */
 export function offPageNote(off: readonly string[], max = 10): string {
   if (!off.length) return ""

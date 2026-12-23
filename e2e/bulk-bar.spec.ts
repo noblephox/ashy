@@ -166,6 +166,34 @@ test("the note about other pages gives way before the bar takes two rows", async
   })
 })
 
+test("/demo/items: the Delete question names the items on other pages", async ({
+  page,
+}) => {
+  await enterSelectMode(page, "/demo/items")
+  const table = page.locator("#workspace-items-table")
+  const first = await table
+    .getByRole("checkbox", { checked: true })
+    .getAttribute("aria-label")
+  const question = page.getByRole("alertdialog")
+  const ask = async () => {
+    await bar(page).getByRole("button", { name: "Delete" }).click()
+    return (await question.innerText()).replace(/\s+/g, " ")
+  }
+  await page.locator("[data-pager-next]").first().click()
+  await expect(chip(page)).toContainText("on another page")
+  expect(await ask()).toContain(
+    `on another page: ${first!.replace("Select ", "")}.`
+  )
+  await question.getByRole("button", { name: "Cancel" }).click()
+  await expect(question).toHaveCount(0)
+
+  // Also pages that were never shown.
+  await chip(page).click()
+  await page.getByRole("menuitem", { name: /^Select all/ }).click()
+  await expect(chip(page)).toContainText("on other pages")
+  expect(await ask()).not.toMatch(/item-\d/)
+})
+
 test("/demo/items: in Select Mode no Tab stop hides under the bar", async ({
   page,
 }) => {

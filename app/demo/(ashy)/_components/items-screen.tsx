@@ -122,6 +122,7 @@ export function ItemsScreen({
   const [error, setError] = useState<string | null>(null)
   const [confirmBulk, setConfirmBulk] = useState<{
     ids: readonly string[]
+    /** The names of those on other pages. */
     offPage: readonly string[]
   } | null>(null)
 
@@ -191,6 +192,13 @@ export function ItemsScreen({
   const selection = useRowSelection({ resetKey: filterKey })
   const bulk = useBulkRunner()
 
+  // Every item seen so far, by id: a selection reaches pages no longer shown.
+  const names = useRef(new Map<string, string>())
+  const rememberNames = (items: readonly WorkspaceItem[]) => {
+    for (const item of items) names.current.set(itemRowId(item), item.name)
+  }
+  useEffect(() => rememberNames(data.items), [data.items])
+
   // "Select all N": the ids of every item the filters match, fetched a page
   // at a time when the operator asks for them.
   const loadAllIds = useCallback(
@@ -217,6 +225,7 @@ export function ItemsScreen({
           )
           if (signal?.aborted) return ids
           ids.push(...res.items.map(itemRowId))
+          rememberNames(res.items)
           if (!res.items.length || ids.length >= res.total) return ids
         }
       } catch (err) {
@@ -683,7 +692,12 @@ export function ItemsScreen({
                 destructive
                 busy={bulk.busy === "delete"}
                 blocked={bulk.busy !== null && bulk.busy !== "delete"}
-                onClick={() => setConfirmBulk({ ids, offPage })}
+                onClick={() =>
+                  setConfirmBulk({
+                    ids,
+                    offPage: offPage.map((id) => names.current.get(id) ?? id),
+                  })
+                }
               >
                 Delete
               </BulkButton>
