@@ -678,8 +678,9 @@ export function audit() {
           const s = schemeOf(mode, lv.id, b.id)
           const looks = mode === "dark" ? [s] : [s, s.night]
           for (const [i, look] of looks.entries()) {
-            const line = lineOn(look.control, (i ? accentTokens("dark", lv.id, a.id) : t).line)
-            if (!inGamut(line)) fail("R15", `${mode}/${a.id}/${lv.id}/${b.id}`, "button edge is outside sRGB")
+            const tones = i ? accentTokens("dark", lv.id, a.id) : t
+            const line = lineOn(look.control, tones.line)
+            if (!inGamut(line) || !inGamut(lineOn(look.control, tones.lineHover))) fail("R15", `${mode}/${a.id}/${lv.id}/${b.id}`, "button edge is outside sRGB")
             const off = contrast(line, look.page) / contrast(look.control, look.page)
             if (Math.abs(off - 1) > 0.03)
               fail("R15", `${mode}/${a.id}/${lv.id}/${b.id}`, `button edge ${ratio(off)} of the outline's contrast`)

@@ -367,6 +367,7 @@ const ashLines = (mode) => [
         "--primary-edge: var(--foreground);",
         "--primary-knob: var(--card);",
         "--primary-line: var(--surface-input);",
+        "--primary-line-hover: var(--surface-input);",
         `--primary-hover: color-mix(in oklab, var(--foreground) ${mode === "light" ? 86 : 88}%, var(--card));`,
         "--ring: var(--muted-foreground);",
       ]
@@ -387,6 +388,7 @@ function accentBlock(mode, levelId, accentId, selectors) {
         `--primary-edge: ${val(t.edge)}`,
         `--primary-knob: ${val(t.knob)}`,
         `--primary-line: ${lineFrom("--surface-input", t.line)}`,
+        `--primary-line-hover: ${lineFrom("--surface-input", t.lineHover)}`,
       ]
   lines.push(t.neutral ? "--accent-mark: var(--foreground);" : `--accent-mark: ${val(accentMark(accentId))}`)
   if (mode === "light") {
@@ -399,6 +401,7 @@ function accentBlock(mode, levelId, accentId, selectors) {
         "--primary-edge-night: initial;",
         "--primary-knob-night: initial;",
         "--primary-line-night: initial;",
+        "--primary-line-hover-night: initial;",
         "--accent-mark-night: initial;"
       )
     } else {
@@ -411,6 +414,7 @@ function accentBlock(mode, levelId, accentId, selectors) {
         `--primary-edge-night: ${val(darkT.edge)}`,
         `--primary-knob-night: ${val(darkT.knob)}`,
         `--primary-line-night: ${lineFrom("--night-surface-input", darkT.line)}`,
+        `--primary-line-hover-night: ${lineFrom("--night-surface-input", darkT.lineHover)}`,
         `--accent-mark-night: ${val(accentMark(accentId))}`
       )
     }
@@ -644,6 +648,7 @@ export function renderCss() {
         "--primary-edge: var(--primary-edge-night, var(--foreground));",
         "--primary-knob: var(--primary-knob-night, var(--card));",
         "--primary-line: var(--primary-line-night, var(--surface-input));",
+        "--primary-line-hover: var(--primary-line-hover-night, var(--surface-input));",
         "--accent-mark: var(--accent-mark-night, var(--foreground));",
         "--ring: var(--ring-night);",
         "--sidebar-primary: var(--primary);",

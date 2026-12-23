@@ -286,7 +286,7 @@ From the degree, every accent gets the same treatment:
 | `--primary-foreground` | — | Near-white where it clears 4.5:1, else near-black (L 0.15). At step 370 every accent takes black. |
 | `--primary-knob` (switch thumb, radio dot) | `--primary-foreground` | Matches the accent's button ink (`≥ 4.5:1` on both fill and hover, consistent with Checkbox's checkmark). Ash: `--card`. |
 | `--primary-edge` (line-only accent marker) | `--primary` | Matches the accent's vivid fill directly in both modes (never darkened into muddy brown/olive on bright hues; 3:1 checked against every Dark surface in R15). Ash: `--foreground`. |
-| `--primary-line` (a filled button's edge) | `--surface-input` | The outline's lightness in the accent's hue, with the chroma every level holds there, so it follows base and level (R15: its contrast is the outline's, ±3%). |
+| `--primary-line` (a filled button's edge) | `--surface-input` | The outline's lightness in the accent's hue, with the chroma every level holds there, so it follows base and level (R15: its contrast is the outline's, ±3%). Hovered (`--primary-line-hover`) it moves as far as the fill does in lightness, and gains the chroma the fill gains, so no pale rim shows. |
 | `--ring` (keyboard focus) | `var(--muted-foreground)` | Neutral across every accent (depends on Mode, Level, and Base, never Accent), clearing 3:1 on every surface and highlight (R7). |
 
 | Accent | ° | Fill | Hover Light | Hover Dark | Text |
@@ -518,7 +518,7 @@ is the surface. Inside a status box, interactive highlights and neutral pills us
 | `--primary-foreground` | L 0.99 where it clears 4.5:1 on the fill, else L 0.15 |
 | `--ring` | neutral `var(--muted-foreground)` across every accent (`--ring-night`: `var(--sidebar-muted)` in Light's night sidebar); clears 3:1 on every surface and highlight |
 | `--primary-edge` | `--primary` directly in both modes (vivid; 3:1 checked against every Dark surface in R15) |
-| `--primary-line` | the outline (`--surface-input`) lifted to its own luminance at the accent's hue and chroma (`accentLine`; `--primary-line-night` in the sidebar) |
+| `--primary-line` | the outline (`--surface-input`) lifted to its own luminance at the accent's hue and chroma (`accentLine`; `--primary-line-night` in the sidebar); `--primary-line-hover` (`--primary-line-hover-night`) moves it as far as the fill's hover, Ash's stays |
 | `--primary-knob` | `--primary-foreground` (matches the accent's button ink, ≥ 4.5:1 on the fill and its hover) |
 | `--sidebar-primary`, `--sidebar-ring` | `--primary`, `--ring` |
 

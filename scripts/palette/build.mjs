@@ -218,13 +218,18 @@ const accentCache = new Map()
  * accent and mode, laid from that outline (`lineOn`), so it follows every base
  * and level; the chroma is what the lightest and darkest of them still hold.
  */
-function accentLine(mode, a, primary) {
+function accentLine(mode, a, primary, hover) {
   const outlines = LEVELS.map((lv) => schemeOf(mode, lv.id, "graphite").control)
   const c = Math.min(primary[1], ...outlines.flatMap(([l]) => [l - 0.02, l + 0.025].map((x) => maxChroma(x, a.hue) * 0.97)))
   const lifts = outlines.map(
     (o) => solveLightness(0, 1, c, a.hue, (x) => luminance(x) >= luminance(o))[0] - o[0]
   )
-  return { lift: lifts.reduce((sum, x) => sum + x, 0) / lifts.length, c, h: a.hue }
+  const lift = lifts.reduce((sum, x) => sum + x, 0) / lifts.length
+  // Lit, the edge goes as far as the fill does in lightness and in chroma, or a
+  // pale, greyish rim shows round the fill.
+  const lit = lift + hover[0] - primary[0]
+  const litC = Math.min(c + Math.max(0, hover[1] - primary[1]), ...outlines.flatMap(([l]) => [l - 0.02, l + 0.025].map((x) => maxChroma(x + lit, a.hue) * 0.97)))
+  return { line: { lift, c, h: a.hue }, lineHover: { lift: lit, c: litC, h: a.hue } }
 }
 /** That edge beside a given outline. */
 export const lineOn = (outline, { lift, c, h }) => [outline[0] + lift, c, h]
@@ -262,9 +267,9 @@ export function accentTokens(mode, levelId, accentId, fill) {
   // on both fill and hover.
   const knob = ink
 
-  const line = accentLine(mode, a, primary)
+  const { line, lineHover } = accentLine(mode, a, primary, hover)
 
-  const res = { primary, ink, hover, ring, edge, knob, line }
+  const res = { primary, ink, hover, ring, edge, knob, line, lineHover }
   if (key) accentCache.set(key, res)
   return res
 }
