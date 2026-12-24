@@ -32,6 +32,10 @@ async function openList(page: Page, url = LIST) {
 
 /** Opens a row that is on screen, so the click itself scrolls nothing. */
 async function openRow(page: Page) {
+  // A list that was just asked for may still be on its way.
+  await expect(
+    page.locator("#main a[data-row-link]:visible").first()
+  ).toBeVisible()
   const href = await page
     .locator("#main a[data-row-link]")
     .evaluateAll((links) =>

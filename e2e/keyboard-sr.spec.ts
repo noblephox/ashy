@@ -35,10 +35,24 @@ test.describe("desktop", () => {
     await page.keyboard.press("ArrowDown")
     await expect(search).toBeFocused()
 
-    // ArrowDown enters the list, ArrowUp from its top returns to the search.
+    // The arrows move the lit row, which the search names to a screen reader;
+    // the cursor stays in the search.
+    const lit = (index: number) =>
+      expect
+        .poll(async () => {
+          const option = page.getByRole("option").nth(index)
+          return (
+            (await option.getAttribute("data-lit")) !== null &&
+            (await search.getAttribute("aria-activedescendant")) ===
+              (await option.getAttribute("id"))
+          )
+        })
+        .toBe(true)
+    await lit(0)
     await page.keyboard.press("ArrowDown")
-    await expect(page.getByRole("option").first()).toBeFocused()
+    await lit(1)
     await page.keyboard.press("ArrowUp")
+    await lit(0)
     await expect(search).toBeFocused()
 
     // Enter in the search picks the first match; Records has no default

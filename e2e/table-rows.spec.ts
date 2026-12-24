@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test"
 
+import { waitForHydration } from "./audit"
+
 /**
  * When a row lights up (docs/KIT_MAP.md, "Tables"): while something inside it
  * is open, so the open menu or popup has a visible owner; and interactive
@@ -103,6 +105,14 @@ for (const width of [1440, 390])
     const other = page
       .locator(":is(tbody tr, ul[data-table-home] > li):not([data-active])")
       .first()
+    // On a phone the event opens in a dialog: a row is open only under it.
+    const dialog = page.getByRole("dialog")
+    if (width === 390) {
+      await expect(open).toHaveCount(0)
+      await waitForHydration(page.locator("#main"))
+      await other.locator("[data-row-link]").first().click()
+      await expect(dialog).toBeVisible()
+    }
     await expect(open).toHaveCount(1)
     await expect(open.locator('[aria-current="true"]')).toHaveCount(1)
     await page.mouse.move(0, 0)
@@ -115,11 +125,17 @@ for (const width of [1440, 390])
     expect(new Set(bars)).toEqual(new Set(["none"]))
     // The same after a click on another row, once the pointer has left. (Only
     // the keyboard marks the row it is on.)
-    await other.locator("[data-row-link]").first().click()
-    await expect(open).toHaveCount(1)
+    if (width === 390) {
+      await page.getByRole("button", { name: "Close" }).click()
+      await expect(dialog).toBeHidden()
+      await expect(open).toHaveCount(0)
+    } else {
+      await other.locator("[data-row-link]").first().click()
+      await expect(open).toHaveCount(1)
+    }
     await page.mouse.move(0, 0)
     await page.waitForTimeout(250)
-    expect(await rowBackground(open)).toBe(resting)
+    expect(await rowBackground(width === 390 ? other : open)).toBe(resting)
   })
 
 // A finger leaves :hover on what it tapped: the pointer's fills are not for it.
