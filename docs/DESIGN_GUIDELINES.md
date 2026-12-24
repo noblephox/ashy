@@ -109,7 +109,7 @@ Every widget follows one consistent outline hierarchy:
 ### Radii
 Derived dynamically from `--radius` (`0.625rem` default) and clamped with `max(0px, ...)` so sharp (`0rem`) themes never produce negative radii:
 - `rounded-xs` (`0.2×`), `--radius-checkbox` (`0.4×`), `rounded-sm` (`0.6×`), `rounded-md` (`0.8×`), `rounded-lg` (`1.0×`), `rounded-xl` (`1.2×`).
-- **The corner follows the height, so all look equally round**: `10px` (`rounded-lg`) on what is `32px` and up (buttons, inputs, filter pills, tabs); `8px` (`rounded-md`) on `28px` and `24px` buttons, chips, calendar days and the rows of menus, selects, filter popups and the command palette; `6px` (`rounded-sm`) on a `24px` control inside a field. What holds them follows from them: a popup is `rounded-xl` (`8px` row + `4px` padding = `12px`), as cards are; a tab is as high and as round as its rail. Only badges and tags are pills.
+- **The corner follows the height, so all look equally round**: `10px` (`rounded-lg`) on what is `32px` and up (buttons, inputs, filter pills, tabs); `8px` (`rounded-md`) on `28px` and `24px` buttons, chips, calendar days and the rows of menus, selects, filter popups and the command palette; `6px` (`rounded-sm`) on a `24px` control inside a field (`8px` where touch makes it `36px`). What holds them follows from them: a popup is `rounded-xl` (`8px` row + `4px` padding = `12px`), as cards are; a tab is as high and as round as its rail. Only badges and tags are pills.
 
 ### 4-Tier Spacing Scale
 Every vertical and horizontal gap belongs to one of four tiers, maintaining a `2:1` ratio between page blocks and card blocks on both desktop (`24px:12px`) and phone (`16px:8px`):

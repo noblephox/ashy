@@ -86,7 +86,7 @@ export function SecretField({
       >
         <InputGroupButton
           size="icon-xs"
-          className="max-sm:size-9 pointer-coarse:size-9"
+          className="max-sm:size-9 max-sm:rounded-md pointer-coarse:size-9 pointer-coarse:rounded-md"
           aria-label={shown ? `Hide ${label}` : `Show ${label}`}
           aria-pressed={shown}
           onClick={() => setShown((value) => !value)}
@@ -97,7 +97,7 @@ export function SecretField({
           value={value}
           label={label}
           size="icon-xs"
-          className="max-sm:size-9 pointer-coarse:size-9"
+          className="rounded-sm max-sm:size-9 max-sm:rounded-md pointer-coarse:size-9 pointer-coarse:rounded-md"
         />
       </InputGroupAddon>
     </InputGroup>
