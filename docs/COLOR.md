@@ -184,7 +184,7 @@ carries it, so a checked row hovers like any other. More steps stacked on each o
 **No momentary `:active` press state on buttons or controls.** Buttons do nothing visually on mouse-down (`:active`),
 enforced across the codebase by ESLint (`ACTIVE_PRESSED_RE`). Documented exceptions:
 - **Drag handles only:** `components/ui/slider.tsx` (thumb grab cursor & halo) and `components/ui/drawer.tsx` (swipe handle grab cursor & `--handle-active`).
-- **Latched toggle states (`aria-pressed="true"`):** distinct from momentary `:active` — standalone on/off toggles (`Toggle`, `SecretField` reveal, active calendar presets) use `bg-selected` / `bg-control-on` only while enabled. Active table-toolbar states (`FilterField`, `Columns`, Select Mode) belong to the calmer border-led `bg-control-set` + `border-control-set-line` family so the toolbar stays visually unified.
+- **Latched toggle states (`aria-pressed="true"`):** distinct from momentary `:active` — standalone on/off toggles (`Toggle`, active calendar presets) use `bg-selected` / `bg-control-on` only while enabled. A button whose icon and name change with its state (the eye of `SecretField` and the sign-in page, "Show" / "Hide") is not one: no fill, no `aria-pressed`. Active table-toolbar states (`FilterField`, `Columns`, Select Mode) belong to the calmer border-led `bg-control-set` + `border-control-set-line` family so the toolbar stays visually unified.
 
 | Off the card, with any hue | Crisp | Balanced | Soft |
 |---|---|---|---|

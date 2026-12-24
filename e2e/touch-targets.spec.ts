@@ -249,6 +249,26 @@ test("a field's clear, Show options and a secret's show and copy", async ({
       `a control named ${name} is checked`
     ).toBe(true)
   expectTouchable(hits)
+  // The buttons themselves stay 24px, as far from the field's side as its top.
+  const secret = await page
+    .locator("[data-slot=input-group]:has(button[aria-label^='Copy '])")
+    .evaluate((field) => {
+      const box = field.getBoundingClientRect()
+      const buttons = [...field.querySelectorAll("button")].map((button) =>
+        button.getBoundingClientRect()
+      )
+      const copy = buttons.at(-1)!
+      return {
+        sizes: buttons.map((b) => [b.width, b.height]),
+        side: box.right - copy.right,
+        top: copy.top - box.top,
+      }
+    })
+  expect(secret.sizes).toEqual([
+    [24, 24],
+    [24, 24],
+  ])
+  expect(secret.side).toBeCloseTo(secret.top, 0)
 })
 
 test("tree fold chevrons, label-kind overflow controls, and toggles have 40px hit areas", async ({

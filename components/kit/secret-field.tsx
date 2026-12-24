@@ -82,13 +82,13 @@ export function SecretField({
       />
       <InputGroupAddon
         align="inline-end"
-        className="py-0 has-[>button]:mr-0 max-sm:gap-1 max-sm:has-[>button]:pr-px pointer-coarse:has-[>button]:pr-px pointer-coarse:has-[>button~button]:gap-1"
+        // In a 40px field a button has 8px at its side, as above it. On touch
+        // the input ends where the first button's 40px hit area starts.
+        className="py-0 has-[>button]:mr-0 max-sm:has-[>button]:pr-[7px] pointer-coarse:pl-2 pointer-coarse:has-[>button]:pr-[7px]"
       >
         <InputGroupButton
           size="icon-xs"
-          className="max-sm:size-9 max-sm:rounded-md pointer-coarse:size-9 pointer-coarse:rounded-md"
           aria-label={shown ? `Hide ${label}` : `Show ${label}`}
-          aria-pressed={shown}
           onClick={() => setShown((value) => !value)}
         >
           {shown ? <EyeOffIcon aria-hidden /> : <EyeIcon aria-hidden />}
@@ -97,7 +97,7 @@ export function SecretField({
           value={value}
           label={label}
           size="icon-xs"
-          className="rounded-sm max-sm:size-9 max-sm:rounded-md pointer-coarse:size-9 pointer-coarse:rounded-md"
+          className="rounded-sm"
         />
       </InputGroupAddon>
     </InputGroup>

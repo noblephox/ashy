@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react"
+import { fireEvent, render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
@@ -339,5 +339,11 @@ describe("layouts-3 layout, modal, and form invariants", () => {
     expect(addon.className).toContain("py-0")
     expect(addon.className).toContain("has-[>button]:mr-0")
     expect(addon.className).not.toContain("mr-[-0.3rem]")
+
+    // The eye's icon and name say the state: not a latched toggle too.
+    fireEvent.click(screen.getByRole("button", { name: "Show Webhook secret" }))
+    expect(
+      screen.getByRole("button", { name: "Hide Webhook secret" })
+    ).not.toHaveAttribute("aria-pressed")
   })
 })
