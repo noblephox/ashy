@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react"
 import { RefreshCwIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { usePendingPhase } from "@/hooks/use-pending-phase"
 import { cn } from "@/lib/utils"
 
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)"
@@ -73,13 +74,14 @@ function age(seconds: number) {
  */
 export function Freshness({
   updatedAt,
-  loading,
+  loading: running,
   error,
   onRefresh,
   staleAfter = 60,
   className,
 }: {
   updatedAt: number | null
+  /** A request is running (usePoll's `loading`): shown once it takes longer than 150ms. */
   loading?: boolean
   /** The last refresh failed (usePoll's `error`); the data shown is older. */
   error?: string | null
@@ -115,7 +117,12 @@ export function Freshness({
     readReducedMotion,
     readServerReducedMotion
   )
-  const [spinning, setSpinning] = useState(Boolean(loading))
+  // A quick poll passes unseen; one shown spins a whole turn (`spinning`).
+  const loading = usePendingPhase(Boolean(running), {
+    delayMs: 150,
+    minVisibleMs: 0,
+  }).show
+  const [spinning, setSpinning] = useState(loading)
   if (loading && !spinning) {
     setSpinning(true)
   }
@@ -188,7 +195,7 @@ export function Freshness({
         variant="ghost"
         size="icon"
         onClick={handleRefresh}
-        disabled={spinning || Boolean(loading)}
+        disabled={spinning || loading}
         aria-busy={spinning || loading || undefined}
         // Disabled while refreshing, but it keeps keyboard focus (Base UI):
         // a refresh never drops the focused button's place to <body>.

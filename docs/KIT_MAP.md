@@ -69,7 +69,8 @@ Related: `components/ui/table.tsx`, `hooks/use-table-column-budget.ts`, `hooks/u
 | A list keeps its search, filters, sort and page across a reload and Back (the URL), and its hidden columns and page size (cookies) | `e2e/reload-state.spec.ts` (every list screen), `tests/list-url-state.test.ts` (every screen file) |
 | The pager's scroll keeping gives way to any other scroll: it never pulls the page back. New rows leave the page where it is, in Safari too | `e2e/pager-anchor.spec.ts`, `e2e/shell-navigation.spec.ts` |
 | A table never scrolls on its own: long data is paged, the page is its only vertical scroller | `e2e/table-rules.spec.ts` (every route) |
-| `DataTable` hides `<thead>` when empty and marks the `activeRowId` row by `aria-current`, without a fill; `TableCore` delays refresh dimming (`opacity-60 dark:opacity-50`) by `150ms` with a `300ms` minimum hold and gates initial skeletons at `150ms`/`400ms` with a quiet height-reserved footer; Select Mode sets `inert` on `<TableCell>` without remounting cell subtrees | `tests/kit-components.test.tsx`, `e2e/table-rules.spec.ts` |
+| `DataTable` hides `<thead>` when empty and marks the `activeRowId` row by `aria-current`, without a fill; `TableCore` gates a first load's skeleton at `150ms`/`400ms` with a quiet height-reserved footer; Select Mode sets `inert` on `<TableCell>` without remounting cell subtrees | `tests/kit-components.test.tsx`, `e2e/table-rules.spec.ts` |
+| A list that asks again keeps its rows, or its empty message word for word, and dims them (`opacity-60 dark:opacity-50`) only past `150ms` and only until the answer; the answer is never dimmed and no skeleton comes between; hooks say plainly that a request runs, the parts own the wait | `tests/table-refresh.test.tsx`, `tests/server-table.test.tsx` |
 | A server-paged table loads through `useServerTable`: the newest request wins, a filter taken back ends the request and its error, the error stays between two that fail, and a page past the end turns to the last | `tests/server-table.test.tsx` |
 | `ListTable` and `DataTable` behave the same for the same column: both are thin wrappers over `TableCore` | `tests/table-parity.test.tsx` |
 | Canonical page-size defaults (`DEFAULT_PAGE_SIZE = 20`, `DEFAULT_PAGE_SIZE_OPTIONS = [10, 20, 50, 100, 200]`, single clamp `[10, 200]`), strict integer persistence with SSR cookie fallback on corrupted `localStorage`, decoupled `pageSizeKey` (off when `showPageSize={false}`), `NaN` guard, `density="compact"` (`table-dense` on tables & `SkeletonTable`), `useServerTableState`, and short-final-page `Pager` math | `tests/data-1.test.tsx`, `tests/screen-rules.test.ts` |
@@ -169,7 +170,7 @@ Files: `components/kit/facts.tsx`, `components/kit/fact-line.tsx`, `components/k
 | Time is never formatted during render | `tests/format.test.ts` (formatters only); otherwise unguarded |
 
 ### States and feedback
-Files: `components/kit/states.tsx`, `components/kit/undo-toast.ts`, `components/kit/action-button.tsx`, `components/kit/loading-gate.tsx`
+Files: `components/kit/states.tsx`, `components/kit/retry-button.tsx`, `components/kit/undo-toast.ts`, `components/kit/action-button.tsx`, `components/kit/loading-gate.tsx`
 
 | Invariant | Guard |
 |---|---|

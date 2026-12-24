@@ -913,6 +913,8 @@ export function TablesMatrixScreen() {
         }
       >
         <ListTable
+          // Its "Loading" is a first load: not the message of "Empty", asked again.
+          key={listMode === "empty" ? "empty" : "rows"}
           id="matrix-full-list-table"
           label="Full-width stress services"
           columns={fullListColumns}
@@ -1068,6 +1070,7 @@ export function TablesMatrixScreen() {
           </CardHeader>
           <CardContent>
             <DataTable
+              key={cardMode === "empty" ? "empty" : "rows"}
               id="matrix-card-data-table"
               label="Card DataTable"
               columns={cardDataColumns}
@@ -1211,6 +1214,7 @@ export function TablesMatrixScreen() {
                 />
               </div>
               <ListTable
+                key={legacyMode === "empty" ? "empty" : "rows"}
                 id="lab-legacy-css-table"
                 label="Lab legacy CSS ListTable"
                 columns={legacyCssColumns}

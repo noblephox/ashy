@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 
-import { usePendingPhase } from "@/hooks/use-pending-phase"
 import {
   clampServerPage,
   useServerTableState,
@@ -123,10 +122,7 @@ export function useServerTable<T extends ServerTablePage>({
 
   const upToDate = loaded.keys.includes(asked)
   if (upToDate && failure) setFailure(null)
-  const { show: loading } = usePendingPhase(
-    !upToDate && failure?.asked !== asked,
-    { delayMs: 150, minVisibleMs: 300 }
-  )
+  const loading = !upToDate && failure?.asked !== asked
 
   const latest = useRef({ asked, key, askedPage, pageSize, load, upToDate })
   const turnPage = useRef(onPageChange)
@@ -177,7 +173,8 @@ export function useServerTable<T extends ServerTablePage>({
     data,
     /** Why the newest request failed, as a sentence; null once one lands. */
     error: failure?.text ?? null,
-    /** For `ListTable loading` and `ErrorState retrying`: past 150ms, then for 300ms at least. */
+    /** A request is running, from its first moment to its answer. For `ListTable loading`
+     *  and `ErrorState retrying`: each waits 150ms itself before it shows it. */
     loading,
     reload,
     pageSize,

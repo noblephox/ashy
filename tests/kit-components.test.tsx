@@ -383,8 +383,9 @@ describe("web interface guidelines (review fixes)", () => {
   })
 
   it("Freshness keeps its refresh button focusable while refreshing", () => {
-    render(<Freshness updatedAt={null} loading onRefresh={() => {}} />)
+    render(<Freshness updatedAt={null} onRefresh={() => {}} />)
     const button = screen.getByRole("button", { name: "Refresh now" })
+    fireEvent.click(button)
     expect(button).toHaveAttribute("aria-disabled", "true")
     expect(button).not.toHaveAttribute("disabled")
   })

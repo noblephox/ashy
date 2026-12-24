@@ -77,6 +77,7 @@ import {
   useFirstColumnWidths,
 } from "@/hooks/use-column-widths-seen"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
+import { useKept } from "@/hooks/use-kept"
 import { usePendingPhase } from "@/hooks/use-pending-phase"
 import { useTableColumnBudget } from "@/hooks/use-table-column-budget"
 import type { RowSelection } from "@/hooks/use-row-selection"
@@ -109,7 +110,8 @@ export type TableProps<T> = {
   rowEvents?: (
     row: T
   ) => Pick<React.HTMLAttributes<HTMLElement>, "onContextMenu" | "onKeyDown">
-  /** First load: skeleton rows instead of the empty row; with rows, they dim and are marked busy. */
+  /** The request is running (no delay of your own). First load: skeleton rows. After that what stands
+   *  here, rows or the empty message, stays as it is, and dims once the answer takes longer than 150ms. */
   loading?: boolean
   empty: React.ReactNode
   /**
@@ -497,6 +499,11 @@ function ColumnsPhoneRow<R>({
   )
 }
 
+/** What stands while its replacement is asked for. The fade is only on the way
+ *  in: with the class gone, the new rows are there in full at once. */
+export const DIMMED =
+  "opacity-60 transition-opacity duration-150 ease-out dark:opacity-50"
+
 /**
  * The one table under `ListTable` and `DataTable`. The wrappers hand it the
  * page of rows, the heads (with their sort) and the footer's pager; where
@@ -825,21 +832,31 @@ export function TableCore<T, R>({
   )
   // Hold initial skeleton once revealed (>= 150ms) so responses landing right
   // after reveal dwell calmly instead of flashing for a few frames.
-  const initialLoading = loading && rows.length === 0
+  // `measureRows` are there before the browser's own filters: with some of
+  // them the message is about those filters, and waits for no answer.
+  const waiting = loading && rows.length === 0 && measureRows.length === 0
+  // The message belongs to the answer on screen: it stays, word for word, until
+  // the next one. None yet, or rows taken away: a list's first load.
+  const message = useKept<React.ReactNode>(
+    rows.length > 0 || waiting ? null : (empty ?? ""),
+    waiting
+  )
+  const initialLoading = waiting && message === null
   const skeletonHold = usePendingPhase(initialLoading, {
     delayMs: 150,
     minVisibleMs: 400,
     fadeOutMs: 0,
   }).show
   const showSkeleton = initialLoading || skeletonHold
-  // Stale rows under a pending answer: dimmed with hysteresis so fast (<150ms)
-  // refreshes never flash, while aria-busy stays immediate for Pager anchoring.
-  const refreshing = loading && rows.length > 0
-  const refreshDim = usePendingPhase(refreshing, {
+  // What an answer will replace is dimmed once that takes longer than 150ms, and
+  // only until then: the new rows stand in full at once, with no hold and no
+  // fade. aria-busy tells of the request from its first moment.
+  const refreshing = loading && !showSkeleton
+  const refreshSlow = usePendingPhase(refreshing, {
     delayMs: 150,
-    minVisibleMs: 300,
-    fadeOutMs: 0,
+    minVisibleMs: 0,
   }).show
+  const dim = refreshing && refreshSlow && DIMMED
   // An empty result is a message, not a table with no rows under a header.
   const showHeader = showSkeleton || rows.length > 0
   const useFixedLayout =
@@ -1358,7 +1375,7 @@ export function TableCore<T, R>({
     ) : null
 
   // The count and the pager belong to rows (or steady empty filtered results).
-  const showView = rows.length > 0 || loading || inSelectMode || steady
+  const showView = rows.length > 0 || showSkeleton || inSelectMode || steady
   const canToggleNow = canToggleSelect && (rows.length > 0 || inSelectMode)
   const toggleSelect = () => {
     pendingSelectFocusRowRef.current = null
@@ -1395,10 +1412,12 @@ export function TableCore<T, R>({
     )
     return [named ?? { ...DEFAULT_SORT, value: defaultSort }, ...base]
   }, [sortOptions, fallbackSortOptions, defaultSort])
+  const hasRowOrder = useKept(
+    hasOrder({ total, loading: showSkeleton, filters, steady, searched }),
+    refreshing
+  )
   const hasMobileSort = Boolean(
-    resolvedSortOptions.length > 0 &&
-    onSortChange &&
-    hasOrder({ total, loading, filters, steady, searched })
+    resolvedSortOptions.length > 0 && onSortChange && hasRowOrder
   )
   const mobileView =
     showMobileList && (hasMobileSort || canToggleNow) ? (
@@ -1601,10 +1620,7 @@ export function TableCore<T, R>({
                 ) : null}
                 <TableBody
                   {...cutTextTitles}
-                  className={cn(
-                    "transition-opacity duration-150 ease-out",
-                    refreshDim && "opacity-60 dark:opacity-50"
-                  )}
+                  className={cn(dim)}
                 >
                   {showSkeleton ? (
                     Array.from({ length: skeletonRows }, (_, index) => (
@@ -1738,7 +1754,7 @@ export function TableCore<T, R>({
                         colSpan={span}
                         className="h-28 text-center whitespace-normal text-muted-foreground has-data-[slot=empty]:h-auto has-data-[slot=empty]:p-0 has-data-[slot=empty]:first:pl-0 has-data-[slot=empty]:last:pr-0"
                       >
-                        {empty}
+                        {message}
                       </TableCell>
                     </TableRow>
                   )}
@@ -1776,8 +1792,8 @@ export function TableCore<T, R>({
                   tabIndex={-1}
                   data-table-home=""
                   className={cn(
-                    "relative divide-y transition-opacity duration-150 ease-out outline-none after:pointer-events-none after:absolute after:inset-0 after:z-1 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset",
-                    refreshDim && "opacity-60 dark:opacity-50"
+                    "relative divide-y outline-none after:pointer-events-none after:absolute after:inset-0 after:z-1 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset",
+                    dim
                   )}
                 >
                   {rows.map((row, index) => {
@@ -1858,9 +1874,13 @@ export function TableCore<T, R>({
                 <div
                   tabIndex={-1}
                   data-table-home=""
-                  className="flex min-h-44 items-center justify-center p-4 text-center text-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset has-data-[slot=empty]:p-0"
+                  aria-busy={refreshing || undefined}
+                  className={cn(
+                    "flex min-h-44 items-center justify-center p-4 text-center text-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset has-data-[slot=empty]:p-0",
+                    dim
+                  )}
                 >
-                  {empty}
+                  {message}
                 </div>
               )}
             </div>

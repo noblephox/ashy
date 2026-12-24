@@ -622,7 +622,8 @@ export function LiveStreamScreen({
             label="Live telemetry stream"
             columns={columns}
             data={filtered}
-            loading={loading}
+            // The filters run here: with rows at hand a refresh holds up nothing.
+            loading={loading && rows.length === 0}
             filterKey={`${q}|${params.region}|${params.level}`}
             urlState
             sortOptions={TELEMETRY_SORT_OPTIONS}

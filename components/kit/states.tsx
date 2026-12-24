@@ -1,11 +1,11 @@
-import { CircleAlertIcon, RefreshCwIcon, type LucideIcon } from "lucide-react"
+import { CircleAlertIcon, type LucideIcon } from "lucide-react"
 
-import { ActionButton } from "@/components/kit/action-button"
 import { CopyButton } from "@/components/kit/copy-button"
 import { FormGrid } from "@/components/kit/form-layout"
 import { CardStack } from "@/components/kit/layout"
 import { PageSkeletonFrame } from "@/components/kit/page-frame"
 import { PhoneRowSkeleton } from "@/components/kit/phone-row"
+import { RetryButton } from "@/components/kit/retry-button"
 import {
   TITLE_ACTIONS,
   TITLE_CELL,
@@ -22,7 +22,6 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { describeError } from "@/lib/api"
-import { MIN_ACTION_MS } from "@/lib/min-duration"
 import { cn } from "@/lib/utils"
 
 /*
@@ -129,7 +128,7 @@ export function ErrorState({
   reference?: string | null
   /** Adds an outline "Retry" button. */
   onRetry?: () => Promise<unknown> | void
-  /** A retry is in flight: the button spins and waits (it keeps focus). */
+  /** A request is running: past 150ms the button spins and waits (it keeps focus). */
   retrying?: boolean
   /** Any other control in the Retry slot (a reset, a link); wins over `onRetry`. */
   action?: React.ReactNode
@@ -140,17 +139,7 @@ export function ErrorState({
     title ?? `Could not ${stale ? "refresh" : "load"} ${what ?? "this page"}`
   const control =
     action ??
-    (onRetry ? (
-      <ActionButton
-        variant="outline"
-        icon={<RefreshCwIcon />}
-        busy={retrying}
-        minBusyMs={MIN_ACTION_MS}
-        onAction={onRetry}
-      >
-        Retry
-      </ActionButton>
-    ) : null)
+    (onRetry ? <RetryButton retrying={retrying} onRetry={onRetry} /> : null)
   if (stale) {
     return (
       <div

@@ -67,7 +67,7 @@ function setup(start: { q?: string; page?: string } = {}, initialKey?: string) {
   return { calls, errors, onPageChange, result, go, rows, unmount }
 }
 
-/** Longer than the 150ms before and the 300ms after the table is dimmed. */
+/** Longer than any wait there could be. */
 const settle = () =>
   act(async () => {
     await new Promise((done) => setTimeout(done, 500))
@@ -85,6 +85,18 @@ describe("useServerTable", () => {
     const { calls, rows } = setup({}, "other|1|20")
     await calls.at(-1)!.answer(["right"])
     expect(rows()).toEqual(["right"])
+  })
+
+  it("says that a request runs from its first moment to its answer, and no longer", async () => {
+    const { calls, go, result } = setup()
+    go("a")
+    expect(result.current.loading).toBe(true)
+    await calls[0].answer(["a"])
+    expect(result.current.loading).toBe(false)
+    act(() => void result.current.reload())
+    expect(result.current.loading).toBe(true)
+    await calls[1].fail()
+    expect(result.current.loading).toBe(false)
   })
 
   it("a filter taken back before its answer ends the request and the dimming", async () => {

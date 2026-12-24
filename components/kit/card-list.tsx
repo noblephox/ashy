@@ -13,9 +13,10 @@ import { factWidths } from "@/components/kit/link-card"
 import { PageSizeSelect, Pager } from "@/components/kit/pager"
 import { SkeletonCard } from "@/components/kit/states"
 import { useAshy } from "@/components/kit/ashy-context"
-import { defaultSortOptions } from "@/components/kit/table-core"
+import { defaultSortOptions, DIMMED } from "@/components/kit/table-core"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { useRowsPerPage } from "@/hooks/use-page-size-pref"
+import { useKept } from "@/hooks/use-kept"
 import { usePendingPhase } from "@/hooks/use-pending-phase"
 import { useSearchState } from "@/hooks/use-search-state"
 import { num } from "@/lib/format"
@@ -49,7 +50,8 @@ export type CardListProps<T> = {
   filterKey?: string
   /** What the cards can be sorted by, in a Sort select. Left out: `rows` as they come. */
   sorts?: readonly CardSort<T>[]
-  /** First load: skeleton cards. With cards on screen, they dim. */
+  /** The request is running. First load: skeleton cards. After that the cards, or the empty
+   *  message, stay, and dim once the answer takes longer than 150ms. */
   loading?: boolean
   /** The loaded card's height (`h-34`). */
   skeletonClassName?: string
@@ -178,17 +180,26 @@ function CardListView<T>({
   )
 
   const shown = sorted.slice((page - 1) * size, page * size)
-  const skeleton = usePendingPhase(loading && total === 0, {
+  // As in TableCore: the message stays until the next answer, a skeleton is
+  // for the first load, and only what an answer will replace is dimmed.
+  const asked = loading && total === 0
+  const message = useKept<React.ReactNode>(
+    total > 0 || asked ? null : (empty ?? ""),
+    asked
+  )
+  const firstLoad = asked && message === null
+  const skeleton = usePendingPhase(firstLoad, {
     delayMs: 150,
     minVisibleMs: 400,
     fadeOutMs: 0,
   }).show
-  const dim = usePendingPhase(loading && total > 0, {
+  const waiting = skeleton || firstLoad
+  const refreshing = loading && !waiting
+  const slow = usePendingPhase(refreshing, {
     delayMs: 150,
-    minVisibleMs: 300,
-    fadeOutMs: 0,
+    minVisibleMs: 0,
   }).show
-  const waiting = skeleton || (loading && total === 0)
+  const dim = refreshing && slow && DIMMED
 
   const steady = Boolean(filters)
   const paged = steady || totalPages > 1
@@ -212,6 +223,11 @@ function CardListView<T>({
     [sorts, rows]
   )
 
+  const ordered = useKept(
+    hasOrder({ total, loading: waiting, filters }),
+    refreshing
+  )
+
   return (
     <div
       data-slot="card-list"
@@ -220,7 +236,7 @@ function CardListView<T>({
       <TableStrip
         filters={filters}
         view={
-          sortOptions.length && hasOrder({ total, loading, filters }) ? (
+          sortOptions.length && ordered ? (
             <SortSelect
               options={sortOptions}
               value={sort}
@@ -237,17 +253,16 @@ function CardListView<T>({
           ))}
         </CardGrid>
       ) : total === 0 ? (
-        empty
+        <div aria-busy={refreshing || undefined} className={cn("min-w-0", dim)}>
+          {message}
+        </div>
       ) : (
         <div
           role="list"
           aria-label={label}
           aria-busy={loading || undefined}
           style={facts}
-          className={cn(
-            "min-w-0 transition-opacity duration-150 ease-out",
-            dim && "opacity-60 dark:opacity-50"
-          )}
+          className={cn("min-w-0", dim)}
           // Left and right are the cards' own keys here: at the last card they
           // stop, and do not turn the page under the focus.
           onKeyDown={(event) => {

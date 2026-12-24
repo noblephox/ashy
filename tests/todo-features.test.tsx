@@ -87,13 +87,17 @@ describe("usePoll & useLive keepPreviousData", () => {
     )
     await waitFor(() => expect(result.current.data).toBe("page-1"))
 
+    expect(result.current.loading).toBe(false)
+
     rerender({ k: "b" })
-    // Previous data stays mounted while "b" is in flight.
+    // Previous data stays mounted while "b" is in flight, and says so at once.
     expect(result.current.data).toBe("page-1")
     expect(result.current.initial).toBe(false)
+    expect(result.current.loading).toBe(true)
 
     act(() => resolveSecond("page-2"))
     await waitFor(() => expect(result.current.data).toBe("page-2"))
+    expect(result.current.loading).toBe(false)
   })
 
   it("useLive with keepPreviousData keeps SSR seed while first filter change loads", async () => {

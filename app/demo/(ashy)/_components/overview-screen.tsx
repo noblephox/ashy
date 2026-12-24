@@ -57,7 +57,6 @@ import { DonutChart } from "@/components/widgets/donut-chart"
 import { EntityRow } from "@/components/widgets/entity-row"
 import { KpiCard, KpiCardGrid } from "@/components/widgets/kpi-card"
 import { KpiStrip, KpiStripItem } from "@/components/widgets/kpi-strip"
-import { usePendingPhase } from "@/hooks/use-pending-phase"
 import { useSearchState } from "@/hooks/use-search-state"
 import { describeError } from "@/lib/api"
 import { compact, decimal, formatNumber, plural, withUnit } from "@/lib/format"
@@ -81,10 +80,6 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
   const router = useRouter()
   const [data, setData] = useState(initial)
   const [inFlight, setInFlight] = useState(false)
-  const { show: loading } = usePendingPhase(inFlight, {
-    delayMs: 150,
-    minVisibleMs: 300,
-  })
   const [error, setError] = useState<string | null>(null)
   const todayDay = (data.now || DEMO_NOW).slice(0, 10)
   const [rangeParams, setRangeParams] = useSearchState(OVERVIEW_RANGE_DEFAULTS)
@@ -182,7 +177,7 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
           what="overview"
           stale
           message={error}
-          retrying={loading}
+          retrying={inFlight}
           onRetry={() => void refresh()}
         />
       ) : null}

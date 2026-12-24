@@ -2,13 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 
-import { usePendingPhase } from "@/hooks/use-pending-phase"
 import { errorReason } from "@/lib/api"
 
 export type PollState<T> = {
   data: T | undefined
   error: string | null
-  /** A request is in flight and has taken longer than 150ms. */
+  /** A request is running, from its first moment to its answer. `Freshness` and the tables wait
+   *  150ms themselves before they show it. */
   loading: boolean
   /** True only until the first answer, so a refresh never flashes the skeleton. */
   initial: boolean
@@ -75,8 +75,8 @@ export function usePoll<T>(
     delayFirst?: boolean | (() => boolean)
     /**
      * Keep the previous key's `data` mounted while fetching a new `key` (filters,
-     * sorts, paging) instead of resetting `data` to `undefined`. After 150ms in
-     * flight `loading` flips true so tables can dim stale rows cleanly.
+     * sorts, paging) instead of resetting `data` to `undefined`. `loading` is true
+     * until the answer, so a table can dim the old rows when it takes long.
      */
     keepPreviousData?: boolean
   } = {}
@@ -109,16 +109,9 @@ export function usePoll<T>(
     : snapshot
   if (keyChanged) {
     setSnapshot(current)
-    if (inFlight) setInFlight(false)
+    // The effect below asks for the new key: true from this render on.
+    if (!inFlight) setInFlight(true)
   }
-
-  // Aligned with the 150ms slow-request threshold + 300ms minimum dwell so
-  // 151-280ms fetches never blink indicators or dimmed tables.
-  const { show: loading } = usePendingPhase(keyChanged ? false : inFlight, {
-    delayMs: 150,
-    minVisibleMs: 300,
-    fadeOutMs: 0,
-  })
 
   // A tick never aborts an answer still on its way: with a backend slower
   // than `every`, aborting on every tick meant no answer ever landed.
@@ -227,7 +220,7 @@ export function usePoll<T>(
   return {
     data: current.data,
     error: current.error,
-    loading: keyChanged ? false : loading,
+    loading: inFlight,
     initial: current.initial,
     updatedAt: current.updatedAt,
     requestedAt: current.requestedAt,

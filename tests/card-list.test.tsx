@@ -69,13 +69,18 @@ describe("CardList", () => {
   it("shows what is empty, and skeletons only for a first load", () => {
     const { container, rerender } = render(list({ rows: [] }))
     expect(screen.getByText("Nothing")).toBeInTheDocument()
-    rerender(list({ rows: [], loading: true }))
-    expect(screen.queryByText("Nothing")).toBeNull()
-    expect(
-      container.querySelectorAll('[data-slot="skeleton"]').length
-    ).toBeGreaterThan(0)
+    // Asked again: the message is still the answer on screen.
+    rerender(list({ rows: [], loading: true, empty: <p>Other words</p> }))
+    expect(screen.getByText("Nothing")).toBeInTheDocument()
+    expect(container.querySelector('[data-slot="skeleton"]')).toBeNull()
     rerender(list({ loading: true }))
     expect(screen.getByRole("list")).toHaveAttribute("aria-busy", "true")
+    cleanup()
+    const first = render(list({ rows: [], loading: true }))
+    expect(screen.queryByText("Nothing")).toBeNull()
+    expect(
+      first.container.querySelectorAll('[data-slot="skeleton"]').length
+    ).toBeGreaterThan(0)
   })
 
   it("arrows move between cards and never turn the page", () => {

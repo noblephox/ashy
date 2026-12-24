@@ -88,7 +88,7 @@ const LOADING_TIERS = [
   },
   {
     tier: "In-page update (filter / sort / poll)",
-    behavior: "Mounted content stays visible with aria-busy + Freshness spinner",
+    behavior: "Mounted content stays, with aria-busy; past 150ms Freshness spins and a table dims until the answer",
     why: "Never replaces live rows with skeletons once data is already on screen.",
   },
 ]
