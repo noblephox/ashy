@@ -85,6 +85,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Lint rules (`eslint.config.mjs`)**: Twelve more screen rules from the panels.
 
 ### Fixed
+- **After a Retry that worked the keyboard goes on from the answer (`components/kit/{states,retry-button}.tsx`)**: Focus moves to the table that came, to the card the error was in, or to the page's title. It was thrown to the start of the page.
 - **Loading pages as high as the page (demo reports and Live stream, `app/demo/(ashy)/_components/day-grid.tsx`)**: By touch a loading report was up to 48px shorter than the page, because its days are 40px high there and the loading card had one height for both. It now draws the calendar's own grid. The loading inspector of Live stream reaches the foot of the table on a large screen, as the real one does.
 - **An empty table's message stands in the middle of its card (`components/kit/table-core.tsx`)**, also when the card is stretched to the one beside it.
 - **Empty lists look alike (`components/kit/{table-core,overflow-list}.tsx`, `components/ui/empty.tsx`)**: On a phone "No ... match these filters" stands in the same 112px box on every list; it was 176px in tables. The title of an empty table is bright, as in every other empty box. Live stream no longer asks to select an event when there is none, and Reports says so when no check fired. A folded list of tags is as high before it is measured as after: a group's page dropped by 8px a moment after it appeared.

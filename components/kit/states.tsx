@@ -5,7 +5,7 @@ import { FormGrid } from "@/components/kit/form-layout"
 import { CardStack } from "@/components/kit/layout"
 import { PageSkeletonFrame } from "@/components/kit/page-frame"
 import { PhoneRowSkeleton } from "@/components/kit/phone-row"
-import { RetryButton } from "@/components/kit/retry-button"
+import { ErrorControls, RetryButton } from "@/components/kit/retry-button"
 import {
   TITLE_ACTIONS,
   TITLE_CELL,
@@ -167,9 +167,9 @@ export function ErrorState({
           ) : null}
         </p>
         {control ? (
-          <div className="-my-1 flex shrink-0 items-center gap-2 self-center">
+          <ErrorControls className="-my-1 flex shrink-0 items-center gap-2 self-center">
             {control}
-          </div>
+          </ErrorControls>
         ) : null}
       </div>
     )
@@ -212,9 +212,9 @@ export function ErrorState({
           </div>
         </div>
         {control ? (
-          <div className="flex shrink-0 flex-wrap items-center gap-2 max-sm:pl-6">
+          <ErrorControls className="flex shrink-0 flex-wrap items-center gap-2 max-sm:pl-6">
             {control}
-          </div>
+          </ErrorControls>
         ) : null}
       </div>
     </div>
