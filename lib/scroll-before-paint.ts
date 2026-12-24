@@ -1,53 +1,70 @@
 /**
- * Runs in the page before React: a page that Back or Forward loads anew (from
- * another site, or a sign-in page) is first painted where it was left. The
- * browser brings back only the window, and the shell scrolls #main. Within the
- * app `components/kit/nav-trail.tsx` does this; it also writes the places down,
- * under the browser's key of the history entry.
+ * A page that is loaded as a new document (Back from another site, a sign-in
+ * page, or a page Next could not fetch) is first painted where it was left. The
+ * browser brings back only the window, and the shell scrolls #main. When and
+ * under which names a place is written: `components/kit/nav-trail.tsx`.
  *
- * It must stand alone: no imports, no module-level names, nothing but the DOM.
+ * Both functions also run in the page before React, as text: each must stand
+ * alone, with no imports, no module-level names, nothing but the DOM.
  */
-function scrollBeforePaint(storageKey: string) {
-  const [load] = performance.getEntriesByType("navigation")
-  if ((load as PerformanceNavigationTiming)?.type !== "back_forward") return
+
+/** The place this document opens at, or null when no way back led to it. */
+export function placeOnLoad(storageKey: string): number | null {
+  // The reader has moved on since.
+  if ("placeTaken" in document.documentElement.dataset) return null
   const { navigation } = window as {
     navigation?: { currentEntry: { key: string } | null }
   }
-  let top = 0
+  const path = location.pathname.replace(/\/+$/, "") || "/"
+  const search = new URLSearchParams(location.search).toString()
+  const url = search ? `${path}?${search}` : path
   try {
+    // Left by the document before this one, while it was still on the way back:
+    // that one ended after this one had begun.
+    const mark = JSON.parse(sessionStorage.getItem(`${storageKey}:back`) ?? "0")
+    if (mark?.url === url && performance.timeOrigin <= mark.at) return mark.top
+    const [load] = performance.getEntriesByType("navigation")
+    if ((load as PerformanceNavigationTiming).type !== "back_forward")
+      return null
     const places = JSON.parse(sessionStorage.getItem(storageKey) ?? "{}")
-    top = places[navigation?.currentEntry?.key ?? ""] ?? 0
+    return places[navigation?.currentEntry?.key ?? url] ?? null
   } catch {
     // Storage off: the page starts at its top.
+    return null
   }
+}
+
+function scrollBeforePaint(top: number | null) {
   if (!top) return
-  // The reader scrolling, pressing or typing meanwhile wins.
-  const over = new AbortController()
-  const { signal } = over
   let loaded = false
   const pass = () => {
     const main = document.getElementById("main")
-    if (signal.aborted || !main) return
-    if (main.querySelector('[data-slot="page-skeleton"]')) return
+    if (!main || main.querySelector('[data-slot="page-skeleton"]')) return
     // A list that got shorter, once all of it is in, ends at its foot.
     if (main.scrollHeight - main.clientHeight < top && !loaded) return
     main.scrollTop = top
-    over.abort()
+    placed.abort()
   }
+  const placed = new AbortController()
   // Mutation callbacks run before the next paint.
   const watcher = new MutationObserver(pass)
   watcher.observe(document.documentElement, { childList: true, subtree: true })
-  signal.addEventListener("abort", () => watcher.disconnect())
-  for (const type of ["wheel", "touchstart", "pointerdown", "keydown"])
-    window.addEventListener(type, () => over.abort(), { signal, passive: true })
+  placed.signal.addEventListener("abort", () => watcher.disconnect())
   const onLoad = () => {
     loaded = true
     pass()
   }
-  window.addEventListener("load", onLoad, { signal })
+  window.addEventListener("load", onLoad, { signal: placed.signal })
+  // The reader scrolling, pressing or typing meanwhile wins, here and in the shell.
+  const taken = () => {
+    document.documentElement.dataset.placeTaken = ""
+    placed.abort()
+  }
+  for (const type of ["wheel", "touchstart", "pointerdown", "keydown"])
+    window.addEventListener(type, taken, { once: true, passive: true })
 }
 
 /** The inline script for the root layout (give it the request's CSP nonce). */
 export function scrollBeforePaintScript(storageKey: string): string {
-  return `(${scrollBeforePaint.toString()})(${JSON.stringify(storageKey)})`
+  return `(${scrollBeforePaint.toString()})((${placeOnLoad.toString()})(${JSON.stringify(storageKey)}))`
 }

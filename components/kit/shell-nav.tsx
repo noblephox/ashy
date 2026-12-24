@@ -20,7 +20,10 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible"
 import { titleWhenCut } from "@/components/kit/cut-text"
-import { hasPendingScrollRestore } from "@/components/kit/nav-trail"
+import {
+  arriveWithShell,
+  hasPendingScrollRestore,
+} from "@/components/kit/nav-trail"
 import {
   SidebarGroup,
   SidebarGroupContent,
@@ -623,11 +626,13 @@ export function ShellScrollReset() {
   // back to the top (clobbering early scroll or #hash anchors) or steal focus.
   const handled = useRef(pathname)
   useIsomorphicLayoutEffect(() => {
-    if (handled.current === pathname) return
     const main = document.getElementById("main")
-    if (!hasPendingScrollRestore(pathname)) {
+    const opened = handled.current !== pathname
+    if (opened && !hasPendingScrollRestore(pathname)) {
       main?.scrollTo({ top: 0 })
     }
+    arriveWithShell(pathname)
+    if (!opened) return
     dismissShellOverlays("route")
     let observer: MutationObserver | null = null
     let giveUp = 0

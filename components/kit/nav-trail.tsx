@@ -9,7 +9,6 @@ import { toastsOnPageChange } from "@/components/ui/toast"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { onApiWrite } from "@/lib/api"
 import {
-  documentCameBy,
   getServerTrailSnapshot,
   getTrailSnapshot,
   recordTrailVisit,
@@ -20,6 +19,7 @@ import {
   type TrailEntry,
 } from "@/lib/nav-trail"
 import { onPageOpening } from "@/lib/page-opening"
+import { placeOnLoad } from "@/lib/scroll-before-paint"
 import {
   ashyStorageKey,
   detectBasePath,
@@ -31,16 +31,30 @@ export { syncTrailUrl, trailLabel, type TrailEntry }
 
 /*
  * Scroll memory. The page scroller is #main, not the window, so neither the
- * browser nor Next brings a page back to where it was left. Its scrollTop is
- * kept (sessionStorage) under two names: the browser's key of the history entry,
- * which Back and Forward read, so two visits to one list keep two places; and
- * the URL, where it was left last, which BackButton reads (it opens the address
- * anew). Coming back restores the place once the page is tall enough and
- * focuses the row link of the page you left. Any other navigation starts at the
- * top (ShellScrollReset) and writes that down.
+ * browser nor Next brings a page back to where it was left. Where #main stands
+ * is written (memory at once, sessionStorage a moment later) on every scroll
+ * and when another page is asked for, from the moment the shell is alive, under
+ * two names: the browser's key of the history entry, which Back and Forward
+ * read, so two visits to one list keep two places; and the URL, where it was
+ * left last, which the back link reads (it opens the address anew). A way back
+ * is asked for first (`asked`: which page, which place) and waits for that page
+ * as long as it takes; opening any other page takes its turn. The first paint
+ * of that page is at its place: it is put there as soon as more than a skeleton
+ * is in, also while a table's rows are being asked for again (aria-busy), and
+ * held there until no request runs, the link of the page you left has the focus
+ * and its width has been the same for a moment (the other shell folds its
+ * sidebar first). What ends that is the reader scrolling, pressing or typing, or
+ * 10s of a page that loads nothing and never gets that far. A way back Next must
+ * load as a new document leaves a mark for it (lib/scroll-before-paint.ts). Any
+ * other page starts at its top (ShellScrollReset) and writes that down.
  */
 const SCROLL_KEY = ashyStorageKey("scroll")
+const BACK_KEY = `${SCROLL_KEY}:back`
 const SCROLL_SAVE_DEBOUNCE_MS = 150
+/** A page at its place is held there until it was as wide for this long. */
+const SETTLED_MS = 500
+/** A loaded page that is still too short, or has no rows, is given up then. */
+const GIVE_UP_MS = 10_000
 let positions: Record<string, number> = {}
 let positionsLoaded = false
 let knownBasePath = ""
@@ -52,16 +66,16 @@ let here: { url: string; path: string; key: string; hash: string } | null = null
 const ROWS = ["list-table", "data-table", "card-list"]
   .map((slot) => `#main [data-slot="${slot}"] :is(tbody, ul)`)
   .join()
+/** Nothing of the page is here yet: its skeleton stands, or not even that. */
+const NOT_HERE = '[data-slot="page-skeleton"], [data-slot="page-body"]:empty'
 /** When #main was last scrolled by anything but this file and the pager. */
 let movedAt = -1000
-/** A place is being restored: what #main does meanwhile is not the reader's. */
-let restoring = false
-/**
- * The way back last taken (Back, Forward, a BackButton click): the page it leads
- * to and where that page was left. Kept per page, so one that never arrives
- * can't scroll some other page opened afterwards.
- */
-let asked: { url: string; top: number; at: number } | null = null
+/** The way back under way (Back, Forward, a back link): its page and place. */
+let asked: { url: string; top: number } | null = null
+/** The next opening is that of the back link just pressed. */
+let byBackLink = false
+/** The page on screen is being put at its place. */
+let restoring: { top: number; stop: () => void } | null = null
 
 /**
  * Clears in-memory and sessionStorage scroll positions and cancels any
@@ -72,6 +86,7 @@ export function clearScrollMemory(): void {
   positions = {}
   positionsLoaded = false
   asked = null
+  restoring?.stop()
   scrollDirty = false
   if (typeof window !== "undefined") {
     if (scrollSaveTimer) {
@@ -80,26 +95,27 @@ export function clearScrollMemory(): void {
     }
     try {
       window.sessionStorage.removeItem(SCROLL_KEY)
+      window.sessionStorage.removeItem(BACK_KEY)
     } catch {
       // Ignore storage restrictions.
     }
   }
 }
+
+/** The next page is opened by a way back, at the place where it was left. */
 const askRestore = (href: string) => {
   loadPositions()
   const url = pageUrl(href)
-  asked = { url, top: positions[url] ?? 0, at: Date.now() }
+  asked = { url, top: positions[url] ?? 0 }
+  byBackLink = true
 }
 
 /**
- * Whether a Back/Forward scroll restoration is pending for `pathname`.
- * `ShellScrollReset` checks this so it skips resetting `scrollTop = 0` on
- * the frame before `NavTrailRecorder` restores the saved offset.
+ * Whether the page at `pathname` is about to be put at its place:
+ * `ShellScrollReset` then leaves it alone.
  */
 export function hasPendingScrollRestore(pathname: string): boolean {
-  if (!asked || Date.now() - asked.at > 10_000) return false
-  const askedPath = asked.url.split(/[?#]/)[0]
-  return asked.top > 0 && askedPath === normalizePath(pathname)
+  return !!asked?.top && asked.url.split(/[?#]/)[0] === normalizePath(pathname)
 }
 
 function loadPositions() {
@@ -143,7 +159,7 @@ function entryKey() {
   const { navigation } = window as {
     navigation?: { currentEntry: { key: string } | null }
   }
-  return navigation?.currentEntry?.key ?? currentUrl()
+  return navigation?.currentEntry?.key ?? pageUrl(window.location.href)
 }
 
 function flushPositions() {
@@ -175,185 +191,223 @@ export function keepPlace(top: number) {
   scrollSaveTimer = window.setTimeout(flushPositions, SCROLL_SAVE_DEBOUNCE_MS)
 }
 
-// Next says how a page is opened before it draws it, whichever shell is mounted.
-if (typeof window !== "undefined")
+/** The page on screen is about to be left: its place, unless it never got there. */
+function keepPlaceNow() {
+  const main = document.getElementById("main")
+  if (main && !restoring && !main.querySelector(NOT_HERE))
+    keepPlace(main.scrollTop)
+}
+
+// From here on, not from the recorder's first effect: that one can come alive
+// after the page's links.
+if (typeof window !== "undefined") {
+  // Next says how a page is opened before it draws it, whichever shell is mounted.
   onPageOpening((href, how) => {
-    const main = document.getElementById("main")
     if (how !== "traverse") {
+      if (!byBackLink) asked = null
+      byBackLink = false
       // Filters change the address and not the place: note it under the new one.
-      if (main && !restoring) keepPlace(main.scrollTop)
+      keepPlaceNow()
       return
     }
-    loadPositions()
     const url = pageUrl(href, true)
-    const top = positions[entryKey()] ?? positions[url] ?? 0
-    asked = { url, top, at: Date.now() }
-    if (url !== here?.url) return
+    if (url !== here?.url) {
+      keepPlaceNow()
+      loadPositions()
+      asked = { url, top: positions[entryKey()] ?? positions[url] ?? 0 }
+      return
+    }
     // The page is here already: only Back over a #hash link moves it.
     asked = null
     const { hash } = window.location
     if (hash === here.hash) return
+    const top = positions[entryKey()] ?? positions[url] ?? 0
     here = { ...here, key: entryKey(), hash }
-    main?.scrollTo({ top })
+    document.getElementById("main")?.scrollTo({ top })
     keepPlace(top)
   })
+  // Captured on the document: scroll events don't bubble, and each shell has
+  // a #main of its own.
+  document.addEventListener(
+    "scroll",
+    ({ target }) => {
+      const main = document.getElementById("main")
+      if (!main || target !== main) return
+      const top = main.scrollTop
+      if (here && Math.abs(top - positions[here.key]) > 1)
+        movedAt = performance.now()
+      if (!restoring) keepPlace(top)
+    },
+    { passive: true, capture: true }
+  )
+  window.addEventListener("pagehide", () => {
+    flushPositions()
+    const back =
+      asked ?? (restoring && here && { url: here.url, top: restoring.top })
+    if (!back) return
+    // Still on the way back: Next loads that page as a new document. Only the
+    // document that began before this moment takes it (placeOnLoad).
+    const mark = {
+      url: pageUrl(knownBasePath + back.url),
+      top: back.top,
+      at: performance.timeOrigin + performance.now(),
+    }
+    try {
+      window.sessionStorage.setItem(BACK_KEY, JSON.stringify(mark))
+    } catch {
+      // Storage off: that page starts at its top.
+    }
+  })
+}
 
-/** Scrolls #main to `target` once the page is tall enough, and focuses the
- *  row link of the page left (`from`). Returns what stops it. */
-function restoreScroll(target: number, from: string | null) {
+/** Puts #main at `top` and holds it there until the page has settled; the row
+ *  link of the page left (`from`) gets the focus. */
+function restoreScroll(top: number, from: string | null) {
   const main = document.getElementById("main")
-  if (!main) return () => {}
-  let finished = false
+  if (!main) return
   let placed = false
-  restoring = true
-  let observer: MutationObserver | null = null
-  let resizeObserver: ResizeObserver | null = null
-  let deadline = 0
-  let missingRowTimer = 0
+  let width = main.clientWidth
+  let timer = 0
+  let wait = 0
 
-  function finish() {
-    if (finished) return
-    finished = true
-    restoring = false
-    observer?.disconnect()
-    resizeObserver?.disconnect()
-    window.clearTimeout(deadline)
-    window.clearTimeout(missingRowTimer)
-    main?.removeEventListener("wheel", stop)
-    main?.removeEventListener("touchstart", stop)
-    window.removeEventListener("pointerdown", stop)
-    window.removeEventListener("keydown", stop)
-  }
-
+  const reader = new AbortController()
   const stop = () => {
-    finish()
+    reader.abort()
+    window.clearTimeout(timer)
+    rows.disconnect()
+    sizes.disconnect()
+    main.style.overflowAnchor = ""
+    if (restoring?.stop === stop) restoring = null
   }
-  // The reader scrolling, pressing or typing meanwhile wins.
-  main.addEventListener("wheel", stop, { passive: true, once: true })
-  main.addEventListener("touchstart", stop, { passive: true, once: true })
-  window.addEventListener("pointerdown", stop, { passive: true, once: true })
-  window.addEventListener("keydown", stop, { once: true })
+  /** Ends it after `ms` without a change of that answer; 0 is never. */
+  const stopIn = (ms: number) => {
+    if (ms === wait) return
+    wait = ms
+    window.clearTimeout(timer)
+    if (ms) timer = window.setTimeout(stop, ms)
+  }
 
-  // Back on the list: the row you left gets focus (keyboard users carry
-  // on there). The list may still be its loading skeleton when the
-  // position is reached (a 0 scroll is reached at once), so keep looking
-  // for the row until the page has rows, and only then give up.
+  // Back on the list: the row you left gets focus (keyboard users carry on there).
   const rowLeft = () =>
     Array.from(
       main.querySelectorAll<HTMLAnchorElement>("a[data-row-link]")
     ).find(
       (a) =>
-        normalizePath(
-          stripBasePath(
-            new URL(a.href, window.location.href).pathname,
-            knownBasePath
-          )
-        ) === (from ? normalizePath(from) : null) &&
+        pageUrl(a.href, true).split("?")[0] === from &&
         // A list may draw a row twice (table and phone cards): the shown one.
         a.getClientRects().length > 0
     )
-  const hasRows = () => !!main.querySelector("a[data-row-link]")
-  const isLoading = () =>
-    !!main.querySelector(
-      '[data-slot="page-skeleton"], :is(table, ul)[aria-busy="true"]'
-    )
 
   const attempt = () => {
-    if (finished) return
-    if (isLoading()) return
-    if (!placed) {
-      // A list that got shorter ends at its foot; one still growing goes on.
-      placed = main.scrollHeight - main.clientHeight + 1 >= target
-      main.scrollTo({ top: target })
-    }
-    if (!from) {
-      if (placed) finish()
-      return
-    }
-    const row = rowLeft()
-    if (row) {
-      // The shell put focus on the h1 meanwhile; the row wins, unless
-      // the reader has moved it somewhere else.
-      const active = document.activeElement
-      if (
-        !active ||
+    // However long that takes.
+    if (main.querySelector(NOT_HERE)) return stopIn(0)
+    // A list that got shorter ends at its foot; one still growing goes on.
+    placed ||= main.scrollHeight - main.clientHeight + 1 >= top
+    main.scrollTo({ top })
+    if (main.querySelector(':is(table, ul)[aria-busy="true"]')) return stopIn(0)
+    const row = from && rowLeft()
+    const active = document.activeElement
+    // The shell put focus on the h1 meanwhile; the row wins, unless the
+    // reader has moved it somewhere else.
+    if (
+      row &&
+      (!active ||
         active === document.body ||
         active === main ||
-        active.tagName === "H1"
-      )
-        row.focus({ preventScroll: true })
-      if (placed) finish()
-      return
-    }
-    // Rows are there but not this one: another page of the list, or the one
-    // that was open first and its own page is about to be fetched. Look a
-    // moment longer, then give up.
-    if (placed && hasRows() && !missingRowTimer) {
-      missingRowTimer = window.setTimeout(() => {
-        missingRowTimer = 0
-        // Loaded, its rows come next and are looked at again.
-        if (!isLoading()) finish()
-      }, 500)
-    }
+        active.tagName === "H1")
+    )
+      row.focus({ preventScroll: true })
+    // Rows without the one you left: another page of the list, or the one that
+    // was open first and its own page is about to be fetched. That shows soon.
+    const done = placed && (!from || !!main.querySelector("a[data-row-link]"))
+    stopIn(done ? SETTLED_MS : GIVE_UP_MS)
   }
 
-  if (typeof MutationObserver !== "undefined") {
-    observer = new MutationObserver(attempt)
-    observer.observe(main, {
-      childList: true,
-      subtree: true,
-      attributeFilter: ["aria-busy"],
-    })
-  }
-  let resizeRaf = 0
-  if (typeof ResizeObserver !== "undefined") {
-    resizeObserver = new ResizeObserver(() => {
-      cancelAnimationFrame(resizeRaf)
-      resizeRaf = requestAnimationFrame(attempt)
-    })
-    resizeObserver.observe(main)
-  }
-  deadline = window.setTimeout(finish, 10_000)
+  const rows = new MutationObserver(attempt)
+  // Called before the paint: a page that got wider never shows another place.
+  const sizes = new ResizeObserver(() => {
+    if (main.clientWidth !== width) {
+      width = main.clientWidth
+      wait = -1
+    }
+    attempt()
+  })
+  restoring?.stop()
+  restoring = { top, stop }
+  // The browser holds what is in view when a width changes: another place, and
+  // Safari goes there a frame after `sizes` has put this one back.
+  main.style.overflowAnchor = "none"
+  // The reader scrolling, pressing or typing meanwhile wins.
+  const once = { passive: true, once: true, signal: reader.signal }
+  main.addEventListener("wheel", stop, once)
+  main.addEventListener("touchstart", stop, once)
+  window.addEventListener("pointerdown", stop, once)
+  window.addEventListener("keydown", stop, once)
+  rows.observe(main, {
+    childList: true,
+    subtree: true,
+    attributeFilter: ["aria-busy"],
+  })
+  sizes.observe(main)
+  if (main.firstElementChild) sizes.observe(main.firstElementChild)
   attempt()
+}
 
-  return () => {
-    cancelAnimationFrame(resizeRaf)
-    finish()
+/** A page is on screen: before its first paint, at its place or as it stands. */
+function arrive(url: string, pathname: string) {
+  // Later the address can be ahead of the page.
+  if (!here) knownBasePath = detectBasePath(window.location.pathname, pathname)
+  const arrived = pageUrl(url)
+  // Told twice: by the shell and by the recorder, or by React in development.
+  if (here?.url === arrived && !asked) return
+  const path = normalizePath(pathname)
+  const from = here && here.path !== path ? here.path : null
+  let back = asked
+  if (!here && !back) {
+    const top = placeOnLoad(SCROLL_KEY)
+    back = top === null ? null : { url: arrived, top }
   }
+  restoring?.stop()
+  // Back pressed again before this page arrived: the next one restores.
+  const passing = arrived !== currentUrl()
+  here = {
+    url: arrived,
+    path,
+    key: passing ? arrived : entryKey(),
+    hash: window.location.hash,
+  }
+  if (passing) return
+  asked = null
+  if (back?.url === arrived) {
+    keepPlace(back.top)
+    restoreScroll(back.top, from)
+  } else keepPlace(document.getElementById("main")?.scrollTop ?? 0)
 }
 
 /**
- * The first page of a document that Back or Forward loaded (from another site).
- * lib/scroll-before-paint.ts has put it there already, as far as it was in.
+ * The page the shell shows. The recorder waits in a Suspense boundary and can
+ * come alive a second after the page's links; the shell is alive with them. The
+ * recorder adds what the shell can't see: another search on the same page.
  */
-function askOnLoad(url: string, first: boolean): typeof asked {
-  if (!first || documentCameBy() !== "back_forward") return null
-  loadPositions()
-  const top = positions[entryKey()]
-  return top ? { url, top, at: Date.now() } : null
+export function arriveWithShell(pathname: string) {
+  const url = pathname + window.location.search
+  if (!here) {
+    arrive(url, pathname)
+    // Left before the recorder is alive, it is still what "Back to ..." means.
+    recordTrailVisit(pathname, url)
+    retitleTrail(pathname)
+    return
+  }
+  // The address is ahead when another way back was taken: the recorder knows more.
+  if (pageUrl(url) === currentUrl()) arrive(url, pathname)
 }
 
 function useScrollMemory(url: string, pathname: string) {
-  // Where #main stands, under the page on screen (debounced writes to storage).
+  // New rows in a list: while they are swapped the page is short for a
+  // moment. Safari lays it out then (container queries), Chrome when the
+  // focused row is among them, and #main loses its place. Put back before the
+  // next paint, unless the reader is on the way.
   useEffect(() => {
-    // Captured on the document: #main may not exist yet when the recorder
-    // mounts (it streams in with the shell) and scroll events don't bubble.
-    const onScroll = (event: Event) => {
-      const main = event.target
-      if (!(main instanceof HTMLElement) || main.id !== "main") return
-      const top = main.scrollTop
-      if (here && Math.abs(top - positions[here.key]) > 1)
-        movedAt = performance.now()
-      if (!restoring) keepPlace(top)
-    }
-    document.addEventListener("scroll", onScroll, {
-      passive: true,
-      capture: true,
-    })
-    // New rows in a list: while they are swapped the page is short for a
-    // moment. Safari lays it out then (container queries), Chrome when the
-    // focused row is among them, and #main loses its place. Put back before the
-    // next paint, unless the reader is on the way.
     const rows = new MutationObserver((records) => {
       const main = document.getElementById("main")
       if (!main || !here) return
@@ -371,41 +425,12 @@ function useScrollMemory(url: string, pathname: string) {
       childList: true,
       subtree: true,
     })
-    window.addEventListener("pagehide", flushPositions)
     return () => {
       rows.disconnect()
-      document.removeEventListener("scroll", onScroll, { capture: true })
-      window.removeEventListener("pagehide", flushPositions)
       flushPositions()
     }
   }, [])
-  // Arriving: restore before first paint when this is a way back.
-  useIsomorphicLayoutEffect(() => {
-    knownBasePath = detectBasePath(window.location.pathname, pathname)
-    const path = normalizePath(pathname)
-    const from = here && here.path !== path ? here.path : null
-    const arrived = pageUrl(url)
-    const first = !here
-    // Back pressed again before this page arrived: the next one restores.
-    const passing = arrived !== currentUrl()
-    here = {
-      url: arrived,
-      path,
-      key: passing ? arrived : entryKey(),
-      hash: window.location.hash,
-    }
-    if (passing) return
-    const ask = asked ?? askOnLoad(arrived, first)
-    asked = null
-    // Only the page the way back leads to, right after it was taken. 10s,
-    // not less: a slow backend can take seconds to render the list, and the
-    // reader scrolling, touching or typing stops the restore anyway.
-    if (ask?.url === arrived && Date.now() - ask.at <= 10_000) {
-      keepPlace(ask.top)
-      return restoreScroll(ask.top, from)
-    }
-    keepPlace(document.getElementById("main")?.scrollTop ?? 0)
-  }, [url, pathname])
+  useIsomorphicLayoutEffect(() => arrive(url, pathname), [url, pathname])
 }
 
 /** Mount once inside the shell: records every in-app page this tab visits. */
@@ -565,7 +590,7 @@ export function BackButton({
       aria-label={`Back to ${target.label}`}
       title={`Back to ${target.label}`}
       // A way back: the list returns at the place you left it.
-      onClick={() => askRestore(target.href)}
+      onNavigate={() => askRestore(target.href)}
       className="-ml-1 inline-flex w-fit max-w-full min-w-0 items-center gap-0.5 rounded-md px-1 text-sm text-muted-foreground transition-colors duration-150 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-halo"
     >
       <ChevronLeftIcon className="-ml-1 size-4 shrink-0" aria-hidden />

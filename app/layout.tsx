@@ -184,8 +184,8 @@ export default async function RootLayout({
           nonce={nonce}
           dangerouslySetInnerHTML={{ __html: navInViewBeforePaintScript() }}
         />
-        {/* Back from another site: the page is first painted where it was left
-            (components/kit/nav-trail.tsx keeps the places). */}
+        {/* Back that loads a new document: the page is first painted where it
+            was left (components/kit/nav-trail.tsx keeps the places). */}
         <script
           nonce={nonce}
           dangerouslySetInnerHTML={{
