@@ -111,7 +111,11 @@ test("the top bar and a slider stand where they stay, before any script loads", 
           getComputedStyle(el).visibility,
         ]
       }
-      return { search: box("[data-slot=shell-actions] button") }
+      return {
+        search: box("[data-slot=shell-actions] button"),
+        filled: box("[data-slot=slider-range]"),
+        thumb: box("[data-slot=slider-thumb]"),
+      }
     })
   await page.goto("/demo/settings", { waitUntil: "networkidle" })
   const context = await browser.newContext({
