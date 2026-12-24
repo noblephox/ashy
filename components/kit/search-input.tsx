@@ -31,7 +31,7 @@ export function ClearButton({
       type="button"
       data-slot="clear-button"
       className={cn(
-        "on-control touch-hit relative inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-[color,background-color,border-color,box-shadow,opacity,scale] duration-150 ease-out outline-none hover:text-foreground focus-visible:text-foreground focus-visible:ring-3 focus-visible:ring-halo disabled:pointer-events-none disabled:opacity-(--disabled-opacity) aria-disabled:pointer-events-none aria-disabled:opacity-(--disabled-opacity)",
+        "on-control touch-hit relative inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-[color,background-color,border-color,box-shadow,opacity,scale] duration-150 ease-out outline-none hover:text-foreground focus-visible:text-foreground focus-visible:ring-3 focus-visible:ring-halo disabled:pointer-events-none disabled:opacity-(--disabled-opacity) aria-disabled:pointer-events-none aria-disabled:opacity-(--disabled-opacity)",
         surface === "pill"
           ? "hover:bg-press focus-visible:bg-press"
           : "hover:bg-hover focus-visible:bg-hover",

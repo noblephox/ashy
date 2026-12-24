@@ -431,7 +431,7 @@ function Calendar({
       fixedWeeks={fixedWeeks}
       weekStartsOn={weekStartsOn}
       className={cn(
-        "group/calendar p-3 [--cell-radius:var(--radius-lg)] [--cell-size:--spacing(9)] pointer-coarse:[--cell-size:--spacing(10)]",
+        "group/calendar p-3 [--cell-radius:var(--radius-md)] [--cell-size:--spacing(9)] pointer-coarse:[--cell-size:--spacing(10)]",
         String.raw`rtl:**:[.rdp-button\_next>svg]:rotate-180`,
         String.raw`rtl:**:[.rdp-button\_previous>svg]:rotate-180`,
         className

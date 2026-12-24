@@ -41,7 +41,6 @@ import {
   CHART_MARK,
   BASES,
   CONTROL_REST,
-  OPEN_OFF_LINE,
   DANGER_BUTTON_EDGE,
   DANGER_HOVER,
   LEVELS,
@@ -72,7 +71,6 @@ const ADDS = [
   ["--label-hover", "--label", 1.1],
   ["--secondary-hover", "--secondary", 1.12],
   ["--press", "--table-hover", 1.12],
-  ["--table-open", "--table-hover", 1.05],
   ["--segment-pill", "--segment-track", 1.1],
   ["--danger-bg-hover", "--danger-bg", 1.14],
 ]
@@ -267,14 +265,6 @@ export function audit() {
               if (contrast(line, under) < 1.13)
                 fail("R21", where, `--divider on ${fill} only ${contrast(line, under).toFixed(3)} < 1.13`)
             }
-            // Dark's open row stands off that line, so two of them stay two; a button
-            // in it steps off the row it is in.
-            const [open, rowLine] = [as("--table-open"), as("--row-divider")]
-            if (contrast(open, rowLine) < (cls === "dark" ? OPEN_OFF_LINE : 1.035))
-              fail("R21", where, `--table-open on the ${spot} only ${contrast(open, rowLine).toFixed(3)} off --row-divider`)
-            const { wash, "press-a": pressed } = washTokens(cls, set).card
-            if (contrast(overlay(open, wash, pressed), open) < 1.12)
-              fail("R21", where, `--press off --table-open on the ${spot} ${contrast(overlay(open, wash, pressed), open).toFixed(3)} < 1.12`)
             // The line between rows lies on what the rows lie on, never on a lit row.
             if (contrast(as("--row-divider"), under) < 1.13)
               fail("R21", where, `--row-divider only ${contrast(as("--row-divider"), under).toFixed(3)} < 1.13`)
@@ -304,11 +294,11 @@ export function audit() {
           const okIcons = [statusTokens(cls).ok].flatMap((x) => [x.icon, x.pageIcon, x.quietIcon])
           const okOn = (pill) => Math.min(...okIcons.map((c) => contrast(c, pill)))
           if (okOn(as("--pill-bg")) < 3) fail("R17", where, `--ok-icon on --pill-bg on the ${spot} ${ratio(okOn(as("--pill-bg")))} < 3`)
-          // On a lit and an open row, in a table or a popover, a badge keeps its look:
+          // On a lit row, in a table or a popover, a badge keeps its look:
           // Dark's lifts by the step it has at rest, Light's stays white and never
           // darker than the row. Its text and icon stay readable (R1, R17, R21).
           // The bare page has no rows.
-          for (const row of spot === "page" ? [] : ["--table-hover", "--table-open", "--accent"]) {
+          for (const row of spot === "page" ? [] : ["--table-hover", "--accent"]) {
             const ground = as(row)
             for (const n of ["neutral", "warn", "info", "danger"]) {
               const token = n === "neutral" ? "--pill-bg" : `--${n}-pill`
@@ -366,7 +356,7 @@ export function audit() {
               fail("R3", where, `Dark status-box nested outline border in ${n} on ${spot} ${ratio(contrast(t.boxInput, box))}`)
           }
           if (contrast(standsAs("--label", cls, set, lit), lit) < 1.12) fail("R21", where, `a label in a lit control on the ${spot}`)
-          for (const token of ["--state-hover", "--state-selected", "--label", "--muted", "--control-readonly", "--overlay-band", "--table-hover", "--table-open", "--label-hover", "--control-hover", "--control-on", "--secondary-hover", "--press", "--segment-track", "--segment-pill"]) {
+          for (const token of ["--state-hover", "--state-selected", "--label", "--muted", "--control-readonly", "--overlay-band", "--table-hover", "--label-hover", "--control-hover", "--control-on", "--secondary-hover", "--press", "--segment-track", "--segment-pill"]) {
             // Active tab pills (--segment-pill) and hovered label buttons (--label-hover)
             // render primary --foreground text, never --muted-foreground.
             const primaryOnly = token === "--segment-pill" || token === "--label-hover"

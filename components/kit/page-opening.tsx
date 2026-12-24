@@ -23,19 +23,10 @@ function nameOf(link: HTMLElement | null): string {
   return names && name.length <= 80 ? name : "the page"
 }
 
-/** Gives the row of `link` the fill of an open row, and takes it from `before`. */
-function light(link: HTMLElement | null, before: Element | null) {
-  before?.removeAttribute("data-opening")
-  const row = link?.closest(".row-host") ?? null
-  row?.setAttribute("data-opening", "")
-  return row
-}
-
 /**
  * The sign that a page is being opened, while its first answer is on the way:
- * a thin line at the lower edge of the top bar, and the pressed row keeps the
- * fill of an open row (`[data-opening]`, app/kit.css). AppShell mounts it once;
- * a screen does nothing for it.
+ * a thin line at the lower edge of the top bar. AppShell mounts it once; a
+ * screen does nothing for it.
  *
  * - Every way a page is opened counts (lib/page-opening.ts). A change of the
  *   filters, the sort or the page of a list stays on its page and does not.
@@ -65,7 +56,6 @@ export function PageOpening() {
     /** What was pressed for it; null when it was opened from code. */
     link: HTMLAnchorElement | null
   } | null>(null)
-  const lit = useRef<Element | null>(null)
 
   useIsomorphicLayoutEffect(() => {
     here.current = {
@@ -103,8 +93,6 @@ export function PageOpening() {
       if (url.split("?")[0] === here.current.path) return
       const link = pressed && appUrl(pressed.href) === url ? pressed : null
       opening.current = { url, at: Date.now(), link }
-      // The line is out already, for another page: the fill moves on.
-      if (lit.current) lit.current = light(link, lit.current)
       startTransition(() => {})
     })
     document.addEventListener("click", onClick, { capture: true })
@@ -125,14 +113,12 @@ export function PageOpening() {
 
   useEffect(() => {
     if (!shown) return
-    lit.current = light(opening.current?.link ?? null, null)
     const timer = window.setTimeout(() => {
       setSaid(`Opening ${nameOf(opening.current?.link ?? null)}`)
     }, SAY_AFTER_MS)
     return () => {
       window.clearTimeout(timer)
       setSaid("")
-      lit.current = light(null, lit.current)
     }
   }, [shown])
 

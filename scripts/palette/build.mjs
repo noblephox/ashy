@@ -28,7 +28,6 @@ import {
   CONTROL_REST,
   PILL,
   PILL_LINE,
-  OPEN_OFF_LINE,
   DIVIDER,
   ACCENT_STEP,
   ACCENT_HOVER_STEP,
@@ -566,30 +565,13 @@ function iconInks(mode, name, h, solid) {
 
 /* The inks and shares a fill is laid from differ by what it stands on: one
    set for cards and everything on them, one for the page (ON names below). */
-export const ON = ["wash", "label-ink", "press-ink", "row-a", "open-a", "pill-bg-a", "quiet-a", "label-a", "hover-a", "again-a", "press-a", "track-a", "selected-a", "control-hover-a", "quiet-control-hover-a", "control-selected-a", "readonly-a", "overlay-band-a"]
+export const ON = ["wash", "label-ink", "press-ink", "row-a", "pill-bg-a", "quiet-a", "label-a", "hover-a", "again-a", "press-a", "track-a", "selected-a", "control-hover-a", "quiet-control-hover-a", "control-selected-a", "readonly-a", "overlay-band-a"]
 
 const washed = new WeakMap()
 /** The inks and shares of a set of neutrals (spec ON_SURFACE). */
 export function washTokens(cls, s) {
   if (!washed.has(s)) washed.set(s, solveWash(cls, s))
   return washed.get(s)
-}
-
-/** Dark's open row: the share next to one more row step that parts it from the
- *  line between rows and from a hovered row, wherever rows lie. */
-function openShare(s, w) {
-  const parts = (share) =>
-    [s.table, s.card, s.popover].every((ground) => {
-      const lit = overlay(ground, w.ink, w.row)
-      const open = overlay(lit, w.ink, share)
-      return (
-        contrast(open, overlay(ground, w.line, w.border * DIVIDER)) >= OPEN_OFF_LINE &&
-        contrast(open, lit) >= 1.08
-      )
-    })
-  for (let off = 0; off < 0.3; off += 0.0005)
-    for (const share of [w.row + off, w.row - off]) if (share > 0 && parts(share)) return share
-  throw new Error("no open row parts from the line between rows")
 }
 
 function solveWash(cls, s) {
@@ -601,7 +583,6 @@ function solveWash(cls, s) {
     "label-ink": w.labelInk,
     "press-ink": w.ink,
     "row-a": w.row,
-    "open-a": dark ? openShare(s, w) : w.row,
     "pill-bg-a": dark ? PILL : 0,
     "quiet-a": w.quiet,
     "label-a": w.label,

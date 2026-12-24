@@ -356,7 +356,7 @@ describe("phone rows (no mobileRow)", () => {
     expect(items[1].className).not.toContain("bg-table-selected")
   })
 
-  it("fills the open row a step past hover, on desktop and phones, with no bar", () => {
+  it("leaves no fill and no bar on the open row, on desktop and phones", () => {
     const { container } = render(
       <ListTable
         label="Services"
@@ -385,10 +385,7 @@ describe("phone rows (no mobileRow)", () => {
     expect(css).not.toContain("--table-tint:")
     expect(css).toContain("--color-table-hover: var(--table-hover);")
     expect(css).toContain("--color-press: var(--press);")
-    const open = css.slice(0, css.indexOf("background-color: var(--table-open);"))
-    expect(open.slice(open.lastIndexOf("}"))).toContain(
-      'ul[data-table-home] > li[data-active="true"]'
-    )
+    expect(css).not.toMatch(/(tr|li)[^{,]*\[data-active="true"\][^{]*\{/)
     expect(css).not.toMatch(/\[data-active="true"\],\s*\[data-unread="true"\]/)
     // Unread rows are not tinted, so their buttons take the normal press step.
     expect(css).not.toContain('[data-unread="true"]:not(')

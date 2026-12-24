@@ -144,7 +144,7 @@ describe("auto-1-8 deferred decisions & live QA invariants", () => {
       </ul>
     )
     const opt = screen.getByRole("option")
-    expect(opt.className).toContain("rounded-lg")
+    expect(opt.className).toContain("rounded-md")
     expect(opt.className).not.toContain("duration-150")
   })
 

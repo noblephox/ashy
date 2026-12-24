@@ -173,7 +173,7 @@ function CommandItem({
     <CommandPrimitive.Item
       data-slot="command-item"
       className={cn(
-        "group/command-item relative flex min-h-8 cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm outline-hidden transition-colors duration-150 select-none data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-(--disabled-opacity) data-selected:bg-accent data-selected:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='text-'])]:text-muted-foreground [&_svg]:transition-colors [&_svg]:duration-150 [&_svg:not([class*='size-'])]:size-4 data-selected:[&_svg:not([class*='text-'])]:text-accent-foreground",
+        "group/command-item relative flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-hidden transition-colors duration-150 select-none data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-(--disabled-opacity) data-selected:bg-accent data-selected:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='text-'])]:text-muted-foreground [&_svg]:transition-colors [&_svg]:duration-150 [&_svg:not([class*='size-'])]:size-4 data-selected:[&_svg:not([class*='text-'])]:text-accent-foreground",
         className
       )}
       {...props}

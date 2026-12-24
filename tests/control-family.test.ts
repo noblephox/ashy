@@ -34,21 +34,14 @@ describe("control family", () => {
     expect(track).toContain("inset-ring-input")
   })
 
-  it("small controls are as round as big ones (review 1)", () => {
+  it("a corner follows the height (third look 2 and 3)", () => {
     const radius = (cls: string) =>
       tokens(cls)
         .filter((c) => /^rounded-/.test(c))
         .at(-1)
-    for (const size of [
-      "default",
-      "sm",
-      "lg",
-      "icon",
-      "icon-sm",
-      "icon-lg",
-    ] as const)
+    for (const size of ["default", "lg", "icon", "icon-lg"] as const)
       expect(radius(buttonVariants({ size })), size).toBe("rounded-lg")
-    for (const size of ["xs", "icon-xs"] as const)
+    for (const size of ["xs", "sm", "icon-xs", "icon-sm"] as const)
       expect(radius(buttonVariants({ size })), size).toBe("rounded-md")
     // Every row of a popup, and the popup round them.
     for (const file of [
@@ -62,8 +55,11 @@ describe("control family", () => {
     ]) {
       const strings =
         readFileSync(`components/${file}.tsx`, "utf8").match(/"[^"\n]*"/g) ?? []
-      for (const row of strings.filter((c) => /min-h-8 .*rounded-/.test(c)))
-        expect(row, file).toContain("rounded-lg")
+      for (const row of strings.filter(
+        // A box of tags is a field, not a row.
+        (c) => /min-h-8 .*rounded-/.test(c) && !c.includes("border-input")
+      ))
+        expect(row, file).toContain("rounded-md")
       for (const popup of strings.filter((c) =>
         c.includes("border-popup-line")
       ))
@@ -71,7 +67,7 @@ describe("control family", () => {
     }
   })
 
-  it("a control has soft corners, and a popup's corner is its row's plus the 4px between", () => {
+  it("a button keeps its 10px, and a popup's corner is its row's plus the 4px between", () => {
     const px =
       16 *
       Number(
@@ -79,13 +75,15 @@ describe("control family", () => {
           readFileSync("app/themes.css", "utf8")
         )?.[1]
       )
-    expect(px).toBeLessThanOrEqual(32 / 4)
-    const popup = Number(
-      /--radius-xl: max\(0px, calc\(var\(--radius\) \* ([\d.]+)\)\)/.exec(
-        readFileSync("app/globals.css", "utf8")
-      )?.[1]
-    )
-    expect(px * popup).toBe(px + 4)
+    expect(px).toBe(10)
+    const css = readFileSync("app/globals.css", "utf8")
+    const share = (name: string) =>
+      Number(
+        new RegExp(
+          `--radius-${name}: max\\(0px, calc\\(var\\(--radius\\) \\* ([\\d.]+)\\)\\)`
+        ).exec(css)?.[1]
+      )
+    expect(px * share("xl")).toBe(px * share("md") + 4)
   })
 
   it("bars and footers have one padding on all sides (review 6)", () => {

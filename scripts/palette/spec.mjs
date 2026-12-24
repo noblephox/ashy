@@ -164,11 +164,6 @@ export const PILL_LINE = 0.9
    the separator's strength. A table head's own rule stays a full `--border`. */
 export const DIVIDER = 0.66
 
-/* An open row in Dark and the line between rows part by this much, as contrast:
-   the row step twice lands on the line, and two open rows below each other
-   would be one block. The open row moves, the line stays. */
-export const OPEN_OFF_LINE = 1.09
-
 /* ── Fills on a surface ──────────────────────────────────────────────────
    One ink (--wash) and one share per role. A fill is always the surface it
    sits on with that share of ink laid over it, so it stands as far off the
@@ -194,11 +189,8 @@ export const ON_SURFACE = {
   "--control-on": ["--press-ink", "--control-selected-a", null],
   "--accent": ["--wash", "--hover-a", "--surface"],
   "--table-hover": ["--wash", "--row-a", "--surface"],
-  // The row whose details are open: about the same step once more, off the
-  // line between rows (OPEN_OFF_LINE).
-  "--table-open": ["--wash", "--open-a", "--table-hover"],
-  // A badge or a tag, and a badge of a status. In Dark see-through: on a lit or
-  // an open row it stands off that row as it does off a resting one. In Light on
+  // A badge or a tag, and a badge of a status. In Dark see-through: on a lit
+  // row it stands off that row as it does off a resting one. In Light on
   // white wherever it stands, lighter than any row: see-through it goes brown.
   "--pill-ground": ["--card", "--clean-a", null],
   "--pill-bg": ["--wash", "--pill-bg-a", "--pill-ground"],

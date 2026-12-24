@@ -521,7 +521,4 @@ test("a badge is as much lighter than a lit row as than a resting one", async ({
   await row.hover()
   await page.waitForTimeout(250)
   expect(await steady()).toEqual(rest.map(() => true))
-  await row.evaluate((tr) => tr.setAttribute("data-active", "true"))
-  await page.waitForTimeout(250)
-  expect(await steady()).toEqual(rest.map(() => true))
 })

@@ -121,7 +121,7 @@ function ComboboxClear({ className, ...props }: ComboboxPrimitive.Clear.Props) {
     <ComboboxPrimitive.Clear
       data-slot="combobox-clear"
       className={cn(
-        "on-control touch-hit relative inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-[color,background-color,border-color,box-shadow] duration-150 ease-out outline-none hover:bg-hover hover:text-foreground focus-visible:bg-hover focus-visible:text-foreground focus-visible:ring-3 focus-visible:ring-halo disabled:pointer-events-none disabled:opacity-(--disabled-opacity) aria-disabled:pointer-events-none aria-disabled:opacity-(--disabled-opacity) in-data-[slot=field]:max-sm:size-7 in-data-[slot=field]:pointer-coarse:size-7",
+        "on-control touch-hit relative inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-[color,background-color,border-color,box-shadow] duration-150 ease-out outline-none hover:bg-hover hover:text-foreground focus-visible:bg-hover focus-visible:text-foreground focus-visible:ring-3 focus-visible:ring-halo disabled:pointer-events-none disabled:opacity-(--disabled-opacity) aria-disabled:pointer-events-none aria-disabled:opacity-(--disabled-opacity) in-data-[slot=field]:max-sm:size-7 in-data-[slot=field]:pointer-coarse:size-7",
         className
       )}
       aria-label="Clear"
@@ -164,7 +164,7 @@ function ComboboxInput({
             tabIndex={-1}
             // The margin: on touch the wider button would push its chevron
             // 3px in from those of the selects above and below.
-            className="on-control touch-hit relative inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 outline-none hover:bg-hover hover:text-foreground aria-expanded:bg-hover aria-expanded:text-foreground data-popup-open:bg-hover data-popup-open:text-foreground disabled:pointer-events-none disabled:opacity-(--disabled-opacity) aria-disabled:pointer-events-none aria-disabled:opacity-(--disabled-opacity) group-has-data-[slot=combobox-clear]/input-group:hidden in-data-[slot=field]:max-sm:-mr-[3px] in-data-[slot=field]:max-sm:size-7 in-data-[slot=field]:pointer-coarse:-mr-[3px] in-data-[slot=field]:pointer-coarse:size-7"
+            className="on-control touch-hit relative inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-colors duration-150 outline-none hover:bg-hover hover:text-foreground aria-expanded:bg-hover aria-expanded:text-foreground data-popup-open:bg-hover data-popup-open:text-foreground disabled:pointer-events-none disabled:opacity-(--disabled-opacity) aria-disabled:pointer-events-none aria-disabled:opacity-(--disabled-opacity) group-has-data-[slot=combobox-clear]/input-group:hidden in-data-[slot=field]:max-sm:-mr-[3px] in-data-[slot=field]:max-sm:size-7 in-data-[slot=field]:pointer-coarse:-mr-[3px] in-data-[slot=field]:pointer-coarse:size-7"
             disabled={disabled}
           />
         )}
@@ -266,7 +266,7 @@ function ComboboxItem({
     <ComboboxPrimitive.Item
       data-slot="combobox-item"
       className={cn(
-        "group/combobox-item relative flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm leading-5 outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:[&_svg:not([class*='text-'])]:text-accent-foreground data-[selected]:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-(--disabled-opacity) [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
+        "group/combobox-item relative flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm leading-5 outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:[&_svg:not([class*='text-'])]:text-accent-foreground data-[selected]:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-(--disabled-opacity) [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
         className
       )}
       {...props}

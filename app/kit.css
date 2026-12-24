@@ -109,7 +109,6 @@
   /* Opaque row hover: prevents GPU compositing seam
      artifacts on translucent rows with positioned children (buttons, sr-only links). */
   --color-table-hover: var(--table-hover);
-  --color-table-open: var(--table-open);
   /* Neutral pill fill (docs/DESIGN_GUIDELINES.md §6, "What Sits in a Cell"):
      see-through in Dark, so it lifts off a lit or open row as off a resting
      one; white in Light. A badge of a status has the same with its own ink. */
@@ -1451,16 +1450,11 @@ ul.surface > :is(.row-host:first-child, li:first-child > .row-host) [data-row-li
    hand over a row that opens (row-host) and over buttons and linked chips;
    the arrow over passive tags/badges (whose clicks still forward to RowLink),
    overflow labels, and plain non-opening rows. */
-[data-slot="table"] tbody tr:not([data-active="true"], [data-opening]):has(> td:nth-child(2)):hover {
+[data-slot="table"] tbody tr:has(> td:nth-child(2)):hover {
   background-color: var(--table-hover);
 }
-/* The row whose details are open, and the one whose page is on its way
-   (PageOpening): one step past hover, and nothing else. */
-[data-slot="table"] tbody tr[data-active="true"],
-ul[data-table-home] > li[data-active="true"],
-.row-host[data-opening] {
-  background-color: var(--table-open);
-}
+/* That is all: a row that was clicked, whose details are open or whose page is
+   on its way looks like every other one. */
 [data-slot="table"] tbody tr,
 [data-slot="table"] tbody tr :is([data-row-link], [data-overflow-more="label"]) {
   cursor: default;

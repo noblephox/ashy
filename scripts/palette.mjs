@@ -346,11 +346,6 @@ function surfaceBlocks() {
     '[data-slot="popover-content"] .row-host',
     ["--press: color-mix(in srgb, var(--wash) var(--press-a), var(--accent));"]
   )
-  // And a button in an open row steps off that row.
-  rule(
-    '[data-slot="table"] tbody tr[data-active="true"], ul[data-table-home] > li[data-active="true"], .row-host[data-opening]',
-    ["--press: color-mix(in srgb, var(--wash) var(--press-a), var(--table-open));"]
-  )
   // What is disabled has no fill so it never reads as lit or resting (including
   // decorative checkboxes inside disabled menu/listbox items, disabled choice cards,
   // wrapped FilterField triggers like clearable DateField, and FilterToggle).
@@ -554,7 +549,7 @@ export function renderCss() {
  */
 
 :root {
-  --radius: 0.5rem;
+  --radius: 0.625rem;
 }
 `)
   for (const mode of MODES) {

@@ -21,7 +21,7 @@ const toggleVariants = cva(
       size: {
         default:
           "h-8 min-w-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 has-[>svg:first-child:not(:last-child)]:pl-2 has-[>svg:last-child:not(:first-child)]:pr-2 has-[>svg:only-child]:px-0",
-        sm: "h-7 min-w-7 gap-1 px-2.5 text-sm has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 has-[>svg:first-child:not(:last-child)]:pl-1.5 has-[>svg:last-child:not(:first-child)]:pr-1.5 has-[>svg:only-child]:px-0 [&_svg:not([class*='size-'])]:size-3.5",
+        sm: "h-7 min-w-7 gap-1 rounded-md px-2.5 text-sm has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 has-[>svg:first-child:not(:last-child)]:pl-1.5 has-[>svg:last-child:not(:first-child)]:pr-1.5 has-[>svg:only-child]:px-0 [&_svg:not([class*='size-'])]:size-3.5",
         lg: "h-9 min-w-9 gap-1.5 px-3 has-data-[icon=inline-end]:pr-2.5 has-data-[icon=inline-start]:pl-2.5 has-[>svg:first-child:not(:last-child)]:pl-2.5 has-[>svg:last-child:not(:first-child)]:pr-2.5 has-[>svg:only-child]:px-0",
       },
     },

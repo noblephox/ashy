@@ -116,13 +116,24 @@ The complaints are the owner's, the cures ours.
     it is on a resting one; it never turns into a dark hole.
 11. **Overview shows figures and charts first**, as one block, then what needs attention *(picked)*.
 
+## The owner's third look of 2026-12-24
+
+*(picked)* **It wins over both looks above.**
+
+1. **A click leaves nothing behind on a row.** Neither the row whose details are open nor the one whose page is
+   loading has a fill. A row lights up under the pointer, and that is all.
+2. **Buttons keep their first roundness**, `10px` on `32px`: `8px` was too square.
+3. **What is smaller, and what opens, follows the filter pill**: small buttons, days and the rows of a popup are
+   as round for their height, and the popup's corner runs along its rows' corners. This is how "less round" is
+   met now: where a popup and its rows were too round, not the buttons.
+
 ## Settled: do not reopen
 
 Undoing one of these needs the owner, not an argument.
 
 - Two modes; Light keeps its dark sidebar. Three contrast levels, `balanced` first.
-- Hovering a row lights it. A row ticked in Select Mode has no fill: the checkbox says it. The row whose details
-  are open beside the table has a quiet fill and nothing else *(picked)*.
+- Hovering a row lights it. A row ticked in Select Mode has no fill: the checkbox says it. Neither has a row
+  that was clicked or whose details are open *(picked)*.
 - Tables are paged, never scrolled inside or virtualized, and fit 1440px without sideways scroll.
 - Filters are pills above their table. No tabs, toggles or segmented switches among them. Reset sits at the
   end of the first row, as an icon with a word *(picked)*, and keeps the sort *(picked)*.

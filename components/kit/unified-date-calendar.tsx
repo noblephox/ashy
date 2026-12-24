@@ -193,7 +193,7 @@ export default function UnifiedDateCalendar(props: UnifiedDateCalendarProps) {
                 }
               }}
               className={cn(
-                "w-full justify-center px-2 text-sm font-normal text-muted-foreground not-disabled:not-aria-disabled:hover:text-foreground sm:justify-between",
+                "w-full justify-center rounded-md px-2 text-sm font-normal text-muted-foreground not-disabled:not-aria-disabled:hover:text-foreground sm:justify-between",
                 preset.active && "font-medium text-foreground"
               )}
             >

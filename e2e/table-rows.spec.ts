@@ -92,7 +92,7 @@ test("an open row menu lights its row", async ({ page }) => {
 })
 
 for (const width of [1440, 390])
-  test(`the open row is told by its fill alone, apart from a hovered one (${width}px)`, async ({
+  test(`a click leaves no fill on a row, open or not (${width}px)`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 })
@@ -108,18 +108,18 @@ for (const width of [1440, 390])
     await page.mouse.move(0, 0)
     const resting = await rowBackground(other)
     const fill = await rowBackground(open)
-    expect(fill).not.toBe(resting)
+    expect(fill).toBe(resting)
     const bars = await open.evaluate((row) =>
       [row, ...row.children].map((el) => getComputedStyle(el).boxShadow)
     )
     expect(new Set(bars)).toEqual(new Set(["none"]))
-    await other.hover()
+    // The same after a click on another row, once the pointer has left.
+    await other.locator("[data-row-link]").first().click()
+    await expect(open).toHaveCount(1)
+    if (width === 390) await page.keyboard.press("Escape")
+    await page.mouse.move(0, 0)
     await page.waitForTimeout(250)
-    expect([resting, fill]).not.toContain(await rowBackground(other))
-    // Pointing at the open row does not change it.
-    await open.hover()
-    await page.waitForTimeout(250)
-    expect(await rowBackground(open)).toBe(fill)
+    expect(await rowBackground(open)).toBe(resting)
   })
 
 for (const mode of ["light", "dark"] as const) {

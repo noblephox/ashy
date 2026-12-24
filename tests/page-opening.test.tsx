@@ -53,10 +53,6 @@ const setup = () => {
       view.container
         .querySelector("[data-slot=page-opening]")
         ?.getAttribute("data-phase") ?? "idle",
-    lit: () =>
-      [...view.container.querySelectorAll("[data-opening] a")].map((a) =>
-        a.getAttribute("href")
-      ),
     said: () => view.container.querySelector("[role=status]")?.textContent,
   }
 }
@@ -76,7 +72,7 @@ describe("PageOpening", () => {
     )
   })
 
-  it("draws after 150ms, lights the pressed row, says it once, and ends with the page", async () => {
+  it("draws after 150ms, says it once, and ends with the page", async () => {
     const page = setup()
     let answer: (page: string) => void = () => {}
     const waiting = new Promise<string>((resolve) => (answer = resolve))
@@ -84,17 +80,14 @@ describe("PageOpening", () => {
     await act(async () => open("/items/one", waiting))
     await wait(100)
     expect(page.phase()).toBe("delayed")
-    expect(page.lit()).toEqual([])
     await wait(60)
     expect(page.phase()).toBe("visible")
-    expect(page.lit()).toEqual(["/items/one"])
     expect(page.said()).toBe("")
     await wait(1000)
     expect(page.said()).toBe("Opening one")
     await act(async () => answer("one"))
     await wait(20)
     expect(page.phase()).toBe("exiting")
-    expect(page.lit()).toEqual([])
     await wait(300)
     expect(page.phase()).toBe("idle")
     expect(page.said()).toBe("")
@@ -109,7 +102,6 @@ describe("PageOpening", () => {
     expect(fireEvent.click(page.one)).toBe(false)
     expect(fireEvent.click(page.two)).toBe(true)
     await act(async () => open("/items/two", never))
-    expect(page.lit()).toEqual(["/items/two"])
   })
 
   it("stays still when the list changes on its own page", async () => {

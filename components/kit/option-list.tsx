@@ -622,7 +622,7 @@ export function OptionRow({
             light(list, row)
         }}
         className={cn(
-          "group/option flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm leading-5 outline-hidden select-none disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) not-disabled:data-lit:bg-accent not-disabled:data-lit:text-accent-foreground",
+          "group/option flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm leading-5 outline-hidden select-none disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) not-disabled:data-lit:bg-accent not-disabled:data-lit:text-accent-foreground",
           quiet && "text-muted-foreground",
           mono && "font-mono text-xs leading-5",
           selected && "text-accent-foreground"
