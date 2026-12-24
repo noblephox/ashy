@@ -53,6 +53,8 @@ function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 // Local edit: semantic heading level prop (h2/h3/h4/div) for valid document outlines.
+// A 24px badge or tag in the title takes one title line, so the title stays level
+// with the cards beside it.
 function CardTitle({
   className,
   as: Tag = "h3",
@@ -65,7 +67,7 @@ function CardTitle({
     <Tag
       data-slot="card-title"
       className={cn(
-        "font-heading text-(length:--card-title) leading-(--card-title-lh) font-semibold tracking-(--card-title-ls) text-balance [overflow-wrap:anywhere] group-data-[size=sm]/card:text-sm group-data-[size=sm]/card:leading-5 group-data-[size=sm]/card:tracking-normal mt-(--card-action-drop)",
+        "font-heading text-(length:--card-title) leading-(--card-title-lh) font-semibold tracking-(--card-title-ls) text-balance [overflow-wrap:anywhere] group-data-[size=sm]/card:text-sm group-data-[size=sm]/card:leading-5 group-data-[size=sm]/card:tracking-normal mt-(--card-action-drop) [&_:is([data-slot=badge],[data-slot=tag])]:my-[calc((var(--card-title-lh)-1.5rem)/2)]",
         className
       )}
       {...props}

@@ -87,6 +87,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 ### Fixed
 - **Tables show every column they have room for (`components/kit/{table-columns,table-core}.ts*`)**: `priority` is only the order in which columns go; a column shows as soon as there is empty room for it, with no name or text cut or wrapped for its sake; before, it waited for 600, 840 or 1080px however much was empty. Which ones show is settled with the first rows, so no page, filter or live row adds or drops one. While a table waits for its first rows its head is an empty line. A flexible column with cells the kit can't read keeps the old limits: give it a `minWidth`.
 - **Names in a `RankedList` (`components/widgets/ranked-list.tsx`)**: The bars get shorter, down to 64px, before a name is cut. "Record volume dr..." stood beside a full bar.
+- **A badge in a card title (`components/ui/card.tsx`)**: The title stays level with the title of the card beside it. It stood 1px lower.
 - **Names in a phone row (`components/kit/{fact-line,phone-row}.tsx`)**: The hyphen in "Mei-Ling" or "Month-End" is as wide as in every other text. Only figures have equal-width digits.
 - **A meter past its limit says so (`components/kit/meter.tsx`)**: A screen reader hears "93 of 100, high", or "critical" from `dangerAt`. Only the colour said it.
 - **The chosen tab in Dark (`--segment-pill`, tabs and `Segmented`)**: Its fill is calmer, so its outline shows on cards and popups too. In the theme menu it was a grey patch.
