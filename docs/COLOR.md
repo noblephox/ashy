@@ -459,7 +459,7 @@ step on the card (`--on-card-*`); on Light's page static labels and tab tracks t
 | `--muted` (also `bg-subtle`), `--secondary`; `--secondary-hover` | the surface with `--quiet-a`; and `--again-a` more |
 | `--skeleton`, `--code-highlight`; `--heat-empty` | `--quiet-a`, see-through; `--heat-empty` anchors `--quiet-a` over `--card` so empty heat cells stay calibrated to the card |
 | `--segment-track`, `--rail-a`; `--label`, `--label-ink`, `--label-a`; `--label-hover` | a label's step in Light, a quiet block's in Dark; `--label-ink` at `--label-a` (calm neutral tint in Light, crisp lift in Dark; active Dark/Night tab triggers recess `--label` and `--table-hover` to `--seg-track-bg`, R1); and `--again-a` more |
-| `--segment-pill` (the chosen tab), `--segment-ground`, `--segment-a` | white in Light; in Dark `--press-ink` at `--segment-a` on the rail, as a pressed control |
+| `--segment-pill` (the chosen tab), `--segment-ground`, `--segment-a` | white in Light; in Dark `--press-ink` at `--segment-a` on the rail: the hover step, so its outline still shows, as an outlined button's |
 | `--control-readonly`, `--readonly-a` | the surface with the full quiet share (`w.quiet`) in every mode |
 | `--overlay-band`, `--overlay-band-ink`, `--overlay-band-a` | Light: `--on-card-wash` at the quiet share (`w.quiet`); Dark: `--background` at `34%` over `--surface` (recessed band ~1.06–1.08:1 off `--popover`) |
 | `--chip` | Laid in `ON_SURFACE` alongside `--control`: `--card` in Light; surface-relative `--wash` at `--control-a` in Dark & Night (status-aware inside status boxes) |

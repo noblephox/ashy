@@ -592,7 +592,8 @@ function solveWash(cls, s) {
     "control-selected-a": stack(rest, w.selected),
     // The rail of tabs is a label's step in Light, so white stands on it; a quiet one in Dark.
     "rail-a": dark ? w.quiet : w.label,
-    "segment-a": dark ? stack(rest, w.selected) : 0,
+    // One hover step on the rail: any stronger and the chosen tab hides its own outline.
+    "segment-a": dark ? w.hover : 0,
     // Read-only fields and CodeBlock take the full quiet fill in every mode;
     // popup footers (--overlay-band) take quiet wash in Light and a subtle recessed
     // step toward --background in Dark (~1.06-1.08:1 off --popover) so footers and
