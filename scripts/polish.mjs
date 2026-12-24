@@ -16,12 +16,12 @@
  *
  * State lives in the git-ignored `.polish/`.
  */
-import { execFileSync } from "node:child_process"
+import { execFile, execFileSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, join, relative, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
-import { parseArgs } from "node:util"
+import { parseArgs, promisify } from "node:util"
 
 import { compare, measure, shootAll, slug, snap, VIEWS, withBrowser, WORKERS } from "./polish/browser.mjs"
 import { SCOPES, WIDE_OWNERS } from "./polish/scopes.mjs"
@@ -143,6 +143,8 @@ const holds = (probe, value) => COMPARE[probe.want.op](value, probe.want.value)
 
 function probeProblems(probe) {
   if (!probe) return ["has no probe"]
+  // What no page can measure from inside (scripts that come late): a browser test, by file and title.
+  if (probe.test) return /^e2e\/[\w-]+\.spec\.ts$/.test(probe.test.file) && existsSync(join(ROOT, probe.test.file)) && text(probe.test.title, 10) ? [] : ["probe.test needs file (e2e/*.spec.ts) and title"]
   const bad = []
   if (!text(probe.route) || !probe.route.startsWith("/")) bad.push("probe.route is not a path")
   if (probe.engine && !["chromium", "firefox", "webkit"].includes(probe.engine)) bad.push("probe.engine is not chromium, firefox or webkit")
@@ -153,8 +155,21 @@ function probeProblems(probe) {
   return bad
 }
 
+/** A finding measured by a browser test: "passed", or the first thing that failed. */
+async function runTest({ file, title }) {
+  const run = promisify(execFile)
+  const args = ["playwright", "test", file, "-g", title, "--project=desktop", "--workers=2", "--retries=0", "--reporter=line", `--output=${join(DIR, "test")}`]
+  const env = { ...process.env, PLAYWRIGHT_BASE_URL: BASE_URL() }
+  const { stdout, code } = await run("npx", args, { cwd: ROOT, env, maxBuffer: 1 << 26 }).then((x) => ({ ...x, code: 0 }), (x) => x)
+  const out = String(stdout ?? "")
+  if (/No tests found/.test(out) || !/\d+ (passed|failed)/.test(out)) return { broken: `no test ran: ${out.trim().split("\n").at(-1)?.slice(0, 160)}` }
+  const failed = /(\d+) failed/.exec(out)
+  return code === 0 && !failed ? { value: "passed", ok: true } : { value: `${failed?.[1] ?? "some"} failed`, ok: false }
+}
+
 /** Measured twice: a value that moves proves nothing. `undefined` is a broken probe. */
 async function runProbe(browser, probe) {
+  if (probe.test) return runTest(probe.test)
   let values
   try {
     values = [await measure(browser, BASE_URL(), probe), await measure(browser, BASE_URL(), probe)]
@@ -485,7 +500,7 @@ const COMMANDS = {
       if (!changedFiles().length) refuse("There is no fix to set aside.")
       takeTurn()
       const settle = () => new Promise((done) => setTimeout(done, 5000))
-      git("stash", "push", "-q", "--include-untracked", "--", ".", ...OUTSIDE)
+      git("stash", "push", "-q", "--include-untracked", "--", ".", ...OUTSIDE, ...(probe.test ? [`:!${probe.test.file}`] : []))
       let before
       try {
         await settle()
@@ -552,7 +567,7 @@ const COMMANDS = {
       await withBrowser(async (b) => {
         if (f.probe) {
           const out = await runProbe(b, f.probe)
-          if (out.broken || !out.ok) problems.push(`Not fixed: ${out.broken ?? `measures ${JSON.stringify(out.value)}, wants ${f.probe.want.op} ${JSON.stringify(f.probe.want.value)}`}`)
+          if (out.broken || !out.ok) problems.push(`Not fixed: ${out.broken ?? `measures ${JSON.stringify(out.value)}, wants ${f.probe.test ? "it to pass" : `${f.probe.want.op} ${JSON.stringify(f.probe.want.value)}`}`}`)
           else f.after = out.value
         }
         for (const [x, how] of await lostFixes(b, ledger.findings.filter((y) => y.probe && y !== f && y.status === "fixed"))) problems.push(`Broke ${x.id} (${x.title}): ${how}`)

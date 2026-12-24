@@ -90,6 +90,9 @@ researcher **once**; after that it is gone.
    "options": [{ "id": "a", "label": "...", "detail": "..." }, { "id": "b", "label": "..." }] }]
 ```
 
+What a page cannot measure from inside, such as scripts that come late, is measured by a browser test:
+`"probe": { "test": { "file": "e2e/x.spec.ts", "title": "..." } }`. The same proof holds: it fails without the fix.
+
 A probe measures the defect, not a stand-in for it: "the class is present"
 proves nothing. For "these line up" return the distance, for "none of them
 overflow" return the list of offenders and want `[]`.
