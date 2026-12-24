@@ -44,7 +44,7 @@
     "components/kit/date-field-days.ts": "e058f26a086ea1d8c6b07559e1ceb1d014b3d06fc1448cab08cc2eaadb8cd267",
     "components/kit/date-field.tsx": "47f4b591ee251487ff43d1849b5efbc4e13e834717bbd6630a25b82a8f390867",
     "components/kit/date-range-field.tsx": "84e6551891510296ee9b1cd33b12b3c0a93528970694968d92a5fe260901b722",
-    "components/kit/definition.tsx": "9c7543c441906f68ad0737ce0b4b6952f99d9ecc8eb7b592496405e99fae6a8b",
+    "components/kit/definition.tsx": "6485db9e8eb5dcb557a2c00f444c89e17e8bd1b2627bb307ae34c41e2a1787d1",
     "components/kit/disclosure.tsx": "e10bdd4315592e1882ba7dd98a14e7618ec45df2038830acb22128617aa1b3af",
     "components/kit/entity-chip.tsx": "84bb354572d29a7b0c722f90892b2ec7de925ccdc54977e5eaaa34425e03e11d",
     "components/kit/fact-line.tsx": "32e27fab28bb2588aa5ce92a1eaffe48bea906c9349d7eca793832bed61f0209",

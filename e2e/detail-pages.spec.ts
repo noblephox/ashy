@@ -212,20 +212,22 @@ test("a value with a copy button stands level with the value beside it", async (
   // How far each value's text stands under its label, whatever is beside it.
   const drops = await page.evaluate(() =>
     Array.from(
-      document.querySelectorAll('#main [data-slot="definition"] > dd.font-mono'),
+      document.querySelectorAll('#main [data-slot="definition"] > dd'),
       (dd) => {
         const walk = document.createTreeWalker(dd, NodeFilter.SHOW_TEXT)
+        const words = walk.nextNode()!
         const range = document.createRange()
-        range.selectNodeContents(walk.nextNode()!)
+        range.selectNodeContents(words)
         const text = range.getClientRects()[0]
         const label = dd.previousElementSibling!.getBoundingClientRect()
         return {
+          mono: /mono/i.test(getComputedStyle(words.parentElement!).fontFamily),
           copy: Boolean(dd.querySelector('[aria-label^="Copy"]')),
           drop: (text.top + text.bottom) / 2 - label.bottom,
           height: dd.getBoundingClientRect().height,
         }
       }
-    )
+    ).filter((value) => value.mono)
   )
   const copy = drops.find((value) => value.copy)!
   const plain = drops.find((value) => !value.copy)!
@@ -399,11 +401,22 @@ test("a code value is as tall as a plain one, so rows and cards stay in step", a
   ]) {
     await page.goto(route, { waitUntil: "networkidle" })
     const lines = page.locator(
-      '[data-slot="definition"] > dd.font-mono, [data-slot="card-content"] dl > * .font-mono:not([data-slot="tag"])'
+      '[data-slot="definition"] > dd, [data-slot="card-content"] dl > * .font-mono:not([data-slot="tag"])'
     )
     await expect(lines.first(), route).toBeVisible()
+    // A code value in a definition is a span in the value's line: it is the line that counts.
     const heights = await lines.evaluateAll((els) => [
-      ...new Set(els.map((el) => getComputedStyle(el).lineHeight)),
+      ...new Set(
+        els
+          .filter((el) => {
+            const words = document
+              .createTreeWalker(el, NodeFilter.SHOW_TEXT)
+              .nextNode()?.parentElement
+            return words && /mono/i.test(getComputedStyle(words).fontFamily)
+          })
+          .map((el) => (el.matches("dd") ? el : (el.closest("dd") ?? el)))
+          .map((el) => getComputedStyle(el).lineHeight)
+      ),
     ])
     expect(heights, route).toEqual(["20px"])
   }

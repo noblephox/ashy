@@ -33,6 +33,12 @@ const CENTRED_PARTS = cn(
   "has-[>*>:is([data-slot=avatar],[data-size=icon-xs])]:contain-layout [&>:has(>:is([data-slot=avatar],[data-size=icon-xs]))]:-my-0.5 [&>:has(>:is([data-slot=avatar],[data-size=icon-xs]))]:align-top"
 )
 
+// A code value stands on the baseline of the values beside it. Its font sits 1px
+// higher in a 20px line, so plain text is a span inside the 14px line that adds no
+// height of its own; text with a copy button is centred on it and moves down.
+const MONO_PARTS =
+  "font-mono text-xs leading-5 [&>:has(>[data-size=icon-xs])>:first-child]:relative [&>:has(>[data-size=icon-xs])>:first-child]:top-px"
+
 /**
  * A `<dl>` grid of Definitions: equal columns, `gap-x-6 gap-y-4`.
  *
@@ -121,6 +127,7 @@ export function Definition({
     children === undefined ||
     children === "" ||
     children === DASH
+  const text = typeof children === "string" || typeof children === "number"
   return (
     <div
       data-slot="definition"
@@ -139,14 +146,20 @@ export function Definition({
           DEFINITION_VALUE,
           CENTRED_PARTS,
           !empty && isNumericValue(children) && "tabular-nums",
-          mono && "font-mono text-xs leading-5",
+          mono && !empty && !text && MONO_PARTS,
           valueClassName
         )}
       >
         {empty ? (
           <span className="text-muted-foreground">{DASH}</span>
-        ) : typeof children === "string" ? (
-          withBreaks(children)
+        ) : text ? (
+          mono ? (
+            <span className="font-mono text-xs" style={{ lineHeight: 0 }}>
+              {withBreaks(String(children))}
+            </span>
+          ) : (
+            withBreaks(String(children))
+          )
         ) : (
           children
         )}
