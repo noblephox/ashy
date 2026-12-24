@@ -75,6 +75,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Lint rules (`eslint.config.mjs`)**: Twelve more screen rules from the panels.
 
 ### Fixed
+- **A filter button lights up in one step (`components/kit/{filter-context,option-list,date-field,date-range-field}.tsx`)**: Its word and icons fade with the button. They had fades of their own that started late, so the text blinked when the mouse came in slowly.
 - **Select Mode without a stutter (`app/kit.css`, `components/kit/{table-core,row-select,bulk-bar,filter-bar}.tsx`, `afterMotion` in `lib/motion.ts`)**: On a list of 20 rows the page stood still for 0.12 seconds and the columns slid in four or five steps; now it is about half of that, and the slide has every frame. `--select-col` and `--bulk-bar-clearance` are no longer inherited: read them where the kit puts them (the columns, `#main`, the toasts).
 - **Foot of the folded sidebar (`components/kit/operator.tsx`)**: On a tablet it has its height from the first paint on. It was 4px taller until the page was live, and the face in it moved.
 - **Rows that open a dialog (`components/kit/row-link.tsx`)**: Closing the dialog gives the focus back to the row, in Safari too, and in every browser when a tag in the row was clicked. It went to a column heading, and the next Enter sorted the table.

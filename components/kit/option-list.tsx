@@ -282,14 +282,13 @@ export function OptionList({
           {icon ? (
             <span
               className={cn(
-                "inline-flex shrink-0 transition-colors duration-150 [&>svg]:size-3.5",
-                field
-                  ? "text-current"
-                  : cn(
-                      "text-muted-foreground",
-                      !disabled && "group-hover/select-trigger:text-foreground",
-                      (iconLit || open) && "text-foreground"
-                    )
+                "inline-flex shrink-0 [&>svg]:size-3.5",
+                !field &&
+                  cn(
+                    "text-muted-foreground transition-colors duration-150",
+                    !disabled && "group-hover/select-trigger:text-foreground",
+                    (iconLit || open) && "text-foreground"
+                  )
               )}
               aria-hidden
             >
@@ -301,11 +300,11 @@ export function OptionList({
         {/* Last child: a FilterField with its own × hides it. */}
         <ChevronDownIcon
           className={cn(
-            "pointer-events-none size-4 shrink-0 transition-[color,rotate] duration-150 ease-out group-data-[size=sm]/select-trigger:size-3.5",
+            "pointer-events-none size-4 shrink-0 duration-150 ease-out group-data-[size=sm]/select-trigger:size-3.5",
             field
-              ? "text-current"
+              ? "transition-[rotate]"
               : cn(
-                  "text-muted-foreground",
+                  "text-muted-foreground transition-[color,rotate]",
                   !disabled && "group-hover/select-trigger:text-foreground",
                   open && "text-foreground"
                 ),

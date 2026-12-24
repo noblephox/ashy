@@ -130,7 +130,7 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
     <tr
       data-slot="table-row"
       className={cn(
-        "transition-colors duration-150 ease-out has-[[aria-expanded=true]]:bg-table-hover",
+        "transition-[background-color] duration-150 ease-out has-[[aria-expanded=true]]:bg-table-hover",
         className
       )}
       {...props}

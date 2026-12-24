@@ -407,17 +407,16 @@ export function DateRangeField({
       {!field?.valueOnly ? (
         <CalendarIcon
           className={cn(
-            "size-3.5 shrink-0 transition-colors duration-150",
-            field
-              ? "text-current"
-              : cn(
-                  "text-muted-foreground",
-                  !isDisabled &&
-                    (effectiveClearable
-                      ? "group-hover/date-range-field:text-foreground"
-                      : "group-hover/button:text-foreground"),
-                  (hasValue || open) && "text-foreground"
-                )
+            "size-3.5 shrink-0",
+            !field &&
+              cn(
+                "text-muted-foreground transition-colors duration-150",
+                !isDisabled &&
+                  (effectiveClearable
+                    ? "group-hover/date-range-field:text-foreground"
+                    : "group-hover/button:text-foreground"),
+                (hasValue || open) && "text-foreground"
+              )
           )}
           aria-hidden="true"
         />
@@ -469,11 +468,11 @@ export function DateRangeField({
       !(field?.active && field.clearable) ? (
         <ChevronDownIcon
           className={cn(
-            "ml-auto size-4 shrink-0 transition-[color,rotate] duration-150 ease-out",
+            "ml-auto size-4 shrink-0 duration-150 ease-out",
             field
-              ? "text-current"
+              ? "transition-[rotate]"
               : cn(
-                  "text-muted-foreground",
+                  "text-muted-foreground transition-[color,rotate]",
                   !isDisabled &&
                     (effectiveClearable
                       ? "group-hover/date-range-field:text-foreground"

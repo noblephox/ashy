@@ -332,6 +332,46 @@ test("hovered neutral fills move the right way on dense screens", async ({ page 
   expect(wrong, `went the wrong way on hover:\n${wrong.join("\n")}`).toEqual([])
 })
 
+/*
+ * A control fades its colour once, and what is in it inherits. A word or an
+ * icon with a fade of its own over an inherited colour starts again at every
+ * step of the control's fade and arrives frames behind it: it blinks while the
+ * pointer comes in slowly (VISION.md, "Hover is one clean step").
+ */
+test("what is in a control fades with it, never by itself", async ({ page }) => {
+  test.setTimeout(180_000)
+  for (const route of ["/demo/items", "/components/inputs", "/components/selects", "/components/navigation"]) {
+    await page.goto(route)
+    await page.waitForLoadState("networkidle")
+    const late = await page.evaluate(() => {
+      const fades = (el: Element) => {
+        const { transitionProperty, transitionDuration } = getComputedStyle(el)
+        const at = transitionProperty.split(", ").findIndex((x) => x === "color" || x === "all")
+        const times = transitionDuration.split(", ")
+        return at >= 0 && parseFloat(times[at % times.length]) > 0
+      }
+      const controls = '[data-slot="filter-field"], button, a, [role="button"], [role="option"], [role^="menuitem"]'
+      const pairs = [...document.querySelectorAll<HTMLElement>(controls)].filter(fades).flatMap((control) =>
+        [...control.querySelectorAll("*")]
+          .filter((el) => fades(el) && !el.matches('[data-slot="filter-clear"], [data-slot="filter-clear"] *'))
+          .map((el) => ({ control, el }))
+      )
+      const still = document.createElement("style")
+      still.textContent = "* { transition: none !important }"
+      document.head.append(still)
+      const found = pairs.filter(({ control, el }) => {
+        control.style.setProperty("color", "rgb(1, 2, 3)", "important")
+        const inherits = getComputedStyle(el).color === "rgb(1, 2, 3)"
+        control.style.removeProperty("color")
+        return inherits
+      })
+      still.remove()
+      return [...new Set(found.map(({ control, el }) => `${control.dataset.slot ?? control.tagName} > ${el.getAttribute("class")}`))]
+    })
+    expect(late, route).toEqual([])
+  }
+})
+
 test("floating popups render edges stronger than --border and standalone LinkCard clears visible hover delta", async ({
   page,
 }) => {
