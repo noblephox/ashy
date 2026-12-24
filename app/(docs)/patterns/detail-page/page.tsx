@@ -74,8 +74,8 @@ export default function DetailPagePattern() {
         description={
           <>
             Lead with a hairline <code>Facts</code> strip for concise scalar
-            metrics (never entity chips or <code>OverflowList</code> pills): up
-            to 6 items form a single row from <code>@[48rem]</code>, while 7–8
+            metrics, with what the record belongs to as chips in a last{" "}
+            <code>wide</code> fact: up to 6 items form a single row from <code>@[48rem]</code>, while 7–8
             items adapt smoothly <code>1x8 → 2x4 → 4x2</code> via{" "}
             <code>@container/facts</code>. Place properties in a{" "}
             <code>DefinitionList</code> (<code>columns={"{3}"}</code> in wide
@@ -233,8 +233,8 @@ export default function DetailPagePattern() {
               why: "The state is the first thing scanned; the rest is context.",
             },
             {
-              rule: "Facts hold concise scalars only.",
-              why: "One hairline strip of label -> value, adapting cleanly via @container/facts without truncating entity chips.",
+              rule: "Facts hold concise scalars, and chips only in a last wide fact.",
+              why: "One hairline strip of label -> value, which folds before a label or a chip is cut.",
             },
             {
               rule: "Focused edits fit a Dialog; full edits get their own page.",

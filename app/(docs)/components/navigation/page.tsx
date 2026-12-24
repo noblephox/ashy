@@ -1,5 +1,4 @@
 import type { Metadata } from "next"
-import { PauseIcon } from "lucide-react"
 
 import { Source } from "@/components/docs/code"
 import {
@@ -12,14 +11,13 @@ import {
   Rules,
   UseWhen,
 } from "@/components/docs/doc"
-import { PreviewButton } from "@/components/docs/preview-only"
 import { ProjectCrumbs, ProjectPage } from "@/components/examples/crumbs"
 import { EntityChipExample } from "@/components/examples/entity-chip"
 import { OperatorBadgeExample } from "@/components/examples/operator-badge"
+import { PageHeaderExample } from "@/components/examples/page-header"
 import { TabsExample } from "@/components/examples/tabs"
 import { ThemeSwitcherExample } from "@/components/examples/theme-switcher"
-import { PageHeader, Section } from "@/components/kit/page-header"
-import { StatusBadge } from "@/components/kit/status-badge"
+import { Section } from "@/components/kit/page-header"
 
 export const metadata: Metadata = { title: "Navigation" }
 
@@ -100,29 +98,18 @@ export default function NavigationPage() {
             tab’s journey (with its filters) and falls back to the link given;{" "}
             <code>mono</code> for identifier titles, <code>copy</code> for a
             copy button right after them; <code>meta</code> for
-            badges beside the title; <code>actions</code> as a list on the title
-            line, folded behind dots on a phone;{" "}
+            badges beside the title; <code>actions</code> as a list, beside the
+            title while they fit (on a phone up to three that fit in a row
+            stay; of more, two stay and the rest go behind the dots);{" "}
             <code>freshness</code> for a live line such as Freshness, under the
             title. Tabs never go in the header. <code>Section</code> is a titled
             block with an anchor id that labels its region.
           </>
         }
       >
-        <Example>
+        <Example file="components/examples/page-header.tsx">
           <div className="grid gap-6">
-            <PageHeader
-              mono
-              back={{ href: "/demo/items", label: "All items" }}
-              title="catalog-sync"
-              meta={<StatusBadge look={{ tone: "ok", label: "Active" }} />}
-              description="Pipeline · owner core-ops · updated 4m ago"
-              actions={
-                <PreviewButton variant="outline">
-                  <PauseIcon data-icon="inline-start" aria-hidden />
-                  Pause
-                </PreviewButton>
-              }
-            />
+            <PageHeaderExample />
             <Section
               id="nav-section-sample"
               title="Activity"

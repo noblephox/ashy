@@ -35,10 +35,10 @@ const SPACING_TIERS = [
   },
   {
     tier: "Attached & entries",
-    token: 'gap-2 / density="entries"',
+    token: "gap-2",
     desktop: "8px",
     phone: "8px",
-    use: "Filter bar over table, tabs over panel, icon/action pairs, and collection entry cards (LinkCard grids).",
+    use: "Filter bar over table, tabs over panel, icon/action pairs, and entry cards (CardList).",
   },
   {
     tier: "Card blocks",
@@ -76,7 +76,7 @@ const PADDING_TIERS = [
     token: "--strip-px / --strip-py",
     desktop: "16x12px",
     phone: "12x12px",
-    use: "Facts (7-8 in one row: 12px sides, 16px at the two ends), StatGrid, KpiStrip, LinkCard, Alert, Toast (16x12px on phones too), and overlay headers and footers.",
+    use: "Facts (7-8 in one row: 12px sides, 16px at the two ends), StatGrid, KpiStrip, LinkCard, Alert, Toast (16x12px on phones too), and overlay headers (their footers: 16px on all sides, 12px on phones).",
   },
   {
     tier: "Popover & code",
@@ -248,11 +248,11 @@ export default function LayoutPage() {
             <Card>
               <CardContent className="grid gap-1 text-xs text-muted-foreground">
                 <span className="font-medium text-foreground">
-                  Entry grids (<code>density=&quot;entries&quot;</code>)
+                  Entry cards (<code>CardList</code>)
                 </span>
                 <span>
-                  8px gap for collection entry cards (<code>LinkCard</code>{" "}
-                  grids) so scannable item records stay compact.
+                  8px, as under the filters: a table drawn as cards, with its
+                  sort and pager.
                 </span>
               </CardContent>
             </Card>

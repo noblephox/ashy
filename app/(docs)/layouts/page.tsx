@@ -32,10 +32,10 @@ const SCREENS = [
     sketch: [
       "Executions",
       "[Level = Critical ×] [+ Filter]",
-      "☐ service      region  level    dur",
-      "☐ orders_api   US-EAST Critical 4m12s",
-      "☐ billing_job  EU-WEST Warning  1m08s",
-      "1–20 of 160             ‹ Prev Next ›",
+      "Service         Level    Region   Dur",
+      "orders_api      Critical US-EAST  4m12s",
+      "billing_job     Warning  EU-WEST  1m08s",
+      "          ‹ 1–20 of 160 ›    20 / page",
     ],
   },
   {
@@ -56,10 +56,10 @@ const SCREENS = [
     href: "/demo/groups",
     title: "Alert groups",
     pattern: "/patterns/list-page",
-    body: "Entry CardGrid of LinkCards with URL-synced search, status, and region filters; each card opens its detail view with pause/resume, re-evaluate, and edit routes.",
+    body: "CardList of LinkCards with URL-synced search, status and region filters, sort and pager; each card opens its detail view with pause/resume, re-evaluate, and edit routes.",
     sketch: [
       "Alert groups              [+ New group]",
-      "[Search...] [Status ▾] [Region ▾]",
+      "[Search...] [Status ▾] [Region ▾] [Sort ▾]",
       "┌ EU Payments ───┐┌ US Checkout ────┐",
       "│ [Active] EU    ││ [Active] US     │",
       "│ 94.2% · 12 str ││ 98.1% · 18 str  │",
@@ -84,13 +84,14 @@ const SCREENS = [
     href: "/demo/schedules",
     title: "Schedules",
     pattern: "/patterns/data",
-    body: "Tabbed schedule registry with a KpiStrip, 7×24 UTC density heatmap (Week), sortable client DataTable (List), and CSV export.",
+    body: "Tabbed schedule registry: filters, a 7×24 UTC density heatmap with its KpiStrip (Week), a sortable client DataTable (List), and CSV export.",
     sketch: [
       "Schedules                 [Export CSV]",
       "(Week)(List)",
-      "│ 65 active │ 359/wk │ 01:00 │ Max 3 │",
+      "[Search...] [Status ▾] [Region ▾]",
       "UTC  00 01 02 03 ... 22 23",
       "Mon  ░  ▒  ▓  █  ...  ▒  ░",
+      "│ 65 active │ 359/wk │ 01:00 │ Max 3 │",
     ],
   },
   {
@@ -116,32 +117,32 @@ const SCREENS = [
       "System",
       "│ Degraded │ 36 str │ 9 pol │ 60 aud │",
       "(Engine events)(Operator audit log)",
-      "[ev_q...]                 ‹ 1–10 / 60 ›",
+      "[Search...] [Level ▾] [Region ▾]",
     ],
   },
   {
     href: "/demo/items",
     title: "Items",
     pattern: "/patterns/list-page",
-    body: "URL-synced FilterBar with facet counts, server-paged ListTable with numbered Pager and PageSizeSelect, Columns menu, row selection, and the #shell-foot BulkBar.",
+    body: "URL-synced FilterBar with facet counts, server-paged ListTable with numbered Pager and PageSizeSelect, Columns menu, row selection, and the floating BulkBar.",
     sketch: [
       "Items                      [+ New item]",
       "[Search...] [Status ▾] [Category ▾] ...",
-      "☐ name          status   owner    ...",
-      "☐ catalog-sync  Active   core     ...",
-      "☐ invoice-job   Failed   billing  ...",
-      "1–20 of 48              ‹ Prev Next ›",
+      "Name            Status   Owner    ...",
+      "catalog-sync    Active   core     ...",
+      "invoice-job     Failed   billing  ...",
+      "          ‹ 1–20 of 48 ›     20 / page",
     ],
   },
   {
     href: "/demo/items/item-001",
     title: "Detail",
     pattern: "/patterns/detail-page",
-    body: "Back link, mono identifier title with status badge and copy button, Pause/Edit/Delete actions, Facts strip, and a calm non-sticky MainAside (width=\"md\") with Metadata.",
+    body: "Back link, mono title with its copy button and status badge, Pause/Delete/Edit actions, Facts strip, and a calm non-sticky MainAside (width=\"md\") with Metadata.",
     sketch: [
       "‹ Items",
-      "catalog-sync [Active] sync ⧉",
-      "               [Pause][Edit][Delete]",
+      "catalog-sync ⧉ [Active] sync",
+      "               [Pause][Delete][Edit]",
       "│ throughput │ latency │ errors │ upd │",
       "┌ General / Runtime ──┐┌ Metadata ──┐",
       "└─────────────────────┘└────────────┘",
@@ -151,7 +152,7 @@ const SCREENS = [
     href: "/demo/items/new",
     title: "Create",
     pattern: "/patterns/create-edit",
-    body: "Full-width two-column FormGrid of FormCards, inline blur and submit validation, #shell-foot FormBar, and unsaved-changes leave guard.",
+    body: "Full-width two-column FormGrid of FormCards, validation on submit, #shell-foot FormBar, and unsaved-changes leave guard.",
     sketch: [
       "‹ Items",
       "New item",
@@ -183,9 +184,9 @@ const SCREENS = [
     sketch: [
       "Rules                      [+ New rule]",
       "[Search...] [Status ▾] [Trigger ▾]",
-      "☐ rule             trigger  matches",
-      "☐ high-error-page  thresh   18",
-      "☐ slow-checkout    anomaly  6",
+      "Rule                      Matches    ",
+      "high-error-page [threshold]    18  ...",
+      "slow-checkout   [anomaly]       6  ...",
     ],
   },
   {
@@ -196,9 +197,9 @@ const SCREENS = [
     sketch: [
       "Activity",
       "[Search...] [Scope ▾] [Level ▾] [Actor ▾]",
-      "when     level    actor  summary",
-      "4m ago   Info     elena  Updated item",
-      "18m ago  Danger   bot    Rule fired",
+      "Event          Level     Actor   Time",
+      "Updated item   Info      elena  11:56",
+      "Rule fired     Critical  system 11:42",
     ],
   },
   {
@@ -340,7 +341,7 @@ export default function LayoutsPage() {
     reports/(list)/page.tsx          fleet reports hub (+ loading.tsx)
     reports/groups/[id]/             30-day group health report (+ loading.tsx)
     reports/streams/[id]/            stream trend & baseline drilldown (+ loading.tsx)
-    groups/(list)/page.tsx           alert groups CardGrid (+ loading.tsx)
+    groups/(list)/page.tsx           alert groups CardList (+ loading.tsx)
     groups/new, [id], [id]/edit      group create, detail & edit (+ loading.tsx)
     policies/(list)/page.tsx         policy inheritance tree (+ loading.tsx)
     policies/[id]/                   effective checks & override dialog (+ loading.tsx)

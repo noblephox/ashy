@@ -67,7 +67,7 @@ export default function DataDisplayPage() {
             },
             {
               when: "A small browseable collection (~6-24 entities) with 2-4 facts each.",
-              instead: "CardGrid + LinkCard",
+              instead: "CardList + LinkCard",
               href: "/components/lists#link-card",
             },
             {
@@ -111,13 +111,15 @@ export default function DataDisplayPage() {
           <>
             The scalar summary strip under a detail page’s header, adapting to
             its own container (<code>@container/facts</code>, never viewport
-            breakpoints). Keep values to concise scalars (never{" "}
-            <code>EntityChip</code> or <code>OverflowList</code> pills):{" "}
+            breakpoints). Keep values to concise scalars; what the thing
+            belongs to stands in a last <code>wide</code> fact, as chips in an{" "}
+            <code>OverflowList</code>:{" "}
             <code>n = 2</code> stays <code>50% / 50%</code> at 480px; up to 6
             items form one equal row from <code>@[48rem]</code>; 7–8 items adapt
             smoothly <code>1x8</code> (<code>@[60rem]</code>) → <code>2x4</code>{" "}
-            (<code>@[36rem]</code>) → <code>4x2</code> on phones. Each fact can
-            carry a muted hint.
+            (<code>@[36rem]</code>) → <code>4x2</code> on phones. It folds
+            sooner where a label or a chip would be cut. Each fact can carry a
+            muted hint.
           </>
         }
       >

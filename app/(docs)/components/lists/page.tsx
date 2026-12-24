@@ -67,7 +67,7 @@ export default function ListsPage() {
             </>,
             <>
               ~6-24 browseable entities with 2-4 key facts each:{" "}
-              <code>CardGrid density=&quot;entries&quot;</code> +{" "}
+              <code>CardList</code> +{" "}
               <code>LinkCard</code>.
             </>,
             <>
@@ -309,7 +309,7 @@ export default function ListsPage() {
             ],
             [
               "↑ / ↓ / ← / →",
-              "Moves between EntityRows, LinkCards in a CardGrid, and TreeList rows.",
+              "Moves between EntityRows, LinkCards, and TreeList rows.",
             ],
             [
               "Tab",

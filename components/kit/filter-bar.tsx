@@ -561,12 +561,12 @@ export function FilterBar({
 }
 
 /**
- * A FilterBar and what it filters, when that is not a table (cards, a tree,
+ * A FilterBar and what it filters, when that is not a table (a chart, a tree,
  * tabs): the same 8px a table keeps under its `filters`, whatever the
  * filters leave below (a "no match" included).
  *
  * <Filtered by={<FilterBar ... />}>
- * {rows.length ? <CardGrid>...</CardGrid> : <NoMatches what="groups" />}
+ * <TreeList ... empty={<NoMatches what="policies" />} />
  * </Filtered>
  */
 export function Filtered({

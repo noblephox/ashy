@@ -65,7 +65,7 @@ export default function TablesPage() {
             },
             {
               when: "A small browseable grid (~6-24 entities) with 2-4 facts each.",
-              instead: "CardGrid + LinkCard",
+              instead: "CardList + LinkCard",
               href: "/components/lists#link-card",
             },
           ]}
@@ -115,7 +115,10 @@ export default function TablesPage() {
             unbounded cursor-only backends that cannot report page totals.
             Columns support <code>priority</code> (1-4), <code>wrap</code> (
             <code>clamp-2</code> / <code>truncate</code>), and{" "}
-            <code>width</code> helpers for non-scrollable desktop budgets. Pass{" "}
+            <code>width</code> (<code>fit</code> hugs the cells). An id, a chip
+            or a <code>fit</code> column is never cut: the least important
+            column goes first. <code>defaultSort</code> is the order the list
+            opens with; nothing shows it as set. Pass{" "}
             <code>rowHref</code> for links or <code>onRowOpen</code> for
             drawer/dialog rows. On a phone every row is a{" "}
             <code>PhoneRow</code>, built from the columns or returned from{" "}
@@ -201,8 +204,8 @@ export default function TablesPage() {
             +1 ×&quot;): the pill is the applied-filter chip, and its icon still
             says which filter it is. Build status filter choices with{" "}
             <code>statusOptions()</code> so filter icons match table badges. A
-            yes/no filter is a checkbox pill. Pills start at a compact minimum
-            width and grow to fit their applied value without truncating. On a
+            yes/no filter is a checkbox pill. Pills are as wide as
+            their word and grow to fit their applied value. On a
             phone the bar is the search and a &quot;Filters&quot; button that
             opens them all in a Drawer. Reset (an icon and the word, framed like
             a pill) sits at the right end of the first row, shown once any

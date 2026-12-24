@@ -182,6 +182,9 @@ const selection = useRowSelection({ resetKey: \`\${params.q}|\${params.status}\`
 <ListTable
   rows={table.data.items}
   loading={table.loading}
+  sort={params.sort}
+  defaultSort={ITEM_FILTER_DEFAULTS.sort}
+  onSortChange={(sort) => setParams({ sort, page: "1" })}
   pager={<Pager {...table.pager} count={table.data.items.length} />}
   rowsPerPage={<PageSizeSelect {...table.rowsPerPage} />}
 />`}

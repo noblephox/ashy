@@ -17,7 +17,7 @@ const TIERS = [
   {
     size: "up to ~24 items",
     tool: "Bounded list or cards",
-    note: "CappedList, ItemGroup, ItemList, ActivityFeed, RankedList/BarList, or CardGrid + LinkCard.",
+    note: "CappedList, ItemGroup, ItemList, ActivityFeed, RankedList/BarList, or CardList + LinkCard.",
   },
   {
     size: "up to 200 rows",
@@ -73,9 +73,9 @@ const SURFACES = [
     when: "Parent/child hierarchies (policies, folders, org units) with defaultExpandDepth / defaultCollapsed and live query filtering. Never wrap in a Card.",
   },
   {
-    surface: "CardGrid + LinkCard",
+    surface: "CardList + LinkCard",
     ceiling: "~6-24 entities",
-    when: "Browseable entity cards (density=\"entries\") that read better side by side with 2-4 key facts each. Promote to a table when sorting or scanning many columns matters.",
+    when: "Browseable entity cards that read better side by side with 2-4 key facts each, with a table's filters, sort, count and pager. Promote to a table when sorting or scanning many columns matters.",
   },
 ]
 

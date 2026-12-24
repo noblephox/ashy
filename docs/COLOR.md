@@ -253,7 +253,7 @@ Every outline is one of these. A share of the text colour chosen in a component 
 
 | Token | For | Light | Dark |
 |---|---|---|---|
-| `border-border` (`--border`), `--shell-line`, `--surface-line` | separators, the line under a table head, quiet neutral-pill hairlines | 1.62 / 1.42 / 1.28 off the card by level | 1.62 / 1.42 / 1.28 |
+| `border-border` (`--border`), `border-shell-line`, `--surface-line` | separators, the line under a table head, quiet neutral-pill hairlines | 1.62 / 1.42 / 1.28 off the card by level | 1.62 / 1.42 / 1.28 |
 | `ring-card-edge` | the edge of a card | `--border` | none at top level (`--border` when nested inside cards, overlays, muted blocks, or Light's night sidebar) |
 | `border-input` | inputs, selects, outlined buttons, `Badge variant="outline"` | 3 / 2.25 / 2.02 | 3 / 2.25 / 2.02 |
 | `border-control-set-line` | a control holding a value, a latched toggle, calendar today | uniform 1.3 × the control outline (`OUTLINE.set`) | same |

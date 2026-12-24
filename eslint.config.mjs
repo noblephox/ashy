@@ -461,7 +461,7 @@ const SCREEN_RULES = [
     selector:
       "JSXElement:has(> JSXElement[openingElement.name.name='Input']) > JSXElement[openingElement.name.name='Button'] JSXAttribute[name.name='size'][value.value=/^(sm|xs|icon-sm|icon-xs)$/]",
     message:
-      'Match button height to sibling <Input> (default h-8, plus max-sm:h-10 pointer-coarse:h-10 inside a Field), never size="sm"/"xs" beside an Input (.agents/skills/ashy/SKILL.md §3).',
+      'Match button height to sibling <Input> by leaving size out (never "sm"/"xs"): it grows with the field on touch by itself (.agents/skills/ashy/SKILL.md §3).',
   },
   {
     selector:

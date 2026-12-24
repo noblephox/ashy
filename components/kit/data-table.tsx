@@ -195,8 +195,8 @@ function isPlainFunction(value: unknown) {
  * - Filtering, sorting and paging run in the browser. That covers up to
  *   200 rows; beyond that, page on the server with `ListTable`.
  *   A table never scrolls on its own: long data is always paged.
- * - Sorting follows the shared 3-state cycle (`first` -> opposite -> unsorted /
- *   `"none"`), matching `ListTable`.
+ * - Sorting follows the shared 3-state cycle (`first` -> opposite -> the
+ *   order it opens with, `initialSorting`), matching `ListTable`.
  * - `loading` with no rows renders `Math.min(pageSize, 6)` skeleton rows
  *   (matching `ListTable`'s 6 rows and `SkeletonTable`'s default).
  * - The footer: centered `Pager` (or `summary` on one page) and the
