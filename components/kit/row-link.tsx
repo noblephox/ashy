@@ -161,7 +161,9 @@ export function RowAction({
         aria-pressed={ariaHidden ? undefined : pressed}
         aria-current={ariaHidden ? undefined : current || undefined}
         aria-hidden={ariaHidden || undefined}
-        tabIndex={ariaHidden ? -1 : tabIndex}
+        // Written out: Safari focuses a clicked button only with a tabindex,
+        // and the dialog it opens gives the focus back to what had it.
+        tabIndex={ariaHidden ? -1 : (tabIndex ?? 0)}
         data-row-link=""
         onMouseDown={
           ariaHidden || preventShiftTextSelect
@@ -225,6 +227,8 @@ function usePassiveBadgeClickForward(
         window.open(link.href, "_blank", "noopener,noreferrer")
         return
       }
+      // As if the row itself was pressed: the focus comes back to it.
+      link.focus({ preventScroll: true })
       link.dispatchEvent(
         new MouseEvent("click", {
           bubbles: true,

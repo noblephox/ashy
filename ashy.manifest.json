@@ -81,7 +81,7 @@
     "components/kit/pager.tsx": "3d32b12cb674f57128800ed60aec9c5d21f9edbd12696de2676d6a81892e6895",
     "components/kit/phone-row.tsx": "79367efa3509c77634d8daf93f11a9a8238c9b02d3396f0bd253f53b748239a3",
     "components/kit/query-filters.tsx": "11732b38b4cc9d742d6d7729822fadcfa08429878d06cb56af4749e437af83f2",
-    "components/kit/row-link.tsx": "2a46849a2441657378e071b788435fcd5b9d0e8e9b86ea295230adff6df54438",
+    "components/kit/row-link.tsx": "a6845e7d8ae4a3682bf5476a727f0eb43bb322013784f5854dad002a6f7e4ade",
     "components/kit/row-menu.tsx": "f181e4fba25f75fba88c57de1cdb2f6b19259832068289ecdb2c1e5fa946a96e",
     "components/kit/row-select.tsx": "631d4929ca59d5aa0872cf052e7e7603f132c507c40c5f2fce23391a299eb399",
     "components/kit/search-input.tsx": "0ecb46e377e049df2be39da5de3d1ad1cc8b6d9cda9f84b5efd316bdfae06bb5",
