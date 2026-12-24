@@ -92,7 +92,7 @@ the demo alone.**
 
 ## The owner's second look of 2026-12-24
 
-Eleven more marks in the running demo *(picked)*. **It wins over the review above** and over any older line.
+More marks in the running demo *(picked)*. **It wins over the review above** and over any older line.
 The complaints are the owner's, the cures ours.
 
 1. **A copy button stands right behind what it copies**, be it the title or a tag. So it comes before the badges
@@ -114,6 +114,7 @@ The complaints are the owner's, the cures ours.
    at the far end of a card, where the eye has to guess which label it belongs to.
 10. **A badge keeps its look on every ground.** On a lit or selected row it is as much lighter than the row as
     it is on a resting one; it never turns into a dark hole.
+11. **Overview shows figures and charts first**, as one block, then what needs attention *(picked)*.
 
 ## Settled: do not reopen
 

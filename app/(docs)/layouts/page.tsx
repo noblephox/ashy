@@ -14,14 +14,14 @@ const SCREENS = [
     href: "/demo",
     title: "Overview",
     pattern: "/patterns/dashboard",
-    body: "KPI card grid with sparklines, operational KpiStrip, an attention CappedList, then a 2:1 SplitRow of request throughput and category donut.",
+    body: "KPI card grid with sparklines, operational KpiStrip, a 2:1 SplitRow of request throughput and category donut, then an attention CappedList.",
     sketch: [
       "▣ Demo │ Demo / Overview             ◐",
       "Overview                   [+ New item]",
       "┌ Items ┐┌ Attn ┐┌ Req/m ┐┌ Err/m ┐",
       "│Rules│Alerts│Runtime│CPU│Mem│Queue│",
-      "Needs attention  [Failed] [Degraded]",
       "┌ Throughput (24h) ────┐┌ Category ┐",
+      "Needs attention  [Failed] [Degraded]",
     ],
   },
   {

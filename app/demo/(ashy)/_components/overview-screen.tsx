@@ -289,6 +289,53 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
             }
           />
         </KpiStrip>
+
+        <SplitRow ratio="2:1">
+          <ChartCard
+            title={`Request throughput${hasCustomRange ? "" : " (24h)"}`}
+            action={
+              <FilterField
+                id="overview-range"
+                label="Date"
+                active={hasCustomRange}
+                onClear={() => setCustomRange({ from: "", to: "" })}
+              >
+                <DateRangeField
+                  id="overview-range"
+                  labelledBy="overview-range-label"
+                  align="end"
+                  direction="past"
+                  today={todayDay}
+                  value={customRange}
+                  onChange={setCustomRange}
+                />
+              </FilterField>
+            }
+          >
+            <TimeSeries
+              height={280}
+              mobileHeight={220}
+              data={seriesData}
+              series={TELEMETRY_SERIES}
+              summary={`Workspace request and error volume over ${
+                hasCustomRange ? "the picked dates" : "the last 24 hours"
+              }.`}
+            />
+          </ChartCard>
+
+          <ChartCard title="Items by category">
+            <DonutChart
+              totalLabel="Items"
+              // The figures follow in the chart's own caption.
+              summary="Items by category."
+              parts={data.byCategory.map((entry) => ({
+                key: entry.category,
+                label: entry.label,
+                value: entry.count,
+              }))}
+            />
+          </ChartCard>
+        </SplitRow>
       </CardStack>
 
       <Section
@@ -356,53 +403,6 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
           )}
         />
       </Section>
-
-      <SplitRow ratio="2:1">
-        <ChartCard
-          title={`Request throughput${hasCustomRange ? "" : " (24h)"}`}
-          action={
-            <FilterField
-              id="overview-range"
-              label="Date"
-              active={hasCustomRange}
-              onClear={() => setCustomRange({ from: "", to: "" })}
-            >
-              <DateRangeField
-                id="overview-range"
-                labelledBy="overview-range-label"
-                align="end"
-                direction="past"
-                today={todayDay}
-                value={customRange}
-                onChange={setCustomRange}
-              />
-            </FilterField>
-          }
-        >
-          <TimeSeries
-            height={280}
-            mobileHeight={220}
-            data={seriesData}
-            series={TELEMETRY_SERIES}
-            summary={`Workspace request and error volume over ${
-              hasCustomRange ? "the picked dates" : "the last 24 hours"
-            }.`}
-          />
-        </ChartCard>
-
-        <ChartCard title="Items by category">
-          <DonutChart
-            totalLabel="Items"
-            // The figures follow in the chart's own caption.
-            summary="Items by category."
-            parts={data.byCategory.map((entry) => ({
-              key: entry.category,
-              label: entry.label,
-              value: entry.count,
-            }))}
-          />
-        </ChartCard>
-      </SplitRow>
     </>
   )
 }

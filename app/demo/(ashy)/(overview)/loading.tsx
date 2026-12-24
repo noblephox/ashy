@@ -62,6 +62,23 @@ export default function DemoLoading() {
             { label: "Queue", value: "96%", note: "Nearly full" },
           ]}
         />
+
+        <SplitRow ratio="2:1">
+          {/* The unseen action keeps the room of the date pill on a phone. */}
+          <ChartCard
+            title="Request throughput (24h)"
+            action={<Skeleton className="invisible" />}
+          >
+            <div className="@container flex flex-1">
+              <Skeleton className="min-h-55 flex-1 @[28rem]:min-h-70" />
+            </div>
+          </ChartCard>
+          <ChartCard title="Items by category">
+            <div className="@container">
+              <Skeleton className="h-81.5 @[26rem]:h-50" />
+            </div>
+          </ChartCard>
+        </SplitRow>
       </CardStack>
       {/* Six rows of items needing attention and quiet space for the "Show all" line. */}
       <Section
@@ -73,22 +90,6 @@ export default function DemoLoading() {
           <div aria-hidden="true" className="min-h-8 pointer-coarse:min-h-10" />
         </div>
       </Section>
-      <SplitRow ratio="2:1">
-        {/* The unseen action keeps the room of the date pill on a phone. */}
-        <ChartCard
-          title="Request throughput (24h)"
-          action={<Skeleton className="invisible" />}
-        >
-          <div className="@container flex flex-1">
-            <Skeleton className="min-h-55 flex-1 @[28rem]:min-h-70" />
-          </div>
-        </ChartCard>
-        <ChartCard title="Items by category">
-          <div className="@container">
-            <Skeleton className="h-81.5 @[26rem]:h-50" />
-          </div>
-        </ChartCard>
-      </SplitRow>
     </PageSkeleton>
   )
 }

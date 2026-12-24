@@ -22,7 +22,7 @@ export default function DashboardPattern() {
   return (
     <DocPage
       title="Dashboard"
-      lead="An overview answers two questions at a glance: is the system healthy, and where to act next. It reads from the top in that order: read-only figures, then a bounded list of what needs attention, then charts of how it develops."
+      lead="An overview answers two questions at a glance: is the system healthy, and where to act next. It reads from the top in that order: read-only figures and the charts of how they develop, then a bounded list of what needs attention."
     >
       <DocSection
         id="screen"
@@ -31,8 +31,8 @@ export default function DashboardPattern() {
           <>
             Open the Workspace demo&apos;s overview (<code>/demo</code>),
             rendered from one <code>/overview</code> payload. KPI cards and stat
-            strips stay read-only telemetry; the attention list stands right
-            under them, on the first screen, and the charts follow.
+            strips stay read-only telemetry, the charts stand right under them
+            as one block, and the attention list follows.
           </>
         }
       >
@@ -88,8 +88,8 @@ export default function DashboardPattern() {
         <Rules
           items={[
             {
-              rule: "Figures, then what needs attention, then how it develops.",
-              why: "Who opens the page at night sees what is broken without scrolling. The list is a bounded preview (CappedList + EntityRow) linking out to the full filtered list, and a figure said in the strip is not drawn again below.",
+              rule: "Figures and charts first, then what needs attention.",
+              why: "Figures and charts are one block of cards, 12px apart, that shows the state of the whole; how many need attention is one of its figures. The list under it is a bounded preview (CappedList + EntityRow) linking out to the full filtered list, and a figure said in the strip is not drawn again below.",
             },
             {
               rule: "One 'all' affordance per preview section.",

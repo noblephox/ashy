@@ -69,7 +69,7 @@ describe("F3 demo fixes", () => {
     setMockSearch("")
   })
 
-  it("Overview: the figures, then what needs attention, then the charts", () => {
+  it("Overview: the figures, then the charts, then what needs attention", () => {
     render(
       <AshyProvider now={DEMO_NOW}>
         <OverviewScreen initial={getOverview()} />
@@ -82,7 +82,10 @@ describe("F3 demo fixes", () => {
       Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
     expect(before(strip, list)).toBe(true)
     expect(charts.length).toBeGreaterThan(0)
-    for (const chart of charts) expect(before(list, chart)).toBe(true)
+    for (const chart of charts) {
+      expect(before(strip, chart)).toBe(true)
+      expect(before(chart, list)).toBe(true)
+    }
 
     // Capacity is said once: in the strip, amber where a meter would be.
     const queue = screen.getByText("Queue").closest('[data-slot="kpi-strip-item"]')!
