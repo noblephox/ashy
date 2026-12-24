@@ -128,7 +128,7 @@ describe("r2 P7 fixes (charts and widgets)", () => {
       "utf8"
     )
     // An event's level is read from the shared table, never from a map of the screen's own.
-    expect(itemDetailSrc).toContain("LEVELS[level]")
+    expect(itemDetailSrc).toContain("LEVELS[event.kind]")
     expect(itemDetailSrc).not.toMatch(/const LEVELS\b/)
     expect(itemDetailSrc).not.toMatch(/bg-(ok|warn|danger|info)\b|EVENT_DOT/)
   })

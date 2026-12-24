@@ -730,6 +730,7 @@ test("TimeSeries chart tooltip renders on pointer hover", async ({ page }) => {
     .filter({ hasText: "Request throughput" })
   const surface = card.locator(".recharts-surface").first()
   await expect(surface).toBeVisible()
+  await surface.scrollIntoViewIfNeeded()
   const box = await surface.boundingBox()
   expect(box).not.toBeNull()
 

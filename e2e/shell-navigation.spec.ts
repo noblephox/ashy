@@ -218,7 +218,8 @@ test("a long sidebar shows the current item, and moves only when it is outside",
   // A reader who scrolls before the scripts are in is not thrown back.
   await page.route(scripts, async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 1000))
-    await route.continue()
+    // The page may be gone by then.
+    await route.continue().catch(() => {})
   })
   await page.goto("/patterns/access", { waitUntil: "commit" })
   const list = page.locator('[data-slot="sidebar-content"]')

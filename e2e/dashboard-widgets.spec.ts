@@ -259,6 +259,7 @@ test("a chart tooltip keeps the name apart from its value", async ({
   await page.goto("/demo")
   const chart = page.locator("figure [data-slot=chart]").first()
   await expect(chart.locator("svg text").first()).toBeVisible()
+  await chart.scrollIntoViewIfNeeded()
   const box = (await chart.boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   const value = page
@@ -550,6 +551,7 @@ test("chart tooltips position next to the pointer on first hover and re-entry, n
     .locator("[data-slot=chart]")
     .first()
   await expect(throughputChart.locator("svg text").first()).toBeVisible()
+  await throughputChart.scrollIntoViewIfNeeded()
   const box = (await throughputChart.boundingBox())!
 
   await page.mouse.move(box.x + box.width * 0.72, box.y + box.height * 0.5)
