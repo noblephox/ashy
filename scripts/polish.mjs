@@ -155,7 +155,13 @@ function probeProblems(probe) {
 
 /** Measured twice: a value that moves proves nothing. `undefined` is a broken probe. */
 async function runProbe(browser, probe) {
-  const values = [await measure(browser, BASE_URL(), probe), await measure(browser, BASE_URL(), probe)]
+  let values
+  try {
+    values = [await measure(browser, BASE_URL(), probe), await measure(browser, BASE_URL(), probe)]
+  } catch (error) {
+    // What it measured may be gone from the page: say so, do not stop everything.
+    return { broken: `it threw: ${String(error.message ?? error).split("\n")[0].slice(0, 200)}` }
+  }
   if (values.some((v) => v === undefined || v === null)) return { broken: "it measured nothing (is the selector right?)" }
   if (!COMPARE["=="](...values)) return { broken: `it is not steady: ${JSON.stringify(values)}` }
   return { value: values[0], ok: holds(probe, values[0]) }
