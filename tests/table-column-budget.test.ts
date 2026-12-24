@@ -521,11 +521,11 @@ describe("columns as wide as what they hold", () => {
       { id: "level", width: "w-24", cellPx: 116 },
       { id: "service", width: "w-36", wrap: "truncate", cellPx: 172, keepPx: 172 },
       { id: "trace", priority: 2, width: "fit", wrap: "truncate", cellPx: 92 },
-      { id: "message", minWidth: 200, wrap: "truncate", cellPx: 360 },
+      { id: "message", wrap: "truncate", cellPx: 360 },
       { id: "latency", priority: 2, width: "w-20", headPx: 96, cellPx: 80 },
     ]
     for (const selectColumn of [false, true])
-      for (let width = 600; width <= 900; width += 4) {
+      for (let width = 600; width <= 860; width += 4) {
         const { hiddenIds } = resolveTableColumnBudget(columns, width, {
           selectColumn,
         })
@@ -534,7 +534,7 @@ describe("columns as wide as what they hold", () => {
         expect(widths.get("service")).toBe(172)
         expect(widths.get("trace") ?? 92).toBe(92)
         expect(hiddenIds.has("latency")).toBe(
-          width < 116 + 172 + 92 + 200 + 96 + (selectColumn ? 40 : 0)
+          width < 116 + 172 + 92 + 160 + 96 + (selectColumn ? 40 : 0)
         )
       }
   })

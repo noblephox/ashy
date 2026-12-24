@@ -381,7 +381,6 @@ export function LiveStreamScreen({
         accessorKey: "message",
         header: "Message",
         meta: {
-          minWidth: 200,
           priority: 1,
           wrap: "truncate",
         },

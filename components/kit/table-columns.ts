@@ -84,6 +84,8 @@ export const PRIORITY_MIN_WIDTH: Record<ColumnPriority, number> = {
 export const DEFAULT_PRIMARY_MIN_WIDTH = 140
 /** Default minimum readable width for secondary flexible columns (px). */
 export const DEFAULT_FLEX_MIN_WIDTH = 80
+/** Long text gives way before a figure or a name's column goes, down to this (px). */
+export const TEXT_MIN_WIDTH = 160
 /** Default width reserved for a row-menu actions column (`w-11` = 2.75rem). */
 export const DEFAULT_MENU_REM = 2.75
 export const DEFAULT_MENU_WIDTH = 44
@@ -463,6 +465,7 @@ function sizeColumns(
             primaryAssigned
               ? DEFAULT_FLEX_MIN_WIDTH
               : DEFAULT_PRIMARY_MIN_WIDTH,
+            Math.min(cellPx ?? 0, TEXT_MIN_WIDTH),
             minClassPx ?? 0
           ),
         headPx

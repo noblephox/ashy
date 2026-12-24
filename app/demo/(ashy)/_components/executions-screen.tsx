@@ -303,7 +303,6 @@ export function ExecutionsScreen({
         id: "firedChecks",
         header: "Fired checks",
         priority: 3,
-        minWidth: 160,
         cell: (row) => (
           <OverflowList
             lines={1}
@@ -322,7 +321,6 @@ export function ExecutionsScreen({
         id: "groupNames",
         header: "Alert groups",
         priority: 4,
-        minWidth: 160,
         cell: (row) => (
           <OverflowList
             lines={1}

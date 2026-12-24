@@ -461,7 +461,7 @@ export function RulesScreen({
       {
         accessorKey: "channel",
         header: "Channel",
-        meta: { priority: 4, width: "fit", wrap: "truncate" },
+        meta: { priority: 3, width: "fit", wrap: "truncate" },
         cell: ({ row }) => (
           <span
             translate="no"
