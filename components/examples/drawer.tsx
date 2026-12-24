@@ -25,16 +25,14 @@ export function DrawerExample() {
       </DrawerTrigger>
       <DrawerContent>
         <DrawerHeader>
-          <div className="mx-auto flex w-full max-w-md flex-col gap-1">
-            <DrawerTitle>Quick filters</DrawerTitle>
-            <DrawerDescription>
-              Drag down or press Escape to dismiss. Used by FilterBar on mobile
-              viewports.
-            </DrawerDescription>
-          </div>
+          <DrawerTitle>Quick filters</DrawerTitle>
+          <DrawerDescription>
+            Drag down or press Escape to dismiss. Used by FilterBar on mobile
+            viewports.
+          </DrawerDescription>
         </DrawerHeader>
         <DrawerBody>
-          <p className="mx-auto w-full max-w-md text-sm text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             Base UI Drawer handles touch swipe velocity, backdrop opacity, and
             focus restoration without extra dependencies.
           </p>
