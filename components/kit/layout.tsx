@@ -44,7 +44,7 @@ const ASIDE_WIDTH = {
  * aside stays calmly anchored in normal document flow alongside main — right
  * for static entity detail rails. Pass `sticky` only for a live/interactive
  * companion aside (payload inspector, live preview) that should stay in view
- * at `top-6` while main scrolls. `asideFirst` puts it above main when stacked
+ * (`STICKY_TOP`) while main scrolls. `asideFirst` puts it above main when stacked
  * (a status summary).
  *
  * Both columns end on one line: the last card of the shorter one takes the
@@ -80,8 +80,9 @@ export const STICKY_TOP = "@min-[56rem]/page:top-(--card-gap)"
  * than one scrollbar per aside.
  */
 const ASIDE_CAP = [
-  "@min-[56rem]/page:self-start @min-[56rem]/page:max-h-[calc(var(--page-area-h)-2*var(--card-gap))]",
-  "@min-[56rem]/page:min-h-[min(100%-var(--pager-h,0px),var(--page-area-h)-2*var(--card-gap))]",
+  // The grid stretches it to the table's foot, up to the cap. No percentage of
+  // the grid here: WebKit keeps the height of before when the table gets short.
+  "@min-[56rem]/page:max-h-[calc(var(--page-area-h)-2*var(--card-gap))]",
   "@min-[56rem]/page:[&>[data-slot=card-stack]]:contents",
   // Single-card sticky aside: card shrinks to fit cap, CardContent scrolls cleanly.
   "@min-[56rem]/page:not-has-[>:nth-child(2),>[data-slot=card-stack]>:nth-child(2),>*>[data-slot=card]~[data-slot=card]]:grid-rows-[minmax(0,1fr)]",

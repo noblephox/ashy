@@ -91,6 +91,36 @@ test("a side card taller than the page area stops a gap short of it and scrolls 
   expect(stuck.scrolls, "its content scrolls inside").toBe(true)
 })
 
+test("a side card follows its table when a search leaves nothing, and back", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/demo/stream", { waitUntil: "networkidle" })
+  const heights = () =>
+    page.evaluate(() =>
+      ["[data-slot=data-table] .surface:not([data-slot])", "aside > *"].map(
+        (part) =>
+          Math.round(
+            document
+              .querySelector(`[data-slot=main-aside] ${part}`)!
+              .getBoundingClientRect().height
+          )
+      )
+    )
+  const full = await heights()
+  const search = page.locator("#fleet-stream-search")
+  await search.fill("zzzz")
+  await expect(page.getByText("No event to show")).toBeVisible()
+  const typed = await heights()
+  await page.reload({ waitUntil: "networkidle" })
+  await expect(page.getByText("No event to show")).toBeVisible()
+  expect(typed, "typed as opened by its address").toEqual(await heights())
+  expect(typed[1]).toBeLessThan(200)
+  await search.fill("")
+  await expect(page.getByText("No event to show")).toBeHidden()
+  expect(await heights()).toEqual(full)
+})
+
 test("the table and the card beside it start level, under the filters", async ({
   page,
 }) => {

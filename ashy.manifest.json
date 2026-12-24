@@ -58,7 +58,7 @@
     "components/kit/freshness.tsx": "57a7475c4cc8e5c802707400d08ab1312648effe025a4487db8285605dc23b45",
     "components/kit/gate-shell.tsx": "92b32d50bda8f004a23a19d1af8819966af6329e54a6a2afcd40fd4d030b7c72",
     "components/kit/key-value-grid.tsx": "01e2fc00593ef268d50e9ed272ca1f117487ffd8f55ffc58aabc3383a9b6fec1",
-    "components/kit/layout.tsx": "07c53be3322cf03ddacde472b7f018bbdb0fee62550130cdf379a49ed022a48c",
+    "components/kit/layout.tsx": "e11bf1ac0e779345af76469bbf72247a8bc7c4f4f6e35b6132f0e5c36e5ac619",
     "components/kit/leave-guard.tsx": "331b39ea9dc61ab0880924a725587f2435c9bb32d8667ee28d07b7165e078fc9",
     "components/kit/link-button.tsx": "b1d68890fe724f80e3aabdfc9fddbd8b2d0895caa7259488964973f1d93dafb5",
     "components/kit/link-card.tsx": "d4ff2e7f5ea0d67c85d0dda5895cb6341b581962d9c0e4b9375268de1d025a4c",
