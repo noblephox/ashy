@@ -516,7 +516,7 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
             busy={saving}
             disabled={!form.dirty}
           >
-            {initial ? "Save changes" : "Create item"}
+            {initial ? "Save item" : "Create item"}
           </ActionButton>
         </FormBar>
       </form>

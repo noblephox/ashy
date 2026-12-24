@@ -58,7 +58,10 @@ export function DemoStatusChip({
       })
     } catch (err) {
       toast.add({
-        title: "Runtime action failed",
+        title:
+          kind === "health-check"
+            ? "Could not check runtime health"
+            : `Could not ${runtime.maintenanceMode ? "end" : "start"} maintenance`,
         description: describeError(err),
         type: "error",
       })

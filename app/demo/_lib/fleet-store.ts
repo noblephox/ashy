@@ -655,11 +655,16 @@ function readingOver(
   return Math.round(value * (crit > 100 ? 1 : 10)) / (crit > 100 ? 1 : 10)
 }
 
+/** The side of its limit on which a check fires. */
+function firingSide(slug: string): "above" | "below" {
+  const { warn, crit } = DEFAULT_THRESHOLDS[slug]
+  return crit < warn || slug === "record_drop" ? "below" : "above"
+}
+
 /** "critical above 5%": the limit a reading is compared with. */
 function limitText(slug: string, level: "critical" | "warn"): string {
   const { warn, crit } = DEFAULT_THRESHOLDS[slug]
-  const side = crit < warn || slug === "record_drop" ? "below" : "above"
-  return `${level === "critical" ? "critical" : "warning"} ${side} ${withCheckUnit(slug, level === "critical" ? crit : warn)}`
+  return `${level === "critical" ? "critical" : "warning"} ${firingSide(slug)} ${withCheckUnit(slug, level === "critical" ? crit : warn)}`
 }
 
 /** The next start of a schedule after DEMO_NOW, from its days and time. */
@@ -856,7 +861,7 @@ function buildInitialFleetState(): FleetState {
           level: checkLevel,
           reading,
           threshold: limitText(chk.slug, checkLevel),
-          summary: `${chk.name} went over its limit (${reading}) on ${service} in ${region}.`,
+          summary: `${chk.name} went ${firingSide(chk.slug)} its limit (${reading}) on ${service} in ${region}.`,
           payloadJson: JSON.stringify(
             {
               check: chk.slug,

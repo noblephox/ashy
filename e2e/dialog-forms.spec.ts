@@ -465,7 +465,7 @@ test("Tab leaves the code editor and reaches Save, changing nothing", async ({
   await code.focus()
   await page.keyboard.press("ControlOrMeta+]")
   expect(await code.innerText()).not.toBe(before)
-  const save = page.getByRole("button", { name: "Save changes" })
+  const save = page.getByRole("button", { name: "Save item" })
   await expect(save).toBeEnabled()
   for (let i = 0; i < 3; i++) {
     await page.keyboard.press("Tab")

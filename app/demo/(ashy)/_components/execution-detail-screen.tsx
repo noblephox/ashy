@@ -128,7 +128,7 @@ export function ExecutionDetailScreen({
         title:
           kind === "ack"
             ? `Could not acknowledge ${execution.key}`
-            : "Could not queue replay",
+            : `Could not queue replay for ${execution.key}`,
         description: describeError(err),
         type: "error",
       })

@@ -496,11 +496,15 @@ export function ActivityScreen({
             <DialogDescription>
               {inspected ? (
                 <>
-                  {inspected.actor} · {inspected.targetLabel} ·{" "}
-                  <span translate="no" className="font-mono text-xs leading-5">
+                  {/* No break before a dot: a line never starts with one. */}
+                  {inspected.actor}&nbsp;·{" "}
+                  <span
+                    translate="no"
+                    className="font-mono text-xs leading-5 whitespace-nowrap"
+                  >
                     {inspected.id}
-                  </span>{" "}
-                  · <Time iso={inspected.at} />
+                  </span>
+                  &nbsp;· <Time iso={inspected.at} />
                 </>
               ) : (
                 "Audit event details"

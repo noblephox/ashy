@@ -28,7 +28,7 @@ const SCREENS = [
     href: "/demo/executions",
     title: "Executions",
     pattern: "/patterns/list-page",
-    body: "Server-paged fleet execution ledger with structured QueryFilters rules across 11 fields (service, level, region, group, check, source, records, duration, error rate, fired time, unjudged), row selection bulk actions, and multi-partition detail views.",
+    body: "Server-paged fleet execution ledger with structured QueryFilters rules across 11 fields (service, level, region, group, check, source, records, duration, error rate, fired time, unacknowledged), row selection bulk actions, and multi-partition detail views.",
     sketch: [
       "Executions",
       "[Level = Critical ×] [+ Filter]",

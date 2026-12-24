@@ -260,7 +260,7 @@ export function ExecutionsScreen({
           failed:
             action === "ack"
               ? `Could not acknowledge ${what}`
-              : `Could not replay ${what}`,
+              : `Could not queue replay for ${what}`,
         }
       )
     },

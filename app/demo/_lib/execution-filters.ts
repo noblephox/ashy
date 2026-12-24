@@ -69,7 +69,7 @@ export const EXECUTION_FILTER_FIELDS = [
   },
   {
     id: "unjudged",
-    label: "Unjudged",
+    label: "Unacknowledged",
     kind: "boolean",
     defaultOperator: "is",
   },

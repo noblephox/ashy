@@ -466,7 +466,7 @@ export function GroupFormScreen({
             busy={saving}
             disabled={!form.dirty}
           >
-            {initial ? "Save changes" : "Create group"}
+            {initial ? "Save group" : "Create group"}
           </ActionButton>
         </FormBar>
       </form>
