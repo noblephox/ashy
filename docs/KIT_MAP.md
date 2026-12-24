@@ -176,12 +176,13 @@ Files: `components/kit/states.tsx`, `components/kit/undo-toast.ts`, `components/
 | Toasts anchor at the top below the shell bar and safe-area inset on phones (`< sm`) and bottom-right on desktop (`sm+`), where bottom-bar clearances lift them | `tests/s3-studio-picks.test.tsx` |
 
 ### Shell and navigation
-Files: `components/kit/app-shell.tsx`, `components/kit/shell-nav.tsx`, `components/kit/nav-trail.tsx`, `components/kit/crumbs.tsx`, `components/kit/page-frame.tsx`, `components/kit/page-header.tsx`, `components/kit/page-actions.tsx`, `components/kit/layout.tsx`, `components/kit/sidebar-auto-collapse.tsx`, `components/kit/command-palette.tsx`, `components/kit/command-palette-body.tsx`, `components/kit/notifications-bell.tsx`, `components/kit/operator.tsx`, `components/kit/login-screen.tsx`, `components/kit/gate-shell.tsx`, `components/kit/ashy-context.tsx`, `components/kit/theme-switcher.tsx`, `components/kit/theme-toggle.tsx`
+Files: `components/kit/app-shell.tsx`, `components/kit/shell-nav.tsx`, `components/kit/nav-trail.tsx`, `components/kit/crumbs.tsx`, `components/kit/page-frame.tsx`, `components/kit/page-opening.tsx`, `components/kit/page-header.tsx`, `components/kit/page-actions.tsx`, `components/kit/layout.tsx`, `components/kit/sidebar-auto-collapse.tsx`, `components/kit/command-palette.tsx`, `components/kit/command-palette-body.tsx`, `components/kit/notifications-bell.tsx`, `components/kit/operator.tsx`, `components/kit/login-screen.tsx`, `components/kit/gate-shell.tsx`, `components/kit/ashy-context.tsx`, `components/kit/theme-switcher.tsx`, `components/kit/theme-toggle.tsx`
 
-Related: `components/ui/sidebar.tsx`, `components/theme-provider.tsx`, `lib/themes.ts`, `lib/auth.ts`, `lib/operator.ts`, `lib/proxy-trust.ts`, `lib/nav-in-view.ts`.
+Related: `components/ui/sidebar.tsx`, `components/theme-provider.tsx`, `lib/themes.ts`, `lib/auth.ts`, `lib/operator.ts`, `lib/proxy-trust.ts`, `lib/nav-in-view.ts`, `lib/page-opening.ts`.
 
 | Invariant | Guard |
 |---|---|
+| A page that is being opened shows it after `150ms`, however it is opened: a line under the top bar, and the pressed row keeps its fill. A second press on the same link asks nothing again | `tests/page-opening.test.tsx` |
 | Auth modes (`public`, `headers`, `proxy`, scoped SSO) enforce `X-Proxy-Secret` in non-public modes, accept `X-Forwarded-User`, validate `?next=` strictly via `safeReturnUrl`, and keep `<LoginScreen>` busy through redirect | `tests/auth-flow.test.tsx`, `tests/proxy-trust.test.ts` |
 | The `AppShell` top bar is 50px with `px-3` (`12px`) horizontal padding; the sidebar header sits taller at a constant 61px (`py-3.5`) with a scroll-aware hairline; the footer band is 56px (+ `env(safe-area-inset-bottom)` on bottom bars) | `e2e/shell-bars.spec.ts`, `tests/layouts-4.test.tsx` |
 | `ShellBreadcrumb` holds prefixed record slugs (`run-*`, `item-*`, `grp-*`, `pol-*`, `str-*`) pending until `<SetCrumb>` resolves, and hides what follows them (3 seconds at most, never "Not found") | `tests/crumbs-ids.test.tsx` |

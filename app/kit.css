@@ -1422,12 +1422,14 @@ ul.surface > :is(.row-host:first-child, li:first-child > .row-host) [data-row-li
    hand over a row that opens (row-host) and over buttons and linked chips;
    the arrow over passive tags/badges (whose clicks still forward to RowLink),
    overflow labels, and plain non-opening rows. */
-[data-slot="table"] tbody tr:not([data-active="true"]):has(> td:nth-child(2)):hover {
+[data-slot="table"] tbody tr:not([data-active="true"], [data-opening]):has(> td:nth-child(2)):hover {
   background-color: var(--table-hover);
 }
-/* The row whose details are open: one step past hover, and nothing else. */
+/* The row whose details are open, and the one whose page is on its way
+   (PageOpening): one step past hover, and nothing else. */
 [data-slot="table"] tbody tr[data-active="true"],
-ul[data-table-home] > li[data-active="true"] {
+ul[data-table-home] > li[data-active="true"],
+.row-host[data-opening] {
   background-color: var(--table-open);
 }
 [data-slot="table"] tbody tr,
