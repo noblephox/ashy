@@ -1,5 +1,5 @@
 import { act, render, renderHook, screen, within } from "@testing-library/react"
-import { describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 const push = vi.fn()
 const replace = vi.fn()
@@ -175,6 +175,57 @@ describe("downloads are not navigation (kit 3.0.2)", () => {
     // A plain link to another page still asks.
     click({ href: "/nodes" })
     expect(result.current.leaveTo).toBe("/nodes")
+  })
+})
+
+describe("Cancel and Save leave no form in the history", () => {
+  const go = vi.fn()
+  /** The Navigation API over a history of these pages, the last one open. */
+  const visited = (...urls: string[]) => {
+    const all = urls.map((url) => ({ url: `${window.location.origin}${url}` }))
+    window.history.replaceState(null, "", urls[urls.length - 1])
+    vi.stubGlobal("navigation", {
+      currentEntry: { index: all.length - 1 },
+      entries: () => all,
+    })
+    mockedPathname = "/items/1/edit"
+    push.mockClear()
+    replace.mockClear()
+    go.mockClear()
+    vi.spyOn(window.history, "go").mockImplementation(go)
+  }
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+    mockedPathname = "/edit"
+  })
+
+  it("Cancel goes back when the page before is the one it leads to", () => {
+    visited("/items", "/items/1", "/items/1/edit")
+    const { result } = renderHook(() => useLeaveGuard(false))
+    act(() => result.current.leave("/items/1"))
+    expect(go).toHaveBeenCalledWith(-1)
+    expect(push).not.toHaveBeenCalled()
+  })
+
+  it("the list comes back with its filters; another page is opened", () => {
+    visited("/items?status=active", "/items/1/edit")
+    const { result } = renderHook(() => useLeaveGuard(false))
+    act(() => result.current.leave("/items"))
+    expect(go).toHaveBeenCalledWith(-1)
+    act(() => result.current.leave("/items/1"))
+    expect(push).toHaveBeenCalledWith("/items/1")
+  })
+
+  it("with changes it asks first, then goes back over its spare entry too", () => {
+    visited("/items/1", "/items/1/edit", "/items/1/edit")
+    const { result } = renderHook(() => useLeaveGuard(true))
+    act(() => result.current.leave("/items/1"))
+    expect(result.current.asking).toBe(true)
+    expect(go).not.toHaveBeenCalled()
+    act(() => result.current.confirm())
+    expect(go).toHaveBeenCalledWith(-2)
+    expect(replace).not.toHaveBeenCalled()
   })
 })
 

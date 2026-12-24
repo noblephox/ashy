@@ -251,7 +251,7 @@ test("leave guard opens LeaveGuardDialog on dirty form navigation", async ({
   await page.waitForLoadState("networkidle")
 
   await page.getByLabel("Name").fill("test-guard-item")
-  await page.getByRole("link", { name: "Cancel" }).click()
+  await page.getByRole("button", { name: "Cancel" }).click()
 
   const dialog = page.getByRole("alertdialog")
   await expect(dialog).toBeVisible()
@@ -529,7 +529,7 @@ test("structural alignment invariants: checkboxes, FormBar gutter, SidebarHeader
   await page.goto("/demo/items/new")
   await page.waitForLoadState("networkidle")
   const [cancelBox, createBox, createFormBox] = await Promise.all([
-    page.getByRole("link", { name: "Cancel" }).boundingBox(),
+    page.getByRole("button", { name: "Cancel" }).boundingBox(),
     page.getByRole("button", { name: "Create item" }).boundingBox(),
     page.locator('[data-slot="form-grid"]').boundingBox(),
   ])

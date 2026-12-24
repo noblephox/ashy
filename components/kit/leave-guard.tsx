@@ -28,7 +28,8 @@ import {
  *   history entry of its own URL, so Back lands on it (nothing changes on
  *   screen, URL and content stay in step) and the same dialog asks;
  *   confirming goes back for real.
- * - `leave(to)` asks the same question from code (a Cancel button).
+ * - `leave(to)` is the Cancel button: it asks the same question, and goes back
+ *   in the history when `to` is the page before, so Back never opens the form again.
  * - `done(to)` after a save / create / delete: goes there without asking
  *   and never leaves this page behind in the history (Back from the record
  *   never returns to a stale form, and never lands on a second copy of the
@@ -297,6 +298,31 @@ export function useLeaveGuard(when: boolean) {
     }
   }, [when])
 
+  /**
+   * Back over this page (and its spare entry), when the page before it already
+   * is `to`: the history holds no second copy of it, and no form. A `to`
+   * without filters means the list as it was left. False for another page.
+   */
+  const stepBack = (to: string, landed: () => void, missed: () => void) => {
+    const steps = guarded() ? 2 : 1
+    const before = entryBefore(steps)
+    const target = new URL(to, window.location.href)
+    const basePath = detectBasePath(
+      window.location.pathname,
+      appPathnameRef.current
+    )
+    if (
+      !before ||
+      normalizePath(stripBasePath(before.pathname, basePath)) !==
+        normalizePath(target.pathname) ||
+      (target.search && before.search !== target.search)
+    )
+      return false
+    afterPop(landed, missed)
+    window.history.go(-steps)
+    return true
+  }
+
   return {
     leaveTo,
     /** The question is up. */
@@ -313,25 +339,10 @@ export function useLeaveGuard(when: boolean) {
       bypass.current = true
       hardTarget.current = false
       setLeaveTo(null)
-      const basePath = detectBasePath(
-        window.location.pathname,
-        appPathnameRef.current
-      )
-      const spare = guarded() ? 1 : 0
-      const before = entryBefore(spare + 1)
-      const target = new URL(to, window.location.href)
-      if (
-        before &&
-        normalizePath(stripBasePath(before.pathname, basePath)) ===
-          normalizePath(target.pathname) &&
-        before.search === target.search
-      ) {
-        afterPop(
-          () => router.refresh(),
-          () => router.replace(to)
-        )
-        window.history.go(-(spare + 1))
-      } else if (spare) {
+      const spare = guarded()
+      const landed = () => router.refresh()
+      if (stepBack(to, landed, () => router.replace(to))) return
+      if (spare) {
         // Step off the spare entry first, then replace this page itself.
         afterPop(
           () => router.replace(to),
@@ -340,12 +351,22 @@ export function useLeaveGuard(when: boolean) {
         window.history.back()
       } else router.replace(to)
     },
-    /** Go to `to`, asking first while there are unsaved edits. */
+    /**
+     * Cancel: go to `to`, asking first while there are unsaved edits. Goes
+     * back in the history when `to` is the page before, as `done` does.
+     */
     leave: (to: string) => {
       if (when) {
         hardTarget.current = false
         setLeaveTo(to)
-      } else router.push(to)
+      } else if (
+        !stepBack(
+          to,
+          () => {},
+          () => router.push(to)
+        )
+      )
+        router.push(to)
     },
     cancel: () => {
       hardTarget.current = false
@@ -364,6 +385,14 @@ export function useLeaveGuard(when: boolean) {
       } else if (hard) {
         if (guarded()) window.location.replace(to)
         else window.location.assign(to)
+      } else if (
+        stepBack(
+          to,
+          () => {},
+          () => router.replace(to)
+        )
+      ) {
+        return
       } else if (guarded()) {
         // Replace the spare entry, so Back from there returns here once.
         router.replace(to)

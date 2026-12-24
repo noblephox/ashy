@@ -33,7 +33,6 @@ import {
 } from "@/components/kit/form-layout"
 import { useFormState, type FormSpec } from "@/components/kit/form-state"
 import { LeaveGuardDialog, useLeaveGuard } from "@/components/kit/leave-guard"
-import { LinkButton } from "@/components/kit/link-button"
 import { MultiSelect } from "@/components/kit/multi-select"
 import { NumberField } from "@/components/kit/number-field"
 import { PageHeader } from "@/components/kit/page-header"
@@ -43,6 +42,7 @@ import { SelectField } from "@/components/kit/select-field"
 import { StatusBadge, statusOf } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
 import { Time } from "@/components/kit/time"
+import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Slider, SliderValue } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
@@ -504,9 +504,13 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
         />
 
         <FormBar form={form}>
-          <LinkButton href={parent} variant="outline" size="default">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => guard.leave(parent)}
+          >
             Cancel
-          </LinkButton>
+          </Button>
           <ActionButton
             type="submit"
             busy={saving}

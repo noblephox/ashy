@@ -103,8 +103,11 @@ try {
             way to its field), then Cancel (leaves; Discard on a settings page)
             and the primary action. ⌘S / Ctrl+S submits it.{" "}
             <code>useLeaveGuard(dirty)</code> asks before a link, Back, or
-            reload discards unsaved changes, and <code>guard.done(to)</code>{" "}
-            navigates cleanly after a successful save.
+            reload discards unsaved changes; Cancel is{" "}
+            <code>guard.leave(to)</code>, and <code>guard.done(to)</code>{" "}
+            navigates cleanly after a successful save. Both go back when{" "}
+            <code>to</code> is the page before, so Back never opens the form
+            again.
           </>
         }
       >
