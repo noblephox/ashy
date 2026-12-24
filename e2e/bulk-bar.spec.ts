@@ -348,3 +348,30 @@ test("a bulk action that did only some says how many, and the refused stay selec
   await expect(page.getByRole("alertdialog")).toHaveCount(0)
   await expect(checked).toHaveCount(1)
 })
+
+/** The card's own ring, over the rows: what it draws, and its corners. */
+const tableRing = (page: Page) =>
+  page.evaluate(() => {
+    const table = document.activeElement!
+    const card = table.closest(".surface")
+    if (!table.matches("table[data-table-home]") || !card) return "not the table"
+    const ring = getComputedStyle(card, "::before")
+    if (ring.content === "none") return "no ring"
+    const round =
+      ring.borderTopLeftRadius === getComputedStyle(card).borderTopLeftRadius
+    return round && /2px inset/.test(ring.boxShadow) ? "ring" : "another ring"
+  })
+
+test("the table that takes the focus back shows a ring to the keyboard, none to a mouse", async ({
+  page,
+}) => {
+  const done = bar(page).getByRole("button", { name: "Done", exact: true })
+  await enterSelectMode(page, "/demo/items")
+  await done.focus()
+  await page.keyboard.press("Enter")
+  await expect.poll(() => tableRing(page)).toBe("ring")
+
+  await enterSelectMode(page, "/demo/items")
+  await done.click()
+  await expect.poll(() => tableRing(page)).toBe("no ring")
+})

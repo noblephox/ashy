@@ -500,6 +500,11 @@ function ColumnsPhoneRow<R>({
   )
 }
 
+/** The ring of the focused table, inside its card's rounded edge and over the
+ *  rows, as the phone list draws its own. */
+const TABLE_RING =
+  "relative has-[table[data-table-home]:focus-visible]:before:pointer-events-none has-[table[data-table-home]:focus-visible]:before:absolute has-[table[data-table-home]:focus-visible]:before:inset-0 has-[table[data-table-home]:focus-visible]:before:z-1 has-[table[data-table-home]:focus-visible]:before:rounded-[inherit] has-[table[data-table-home]:focus-visible]:before:ring-2 has-[table[data-table-home]:focus-visible]:before:ring-ring has-[table[data-table-home]:focus-visible]:before:content-[''] has-[table[data-table-home]:focus-visible]:before:ring-inset"
+
 /** What stands while its replacement is asked for. The fade is only on the way
  *  in: with the class gone, the new rows are there in full at once. */
 export const DIMMED =
@@ -1466,6 +1471,7 @@ export function TableCore<T, R>({
         <div
           className={cn(
             "min-w-0 overflow-clip surface",
+            TABLE_RING,
             // The message stands in the middle of the card, also of one that
             // grew to the foot of its neighbour (MainAside).
             showHeader
@@ -1505,7 +1511,8 @@ export function TableCore<T, R>({
                     : undefined
                 }
                 className={cn(
-                  "outline-none focus-visible:rounded-xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid",
+                  // Its ring is the card's (TABLE_RING): round, and as high as it.
+                  "outline-none",
                   useFixedLayout && "table-fixed"
                 )}
               >

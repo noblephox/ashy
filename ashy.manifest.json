@@ -99,7 +99,7 @@
     "components/kit/status-badge.tsx": "501bf9718db86b468377e1ba3d483beccbc74a60cb57a47c4ce42567dcbf01a0",
     "components/kit/status-chip.tsx": "aa5f7c38bbca2a38cd8928de183c68f262ba06d5d49580b56286b227bd4e6ae7",
     "components/kit/table-columns.ts": "672607389d2025d634d206ebe8c47b915eace500884fdbf48bee41d30bb9dffe",
-    "components/kit/table-core.tsx": "f8dd4391b07eee258daf10eab60407630f1456b4052ace2d57899a8f84aa0ec4",
+    "components/kit/table-core.tsx": "baed6fb32024eae250dadb1e45d92dbb6bf0d4a0619de23a359a54d53d57f22e",
     "components/kit/table-prefs-provider.tsx": "d587e4f192ecb112aba8373fd5230fc09d0adb4b29b97d595d8a34a66832dfa3",
     "components/kit/tag.tsx": "9ac0cb196339d46645c7b43c31703457ef9a75dc1695a5aed8c7f31d56c43fd7",
     "components/kit/theme-switcher.tsx": "4398837d559aec4befb167a7b2a6d94db684921c91344694a4524826c18dfaef",

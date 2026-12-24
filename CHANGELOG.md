@@ -86,7 +86,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 
 ### Fixed
 - **An event of Live stream opens over the list on phones and tablets (demo, `live-stream-screen.tsx`)**: In a dialog with its own address, as on Activity, and closing it returns to the row. It scrolled the page to an inspector under the 20 rows.
-- **Focus rings that were not drawn (`components/kit/table-core.tsx`, demo report calendar)**: The table has its ring when it takes the focus, after a delete or on leaving Select Mode, and so has each day of a report's calendar.
+- **A focused table shows its ring on a desktop (`components/kit/table-core.tsx`)**: Where a control in it vanishes (Retry, the bulk bar, a dialog) the table takes the keyboard's focus, and nothing showed it. The ring lies inside the card's rounded edge, as on a phone.
 - **A short table ends with the card beside it (`TABLE_CARD` in `components/kit/layout.tsx`)**: On Live stream a list of one row ended 284px above the inspector, because the pager's row took half of the spare height. The card takes all of it now; its rows stay at the top and the pager 8px below it.
 - **A sticky aside follows its table in Safari (`MainAside`)**: When a search on Live stream found nothing, the empty card stayed 469px high and the inspector 826. The grid stretches the aside now, up to the window's height; it had a minimum height in percent of the grid it stands in.
 - **After a Retry that worked the keyboard goes on from the answer (`components/kit/{states,retry-button}.tsx`)**: Focus moves to the table that came, to the card the error was in, or to the page's title. It was thrown to the start of the page.
