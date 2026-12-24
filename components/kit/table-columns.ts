@@ -3,13 +3,13 @@ import type { ReactNode } from "react"
 import { cn } from "@/lib/utils"
 
 /**
- * Container-aware column visibility priority for responsive non-scrollable
- * tables (`@container/table`, so tables inside `MainAside`, `Tabs`, or `Card`
- * adapt to their own container width rather than the viewport):
- * - `1`: always shown (primary name/title, status, row actions)
- * - `2`: shown from `600px` table container width
- * - `3`: shown from `840px` table container width
- * - `4`: shown from `1080px` table container width
+ * The order in which columns go when a table (`@container/table`, not the
+ * window) is too narrow for all of them: `4` first, then `3`, then `2`, the
+ * rightmost first among equals. `1` always stays (name, status, row actions).
+ * A column shows as soon as there is room nothing else uses: from the width at
+ * which it and every more important column are whole, no name or text cut or
+ * wrapped. From `600`, `840` and `1080px` (`2`, `3`, `4`) it also takes the
+ * room of long text, down to that text's floor.
  */
 export type ColumnPriority = 1 | 2 | 3 | 4
 
@@ -73,6 +73,7 @@ export type ListColumn<T> = ColumnLayout & {
   sortFirst?: "asc" | "desc"
 }
 
+/** From which table width a column may take room from long text. */
 export const PRIORITY_MIN_WIDTH: Record<ColumnPriority, number> = {
   1: 0,
   2: 600,
@@ -321,6 +322,14 @@ export type ColumnBudgetItem = {
   headPx?: number
   /** The widest cell's width on one line (`columnCellPx`), at a 16px root; undefined when it can't be known. */
   cellPx?: number
+  /** `cellPx` as the table's first rows had it. It alone decides which columns
+   *  show, so no later row, page or filter adds or drops one. */
+  settledPx?: number
+  /** `keepPx` as the first rows had it, for the same reason. */
+  settledKeepPx?: number
+  /** The browser lays the table out (`fixedLayout={false}`): what its columns
+   *  need can't be known. */
+  blind?: boolean
   /** The widest that has to show whole and can: an identifier or a chip (`keptWidth`), in a
    *  `fit` column any cell. One past `MAX_FIT_PX` is cut anyway, so it asks for nothing. */
   keepPx?: number
@@ -395,6 +404,13 @@ type SizedColumn = {
   /** A less important column goes before it gets less than this: its head and
    *  what must show whole (all of it if it can't be cut). */
   floorPx: number
+  /** `floorPx` and `needPx` as the first rows had them: what decides who shows. */
+  showPx: number
+  wholePx: number
+  /** From this table width it shows as soon as the floors fit. */
+  limitPx: number
+  /** What it and every more important column hold is known (`isNeedKnown`). */
+  known: boolean
   /** What it gives way to when no column is left to go; then the table scrolls. */
   minPx: number
   /** The width at which nothing in it is cut. */
@@ -408,7 +424,7 @@ type SizedColumn = {
  * What each column needs. The rule (docs/DESIGN_GUIDELINES.md §7 Tables): no
  * column is narrower than its head, nor than its widest identifier or chip,
  * nor, when it is `fit` or its cells can't be cut, than its widest cell.
- * Which columns show depends only on the floors.
+ * Which columns show is `revealWidths`.
  */
 function sizeColumns(
   columns: readonly ColumnBudgetItem[],
@@ -416,7 +432,7 @@ function sizeColumns(
 ): SizedColumn[] {
   const scale = rootFontPx / 16
   let primaryAssigned = false
-  return columns.map((col, order) => {
+  const sized = columns.map((col, order) => {
     const classPx = parseWidthClassPx(col.width, col.className, rootFontPx)
     const minClassPx = parseMinWidthClassPx(rootFontPx, col.width, col.className)
     const legacy = parseLegacyResponsiveVisibility(col.className)
@@ -428,6 +444,7 @@ function sizeColumns(
         ? undefined
         : Math.min(col.cellPx * scale, MAX_CELL_PX)
     const keepPx = (col.keepPx ?? 0) * scale
+    const settledKeepPx = (col.settledKeepPx ?? col.keepPx ?? 0) * scale
     const declaredPx = Math.max(
       classPx ?? (isMenu ? DEFAULT_MENU_REM * rootFontPx : 0),
       col.minWidth ?? 0
@@ -437,6 +454,8 @@ function sizeColumns(
     let floorPx: number
     let minPx: number
     let needPx: number
+    let showPx: number | undefined
+    let wholePx: number | undefined
     if (isMenu) {
       kind = "fixed"
       floorPx = minPx = needPx = declaredPx
@@ -451,10 +470,16 @@ function sizeColumns(
           minPx = Math.max(minPx, Math.min(cellPx, DEFAULT_FLEX_MIN_WIDTH))
         floorPx = Math.max(minPx, keepPx)
         needPx = Math.max(floorPx, Math.min(cellPx, MAX_FIT_PX * scale))
+        showPx = Math.max(minPx, settledKeepPx)
+        wholePx = Math.max(showPx, Math.min(cellPx, MAX_FIT_PX * scale))
       } else {
         kind = "fixed"
         // Wrapping text in a sized column wraps at the size it was given.
-        if (!col.wrap) floorPx = minPx = Math.max(floorPx, cellPx)
+        if (!col.wrap) {
+          const settledPx = (col.settledPx ?? Infinity) * scale
+          showPx = Math.max(floorPx, Math.min(settledPx, cellPx))
+          floorPx = minPx = Math.max(floorPx, cellPx)
+        }
         needPx = floorPx
       }
     } else {
@@ -472,6 +497,8 @@ function sizeColumns(
       )
       floorPx = Math.max(minPx, keepPx)
       needPx = Math.max(floorPx, cellPx ?? 0)
+      showPx = Math.max(minPx, settledKeepPx)
+      wholePx = Math.max(showPx, cellPx ?? 0)
       primaryAssigned = true
     }
     return {
@@ -485,12 +512,43 @@ function sizeColumns(
         legacy.viewportMinPx !== null || legacy.containerMinPx !== null,
       kind,
       floorPx,
+      showPx: showPx ?? floorPx,
+      wholePx: wholePx ?? showPx ?? needPx,
+      limitPx: Math.max(
+        PRIORITY_MIN_WIDTH[col.priority ?? 1],
+        legacy.containerMinPx ?? 0
+      ),
+      known: true,
       minPx,
       needPx,
       needKnown: cellPx !== undefined,
       grow: columnGrow(col),
     }
   })
+
+  let known = true
+  for (const col of [...sized].sort(byImportance))
+    col.known = known &&= isNeedKnown(columns[col.order], col)
+  return sized
+}
+
+/** Most important first: the order in which columns leave, backwards. */
+function byImportance(a: SizedColumn, b: SizedColumn): number {
+  const rank = (col: SizedColumn) =>
+    col.isLegacyResponsive ? Math.max(col.priority, 2) : col.priority
+  return rank(a) - rank(b) || a.order - b.order
+}
+
+/**
+ * Whether the kit knows how wide a column has to be: it has a width or a
+ * `minWidth`, or its cells could be read. One that may not be hidden but has
+ * a priority goes by its `limitPx` alone.
+ */
+function isNeedKnown(item: ColumnBudgetItem, col: SizedColumn): boolean {
+  if (item.blind || (!col.hideable && col.priority > 1)) return false
+  if (col.kind === "flex" || item.width === FIT_WIDTH)
+    return col.needKnown || item.minWidth !== undefined
+  return true
 }
 
 /**
@@ -540,7 +598,7 @@ function isDroppable(col: SizedColumn): boolean {
 function requiredTableWidth(
   active: readonly SizedColumn[],
   extraFixedPx: number,
-  least: "floorPx" | "minPx" = "floorPx"
+  least: "showPx" | "minPx" = "showPx"
 ): number {
   let required = extraFixedPx
   let growSum = 0
@@ -555,6 +613,39 @@ function requiredTableWidth(
   // Columns that share by `grow` each stay >= their floor iff one share >=
   // the largest floor-per-share: room >= growSum * max(floor / grow).
   return required + growSum * maxFloorPerShare
+}
+
+/** The table width at which nothing in `active` is cut, as the first rows were. */
+function wholeTableWidth(
+  active: readonly SizedColumn[],
+  extraFixedPx: number
+): number {
+  return active.reduce((sum, col) => sum + col.wholePx, extraFixedPx)
+}
+
+/**
+ * From which table width each droppable column shows; the least important is
+ * taken away first. One column always stays.
+ */
+function revealWidths(
+  columns: readonly SizedColumn[],
+  extraFixedPx: number
+): Map<string, number> {
+  const reveals = new Map<string, number>()
+  const active = [...columns].sort(byImportance)
+  for (const col of active.filter(isDroppable).reverse()) {
+    if (active.length === 1) break
+    const floorsPx = requiredTableWidth(active, extraFixedPx)
+    const fromPx = col.known
+      ? Math.min(col.limitPx, wholeTableWidth(active, extraFixedPx))
+      : col.limitPx
+    reveals.set(
+      col.id,
+      Math.ceil(Math.max(fromPx, floorsPx, col.legacy.containerMinPx ?? 0))
+    )
+    active.splice(active.indexOf(col), 1)
+  }
+  return reveals
 }
 
 const px = (value: number) => `${Math.round(value * 100) / 100}px`
@@ -573,7 +664,8 @@ const part = (value: number, of: number) => {
  *    needs, and what nobody needs to the flexible columns by `grow`;
  * 4. with no column left to drop, what is missing comes off the columns that
  *    can be cut, by how far each can go (`minPx`), and what the checkbox
- *    takes past that off the flexible ones.
+ *    takes past that off the flexible ones. So does what a column has grown
+ *    since the first rows: it drops no column.
  *
  * `100cqw` is the `@container/table` surface and `--select-col` the Select
  * Mode column (app/kit.css), so each width is a plain length that holds on
@@ -604,6 +696,12 @@ function widthsOf(
   const give = (col: SizedColumn) =>
     isLast && !(blind && col.kind === "flex") ? col.floorPx - col.minPx : 0
   const giveSum = active.reduce((sum, col) => sum + give(col), 0)
+  const grown = active.reduce((sum, col) => sum + col.floorPx - col.showPx, 0)
+  const over = [
+    "0px",
+    ...(isLast ? ["var(--select-col)"] : []),
+    ...(grown > 0 ? [px(grown)] : []),
+  ]
   const less = (col: SizedColumn) =>
     give(col) > 0
       ? ` + clamp(${px(-giveSum)}, ${room}, 0px)${part(give(col), giveSum)}`
@@ -620,8 +718,8 @@ function widthsOf(
       widths.set(
         col.id,
         `calc(${px(col.floorPx)}${less(col)}` +
-          (isLast
-            ? ` + clamp(0px - var(--select-col), ${giveSum ? `${room} + ${px(giveSum)}` : room}, 0px)${part(col.grow, growSum)}`
+          (over.length > 1
+            ? ` + clamp(${over.join(" - ")}, ${giveSum ? `${room} + ${px(giveSum)}` : room}, 0px)${part(col.grow, growSum)}`
             : "") +
           (more > 0
             ? ` + clamp(0px, ${left}, ${px(flexNeed)})${part(more, flexNeed)}`
@@ -661,15 +759,13 @@ function rootFontOf(value: number | undefined): number {
 
 /**
  * Pure width-budget solver shared across `ListTable` and `DataTable`:
- * 1. Filters columns by `@container/table` priority thresholds (`600 / 840 / 1080px`)
- *    and legacy responsive CSS classes (`hidden sm/md/lg/xl:table-cell`).
+ * 1. Filters columns by legacy responsive CSS classes (`hidden sm/md/lg/xl:table-cell`).
  * 2. Retains at least one usable data column if all columns were hidden by
  *    responsive thresholds (so rows and `RowLink` never vanish).
  * 3. Scales Tailwind `w-*` / `rem` widths, menu width (`2.75rem`), and the
  *    Select Mode checkbox (`2.5rem`) against the live `rootFontPx`.
- * 4. Sheds lowest-priority (highest priority number, rightmost first) droppable
- *    columns (`priority >= 2` or legacy responsive) until every remaining
- *    column has its floor, the checkbox included.
+ * 4. Hides each droppable column (`priority >= 2` or legacy responsive) whose
+ *    reveal width (`revealWidths`) the table does not have, the checkbox counted.
  * 5. If the essential columns exceed `containerWidth` even at their least
  *    (`minPx`, without the checkbox), enables the documented horizontal-scroll
  *    fallback (`overflowFallback: true`, `minTableWidth`).
@@ -703,30 +799,14 @@ export function resolveTableColumnBudget(
 
   const hiddenIds = new Set<string>()
   const active = entries.filter((entry) => {
-    if (containerWidth < PRIORITY_MIN_WIDTH[entry.priority]) {
-      hiddenIds.add(entry.id)
-      return false
-    }
-    if (entry.legacy.alwaysHidden) {
-      hiddenIds.add(entry.id)
-      return false
-    }
-    if (
-      entry.legacy.containerMinPx !== null &&
-      containerWidth < entry.legacy.containerMinPx
-    ) {
-      hiddenIds.add(entry.id)
-      return false
-    }
-    if (
-      entry.legacy.viewportMinPx !== null &&
-      viewportWidth !== null &&
-      viewportWidth < entry.legacy.viewportMinPx
-    ) {
-      hiddenIds.add(entry.id)
-      return false
-    }
-    return true
+    const isHidden =
+      entry.legacy.alwaysHidden ||
+      (!isDroppable(entry) && containerWidth < entry.limitPx) ||
+      (entry.legacy.viewportMinPx !== null &&
+        viewportWidth !== null &&
+        viewportWidth < entry.legacy.viewportMinPx)
+    if (isHidden) hiddenIds.add(entry.id)
+    return !isHidden
   })
 
   // Guarantee at least one usable data column stays visible when all columns
@@ -740,40 +820,14 @@ export function resolveTableColumnBudget(
     active.push(retained)
   }
 
-  // Shed droppable (priority >= 2 or legacy-responsive) columns until every
-  // remaining column meets its minimum readable width floor.
-  while (
-    active.length > 1 &&
-    requiredTableWidth(active, extraFixedPx + selectPx) > containerWidth
-  ) {
-    let dropIndex = -1
-    for (let i = 0; i < active.length; i++) {
-      const candidate = active[i]
-      if (!isDroppable(candidate)) continue
-      const candidateRank =
-        candidate.priority >= 2 ? candidate.priority : 2
-      const bestRank =
-        dropIndex === -1
-          ? -1
-          : active[dropIndex].priority >= 2
-            ? active[dropIndex].priority
-            : 2
-      if (
-        dropIndex === -1 ||
-        candidateRank > bestRank ||
-        (candidateRank === bestRank &&
-          candidate.order > active[dropIndex].order)
-      ) {
-        dropIndex = i
-      }
-    }
-    if (dropIndex === -1) break
-    const [dropped] = active.splice(dropIndex, 1)
-    hiddenIds.add(dropped.id)
-  }
+  for (const [id, revealPx] of revealWidths(active, extraFixedPx + selectPx))
+    if (containerWidth < revealPx) hiddenIds.add(id)
+  const left = active.filter((entry) => !hiddenIds.has(entry.id))
 
-  const finalRequired = requiredTableWidth(active, extraFixedPx, "minPx")
-  const overflowFallback = finalRequired > containerWidth
+  const finalRequired = requiredTableWidth(left, extraFixedPx, "minPx")
+  const overflowFallback =
+    finalRequired > containerWidth &&
+    requiredTableWidth(left, extraFixedPx + selectPx) > containerWidth
 
   return {
     measured: true,
@@ -791,9 +845,8 @@ export function resolveTableColumnBudget(
  * `rootFontPx = 16`).
  *
  * Used during SSR (before client `ResizeObserver` measurement) to emit scoped
- * `@container table (min-width: <revealPx>px)` CSS rules for columns whose
- * width-budget floor exceeds their static `priority` breakpoint (`600/840/1080`),
- * eliminating column-count & column-width jumps on hard reload.
+ * `@container table (min-width: <revealPx>px)` CSS rules for every droppable
+ * column, so the first paint shows the columns the page keeps.
  */
 export function computeColumnRevealBreakpoints(
   columns: readonly ColumnBudgetItem[],
@@ -805,53 +858,19 @@ export function computeColumnRevealBreakpoints(
   const rootFontPx = rootFontOf(options?.rootFontPx)
   const selectPx = options?.selectColumn ? SELECT_COLUMN_REM * rootFontPx : 0
   const extraFixedPx = (options?.extraFixedPx ?? 0) + selectPx
-  const entries = sizeColumns(columns, rootFontPx).map((col) => ({
-    ...col,
-    ownMinPx: Math.max(
-      PRIORITY_MIN_WIDTH[col.priority],
-      col.legacy.containerMinPx ?? 0
-    ),
-  }))
-
-  const active = entries.filter((e) => !e.legacy.alwaysHidden)
-  const result = new Map<
-    string,
-    { ownMinPx: number; revealPx: number; viewportMinPx: number | null }
-  >()
-
-  while (active.length > 1) {
-    let dropIndex = -1
-    for (let i = 0; i < active.length; i++) {
-      const candidate = active[i]
-      if (!isDroppable(candidate)) continue
-      const candidateRank =
-        candidate.priority >= 2 ? candidate.priority : 2
-      const bestRank =
-        dropIndex === -1
-          ? -1
-          : active[dropIndex].priority >= 2
-            ? active[dropIndex].priority
-            : 2
-      if (
-        dropIndex === -1 ||
-        candidateRank > bestRank ||
-        (candidateRank === bestRank &&
-          candidate.order > active[dropIndex].order)
-      ) {
-        dropIndex = i
-      }
-    }
-    if (dropIndex === -1) break
-    const req = Math.ceil(requiredTableWidth(active, extraFixedPx))
-    const [dropped] = active.splice(dropIndex, 1)
-    result.set(dropped.id, {
-      ownMinPx: dropped.ownMinPx,
-      revealPx: Math.max(dropped.ownMinPx, req),
-      viewportMinPx: dropped.legacy.viewportMinPx,
+  const entries = sizeColumns(columns, rootFontPx)
+  const reveals = revealWidths(
+    entries.filter((col) => !col.legacy.alwaysHidden),
+    extraFixedPx
+  )
+  return new Map(
+    entries.flatMap((col) => {
+      const revealPx = reveals.get(col.id)
+      if (revealPx === undefined) return []
+      const { viewportMinPx } = col.legacy
+      return [[col.id, { ownMinPx: col.limitPx, revealPx, viewportMinPx }]]
     })
-  }
-
-  return result
+  )
 }
 
 function escapeCssAttr(value: string): string {
@@ -859,20 +878,23 @@ function escapeCssAttr(value: string): string {
 }
 
 /**
- * Builds a minimal scoped `<style>` string for SSR first paint so columns that
- * `resolveTableColumnBudget` will shed above their static priority threshold
- * stay hidden from frame 0, preventing column-width jumps on hydration.
+ * Builds the scoped `<style>` string for SSR first paint: each droppable
+ * column shows from its own reveal width, whatever its priority class says,
+ * as `resolveTableColumnBudget` will have it after hydration.
  */
 export function buildTableBudgetCss(
   scopeId: string,
   columns: readonly ColumnBudgetItem[],
   options?: { extraFixedPx?: number; selectColumn?: boolean }
 ): string {
-  const breakpoints = computeColumnRevealBreakpoints(columns, options)
+  const breakpoints = new Map(computeColumnRevealBreakpoints(columns, options))
   const scope = escapeCssAttr(scopeId)
   const rules: string[] = []
-  for (const [colId, { ownMinPx, revealPx, viewportMinPx }] of breakpoints) {
-    if (revealPx <= ownMinPx) continue
+  // The one column a table of droppable ones keeps shows at every width.
+  for (const col of sizeColumns(columns, 16))
+    if (isDroppable(col) && !col.isLegacyResponsive && !breakpoints.has(col.id))
+      breakpoints.set(col.id, { ownMinPx: 0, revealPx: 0, viewportMinPx: null })
+  for (const [colId, { revealPx, viewportMinPx }] of breakpoints) {
     const col = escapeCssAttr(colId)
     const sel = `[data-table-budget="${scope}"] :is(th,td)[data-col-id="${col}"]`
     const colSel = `[data-table-budget="${scope}"] col[data-col-id="${col}"]`
@@ -932,7 +954,7 @@ export function buildColumnWidthCss(
       selectColumn: options?.selectColumn,
     })
     const revealOf = (col: SizedColumn) =>
-      reveals.get(col.id)?.revealPx ?? PRIORITY_MIN_WIDTH[col.priority]
+      reveals.get(col.id)?.revealPx ?? (isDroppable(col) ? 0 : col.limitPx)
     const at = new Set([0, ...sized.map(revealOf)])
     for (const from of [...at].sort((a, b) => a - b))
       steps.set(

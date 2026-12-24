@@ -66,11 +66,15 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableHead,
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
 import type { ColumnVisibility } from "@/hooks/use-column-visibility"
-import { useColumnWidthsSeen } from "@/hooks/use-column-widths-seen"
+import {
+  useColumnWidthsSeen,
+  useFirstColumnWidths,
+} from "@/hooks/use-column-widths-seen"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { usePendingPhase } from "@/hooks/use-pending-phase"
 import { useTableColumnBudget } from "@/hooks/use-table-column-budget"
@@ -890,46 +894,51 @@ export function TableCore<T, R>({
     [shown]
   )
   // `<id>` is a column's widest cell, `keep:<id>` its widest identifier or chip.
-  const cellPx = useColumnWidthsSeen(
-    useMemo(() => {
-      const widest: Record<string, number> = {}
-      if (!useFixedLayout) return widest
-      measuringAt(panelNow, () =>
-        shown.forEach((c, at) => {
-          if (!measureRows.length || c.cellKind === "menu") return
-          const mayCut = lockedWidthIds.has(c.id)
-          const edge = {
-            left: at === 0 && !alwaysSelectColumn,
-            right: at === shown.length - 1,
-          }
-          let width = 0
-          let kept = 0
-          for (let index = 0; index < measureRows.length; index++) {
-            const row = measureRows[index]
-            const node = (c.read ?? c.cell)(row, { index })
-            const cell = node === undefined ? null : contentWidth(node)
-            if (cell === null) return
-            width = Math.max(width, cell)
-            if (!mayCut) continue
-            const whole = c.width === FIT_WIDTH ? cell : keptWidth(node)
-            if (whole > kept && columnCellPx(whole, edge) <= MAX_FIT_PX)
-              kept = whole
-          }
-          widest[c.id] = columnCellPx(width, edge)
-          if (kept > 0) widest[`keep:${c.id}`] = columnCellPx(kept, edge)
-        })
-      )
-      return widest
-    }, [
-      measureRows,
-      shown,
-      useFixedLayout,
-      panelNow,
-      alwaysSelectColumn,
-      lockedWidthIds,
-    ]),
-    lockedWidthIds
-  )
+  const widestNow = useMemo(() => {
+    const widest: Record<string, number> = {}
+    if (!useFixedLayout) return widest
+    measuringAt(panelNow, () =>
+      shown.forEach((c, at) => {
+        if (!measureRows.length || c.cellKind === "menu") return
+        const mayCut = lockedWidthIds.has(c.id)
+        const edge = {
+          left: at === 0 && !alwaysSelectColumn,
+          right: at === shown.length - 1,
+        }
+        let width = 0
+        let kept = 0
+        for (let index = 0; index < measureRows.length; index++) {
+          const row = measureRows[index]
+          const node = (c.read ?? c.cell)(row, { index })
+          const cell = node === undefined ? null : contentWidth(node)
+          if (cell === null) return
+          width = Math.max(width, cell)
+          if (!mayCut) continue
+          const whole = c.width === FIT_WIDTH ? cell : keptWidth(node)
+          if (whole > kept && columnCellPx(whole, edge) <= MAX_FIT_PX)
+            kept = whole
+        }
+        widest[c.id] = columnCellPx(width, edge)
+        if (kept > 0) widest[`keep:${c.id}`] = columnCellPx(kept, edge)
+      })
+    )
+    return widest
+  }, [
+    measureRows,
+    shown,
+    useFixedLayout,
+    panelNow,
+    alwaysSelectColumn,
+    lockedWidthIds,
+  ])
+  const cellPx = useColumnWidthsSeen(widestNow, lockedWidthIds)
+  // Which columns show is settled with the first rows: a page, a filter or a
+  // live row that is wider may widen a column, never drop one.
+  const settledPx = useFirstColumnWidths(widestNow)
+  // Until the first rows, which columns fit is a guess: the head stays an empty
+  // line, as in SkeletonTable, so none is shown and taken away.
+  const noRowsYet =
+    useFixedLayout && !measureRows.length && !Object.keys(cellPx).length
   const budgetItems = useMemo<ColumnBudgetItem[]>(
     () =>
       shown.map((c, at) => {
@@ -953,10 +962,16 @@ export function TableCore<T, R>({
                   rightEdge: at === shown.length - 1,
                 }),
           cellPx: cellPx[c.id],
+          settledPx: settledPx[c.id],
+          settledKeepPx:
+            settledPx[c.id] === undefined
+              ? undefined
+              : (settledPx[`keep:${c.id}`] ?? 0),
+          blind: !useFixedLayout,
           keepPx: cellPx[`keep:${c.id}`],
         }
       }),
-    [shown, cellPx, alwaysSelectColumn]
+    [shown, cellPx, settledPx, useFixedLayout, alwaysSelectColumn]
   )
   const budgetScopeId = useId()
   const selectColumn = Boolean(selection)
@@ -1566,6 +1581,13 @@ export function TableCore<T, R>({
                         visibleHeads.every(({ head }) => head.placeholder)
                       ) {
                         return null
+                      }
+                      if (noRowsYet) {
+                        return (
+                          <TableRow key={depth} aria-hidden>
+                            <TableHead colSpan={span} />
+                          </TableRow>
+                        )
                       }
                       return (
                         <TableRow key={depth}>

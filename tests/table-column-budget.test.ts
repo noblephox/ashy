@@ -134,35 +134,116 @@ describe("resolveTableColumnBudget", () => {
     expect(hidden.measured).toBe(false)
   })
 
-  it("applies exact priority thresholds at 599/600 and 839/840", () => {
-    expect(visibleIds(MATRIX_COLUMNS, 599).visible).toEqual([
+  it("shows a column as soon as it and every more important one are whole", () => {
+    // 280 for name, status and actions, then each column's own width more.
+    const reveals: [string, number][] = [
+      ["util", 424],
+      ["rps", 520],
+      ["endpoint", 696],
+      ["updatedAt", 792],
+      ["owner", 920],
+      ["tags", 1080],
+    ]
+    for (const [id, width] of reveals) {
+      expect(visibleIds(MATRIX_COLUMNS, width - 1).visible).not.toContain(id)
+      expect(visibleIds(MATRIX_COLUMNS, width).visible).toContain(id)
+    }
+    expect(visibleIds(MATRIX_COLUMNS, 280).visible).toEqual([
       "name",
       "status",
       "actions",
     ])
-    expect(visibleIds(MATRIX_COLUMNS, 600).visible).toEqual([
-      "name",
-      "status",
-      "util",
-      "rps",
-      "actions",
+  })
+
+  it("takes no room from a name or a text below 600, 840 and 1080px", () => {
+    const columns: ColumnBudgetItem[] = [
+      { id: "name", minWidth: 140, cellPx: 300, wrap: "clamp-2", hideable: false },
+      { id: "status", width: "w-24" },
+      { id: "owner", priority: 3, width: "w-32" },
+      { id: "kind", priority: 4, width: "w-24" },
+    ]
+    const shows = (id: string, width: number, cols = columns) =>
+      visibleIds(cols, width).visible.includes(id)
+    // Whole: 300 + 96 + 128, then 96 more.
+    expect([shows("owner", 523), shows("owner", 524)]).toEqual([false, true])
+    expect([shows("kind", 619), shows("kind", 620)]).toEqual([false, true])
+    // A long text keeps its room up to the fixed width, then gives it.
+    const long = columns.map((col) =>
+      col.id === "name" ? { ...col, cellPx: 620 } : col
+    )
+    expect([shows("owner", 839, long), shows("owner", 840, long)]).toEqual([
+      false,
+      true,
     ])
-    expect(visibleIds(MATRIX_COLUMNS, 839).visible).toEqual([
-      "name",
-      "status",
-      "util",
-      "rps",
-      "actions",
+    expect([shows("kind", 939, long), shows("kind", 940, long)]).toEqual([
+      false,
+      true,
     ])
-    expect(visibleIds(MATRIX_COLUMNS, 840).visible).toEqual([
-      "name",
-      "status",
-      "util",
-      "endpoint",
-      "rps",
-      "updatedAt",
-      "actions",
-    ])
+  })
+
+  it("waits for 600, 840 and 1080px where a need is not known, and never before a more important column", () => {
+    const columns: ColumnBudgetItem[] = [
+      { id: "name", minWidth: 140, hideable: false },
+      { id: "kind", priority: 2, width: "w-24" },
+      { id: "custom", priority: 3 }, // flexible, cells the kit can't read
+      { id: "region", priority: 3, width: "w-24" },
+      { id: "owner", priority: 4, width: "w-24" },
+    ]
+    const at = (width: number, cols = columns) => visibleIds(cols, width).visible
+    expect(at(236)).toEqual(["name", "kind"])
+    expect(at(839)).toEqual(["name", "kind"])
+    expect(at(840)).toEqual(["name", "kind", "custom", "region"])
+    expect(at(1080)).toContain("owner")
+    // A `minWidth` says what it needs.
+    const said = columns.map((col) =>
+      col.id === "custom" ? { ...col, minWidth: 100 } : col
+    )
+    expect(at(700, said)).toHaveLength(5)
+    // The browser lays the table out: nothing is known.
+    const blind = MATRIX_COLUMNS.map((col) => ({ ...col, blind: true }))
+    expect(at(599, blind)).toEqual(["name", "status", "actions"])
+    expect(at(839, blind)).toEqual(["name", "status", "util", "rps", "actions"])
+    for (const cols of [columns, said, blind]) {
+      const reveals = computeColumnRevealBreakpoints(cols)
+      for (let width = 200; width <= 1200; width += 7) {
+        const hidden = resolveTableColumnBudget(cols, width).hiddenIds
+        for (const [id, { revealPx }] of reveals)
+          expect(hidden.has(id)).toBe(width < revealPx)
+      }
+    }
+  })
+
+  it("settles which columns show with the first rows: wider rows later drop none", () => {
+    const first: ColumnBudgetItem[] = [
+      { id: "service", minWidth: 180, cellPx: 200, hideable: false },
+      { id: "checks", minWidth: 120, cellPx: 160 },
+      { id: "level", width: "fit", headPx: 60, cellPx: 96, settledPx: 96 },
+      { id: "fired", priority: 2, width: "fit", cellPx: 100, settledPx: 100 },
+    ]
+    const later = first.map((col) =>
+      col.id === "level" ? { ...col, cellPx: 116 } : col
+    )
+    const need = 200 + 160 + 96 + 100
+    for (const cols of [first, later]) {
+      expect(resolveTableColumnBudget(cols, need).hiddenIds.size).toBe(0)
+      expect(resolveTableColumnBudget(cols, need).overflowFallback).toBe(false)
+      expect([...resolveTableColumnBudget(cols, need - 1).hiddenIds]).toEqual([
+        "fired",
+      ])
+    }
+    // A chip in a column that had none: 100px more, and still none goes.
+    const chips = (keepPx: number): ColumnBudgetItem[] => [
+      { id: "event", minWidth: 160, cellPx: 200, hideable: false },
+      { id: "to", width: "fit", wrap: "truncate", cellPx: 80, keepPx, settledKeepPx: 0 },
+      { id: "at", priority: 2, width: "fit", cellPx: 100 },
+    ]
+    for (const keepPx of [0, 180]) {
+      expect(visibleIds(chips(keepPx), 380).visible).toHaveLength(3)
+      expect(visibleIds(chips(keepPx), 379).visible).toHaveLength(2)
+    }
+    // The 20px come off the flexible columns.
+    expect(columnWidths(later).get("level")).toBe("116px")
+    expect(columnWidths(later).get("service")).toContain("clamp(0px - 20px, ")
   })
 
   it("sheds rightmost priority-4 column when Select Mode's checkbox would crush primary below 140px (1080px repro)", () => {
@@ -199,7 +280,7 @@ describe("resolveTableColumnBudget", () => {
     const third = [...cols, { id: "n", priority: 2 as const, width: "w-8" }]
     const options = { rootFontPx: 20, selectColumn: true }
     const reveals = computeColumnRevealBreakpoints(third, options)
-    expect(reveals.get("n")!.revealPx).toBe(600)
+    expect(reveals.get("n")!.revealPx).toBe(350)
     const legacy = [
       ...cols,
       { id: "n", width: "w-8", className: "hidden @[100px]:table-cell" },
@@ -567,9 +648,9 @@ describe("columns as wide as what they hold", () => {
       { id: "status", width: "w-24" },
       { id: "extra", width: "w-24", priority: 2 },
     ])
-    // All three show from 600px, where nothing is cut.
+    // All three show from 260 + 96 + 96, where nothing is cut.
     expect(css).toContain(
-      '@container table (min-width:600px){[data-table-budget="t"] thead{--idle-arrow:0.6}}'
+      '@container table (min-width:452px){[data-table-budget="t"] thead{--idle-arrow:0.6}}'
     )
     // Two columns: name and status need 260 + 96.
     expect(css).toContain(
