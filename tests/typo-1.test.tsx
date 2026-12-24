@@ -945,7 +945,7 @@ describe("typo-1 FIX-09: Hints, descriptions, popup empties & error feedback", (
     expect(items[0].textContent).toBe("First problem")
 
     const toastSrc = readFileSync(join(ROOT, "components/ui/toast.tsx"), "utf8")
-    expect(toastSrc).toContain("text-xs leading-normal text-muted-foreground")
+    expect(toastSrc).toMatch(/"text-xs leading-normal [^"]*text-muted-foreground"/)
 
     const progressVal = container.querySelector<HTMLElement>(
       '[data-slot="progress-value"]'
