@@ -357,6 +357,7 @@ export function LiveStreamScreen({
     if (!aside) return
     const look = () => setInDialog(getComputedStyle(aside).display === "none")
     look()
+    if (typeof ResizeObserver === "undefined") return
     const observer = new ResizeObserver(look)
     observer.observe(aside)
     return () => observer.disconnect()
