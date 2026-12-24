@@ -90,6 +90,31 @@ every distance has a reason; labels, badges and buttons in one row agree to the 
 not only its parts; one set of rules on every page. **The kit is improved and the demo gets better by it, never
 the demo alone.**
 
+## The owner's second look of 2026-12-24
+
+Eleven more marks in the running demo *(picked)*. **It wins over the review above** and over any older line.
+The complaints are the owner's, the cures ours.
+
+1. **A copy button belongs to the text it copies**: right behind it, closer to it than to anything else, before
+   any badge. Badges speak about the whole and come after.
+2. **Columns end on one line.** Where cards stand in columns side by side, the last card of the shorter column
+   grows to the foot of the longer one, even when nothing fills the room. What is in it stays at its top.
+3. **Less round.** One roundness stays, but a smaller one: a control reads as a rectangle with soft corners,
+   never as half a pill. Only badges and tags are pills.
+4. **Hover is one clean step.** Text, icon, fill and edge change together, once, in the same time; nothing
+   blinks, lags behind or changes twice while the pointer crosses the edge.
+5. **A hover fill has even room** around what it holds, left and right alike, icon included.
+6. **Hover does not touch the lines.** The separators above and below a lit row look the same as each other and
+   as they did before.
+7. **A control inside a bar is quieter than the bar's actions.** How many are selected is a note with a menu,
+   not the brightest thing there.
+8. **A panel has the same room at its top as at its sides**, and a cross in its corner stands as far from the
+   top as from the side, level with the heading.
+9. **A switch stands right beside its label**, before it, as a checkbox does, centred on the label's line. Never
+   at the far end of a card, where the eye has to guess which label it belongs to.
+10. **A badge keeps its look on every ground.** On a lit or selected row it is as much lighter than the row as
+    it is on a resting one; it never turns into a dark hole.
+
 ## Settled: do not reopen
 
 Undoing one of these needs the owner, not an argument.
