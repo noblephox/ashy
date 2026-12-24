@@ -145,9 +145,9 @@ export function ChartCard({
   )
 }
 
-/** The one picked mark of a chart (an hour, a day): a neutral ring on its own colour. */
-export const PICKED_MARK =
-  "z-10 ring-2 ring-foreground ring-offset-1 ring-offset-(--surface)"
+/** The one picked mark of a chart (an hour, a day): a neutral frame inside its
+ *  edge, so nothing shows between the two. */
+export const PICKED_MARK = "inset-ring-2 inset-ring-foreground"
 
 /**
  * What the picked mark of a chart holds, opened under the chart in its card:
