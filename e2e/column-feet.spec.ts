@@ -85,3 +85,31 @@ test("what stands in a card that was stretched stays at its top", async ({
   expect(gaps.length).toBeGreaterThan(1)
   expect(new Set(gaps).size).toBe(1)
 })
+
+test("the message of an empty table stands in the middle of its card, stretched or not", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  for (const [route, height] of [
+    // Beside the inspector: the card ends where that one does.
+    ["/demo/stream?q=zzzz", null],
+    ["/demo/items?q=zzzz", 112],
+  ] as const) {
+    await page.goto(route, { waitUntil: "networkidle" })
+    const text = page.getByText(/^No .* match these filters\.$/)
+    await expect(text).toBeVisible()
+    const at = await text.evaluate((el) => {
+      const middle = (r: DOMRect) => r.top + r.height / 2
+      const card = el
+        .closest(".surface:not([data-slot])")!
+        .getBoundingClientRect()
+      return {
+        off: middle(el.getBoundingClientRect()) - middle(card),
+        height: Math.round(card.height),
+      }
+    })
+    expect(Math.abs(at.off), route).toBeLessThanOrEqual(1)
+    if (height) expect(at.height).toBe(height)
+    else expect(at.height).toBeGreaterThan(112)
+  }
+})

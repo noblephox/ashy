@@ -1465,6 +1465,9 @@ export function TableCore<T, R>({
         <div
           className={cn(
             "min-w-0 overflow-clip surface",
+            // The message stands in the middle of the card, also of one that
+            // grew to the foot of its neighbour (MainAside).
+            !showHeader && "grid grid-cols-1 content-center",
             density === "compact" && "table-dense"
           )}
         >

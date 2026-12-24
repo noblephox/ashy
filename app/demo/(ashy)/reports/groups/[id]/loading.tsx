@@ -1,3 +1,4 @@
+import { LoadingDayCard } from "@/app/demo/(ashy)/_components/day-grid"
 import {
   BLANK_LINE,
   blank,
@@ -6,11 +7,7 @@ import {
 import { Facts } from "@/components/kit/facts"
 import { CardStack } from "@/components/kit/layout"
 import { Section } from "@/components/kit/page-header"
-import {
-  PageSkeleton,
-  SkeletonCard,
-  SkeletonTable,
-} from "@/components/kit/states"
+import { PageSkeleton, SkeletonTable } from "@/components/kit/states"
 
 export default function DemoReportGroupLoading() {
   return (
@@ -40,7 +37,7 @@ export default function DemoReportGroupLoading() {
             },
           ]}
         />
-        <SkeletonCard className="h-70 max-sm:h-73 @min-[36rem]/page:h-51 @min-[54rem]/page:h-41.5 @min-[70rem]/page:h-32" />
+        <LoadingDayCard />
       </CardStack>
       <Section title="Matched streams" note={BLANK_LINE}>
         <SkeletonTable

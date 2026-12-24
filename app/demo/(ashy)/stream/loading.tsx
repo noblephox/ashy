@@ -24,7 +24,8 @@ export default async function DemoLiveStreamLoading() {
           width="md"
           sticky
           aside={
-            <SkeletonCard className="h-130.25 sm:h-133.25 @min-[56rem]/page:h-166.75 @min-[70rem]/page:h-161.75" />
+            // Beside the table it is stretched to its foot, like the real one.
+            <SkeletonCard className="h-130.25 sm:h-133.25 @min-[56rem]/page:h-auto" />
           }
         >
           <SkeletonTable filters={false} rows={rows} phoneList={{}} />

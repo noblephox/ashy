@@ -117,7 +117,7 @@ describe("r2 P7 fixes (charts and widgets)", () => {
 
     // Guard single source of truth across demo screens and LiveDot.
     const reportGroupSrc = readFileSync(
-      join(ROOT, "app/demo/(ashy)/_components/report-group-screen.tsx"),
+      join(ROOT, "app/demo/(ashy)/_components/day-grid.tsx"),
       "utf8"
     )
     expect(reportGroupSrc).toContain("CHART_TONE_BG.ok")

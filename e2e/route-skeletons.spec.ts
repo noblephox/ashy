@@ -315,6 +315,28 @@ for (const { route, first } of [
     }
   })
 
+/** By touch a day of the calendar is 40px high, with a mouse 32. */
+for (const route of ["/demo/reports/groups/grp-eu-payments", "/demo/stream"])
+  test(`${route}: nothing moves by touch either`, async ({ browser }) => {
+    test.skip(test.info().project.name !== "desktop", "sets its own widths")
+    const context = await browser.newContext({ hasTouch: true, isMobile: true })
+    const page = await context.newPage()
+    for (const width of [390, 820, 1024]) {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto(route, { waitUntil: "networkidle" })
+      const real = await topsOf(page, "page")
+      const loading = await topsOf(page, "loading")
+      expect(loading, `${width}px`).not.toBeNull()
+      expect(loading!.length).toBe(real!.length)
+      const moved = loading!.map((y, i) => Math.abs(y - real![i]!))
+      expect(
+        Math.max(...moved),
+        `${width}px: loading ${loading}, page ${real}`
+      ).toBeLessThanOrEqual(2)
+    }
+    await context.close()
+  })
+
 test("/demo on a tablet: each loading chart card is as tall as the real one", async ({
   page,
 }) => {

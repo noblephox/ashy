@@ -5,6 +5,14 @@ import { useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { RotateCcwIcon } from "lucide-react"
 
+import {
+  DAY_CELL,
+  DAY_GRID,
+  DAY_LABEL,
+  DAY_STRIP,
+  DAY_TONE,
+  DayKey,
+} from "@/app/demo/(ashy)/_components/day-grid"
 import { fleetApi } from "@/app/demo/_lib/fleet-api"
 import {
   FLEET_LEVEL_STATUSES,
@@ -18,7 +26,6 @@ import type {
   ReportStream,
 } from "@/app/demo/_lib/fleet-types"
 import {
-  LEVELS,
   healthFigure,
   healthTone,
   levelRank,
@@ -41,11 +48,9 @@ import {
 } from "@/components/ui/tooltip"
 import { toast } from "@/components/ui/toast"
 import {
-  CHART_TONE_BG,
   ChartCard,
   ChartDetail,
   ChartMarkIcon,
-  KEY_MARK_SIGNED,
   PICKED_MARK,
 } from "@/components/widgets/chart-card"
 import { useRowSelection } from "@/hooks/use-row-selection"
@@ -53,21 +58,6 @@ import { day, decimal, formatNumber, plural, withUnit } from "@/lib/format"
 import { offPageNote } from "@/lib/selection"
 import { cn } from "@/lib/utils"
 import { DEFAULT_SORT, sortOption } from "@/lib/sort-options"
-
-// A day cell is a chart mark: the chart tones, not the status dots'.
-const DAY_TONE: Record<DayHealthCell["status"], string> = {
-  ok: CHART_TONE_BG.ok,
-  warn: CHART_TONE_BG.warn,
-  danger: CHART_TONE_BG.danger,
-  none: "bg-track",
-}
-
-const DAY_LABEL: Record<DayHealthCell["status"], string> = {
-  ok: LEVELS.ok.label,
-  warn: LEVELS.warn.label,
-  danger: LEVELS.danger.label,
-  none: "No data",
-}
 
 /**
  * 30-day health calendar strip built strictly on Ashy semantic tokens.
@@ -106,11 +96,11 @@ export function DayStrip({
     : ["ok", "warn", "danger"]
 
   return (
-    <div className={cn("@container grid min-w-0 gap-2.5", className)}>
+    <div className={cn(DAY_STRIP, className)}>
       <div
         role="list"
         aria-label={label}
-        className="grid grid-cols-6 gap-1.5 @[34rem]:grid-cols-10 @[52rem]:grid-cols-[repeat(15,minmax(0,1fr))] @[68rem]:grid-cols-[repeat(30,minmax(0,1fr))] @[68rem]:gap-1"
+        className={DAY_GRID}
       >
         {days.map((cell, index) => {
           const { date, counts } = dayFacts(cell)
@@ -158,7 +148,8 @@ export function DayStrip({
                         }
                       }}
                       className={cn(
-                        "grid h-8 w-full cursor-pointer place-items-center rounded-sm transition-[opacity,box-shadow] duration-150 ease-out outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-foreground pointer-coarse:h-10",
+                        DAY_CELL,
+                        "grid cursor-pointer place-items-center transition-[opacity,box-shadow] duration-150 ease-out outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-foreground",
                         DAY_TONE[cell.status],
                         !isPicked && "hover:inset-ring-1 hover:inset-ring-box-line-hover",
                         isPicked && PICKED_MARK,
@@ -185,23 +176,7 @@ export function DayStrip({
         })}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span className="tabular-nums">{firstDate}</span>
-        <div className="order-last flex w-full flex-wrap items-center justify-center gap-x-4 gap-y-1 sm:order-none sm:w-auto">
-          {legendStatuses.map((status) => (
-            <span key={status} className="inline-flex items-center gap-1.5">
-              <span
-                className={cn(KEY_MARK_SIGNED, DAY_TONE[status])}
-                aria-hidden
-              >
-                {status === "none" ? null : <ChartMarkIcon tone={status} />}
-              </span>
-              {DAY_LABEL[status]}
-            </span>
-          ))}
-        </div>
-        <span className="tabular-nums">{lastDate}</span>
-      </div>
+      <DayKey first={firstDate} last={lastDate} statuses={legendStatuses} />
       <div aria-live="polite" className="empty:hidden">
         {pickedCell ? (
           <ChartDetail
