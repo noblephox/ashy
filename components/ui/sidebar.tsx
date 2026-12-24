@@ -764,7 +764,7 @@ const sidebarMenuButtonVariants = cva(
       variant: {
         default: "",
         outline:
-          "border border-input bg-control bg-clip-padding not-disabled:not-aria-disabled:not-data-active:hover:bg-control-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo not-data-active:not-data-disclosure-toggle:aria-expanded:bg-control-hover not-data-active:not-data-disclosure-toggle:data-open:bg-control-hover data-active:border-control-set-line data-active:bg-control-on",
+          "border border-input bg-control bg-clip-padding not-disabled:not-aria-disabled:not-data-active:hover:bg-control-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo not-data-active:not-data-disclosure-toggle:aria-expanded:bg-control-hover not-data-active:not-data-disclosure-toggle:data-open:bg-control-hover data-active:not-focus-visible:border-control-set-line data-active:bg-control-on",
       },
       size: {
         default: "h-8 text-sm",

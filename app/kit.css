@@ -453,7 +453,8 @@
    and Light's night sidebar. Unbordered `ring-halo` controls (without
    `border-ring`) have no focused border to carry focus, so their `:focus-visible`
    ring uses a solid 2px `--ring`, excluding accent-filled controls that draw
-   offset outline-foreground. */
+   offset outline-foreground and a filter pill's trigger, whose frame carries the
+   ring (its × wears its own). */
 [class*="ring-halo"][class*="border-ring"]:not(
   [aria-invalid="true"],
   [data-invalid],
@@ -471,7 +472,7 @@
   [class*="border-ring"],
   [data-variant="default"],
   [data-filter-bare],
-  [data-slot="filter-field"] > *,
+  [data-slot="filter-field"] > :not([data-slot="filter-clear"]),
   [aria-invalid="true"],
   [data-invalid],
   :has([aria-invalid="true"]),
