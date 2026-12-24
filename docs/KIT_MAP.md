@@ -67,7 +67,7 @@ Related: `components/ui/table.tsx`, `hooks/use-table-column-budget.ts`, `hooks/u
 | Cell content is vertically centred; a row is 44px | `e2e/row-centring.spec.ts`, `e2e/tables-matrix.spec.ts` |
 | The footer stays put when the page changes | `tests/table-controls.test.tsx` |
 | A list keeps its search, filters, sort and page across a reload and Back (the URL), and its hidden columns and page size (cookies) | `e2e/reload-state.spec.ts` (every list screen), `tests/list-url-state.test.ts` (every screen file) |
-| The pager's scroll keeping gives way to any other scroll: it never pulls the page back | `e2e/pager-anchor.spec.ts` |
+| The pager's scroll keeping gives way to any other scroll: it never pulls the page back. New rows leave the page where it is, in Safari too | `e2e/pager-anchor.spec.ts`, `e2e/shell-navigation.spec.ts` |
 | A table never scrolls on its own: long data is paged, the page is its only vertical scroller | `e2e/table-rules.spec.ts` (every route) |
 | `DataTable` hides `<thead>` when empty and transitions `activeRowId` cleanly; `TableCore` delays refresh dimming (`opacity-60 dark:opacity-50`) by `150ms` with a `300ms` minimum hold and gates initial skeletons at `150ms`/`400ms` with a quiet height-reserved footer; Select Mode sets `inert` on `<TableCell>` without remounting cell subtrees | `tests/kit-components.test.tsx`, `e2e/table-rules.spec.ts` |
 | A server-paged table loads through `useServerTable`: the newest request wins, a filter taken back ends the request and its error, the error stays between two that fail, and a page past the end turns to the last | `tests/server-table.test.tsx` |
@@ -178,7 +178,7 @@ Files: `components/kit/states.tsx`, `components/kit/undo-toast.ts`, `components/
 ### Shell and navigation
 Files: `components/kit/app-shell.tsx`, `components/kit/shell-nav.tsx`, `components/kit/nav-trail.tsx`, `components/kit/crumbs.tsx`, `components/kit/page-frame.tsx`, `components/kit/page-opening.tsx`, `components/kit/page-header.tsx`, `components/kit/page-actions.tsx`, `components/kit/layout.tsx`, `components/kit/sidebar-auto-collapse.tsx`, `components/kit/command-palette.tsx`, `components/kit/command-palette-body.tsx`, `components/kit/notifications-bell.tsx`, `components/kit/operator.tsx`, `components/kit/login-screen.tsx`, `components/kit/gate-shell.tsx`, `components/kit/sign-in-again.tsx`, `components/kit/ashy-context.tsx`, `components/kit/theme-switcher.tsx`, `components/kit/theme-toggle.tsx`
 
-Related: `components/ui/sidebar.tsx`, `components/theme-provider.tsx`, `lib/themes.ts`, `lib/auth.ts`, `lib/operator.ts`, `lib/proxy-trust.ts`, `lib/nav-in-view.ts`, `lib/page-opening.ts`, `lib/unsaved.ts`.
+Related: `components/ui/sidebar.tsx`, `components/theme-provider.tsx`, `lib/themes.ts`, `lib/auth.ts`, `lib/operator.ts`, `lib/proxy-trust.ts`, `lib/nav-in-view.ts`, `lib/scroll-before-paint.ts`, `lib/page-opening.ts`, `lib/unsaved.ts`.
 
 | Invariant | Guard |
 |---|---|
@@ -188,7 +188,7 @@ Related: `components/ui/sidebar.tsx`, `components/theme-provider.tsx`, `lib/them
 | `ShellBreadcrumb` holds prefixed record slugs (`run-*`, `item-*`, `grp-*`, `pol-*`, `str-*`) pending until `<SetCrumb>` resolves, and hides what follows them (3 seconds at most, never "Not found") | `tests/crumbs-ids.test.tsx` |
 | `CardGrid` (`min="19rem"` default) uses `auto-fill` so 1–2 filtered cards keep card proportions instead of stretching full width; `CardGrid` / `CardStack` / `KpiCardGrid` / `SplitRow` use `--card-gap` (`12px` desktop / `8px` phone), while entry cards (`CardList`) stay `8px` apart | `e2e/layout.spec.ts`, `e2e/filter-popups.spec.ts`, `tests/layouts-1.test.tsx` |
 | The current item of a long sidebar is in view from the first paint, after a palette jump and in the phone's sheet; a list that shows it never moves (`lib/nav-in-view.ts`) | `e2e/shell-navigation.spec.ts` |
-| Back and Forward return a list to where it was left; a page from the menu opens at its top | `e2e/shell-navigation.spec.ts` |
+| Back and Forward return a list to where it was left, painted there at once: each visit has its place, also after a filter or another page, a reload, another site, a link to a section; a shorter list ends at its foot. The back link returns to where the list was left last. A page from the menu opens at its top (`components/kit/nav-trail.tsx`, `lib/scroll-before-paint.ts`) | `e2e/shell-navigation.spec.ts` |
 | No demo page scrolls sideways at 360 or 390px | `e2e/demo-screens.spec.ts` |
 | The page margin is 24px on every side, the scrollbar's lane counted (16px on a phone) | `e2e/page-margins.spec.ts` |
 | Tabs sit 8px above what they switch | `e2e/tabs.spec.ts` |

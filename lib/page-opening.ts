@@ -6,7 +6,9 @@
  * `onRouterTransitionStart` for every one of them, inside the transition that
  * opens the page. `PageOpening` in the shell listens and draws the sign.
  */
-type Listener = (href: string) => void
+/** Back and Forward are a "traverse". */
+type Opening = "push" | "replace" | "traverse"
+type Listener = (href: string, how: Opening) => void
 
 const listeners = new Set<Listener>()
 
@@ -18,6 +20,6 @@ export function onPageOpening(listener: Listener): () => void {
 }
 
 /** Next's hook: the name is Next's. */
-export function onRouterTransitionStart(href: string): void {
-  for (const listener of listeners) listener(href)
+export function onRouterTransitionStart(href: string, how: Opening): void {
+  for (const listener of listeners) listener(href, how)
 }

@@ -23,7 +23,7 @@ function Router() {
   useEffect(() => {
     open = (href, answer) =>
       startTransition(() => {
-        onRouterTransitionStart(href)
+        onRouterTransitionStart(href, "push")
         setPage(answer)
       })
   }, [])

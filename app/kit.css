@@ -1060,6 +1060,11 @@ textarea:-webkit-autofill:focus {
   overscroll-behavior: contain;
   scroll-padding-top: 1rem;
 }
+/* Next scrolls the first part of a page into view when a link opens the same
+   page with another address: that is the very top, page margin included. */
+[data-slot="page-body"] > :first-child {
+  scroll-margin-top: calc(var(--page-px) - 1rem);
+}
 
 @supports selector(::-webkit-scrollbar) {
   [data-slot="main-scroll"],

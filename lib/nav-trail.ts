@@ -24,14 +24,22 @@ let loaded = false
 let knownBasePath = ""
 const listeners = new Set<() => void>()
 
+/** How this document was opened: "navigate", "reload" or "back_forward". */
+export function documentCameBy() {
+  const [entry] = performance.getEntriesByType?.("navigation") ?? []
+  return (entry as PerformanceNavigationTiming | undefined)?.type
+}
+
 function load() {
   if (loaded || typeof window === "undefined") return
   loaded = true
   // A typed URL, a bookmark or a link from another site starts a new
-  // journey: "Back to" then means the parent, not some earlier visit.
-  let sameOrigin = false
+  // journey: "Back to" then means the parent, not some earlier visit. A reload,
+  // or Back from another site, goes on with this one.
+  const how = documentCameBy()
+  let sameOrigin = how === "reload" || how === "back_forward"
   try {
-    sameOrigin =
+    sameOrigin ||=
       !!document.referrer &&
       new URL(document.referrer).origin === window.location.origin
   } catch {

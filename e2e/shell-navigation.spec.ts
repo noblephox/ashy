@@ -139,6 +139,208 @@ test("Back waits for a list that loads slowly", async ({ page }) => {
   await expect.poll(() => scrollTop(page), { timeout: 10_000 }).toBe(600)
 })
 
+/**
+ * Goes `back` and returns every place the list was painted at on the way: one
+ * place, or it was drawn somewhere else first and then moved.
+ */
+async function paintedOnReturn(page: Page, back: () => Promise<unknown>) {
+  await page.evaluate(() => {
+    const seen: number[] = []
+    Object.assign(window, { seen })
+    const { port1, port2 } = new MessageChannel()
+    // A message sent from a frame arrives right after its paint.
+    port1.onmessage = () => {
+      const main = document.getElementById("main")!
+      const list = [...main.querySelectorAll("a[data-row-link]")].some(
+        (link) => link.getClientRects().length
+      )
+      const top = Math.round(main.scrollTop)
+      if (list && seen.at(-1) !== top) seen.push(top)
+    }
+    const frame = () => {
+      port2.postMessage(0)
+      requestAnimationFrame(frame)
+    }
+    // Not the page that is left: it may have rows of its own.
+    addEventListener("popstate", () => (seen.length = 0), { once: true })
+    requestAnimationFrame(frame)
+  })
+  await back()
+  await page.waitForTimeout(800)
+  return page.evaluate(() => (window as unknown as { seen: number[] }).seen)
+}
+
+const toFoot = async (page: Page) => {
+  await scrollTo(page, 100_000)
+  return scrollTop(page)
+}
+
+/** Turns the page and waits for its rows. */
+async function nextPage(page: Page, meanwhile = async () => {}) {
+  const first = page.locator("#main a[data-row-link]:visible").first()
+  const before = await first.getAttribute("href")
+  await page.locator("[data-pager] button[aria-label*=ext]:visible").click()
+  await expect(page).toHaveURL(/page=2/)
+  await meanwhile()
+  await expect(first).not.toHaveAttribute("href", before!)
+}
+
+const fromMenu = (page: Page, href: string) =>
+  page.locator(`[data-slot=sidebar] a[href="${href}"]`).click()
+
+test("the next page of a list is left and found again at its place", async ({
+  page,
+}) => {
+  await openList(page, "/demo/items")
+  await toFoot(page)
+  await nextPage(page)
+  // The pager stayed under the pointer: nothing was scrolled since.
+  const place = await scrollTop(page)
+  expect(place).toBeGreaterThan(0)
+  const href = await openRow(page)
+  expect(await paintedOnReturn(page, () => page.goBack())).toEqual([place])
+  await expect(page).toHaveURL(/page=2/)
+  await expect(
+    page.locator(`#main a[href="${href}"]:visible`).first()
+  ).toBeFocused()
+  await openRow(page)
+  await page.locator('a[aria-label="Back to Items"]').click()
+  await expect(page).toHaveURL(/page=2/)
+  await expect.poll(() => scrollTop(page)).toBe(place)
+})
+
+test("new rows over a focused one leave the page where it is", async ({
+  page,
+}) => {
+  await openList(page, "/demo/items")
+  const place = await toFoot(page)
+  await page.route("**/api/items?*", async (route) => {
+    await new Promise((done) => setTimeout(done, 1000))
+    await route.continue()
+  })
+  await nextPage(page, async () => {
+    // Back into the rows while the next ones are on their way.
+    await page
+      .locator("#main a[data-row-link]:visible")
+      .nth(15)
+      .evaluate((row: HTMLElement) => row.focus({ preventScroll: true }))
+    await page.keyboard.press("Shift")
+  })
+  await page.waitForTimeout(200)
+  expect(await scrollTop(page)).toBe(place)
+})
+
+test("two visits to one list keep two places", async ({ page, isMobile }) => {
+  test.skip(isMobile, "the menu is a sheet")
+  await openList(page, "/demo/items")
+  const place = await toFoot(page)
+  await openRow(page)
+  await fromMenu(page, "/demo/items")
+  await page.waitForURL("**/demo/items")
+  await openRow(page)
+  expect(await paintedOnReturn(page, () => page.goBack())).toEqual([0])
+  await page.goBack()
+  await page.waitForURL("**/demo/items/*")
+  expect(await paintedOnReturn(page, () => page.goBack())).toEqual([place])
+})
+
+test("a list that got shorter ends at its foot", async ({ page }) => {
+  await openList(page)
+  await toFoot(page)
+  await openRow(page)
+  // Rows as a table, and as cards on a phone.
+  await page.addStyleTag({
+    content:
+      "#main :is(tbody tr, li:has(a[data-row-link])):nth-child(n + 41) { display: none }",
+  })
+  const painted = await paintedOnReturn(page, () => page.goBack())
+  const foot = await page
+    .locator("#main")
+    .evaluate((main) => main.scrollHeight - main.clientHeight)
+  expect(painted).toEqual([foot])
+})
+
+test("the back link keeps the filters and the place over a reload", async ({
+  page,
+}) => {
+  await openList(page)
+  await scrollTo(page, 600)
+  await openRow(page)
+  await page.reload({ waitUntil: "networkidle" })
+  await waitForHydration(page.locator("#main"))
+  await page.locator('a[aria-label="Back to Executions"]').click()
+  await expect(page).toHaveURL(/pageSize=50/)
+  await expect.poll(() => scrollTop(page)).toBe(600)
+})
+
+test("Back and Forward over a link to a section, and into the docs", async ({
+  page,
+}) => {
+  await page.goto("/components/tables", { waitUntil: "networkidle" })
+  await waitForHydration(page.locator("#main"))
+  await page.locator('#main a[href="#list-table"]:visible').first().click()
+  await expect.poll(() => scrollTop(page)).toBeGreaterThan(500)
+  await scrollTo(page, 700)
+  await page.goBack()
+  await expect.poll(() => scrollTop(page)).toBe(0)
+  await page.goForward()
+  await expect.poll(() => scrollTop(page)).toBe(700)
+  // The demo has a shell of its own, and Back mounts this one again.
+  await page
+    .locator('#main a[href^="/demo/items/"]:visible')
+    .first()
+    .evaluate((link: HTMLElement) => link.click())
+  await page.waitForURL("**/demo/items/*")
+  await page.goBack()
+  await page.waitForURL("**/components/tables**")
+  await expect.poll(() => scrollTop(page)).toBe(700)
+})
+
+test("Back from another site paints the list where it was left", async ({
+  page,
+}) => {
+  await openList(page)
+  await scrollTo(page, 600)
+  await page.waitForTimeout(300)
+  await page.goto("/healthz")
+  // Every place the list has been seen at, from its first frame.
+  await page.addInitScript(() => {
+    const seen: number[] = []
+    Object.assign(window, { seen })
+    const { port1, port2 } = new MessageChannel()
+    port1.onmessage = () => {
+      const main = document.getElementById("main")
+      const top = Math.round(main?.scrollTop ?? 0)
+      if (main?.querySelector("a[data-row-link]") && seen.at(-1) !== top)
+        seen.push(top)
+    }
+    const frame = () => {
+      port2.postMessage(0)
+      requestAnimationFrame(frame)
+    }
+    frame()
+  })
+  await page.goBack()
+  await waitForHydration(page.locator("#main"))
+  await page.waitForTimeout(500)
+  const seen = await page.evaluate(
+    () => (window as unknown as { seen: number[] }).seen
+  )
+  expect(seen).toEqual([600])
+})
+
+test("a link to the open list without its filters starts at the very top", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "the menu is a sheet")
+  await openList(page)
+  await scrollTo(page, 600)
+  await fromMenu(page, "/demo/executions")
+  await expect(page).not.toHaveURL(/pageSize/)
+  await expect.poll(() => scrollTop(page)).toBe(0)
+})
+
 for (const [path, title, back] of [
   ["/demo/groups/nope", "Alert group not found", "/demo/groups"],
   ["/demo/policies/nope", "Policy not found", "/demo/policies"],

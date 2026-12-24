@@ -13,6 +13,7 @@ import { NONCE_HEADER } from "@/lib/csp"
 import { filterOrderBeforePaintScript } from "@/lib/filter-order"
 import { foldBeforePaintScript } from "@/lib/fold"
 import { navInViewBeforePaintScript } from "@/lib/nav-in-view"
+import { scrollBeforePaintScript } from "@/lib/scroll-before-paint"
 import {
   PAGE_SIZE_COOKIE_SANITY_BOUNDS,
   PAGE_SIZE_PREFS_COOKIE,
@@ -38,7 +39,7 @@ import {
   schemeOf,
 } from "@/lib/themes"
 import { MOD_KEY_SCRIPT } from "@/lib/shortcuts"
-import { cn } from "@/lib/utils"
+import { ashyStorageKey, cn } from "@/lib/utils"
 
 // Cyrillic is loaded alongside Latin for international names, logs, and notes.
 const fontInter = Inter({
@@ -182,6 +183,14 @@ export default async function RootLayout({
         <script
           nonce={nonce}
           dangerouslySetInnerHTML={{ __html: navInViewBeforePaintScript() }}
+        />
+        {/* Back from another site: the page is first painted where it was left
+            (components/kit/nav-trail.tsx keeps the places). */}
+        <script
+          nonce={nonce}
+          dangerouslySetInnerHTML={{
+            __html: scrollBeforePaintScript(ashyStorageKey("scroll")),
+          }}
         />
         <CSPProvider nonce={nonce}>
           <ThemeProvider

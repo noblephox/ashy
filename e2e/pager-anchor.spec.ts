@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test"
 
+import { waitForHydration } from "./audit"
+
 /**
  * The pager keeps its place under the pointer when a page or page size
  * changes, and goes on adjusting for a moment while the new rows settle
@@ -47,4 +49,34 @@ test("after a page-size change, a scroll to the top is not undone", async ({
   )
   await page.getByRole("option", { name: "20 / page" }).click()
   expect(await settled).toBe(0)
+})
+
+// Also run in WebKit: it lays a list out while its rows are being swapped, when
+// the page is short, and threw it to its top (components/kit/nav-trail.tsx).
+test("turning the page or sorting leaves the page where it is", async ({
+  page,
+}) => {
+  await page.goto("/demo/items?pageSize=10", { waitUntil: "networkidle" })
+  await waitForHydration(page.locator("#main"))
+  await page.setViewportSize({ width: 1440, height: 500 })
+  const main = page.locator("#main")
+  const top = () => main.evaluate((el) => el.scrollTop)
+  const first = page.locator("tbody a[data-row-link]").first()
+  const swap = async (press: () => Promise<void>) => {
+    const row = await first.getAttribute("href")
+    const before = await top()
+    expect(before).toBeGreaterThan(0)
+    await press()
+    await expect(first).not.toHaveAttribute("href", row!)
+    await page.waitForTimeout(200)
+    expect(await top()).toBe(before)
+  }
+  await main.evaluate((el) => el.scrollTo(0, 60))
+  await page.waitForTimeout(200)
+  await swap(() => page.locator("thead th button").first().click())
+  await main.evaluate((el) => el.scrollTo(0, el.scrollHeight))
+  await page.waitForTimeout(200)
+  await swap(() =>
+    page.locator("[data-pager] button[aria-label*=ext]:visible").click()
+  )
 })

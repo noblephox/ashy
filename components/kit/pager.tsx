@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react"
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 
 import { formBarPadding } from "@/components/kit/form-bar"
+import { keepPlace } from "@/components/kit/nav-trail"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -263,7 +264,9 @@ export function Pager({
         )
         if (
           popupAncestor &&
-          !popupAncestor.closest("[data-closed], [hidden], [aria-hidden='true']")
+          !popupAncestor.closest(
+            "[data-closed], [hidden], [aria-hidden='true']"
+          )
         ) {
           return
         }
@@ -342,17 +345,20 @@ export function Pager({
 
     let cleanupSettle: (() => void) | undefined
 
-    const runCompensate = () => {
+    const runCompensate = (withRows: boolean) => {
       const currentAnchor = pendingFooterAnchors.get(host)
       if (!currentAnchor) return
       clearPendingFooterAnchor(host)
       if (
         Date.now() > currentAnchor.expiresAt ||
         !currentAnchor.scrollParent.isConnected ||
-        scrolledExternally(
-          currentAnchor.scrollParent,
-          currentAnchor.capturedScrollTop
-        )
+        // Not while the rows are being swapped: the list is short for a
+        // moment then, and Safari cuts the scroll to that.
+        (!withRows &&
+          scrolledExternally(
+            currentAnchor.scrollParent,
+            currentAnchor.capturedScrollTop
+          ))
       ) {
         return
       }
@@ -368,6 +374,7 @@ export function Pager({
           currentAnchor.scrollParent.scrollTop += delta
         }
         leftAt = currentAnchor.scrollParent.scrollTop
+        if (currentAnchor.scrollParent.id === "main") keepPlace(leftAt)
       }
 
       // Immediate synchronous compensation on commit (zero-frame jump even when
@@ -437,7 +444,7 @@ export function Pager({
           busyTable.getAttribute("aria-busy") !== "true"
         ) {
           mutationObserver.disconnect()
-          runCompensate()
+          runCompensate(false)
         }
       })
       mutationObserver.observe(busyTable, {
@@ -450,7 +457,7 @@ export function Pager({
       }
     }
 
-    runCompensate()
+    runCompensate(sliceChanged)
     return () => {
       cleanupSettle?.()
     }
@@ -512,9 +519,9 @@ export function Pager({
 
   const canJump = Boolean(
     onPageChange &&
-      knownTotalPages !== null &&
-      knownTotalPages > 1 &&
-      knownPage !== null
+    knownTotalPages !== null &&
+    knownTotalPages > 1 &&
+    knownPage !== null
   )
 
   if (!hasPrev && !hasNext && !steady)
@@ -736,9 +743,7 @@ export function PageSizeSelect({
       onOpenChange={(next) => {
         if (!next) return
         const pad = formBarPadding()
-        setCollisionPadding((prev) =>
-          prev.bottom === pad.bottom ? prev : pad
-        )
+        setCollisionPadding((prev) => (prev.bottom === pad.bottom ? prev : pad))
       }}
       onValueChange={(next) => {
         if (!next) return
@@ -768,11 +773,7 @@ export function PageSizeSelect({
         className="min-w-[7.75rem]"
       >
         {sizes.map((size) => (
-          <SelectItem
-            key={size}
-            value={String(size)}
-            className="tabular-nums"
-          >
+          <SelectItem key={size} value={String(size)} className="tabular-nums">
             {num(size)} / page
           </SelectItem>
         ))}
