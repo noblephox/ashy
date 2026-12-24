@@ -95,8 +95,8 @@ the demo alone.**
 Eleven more marks in the running demo *(picked)*. **It wins over the review above** and over any older line.
 The complaints are the owner's, the cures ours.
 
-1. **A copy button belongs to the text it copies**: right behind it, closer to it than to anything else, before
-   any badge. Badges speak about the whole and come after.
+1. **A copy button stands right behind what it copies**, be it the title or a tag. So it comes before the badges
+   on one page and after them on another; that is meant *(picked: looked at twice and kept)*.
 2. **Columns end on one line.** Where cards stand in columns side by side, the last card of the shorter column
    grows to the foot of the longer one, even when nothing fills the room. What is in it stays at its top.
 3. **Less round.** One roundness stays, but a smaller one: a control reads as a rectangle with soft corners,
