@@ -27,6 +27,7 @@ import { Definition, DefinitionList } from "@/components/kit/definition"
 import { Facts } from "@/components/kit/facts"
 import { CardStack, MainAside } from "@/components/kit/layout"
 import { Meter, MeterStack } from "@/components/kit/meter"
+import { useWayBack } from "@/components/kit/nav-trail"
 import { OverflowList } from "@/components/kit/overflow-list"
 import { PageHeader, Section } from "@/components/kit/page-header"
 import { SecretField } from "@/components/kit/secret-field"
@@ -57,6 +58,8 @@ import { useActionBusy } from "@/hooks/use-pending-phase"
 import { describeError } from "@/lib/api"
 import { DASH, decimal, plural, withUnit } from "@/lib/format"
 
+const LIST = { href: "/demo/items", label: "Items" }
+
 /**
  * Strictly read-only View screen (`/demo/items/[id]`):
  * - Main column: General, Runtime & scheduling, Routing policy (`CodeBlock`).
@@ -78,6 +81,7 @@ export function ItemDetailScreen({
     setPrevInitial(initial)
     setItem(initial)
   }
+  const back = useWayBack(LIST)
   const action = useActionBusy()
   const [confirmDelete, setConfirmDelete] = useState(false)
 
@@ -120,8 +124,7 @@ export function ItemDetailScreen({
             router.push(`/demo/items/${item.id}`)
           },
         })
-        router.refresh()
-        router.replace("/demo/items")
+        back.leave()
       },
       // ConfirmDialog already enforces MIN_ACTION_MS around onConfirm.
       { minMs: 0 }
@@ -146,7 +149,7 @@ export function ItemDetailScreen({
         title={item.name}
         mono
         copy="name"
-        back={{ href: "/demo/items", label: "Items" }}
+        back={LIST}
         meta={
           <>
             <StatusBadge look={statusOf(ITEM_STATUS, item.status)} />

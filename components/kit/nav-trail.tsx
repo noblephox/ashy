@@ -402,6 +402,71 @@ export function NavTrailRecorder() {
   return null
 }
 
+/** The page a way back leads to, from the pages visited before this one. */
+function wayBack(
+  before: readonly TrailEntry[],
+  fallback: { href: string; label: string }
+) {
+  // A create form is never a way back: after "Create" the form is gone
+  // (the new page replaced it), so skip `/new` pages for the one before.
+  const prev = before.findLast((e) => !/\/new\/?$/.test(e.path))
+  if (!prev) return fallback
+  const isFallback =
+    normalizePath(prev.path) === normalizePath(fallback.href.split(/[?#]/)[0])
+  return {
+    href: prev.url,
+    label: isFallback ? fallback.label : trailLabel(prev),
+  }
+}
+
+/**
+ * Where the page's own back link leads (`PageHeader` `back` is `fallback`):
+ * the previous page of this tab's trail with its filters, or `fallback`.
+ *
+ * `leave()` goes there after this page's record was deleted: the list comes
+ * back as it was left, and neither the page nor its Edit form stays in the
+ * history. Never build that address in a screen.
+ *
+ *   const LIST = { href: "/invoices", label: "Invoices" }
+ *   const back = useWayBack(LIST)
+ *   <PageHeader back={LIST} ... />
+ *   onConfirm={async () => { await api.remove(id); back.leave() }}
+ */
+export function useWayBack(fallback: { href: string; label: string }): {
+  href: string
+  label: string
+  leave: () => void
+} {
+  const pathname = usePathname()
+  const router = useRouter()
+  const entries = useSyncExternalStore(
+    subscribeTrail,
+    getTrailSnapshot,
+    getServerTrailSnapshot
+  )
+  const here = normalizePath(pathname)
+  // Right after a client navigation the recorder hasn't run yet: the top
+  // is still the page we came from.
+  const top = entries[entries.length - 1]
+  const before =
+    top && normalizePath(top.path) === here ? entries.slice(0, -1) : entries
+  return {
+    ...wayBack(before, fallback),
+    leave: () => {
+      const { href } = wayBack(
+        before.filter((e) => {
+          const path = normalizePath(e.path)
+          return path !== here && !path.startsWith(`${here}/`)
+        }),
+        fallback
+      )
+      askRestore(href)
+      router.refresh()
+      router.replace(href, { scroll: false })
+    },
+  }
+}
+
 /**
  * "‹ <where you came from>": the previous page of this tab's trail when
  * there is one (with its filters), else `fallback` (the parent list). A
@@ -412,29 +477,7 @@ export function BackButton({
 }: {
   fallback: { href: string; label: string }
 }) {
-  const pathname = usePathname()
-  const entries = useSyncExternalStore(
-    subscribeTrail,
-    getTrailSnapshot,
-    getServerTrailSnapshot
-  )
-  // Right after a client navigation the recorder hasn't run yet: the top
-  // is still the page we came from.
-  // A create form is never a way back: after "Create" the form is gone
-  // (the new page replaced it), so skip `/new` pages for the one before.
-  const normPathname = normalizePath(pathname)
-  const back = entries.filter(
-    (e, i) =>
-      !(i === entries.length - 1 && normalizePath(e.path) === normPathname) &&
-      !/\/new\/?$/.test(e.path)
-  )
-  const prev = back[back.length - 1]
-  const fallbackPath = normalizePath(fallback.href.split(/[?#]/)[0])
-  const target = !prev
-    ? fallback
-    : normalizePath(prev.path) === fallbackPath
-      ? { href: prev.url, label: fallback.label }
-      : { href: prev.url, label: trailLabel(prev) }
+  const target = useWayBack(fallback)
   return (
     // A quiet way back (docs/DESIGN_GUIDELINES.md §7): plain muted text with a chevron, the
     // one text link in the kit; it darkens on hover.
