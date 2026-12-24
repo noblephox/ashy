@@ -262,7 +262,7 @@ test("entry cards side by side (/demo/groups LinkCard grid) stand as far apart a
 })
 
 for (const mode of ["dark", "light"] as const) {
-  test(`a lit entry card keeps its inner line as clear as at rest (${mode})`, async ({
+  test(`a lit entry card keeps its inner line, and it stays visible (${mode})`, async ({
     page,
     isMobile,
   }) => {
@@ -270,16 +270,40 @@ for (const mode of ["dark", "light"] as const) {
     await page.emulateMedia({ colorScheme: mode })
     await page.goto("/demo/groups", { waitUntil: "networkidle" })
     const card = page.locator("[data-slot=link-card] .row-host").first()
-    // A see-through line over the fill adds the same ink to whatever is there.
-    const line = () =>
-      card.evaluate(
-        (el) => getComputedStyle(el.querySelector(".border-t")!).borderTopColor
-      )
-    const rest = await line()
+    /** The line's painted colour, and its contrast with the fill it lies in. */
+    const look = () =>
+      card.evaluate((el) => {
+        const ctx = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true })!
+        const part = el.querySelector(".border-t")!
+        const fills: string[] = []
+        for (let up: Element | null = part; up; up = up.parentElement)
+          fills.unshift(getComputedStyle(up).backgroundColor)
+        const painted = (layers: string[]) => {
+          for (const layer of layers) {
+            ctx.fillStyle = layer
+            ctx.fillRect(0, 0, 1, 1)
+          }
+          return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3)
+        }
+        const light = (rgb: number[]) => {
+          const [r, g, b] = rgb.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4))
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05
+        }
+        const line = painted([...fills, getComputedStyle(part).borderTopColor])
+        const fill = painted(fills)
+        const [a, b] = [light(line), light(fill)]
+        return { line: line.join(" "), fill: fill.join(" "), contrast: Math.max(a, b) / Math.min(a, b) }
+      })
+    const rest = await look()
     await card.hover()
+    await expect.poll(async () => (await look()).fill).not.toBe(rest.fill)
     await page.waitForTimeout(250)
-    expect(await line()).toBe(rest)
-    expect(rest).toMatch(/\/ 0\.\d+\)|, 0\.\d+\)/)
+    const lit = await look()
+    // Hover leaves the line alone (VISION.md), and it still shows on the lit fill:
+    // at least two fifths of what sets it off at rest.
+    expect(lit.line).toBe(rest.line)
+    expect(rest.contrast).toBeGreaterThan(1.2)
+    expect(lit.contrast - 1).toBeGreaterThan((rest.contrast - 1) * 0.4)
   })
 }
 
