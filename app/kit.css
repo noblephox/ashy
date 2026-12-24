@@ -1613,6 +1613,18 @@ ul.surface > :is(.row-host:first-child, li:first-child > .row-host) [data-row-li
       > :not([data-slot="badge"], [data-slot="tag"], [data-slot="row-menu"]) {
       margin-block: -0.25rem;
     }
+    /* A line that clips (a name with its secondary) takes the margin itself,
+       or its edge would cut the letters. */
+    [data-slot="table-row"]:not([data-multiline])
+      > [data-slot="table-cell"]
+      > [data-cell-wrap="clamp-2"]
+      > .cell-line[data-secondary] {
+      min-height: 2rem;
+      margin-block: -0.25rem;
+      & > :is(.font-medium, [data-slot="name-secondary"]) {
+        margin-block: 0;
+      }
+    }
   }
 }
 @utility cell-line {
@@ -2110,6 +2122,15 @@ body[data-has-form-bar]
   > [data-slot="name-line"]
   > .font-medium:first-child {
   margin-block: 0;
+}
+/* The secondary after a wrapping name has no height of its own to be cut at:
+   the line clips it. */
+[data-cell-wrap] > .cell-line[data-secondary] > [data-slot="name-secondary"] {
+  overflow: visible;
+}
+[data-cell-wrap="clamp-2"][data-select-clamp="1"]
+  > [data-slot="name-line"][data-secondary]:has(> .font-medium:first-child) {
+  row-gap: 0;
 }
 [data-cell-wrap="wrap"][data-select-clamp="n"]:not(:has(> .cell-line)) {
   display: -webkit-box;

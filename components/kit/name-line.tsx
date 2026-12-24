@@ -11,7 +11,8 @@ import { cn } from "@/lib/utils"
  * it goes whole: an id cut to "run-0..." or to a sliver says nothing. Only
  * then does the name truncate. `trailing` chips keep their size.
  *
- * `wrap` lets the name wrap instead (a column with `wrap: "clamp-2"`).
+ * `wrap` lets the name wrap instead (a column with `wrap: "clamp-2"`): it gets
+ * the whole width, and the `secondary` stands after it only where there is room.
  */
 export function NameLine({
   children,
@@ -51,8 +52,19 @@ export function NameLine({
     </span>
   )
   const hasSecondary = secondary != null && secondary !== ""
+  // The secondary has no height: where it does not fit beside the name it drops
+  // under the line's edge and is clipped away, without making the row taller.
+  const wraps = wrap && hasSecondary
   return (
-    <div data-slot="name-line" className={cn("cell-line", className)}>
+    <div
+      data-slot="name-line"
+      data-secondary={wraps ? "" : undefined}
+      className={cn(
+        "cell-line",
+        wraps && "flex-wrap content-center items-baseline gap-y-0 overflow-clip",
+        className
+      )}
+    >
       {leading}
       {hasSecondary && !wrap ? (
         // One line high and wrapping: when the id no longer fits beside the
@@ -78,7 +90,8 @@ export function NameLine({
           {hasSecondary ? (
             <span
               translate="no"
-              className="min-w-0 font-mono text-xs text-muted-foreground"
+              data-slot="name-secondary"
+              className="h-0 font-mono text-xs leading-6 whitespace-nowrap text-muted-foreground"
             >
               {secondary}
             </span>

@@ -255,9 +255,12 @@ export function ActivityScreen({
         header: "Event",
         hideable: false,
         priority: 1,
-        wrap: "truncate",
+        wrap: "clamp-2",
+        minWidth: 240,
         cell: (row) => (
-          <NameLine secondary={row.action}>{row.summary}</NameLine>
+          <NameLine wrap secondary={row.action}>
+            {row.summary}
+          </NameLine>
         ),
       },
       {

@@ -224,6 +224,7 @@ export function SystemScreen({
         hideable: false,
         priority: 1,
         wrap: "clamp-2",
+        minWidth: 240,
         cell: (row) => <NameLine wrap>{row.detail}</NameLine>,
       },
       {
@@ -290,6 +291,7 @@ export function SystemScreen({
         hideable: false,
         priority: 1,
         wrap: "clamp-2",
+        minWidth: 240,
         cell: (row) => <NameLine wrap>{row.summary}</NameLine>,
       },
       {
