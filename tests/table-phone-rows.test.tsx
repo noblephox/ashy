@@ -18,7 +18,8 @@ import { RowMenu } from "@/components/kit/row-menu"
 import { PhoneRow } from "@/components/kit/phone-row"
 import { StatusBadge } from "@/components/kit/status-badge"
 import { Tag } from "@/components/kit/tag"
-import { defaultSortOptions, nodeText } from "@/components/kit/table-core"
+import { nodeText } from "@/components/kit/fact-line"
+import { defaultSortOptions } from "@/components/kit/table-core"
 import { useRowSelection } from "@/hooks/use-row-selection"
 
 type Row = { id: string; name: string; status: string; health: number }

@@ -4,7 +4,6 @@ import { cutTextTitles, titleWhenCut } from "@/components/kit/cut-text"
 import { FactLine } from "@/components/kit/fact-line"
 import { NameLine } from "@/components/kit/name-line"
 import { RowLink } from "@/components/kit/row-link"
-import { isNumericValue } from "@/lib/format"
 import { safeHref } from "@/lib/safe-href"
 import { cn } from "@/lib/utils"
 
@@ -61,15 +60,7 @@ export function EntityRow({
             data-cut-text={facts.join(" · ")}
             onPointerEnter={titleWhenCut(facts.join(" · "))}
             className="text-muted-foreground"
-            facts={facts.map((fact) =>
-              isNumericValue(fact) ? (
-                <span key={fact} className="tabular-nums">
-                  {fact}
-                </span>
-              ) : (
-                fact
-              )
-            )}
+            facts={facts}
           />
         ) : null}
       </div>

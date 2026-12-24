@@ -76,9 +76,9 @@ export function PhoneRow({
           {badge ? <div className="flex shrink-0 tabular-nums">{badge}</div> : null}
         </div>
         {facts?.length || end ? (
-          <div className="flex min-w-0 items-center justify-between gap-2 text-xs text-muted-foreground tabular-nums">
+          <div className="flex min-w-0 items-center justify-between gap-2 text-xs text-muted-foreground">
             <FactLine facts={facts ?? []} factSlot="phone-fact" />
-            {end ? <div className="shrink-0">{end}</div> : null}
+            {end ? <div className="shrink-0 tabular-nums">{end}</div> : null}
           </div>
         ) : null}
       </div>

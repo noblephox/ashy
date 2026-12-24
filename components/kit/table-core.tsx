@@ -27,6 +27,7 @@ import {
   type ColumnsMenuPoint,
 } from "@/components/kit/columns-menu"
 import { cutTextTitles, titleWhenCut } from "@/components/kit/cut-text"
+import { nodeText } from "@/components/kit/fact-line"
 import { Meter, MeterStack } from "@/components/kit/meter"
 import { NameLine } from "@/components/kit/name-line"
 import { PhoneRow, PhoneRowSkeleton } from "@/components/kit/phone-row"
@@ -237,28 +238,6 @@ const HIDDEN_TOKEN = /(^|\s)hidden(\s|$)/
 /** Whether a column's className hides it at some width (`hidden md:table-cell`). */
 export function hiddenByWidth(className: string | undefined) {
   return HIDDEN_TOKEN.test(className ?? "")
-}
-
-/** A cell's own words: its text, a NameLine's name, a StatusBadge's label. */
-export function nodeText(node: React.ReactNode): string {
-  if (node === null || node === undefined || typeof node === "boolean")
-    return ""
-  if (typeof node === "string" || typeof node === "number") return String(node)
-  if (Array.isArray(node)) return node.map(nodeText).join("")
-  if (!isValidElement(node)) return ""
-  const props = node.props as {
-    children?: React.ReactNode
-    className?: string
-    look?: { label?: string }
-  }
-  if (node.type === StatusBadge)
-    return props.children ? nodeText(props.children) : (props.look?.label ?? "")
-  if (
-    typeof node.type === "string" &&
-    /\bsr-only\b/.test(props.className ?? "")
-  )
-    return ""
-  return nodeText(props.children)
 }
 
 type NameLineElement = React.ReactElement<React.ComponentProps<typeof NameLine>>
