@@ -1,12 +1,15 @@
 "use client"
 
+import { useState } from "react"
 import { Radio as RadioPrimitive } from "@base-ui/react/radio"
 import { RadioGroup as RadioGroupPrimitive } from "@base-ui/react/radio-group"
 import { cn } from "cn"
 
 import { useFieldLabelId } from "@/components/ui/field"
+import { readEarlyRadios, useEarlyPress } from "@/hooks/use-early-press"
 
 function RadioGroup({ className, ...props }: RadioGroupPrimitive.Props) {
+  useState(readEarlyRadios)
   return (
     <RadioGroupPrimitive
       data-slot="radio-group"
@@ -16,12 +19,17 @@ function RadioGroup({ className, ...props }: RadioGroupPrimitive.Props) {
   )
 }
 
-function RadioGroupItem({ className, ...props }: RadioPrimitive.Root.Props) {
+function RadioGroupItem({
+  className,
+  inputRef,
+  ...props
+}: RadioPrimitive.Root.Props) {
   const ariaLabelledBy = useFieldLabelId(
     props.id,
     props["aria-label"],
     props["aria-labelledby"]
   )
+  const earlyPressRef = useEarlyPress(inputRef)
   return (
     <RadioPrimitive.Root
       data-slot="radio-group-item"
@@ -30,6 +38,7 @@ function RadioGroupItem({ className, ...props }: RadioPrimitive.Root.Props) {
         className
       )}
       {...props}
+      inputRef={earlyPressRef}
       aria-labelledby={ariaLabelledBy}
     >
       <RadioPrimitive.Indicator

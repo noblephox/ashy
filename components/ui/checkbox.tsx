@@ -5,13 +5,19 @@ import { cn } from "cn"
 import { CheckIcon, MinusIcon } from "lucide-react"
 
 import { useFieldLabelId } from "@/components/ui/field"
+import { useEarlyPress } from "@/hooks/use-early-press"
 
-function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
+function Checkbox({
+  className,
+  inputRef,
+  ...props
+}: CheckboxPrimitive.Root.Props) {
   const ariaLabelledBy = useFieldLabelId(
     props.id,
     props["aria-label"],
     props["aria-labelledby"]
   )
+  const earlyPressRef = useEarlyPress(inputRef)
   return (
     <CheckboxPrimitive.Root
       data-slot="checkbox"
@@ -21,6 +27,7 @@ function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
         className
       )}
       {...props}
+      inputRef={earlyPressRef}
       aria-labelledby={ariaLabelledBy}
     >
       <CheckboxPrimitive.Indicator

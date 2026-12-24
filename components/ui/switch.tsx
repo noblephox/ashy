@@ -4,12 +4,14 @@ import { Switch as SwitchPrimitive } from "@base-ui/react/switch"
 import { cn } from "cn"
 
 import { useFieldLabelId } from "@/components/ui/field"
+import { useEarlyPress } from "@/hooks/use-early-press"
 
 // The ::after is the hit area: 8px either side, 6px over and under; on a
 // touch screen 40px tall (same look).
 function Switch({
   className,
   size = "default",
+  inputRef,
   ...props
 }: SwitchPrimitive.Root.Props & {
   size?: "sm" | "default"
@@ -19,6 +21,7 @@ function Switch({
     props["aria-label"],
     props["aria-labelledby"]
   )
+  const earlyPressRef = useEarlyPress(inputRef)
   return (
     <SwitchPrimitive.Root
       data-slot="switch"
@@ -28,6 +31,7 @@ function Switch({
         className
       )}
       {...props}
+      inputRef={earlyPressRef}
       aria-labelledby={ariaLabelledBy}
     >
       <SwitchPrimitive.Thumb

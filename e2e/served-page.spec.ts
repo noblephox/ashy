@@ -113,3 +113,61 @@ for (const { name, width, route, part, press, dark } of CASES) {
     await context.close()
   })
 }
+
+const PRESSES = [
+  { role: "switch", route: "/demo/settings", id: "digest-enabled" },
+  { role: "checkbox", route: "/components/inputs", id: "ex-notify" },
+  { role: "radio", route: "/components/inputs", id: "delivery-muted" },
+]
+
+for (const { role, route, id } of PRESSES) {
+  test(`a press on the label before the scripts are in counts: ${role}`, async ({
+    page,
+  }) => {
+    test.slow()
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.route("**/*", (request) =>
+      request.request().method() === "GET"
+        ? request.fallback()
+        : request.abort()
+    )
+    let open = () => {}
+    const opened = new Promise<void>((resolve) => (open = resolve))
+    await page.route(SCRIPT, async (request) => {
+      await opened
+      await request.continue()
+    })
+    await page.goto(route, { waitUntil: "commit" })
+    const label = page.locator(`label[for=${id}]`)
+    await label.waitFor()
+    const control = page.locator(`[role=${role}]:has(+ #${id})`)
+    const served = (await control.getAttribute("aria-checked")) === "true"
+    await label.click()
+
+    open()
+    await expect(control).toHaveAttribute("aria-checked", String(!served))
+    await expect(page.locator(`#${id}`)).toBeChecked({ checked: !served })
+    if (role === "switch")
+      await expect(page.locator("#shell-foot")).toContainText("1 change")
+    if (role === "radio") return
+    await label.click()
+    await expect(control).toHaveAttribute("aria-checked", String(served))
+  })
+}
+
+test("a switch the browser turned again on the way back is no press", async ({
+  page,
+}) => {
+  const control = page.locator("[role=switch]:has(+ #digest-enabled)")
+  await page.goto("/demo/settings", { waitUntil: "networkidle" })
+  const served = await control.getAttribute("aria-checked")
+  await control.click()
+  await expect(control).not.toHaveAttribute("aria-checked", served!)
+  page.on("dialog", (dialog) => dialog.accept())
+  await page.goto("/components/inputs", { waitUntil: "networkidle" })
+  await page.goBack({ waitUntil: "networkidle" })
+  await expect(control).toHaveAttribute("aria-checked", served!)
+  await expect(page.locator("#shell-foot")).toContainText("No changes yet")
+  await control.click()
+  await expect(control).not.toHaveAttribute("aria-checked", served!)
+})
