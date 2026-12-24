@@ -772,7 +772,7 @@ export function SchedulesScreen({
                                       "relative flex h-6 w-full cursor-pointer items-center justify-center rounded-xs text-xs font-medium tabular-nums outline-hidden transition-[background-color,color,box-shadow] duration-150 hover:z-10 focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-foreground focus-visible:outline-solid @2xl:h-7 @2xl:rounded-sm",
                                       heatmapTone(count, heatmapData.maxCount),
                                       !isSelected &&
-                                        "hover:ring-1 hover:ring-box-line-hover",
+                                        "hover:inset-ring-1 hover:inset-ring-box-line-hover",
                                       isSelected && PICKED_MARK
                                     )}
                                   >

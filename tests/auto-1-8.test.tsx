@@ -186,7 +186,7 @@ describe("auto-1-8 deferred decisions & live QA invariants", () => {
     expect(summary?.textContent).toBe("1 rule")
   })
 
-  it("ADEF-13A, ADEF-14A & ADEF-16A: sticky MainAside adds scroll-fade-y, RankedList rows carry hover:bg-table-hover, and KpiCard supports semantic tone", () => {
+  it("ADEF-13A, ADEF-14A & ADEF-16A: sticky MainAside scrolls without a fade, RankedList rows carry hover:bg-table-hover, and KpiCard supports semantic tone", () => {
     const { container } = render(
       <>
         <MainAside sticky aside={<div>Aside</div>}>
@@ -201,7 +201,8 @@ describe("auto-1-8 deferred decisions & live QA invariants", () => {
       </>
     )
     const aside = container.querySelector("aside")!
-    expect(aside.className).toContain("scroll-fade-y")
+    expect(aside.className).toContain("overflow-y-auto")
+    expect(aside.className).not.toContain("scroll-fade")
 
     const rankedRows = container.querySelectorAll(
       '[data-slot="ranked-list"] [role="row"]'

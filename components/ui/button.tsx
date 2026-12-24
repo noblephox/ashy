@@ -15,8 +15,8 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        // A fill bright up to its last pixel looks taller than an outlined button
-        // of the same height: its edge is as light as that outline, in the accent's hue.
+        // A fill in one colour up to its last pixel looks fat beside an outlined
+        // button: its edge is plainly brighter than the fill in Dark, darker in Light.
         default:
           "border-primary-line bg-primary text-primary-foreground not-disabled:not-aria-disabled:hover:border-primary-line-hover not-disabled:not-aria-disabled:hover:bg-primary-hover focus-visible:border-primary-line focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground focus-visible:outline-solid disabled:border-input disabled:bg-control-disabled disabled:text-foreground aria-disabled:border-input aria-disabled:bg-control-disabled aria-disabled:text-foreground",
         outline:
@@ -27,15 +27,17 @@ const buttonVariants = cva(
         // the tag's fill in a pressable's outline, the hover step on hover and open.
         label:
           "border-action-line bg-label bg-clip-border text-label-fg not-disabled:not-aria-disabled:hover:bg-label-hover not-disabled:not-aria-disabled:hover:text-foreground not-disabled:not-aria-disabled:aria-expanded:bg-label-hover not-disabled:not-aria-disabled:aria-expanded:text-foreground disabled:border-input disabled:bg-control-disabled disabled:text-foreground aria-disabled:border-input aria-disabled:bg-control-disabled aria-disabled:text-foreground",
+        // Painted over its whole 24, 28 or 32px: without this the fill stops at the
+        // invisible border and looks 2px smaller than the badge or button beside it.
         ghost:
-          "not-disabled:not-aria-disabled:hover:bg-hover not-disabled:not-aria-disabled:hover:text-foreground not-disabled:not-aria-disabled:not-data-disclosure-toggle:aria-expanded:bg-hover not-disabled:not-aria-disabled:not-data-disclosure-toggle:aria-expanded:text-foreground not-disabled:not-aria-disabled:aria-pressed:bg-selected not-disabled:not-aria-disabled:aria-pressed:text-foreground not-disabled:not-aria-disabled:aria-pressed:hover:bg-selected",
+          "bg-clip-border not-disabled:not-aria-disabled:hover:bg-hover not-disabled:not-aria-disabled:hover:text-foreground not-disabled:not-aria-disabled:not-data-disclosure-toggle:aria-expanded:bg-hover not-disabled:not-aria-disabled:not-data-disclosure-toggle:aria-expanded:text-foreground not-disabled:not-aria-disabled:aria-pressed:bg-selected not-disabled:not-aria-disabled:aria-pressed:text-foreground not-disabled:not-aria-disabled:aria-pressed:hover:bg-selected",
         // A control holding an applied value (filter pill trigger, columns with
         // hidden columns): the set tier at rest, its own hover and open steps.
         set: "border-control-set-line bg-control-set text-foreground shadow-control not-disabled:not-aria-disabled:hover:bg-control-set-hover not-disabled:not-aria-disabled:has-[[aria-expanded=true]]:bg-control-set-hover not-disabled:not-aria-disabled:aria-expanded:bg-control-set-hover disabled:border-input aria-disabled:border-input",
         // A destructive action among neutral ones (bulk bar): neutral at rest,
         // the danger wash on hover. Uses danger-fg so rest & hover share one AA ink with zero lightness jump.
         "ghost-danger":
-          "text-danger-fg not-disabled:not-aria-disabled:hover:bg-danger-bg not-disabled:not-aria-disabled:hover:text-danger-fg not-disabled:not-aria-disabled:aria-expanded:bg-danger-bg not-disabled:not-aria-disabled:aria-expanded:text-danger-fg not-disabled:not-aria-disabled:focus-visible:border-danger-line not-disabled:not-aria-disabled:focus-visible:ring-danger-ring disabled:text-foreground aria-disabled:text-foreground",
+          "bg-clip-border text-danger-fg not-disabled:not-aria-disabled:hover:bg-danger-bg not-disabled:not-aria-disabled:hover:text-danger-fg not-disabled:not-aria-disabled:aria-expanded:bg-danger-bg not-disabled:not-aria-disabled:aria-expanded:text-danger-fg not-disabled:not-aria-disabled:focus-visible:border-danger-line not-disabled:not-aria-disabled:focus-visible:ring-danger-ring disabled:text-foreground aria-disabled:text-foreground",
         "outline-danger":
           "border-input bg-control text-danger-fg shadow-control not-disabled:not-aria-disabled:hover:border-danger-button-edge not-disabled:not-aria-disabled:hover:bg-danger-bg not-disabled:not-aria-disabled:hover:bg-clip-border not-disabled:not-aria-disabled:hover:text-danger-fg not-disabled:not-aria-disabled:aria-expanded:border-danger-button-edge not-disabled:not-aria-disabled:aria-expanded:bg-danger-bg not-disabled:not-aria-disabled:aria-expanded:bg-clip-border not-disabled:not-aria-disabled:aria-expanded:text-danger-fg not-disabled:not-aria-disabled:focus-visible:border-danger-line not-disabled:not-aria-disabled:focus-visible:ring-danger-ring disabled:text-foreground aria-disabled:text-foreground",
         destructive:

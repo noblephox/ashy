@@ -32,9 +32,9 @@ const BY_HAND = [
   /\[(?:transition|animation):[^\]]*?(?<![\d.])[1-9]\d*m?s\b[^\]]*\]/g,
   /(?<![\w-])(?:transition|animation)(?:-duration|-delay)?:[^;{}]*?(?<![\w.-])[1-9]\d*m?s\b[^;{}]*/g,
 ]
-/** Not a speed anyone sees: autofill's paint, the switch of a scroll fade, the
+/** Not a speed anyone sees: autofill's paint, the switch of the line under a title, the
  *  line that creeps while a page is on its way. */
-const ALLOWED = /9999s|scroll-fade-reveal-|progress-indeterminate 1\.4s|scale_20s/
+const ALLOWED = /9999s|scroll-edge-t|progress-indeterminate 1\.4s|scale_20s/
 
 describe("motion tokens", () => {
   it("are the same numbers in CSS and in scripts", () => {

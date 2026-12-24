@@ -164,6 +164,11 @@ export const PILL_LINE = 0.9
    the separator's strength. A table head's own rule stays a full `--border`. */
 export const DIVIDER = 0.66
 
+/* The edge of a filled button: its own fill with this much white (Dark) or black
+   (Light) in it. As one colour up to its last pixel it looks fat beside an
+   outlined button. Ash: white in Dark, the outline in Light, where it is black. */
+export const BUTTON_EDGE = { dark: 0.75, light: 0.35 }
+
 /* ── Fills on a surface ──────────────────────────────────────────────────
    One ink (--wash) and one share per role. A fill is always the surface it
    sits on with that share of ink laid over it, so it stands as far off the
@@ -204,9 +209,11 @@ export const ON_SURFACE = {
   "--secondary-hover": ["--wash", "--again-a", "--secondary"],
   "--control-readonly": ["--wash", "--readonly-a", "--surface"],
   "--overlay-band": ["--overlay-band-ink", "--overlay-band-a", "--surface"],
-  // Tabs and Segmented: a control whose chosen part is pressed. Solid: what stands in one is laid on it.
-  "--segment-track": ["--wash", "--control-a", "--status-ground"],
-  "--segment-pill": ["--press-ink", "--control-selected-a", "--segment-track"],
+  // Tabs and Segmented: a quiet rail, and on it the chosen part, white in Light and
+  // lit in Dark. Solid: what stands in one is laid on it.
+  "--segment-track": ["--wash", "--rail-a", "--surface"],
+  "--segment-ground": ["--card", "--clean-a", "--segment-track"],
+  "--segment-pill": ["--press-ink", "--segment-a", "--segment-ground"],
   "--label": ["--label-ink", "--label-a", "--surface"],
   "--label-hover": ["--wash", "--again-a", "--label"],
   // The empty part of a meter, a slider, a progress bar.

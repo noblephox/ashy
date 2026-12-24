@@ -143,7 +143,7 @@ export function DialogsExample() {
 
 /**
  * Tall 3-zone form dialog showcase: pinned DialogHeader, dedicated scrollable
- * DialogBody (`scroll-fade-y`), and pinned DialogFooter wrapped in
+ * DialogBody, and pinned DialogFooter wrapped in
  * `<form className="contents">`, plus width-preset triggers
  * (`sm` / `default` / `lg` / `xl`).
  */

@@ -329,7 +329,7 @@ export function NotificationsBell({
             </Button>
           ) : null}
         </div>
-        {/* Bounded, focusable, named; fades the edge where more is hidden. */}
+        {/* Bounded, focusable, named. */}
         <FadeScroll
           contain
           label={`Latest ${label.toLowerCase()}`}

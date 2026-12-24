@@ -10,7 +10,6 @@
   font-size: 0.8rem;
   line-height: 1.25rem;
   outline: none;
-  --code-fade: 2rem;
 
   /* Map Shiki CSS-variables theme onto semantic kit tokens so code blocks
      harmonize automatically with every light/dark/tinted theme. */
@@ -25,28 +24,6 @@
   --shiki-token-string-expression: var(--syntax-string);
   --shiki-token-punctuation: var(--muted-foreground);
   --shiki-token-link: var(--syntax-keyword);
-}
-
-.code-block[data-fade="bottom"] {
-  mask-image: linear-gradient(
-    to bottom,
-    black calc(100% - var(--code-fade) - var(--code-bar, 0px)),
-    transparent calc(100% - var(--code-bar, 0px)),
-    black calc(100% - var(--code-bar, 0px))
-  );
-}
-.code-block[data-fade="top"] {
-  mask-image: linear-gradient(to bottom, transparent, black var(--code-fade));
-}
-.code-block[data-fade="both"] {
-  mask-image: linear-gradient(
-    to bottom,
-    transparent,
-    black var(--code-fade),
-    black calc(100% - var(--code-fade) - var(--code-bar, 0px)),
-    transparent calc(100% - var(--code-bar, 0px)),
-    black calc(100% - var(--code-bar, 0px))
-  );
 }
 
 .code-block pre {

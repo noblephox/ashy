@@ -62,7 +62,7 @@ describe("layouts-3 layout, modal, and form invariants", () => {
 
     const liveRail = stickyAside.querySelector("aside")!
     expect(liveRail.className).toContain("@min-[56rem]/page:sticky")
-    expect(liveRail.className).toContain("@min-[56rem]/page:top-6")
+    expect(liveRail.className).toContain("@min-[56rem]/page:top-(--card-gap)")
   })
 
   it("FIX-02A: DefinitionList uses @[22rem], @[28rem], and @[42rem] thresholds (never @[18rem])", () => {
@@ -244,13 +244,13 @@ describe("layouts-3 layout, modal, and form invariants", () => {
       '[data-slot="dialog-body"]'
     )!
     expect(scrollableBody.getAttribute("tabindex")).toBe("0")
-    expect(scrollableBody.className).toContain("scroll-fade-y")
+    expect(scrollableBody.className).toContain("overflow-y-auto")
 
     const innerScrollBody = xlDialog.querySelector<HTMLElement>(
       '[data-slot="dialog-body"]'
     )!
     expect(innerScrollBody.getAttribute("tabindex")).toBeNull()
-    expect(innerScrollBody.className).not.toContain("scroll-fade-y")
+    expect(innerScrollBody.className).not.toContain("overflow-y-auto")
     expect(innerScrollBody.className).toContain("overflow-hidden")
 
     const alertHeaders = Array.from(

@@ -110,7 +110,7 @@ function CommandList({
     <CommandPrimitive.List
       data-slot="command-list"
       className={cn(
-        "no-scrollbar h-[min(var(--cmdk-list-height),18rem)] max-h-72 min-h-0 flex-1 scroll-py-1 overflow-x-hidden overflow-y-auto in-data-[slot=dialog-content]:overscroll-contain p-1 outline-hidden transition-[height] duration-150 ease-out supports-[animation-timeline:scroll()]:scroll-fade-y [--scroll-fade-reveal:--spacing(3)] [--scroll-fade-size:--spacing(3)] [&_[cmdk-list-sizer]]:flex [&_[cmdk-list-sizer]]:flex-col [&_[cmdk-list-sizer]]:gap-0.5 [&_[cmdk-group]:not([hidden])~[cmdk-group]:not([hidden])]:mt-1 [&_[cmdk-group]:not([hidden])~[cmdk-group]:not([hidden])]:border-t [&_[cmdk-group]:not([hidden])~[cmdk-group]:not([hidden])]:border-border [&_[cmdk-group]:not([hidden])~[cmdk-group]:not([hidden])]:pt-1",
+        "no-scrollbar h-[min(var(--cmdk-list-height),18rem)] max-h-72 min-h-0 flex-1 scroll-py-1 overflow-x-hidden overflow-y-auto in-data-[slot=dialog-content]:overscroll-contain p-1 outline-hidden transition-[height] duration-150 ease-out [&_[cmdk-list-sizer]]:flex [&_[cmdk-list-sizer]]:flex-col [&_[cmdk-list-sizer]]:gap-0.5 [&_[cmdk-group]:not([hidden])~[cmdk-group]:not([hidden])]:mt-1 [&_[cmdk-group]:not([hidden])~[cmdk-group]:not([hidden])]:border-t [&_[cmdk-group]:not([hidden])~[cmdk-group]:not([hidden])]:border-border [&_[cmdk-group]:not([hidden])~[cmdk-group]:not([hidden])]:pt-1",
         surface === "popover" && "overscroll-contain",
         className
       )}

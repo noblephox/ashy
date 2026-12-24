@@ -439,3 +439,23 @@ test("a long sidebar shows the current item, and moves only when it is outside",
   )
   expect((await place()).top).toBe(start.top)
 })
+
+test("a menu's row is as far from the line above it as from the menu's edge", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "the sidebar is closed on a phone")
+  await page.goto("/demo", { waitUntil: "networkidle" })
+  await page.locator('[data-slot="sidebar-footer"] button').last().click()
+  const row = page.getByRole("menuitem", { name: /sign out/i })
+  await expect(row).toBeVisible()
+  await page.waitForTimeout(250)
+  const [above, below] = await row.evaluate((el) => {
+    const box = el.getBoundingClientRect()
+    const line = el.previousElementSibling!.getBoundingClientRect()
+    const menu = el.closest('[data-slot="dropdown-menu-content"]')!
+    const edge = menu.getBoundingClientRect().bottom - menu.clientTop
+    return [box.top - line.bottom, edge - box.bottom]
+  })
+  expect(Math.abs(above - below)).toBeLessThan(0.1)
+})

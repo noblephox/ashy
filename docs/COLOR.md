@@ -216,8 +216,8 @@ neutral state fills in the kit:
 | Mark inside a control | nothing | `bg-hover` on resting inputs and fields; `bg-press` over lit pills (`ClearButton`) | | clear (×) buttons (`SearchInput`, `FilterField`, `DateField`, `DateRangeField`, `ComboboxInput`, `ComboboxChip`) |
 | Disabled / read-only | `bg-control-disabled`, `bg-control-readonly` | | | disabled, filled buttons included: no fill, the control's line and the text at `--disabled-opacity` (`0.60` Light / `0.45` Dark & Night). Read-only: the full quiet fill (`w.quiet`, ≥ 1.06:1 on every surface) with the separator's line, for fields, code and text to copy alike |
 
-Surfaces worth knowing: tabs and segmented switches are an outlined control whose chosen part is
-pressed (`bg-segment-track`, `bg-segment-pill`): a place you are, not a thing you picked, so it has no accent; a popup's head is the popup's own colour with a
+Surfaces worth knowing: tabs and segmented switches are a quiet rail (`bg-segment-track`), and
+on it the chosen part as an outlined button (`bg-segment-pill`): a place you are, not a thing you picked, so it has no accent; a popup's head is the popup's own colour with a
 line under it, its foot and side rail are `bg-overlay-band` (quiet fill in Light; a subtle `34%` recessed wash toward `--background` (`--overlay-band-ink`) over `--surface` in Dark, ~1.06–1.08:1 off `--popover`, so modal/drawer footers and calendar rails frame cleanly while preserving button/text contrast); an
 editable code editor is a control (`bg-control`), never the muted fill, which reads as disabled.
 Neutral mixes are done in sRGB (highlights, as the browser composites them) or OKLab, never in
@@ -286,7 +286,7 @@ From the degree, every accent gets the same treatment:
 | `--primary-foreground` | — | Near-white where it clears 4.5:1, else near-black (L 0.15). At step 370 every accent takes black. |
 | `--primary-knob` (switch thumb, radio dot) | `--primary-foreground` | Matches the accent's button ink (`≥ 4.5:1` on both fill and hover, consistent with Checkbox's checkmark). Ash: `--card`. |
 | `--primary-edge` (line-only accent marker) | `--primary` | Matches the accent's vivid fill directly in both modes (never darkened into muddy brown/olive on bright hues; 3:1 checked against every Dark surface in R15). Ash: `--foreground`. |
-| `--primary-line` (a filled button's edge) | `--surface-input` | The outline's lightness in the accent's hue, with the chroma every level holds there, so it follows base and level (R15: its contrast is the outline's, ±3%). Hovered (`--primary-line-hover`) it moves as far as the fill does in lightness, and gains the chroma the fill gains, so no pale rim shows. |
+| `--primary-line` (a filled button's edge) | `--primary` | The fill with white in it in Dark, with black in it in Light (`BUTTON_EDGE`), so the edge is told from the fill (R15). Hovered (`--primary-line-hover`) the same of the hovered fill. Ash: white in Dark, the outline (`--surface-input`) in Light, where it is black. |
 | `--ring` (keyboard focus) | `var(--muted-foreground)` | Neutral across every accent (depends on Mode, Level, and Base, never Accent), clearing 3:1 on every surface and highlight (R7). |
 
 | Accent | ° | Fill | Hover Light | Hover Dark | Text |
@@ -312,9 +312,8 @@ From the degree, every accent gets the same treatment:
   default.
 - **Tuning the whole set** is one knob, `ACCENT_STEP`: lower is lighter and softer, higher is
   deeper. Tuning one accent means moving its degree, never its lightness or chroma.
-- **A filled button has an edge as light as the outline beside it, in the accent's own hue** (`border-primary-line`,
-  the fill inside it; Ash: the outline itself): a fill bright up to its last pixel looks taller than an outlined
-  button of the same height, and a grey line round a colour looks like dirt. Other filled marks (badges, ticked
+- **A filled button has an edge of its own, brighter than the fill in Dark and darker in Light**
+  (`border-primary-line`, the fill inside it): one colour up to its last pixel looks fat beside an outlined button. Other filled marks (badges, ticked
   boxes and radios, the switch track, calendar days, dots) have a transparent border and the fill runs under it. Never a line in the full fill colour (lint bans `border-primary`, `ring-primary`,
   `inset-ring-primary`). `--primary-edge` is
   for any line that carries the accent on its own (the slider thumb rim, a checked choice card's
@@ -459,8 +458,8 @@ step on the card (`--on-card-*`); on Light's page static labels and tab tracks t
 | `--warn-pill`, `--info-pill`, `--danger-pill` | the wash of a status (`--{status}-ink` at `--{status}-a`) over `--pill-ground`: `StatusBadge`, `Badge destructive`, `Delta` and the icon tiles. `--{status}-bg`, solid, is for boxes that hold things |
 | `--muted` (also `bg-subtle`), `--secondary`; `--secondary-hover` | the surface with `--quiet-a`; and `--again-a` more |
 | `--skeleton`, `--code-highlight`; `--heat-empty` | `--quiet-a`, see-through; `--heat-empty` anchors `--quiet-a` over `--card` so empty heat cells stay calibrated to the card |
-| `--segment-track`; `--label`, `--label-ink`, `--label-a`; `--label-hover` | what `--control` paints, but solid; `--label-ink` at `--label-a` (calm neutral tint in Light, crisp lift in Dark; active Dark/Night tab triggers recess `--label` and `--table-hover` to `--seg-track-bg`, R1); and `--again-a` more |
-| `--segment-pill` (the chosen tab) | the track pressed: `--press-ink` at `--control-selected-a`, as `--control-on` |
+| `--segment-track`, `--rail-a`; `--label`, `--label-ink`, `--label-a`; `--label-hover` | a label's step in Light, a quiet block's in Dark; `--label-ink` at `--label-a` (calm neutral tint in Light, crisp lift in Dark; active Dark/Night tab triggers recess `--label` and `--table-hover` to `--seg-track-bg`, R1); and `--again-a` more |
+| `--segment-pill` (the chosen tab), `--segment-ground`, `--segment-a` | white in Light; in Dark `--press-ink` at `--segment-a` on the rail, as a pressed control |
 | `--control-readonly`, `--readonly-a` | the surface with the full quiet share (`w.quiet`) in every mode |
 | `--overlay-band`, `--overlay-band-ink`, `--overlay-band-a` | Light: `--on-card-wash` at the quiet share (`w.quiet`); Dark: `--background` at `34%` over `--surface` (recessed band ~1.06–1.08:1 off `--popover`) |
 | `--chip` | Laid in `ON_SURFACE` alongside `--control`: `--card` in Light; surface-relative `--wash` at `--control-a` in Dark & Night (status-aware inside status boxes) |
@@ -523,7 +522,7 @@ is the surface. Inside a status box, interactive highlights and neutral pills us
 | `--primary-foreground` | L 0.99 where it clears 4.5:1 on the fill, else L 0.15 |
 | `--ring` | neutral `var(--muted-foreground)` across every accent (`--ring-night`: `var(--sidebar-muted)` in Light's night sidebar); clears 3:1 on every surface and highlight |
 | `--primary-edge` | `--primary` directly in both modes (vivid; 3:1 checked against every Dark surface in R15) |
-| `--primary-line` | the outline (`--surface-input`) lifted to its own luminance at the accent's hue and chroma (`accentLine`; `--primary-line-night` in the sidebar); `--primary-line-hover` (`--primary-line-hover-night`) moves it as far as the fill's hover, Ash's stays |
+| `--primary-line` | `--primary` with `BUTTON_EDGE` of white (Dark) or black (Light) in it (`accentLine`; `--primary-line-night` in the sidebar); `--primary-line-hover` (`--primary-line-hover-night`) the same of `--primary-hover` |
 | `--primary-knob` | `--primary-foreground` (matches the accent's button ink, ≥ 4.5:1 on the fill and its hover) |
 | `--sidebar-primary`, `--sidebar-ring` | `--primary`, `--ring` |
 
@@ -587,7 +586,7 @@ for 24 trial hues no base or accent uses, and by `tests/theme-colours.test.ts`. 
 | **R12** | **Colour agnostic**: every role (including `popover`, `popupLine`, and Dark `tooltip`, `tooltipEdge`) stands as far off the card for any hue as with none, within 2%. | The offsets are the design. A hue that needs its own number means an offset is wrong. |
 | **R13** | Selected ≥ 1.05 stronger than hover; a see-through highlight on the card lands on its opaque step (within 0.02). | A ghost button and a menu item under the pointer must match. |
 | **R14** | Every base × accent pair has a rating (recommended / ok / avoid); Graphite and Ash pair with everything; every base has ≥ 2 recommended accents besides Ash; every accent is recommended on ≥ 1 tinted base. | A tint and an accent can fight. The table says which pairs to steer away from instead of pretending all 112 (8 × 14) are rated. |
-| **R15** | Every accent button fill is ≥ 0.085 chroma, `--primary-line` has the outline's contrast to the page (±3%) on every base and level, `--primary-edge` matches `--primary` directly (and stands ≥ 3:1 off every Dark surface it sits on), and `--primary-knob` matches `--primary-foreground` (≥ 4.5:1 off the fill and its hover). | An accent is the brand colour: never greyish, vivid on lines, and high-contrast on thumbs/dots. |
+| **R15** | Every accent button fill is ≥ 0.085 chroma, `--primary-line` is ≥ 1.3:1 off its fill in Dark (hovered 1.2) and brighter, ≥ 2:1 off it in Light and darker, `--primary-edge` matches `--primary` directly (and stands ≥ 3:1 off every Dark surface it sits on), and `--primary-knob` matches `--primary-foreground` (≥ 4.5:1 off the fill and its hover). | An accent is the brand colour: never greyish, vivid on lines, and high-contrast on thumbs/dots. |
 | **R16** | An accent is its degree on the accent curve: the fill is the curve at `ACCENT_STEP` for that degree; the text is near-white exactly where white clears 4.5:1; the hover is the curve's next step wherever the text still clears 4.5:1 on it; no two accents are under 12° apart. | One curve keeps every accent in one family; the degree is the only thing an accent chooses. |
 | **R17** | Statuses are generated per mode: text ≥ `STATUS_TEXT` (5.6 Light / 9 Dark) on every card and ≥ 4.5:1 on its own wash (and on `--danger-bg-hover`); `--*-label` clears `STATUS_LABEL` (4.5 Light / 8.2 Dark) across card/row, page, and quiet grounds and `--*-icon` clears ≥ 3:1 across card/row, page, and quiet grounds, `--ok-icon` also on `--pill-bg` wherever a pill can stand; the wash stands `STATUS_WASH` (1.18 Light / 1.26 Dark) off the card and `--*-edge` uses relative `oklch(from pigment l c h / 25%|35%)`; `--danger-button-edge` clears `DANGER_BUTTON_EDGE` (2.5 Light / 2.65 Dark) off grounds; Dark solids and Light `--danger` solid ≥ 3:1 on every card and page (other Light dots ≥ 2:1); Dark `--chart-*` ≥ 3:1 and Light `--chart-*` ≥ 1.65:1 + OKLab ≥ 0.14 off cards and hovered rows; Critical ≥ 0.08 darker than Warning and > 0.15 apart; the four status lines distinct; in a chart healthy and info are ≥ 0.03 (OKLab) nearer the card than Warning and Critical, and ≥ 0.065 from both as red-blind and green-blind readers see them (`blindDistance`). | A status must read clearly, look consistent across Light and Dark, and never be mistaken for another. |
 | **R18** | Every highlight wears the base's hue, in every mode; without a base hue it is plain grey. | Another hue reads as another palette. Accent highlights fought most bases. |
@@ -637,6 +636,7 @@ These are free to tune in `spec.mjs` as long as the rules still pass. This is th
 | An accent's degree | 0–359, ≥ 12° from every other accent | Identity. The only per-accent knob. |
 | `ACCENT_STEP` | 300–500 | The whole set at once: lower is lighter and softer, higher deeper. |
 | `ACCENT_HOVER_STEP` | 40–100 | How far an accent's hover moves along the curve. |
+| `BUTTON_EDGE` | Dark 0.6-0.9, Light 0.3-0.5 | How much white (Dark) or black (Light) is in a filled button's edge. |
 | `PAIRING_ANGLES` | recommended 45–60°; avoid inside 90–135° | Which accents the switcher recommends or warns about for a base. Note: several built-in base×accent pairs sit within 1–2° of the `55°`/`95°`/`130°` thresholds, so verify ratings when adjusting hues. |
 | `CHART_INK`, `HEAT_INK` | R10 | How strong each chart grey and heat step is. |
 | `STATUS_HUES`, `STATUS_STEP`, `STATUS_LINE_STEP`, `STATUS_CHART`, `STATUS_TEXT`, `STATUS_TEXT_STEP`, `STATUS_LABEL`, `STATUS_WASH`, `DANGER_BUTTON_EDGE`, `DANGER_HOVER`, `STATUS_BOX_STEPS` | per mode | Curve-derived status solids, chart lines, washes, texts, labels/icons, destructive button edges, danger hover, and status-box control steps. |

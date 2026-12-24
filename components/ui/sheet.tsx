@@ -155,7 +155,7 @@ function SheetBody({
       data-slot="sheet-body"
       tabIndex={tabIndex ?? 0}
       className={cn(
-        "min-h-0 flex-1 scroll-py-2 overflow-x-hidden overflow-y-auto overscroll-contain px-(--overlay-px) py-4 outline-none [--scroll-fade-reveal:--spacing(3)] [--scroll-fade-size:--spacing(4)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset supports-[animation-timeline:scroll()]:scroll-fade-y",
+        "min-h-0 flex-1 scroll-py-2 overflow-x-hidden overflow-y-auto overscroll-contain px-(--overlay-px) py-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset",
         className
       )}
       {...props}

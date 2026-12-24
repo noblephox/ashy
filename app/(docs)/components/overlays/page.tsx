@@ -92,8 +92,7 @@ export default function OverlaysPage() {
             into 3 zones: pinned <code>DialogHeader</code> (
             <code>border-b border-border py-3</code>), dedicated scrollable{" "}
             <code>DialogBody</code> (keyboard-focusable via{" "}
-            <code>tabIndex={"{0}"}</code> with <code>scroll-fade-y</code> edge
-            cues; pass <code>scrollable={"{false}"}</code> when a child surface
+            <code>tabIndex={"{0}"}</code>; pass <code>scrollable={"{false}"}</code> when a child surface
             like <code>CodeBlockContent</code> owns scrolling instead of
             overriding with <code>overflow-hidden</code>), and pinned{" "}
             <code>DialogFooter</code> with Cancel and the action. The footer

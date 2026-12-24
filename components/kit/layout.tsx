@@ -65,12 +65,12 @@ const ASIDE_WIDTH = {
  *   </MainAside>
  */
 /**
- * THE sticky offset for every aside / TOC that stays in view (one value
- * app-wide): 24px, the page's own margin, so a stuck aside stands as far from
- * the top bar as the page does. The two columns are one block: `--card-gap`
- * apart (12px desktop, 8px phone).
+ * THE sticky offset for every aside that stays in view: the gap between cards
+ * (`--card-gap`), as far from the top bar as from its neighbour and from the
+ * window's lower edge. In the middle of a page it is a card among cards; the
+ * page's own margin belongs to the page's top and has scrolled away.
  */
-export const STICKY_TOP = "@min-[56rem]/page:top-6"
+export const STICKY_TOP = "@min-[56rem]/page:top-(--card-gap)"
 
 /**
  * A sticky aside is never taller than the page area (`--page-area-h`,
@@ -80,8 +80,8 @@ export const STICKY_TOP = "@min-[56rem]/page:top-6"
  * than one scrollbar per aside.
  */
 const ASIDE_CAP = [
-  "@min-[56rem]/page:self-start @min-[56rem]/page:max-h-[calc(var(--page-area-h)-3rem)]",
-  "@min-[56rem]/page:min-h-[min(100%-var(--pager-h,0px),var(--page-area-h)-3rem)]",
+  "@min-[56rem]/page:self-start @min-[56rem]/page:max-h-[calc(var(--page-area-h)-2*var(--card-gap))]",
+  "@min-[56rem]/page:min-h-[min(100%-var(--pager-h,0px),var(--page-area-h)-2*var(--card-gap))]",
   "@min-[56rem]/page:[&>[data-slot=card-stack]]:contents",
   // Single-card sticky aside: card shrinks to fit cap, CardContent scrolls cleanly.
   "@min-[56rem]/page:not-has-[>:nth-child(2),>[data-slot=card-stack]>:nth-child(2),>*>[data-slot=card]~[data-slot=card]]:grid-rows-[minmax(0,1fr)]",
@@ -92,19 +92,17 @@ const ASIDE_CAP = [
   "@min-[56rem]/page:not-has-[>:nth-child(2),>[data-slot=card-stack]>:nth-child(2),>*>[data-slot=card]~[data-slot=card]]:[&_[data-slot=card-footer]]:shrink-0",
   "@min-[56rem]/page:not-has-[>:nth-child(2),>[data-slot=card-stack]>:nth-child(2),>*>[data-slot=card]~[data-slot=card]]:[&_[data-slot=card-content]]:min-h-0",
   "@min-[56rem]/page:not-has-[>:nth-child(2),>[data-slot=card-stack]>:nth-child(2),>*>[data-slot=card]~[data-slot=card]]:[&_[data-slot=card-content]]:overflow-y-auto",
-  "@min-[56rem]/page:not-has-[>:nth-child(2),>[data-slot=card-stack]>:nth-child(2),>*>[data-slot=card]~[data-slot=card]]:[&_[data-slot=card-content]]:supports-[animation-timeline:scroll()]:scroll-fade-y",
-  "@min-[56rem]/page:not-has-[>:nth-child(2),>[data-slot=card-stack]>:nth-child(2),>*>[data-slot=card]~[data-slot=card]]:[&_[data-slot=card-content]]:[--scroll-fade-reveal:--spacing(3)]",
-  "@min-[56rem]/page:not-has-[>:nth-child(2),>[data-slot=card-stack]>:nth-child(2),>*>[data-slot=card]~[data-slot=card]]:[&_[data-slot=card-content]]:[--scroll-fade-size:--spacing(4)]",
-  "@min-[56rem]/page:not-has-[>:nth-child(2),>[data-slot=card-stack]>:nth-child(2),>*>[data-slot=card]~[data-slot=card]]:[&_[data-slot=card-content]]:py-1",
-  "@min-[56rem]/page:not-has-[>:nth-child(2),>[data-slot=card-stack]>:nth-child(2),>*>[data-slot=card]~[data-slot=card]]:[&_[data-slot=card-content]]:-my-1",
+  // What is hidden runs on under the card's lower edge, never stopping short of it.
+  "@min-[56rem]/page:not-has-[>:nth-child(2),>[data-slot=card-stack]>:nth-child(2),>*>[data-slot=card]~[data-slot=card]]:[&_[data-slot=card]:not(:has(>[data-slot=card-footer]))]:pb-0",
+  "@min-[56rem]/page:not-has-[>:nth-child(2),>[data-slot=card-stack]>:nth-child(2),>*>[data-slot=card]~[data-slot=card]]:[&_[data-slot=card]:not(:has(>[data-slot=card-footer]))>[data-slot=card-content]]:pb-(--card-spacing)",
+  "@min-[56rem]/page:not-has-[>:nth-child(2),>[data-slot=card-stack]>:nth-child(2),>*>[data-slot=card]~[data-slot=card]]:[&_[data-slot=card-content]]:scroll-edge-t",
+  "@min-[56rem]/page:not-has-[>:nth-child(2),>[data-slot=card-stack]>:nth-child(2),>*>[data-slot=card]~[data-slot=card]]:[&_[data-slot=card-content]]:pt-1",
+  "@min-[56rem]/page:not-has-[>:nth-child(2),>[data-slot=card-stack]>:nth-child(2),>*>[data-slot=card]~[data-slot=card]]:[&_[data-slot=card-content]]:-mt-1",
   "@min-[56rem]/page:not-has-[>:nth-child(2),>[data-slot=card-stack]>:nth-child(2),>*>[data-slot=card]~[data-slot=card]]:[&_[data-slot=card-content]]:scroll-py-1",
   // Multi-card sticky aside (direct siblings, CardStack, or plain wrapper): single scroll container on <aside>.
   "@min-[56rem]/page:has-[>:nth-child(2),>[data-slot=card-stack]>:nth-child(2),>*>[data-slot=card]~[data-slot=card]]:flex",
   "@min-[56rem]/page:has-[>:nth-child(2),>[data-slot=card-stack]>:nth-child(2),>*>[data-slot=card]~[data-slot=card]]:flex-col",
   "@min-[56rem]/page:has-[>:nth-child(2),>[data-slot=card-stack]>:nth-child(2),>*>[data-slot=card]~[data-slot=card]]:overflow-y-auto",
-  "@min-[56rem]/page:has-[>:nth-child(2),>[data-slot=card-stack]>:nth-child(2),>*>[data-slot=card]~[data-slot=card]]:supports-[animation-timeline:scroll()]:scroll-fade-y",
-  "@min-[56rem]/page:has-[>:nth-child(2),>[data-slot=card-stack]>:nth-child(2),>*>[data-slot=card]~[data-slot=card]]:[--scroll-fade-reveal:--spacing(3)]",
-  "@min-[56rem]/page:has-[>:nth-child(2),>[data-slot=card-stack]>:nth-child(2),>*>[data-slot=card]~[data-slot=card]]:[--scroll-fade-size:--spacing(4)]",
   "@min-[56rem]/page:has-[>:nth-child(2),>[data-slot=card-stack]>:nth-child(2),>*>[data-slot=card]~[data-slot=card]]:p-0.5",
   "@min-[56rem]/page:has-[>:nth-child(2),>[data-slot=card-stack]>:nth-child(2),>*>[data-slot=card]~[data-slot=card]]:-m-0.5",
   "@min-[56rem]/page:has-[>:nth-child(2),>[data-slot=card-stack]>:nth-child(2),>*>[data-slot=card]~[data-slot=card]]:scroll-py-1",

@@ -1,9 +1,14 @@
-import { readFileSync } from "node:fs"
+import { globSync, readFileSync } from "node:fs"
 
 import { describe, expect, it } from "vitest"
 
 import { buttonVariants } from "@/components/ui/button"
-import { SEGMENTED_TRACK } from "@/components/ui/tabs"
+import {
+  SEGMENTED_ITEM,
+  SEGMENTED_PILL,
+  SEGMENTED_TRACK,
+} from "@/components/ui/tabs"
+import { cn } from "@/lib/utils"
 
 const tokens = (cls: string) => cls.split(/\s+/)
 
@@ -22,16 +27,37 @@ describe("control family", () => {
     )
   })
 
-  it("tabs and segmented switches have a button's height, edge, radius and type (review 9)", () => {
+  it("the chosen part of a switch is a filter pill as high as its rail (review 9, fourth look 5)", () => {
     const outlined = tokens(buttonVariants({ variant: "outline" }))
-    const track = tokens(SEGMENTED_TRACK)
-    for (const token of ["h-8", "rounded-lg", "shadow-control"]) {
-      expect(outlined).toContain(token)
-      expect(track).toContain(token)
+    const [track, item, pill] = [
+      SEGMENTED_TRACK,
+      SEGMENTED_ITEM,
+      SEGMENTED_PILL,
+    ].map(tokens)
+    for (const token of ["h-8", "rounded-lg"])
+      for (const part of [outlined, track, item]) expect(part).toContain(token)
+    for (const token of ["rounded-lg", "border", "border-input"])
+      expect(pill).toContain(token)
+    // The rail has neither an outline nor room round what stands on it.
+    expect(track.filter((c) => /^(p-|border|inset-ring|shadow)/.test(c))).toEqual([])
+  })
+
+  it("a frameless button is lit over its whole size (fourth look 4)", () => {
+    for (const variant of ["ghost", "ghost-danger"] as const) {
+      const cls = tokens(cn(buttonVariants({ variant, size: "icon-xs" })))
+      expect(cls).toContain("bg-clip-border")
+      expect(cls).not.toContain("bg-clip-padding")
     }
-    // The same line; an inner ring, since a border would cut the 40px touch area.
-    expect(outlined).toContain("border-input")
-    expect(track).toContain("inset-ring-input")
+  })
+
+  it("nothing fades at a scroller's edge (fourth look 2)", () => {
+    const files = globSync("{app,components}/**/*.{tsx,css}")
+    expect(files.length).toBeGreaterThan(100)
+    expect(
+      files.filter((file) =>
+        /scroll-(area-)?fade-|mask-image|mask-(t|b|x|y|l|r)-/.test(readFileSync(file, "utf8"))
+      )
+    ).toEqual([])
   })
 
   it("a corner follows the height (third look 2 and 3)", () => {

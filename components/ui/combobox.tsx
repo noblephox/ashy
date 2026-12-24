@@ -231,7 +231,7 @@ function ComboboxList({ className, ...props }: ComboboxPrimitive.List.Props) {
       data-slot="widget-scroll"
       className="relative flex min-h-0 flex-col"
     >
-      <ScrollAreaPrimitive.Viewport className="no-scrollbar max-h-[min(--spacing(69.5),var(--available-height))] min-h-0 scroll-area-fade-y [--scroll-fade-size:--spacing(3)] overflow-x-hidden overflow-y-auto overscroll-contain outline-hidden group-has-[>:is([data-slot=input-group],[data-slot=combobox-input])]/combobox-content:max-h-[min(--spacing(69.5),calc(var(--available-height)---spacing(9)))] data-[has-overflow-y]:pr-2.5">
+      <ScrollAreaPrimitive.Viewport className="no-scrollbar max-h-[min(--spacing(69.5),var(--available-height))] min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain outline-hidden group-has-[>:is([data-slot=input-group],[data-slot=combobox-input])]/combobox-content:max-h-[min(--spacing(69.5),calc(var(--available-height)---spacing(9)))] data-[has-overflow-y]:pr-2.5">
         <ScrollAreaPrimitive.Content className="min-w-0">
           <ComboboxPrimitive.List
             data-slot="combobox-list"
@@ -335,7 +335,7 @@ function ComboboxSeparator({
   return (
     <ComboboxPrimitive.Separator
       data-slot="combobox-separator"
-      className={cn("-mx-1 my-1 h-px bg-border", className)}
+      className={cn("-mx-1 my-0.5 h-px bg-border", className)}
       {...props}
     />
   )

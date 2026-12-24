@@ -144,7 +144,7 @@ function AlertDialogContent({
           <div
             data-slot="alert-dialog-scroll"
             tabIndex={0}
-            className="grid min-h-0 flex-auto scroll-pt-20 scroll-pb-16 [scrollbar-width:thin] [scrollbar-color:var(--scrollbar)_transparent] grid-cols-1 content-start gap-4 overflow-x-hidden overflow-y-auto overscroll-contain px-(--overlay-px) outline-none [--scroll-fade-reveal:--spacing(3)] [--scroll-fade-size:--spacing(4)] *:min-w-0 hover:[scrollbar-color:var(--scrollbar-hover)_transparent] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset supports-[animation-timeline:scroll()]:scroll-fade-y [&:not(:has([data-slot=alert-dialog-footer]))]:pb-4 [&:not(:has([data-slot=alert-dialog-header]:not(.sr-only)))]:pt-4"
+            className="grid min-h-0 flex-auto scroll-pt-20 scroll-pb-16 [scrollbar-width:thin] [scrollbar-color:var(--scrollbar)_transparent] grid-cols-1 content-start gap-4 overflow-x-hidden overflow-y-auto overscroll-contain px-(--overlay-px) outline-none *:min-w-0 hover:[scrollbar-color:var(--scrollbar-hover)_transparent] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset [&:not(:has([data-slot=alert-dialog-footer]))]:pb-4 [&:not(:has([data-slot=alert-dialog-header]:not(.sr-only)))]:pt-4"
           >
             {children}
           </div>
@@ -182,7 +182,7 @@ function AlertDialogBody({
       data-slot="alert-dialog-body"
       tabIndex={tabIndex ?? 0}
       className={cn(
-        "grid min-h-0 flex-1 scroll-py-2 [scrollbar-width:thin] [scrollbar-color:var(--scrollbar)_transparent] grid-cols-1 content-start gap-4 overflow-x-hidden overflow-y-auto overscroll-contain px-(--overlay-px) py-4 outline-none [--scroll-fade-reveal:--spacing(3)] [--scroll-fade-size:--spacing(4)] *:min-w-0 hover:[scrollbar-color:var(--scrollbar-hover)_transparent] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset supports-[animation-timeline:scroll()]:scroll-fade-y",
+        "grid min-h-0 flex-1 scroll-py-2 [scrollbar-width:thin] [scrollbar-color:var(--scrollbar)_transparent] grid-cols-1 content-start gap-4 overflow-x-hidden overflow-y-auto overscroll-contain px-(--overlay-px) py-4 outline-none *:min-w-0 hover:[scrollbar-color:var(--scrollbar-hover)_transparent] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset",
         className
       )}
       {...props}

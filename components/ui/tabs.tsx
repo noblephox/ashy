@@ -6,30 +6,27 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
 // Local edit: the segmented look lives here (the bottom layer); kit/segmented and
-// the theme switcher reuse it. It is an outlined button whose chosen part is
-// pressed: the height, edge, radius and fill of the filter pills beside it.
-// Where the track scrolls, the edge with more behind it fades (from the first
-// paint, and only in browsers that can tell there is more).
+// the theme switcher reuse it. A quiet rail without an outline; the chosen part is
+// as high as the rail and is the filter pill beside it: its outline, its corner,
+// white in Light, lit in Dark. Where the rail scrolls, it is cut at its edge.
 export const SEGMENTED_TRACK =
-  "isolate supports-[animation-timeline:scroll()]:scroll-fade-x [--scroll-fade-reveal:--spacing(6)] [--scroll-fade-size:--spacing(4)] inline-flex h-8 w-fit max-w-full shrink-0 scroll-px-[3px] items-center gap-0.5 overflow-x-auto rounded-lg bg-segment-track p-[3px] shadow-control inset-ring inset-ring-input text-muted-foreground no-scrollbar pointer-coarse:h-10 in-data-[slot=field]:max-sm:h-10 in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base"
+  "isolate inline-flex h-8 w-fit max-w-full shrink-0 items-center overflow-x-auto rounded-lg bg-segment-track text-muted-foreground no-scrollbar pointer-coarse:h-10 in-data-[slot=field]:max-sm:h-10 in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base"
 
-// 26px items, 2px inside the 32px track's outline, with the radius that follows
-// from its corner (10 - 1 - 2). Touch: a 34px item gets a 40px hit area
-// (`touch-hit`), as tall as the track; `min-w-10` stops narrow items from
+// As high as the rail, 32px and 40px on touch; `min-w-10` stops narrow items from
 // overlapping horizontally on coarse pointers.
 export const SEGMENTED_ITEM =
-  "touch-hit relative inline-flex h-6.5 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-[max(0px,calc(var(--radius)-3px))] px-2.5 text-sm font-medium whitespace-nowrap transition-colors duration-100 outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) aria-disabled:cursor-not-allowed aria-disabled:opacity-(--disabled-opacity) pointer-coarse:h-8.5 pointer-coarse:min-w-10 in-data-[slot=field]:max-sm:h-8.5 in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+  "touch-hit relative inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-transparent bg-clip-padding px-2.5 text-sm font-medium whitespace-nowrap transition-colors duration-100 outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) aria-disabled:cursor-not-allowed aria-disabled:opacity-(--disabled-opacity) pointer-coarse:h-10 pointer-coarse:min-w-10 in-data-[slot=field]:max-sm:h-10 in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
 
-/** The fill of the selected item: that of a pressed button, no shadow or border. */
+/** The chosen part: an outlined button, lit. */
 export const SEGMENTED_PILL =
-  "rounded-[max(0px,calc(var(--radius)-3px))] bg-segment-pill"
+  "rounded-lg border border-input bg-segment-pill bg-clip-padding"
 export const SEGMENTED_SELECTED = `${SEGMENTED_PILL} text-foreground`
 /** Not selected: hover only brightens the text; only the selected item has a fill. */
 export const SEGMENTED_IDLE =
   "not-disabled:not-aria-disabled:hover:text-foreground"
 
 /*
- * Tabs are the segmented look above. Only the selected tab has a fill; hover
+ * Tabs are the segmented look above. Only the selected tab has an outline and a fill; hover
  * only brightens the text. Switching is a colour fade, no
  * sliding pill, so the first paint needs no hand-off and never flashes.
  */
@@ -63,7 +60,7 @@ function Tabs({
  * ONE tab style app-wide (docs/DESIGN_GUIDELINES.md §7 Shell and navigation):
  * the segmented track above. `variant="line"` is kept only so old call sites compile; it
  * renders the same track. The strip scrolls sideways without a scrollbar when
- * it can't fit, and fades at the edge with more.
+ * it can't fit.
  */
 const tabsListVariants = cva(
   [
@@ -127,7 +124,7 @@ function TabsTrigger({
         SEGMENTED_ITEM,
         SEGMENTED_IDLE,
         // = SEGMENTED_SELECTED on the active tab (literal, so Tailwind sees it).
-        "data-active:bg-segment-pill data-active:text-foreground",
+        "data-active:border-input data-active:bg-segment-pill data-active:text-foreground",
         "group-data-vertical/tabs:w-full group-data-vertical/tabs:justify-start has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 has-[>svg:first-child:not(:last-child)]:pl-1.5 has-[>svg:last-child:not(:first-child)]:pr-1.5 group-data-vertical/tabs:pointer-coarse:h-10",
         className
       )}

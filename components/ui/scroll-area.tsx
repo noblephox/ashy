@@ -59,7 +59,7 @@ function ScrollBar({
  * Base UI thumb whenever content overflows vertically, automatically
  * reserving right padding so counts and checkmarks are never covered.
  * The list is eight whole rows tall (32px each, 2px apart), so it never opens
- * on a sliced row; while it scrolls, a row passing an edge fades out there.
+ * on a sliced row; while it scrolls, a row is cut at the edge.
  */
 function WidgetScroll({
   className,
@@ -86,7 +86,7 @@ function WidgetScroll({
         data-scrollable={scrollable ? "true" : undefined}
         style={{ overflowX: "hidden", overflowY: "auto" }}
         className={cn(
-          "no-scrollbar max-h-67.5 min-h-0 scroll-area-fade-y [--scroll-fade-size:--spacing(3)] overflow-x-hidden overflow-y-auto overscroll-contain outline-none data-[has-overflow-y]:pr-2.5",
+          "no-scrollbar max-h-67.5 min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain outline-none data-[has-overflow-y]:pr-2.5",
           scrollable && "pr-2.5",
           viewportClassName
         )}

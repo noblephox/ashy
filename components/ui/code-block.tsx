@@ -253,7 +253,7 @@ function CodeBlockContent({
       tabIndex={0}
       style={{ counterReset: `line ${startLine - 1}`, ...style }}
       className={cn(
-        "min-h-0 min-w-0 overflow-auto px-3 py-3 text-start font-mono text-xs leading-5 outline-none supports-[animation-timeline:scroll()]:scroll-fade-xy [--scroll-fade-reveal:--spacing(3)] [--scroll-fade-size:--spacing(4)] group-has-data-[slot=code-block-footer]/code-block:pb-2 group-has-[>[data-slot=code-block-actions]]/code-block:pe-10 group-data-[size=lg]/code-block:text-sm group-data-[size=lg]/code-block:leading-relaxed group-data-[size=sm]/code-block:px-2.5 group-data-[size=sm]/code-block:py-2.5 group-data-[size=sm]/code-block:group-has-data-[slot=code-block-footer]/code-block:pb-1.5 group-data-[size=sm]/code-block:group-has-[>[data-slot=code-block-actions]]/code-block:pe-9 data-wrap:wrap-break-word data-wrap:whitespace-pre-wrap data-wrap:supports-[animation-timeline:scroll()]:scroll-fade-y",
+        "min-h-0 min-w-0 overflow-auto px-3 py-3 text-start font-mono text-xs leading-5 outline-none group-has-data-[slot=code-block-footer]/code-block:pb-2 group-has-[>[data-slot=code-block-actions]]/code-block:pe-10 group-data-[size=lg]/code-block:text-sm group-data-[size=lg]/code-block:leading-relaxed group-data-[size=sm]/code-block:px-2.5 group-data-[size=sm]/code-block:py-2.5 group-data-[size=sm]/code-block:group-has-data-[slot=code-block-footer]/code-block:pb-1.5 group-data-[size=sm]/code-block:group-has-[>[data-slot=code-block-actions]]/code-block:pe-9 data-wrap:wrap-break-word data-wrap:whitespace-pre-wrap",
         className
       )}
       {...props}

@@ -23,7 +23,6 @@ import {
   allStatusGrounds,
   classOf,
   edgeSurfaces,
-  lineOn,
   onCurve,
   pairing,
   schemeOf,
@@ -703,20 +702,13 @@ export function audit() {
           if (worst < 3) fail("R15", `${mode}/${a.id}/${lv.id}`, `accent edge on a surface it sits on ${worst.toFixed(2)} < 3`)
         }
       }
-      // A filled button weighs as much as the outlined one beside it.
-      for (const lv of LEVELS)
-        for (const b of BASES) {
-          const s = schemeOf(mode, lv.id, b.id)
-          const looks = mode === "dark" ? [s] : [s, s.night]
-          for (const [i, look] of looks.entries()) {
-            const tones = i ? accentTokens("dark", lv.id, a.id) : t
-            const line = lineOn(look.control, tones.line)
-            if (!inGamut(line) || !inGamut(lineOn(look.control, tones.lineHover))) fail("R15", `${mode}/${a.id}/${lv.id}/${b.id}`, "button edge is outside sRGB")
-            const off = contrast(line, look.page) / contrast(look.control, look.page)
-            if (Math.abs(off - 1) > 0.03)
-              fail("R15", `${mode}/${a.id}/${lv.id}/${b.id}`, `button edge ${ratio(off)} of the outline's contrast`)
-          }
-        }
+      // A filled button's edge is told from its fill: brighter in Dark, darker in Light.
+      for (const [edge, fill, least] of [[t.line, t.primary, 1.3], [t.lineHover, t.hover, 1.2]]) {
+        if (!inGamut(edge)) fail("R15", `${mode}/${a.id}`, "button edge is outside sRGB")
+        const step = contrast(edge, fill)
+        if (step < (mode === "dark" ? least : 2) || edge[0] > fill[0] !== (mode === "dark"))
+          fail("R15", `${mode}/${a.id}`, `button edge only ${step.toFixed(2)} off its fill`)
+      }
       const knobWorst = Math.min(contrast(t.knob, t.primary), contrast(t.knob, t.hover))
       if (knobWorst < 4.5) fail("R15", `${mode}/${a.id}`, `knob on the fill ${knobWorst.toFixed(2)} < 4.5`)
       if (c < ACCENT_MIN_CHROMA)

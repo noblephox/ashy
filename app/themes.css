@@ -60,6 +60,8 @@
   --on-card-control-hover-a: 16.00%;
   --on-card-quiet-control-hover-a: 22.85%;
   --on-card-control-selected-a: 21.10%;
+  --on-card-rail-a: 16.00%;
+  --on-card-segment-a: 0.00%;
   --on-card-readonly-a: 8.15%;
   --on-card-overlay-band-a: 8.15%;
   --on-page-wash: oklch(0.609 0 0); /* #838383 */
@@ -77,6 +79,8 @@
   --on-page-control-hover-a: 25.95%;
   --on-page-quiet-control-hover-a: 33.80%;
   --on-page-control-selected-a: 21.10%;
+  --on-page-rail-a: 10.40%;
+  --on-page-segment-a: 0.00%;
   --on-page-readonly-a: 8.15%;
   --on-page-overlay-band-a: 8.15%;
   --on-label-control-hover-a: 31.60%;
@@ -144,6 +148,8 @@
   --night-on-card-control-hover-a: 24.03%;
   --night-on-card-quiet-control-hover-a: 24.03%;
   --night-on-card-control-selected-a: 28.87%;
+  --night-on-card-rail-a: 10.05%;
+  --night-on-card-segment-a: 28.87%;
   --night-on-card-readonly-a: 10.05%;
   --night-on-card-overlay-band-a: 34.00%;
   --night-on-label-control-hover-a: 24.03%;
@@ -198,6 +204,8 @@
   --on-card-control-hover-a: 16.00%;
   --on-card-quiet-control-hover-a: 22.90%;
   --on-card-control-selected-a: 21.10%;
+  --on-card-rail-a: 16.00%;
+  --on-card-segment-a: 0.00%;
   --on-card-readonly-a: 8.20%;
   --on-card-overlay-band-a: 8.20%;
   --on-page-wash: oklch(0.543 0 0); /* #6f6f6f */
@@ -215,6 +223,8 @@
   --on-page-control-hover-a: 26.00%;
   --on-page-quiet-control-hover-a: 33.70%;
   --on-page-control-selected-a: 21.10%;
+  --on-page-rail-a: 10.40%;
+  --on-page-segment-a: 0.00%;
   --on-page-readonly-a: 8.20%;
   --on-page-overlay-band-a: 8.20%;
   --on-label-control-hover-a: 31.60%;
@@ -282,6 +292,8 @@
   --night-on-card-control-hover-a: 24.03%;
   --night-on-card-quiet-control-hover-a: 24.03%;
   --night-on-card-control-selected-a: 28.69%;
+  --night-on-card-rail-a: 10.20%;
+  --night-on-card-segment-a: 28.69%;
   --night-on-card-readonly-a: 10.20%;
   --night-on-card-overlay-band-a: 34.00%;
   --night-on-label-control-hover-a: 24.03%;
@@ -336,6 +348,8 @@
   --on-card-control-hover-a: 16.05%;
   --on-card-quiet-control-hover-a: 22.90%;
   --on-card-control-selected-a: 21.10%;
+  --on-card-rail-a: 16.05%;
+  --on-card-segment-a: 0.00%;
   --on-card-readonly-a: 8.20%;
   --on-card-overlay-band-a: 8.20%;
   --on-page-wash: oklch(0.548 0.0399 55.1); /* #846b5b */
@@ -353,6 +367,8 @@
   --on-page-control-hover-a: 26.00%;
   --on-page-quiet-control-hover-a: 33.70%;
   --on-page-control-selected-a: 21.10%;
+  --on-page-rail-a: 10.43%;
+  --on-page-segment-a: 0.00%;
   --on-page-readonly-a: 8.20%;
   --on-page-overlay-band-a: 8.20%;
   --on-label-control-hover-a: 31.65%;
@@ -420,6 +436,8 @@
   --night-on-card-control-hover-a: 24.03%;
   --night-on-card-quiet-control-hover-a: 24.03%;
   --night-on-card-control-selected-a: 28.69%;
+  --night-on-card-rail-a: 10.20%;
+  --night-on-card-segment-a: 28.69%;
   --night-on-card-readonly-a: 10.20%;
   --night-on-card-overlay-band-a: 34.00%;
   --night-on-label-control-hover-a: 24.03%;
@@ -474,6 +492,8 @@
   --on-card-control-hover-a: 16.05%;
   --on-card-quiet-control-hover-a: 22.90%;
   --on-card-control-selected-a: 21.10%;
+  --on-card-rail-a: 16.05%;
+  --on-card-segment-a: 0.00%;
   --on-card-readonly-a: 8.20%;
   --on-card-overlay-band-a: 8.20%;
   --on-page-wash: oklch(0.545 0.0423 81.7); /* #7d6e54 */
@@ -491,6 +511,8 @@
   --on-page-control-hover-a: 26.05%;
   --on-page-quiet-control-hover-a: 33.70%;
   --on-page-control-selected-a: 21.10%;
+  --on-page-rail-a: 10.43%;
+  --on-page-segment-a: 0.00%;
   --on-page-readonly-a: 8.20%;
   --on-page-overlay-band-a: 8.20%;
   --on-label-control-hover-a: 31.65%;
@@ -558,6 +580,8 @@
   --night-on-card-control-hover-a: 24.03%;
   --night-on-card-quiet-control-hover-a: 24.03%;
   --night-on-card-control-selected-a: 28.69%;
+  --night-on-card-rail-a: 10.20%;
+  --night-on-card-segment-a: 28.69%;
   --night-on-card-readonly-a: 10.20%;
   --night-on-card-overlay-band-a: 34.00%;
   --night-on-label-control-hover-a: 24.03%;
@@ -612,6 +636,8 @@
   --on-card-control-hover-a: 16.00%;
   --on-card-quiet-control-hover-a: 22.85%;
   --on-card-control-selected-a: 21.10%;
+  --on-card-rail-a: 16.00%;
+  --on-card-segment-a: 0.00%;
   --on-card-readonly-a: 8.20%;
   --on-card-overlay-band-a: 8.20%;
   --on-page-wash: oklch(0.54 0.0434 139); /* #62755d */
@@ -629,6 +655,8 @@
   --on-page-control-hover-a: 26.00%;
   --on-page-quiet-control-hover-a: 33.70%;
   --on-page-control-selected-a: 21.10%;
+  --on-page-rail-a: 10.40%;
+  --on-page-segment-a: 0.00%;
   --on-page-readonly-a: 8.20%;
   --on-page-overlay-band-a: 8.20%;
   --on-label-control-hover-a: 31.60%;
@@ -696,6 +724,8 @@
   --night-on-card-control-hover-a: 24.03%;
   --night-on-card-quiet-control-hover-a: 24.03%;
   --night-on-card-control-selected-a: 28.69%;
+  --night-on-card-rail-a: 10.20%;
+  --night-on-card-segment-a: 28.69%;
   --night-on-card-readonly-a: 10.20%;
   --night-on-card-overlay-band-a: 34.00%;
   --night-on-label-control-hover-a: 24.03%;
@@ -750,6 +780,8 @@
   --on-card-control-hover-a: 16.00%;
   --on-card-quiet-control-hover-a: 22.85%;
   --on-card-control-selected-a: 21.10%;
+  --on-card-rail-a: 16.00%;
+  --on-card-segment-a: 0.00%;
   --on-card-readonly-a: 8.20%;
   --on-card-overlay-band-a: 8.20%;
   --on-page-wash: oklch(0.541 0.0408 183); /* #547771 */
@@ -767,6 +799,8 @@
   --on-page-control-hover-a: 26.00%;
   --on-page-quiet-control-hover-a: 33.70%;
   --on-page-control-selected-a: 21.10%;
+  --on-page-rail-a: 10.40%;
+  --on-page-segment-a: 0.00%;
   --on-page-readonly-a: 8.20%;
   --on-page-overlay-band-a: 8.20%;
   --on-label-control-hover-a: 31.60%;
@@ -834,6 +868,8 @@
   --night-on-card-control-hover-a: 24.03%;
   --night-on-card-quiet-control-hover-a: 24.03%;
   --night-on-card-control-selected-a: 28.69%;
+  --night-on-card-rail-a: 10.20%;
+  --night-on-card-segment-a: 28.69%;
   --night-on-card-readonly-a: 10.20%;
   --night-on-card-overlay-band-a: 34.00%;
   --night-on-label-control-hover-a: 24.03%;
@@ -888,6 +924,8 @@
   --on-card-control-hover-a: 16.00%;
   --on-card-quiet-control-hover-a: 22.85%;
   --on-card-control-selected-a: 21.10%;
+  --on-card-rail-a: 16.00%;
+  --on-card-segment-a: 0.00%;
   --on-card-readonly-a: 8.20%;
   --on-card-overlay-band-a: 8.20%;
   --on-page-wash: oklch(0.543 0.0392 229.1); /* #587482 */
@@ -905,6 +943,8 @@
   --on-page-control-hover-a: 26.00%;
   --on-page-quiet-control-hover-a: 33.70%;
   --on-page-control-selected-a: 21.10%;
+  --on-page-rail-a: 10.40%;
+  --on-page-segment-a: 0.00%;
   --on-page-readonly-a: 8.20%;
   --on-page-overlay-band-a: 8.20%;
   --on-label-control-hover-a: 31.60%;
@@ -972,6 +1012,8 @@
   --night-on-card-control-hover-a: 24.03%;
   --night-on-card-quiet-control-hover-a: 24.03%;
   --night-on-card-control-selected-a: 28.69%;
+  --night-on-card-rail-a: 10.20%;
+  --night-on-card-segment-a: 28.69%;
   --night-on-card-readonly-a: 10.20%;
   --night-on-card-overlay-band-a: 34.00%;
   --night-on-label-control-hover-a: 24.03%;
@@ -1026,6 +1068,8 @@
   --on-card-control-hover-a: 16.00%;
   --on-card-quiet-control-hover-a: 22.85%;
   --on-card-control-selected-a: 21.10%;
+  --on-card-rail-a: 16.00%;
+  --on-card-segment-a: 0.00%;
   --on-card-readonly-a: 8.20%;
   --on-card-overlay-band-a: 8.20%;
   --on-page-wash: oklch(0.545 0.0322 276.2); /* #6b6f83 */
@@ -1043,6 +1087,8 @@
   --on-page-control-hover-a: 26.00%;
   --on-page-quiet-control-hover-a: 33.70%;
   --on-page-control-selected-a: 21.10%;
+  --on-page-rail-a: 10.40%;
+  --on-page-segment-a: 0.00%;
   --on-page-readonly-a: 8.20%;
   --on-page-overlay-band-a: 8.20%;
   --on-label-control-hover-a: 31.60%;
@@ -1110,6 +1156,8 @@
   --night-on-card-control-hover-a: 24.03%;
   --night-on-card-quiet-control-hover-a: 24.03%;
   --night-on-card-control-selected-a: 28.69%;
+  --night-on-card-rail-a: 10.20%;
+  --night-on-card-segment-a: 28.69%;
   --night-on-card-readonly-a: 10.20%;
   --night-on-card-overlay-band-a: 34.00%;
   --night-on-label-control-hover-a: 24.03%;
@@ -1164,6 +1212,8 @@
   --on-card-control-hover-a: 16.05%;
   --on-card-quiet-control-hover-a: 22.90%;
   --on-card-control-selected-a: 21.10%;
+  --on-card-rail-a: 16.05%;
+  --on-card-segment-a: 0.00%;
   --on-card-readonly-a: 8.20%;
   --on-card-overlay-band-a: 8.20%;
   --on-page-wash: oklch(0.55 0.0435 326.6); /* #7f697f */
@@ -1181,6 +1231,8 @@
   --on-page-control-hover-a: 26.00%;
   --on-page-quiet-control-hover-a: 33.70%;
   --on-page-control-selected-a: 21.10%;
+  --on-page-rail-a: 10.43%;
+  --on-page-segment-a: 0.00%;
   --on-page-readonly-a: 8.20%;
   --on-page-overlay-band-a: 8.20%;
   --on-label-control-hover-a: 31.65%;
@@ -1248,6 +1300,8 @@
   --night-on-card-control-hover-a: 24.03%;
   --night-on-card-quiet-control-hover-a: 24.03%;
   --night-on-card-control-selected-a: 28.69%;
+  --night-on-card-rail-a: 10.20%;
+  --night-on-card-segment-a: 28.69%;
   --night-on-card-readonly-a: 10.20%;
   --night-on-card-overlay-band-a: 34.00%;
   --night-on-label-control-hover-a: 24.03%;
@@ -1302,6 +1356,8 @@
   --on-card-control-hover-a: 16.00%;
   --on-card-quiet-control-hover-a: 22.85%;
   --on-card-control-selected-a: 21.10%;
+  --on-card-rail-a: 16.00%;
+  --on-card-segment-a: 0.00%;
   --on-card-readonly-a: 8.15%;
   --on-card-overlay-band-a: 8.15%;
   --on-page-wash: oklch(0.609 0 0); /* #838383 */
@@ -1319,6 +1375,8 @@
   --on-page-control-hover-a: 25.95%;
   --on-page-quiet-control-hover-a: 33.80%;
   --on-page-control-selected-a: 21.10%;
+  --on-page-rail-a: 10.40%;
+  --on-page-segment-a: 0.00%;
   --on-page-readonly-a: 8.15%;
   --on-page-overlay-band-a: 8.15%;
   --on-label-control-hover-a: 31.60%;
@@ -1386,6 +1444,8 @@
   --night-on-card-control-hover-a: 24.03%;
   --night-on-card-quiet-control-hover-a: 24.03%;
   --night-on-card-control-selected-a: 28.87%;
+  --night-on-card-rail-a: 10.05%;
+  --night-on-card-segment-a: 28.87%;
   --night-on-card-readonly-a: 10.05%;
   --night-on-card-overlay-band-a: 34.00%;
   --night-on-label-control-hover-a: 24.03%;
@@ -1440,6 +1500,8 @@
   --on-card-control-hover-a: 16.05%;
   --on-card-quiet-control-hover-a: 22.85%;
   --on-card-control-selected-a: 21.15%;
+  --on-card-rail-a: 16.05%;
+  --on-card-segment-a: 0.00%;
   --on-card-readonly-a: 8.15%;
   --on-card-overlay-band-a: 8.15%;
   --on-page-wash: oklch(0.632 0.1044 53.2); /* #bb774a */
@@ -1457,6 +1519,8 @@
   --on-page-control-hover-a: 26.00%;
   --on-page-quiet-control-hover-a: 33.95%;
   --on-page-control-selected-a: 21.15%;
+  --on-page-rail-a: 10.43%;
+  --on-page-segment-a: 0.00%;
   --on-page-readonly-a: 8.15%;
   --on-page-overlay-band-a: 8.15%;
   --on-label-control-hover-a: 31.75%;
@@ -1524,6 +1588,8 @@
   --night-on-card-control-hover-a: 23.98%;
   --night-on-card-quiet-control-hover-a: 23.98%;
   --night-on-card-control-selected-a: 28.87%;
+  --night-on-card-rail-a: 10.05%;
+  --night-on-card-segment-a: 28.87%;
   --night-on-card-readonly-a: 10.05%;
   --night-on-card-overlay-band-a: 34.00%;
   --night-on-label-control-hover-a: 23.98%;
@@ -1578,6 +1644,8 @@
   --on-card-control-hover-a: 16.05%;
   --on-card-quiet-control-hover-a: 22.85%;
   --on-card-control-selected-a: 21.15%;
+  --on-card-rail-a: 16.05%;
+  --on-card-segment-a: 0.00%;
   --on-card-readonly-a: 8.15%;
   --on-card-overlay-band-a: 8.15%;
   --on-page-wash: oklch(0.622 0.1019 79.1); /* #a77f37 */
@@ -1595,6 +1663,8 @@
   --on-page-control-hover-a: 26.00%;
   --on-page-quiet-control-hover-a: 33.90%;
   --on-page-control-selected-a: 21.15%;
+  --on-page-rail-a: 10.43%;
+  --on-page-segment-a: 0.00%;
   --on-page-readonly-a: 8.15%;
   --on-page-overlay-band-a: 8.15%;
   --on-label-control-hover-a: 31.70%;
@@ -1662,6 +1732,8 @@
   --night-on-card-control-hover-a: 23.98%;
   --night-on-card-quiet-control-hover-a: 23.98%;
   --night-on-card-control-selected-a: 28.87%;
+  --night-on-card-rail-a: 10.05%;
+  --night-on-card-segment-a: 28.87%;
   --night-on-card-readonly-a: 10.05%;
   --night-on-card-overlay-band-a: 34.00%;
   --night-on-label-control-hover-a: 23.98%;
@@ -1716,6 +1788,8 @@
   --on-card-control-hover-a: 16.00%;
   --on-card-quiet-control-hover-a: 22.80%;
   --on-card-control-selected-a: 21.15%;
+  --on-card-rail-a: 16.00%;
+  --on-card-segment-a: 0.00%;
   --on-card-readonly-a: 8.15%;
   --on-card-overlay-band-a: 8.15%;
   --on-page-wash: oklch(0.607 0.1118 139.2); /* #5e924f */
@@ -1733,6 +1807,8 @@
   --on-page-control-hover-a: 25.95%;
   --on-page-quiet-control-hover-a: 33.90%;
   --on-page-control-selected-a: 21.15%;
+  --on-page-rail-a: 10.40%;
+  --on-page-segment-a: 0.00%;
   --on-page-readonly-a: 8.15%;
   --on-page-overlay-band-a: 8.15%;
   --on-label-control-hover-a: 31.65%;
@@ -1800,6 +1876,8 @@
   --night-on-card-control-hover-a: 24.03%;
   --night-on-card-quiet-control-hover-a: 24.03%;
   --night-on-card-control-selected-a: 28.87%;
+  --night-on-card-rail-a: 10.05%;
+  --night-on-card-segment-a: 28.87%;
   --night-on-card-readonly-a: 10.05%;
   --night-on-card-overlay-band-a: 34.00%;
   --night-on-label-control-hover-a: 24.03%;
@@ -1854,6 +1932,8 @@
   --on-card-control-hover-a: 16.00%;
   --on-card-quiet-control-hover-a: 22.75%;
   --on-card-control-selected-a: 21.15%;
+  --on-card-rail-a: 16.00%;
+  --on-card-segment-a: 0.00%;
   --on-card-readonly-a: 8.15%;
   --on-card-overlay-band-a: 8.15%;
   --on-page-wash: oklch(0.618 0.0933 180); /* #379888 */
@@ -1871,6 +1951,8 @@
   --on-page-control-hover-a: 25.95%;
   --on-page-quiet-control-hover-a: 34.05%;
   --on-page-control-selected-a: 21.15%;
+  --on-page-rail-a: 10.40%;
+  --on-page-segment-a: 0.00%;
   --on-page-readonly-a: 8.15%;
   --on-page-overlay-band-a: 8.15%;
   --on-label-control-hover-a: 31.75%;
@@ -1938,6 +2020,8 @@
   --night-on-card-control-hover-a: 24.03%;
   --night-on-card-quiet-control-hover-a: 24.03%;
   --night-on-card-control-selected-a: 28.87%;
+  --night-on-card-rail-a: 10.05%;
+  --night-on-card-segment-a: 28.87%;
   --night-on-card-readonly-a: 10.05%;
   --night-on-card-overlay-band-a: 34.00%;
   --night-on-label-control-hover-a: 24.03%;
@@ -1992,6 +2076,8 @@
   --on-card-control-hover-a: 16.00%;
   --on-card-quiet-control-hover-a: 22.80%;
   --on-card-control-selected-a: 21.15%;
+  --on-card-rail-a: 16.00%;
+  --on-card-segment-a: 0.00%;
   --on-card-readonly-a: 8.15%;
   --on-card-overlay-band-a: 8.15%;
   --on-page-wash: oklch(0.62 0.0956 232.1); /* #4190b6 */
@@ -2009,6 +2095,8 @@
   --on-page-control-hover-a: 25.95%;
   --on-page-quiet-control-hover-a: 34.00%;
   --on-page-control-selected-a: 21.15%;
+  --on-page-rail-a: 10.40%;
+  --on-page-segment-a: 0.00%;
   --on-page-readonly-a: 8.15%;
   --on-page-overlay-band-a: 8.15%;
   --on-label-control-hover-a: 31.70%;
@@ -2076,6 +2164,8 @@
   --night-on-card-control-hover-a: 24.03%;
   --night-on-card-quiet-control-hover-a: 24.03%;
   --night-on-card-control-selected-a: 28.87%;
+  --night-on-card-rail-a: 10.05%;
+  --night-on-card-segment-a: 28.87%;
   --night-on-card-readonly-a: 10.05%;
   --night-on-card-overlay-band-a: 34.00%;
   --night-on-label-control-hover-a: 24.03%;
@@ -2130,6 +2220,8 @@
   --on-card-control-hover-a: 16.00%;
   --on-card-quiet-control-hover-a: 22.85%;
   --on-card-control-selected-a: 21.15%;
+  --on-card-rail-a: 16.00%;
+  --on-card-segment-a: 0.00%;
   --on-card-readonly-a: 8.15%;
   --on-card-overlay-band-a: 8.15%;
   --on-page-wash: oklch(0.616 0.0864 274.8); /* #7681b9 */
@@ -2147,6 +2239,8 @@
   --on-page-control-hover-a: 25.95%;
   --on-page-quiet-control-hover-a: 33.85%;
   --on-page-control-selected-a: 21.15%;
+  --on-page-rail-a: 10.40%;
+  --on-page-segment-a: 0.00%;
   --on-page-readonly-a: 8.15%;
   --on-page-overlay-band-a: 8.15%;
   --on-label-control-hover-a: 31.65%;
@@ -2214,6 +2308,8 @@
   --night-on-card-control-hover-a: 24.03%;
   --night-on-card-quiet-control-hover-a: 24.03%;
   --night-on-card-control-selected-a: 28.87%;
+  --night-on-card-rail-a: 10.05%;
+  --night-on-card-segment-a: 28.87%;
   --night-on-card-readonly-a: 10.05%;
   --night-on-card-overlay-band-a: 34.00%;
   --night-on-label-control-hover-a: 24.03%;
@@ -2268,6 +2364,8 @@
   --on-card-control-hover-a: 16.05%;
   --on-card-quiet-control-hover-a: 22.85%;
   --on-card-control-selected-a: 21.15%;
+  --on-card-rail-a: 16.05%;
+  --on-card-segment-a: 0.00%;
   --on-card-readonly-a: 8.15%;
   --on-card-overlay-band-a: 8.15%;
   --on-page-wash: oklch(0.634 0.1139 327.2); /* #af71ae */
@@ -2285,6 +2383,8 @@
   --on-page-control-hover-a: 26.00%;
   --on-page-quiet-control-hover-a: 33.95%;
   --on-page-control-selected-a: 21.15%;
+  --on-page-rail-a: 10.43%;
+  --on-page-segment-a: 0.00%;
   --on-page-readonly-a: 8.15%;
   --on-page-overlay-band-a: 8.15%;
   --on-label-control-hover-a: 31.70%;
@@ -2352,6 +2452,8 @@
   --night-on-card-control-hover-a: 24.03%;
   --night-on-card-quiet-control-hover-a: 24.03%;
   --night-on-card-control-selected-a: 28.87%;
+  --night-on-card-rail-a: 10.05%;
+  --night-on-card-segment-a: 28.87%;
   --night-on-card-readonly-a: 10.05%;
   --night-on-card-overlay-band-a: 34.00%;
   --night-on-label-control-hover-a: 24.03%;
@@ -2406,6 +2508,8 @@
   --on-card-control-hover-a: 16.00%;
   --on-card-quiet-control-hover-a: 22.85%;
   --on-card-control-selected-a: 21.15%;
+  --on-card-rail-a: 16.00%;
+  --on-card-segment-a: 0.00%;
   --on-card-readonly-a: 8.15%;
   --on-card-overlay-band-a: 8.15%;
   --on-page-wash: oklch(0.655 0 0); /* #909090 */
@@ -2423,6 +2527,8 @@
   --on-page-control-hover-a: 25.95%;
   --on-page-quiet-control-hover-a: 33.95%;
   --on-page-control-selected-a: 21.15%;
+  --on-page-rail-a: 10.40%;
+  --on-page-segment-a: 0.00%;
   --on-page-readonly-a: 8.15%;
   --on-page-overlay-band-a: 8.15%;
   --on-label-control-hover-a: 31.65%;
@@ -2490,6 +2596,8 @@
   --night-on-card-control-hover-a: 24.03%;
   --night-on-card-quiet-control-hover-a: 24.03%;
   --night-on-card-control-selected-a: 29.09%;
+  --night-on-card-rail-a: 9.90%;
+  --night-on-card-segment-a: 29.09%;
   --night-on-card-readonly-a: 9.90%;
   --night-on-card-overlay-band-a: 34.00%;
   --night-on-label-control-hover-a: 24.03%;
@@ -2544,6 +2652,8 @@
   --on-card-control-hover-a: 16.05%;
   --on-card-quiet-control-hover-a: 22.85%;
   --on-card-control-selected-a: 21.25%;
+  --on-card-rail-a: 16.05%;
+  --on-card-segment-a: 0.00%;
   --on-card-readonly-a: 8.10%;
   --on-card-overlay-band-a: 8.10%;
   --on-page-wash: oklch(0.703 0.1601 50.4); /* #ec7d33 */
@@ -2561,6 +2671,8 @@
   --on-page-control-hover-a: 25.95%;
   --on-page-quiet-control-hover-a: 34.30%;
   --on-page-control-selected-a: 21.25%;
+  --on-page-rail-a: 10.43%;
+  --on-page-segment-a: 0.00%;
   --on-page-readonly-a: 8.10%;
   --on-page-overlay-band-a: 8.10%;
   --on-label-control-hover-a: 31.90%;
@@ -2628,6 +2740,8 @@
   --night-on-card-control-hover-a: 23.98%;
   --night-on-card-quiet-control-hover-a: 23.98%;
   --night-on-card-control-selected-a: 29.09%;
+  --night-on-card-rail-a: 9.90%;
+  --night-on-card-segment-a: 29.09%;
   --night-on-card-readonly-a: 9.90%;
   --night-on-card-overlay-band-a: 34.00%;
   --night-on-label-control-hover-a: 23.98%;
@@ -2682,6 +2796,8 @@
   --on-card-control-hover-a: 16.05%;
   --on-card-quiet-control-hover-a: 22.80%;
   --on-card-control-selected-a: 21.20%;
+  --on-card-rail-a: 16.05%;
+  --on-card-segment-a: 0.00%;
   --on-card-readonly-a: 8.10%;
   --on-card-overlay-band-a: 8.10%;
   --on-page-wash: oklch(0.684 0.1407 73.6); /* #cd8a14 */
@@ -2699,6 +2815,8 @@
   --on-page-control-hover-a: 25.95%;
   --on-page-quiet-control-hover-a: 34.20%;
   --on-page-control-selected-a: 21.20%;
+  --on-page-rail-a: 10.43%;
+  --on-page-segment-a: 0.00%;
   --on-page-readonly-a: 8.10%;
   --on-page-overlay-band-a: 8.10%;
   --on-label-control-hover-a: 31.85%;
@@ -2766,6 +2884,8 @@
   --night-on-card-control-hover-a: 23.98%;
   --night-on-card-quiet-control-hover-a: 23.98%;
   --night-on-card-control-selected-a: 29.09%;
+  --night-on-card-rail-a: 9.90%;
+  --night-on-card-segment-a: 29.09%;
   --night-on-card-readonly-a: 9.90%;
   --night-on-card-overlay-band-a: 34.00%;
   --night-on-label-control-hover-a: 23.98%;
@@ -2820,6 +2940,8 @@
   --on-card-control-hover-a: 16.00%;
   --on-card-quiet-control-hover-a: 22.75%;
   --on-card-control-selected-a: 21.20%;
+  --on-card-rail-a: 16.00%;
+  --on-card-segment-a: 0.00%;
   --on-card-readonly-a: 8.10%;
   --on-card-overlay-band-a: 8.10%;
   --on-page-wash: oklch(0.66 0.1687 139.6); /* #53aa3c */
@@ -2837,6 +2959,8 @@
   --on-page-control-hover-a: 25.90%;
   --on-page-quiet-control-hover-a: 34.15%;
   --on-page-control-selected-a: 21.20%;
+  --on-page-rail-a: 10.40%;
+  --on-page-segment-a: 0.00%;
   --on-page-readonly-a: 8.10%;
   --on-page-overlay-band-a: 8.10%;
   --on-label-control-hover-a: 31.75%;
@@ -2904,6 +3028,8 @@
   --night-on-card-control-hover-a: 24.03%;
   --night-on-card-quiet-control-hover-a: 24.03%;
   --night-on-card-control-selected-a: 29.09%;
+  --night-on-card-rail-a: 9.90%;
+  --night-on-card-segment-a: 29.09%;
   --night-on-card-readonly-a: 9.90%;
   --night-on-card-overlay-band-a: 34.00%;
   --night-on-label-control-hover-a: 24.03%;
@@ -2958,6 +3084,8 @@
   --on-card-control-hover-a: 16.00%;
   --on-card-quiet-control-hover-a: 22.55%;
   --on-card-control-selected-a: 21.30%;
+  --on-card-rail-a: 16.00%;
+  --on-card-segment-a: 0.00%;
   --on-card-readonly-a: 8.05%;
   --on-card-overlay-band-a: 8.05%;
   --on-page-wash: oklch(0.686 0.1246 177); /* #12b399 */
@@ -2975,6 +3103,8 @@
   --on-page-control-hover-a: 25.85%;
   --on-page-quiet-control-hover-a: 34.50%;
   --on-page-control-selected-a: 21.30%;
+  --on-page-rail-a: 10.40%;
+  --on-page-segment-a: 0.00%;
   --on-page-readonly-a: 8.05%;
   --on-page-overlay-band-a: 8.05%;
   --on-label-control-hover-a: 32.00%;
@@ -3042,6 +3172,8 @@
   --night-on-card-control-hover-a: 24.03%;
   --night-on-card-quiet-control-hover-a: 24.03%;
   --night-on-card-control-selected-a: 29.09%;
+  --night-on-card-rail-a: 9.90%;
+  --night-on-card-segment-a: 29.09%;
   --night-on-card-readonly-a: 9.90%;
   --night-on-card-overlay-band-a: 34.00%;
   --night-on-label-control-hover-a: 24.03%;
@@ -3096,6 +3228,8 @@
   --on-card-control-hover-a: 16.00%;
   --on-card-quiet-control-hover-a: 22.75%;
   --on-card-control-selected-a: 21.25%;
+  --on-card-rail-a: 16.00%;
+  --on-card-segment-a: 0.00%;
   --on-card-readonly-a: 8.10%;
   --on-card-overlay-band-a: 8.10%;
   --on-page-wash: oklch(0.687 0.1388 236.1); /* #24a6e4 */
@@ -3113,6 +3247,8 @@
   --on-page-control-hover-a: 25.90%;
   --on-page-quiet-control-hover-a: 34.40%;
   --on-page-control-selected-a: 21.25%;
+  --on-page-rail-a: 10.40%;
+  --on-page-segment-a: 0.00%;
   --on-page-readonly-a: 8.10%;
   --on-page-overlay-band-a: 8.10%;
   --on-label-control-hover-a: 31.90%;
@@ -3180,6 +3316,8 @@
   --night-on-card-control-hover-a: 24.03%;
   --night-on-card-quiet-control-hover-a: 24.03%;
   --night-on-card-control-selected-a: 29.09%;
+  --night-on-card-rail-a: 9.90%;
+  --night-on-card-segment-a: 29.09%;
   --night-on-card-readonly-a: 9.90%;
   --night-on-card-overlay-band-a: 34.00%;
   --night-on-label-control-hover-a: 24.03%;
@@ -3234,6 +3372,8 @@
   --on-card-control-hover-a: 16.00%;
   --on-card-quiet-control-hover-a: 22.85%;
   --on-card-control-selected-a: 21.15%;
+  --on-card-rail-a: 16.00%;
+  --on-card-segment-a: 0.00%;
   --on-card-readonly-a: 8.15%;
   --on-card-overlay-band-a: 8.15%;
   --on-page-wash: oklch(0.67 0.1379 273.6); /* #7b8dea */
@@ -3251,6 +3391,8 @@
   --on-page-control-hover-a: 25.95%;
   --on-page-quiet-control-hover-a: 34.05%;
   --on-page-control-selected-a: 21.15%;
+  --on-page-rail-a: 10.40%;
+  --on-page-segment-a: 0.00%;
   --on-page-readonly-a: 8.15%;
   --on-page-overlay-band-a: 8.15%;
   --on-label-control-hover-a: 31.70%;
@@ -3318,6 +3460,8 @@
   --night-on-card-control-hover-a: 24.03%;
   --night-on-card-quiet-control-hover-a: 24.03%;
   --night-on-card-control-selected-a: 29.09%;
+  --night-on-card-rail-a: 9.90%;
+  --night-on-card-segment-a: 29.09%;
   --night-on-card-readonly-a: 9.90%;
   --night-on-card-overlay-band-a: 34.00%;
   --night-on-label-control-hover-a: 24.03%;
@@ -3372,6 +3516,8 @@
   --on-card-control-hover-a: 16.05%;
   --on-card-quiet-control-hover-a: 22.80%;
   --on-card-control-selected-a: 21.20%;
+  --on-card-rail-a: 16.05%;
+  --on-card-segment-a: 0.00%;
   --on-card-readonly-a: 8.10%;
   --on-card-overlay-band-a: 8.10%;
   --on-page-wash: oklch(0.704 0.1773 327.5); /* #d873d7 */
@@ -3389,6 +3535,8 @@
   --on-page-control-hover-a: 25.95%;
   --on-page-quiet-control-hover-a: 34.20%;
   --on-page-control-selected-a: 21.20%;
+  --on-page-rail-a: 10.43%;
+  --on-page-segment-a: 0.00%;
   --on-page-readonly-a: 8.10%;
   --on-page-overlay-band-a: 8.10%;
   --on-label-control-hover-a: 31.85%;
@@ -3456,6 +3604,8 @@
   --night-on-card-control-hover-a: 23.98%;
   --night-on-card-quiet-control-hover-a: 23.98%;
   --night-on-card-control-selected-a: 29.09%;
+  --night-on-card-rail-a: 9.90%;
+  --night-on-card-segment-a: 29.09%;
   --night-on-card-readonly-a: 9.90%;
   --night-on-card-overlay-band-a: 34.00%;
   --night-on-label-control-hover-a: 23.98%;
@@ -3512,6 +3662,8 @@
   --on-card-control-hover-a: 24.03%;
   --on-card-quiet-control-hover-a: 24.03%;
   --on-card-control-selected-a: 28.87%;
+  --on-card-rail-a: 10.05%;
+  --on-card-segment-a: 28.87%;
   --on-card-readonly-a: 10.05%;
   --on-card-overlay-band-a: 34.00%;
   --on-page-wash: var(--on-card-wash);
@@ -3529,6 +3681,8 @@
   --on-page-control-hover-a: var(--on-card-control-hover-a);
   --on-page-quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --on-page-control-selected-a: var(--on-card-control-selected-a);
+  --on-page-rail-a: var(--on-card-rail-a);
+  --on-page-segment-a: var(--on-card-segment-a);
   --on-page-readonly-a: var(--on-card-readonly-a);
   --on-page-overlay-band-a: var(--on-card-overlay-band-a);
   --on-label-control-hover-a: 24.03%;
@@ -3594,6 +3748,8 @@
   --on-card-control-hover-a: 24.03%;
   --on-card-quiet-control-hover-a: 24.03%;
   --on-card-control-selected-a: 28.69%;
+  --on-card-rail-a: 10.20%;
+  --on-card-segment-a: 28.69%;
   --on-card-readonly-a: 10.20%;
   --on-card-overlay-band-a: 34.00%;
   --on-page-wash: var(--on-card-wash);
@@ -3611,6 +3767,8 @@
   --on-page-control-hover-a: var(--on-card-control-hover-a);
   --on-page-quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --on-page-control-selected-a: var(--on-card-control-selected-a);
+  --on-page-rail-a: var(--on-card-rail-a);
+  --on-page-segment-a: var(--on-card-segment-a);
   --on-page-readonly-a: var(--on-card-readonly-a);
   --on-page-overlay-band-a: var(--on-card-overlay-band-a);
   --on-label-control-hover-a: 24.03%;
@@ -3676,6 +3834,8 @@
   --on-card-control-hover-a: 24.03%;
   --on-card-quiet-control-hover-a: 24.03%;
   --on-card-control-selected-a: 28.69%;
+  --on-card-rail-a: 10.20%;
+  --on-card-segment-a: 28.69%;
   --on-card-readonly-a: 10.20%;
   --on-card-overlay-band-a: 34.00%;
   --on-page-wash: var(--on-card-wash);
@@ -3693,6 +3853,8 @@
   --on-page-control-hover-a: var(--on-card-control-hover-a);
   --on-page-quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --on-page-control-selected-a: var(--on-card-control-selected-a);
+  --on-page-rail-a: var(--on-card-rail-a);
+  --on-page-segment-a: var(--on-card-segment-a);
   --on-page-readonly-a: var(--on-card-readonly-a);
   --on-page-overlay-band-a: var(--on-card-overlay-band-a);
   --on-label-control-hover-a: 24.03%;
@@ -3758,6 +3920,8 @@
   --on-card-control-hover-a: 24.03%;
   --on-card-quiet-control-hover-a: 24.03%;
   --on-card-control-selected-a: 28.69%;
+  --on-card-rail-a: 10.20%;
+  --on-card-segment-a: 28.69%;
   --on-card-readonly-a: 10.20%;
   --on-card-overlay-band-a: 34.00%;
   --on-page-wash: var(--on-card-wash);
@@ -3775,6 +3939,8 @@
   --on-page-control-hover-a: var(--on-card-control-hover-a);
   --on-page-quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --on-page-control-selected-a: var(--on-card-control-selected-a);
+  --on-page-rail-a: var(--on-card-rail-a);
+  --on-page-segment-a: var(--on-card-segment-a);
   --on-page-readonly-a: var(--on-card-readonly-a);
   --on-page-overlay-band-a: var(--on-card-overlay-band-a);
   --on-label-control-hover-a: 24.03%;
@@ -3840,6 +4006,8 @@
   --on-card-control-hover-a: 24.03%;
   --on-card-quiet-control-hover-a: 24.03%;
   --on-card-control-selected-a: 28.69%;
+  --on-card-rail-a: 10.20%;
+  --on-card-segment-a: 28.69%;
   --on-card-readonly-a: 10.20%;
   --on-card-overlay-band-a: 34.00%;
   --on-page-wash: var(--on-card-wash);
@@ -3857,6 +4025,8 @@
   --on-page-control-hover-a: var(--on-card-control-hover-a);
   --on-page-quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --on-page-control-selected-a: var(--on-card-control-selected-a);
+  --on-page-rail-a: var(--on-card-rail-a);
+  --on-page-segment-a: var(--on-card-segment-a);
   --on-page-readonly-a: var(--on-card-readonly-a);
   --on-page-overlay-band-a: var(--on-card-overlay-band-a);
   --on-label-control-hover-a: 24.03%;
@@ -3922,6 +4092,8 @@
   --on-card-control-hover-a: 24.03%;
   --on-card-quiet-control-hover-a: 24.03%;
   --on-card-control-selected-a: 28.69%;
+  --on-card-rail-a: 10.20%;
+  --on-card-segment-a: 28.69%;
   --on-card-readonly-a: 10.20%;
   --on-card-overlay-band-a: 34.00%;
   --on-page-wash: var(--on-card-wash);
@@ -3939,6 +4111,8 @@
   --on-page-control-hover-a: var(--on-card-control-hover-a);
   --on-page-quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --on-page-control-selected-a: var(--on-card-control-selected-a);
+  --on-page-rail-a: var(--on-card-rail-a);
+  --on-page-segment-a: var(--on-card-segment-a);
   --on-page-readonly-a: var(--on-card-readonly-a);
   --on-page-overlay-band-a: var(--on-card-overlay-band-a);
   --on-label-control-hover-a: 24.03%;
@@ -4004,6 +4178,8 @@
   --on-card-control-hover-a: 24.03%;
   --on-card-quiet-control-hover-a: 24.03%;
   --on-card-control-selected-a: 28.69%;
+  --on-card-rail-a: 10.20%;
+  --on-card-segment-a: 28.69%;
   --on-card-readonly-a: 10.20%;
   --on-card-overlay-band-a: 34.00%;
   --on-page-wash: var(--on-card-wash);
@@ -4021,6 +4197,8 @@
   --on-page-control-hover-a: var(--on-card-control-hover-a);
   --on-page-quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --on-page-control-selected-a: var(--on-card-control-selected-a);
+  --on-page-rail-a: var(--on-card-rail-a);
+  --on-page-segment-a: var(--on-card-segment-a);
   --on-page-readonly-a: var(--on-card-readonly-a);
   --on-page-overlay-band-a: var(--on-card-overlay-band-a);
   --on-label-control-hover-a: 24.03%;
@@ -4086,6 +4264,8 @@
   --on-card-control-hover-a: 24.03%;
   --on-card-quiet-control-hover-a: 24.03%;
   --on-card-control-selected-a: 28.69%;
+  --on-card-rail-a: 10.20%;
+  --on-card-segment-a: 28.69%;
   --on-card-readonly-a: 10.20%;
   --on-card-overlay-band-a: 34.00%;
   --on-page-wash: var(--on-card-wash);
@@ -4103,6 +4283,8 @@
   --on-page-control-hover-a: var(--on-card-control-hover-a);
   --on-page-quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --on-page-control-selected-a: var(--on-card-control-selected-a);
+  --on-page-rail-a: var(--on-card-rail-a);
+  --on-page-segment-a: var(--on-card-segment-a);
   --on-page-readonly-a: var(--on-card-readonly-a);
   --on-page-overlay-band-a: var(--on-card-overlay-band-a);
   --on-label-control-hover-a: 24.03%;
@@ -4168,6 +4350,8 @@
   --on-card-control-hover-a: 24.03%;
   --on-card-quiet-control-hover-a: 24.03%;
   --on-card-control-selected-a: 28.69%;
+  --on-card-rail-a: 10.20%;
+  --on-card-segment-a: 28.69%;
   --on-card-readonly-a: 10.20%;
   --on-card-overlay-band-a: 34.00%;
   --on-page-wash: var(--on-card-wash);
@@ -4185,6 +4369,8 @@
   --on-page-control-hover-a: var(--on-card-control-hover-a);
   --on-page-quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --on-page-control-selected-a: var(--on-card-control-selected-a);
+  --on-page-rail-a: var(--on-card-rail-a);
+  --on-page-segment-a: var(--on-card-segment-a);
   --on-page-readonly-a: var(--on-card-readonly-a);
   --on-page-overlay-band-a: var(--on-card-overlay-band-a);
   --on-label-control-hover-a: 24.03%;
@@ -4250,6 +4436,8 @@
   --on-card-control-hover-a: 24.03%;
   --on-card-quiet-control-hover-a: 24.03%;
   --on-card-control-selected-a: 28.87%;
+  --on-card-rail-a: 10.05%;
+  --on-card-segment-a: 28.87%;
   --on-card-readonly-a: 10.05%;
   --on-card-overlay-band-a: 34.00%;
   --on-page-wash: var(--on-card-wash);
@@ -4267,6 +4455,8 @@
   --on-page-control-hover-a: var(--on-card-control-hover-a);
   --on-page-quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --on-page-control-selected-a: var(--on-card-control-selected-a);
+  --on-page-rail-a: var(--on-card-rail-a);
+  --on-page-segment-a: var(--on-card-segment-a);
   --on-page-readonly-a: var(--on-card-readonly-a);
   --on-page-overlay-band-a: var(--on-card-overlay-band-a);
   --on-label-control-hover-a: 24.03%;
@@ -4332,6 +4522,8 @@
   --on-card-control-hover-a: 24.03%;
   --on-card-quiet-control-hover-a: 24.03%;
   --on-card-control-selected-a: 28.87%;
+  --on-card-rail-a: 10.05%;
+  --on-card-segment-a: 28.87%;
   --on-card-readonly-a: 10.05%;
   --on-card-overlay-band-a: 34.00%;
   --on-page-wash: var(--on-card-wash);
@@ -4349,6 +4541,8 @@
   --on-page-control-hover-a: var(--on-card-control-hover-a);
   --on-page-quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --on-page-control-selected-a: var(--on-card-control-selected-a);
+  --on-page-rail-a: var(--on-card-rail-a);
+  --on-page-segment-a: var(--on-card-segment-a);
   --on-page-readonly-a: var(--on-card-readonly-a);
   --on-page-overlay-band-a: var(--on-card-overlay-band-a);
   --on-label-control-hover-a: 24.03%;
@@ -4414,6 +4608,8 @@
   --on-card-control-hover-a: 24.03%;
   --on-card-quiet-control-hover-a: 24.03%;
   --on-card-control-selected-a: 28.87%;
+  --on-card-rail-a: 10.05%;
+  --on-card-segment-a: 28.87%;
   --on-card-readonly-a: 10.05%;
   --on-card-overlay-band-a: 34.00%;
   --on-page-wash: var(--on-card-wash);
@@ -4431,6 +4627,8 @@
   --on-page-control-hover-a: var(--on-card-control-hover-a);
   --on-page-quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --on-page-control-selected-a: var(--on-card-control-selected-a);
+  --on-page-rail-a: var(--on-card-rail-a);
+  --on-page-segment-a: var(--on-card-segment-a);
   --on-page-readonly-a: var(--on-card-readonly-a);
   --on-page-overlay-band-a: var(--on-card-overlay-band-a);
   --on-label-control-hover-a: 24.03%;
@@ -4496,6 +4694,8 @@
   --on-card-control-hover-a: 23.98%;
   --on-card-quiet-control-hover-a: 23.98%;
   --on-card-control-selected-a: 28.87%;
+  --on-card-rail-a: 10.05%;
+  --on-card-segment-a: 28.87%;
   --on-card-readonly-a: 10.05%;
   --on-card-overlay-band-a: 34.00%;
   --on-page-wash: var(--on-card-wash);
@@ -4513,6 +4713,8 @@
   --on-page-control-hover-a: var(--on-card-control-hover-a);
   --on-page-quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --on-page-control-selected-a: var(--on-card-control-selected-a);
+  --on-page-rail-a: var(--on-card-rail-a);
+  --on-page-segment-a: var(--on-card-segment-a);
   --on-page-readonly-a: var(--on-card-readonly-a);
   --on-page-overlay-band-a: var(--on-card-overlay-band-a);
   --on-label-control-hover-a: 23.98%;
@@ -4578,6 +4780,8 @@
   --on-card-control-hover-a: 24.03%;
   --on-card-quiet-control-hover-a: 24.03%;
   --on-card-control-selected-a: 28.87%;
+  --on-card-rail-a: 10.05%;
+  --on-card-segment-a: 28.87%;
   --on-card-readonly-a: 10.05%;
   --on-card-overlay-band-a: 34.00%;
   --on-page-wash: var(--on-card-wash);
@@ -4595,6 +4799,8 @@
   --on-page-control-hover-a: var(--on-card-control-hover-a);
   --on-page-quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --on-page-control-selected-a: var(--on-card-control-selected-a);
+  --on-page-rail-a: var(--on-card-rail-a);
+  --on-page-segment-a: var(--on-card-segment-a);
   --on-page-readonly-a: var(--on-card-readonly-a);
   --on-page-overlay-band-a: var(--on-card-overlay-band-a);
   --on-label-control-hover-a: 24.03%;
@@ -4660,6 +4866,8 @@
   --on-card-control-hover-a: 24.03%;
   --on-card-quiet-control-hover-a: 24.03%;
   --on-card-control-selected-a: 28.87%;
+  --on-card-rail-a: 10.05%;
+  --on-card-segment-a: 28.87%;
   --on-card-readonly-a: 10.05%;
   --on-card-overlay-band-a: 34.00%;
   --on-page-wash: var(--on-card-wash);
@@ -4677,6 +4885,8 @@
   --on-page-control-hover-a: var(--on-card-control-hover-a);
   --on-page-quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --on-page-control-selected-a: var(--on-card-control-selected-a);
+  --on-page-rail-a: var(--on-card-rail-a);
+  --on-page-segment-a: var(--on-card-segment-a);
   --on-page-readonly-a: var(--on-card-readonly-a);
   --on-page-overlay-band-a: var(--on-card-overlay-band-a);
   --on-label-control-hover-a: 24.03%;
@@ -4742,6 +4952,8 @@
   --on-card-control-hover-a: 24.03%;
   --on-card-quiet-control-hover-a: 24.03%;
   --on-card-control-selected-a: 28.87%;
+  --on-card-rail-a: 10.05%;
+  --on-card-segment-a: 28.87%;
   --on-card-readonly-a: 10.05%;
   --on-card-overlay-band-a: 34.00%;
   --on-page-wash: var(--on-card-wash);
@@ -4759,6 +4971,8 @@
   --on-page-control-hover-a: var(--on-card-control-hover-a);
   --on-page-quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --on-page-control-selected-a: var(--on-card-control-selected-a);
+  --on-page-rail-a: var(--on-card-rail-a);
+  --on-page-segment-a: var(--on-card-segment-a);
   --on-page-readonly-a: var(--on-card-readonly-a);
   --on-page-overlay-band-a: var(--on-card-overlay-band-a);
   --on-label-control-hover-a: 24.03%;
@@ -4824,6 +5038,8 @@
   --on-card-control-hover-a: 24.03%;
   --on-card-quiet-control-hover-a: 24.03%;
   --on-card-control-selected-a: 28.87%;
+  --on-card-rail-a: 10.05%;
+  --on-card-segment-a: 28.87%;
   --on-card-readonly-a: 10.05%;
   --on-card-overlay-band-a: 34.00%;
   --on-page-wash: var(--on-card-wash);
@@ -4841,6 +5057,8 @@
   --on-page-control-hover-a: var(--on-card-control-hover-a);
   --on-page-quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --on-page-control-selected-a: var(--on-card-control-selected-a);
+  --on-page-rail-a: var(--on-card-rail-a);
+  --on-page-segment-a: var(--on-card-segment-a);
   --on-page-readonly-a: var(--on-card-readonly-a);
   --on-page-overlay-band-a: var(--on-card-overlay-band-a);
   --on-label-control-hover-a: 24.03%;
@@ -4906,6 +5124,8 @@
   --on-card-control-hover-a: 24.03%;
   --on-card-quiet-control-hover-a: 24.03%;
   --on-card-control-selected-a: 29.05%;
+  --on-card-rail-a: 9.90%;
+  --on-card-segment-a: 29.05%;
   --on-card-readonly-a: 9.90%;
   --on-card-overlay-band-a: 34.00%;
   --on-page-wash: var(--on-card-wash);
@@ -4923,6 +5143,8 @@
   --on-page-control-hover-a: var(--on-card-control-hover-a);
   --on-page-quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --on-page-control-selected-a: var(--on-card-control-selected-a);
+  --on-page-rail-a: var(--on-card-rail-a);
+  --on-page-segment-a: var(--on-card-segment-a);
   --on-page-readonly-a: var(--on-card-readonly-a);
   --on-page-overlay-band-a: var(--on-card-overlay-band-a);
   --on-label-control-hover-a: 24.03%;
@@ -4988,6 +5210,8 @@
   --on-card-control-hover-a: 24.03%;
   --on-card-quiet-control-hover-a: 24.03%;
   --on-card-control-selected-a: 29.05%;
+  --on-card-rail-a: 9.95%;
+  --on-card-segment-a: 29.05%;
   --on-card-readonly-a: 9.95%;
   --on-card-overlay-band-a: 34.00%;
   --on-page-wash: var(--on-card-wash);
@@ -5005,6 +5229,8 @@
   --on-page-control-hover-a: var(--on-card-control-hover-a);
   --on-page-quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --on-page-control-selected-a: var(--on-card-control-selected-a);
+  --on-page-rail-a: var(--on-card-rail-a);
+  --on-page-segment-a: var(--on-card-segment-a);
   --on-page-readonly-a: var(--on-card-readonly-a);
   --on-page-overlay-band-a: var(--on-card-overlay-band-a);
   --on-label-control-hover-a: 24.03%;
@@ -5070,6 +5296,8 @@
   --on-card-control-hover-a: 23.98%;
   --on-card-quiet-control-hover-a: 23.98%;
   --on-card-control-selected-a: 29.05%;
+  --on-card-rail-a: 9.95%;
+  --on-card-segment-a: 29.05%;
   --on-card-readonly-a: 9.95%;
   --on-card-overlay-band-a: 34.00%;
   --on-page-wash: var(--on-card-wash);
@@ -5087,6 +5315,8 @@
   --on-page-control-hover-a: var(--on-card-control-hover-a);
   --on-page-quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --on-page-control-selected-a: var(--on-card-control-selected-a);
+  --on-page-rail-a: var(--on-card-rail-a);
+  --on-page-segment-a: var(--on-card-segment-a);
   --on-page-readonly-a: var(--on-card-readonly-a);
   --on-page-overlay-band-a: var(--on-card-overlay-band-a);
   --on-label-control-hover-a: 23.98%;
@@ -5152,6 +5382,8 @@
   --on-card-control-hover-a: 24.03%;
   --on-card-quiet-control-hover-a: 24.03%;
   --on-card-control-selected-a: 29.05%;
+  --on-card-rail-a: 9.90%;
+  --on-card-segment-a: 29.05%;
   --on-card-readonly-a: 9.90%;
   --on-card-overlay-band-a: 34.00%;
   --on-page-wash: var(--on-card-wash);
@@ -5169,6 +5401,8 @@
   --on-page-control-hover-a: var(--on-card-control-hover-a);
   --on-page-quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --on-page-control-selected-a: var(--on-card-control-selected-a);
+  --on-page-rail-a: var(--on-card-rail-a);
+  --on-page-segment-a: var(--on-card-segment-a);
   --on-page-readonly-a: var(--on-card-readonly-a);
   --on-page-overlay-band-a: var(--on-card-overlay-band-a);
   --on-label-control-hover-a: 24.03%;
@@ -5234,6 +5468,8 @@
   --on-card-control-hover-a: 24.03%;
   --on-card-quiet-control-hover-a: 24.03%;
   --on-card-control-selected-a: 29.05%;
+  --on-card-rail-a: 9.90%;
+  --on-card-segment-a: 29.05%;
   --on-card-readonly-a: 9.90%;
   --on-card-overlay-band-a: 34.00%;
   --on-page-wash: var(--on-card-wash);
@@ -5251,6 +5487,8 @@
   --on-page-control-hover-a: var(--on-card-control-hover-a);
   --on-page-quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --on-page-control-selected-a: var(--on-card-control-selected-a);
+  --on-page-rail-a: var(--on-card-rail-a);
+  --on-page-segment-a: var(--on-card-segment-a);
   --on-page-readonly-a: var(--on-card-readonly-a);
   --on-page-overlay-band-a: var(--on-card-overlay-band-a);
   --on-label-control-hover-a: 24.03%;
@@ -5316,6 +5554,8 @@
   --on-card-control-hover-a: 24.03%;
   --on-card-quiet-control-hover-a: 24.03%;
   --on-card-control-selected-a: 29.05%;
+  --on-card-rail-a: 9.90%;
+  --on-card-segment-a: 29.05%;
   --on-card-readonly-a: 9.90%;
   --on-card-overlay-band-a: 34.00%;
   --on-page-wash: var(--on-card-wash);
@@ -5333,6 +5573,8 @@
   --on-page-control-hover-a: var(--on-card-control-hover-a);
   --on-page-quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --on-page-control-selected-a: var(--on-card-control-selected-a);
+  --on-page-rail-a: var(--on-card-rail-a);
+  --on-page-segment-a: var(--on-card-segment-a);
   --on-page-readonly-a: var(--on-card-readonly-a);
   --on-page-overlay-band-a: var(--on-card-overlay-band-a);
   --on-label-control-hover-a: 24.03%;
@@ -5398,6 +5640,8 @@
   --on-card-control-hover-a: 24.03%;
   --on-card-quiet-control-hover-a: 24.03%;
   --on-card-control-selected-a: 29.05%;
+  --on-card-rail-a: 9.95%;
+  --on-card-segment-a: 29.05%;
   --on-card-readonly-a: 9.95%;
   --on-card-overlay-band-a: 34.00%;
   --on-page-wash: var(--on-card-wash);
@@ -5415,6 +5659,8 @@
   --on-page-control-hover-a: var(--on-card-control-hover-a);
   --on-page-quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --on-page-control-selected-a: var(--on-card-control-selected-a);
+  --on-page-rail-a: var(--on-card-rail-a);
+  --on-page-segment-a: var(--on-card-segment-a);
   --on-page-readonly-a: var(--on-card-readonly-a);
   --on-page-overlay-band-a: var(--on-card-overlay-band-a);
   --on-label-control-hover-a: 24.03%;
@@ -5480,6 +5726,8 @@
   --on-card-control-hover-a: 24.03%;
   --on-card-quiet-control-hover-a: 24.03%;
   --on-card-control-selected-a: 29.05%;
+  --on-card-rail-a: 9.95%;
+  --on-card-segment-a: 29.05%;
   --on-card-readonly-a: 9.95%;
   --on-card-overlay-band-a: 34.00%;
   --on-page-wash: var(--on-card-wash);
@@ -5497,6 +5745,8 @@
   --on-page-control-hover-a: var(--on-card-control-hover-a);
   --on-page-quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --on-page-control-selected-a: var(--on-card-control-selected-a);
+  --on-page-rail-a: var(--on-card-rail-a);
+  --on-page-segment-a: var(--on-card-segment-a);
   --on-page-readonly-a: var(--on-card-readonly-a);
   --on-page-overlay-band-a: var(--on-card-overlay-band-a);
   --on-label-control-hover-a: 24.03%;
@@ -5563,6 +5813,8 @@
   --on-card-control-hover-a: var(--night-on-card-control-hover-a);
   --on-card-quiet-control-hover-a: var(--night-on-card-quiet-control-hover-a);
   --on-card-control-selected-a: var(--night-on-card-control-selected-a);
+  --on-card-rail-a: var(--night-on-card-rail-a);
+  --on-card-segment-a: var(--night-on-card-segment-a);
   --on-card-readonly-a: var(--night-on-card-readonly-a);
   --on-card-overlay-band-a: var(--night-on-card-overlay-band-a);
   --on-label-control-hover-a: var(--night-on-label-control-hover-a);
@@ -5588,6 +5840,8 @@
   --on-page-control-hover-a: var(--on-card-control-hover-a);
   --on-page-quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --on-page-control-selected-a: var(--on-card-control-selected-a);
+  --on-page-rail-a: var(--on-card-rail-a);
+  --on-page-segment-a: var(--on-card-segment-a);
   --on-page-readonly-a: var(--on-card-readonly-a);
   --on-page-overlay-band-a: var(--on-card-overlay-band-a);
   --overlay-band-ink: var(--background);
@@ -5818,8 +6072,8 @@
   --ring: var(--muted-foreground);
   --primary-edge: oklch(0.746 0.168 0); /* #ff7aa8 */
   --primary-knob: oklch(0.15 0.02 0); /* #12080b */
-  --primary-line: oklch(from var(--surface-input) calc(l + 0.017) 0.119 0);
-  --primary-line-hover: oklch(from var(--surface-input) calc(l + -0.036) 0.147 0);
+  --primary-line: oklch(0.485 0.1093 0); /* #8f415c */
+  --primary-line-hover: oklch(0.45 0.1391 0); /* #8e2a52 */
   --accent-mark: oklch(0.746 0.168 0); /* #ff7aa8 */
   --ring-night: var(--sidebar-muted);
   --primary-night: oklch(0.746 0.168 0); /* #ff7aa8 */
@@ -5827,8 +6081,8 @@
   --primary-hover-night: oklch(0.812 0.1156 0); /* #ffa1be */
   --primary-edge-night: oklch(0.746 0.168 0); /* #ff7aa8 */
   --primary-knob-night: oklch(0.15 0.02 0); /* #12080b */
-  --primary-line-night: oklch(from var(--night-surface-input) calc(l + 0.023) 0.166 0);
-  --primary-line-hover-night: oklch(from var(--night-surface-input) calc(l + 0.089) 0.166 0);
+  --primary-line-night: oklch(0.936 0.0335 0); /* #fee1e9 */
+  --primary-line-hover-night: oklch(0.953 0.0244 0); /* #ffe9ef */
   --accent-mark-night: oklch(0.746 0.168 0); /* #ff7aa8 */
 }
 
@@ -5839,8 +6093,8 @@
   --ring: var(--muted-foreground);
   --primary-edge: oklch(0.736 0.1617 20); /* #ff7a7e */
   --primary-knob: oklch(0.15 0.02 20); /* #130808 */
-  --primary-line: oklch(from var(--surface-input) calc(l + 0.014) 0.110 20);
-  --primary-line-hover: oklch(from var(--surface-input) calc(l + -0.040) 0.138 20);
+  --primary-line: oklch(0.479 0.1051 20); /* #8f4244 */
+  --primary-line-hover: oklch(0.443 0.1348 20); /* #8f2a33 */
   --accent-mark: oklch(0.736 0.1617 20); /* #ff7a7e */
   --ring-night: var(--sidebar-muted);
   --primary-night: oklch(0.736 0.1617 20); /* #ff7a7e */
@@ -5848,8 +6102,8 @@
   --primary-hover-night: oklch(0.803 0.1123 20); /* #ffa1a1 */
   --primary-edge-night: oklch(0.736 0.1617 20); /* #ff7a7e */
   --primary-knob-night: oklch(0.15 0.02 20); /* #130808 */
-  --primary-line-night: oklch(from var(--night-surface-input) calc(l + 0.021) 0.162 20);
-  --primary-line-hover-night: oklch(from var(--night-surface-input) calc(l + 0.088) 0.162 20);
+  --primary-line-night: oklch(0.934 0.0322 20); /* #fee1e0 */
+  --primary-line-hover-night: oklch(0.951 0.0237 20); /* #ffe9e8 */
   --accent-mark-night: oklch(0.736 0.1617 20); /* #ff7a7e */
 }
 
@@ -5860,8 +6114,8 @@
   --ring: var(--muted-foreground);
   --primary-edge: oklch(0.749 0.1533 34); /* #ff866a */
   --primary-knob: oklch(0.15 0.02 34); /* #130806 */
-  --primary-line: oklch(from var(--surface-input) calc(l + 0.013) 0.111 34);
-  --primary-line-hover: oklch(from var(--surface-input) calc(l + -0.038) 0.137 34);
+  --primary-line: oklch(0.487 0.0997 34); /* #8f4838 */
+  --primary-line-hover: oklch(0.454 0.1263 34); /* #8f3521 */
   --accent-mark: oklch(0.749 0.1533 34); /* #ff866a */
   --ring-night: var(--sidebar-muted);
   --primary-night: oklch(0.749 0.1533 34); /* #ff866a */
@@ -5869,8 +6123,8 @@
   --primary-hover-night: oklch(0.813 0.1071 34); /* #ffa894 */
   --primary-edge-night: oklch(0.749 0.1533 34); /* #ff866a */
   --primary-knob-night: oklch(0.15 0.02 34); /* #130806 */
-  --primary-line-night: oklch(from var(--night-surface-input) calc(l + 0.017) 0.147 34);
-  --primary-line-hover-night: oklch(from var(--night-surface-input) calc(l + 0.081) 0.147 34);
+  --primary-line-night: oklch(0.937 0.0311 34); /* #fee3dd */
+  --primary-line-hover-night: oklch(0.953 0.0229 34); /* #ffeae6 */
   --accent-mark-night: oklch(0.749 0.1533 34); /* #ff866a */
 }
 
@@ -5881,8 +6135,8 @@
   --ring: var(--muted-foreground);
   --primary-edge: oklch(0.808 0.1604 72); /* #ffad2e */
   --primary-knob: oklch(0.15 0.02 72); /* #100a03 */
-  --primary-line: oklch(from var(--surface-input) calc(l + 0.007) 0.135 72);
-  --primary-line-hover: oklch(from var(--surface-input) calc(l + -0.032) 0.128 72);
+  --primary-line: oklch(0.525 0.1044 72); /* #8f5f15 */
+  --primary-line-hover: oklch(0.5 0.1038 72); /* #875808 */
   --accent-mark: oklch(0.808 0.1604 72); /* #ffad2e */
   --ring-night: var(--sidebar-muted);
   --primary-night: oklch(0.808 0.1604 72); /* #ffad2e */
@@ -5890,8 +6144,8 @@
   --primary-hover-night: oklch(0.853 0.1187 72); /* #ffc273 */
   --primary-edge-night: oklch(0.808 0.1604 72); /* #ffad2e */
   --primary-knob-night: oklch(0.15 0.02 72); /* #100a03 */
-  --primary-line-night: oklch(from var(--night-surface-input) calc(l + 0.005) 0.088 72);
-  --primary-line-hover-night: oklch(from var(--night-surface-input) calc(l + 0.050) 0.088 72);
+  --primary-line-night: oklch(0.952 0.0354 72); /* #ffecd6 */
+  --primary-line-hover-night: oklch(0.963 0.0268 72); /* #fff0e0 */
   --accent-mark-night: oklch(0.808 0.1604 72); /* #ffad2e */
 }
 
@@ -5902,8 +6156,8 @@
   --ring: var(--muted-foreground);
   --primary-edge: oklch(0.864 0.1862 108); /* #dfda00 */
   --primary-knob: oklch(0.15 0.02 108); /* #0c0c03 */
-  --primary-line: oklch(from var(--surface-input) calc(l + -0.003) 0.136 108);
-  --primary-line-hover: oklch(from var(--surface-input) calc(l + -0.042) 0.127 108);
+  --primary-line: oklch(0.561 0.1175 108); /* #7c790c */
+  --primary-line-hover: oklch(0.536 0.1122 108); /* #74720b */
   --accent-mark: oklch(0.864 0.1862 108); /* #dfda00 */
   --ring-night: var(--sidebar-muted);
   --primary-night: oklch(0.864 0.1862 108); /* #dfda00 */
@@ -5911,8 +6165,8 @@
   --primary-hover-night: oklch(0.899 0.1891 108); /* #ebe61e */
   --primary-edge-night: oklch(0.864 0.1862 108); /* #dfda00 */
   --primary-knob-night: oklch(0.15 0.02 108); /* #0c0c03 */
-  --primary-line-night: oklch(from var(--night-surface-input) calc(l + -0.001) 0.088 108);
-  --primary-line-hover-night: oklch(from var(--night-surface-input) calc(l + 0.034) 0.091 108);
+  --primary-line-night: oklch(0.966 0.0465 108); /* #f6f7d3 */
+  --primary-line-hover-night: oklch(0.975 0.0472 108); /* #f9fad5 */
   --accent-mark-night: oklch(0.864 0.1862 108); /* #dfda00 */
 }
 
@@ -5923,8 +6177,8 @@
   --ring: var(--muted-foreground);
   --primary-edge: oklch(0.86 0.2085 122); /* #bbe500 */
   --primary-knob: oklch(0.15 0.02 122); /* #0a0c04 */
-  --primary-line: oklch(from var(--surface-input) calc(l + -0.009) 0.153 122);
-  --primary-line-hover: oklch(from var(--surface-input) calc(l + -0.050) 0.141 122);
+  --primary-line: oklch(0.559 0.1315 122); /* #687f0c */
+  --primary-line-hover: oklch(0.532 0.1252 122); /* #61770b */
   --accent-mark: oklch(0.86 0.2085 122); /* #bbe500 */
   --ring-night: var(--sidebar-muted);
   --primary-night: oklch(0.86 0.2085 122); /* #bbe500 */
@@ -5932,8 +6186,8 @@
   --primary-hover-night: oklch(0.896 0.1953 122); /* #c8f042 */
   --primary-edge-night: oklch(0.86 0.2085 122); /* #bbe500 */
   --primary-knob-night: oklch(0.15 0.02 122); /* #0a0c04 */
-  --primary-line-night: oklch(from var(--night-surface-input) calc(l + -0.005) 0.099 122);
-  --primary-line-hover-night: oklch(from var(--night-surface-input) calc(l + 0.031) 0.099 122);
+  --primary-line-night: oklch(0.965 0.0521 122); /* #edfad3 */
+  --primary-line-hover-night: oklch(0.974 0.0488 122); /* #f1fcd8 */
   --accent-mark-night: oklch(0.86 0.2085 122); /* #bbe500 */
 }
 
@@ -5944,8 +6198,8 @@
   --ring: var(--muted-foreground);
   --primary-edge: oklch(0.798 0.1749 160); /* #20de95 */
   --primary-knob: oklch(0.15 0.02 160); /* #040e08 */
-  --primary-line: oklch(from var(--surface-input) calc(l + -0.016) 0.143 160);
-  --primary-line-hover: oklch(from var(--surface-input) calc(l + -0.064) 0.129 160);
+  --primary-line: oklch(0.519 0.1137 160); /* #0d7c51 */
+  --primary-line-hover: oklch(0.487 0.107 160); /* #0b724a */
   --accent-mark: oklch(0.798 0.1749 160); /* #20de95 */
   --ring-night: var(--sidebar-muted);
   --primary-night: oklch(0.798 0.1749 160); /* #20de95 */
@@ -5953,8 +6207,8 @@
   --primary-hover-night: oklch(0.85 0.1474 160); /* #67ebac */
   --primary-edge-night: oklch(0.798 0.1749 160); /* #20de95 */
   --primary-knob-night: oklch(0.15 0.02 160); /* #040e08 */
-  --primary-line-night: oklch(from var(--night-surface-input) calc(l + -0.011) 0.092 160);
-  --primary-line-hover-night: oklch(from var(--night-surface-input) calc(l + 0.041) 0.092 160);
+  --primary-line-night: oklch(0.949 0.0437 160); /* #d6f8e4 */
+  --primary-line-hover-night: oklch(0.962 0.0368 160); /* #defbea */
   --accent-mark-night: oklch(0.798 0.1749 160); /* #20de95 */
 }
 
@@ -5965,8 +6219,8 @@
   --ring: var(--muted-foreground);
   --primary-edge: oklch(0.799 0.1449 180); /* #00dbc1 */
   --primary-knob: oklch(0.15 0.02 180); /* #030e0b */
-  --primary-line: oklch(from var(--surface-input) calc(l + -0.013) 0.114 180);
-  --primary-line-hover: oklch(from var(--surface-input) calc(l + -0.062) 0.103 180);
+  --primary-line: oklch(0.52 0.0915 180); /* #0d7a6b */
+  --primary-line-hover: oklch(0.488 0.0859 180); /* #0b6f62 */
   --accent-mark: oklch(0.799 0.1449 180); /* #00dbc1 */
   --ring-night: var(--sidebar-muted);
   --primary-night: oklch(0.799 0.1449 180); /* #00dbc1 */
@@ -5974,8 +6228,8 @@
   --primary-hover-night: oklch(0.85 0.1392 180); /* #43ebd1 */
   --primary-edge-night: oklch(0.799 0.1449 180); /* #00dbc1 */
   --primary-knob-night: oklch(0.15 0.02 180); /* #030e0b */
-  --primary-line-night: oklch(from var(--night-surface-input) calc(l + -0.009) 0.074 180);
-  --primary-line-hover-night: oklch(from var(--night-surface-input) calc(l + 0.042) 0.074 180);
+  --primary-line-night: oklch(0.95 0.0362 180); /* #d5f7ef */
+  --primary-line-hover-night: oklch(0.963 0.0348 180); /* #dbfbf3 */
   --accent-mark-night: oklch(0.799 0.1449 180); /* #00dbc1 */
 }
 
@@ -5986,8 +6240,8 @@
   --ring: var(--muted-foreground);
   --primary-edge: oklch(0.808 0.1373 200); /* #00dae3 */
   --primary-knob: oklch(0.15 0.02 200); /* #020e0e */
-  --primary-line: oklch(from var(--surface-input) calc(l + -0.011) 0.107 200);
-  --primary-line-hover: oklch(from var(--surface-input) calc(l + -0.060) 0.097 200);
+  --primary-line: oklch(0.525 0.0866 200); /* #0d797e */
+  --primary-line-hover: oklch(0.493 0.0814 200); /* #0b6f74 */
   --accent-mark: oklch(0.808 0.1373 200); /* #00dae3 */
   --ring-night: var(--sidebar-muted);
   --primary-night: oklch(0.808 0.1373 200); /* #00dae3 */
@@ -5995,8 +6249,8 @@
   --primary-hover-night: oklch(0.858 0.132 200); /* #43eaf2 */
   --primary-edge-night: oklch(0.808 0.1373 200); /* #00dae3 */
   --primary-knob-night: oklch(0.15 0.02 200); /* #020e0e */
-  --primary-line-night: oklch(from var(--night-surface-input) calc(l + -0.007) 0.070 200);
-  --primary-line-hover-night: oklch(from var(--night-surface-input) calc(l + 0.043) 0.070 200);
+  --primary-line-night: oklch(0.952 0.0343 200); /* #d6f7f8 */
+  --primary-line-hover-night: oklch(0.964 0.033 200); /* #dbfbfc */
   --accent-mark-night: oklch(0.808 0.1373 200); /* #00dae3 */
 }
 
@@ -6007,8 +6261,8 @@
   --ring: var(--muted-foreground);
   --primary-edge: oklch(0.778 0.1449 228); /* #26c8ff */
   --primary-knob: oklch(0.15 0.02 228); /* #030d12 */
-  --primary-line: oklch(from var(--surface-input) calc(l + -0.007) 0.123 228);
-  --primary-line-hover: oklch(from var(--surface-input) calc(l + -0.054) 0.113 228);
+  --primary-line: oklch(0.506 0.0942 228); /* #106f8f */
+  --primary-line-hover: oklch(0.476 0.09 228); /* #096684 */
   --accent-mark: oklch(0.778 0.1449 228); /* #26c8ff */
   --ring-night: var(--sidebar-muted);
   --primary-night: oklch(0.778 0.1449 228); /* #26c8ff */
@@ -6016,8 +6270,8 @@
   --primary-hover-night: oklch(0.831 0.1082 228); /* #74d6ff */
   --primary-edge-night: oklch(0.778 0.1449 228); /* #26c8ff */
   --primary-knob-night: oklch(0.15 0.02 228); /* #030d12 */
-  --primary-line-night: oklch(from var(--night-surface-input) calc(l + -0.005) 0.080 228);
-  --primary-line-hover-night: oklch(from var(--night-surface-input) calc(l + 0.048) 0.080 228);
+  --primary-line-night: oklch(0.945 0.033 228); /* #d7f2fe */
+  --primary-line-hover-night: oklch(0.958 0.0251 228); /* #e1f5ff */
   --accent-mark-night: oklch(0.778 0.1449 228); /* #26c8ff */
 }
 
@@ -6028,8 +6282,8 @@
   --ring: var(--muted-foreground);
   --primary-edge: oklch(0.74 0.1379 252); /* #66afff */
   --primary-knob: oklch(0.15 0.02 252); /* #060c13 */
-  --primary-line: oklch(from var(--surface-input) calc(l + 0.000) 0.099 252);
-  --primary-line-hover: oklch(from var(--surface-input) calc(l + -0.059) 0.132 252);
+  --primary-line: oklch(0.481 0.0896 252); /* #35608f */
+  --primary-line-hover: oklch(0.443 0.1124 252); /* #1b558f */
   --accent-mark: oklch(0.74 0.1379 252); /* #66afff */
   --ring-night: var(--sidebar-muted);
   --primary-night: oklch(0.74 0.1379 252); /* #66afff */
@@ -6037,8 +6291,8 @@
   --primary-hover-night: oklch(0.806 0.1004 252); /* #8fc4ff */
   --primary-edge-night: oklch(0.74 0.1379 252); /* #66afff */
   --primary-knob-night: oklch(0.15 0.02 252); /* #060c13 */
-  --primary-line-night: oklch(from var(--night-surface-input) calc(l + 0.001) 0.122 252);
-  --primary-line-hover-night: oklch(from var(--night-surface-input) calc(l + 0.067) 0.122 252);
+  --primary-line-night: oklch(0.935 0.031 252); /* #dbebfe */
+  --primary-line-hover-night: oklch(0.951 0.0231 252); /* #e4f0ff */
   --accent-mark-night: oklch(0.74 0.1379 252); /* #66afff */
 }
 
@@ -6049,8 +6303,8 @@
   --ring: var(--muted-foreground);
   --primary-edge: oklch(0.71 0.1514 274); /* #8598ff */
   --primary-knob: oklch(0.15 0.02 274); /* #090b14 */
-  --primary-line: oklch(from var(--surface-input) calc(l + 0.005) 0.096 274);
-  --primary-line-hover: oklch(from var(--surface-input) calc(l + -0.059) 0.128 274);
+  --primary-line: oklch(0.461 0.0985 274); /* #48538f */
+  --primary-line-hover: oklch(0.42 0.1233 274); /* #3a448f */
   --accent-mark: oklch(0.71 0.1514 274); /* #8598ff */
   --ring-night: var(--sidebar-muted);
   --primary-night: oklch(0.71 0.1514 274); /* #8598ff */
@@ -6058,8 +6312,8 @@
   --primary-hover-night: oklch(0.782 0.1106 274); /* #a2b3ff */
   --primary-edge-night: oklch(0.71 0.1514 274); /* #8598ff */
   --primary-knob-night: oklch(0.15 0.02 274); /* #090b14 */
-  --primary-line-night: oklch(from var(--night-surface-input) calc(l + 0.011) 0.152 274);
-  --primary-line-hover-night: oklch(from var(--night-surface-input) calc(l + 0.083) 0.152 274);
+  --primary-line-night: oklch(0.927 0.0337 274); /* #e0e6fe */
+  --primary-line-hover-night: oklch(0.945 0.0251 274); /* #e7ecfe */
   --accent-mark-night: oklch(0.71 0.1514 274); /* #8598ff */
 }
 
@@ -6070,8 +6324,8 @@
   --ring: var(--muted-foreground);
   --primary-edge: oklch(0.729 0.1512 290); /* #a795ff */
   --primary-knob: oklch(0.15 0.02 290); /* #0b0a13 */
-  --primary-line: oklch(from var(--surface-input) calc(l + 0.009) 0.104 290);
-  --primary-line-hover: oklch(from var(--surface-input) calc(l + -0.057) 0.137 290);
+  --primary-line: oklch(0.474 0.0983 290); /* #5c518f */
+  --primary-line-hover: oklch(0.431 0.1256 290); /* #51408f */
   --accent-mark: oklch(0.729 0.1512 290); /* #a795ff */
   --ring-night: var(--sidebar-muted);
   --primary-night: oklch(0.729 0.1512 290); /* #a795ff */
@@ -6079,8 +6333,8 @@
   --primary-hover-night: oklch(0.8 0.1083 290); /* #bcb2ff */
   --primary-edge-night: oklch(0.729 0.1512 290); /* #a795ff */
   --primary-knob-night: oklch(0.15 0.02 290); /* #0b0a13 */
-  --primary-line-night: oklch(from var(--night-surface-input) calc(l + 0.015) 0.151 290);
-  --primary-line-hover-night: oklch(from var(--night-surface-input) calc(l + 0.086) 0.151 290);
+  --primary-line-night: oklch(0.932 0.0337 290); /* #e8e5fe */
+  --primary-line-hover-night: oklch(0.95 0.0246 290); /* #eeecff */
   --accent-mark-night: oklch(0.729 0.1512 290); /* #a795ff */
 }
 
@@ -6090,8 +6344,8 @@
   --primary-foreground: var(--card);
   --primary-edge: var(--foreground);
   --primary-knob: var(--card);
-  --primary-line: var(--surface-input);
-  --primary-line-hover: var(--surface-input);
+  --primary-line: white;
+  --primary-line-hover: white;
   --primary-hover: color-mix(in oklab, var(--foreground) 88%, var(--card));
   --ring: var(--muted-foreground);
   --accent-mark: var(--foreground);
@@ -6102,8 +6356,8 @@
   --primary-foreground: var(--card);
   --primary-edge: var(--foreground);
   --primary-knob: var(--card);
-  --primary-line: var(--surface-input);
-  --primary-line-hover: var(--surface-input);
+  --primary-line: white;
+  --primary-line-hover: white;
   --primary-hover: color-mix(in oklab, var(--foreground) 88%, var(--card));
   --ring: var(--muted-foreground);
   --accent-mark: var(--foreground);
@@ -6116,8 +6370,8 @@
   --ring: var(--muted-foreground);
   --primary-edge: oklch(0.746 0.168 0); /* #ff7aa8 */
   --primary-knob: oklch(0.15 0.02 0); /* #12080b */
-  --primary-line: oklch(from var(--surface-input) calc(l + 0.023) 0.166 0);
-  --primary-line-hover: oklch(from var(--surface-input) calc(l + 0.089) 0.166 0);
+  --primary-line: oklch(0.936 0.0335 0); /* #fee1e9 */
+  --primary-line-hover: oklch(0.953 0.0244 0); /* #ffe9ef */
   --accent-mark: oklch(0.746 0.168 0); /* #ff7aa8 */
 }
 
@@ -6128,8 +6382,8 @@
   --ring: var(--muted-foreground);
   --primary-edge: oklch(0.736 0.1617 20); /* #ff7a7e */
   --primary-knob: oklch(0.15 0.02 20); /* #130808 */
-  --primary-line: oklch(from var(--surface-input) calc(l + 0.021) 0.162 20);
-  --primary-line-hover: oklch(from var(--surface-input) calc(l + 0.088) 0.162 20);
+  --primary-line: oklch(0.934 0.0322 20); /* #fee1e0 */
+  --primary-line-hover: oklch(0.951 0.0237 20); /* #ffe9e8 */
   --accent-mark: oklch(0.736 0.1617 20); /* #ff7a7e */
 }
 
@@ -6140,8 +6394,8 @@
   --ring: var(--muted-foreground);
   --primary-edge: oklch(0.749 0.1533 34); /* #ff866a */
   --primary-knob: oklch(0.15 0.02 34); /* #130806 */
-  --primary-line: oklch(from var(--surface-input) calc(l + 0.017) 0.147 34);
-  --primary-line-hover: oklch(from var(--surface-input) calc(l + 0.081) 0.147 34);
+  --primary-line: oklch(0.937 0.0311 34); /* #fee3dd */
+  --primary-line-hover: oklch(0.953 0.0229 34); /* #ffeae6 */
   --accent-mark: oklch(0.749 0.1533 34); /* #ff866a */
 }
 
@@ -6152,8 +6406,8 @@
   --ring: var(--muted-foreground);
   --primary-edge: oklch(0.808 0.1604 72); /* #ffad2e */
   --primary-knob: oklch(0.15 0.02 72); /* #100a03 */
-  --primary-line: oklch(from var(--surface-input) calc(l + 0.005) 0.088 72);
-  --primary-line-hover: oklch(from var(--surface-input) calc(l + 0.050) 0.088 72);
+  --primary-line: oklch(0.952 0.0354 72); /* #ffecd6 */
+  --primary-line-hover: oklch(0.963 0.0268 72); /* #fff0e0 */
   --accent-mark: oklch(0.808 0.1604 72); /* #ffad2e */
 }
 
@@ -6164,8 +6418,8 @@
   --ring: var(--muted-foreground);
   --primary-edge: oklch(0.864 0.1862 108); /* #dfda00 */
   --primary-knob: oklch(0.15 0.02 108); /* #0c0c03 */
-  --primary-line: oklch(from var(--surface-input) calc(l + -0.001) 0.088 108);
-  --primary-line-hover: oklch(from var(--surface-input) calc(l + 0.034) 0.091 108);
+  --primary-line: oklch(0.966 0.0465 108); /* #f6f7d3 */
+  --primary-line-hover: oklch(0.975 0.0472 108); /* #f9fad5 */
   --accent-mark: oklch(0.864 0.1862 108); /* #dfda00 */
 }
 
@@ -6176,8 +6430,8 @@
   --ring: var(--muted-foreground);
   --primary-edge: oklch(0.86 0.2085 122); /* #bbe500 */
   --primary-knob: oklch(0.15 0.02 122); /* #0a0c04 */
-  --primary-line: oklch(from var(--surface-input) calc(l + -0.005) 0.099 122);
-  --primary-line-hover: oklch(from var(--surface-input) calc(l + 0.031) 0.099 122);
+  --primary-line: oklch(0.965 0.0521 122); /* #edfad3 */
+  --primary-line-hover: oklch(0.974 0.0488 122); /* #f1fcd8 */
   --accent-mark: oklch(0.86 0.2085 122); /* #bbe500 */
 }
 
@@ -6188,8 +6442,8 @@
   --ring: var(--muted-foreground);
   --primary-edge: oklch(0.798 0.1749 160); /* #20de95 */
   --primary-knob: oklch(0.15 0.02 160); /* #040e08 */
-  --primary-line: oklch(from var(--surface-input) calc(l + -0.011) 0.092 160);
-  --primary-line-hover: oklch(from var(--surface-input) calc(l + 0.041) 0.092 160);
+  --primary-line: oklch(0.949 0.0437 160); /* #d6f8e4 */
+  --primary-line-hover: oklch(0.962 0.0368 160); /* #defbea */
   --accent-mark: oklch(0.798 0.1749 160); /* #20de95 */
 }
 
@@ -6200,8 +6454,8 @@
   --ring: var(--muted-foreground);
   --primary-edge: oklch(0.799 0.1449 180); /* #00dbc1 */
   --primary-knob: oklch(0.15 0.02 180); /* #030e0b */
-  --primary-line: oklch(from var(--surface-input) calc(l + -0.009) 0.074 180);
-  --primary-line-hover: oklch(from var(--surface-input) calc(l + 0.042) 0.074 180);
+  --primary-line: oklch(0.95 0.0362 180); /* #d5f7ef */
+  --primary-line-hover: oklch(0.963 0.0348 180); /* #dbfbf3 */
   --accent-mark: oklch(0.799 0.1449 180); /* #00dbc1 */
 }
 
@@ -6212,8 +6466,8 @@
   --ring: var(--muted-foreground);
   --primary-edge: oklch(0.808 0.1373 200); /* #00dae3 */
   --primary-knob: oklch(0.15 0.02 200); /* #020e0e */
-  --primary-line: oklch(from var(--surface-input) calc(l + -0.007) 0.070 200);
-  --primary-line-hover: oklch(from var(--surface-input) calc(l + 0.043) 0.070 200);
+  --primary-line: oklch(0.952 0.0343 200); /* #d6f7f8 */
+  --primary-line-hover: oklch(0.964 0.033 200); /* #dbfbfc */
   --accent-mark: oklch(0.808 0.1373 200); /* #00dae3 */
 }
 
@@ -6224,8 +6478,8 @@
   --ring: var(--muted-foreground);
   --primary-edge: oklch(0.778 0.1449 228); /* #26c8ff */
   --primary-knob: oklch(0.15 0.02 228); /* #030d12 */
-  --primary-line: oklch(from var(--surface-input) calc(l + -0.005) 0.080 228);
-  --primary-line-hover: oklch(from var(--surface-input) calc(l + 0.048) 0.080 228);
+  --primary-line: oklch(0.945 0.033 228); /* #d7f2fe */
+  --primary-line-hover: oklch(0.958 0.0251 228); /* #e1f5ff */
   --accent-mark: oklch(0.778 0.1449 228); /* #26c8ff */
 }
 
@@ -6236,8 +6490,8 @@
   --ring: var(--muted-foreground);
   --primary-edge: oklch(0.74 0.1379 252); /* #66afff */
   --primary-knob: oklch(0.15 0.02 252); /* #060c13 */
-  --primary-line: oklch(from var(--surface-input) calc(l + 0.001) 0.122 252);
-  --primary-line-hover: oklch(from var(--surface-input) calc(l + 0.067) 0.122 252);
+  --primary-line: oklch(0.935 0.031 252); /* #dbebfe */
+  --primary-line-hover: oklch(0.951 0.0231 252); /* #e4f0ff */
   --accent-mark: oklch(0.74 0.1379 252); /* #66afff */
 }
 
@@ -6248,8 +6502,8 @@
   --ring: var(--muted-foreground);
   --primary-edge: oklch(0.71 0.1514 274); /* #8598ff */
   --primary-knob: oklch(0.15 0.02 274); /* #090b14 */
-  --primary-line: oklch(from var(--surface-input) calc(l + 0.011) 0.152 274);
-  --primary-line-hover: oklch(from var(--surface-input) calc(l + 0.083) 0.152 274);
+  --primary-line: oklch(0.927 0.0337 274); /* #e0e6fe */
+  --primary-line-hover: oklch(0.945 0.0251 274); /* #e7ecfe */
   --accent-mark: oklch(0.71 0.1514 274); /* #8598ff */
 }
 
@@ -6260,8 +6514,8 @@
   --ring: var(--muted-foreground);
   --primary-edge: oklch(0.729 0.1512 290); /* #a795ff */
   --primary-knob: oklch(0.15 0.02 290); /* #0b0a13 */
-  --primary-line: oklch(from var(--surface-input) calc(l + 0.015) 0.151 290);
-  --primary-line-hover: oklch(from var(--surface-input) calc(l + 0.086) 0.151 290);
+  --primary-line: oklch(0.932 0.0337 290); /* #e8e5fe */
+  --primary-line-hover: oklch(0.95 0.0246 290); /* #eeecff */
   --accent-mark: oklch(0.729 0.1512 290); /* #a795ff */
 }
 
@@ -6272,8 +6526,8 @@
   --primary-hover: var(--primary-hover-night, color-mix(in oklab, var(--foreground) 88%, var(--card)));
   --primary-edge: var(--primary-edge-night, var(--foreground));
   --primary-knob: var(--primary-knob-night, var(--card));
-  --primary-line: var(--primary-line-night, var(--surface-input));
-  --primary-line-hover: var(--primary-line-hover-night, var(--surface-input));
+  --primary-line: var(--primary-line-night, white);
+  --primary-line-hover: var(--primary-line-hover-night, white);
   --accent-mark: var(--accent-mark-night, var(--foreground));
   --ring: var(--ring-night);
   --sidebar-primary: var(--primary);
@@ -6300,6 +6554,8 @@
   --control-hover-a: var(--on-page-control-hover-a);
   --quiet-control-hover-a: var(--on-page-quiet-control-hover-a);
   --control-selected-a: var(--on-page-control-selected-a);
+  --rail-a: var(--on-page-rail-a);
+  --segment-a: var(--on-page-segment-a);
   --readonly-a: var(--on-page-readonly-a);
   --overlay-band-a: var(--on-page-overlay-band-a);
   --danger-label: var(--on-page-danger-label);
@@ -6330,6 +6586,8 @@
   --control-hover-a: var(--on-card-control-hover-a);
   --quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --control-selected-a: var(--on-card-control-selected-a);
+  --rail-a: var(--on-card-rail-a);
+  --segment-a: var(--on-card-segment-a);
   --readonly-a: var(--on-card-readonly-a);
   --overlay-band-a: var(--on-card-overlay-band-a);
   --danger-label: var(--on-card-danger-label);
@@ -6360,6 +6618,8 @@
   --control-hover-a: var(--on-card-control-hover-a);
   --quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --control-selected-a: var(--on-card-control-selected-a);
+  --rail-a: var(--on-card-rail-a);
+  --segment-a: var(--on-card-segment-a);
   --readonly-a: var(--on-card-readonly-a);
   --overlay-band-a: var(--on-card-overlay-band-a);
   --danger-label: var(--on-card-danger-label);
@@ -6390,6 +6650,8 @@
   --control-hover-a: var(--on-card-control-hover-a);
   --quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --control-selected-a: var(--on-card-control-selected-a);
+  --rail-a: var(--on-card-rail-a);
+  --segment-a: var(--on-card-segment-a);
   --readonly-a: var(--on-card-readonly-a);
   --overlay-band-a: var(--on-card-overlay-band-a);
   --danger-label: var(--on-card-danger-label);
@@ -6420,6 +6682,8 @@
   --control-hover-a: var(--on-card-control-hover-a);
   --quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --control-selected-a: var(--on-card-control-selected-a);
+  --rail-a: var(--on-card-rail-a);
+  --segment-a: var(--on-card-segment-a);
   --readonly-a: var(--on-card-readonly-a);
   --overlay-band-a: var(--on-card-overlay-band-a);
   --danger-label: var(--on-card-danger-label);
@@ -6450,6 +6714,8 @@
   --control-hover-a: var(--on-card-control-hover-a);
   --quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --control-selected-a: var(--on-card-control-selected-a);
+  --rail-a: var(--on-card-rail-a);
+  --segment-a: var(--on-card-segment-a);
   --readonly-a: var(--on-card-readonly-a);
   --overlay-band-a: var(--on-card-overlay-band-a);
   --danger-label: var(--on-card-danger-label);
@@ -6480,6 +6746,8 @@
   --control-hover-a: var(--on-card-control-hover-a);
   --quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --control-selected-a: var(--on-card-control-selected-a);
+  --rail-a: var(--on-card-rail-a);
+  --segment-a: var(--on-card-segment-a);
   --readonly-a: var(--on-card-readonly-a);
   --overlay-band-a: var(--on-card-overlay-band-a);
   --danger-label: var(--on-card-danger-label);
@@ -6600,6 +6868,8 @@
   --control-hover-a: var(--on-card-control-hover-a);
   --quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --control-selected-a: var(--on-card-control-selected-a);
+  --rail-a: var(--on-card-rail-a);
+  --segment-a: var(--on-card-segment-a);
   --readonly-a: var(--on-card-readonly-a);
   --overlay-band-a: var(--on-card-overlay-band-a);
   --danger-label: var(--on-card-danger-label);
@@ -6630,6 +6900,8 @@
   --control-hover-a: var(--on-card-control-hover-a);
   --quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --control-selected-a: var(--on-card-control-selected-a);
+  --rail-a: var(--on-card-rail-a);
+  --segment-a: var(--on-card-segment-a);
   --readonly-a: var(--on-card-readonly-a);
   --overlay-band-a: var(--on-card-overlay-band-a);
   --danger-label: var(--on-card-danger-label);
@@ -6682,6 +6954,8 @@
   --control-hover-a: var(--on-card-control-hover-a);
   --quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --control-selected-a: var(--on-card-control-selected-a);
+  --rail-a: var(--on-card-rail-a);
+  --segment-a: var(--on-card-segment-a);
   --readonly-a: var(--on-card-readonly-a);
   --overlay-band-a: var(--on-card-overlay-band-a);
   --danger-label: var(--on-card-danger-label);
@@ -6711,6 +6985,8 @@
   --control-hover-a: var(--on-card-control-hover-a);
   --quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --control-selected-a: var(--on-card-control-selected-a);
+  --rail-a: var(--on-card-rail-a);
+  --segment-a: var(--on-card-segment-a);
   --readonly-a: var(--on-card-readonly-a);
   --overlay-band-a: var(--on-card-overlay-band-a);
   --danger-label: var(--on-card-danger-label);
@@ -6740,6 +7016,8 @@
   --control-hover-a: var(--on-card-control-hover-a);
   --quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --control-selected-a: var(--on-card-control-selected-a);
+  --rail-a: var(--on-card-rail-a);
+  --segment-a: var(--on-card-segment-a);
   --readonly-a: var(--on-card-readonly-a);
   --overlay-band-a: var(--on-card-overlay-band-a);
   --danger-label: var(--on-card-danger-label);
@@ -6778,6 +7056,8 @@
   --control-hover-a: var(--on-card-control-hover-a);
   --quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --control-selected-a: var(--on-card-control-selected-a);
+  --rail-a: var(--on-card-rail-a);
+  --segment-a: var(--on-card-segment-a);
   --readonly-a: var(--on-card-readonly-a);
   --overlay-band-a: var(--on-card-overlay-band-a);
   --danger-label: var(--on-card-danger-label);
@@ -6808,6 +7088,8 @@
   --control-hover-a: var(--on-card-control-hover-a);
   --quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --control-selected-a: var(--on-card-control-selected-a);
+  --rail-a: var(--on-card-rail-a);
+  --segment-a: var(--on-card-segment-a);
   --readonly-a: var(--on-card-readonly-a);
   --overlay-band-a: var(--on-card-overlay-band-a);
   --danger-label: var(--on-card-danger-label);
@@ -6837,6 +7119,8 @@
   --control-hover-a: var(--danger-box-ctrl-hover-a);
   --quiet-control-hover-a: var(--danger-box-ctrl-hover-a);
   --control-selected-a: var(--danger-on-a);
+  --rail-a: var(--danger-a);
+  --segment-a: var(--danger-on-a);
   --readonly-a: var(--danger-a);
 }
 
@@ -6857,6 +7141,8 @@
   --control-hover-a: var(--danger-box-ctrl-hover-a);
   --quiet-control-hover-a: var(--danger-box-ctrl-hover-a);
   --control-selected-a: var(--danger-on-a);
+  --rail-a: var(--danger-a);
+  --segment-a: var(--danger-on-a);
   --readonly-a: var(--danger-a);
 }
 
@@ -6877,6 +7163,8 @@
   --control-hover-a: var(--danger-box-ctrl-hover-a);
   --quiet-control-hover-a: var(--danger-box-ctrl-hover-a);
   --control-selected-a: var(--danger-on-a);
+  --rail-a: var(--danger-a);
+  --segment-a: var(--danger-on-a);
   --readonly-a: var(--danger-a);
 }
 
@@ -6897,6 +7185,8 @@
   --control-hover-a: var(--warn-box-ctrl-hover-a);
   --quiet-control-hover-a: var(--warn-box-ctrl-hover-a);
   --control-selected-a: var(--warn-on-a);
+  --rail-a: var(--warn-a);
+  --segment-a: var(--warn-on-a);
   --readonly-a: var(--warn-a);
 }
 
@@ -6917,6 +7207,8 @@
   --control-hover-a: var(--warn-box-ctrl-hover-a);
   --quiet-control-hover-a: var(--warn-box-ctrl-hover-a);
   --control-selected-a: var(--warn-on-a);
+  --rail-a: var(--warn-a);
+  --segment-a: var(--warn-on-a);
   --readonly-a: var(--warn-a);
 }
 
@@ -6937,6 +7229,8 @@
   --control-hover-a: var(--warn-box-ctrl-hover-a);
   --quiet-control-hover-a: var(--warn-box-ctrl-hover-a);
   --control-selected-a: var(--warn-on-a);
+  --rail-a: var(--warn-a);
+  --segment-a: var(--warn-on-a);
   --readonly-a: var(--warn-a);
 }
 
@@ -6957,6 +7251,8 @@
   --control-hover-a: var(--ok-box-ctrl-hover-a);
   --quiet-control-hover-a: var(--ok-box-ctrl-hover-a);
   --control-selected-a: var(--ok-on-a);
+  --rail-a: var(--ok-a);
+  --segment-a: var(--ok-on-a);
   --readonly-a: var(--ok-a);
 }
 
@@ -6977,6 +7273,8 @@
   --control-hover-a: var(--ok-box-ctrl-hover-a);
   --quiet-control-hover-a: var(--ok-box-ctrl-hover-a);
   --control-selected-a: var(--ok-on-a);
+  --rail-a: var(--ok-a);
+  --segment-a: var(--ok-on-a);
   --readonly-a: var(--ok-a);
 }
 
@@ -6997,6 +7295,8 @@
   --control-hover-a: var(--ok-box-ctrl-hover-a);
   --quiet-control-hover-a: var(--ok-box-ctrl-hover-a);
   --control-selected-a: var(--ok-on-a);
+  --rail-a: var(--ok-a);
+  --segment-a: var(--ok-on-a);
   --readonly-a: var(--ok-a);
 }
 
@@ -7017,6 +7317,8 @@
   --control-hover-a: var(--info-box-ctrl-hover-a);
   --quiet-control-hover-a: var(--info-box-ctrl-hover-a);
   --control-selected-a: var(--info-on-a);
+  --rail-a: var(--info-a);
+  --segment-a: var(--info-on-a);
   --readonly-a: var(--info-a);
 }
 
@@ -7037,6 +7339,8 @@
   --control-hover-a: var(--info-box-ctrl-hover-a);
   --quiet-control-hover-a: var(--info-box-ctrl-hover-a);
   --control-selected-a: var(--info-on-a);
+  --rail-a: var(--info-a);
+  --segment-a: var(--info-on-a);
   --readonly-a: var(--info-a);
 }
 
@@ -7057,6 +7361,8 @@
   --control-hover-a: var(--info-box-ctrl-hover-a);
   --quiet-control-hover-a: var(--info-box-ctrl-hover-a);
   --control-selected-a: var(--info-on-a);
+  --rail-a: var(--info-a);
+  --segment-a: var(--info-on-a);
   --readonly-a: var(--info-a);
 }
 
@@ -7077,6 +7383,8 @@
   --control-hover-a: var(--on-card-control-hover-a);
   --quiet-control-hover-a: var(--on-card-quiet-control-hover-a);
   --control-selected-a: var(--on-card-control-selected-a);
+  --rail-a: var(--on-card-rail-a);
+  --segment-a: var(--on-card-segment-a);
   --readonly-a: var(--on-card-readonly-a);
   --overlay-band-a: var(--on-card-overlay-band-a);
   --danger-label: var(--on-card-danger-label);
@@ -7108,6 +7416,8 @@
   --control-hover-a: var(--on-page-control-hover-a);
   --quiet-control-hover-a: var(--on-page-quiet-control-hover-a);
   --control-selected-a: var(--on-page-control-selected-a);
+  --rail-a: var(--on-page-rail-a);
+  --segment-a: var(--on-page-segment-a);
   --readonly-a: var(--on-page-readonly-a);
   --overlay-band-a: var(--on-page-overlay-band-a);
   --danger-label: var(--on-page-danger-label);
@@ -7174,8 +7484,9 @@
   --secondary-hover: color-mix(in srgb, var(--wash) var(--again-a), var(--secondary));
   --control-readonly: color-mix(in srgb, var(--wash) var(--readonly-a), var(--surface));
   --overlay-band: color-mix(in srgb, var(--overlay-band-ink) var(--overlay-band-a), var(--surface));
-  --segment-track: color-mix(in srgb, var(--wash) var(--control-a), var(--status-ground));
-  --segment-pill: color-mix(in srgb, var(--press-ink) var(--control-selected-a), var(--segment-track));
+  --segment-track: color-mix(in srgb, var(--wash) var(--rail-a), var(--surface));
+  --segment-ground: color-mix(in srgb, var(--card) var(--clean-a), var(--segment-track));
+  --segment-pill: color-mix(in srgb, var(--press-ink) var(--segment-a), var(--segment-ground));
   --label: color-mix(in srgb, var(--label-ink) var(--label-a), var(--surface));
   --label-hover: color-mix(in srgb, var(--wash) var(--again-a), var(--label));
   --track: color-mix(in srgb, var(--wash) var(--track-a), var(--surface));

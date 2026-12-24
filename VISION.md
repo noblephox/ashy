@@ -127,6 +127,21 @@ The complaints are the owner's, the cures ours.
    as round for their height, and the popup's corner runs along its rows' corners. This is how "less round" is
    met now: where a popup and its rows were too round, not the buttons.
 
+## The owner's fourth look of 2026-12-24
+
+*(picked)* **It wins over the looks above.**
+
+1. **In the middle of a page a stuck card is a card among cards**: the same `12px` above it, below it and to its
+   neighbour. The page's own margin is for the page's top.
+2. **Nothing fades into the dark.** What is out of view is cut at the edge of what holds it.
+3. **Badges, titles and the marks beside them share one middle**, to half a pixel, whatever their type.
+4. **Copy and reveal buttons are one size everywhere, and are lit over all of it.**
+5. **A switch is a quiet rail with an outlined button on it**, as high as the rail. The rail has no outline.
+6. **A frame lies inside what it frames**, so no ground shows between the two in the corners.
+7. **A cross is a dialog's cross** wherever a panel is closed: `32px`.
+8. **A filled button has an edge that is told from its fill**: brighter in Dark, darker in Light.
+9. **A lit row has even room** in a menu, a line above it included.
+
 ## Settled: do not reopen
 
 Undoing one of these needs the owner, not an argument.

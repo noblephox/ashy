@@ -8,12 +8,11 @@ import {
   distance,
   hueGap,
   fit,
-  luminance,
   maxChroma,
   overlay,
-  solveLightness,
 } from "./color.mjs"
 import {
+  BUTTON_EDGE,
   ACCENTS,
   BASES,
   LEVELS,
@@ -214,27 +213,12 @@ export function accentFill(mode, accentId) {
 
 const accentCache = new Map()
 
-/**
- * The edge of a filled button: as light as the outline of the buttons beside it
- * (so it weighs the same), in the accent's own hue. One lift and one chroma per
- * accent and mode, laid from that outline (`lineOn`), so it follows every base
- * and level; the chroma is what the lightest and darkest of them still hold.
- */
-function accentLine(mode, a, primary, hover) {
-  const outlines = LEVELS.map((lv) => schemeOf(mode, lv.id, "graphite").control)
-  const c = Math.min(primary[1], ...outlines.flatMap(([l]) => [l - 0.02, l + 0.025].map((x) => maxChroma(x, a.hue) * 0.97)))
-  const lifts = outlines.map(
-    (o) => solveLightness(0, 1, c, a.hue, (x) => luminance(x) >= luminance(o))[0] - o[0]
-  )
-  const lift = lifts.reduce((sum, x) => sum + x, 0) / lifts.length
-  // Lit, the edge goes as far as the fill does in lightness and in chroma, or a
-  // pale, greyish rim shows round the fill.
-  const lit = lift + hover[0] - primary[0]
-  const litC = Math.min(c + Math.max(0, hover[1] - primary[1]), ...outlines.flatMap(([l]) => [l - 0.02, l + 0.025].map((x) => maxChroma(x + lit, a.hue) * 0.97)))
-  return { line: { lift, c, h: a.hue }, lineHover: { lift: lit, c: litC, h: a.hue } }
+/** The edge of a filled button: the fill with white or black in it (spec BUTTON_EDGE). */
+const accentLine = (mode, [l, c, h]) => {
+  const share = BUTTON_EDGE[mode]
+  const light = l * (1 - share) + (mode === "dark" ? share : 0)
+  return [light, Math.min(c * (1 - share), maxChroma(light, h) * 0.97), h]
 }
-/** That edge beside a given outline. */
-export const lineOn = (outline, { lift, c, h }) => [outline[0] + lift, c, h]
 
 /** `fill` ({primary, ink, hover?}) replaces the scale's fill: studio trials. */
 export function accentTokens(mode, levelId, accentId, fill) {
@@ -269,7 +253,7 @@ export function accentTokens(mode, levelId, accentId, fill) {
   // on both fill and hover.
   const knob = ink
 
-  const { line, lineHover } = accentLine(mode, a, primary, hover)
+  const [line, lineHover] = [accentLine(mode, primary), accentLine(mode, hover)]
 
   const res = { primary, ink, hover, ring, edge, knob, line, lineHover }
   if (key) accentCache.set(key, res)
@@ -565,7 +549,7 @@ function iconInks(mode, name, h, solid) {
 
 /* The inks and shares a fill is laid from differ by what it stands on: one
    set for cards and everything on them, one for the page (ON names below). */
-export const ON = ["wash", "label-ink", "press-ink", "row-a", "pill-bg-a", "quiet-a", "label-a", "hover-a", "again-a", "press-a", "track-a", "selected-a", "control-hover-a", "quiet-control-hover-a", "control-selected-a", "readonly-a", "overlay-band-a"]
+export const ON = ["wash", "label-ink", "press-ink", "row-a", "pill-bg-a", "quiet-a", "label-a", "hover-a", "again-a", "press-a", "track-a", "selected-a", "control-hover-a", "quiet-control-hover-a", "control-selected-a", "rail-a", "segment-a", "readonly-a", "overlay-band-a"]
 
 const washed = new WeakMap()
 /** The inks and shares of a set of neutrals (spec ON_SURFACE). */
@@ -594,6 +578,9 @@ function solveWash(cls, s) {
     "control-hover-a": stack(rest, w.hover),
     "quiet-control-hover-a": dark ? stack(rest, w.hover) : w.quietLit,
     "control-selected-a": stack(rest, w.selected),
+    // The rail of tabs is a label's step in Light, so white stands on it; a quiet one in Dark.
+    "rail-a": dark ? w.quiet : w.label,
+    "segment-a": dark ? stack(rest, w.selected) : 0,
     // Read-only fields and CodeBlock take the full quiet fill in every mode;
     // popup footers (--overlay-band) take quiet wash in Light and a subtle recessed
     // step toward --background in Dark (~1.06-1.08:1 off --popover) so footers and
@@ -607,6 +594,7 @@ function solveWash(cls, s) {
     : {
         ...card,
         "label-a": w.label * STILL_ON_PAGE,
+        "rail-a": w.label * STILL_ON_PAGE,
         "press-a": w.hover,
         "control-hover-a": w.pageLit,
         "quiet-control-hover-a": w.pageQuietLit,

@@ -313,7 +313,7 @@ export function ErrorBlock({
         role="region"
         aria-label={label}
         translate="no"
-        className="max-h-56 overflow-auto rounded-[inherit] p-3 pr-10 font-mono text-xs leading-5 break-words whitespace-pre-wrap outline-none [--scroll-fade-reveal:--spacing(3)] [--scroll-fade-size:--spacing(4)] supports-[animation-timeline:scroll()]:scroll-fade-y"
+        className="max-h-56 overflow-auto rounded-[inherit] p-3 pr-10 font-mono text-xs leading-5 break-words whitespace-pre-wrap outline-none"
       >
         {children}
       </pre>

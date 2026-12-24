@@ -680,7 +680,7 @@ describe("r2/P5 regression guards", () => {
     expect(navValues).not.toContain("nav:/ops")
   })
 
-  it("P5-16: TabsList scrolls past its 3px inset and TabsTrigger scrolls into view on keyboard navigation and click", async () => {
+  it("P5-16: the chosen tab is as high as the rail, and TabsTrigger scrolls into view on keyboard navigation and click", async () => {
     const scrollSpy = vi.fn()
     Element.prototype.scrollIntoView = scrollSpy
 
@@ -699,7 +699,7 @@ describe("r2/P5 regression guards", () => {
 
     const list = document.querySelector<HTMLElement>('[data-slot="tabs-list"]')!
     expect(list.className.split(/\s+/)).toEqual(
-      expect.arrayContaining(["p-[3px]", "scroll-px-[3px]"])
+      expect.arrayContaining(["h-8", "overflow-x-auto"])
     )
 
     const t1 = screen.getByRole("tab", { name: "Tab 1" })

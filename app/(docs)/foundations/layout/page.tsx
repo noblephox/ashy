@@ -592,7 +592,7 @@ export default function LayoutPage() {
                   Asides stick at <code>STICKY_TOP</code>.
                 </>
               ),
-              why: "One offset app-wide (@min-[56rem]/page:top-6, components/kit/layout.tsx): the page’s own 24px margin, so a stuck aside has the same room above and below and every aside and table of contents lines up.",
+              why: "One offset app-wide (top-(--card-gap), components/kit/layout.tsx): the 12px between cards, so a stuck aside has the same room above, below and to its neighbour.",
             },
             {
               rule: (

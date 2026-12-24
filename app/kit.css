@@ -868,85 +868,26 @@ textarea:-webkit-autofill:focus {
   }
 }
 
-/* Cross-browser overflow-driven scroll edge fade for Base UI ScrollArea viewports.
-   Never clips short non-scrolling lists in Safari/Firefox because --scroll-area-overflow-y-*
-   stays 0px when content fits. */
-@utility scroll-area-fade-y {
-  mask-image: linear-gradient(
-    to bottom,
-    transparent,
-    black min(var(--scroll-fade-size, 0.75rem), var(--scroll-area-overflow-y-start, 0px)),
-    black calc(100% - min(var(--scroll-fade-size, 0.75rem), var(--scroll-area-overflow-y-end, 0px))),
-    transparent
-  );
+/* A line under what stays, once the content below it has moved up behind it.
+   Nothing fades at a scroller's edge: it is cut there. */
+@property --edge-t {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
 }
-
-/* Combined vertical + horizontal scroll-driven edge fade (e.g. CodeBlockContent
-   when wrap={false}) using shadcn's scroll-fade custom properties and keyframes. */
-@utility scroll-fade-xy {
-  --_scroll-fade-size-t: var(
-    --scroll-fade-t-size,
-    var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10)))
-  );
-  --_scroll-fade-size-b: var(
-    --scroll-fade-b-size,
-    var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10)))
-  );
-  --_scroll-fade-size-s: var(
-    --scroll-fade-s-size,
-    var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10)))
-  );
-  --_scroll-fade-size-e: var(
-    --scroll-fade-e-size,
-    var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10)))
-  );
-  --scroll-fade-block: linear-gradient(
-    to bottom,
-    transparent 0,
-    #000 var(--scroll-fade-t, 0px),
-    #000 calc(100% - var(--scroll-fade-b, 0px)),
-    transparent 100%
-  );
-  --scroll-fade-inline: linear-gradient(
-    to right,
-    transparent 0,
-    #000 var(--scroll-fade-s, 0px),
-    #000 calc(100% - var(--scroll-fade-e, 0px)),
-    transparent 100%
-  );
-  &:where([dir="rtl"], [dir="rtl"] *) {
-    --scroll-fade-inline: linear-gradient(
-      to left,
-      transparent 0,
-      #000 var(--scroll-fade-s, 0px),
-      #000 calc(100% - var(--scroll-fade-e, 0px)),
-      transparent 100%
-    );
+@keyframes scroll-edge-t {
+  to {
+    --edge-t: var(--border);
   }
-  -webkit-mask-image: var(--scroll-fade-block), var(--scroll-fade-inline);
-  mask-image: var(--scroll-fade-block), var(--scroll-fade-inline);
-  -webkit-mask-composite: source-in;
-  mask-composite: intersect;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-
+}
+@utility scroll-edge-t {
   @supports (animation-timeline: scroll()) {
-    animation:
-      scroll-fade-reveal-t 1ms ease-in-out,
-      scroll-fade-reveal-b 1ms ease-in-out,
-      scroll-fade-reveal-s 1ms ease-in-out,
-      scroll-fade-reveal-e 1ms ease-in-out;
-    animation-timeline:
-      scroll(self y),
-      scroll(self y),
-      scroll(self inline),
-      scroll(self inline);
-    animation-range:
-      0 var(--scroll-fade-reveal, calc(var(--spacing) * 24)),
-      calc(100% - var(--scroll-fade-reveal, calc(var(--spacing) * 24))) 100%,
-      0 var(--scroll-fade-reveal, calc(var(--spacing) * 24)),
-      calc(100% - var(--scroll-fade-reveal, calc(var(--spacing) * 24))) 100%;
-    animation-fill-mode: both;
+    &:not(:focus-visible) {
+      box-shadow: inset 0 1px 0 var(--edge-t);
+    }
+    animation: scroll-edge-t 1ms linear both;
+    animation-timeline: scroll(self y);
+    animation-range: 0 1px;
   }
 }
 

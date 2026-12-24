@@ -5,12 +5,12 @@ import { expect, test, type Page } from "@playwright/test"
  * layout") reaches down to the foot of the table beside it, up to the page
  * area less the gap above and below it. Only when its content is taller than
  * that does it scroll inside. The gap above
- * the column when stuck and the gap under it at its tallest are one value:
- * 24px. The columns are 12px apart (`--card-gap`).
+ * the column when stuck and the gap under it at its tallest are one value,
+ * and the one between the columns: `--card-gap`, 12px.
  */
 test.skip(({ isMobile }) => isMobile, "the columns stack on a phone")
 
-const GAP = 24
+const GAP = 12
 /** Between the columns: they are one block, like any neighbouring cards. */
 const COLUMNS = 12
 
@@ -34,7 +34,8 @@ async function measure(page: Page) {
       slack: Math.round(
         box.bottom -
           content.lastElementChild!.getBoundingClientRect().bottom -
-          parseFloat(getComputedStyle(card).paddingBottom)
+          parseFloat(getComputedStyle(card).paddingBottom) -
+          parseFloat(getComputedStyle(content).paddingBottom)
       ),
       scrolls: content.scrollHeight - content.clientHeight > 1,
       position: getComputedStyle(aside).position,

@@ -70,7 +70,7 @@ function useSlidingPill(
     // Sub-pixel box of the active item in the track's scroll coordinates.
     // offsetLeft/offsetWidth round to whole pixels: with text-sized items the
     // pill then misses the item by up to a pixel, and can poke past the
-    // track's end padding, which makes the track scroll (and fade its end).
+    // track's end padding, which makes the track scroll.
     // Divide by the track's scale so a zooming popover doesn't skew it
     // (offsetHeight is rounded too, so ignore sub-percent differences).
     const t = track.getBoundingClientRect()

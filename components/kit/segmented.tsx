@@ -15,10 +15,10 @@ const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect
 
 /**
- * The segmented track: an outlined button (`h-8`) whose chosen part is
- * pressed. It is as wide as its choices, in a form field too, and scrolls
- * sideways on its own when they can't fit (no scrollbar drawn, the edge with
- * more behind it fades); focus rings are inset so the scroller never clips them.
+ * The segmented track: a quiet rail (`h-8`) whose chosen part is an outlined
+ * button as high as the rail. It is as wide as its choices, in a form field
+ * too, and scrolls sideways on its own when they can't fit (no scrollbar
+ * drawn); focus rings are inset so the scroller never clips them.
  * Shared by Tabs-like view switches (time range, mode), so a panel never
  * ends up with two kinds of tab bar. Section navigation lives in the sidebar.
  *
@@ -73,7 +73,7 @@ export function Segmented<T extends string>({
     // Sub-pixel box of the active item in the track's scroll coordinates.
     // offsetLeft/offsetWidth round to whole pixels: with text-sized items the
     // pill then misses the item by up to a pixel, and can poke past the
-    // track's end padding, which makes the track scroll (and fade its end).
+    // track's end padding, which makes the track scroll.
     // Divide by the track's scale so a zooming popover doesn't skew it
     // (offsetHeight is rounded too, so ignore sub-percent differences).
     const t = track.getBoundingClientRect()

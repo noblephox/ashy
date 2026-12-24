@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils"
  *     rows, then an outline "Show all N <noun>" Button up to `maxExpand`, or
  *     a `moreHref` LinkButton to the full list view);
  *   - a list inside a fixed frame (popover, aside, Drawer, card body):
- *     `FadeScroll` (bounded height, edge fades while more is hidden).
+ *     `FadeScroll` (bounded height, scrolls inside).
  */
 
 /** Maximum total rows `CappedList` expands inline before capping or linking out. */
@@ -312,8 +312,7 @@ export function CappedList<T>({
 
 /**
  * A bounded scroll area (pass a `max-h-*`, or falls back to `max-h-72`): it
- * scrolls inside, and fades the edge where more is hidden (bottom, top, or
- * both), so a cut-off list reads as "more". Focusable and named, so keyboard
+ * scrolls inside, and a row cut at its edge reads as "more": no fade. Focusable and named, so keyboard
  * users can scroll it.
  *
  * It never swallows the wheel (docs/DESIGN_GUIDELINES.md › One scroller per
@@ -392,19 +391,16 @@ export function FadeScroll({
       aria-label={scrolls && label ? label : undefined}
       tabIndex={scrolls ? 0 : undefined}
       className={cn(
-        "min-h-0 scroll-py-1 overflow-x-hidden overflow-y-auto rounded-md outline-none [--scroll-fade-reveal:--spacing(3)] [--scroll-fade-size:--spacing(4)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+        "min-h-0 scroll-py-1 overflow-x-hidden overflow-y-auto rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
         !hasHeightCap && "max-h-72",
         !isFlush && (hasExplicitFullWidth ? "-my-1 py-1" : "-m-1 p-1"),
         // Deterministic (it must not flicker as the data arrives):
         // `contain` is only for portalled popovers, where the wheel has no
         // page to chain to anyway, so it always applies there.
-        // In a popup the fade alone says "more below": no scrollbar, which a
+        // In a popup the cut row alone says "more below": no scrollbar, which a
         // Mac's overlay scrollbars would otherwise flash as the popup opens.
         // Wheel, trackpad and keys still scroll it.
         contain && "no-scrollbar overscroll-contain",
-        fade === "bottom" && "scroll-fade-b",
-        fade === "top" && "scroll-fade-t",
-        fade === "both" && "scroll-fade-y",
         className
       )}
     >

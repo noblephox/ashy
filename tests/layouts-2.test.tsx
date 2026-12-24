@@ -488,7 +488,7 @@ describe("layouts-2 deep-layout invariants", () => {
     expect(header.className).toContain("border-b")
     const body = threeZone.querySelector<HTMLElement>('[data-slot="dialog-body"]')!
     expect(body).not.toBeNull()
-    expect(body.className).toContain("scroll-fade-y")
+    expect(body.className).not.toContain("fade")
     const title = threeZone.querySelector<HTMLElement>(
       '[data-slot="dialog-title"]'
     )!
@@ -520,11 +520,11 @@ describe("layouts-2 deep-layout invariants", () => {
     expect(alertBody.className).not.toContain("pt-2")
     expect(alertDialog.querySelector('[data-slot="fade-scroll"]')).toBeNull()
 
-    // CodeBlockContent uses scroll-fade-xy even when wrap={false}
+    // What is out of view is cut, it does not fade
     const pre = container.querySelector<HTMLElement>(
       '[data-slot="code-block-content"]'
     )!
-    expect(pre.className).toContain("scroll-fade-xy")
+    expect(pre.className).not.toContain("fade")
 
     // MainAside defaults sticky={false}, keeps a short rail as tall as its content, and scopes asideFirst gap to leading section/table
     const mainAside = container.querySelector<HTMLElement>(
