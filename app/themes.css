@@ -6340,25 +6340,25 @@
 
 /* ── Accents, dark ── */
 .dark {
-  --primary: var(--foreground);
+  --primary: oklch(from var(--foreground) 0.875 c h);
   --primary-foreground: var(--card);
   --primary-edge: var(--foreground);
   --primary-knob: var(--card);
   --primary-line: white;
   --primary-line-hover: white;
-  --primary-hover: color-mix(in oklab, var(--foreground) 88%, var(--card));
+  --primary-hover: oklch(from var(--foreground) 0.93 c h);
   --ring: var(--muted-foreground);
   --accent-mark: var(--foreground);
 }
 
 .dark[data-theme="ash"] {
-  --primary: var(--foreground);
+  --primary: oklch(from var(--foreground) 0.875 c h);
   --primary-foreground: var(--card);
   --primary-edge: var(--foreground);
   --primary-knob: var(--card);
   --primary-line: white;
   --primary-line-hover: white;
-  --primary-hover: color-mix(in oklab, var(--foreground) 88%, var(--card));
+  --primary-hover: oklch(from var(--foreground) 0.93 c h);
   --ring: var(--muted-foreground);
   --accent-mark: var(--foreground);
 }
@@ -6521,9 +6521,9 @@
 
 /* ── Accents in the night sidebar ── */
 :is(:root:not(.dark), .light) :is([data-slot="sidebar-inner"], [data-sidebar-surface]):not(.dark :is([data-slot="sidebar-inner"], [data-sidebar-surface])), .dark .light :is([data-slot="sidebar-inner"], [data-sidebar-surface]):not(.dark .light .dark :is([data-slot="sidebar-inner"], [data-sidebar-surface])) {
-  --primary: var(--primary-night, var(--foreground));
+  --primary: var(--primary-night, oklch(from var(--foreground) 0.875 c h));
   --primary-foreground: var(--primary-fg-night, var(--card));
-  --primary-hover: var(--primary-hover-night, color-mix(in oklab, var(--foreground) 88%, var(--card)));
+  --primary-hover: var(--primary-hover-night, oklch(from var(--foreground) 0.93 c h));
   --primary-edge: var(--primary-edge-night, var(--foreground));
   --primary-knob: var(--primary-knob-night, var(--card));
   --primary-line: var(--primary-line-night, white);

@@ -43,7 +43,7 @@ export const ACCENT_DATA = [
   {
     "id": "ash",
     "label": "Ash",
-    "description": "The base itself: its text colour as the button.",
+    "description": "The base itself: a button in its text colour, a step softer in Dark.",
     "swatch": {
       "light": {
         "crisp": {
@@ -61,15 +61,15 @@ export const ACCENT_DATA = [
       },
       "dark": {
         "crisp": {
-          "fill": "oklch(0.941 0 0)",
+          "fill": "oklch(0.875 0 0)",
           "ink": "oklch(0.214 0 0)"
         },
         "balanced": {
-          "fill": "oklch(0.926 0 0)",
+          "fill": "oklch(0.875 0 0)",
           "ink": "oklch(0.235 0 0)"
         },
         "soft": {
-          "fill": "oklch(0.915 0 0)",
+          "fill": "oklch(0.875 0 0)",
           "ink": "oklch(0.258 0 0)"
         }
       }

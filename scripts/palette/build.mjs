@@ -9,9 +9,11 @@ import {
   hueGap,
   fit,
   maxChroma,
+  mixOklab,
   overlay,
 } from "./color.mjs"
 import {
+  ASH_FILL,
   BUTTON_EDGE,
   ACCENTS,
   BASES,
@@ -218,6 +220,16 @@ const accentLine = (mode, [l, c, h]) => {
   const share = BUTTON_EDGE[mode]
   const light = l * (1 - share) + (mode === "dark" ? share : 0)
   return [light, Math.min(c * (1 - share), maxChroma(light, h) * 0.97), h]
+}
+
+/** Ash's button in a set of neutrals (a mode's, or the night sidebar's): what
+ *  `ashLines` in palette.mjs writes as CSS. */
+export function ashButton(cls, s) {
+  if (cls === "light")
+    return { primary: s.text, hover: mixOklab(s.text, s.card, 0.14), ink: s.card, line: s.control, lineHover: s.control }
+  const [, c, h] = s.text
+  const white = [1, 0, 0]
+  return { primary: [ASH_FILL.rest, c, h], hover: [ASH_FILL.hover, c, h], ink: s.card, line: white, lineHover: white }
 }
 
 /** `fill` ({primary, ink, hover?}) replaces the scale's fill: studio trials. */

@@ -20,6 +20,7 @@ import {
   MODES,
   accentMark,
   accentTokens,
+  ashButton,
   classOf,
   pairing,
   schemeOf,
@@ -32,6 +33,7 @@ import { css, fit, hex } from "./palette/color.mjs"
 import { audit } from "./palette/rules.mjs"
 import {
   ACCENTS,
+  ASH_FILL,
   BASES,
   DEFAULT_ACCENT,
   DEFAULT_BASE,
@@ -361,15 +363,17 @@ function surfaceBlocks() {
   return out
 }
 
-/** Ash is the text colour of wherever it stands, the night sidebar included. */
+/** Ash is the text colour of wherever it stands, the night sidebar included;
+ *  its fill in Dark a step darker than the text (spec ASH_FILL). */
+const ashFill = (l) => `oklch(from var(--foreground) ${l} c h)`
 const ashLines = (mode) => [
-        "--primary: var(--foreground);",
+        `--primary: ${mode === "light" ? "var(--foreground)" : ashFill(ASH_FILL.rest)};`,
         "--primary-foreground: var(--card);",
         "--primary-edge: var(--foreground);",
         "--primary-knob: var(--card);",
         `--primary-line: ${mode === "light" ? "var(--surface-input)" : "white"};`,
         `--primary-line-hover: ${mode === "light" ? "var(--surface-input)" : "white"};`,
-        `--primary-hover: color-mix(in oklab, var(--foreground) ${mode === "light" ? 86 : 88}%, var(--card));`,
+        `--primary-hover: ${mode === "light" ? "color-mix(in oklab, var(--foreground) 86%, var(--card))" : ashFill(ASH_FILL.hover)};`,
         "--ring: var(--muted-foreground);",
       ]
 
@@ -639,9 +643,9 @@ export function renderCss() {
     block(
       [ALL_NIGHT_SIDEBAR],
       [
-        "--primary: var(--primary-night, var(--foreground));",
+        `--primary: var(--primary-night, ${ashFill(ASH_FILL.rest)});`,
         "--primary-foreground: var(--primary-fg-night, var(--card));",
-        "--primary-hover: var(--primary-hover-night, color-mix(in oklab, var(--foreground) 88%, var(--card)));",
+        `--primary-hover: var(--primary-hover-night, ${ashFill(ASH_FILL.hover)});`,
         "--primary-edge: var(--primary-edge-night, var(--foreground));",
         "--primary-knob: var(--primary-knob-night, var(--card));",
         "--primary-line: var(--primary-line-night, white);",
@@ -670,7 +674,7 @@ export function renderTs() {
   const swatch = (mode, lv, a) => {
     if (a.neutral) {
       const n = schemeOf(mode, lv.id, "graphite")
-      return { fill: css(n.text), ink: css(n.card) }
+      return { fill: css(ashButton(mode, n).primary), ink: css(n.card) }
     }
     // The switcher shows the accent's fill.
     const t = accentTokens(mode, lv.id, a.id)

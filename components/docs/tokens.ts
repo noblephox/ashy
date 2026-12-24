@@ -221,17 +221,20 @@ function parseColor(
   }
 
   const relOklchMatch = s.match(
-    /^oklch\(\s*from\s+(.+?)\s+l\s+c\s+h(?:\s*\/\s*([\d.]+%?))?\s*\)$/i
+    /^oklch\(\s*from\s+(.+?)\s+(l|[\d.]+)\s+c\s+h(?:\s*\/\s*([\d.]+%?))?\s*\)$/i
   )
   if (relOklchMatch) {
     const base = parseColor(relOklchMatch[1].trim(), env, depth + 1)
     if (!base) return null
-    const alpha = relOklchMatch[2]
-      ? relOklchMatch[2].endsWith("%")
-        ? Number(relOklchMatch[2].slice(0, -1)) / 100
-        : Number(relOklchMatch[2])
+    const alpha = relOklchMatch[3]
+      ? relOklchMatch[3].endsWith("%")
+        ? Number(relOklchMatch[3].slice(0, -1)) / 100
+        : Number(relOklchMatch[3])
       : base[3]
-    return [base[0], base[1], base[2], clamp01(alpha)]
+    if (relOklchMatch[2].toLowerCase() === "l")
+      return [base[0], base[1], base[2], clamp01(alpha)]
+    const [, A, B] = srgbToOklab(base)
+    return oklabToSrgb(Number(relOklchMatch[2]), A, B, clamp01(alpha))
   }
 
   const oklchMatch = s.match(

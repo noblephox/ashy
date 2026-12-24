@@ -169,6 +169,10 @@ export const DIVIDER = 0.66
    outlined button. Ash: white in Dark, the outline in Light, where it is black. */
 export const BUTTON_EDGE = { dark: 0.75, light: 0.35 }
 
+/* Ash's fill in Dark, as OKLCH lightness, the same at every level: nothing is
+   brighter than its white edge, so the fill keeps below it, 1.46:1 (hovered 1.23). */
+export const ASH_FILL = { rest: 0.875, hover: 0.93 }
+
 /* ── Fills on a surface ──────────────────────────────────────────────────
    One ink (--wash) and one share per role. A fill is always the surface it
    sits on with that share of ink laid over it, so it stands as far off the
@@ -350,7 +354,7 @@ export const DEFAULT_BASE = "graphite"
               (half a Tailwind step: a full step jumped too far)
      text     near-white where it clears 4.5:1, else near-black
    Ring, line markers and tints are solved from the fill against our own
-   surfaces (R7, R15). Ash is the base itself. Accents are the same at every
+   surfaces (R7, R15). Ash is the base itself (ASH_FILL in Dark). Accents are the same at every
    contrast level and may sit on status hues (a decision). The thirteen sit 14-38 degrees apart
    around the circle. */
 export const ACCENT_STEP = 370
@@ -359,7 +363,7 @@ export const ACCENTS = [
   {
     id: "ash",
     label: "Ash",
-    description: "The base itself: its text colour as the button.",
+    description: "The base itself: a button in its text colour, a step softer in Dark.",
     neutral: true,
   },
   { id: "flamingo", label: "Flamingo", description: "Hot pink.", hue: 0 },

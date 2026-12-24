@@ -699,7 +699,7 @@ describe("theme colours", () => {
     )
     expect(themes).not.toContain("--mark-hover:")
     expect(themes).toContain(
-      "--primary-hover: var(--primary-hover-night, color-mix(in oklab, var(--foreground) 88%, var(--card)));"
+      "--primary-hover: var(--primary-hover-night, oklch(from var(--foreground) 0.93 c h));"
     )
     expect(themes).toContain(
       "--primary-knob: var(--primary-knob-night, var(--card));"
