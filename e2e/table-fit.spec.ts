@@ -105,31 +105,40 @@ for (const [route, width] of [
   })
 }
 
-test("cut text says itself in full to the pointer, through the row's link", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1100, height: 900 })
-  await page.goto("/demo/activity", { waitUntil: "networkidle" })
-  const lines = page.locator(
-    'td[data-col-id="summary"] [data-slot="name-line"] .truncate'
-  )
-  // The newest entries may be short enough to fit: take one that is cut.
-  const index = await lines.evaluateAll((all) =>
-    all.findIndex((el) => el.scrollWidth > el.clientWidth)
-  )
-  expect(index, "a summary that is cut").toBeGreaterThanOrEqual(0)
-  const cut = lines.nth(index)
-  await waitForHydration(cut)
-  const box = (await cut.boundingBox())!
-  await page.mouse.move(box.x + 40, box.y + 6)
-  await page.mouse.move(box.x + 44, box.y + 6)
-  await expect(page.locator("[data-cut-title]")).toHaveAttribute(
-    "title",
-    (await cut.textContent())!
-  )
-  await page.mouse.move(5, 5)
-  await expect(page.locator("[data-cut-title]")).toHaveCount(0)
-})
+for (const { route, width, cell, lines } of [
+  { route: "/demo/stream", width: 1100, cell: "message", lines: "one line" },
+  { route: "/demo/activity", width: 820, cell: "summary", lines: "two lines" },
+])
+  test(`${route}: text cut after ${lines} says itself in full to the pointer, through the row's link`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto(route, { waitUntil: "networkidle" })
+    const texts = page.locator(
+      `td[data-col-id="${cell}"] :is(.truncate, .font-medium)`
+    )
+    await waitForHydration(texts.first())
+    // The newest entries may be short enough to fit: take one that is cut.
+    const index = await texts.evaluateAll((all) =>
+      all.findIndex(
+        (el) =>
+          el.scrollWidth > el.clientWidth + 1 ||
+          el.scrollHeight > el.clientHeight + 4
+      )
+    )
+    expect(index, "a text that is cut").toBeGreaterThanOrEqual(0)
+    const cut = texts.nth(index)
+    await cut.scrollIntoViewIfNeeded()
+    const box = (await cut.boundingBox())!
+    await page.mouse.move(box.x + 40, box.y + 6)
+    await page.mouse.move(box.x + 44, box.y + 6)
+    await expect(page.locator("[data-cut-title]")).toHaveAttribute(
+      "title",
+      (await cut.textContent())!
+    )
+    await page.mouse.move(5, 5)
+    await expect(page.locator("[data-cut-title]")).toHaveCount(0)
+  })
 
 test("/demo/activity Target column fits its EntityChip labels", async ({
   page,

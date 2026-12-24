@@ -124,7 +124,8 @@ export default function StatesPage() {
             directly shows no lone bar (pass <code>delay={"{0}"}</code> only in
             static previews). Rows match real 44px heights;{" "}
             <code>rowHeight</code> is the content inside one (<code>h-6</code>{" "}
-            one line, <code>h-9</code> two). Pick the variant and the parts the
+            one line, <code>h-9</code> two), and <code>sentence</code> gives
+            rows of one line or two, by the room there is. Pick the variant and the parts the
             page really has: <code>actions</code>, <code>filters</code>,{" "}
             <code>stats</code>, <code>back</code>, <code>rows</code>.
           </>

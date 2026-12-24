@@ -396,11 +396,61 @@ export type SkeletonPhoneList = {
   rowHeight?: string
 }
 
+/**
+ * A table whose first column is a sentence of one line or two. Which rows are
+ * known only with the data, how many follows from the room: the loading rows
+ * wrap where sentences of these widths would, so the foot of the table is
+ * where the real one puts it, at every width.
+ */
+export type SkeletonSentence = {
+  /** How wide the sentences of a usual page are on one line, in px, row by row. */
+  widths: readonly number[]
+  /** The other columns' widths, in px, in the order the table keeps them (`priority`). */
+  beside: readonly number[]
+  /** The sentence column's `minWidth`. */
+  min: number
+}
+
+/** One loading row's bar, one line high or two: laid out as the table shares its room. */
+function SentenceSkeleton({
+  sentence: { widths, beside, min },
+  row,
+}: {
+  sentence: SkeletonSentence
+  row: number
+}) {
+  return (
+    <Skeleton className="flex-1 overflow-clip contain-inline-size">
+      {/* A column with no room goes: it drops under the first line, where it
+          has no height. The sentence takes what the others leave. */}
+      <div className="-mx-(--surface-pad) flex flex-wrap">
+        <div
+          className="min-w-0 grow pr-3 pl-(--surface-pad)"
+          style={{ flexBasis: min }}
+        >
+          <div className="flex flex-wrap">
+            <span
+              className="h-6 min-w-0"
+              style={{ width: widths[row % widths.length] }}
+            />
+            {/* The second line, once the first is over full. */}
+            <span className="h-4 w-0" />
+          </div>
+        </div>
+        {beside.map((width, index) => (
+          <span key={index} className="shrink-0" style={{ width }} />
+        ))}
+      </div>
+    </Skeleton>
+  )
+}
+
 /** A table still loading: its filter row, header, rows and pager. */
 export function SkeletonTable({
   filters = true,
   rows = 6,
   rowHeight = "h-6",
+  sentence,
   density = "default",
   phoneList,
   phoneSort: phoneSortProp,
@@ -416,6 +466,8 @@ export function SkeletonTable({
   showPageSize?: boolean
   /** The content height inside each 44px row; two-line rows `h-9`. */
   rowHeight?: string
+  /** Rows of one line or two, by the room there is; instead of `rowHeight`. */
+  sentence?: SkeletonSentence
   /** Row density matching `DataTable` / `ListTable` (`"default"` 44px rows / 36px head, `"compact"` 36px rows / 32px head). */
   density?: "default" | "compact"
   /** The table's phone list shape (`mobileRow`, `sortOptions`); default: the one built from its columns. */
@@ -466,7 +518,11 @@ export function SkeletonTable({
               compact ? "min-h-9" : "min-h-11"
             )}
           >
-            <Skeleton className={cn("w-full", rowHeight)} />
+            {sentence ? (
+              <SentenceSkeleton sentence={sentence} row={index} />
+            ) : (
+              <Skeleton className={cn("w-full", rowHeight)} />
+            )}
           </div>
         ))}
         {Array.from({ length: rows }, (_, index) => (
@@ -520,6 +576,7 @@ export function PageSkeleton({
   stats = false,
   rows = 6,
   rowHeight = "h-6",
+  sentence,
   density = "default",
   phoneList,
   variant = "list",
@@ -545,6 +602,8 @@ export function PageSkeleton({
   rows?: number
   /** The content height inside each 44px row; two-line rows `h-9`. */
   rowHeight?: string
+  /** Rows of one line or two, by the room there is; instead of `rowHeight`. */
+  sentence?: SkeletonSentence
   /** Table row density when `variant="list"` (`"default"` 44px or `"compact"` 36px). */
   density?: "default" | "compact"
   /** The list's `mobileRow` shape below `sm` (SkeletonTable `phoneList`). */
@@ -652,6 +711,7 @@ export function PageSkeleton({
           filters={showFilters}
           rows={rows}
           rowHeight={rowHeight}
+          sentence={sentence}
           density={density}
           phoneList={phoneList}
         />

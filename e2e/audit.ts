@@ -228,7 +228,11 @@ export async function auditFoldControls(page: Page): Promise<string[]> {
     const lists = document.querySelectorAll('[data-slot="overflow-list"]')
     for (const list of Array.from(lists)) {
       if (!list.checkVisibility()) continue
-      const more = list.querySelector<HTMLElement>("[data-overflow-more]")
+      // The one that shows: until React has measured, both shapes stand ready
+      // in the list, hidden.
+      const more = Array.from(
+        list.querySelectorAll<HTMLElement>("[data-overflow-more]")
+      ).find((el) => el.checkVisibility())
       if (!more) continue
       // The measuring copy: every item, then both shapes of the control.
       const probe = list.parentElement?.querySelector("[data-fold-probe]")

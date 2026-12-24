@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test"
 
+import { waitForHydration } from "./audit"
 import { DEMO_ROUTES } from "./routes"
 
 /**
@@ -256,6 +257,63 @@ for (const route of SAMPLES) {
     }
   })
 }
+
+// How many of its rows take a second line depends on the width. What other tests
+// did stands on top of Activity: its rows count from the first one the demo
+// starts with, against as many loading rows.
+for (const { route, first } of [
+  {
+    route: "/demo/activity",
+    first: "Updated runtime policy on price-normalizer (concurrency 13)",
+  },
+  { route: "/demo/system", first: "" },
+])
+  test(`${route}: the loading rows are as high as the real ones, at every width`, async ({
+    page,
+  }) => {
+    test.skip(test.info().project.name !== "desktop", "sets its own widths")
+    for (const width of [700, 820, 900, 1024, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto(route, { waitUntil: "networkidle" })
+      await waitForHydration(page.locator("#main tbody"))
+      const { real, loading } = await page.evaluate(async (first) => {
+        const sizeOf = (rows: Element[]) => ({
+          rows: rows.length,
+          width: rows[0]!.getBoundingClientRect().width,
+          height: rows.reduce(
+            (sum, row) => sum + row.getBoundingClientRect().height,
+            0
+          ),
+        })
+        const rows = [...document.querySelectorAll("#main tbody tr")]
+        const from = rows.findIndex((row) => row.textContent!.includes(first))
+        const real = sizeOf(rows.slice(from))
+        const html = await (await fetch(location.href)).text()
+        const sent = new DOMParser().parseFromString(html, "text/html")
+        const own = [
+          ...sent.querySelectorAll(
+            'div[hidden] > [data-slot="page-skeleton"]:not([data-variant="title"])'
+          ),
+        ].at(-1)!
+        const copy = document.importNode(own, true)
+        document.querySelector("[data-slot=page-body]")!.replaceWith(copy)
+        // The head, then the rows, then those of a phone.
+        const bars = [
+          ...copy.querySelectorAll(
+            '[data-slot=skeleton-table] > :not(:first-child, [data-slot="skeleton-phone-row"])'
+          ),
+        ]
+        return { real, loading: sizeOf(bars.slice(0, bars.length - from)) }
+      }, first)
+      expect(real.rows, `${width}px: rows`).toBeGreaterThan(10)
+      expect(loading.rows, `${width}px: rows`).toBe(real.rows)
+      expect(loading.width, `${width}px: width`).toBe(real.width)
+      expect(
+        Math.abs(loading.height - real.height),
+        `${width}px: loading ${loading.height}, page ${real.height}`
+      ).toBeLessThanOrEqual(TOLERANCE)
+    }
+  })
 
 test("/demo on a tablet: each loading chart card is as tall as the real one", async ({
   page,

@@ -212,10 +212,13 @@ test("a value with a copy button stands level with the value beside it", async (
   // How far each value's text stands under its label, whatever is beside it.
   const drops = await page.evaluate(() =>
     Array.from(
-      document.querySelectorAll('#main [data-slot="definition"] > dd'),
-      (dd) => {
+      document.querySelectorAll('#main [data-slot="definition"] > dd')
+    )
+      .flatMap((dd) => {
         const walk = document.createTreeWalker(dd, NodeFilter.SHOW_TEXT)
-        const words = walk.nextNode()!
+        const words = walk.nextNode()
+        // A secret is a field: no text to stand anywhere.
+        if (!words) return []
         const range = document.createRange()
         range.selectNodeContents(words)
         const text = range.getClientRects()[0]
@@ -226,8 +229,8 @@ test("a value with a copy button stands level with the value beside it", async (
           drop: (text.top + text.bottom) / 2 - label.bottom,
           height: dd.getBoundingClientRect().height,
         }
-      }
-    ).filter((value) => value.mono)
+      })
+      .filter((value) => value.mono)
   )
   const copy = drops.find((value) => value.copy)!
   const plain = drops.find((value) => !value.copy)!
@@ -435,16 +438,21 @@ test("an owner is a plain name, level with the other values in its row", async (
   await expect(metadata.locator('[data-slot="avatar"]')).toHaveCount(0)
   const [id, owner] = await metadata.locator("dd").evaluateAll((values) =>
     values.slice(0, 2).map((value) => {
-      const range = document.createRange()
-      range.selectNodeContents(value)
-      const text = range.getBoundingClientRect()
-      return {
-        middle: text.top + text.height / 2,
-        height: value.getBoundingClientRect().height,
-      }
+      const height = value.getBoundingClientRect().height
+      // What the letters stand on: the id is in another font, whose box has
+      // another middle on the same line.
+      const words = document
+        .createTreeWalker(value, NodeFilter.SHOW_TEXT)
+        .nextNode()!
+      const mark = document.createElement("span")
+      mark.style.cssText = "display: inline-block; width: 0; height: 0"
+      words.parentElement!.insertBefore(mark, words)
+      const baseline = mark.getBoundingClientRect().bottom
+      mark.remove()
+      return { baseline, height }
     })
   )
-  expect(Math.abs(owner.middle - id.middle)).toBeLessThanOrEqual(0.5)
+  expect(Math.abs(owner.baseline - id.baseline)).toBeLessThanOrEqual(0.5)
   expect(owner.height).toBe(id.height)
 })
 

@@ -209,7 +209,7 @@ test("/demo/items: the Delete question names the items on other pages", async ({
   await page.locator("[data-pager-next]").first().click()
   await expect(chip(page)).toContainText("on another page")
   expect(await ask()).toContain(
-    `on another page: ${first!.replace("Select ", "")}.`
+    `Removes ${first!.replace("Select ", "")} (on another page) from`
   )
   await question.getByRole("button", { name: "Cancel" }).click()
   await expect(question).toHaveCount(0)

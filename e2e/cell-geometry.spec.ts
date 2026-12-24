@@ -30,6 +30,10 @@ for (const route of ALL_ROUTES) {
     await page.emulateMedia({ reducedMotion: "reduce" })
     await page.setViewportSize({ width: WIDTHS[0], height: 900 })
     await page.goto(route, { waitUntil: "networkidle" })
+    // Every folded list is React's own now, not the first paint's stand-in.
+    await expect(
+      page.locator('[data-slot="overflow-list"]:visible > [data-fold-more]')
+    ).toHaveCount(0, { timeout: 15_000 })
     // One line per kind of violation per column: how many rows, at which
     // widths, and the first example.
     const seen = new Map<

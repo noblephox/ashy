@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test"
 
+import { waitForHydration } from "./audit"
+
 /** Menus, dialogs and the palette: size and focus, measured in the demo. */
 test.skip(({ isMobile }) => isMobile, "desktop layout")
 
@@ -349,6 +351,8 @@ test("a popup closes once its button is scrolled out of view, and only then", as
     .getByRole("button", { name: /^Show all 24 labels/ })
     .filter({ visible: true })
     .first()
+  // A key pressed before the page is alive opens nothing.
+  await waitForHydration(button)
   await button.scrollIntoViewIfNeeded()
   await button.focus()
   await page.keyboard.press("Enter")
