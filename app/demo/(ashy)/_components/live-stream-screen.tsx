@@ -548,9 +548,9 @@ export function LiveStreamScreen({
               <CardHeader>
                 <CardTitle as="h2">Payload inspector</CardTitle>
               </CardHeader>
-              <CardContent className="min-w-0">
+              <CardContent className="grid min-w-0 gap-4">
                 {selected ? (
-                  <div className="grid min-w-0 gap-4">
+                  <>
                     <div
                       data-badge-size="regular"
                       className="flex flex-wrap items-center gap-2"
@@ -606,7 +606,7 @@ export function LiveStreamScreen({
                         {selected.payload}
                       </CodeBlockContent>
                     </CodeBlock>
-                  </div>
+                  </>
                 ) : (
                   <EmptyState
                     icon={RadioIcon}

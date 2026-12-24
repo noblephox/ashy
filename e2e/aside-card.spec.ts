@@ -2,8 +2,9 @@ import { expect, test, type Page } from "@playwright/test"
 
 /**
  * A card in a sticky side column (MainAside, docs/KIT_MAP.md "Shell and
- * layout") is as tall as its content, up to the page area less the gap above
- * and below it. Only past that does it scroll inside. The gap above
+ * layout") reaches down to the foot of the table beside it, up to the page
+ * area less the gap above and below it. Only when its content is taller than
+ * that does it scroll inside. The gap above
  * the column when stuck and the gap under it at its tallest are one value:
  * 24px. The columns are 12px apart (`--card-gap`).
  */
@@ -25,6 +26,8 @@ async function measure(page: Page) {
     const box = card.getBoundingClientRect()
     return {
       above: Math.round(box.top - view.top),
+      height: Math.round(box.height),
+      area: Math.round(view.height),
       under: Math.round(view.bottom - box.bottom),
       between: Math.round(box.left - main.getBoundingClientRect().right),
       // Empty room inside the card under its content.
@@ -45,7 +48,7 @@ const scrollTo = (page: Page, top: number) =>
     document.querySelector('[data-slot="main-scroll"]')!.scrollTop = y
   }, top)
 
-test("a side card that fits is exactly as tall as its content", async ({
+test("a side card fills the page area beside a longer table, and its code fills the card", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -54,13 +57,24 @@ test("a side card that fits is exactly as tall as its content", async ({
   expect(rest.position, "live companion aside stays sticky").toBe("sticky")
   expect(rest.scrolls, "no scrolling inside").toBe(false)
   expect(Math.abs(rest.slack), "no empty room inside").toBeLessThan(2)
+  expect(rest.height, "the page area less a gap above and below").toBe(
+    rest.area - 2 * GAP
+  )
   expect(rest.between, "gap between the columns").toBe(COLUMNS)
 
   await scrollTo(page, 100_000)
   await page.waitForTimeout(150)
   const stuck = await measure(page)
-  expect(stuck.above, "gap above when stuck").toBe(GAP)
   expect(stuck.scrolls).toBe(false)
+  // At the end of the page it ends with the table, over the pager.
+  const table = (await page
+    .locator("[data-slot=main-aside] [data-slot=data-table] .surface")
+    .first()
+    .boundingBox())!
+  const card = (await page
+    .locator("[data-slot=main-aside] > aside > *")
+    .boundingBox())!
+  expect(card.y + card.height).toBeCloseTo(table.y + table.height, 0)
 })
 
 test("a side card taller than the page area stops a gap short of it and scrolls inside", async ({

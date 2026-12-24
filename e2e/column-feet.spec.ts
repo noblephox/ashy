@@ -1,0 +1,87 @@
+import { expect, test, type Page } from "@playwright/test"
+
+/**
+ * Cards in columns side by side end on one line (MainAside, FormGrid,
+ * SplitRow, CardGrid): the last card of the shorter column grows to the foot
+ * of the longer one, with nothing in the room if need be. What is in it stays
+ * at its top. In one column nothing is stretched.
+ */
+test.skip(({ isMobile }) => isMobile, "the columns stack on a phone")
+
+const ROUTES = [
+  "/demo/settings",
+  "/demo/items/new",
+  "/demo/items/item-001",
+  "/demo/items/item-001/edit",
+  "/demo/groups/new",
+  "/demo/groups/grp-eu-payments",
+  "/demo/reports/streams/str-001",
+  "/demo/executions/US-EAST/run-0240",
+  "/demo/stream",
+  "/demo",
+]
+
+const feet = (page: Page) =>
+  page.evaluate(() => {
+    const out: string[] = []
+    let rows = 0
+    const box = (el: Element) => el.getBoundingClientRect()
+    for (const grid of document.querySelectorAll(
+      "[data-slot=form-grid],[data-slot=main-aside],[data-slot=split-row],[data-slot=card-grid]"
+    )) {
+      const cells = [...grid.children].filter(
+        (el) => el.checkVisibility() && box(el).height > 0
+      )
+      // The last row of cells: level at the top, so side by side.
+      const last = cells.filter(
+        (el) => Math.abs(box(el).top - box(cells.at(-1)!).top) < 1
+      )
+      if (last.length < 2) continue
+      rows++
+      const ends = last.map((el) =>
+        Math.max(
+          ...[el, ...el.querySelectorAll("*")]
+            .filter((x) => x.matches("[data-slot=card],.surface"))
+            .map((x) => box(x).bottom)
+        )
+      )
+      const off = Math.max(...ends) - Math.min(...ends)
+      if (off > 0.6)
+        out.push(`${grid.getAttribute("data-slot")}: ${off.toFixed(1)}px`)
+    }
+    return { rows, out }
+  })
+
+for (const route of ROUTES) {
+  test(`${route}: columns side by side end on one line`, async ({ page }) => {
+    // High enough for the sticky inspector to reach the end of its table.
+    for (const width of [1024, 1280, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 1400 })
+      await page.goto(route, { waitUntil: "networkidle" })
+      await expect
+        .poll(() => feet(page), { message: `${route} at ${width}px` })
+        .toEqual({ rows: expect.any(Number), out: [] })
+      expect((await feet(page)).rows).toBeGreaterThan(0)
+    }
+  })
+}
+
+test("what stands in a card that was stretched stays at its top", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await page.goto("/demo/groups/new", { waitUntil: "networkidle" })
+  const gaps = await page
+    .locator("[data-slot=form-grid] [data-slot=card]")
+    .evaluateAll((cards) =>
+      cards.map((card) => {
+        const [head, content] = card.children
+        return Math.round(
+          content.getBoundingClientRect().top -
+            head.getBoundingClientRect().bottom
+        )
+      })
+    )
+  expect(gaps.length).toBeGreaterThan(1)
+  expect(new Set(gaps).size).toBe(1)
+})

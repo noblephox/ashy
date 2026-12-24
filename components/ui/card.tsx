@@ -107,12 +107,13 @@ function CardContent({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
+// Local edit: `mt-auto`, so in a card stretched to its neighbour the footer is at the foot.
 function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card-footer"
       className={cn(
-        "flex items-center rounded-b-xl border-t bg-subtle px-(--card-spacing) py-3",
+        "mt-auto flex items-center rounded-b-xl border-t bg-subtle px-(--card-spacing) py-3",
         className
       )}
       {...props}

@@ -47,12 +47,14 @@ const ASIDE_WIDTH = {
  * at `top-6` while main scrolls. `asideFirst` puts it above main when stacked
  * (a status summary).
  *
- * A card in the aside is as tall as its content. A sticky aside is capped
- * at the page area less the gap above and below it (`ASIDE_CAP`): a single
- * card shrinks to the cap with its content scrolling inside, while a
- * multi-card aside scrolls as a single container so two independent scrollbars
- * never stack in one band. Never give an aside, a card or a scroll area in it
- * a fixed height.
+ * Both columns end on one line: the last card of the shorter one takes the
+ * room that is left. A table is as tall as its rows, so beside one with a
+ * pager the aside ends where the table does, not the pager. A sticky aside
+ * reaches down like that too, but is capped at the page area less the gap
+ * above and below it (`ASIDE_CAP`): a single card shrinks to the cap with its
+ * content scrolling inside, while a multi-card aside scrolls as a single
+ * container so two independent scrollbars never stack in one band. Never give
+ * an aside, a card or a scroll area in it a fixed height.
  *
  *   <MainAside aside={<MetadataCard ... />}>
  *     <DetailCards ... />
@@ -78,7 +80,8 @@ export const STICKY_TOP = "@min-[56rem]/page:top-6"
  * than one scrollbar per aside.
  */
 const ASIDE_CAP = [
-  "@min-[56rem]/page:max-h-[calc(var(--page-area-h)-3rem)]",
+  "@min-[56rem]/page:self-start @min-[56rem]/page:max-h-[calc(var(--page-area-h)-3rem)]",
+  "@min-[56rem]/page:min-h-[min(100%-var(--pager-h,0px),var(--page-area-h)-3rem)]",
   "@min-[56rem]/page:[&>[data-slot=card-stack]]:contents",
   // Single-card sticky aside: card shrinks to fit cap, CardContent scrolls cleanly.
   "@min-[56rem]/page:not-has-[>:nth-child(2),>[data-slot=card-stack]>:nth-child(2),>*>[data-slot=card]~[data-slot=card]]:grid-rows-[minmax(0,1fr)]",
@@ -96,7 +99,8 @@ const ASIDE_CAP = [
   "@min-[56rem]/page:not-has-[>:nth-child(2),>[data-slot=card-stack]>:nth-child(2),>*>[data-slot=card]~[data-slot=card]]:[&_[data-slot=card-content]]:-my-1",
   "@min-[56rem]/page:not-has-[>:nth-child(2),>[data-slot=card-stack]>:nth-child(2),>*>[data-slot=card]~[data-slot=card]]:[&_[data-slot=card-content]]:scroll-py-1",
   // Multi-card sticky aside (direct siblings, CardStack, or plain wrapper): single scroll container on <aside>.
-  "@min-[56rem]/page:has-[>:nth-child(2),>[data-slot=card-stack]>:nth-child(2),>*>[data-slot=card]~[data-slot=card]]:content-start",
+  "@min-[56rem]/page:has-[>:nth-child(2),>[data-slot=card-stack]>:nth-child(2),>*>[data-slot=card]~[data-slot=card]]:flex",
+  "@min-[56rem]/page:has-[>:nth-child(2),>[data-slot=card-stack]>:nth-child(2),>*>[data-slot=card]~[data-slot=card]]:flex-col",
   "@min-[56rem]/page:has-[>:nth-child(2),>[data-slot=card-stack]>:nth-child(2),>*>[data-slot=card]~[data-slot=card]]:overflow-y-auto",
   "@min-[56rem]/page:has-[>:nth-child(2),>[data-slot=card-stack]>:nth-child(2),>*>[data-slot=card]~[data-slot=card]]:supports-[animation-timeline:scroll()]:scroll-fade-y",
   "@min-[56rem]/page:has-[>:nth-child(2),>[data-slot=card-stack]>:nth-child(2),>*>[data-slot=card]~[data-slot=card]]:[--scroll-fade-reveal:--spacing(3)]",
@@ -108,13 +112,17 @@ const ASIDE_CAP = [
 ].join(" ")
 
 /**
- * Cards under one another; the last takes what is left of the height, so the
- * main column always reaches down to its rail. A rail that is shorter stays as
- * tall as its content. (Never `flex-wrap` in a stretched column to do more:
- * Chromium lays such a column out again for every grid around it, and hangs.)
+ * Cards under one another; the last takes what is left of the height, so
+ * columns side by side end on one line. A CardStack in a column is the column.
+ * (Never `flex-wrap` in a stretched column to do more: Chromium lays such a
+ * column out again for every grid around it, and hangs.)
  */
-const COLUMN =
-  "flex min-w-0 flex-col gap-(--card-gap) *:min-w-0 [&>:last-child]:grow"
+export const COLUMN =
+  "flex min-w-0 flex-col gap-(--card-gap) *:min-w-0 [&>[data-slot=card-stack]]:contents [&>:last-child]:grow [&>[data-slot=card-stack]:last-child>:last-child]:grow"
+
+/** The pager under a table at the main column's end: its 8px gap and its height. */
+const PAGER_H =
+  "@min-[56rem]/page:has-[>div>:last-child:not([data-slot=card])_[data-slot=table-foot]_[data-slot=pager],>div>:last-child>[data-slot=table-foot][aria-hidden]]:[--pager-h:2.5rem] pointer-coarse:@min-[56rem]/page:has-[>div>:last-child:not([data-slot=card])_[data-slot=table-foot]_[data-slot=pager],>div>:last-child>[data-slot=table-foot][aria-hidden]]:[--pager-h:3rem]"
 
 export function MainAside({
   children,
@@ -142,7 +150,7 @@ export function MainAside({
       data-slot="main-aside"
       className={cn(
         "grid min-w-0 gap-(--card-gap)",
-        sticky && "items-start",
+        PAGER_H,
         // Dropped under a table or a titled section it starts a new block:
         // the page's gap (16px on a phone), not the card gap. Under cards
         // (or when `asideFirst` places a card aside above a leading main card)
@@ -162,12 +170,13 @@ export function MainAside({
         className={cn(
           sticky
             ? [
-                "grid min-w-0 gap-(--card-gap)",
+                "grid min-w-0 gap-(--card-gap) [&>:last-child]:grow [&>[data-slot=card-stack]:last-child>:last-child]:grow",
                 "@min-[56rem]/page:sticky",
                 STICKY_TOP,
                 ASIDE_CAP,
               ]
-            : "min-w-0",
+            : "grid min-w-0 grid-cols-1",
+          "mb-(--pager-h,0px)",
           asideFirst && "@max-[56rem]/page:order-1"
         )}
       >

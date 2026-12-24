@@ -6,6 +6,7 @@ import {
   FormFieldCheckScope,
   type FormState,
 } from "@/components/kit/form-state"
+import { COLUMN } from "@/components/kit/layout"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
@@ -43,8 +44,9 @@ import { cn } from "@/lib/utils"
  * `52rem` of `@container/form` (only when `right` is provided), stacking in
  * one column below `52rem` with the left cards first.
  *
- * Cards are as tall as their content; balance the two columns by what you put
- * in them. Anything wide (a code editor) is a card of its own.
+ * Both columns end on one line: the last card of the shorter one takes the room
+ * that is left. Balance them by what you put in them, so that room stays small.
+ * Anything wide (a code editor) is a card of its own.
  */
 export function FormGrid({
   left,
@@ -62,14 +64,12 @@ export function FormGrid({
       <div
         data-slot="form-grid"
         className={cn(
-          "grid min-w-0 grid-cols-1 items-start gap-(--card-gap)",
+          "grid min-w-0 grid-cols-1 gap-(--card-gap)",
           right && "@min-[52rem]/form:grid-cols-2"
         )}
       >
-        <div className="grid min-w-0 grid-cols-1 gap-(--card-gap)">{left}</div>
-        {right ? (
-          <div className="grid min-w-0 grid-cols-1 gap-(--card-gap)">{right}</div>
-        ) : null}
+        <div className={COLUMN}>{left}</div>
+        {right ? <div className={COLUMN}>{right}</div> : null}
       </div>
     </div>
   )
@@ -199,7 +199,8 @@ export function FormCardSkeleton({ children }: { children: React.ReactNode }) {
       data-slot="form-skeleton-card"
       aria-hidden="true"
       inert
-      className="min-w-0"
+      // A grid, so the card fills it where the column is stretched.
+      className="grid min-w-0 grid-cols-1"
     >
       <Card>
         <CardHeader>

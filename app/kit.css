@@ -2366,7 +2366,7 @@ html[data-sidebar-auto-fold="1"]
   flex-direction: column;
   flex-grow: 1;
   > [data-slot="code-block"] {
-    flex-grow: 1;
+    flex: 1 0 auto;
   }
 }
 
