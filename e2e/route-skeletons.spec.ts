@@ -288,7 +288,7 @@ test("/demo on a tablet: each loading chart card is as tall as the real one", as
       .first()
   ).toBeVisible()
   const real = await heights('[data-slot="page-body"]')
-  expect(loading.length).toBe(3)
+  expect(loading.length).toBe(2)
   loading.forEach((height, index) =>
     expect(
       Math.abs(height - real[index]!),

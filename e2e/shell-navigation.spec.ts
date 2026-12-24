@@ -216,8 +216,10 @@ test("a long sidebar shows the current item, and moves only when it is outside",
   if (isMobile) return
 
   // A reader who scrolls before the scripts are in is not thrown back.
+  let letScriptsIn = () => {}
+  const scrolled = new Promise<void>((resolve) => (letScriptsIn = resolve))
   await page.route(scripts, async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 1000))
+    await scrolled
     // The page may be gone by then.
     await route.continue().catch(() => {})
   })
@@ -226,6 +228,7 @@ test("a long sidebar shows the current item, and moves only when it is outside",
   await list.waitFor()
   await expect.poll(async () => (await place()).top).toBe(start.top)
   await list.evaluate((el) => (el.scrollTop = 100))
+  letScriptsIn()
   await waitForHydration(page)
   await page.waitForLoadState("load")
   expect((await place()).top).toBe(100)
