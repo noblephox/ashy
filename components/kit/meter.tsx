@@ -62,6 +62,9 @@ export function Meter({
   // Out of 100 it is a percentage: "47%" says what "47/100" does.
   const ofHundred = max === 100 && !format
   const valueNow = max > 0 ? Math.min(Math.max(value, 0), max) : 0
+  // The colour of a bar past its limit, in a word for who does not see it.
+  const state = critical ? ", critical" : hot ? ", high" : ""
+  const valueText = `${fmt(value)} of ${fmt(max)}${state}`
   const pct = max > 0 && value > 0 ? Math.max(fraction * 100, 4) : 0
 
   if (variant === "inline") {
@@ -100,7 +103,7 @@ export function Meter({
           aria-valuemax={safeMax}
           aria-valuenow={valueNow}
           aria-labelledby={id}
-          aria-valuetext={`${fmt(value)} of ${fmt(max)}`}
+          aria-valuetext={valueText}
           className="h-1.5 min-w-24 flex-1 overflow-hidden rounded-full bg-track group-data-[slot=meter-stack]/meter-stack:min-w-4 group-has-[>[data-slot=meter]:not([data-hide-label])]/meter-stack:col-start-2 in-[[data-slot=table-cell]]:min-w-4"
         >
           <div
@@ -149,7 +152,7 @@ export function Meter({
         aria-valuemax={safeMax}
         aria-valuenow={valueNow}
         aria-labelledby={id}
-        aria-valuetext={`${fmt(value)} of ${fmt(max)}`}
+        aria-valuetext={valueText}
         className="h-1.5 w-full overflow-hidden rounded-full bg-track"
       >
         <div

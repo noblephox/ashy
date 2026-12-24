@@ -65,7 +65,7 @@
     "components/kit/list-table.tsx": "7dc00e853d3792c0d95c0764051746f969f939b15ee45080836289e33e0c8e2b",
     "components/kit/loading-gate.tsx": "18feaf787cb7f49a60df5ba80ad7b59cad25ab101dc1142b6d18d96a6eba045b",
     "components/kit/login-screen.tsx": "fec1a2ad0157a76ebad19d2eff4c811d053e6665cc8c5c978b9b5897d38c087e",
-    "components/kit/meter.tsx": "3109f1eceada21972f0f36fa3d45fe400b396c39f616be84654da21daac64b59",
+    "components/kit/meter.tsx": "8d09b58f5ca1ff90fdf5e715b744f35e2a98818107f89b2820c7d0a13998cf0f",
     "components/kit/multi-select.tsx": "be81cc14ab8f3b8200278720801e5a24a5db409c2a12285bdffd2bbdaa04ef10",
     "components/kit/name-line.tsx": "5984027afe7f5808078a1b4a6c6915096776acd3161f66f85fe5467b9a856ef0",
     "components/kit/nav-trail.tsx": "7704936030859b4db3b12c4960d29447118f0710f4dffb3a7ad7fa284cf844db",
