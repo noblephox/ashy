@@ -339,3 +339,44 @@ test("the line between groups is as far from its rows in every menu", async ({
     .click()
   expect(await room("dropdown-menu")).toEqual(rightClick)
 })
+
+test("a popup closes once its button is scrolled out of view, and only then", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 700 })
+  await page.goto("/components/lists", { waitUntil: "networkidle" })
+  const button = page
+    .getByRole("button", { name: /^Show all 24 labels/ })
+    .filter({ visible: true })
+    .first()
+  await button.scrollIntoViewIfNeeded()
+  await button.focus()
+  await page.keyboard.press("Enter")
+  const popup = page.locator('[data-slot="popover-content"][data-open]')
+  await expect(popup).toBeVisible()
+  const main = page.locator("#main")
+  const scroll = async (by: number) => {
+    await main.evaluate((el, top) => el.scrollBy(0, top), by)
+    await page.waitForTimeout(300)
+    return main.evaluate((el) => el.scrollTop)
+  }
+
+  await popup
+    .locator('[data-slot="fade-scroll"]')
+    .evaluate((el) => el.scrollBy(0, 200))
+  await page.waitForTimeout(300)
+  await expect(popup, "scrolled inside").toBeVisible()
+  // As a phone's keyboard does.
+  await page.setViewportSize({ width: 1440, height: 330 })
+  await page.waitForTimeout(300)
+  await expect(popup, "a smaller window").toBeVisible()
+  await page.setViewportSize({ width: 1440, height: 700 })
+  await scroll(40)
+  await expect(popup, "the button still shows").toBeVisible()
+
+  const place = await scroll(1200)
+  await expect(popup).toHaveCount(0)
+  // Focus on the hidden button would pull the page back to it.
+  await expect(main).toBeFocused()
+  expect(await main.evaluate((el) => el.scrollTop)).toBe(place)
+})

@@ -5,6 +5,7 @@ import { createPortal } from "react-dom"
 import { CircleAlertIcon } from "lucide-react"
 
 import { SignInAgain } from "@/components/kit/sign-in-again"
+import { closesItself } from "@/components/ui/popover"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { plural } from "@/lib/format"
 import { dismissShellOverlays, hasOpenModalOverlay } from "@/lib/shortcuts"
@@ -145,6 +146,7 @@ export function useFormPopoverLayout({
 
   useEffect(() => {
     if (!open) return
+    if (triggerRef.current) closesItself.add(triggerRef.current)
     const anchorEl = resolveAnchorEl()
     if (!anchorEl) return
     const initialRect = anchorEl.getBoundingClientRect()
@@ -257,7 +259,7 @@ export function useFormPopoverLayout({
       window.removeEventListener("resize", schedule)
       window.removeEventListener("ashy:sidebar-settled", schedule)
     }
-  }, [open, resolveAnchorEl])
+  }, [open, resolveAnchorEl, triggerRef])
 
   const autoCloseFinalFocus = useCallback(() => {
     const trigger = triggerRef.current
