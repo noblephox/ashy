@@ -484,3 +484,30 @@ test("an alert group's policy link shows its whole name", async ({ page }) => {
     }
   }
 })
+
+test("a strip of facts folds before a label or a chip in it is cut", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a sweep of desktop widths")
+  await page.goto("/demo/policies/pol-eu-payments", { waitUntil: "networkidle" })
+  const strip = page.locator('[data-slot="facts-list"]').first()
+  const cut: string[] = []
+  for (let width = 640; width <= 1440; width += 20) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.waitForTimeout(80)
+    const texts = await strip.locator("*").evaluateAll((all) =>
+      all
+        .filter(
+          (el) =>
+            el.clientWidth > 0 &&
+            !el.closest("[data-fold-probe]") &&
+            getComputedStyle(el).textOverflow !== "clip" &&
+            el.scrollWidth > el.clientWidth + 1
+        )
+        .map((el) => el.textContent)
+    )
+    if (texts.length) cut.push(`${width}: ${texts.join(", ")}`)
+  }
+  expect(cut).toEqual([])
+})

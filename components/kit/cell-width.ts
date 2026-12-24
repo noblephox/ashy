@@ -158,6 +158,14 @@ export function keptWidth(
   return holds ? (contentWidth(node, look) ?? 0) : 0
 }
 
+/** A label over a figure (the `kicker` utility: 11px capitals, 0.055em apart). */
+export function kickerWidth(label: string): number {
+  return (
+    textWidth(label.toUpperCase(), { size: 11, medium: true }) +
+    label.length * 0.605
+  )
+}
+
 type Props = { children?: ReactNode; className?: string } & Record<
   string,
   unknown

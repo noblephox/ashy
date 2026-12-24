@@ -2,7 +2,11 @@
 
 import { isValidElement } from "react"
 
-import { contentWidth, measuringAt } from "@/components/kit/cell-width"
+import {
+  contentWidth,
+  kickerWidth,
+  measuringAt,
+} from "@/components/kit/cell-width"
 import { CutText, cutTextTitles } from "@/components/kit/cut-text"
 import {
   DEFINITION,
@@ -13,7 +17,6 @@ import { RowLink } from "@/components/kit/row-link"
 import type { FigureTone } from "@/components/kit/stat"
 import { isNumericValue } from "@/lib/format"
 import { safeHref } from "@/lib/safe-href"
-import { textWidth } from "@/lib/text-width"
 import { cn } from "@/lib/utils"
 
 const FACT_TONE: Record<FigureTone, string> = {
@@ -42,11 +45,9 @@ export function factWidths(
     for (const card of cards.slice(0, MEASURED)) {
       if (!isValidElement<{ facts?: readonly LinkCardFact[] }>(card)) continue
       card.props.facts?.forEach((fact, index) => {
-        const label = fact.label.toUpperCase()
         widest[index] = Math.max(
           widest[index] ?? 0,
-          // The kicker: 11px, 0.055em apart.
-          textWidth(label, { size: 11, medium: true }) + label.length * 0.605,
+          kickerWidth(fact.label),
           contentWidth(fact.value, { size: 14, medium: true }) ?? 0
         )
       })
