@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test"
 
+import { waitForHydration } from "./audit"
+
 /**
  * A card in a sticky side column (MainAside, docs/KIT_MAP.md "Shell and
  * layout") reaches down to the foot of the table beside it, up to the page
@@ -11,6 +13,17 @@ import { expect, test, type Page } from "@playwright/test"
 test.skip(({ isMobile }) => isMobile, "the columns stack on a phone")
 
 const GAP = 12
+
+/** The page itself: a busy machine can still show its loading version. */
+async function openStream(page: Page) {
+  await page.goto("/demo/stream", { waitUntil: "networkidle" })
+  await expect(
+    page.locator("#main [data-row-link]:visible").first()
+  ).toBeVisible()
+  await expect(page.locator("#main [data-slot=page-skeleton]")).toHaveCount(0)
+  await waitForHydration(page.locator("#main"))
+}
+
 /** Between the columns: they are one block, like any neighbouring cards. */
 const COLUMNS = 12
 
@@ -53,7 +66,7 @@ test("a side card fills the page area beside a longer table, and its code fills 
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto("/demo/stream", { waitUntil: "networkidle" })
+  await openStream(page)
   const rest = await measure(page)
   expect(rest.position, "live companion aside stays sticky").toBe("sticky")
   expect(rest.scrolls, "no scrolling inside").toBe(false)
@@ -82,7 +95,7 @@ test("a side card taller than the page area stops a gap short of it and scrolls 
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 560 })
-  await page.goto("/demo/stream", { waitUntil: "networkidle" })
+  await openStream(page)
   await scrollTo(page, 400)
   await page.waitForTimeout(150)
   const stuck = await measure(page)
@@ -95,7 +108,7 @@ test("a side card follows its table when a search leaves nothing, and back", asy
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto("/demo/stream", { waitUntil: "networkidle" })
+  await openStream(page)
   const heights = () =>
     page.evaluate(() =>
       ["[data-slot=data-table] .surface:not([data-slot])", "aside > *"].map(
@@ -125,7 +138,7 @@ test("the table and the card beside it start level, under the filters", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto("/demo/stream", { waitUntil: "networkidle" })
+  await openStream(page)
   const box = async (selector: string) =>
     (await page.locator(selector).first().boundingBox())!
   const filters = await box("[data-slot=filter-bar]")
@@ -159,7 +172,7 @@ test("without room beside the list an event opens over it, and closing it return
 }) => {
   for (const width of [390, 820]) {
     await page.setViewportSize({ width, height: 900 })
-    await page.goto("/demo/stream", { waitUntil: "networkidle" })
+    await openStream(page)
     const row = page.getByRole("button", { name: /^Inspect / }).nth(8)
     const top = () => page.locator("#main").evaluate((el) => el.scrollTop)
     await row.evaluate((el) => el.scrollIntoView({ block: "center" }))
