@@ -87,7 +87,9 @@ test("nothing takes over the page while a toast is open", async ({ page }) => {
     .click()
   await expect(page.locator("[data-slot=toast]")).toBeVisible()
   await page.waitForURL(/\/demo\/items(\?|$)/)
-  await expect(page.locator("tbody tr").first()).toBeVisible()
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Items" })
+  ).toBeVisible()
   expect(
     await page.evaluate(
       () => (window as unknown as { transitions: number }).transitions
@@ -173,7 +175,11 @@ test("a tab shows its content at once", async ({ page }) => {
   expect(faint).toEqual([])
 })
 
-test("the sidebar's foot is as high while it loads", async ({ page }) => {
+test("the sidebar's foot is as high while it loads", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a phone's sidebar is a sheet")
   await page.goto("/demo/items", { waitUntil: "networkidle" })
   const heights = await page.evaluate(async () => {
     const html = await (await fetch(location.pathname)).text()
