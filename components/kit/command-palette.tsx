@@ -6,7 +6,6 @@ import {
   useEffect,
   useRef,
   useState,
-  useSyncExternalStore,
   type ComponentType,
 } from "react"
 import { usePathname } from "next/navigation"
@@ -77,10 +76,6 @@ function usePaletteBody(open: boolean) {
   }, [Body, open])
   return Body
 }
-
-const noop = () => () => {}
-const isMac = () =>
-  /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 
 /**
  * ⌘K / Ctrl+K (docs/DESIGN_GUIDELINES.md §7 Shell and navigation): a search over the panel's
@@ -171,7 +166,6 @@ export function CommandPalette({
     []
   )
   const Body = usePaletteBody(open)
-  const mac = useSyncExternalStore(noop, isMac, () => true)
 
   const captureReturnFocus = useCallback((fallback?: HTMLElement | null) => {
     const active = document.activeElement
@@ -274,7 +268,9 @@ export function CommandPalette({
         <span className="max-sm:hidden">Search</span>
         <KbdGroup className="ml-1 max-sm:hidden" aria-hidden>
           <Kbd className="transition-colors duration-150 group-hover/button:bg-kbd-hover group-hover/button:text-foreground">
-            {mac ? "⌘" : "Ctrl"}
+            {/* Both are sent; MOD_KEY_SCRIPT picks before the first paint. */}
+            <span className="in-data-[mod-key=ctrl]:hidden">⌘</span>
+            <span className="hidden in-data-[mod-key=ctrl]:inline">Ctrl</span>
           </Kbd>
           <Kbd className="transition-colors duration-150 group-hover/button:bg-kbd-hover group-hover/button:text-foreground">
             K

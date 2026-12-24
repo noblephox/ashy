@@ -192,7 +192,7 @@ export default function MotionPage() {
             },
             {
               rule: "Browser-only values have a server snapshot.",
-              why: "useSyncExternalStore with a getServerSnapshot (column choices, the ⌘ / Ctrl label, Freshness’s clock): the server and the first client paint use the default, then the stored value applies once.",
+              why: "useSyncExternalStore with a getServerSnapshot (column choices, Freshness’s clock): the server and the first client paint use the default, then the stored value applies once.",
             },
             {
               rule: "The skeleton shows on the first load only.",

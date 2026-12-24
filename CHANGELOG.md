@@ -73,6 +73,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Lint rules (`eslint.config.mjs`)**: Twelve more screen rules from the panels.
 
 ### Fixed
+- **Search in the top bar (`components/kit/command-palette.tsx`, `MOD_KEY_SCRIPT` in `lib/shortcuts.ts`)**: On Windows and Linux it says Ctrl from the first paint, so it no longer jumps 9px to the left on every load. Add the script to your own root layout.
 - **An open toast stays whole when the page changes (`components/ui/*`)**: After a delete, "Undo" went blank for up to 0.3 seconds as the list came in. The portals no longer wrap themselves in `<ViewTransition>`, which made the browser take over the whole page on most page changes; `lib/view-transition.d.ts` is gone.
 - **Select on a phone (`app/kit.css`)**: The rows slide from where they rest and back to it. They jumped 12px to the right before the slide, and 12px back after it.
 - **A date popup that is still loading (`components/kit/date-field.tsx`)**: It has the rows of presets and the button too, so on a phone it no longer grows by 90px when the calendar arrives.

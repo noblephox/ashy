@@ -37,6 +37,7 @@ import {
   resolveDefaultTheme,
   schemeOf,
 } from "@/lib/themes"
+import { MOD_KEY_SCRIPT } from "@/lib/shortcuts"
 import { cn } from "@/lib/utils"
 
 // Cyrillic is loaded alongside Latin for international names, logs, and notes.
@@ -155,6 +156,12 @@ export default async function RootLayout({
         <script
           nonce={nonce}
           dangerouslySetInnerHTML={{ __html: SIDEBAR_AUTO_FOLD_SCRIPT }}
+        />
+        {/* The palette's key hint says Ctrl off a Mac
+            (components/kit/command-palette.tsx), so Search never moves. */}
+        <script
+          nonce={nonce}
+          dangerouslySetInnerHTML={{ __html: MOD_KEY_SCRIPT }}
         />
         {/* Folds server-rendered chip lists before their first paint
             (components/kit/overflow-list.tsx), so they never collapse

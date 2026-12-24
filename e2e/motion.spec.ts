@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, test, type Page } from "@playwright/test"
 
 /** Nothing jumps (docs/DESIGN_GUIDELINES.md, "Motion Budget"). */
 
@@ -77,7 +77,10 @@ test("nothing takes over the page while a toast is open", async ({ page }) => {
       }
   })
   await page.goto("/demo/items/item-001", { waitUntil: "networkidle" })
-  await page.locator("#main").getByRole("button", { name: /^Delete/ }).click()
+  await page
+    .locator("#main")
+    .getByRole("button", { name: /^Delete/ })
+    .click()
   await page
     .getByRole("alertdialog")
     .getByRole("button", { name: /^Delete/ })
@@ -90,4 +93,35 @@ test("nothing takes over the page while a toast is open", async ({ page }) => {
       () => (window as unknown as { transitions: number }).transitions
     )
   ).toBe(0)
+})
+
+test("the top bar and a slider stand where they stay, before any script loads", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const places = (on: Page) =>
+    on.evaluate(() => {
+      const box = (selector: string) => {
+        const el = document.querySelector<HTMLElement>(selector)!
+        const { x, width } = el.getBoundingClientRect()
+        return [
+          Math.round(x),
+          Math.round(width),
+          getComputedStyle(el).visibility,
+        ]
+      }
+      return { search: box("[data-slot=shell-actions] button") }
+    })
+  await page.goto("/demo/settings", { waitUntil: "networkidle" })
+  const context = await browser.newContext({
+    baseURL,
+    viewport: page.viewportSize(),
+  })
+  const early = await context.newPage()
+  await early.route(/\.js(\?|$)/, (route) => route.abort())
+  await early.goto("/demo/settings", { waitUntil: "load" })
+  await expect(early.locator("#main h1")).toBeVisible()
+  expect(await places(early)).toEqual(await places(page))
+  await context.close()
 })
