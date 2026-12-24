@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils"
  * the cell. One for ListTable and DataTable, so their heads
  * look and read the same.
  *
- * The arrow sits mostly in the cell's own side padding, so it costs the
+ * The arrow sits in the cell's own side padding, so it costs the
  * column next to nothing (`columnHeadPx` in table-columns.ts counts on it).
  * In a table too narrow for all it holds, the arrows of the columns that are
  * not the sort give way first: they show when the head is pointed at or
@@ -74,10 +74,10 @@ export function SortHead({
             type="button"
             onClick={onSort}
             className={cn(
-              "group/sort touch-hit relative flex h-6 max-w-[calc(100%+1rem)] min-w-0 cursor-pointer items-center gap-0.5 rounded-md transition-[color,background-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+              "group/sort touch-hit relative flex h-6 max-w-[calc(100%+1.125rem)] min-w-0 cursor-pointer items-center gap-0.5 rounded-md transition-[color,background-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
               align === "end"
-                ? "-mr-1.5 -ml-2.5 flex-row-reverse pr-1.5 pl-1"
-                : "-mr-2.5 -ml-1.5 pr-1 pl-1.5",
+                ? "-mr-1.5 -ml-3 flex-row-reverse pr-1.5"
+                : "-mr-3 -ml-1.5 pl-1.5",
               sorted && !isDefault && "text-foreground"
             )}
           >

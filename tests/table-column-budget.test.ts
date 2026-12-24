@@ -459,7 +459,7 @@ describe("columns as wide as what they hold", () => {
   const COLUMNS: ColumnBudgetItem[] = [
     { id: "name", minWidth: 180, headPx: 90, cellPx: 220, hideable: false },
     { id: "status", width: "fit", headPx: 76, cellPx: 104 },
-    { id: "owner", width: "fit", wrap: "truncate", headPx: 70, cellPx: 140 },
+    { id: "owner", width: "fit", wrap: "truncate", headPx: 70, cellPx: 140, keepPx: 140 },
     { id: "groups", minWidth: 120, headPx: 96, cellPx: 280 },
     { id: "latency", width: "w-20", headPx: 92, cellPx: 70 },
   ]
@@ -520,7 +520,7 @@ describe("columns as wide as what they hold", () => {
     const columns: ColumnBudgetItem[] = [
       { id: "level", width: "w-24", cellPx: 116 },
       { id: "service", width: "w-36", wrap: "truncate", cellPx: 172, keepPx: 172 },
-      { id: "trace", priority: 2, width: "fit", wrap: "truncate", cellPx: 92 },
+      { id: "trace", priority: 2, width: "fit", wrap: "truncate", cellPx: 92, keepPx: 92 },
       { id: "message", wrap: "truncate", cellPx: 360 },
       { id: "latency", priority: 2, width: "w-20", headPx: 96, cellPx: 80 },
     ]
@@ -542,7 +542,7 @@ describe("columns as wide as what they hold", () => {
   it("squeezes names, and only then scrolls, when no column is left to go", () => {
     const columns: ColumnBudgetItem[] = [
       { id: "name", minWidth: 140, wrap: "truncate", keepPx: 220, cellPx: 220 },
-      { id: "owner", width: "fit", wrap: "truncate", cellPx: 200 },
+      { id: "owner", width: "fit", wrap: "truncate", cellPx: 200, keepPx: 200 },
       { id: "status", width: "fit", cellPx: 100 },
     ]
     const at = (width: number) => resolveTableColumnBudget(columns, width)
@@ -556,7 +556,7 @@ describe("columns as wide as what they hold", () => {
   })
 
   it("cuts a head only when it is absurdly long", () => {
-    expect(columnHeadPx(60, { sortable: true })).toBe(96)
+    expect(columnHeadPx(60, { sortable: true })).toBe(90)
     expect(columnHeadPx(400)).toBeLessThan(200)
     expect(columnCellPx(61) % 4).toBe(0)
   })
@@ -617,6 +617,10 @@ describe("contentWidth", () => {
     expect(keptWidth(name({ mono: true, secondary: "run-0240" }))).toBeGreaterThan(
       keptWidth(name({ mono: true }))
     )
+  })
+
+  it("measures a no-break space as a space (350 ms)", () => {
+    expect(contentWidth("350\u00a0ms")).toBe(contentWidth("350 ms"))
   })
 
   it("gives a ticking time one width", () => {

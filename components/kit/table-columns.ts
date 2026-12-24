@@ -303,7 +303,7 @@ export const MAX_FIT_PX = 240
 const CELL_PAD_PX = 24
 const EDGE_PAD_PX = 4
 /** What a sort button needs beyond its text: the arrow mostly sits in the cell's own padding (sort-head.tsx), plus room for Linux/macOS font variance. */
-const SORT_PX = 10
+const SORT_PX = 4
 
 export type ColumnBudgetItem = {
   id: string
@@ -321,7 +321,8 @@ export type ColumnBudgetItem = {
   headPx?: number
   /** The widest cell's width on one line (`columnCellPx`), at a 16px root; undefined when it can't be known. */
   cellPx?: number
-  /** The same for what a cell must show whole, its identifier or chip (`keptWidth`); undefined: nothing. */
+  /** The widest that has to show whole and can: an identifier or a chip (`keptWidth`), in a
+   *  `fit` column any cell. One past `MAX_FIT_PX` is cut anyway, so it asks for nothing. */
   keepPx?: number
 }
 
@@ -426,8 +427,7 @@ function sizeColumns(
       col.cellPx === undefined
         ? undefined
         : Math.min(col.cellPx * scale, MAX_CELL_PX)
-    const wholePx = (px: number | undefined) =>
-      Math.min(px ?? 0, MAX_FIT_PX) * scale
+    const keepPx = (col.keepPx ?? 0) * scale
     const declaredPx = Math.max(
       classPx ?? (isMenu ? DEFAULT_MENU_REM * rootFontPx : 0),
       col.minWidth ?? 0
@@ -449,8 +449,8 @@ function sizeColumns(
         kind = "fit"
         if (isFit && col.minWidth === undefined)
           minPx = Math.max(minPx, Math.min(cellPx, DEFAULT_FLEX_MIN_WIDTH))
-        floorPx = Math.max(minPx, wholePx(isFit ? col.cellPx : col.keepPx))
-        needPx = Math.max(floorPx, wholePx(col.cellPx))
+        floorPx = Math.max(minPx, keepPx)
+        needPx = Math.max(floorPx, Math.min(cellPx, MAX_FIT_PX * scale))
       } else {
         kind = "fixed"
         // Wrapping text in a sized column wraps at the size it was given.
@@ -470,7 +470,7 @@ function sizeColumns(
           ),
         headPx
       )
-      floorPx = Math.max(minPx, wholePx(col.keepPx))
+      floorPx = Math.max(minPx, keepPx)
       needPx = Math.max(floorPx, cellPx ?? 0)
       primaryAssigned = true
     }

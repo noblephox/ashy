@@ -128,10 +128,14 @@ test.describe("S8 docs & CodeEditor regression guards", () => {
       const sort = section
         .locator('[data-slot="table-mobile-controls"]')
         .getByRole("button", { name: /^Sort/ })
-      await expect(sort).toContainText("Started (newest)")
+      // The order it opens with: a plain pill, marked in the list.
+      await expect(sort).toHaveText("Sort")
       expect(await getStartedTimes()).toEqual(expectedDesc)
 
       await sort.click()
+      await expect(
+        page.getByRole("option", { name: "Started (newest)" })
+      ).toHaveAttribute("aria-selected", "true")
       await page.getByRole("option", { name: "Started (oldest)" }).click()
       await expect(sort).toContainText("Started (oldest)")
       expect(await getStartedTimes()).toEqual(expectedAsc)

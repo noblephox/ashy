@@ -7,7 +7,8 @@ async function openCheck(page: Page) {
   await page
     .getByRole("button", { name: /^Override / })
     .first()
-    .click()
+    // On the check's name: a tag further on takes the pointer (and hands it on).
+    .click({ position: { x: 40, y: 20 } })
   const dialog = page.locator("[data-slot=dialog-content]")
   await expect(dialog).toBeVisible()
   await dialog.evaluate((el) =>

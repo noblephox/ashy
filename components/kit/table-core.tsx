@@ -47,6 +47,7 @@ import {
   columnCellPx,
   columnHeadPx,
   FIT_WIDTH,
+  MAX_FIT_PX,
   columnHeadStyle,
   columnWrapContentClass,
   parseLegacyResponsiveVisibility,
@@ -896,8 +897,7 @@ export function TableCore<T, R>({
       measuringAt(panelNow, () =>
         shown.forEach((c, at) => {
           if (!measureRows.length || c.cellKind === "menu") return
-          // A `fit` column shows its cells whole anyway.
-          const mayCut = c.width !== FIT_WIDTH && lockedWidthIds.has(c.id)
+          const mayCut = lockedWidthIds.has(c.id)
           const edge = {
             left: at === 0 && !alwaysSelectColumn,
             right: at === shown.length - 1,
@@ -910,7 +910,10 @@ export function TableCore<T, R>({
             const cell = node === undefined ? null : contentWidth(node)
             if (cell === null) return
             width = Math.max(width, cell)
-            if (mayCut) kept = Math.max(kept, keptWidth(node))
+            if (!mayCut) continue
+            const whole = c.width === FIT_WIDTH ? cell : keptWidth(node)
+            if (whole > kept && columnCellPx(whole, edge) <= MAX_FIT_PX)
+              kept = whole
           }
           widest[c.id] = columnCellPx(width, edge)
           if (kept > 0) widest[`keep:${c.id}`] = columnCellPx(kept, edge)
