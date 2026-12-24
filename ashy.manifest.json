@@ -169,7 +169,7 @@
     "components/widgets/entity-row.tsx": "bd91918e3a7d6b768f995904b98c693208ce82b7fd75a5e29ffcba406721736b",
     "components/widgets/gauge-chart.tsx": "2ea8133dd99cfc87cce53f76e77c9c0a447f9ca29bb3e2bdcd53bf5112df4393",
     "components/widgets/item-list.tsx": "7517db08d98387212c588e3a2eb081111be165dfa7af98e470cbf6d98c0140d5",
-    "components/widgets/kpi-card.tsx": "fbe4f49dcc0fbc62d5b429636ab791e3147530f45b83aa4e9fee3177cdb30f77",
+    "components/widgets/kpi-card.tsx": "3dc7393feca7017119c6e8ea9dcce76fe2feb69e102d8ca7c6c5a2b111f6af45",
     "components/widgets/kpi-strip.tsx": "fb01ac9a5574c23733c11dd30346cd8c46a7b525d63550808ab60a22426897db",
     "components/widgets/live.tsx": "3babff71721cd70280cbb3004a38c06b2207ab8a89d3009eb8cc03f846c7daed",
     "components/widgets/NOTICE.md": "bee46e8c3a5d5a96d643cbc0f8cc6bd7c6f89951f39e6ba650d7830cf0d9357b",

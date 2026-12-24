@@ -57,8 +57,10 @@ export function KpiCard({
   const toneClass = FIGURE_TONE[tone]
   const hasTrend = Boolean(trend && trend.length >= 2)
   const hasSub = Boolean(delta || caption)
+  // pb-0.5 -mb-0.5: room for the tail of a comma or a g, which leading-7 cuts
+  // off. The row with a trend clips too, so it has the same.
   const figureClass = cn(
-    "text-(length:--kpi-figure) leading-7 font-semibold tracking-(--kpi-figure-ls)",
+    "-mb-0.5 pb-0.5 text-(length:--kpi-figure) leading-7 font-semibold tracking-(--kpi-figure-ls)",
     toneClass
   )
   const figureNode =
@@ -103,8 +105,9 @@ export function KpiCard({
           {label}
         </CutText>
         {hasTrend ? (
-          // A trend without room wraps under the figure, where it is clipped.
-          <div className="flex h-7 min-w-0 flex-wrap items-center justify-between gap-x-2 overflow-y-clip @[12.5rem]/kpi:gap-x-3">
+          // A trend without room wraps under the figure, where it is clipped;
+          // gap-y keeps it out of the room for the tails.
+          <div className="-mb-0.5 flex h-7.5 min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 overflow-y-clip pb-0.5 @[12.5rem]/kpi:gap-x-3">
             {figureNode}
             <Sparkline
               data={trend!}
