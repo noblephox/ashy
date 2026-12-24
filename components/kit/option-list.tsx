@@ -35,10 +35,9 @@ import { cn } from "@/lib/utils"
  * the option rows and the keyboard, shared by `SelectField` (its popup form)
  * and `MultiSelect`. Not a public component: use those two.
  *
- * - Keyboard: ArrowDown on the trigger opens; in the list ArrowUp/ArrowDown
- * move, Home/End jump, ArrowUp past the first row goes back to the search
- * box; Enter/Space pick (Enter in the search box: the lit row); Escape and Tab close and focus returns to the
- * trigger (Base UI Popover).
+ * - Keyboard: ArrowDown on the trigger opens; ArrowUp/ArrowDown move from the
+ * lit row and Enter picks it (`optionListKeys`); Escape and Tab close and
+ * focus returns to the trigger (Base UI Popover).
  * - Width: in a `FilterField` the list fits its longest option, never
  * narrower than its pill, 208px at least with a search box, 352px at most.
  * As a form field the caller gives its width (`formWidth`). `holdWidth`
@@ -435,12 +434,24 @@ export function OptionList({
 
 const OPTION = 'button[role="option"]:not([disabled])'
 
-/** Lights this row of the list and no other (`data-lit`). */
-function light(list: Element | null, row: Element | null) {
-  for (const old of list?.querySelectorAll("[data-lit]") ?? [])
+/**
+ * Lights this row of the list and no other (`data-lit`), and names it to a
+ * screen reader while the cursor is in the search box.
+ */
+function light(list: Element | null, row: Element | null | undefined) {
+  if (!list) return
+  for (const old of list.querySelectorAll("[data-lit]"))
     if (old !== row) old.removeAttribute("data-lit")
   row?.setAttribute("data-lit", "")
+  if (!list.id) return
+  const search = document.querySelector(`input[aria-controls="${list.id}"]`)
+  if (row) search?.setAttribute("aria-activedescendant", row.id)
+  else search?.removeAttribute("aria-activedescendant")
 }
+
+/** The cursor is in this list's search box. */
+const inSearchOf = (list: Element | null) =>
+  document.activeElement?.getAttribute("aria-controls") === list?.id
 
 /**
  * The `<ul>` of `OptionRow`s. With a search box above it (`query`), a row is
@@ -456,16 +467,17 @@ export function OptionListbox({
   const ref = useRef<HTMLUListElement>(null)
   useIsomorphicLayoutEffect(() => {
     if (query === undefined) return
-    light(ref.current, ref.current?.querySelector(OPTION) ?? null)
+    const first = ref.current?.querySelector(OPTION)
+    light(ref.current, first)
+    // Typing on after the arrows scrolled the list. Not as it opens: the
+    // popup has no place yet, and the page would scroll.
+    if (inSearchOf(ref.current))
+      first?.scrollIntoView?.({ block: "nearest" })
   }, [query])
   // The lit row can go or be disabled under the cursor (new counts).
   useIsomorphicLayoutEffect(() => {
     const list = ref.current
-    if (
-      !list ||
-      document.activeElement?.getAttribute("aria-controls") !== list.id
-    )
-      return
+    if (!list || !inSearchOf(list)) return
     if (!list.querySelector(`${OPTION}[data-lit]`))
       light(list, list.querySelector(OPTION))
   })
@@ -473,45 +485,56 @@ export function OptionListbox({
 }
 
 /**
- * The keys of a popup list (search + options), on the popup's root:
- * ArrowUp / ArrowDown / Home / End move over the enabled options (ArrowDown
- * from the search enters the list, ArrowUp from the first option returns to
- * it); Enter in the search picks the lit row; Escape and Tab close and let
- * focus move on (Base UI Popover). Enter / Space on an option are the
- * button's own.
+ * The keys of a popup list (search + options), on the popup's root.
+ * ArrowUp / ArrowDown go on from the lit row, whoever lit it, over the
+ * enabled options, and Enter picks it. Under a search box the cursor stays in
+ * the box, so typing goes on, Home / End are the text's, and the arrows go
+ * round at the ends, as in `SearchSelect` and the command palette. Without
+ * one the focus moves along the rows and stops at the ends, Home / End jump,
+ * and Space picks too. Escape and Tab are Base UI Popover's.
  */
 export function optionListKeys(event: React.KeyboardEvent<HTMLElement>) {
+  if (event.nativeEvent.isComposing) return
   const popup = event.currentTarget
+  const target = event.target as HTMLElement
   const list = popup.querySelector('[role="listbox"]')
   if (!list) return
   const all = Array.from(list.querySelectorAll<HTMLElement>(OPTION))
   const search = popup.querySelector<HTMLInputElement>('input[type="search"]')
-  if (search && event.target === search && event.key === "Enter") {
+  const lit = all.findIndex((row) => row.hasAttribute("data-lit"))
+  const at =
+    lit === -1 ? all.indexOf(document.activeElement as HTMLElement) : lit
+  if (event.key === "Enter") {
+    // A focused button (a row, the search's cross) presses itself.
+    if (target.closest("button")) return
     event.preventDefault()
-    const lit = all.find((row) => row.hasAttribute("data-lit")) ?? all[0]
-    lit?.click()
+    all[at]?.click()
     return
   }
-  const at = all.indexOf(document.activeElement as HTMLElement)
-  // Home / End outside the option list (e.g. in the search input) stay native.
-  if (at === -1 && (event.key === "Home" || event.key === "End")) return
   if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return
+  const jump = event.key === "Home" || event.key === "End"
+  if (jump && search && !list.contains(target)) return
   if (!all.length) return
   event.preventDefault()
-  if (event.key === "ArrowUp" && at <= 0 && search) {
-    search.focus()
-    return
-  }
-  const next =
+  const last = all.length - 1
+  const step =
     event.key === "Home"
       ? 0
       : event.key === "End"
-        ? all.length - 1
+        ? last
         : event.key === "ArrowDown"
-          ? Math.min(all.length - 1, at + 1)
-          : Math.max(0, at - 1)
-  light(list, all[next])
-  all[next].focus()
+          ? at + 1
+          : at - 1
+  if (search) {
+    const next = all[step > last ? 0 : step < 0 ? last : step]
+    search.focus()
+    light(list, next)
+    next.scrollIntoView?.({ block: "nearest" })
+  } else {
+    const next = all[Math.min(last, Math.max(0, step))]
+    light(list, next)
+    next.focus()
+  }
 }
 
 /** Rows with a rule wherever the group changes. */
@@ -545,7 +568,7 @@ let lastOptionPointer = { x: -1, y: -1 }
  * is `false`, counts sit flush-right with no empty gutter.
  *
  * One row is lit (`data-lit`), the one Enter picks: the last that the keyboard
- * or a moving mouse went to, or with a search box the first match.
+ * or a moving mouse went to, or after a letter in the search box the first match.
  */
 export function OptionRow({
   selected,
@@ -575,6 +598,7 @@ export function OptionRow({
   /** Reserve the trailing tick gutter when unselected (defaults to context or `true`). */
   reserveTick?: boolean
 }) {
+  const id = useId()
   const tick = mark === "tick"
   const inheritedReserveTick = useContext(ReserveTickContext)
   const shouldReserveTick = reserveTick ?? inheritedReserveTick
@@ -584,6 +608,7 @@ export function OptionRow({
       <button
         type="button"
         role="option"
+        id={id}
         tabIndex={-1}
         aria-selected={selected}
         aria-label={ariaLabel}

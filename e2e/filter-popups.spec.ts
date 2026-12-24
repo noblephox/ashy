@@ -520,3 +520,27 @@ for (const [route, opener, letter] of [
     await page.keyboard.press("Enter")
     await expect(page).toHaveTitle("picked 2")
   })
+
+test("under a search box Down goes on from the lit row, and Enter picks it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/demo/items", { waitUntil: "networkidle" })
+  await page.locator("#demo-items-owner").click()
+  const box = page.getByRole("searchbox", { name: "Search owners" })
+  await expect(box).toBeFocused()
+  await page.keyboard.type("a")
+  const options = page.getByRole("listbox").getByRole("option")
+  const second = (await options.nth(1).getAttribute("aria-label"))!
+  await page.keyboard.press("ArrowDown")
+  await expect(options.nth(1)).toHaveAttribute("data-lit")
+  await expect(box).toBeFocused()
+  await expect(box).toHaveAttribute(
+    "aria-activedescendant",
+    (await options.nth(1).getAttribute("id"))!
+  )
+  await page.keyboard.press("Enter")
+  await expect(page.locator("#demo-items-owner")).toHaveText(
+    second.replace(/, [\d,]+$/, "")
+  )
+})

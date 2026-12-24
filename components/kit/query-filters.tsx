@@ -1288,7 +1288,7 @@ function AddFilter<Row>({
  * - Keyboard: the chips are a toolbar: Arrow keys / Home / End move between
  * them, Delete / Backspace removes one; ArrowDown on a closed listbox
  * trigger opens it; in a popup Arrow keys / Home / End move, Enter in its
- * search picks the first match, and Escape / Tab close it.
+ * search picks the lit row, and Escape / Tab close it.
  */
 export function QueryFilters<Row = Record<string, unknown>>({
   fields,

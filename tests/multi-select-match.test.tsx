@@ -84,6 +84,97 @@ describe("MultiSelect: picks mean any of them", () => {
   })
 })
 
+describe("MultiSelect: the keys under a search box", () => {
+  const names = ["Ada", "Alan", "Off", "Anna", "Bea", "Cal", "Dan", "Eve"]
+  function Owners({ from = names }: { from?: string[] }) {
+    const [value, setValue] = useState<string[]>([])
+    return (
+      <>
+        <MultiSelect
+          aria-label="Owner"
+          value={value}
+          onChange={setValue}
+          options={from.map((name) => ({
+            value: name,
+            label: name,
+            count: name === "Off" ? 0 : 1,
+          }))}
+          searchAt={0}
+        />
+        <output>{value.join()}</output>
+      </>
+    )
+  }
+  const box = () => screen.getByRole("searchbox")
+  const press = (key: string) =>
+    fireEvent.keyDown(document.activeElement!, { key })
+  /** The one lit row, which a screen reader is told of too. */
+  const lit = () => {
+    const rows = [...document.querySelectorAll("[data-lit]")]
+    expect(rows.map((row) => row.id).join() || null).toBe(
+      box().getAttribute("aria-activedescendant")
+    )
+    return rows.map((row) => row.textContent).join()
+  }
+  const open = () => {
+    fireEvent.click(screen.getByRole("button", { name: "Owner" }))
+    box().focus()
+  }
+
+  it("arrows go on from the lit row, whoever lit it, and round at the ends", () => {
+    render(<Owners />)
+    open()
+    expect(lit()).toMatch(/^Ada/)
+    press("ArrowDown")
+    expect(lit()).toMatch(/^Alan/)
+    // Past the greyed-out row.
+    press("ArrowDown")
+    expect(lit()).toMatch(/^Anna/)
+    fireEvent.pointerMove(screen.getByRole("option", { name: /Cal/ }), {
+      clientX: 31,
+      clientY: 47,
+    })
+    press("ArrowDown")
+    expect(lit()).toMatch(/^Dan/)
+    press("ArrowDown")
+    press("ArrowDown")
+    expect(lit()).toMatch(/^Ada/)
+    press("ArrowUp")
+    expect(lit()).toMatch(/^Eve/)
+    expect(box()).toHaveFocus()
+  })
+
+  it("a letter, Down and Enter pick the second match; typing on starts anew", () => {
+    render(<Owners />)
+    open()
+    fireEvent.change(box(), { target: { value: "a" } })
+    press("ArrowDown")
+    press("Enter")
+    expect(screen.getByRole("status")).toHaveTextContent(/^Alan$/)
+    expect(lit()).toMatch(/^Alan/)
+    press("ArrowDown")
+    press("Enter")
+    expect(screen.getByRole("status")).toHaveTextContent(/^Alan,Anna$/)
+    fireEvent.change(box(), { target: { value: "an" } })
+    expect(lit()).toMatch(/^Alan/)
+    fireEvent.change(box(), { target: { value: "zz" } })
+    expect(lit()).toBe("")
+    press("ArrowDown")
+    press("Enter")
+    expect(screen.getByRole("status")).toHaveTextContent(/^Alan,Anna$/)
+  })
+
+  it("rows that come after the list has opened: the first is lit", () => {
+    const { rerender } = render(<Owners from={["Off"]} />)
+    open()
+    expect(lit()).toBe("")
+    rerender(<Owners />)
+    expect(lit()).toMatch(/^Ada/)
+    press("ArrowDown")
+    expect(lit()).toMatch(/^Alan/)
+  })
+})
+
 describe("statusOptions", () => {
   it("draws each state with its badge's icon, and counts a missing one as 0", () => {
     const map = defineStatuses({
