@@ -38,7 +38,7 @@ export default function CreateEditPattern() {
             <code>gap-4</code>) vertical rhythm across <code>FormCard</code>,{" "}
             <code>FieldRow</code> (<code>12rem</code>, or{" "}
             <code>13.25rem</code> with <code>wide</code>), and dialog forms.
-            Optional fields say so, switches sit right-hand and unconditionally
+            Optional fields say so, a switch stands before its label,
             top-aligned (<code>items-start</code>, 0px jump on toggle even with
             2-line hints), <code>Slider</code> readouts reserve{" "}
             <code>w-11</code> so 100% never shifts the track, and the record’s
@@ -154,7 +154,7 @@ try {
             },
             {
               rule: "Labels above inputs, always visible.",
-              why: "A placeholder is not a label. A switch is the one control whose label sits beside it.",
+              why: "A placeholder is not a label. Only a switch and a checkbox stand beside their label, right before it.",
             },
             {
               rule: "Validate on submit, not per keystroke.",

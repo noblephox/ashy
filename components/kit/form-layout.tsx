@@ -157,11 +157,11 @@ export function SkeletonField({
   if (control === "switch")
     return (
       <Field orientation="horizontal" className="items-start">
+        <div className="mr-1 h-5 w-9 shrink-0" />
         <FieldContent>
           {text}
           {note}
         </FieldContent>
-        <div className="h-5 w-9 shrink-0" />
       </Field>
     )
   return (
@@ -450,7 +450,7 @@ export type FieldControl<V> = {
  *   </FormField>
  *
  * - `optional`: says so beside the label. A required field says nothing.
- * - `layout="switch"`: label and line left, the control right.
+ * - `layout="switch"`: the switch, then its label with the line under it.
  * - `hideLabel`: the card's title already says it (a card of one field); the
  *   control names itself.
  * - `was`: the line for an edited value that has no old value to show
@@ -544,6 +544,7 @@ export function FormField<T extends object, K extends keyof T & string>({
       orientation="horizontal"
       className="items-start has-[>[role=switch]]:items-start [&>[role=switch]]:mt-0"
     >
+      {control}
       <FieldContent>
         {labelNode}
         {showNote ? (
@@ -552,7 +553,6 @@ export function FormField<T extends object, K extends keyof T & string>({
           </div>
         ) : null}
       </FieldContent>
-      {control}
     </Field>
   ) : (
     <Field ref={describe} data-name={name} data-invalid={error ? true : undefined}>

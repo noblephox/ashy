@@ -292,7 +292,13 @@ export function ScrollingFormDialogExample() {
                     onChange={(e) => setNotes(e.target.value)}
                   />
                 </Field>
-                <Field orientation="horizontal" className="items-start">
+                <Field orientation="horizontal">
+                  <Switch
+                    id="ex-dlg-escalate"
+                    aria-labelledby="ex-dlg-escalate-label"
+                    checked={autoEscalate}
+                    onCheckedChange={setAutoEscalate}
+                  />
                   <FieldContent>
                     <FieldLabel
                       id="ex-dlg-escalate-label"
@@ -305,12 +311,6 @@ export function ScrollingFormDialogExample() {
                       after 10 minutes.
                     </FieldDescription>
                   </FieldContent>
-                  <Switch
-                    id="ex-dlg-escalate"
-                    aria-labelledby="ex-dlg-escalate-label"
-                    checked={autoEscalate}
-                    onCheckedChange={setAutoEscalate}
-                  />
                 </Field>
               </FieldGroup>
             </DialogBody>

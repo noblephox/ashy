@@ -875,10 +875,13 @@ export function RulesScreen({
                   </Field>
                 </FieldRow>
 
-                <Field
-                  orientation="horizontal"
-                  className="items-start has-[>[role=switch]]:items-start [&>[role=switch]]:mt-0"
-                >
+                <Field orientation="horizontal">
+                  <Switch
+                    id="rule-escalate"
+                    aria-labelledby="rule-escalate-label"
+                    checked={draft.autoEscalate}
+                    onCheckedChange={(next) => set("autoEscalate", next)}
+                  />
                   <FieldContent>
                     <FieldLabel
                       id="rule-escalate-label"
@@ -890,12 +893,6 @@ export function RulesScreen({
                       Notify secondary on-call if unacknowledged
                     </FieldDescription>
                   </FieldContent>
-                  <Switch
-                    id="rule-escalate"
-                    aria-labelledby="rule-escalate-label"
-                    checked={draft.autoEscalate}
-                    onCheckedChange={(next) => set("autoEscalate", next)}
-                  />
                 </Field>
               </FieldGroup>
 

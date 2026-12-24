@@ -458,3 +458,57 @@ test("new item on touch: every picker's arrow is as far from its field's edge", 
   }
   await context.close()
 })
+
+test("a switch stands right before its label, on its line, and the space between counts", async ({
+  page,
+  isMobile,
+}) => {
+  for (const [route, count] of [
+    ["/demo/settings", 3],
+    ["/demo/items/item-001/edit", 1],
+    ["/components/inputs", 1],
+    ["/patterns/settings", 1],
+  ] as const) {
+    await page.goto(route, { waitUntil: "networkidle" })
+    const found = await page.getByRole("switch").evaluateAll((all) =>
+      all
+        .filter((el) => el.checkVisibility() && el.getAttribute("aria-labelledby"))
+        .map((el) => {
+          const label = document.getElementById(
+            el.getAttribute("aria-labelledby")!
+          )!
+          const text = document.createRange()
+          text.selectNodeContents(label)
+          const line = text.getClientRects()[0]
+          const box = el.getBoundingClientRect()
+          const field = el.closest("[data-slot=field]")!.getBoundingClientRect()
+          return {
+            indent: Math.round(box.left - field.left),
+            gap: Math.round(line.left - box.right),
+            level:
+              Math.abs((box.top + box.bottom - line.top - line.bottom) / 2) <=
+              1.5,
+          }
+        })
+    )
+    expect(found.length, route).toBeGreaterThanOrEqual(count)
+    for (const one of found)
+      expect(one, route).toEqual({ indent: 0, gap: 12, level: true })
+  }
+
+  // Beside the track, and on touch over and under the word, a press still counts.
+  await page.goto("/demo/settings", { waitUntil: "networkidle" })
+  const control = page.getByRole("switch", { name: "Strict slug validation" })
+  await control.scrollIntoViewIfNeeded()
+  const label = (await page
+    .locator("#strict-validation-label")
+    .boundingBox())!
+  const spots = [[label.x - 2, label.y + label.height / 2]]
+  if (isMobile)
+    spots.push([label.x + 40, label.y - 8], [label.x + 40, label.y + 27])
+  for (const [x, y] of spots) {
+    const was = await control.getAttribute("aria-checked")
+    await (isMobile ? page.touchscreen.tap(x, y) : page.mouse.click(x, y))
+    await expect(control).not.toHaveAttribute("aria-checked", was!)
+  }
+})

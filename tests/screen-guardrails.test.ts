@@ -52,9 +52,25 @@ describe("ESLint screen guardrails", () => {
     ).toBe(true)
 
     const good = await lint(
-      `export function Screen() {\n  return (\n    <Field orientation="horizontal">\n      <FieldContent>\n        <FieldLabel htmlFor="x">Enabled</FieldLabel>\n      </FieldContent>\n      <Switch id="x" />\n    </Field>\n  )\n}\n`
+      `export function Screen() {\n  return (\n    <Field orientation="horizontal">\n      <Switch id="x" />\n      <FieldContent>\n        <FieldLabel htmlFor="x">Enabled</FieldLabel>\n      </FieldContent>\n    </Field>\n  )\n}\n`
     )
     expect(good.filter((m) => m.ruleId === "no-restricted-syntax")).toEqual([])
+  })
+
+  it("wants a <Switch> before its label", async () => {
+    for (const label of [
+      `<FieldContent><FieldLabel htmlFor="x">Enabled</FieldLabel></FieldContent>`,
+      `<FieldLabel htmlFor="x">Enabled</FieldLabel>`,
+    ]) {
+      const found = async (inside: string) =>
+        (
+          await lint(
+            `export function Screen() {\n  return (\n    <Field orientation="horizontal">${inside}</Field>\n  )\n}\n`
+          )
+        ).filter((m) => m.message.includes("before its label")).length
+      expect(await found(`${label}<Switch id="x" />`)).toBe(1)
+      expect(await found(`<Switch id="x" />${label}`)).toBe(0)
+    }
   })
 
   it("forbids size='sm'/'xs' Button next to Input, allows default size", async () => {

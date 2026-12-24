@@ -451,7 +451,13 @@ const SCREEN_RULES = [
     selector:
       "JSXElement[openingElement.name.name='Field']:has(JSXOpeningElement[name.name='Field'] > JSXAttribute[name.name='orientation'][value.value='horizontal']):has(> JSXElement[openingElement.name.name='Switch']) > JSXElement[openingElement.name.name='div']",
     message:
-      'Use <FieldContent> (not a raw <div>) beside <Switch> inside <Field orientation="horizontal"> so the switch pins flush-right (components/ui/field.tsx).',
+      'Use <FieldContent> (not a raw <div>) beside <Switch> inside <Field orientation="horizontal"> so its hint stands under its label (components/ui/field.tsx).',
+  },
+  {
+    selector:
+      "JSXElement[openingElement.name.name='Field'] > JSXElement[openingElement.name.name=/^(FieldContent|FieldLabel)$/] ~ JSXElement[openingElement.name.name='Switch']",
+    message:
+      "Put <Switch> before its label (<FieldContent> or <FieldLabel>), as a checkbox: at the far end nobody sees which label it belongs to (docs/DESIGN_GUIDELINES.md).",
   },
   {
     // A search box or filter bar rendered as its own block next to a table

@@ -64,8 +64,10 @@ const fieldVariants = cva(
         vertical:
           // A slider and its value take the width a form gives a number or a date.
           "flex-col gap-1.5 *:w-full [&>.sr-only]:w-auto [&>[data-slot=field-label]:not(:has(>[data-slot=field]))]:w-fit sm:[&>:has(>[data-slot=slider])]:max-w-(--field-w)",
+        // A switch stands before its label, 12px from it, and the label takes a
+        // press from there on: on touch as high as the switch's own (40px).
         horizontal:
-          "flex-row items-center has-[>[data-slot=field-content]]:items-start has-[>[role=switch]]:items-start has-[>[role=checkbox]]:items-start has-[>[role=radio]]:items-start *:data-[slot=field-label]:flex-auto [&>[role=checkbox]]:mt-0.5 [&>[role=radio]]:mt-0.5 [&>[role=switch]]:mt-0",
+          "has-[>[role=switch]]:gap-3 has-[>[role=switch]]:[&_[data-slot=field-label]]:relative has-[>[role=switch]]:[&_[data-slot=field-label]]:after:absolute has-[>[role=switch]]:[&_[data-slot=field-label]]:after:-start-3 has-[>[role=switch]]:[&_[data-slot=field-label]]:after:end-0 has-[>[role=switch]]:[&_[data-slot=field-label]]:after:inset-y-0 pointer-coarse:has-[>[role=switch]]:[&_[data-slot=field-label]]:after:-inset-y-2.5 flex-row items-center has-[>[data-slot=field-content]]:items-start has-[>[role=switch]]:items-start has-[>[role=checkbox]]:items-start has-[>[role=radio]]:items-start *:data-[slot=field-label]:flex-auto [&>[role=checkbox]]:mt-0.5 [&>[role=radio]]:mt-0.5 [&>[role=switch]]:mt-0",
         responsive:
           "flex-col gap-1.5 @max-md/field-group:[&>:not([role=checkbox],[role=radio],[role=switch],[data-slot=field-label],.sr-only)]:w-full [&>[data-slot=field-label]:not(:has(>[data-slot=field]))]:w-fit @md/field-group:flex-row @md/field-group:items-center @md/field-group:gap-2 @md/field-group:has-[>[data-slot=field-content]]:items-start @md/field-group:has-[>[role=switch]]:items-start @md/field-group:has-[>[role=checkbox]]:items-start @md/field-group:has-[>[role=radio]]:items-start @md/field-group:*:data-[slot=field-label]:flex-auto @md/field-group:[&>[role=checkbox]]:mt-0.5 @md/field-group:[&>[role=radio]]:mt-0.5 @md/field-group:[&>[role=switch]]:mt-0",
       },
