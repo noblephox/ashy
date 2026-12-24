@@ -393,7 +393,7 @@ export function TableFooter({
   selectMode?: boolean
   /** Accessible label for entering Select Mode (default `"Select"`). */
   selectLabel?: string
-  /** Hide desktop-only column controls below `sm` when a mobile list replaces the table. */
+  /** Hide the Columns and Select controls below `sm` when a mobile list replaces the table. */
   hideColumnsOnMobile?: boolean
   className?: string
 }) {
@@ -446,7 +446,7 @@ export function TableFooter({
         // collapses to sr-only, gap included. Keyboard focus opens it again.
         "sm:pointer-fine:not-has-[[data-pager],[data-slot=page-size-select],[data-slot=columns-hidden-pill],[aria-expanded=true],:focus-visible]:sr-only",
         hideColumnsOnMobile &&
-          "max-sm:not-has-[[data-pager],[data-slot=page-size-select],[data-slot=table-foot-select],:focus-visible]:sr-only"
+          "max-sm:not-has-[[data-pager],[data-slot=page-size-select],:focus-visible]:sr-only"
       )}
     >
       <div
@@ -469,7 +469,6 @@ export function TableFooter({
               "@max-[620px]/foot:pointer-fine:not-focus-within:not-has-[[aria-expanded=true]]:sr-only",
             hasAnyLeft &&
               !summary &&
-              !showSelectAction &&
               hideColumnsOnMobile &&
               "max-sm:hidden"
           )}
@@ -534,7 +533,12 @@ export function TableFooter({
               aria-pressed={selectMode}
               aria-label={selectMode ? "Exit select mode" : selectLabel}
               onClick={onToggleSelect}
-              className="sr-only absolute h-px w-px border-0 p-0 focus-visible:not-sr-only focus-visible:relative focus-visible:h-8 focus-visible:w-auto focus-visible:min-w-[5.25rem] focus-visible:border focus-visible:pr-2.5 focus-visible:pl-2 focus-visible:whitespace-nowrap pointer-coarse:not-sr-only pointer-coarse:relative pointer-coarse:h-10 pointer-coarse:w-auto pointer-coarse:min-w-[5.25rem] pointer-coarse:border pointer-coarse:pr-2.5 pointer-coarse:pl-2 pointer-coarse:whitespace-nowrap pointer-coarse:focus-visible:h-10"
+              className={cn(
+                "sr-only absolute h-px w-px border-0 p-0 focus-visible:not-sr-only focus-visible:relative focus-visible:h-8 focus-visible:w-auto focus-visible:min-w-[5.25rem] focus-visible:border focus-visible:pr-2.5 focus-visible:pl-2 focus-visible:whitespace-nowrap pointer-coarse:not-sr-only pointer-coarse:relative pointer-coarse:h-10 pointer-coarse:w-auto pointer-coarse:min-w-[5.25rem] pointer-coarse:border pointer-coarse:pr-2.5 pointer-coarse:pl-2 pointer-coarse:whitespace-nowrap pointer-coarse:focus-visible:h-10",
+                // On a phone it stands over the list. The server does not know
+                // the width and sends this one too.
+                hideColumnsOnMobile && "max-sm:hidden"
+              )}
             >
               <ListChecksIcon
                 data-icon="inline-start"

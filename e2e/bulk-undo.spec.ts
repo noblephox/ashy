@@ -2,35 +2,78 @@ import { expect, test, type Page } from "@playwright/test"
 
 /**
  * Deleting many rows (docs/KIT_MAP.md, "Tables"): the confirm names them and
- * asks for nothing to type, and Undo brings back exactly what went, as it was
- * and where it stood. Real writes: every test puts back what it deleted.
+ * asks for nothing to type, and Undo brings back exactly what went. Nothing is
+ * written: the test answers every write and the list, so other tests see all
+ * rows. What the store itself restores is in `tests/demo-store.test.ts`.
  */
 test.skip(({ isMobile }) => isMobile, "Select Mode by right-click")
-test.describe.configure({ mode: "serial" })
 
 const bar = (page: Page) => page.locator('#shell-foot [data-slot="bulk-bar"]')
 const title = (page: Page) => page.locator('[data-slot="toast-title"]')
-const names = (page: Page) =>
-  page.locator('tbody tr [data-slot="name-line"]')
+const names = (page: Page) => page.locator('tbody tr [data-slot="name-line"]')
 const labels = (page: Page) =>
   names(page).evaluateAll((all) => all.map((el) => el.textContent))
+const undo = (page: Page) =>
+  page.getByRole("button", { name: "Undo", exact: true })
 
-/** What the backend holds, as the page asks for it. */
-const stored = (page: Page, path: string) =>
-  page.evaluate(async (url) => (await fetch(url)).json(), `/api${path}`)
+/** The deleted ids, and every restore asked for, instead of the backend. */
+type Fake = { gone: Set<string>; restored: string[][]; refuse?: string }
 
-/** Whatever happened before: every row is there again. */
-async function putBack(page: Page, kind: "items" | "rules", ids: string[]) {
-  await page.unrouteAll({ behavior: "ignoreErrors" })
-  await page.evaluate(
-    async ({ kind, ids }) => {
-      for (const id of ids)
-        await fetch(`/api/${kind}/${id}/restore`, { method: "POST" })
-    },
-    { kind, ids }
-  )
+async function fakeItems(page: Page): Promise<Fake> {
+  const fake: Fake = { gone: new Set(), restored: [] }
+  await page.route("**/api/items/bulk", async (route) => {
+    const { ids, action } = route.request().postDataJSON() as {
+      ids: string[]
+      action: string
+    }
+    if (action === "restore") fake.restored.push(ids)
+    for (const id of ids)
+      if (action === "restore") fake.gone.delete(id)
+      else fake.gone.add(id)
+    await route.fulfill({ json: { succeeded: ids, failed: [] } })
+  })
+  await page.route(/\/api\/items(\?|$)/, async (route) => {
+    const answer = await route.fetch()
+    const list = (await answer.json()) as {
+      items: { id: string }[]
+      total: number
+    }
+    await route.fulfill({
+      response: answer,
+      json: {
+        ...list,
+        items: list.items.filter(({ id }) => !fake.gone.has(id)),
+        total: list.total - fake.gone.size,
+      },
+    })
+  })
+  return fake
 }
 
+async function fakeRules(page: Page): Promise<Fake> {
+  const rules = (await page.evaluate(async () =>
+    (await fetch("/api/rules")).json()
+  )) as { id: string }[]
+  const fake: Fake = { gone: new Set(), restored: [] }
+  await page.route("**/api/rules/**", async (route) => {
+    const [id, restore] = new URL(route.request().url()).pathname
+      .split("/")
+      .slice(3)
+    if (!restore) fake.gone.add(id)
+    else {
+      if (fake.refuse === id) {
+        fake.refuse = undefined
+        return route.fulfill({ status: 409, json: { error: "Rule is locked." } })
+      }
+      fake.gone.delete(id)
+      fake.restored.push([id])
+    }
+    await route.fulfill({ json: rules.find((rule) => rule.id === id) })
+  })
+  return fake
+}
+
+/** Opens the confirm; nothing in it is to be typed into. */
 async function openDelete(page: Page) {
   await bar(page).getByRole("button", { name: "Delete" }).click()
   const dialog = page.getByRole("alertdialog")
@@ -43,116 +86,87 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
 })
 
-test("items: the confirm names ten and how many more, Undo restores all as they were", async ({
+test("items: the confirm names ten and how many more, and Undo brings all back", async ({
   page,
 }) => {
-  const list = "/items?category=billing&pageSize=100"
   await page.goto("/demo/items?category=billing", { waitUntil: "networkidle" })
-  const before = await stored(page, list)
+  const fake = await fakeItems(page)
   const rows = await labels(page)
-  expect(rows.length).toBe(12)
-  const ids = before.items.map((item: { id: string }) => item.id)
-  try {
-    await page.locator("tbody tr").first().click({ button: "right" })
-    await bar(page).locator('[data-slot="bulk-select"]').click()
-    await page.getByRole("menuitem", { name: /^Select this page/ }).click()
-    const dialog = await openDelete(page)
-    await expect(dialog).toContainText("Delete 12 selected items?")
-    await expect(dialog).toContainText(" and 2 more from the active workspace.")
-    await dialog.getByRole("button", { name: /^Delete/ }).click()
-    await expect(title(page)).toHaveText("Deleted 12 items")
-    await expect(names(page)).toHaveCount(0)
-    expect((await stored(page, list)).total).toBe(0)
+  expect(rows.length).toBeGreaterThan(10)
+  await page.locator("tbody tr").first().click({ button: "right" })
+  await bar(page).locator('[data-slot="bulk-select"]').click()
+  await page.getByRole("menuitem", { name: /^Select this page/ }).click()
+  const dialog = await openDelete(page)
+  await expect(dialog).toContainText(`Delete ${rows.length} selected items?`)
+  await expect(dialog).toContainText(
+    ` and ${rows.length - 10} more from the active workspace.`
+  )
+  await dialog.getByRole("button", { name: /^Delete/ }).click()
+  await expect(title(page)).toHaveText(`Deleted ${rows.length} items`)
+  await expect(names(page)).toHaveCount(0)
+  const deleted = [...fake.gone]
+  expect(deleted).toHaveLength(rows.length)
 
-    await page.getByRole("button", { name: "Undo", exact: true }).click()
-    await expect(title(page)).toHaveText("Restored 12 items")
-    expect(await labels(page)).toEqual(rows)
-    expect(await stored(page, list)).toEqual(before)
-  } finally {
-    await putBack(page, "items", ids)
-  }
+  await undo(page).click()
+  await expect(title(page)).toHaveText(`Restored ${rows.length} items`)
+  expect(fake.restored).toEqual([deleted])
+  await expect(names(page)).toHaveCount(rows.length)
+  expect(await labels(page)).toEqual(rows)
+  // They come back as rows, not as a selection.
+  await expect(
+    page.locator('tbody [role="checkbox"][aria-checked="true"]')
+  ).toHaveCount(0)
 })
 
-test("rules: Undo by keyboard restores ids, values and order; a refused one is said and tried again", async ({
+test("rules: Undo by keyboard; a refused one is said, and Try again takes up the rest", async ({
   page,
 }) => {
   await page.goto("/demo/rules", { waitUntil: "networkidle" })
-  const before = await stored(page, "/rules")
+  const fake = await fakeRules(page)
   const rows = await labels(page)
-  const ids = before.map((rule: { id: string }) => rule.id)
-  try {
-    await page.locator("tbody tr").nth(1).click({ button: "right" })
-    await page.getByRole("menuitem", { name: "Select" }).click()
-    const boxes = page.locator('tbody [role="checkbox"]')
-    await boxes.nth(3).click()
-    await boxes.nth(4).click()
-    // The first restore is refused, the others and the second try go through.
-    let refused = false
-    await page.route("**/api/rules/*/restore", (route) => {
-      if (refused) return route.continue()
-      refused = true
-      return route.fulfill({ status: 409, json: { error: "Rule is locked." } })
-    })
-    const dialog = await openDelete(page)
-    await dialog.getByRole("button", { name: /^Delete/ }).click()
-    await expect(title(page)).toHaveText("Deleted 3 rules")
-    expect(await labels(page)).toHaveLength(rows.length - 3)
+  await page.locator("tbody tr").nth(1).click({ button: "right" })
+  await page.getByRole("menuitem", { name: "Select" }).click()
+  const boxes = page.locator('tbody [role="checkbox"]')
+  await boxes.nth(3).click()
+  await boxes.nth(4).click()
+  const dialog = await openDelete(page)
+  await dialog.getByRole("button", { name: /^Delete/ }).click()
+  await expect(title(page)).toHaveText("Deleted 3 rules")
+  expect(await labels(page)).toEqual(
+    rows.filter((_, at) => ![1, 3, 4].includes(at))
+  )
+  // The bar's Delete has nothing to act on: focus is on the table, not lost.
+  await expect(page.locator("#workspace-rules-table table")).toBeFocused()
 
-    await page.keyboard.press("F6")
-    const undo = page.getByRole("button", { name: "Undo", exact: true })
-    for (let i = 0; i < 4; i++) {
-      if (await undo.evaluate((el) => el === document.activeElement)) break
-      await page.keyboard.press("Tab")
-    }
-    await expect(undo).toBeFocused()
-    await page.keyboard.press("Enter")
-    await expect(title(page)).toHaveText("Restored 2 of 3 rules")
-    await expect(page.getByText("Rule is locked.").first()).toBeVisible()
-    // The first of the three is still missing; the others stand in their place.
-    expect(await labels(page)).toEqual(rows.filter((_, at) => at !== 1))
-    expect(
-      await page.evaluate(() => document.activeElement === document.body)
-    ).toBe(false)
+  const deleted = [...fake.gone]
+  fake.refuse = deleted[0]
+  await page.keyboard.press("F6")
+  await expect(undo(page)).toBeFocused()
+  await page.keyboard.press("Enter")
+  await expect(title(page)).toHaveText("Restored 2 of 3 rules")
+  await expect(page.getByText("Rule is locked.").first()).toBeVisible()
+  // The first of the three is still missing; the others stand in their place.
+  expect(await labels(page)).toEqual(rows.filter((_, at) => at !== 1))
+  await expect(page.locator('[data-slot="toast"]')).toBeFocused()
 
-    await page.getByRole("button", { name: "Try again" }).click()
-    await expect(title(page)).toHaveText("Restored 3 rules")
-    expect(await labels(page)).toEqual(rows)
-    expect(await stored(page, "/rules")).toEqual(before)
-  } finally {
-    await putBack(page, "rules", ids)
-  }
+  await page.getByRole("button", { name: "Try again" }).click()
+  await expect(title(page)).toHaveText("Restored 3 rules")
+  expect(await labels(page)).toEqual(rows)
+  expect(fake.restored).toEqual([[deleted[1]], [deleted[2]], [deleted[0]]])
 })
 
-for (const { kind, path } of [
-  { kind: "items", path: "/items?pageSize=200" },
-  { kind: "rules", path: "/rules" },
-] as const) {
-  test(`${kind}: Undo on the next page, and the list has the rows again`, async ({
-    page,
-  }) => {
-    await page.goto(`/demo/${kind}`, { waitUntil: "networkidle" })
-    const before = await stored(page, path)
-    const all: { id: string }[] = kind === "items" ? before.items : before
-    const rows = await labels(page)
-    try {
-      await page.locator("tbody tr").first().click({ button: "right" })
-      if (kind === "rules")
-        await page.getByRole("menuitem", { name: "Select" }).click()
-      await page.locator('tbody [role="checkbox"]').nth(1).click()
-      const dialog = await openDelete(page)
-      await dialog.getByRole("button", { name: /^Delete/ }).click()
-      await expect(title(page)).toHaveText(`Deleted 2 ${kind}`)
-      const nav = page.locator('[data-slot="sidebar"]')
-      await nav.locator('a[href="/demo/settings"]').click()
-      await expect(page).toHaveURL(/settings/)
-      await page.getByRole("button", { name: "Undo", exact: true }).click()
-      await expect(title(page)).toHaveText(`Restored 2 ${kind}`)
-      await nav.locator(`a[href="/demo/${kind}"]`).click()
-      await expect(names(page)).toHaveCount(rows.length)
-      expect(await labels(page)).toEqual(rows)
-      expect(await stored(page, path)).toEqual(before)
-    } finally {
-      await putBack(page, kind, all.map(({ id }) => id))
-    }
-  })
-}
+test("Undo works on the next page too", async ({ page }) => {
+  await page.goto("/demo/items", { waitUntil: "networkidle" })
+  const fake = await fakeItems(page)
+  await page.locator("tbody tr").first().click({ button: "right" })
+  await page.locator('tbody [role="checkbox"]').nth(1).click()
+  const dialog = await openDelete(page)
+  await dialog.getByRole("button", { name: /^Delete/ }).click()
+  await expect(title(page)).toHaveText("Deleted 2 items")
+  const deleted = [...fake.gone]
+  await page.locator('[data-slot="sidebar"] a[href="/demo/settings"]').click()
+  await expect(page).toHaveURL(/settings/)
+  await undo(page).click()
+  await expect(title(page)).toHaveText("Restored 2 items")
+  expect(fake.restored).toEqual([deleted])
+})

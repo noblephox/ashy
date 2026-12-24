@@ -937,7 +937,7 @@ const MAX_ITEMS = 200
 const MAX_DELETED = MAX_ITEMS
 const MAX_EVENTS = 50
 
-const STORE_KEY = Symbol.for("noblephox.panel.demo-store.v9")
+const STORE_KEY = Symbol.for("noblephox.panel.demo-store.v7")
 
 function getStore(): DemoStoreState {
   const g = globalThis as Record<symbol, DemoStoreState | undefined>

@@ -292,7 +292,7 @@ describe("T1 table consistency guards", () => {
     const footOuter = container.querySelector('[data-slot="table-foot"]')?.parentElement
     expect(footOuter).not.toBeNull()
     expect(footOuter?.className).toContain(
-      "max-sm:not-has-[[data-pager],[data-slot=page-size-select],[data-slot=table-foot-select],:focus-visible]:sr-only"
+      "max-sm:not-has-[[data-pager],[data-slot=page-size-select],:focus-visible]:sr-only"
     )
   })
 

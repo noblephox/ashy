@@ -76,6 +76,34 @@ test("/demo/items: the Sort pill grows to its longest label, shown whole beside 
   }
 })
 
+for (const route of ["/demo/items", "/demo/rules", "/demo/executions"]) {
+  test(`${route}: the foot is sent as it stays, without a second Select`, async ({
+    page,
+  }) => {
+    await page.goto(route, { waitUntil: "networkidle" })
+    const [live, sent] = await page.evaluate(async () => {
+      const slot = '[data-slot="table-foot"]'
+      const foot = document.querySelector(slot)!
+      const html = await (await fetch(location.href)).text()
+      const first = [
+        ...new DOMParser()
+          .parseFromString(html, "text/html")
+          .querySelectorAll(slot),
+      ].pop()!
+      const look = (el: Element) =>
+        [el, ...el.querySelectorAll("button")].map((part) => {
+          const { x, width, height } = part.getBoundingClientRect()
+          return [x, width, height].map(Math.round)
+        }).filter(([, width]) => width > 0)
+      const before = look(foot)
+      const copy = document.importNode(first, true)
+      foot.replaceWith(copy)
+      return [before, look(copy)]
+    })
+    expect(sent).toEqual(live)
+  })
+}
+
 test("/demo/items: Select is at the end of the Sort row, not the footer", async ({
   page,
 }) => {

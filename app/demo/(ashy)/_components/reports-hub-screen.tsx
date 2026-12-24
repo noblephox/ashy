@@ -137,9 +137,8 @@ export function ReportsHubScreen({ hub }: { hub: ReportsHubPayload }) {
         <CappedList<ReportGroupSummary>
           items={worstFirst}
           cap={8}
-          noun="groups"
+          noun="alert groups"
           moreHref="/demo/groups"
-          moreLabel="View all alert groups"
           getKey={(group) => group.groupId}
           aria-label="Alert groups"
           empty={

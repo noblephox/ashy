@@ -227,9 +227,20 @@ describe("generic workspace demo store", () => {
   })
 
   it("undoing a bulk delete puts every row back as it was, where it stood", () => {
+    // More than one page, and more than the 50 deleted items once kept.
+    for (let i = 0; i < 12; i++)
+      expect(
+        createItem({
+          name: `undo-row-${i}`,
+          category: "sync",
+          owner: "Elena Vance",
+          tags: ["canary"],
+        }).ok
+      ).toBe(true)
     const items = () => listItems({ pageSize: 200 }).items
     const before = items()
     const ids = before.map(({ id }) => id)
+    expect(ids.length).toBeGreaterThan(50)
     const some = [ids[7], ids[2], ids[3], ids[30]]
     for (const gone of [some, ids]) {
       expect(bulkActionItems(gone, "delete").succeeded).toEqual(gone)
@@ -237,6 +248,11 @@ describe("generic workspace demo store", () => {
       expect(bulkActionItems(gone, "restore").failed).toEqual([])
       expect(items()).toEqual(before)
     }
+    // One refused and tried again later still finds its place.
+    bulkActionItems(some, "delete")
+    bulkActionItems(some.slice(1), "restore")
+    bulkActionItems(some.slice(0, 1), "restore")
+    expect(items()).toEqual(before)
     expect(bulkActionItems(["nope"], "restore").failed).toEqual([
       { id: "nope", reason: "Item is no longer recoverable." },
     ])
