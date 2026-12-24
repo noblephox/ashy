@@ -519,7 +519,7 @@ describe("DateField & DateTimeField", () => {
     expect(onTimeError).toHaveBeenLastCalledWith(null)
   })
 
-  it("P1-8: CalendarIcon inherits text-current from FilterField (which toggles muted/foreground) and brightens standalone when open or set", async () => {
+  it("P1-8: CalendarIcon and its trigger take the colour of the FilterField, which alone fades (muted/foreground), and brightens standalone when open or set", async () => {
     const { rerender } = render(
       <FilterField id="updated" label="Updated" active={false}>
         <DateRangeField
@@ -531,8 +531,13 @@ describe("DateField & DateTimeField", () => {
     )
     const pill = document.querySelector<HTMLElement>('[data-slot="filter-field"]')!
     const btn = document.getElementById("updated")!
-    const icon = btn.querySelector("svg")!
-    expect(icon).toHaveClass("text-current")
+    const inherits = () => {
+      expect(btn).toHaveClass("text-inherit", "transition-none")
+      expect(btn.querySelector("svg")!.getAttribute("class")).not.toMatch(
+        /(^| )(text-|transition-colors)/
+      )
+    }
+    inherits()
     expect(pill).toHaveClass("text-muted-foreground")
     expect(pill.className).toContain("hover:text-foreground")
     expect(pill.className).toContain("has-[[aria-expanded=true]]:text-foreground")
@@ -540,10 +545,10 @@ describe("DateField & DateTimeField", () => {
     // Open while unset keeps icon inheriting pill color while trigger sets aria-expanded
     fireEvent.click(btn)
     await waitFor(() => expect(btn).toHaveAttribute("aria-expanded", "true"))
-    expect(btn.querySelector("svg")).toHaveClass("text-current")
+    inherits()
     fireEvent.click(btn)
 
-    // Active FilterField switches pill foreground to text-foreground; icon inherits text-current
+    // Active FilterField switches pill foreground to text-foreground; the icon inherits it
     rerender(
       <FilterField id="updated" label="Updated" active={true} onClear={() => {}}>
         <DateRangeField
@@ -554,7 +559,7 @@ describe("DateField & DateTimeField", () => {
       </FilterField>
     )
     expect(pill).toHaveClass("text-foreground")
-    expect(btn.querySelector("svg")).toHaveClass("text-current")
+    inherits()
 
     // Standalone DateRangeField (outside FilterField) directly brightens CalendarIcon when open or set
     rerender(
