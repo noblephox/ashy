@@ -298,3 +298,71 @@ test("Show all opens its list as other disclosures do", async ({ page }) => {
   // The rows that go stay until the list has closed over them.
   expect(seen.close).toEqual([0, all, height, few])
 })
+
+test("Select Mode measures nothing it does not need, and restyles only what slides", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "the table")
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/demo/items?status=active", { waitUntil: "networkidle" })
+  const seen = await page.evaluate(async () => {
+    const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
+    const read = new Set<string>()
+    let watching = false
+    const note = (el: Element) => {
+      const owner = el.closest("[data-slot=filter-bar], [data-slot=table]")
+      if (watching && owner) read.add(owner.getAttribute("data-slot")!)
+    }
+    const rect = Element.prototype.getBoundingClientRect
+    Element.prototype.getBoundingClientRect = function () {
+      note(this)
+      return rect.call(this)
+    }
+    // Until the next frame: a measurement there makes the browser lay out the
+    // page for it alone.
+    const during = async (act: () => void) => {
+      watching = true
+      act()
+      await Promise.resolve()
+      watching = false
+      await wait(500)
+      return [...read]
+    }
+    const inherited = () => {
+      const cell = getComputedStyle(
+        document.querySelector("tbody td:last-child")!
+      )
+      return ["--select-col", "--bulk-bar-clearance"].map((name) =>
+        cell.getPropertyValue(name)
+      )
+    }
+    const enter = await during(() =>
+      document
+        .querySelector("tbody tr")!
+        .dispatchEvent(
+          new MouseEvent("contextmenu", { bubbles: true, cancelable: true })
+        )
+    )
+    const cells = inherited()
+    const room = parseFloat(
+      getComputedStyle(document.getElementById("main")!).paddingBottom
+    )
+    const leave = await during(() =>
+      [...document.querySelectorAll<HTMLElement>("button")]
+        .find((b) => b.textContent!.trim() === "Done")!
+        .click()
+    )
+    return {
+      enter,
+      leave,
+      cells,
+      room,
+    }
+  })
+  expect(seen.enter).toEqual([])
+  expect(seen.leave).toEqual([])
+  expect(seen.cells).toEqual(["0px", "0px"])
+  // The page still makes room for the bar.
+  expect(seen.room).toBeGreaterThanOrEqual(72)
+})

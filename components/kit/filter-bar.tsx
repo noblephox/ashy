@@ -319,26 +319,52 @@ export function FilterBar({
   // width. The same rule runs before first paint on server-rendered bars
   // (`filterOrderBeforePaintScript`, lib/filter-order.ts), so Reset never
   // starts on row 2 and jumps up at hydration.
+  //
+  // Measured when a part comes or goes, and when one changes its width (a
+  // value, the page, the fonts: the observer's part). Any other render, such
+  // as every tick in Select Mode, costs no layout.
+  const ordered = useRef<{
+    parts: Element[]
+    active: boolean
+    observer?: ResizeObserver
+  } | null>(null)
   useIsomorphicLayoutEffect(() => {
     const bar = barRef.current
     if (!bar) return
-    const syncOrder = () => orderFilterBar(bar, isDesktop && showResetSlot)
+    const active = isDesktop && showResetSlot
+    const parts = [
+      bar,
+      // Search, every pill, Reset's slot and any other direct child.
+      ...Array.from(bar.children).flatMap((child) =>
+        child.getAttribute("data-slot") === "filter-pills"
+          ? Array.from(child.children)
+          : [child]
+      ),
+    ]
+    const last = ordered.current
+    if (
+      last?.active === active &&
+      last.parts.length === parts.length &&
+      last.parts.every((part, i) => part === parts[i])
+    )
+      return
+    last?.observer?.disconnect()
+    const syncOrder = () => orderFilterBar(bar, active)
     syncOrder()
-    if (typeof ResizeObserver === "undefined") return
-    const observer = new ResizeObserver(syncOrder)
-    observer.observe(bar)
-    for (const child of Array.from(bar.children)) {
-      if (!(child instanceof HTMLElement)) continue
-      if (child.dataset.slot === "filter-pills") {
-        for (const pill of Array.from(child.children))
-          if (pill instanceof HTMLElement) observer.observe(pill)
-      } else {
-        // Search, Reset's slot and any other direct child.
-        observer.observe(child)
-      }
-    }
-    return () => observer.disconnect()
-  }, [isDesktop, drawerMounted, showResetSlot, children, search])
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? undefined
+        : new ResizeObserver(syncOrder)
+    for (const part of parts) observer?.observe(part)
+    ordered.current = { parts, active, observer }
+  })
+  useIsomorphicLayoutEffect(
+    () => () => {
+      ordered.current?.observer?.disconnect()
+      ordered.current = null
+    },
+    []
+  )
 
   const handleReset = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (!onClear) return

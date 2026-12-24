@@ -500,6 +500,9 @@ describe("r2/P6 regression guards", () => {
       "--bulk-bar-clearance: max(8.5rem, calc(var(--bulk-bar-height, 0px) + 1.5rem))"
     )
 
+    // Without an observer it measures by itself, on every change.
+    const origRO = window.ResizeObserver
+    window.ResizeObserver = undefined as unknown as typeof ResizeObserver
     let currentHeight = 86
     const offsetHeightSpy = vi
       .spyOn(HTMLElement.prototype, "offsetHeight", "get")
@@ -561,6 +564,7 @@ describe("r2/P6 regression guards", () => {
 
     unmount()
     offsetHeightSpy.mockRestore()
+    window.ResizeObserver = origRO
   })
 
   it("P6-14: Escape on an open inner Tooltip dismisses only the Tooltip and keeps Dialog, AlertDialog/ConfirmDialog, Sheet, and Drawer open", () => {
@@ -1622,10 +1626,15 @@ describe("r2/P6 regression guards", () => {
           <BulkButton onClick={() => {}}>Pause</BulkButton>
         </BulkBar>
       )
+      const liveBar = foot.querySelector<HTMLElement>('[data-slot="bulk-bar"]')!
+      // The browser's first call, before the first paint.
+      act(() => {
+        for (const cb of callbacks.get(liveBar) ?? [])
+          cb([], {} as ResizeObserver)
+      })
       expect(document.body.style.getPropertyValue("--bulk-bar-height")).toBe(
         "48px"
       )
-      const liveBar = foot.querySelector<HTMLElement>('[data-slot="bulk-bar"]')!
       currentHeight = 86
       act(() => {
         for (const cb of callbacks.get(liveBar) ?? []) {

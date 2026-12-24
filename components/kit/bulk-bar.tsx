@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from "react"
-import { createPortal } from "react-dom"
+import { createPortal, flushSync } from "react-dom"
 import { ChevronDownIcon, XIcon } from "lucide-react"
 
 import { titleWhenCut } from "@/components/kit/cut-text"
@@ -27,7 +27,7 @@ import { useMinimumBusy } from "@/hooks/use-pending-phase"
 import { describeError } from "@/lib/api"
 import { num } from "@/lib/format"
 import { MIN_ACTION_MS, withMinDuration } from "@/lib/min-duration"
-import { DURATION } from "@/lib/motion"
+import { afterMotion, DURATION } from "@/lib/motion"
 import { offPageCount } from "@/lib/selection"
 import { cn } from "@/lib/utils"
 
@@ -76,30 +76,29 @@ function Line({ hidden }: { hidden?: boolean }) {
 }
 const activeBulkBars = new Map<symbol, { height: number; inBand: boolean }>()
 
+const hasResizeObserver = () => typeof ResizeObserver !== "undefined"
+
+/** What makes room for a floating bar (app/kit.css); the body says it to everyone else. */
+const MAKES_ROOM = '[data-slot="main-scroll"], [data-slot="toast-viewport"]'
+
 function syncBulkBarClearance() {
   if (typeof document === "undefined") return
-  if (activeBulkBars.size === 0) {
-    delete document.body.dataset.hasBulkBar
-    delete document.body.dataset.bulkBarInBand
-    document.body.style.removeProperty("--bulk-bar-height")
-    return
-  }
-  document.body.dataset.hasBulkBar = "true"
-  let maxHeight = 0
-  let anyInBand = false
+  const mark = (el: Element, name: string, on: boolean) =>
+    on ? el.setAttribute(name, "true") : el.removeAttribute(name)
+  let height = 0
+  let inBand = false
   for (const entry of activeBulkBars.values()) {
-    if (entry.height > maxHeight) maxHeight = entry.height
-    if (entry.inBand) anyInBand = true
+    height = Math.max(height, entry.height)
+    inBand ||= entry.inBand
   }
-  if (anyInBand) {
-    document.body.dataset.bulkBarInBand = "true"
-  } else {
-    delete document.body.dataset.bulkBarInBand
-  }
-  if (maxHeight > 0) {
-    document.body.style.setProperty("--bulk-bar-height", `${maxHeight}px`)
-  } else {
-    document.body.style.removeProperty("--bulk-bar-height")
+  for (const el of [
+    document.body,
+    ...document.querySelectorAll<HTMLElement>(MAKES_ROOM),
+  ]) {
+    mark(el, "data-has-bulk-bar", activeBulkBars.size > 0)
+    mark(el, "data-bulk-bar-in-band", inBand)
+    if (height > 0) el.style.setProperty("--bulk-bar-height", `${height}px`)
+    else el.style.removeProperty("--bulk-bar-height")
   }
 }
 
@@ -131,7 +130,7 @@ const BulkBarWaiting = createContext(false)
  *   to the bottom of its scroller.
  * - `variant="inline"`: a tinted row in the page flow ("N selected",
  *   the actions, Clear).
- * - Both floating bars lift toasts via `body[data-has-bulk-bar]`, keep an
+ * - Both floating bars lift toasts (`data-has-bulk-bar`), keep an
  *   always-mounted live region (`role="status"`) so selections and resets
  *   are announced, and restore focus to `tableHome` when emptied.
  */
@@ -223,6 +222,7 @@ export function BulkBar({
   const [wasOpen, setWasOpen] = useState(open)
   // Two rows (always on a phone), and whether the off-page note has room.
   const [stacked, setStacked] = useState(false)
+  const measured = useRef(false)
   const [noteFits, setNoteFits] = useState(true)
   const [snapshot, setSnapshot] = useState({
     selected,
@@ -261,17 +261,15 @@ export function BulkBar({
     const reduced =
       typeof window !== "undefined" &&
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-    const timer = window.setTimeout(
-      () => setRendered(false),
-      reduced ? 0 : EXIT_MS
-    )
-    return () => window.clearTimeout(timer)
+    // Counted as the table's checkbox column is (row-select.tsx), so both go
+    // in one restyle of the page.
+    return afterMotion(reduced ? 0 : EXIT_MS, () => setRendered(false))
   }, [open, isInline, rendered])
 
-  // Toggle body[data-has-bulk-bar] and sync --bulk-bar-height for floating
+  // Mark data-has-bulk-bar and sync --bulk-bar-height (MAKES_ROOM) for floating
   // bars so toasts clear the active bar whether it sits on 1 row or wraps onto
   // 2+ rows at mid widths. Only shell-foot (`inBand`) bars set
-  // `body[data-bulk-bar-in-band]` so `#main` adds bottom scroll clearance;
+  // `data-bulk-bar-in-band` so `#main` adds bottom scroll clearance;
   // in-flow `sticky` bars already occupy space. Keyed on `open` rather than
   // `rendered` so clearance and toasts glide back during the 150ms exit
   // animation. Never shift page layout/toasts from docs examples.
@@ -288,13 +286,15 @@ export function BulkBar({
       activeBulkBars.set(token, { height: next, inBand })
       syncBulkBarClearance()
     }
+    // The observer calls once after this commit's own layout, before its
+    // paint: reading the height here would force a layout of the whole page.
     activeBulkBars.set(token, {
-      height: bar ? Math.ceil(bar.offsetHeight) : 0,
+      height: bar && !hasResizeObserver() ? Math.ceil(bar.offsetHeight) : 0,
       inBand,
     })
     syncBulkBarClearance()
     let observer: ResizeObserver | undefined
-    if (bar && typeof ResizeObserver !== "undefined") {
+    if (bar && hasResizeObserver()) {
       observer = new ResizeObserver(updateHeight)
       observer.observe(bar)
     }
@@ -310,7 +310,7 @@ export function BulkBar({
   // even in environments without ResizeObserver.
   useIsomorphicLayoutEffect(() => {
     const token = clearanceToken.current
-    if (!token || !activeBulkBars.has(token)) return
+    if (!token || !activeBulkBars.has(token) || hasResizeObserver()) return
     const bar = barRef.current
     const next = bar ? Math.ceil(bar.offsetHeight) : 0
     const prev = activeBulkBars.get(token)
@@ -324,7 +324,10 @@ export function BulkBar({
   // above the actions. Measured from each group's own width, never from how
   // it is laid out now, so the bar cannot flip back and forth.
   useIsomorphicLayoutEffect(() => {
-    if (isInline || !rendered) return
+    if (isInline || !open) {
+      measured.current = false
+      return
+    }
     const bar = barRef.current
     const parent = bar?.parentElement
     if (!bar || !parent) return
@@ -371,13 +374,17 @@ export function BulkBar({
       setStacked(!oneRow)
       setNoteFits(chip.full + besideNote <= room)
     }
-    check()
-    if (typeof ResizeObserver === "undefined") return
-    const observer = new ResizeObserver(check)
+    // As it opens, the whole page is about to be laid out anyway: the observer
+    // measures after that and before the paint. A new count while it is open
+    // is measured here, so the note never shows for a frame too many.
+    if (measured.current || !hasResizeObserver()) check()
+    measured.current = true
+    if (!hasResizeObserver()) return
+    const observer = new ResizeObserver(() => flushSync(check))
     observer.observe(parent)
     observer.observe(bar)
     return () => observer.disconnect()
-  }, [isInline, rendered, inBand, selected, off, hasTrailing])
+  }, [isInline, open, inBand, selected, off, hasTrailing])
 
   // No Tab stop hides under the floating bar: whatever takes focus behind
   // it (the pager, the last rows) scrolls clear of it, 8px above.

@@ -20,3 +20,26 @@ export const DURATION = {
 } as const
 
 export const EASE_OUT = "cubic-bezier(0.22, 1, 0.36, 1)"
+
+/**
+ * Runs once a motion of `ms` that this commit starts has ended. The clock
+ * starts with the second frame: the first one can take long (a table laid out
+ * with its new column), and the browser starts the motion after it. Counted
+ * from the commit, the end cut the motion short. Returns a cancel.
+ */
+export function afterMotion(ms: number, run: () => void): () => void {
+  if (ms <= 0) {
+    const now = window.setTimeout(run, 0)
+    return () => window.clearTimeout(now)
+  }
+  let timer = 0
+  let frame = requestAnimationFrame(() => {
+    frame = requestAnimationFrame(() => {
+      timer = window.setTimeout(run, ms)
+    })
+  })
+  return () => {
+    cancelAnimationFrame(frame)
+    window.clearTimeout(timer)
+  }
+}

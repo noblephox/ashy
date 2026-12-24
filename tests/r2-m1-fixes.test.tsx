@@ -195,10 +195,9 @@ describe("r2 M1 & P6-4 table mode-switch guards", () => {
       '[data-slot="table-cell"]\n  > [data-cell-wrap="truncate"]:has(> [data-slot="entity-chip"])'
     const chipAt = css.indexOf(chipRule)
     expect(chipAt).toBeGreaterThan(baseEnd)
-    expect(css).not.toMatch(/\[data-select-mode="true"\] \[data-cell-wrap\]\s*\{/)
-    expect(css).toContain(
-      '[data-select-mode="true"] [data-cell-wrap][data-select-clamp="1"]'
-    )
+    expect(css).toMatch(/^\[data-cell-wrap\]\[data-select-clamp="1"\] \{/m)
+    // Starting from the table's state, such a rule restyles every cell.
+    expect(css).not.toMatch(/\[data-select-mode="true"\]\s+\[data-cell-wrap/)
   })
 
   it("M1-7: Shift+F10/ContextMenu hands focus to [data-row-select] and clicking row body never focuses aria-hidden RowAction", () => {

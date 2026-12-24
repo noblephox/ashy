@@ -1594,8 +1594,7 @@ ul[data-table-home] > li[data-active="true"],
           .cell-line
         )
       ),
-    [data-select-mode="true"]
-      [data-slot="table-row"]:not([data-multiline])
+    [data-slot="table-row"]:not([data-multiline])
       > [data-slot="table-cell"]
       > [data-cell-wrap][data-select-clamp="1"]:not(
         :has(
@@ -1702,19 +1701,31 @@ body[data-has-form-bar] {
   );
 }
 
-/* Bottom clearances for pinned FormBar and BulkBar (toggled via body datasets). */
+/* Bottom clearances for pinned FormBar and BulkBar (toggled via datasets). The
+   BulkBar's comes and goes with every Select Mode: bulk-bar.tsx puts it on the
+   scroller and the toasts themselves, not inherited from the body, which would
+   restyle every element of the page. */
+@property --bulk-bar-height {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --bulk-bar-clearance {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
 :root {
   --form-bar-clearance: 0rem;
-  --bulk-bar-clearance: 0rem;
 }
 body[data-has-form-bar] {
   --form-bar-clearance: calc(var(--form-bar-h, var(--shell-foot-h)) + 0.25rem);
 }
-body[data-has-bulk-bar] {
+[data-has-bulk-bar] {
   --bulk-bar-clearance: max(8.5rem, calc(var(--bulk-bar-height, 0px) + 1.5rem));
 }
 @media (min-width: 40rem) {
-  body[data-has-bulk-bar] {
+  [data-has-bulk-bar] {
     --bulk-bar-clearance: max(4.5rem, calc(var(--bulk-bar-height, 0px) + 1.5rem));
   }
 }
@@ -1832,13 +1843,13 @@ body[data-has-bulk-bar] {
 [data-slot="main-scroll"] {
   transition: padding-bottom var(--transition-duration-150) var(--ease-out);
 }
-body[data-bulk-bar-in-band] [data-slot="main-scroll"] {
+[data-slot="main-scroll"][data-bulk-bar-in-band] {
   padding-bottom: calc(var(--bulk-bar-clearance) + env(safe-area-inset-bottom));
 }
 /* Where the bar can grow to two rows while it is open, room for both from the
    start: it never grows over the pager. */
 @media (width < 64rem) {
-  body[data-bulk-bar-in-band] [data-slot="main-scroll"] {
+  [data-slot="main-scroll"][data-bulk-bar-in-band] {
     padding-bottom: calc(
       max(8.5rem, var(--bulk-bar-clearance)) + env(safe-area-inset-bottom)
     );
@@ -1863,8 +1874,8 @@ body[data-has-form-bar]
 /* On desktop (sm+), toasts sit at the bottom and lift above FormBar / BulkBar.
    On phones (< sm), toasts anchor at the top below the shell bar. */
 @media (min-width: 40rem) {
-  body:is([data-has-form-bar], [data-has-bulk-bar])
-    [data-slot="toast-viewport"] {
+  body[data-has-form-bar] [data-slot="toast-viewport"],
+  [data-slot="toast-viewport"][data-has-bulk-bar] {
     translate: 0
       calc((var(--form-bar-clearance) + var(--bulk-bar-clearance)) * -1);
   }
@@ -1887,31 +1898,39 @@ body[data-has-form-bar]
 
 /* Select Mode's checkbox column. Every other column's width subtracts
    `--select-col` (table-columns.ts), so all columns glide smoothly to their
-   exact resting positions. `--select-next-pl` simultaneously eases the first
-   data cell's start padding between --surface-pad (resting `:first-child`) and
-   0.5rem (beside the checkbox) so unmounting the select column causes a 0px
-   layout delta across every column. */
+   exact resting positions, while the first data cell's start padding eases
+   between --surface-pad (resting `:first-child`) and 0.5rem (beside the
+   checkbox): unmounting the select column causes a 0px layout delta across
+   every column. The property is not inherited, only handed to what reads it
+   (the columns and the head): inherited, each frame of the slide restyled every
+   element of the table. */
 @property --select-col {
   syntax: "<length>";
-  inherits: true;
+  inherits: false;
   initial-value: 0px;
-}
-@property --select-next-pl {
-  syntax: "<length>";
-  inherits: true;
-  initial-value: 1rem;
 }
 [data-slot="table"]:has([data-cell="select"]) {
   --select-col: 2.5rem;
-  --select-next-pl: 0.5rem;
+}
+[data-slot="table"] > :is(colgroup, thead),
+[data-slot="table"] > colgroup > col,
+[data-slot="table"] > thead > tr,
+[data-slot="table-head"][data-cell="select"] {
+  --select-col: inherit;
 }
 [data-slot="table"][data-select-slide="in"] {
   animation: select-col-in var(--transition-duration-150) var(--ease-out);
 }
 [data-slot="table"][data-select-slide="out"] {
   --select-col: 0px;
-  --select-next-pl: var(--surface-pad);
   animation: select-col-out var(--transition-duration-150) var(--ease-out);
+}
+[data-select-slide="in"] [data-cell="select"] + :is(td, th) {
+  animation: select-pad-in var(--transition-duration-150) var(--ease-out);
+}
+[data-select-slide="out"] [data-cell="select"] + :is(td, th) {
+  padding-inline-start: var(--surface-pad);
+  animation: select-pad-out var(--transition-duration-150) var(--ease-out);
 }
 [data-select-slide="in"] [data-select-hit] {
   animation: select-box-in var(--transition-duration-150) var(--ease-out);
@@ -1930,33 +1949,41 @@ body[data-has-form-bar]
 [data-select-slide] > li > [data-select-box] {
   overflow: hidden;
 }
-[data-select-slide] > li > [data-select-box] > * {
+[data-select-slide] > li > [data-select-box] > [data-row-select] {
   transition: opacity var(--transition-duration-150) var(--ease-out);
 }
 [data-select-slide="out"] > li > [data-select-box] {
   width: 0;
 }
-[data-select-slide="out"] > li > [data-select-box] > * {
+[data-select-slide="out"] > li > [data-select-box] > [data-row-select] {
   opacity: 0;
 }
 @starting-style {
   [data-select-slide="in"] > li > [data-select-box] {
     width: 0;
   }
-  [data-select-slide="in"] > li > [data-select-box] > * {
+  [data-select-slide="in"] > li > [data-select-box] > [data-row-select] {
     opacity: 0;
   }
 }
 @keyframes select-col-in {
   from {
     --select-col: 0px;
-    --select-next-pl: var(--surface-pad);
   }
 }
 @keyframes select-col-out {
   from {
     --select-col: 2.5rem;
-    --select-next-pl: 0.5rem;
+  }
+}
+@keyframes select-pad-in {
+  from {
+    padding-inline-start: var(--surface-pad);
+  }
+}
+@keyframes select-pad-out {
+  from {
+    padding-inline-start: 0.5rem;
   }
 }
 @keyframes select-box-in {
@@ -2034,8 +2061,10 @@ body[data-has-form-bar]
 /* When Select Mode reveals the checkbox column, wrapped table cells lock to
    their pre-Select line count so single-line rows tighten to single-line
    truncation without growing taller and already-wrapped rows keep their
-   height without collapsing or shifting text vertically. */
-[data-select-mode="true"] [data-cell-wrap][data-select-clamp="1"] {
+   height without collapsing or shifting text vertically. The table sets
+   `data-select-clamp` in Select Mode only. No rule here starts from the table's
+   own state: one that ends in "any child" would restyle the whole table. */
+[data-cell-wrap][data-select-clamp="1"] {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2043,8 +2072,7 @@ body[data-has-form-bar]
   white-space: nowrap;
   -webkit-line-clamp: unset;
 }
-[data-select-mode="true"]
-  [data-cell-wrap][data-select-clamp="1"]
+[data-cell-wrap][data-select-clamp="1"]
   .cell-line
   > :not([data-slot="badge"], [data-slot="tag"], [data-slot="row-menu"], svg) {
   display: block;
@@ -2056,8 +2084,7 @@ body[data-has-form-bar]
 }
 /* Only a trimmed line needs room for its descenders; a clamp-2 line keeps its
    full height (above), so the same padding would grow its box. */
-[data-select-mode="true"]
-  [data-cell-wrap="wrap"][data-select-clamp="1"]
+[data-cell-wrap="wrap"][data-select-clamp="1"]
   .cell-line
   > :not([data-slot="badge"], [data-slot="tag"], [data-slot="row-menu"], svg) {
   padding-block: 0.25rem;
@@ -2065,8 +2092,7 @@ body[data-has-form-bar]
 }
 /* Where the checkbox takes the room, a tag beside the name goes, whole, before
    the name is cut: it wraps to a second line, past the clip edge. */
-[data-select-mode="true"]
-  [data-cell-wrap="clamp-2"][data-select-clamp="1"]
+[data-cell-wrap="clamp-2"][data-select-clamp="1"]
   > [data-slot="name-line"]:has(> .font-medium:first-child) {
   flex-wrap: wrap;
   row-gap: 1.5rem;
@@ -2074,21 +2100,18 @@ body[data-has-form-bar]
   overflow: clip;
 }
 /* A line that can wrap is as tall as its content, so the name keeps its height. */
-[data-select-mode="true"]
-  [data-cell-wrap="clamp-2"][data-select-clamp="1"]
+[data-cell-wrap="clamp-2"][data-select-clamp="1"]
   > [data-slot="name-line"]
   > .font-medium:first-child {
   margin-block: 0;
 }
-[data-select-mode="true"]
-  [data-cell-wrap="wrap"][data-select-clamp="n"]:not(:has(> .cell-line)) {
+[data-cell-wrap="wrap"][data-select-clamp="n"]:not(:has(> .cell-line)) {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: var(--select-clamp-lines, 2);
 }
-[data-select-mode="true"]
-  [data-cell-wrap="wrap"][data-select-clamp="n"]
+[data-cell-wrap="wrap"][data-select-clamp="n"]
   > .cell-line
   > :not([data-slot="badge"], [data-slot="tag"], [data-slot="row-menu"], svg) {
   display: -webkit-box;
@@ -2302,9 +2325,8 @@ html[data-sidebar-auto-fold="1"]
     [data-slot="tag"],
     [data-slot="entity-chip"]
   ),
-[data-select-mode="true"] [data-cell-wrap][data-select-clamp="1"],
-[data-select-mode="true"]
-  [data-cell-wrap][data-select-clamp="1"]
+[data-cell-wrap][data-select-clamp="1"],
+[data-cell-wrap][data-select-clamp="1"]
   .cell-line
   > :not([data-slot="badge"], [data-slot="tag"], [data-slot="row-menu"], svg) {
   unicode-bidi: plaintext;

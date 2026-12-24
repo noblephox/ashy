@@ -69,14 +69,14 @@ describe("Round 4 regression invariants", () => {
 
     // Body clearance marker clears immediately so toasts & padding glide back
     expect(document.body.dataset.hasBulkBar).toBeUndefined()
-    // Bar stays mounted during the 150ms exit window with snapshotted "Done"
+    // Bar stays mounted during its exit (as long as the checkbox column) with snapshotted "Done"
     const bar = document.querySelector<HTMLElement>('[data-slot="bulk-bar"]')
     expect(bar).not.toBeNull()
     expect(bar).toHaveAttribute("data-state", "closed")
     expect(bar).toHaveTextContent("Done")
 
     act(() => {
-      vi.advanceTimersByTime(150)
+      vi.advanceTimersByTime(182)
     })
     expect(document.querySelector('[data-slot="bulk-bar"]')).toBeNull()
   })

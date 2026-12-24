@@ -1077,7 +1077,10 @@ export function TableCore<T, R>({
         return
       }
       const snapshot = () => {
-        if (surface.closest('[data-sidebar-transitioning="true"]')) return
+        if (surface.closest('[data-sidebar-transitioning="true"]')) {
+          preSelectRef.current = null
+          return
+        }
         const rowsMap = new Map<
           HTMLElement,
           { lines: number; height: number }
@@ -1087,19 +1090,22 @@ export function TableCore<T, R>({
         }
         preSelectRef.current = { width: surface.clientWidth, rows: rowsMap }
       }
-      snapshot()
+      // The observer's first call comes after this commit's own layout and
+      // before its paint; measuring here would force a layout of the table.
       const ro =
         typeof ResizeObserver !== "undefined"
           ? new ResizeObserver(snapshot)
           : null
-      ro?.observe(surface)
+      // The cells too: a column that gets its measured width moves their lines
+      // without a change of the table's own.
+      if (ro) for (const el of [surface, ...wraps]) ro.observe(el)
+      else snapshot()
       window.addEventListener("ashy:sidebar-settled", snapshot)
-      let cancelled = false
-      void document.fonts?.ready.then(() => {
-        if (!cancelled) snapshot()
-      })
+      // An event, not `fonts.ready`: before the first layout has asked for a
+      // font, that says ready.
+      document.fonts?.addEventListener?.("loadingdone", snapshot)
       return () => {
-        cancelled = true
+        document.fonts?.removeEventListener?.("loadingdone", snapshot)
         ro?.disconnect()
         window.removeEventListener("ashy:sidebar-settled", snapshot)
       }
@@ -1108,18 +1114,15 @@ export function TableCore<T, R>({
 
     let lastWidth = -1
 
-    // Measure each wrapped cell at its normal-mode width (--select-col = 4px
-    // matches the 16px -> 12px edge padding swap on the first column) so
+    // Measure each wrapped cell at its normal-mode width (--select-col = what
+    // the first data cell's start padding is short of the table's own) so
     // single-line rows tighten to 1 line without growing while already-wrapped
     // rows keep their exact line count and height without collapsing or shifting text.
     const applyClamp = (preferSnapshot = false) => {
       const snap = preSelectRef.current
-      if (
-        preferSnapshot &&
-        snap &&
-        Math.abs(surface.clientWidth - snap.width) <= 20 &&
-        wraps.every((el) => snap.rows.has(el))
-      ) {
+      // No width is read here: it would force a layout, and the snapshot is
+      // renewed (or dropped) whenever the width changes.
+      if (preferSnapshot && snap && wraps.every((el) => snap.rows.has(el))) {
         lastWidth = snap.width
         applyMeasurements(
           wraps.map((el) => {
@@ -1138,7 +1141,19 @@ export function TableCore<T, R>({
         el.style.removeProperty("--select-clamp-lines")
         clampTarget(el).style.removeProperty("min-height")
       }
-      table.style.setProperty("--select-col", "0.5rem", "important")
+      // Beside the checkbox it is 8px, and still the whole 16 in the first
+      // frame of the slide.
+      const first = table.querySelector('td[data-cell="select"] + td')
+      const pad = (el: Element | null | undefined, side: "Left" | "Right") =>
+        el ? parseFloat(getComputedStyle(el)[`padding${side}`]) || 0 : 0
+      const short =
+        pad(first?.parentElement?.lastElementChild, "Right") -
+        pad(first, "Left")
+      table.style.setProperty(
+        "--select-col",
+        `${Math.max(0, short)}px`,
+        "important"
+      )
 
       const measurements = measureCurrent()
 
@@ -1461,10 +1476,9 @@ export function TableCore<T, R>({
                   useFixedLayout &&
                   budget.overflowFallback &&
                   budget.minTableWidth
-                    ? ({
+                    ? {
                         minWidth: `calc(${budget.minTableWidth}px + var(--select-col))`,
-                        "--table-w": `calc(${budget.minTableWidth}px + var(--select-col))`,
-                      } as React.CSSProperties)
+                      }
                     : undefined
                 }
                 className={cn(
@@ -1472,7 +1486,19 @@ export function TableCore<T, R>({
                   useFixedLayout && "table-fixed"
                 )}
               >
-                <colgroup>
+                <colgroup
+                  // On the columns, which read it, not on the table: it slides
+                  // with --select-col, and every cell would inherit it.
+                  style={
+                    useFixedLayout &&
+                    budget.overflowFallback &&
+                    budget.minTableWidth
+                      ? ({
+                          "--table-w": `calc(${budget.minTableWidth}px + var(--select-col))`,
+                        } as React.CSSProperties)
+                      : undefined
+                  }
+                >
                   {showSelectColumn && selection ? (
                     <col data-cell="select" className="w-(--select-col)" />
                   ) : null}

@@ -5,7 +5,7 @@ import { createContext, useEffect, useRef, useState } from "react"
 import { Checkbox } from "@/components/ui/checkbox"
 import { TableCell, TableHead } from "@/components/ui/table"
 import type { RowSelection } from "@/hooks/use-row-selection"
-import { DURATION } from "@/lib/motion"
+import { afterMotion, DURATION } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 
 /**
@@ -96,13 +96,6 @@ function siblingCheckbox(from: HTMLElement, step: 1 | -1): HTMLElement | null {
 /** The BulkBar's own 150ms: the column comes and goes with it. */
 const SLIDE_MS = DURATION.base
 /**
- * Small grace window past `SLIDE_MS` so CSS animations that begin on the next
- * paint frame always reach 100% (`0px` / `1rem`) before React unmounts the
- * select column.
- */
-const SLIDE_SETTLE_MS = SLIDE_MS + 32
-
-/**
  * The selection column's comings and goings: it stays mounted for its way
  * out. `slide` goes on the table as `data-select-slide`; the animation, of
  * `--select-col` (the column's width, which every column's width subtracts),
@@ -131,22 +124,14 @@ export function useSelectSlide(
     const still =
       !animated ||
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-    const timer = window.setTimeout(
-      () => setEntering(false),
-      still ? 0 : SLIDE_SETTLE_MS
-    )
-    return () => window.clearTimeout(timer)
+    return afterMotion(still ? 0 : SLIDE_MS, () => setEntering(false))
   }, [show, entering, animated])
   useEffect(() => {
     if (show || !mounted) return
     const still =
       !animated ||
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-    const timer = window.setTimeout(
-      () => setMounted(false),
-      still ? 0 : SLIDE_SETTLE_MS
-    )
-    return () => window.clearTimeout(timer)
+    return afterMotion(still ? 0 : SLIDE_MS, () => setMounted(false))
   }, [show, mounted, animated])
   return {
     mounted: show || (mounted && animated),
@@ -171,7 +156,7 @@ export function SelectHead({ className }: { className?: string }) {
     <TableHead
       data-cell="select"
       className={cn(
-        "w-(--select-col) p-0 first:pl-0 [&+th]:pl-(--select-next-pl)",
+        "w-(--select-col) p-0 first:pl-0 [&+th]:pl-2",
         className
       )}
     >
@@ -197,7 +182,7 @@ export function SelectCell({
       data-cell="select"
       inert={leaving || undefined}
       aria-hidden={leaving || undefined}
-      className="p-0 first:pl-0 [&+td]:pl-(--select-next-pl)"
+      className="p-0 first:pl-0 [&+td]:pl-2"
     >
       <span data-select-hit="">
         <SelectRowCheckbox {...props} />

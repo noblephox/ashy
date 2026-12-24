@@ -59,7 +59,7 @@ describe("S3 studio picks guards", () => {
     // Bottom-bar toast lift must only apply at sm+ (min-width: 40rem) so phone top toasts are never shifted upward off-screen.
     const kitCss = readFileSync(join(process.cwd(), "app/kit.css"), "utf8")
     expect(kitCss).toMatch(
-      /@media\s*\(min-width:\s*40rem\)\s*\{\s*body:is\(\[data-has-form-bar\],\s*\[data-has-bulk-bar\]\)\s*\[data-slot="toast-viewport"\]/
+      /@media\s*\(min-width:\s*40rem\)\s*\{\s*body\[data-has-form-bar\]\s*\[data-slot="toast-viewport"\],\s*\[data-slot="toast-viewport"\]\[data-has-bulk-bar\]/
     )
 
     act(() => {
