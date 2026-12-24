@@ -2,7 +2,7 @@ import { CircleAlertIcon, type LucideIcon } from "lucide-react"
 
 import { CopyButton } from "@/components/kit/copy-button"
 import { FormGrid } from "@/components/kit/form-layout"
-import { CardStack } from "@/components/kit/layout"
+import { CardStack, TABLE_CARD } from "@/components/kit/layout"
 import { PageSkeletonFrame } from "@/components/kit/page-frame"
 import { PhoneRowSkeleton } from "@/components/kit/phone-row"
 import { ErrorControls, RetryButton } from "@/components/kit/retry-button"
@@ -484,7 +484,7 @@ export function SkeletonTable({
     <div
       data-slot="data-table"
       data-density={compact ? "compact" : undefined}
-      className="grid gap-2"
+      className="flex min-w-0 flex-col gap-2"
     >
       {filterPills !== null || phoneSort ? (
         <div className={cn("grid gap-2", filterPills === null && "sm:hidden")}>
@@ -501,7 +501,11 @@ export function SkeletonTable({
       ) : null}
       <div
         data-slot="skeleton-table"
-        className={cn("overflow-clip surface", compact && "table-dense")}
+        className={cn(
+          "overflow-clip surface",
+          TABLE_CARD,
+          compact && "table-dense"
+        )}
       >
         <div
           className={cn(

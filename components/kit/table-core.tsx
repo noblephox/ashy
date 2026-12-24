@@ -63,6 +63,7 @@ import {
 import { Tag } from "@/components/kit/tag"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
+import { TABLE_CARD } from "@/components/kit/layout"
 import {
   Table,
   TableBody,
@@ -1458,16 +1459,18 @@ export function TableCore<T, R>({
       data-slot={slot}
       data-density={density === "compact" ? "compact" : undefined}
       data-select-mode={inSelectMode ? "true" : undefined}
-      className={cn("grid min-w-0 gap-2", className)}
+      className={cn("flex min-w-0 flex-col gap-2", className)}
     >
       <TableStrip filters={filters} view={mobileView} />
-      <div className="grid min-w-0 gap-2">
+      <div className="flex min-w-0 grow flex-col gap-2">
         <div
           className={cn(
             "min-w-0 overflow-clip surface",
             // The message stands in the middle of the card, also of one that
             // grew to the foot of its neighbour (MainAside).
-            !showHeader && "grid grid-cols-1 content-center",
+            showHeader
+              ? TABLE_CARD
+              : "flex shrink-0 grow flex-col justify-center",
             density === "compact" && "table-dense"
           )}
         >

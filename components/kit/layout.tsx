@@ -119,6 +119,14 @@ const ASIDE_CAP = [
 export const COLUMN =
   "flex min-w-0 flex-col gap-(--card-gap) *:min-w-0 [&>[data-slot=card-stack]]:contents [&>:last-child]:grow [&>[data-slot=card-stack]:last-child>:last-child]:grow"
 
+/**
+ * A table's card, over its pager: in a column that is stretched to its
+ * neighbour it takes all the spare height, the pager none. Its rows stay at the
+ * top, and the last one gets its line only where there is room under it.
+ */
+export const TABLE_CARD =
+  "flex shrink-0 grow flex-col after:grow after:shadow-[inset_0_1px_var(--divider)] after:content-['']"
+
 /** The pager under a table at the main column's end: its 8px gap and its height. */
 const PAGER_H =
   "@min-[56rem]/page:has-[>div>:last-child:not([data-slot=card])_[data-slot=table-foot]_[data-slot=pager],>div>:last-child>[data-slot=table-foot][aria-hidden]]:[--pager-h:2.5rem] pointer-coarse:@min-[56rem]/page:has-[>div>:last-child:not([data-slot=card])_[data-slot=table-foot]_[data-slot=pager],>div>:last-child>[data-slot=table-foot][aria-hidden]]:[--pager-h:3rem]"

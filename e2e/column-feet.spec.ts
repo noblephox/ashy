@@ -113,3 +113,35 @@ test("the message of an empty table stands in the middle of its card, stretched 
     else expect(at.height).toBeGreaterThan(112)
   }
 })
+
+test("a table with few rows ends with the inspector beside it, its pager 8px below", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  for (const [search, rows] of [
+    ["zzzz", 0],
+    ["tr_1000", 1],
+    ["f7", 3],
+  ] as const) {
+    await page.goto(`/demo/stream?q=${search}`, { waitUntil: "networkidle" })
+    const at = await page.locator("[data-slot=main-aside]").evaluate((grid) => {
+      const box = (part: string) =>
+        grid.querySelector(part)!.getBoundingClientRect()
+      const card = box("[data-slot=data-table] .surface:not([data-slot])")
+      const lines = [...grid.querySelectorAll("tbody tr.row-host")]
+      return {
+        foot: card.bottom - box(":scope > aside > *").bottom,
+        pager: Math.round(box("[data-pager]").top - card.bottom),
+        rows: lines.map((row) =>
+          Math.round(row.getBoundingClientRect().top - card.top)
+        ),
+      }
+    })
+    expect(Math.abs(at.foot), search).toBeLessThanOrEqual(0.6)
+    expect(at.pager, search).toBe(8)
+    // The rows keep their place and height: a 36px head, then 44px each.
+    expect(at.rows, search).toEqual(
+      Array.from({ length: rows }, (_, i) => 36 + i * 44)
+    )
+  }
+})
