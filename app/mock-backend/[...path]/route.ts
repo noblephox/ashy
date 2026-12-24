@@ -36,6 +36,7 @@ import {
   listNotifications,
   listRules,
   markNotificationsRead,
+  restoreRule,
   transitionItem,
   triggerRuntimeAction,
   updateItem,
@@ -162,6 +163,16 @@ async function handle(
         return NextResponse.json(result.rule)
       }
     }
+    if (id && sub === "restore" && method === "POST") {
+      const result = restoreRule(id)
+      if (!result.ok) {
+        return NextResponse.json(
+          { detail: result.message },
+          { status: result.status }
+        )
+      }
+      return NextResponse.json(result.rule)
+    }
   }
 
   if (resource === "activity" && !id && method === "GET") {
@@ -222,7 +233,12 @@ async function handle(
         ? body.ids.filter((v): v is string => typeof v === "string")
         : []
       const action = body.action
-      if (action !== "pause" && action !== "resume" && action !== "delete") {
+      if (
+        action !== "pause" &&
+        action !== "resume" &&
+        action !== "delete" &&
+        action !== "restore"
+      ) {
         return NextResponse.json(
           { detail: "Unsupported bulk action." },
           { status: 400 }

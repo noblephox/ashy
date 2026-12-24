@@ -24,6 +24,7 @@ import {
   markNotificationsRead,
   normalizeDayBounds,
   resetDemoStore,
+  restoreRule,
   throughputSeriesForRange,
   transitionItem,
   triggerRuntimeAction,
@@ -223,6 +224,30 @@ describe("generic workspace demo store", () => {
     const restored = transitionItem(active.id, "restore")
     expect(restored.ok).toBe(true)
     expect(getItem(active.id)?.id).toBe(active.id)
+  })
+
+  it("undoing a bulk delete puts every row back as it was, where it stood", () => {
+    const items = () => listItems({ pageSize: 200 }).items
+    const before = items()
+    const ids = before.map(({ id }) => id)
+    const some = [ids[7], ids[2], ids[3], ids[30]]
+    for (const gone of [some, ids]) {
+      expect(bulkActionItems(gone, "delete").succeeded).toEqual(gone)
+      expect(items().some(({ id }) => gone.includes(id))).toBe(false)
+      expect(bulkActionItems(gone, "restore").failed).toEqual([])
+      expect(items()).toEqual(before)
+    }
+    expect(bulkActionItems(["nope"], "restore").failed).toEqual([
+      { id: "nope", reason: "Item is no longer recoverable." },
+    ])
+
+    const rules = listRules()
+    const gone = [rules[4].id, rules[0].id, rules[1].id]
+    for (const id of gone) expect(deleteRule(id).ok).toBe(true)
+    expect(listRules()).toHaveLength(rules.length - 3)
+    // Whatever the order, as after a refused one was tried again.
+    for (const id of gone) expect(restoreRule(id).ok).toBe(true)
+    expect(listRules()).toEqual(rules)
   })
 
   it("an item's JSON never doubles a value that has a field", () => {

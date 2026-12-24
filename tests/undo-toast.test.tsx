@@ -57,6 +57,33 @@ describe("toastUndo", () => {
     expect(titles()).toEqual(["Undone"])
   })
 
+  it("says when it brought back only some, and takes up the rest", async () => {
+    const onUndo = vi
+      .fn<() => Promise<void | { title: string; description?: string }>>()
+      .mockResolvedValueOnce({
+        title: "Restored 1 of 2 items",
+        description: "Item is no longer recoverable.",
+      })
+      .mockResolvedValueOnce()
+    act(() => void toastUndo({ title: "Deleted 2 items", onUndo }))
+    await press("Undo")
+    await wait(400)
+    expect(titles()).toEqual(["Restored 1 of 2 items"])
+    expect(screen.getByText(/no longer recoverable/)).toBeInTheDocument()
+    await press("Try again")
+    await wait(400)
+    expect(titles()).toEqual(["Restored 2 items"])
+  })
+
+  it("does not say it restores 2 of 3", async () => {
+    const onUndo = () => Promise.resolve()
+    act(() => void toastUndo({ title: "Deleted 2 of 3 items", onUndo }))
+    await press("Undo")
+    expect(titles()).toEqual(["Undoing..."])
+    await wait(400)
+    expect(titles()).toEqual(["Undone"])
+  })
+
   it("has its whole time again once the page behind it is there", async () => {
     act(() => void toastUndo({ title: "Deleted a", onUndo: () => {} }))
     await wait(4000)

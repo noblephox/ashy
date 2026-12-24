@@ -42,7 +42,8 @@ import { useRowSelection, type RowSelection } from "@/hooks/use-row-selection"
 import { MIN_ACTION_MS } from "@/lib/min-duration"
 import {
   BULK_TYPE_THRESHOLD,
-  bulkConfirmPhrase,
+  bulkNeedsConfirm,
+  confirmNames,
   isOnlyPage,
   namesSummary,
   offPageCount,
@@ -119,13 +120,19 @@ describe("selection logic", () => {
     expect(prune(set("c", "gone", "a"), ORDER)).toEqual(["a", "c"])
   })
 
-  it("asks to type a phrase only past the threshold", () => {
-    const noun = { one: "item", other: "items" }
-    expect(
-      bulkConfirmPhrase("Delete", BULK_TYPE_THRESHOLD, noun)
-    ).toBeUndefined()
-    expect(bulkConfirmPhrase("Delete", 12, noun)).toBe("delete 12 items")
-    expect(bulkConfirmPhrase("Delete", 1, noun, 0)).toBe("delete 1 item")
+  it("confirms past the threshold or off screen", () => {
+    expect(bulkNeedsConfirm(BULK_TYPE_THRESHOLD, 0)).toBe(false)
+    expect(bulkNeedsConfirm(BULK_TYPE_THRESHOLD + 1, 0)).toBe(true)
+    expect(bulkNeedsConfirm(1, 1)).toBe(true)
+  })
+
+  it("names what a bulk delete takes: ten, then how many more", () => {
+    const names = Array.from({ length: 12 }, (_, i) => `x${i}`)
+    expect(confirmNames(names.slice(0, 2))).toBe("x0, x1")
+    expect(confirmNames(names, 3)).toBe(
+      "x0, x1, x2, x3, x4, x5, x6, x7, x8, x9 and 2 more (3 on other pages)"
+    )
+    expect(confirmNames(["x0"], 1)).toBe("x0 (on another page)")
   })
 })
 

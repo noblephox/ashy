@@ -77,7 +77,10 @@ export const demoApi = {
       method: "POST",
     }),
 
-  bulkItems: (ids: string[], action: "pause" | "resume" | "delete") =>
+  bulkItems: (
+    ids: string[],
+    action: "pause" | "resume" | "delete" | "restore"
+  ) =>
     request<{
       succeeded: string[]
       failed: Array<{ id: string; reason: string }>
@@ -104,6 +107,11 @@ export const demoApi = {
   deleteRule: (id: string) =>
     request<RoutingRule>(`/rules/${segment(id)}`, {
       method: "DELETE",
+    }),
+
+  restoreRule: (id: string) =>
+    request<RoutingRule>(`/rules/${segment(id)}/restore`, {
+      method: "POST",
     }),
 
   activity: (params: ListActivityQuery = {}, signal?: AbortSignal) =>

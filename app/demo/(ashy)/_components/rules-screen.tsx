@@ -13,10 +13,11 @@ import {
 } from "lucide-react"
 
 import { demoApi } from "@/app/demo/_lib/api"
-import { bulkResult } from "@/app/demo/_lib/bulk-result"
+import { bulkResult, toastBulkDeleted } from "@/app/demo/_lib/bulk-result"
 import { demoEntities } from "@/app/demo/_lib/entities"
 import { RULE_STATUS } from "@/app/demo/_lib/filters"
 import {
+  putInPlace,
   RULE_TRIGGERS,
   type RoutingRule,
   type RuleStatus,
@@ -87,7 +88,7 @@ import { facet, picksOf } from "@/lib/facets"
 import { formatNumber, plural, withUnit } from "@/lib/format"
 import { BigNumber } from "@/components/kit/stat"
 import { withMinDuration } from "@/lib/min-duration"
-import { offPageNote } from "@/lib/selection"
+import { confirmNames } from "@/lib/selection"
 import { DEFAULT_SORT, sortOption } from "@/lib/sort-options"
 
 const TRIGGER_OPTIONS = RULE_TRIGGERS.map((t) => ({
@@ -148,6 +149,22 @@ const newRule = (targetItems: SearchSelectOption[]): RuleDraft => ({
   autoEscalate: false,
 })
 
+/** Restores deleted rules, past a refused one. */
+async function restoreRules(ids: readonly string[]) {
+  const back: RoutingRule[] = []
+  const failed: { reason: string }[] = []
+  for (const id of ids) {
+    try {
+      back.push(await demoApi.restoreRule(id))
+    } catch (err) {
+      failed.push({ reason: describeError(err) })
+      // No answer at all: the next one would wait as long.
+      if (err instanceof ApiError && err.outcomeUnknown) break
+    }
+  }
+  return { back, failed }
+}
+
 /** What the search looks at: the columns a rule is known by. */
 function matchesSearch(rule: RoutingRule, q: string) {
   return [rule.name, rule.targetItemName, rule.channel].some((text) =>
@@ -192,7 +209,9 @@ export function RulesScreen({
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null)
   const [confirmBulkDelete, setConfirmBulkDelete] = useState<{
     ids: readonly string[]
-    offPage: readonly string[]
+    names: readonly string[]
+    /** How many of them are on other pages. */
+    offPage: number
   } | null>(null)
 
   // `?inspect=<id>` opens that rule's dialog on first paint; `?inspect=new`
@@ -336,6 +355,21 @@ export function RulesScreen({
   })
   const bulk = useBulkRunner()
 
+  /** Undoes a delete: the rules are back in the list where they stood in it. */
+  const undoDelete = useCallback(
+    async (ids: readonly string[], before: readonly RoutingRule[]) => {
+      const { back, failed } = await restoreRules(ids)
+      const order = before.map(({ id }) => id)
+      setRules((now) => {
+        const next = now.filter(({ id }) => !back.some((r) => r.id === id))
+        for (const rule of back) putInPlace(next, rule, order)
+        return next
+      })
+      return { succeeded: back.map(({ id }) => id), failed }
+    },
+    []
+  )
+
   const runBulk = useCallback(
     async (ids: readonly string[], action: "enable" | "mute" | "delete") => {
       if (!ids.length) return
@@ -381,18 +415,28 @@ export function RulesScreen({
               return now === null ? [] : [now ?? r]
             })
           )
-          toast.add(
-            bulkResult(action, "rule", {
-              done: done.size,
-              total: ids.length,
-              reason: refused ? describeError(refused) : undefined,
+          const total = ids.length
+          const reason = refused ? describeError(refused) : undefined
+          if (action === "delete") {
+            toastBulkDeleted("rule", {
+              deleted: [...done.keys()].map((id) => ({
+                id,
+                name: rules.find((r) => r.id === id)?.name ?? id,
+              })),
+              total,
+              reason,
+              restore: (gone) => undoDelete(gone, rules),
             })
-          )
+          } else {
+            toast.add(
+              bulkResult(action, "rule", { done: done.size, total, reason })
+            )
+          }
         },
         { failed }
       )
     },
-    [bulk]
+    [bulk, rules, undoDelete]
   )
 
   const menuItemsFor = useCallback(
@@ -699,7 +743,15 @@ export function RulesScreen({
               destructive
               busy={bulk.busy === "delete"}
               blocked={bulk.busy !== null && bulk.busy !== "delete"}
-              onClick={() => setConfirmBulkDelete({ ids, offPage })}
+              onClick={() =>
+                setConfirmBulkDelete({
+                  ids,
+                  names: ids.map(
+                    (id) => rules.find((r) => r.id === id)?.name ?? id
+                  ),
+                  offPage: offPage.length,
+                })
+              }
             >
               Delete
             </BulkButton>
@@ -964,18 +1016,8 @@ export function RulesScreen({
             title: `Deleted ${target.name}`,
             type: "success",
             onUndo: async () => {
-              const restored = await demoApi.createRule({
-                name: target.name,
-                status: target.status,
-                trigger: target.trigger,
-                targetItemId: target.targetItemId,
-                thresholdMs: target.thresholdMs,
-                channel: target.channel,
-                owner: target.owner,
-                autoEscalate: target.autoEscalate,
-                expression: target.expression,
-              })
-              setRules((prev) => [restored, ...prev])
+              const { failed } = await undoDelete([target.id], rules)
+              if (failed.length) throw new Error(failed[0].reason)
             },
           })
         }}
@@ -990,15 +1032,7 @@ export function RulesScreen({
           tableHome(document.getElementById("workspace-rules-table"))
         }
         title={`Delete ${plural(confirmBulkDelete?.ids.length ?? 0, "selected rule")}?`}
-        description={
-          confirmBulkDelete && confirmBulkDelete.offPage.length > 0
-            ? `Alerts from these rules will stop immediately. ${offPageNote(
-                confirmBulkDelete.offPage.map(
-                  (id) => rules.find((r) => r.id === id)?.name ?? id
-                )
-              )}`
-            : "Alerts from these rules will stop immediately."
-        }
+        description={`Alerts from ${confirmNames(confirmBulkDelete?.names ?? [], confirmBulkDelete?.offPage)} will stop immediately.`}
         action="Delete selected"
         destructive
         onConfirm={async () => {

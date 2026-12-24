@@ -4,8 +4,12 @@ import { toast } from "@/components/ui/toast"
 import { ApiError, errorReason } from "@/lib/api"
 import { withMinDuration } from "@/lib/min-duration"
 
-/** "Deleted orders-sync" → "orders-sync": what an undo brings back. */
-const TAKEN_AWAY = /^(?:deleted|removed|archived|revoked)\s+(.+)$/i
+/**
+ * "Deleted orders-sync" → "orders-sync": what an undo brings back. Not from
+ * "Deleted 2 of 3 items": it brings back two, not "2 of 3".
+ */
+const TAKEN_AWAY =
+  /^(?:deleted|removed|archived|revoked)\s+(?![\d,]+ of )(.+)$/i
 
 /**
  * A toast with an Undo button (§5 Menus, §6.5: "An Undo toast appears after
@@ -20,6 +24,8 @@ const TAKEN_AWAY = /^(?:deleted|removed|archived|revoked)\s+(.+)$/i
  * The same toast then says what the undo does, so `onUndo` raises none of its
  * own: "Restoring invoice 2041..." while its promise runs, "Restored invoice
  * 2041" when it is done, and the reason with "Try again" when it is rejected.
+ * An undo that brought back only some resolves to what the toast shall say,
+ * "Restored 2 of 3 items" and why, also with "Try again" (for the rest).
  * After another verb than deleted, removed, archived or revoked: "Undoing...",
  * "Undone".
  */
@@ -33,7 +39,7 @@ export function toastUndo({
 }: {
   title: string
   description?: string
-  onUndo: () => void | Promise<void>
+  onUndo: () => void | Promise<void | { title: string; description?: string }>
   undoLabel?: string
   type?: "success" | "info" | "warning"
   timeout?: number
@@ -48,6 +54,15 @@ export function toastUndo({
   const undo = async () => {
     if (running) return
     running = true
+    // Closed meanwhile: a failed undo must not pass for a done one.
+    const tell = (failed: Parameters<typeof toast.add>[0]) => {
+      running = false
+      if (closed) {
+        closed = false
+        id = toast.add({ ...failed, onClose })
+      } else toast.update(id, failed)
+    }
+    const again = { children: "Try again", onClick }
     try {
       const result = onUndo()
       if (result) {
@@ -62,7 +77,11 @@ export function toastUndo({
           type: "loading",
           actionProps: undefined,
         })
-        await withMinDuration(() => result)
+        const partly = await withMinDuration(() => result)
+        if (partly) {
+          tell({ ...partly, type: "warning", actionProps: again, timeout })
+          return
+        }
       }
       toast.update(id, {
         title: what ? `Restored ${what}` : "Undone",
@@ -72,20 +91,14 @@ export function toastUndo({
         timeout,
       })
     } catch (error) {
-      running = false
       const unknown = error instanceof ApiError && error.outcomeUnknown
-      const failed = {
+      tell({
         title: what ? `Could not restore ${what}` : "Could not undo",
         description: errorReason(error, "Nothing was restored."),
         type: "error",
-        actionProps: unknown ? undefined : { children: "Try again", onClick },
+        actionProps: unknown ? undefined : again,
         timeout,
-      }
-      // Closed meanwhile: a failed undo must not pass for a done one.
-      if (closed) {
-        closed = false
-        id = toast.add({ ...failed, onClose })
-      } else toast.update(id, failed)
+      })
     }
   }
   const onClick = () => void undo()

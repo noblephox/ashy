@@ -12,7 +12,7 @@ import { StatusBadge, defineStatuses } from "@/components/kit/status-badge"
 import { toastUndo } from "@/components/kit/undo-toast"
 import { useRowSelection } from "@/hooks/use-row-selection"
 import { num } from "@/lib/format"
-import { namesSummary } from "@/lib/selection"
+import { confirmNames, namesSummary } from "@/lib/selection"
 
 type WorkspaceItem = {
   id: string
@@ -136,7 +136,7 @@ export function BulkActionsExample() {
         title={`Delete ${confirming?.length ?? 0} ${confirming?.length === 1 ? NOUN.one : NOUN.other}?`}
         description={
           <span translate="no" className="font-mono text-xs leading-5">
-            {confirming?.join(", ")}
+            {confirmNames(confirming ?? [])}
           </span>
         }
         action={`Delete ${confirming?.length === 1 ? NOUN.one : NOUN.other}`}

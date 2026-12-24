@@ -21,7 +21,7 @@ import {
 } from "lucide-react"
 
 import { demoApi } from "@/app/demo/_lib/api"
-import { bulkResult } from "@/app/demo/_lib/bulk-result"
+import { bulkResult, toastBulkDeleted } from "@/app/demo/_lib/bulk-result"
 import { ITEM_FILTER_DEFAULTS, ITEM_STATUS } from "@/app/demo/_lib/filters"
 import { LOAD_WARN } from "@/app/demo/_lib/levels"
 import {
@@ -69,7 +69,7 @@ import { describeError } from "@/lib/api"
 import { picksOf } from "@/lib/facets"
 import { formatNumber, plural } from "@/lib/format"
 import { BigNumber } from "@/components/kit/stat"
-import { offPageNote } from "@/lib/selection"
+import { confirmNames } from "@/lib/selection"
 import { sortOption } from "@/lib/sort-options"
 
 const itemRowId = (row: WorkspaceItem) => row.id
@@ -111,8 +111,9 @@ export function ItemsScreen({
   )
   const [confirmBulk, setConfirmBulk] = useState<{
     ids: readonly string[]
-    /** The names of those on other pages. */
-    offPage: readonly string[]
+    names: readonly string[]
+    /** How many of them are on other pages. */
+    offPage: number
   } | null>(null)
 
   const sortToken = params.sort || "name"
@@ -153,6 +154,10 @@ export function ItemsScreen({
     for (const item of items) names.current.set(itemRowId(item), item.name)
   }
   useEffect(() => rememberNames(data.items), [data.items])
+  const nameOf = useCallback(
+    (id: string) => names.current.get(id) ?? id,
+    []
+  )
 
   // "Select all N": the ids of every item the filters match, fetched a page
   // at a time when the operator asks for them.
@@ -230,19 +235,36 @@ export function ItemsScreen({
           }
           router.refresh()
           await reload()
-          toast.add(
-            bulkResult(action, "item", {
-              done: res.succeeded.length,
-              total: ids.length,
-              reason: res.failed[0]?.reason,
+          const total = ids.length
+          const reason = res.failed[0]?.reason
+          if (action === "delete" && res.succeeded.length > 0) {
+            toastBulkDeleted("item", {
+              deleted: res.succeeded.map((id) => ({ id, name: nameOf(id) })),
+              total,
+              reason,
+              restore: async (gone) => {
+                const undone = await demoApi.bulkItems(gone, "restore")
+                router.refresh()
+                await reload()
+                return undone
+              },
             })
-          )
+          } else {
+            toast.add(
+              bulkResult(action, "item", {
+                done: res.succeeded.length,
+                total,
+                reason,
+              })
+            )
+          }
         },
         { failed }
       )
     },
     [
       bulk,
+      nameOf,
       params.attention,
       params.from,
       params.status,
@@ -590,7 +612,8 @@ export function ItemsScreen({
                 onClick={() =>
                   setConfirmBulk({
                     ids,
-                    offPage: offPage.map((id) => names.current.get(id) ?? id),
+                    names: ids.map(nameOf),
+                    offPage: offPage.length,
                   })
                 }
               >
@@ -631,11 +654,7 @@ export function ItemsScreen({
           tableHome(document.getElementById("workspace-items-table"))
         }
         title={`Delete ${plural(confirmBulk?.ids.length ?? 0, "selected item")}?`}
-        description={
-          confirmBulk && confirmBulk.offPage.length > 0
-            ? `Selected items will be removed from the active workspace. ${offPageNote(confirmBulk.offPage)}`
-            : "Selected items will be removed from the active workspace."
-        }
+        description={`Removes ${confirmNames(confirmBulk?.names ?? [], confirmBulk?.offPage)} from the active workspace.`}
         action="Delete selected"
         destructive
         onConfirm={async () => {

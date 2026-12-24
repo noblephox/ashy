@@ -52,6 +52,7 @@ Related: `components/ui/table.tsx`, `hooks/use-table-column-budget.ts`, `hooks/u
 | Inside a cell every token of a kind is one size (badge and tag 21px / 12px; chip and fold button 24px; row menu 28px) | `e2e/cell-geometry.spec.ts` (`auditCellTokens`, every route) |
 | Entering Select Mode does not move a name inside its row | `e2e/shell-bars.spec.ts` |
 | The bulk bar floats centred on the page area, 50px (8px on all four sides), its groups evenly spaced; when that is too wide the note about other pages goes whole, then the actions take a second row; it never covers the pager; the head has no select-all box | `e2e/bulk-bar.spec.ts` |
+| Deleting many rows confirms with the first ten names and how many more, nothing to type; Undo in the toast brings back exactly those rows, as they were and in their place, on the next page too; brought back only in part, it says so and tries again for the rest | `e2e/bulk-undo.spec.ts`, `tests/undo-toast.test.tsx`, `tests/demo-store.test.ts` |
 | A table with a row menu is selectable, with bulk actions, and opens the menu on right-click | `tests/row-actions-rule.test.ts` (every screen and example) |
 | That menu opens at the pointer on a right-click and under its button from the keyboard; scrolling or resizing closes one at the pointer | `e2e/row-actions.spec.ts` |
 | The kit adds "Select" to that menu; the menu fades, and Escape returns focus to its button | `tests/row-menu-in-table.test.tsx`, `e2e/popups.spec.ts` |

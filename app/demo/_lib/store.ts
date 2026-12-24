@@ -920,6 +920,10 @@ type DemoStoreState = {
   rules: RoutingRule[]
   activity: AuditEntry[]
   deleted: Map<string, WorkspaceItem>
+  deletedRules: Map<string, RoutingRule>
+  /** Every id in the order of the list, the deleted ones too: where Undo puts them. */
+  itemOrder: string[]
+  ruleOrder: string[]
   notifications: DemoNotification[]
   settings: DemoSettings
   lastHealthCheckAt: string
@@ -929,10 +933,11 @@ type DemoStoreState = {
 }
 
 const MAX_ITEMS = 200
-const MAX_DELETED = 50
+// As many as a list holds: "Select all", Delete, then Undo brings back all of them.
+const MAX_DELETED = MAX_ITEMS
 const MAX_EVENTS = 50
 
-const STORE_KEY = Symbol.for("noblephox.panel.demo-store.v6")
+const STORE_KEY = Symbol.for("noblephox.panel.demo-store.v9")
 
 function getStore(): DemoStoreState {
   const g = globalThis as Record<symbol, DemoStoreState | undefined>
@@ -950,6 +955,9 @@ function getStore(): DemoStoreState {
       rules,
       activity,
       deleted: new Map(),
+      deletedRules: new Map(),
+      itemOrder: items.map(({ id }) => id),
+      ruleOrder: rules.map(({ id }) => id),
       notifications,
       settings: { ...DEFAULT_SETTINGS },
       lastHealthCheckAt: DEMO_NOW,
@@ -959,6 +967,52 @@ function getStore(): DemoStoreState {
     }
   }
   return g[STORE_KEY]
+}
+
+/** Deletes the row at `at` and remembers it. */
+function takeRow<T extends { id: string }>(
+  rows: T[],
+  deleted: Map<string, T>,
+  at: number
+): T {
+  const [row] = rows.splice(at, 1)
+  deleted.delete(row.id)
+  deleted.set(row.id, row)
+  if (deleted.size > MAX_DELETED) {
+    const oldest = deleted.keys().next().value
+    if (oldest !== undefined) deleted.delete(oldest)
+  }
+  return row
+}
+
+/**
+ * Puts a row back where it stood in `order`, whichever others are missing. A
+ * row `order` does not know is newer and stays before it.
+ */
+export function putInPlace<T extends { id: string }>(
+  rows: T[],
+  row: T,
+  order: readonly string[]
+) {
+  const place = order.indexOf(row.id)
+  const next = rows.findIndex(({ id }) => order.indexOf(id) > place)
+  rows.splice(next < 0 ? rows.length : next, 0, row)
+}
+
+/** Restores a deleted row. One that is there already is what was asked for. */
+function restoreRow<T extends { id: string }>(
+  rows: T[],
+  deleted: Map<string, T>,
+  order: readonly string[],
+  id: string
+): T | undefined {
+  const there = rows.find((row) => row.id === id)
+  if (there) return there
+  const row = deleted.get(id)
+  if (!row) return undefined
+  deleted.delete(id)
+  putInPlace(rows, row, order)
+  return row
 }
 
 export function resetDemoStore() {
@@ -1353,6 +1407,7 @@ export function createItem(
     ],
   }
   store.items.unshift(item)
+  store.itemOrder.unshift(item.id)
   if (store.items.length > MAX_ITEMS) store.items.length = MAX_ITEMS
   recordActivity(store, {
     severity: "ok",
@@ -1439,7 +1494,12 @@ export function transitionItem(
   | { ok: false; status: number; message: string } {
   const store = getStore()
   if (action === "restore") {
-    const restored = store.deleted.get(id)
+    const restored = restoreRow(
+      store.items,
+      store.deleted,
+      store.itemOrder,
+      id
+    )
     if (!restored) {
       return {
         ok: false,
@@ -1447,9 +1507,6 @@ export function transitionItem(
         message: "Item is no longer recoverable.",
       }
     }
-    store.deleted.delete(id)
-    store.items.unshift(restored)
-    if (store.items.length > MAX_ITEMS) store.items.length = MAX_ITEMS
     return { ok: true, item: restored }
   }
 
@@ -1458,13 +1515,7 @@ export function transitionItem(
   const item = store.items[idx]
 
   if (action === "delete") {
-    store.items.splice(idx, 1)
-    store.deleted.delete(item.id)
-    store.deleted.set(item.id, item)
-    if (store.deleted.size > MAX_DELETED) {
-      const oldest = store.deleted.keys().next().value
-      if (oldest !== undefined) store.deleted.delete(oldest)
-    }
+    takeRow(store.items, store.deleted, idx)
     recordActivity(store, {
       severity: "warn",
       action: "item.deleted",
@@ -1506,7 +1557,7 @@ export function transitionItem(
 
 export function bulkActionItems(
   ids: string[],
-  action: "pause" | "resume" | "delete",
+  action: "pause" | "resume" | "delete" | "restore",
   actor: string = DEFAULT_OPERATOR_NAME
 ): {
   succeeded: string[]
@@ -1516,13 +1567,13 @@ export function bulkActionItems(
   const failed: Array<{ id: string; reason: string }> = []
   for (const id of ids) {
     const existing = getItem(id)
-    if (!existing) {
+    if (!existing && action !== "restore") {
       // Already gone is what a delete asked for.
       if (action === "delete") succeeded.push(id)
       else failed.push({ id, reason: "Item no longer exists." })
       continue
     }
-    if (action === "pause" && existing.status === "paused") {
+    if (action === "pause" && existing?.status === "paused") {
       failed.push({ id, reason: "Already paused." })
       continue
     }
@@ -1583,6 +1634,7 @@ export function createRule(
       input.expression?.trim() || `p95_ms > ${input.thresholdMs ?? 350} for 5m`,
   }
   store.rules.unshift(rule)
+  store.ruleOrder.unshift(rule.id)
   recordActivity(store, {
     severity: "ok",
     action: "rule.created",
@@ -1642,7 +1694,7 @@ export function deleteRule(
   const store = getStore()
   const idx = store.rules.findIndex((r) => r.id === id)
   if (idx === -1) return { ok: false, status: 404, message: "Rule not found." }
-  const [removed] = store.rules.splice(idx, 1)
+  const removed = takeRow(store.rules, store.deletedRules, idx)
   recordActivity(store, {
     severity: "warn",
     action: "rule.deleted",
@@ -1655,6 +1707,23 @@ export function deleteRule(
     metadata: { trigger: removed.trigger },
   })
   return { ok: true, rule: removed }
+}
+
+export function restoreRule(
+  id: string
+):
+  | { ok: true; rule: RoutingRule }
+  | { ok: false; status: number; message: string } {
+  const store = getStore()
+  const rule = restoreRow(
+    store.rules,
+    store.deletedRules,
+    store.ruleOrder,
+    id
+  )
+  return rule
+    ? { ok: true, rule }
+    : { ok: false, status: 404, message: "Rule is no longer recoverable." }
 }
 
 /* ---------- Activity & Audit Log (/demo/activity) ---------- */

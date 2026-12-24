@@ -199,8 +199,10 @@ const selection = useRowSelection({ resetKey: \`\${params.q}|\${params.status}\`
             The backend answers a bulk call with what succeeded and what failed
             (<code>{"{ succeeded, failed }"}</code>). Toast both, keep the
             failures selected so a retry is one click, and reload. Delete
-            confirms by listing the names; past ten rows the operator types
-            &quot;delete 12 items&quot;.
+            confirms with the first ten names and how many more, with nothing
+            to type: its toast has an Undo that brings back exactly what was
+            deleted, where it stood, and says so when it could restore only
+            some.
           </>
         }
       >

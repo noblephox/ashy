@@ -282,8 +282,9 @@ export default function TablesPage() {
             ), and Clear selection; the actions follow, and a selection outlives
             an action. &quot;Done&quot; or Esc leaves. Pass{" "}
             <code>selectionMode=&quot;always&quot;</code> when checkboxes should
-            stay visible. Delete confirms with the names, asks to type the
-            phrase past 10 rows, and ends with an Undo toast. Actions are{" "}
+            stay visible. Delete confirms with the first ten names and how many
+            more, and ends with an Undo toast that brings back exactly those
+            rows. Actions are{" "}
             <code>BulkButton</code>s; when the bar goes away, focus moves to the
             table.
           </>
