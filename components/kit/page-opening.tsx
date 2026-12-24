@@ -150,9 +150,9 @@ export function PageOpening() {
           className={cn(
             "pointer-events-none absolute inset-x-0 -bottom-px h-0.5 origin-left bg-muted-foreground forced-colors:bg-[CanvasText]",
             phase === "visible"
-              ? "scale-x-90 opacity-100 [transition:scale_20s_cubic-bezier(0.05,0.6,0.1,1),opacity_150ms_ease-out] motion-reduce:scale-x-100"
+              ? "scale-x-90 opacity-100 [transition:scale_20s_var(--ease-out),opacity_var(--transition-duration-150)_var(--ease-out)] motion-reduce:scale-x-100"
               : phase === "exiting"
-                ? "scale-x-100 opacity-0 [transition:scale_120ms_ease-out,opacity_120ms_ease-out_80ms]"
+                ? "scale-x-100 opacity-0 [transition:scale_var(--transition-duration-100)_var(--ease-out),opacity_var(--transition-duration-100)_var(--ease-out)_var(--transition-duration-100)]"
                 : "scale-x-0 opacity-0"
           )}
         />

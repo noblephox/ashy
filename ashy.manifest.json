@@ -77,7 +77,7 @@
     "components/kit/page-actions.tsx": "0a37e41d818ce452c272bd9810749d7dcf0ad5a4ed7b1752a329f5bb990615fd",
     "components/kit/page-frame.tsx": "2a105e29d71e8dd0a3dc7ff1d55422688fdb2a5b5671363cb7231bdc248ccf80",
     "components/kit/page-header.tsx": "ba0e0ff56ffa96b319d3a996b020c7e9abacea3271552d60f86d4cc07e7b6751",
-    "components/kit/page-opening.tsx": "f588b31dff58a56ed8b2e9f3918ff963bf7ae733acac2ec5858eeb26f5b0e45b",
+    "components/kit/page-opening.tsx": "ea678cf321f772858b11466709785a4fd31f5d7ab9b243c11ec70e96a914ac06",
     "components/kit/pager.tsx": "3d32b12cb674f57128800ed60aec9c5d21f9edbd12696de2676d6a81892e6895",
     "components/kit/phone-row.tsx": "79367efa3509c77634d8daf93f11a9a8238c9b02d3396f0bd253f53b748239a3",
     "components/kit/query-filters.tsx": "11732b38b4cc9d742d6d7729822fadcfa08429878d06cb56af4749e437af83f2",
