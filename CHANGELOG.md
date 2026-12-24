@@ -8,6 +8,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 The restyle built in two production panels, merged back into the kit: calmer cards and tables, one surface inset, and colours that come from the palette generator instead of overrides.
 
 ### Changed
+- **The bulk bar's count is quiet (`components/kit/bulk-bar.tsx`)**: "4 rules selected" is plain text with an arrow and lights up like a ghost button. It wore the strongest fill of the bar.
 - **Less round (`--radius`, `app/globals.css`)**: Buttons, fields, filters, tabs and calendar days have `8px` corners instead of `10px`, and what is derived follows; cards and popups have `12px`, the corner of the row in them plus its `4px`. Badges and tags stay pills.
 - **Six speeds, two curves (`--transition-duration-*`, `--ease-out`, `--ease-drawer` in `app/kit.css`, `lib/motion.ts`)**: Every transition reads them; `tests/motion-tokens.test.ts` allows no other. What ran at 75 or 120ms runs at 100, a ticking figure at 400 instead of 500, and every hover fades at 150ms: ranked lists, `Item`, command rows and the sidebar had their own.
 - **The guides say what the kit does today**: sizes, props and parts in `docs/`, the skill, the docs pages and the comments are checked against the code, and what was said twice is said once. `tests/guides.test.ts` fails when they name a part, a prop, a token or a file that is gone.

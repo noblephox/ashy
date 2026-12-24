@@ -23,7 +23,7 @@ const buttonVariants = cva(
           "border-input bg-control shadow-control not-disabled:not-aria-disabled:hover:bg-control-hover not-disabled:not-aria-disabled:hover:text-foreground not-disabled:not-aria-disabled:not-data-disclosure-toggle:aria-expanded:bg-control-hover not-disabled:not-aria-disabled:not-data-disclosure-toggle:aria-expanded:text-foreground not-disabled:not-aria-disabled:aria-pressed:border-control-set-line not-disabled:not-aria-disabled:aria-pressed:bg-control-on not-disabled:not-aria-disabled:aria-pressed:text-foreground not-disabled:not-aria-disabled:aria-pressed:hover:bg-control-on",
         secondary:
           "bg-secondary text-secondary-foreground not-disabled:not-aria-disabled:hover:bg-secondary-hover not-disabled:not-aria-disabled:aria-expanded:bg-secondary-hover not-disabled:not-aria-disabled:aria-expanded:text-secondary-foreground disabled:border-input disabled:bg-control-disabled disabled:text-foreground aria-disabled:border-input aria-disabled:bg-control-disabled aria-disabled:text-foreground",
-        // A read-only label that is also a button (the bulk-bar selection chip):
+        // A read-only label that is also a button:
         // the tag's fill in a pressable's outline, the hover step on hover and open.
         label:
           "border-action-line bg-label bg-clip-border text-label-fg not-disabled:not-aria-disabled:hover:bg-label-hover not-disabled:not-aria-disabled:hover:text-foreground not-disabled:not-aria-disabled:aria-expanded:bg-label-hover not-disabled:not-aria-disabled:aria-expanded:text-foreground disabled:border-input disabled:bg-control-disabled disabled:text-foreground aria-disabled:border-input aria-disabled:bg-control-disabled aria-disabled:text-foreground",

@@ -58,6 +58,12 @@ for (const route of ["/demo/executions", "/demo/items"]) {
       ].map(Math.round)
     })
     expect(sides).toEqual([9, 9, 9, 9])
+    // How many are selected is a note with a menu: no fill and no edge at rest.
+    await page.mouse.move(0, 0)
+    await expect(chip(page)).toHaveCSS("background-color", /, 0\)$/)
+    await expect(chip(page)).toHaveCSS("border-top-color", /, 0\)$/)
+    await chip(page).hover()
+    await expect(chip(page)).not.toHaveCSS("background-color", /, 0\)$/)
     expect(geometry.aboveFoot).toBeGreaterThan(0)
     expect(geometry.gaps.length).toBe(2)
     for (const [before, after] of geometry.gaps) {

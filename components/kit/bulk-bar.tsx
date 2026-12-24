@@ -34,14 +34,15 @@ import { cn } from "@/lib/utils"
 const EXIT_MS = DURATION.base
 
 /**
- * The selection chip is the button: Button's `label` variant (the label
- * wash at rest, one label step up when hovered or open). Its fills live in
- * the variant, never here: a className hover written on another variant
- * chain does not replace the variant's own and loses on CSS order (the
- * chip went darker on hover three times that way; e2e/hover-direction).
+ * How many are selected is a note with a menu, quieter than the actions beside
+ * it: a ghost button, plain text and an arrow until it is pointed at or open.
+ * Its fills live in the variant, never here: a className hover written on
+ * another variant chain does not replace the variant's own and loses on CSS
+ * order (e2e/hover-direction).
  */
 const CHIP =
-  "max-w-full min-w-0 shrink gap-1 pr-2 pl-2.5 font-medium tabular-nums col-start-1 row-start-1 justify-self-start sm:min-w-[9.5rem] sm:justify-between"
+  // As high as the outlined buttons when lit: the fill goes under its clear edge.
+  "bg-clip-border max-w-full min-w-0 shrink gap-1 pr-2 pl-2.5 font-medium tabular-nums col-start-1 row-start-1 justify-self-start sm:min-w-[9.5rem] sm:justify-between"
 
 /** The chip's own width with the note about other pages, and without it, however it is cut or hidden now. */
 function chipWidths(chip: HTMLElement | null) {
@@ -493,7 +494,7 @@ export function BulkBar({
         render={
           <Button
             type="button"
-            variant="label"
+            variant="ghost"
             data-slot="bulk-select"
             className={cn(CHIP, shownIdle && "text-muted-foreground")}
           />
@@ -509,7 +510,7 @@ export function BulkBar({
               <span
                 data-slot="bulk-note"
                 className={cn(
-                  "font-normal text-muted-foreground group-hover/button:text-foreground group-aria-expanded/button:text-foreground",
+                  "font-normal text-muted-foreground transition-colors duration-150 ease-out group-hover/button:text-foreground group-aria-expanded/button:text-foreground",
                   !noteFits && "hidden"
                 )}
               >{` · ${shownOff}`}</span>
