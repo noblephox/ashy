@@ -79,7 +79,7 @@ function ToggleGroupItem({
           variant: context.variant || variant,
           size: context.size || size,
         }),
-        "not-data-[spacing=0]:data-[size=sm]:pointer-coarse:min-h-9 not-data-[spacing=0]:data-[size=sm]:pointer-coarse:min-w-9 group-data-[spacing=0]/toggle-group:pointer-coarse:min-h-10 group-data-[spacing=0]/toggle-group:pointer-coarse:min-w-10",
+        "group-data-[spacing=0]/toggle-group:pointer-coarse:min-h-10 group-data-[spacing=0]/toggle-group:pointer-coarse:min-w-10",
         className
       )}
       {...props}
