@@ -103,7 +103,7 @@ describe("T1 table consistency guards", () => {
     const row = container.querySelector('[data-slot="phone-row"]')!
     expect(row.querySelector('[data-slot="meter-stack"]')).toBeNull()
     expect(row.querySelector('[data-slot="meter"]')).toBeNull()
-    expect(row).toHaveTextContent("CPU 64% · Mem 91% · Req/s 0")
+    expect(row).toHaveTextContent("CPU 64% · Mem 91%, high · Req/s 0")
   })
 
   it("PhoneRow colours a full meter only when it has a warnAt", () => {
@@ -133,7 +133,7 @@ describe("T1 table consistency guards", () => {
       />
     )
     const row = container.querySelector<HTMLElement>('[data-slot="phone-row"]')!
-    expect(row).toHaveTextContent("Sample 100% · CPU 99/99")
+    expect(row).toHaveTextContent("Sample 100% · CPU 99/99, high")
     expect(within(row).getByText("100%")).not.toHaveClass("text-warn-label")
     expect(within(row).getByText("99/99")).toHaveClass("text-warn-label")
   })

@@ -18,7 +18,7 @@ import {
   GROUP_STATUS_MAP,
 } from "@/app/demo/_lib/fleet-entities"
 import type { AlertGroup, ReportStream } from "@/app/demo/_lib/fleet-types"
-import { healthClass, healthTone } from "@/app/demo/_lib/levels"
+import { healthFigure, healthTone } from "@/app/demo/_lib/levels"
 import { CappedList } from "@/components/kit/capped-list"
 import { SetCrumb } from "@/components/kit/crumbs"
 import { Definition, DefinitionList } from "@/components/kit/definition"
@@ -45,7 +45,6 @@ import { EntityRow } from "@/components/widgets/entity-row"
 import { useActionBusy } from "@/hooks/use-pending-phase"
 import { describeError } from "@/lib/api"
 import { DASH, compact, decimal, plural, withUnit } from "@/lib/format"
-import { cn } from "@/lib/utils"
 
 const REEVAL_STATUS_MAP = defineStatuses<AlertGroup["reEvalJob"]["status"]>({
   idle: { label: "Idle", tone: "neutral" },
@@ -325,14 +324,9 @@ export function GroupDetailScreen({
                   : `${compact(stream.records24h)} records`,
               ]}
             >
-              <span
-                className={cn(
-                  "text-sm font-medium tabular-nums",
-                  healthClass(stream.healthPct)
-                )}
-              >
+              <span className="text-sm font-medium tabular-nums">
                 <span className="sr-only">Health </span>
-                {decimal(stream.healthPct, 1)}%
+                {healthFigure(stream.healthPct)}
               </span>
             </EntityRow>
           )}

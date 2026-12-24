@@ -5,7 +5,7 @@ import { LayersIcon } from "lucide-react"
 import { CardGrid, CardStack } from "@/components/kit/layout"
 import { GROUP_STATUS_MAP } from "@/app/demo/_lib/fleet-entities"
 import type { ReportGroupSummary } from "@/app/demo/_lib/fleet-types"
-import { LEVELS, healthClass, healthTone, levelColor } from "@/app/demo/_lib/levels"
+import { LEVELS, healthFigure, healthTone, levelColor } from "@/app/demo/_lib/levels"
 import { CappedList } from "@/components/kit/capped-list"
 import { LinkButton } from "@/components/kit/link-button"
 import { PageHeader, Section } from "@/components/kit/page-header"
@@ -19,7 +19,6 @@ import { KpiCard, KpiCardGrid } from "@/components/widgets/kpi-card"
 import { RankedList } from "@/components/widgets/ranked-list"
 import { ShareBar } from "@/components/widgets/share-bar"
 import { compact, decimal, formatNumber, plural } from "@/lib/format"
-import { cn } from "@/lib/utils"
 
 type ReportsHubPayload = {
   groups: ReportGroupSummary[]
@@ -215,14 +214,9 @@ function GroupRow({ group }: { group: ReportGroupSummary }) {
           },
         ]}
       />
-      <span
-        className={cn(
-          "min-w-14 text-end text-sm font-medium tabular-nums",
-          healthClass(group.healthPct)
-        )}
-      >
+      <span className="min-w-14 text-end text-sm font-medium tabular-nums">
         <span className="sr-only">Health </span>
-        {decimal(group.healthPct, 1)}%
+        {healthFigure(group.healthPct)}
       </span>
     </EntityRow>
   )

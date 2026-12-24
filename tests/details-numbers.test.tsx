@@ -10,7 +10,7 @@ vi.mock("next/navigation", () => ({
 }))
 
 import { CHECK_MODE_MAP } from "@/app/demo/_lib/fleet-entities"
-import { healthClass, healthLevel, healthTone } from "@/app/demo/_lib/levels"
+import { healthFigure, healthLevel, healthTone } from "@/app/demo/_lib/levels"
 import { AshyProvider } from "@/components/kit/ashy-context"
 import { AshyBreadcrumb, SetCrumb } from "@/components/kit/crumbs"
 import { Facts } from "@/components/kit/facts"
@@ -136,8 +136,17 @@ describe("one rule for health figures and check modes", () => {
     expect(healthLevel(95)).toBe("ok")
     expect(healthTone(90.4)).toBe("warn")
     expect(healthTone(99)).toBe("default")
-    expect(healthClass(80)).toBe("text-danger-label")
-    expect(healthClass(99)).toBeUndefined()
+    const { container } = render(
+      <>
+        {healthFigure(80)}
+        {healthFigure(99)}
+      </>
+    )
+    const [bad, good] = container.children
+    expect(bad).toHaveClass("text-danger-label")
+    expect(bad).toHaveTextContent("80.0%, critical")
+    expect(good).not.toHaveClass("text-danger-label")
+    expect(good.textContent).toBe("99.0%")
   })
 
   it("check modes are settings: grey for every mode", () => {

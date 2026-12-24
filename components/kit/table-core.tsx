@@ -290,6 +290,11 @@ function phoneMeterSummary(node: React.ReactNode): React.ReactNode | null {
         >
           {inlineValue}
         </span>
+        {critical || hot ? (
+          <span className="sr-only select-none">
+            {critical ? ", critical" : ", high"}
+          </span>
+        ) : null}
       </span>
     )
   }

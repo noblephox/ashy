@@ -5,6 +5,7 @@ import {
   FIGURE,
   FIGURE_BASE,
   FIGURE_TONE,
+  toneWord,
   type FigureTone,
 } from "@/components/kit/stat"
 import { Delta } from "@/components/widgets/delta"
@@ -64,6 +65,7 @@ export function KpiCard({
     typeof value === "number" ? (
       <div className={cn(FIGURE, figureClass, "min-w-0 truncate")}>
         <BigNumber value={value} />
+        {toneWord(tone)}
       </div>
     ) : typeof value === "string" ? (
       <CutText
@@ -76,6 +78,7 @@ export function KpiCard({
         )}
       >
         {value}
+        {toneWord(tone)}
       </CutText>
     ) : (
       <div
@@ -86,6 +89,7 @@ export function KpiCard({
         )}
       >
         {value}
+        {toneWord(tone)}
       </div>
     )
 

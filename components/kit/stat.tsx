@@ -66,6 +66,15 @@ export const FIGURE_TONE: Record<FigureTone, string> = {
   muted: "text-muted-foreground",
 }
 
+/** Read out after a figure whose tone is a warning, for who does not see the colour. */
+export function toneWord(tone: FigureTone) {
+  const word = tone === "danger" ? "critical" : tone === "warn" ? "warning" : ""
+  // An element, not a component: a table measures its cells from elements.
+  return word ? (
+    <span className="sr-only select-none">{`, ${word}`}</span>
+  ) : null
+}
+
 /**
  * The figure line of a strip's cell (Facts, Stat, KpiStripItem): the 14px
  * figure, then what is said about it at 12px on the same baseline. The note
@@ -108,6 +117,7 @@ export function FigureLine({
           )}
         >
           <BigNumber value={value} />
+          {toneWord(tone)}
         </span>
       ) : typeof value === "string" ? (
         <CutText
@@ -122,6 +132,7 @@ export function FigureLine({
         >
           {/* Inside the 14px line, so its baseline is the siblings'. */}
           {mono ? <span className="font-mono text-xs">{value}</span> : value}
+          {toneWord(tone)}
         </CutText>
       ) : (
         <span
@@ -135,6 +146,7 @@ export function FigureLine({
           )}
         >
           {value}
+          {toneWord(tone)}
         </span>
       )}
       {change}

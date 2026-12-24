@@ -14,19 +14,14 @@ import {
   DEFINITION_VALUE,
 } from "@/components/kit/definition"
 import { RowLink } from "@/components/kit/row-link"
-import type { FigureTone } from "@/components/kit/stat"
+import {
+  FIGURE_TONE,
+  toneWord,
+  type FigureTone,
+} from "@/components/kit/stat"
 import { isNumericValue } from "@/lib/format"
 import { safeHref } from "@/lib/safe-href"
 import { cn } from "@/lib/utils"
-
-const FACT_TONE: Record<FigureTone, string> = {
-  default: "",
-  ok: "text-ok-label",
-  warn: "text-warn-label",
-  info: "text-info-label",
-  danger: "text-danger-label",
-  muted: "text-muted-foreground",
-}
 
 /** Rows looked at for the width of a fact, as many as a table's columns take. */
 const MEASURED = 200
@@ -183,10 +178,11 @@ export function LinkCard({
                         DEFINITION_VALUE,
                         "font-medium",
                         isNumericValue(fact.value) && "tabular-nums",
-                        fact.tone && FACT_TONE[fact.tone]
+                        fact.tone && FIGURE_TONE[fact.tone]
                       )}
                     >
                       {fact.value}
+                      {fact.tone ? toneWord(fact.tone) : null}
                     </CutText>
                   </div>
                 ))}

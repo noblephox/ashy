@@ -1,7 +1,9 @@
 import { WrenchIcon } from "lucide-react"
 
+import { FIGURE_TONE, toneWord } from "@/components/kit/stat"
 import { defineStatuses, statusOptions } from "@/components/kit/status-badge"
 import { CHART_TONE } from "@/components/widgets/chart-card"
+import { decimal } from "@/lib/format"
 
 /**
  * The demo's one vocabulary for how bad something is. The thing is called
@@ -109,14 +111,14 @@ export function healthTone(pct: number): "danger" | "warn" | "default" {
   return tone === "danger" || tone === "warn" ? tone : "default"
 }
 
-/** The same as a text class, for bare metric/health figures outside `Facts`/`Stat`. */
-export function healthClass(pct: number): string | undefined {
+/** A health figure outside `Facts`/`Stat`: "89.1%" in its level's colour, the level read out. */
+export function healthFigure(pct: number) {
   const tone = healthTone(pct)
-  return tone === "danger"
-    ? "text-danger-label"
-    : tone === "warn"
-      ? "text-warn-label"
-      : undefined
+  return (
+    <span className={FIGURE_TONE[tone]}>
+      {decimal(pct, 1)}%{toneWord(tone)}
+    </span>
+  )
 }
 
 /** From how many percent a load or an error rate is worth a look: the one set for meters and figures. */

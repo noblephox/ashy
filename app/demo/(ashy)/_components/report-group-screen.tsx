@@ -19,7 +19,7 @@ import type {
 } from "@/app/demo/_lib/fleet-types"
 import {
   LEVELS,
-  healthClass,
+  healthFigure,
   healthTone,
   levelRank,
 } from "@/app/demo/_lib/levels"
@@ -294,11 +294,7 @@ const STREAM_COLUMNS: Columns<ReportStream> = [
       align: "end",
       priority: 1,
     },
-    cell: ({ row }) => (
-      <span className={healthClass(row.original.healthPct)}>
-        {decimal(row.original.healthPct, 1)}%
-      </span>
-    ),
+    cell: ({ row }) => healthFigure(row.original.healthPct),
   },
   {
     accessorKey: "records24h",

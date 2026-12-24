@@ -87,6 +87,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 ### Fixed
 - **Tables show every column they have room for (`components/kit/{table-columns,table-core}.ts*`)**: `priority` is only the order in which columns go; a column shows as soon as there is empty room for it, with no name or text cut or wrapped for its sake; before, it waited for 600, 840 or 1080px however much was empty. Which ones show is settled with the first rows, so no page, filter or live row adds or drops one. While a table waits for its first rows its head is an empty line. A flexible column with cells the kit can't read keeps the old limits: give it a `minWidth`.
 - **Names in a `RankedList` (`components/widgets/ranked-list.tsx`)**: The bars get shorter, down to 64px, before a name is cut. "Record volume dr..." stood beside a full bar.
+- **A figure in a warning colour says so (`tone` of `Facts`, `Stat`, `KpiStripItem`, `KpiCard`, `LinkCard`, meters in phone rows)**: A screen reader hears "89.1%, warning", or "critical". Only the colour said it.
 - **A check's override (demo policies)**: The message says "Warning 20%, critical 40%", as the dialog does, and the audit log names the mode as the table does. They said "warn", "crit" and "strict".
 - **`<strong>` and `<b>` (`app/kit.css`)**: As heavy as a heading, 600. The browser made them 700, heavier than anything in the kit.
 - **A code value in a details list (`components/kit/definition.tsx`)**: It stands on the line of the plain value beside it, with or without a copy button. It stood 1px higher.
