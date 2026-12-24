@@ -109,6 +109,23 @@ function useF6ToAction() {
   }, [])
 }
 
+// Local edit: Base UI gives focus back only to where F6 was pressed. Whoever
+// came with Tab and closes the last toast goes back to where Tab was pressed.
+function useReturnFocus() {
+  const { toasts } = ToastPrimitive.useToastManager()
+  const cameFrom = React.useRef<HTMLElement | null>(null)
+  const allClosing = toasts.every((one) => one.transitionStatus === "ending")
+  React.useEffect(() => {
+    if (allClosing && document.activeElement?.closest("[data-slot=toast]"))
+      cameFrom.current?.focus({ preventScroll: true })
+  }, [allClosing])
+  return (event: React.FocusEvent<HTMLElement>) => {
+    const from = event.relatedTarget
+    if (from instanceof HTMLElement && !event.currentTarget.contains(from))
+      cameFrom.current = from
+  }
+}
+
 const PHONE_TOAST_QUERY = "(max-width: 639.98px)"
 
 function subscribePhone(onChange: () => void) {
@@ -147,9 +164,11 @@ function useIsPhone() {
 
 function ToastViewport({ className, ...props }: ToastPrimitive.Viewport.Props) {
   useF6ToAction()
+  const returnFocus = useReturnFocus()
   return (
     <ToastPrimitive.Viewport
       data-slot="toast-viewport"
+      onFocus={returnFocus}
       className={cn(
         "pointer-events-none fixed top-[calc(env(safe-area-inset-top,0px)+var(--shell-bar-h,0px)+0.75rem)] right-[max(1rem,env(safe-area-inset-right,0px))] bottom-auto left-[max(1rem,env(safe-area-inset-left,0px))] z-70 mx-auto w-auto max-w-sm outline-hidden sm:top-auto sm:right-4 sm:bottom-4 sm:left-auto sm:mx-0 sm:w-full",
         className
@@ -171,6 +190,14 @@ function Toast({
       swipeDirection={
         swipeDirection ?? (isPhone ? ["up", "right"] : ["down", "right"])
       }
+      // Local edit: a press on a toast leaves the cursor where it was, in the
+      // field of an open dialog too.
+      onMouseDown={(event) => event.preventDefault()}
+      // Local edit: Escape closes this toast and nothing behind it: a dialog
+      // listens on the document. Base UI's own handler still runs.
+      onKeyDown={(event) => {
+        if (event.key === "Escape") event.stopPropagation()
+      }}
       className={cn(
         "group/toast pointer-events-auto absolute top-0 right-0 bottom-auto z-[calc(1000-var(--toast-index))] w-full origin-top rounded-xl border border-popup-line bg-popover bg-clip-border text-popover-foreground shadow-toast outline-hidden select-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-halo data-behind:shadow-toast-behind data-ending-style:will-change-transform data-starting-style:will-change-transform data-swiping:will-change-transform data-[type=error]:not-focus-visible:border-danger-button-edge sm:top-auto sm:bottom-0 sm:origin-bottom",
         "[--gap:0.75rem] [--height:var(--toast-frontmost-height,var(--toast-height))] [--offset-y:calc(var(--toast-offset-y)+calc(var(--toast-index)*var(--gap))+var(--toast-swipe-movement-y))] [--peek:0.5rem] [--scale:calc(max(0,1-(var(--toast-index)*0.1)))] [--shrink:calc(1-var(--scale))] sm:[--offset-y:calc(var(--toast-offset-y)*-1+calc(var(--toast-index)*var(--gap)*-1)+var(--toast-swipe-movement-y))]",

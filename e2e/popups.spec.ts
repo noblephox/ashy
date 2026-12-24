@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from "@playwright/test"
+import { expect, test, type Locator, type Page } from "@playwright/test"
 
 /** Menus, dialogs and the palette: size and focus, measured in the demo. */
 test.skip(({ isMobile }) => isMobile, "desktop layout")
@@ -256,6 +256,57 @@ test("a double click on its button leaves a dialog open", async ({ page }) => {
   // A single click there still closes it.
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
   await expect(dialog).toHaveCount(0)
+})
+
+/** A message over an open form, with the cursor in its first field. */
+async function messageOverForm(page: Page) {
+  await page.goto("/components/overlays", { waitUntil: "networkidle" })
+  await page.getByRole("button", { name: "Delete schedule" }).click()
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Delete schedule" })
+    .click()
+  await expect(page.locator("[data-slot=toast]")).toBeVisible()
+  await page.getByRole("button", { name: /^Edit form \(default/ }).click()
+  const form = page.locator("[data-slot=dialog-content][data-open]")
+  const field = form.getByRole("textbox").first()
+  await expect(field).toBeFocused()
+  return { toast: page.locator("[data-slot=toast]"), form, field }
+}
+
+test("Escape in a message closes the message, not the dialog under it", async ({
+  page,
+}) => {
+  const { toast, form, field } = await messageOverForm(page)
+  await page.keyboard.press("F6")
+  await expect(toast).toBeFocused()
+  await page.keyboard.press("Escape")
+  await expect(toast).toHaveCount(0)
+  await expect(field).toBeFocused()
+  await page.keyboard.press("Escape")
+  await expect(form).toHaveCount(0)
+})
+
+test("closing a message never loses the cursor", async ({ page }) => {
+  const { toast, field } = await messageOverForm(page)
+  const cross = toast.locator("[data-slot=toast-close]")
+  await cross.click()
+  await expect(toast).toHaveCount(0)
+  await expect(field).toBeFocused()
+
+  // With no dialog, reached by Tab and closed by keyboard.
+  await page.goto("/components/feedback", { waitUntil: "networkidle" })
+  await page.getByRole("button", { name: "Revoke 3 keys" }).click()
+  await expect(toast).toBeVisible()
+  const last = page.locator("a[href]:visible").last()
+  await last.focus()
+  await expect(async () => {
+    await page.keyboard.press("Tab")
+    await expect(cross).toBeFocused({ timeout: 100 })
+  }).toPass({ timeout: 5000, intervals: [0] })
+  await page.keyboard.press("Enter")
+  await expect(toast).toHaveCount(0)
+  await expect(last).toBeFocused()
 })
 
 test("the line between groups is as far from its rows in every menu", async ({

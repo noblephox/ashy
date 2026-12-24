@@ -94,6 +94,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **A badge in a card title (`components/ui/card.tsx`)**: The title stays level with the title of the card beside it. It stood 1px lower.
 - **Names in a phone row (`components/kit/{fact-line,phone-row}.tsx`)**: The hyphen in "Mei-Ling" or "Month-End" is as wide as in every other text. Only figures have equal-width digits.
 - **A card's columns stand under those of the figures above it (`components/kit/definition.tsx`)**: On a tablet the second column of a `DefinitionList` began 4.5px left of the second figure of the strip.
+- **A message over a dialog (`components/ui/toast.tsx`)**: Escape in a message closes only the message; it closed the dialog behind it too. A press on its cross or on Undo leaves the cursor in the field it was in, and one closed by keyboard hands it back to where Tab was pressed.
 - **A meter past its limit says so (`components/kit/meter.tsx`)**: A screen reader hears "93 of 100, high", or "critical" from `dangerAt`. Only the colour said it.
 - **The chosen tab in Dark (`--segment-pill`, tabs and `Segmented`)**: Its fill is calmer, so its outline shows on cards and popups too. In the theme menu it was a grey patch.
 - **The main button in Dark with Ash (`--primary`, `ASH_FILL` in `scripts/palette/spec.mjs`)**: Its fill is a step softer than the text, so its white edge can be seen, and it gets brighter under the pointer. The two were nearly one white.
