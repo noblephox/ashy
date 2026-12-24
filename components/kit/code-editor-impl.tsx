@@ -206,9 +206,6 @@ const theme = EditorView.theme({
     "& .cm-textfield::placeholder": {
       color: "var(--placeholder)",
     },
-    "& .cm-textfield:hover:not(:focus-visible)": {
-      borderColor: "var(--control-set-line)",
-    },
     "& .cm-textfield:focus-visible": {
       borderColor: "var(--ring)",
       boxShadow: "0 0 0 3px var(--halo-field)",
@@ -235,10 +232,6 @@ const theme = EditorView.theme({
       transition:
         "color var(--transition-duration-150) var(--ease-out), background-color var(--transition-duration-150) var(--ease-out), border-color var(--transition-duration-150) var(--ease-out), box-shadow var(--transition-duration-150) var(--ease-out)",
     },
-    "& .cm-button:hover": {
-      backgroundColor: "var(--control-hover)",
-      color: "var(--foreground)",
-    },
     "& .cm-button:focus-visible": {
       borderColor: "var(--ring)",
       boxShadow: "0 0 0 3px var(--halo-field)",
@@ -253,9 +246,6 @@ const theme = EditorView.theme({
       cursor: "pointer",
       userSelect: "none",
       whiteSpace: "nowrap",
-    },
-    "& label:hover": {
-      color: "var(--foreground)",
     },
     "& input[type=checkbox]": {
       appearance: "none",
@@ -276,16 +266,9 @@ const theme = EditorView.theme({
       transition:
         "color var(--transition-duration-150) var(--ease-out), background-color var(--transition-duration-150) var(--ease-out), border-color var(--transition-duration-150) var(--ease-out), box-shadow var(--transition-duration-150) var(--ease-out)",
     },
-    "& input[type=checkbox]:hover:not(:checked)": {
-      borderColor: "var(--box-line-hover)",
-      backgroundColor: "var(--control-hover)",
-    },
     "& input[type=checkbox]:checked": {
       borderColor: "transparent",
       backgroundColor: "var(--primary)",
-    },
-    "& input[type=checkbox]:checked:hover": {
-      backgroundColor: "var(--primary-hover)",
     },
     "& input[type=checkbox]:checked::before": {
       content: '""',
@@ -327,13 +310,35 @@ const theme = EditorView.theme({
       transition:
         "color var(--transition-duration-150) var(--ease-out), background-color var(--transition-duration-150) var(--ease-out), border-color var(--transition-duration-150) var(--ease-out), box-shadow var(--transition-duration-150) var(--ease-out)",
     },
-    "& [name=close]:hover": {
-      backgroundColor: "var(--state-hover)",
-      color: "var(--foreground)",
-    },
     "& [name=close]:focus-visible": {
       borderColor: "var(--ring)",
       boxShadow: "0 0 0 3px var(--halo-field)",
+    },
+  },
+  // Hover only where there is a pointer: a finger leaves it on what it tapped.
+  "@media (hover: hover)": {
+    ".cm-panel.cm-search": {
+      "& .cm-textfield:hover:not(:focus-visible)": {
+        borderColor: "var(--control-set-line)",
+      },
+      "& .cm-button:hover": {
+        backgroundColor: "var(--control-hover)",
+        color: "var(--foreground)",
+      },
+      "& label:hover": {
+        color: "var(--foreground)",
+      },
+      "& input[type=checkbox]:hover:not(:checked)": {
+        borderColor: "var(--box-line-hover)",
+        backgroundColor: "var(--control-hover)",
+      },
+      "& input[type=checkbox]:checked:hover": {
+        backgroundColor: "var(--primary-hover)",
+      },
+      "& [name=close]:hover": {
+        backgroundColor: "var(--state-hover)",
+        color: "var(--foreground)",
+      },
     },
   },
   "@media (max-width: 639px), (pointer: coarse)": {

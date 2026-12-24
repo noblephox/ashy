@@ -935,35 +935,37 @@ textarea:-webkit-autofill:focus {
       scrollbar-width: thin;
       scrollbar-color: var(--scrollbar) transparent;
     }
-    :is(
-      [data-slot="main-scroll"],
-      [data-slot="fade-scroll"],
-      [data-slot="table-container"],
-      [data-slot="scroll-area-viewport"],
-      [data-slot="main-aside"] > aside,
-      [data-slot="main-aside"] > aside [data-slot="card-content"],
-      [data-slot="select-content"],
-      [data-slot="select-content"] [role="listbox"],
-      [data-slot="code-block-content"],
-      .code-block,
-      .cm-scroller,
-      [data-slot="dialog-content"],
-      [data-slot="dialog-scroll"],
-      [data-slot="dialog-body"],
-      [data-slot="alert-dialog-content"],
-      [data-slot="alert-dialog-scroll"],
-      [data-slot="alert-dialog-body"],
-      [data-slot="sheet-body"],
-      [data-slot="drawer-body"],
-      [data-slot="dropdown-menu-content"],
-      [data-slot="dropdown-menu-sub-content"],
-      [data-slot="context-menu-content"],
-      [data-slot="context-menu-sub-content"],
-      [data-slot="popover-content"],
-      [data-slot="textarea"],
-      [data-slot="error-block-content"]
-    ):hover {
-      scrollbar-color: var(--scrollbar-hover) transparent;
+    @media (hover: hover) {
+      :is(
+        [data-slot="main-scroll"],
+        [data-slot="fade-scroll"],
+        [data-slot="table-container"],
+        [data-slot="scroll-area-viewport"],
+        [data-slot="main-aside"] > aside,
+        [data-slot="main-aside"] > aside [data-slot="card-content"],
+        [data-slot="select-content"],
+        [data-slot="select-content"] [role="listbox"],
+        [data-slot="code-block-content"],
+        .code-block,
+        .cm-scroller,
+        [data-slot="dialog-content"],
+        [data-slot="dialog-scroll"],
+        [data-slot="dialog-body"],
+        [data-slot="alert-dialog-content"],
+        [data-slot="alert-dialog-scroll"],
+        [data-slot="alert-dialog-body"],
+        [data-slot="sheet-body"],
+        [data-slot="drawer-body"],
+        [data-slot="dropdown-menu-content"],
+        [data-slot="dropdown-menu-sub-content"],
+        [data-slot="context-menu-content"],
+        [data-slot="context-menu-sub-content"],
+        [data-slot="popover-content"],
+        [data-slot="textarea"],
+        [data-slot="error-block-content"]
+      ):hover {
+        scrollbar-color: var(--scrollbar-hover) transparent;
+      }
     }
   }
   [data-slot="code-block-content"] ::selection,
@@ -1059,21 +1061,31 @@ textarea:-webkit-autofill:focus {
   transition-property: background-color;
   transition-duration: var(--transition-duration-150);
   transition-timing-function: var(--ease-out);
-  &:hover,
   &:has([data-row-link]:focus-visible),
   &:has([data-row-select]:focus-visible) {
     background-color: var(--table-hover);
+  }
+  /* A finger leaves :hover on what it tapped, so here as in every rule below
+     hover counts only where there is a pointer, like Tailwind's `hover:`. */
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--table-hover);
+    }
   }
 }
 
 /* Popover rows (NotificationsBell) take --accent on hover/focus to match menu items;
    table rows and clickable cards share unified --table-hover. */
 [data-slot="popover-content"] .row-host:is(
-  :hover,
   :has([data-row-link]:focus-visible),
   :has([data-row-select]:focus-visible)
 ) {
   background-color: var(--accent);
+}
+@media (hover: hover) {
+  [data-slot="popover-content"] .row-host:hover {
+    background-color: var(--accent);
+  }
 }
 
 /* Neutral bordered pills, ComboboxChips, and ActivityFeed icon tiles inside
@@ -1322,12 +1334,23 @@ ul.surface > :is(.row-host:first-child, li:first-child > .row-host) [data-row-li
   ul[data-table-home] > li:is(.row-host, :has([aria-expanded="true"])),
   .row-host
 )
-  :is(button, a, [role="button"])[data-variant="ghost"]:not([aria-pressed="true"]):is(
-    :hover:not(:disabled, [aria-disabled="true"]),
-    [aria-expanded="true"]:not([data-disclosure-toggle])
-  ) {
+  :is(button, a, [role="button"])[data-variant="ghost"]:not([aria-pressed="true"])[aria-expanded="true"]:not([data-disclosure-toggle]) {
   background-color: var(--press);
   color: var(--foreground);
+}
+@media (hover: hover) {
+  :is(
+    tr:has(> td:nth-child(2)) > [data-slot="table-cell"],
+    ul[data-table-home] > li:is(.row-host, :has([aria-expanded="true"])),
+    .row-host
+  )
+    :is(button, a, [role="button"])[data-variant="ghost"]:not([aria-pressed="true"]):hover:not(
+      :disabled,
+      [aria-disabled="true"]
+    ) {
+    background-color: var(--press);
+    color: var(--foreground);
+  }
 }
 /* Outlined buttons and EntityChips in a hovered row wear the chip's fill and
    action-line outline; hovered or open they take the in-row hover step
@@ -1359,19 +1382,21 @@ ul.surface > :is(.row-host:first-child, li:first-child > .row-host) [data-row-li
   ) {
   border-color: color-mix(in oklab, var(--input) 86%, transparent);
 }
-:is(
-  tr:has(> td:nth-child(2)) > [data-slot="table-cell"],
-  ul[data-table-home] > li:is(.row-host, :has([aria-expanded="true"])),
-  .row-host
-)
+@media (hover: hover) {
   :is(
-    :is(button, a[data-slot="button"], [role="button"])[data-variant="outline"]:not(
-      [data-slot="toggle-group-item"],
-      [aria-pressed="true"]
-    ),
-    a[data-slot="entity-chip"]
-  ):hover:not(:disabled, [aria-disabled="true"]) {
-  background-color: var(--press);
+    tr:has(> td:nth-child(2)) > [data-slot="table-cell"],
+    ul[data-table-home] > li:is(.row-host, :has([aria-expanded="true"])),
+    .row-host
+  )
+    :is(
+      :is(button, a[data-slot="button"], [role="button"])[data-variant="outline"]:not(
+        [data-slot="toggle-group-item"],
+        [aria-pressed="true"]
+      ),
+      a[data-slot="entity-chip"]
+    ):hover:not(:disabled, [aria-disabled="true"]) {
+    background-color: var(--press);
+  }
 }
 :is(
   tr:has(> td:nth-child(2)) > [data-slot="table-cell"],
@@ -1391,8 +1416,10 @@ ul.surface > :is(.row-host:first-child, li:first-child > .row-host) [data-row-li
    hand over a row that opens (row-host) and over buttons and linked chips;
    the arrow over passive tags/badges (whose clicks still forward to RowLink),
    overflow labels, and plain non-opening rows. */
-[data-slot="table"] tbody tr:has(> td:nth-child(2)):hover {
-  background-color: var(--table-hover);
+@media (hover: hover) {
+  [data-slot="table"] tbody tr:has(> td:nth-child(2)):hover {
+    background-color: var(--table-hover);
+  }
 }
 /* That is all: a row that was clicked, whose details are open or whose page is
    on its way looks like every other one. */
@@ -2533,16 +2560,29 @@ html[data-sidebar-auto-fold="1"]
   color: var(--muted-foreground);
   box-shadow: none;
 }
-[data-slot="card"]:not([data-widget="kpi-card"]) > [data-slot="card-content"] > div.rounded-lg.border.border-border:not(.border-dashed, .bg-control-readonly, .bg-muted) > .min-w-0 > div:has(> .font-mono):has(> button[data-size="icon-sm"]:is(:hover, :focus-visible)) {
+[data-slot="card"]:not([data-widget="kpi-card"]) > [data-slot="card-content"] > div.rounded-lg.border.border-border:not(.border-dashed, .bg-control-readonly, .bg-muted) > .min-w-0 > div:has(> .font-mono):has(> button[data-size="icon-sm"]:focus-visible) {
   border-color: var(--input);
 }
-[data-slot="card"]:not([data-widget="kpi-card"]) > [data-slot="card-content"] > div.rounded-lg.border.border-border:not(.border-dashed, .bg-control-readonly, .bg-muted) > .min-w-0 > div:has(> .font-mono):has(> button[data-size="icon-sm"]:is(:hover, :focus-visible)) > .font-mono {
+[data-slot="card"]:not([data-widget="kpi-card"]) > [data-slot="card-content"] > div.rounded-lg.border.border-border:not(.border-dashed, .bg-control-readonly, .bg-muted) > .min-w-0 > div:has(> .font-mono):has(> button[data-size="icon-sm"]:focus-visible) > .font-mono {
   color: var(--foreground);
 }
-[data-slot="card"]:not([data-widget="kpi-card"]) > [data-slot="card-content"] > div.rounded-lg.border.border-border:not(.border-dashed, .bg-control-readonly, .bg-muted) > .min-w-0 > div:has(> .font-mono):has(> button[data-size="icon-sm"]) > button[data-size="icon-sm"]:is(:hover, :focus-visible) {
+[data-slot="card"]:not([data-widget="kpi-card"]) > [data-slot="card-content"] > div.rounded-lg.border.border-border:not(.border-dashed, .bg-control-readonly, .bg-muted) > .min-w-0 > div:has(> .font-mono):has(> button[data-size="icon-sm"]) > button[data-size="icon-sm"]:focus-visible {
   border-inline-start-color: var(--input);
   background-color: var(--state-hover);
   color: var(--foreground);
+}
+@media (hover: hover) {
+  [data-slot="card"]:not([data-widget="kpi-card"]) > [data-slot="card-content"] > div.rounded-lg.border.border-border:not(.border-dashed, .bg-control-readonly, .bg-muted) > .min-w-0 > div:has(> .font-mono):has(> button[data-size="icon-sm"]:hover) {
+    border-color: var(--input);
+  }
+  [data-slot="card"]:not([data-widget="kpi-card"]) > [data-slot="card-content"] > div.rounded-lg.border.border-border:not(.border-dashed, .bg-control-readonly, .bg-muted) > .min-w-0 > div:has(> .font-mono):has(> button[data-size="icon-sm"]:hover) > .font-mono {
+    color: var(--foreground);
+  }
+  [data-slot="card"]:not([data-widget="kpi-card"]) > [data-slot="card-content"] > div.rounded-lg.border.border-border:not(.border-dashed, .bg-control-readonly, .bg-muted) > .min-w-0 > div:has(> .font-mono):has(> button[data-size="icon-sm"]) > button[data-size="icon-sm"]:hover {
+    border-inline-start-color: var(--input);
+    background-color: var(--state-hover);
+    color: var(--foreground);
+  }
 }
 [data-slot="card"]:not([data-widget="kpi-card"]) > [data-slot="card-content"] > div.rounded-lg.border.border-border:not(.border-dashed, .bg-control-readonly, .bg-muted) > .text-right {
   position: relative;

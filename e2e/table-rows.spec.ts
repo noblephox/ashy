@@ -122,6 +122,54 @@ for (const width of [1440, 390])
     expect(await rowBackground(open)).toBe(resting)
   })
 
+// A finger leaves :hover on what it tapped: the pointer's fills are not for it.
+// Playwright's tap() sets no :hover, hover() in a touch context does.
+for (const width of [1080, 390])
+  test(`a tapped row does not stay lit, one with an open menu does (${width}px)`, async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width, height: 810 },
+      hasTouch: true,
+      isMobile: true,
+      reducedMotion: "reduce",
+    })
+    const page = await context.newPage()
+    const rows = page.locator(
+      "main :is(tbody tr, ul[data-table-home] > li):visible"
+    )
+    const fills = () =>
+      rows.evaluateAll((all) => [
+        ...new Set(all.map((row) => getComputedStyle(row).backgroundColor)),
+      ])
+
+    await page.goto("/demo/stream", { waitUntil: "networkidle" })
+    expect(await page.evaluate(() => matchMedia("(hover: none)").matches)).toBe(
+      true
+    )
+    const resting = await fills()
+    expect(resting).toHaveLength(1)
+    const tapped = rows.nth(2)
+    await tapped.hover()
+    expect(await tapped.evaluate((row) => row.matches(":hover"))).toBe(true)
+    expect(await fills()).toEqual(resting)
+    await tapped.locator("[data-row-link]").first().click()
+    await expect(tapped).toHaveAttribute("data-active", "true")
+    await expect.poll(fills).toEqual(resting)
+
+    await page.goto("/demo/rules", { waitUntil: "networkidle" })
+    const row = rows.nth(1)
+    const menu = row.locator('[data-slot="row-menu"]')
+    const quiet = await rowBackground(menu)
+    await menu.click()
+    await expect(
+      page.locator('[data-slot="dropdown-menu-content"]')
+    ).toBeVisible()
+    await expect.poll(() => rowBackground(row)).not.toBe(resting[0])
+    expect(await rowBackground(menu)).not.toBe(quiet)
+    await context.close()
+  })
+
 for (const mode of ["light", "dark"] as const) {
   test(`table row controls keep a visible hover box above the hovered row (${mode})`, async ({
     page,
