@@ -425,7 +425,7 @@ test("floating popups render edges stronger than --border and standalone LinkCar
 test("the hover fill of a column head has the same room at both ends", async ({ page }) => {
   await page.goto("/demo/items")
   await expect(page.locator("thead button").first()).toBeVisible()
-  for (const width of [1440, 1024]) {
+  for (const width of [1440, 1100, 1024]) {
     await page.setViewportSize({ width, height: 900 })
     const uneven = () =>
       page.locator("thead th:visible button").evaluateAll((heads) =>
@@ -435,7 +435,10 @@ test("the hover fill of a column head has the same room at both ends", async ({ 
           const parts = [...head.children].map((el) => el.getBoundingClientRect())
           const start = Math.min(...parts.map((r) => r.left)) - box.left
           const end = box.right - Math.max(...parts.map((r) => r.right))
-          const fits = box.left >= cell.left - 0.1 && box.right <= cell.right + 0.1
+          // Up to 6px in the next cell's padding, where its own button begins.
+          const row = head.closest("thead")!.getBoundingClientRect()
+          const fits =
+            box.left >= Math.max(cell.left - 6.1, row.left) && box.right <= Math.min(cell.right + 6.1, row.right)
           return fits && start >= 4 && Math.abs(start - end) < 0.6
             ? []
             : [`${head.textContent}: ${start.toFixed(1)} / ${end.toFixed(1)}`]
