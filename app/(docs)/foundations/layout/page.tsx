@@ -52,7 +52,7 @@ const SPACING_TIERS = [
     token: "gap-6 (PAGE_CONTAINER)",
     desktop: "24px",
     phone: "16px",
-    use: "Top-level blocks inside PageFrame: header, card blocks, titled sections, and tables.",
+    use: "Top-level blocks inside PageFrame: card blocks, titled sections, and tables. Under the page title 16px (12px on a phone).",
   },
 ]
 
@@ -141,7 +141,8 @@ export default function LayoutPage() {
             <code>max-w-[96rem]</code>, 16px margins on phones (<code>p-4</code>
             ) and 24px from <code>sm</code> (<code>sm:p-6</code>, counting the
             scrollbar lane so edges align), with <code>gap-6</code> between
-            page blocks (24px desktop, 16px on phones) and{" "}
+            page blocks (24px desktop, 16px on phones; under the page title 16px
+            and 12px) and{" "}
             <code>*:min-w-0</code>. Forms and settings fill the same column in a
             two-column <code>FormGrid</code> (splitting at <code>52rem</code> of{" "}
             <code>@container/form</code>).
