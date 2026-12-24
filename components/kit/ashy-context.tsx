@@ -11,6 +11,12 @@ import {
 } from "react"
 import { usePathname } from "next/navigation"
 
+import {
+  createValueStore,
+  useStoredValue,
+  useValueStore,
+  type ValueStore,
+} from "@/hooks/use-value-store"
 import { setUnauthorizedHandler } from "@/lib/api"
 import {
   buildLoginUrl,
@@ -53,11 +59,15 @@ type AshyContextValue = CrumbContextValue & {
 const NowContext = createContext<string | null>(null)
 /** Gives the address to sign in again in a second tab (SignInAgain). */
 const SignInContext = createContext<() => string | null>(() => null)
-const CrumbContext = createContext<CrumbContextValue>({
-  crumbs: {},
-  parents: {},
-  setCrumb: () => {},
-})
+/** A store, not the value: a page names itself while parts of it may still be
+ *  waiting for their script (hooks/use-value-store.ts). */
+const CrumbContext = createContext<ValueStore<CrumbContextValue>>(
+  createValueStore<CrumbContextValue>({
+    crumbs: {},
+    parents: {},
+    setCrumb: () => {},
+  })
+)
 
 /**
  * Mounted once by the panel's layout, around AppShell:
@@ -212,10 +222,11 @@ export function AshyProvider({
     () => ({ crumbs, parents, setCrumb }),
     [crumbs, parents, setCrumb]
   )
+  const crumbStore = useValueStore(crumbValue)
   return (
     <NowContext value={now}>
       <SignInContext value={signIn}>
-        <CrumbContext value={crumbValue}>{children}</CrumbContext>
+        <CrumbContext value={crumbStore}>{children}</CrumbContext>
       </SignInContext>
     </NowContext>
   )
@@ -299,7 +310,7 @@ export const useSignInAgain = () => useContext(SignInContext)
 
 export function useAshy(): AshyContextValue {
   const now = useContext(NowContext)
-  const { crumbs, parents, setCrumb } = useContext(CrumbContext)
+  const { crumbs, parents, setCrumb } = useStoredValue(useContext(CrumbContext))
   return useMemo(
     () => ({ now, crumbs, parents, setCrumb }),
     [now, crumbs, parents, setCrumb]

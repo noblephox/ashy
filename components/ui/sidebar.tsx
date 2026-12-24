@@ -9,6 +9,12 @@ import { cn } from "cn"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { useIsMobile } from "@/hooks/use-mobile"
 import {
+  createValueStore,
+  useStoredValue,
+  useValueStore,
+  type ValueStore,
+} from "@/hooks/use-value-store"
+import {
   dismissShellOverlays,
   hasOpenModalOverlay,
   onDismissShellOverlays,
@@ -54,17 +60,21 @@ type SidebarContextProps = {
   mobileReturnFocusRef: React.RefObject<HTMLElement | null>
 }
 
-const SidebarContext = React.createContext<SidebarContextProps | null>(null)
+// Local edit: a store, not the value. The sidebar folds before the page under
+// it is hydrated (hooks/use-value-store.ts).
+const NO_SIDEBAR = createValueStore<SidebarContextProps | null>(null)
+const SidebarContext =
+  React.createContext<ValueStore<SidebarContextProps | null>>(NO_SIDEBAR)
 const SidebarCollapsibleContext = React.createContext<
   "offcanvas" | "icon" | "none"
 >("icon")
 
 function useOptionalSidebar() {
-  return React.useContext(SidebarContext)
+  return useStoredValue(React.useContext(SidebarContext))
 }
 
 function useSidebar() {
-  const context = React.useContext(SidebarContext)
+  const context = useOptionalSidebar()
   if (!context) {
     throw new Error("useSidebar must be used within a SidebarProvider.")
   }
@@ -244,8 +254,10 @@ function SidebarProvider({
     [state, open, setOpen, isMobile, openMobile, setOpenMobile, toggleSidebar]
   )
 
+  const store = useValueStore<SidebarContextProps | null>(contextValue)
+
   return (
-    <SidebarContext.Provider value={contextValue}>
+    <SidebarContext.Provider value={store}>
       <div
         ref={wrapperRef}
         data-slot="sidebar-wrapper"
