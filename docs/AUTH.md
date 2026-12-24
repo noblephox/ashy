@@ -96,6 +96,10 @@ Some proxies authenticate a request in more than one way: a client certificate, 
 - Any other method (or no header): the footer stays display-only.
 - `<AshyProvider auth={{ ...auth, method }}>` treats a `401` from `/api/*` during an SSO session as an expired session and reloads once (at most every 10 s, so a misbehaving backend can't cause a loop).
 
+### A session that ends while something is typed
+
+While a form or a dialog has unsaved changes (`useLeaveGuard`, `useCloseGuard`), a `401` never takes the page away, in either mode. The refused save says "Your session has ended. Sign in again, then save." with a **Sign in** button that opens the sign-in in a new tab: `loginUrl` in `proxy` mode, the panel's start page with an SSO session (the gateway answers it with its own sign-in). The text stays; once signed in there, Save works here. Without unsaved changes the `401` leads to the sign-in as above. In plain `headers` mode the panel knows of no sign-in, so only the sentence shows.
+
 ### Login route (`app/login/page.tsx`)
 
 Ashy already ships [`app/login/page.tsx`](../app/login/page.tsx) wired to `getAuthConfig()` and `<LoginScreen>`:
@@ -127,7 +131,7 @@ Ashy's `/api/[...path]` route handler strips browser `Cookie`, `Authorization`, 
 When a request has no valid session cookie:
 
 - **Browser navigation (`Accept` includes `text/html`, path is not `/api/*`):** return `302 Found` with `Location: /login?next=<encoded path+query>` (single-host) or `Location: https://auth.domain.com/login?next=<encoded full URL>` (scoped SSO).
-- **API / XHR call (`/api/*` or `Accept: application/json`):** return `401 Unauthorized` JSON (`{ "detail": "Authentication required." }`). Never `302` redirect `fetch()` requests — `<AshyProvider auth={auth}>` handles `401` cleanly in the browser (single-flight redirect with `?expired=1` via `window.location.replace`). Reserve `401` on `/api/*` for session expiry; translate downstream `BACKEND_TOKEN` auth errors to `502`/`503` so a bad backend token never triggers a login redirect loop.
+- **API / XHR call (`/api/*` or `Accept: application/json`):** return `401 Unauthorized` JSON (`{ "detail": "Authentication required." }`). Never `302` redirect `fetch()` requests — `<AshyProvider auth={auth}>` handles `401` cleanly in the browser (single-flight redirect with `?expired=1` via `window.location.replace`, held back [while something is typed](#a-session-that-ends-while-something-is-typed)). Reserve `401` on `/api/*` for session expiry; translate downstream `BACKEND_TOKEN` auth errors to `502`/`503` so a bad backend token never triggers a login redirect loop.
 
 In `proxy` mode, always bypass `forward_auth` (identity headers are still stripped) for:
 - `/login`

@@ -66,6 +66,12 @@ export class ApiError extends Error {
    * it. Never retry it blindly: reload and look first (ConfirmDialog refuses).
    */
   outcomeUnknown: boolean
+  /**
+   * A 401 where the panel knows its sign-in (`proxy` mode, an SSO session):
+   * there it only ever means that the session has ended (docs/AUTH.md §4), so
+   * the reader gets that sentence, not the gateway's "Authentication required."
+   */
+  sessionEnded = false
   /** Retry-After / retry_after_seconds parsed from 429 responses when present. */
   retryAfterSeconds?: number
 
@@ -88,6 +94,22 @@ export class ApiError extends Error {
 /** What an operator reads when a write got no answer (ApiError.outcomeUnknown). */
 export const OUTCOME_UNKNOWN =
   "No answer from the backend: this may or may not have been done. Reload and check before trying again."
+
+/** What an operator reads when they were signed out meanwhile. */
+export const SESSION_ENDED = "Your session has ended. Sign in, then try again."
+/** The same for a form, whose text is still there. */
+export const SESSION_ENDED_SAVE =
+  "Your session has ended. Sign in again, then save."
+
+/** Whether a shown reason is that one: `SignInAgain` then stands beside it. */
+export const saysSessionEnded = (text: string) =>
+  text === SESSION_ENDED || text === SESSION_ENDED_SAVE
+
+/** Whether `error` says that the reader was signed out. */
+export const isSessionEnded = (error: unknown) =>
+  error instanceof ApiError &&
+  error.status === 401 &&
+  (error.sessionEnded || !hasOwnWords(error))
 
 /** `error` as an outcome-unknown write: same status, OUTCOME_UNKNOWN as its text. */
 function unknownOutcome(error: ApiError): ApiError {
@@ -353,9 +375,11 @@ export async function requestRaw(
   }
 
   if (!response.ok) {
-    if (response.status === 401 && !skipUnauthorizedRedirect) {
-      unauthorizedHandler?.()
-    }
+    const sessionEnded =
+      response.status === 401 &&
+      !skipUnauthorizedRedirect &&
+      unauthorizedHandler !== null
+    if (sessionEnded) unauthorizedHandler?.()
     const { message, detail, retryAfterSeconds } =
       await parseErrorResponse(response)
     const error = new ApiError(
@@ -365,6 +389,7 @@ export async function requestRaw(
       false,
       retryAfterSeconds
     )
+    error.sessionEnded = sessionEnded
     throw write && NO_ANSWER.has(response.status)
       ? unknownOutcome(error)
       : error
@@ -432,7 +457,7 @@ export const BACKEND_DOWN =
  *
  * - a write that got no answer (ApiError.outcomeUnknown): OUTCOME_UNKNOWN;
  * - an ApiError the backend answered (a 404, a 409, a 422): its own words;
- *   a 403 or 429 without any: what it means, never "403 Forbidden";
+ *   a 401, 403 or 429 without any: what it means, never "403 Forbidden";
  * - the backend unreachable, timing out or answering 5xx: BACKEND_DOWN;
  * - a Server Component's error (it carries a `digest`; in production its
  *   message is a generic one): BACKEND_DOWN, since a server render in a
@@ -448,6 +473,7 @@ export function describeError(error: unknown): string {
     if (error.status === 408)
       return "The backend took too long to answer. Retry, or check the backend."
     if (error.status === 0 || error.status >= 500) return BACKEND_DOWN
+    if (isSessionEnded(error)) return SESSION_ENDED
     if (error.status === 403 && !hasOwnWords(error))
       return "You do not have permission for this. Ask an admin for access."
     if (error.status === 429 && !hasOwnWords(error))
@@ -476,7 +502,10 @@ function hasOwnWords({ status, message }: ApiError): boolean {
  * everywhere; a plain Error keeps its message, or `fallback` when it has none.
  */
 export function errorReason(error: unknown, fallback: string): string {
-  if (error instanceof ApiError && !hasOwnWords(error))
+  if (
+    error instanceof ApiError &&
+    (!hasOwnWords(error) || isSessionEnded(error))
+  )
     return describeError(error)
   return error instanceof Error && error.message
     ? visibleText(error.message)

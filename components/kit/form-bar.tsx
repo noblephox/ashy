@@ -4,6 +4,7 @@ import { Fragment, useCallback, useEffect, useId, useRef, useState } from "react
 import { createPortal } from "react-dom"
 import { CircleAlertIcon } from "lucide-react"
 
+import { SignInAgain } from "@/components/kit/sign-in-again"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { plural } from "@/lib/format"
 import { dismissShellOverlays, hasOpenModalOverlay } from "@/lib/shortcuts"
@@ -700,7 +701,7 @@ export function FormBar({
               ref={keepErrorsFocus}
               data-slot="form-bar-errors"
               tabIndex={-1}
-              className="-mx-1 -my-0.5 animate-in justify-self-start rounded-sm px-1 py-0.5 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none fade-in-0 slide-in-from-bottom-1 focus-visible:ring-3 focus-visible:ring-halo motion-reduce:animate-none"
+              className="-mx-1 -my-0.5 flex animate-in flex-wrap items-center gap-x-3 gap-y-2 justify-self-start rounded-sm px-1 py-0.5 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none fade-in-0 slide-in-from-bottom-1 focus-visible:ring-3 focus-visible:ring-halo motion-reduce:animate-none"
             >
               <ul
                 role="alert"
@@ -716,6 +717,7 @@ export function FormBar({
                   </li>
                 ))}
               </ul>
+              <SignInAgain reasons={errors} />
             </div>
           ) : null}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 max-sm:gap-x-3">

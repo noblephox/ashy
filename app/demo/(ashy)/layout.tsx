@@ -163,7 +163,8 @@ export default async function DemoLayout({
     redirect(DEMO_LOGIN_PATH)
   }
   const sidebarState = cookieStore.get("sidebar_state")?.value
-  const defaultOpen = sidebarState === undefined ? true : sidebarState === "true"
+  const defaultOpen =
+    sidebarState === undefined ? true : sidebarState === "true"
   const [notifications, overview, verifiedOperator] = await Promise.all([
     serverDemoApi.notifications(),
     serverDemoApi.overview(),
@@ -188,7 +189,10 @@ export default async function DemoLayout({
   }))
 
   return (
-    <AshyProvider now={demoNow()}>
+    <AshyProvider
+      now={demoNow()}
+      auth={{ mode: "proxy", loginUrl: DEMO_LOGIN_PATH }}
+    >
       <AppShell
         product="Demo"
         icon={LayoutGridIcon}

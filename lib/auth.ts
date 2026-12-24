@@ -36,8 +36,7 @@ function parseEnvBool(raw: string | undefined): boolean | undefined {
  */
 export function getAuthMode(): AuthMode {
   const envMode = process.env.AUTH_MODE?.trim().toLowerCase() as
-    | AuthMode
-    | undefined
+    AuthMode | undefined
   if (envMode && VALID_AUTH_MODES.has(envMode)) return envMode
   return ashyMeta.auth?.mode ?? "headers"
 }
@@ -240,6 +239,28 @@ export function buildLoginUrl(
   return `${loginUrl}${sep}${params.join("&")}`
 }
 
+/**
+ * Where to sign in again in a second tab, while this one keeps what was typed:
+ * the sign-in page in `proxy` mode; with an SSO session in `headers` mode the
+ * panel's own start page, which the gateway answers with its sign-in. Null
+ * where the panel knows of none. `home`: this panel's start page, absolute;
+ * only a portal on another origin is told to come back to it.
+ */
+export function signInAgainUrl(
+  auth:
+    | (Pick<ResolvedAuthConfig, "mode" | "loginUrl"> & {
+        method?: string | null
+      })
+    | undefined,
+  home: string
+): string | null {
+  if (auth?.mode === "headers" && auth.method === "sso") return home
+  if (auth?.mode !== "proxy" || !auth.loginUrl) return null
+  const login = safeLoginUrl(auth.loginUrl)
+  const elsewhere = new URL(login, home).origin !== new URL(home).origin
+  return buildLoginUrl(login, elsewhere ? home : "", { expired: true })
+}
+
 function parseCrossOriginEndpointOrigin(endpoint: string): string | null {
   const trimmed = endpoint.trim()
   if (!trimmed || hasUnsafeUrlChars(trimmed) || !isAbsoluteHttpUrl(trimmed)) {
@@ -415,7 +436,10 @@ export async function submitLogin(
   }
 
   if (isRedirectResponse(response)) {
-    throw new ApiError(502, "Unexpected redirect from the authentication service.")
+    throw new ApiError(
+      502,
+      "Unexpected redirect from the authentication service."
+    )
   }
 
   if (!response.ok) {
@@ -467,7 +491,10 @@ export async function submitLogout(
   }
 
   if (isRedirectResponse(response)) {
-    throw new ApiError(502, "Unexpected redirect from the authentication service.")
+    throw new ApiError(
+      502,
+      "Unexpected redirect from the authentication service."
+    )
   }
 
   if (!response.ok) {

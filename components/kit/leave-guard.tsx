@@ -7,6 +7,7 @@ import { ConfirmDialog } from "@/components/kit/confirm-dialog"
 import { preserveUserHistoryState } from "@/hooks/use-search-state"
 import { plural } from "@/lib/format"
 import { dismissShellOverlays } from "@/lib/shortcuts"
+import { holdUnsaved } from "@/lib/unsaved"
 import {
   detectBasePath,
   isWithinBasePath,
@@ -67,9 +68,11 @@ function isInnermostGuard(id: symbol): boolean {
 function registerActiveGuard(ask: (to: string) => boolean) {
   const id = Symbol("leave-guard")
   activeGuards.push({ id, ask })
+  const release = holdUnsaved(id)
   return {
     id,
     unregister: () => {
+      release()
       const index = activeGuards.findIndex((entry) => entry.id === id)
       if (index !== -1) activeGuards.splice(index, 1)
     },
